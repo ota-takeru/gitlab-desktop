@@ -1,0 +1,157 @@
+/* global window, document, performance, requestAnimationFrame, setTimeout, getComputedStyle, PerformanceObserver */
+// Injected before the app loads (page.addInitScript). Collects long tasks, long animation frames and
+// every animation frame, and offers conditions, actions and `__measure`, which runs one step of a
+// scenario and waits until the screen has settled. `window.__perfConfig` is set by the runner first.
+(() => {
+  window.__lt = []
+  window.__loaf = []
+  window.__frames = []
+  try {
+    new PerformanceObserver((list) => { for (const e of list.getEntries()) window.__lt.push([e.startTime, e.duration]) }).observe({ type: 'longtask', buffered: true })
+  } catch {
+    // Not supported by this browser.
+  }
+  try {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) window.__loaf.push([e.startTime, e.duration, e.blockingDuration ?? 0])
+    }).observe({ type: 'long-animation-frame', buffered: true })
+  } catch {
+    // Not supported by this browser.
+  }
+  // Every frame's timestamp, kept only while a step is measured; and when the MR list first showed,
+  // from the start of navigation.
+  let recording = false
+  window.__listAt = null
+  const onFrame = (time) => {
+    if (recording) window.__frames.push(time)
+    if (window.__listAt === null && window.__conds?.listShown(config().mr)) window.__listAt = performance.now()
+    requestAnimationFrame(onFrame)
+  }
+  requestAnimationFrame(onFrame)
+
+  const config = () => window.__perfConfig ?? {}
+  const activeMain = () => document.querySelector('main[data-screen-active="true"]')
+  const activeTabPanel = () => activeMain()?.querySelector('[data-screen-active="true"]') ?? null
+  const vis = (el) => !!el && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+  // Older commits have no data-diff-viewer: the tab's content stands in for it.
+  const viewer = () => activeTabPanel()?.querySelector('[data-diff-viewer]') ?? activeTabPanel()
+  const selectedTab = (index) => activeMain()?.querySelectorAll('[role=tab]')[index]?.getAttribute('aria-selected') === 'true'
+  const scrollerOf = (el) => {
+    for (let node = el; node && node !== document.body; node = node.parentElement) {
+      const style = getComputedStyle(node)
+      if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1) return node
+    }
+    return document.scrollingElement
+  }
+
+  window.__conds = {
+    listShown: (id) => vis(document.querySelector(`[data-list-row="true"][data-mr-id="${id}"]`)),
+    mrShown: () => vis(activeMain()?.querySelector('h1')),
+    tabSelected: (index) => selectedTab(index) && vis(activeTabPanel()),
+    // The selected tab's own content is on view: only the Changes tab holds a diff viewer.
+    tabContent: (index) => {
+      const panel = activeTabPanel()
+      if (!selectedTab(index) || !vis(panel)) return false
+      const hasViewer = !!panel.querySelector('[data-diff-viewer], .diff-rows')
+      return index === config().changesTab ? hasViewer : !hasViewer && panel.textContent.length > 20
+    },
+    changesShown: () => vis(viewer()?.querySelector('.diff-row')),
+    // The first generated file is on view and its first and last rendered rows are highlighted. Older
+    // commits that show a diff in pages render only the first page's rows; those whose rows carry no
+    // data-line-index cannot tell: 'n/a' once their rows show.
+    firstFileColored: () => {
+      const v = viewer()
+      if (vis(v?.querySelector('.diff-row')) && !v.querySelector('.diff-row[data-line-index]')) return 'n/a'
+      const first = v?.querySelector('.diff-row[data-line-index="0"]')
+      if (!vis(first) || !(first.querySelector('.line-action')?.getAttribute('aria-label') ?? '').startsWith(config().firstFile)) return false
+      if (!first.querySelector('.hljs-keyword')) return false
+      // Commits before 2026-11-05 show a diff in pages of 600 rows, with page controls labelled 行ページ
+      // (the runner uses the Japanese locale). The current code renders every row, in pieces.
+      const paged = !!v.querySelector('[aria-label="行ページ"]')
+      const last = paged
+        ? [...v.querySelectorAll('.diff-row[data-line-index]')].at(-1)
+        : v.querySelector(`.diff-row[data-line-index="${config().firstFileRows - 1}"]`)
+      return !!last?.querySelector('.hljs-keyword')
+    },
+    scrollDone: () => window.__scrollDone === true,
+  }
+
+  window.__actions = {
+    clickMr: (id) => document.querySelector(`[data-list-row="true"][data-mr-id="${id}"]`).click(),
+    tab: (index) => activeMain().querySelectorAll('[role=tab]')[index].click(),
+    // Scrolls the active tab's scroller down by `px` every `interval` ms, `steps` times, as a wheel does.
+    scroll: ({ steps, px, interval }) => {
+      window.__scrollDone = false
+      const panel = activeTabPanel()
+      const start = panel.querySelector('.diff-row') ?? panel.querySelector('article, li, p') ?? panel
+      const scroller = scrollerOf(start)
+      let done = 0
+      const step = () => {
+        scroller.scrollBy(0, px)
+        done += 1
+        if (done < steps) setTimeout(step, interval)
+        else window.__scrollDone = true
+      }
+      step()
+    },
+    none: () => {},
+  }
+
+  const finite = (a) => { try { return a.effect && a.effect.getComputedTiming().endTime !== Infinity } catch { return true } }
+  const inWindow = (list, from, to) => list.filter(([s, d]) => s + d > from && s < to + 1)
+
+  /**
+   * Runs an action and waits until every condition holds, no finite animation runs and `quiet` ms
+   * have passed since the last long task ended. Times are relative to just before the action.
+   * A condition that answers 'n/a' does not apply to this build: it is not waited for and has no time.
+   */
+  window.__measure = (action, actionArg, conds, opts = {}) => new Promise((resolve) => {
+    const quiet = opts.quiet ?? 500
+    const timeout = opts.timeout ?? 60000
+    window.__frames = []
+    recording = true
+    const t0 = performance.now()
+    window.__actions[action](actionArg)
+    const firstTrue = conds.map(() => null)
+    const notApplicable = conds.map(() => false)
+    let tAnim = null
+    const finish = (base, timedOut) => {
+      recording = false
+      const end = base ?? performance.now()
+      const lts = inWindow(window.__lt, t0, end)
+      const loafs = inWindow(window.__loaf, t0, end)
+      resolve({
+        t0,
+        conds: firstTrue.map((t) => (t === null ? null : t - t0)),
+        settled: base === null ? null : base - t0,
+        longTasks: lts.map(([, d]) => d),
+        loafs: loafs.map(([, d, b]) => [d, b]),
+        // Frame timestamps up to the moment the screen settled, the first one being just before the action.
+        frames: [t0, ...window.__frames.filter((t) => t > t0 && t <= end)],
+        timedOut,
+      })
+    }
+    const frame = () => {
+      const now = performance.now()
+      conds.forEach(([name, arg], i) => {
+        if (firstTrue[i] !== null || notApplicable[i]) return
+        const answer = window.__conds[name](arg)
+        if (answer === 'n/a') notApplicable[i] = true
+        else if (answer) firstTrue[i] = now
+      })
+      if (firstTrue.every((t, i) => t !== null || notApplicable[i])) {
+        const running = document.getAnimations().some((a) => a.playState === 'running' && finite(a))
+        if (running) tAnim = null
+        else if (tAnim === null) tAnim = now
+        if (tAnim !== null) {
+          const lastEnd = window.__lt.reduce((m, [s, d]) => (s + d > t0 ? Math.max(m, s + d) : m), 0)
+          const base = Math.max(...firstTrue.filter((t) => t !== null), tAnim, lastEnd)
+          if (now - base >= quiet) return finish(base, false)
+        }
+      }
+      if (now - t0 > timeout) return finish(null, true)
+      requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+  })
+})()

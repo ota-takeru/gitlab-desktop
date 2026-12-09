@@ -1,0 +1,218 @@
+// Measures how the client's screens respond, with the fixture client on large generated data, in
+// headless Microsoft Edge driven by Playwright. Builds each target, runs the scenario on them in
+// turn with a fresh browser context per run, and writes results.jsonl and report.md.
+//
+//   npm run perf -- [--target <git ref>]... [--runs 5] [--cpu 4] [--low-memory]
+//                   [--diff-lines 3000] [--files 40] [--threads 60] [--out output/perf/<name>]
+//
+// A target is a git ref, or `worktree` for this checkout as it is, uncommitted changes included.
+// With no --target, the worktree alone is measured. Give two to compare, for example
+// `--target main --target worktree`: the first is the base the others are compared with.
+// See docs/performance.md.
+/* global window */ // in the callbacks run in the page
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import http from 'node:http'
+import os from 'node:os'
+import path from 'node:path'
+import { parseArgs } from 'node:util'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+import { metricsObject, stepMetrics } from './stats.mjs'
+import { writeReport } from './report.mjs'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const repo = path.resolve(here, '../..')
+
+const { values: args } = parseArgs({
+  options: {
+    target: { type: 'string', multiple: true, default: ['worktree'] },
+    runs: { type: 'string', default: '5' },
+    cpu: { type: 'string', default: '4' },
+    'low-memory': { type: 'boolean', default: false },
+    'diff-lines': { type: 'string', default: '3000' },
+    files: { type: 'string', default: '40' },
+    threads: { type: 'string', default: '60' },
+    out: { type: 'string' },
+  },
+})
+
+const data = { diffLines: Number(args['diff-lines']), files: Number(args.files), threads: Number(args.threads) }
+const runs = Number(args.runs)
+const cpu = Number(args.cpu)
+const lowMemory = args['low-memory']
+const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+const out = path.resolve(args.out ?? path.join(repo, 'output/perf', stamp))
+const buildsDir = path.join(repo, 'output/perf/builds')
+const worktreesDir = path.join(repo, 'output/perf/worktrees')
+const dataKey = `d${data.diffLines}-f${data.files}-t${data.threads}`
+
+// The MR the scenario opens, and the indexes of its tabs.
+const MR = '101-42'
+const DISCUSSION_TAB = 1
+const CHANGES_TAB = 2
+
+const git = (...gitArgs) => {
+  const result = spawnSync('git', gitArgs, { cwd: repo, encoding: 'utf8' })
+  if (result.status !== 0) throw new Error(`git ${gitArgs.join(' ')}: ${result.stderr.trim()}`)
+  return result.stdout.trim()
+}
+
+/** Builds a target into its own folder and returns the folder. A commit's build is reused. */
+function build(target) {
+  const worktree = target === 'worktree'
+  const sha = worktree ? null : git('rev-parse', '--short=10', `${target}^{commit}`)
+  const dist = path.join(buildsDir, worktree ? `worktree-${dataKey}` : `${sha}-${dataKey}`)
+  if (!worktree && fs.existsSync(path.join(dist, 'index.html'))) return { dist, sha }
+  let root = repo
+  let checkout = null
+  if (!worktree) {
+    checkout = path.join(worktreesDir, sha)
+    if (!fs.existsSync(checkout)) {
+      fs.mkdirSync(worktreesDir, { recursive: true })
+      git('worktree', 'add', '--detach', checkout, sha)
+      // This checkout's packages stand in for the commit's: a commit with other dependencies needs its own install.
+      fs.symlinkSync(path.join(repo, 'node_modules'), path.join(checkout, 'node_modules'), 'junction')
+    }
+    root = checkout
+  }
+  console.log(`build ${target}${sha ? ` (${sha})` : ''} -> ${path.relative(repo, dist)}`)
+  const result = spawnSync(process.execPath, [path.join(repo, 'node_modules/vite/bin/vite.js'), 'build', '-c', path.join(here, 'vite.perf.config.mjs')], {
+    cwd: root,
+    stdio: 'inherit',
+    env: { ...process.env, PERF_ROOT: root, PERF_OUT: dist, PERF_DIFF_LINES: String(data.diffLines), PERF_FILES: String(data.files), PERF_THREADS: String(data.threads) },
+  })
+  if (checkout) removeWorktree(checkout)
+  if (result.status !== 0) throw new Error(`build of ${target} failed`)
+  return { dist, sha }
+}
+
+function removeWorktree(checkout) {
+  // Remove the junction first, so nothing below it is deleted with the worktree.
+  fs.rmdirSync(path.join(checkout, 'node_modules'))
+  git('worktree', 'remove', '--force', checkout)
+}
+
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.wasm': 'application/wasm' }
+
+/** Serves a build on a free port. */
+function serve(dist) {
+  const server = http.createServer((request, response) => {
+    const name = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
+    let file = path.join(dist, name)
+    if (!file.startsWith(dist) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(dist, 'index.html')
+    response.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' })
+    fs.createReadStream(file).pipe(response)
+  })
+  return new Promise((resolve) => server.listen(0, 'localhost', () => resolve({ server, url: `http://localhost:${server.address().port}` })))
+}
+
+const cpuTimes = () => os.cpus().map((c) => c.times)
+function busyPct(start, end) {
+  let busy = 0
+  let total = 0
+  end.forEach((t, i) => {
+    const s = start[i]
+    const b = (t.user - s.user) + (t.sys - s.sys) + (t.irq - s.irq)
+    busy += b
+    total += b + (t.idle - s.idle)
+  })
+  return Math.round((100 * busy) / total)
+}
+
+const firstFileRows = data.diffLines + Math.ceil(data.diffLines / 5)
+const inpage = fs.readFileSync(path.join(here, 'inpage.js'), 'utf8')
+const perfConfig = { mr: MR, changesTab: CHANGES_TAB, firstFile: 'src/gen/file0.ts', firstFileRows }
+
+/** One run of the scenario on a fresh browser context. */
+async function runOnce(browser, url) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 840 }, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' })
+  try {
+    const page = await context.newPage()
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message.slice(0, 300)))
+    await page.addInitScript(`window.__perfConfig = ${JSON.stringify(perfConfig)};\n${inpage}`)
+    const cdp = await context.newCDPSession(page)
+    await cdp.send('Performance.enable')
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu })
+    const metrics = async () => metricsObject(await cdp.send('Performance.getMetrics'))
+    const steps = {}
+    const step = async (name, action, arg, conds, opts) => {
+      const before = await metrics()
+      const record = await page.evaluate(([a, g, c, o]) => window.__measure(a, g, c, o), [action, arg, conds, opts ?? {}])
+      steps[name] = stepMetrics(record, before, await metrics())
+      if (record.timedOut) throw new Error(`step ${name} timed out`)
+    }
+
+    await page.goto(`${url}/?fixture=ready${lowMemory ? '&lowMemory' : ''}`)
+    await page.waitForFunction((id) => window.__conds?.listShown(id), MR, { timeout: 120000 })
+    // Page load counts from the start of navigation, which is 0 in the page's clock.
+    const settle = await page.evaluate((id) => window.__measure('none', null, [['listShown', id]], { quiet: 1500 }), MR)
+    const loaded = settle.t0 + settle.settled
+    const early = await page.evaluate((end) => ({
+      listAt: window.__listAt,
+      longTasks: window.__lt.filter(([s]) => s < end).map(([, d]) => d),
+      loafs: window.__loaf.filter(([s]) => s < end).map(([, d, b]) => [d, b]),
+    }), loaded)
+    steps.load = stepMetrics({ ...settle, conds: [early.listAt], settled: loaded, longTasks: early.longTasks, loafs: early.loafs, frames: [] }, {}, await metrics())
+    await step('openMr', 'clickMr', MR, [['mrShown']])
+    await step('changes', 'tab', CHANGES_TAB, [['tabSelected', CHANGES_TAB], ['changesShown'], ['firstFileColored']])
+    await step('scrollDiff', 'scroll', { steps: 20, px: 900, interval: 50 }, [['scrollDone']])
+    await step('discussion', 'tab', DISCUSSION_TAB, [['tabContent', DISCUSSION_TAB]])
+    await step('scrollDiscussion', 'scroll', { steps: 20, px: -900, interval: 50 }, [['scrollDone']])
+    await step('returnChanges', 'tab', CHANGES_TAB, [['tabSelected', CHANGES_TAB], ['changesShown']])
+
+    await cdp.send('HeapProfiler.collectGarbage')
+    const end = await metrics()
+    return { steps, memory: { heapMB: end.JSHeapUsedSize / 2 ** 20, nodes: end.Nodes }, errors }
+  } finally {
+    await context.close()
+  }
+}
+
+const targets = args.target
+const built = targets.map((target) => ({ target, ...build(target) }))
+fs.mkdirSync(out, { recursive: true })
+const resultsFile = path.join(out, 'results.jsonl')
+const meta = {
+  startedAt: new Date().toISOString(), targets: built.map(({ target, sha }) => ({ target, sha })), runs, cpu, lowMemory, data,
+  head: git('rev-parse', '--short=10', 'HEAD'), dirty: git('status', '--porcelain').length > 0,
+  machine: { cpus: os.cpus().length, model: os.cpus()[0]?.model, memoryGB: Math.round(os.totalmem() / 2 ** 30) },
+}
+fs.writeFileSync(path.join(out, 'meta.json'), JSON.stringify(meta, null, 2))
+
+const servers = await Promise.all(built.map(({ dist }) => serve(dist)))
+const browser = await chromium.launch({ channel: 'msedge', headless: true })
+try {
+  for (let pair = 0; pair < runs; pair += 1) {
+    // The order rotates each round and turns around every other cycle, so no target always goes first.
+    const k = pair % built.length
+    let order = [...built.keys()].slice(k).concat([...built.keys()].slice(0, k))
+    if (Math.floor(pair / built.length) % 2 === 1) order = order.reverse()
+    for (const index of order) {
+      const { target } = built[index]
+      const started = Date.now()
+      const cpuStart = cpuTimes()
+      const record = { target, pair }
+      try {
+        Object.assign(record, await runOnce(browser, servers[index].url))
+        // The memory left on the page at the end counts as a step of its own in the report.
+        record.steps.end = record.memory
+        delete record.memory
+      } catch (e) {
+        record.failure = String(e?.stack ?? e).slice(0, 800)
+      }
+      record.machineBusyPct = busyPct(cpuStart, cpuTimes())
+      record.wallMs = Date.now() - started
+      fs.appendFileSync(resultsFile, JSON.stringify(record) + '\n')
+      const s = record.steps
+      console.log(`${target} #${pair} ${record.failure ? `FAILED ${record.failure.split('\n')[0]}` : `changes ${Math.round(s.changes.settledMs)} ms, scroll p95 ${Math.round(s.scrollDiff.frameP95)} ms, discussion ${Math.round(s.discussion.settledMs)} ms`} (machine busy ${record.machineBusyPct}%)`)
+    }
+  }
+} finally {
+  await browser.close()
+  servers.forEach(({ server }) => server.close())
+}
+
+const report = writeReport(out)
+console.log(`\n${report}\nresults: ${path.relative(repo, out)}`)
