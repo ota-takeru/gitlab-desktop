@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { createContext, memo, useContext, useState } from 'react'
+import { StrictMode, createContext, memo, useContext, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import { recordRenders, rendersOf } from '../test/renderAudit'
@@ -91,6 +91,13 @@ describe('render audit', () => {
     const context = await recordRenders(() => { rerender(<Theme.Provider value="dark"><Counter /><Themed /></Theme.Provider>) })
     expect(rendersOf(context, 'Themed')).toMatchObject({ renders: 1, wasted: 0 })
     expect(rendersOf(context, 'Counter')).toMatchObject({ renders: 1, wasted: 1, parent: 1 })
+  })
+
+  it('counts the two renders of StrictMode as one', async () => {
+    const view = (n: number) => <StrictMode><div data-n={n}><Plain label="a" /></div></StrictMode>
+    const { rerender } = render(view(1))
+    const summary = await recordRenders(() => { rerender(view(2)) })
+    expect(rendersOf(summary, 'Plain')).toMatchObject({ renders: 1, wasted: 1 })
   })
 
   it('times the renders in a development build', async () => {
