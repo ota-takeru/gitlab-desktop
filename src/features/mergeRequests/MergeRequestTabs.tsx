@@ -4,7 +4,7 @@ import PushPinOutlinedIcon from '../../ui/icons/PushPinOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Divider from '@mui/material/Divider'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import Tooltip from '@mui/material/Tooltip'
@@ -109,11 +109,10 @@ export function MergeRequestTab({ collapsed, meta, mrRef, onClose, onOpen, onTog
         </ListItemButton>}
     </Tooltip>
     {collapsed ? null : <Row className="tab-actions" data-no-reorder sx={{ bottom: 1, opacity: selected || pinned ? 1 : 0, position: 'absolute', right: 2, transition: 'opacity 100ms', '@media (hover: none)': { opacity: 1 }, '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }}>
-      <Tooltip title={pinned ? t('mergeRequest.common.unpin') : t('mergeRequest.common.pin')}><IconButton aria-label={pinned ? t('mergeRequest.tabs.unpinTab', { iid: mrRef.iid }) : t('mergeRequest.tabs.pinTab', { iid: mrRef.iid })} color={pinned ? 'primary' : 'default'} onClick={onTogglePin} size="small" sx={tabActionSx}>{pinned ? <PushPinIcon fontSize="inherit" /> : <PushPinOutlinedIcon fontSize="inherit" />}</IconButton></Tooltip>
-      {onClose ? <Tooltip title={t('mergeRequest.common.close')}><IconButton aria-label={t('mergeRequest.tabs.closeTab', { iid: mrRef.iid })} onClick={onClose} size="small" sx={tabActionSx}><CloseRoundedIcon fontSize="inherit" /></IconButton></Tooltip> : null}
+      <IconButton label={pinned ? t('mergeRequest.tabs.unpinTab', { iid: mrRef.iid }) : t('mergeRequest.tabs.pinTab', { iid: mrRef.iid })} tone={pinned ? 'primary' : undefined} onClick={onTogglePin} compact tooltip={pinned ? t('mergeRequest.common.unpin') : t('mergeRequest.common.pin')}>{pinned ? <PushPinIcon fontSize="inherit" sx={{ fontSize: 14 }} /> : <PushPinOutlinedIcon fontSize="inherit" sx={{ fontSize: 14 }} />}</IconButton>
+      {onClose ? <IconButton label={t('mergeRequest.tabs.closeTab', { iid: mrRef.iid })} onClick={onClose} compact tooltip={t('mergeRequest.common.close')}><CloseRoundedIcon fontSize="inherit" sx={{ fontSize: 14 }} /></IconButton> : null}
     </Row>}
   </Box>
 }
 
 /** Pin and close keep a small icon in a 24px target. */
-const tabActionSx = { fontSize: 14, height: 24, width: 24, '--edge-inset': '5px' }

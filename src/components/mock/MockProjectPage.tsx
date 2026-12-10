@@ -8,7 +8,7 @@ import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import List from '@mui/material/List'
 import Paper from '@mui/material/Paper'
@@ -16,7 +16,6 @@ import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
-import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo } from 'react'
 
@@ -113,11 +112,9 @@ export function MockProjectPage({
                 <Typography component="h1" noWrap sx={{ fontSize: { xs: 20, md: 23 }, fontWeight: 'fontWeightBold', letterSpacing: '-0.03em' }}>
                   {project.name}
                 </Typography>
-                <Tooltip title={favorite ? 'お気に入りを外す' : 'お気に入りに追加'}>
-                  <IconButton aria-label={favorite ? `${project.name}をお気に入りから外す` : `${project.name}をお気に入りに追加`} onClick={onToggleFavorite} size="small">
+                <IconButton label={favorite ? `${project.name}をお気に入りから外す` : `${project.name}をお気に入りに追加`} onClick={onToggleFavorite} tooltip={favorite ? 'お気に入りを外す' : 'お気に入りに追加'}>
                     {favorite ? <FavoriteOutlinedIcon color="warning" sx={{ fontSize: 18 }} /> : <FavoriteBorderOutlinedIcon sx={{ fontSize: 18 }} />}
                   </IconButton>
-                </Tooltip>
               </Stack>
               <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.2 }}>{project.path}</Typography>
               <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize', lineHeight: 1.65, mt: 0.65, maxWidth: 720 }}>{project.description}</Typography>

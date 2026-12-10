@@ -1,7 +1,7 @@
 import AddReactionOutlinedIcon from '../ui/icons/AddReactionOutlined'
 import Box from '@mui/material/Box'
 import Chip from '@mui/material/Chip'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../ui/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import { useState } from 'react'
 
@@ -82,7 +82,7 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
     })}
     <Tooltip title={t('common.reactions.add')}>
       <span>
-        <IconButton aria-haspopup="dialog" aria-label={t('common.reactions.addTo', { label })} disabled={disabled} onClick={(event) => setAnchor(event.currentTarget)} size="small">
+        <IconButton aria-haspopup="dialog" label={t('common.reactions.addTo', { label })} disabled={disabled} onClick={(event) => setAnchor(event.currentTarget)}>
           <AddReactionOutlinedIcon fontSize="small" />
         </IconButton>
       </span>

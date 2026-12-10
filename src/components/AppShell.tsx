@@ -7,9 +7,8 @@ import TimelineOutlinedIcon from '../ui/icons/TimelineOutlined'
 import WidgetsOutlinedIcon from '../ui/icons/WidgetsOutlined'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../ui/IconButton'
 import List from '@mui/material/List'
-import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 
@@ -60,11 +59,9 @@ export function AppShell({ children, mode, onModeChange, onPageChange, page }: A
         </Box>
         <Row sx={{ ...hairline('top'), justifyContent: 'space-between', pl: 1, pt: 1 }}>
           <Typography color="textSecondary" variant="caption">{t('common.shell.devScreen')}</Typography>
-          <Tooltip title={mode === 'dark' ? t('common.shell.switchToLight') : t('common.shell.switchToDark')}>
-            <IconButton aria-label={mode === 'dark' ? t('common.shell.switchToLight') : t('common.shell.switchToDark')} onClick={onModeChange}>
+          <IconButton label={mode === 'dark' ? t('common.shell.switchToLight') : t('common.shell.switchToDark')} onClick={onModeChange} tooltip>
               {mode === 'dark' ? <LightModeOutlinedIcon /> : <DarkModeOutlinedIcon />}
             </IconButton>
-          </Tooltip>
         </Row>
       </Box>
       <Box component="main" sx={{ flex: 1, minWidth: 0, px: { md: 3, xs: 2 }, py: 3 }}>

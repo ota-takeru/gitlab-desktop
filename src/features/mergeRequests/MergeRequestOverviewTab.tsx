@@ -4,7 +4,7 @@ import ReplayRoundedIcon from '../../ui/icons/ReplayRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -23,6 +23,7 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { formatNames } from './mergeActions'
 import { TemplateMenu } from './TemplateMenu'
 import { useAttachmentPaste } from './useAttachmentPaste'
+import styles from './MergeRequestOverviewTab.module.css'
 import { Row } from '../../components/Row'
 
 export function OverviewTab({ approvedBy, approvalsError, approvalsLoading, description, descriptionEdit, editDisabled, mergePanel, mergeRequest, onCancelEdit, onChangeEdit, onRerequestReview, onSaveEdit, onStartEdit, onUploadAttachment, reactions }: { approvedBy: GitLabUser[]; approvalsError: Error | null; approvalsLoading: boolean; description: string; descriptionEdit: { body: string; expected: string } | null; editDisabled: boolean; mergePanel?: React.ReactNode; mergeRequest: MergeRequest; onCancelEdit: () => void; onChangeEdit: (body: string) => void; onRerequestReview: (user: GitLabUser) => void; onSaveEdit: () => void; onStartEdit: () => void; onUploadAttachment?: (file: File) => Promise<string | null>; reactions?: React.ReactNode }) {
@@ -40,7 +41,7 @@ export function OverviewTab({ approvedBy, approvalsError, approvalsLoading, desc
     [t('mergeRequest.overview.reviewers'), mergeRequest.reviewers?.length ? <Stack component="span" key="reviewers" sx={{ alignItems: 'flex-start' }}>{mergeRequest.reviewers.map((user) => (
       <Row component="span" key={user.id}>
         <span>{user.name}</span>
-        {canRerequest && user.id !== session?.user.id ? <Tooltip title={t('mergeRequest.overview.rerequestReview')}><span><IconButton aria-label={t('mergeRequest.overview.rerequestReviewFrom', { name: user.name })} disabled={editDisabled} onClick={() => onRerequestReview(user)} size="small" sx={{ my: -0.5 }}><ReplayRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
+        {canRerequest && user.id !== session?.user.id ? <Tooltip title={t('mergeRequest.overview.rerequestReview')}><span><IconButton label={t('mergeRequest.overview.rerequestReviewFrom', { name: user.name })} disabled={editDisabled} onClick={() => onRerequestReview(user)} className={styles.inline}><ReplayRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
       </Row>
     ))}</Stack> : t('mergeRequest.common.none')],
     [t('mergeRequest.overview.approvals'), approvalsLoading ? t('mergeRequest.overview.approvalsLoading') : approvalsError ? t('mergeRequest.overview.approvalsUnavailable', { error: approvalsError.message }) : approvedBy.length ? t('mergeRequest.common.approvedBy', { count: approvedBy.length, names: formatNames(approvedBy.map((user) => user.name)) }) : t('mergeRequest.overview.notApproved')],
@@ -108,7 +109,7 @@ export function DescriptionPanel({ description, mergeRequest, onClose, onEdit }:
       <Row spacing={0.5} sx={{ ...hairline('bottom'), flexShrink: 0, pl: 2, pr: 0.5, py: 0.5 }}>
         <Typography color="textSecondary" sx={{ flex: 1 }} variant="overline">{t('mergeRequest.overview.description')}</Typography>
         <Button onClick={onEdit} size="small" startIcon={<EditOutlinedIcon />}>{t('mergeRequest.overview.editInOverview')}</Button>
-        <Tooltip title={t('mergeRequest.common.closeEsc')}><IconButton aria-label={t('mergeRequest.overview.closeDescription')} onClick={onClose}><CloseRoundedIcon /></IconButton></Tooltip>
+        <IconButton label={t('mergeRequest.overview.closeDescription')} onClick={onClose} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton>
       </Row>
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, py: 1.5 }}>
         <MockMarkdown body={description || t('mergeRequest.common.descriptionEmpty')} />

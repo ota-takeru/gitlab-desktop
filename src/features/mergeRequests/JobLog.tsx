@@ -3,7 +3,7 @@ import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -77,8 +77,8 @@ export function JobLog({ job, onOpenUrl, projectId, sessionId }: { job: Pipeline
         <PipelineStatus prefix="" status={job.status} />
         <Box sx={{ flex: 1 }} />
         {result.refreshing ? <Typography color="textSecondary" role="status" variant="caption">{t('mergeRequest.common.refreshing')}</Typography> : null}
-        <Tooltip title={t('mergeRequest.jobLog.refresh')}><span><IconButton aria-label={t('mergeRequest.jobLog.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
-        {job.webUrl ? <Tooltip title={t('mergeRequest.jobLog.openJob')}><IconButton aria-label={t('mergeRequest.jobLog.openJob')} onClick={() => onOpenUrl(job.webUrl)}><LaunchRoundedIcon /></IconButton></Tooltip> : null}
+        <Tooltip title={t('mergeRequest.jobLog.refresh')}><span><IconButton label={t('mergeRequest.jobLog.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+        {job.webUrl ? <IconButton label={t('mergeRequest.jobLog.openJob')} onClick={() => onOpenUrl(job.webUrl)} tooltip><LaunchRoundedIcon /></IconButton> : null}
       </Row>
       {active ? <Typography color="textSecondary" variant="caption">{autoRefresh ? t('mergeRequest.jobLog.autoRefreshOn') : t('mergeRequest.jobLog.autoRefreshOff')}</Typography> : null}
       {result.error && !result.data ? <Alert action={openButton} severity="error">{t('mergeRequest.jobLog.loadFailed', { error: result.error.message })}</Alert> : null}

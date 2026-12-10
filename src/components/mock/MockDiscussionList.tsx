@@ -16,7 +16,7 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogContentText from '@mui/material/DialogContentText'
 import DialogTitle from '@mui/material/DialogTitle'
 import Divider from '@mui/material/Divider'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
@@ -149,19 +149,19 @@ function DiscussionCard({
           </Box>
           <Box sx={{ flex: 1 }} />
           {canEditRoot ? (
-            <IconButton aria-label="コメントを編集" onClick={() => beginEdit('root', discussion.body)} size="small">
+            <IconButton label="コメントを編集" onClick={() => beginEdit('root', discussion.body)}>
               <EditOutlinedIcon sx={{ fontSize: 16 }} />
             </IconButton>
           ) : null}
           {canDeleteRoot ? (
-            <IconButton aria-label="コメントを削除" onClick={() => setDeleteTarget('root')} size="small">
+            <IconButton label="コメントを削除" onClick={() => setDeleteTarget('root')}>
               <DeleteOutlineOutlinedIcon sx={{ fontSize: 16 }} />
             </IconButton>
           ) : null}
           {isThread ? (
             isResolved ? <Chip icon={<CheckCircleOutlineOutlinedIcon />} label="解決済み" size="small" color="success" sx={{ fontSize: 'caption.fontSize', height: 22 }} /> : <Chip label="未解決" size="small" color="warning" sx={{ fontSize: 'caption.fontSize', height: 22 }} />
           ) : null}
-          <IconButton aria-label={expanded ? '議論を折りたたむ' : '議論を展開する'} onClick={() => setExpanded((current) => !current)} size="small">
+          <IconButton label={expanded ? '議論を折りたたむ' : '議論を展開する'} onClick={() => setExpanded((current) => !current)}>
             <ExpandMoreOutlinedIcon sx={{ fontSize: 17, transform: expanded ? 'rotate(180deg)' : undefined, transition: 'transform 120ms ease' }} />
           </IconButton>
         </Stack>
@@ -202,12 +202,12 @@ function DiscussionCard({
                         <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{reply.author.handle} · {reply.createdAt}{reply.edited ? ' · 編集済み' : ''}</Typography>
                         <Box sx={{ flex: 1 }} />
                         {canEditReply ? (
-                          <IconButton aria-label="返信を編集" onClick={() => beginEdit(replyTarget, reply.body)} size="small">
+                          <IconButton label="返信を編集" onClick={() => beginEdit(replyTarget, reply.body)}>
                             <EditOutlinedIcon sx={{ fontSize: 15 }} />
                           </IconButton>
                         ) : null}
                         {canDeleteReply ? (
-                          <IconButton aria-label="返信を削除" onClick={() => setDeleteTarget(replyTarget)} size="small">
+                          <IconButton label="返信を削除" onClick={() => setDeleteTarget(replyTarget)}>
                             <DeleteOutlineOutlinedIcon sx={{ fontSize: 15 }} />
                           </IconButton>
                         ) : null}

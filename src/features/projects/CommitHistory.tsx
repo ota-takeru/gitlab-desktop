@@ -4,7 +4,7 @@ import KeyboardReturnRoundedIcon from '../../ui/icons/KeyboardReturnRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
@@ -105,7 +105,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
     /></Suspense> : null}
     <Box sx={{ display: sha ? 'none' : 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
       <PaneHeader
-        actions={<Tooltip title={t('project.refresh')}><span><IconButton aria-label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>}
+        actions={<Tooltip title={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>}
         navigation={navigation}
         title={t('project.history.title', { project: projectName })}
       >
@@ -144,7 +144,7 @@ function PathFilter({ inputRef, onApply, path }: { inputRef: React.RefObject<HTM
       placeholder={t('project.history.pathPlaceholder')}
       slotProps={{
         htmlInput: { 'aria-label': t('project.history.pathLabel') },
-        input: { endAdornment: <InputAdornment position="end"><Tooltip title={t('project.search.submitTooltip')}><IconButton aria-label={t('project.search.submit')} edge="end" type="submit"><KeyboardReturnRoundedIcon /></IconButton></Tooltip></InputAdornment> },
+        input: { endAdornment: <InputAdornment position="end"><IconButton label={t('project.search.submit')} edge="end" type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton></InputAdornment> },
       }}
       value={draft}
     />

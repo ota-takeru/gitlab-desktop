@@ -10,7 +10,7 @@ import InsertEmoticonRoundedIcon from '../ui/icons/InsertEmoticonRounded'
 import LinkRoundedIcon from '../ui/icons/LinkRounded'
 import StrikethroughSRoundedIcon from '../ui/icons/StrikethroughSRounded'
 import TitleRoundedIcon from '../ui/icons/TitleRounded'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../ui/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import type { ReactNode } from 'react'
 
@@ -42,12 +42,11 @@ export function MarkdownToolbar({ disabled = false, onEmoji, onFormat }: { disab
         <Tooltip key={tool.format} title={tool.shortcut ? t('common.markdownToolbar.withShortcut', { label: t(tool.label), shortcut: tool.shortcut }) : t(tool.label)}>
           <span>
             <IconButton
-              aria-label={t('common.markdownToolbar.insert', { label: t(tool.label) })}
+              label={t('common.markdownToolbar.insert', { label: t(tool.label) })}
               disabled={disabled}
               onClick={() => onFormat(tool.format)}
               // Keep the textarea's selection while clicking.
               onMouseDown={(event) => event.preventDefault()}
-              size="small"
             >{tool.icon}</IconButton>
           </span>
         </Tooltip>
@@ -56,11 +55,10 @@ export function MarkdownToolbar({ disabled = false, onEmoji, onFormat }: { disab
         <span>
           <IconButton
             aria-haspopup="dialog"
-            aria-label={t('common.markdownToolbar.insert', { label: t('common.markdownToolbar.emoji') })}
+            label={t('common.markdownToolbar.insert', { label: t('common.markdownToolbar.emoji') })}
             disabled={disabled}
             onClick={(event) => onEmoji(event.currentTarget)}
             onMouseDown={(event) => event.preventDefault()}
-            size="small"
           ><InsertEmoticonRoundedIcon /></IconButton>
         </span>
       </Tooltip> : null}

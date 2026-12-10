@@ -21,7 +21,7 @@ import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Divider from '@mui/material/Divider'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../ui/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
@@ -54,6 +54,7 @@ import { UpdateNavButton } from '../components/UpdateNavButton'
 import { UserAvatar } from '../components/UserAvatar'
 import { ConditionSearchCombobox } from '../ui/prototype/ConditionSearchCombobox'
 import { StyleHelperSamples } from './StyleHelperSamples'
+import { IconButtonSamples } from './ActionSamples'
 import { DiscussionLayout } from '../features/mergeRequests/DiscussionLayout'
 import { DiscussionList } from '../features/mergeRequests/DiscussionList'
 import { ThreadOutline } from '../features/mergeRequests/ThreadOutline'
@@ -202,7 +203,7 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
             </Typography>
             <Divider />
             <Box sx={{ bgcolor: 'surface.list', border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden' }}>
-              <PaneHeader actions={<IconButton aria-label="更新（サンプル）" disabled><RefreshRoundedIcon /></IconButton>} subtitle="一覧ペインの見出し（サンプル）" title="ペイン見出し" />
+              <PaneHeader actions={<IconButton label="更新（サンプル）" disabled><RefreshRoundedIcon /></IconButton>} subtitle="一覧ペインの見出し（サンプル）" title="ペイン見出し" />
               <PaneStatus>2件取得</PaneStatus>
               <Box component="ul" sx={{ m: 0, p: 0 }}>
                 <ListRow leading={<MergeRequestStateIcon state="opened" />} onOpen={() => undefined} selected>
@@ -220,7 +221,7 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
               </Box>
             </Box>
             <Box sx={{ bgcolor: 'surface.list', border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden' }}>
-              <PaneHeader actions={<IconButton aria-label="更新（タブ付きサンプル）" disabled><RefreshRoundedIcon /></IconButton>} navigation={<PaneNavigation heading={<Typography component="div" noWrap variant="h1">サンプルの名前</Typography>} tabs={<Tabs aria-label="並列の一覧（サンプル）" value="first"><Tab label="一覧A" value="first" /><Tab label="一覧B" value="second" /></Tabs>} />} title="タブで切り替える一覧（サンプル）" />
+              <PaneHeader actions={<IconButton label="更新（タブ付きサンプル）" disabled><RefreshRoundedIcon /></IconButton>} navigation={<PaneNavigation heading={<Typography component="div" noWrap variant="h1">サンプルの名前</Typography>} tabs={<Tabs aria-label="並列の一覧（サンプル）" value="first"><Tab label="一覧A" value="first" /><Tab label="一覧B" value="second" /></Tabs>} />} title="タブで切り替える一覧（サンプル）" />
               <PaneStatus>並列の一覧は名前の下のタブで切り替える</PaneStatus>
             </Box>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Kbd>J</Kbd><Kbd>K</Kbd><Typography color="textSecondary" variant="caption">キーボード操作の表示</Typography></Stack>
@@ -286,6 +287,15 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
       </Card>
 
       <CatalogFrameParts />
+
+      <Card component="section" id="catalog-icon-button">
+        <CardContent>
+          <Stack spacing={2}>
+            <Typography component="h2" variant="h2">IconButton</Typography>
+            <IconButtonSamples />
+          </Stack>
+        </CardContent>
+      </Card>
 
       <Card component="section" id="catalog-style-helpers">
         <CardContent>

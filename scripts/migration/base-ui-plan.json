@@ -185,7 +185,8 @@
       "metrics": {
         "import:@mui/icons-material/": 0
       },
-      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed; the 156 icons generated from @material-design-icons/svg into src/ui/icons, and the generator", "done": "2026-12-11, branch migration/s1-icons: no screenshot changed; CI's screenshot comparison passed at 076dd94, so no baselines were rebuilt. scripts/icons-generate.mjs (npm run icons:generate, --check in test:release) generated 157 icons into src/ui/icons from @material-design-icons/svg 0.14.15 and rewrote the imports; the app imports 157 icons now, one more than the 156 counted at the start. Decisions: src/ui/icons/createIcon.ts is MUI's createSvgIcon for now, because 71 icons take sx, 24 color and 123 fontSize, and D7 changes only the import paths; a ceiling of 1 was added for import:@mui/material/utils, removed by s4-theme's target import:@mui/ 0.",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed; the 156 icons generated from @material-design-icons/svg into src/ui/icons, and the generator",
+      "done": "2026-12-11, branch migration/s1-icons: no screenshot changed; CI's screenshot comparison passed at 076dd94, so no baselines were rebuilt. scripts/icons-generate.mjs (npm run icons:generate, --check in test:release) generated 157 icons into src/ui/icons from @material-design-icons/svg 0.14.15 and rewrote the imports; the app imports 157 icons now, one more than the 156 counted at the start. Decisions: src/ui/icons/createIcon.ts is MUI's createSvgIcon for now, because 71 icons take sx, 24 color and 123 fontSize, and D7 changes only the import paths; a ceiling of 1 was added for import:@mui/material/utils, removed by s4-theme's target import:@mui/ 0.",
       "screens": true
     },
     {
@@ -827,7 +828,7 @@
     "import:@mui/material/Divider": 14,
     "import:@mui/material/Fade": 1,
     "import:@mui/material/FormControlLabel": 7,
-    "import:@mui/material/IconButton": 34,
+    "import:@mui/material/IconButton": 1,
     "import:@mui/material/InputAdornment": 8,
     "import:@mui/material/InputBase": 2,
     "import:@mui/material/Link": 4,
@@ -854,7 +855,7 @@
     "import:@mui/material/TextField": 26,
     "import:@mui/material/ToggleButton": 7,
     "import:@mui/material/ToggleButtonGroup": 7,
-    "import:@mui/material/Tooltip": 42,
+    "import:@mui/material/Tooltip": 37,
     "import:@mui/material/Typography": 84,
     "import:@mui/material/locale": 1,
     "import:@mui/material/utils": 1,
@@ -864,7 +865,7 @@
     "pattern:muiClass": 79,
     "pattern:muiShapedProp": 3,
     "pattern:slotProps": 48,
-    "pattern:sx": 1314,
+    "pattern:sx": 1311,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
   }

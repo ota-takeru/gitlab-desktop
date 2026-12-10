@@ -7,7 +7,7 @@ import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import Checkbox from '@mui/material/Checkbox'
 import FormControlLabel from '@mui/material/FormControlLabel'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
@@ -222,18 +222,15 @@ export function ReviewComposer({
             {onUploadAttachment ? (
             <Tooltip title={t('review.composer.attach.tooltip')}>
               <span>
-                <IconButton aria-label={uploading ? t('review.composer.attach.uploading') : t('review.composer.attach.button')} component="label" disabled={targetControlsDisabled} size="small">
+                <IconButton label={uploading ? t('review.composer.attach.uploading') : t('review.composer.attach.button')} disabled={targetControlsDisabled} fileInput={{
+                  'aria-label': t('review.composer.attach.input'),
+                  onChange: (event) => {
+                    const file = event.currentTarget.files?.[0]
+                    event.currentTarget.value = ''
+                    if (file) void uploadAttachment(file)
+                  },
+                }}>
                   <AttachFileRoundedIcon />
-                  <input
-                    aria-label={t('review.composer.attach.input')}
-                    hidden
-                    onChange={(event) => {
-                      const file = event.currentTarget.files?.[0]
-                      event.currentTarget.value = ''
-                      if (file) void uploadAttachment(file)
-                    }}
-                    type="file"
-                  />
                 </IconButton>
               </span>
             </Tooltip>

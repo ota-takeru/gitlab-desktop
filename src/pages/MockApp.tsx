@@ -15,7 +15,7 @@ import Card from '@mui/material/Card'
 import CardActionArea from '@mui/material/CardActionArea'
 import CardContent from '@mui/material/CardContent'
 import Chip from '@mui/material/Chip'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
@@ -24,7 +24,6 @@ import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
-import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo, useState } from 'react'
 
@@ -529,11 +528,9 @@ function ProjectsView({ favoriteOverrides, onOpenProject, onToggleFavorite, proj
                     </Stack>
                   </CardContent>
                 </CardActionArea>
-                <Tooltip title={favorite ? 'お気に入りを外す' : 'お気に入りに追加'}>
-                  <IconButton aria-label={favorite ? `${project.name}をお気に入りから外す` : `${project.name}をお気に入りに追加`} onClick={() => onToggleFavorite(project.id)} size="small" sx={{ position: 'absolute', right: 9, top: 9, zIndex: 1 }}>
+                <Box sx={{ position: 'absolute', right: 9, top: 9, zIndex: 1 }}><IconButton label={favorite ? `${project.name}をお気に入りから外す` : `${project.name}をお気に入りに追加`} onClick={() => onToggleFavorite(project.id)} tooltip={favorite ? 'お気に入りを外す' : 'お気に入りに追加'}>
                     {favorite ? <FavoriteOutlinedIcon color="warning" sx={{ fontSize: 18 }} /> : <FavoriteBorderOutlinedIcon sx={{ fontSize: 18 }} />}
-                  </IconButton>
-                </Tooltip>
+                  </IconButton></Box>
               </Card>
             )
           })}
