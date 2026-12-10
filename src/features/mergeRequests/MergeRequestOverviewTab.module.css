@@ -1,0 +1,4 @@
+/* The re-request button sits in a line of text, so it gives back its padding above and below. */
+.inline {
+  margin-block: -4px;
+}

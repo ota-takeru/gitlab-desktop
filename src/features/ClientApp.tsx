@@ -11,7 +11,7 @@ import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../ui/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import MenuItem from '@mui/material/MenuItem'
@@ -592,7 +592,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
     navigate(last.route, last.params)
   }
   // Opening by URL is a one-off action of the MR list, beside its title.
-  const hubActions = hubTab ? <Tooltip title={t('app.openUrl.tooltip')}><IconButton aria-label={t('app.openUrl.label')} onClick={() => setOpenUrlDialog(true)}><LinkRoundedIcon /></IconButton></Tooltip> : undefined
+  const hubActions = hubTab ? <IconButton label={t('app.openUrl.label')} onClick={() => setOpenUrlDialog(true)} tooltip={t('app.openUrl.tooltip')}><LinkRoundedIcon /></IconButton> : undefined
   // A project's screen shows its name over tabs for its MRs, its history, its code and its branches.
   const projectTab = route === 'overview' || route === 'history' || route === 'branches' || route === 'code' ? route : route === 'mrs' && hubTab === null && params.projectId && params.projectName ? 'mrs' : null
   const projectBase = { projectId: params.projectId, projectName: params.projectName ?? t('project.fallbackName', { id: params.projectId }), ...(params.projectUrl ? { projectUrl: params.projectUrl } : {}) }
@@ -631,7 +631,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
           <Row sx={{ justifyContent: navCollapsed ? 'center' : 'flex-start', minHeight: 36, mb: 1 }}>
             <Tooltip placement="right" title={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}>
               <IconButton
-                aria-label={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}
+                label={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}
                 onClick={() => { stopPeek(); toggleSidebar() }}
               >
                 {sidebarIsCollapsed ? <MenuRoundedIcon /> : <MenuOpenRoundedIcon />}

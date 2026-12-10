@@ -6,7 +6,7 @@ import TextSnippetOutlinedIcon from '../../ui/icons/TextSnippetOutlined'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
@@ -16,7 +16,6 @@ import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
-import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 
 import { StatusPill, type StatusTone } from '../StatusPill'
@@ -99,11 +98,9 @@ export function MockMrList({
               サンプルデータ · {mergeRequests.length}件のMR
             </Typography>
           </Box>
-          <Tooltip title={filter === 'needs-review' ? 'すべて表示' : '要レビューだけ表示'}>
-            <IconButton aria-label={filter === 'needs-review' ? 'すべて表示' : '要レビューだけ表示'} onClick={() => onFilterChange(filter === 'needs-review' ? 'all' : 'needs-review')} size="small">
+          <IconButton label={filter === 'needs-review' ? 'すべて表示' : '要レビューだけ表示'} onClick={() => onFilterChange(filter === 'needs-review' ? 'all' : 'needs-review')} tooltip>
               <FilterListOutlinedIcon sx={{ fontSize: 18 }} />
             </IconButton>
-          </Tooltip>
         </Stack>
         <TextField
           fullWidth

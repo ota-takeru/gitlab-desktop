@@ -2,7 +2,7 @@ import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import ListSubheader from '@mui/material/ListSubheader'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
@@ -187,7 +187,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   const end = <>
         {data?.updatedAt ? <Box sx={{ flexShrink: 0 }}><RelativeTime prefix={t('review.local.updatedAt')} value={new Date(data.updatedAt).toISOString()} /></Box> : null}
         {changes.isFetching && data ? <Typography color="textSecondary" role="status" sx={{ flexShrink: 0 }} variant="caption">{t('review.local.reloading')}</Typography> : changes.dataUpdatedAt && data ? <Box sx={{ flexShrink: 0 }}><RelativeTime prefix={t('review.local.readAt')} value={new Date(changes.dataUpdatedAt).toISOString()} /></Box> : null}
-        <Tooltip title={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} aria-label={t('review.local.reload')} onClick={reload} ref={focusOnMount('linked')} size="small"><RefreshRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
+        <Tooltip title={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} label={t('review.local.reload')} onClick={reload} ref={focusOnMount('linked')}><RefreshRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
         <Button disabled={unlinking} onClick={() => void unlink()} size="small" sx={{ flexShrink: 0 }}>{t('review.local.unlink')}</Button>
   </>
   return (

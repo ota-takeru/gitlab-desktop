@@ -11,7 +11,7 @@ import CardContent from '@mui/material/CardContent'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../ui/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -296,11 +296,9 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
       <Row aria-label={t('common.update.label')} component="section" spacing={0.5} sx={{ minWidth: 0 }}>
         <WarningAmberRoundedIcon color="warning" fontSize="inherit" />
         <Typography color="warning" noWrap role="status" sx={{ minWidth: 0 }} title={message} variant="caption">{message}</Typography>
-        <Tooltip title={t('common.update.close')}>
-          <IconButton aria-label={t('common.update.closeNotice')} onClick={onClose} size="small" sx={{ flexShrink: 0, fontSize: 16, p: 0.5, '--edge-inset': '4px' }}>
+        <IconButton label={t('common.update.closeNotice')} onClick={onClose} compact tooltip={t('common.update.close')}>
             <CloseRoundedIcon fontSize="inherit" />
           </IconButton>
-        </Tooltip>
       </Row>
       {installingDialog}
     </>

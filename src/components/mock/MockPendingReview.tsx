@@ -12,7 +12,7 @@ import DialogContentText from '@mui/material/DialogContentText'
 import DialogTitle from '@mui/material/DialogTitle'
 import Divider from '@mui/material/Divider'
 import FormControlLabel from '@mui/material/FormControlLabel'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
@@ -120,8 +120,8 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
                       </Typography>
                     </Stack>
                     <Stack direction="row" spacing={0.25} sx={{ flexShrink: 0 }}>
-                      <IconButton aria-label={`未公開コメント${index + 1}（${target}）を編集`} onClick={() => startEdit(item)} size="small" title={`${target}を編集`}><EditOutlinedIcon sx={{ fontSize: 17 }} /></IconButton>
-                      <IconButton aria-label={`未公開コメント${index + 1}（${target}）を削除`} onClick={() => deletePending(item.id)} size="small" title={`${target}を削除`}><DeleteOutlineOutlinedIcon sx={{ fontSize: 17 }} /></IconButton>
+                      <IconButton label={`未公開コメント${index + 1}（${target}）を編集`} onClick={() => startEdit(item)} title={`${target}を編集`}><EditOutlinedIcon sx={{ fontSize: 17 }} /></IconButton>
+                      <IconButton label={`未公開コメント${index + 1}（${target}）を削除`} onClick={() => deletePending(item.id)} title={`${target}を削除`}><DeleteOutlineOutlinedIcon sx={{ fontSize: 17 }} /></IconButton>
                     </Stack>
                   </Stack>
                   {item.resolution ? <Typography color={item.resolution === 'resolved' ? 'success' : 'warning'} sx={{ fontSize: 'caption.fontSize' }}>{item.resolution === 'resolved' ? '投稿時に解決' : '投稿時に再開'}</Typography> : null}

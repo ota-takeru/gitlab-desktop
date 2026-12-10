@@ -6,7 +6,7 @@ import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -93,8 +93,8 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
   return <Box onKeyDown={onKeyDown} ref={rootRef} sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, outline: 'none' }} tabIndex={-1}>
     <PaneHeader
       actions={<>
-        {projectUrl ? <Tooltip title={t('project.history.openInGitLab')}><IconButton aria-label={t('project.history.openInGitLab')} onClick={openInGitLab}><LaunchRoundedIcon /></IconButton></Tooltip> : null}
-        <Tooltip title={t('project.refresh')}><span><IconButton aria-label={t('project.refresh')} disabled={commit.loading || commit.refreshing} onClick={refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+        {projectUrl ? <IconButton label={t('project.history.openInGitLab')} onClick={openInGitLab} tooltip><LaunchRoundedIcon /></IconButton> : null}
+        <Tooltip title={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={commit.loading || commit.refreshing} onClick={refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
       </>}
       navigation={navigation}
       title={commit.data?.title || t('project.history.title', { project: projectName })}
@@ -102,8 +102,8 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
       <Bar spacing={0.5}>
         <Button onClick={onBack} startIcon={<ArrowBackRoundedIcon />}>{t('project.history.back')}</Button>
         {newer || older ? <Row spacing={0.25} sx={{ ml: 'auto !important' }}>
-          <Tooltip title={t('project.history.newer')}><span><IconButton aria-label={t('project.history.newer')} disabled={!newer} onClick={() => { if (newer) onSelect(newer) }}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
-          <Tooltip title={t('project.history.older')}><span><IconButton aria-label={t('project.history.older')} disabled={!older} onClick={() => { if (older) onSelect(older) }}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
+          <Tooltip title={t('project.history.newer')}><span><IconButton label={t('project.history.newer')} disabled={!newer} onClick={() => { if (newer) onSelect(newer) }}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
+          <Tooltip title={t('project.history.older')}><span><IconButton label={t('project.history.older')} disabled={!older} onClick={() => { if (older) onSelect(older) }}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
         </Row> : null}
       </Bar>
     </PaneHeader>

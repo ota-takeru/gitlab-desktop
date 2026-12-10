@@ -7,7 +7,7 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
@@ -84,27 +84,17 @@ function lineCommentPosition(file: MockChangedFile, line: MockDiffLine, sha: str
 
 function AddLineCommentButton({ line, onAddComment, sideLabel }: { line: number; onAddComment: () => void; sideLabel: string }) {
   return (
+    <Box className="line-comment-action" sx={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', '&:focus-within': { opacity: 1 } }}>
     <IconButton
-      aria-label={`${sideLabel}${line}行目にコメント`}
-      className="line-comment-action"
+      label={`${sideLabel}${line}行目にコメント`}
+      compact
       onClick={onAddComment}
-      size="small"
-      sx={{
-        bgcolor: 'background.paper',
-        color: 'primary.main',
-        minWidth: 22,
-        p: 0.2,
-        position: 'absolute',
-        right: 2,
-        top: '50%',
-        transform: 'translateY(-50%)',
-        '&:hover': { bgcolor: 'action.selected' },
-        '&:focus-visible': { opacity: 1 },
-      }}
       title={`${sideLabel}${line}行目にコメント`}
+      tone="primary"
     >
       <CommentOutlinedIcon sx={{ fontSize: 14 }} />
     </IconButton>
+    </Box>
   )
 }
 
@@ -279,7 +269,7 @@ export function MockDiffView({ files, discussions, selectedPath, onSelectPath, o
             <Chip label={`−${selectedFile.deletions}`} size="small" sx={{ bgcolor: 'diff.deletedBackground', color: 'diff.deletedText', fontSize: 'caption.fontSize', height: 20 }} />
           </Stack>
           <Box sx={{ flex: '1 1 8px', minWidth: 8 }} />
-          <IconButton aria-label="このファイルにコメント" onClick={() => onAddComment?.({ path: selectedFile.path, side: 'new', sha: contentVersionLabel, scope: commentScope })} size="small" sx={{ color: 'primary.main', p: 0.45 }} title="このファイルにコメント">
+          <IconButton label="このファイルにコメント" onClick={() => onAddComment?.({ path: selectedFile.path, side: 'new', sha: contentVersionLabel, scope: commentScope })} title="このファイルにコメント" tone="primary">
             <AddCommentOutlinedIcon sx={{ fontSize: 17 }} />
           </IconButton>
           <ToggleButtonGroup

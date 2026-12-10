@@ -8,7 +8,7 @@ import LightModeOutlinedIcon from '../../ui/icons/LightModeOutlined'
 import RateReviewOutlinedIcon from '../../ui/icons/RateReviewOutlined'
 import SearchOutlinedIcon from '../../ui/icons/SearchOutlined'
 import Box from '@mui/material/Box'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
@@ -70,15 +70,12 @@ export function MockSidebar({
             '@media (max-width: 1100px)': { display: 'none' },
           }}
         >
-          <Tooltip title={collapsed ? 'ナビゲーションを展開' : 'ナビゲーションを折りたたむ'}>
-            <IconButton
-              aria-label={collapsed ? 'ナビゲーションを展開' : 'ナビゲーションを折りたたむ'}
+          <IconButton
+              label={collapsed ? 'ナビゲーションを展開' : 'ナビゲーションを折りたたむ'}
               onClick={onToggleCollapsed}
-              size="small"
-            >
+             tooltip>
               {collapsed ? <ChevronRightOutlinedIcon sx={{ fontSize: 18 }} /> : <ChevronLeftOutlinedIcon sx={{ fontSize: 18 }} />}
             </IconButton>
-          </Tooltip>
         </Stack>
 
         <Box component="nav" aria-label="モック画面のナビゲーション" sx={{ mt: 0.75 }}>
@@ -147,20 +144,15 @@ export function MockSidebar({
             '@media (max-width: 1100px)': { flexDirection: 'column', justifyContent: 'center' },
           }}
         >
-          <Tooltip title="基盤画面へ戻る">
-            <IconButton aria-label="基盤画面へ戻る" onClick={onBackToFoundation} size="small">
+          <IconButton label="基盤画面へ戻る" onClick={onBackToFoundation} tooltip>
               <HistoryOutlinedIcon sx={{ fontSize: 17 }} />
             </IconButton>
-          </Tooltip>
-          <Tooltip title={mode === 'dark' ? 'ライトモード' : 'ダークモード'}>
-            <IconButton
-              aria-label={mode === 'dark' ? 'ライトモードに切り替え' : 'ダークモードに切り替え'}
+          <IconButton
+              label={mode === 'dark' ? 'ライトモードに切り替え' : 'ダークモードに切り替え'}
               onClick={onModeChange}
-              size="small"
-            >
+             tooltip={mode === 'dark' ? 'ライトモード' : 'ダークモード'}>
               {mode === 'dark' ? <LightModeOutlinedIcon sx={{ fontSize: 17 }} /> : <DarkModeOutlinedIcon sx={{ fontSize: 17 }} />}
             </IconButton>
-          </Tooltip>
         </Stack>
       </Stack>
     </Box>

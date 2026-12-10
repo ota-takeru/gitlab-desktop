@@ -16,7 +16,7 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
@@ -1080,15 +1080,15 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
     <Box component="section" ref={sectionRef} sx={activeTab === 'changes' ? { display: 'flex', flexDirection: 'column', height: '100%', minHeight: CHANGES_MIN_HEIGHT, width: '100%' } : { minHeight: '100%', width: '100%' }}>
       <Box component="header" data-sticky-header="true" ref={headerRef} sx={{ bgcolor: 'background.default', ...hairline('bottom', { position: false }), flexShrink: 0, position: 'sticky', px: 2, pt: 1.5, top: 0, zIndex: 2 }}>
         <Bar spacing={0.5} sx={{ flexWrap: 'wrap', justifyContent: 'flex-end', minHeight: 32, rowGap: 0.5 }}>
-          {onBack ? <Tooltip title={`${backLabel} (Esc)`}><IconButton aria-label={backLabel} onClick={onBack}><ArrowBackRoundedIcon /></IconButton></Tooltip> : null}
+          {onBack ? <IconButton label={backLabel} onClick={onBack} tooltip={`${backLabel} (Esc)`}><ArrowBackRoundedIcon /></IconButton> : null}
           {/* Left: where this MR is and the icon tools for this page. Right: labelled actions. */}
           <Row spacing={0.5} sx={{ flex: '1 1 280px', minWidth: 0 }}>
             <Tooltip title={mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })}><Button color="inherit" onClick={onOpenProject} sx={{ color: 'text.secondary', fontWeight: 400, minHeight: 24, minWidth: 0, px: 1 }}><Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })}</Box></Button></Tooltip>
             <Typography color="textSecondary" sx={{ flexShrink: 0 }} variant="body2">!{mergeRequest.iid}</Typography>
-            <Tooltip title={t('mergeRequest.detail.copyLink')}><IconButton aria-label={t('mergeRequest.detail.copyLink')} onClick={() => void copyLink()}><LinkRoundedIcon /></IconButton></Tooltip>
-            <Tooltip title={t('mergeRequest.common.openInGitLab')}><IconButton aria-label={t('mergeRequest.common.openInGitLab')} onClick={() => void shownGitLabUrl().then(openInGitLab)}><LaunchRoundedIcon /></IconButton></Tooltip>
-            <Tooltip title={pinnedNow ? t('mergeRequest.common.unpin') : t('mergeRequest.common.pin')}><IconButton aria-label={pinnedNow ? t('mergeRequest.common.unpin') : t('mergeRequest.common.pin')} color={pinnedNow ? 'primary' : 'default'} onClick={() => workspace.togglePinned({ projectId: resourceId, iid }, tabMeta ?? undefined)}>{pinnedNow ? <PushPinIcon /> : <PushPinOutlinedIcon />}</IconButton></Tooltip>
-            <Tooltip title={refreshing ? t('mergeRequest.common.refreshing') : t('mergeRequest.detail.refreshTooltip')}><span><IconButton aria-label={t('mergeRequest.detail.refresh')} disabled={refreshing} onClick={refreshAll}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+            <IconButton label={t('mergeRequest.detail.copyLink')} onClick={() => void copyLink()} tooltip><LinkRoundedIcon /></IconButton>
+            <IconButton label={t('mergeRequest.common.openInGitLab')} onClick={() => void shownGitLabUrl().then(openInGitLab)} tooltip><LaunchRoundedIcon /></IconButton>
+            <IconButton label={pinnedNow ? t('mergeRequest.common.unpin') : t('mergeRequest.common.pin')} tone={pinnedNow ? 'primary' : undefined} onClick={() => workspace.togglePinned({ projectId: resourceId, iid }, tabMeta ?? undefined)} tooltip>{pinnedNow ? <PushPinIcon /> : <PushPinOutlinedIcon />}</IconButton>
+            <Tooltip title={refreshing ? t('mergeRequest.common.refreshing') : t('mergeRequest.detail.refreshTooltip')}><span><IconButton label={t('mergeRequest.detail.refresh')} disabled={refreshing} onClick={refreshAll}><RefreshRoundedIcon /></IconButton></span></Tooltip>
             {currentResult.stale ? <Tooltip title={t('mergeRequest.detail.staleTooltip')}><Typography color="textSecondary" noWrap sx={{ flexShrink: 0, pl: 0.5 }} variant="caption">{t('mergeRequest.common.savedAt', { time: formatFetchedAt(currentResult.snapshot?.fetchedAt) })}</Typography></Tooltip> : null}
           </Row>
           <Row spacing={1} sx={{ flexShrink: 0 }}>

@@ -10,7 +10,7 @@ import SearchRoundedIcon from '../../ui/icons/SearchRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
@@ -72,7 +72,7 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
   return (
     <Box component="section" sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
       <PaneHeader
-        actions={<Tooltip title={t('project.refresh')}><span><IconButton aria-label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>}
+        actions={<Tooltip title={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>}
         navigation={navigation}
         subtitle={t('project.branches.subtitle')}
         title={t('project.branches.title', { project: projectName })}
@@ -87,7 +87,7 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
               htmlInput: { 'aria-label': t('project.branches.searchLabel') },
               input: {
                 startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ color: 'text.secondary', fontSize: 18 }} /></InputAdornment>,
-                endAdornment: <InputAdornment position="end"><Tooltip title={t('project.search.submitTooltip')}><IconButton aria-label={t('project.search.submit')} edge="end" type="submit"><KeyboardReturnRoundedIcon /></IconButton></Tooltip></InputAdornment>,
+                endAdornment: <InputAdornment position="end"><IconButton label={t('project.search.submit')} edge="end" type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton></InputAdornment>,
               },
             }}
             value={searchInput}
@@ -109,8 +109,8 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
 function BranchRow({ branch, onOpenInGitLab, onShowHistory, onShowMergeRequests }: { branch: GitLabBranch; onOpenInGitLab: (url: string) => Promise<void>; onShowHistory?: (branch: string) => void; onShowMergeRequests: (branch: string) => void }) {
   const t = useT()
   const actions = <>
-    {onShowHistory ? <Tooltip title={t('project.branches.showHistory')}><IconButton aria-label={t('project.branches.showHistoryNamed', { branch: branch.name })} onClick={() => onShowHistory(branch.name)}><HistoryRoundedIcon /></IconButton></Tooltip> : null}
-    {branch.webUrl ? <Tooltip title={t('project.branches.openInGitLab')}><IconButton aria-label={t('project.branches.openNamedInGitLab', { branch: branch.name })} onClick={() => void onOpenInGitLab(branch.webUrl)}><LaunchRoundedIcon /></IconButton></Tooltip> : null}
+    {onShowHistory ? <IconButton label={t('project.branches.showHistoryNamed', { branch: branch.name })} onClick={() => onShowHistory(branch.name)} tooltip={t('project.branches.showHistory')}><HistoryRoundedIcon /></IconButton> : null}
+    {branch.webUrl ? <IconButton label={t('project.branches.openNamedInGitLab', { branch: branch.name })} onClick={() => void onOpenInGitLab(branch.webUrl)} tooltip={t('project.branches.openInGitLab')}><LaunchRoundedIcon /></IconButton> : null}
   </>
   return <ListRow actions={actions} ariaLabel={t('project.branches.showMergeRequests', { branch: branch.name })} leading={<AltRouteRoundedIcon sx={{ color: 'text.secondary', fontSize: 16 }} />} onOpen={() => onShowMergeRequests(branch.name)}>
     <Row spacing={1} sx={{ minWidth: 0 }}>

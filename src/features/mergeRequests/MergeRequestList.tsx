@@ -21,7 +21,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogActions from '@mui/material/DialogActions'
 import DialogTitle from '@mui/material/DialogTitle'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
@@ -330,8 +330,8 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
       <PaneHeader
         actions={<>
           {actions}
-          <Tooltip title={t('mrList.saved.title')}><IconButton aria-label={t('mrList.header.manageSaved', { count: savedSearches.length })} onClick={() => setSavedSearchesOpen(true)}><BookmarksOutlinedIcon /></IconButton></Tooltip>
-          <Tooltip title={t('mrList.header.refresh')}><span><IconButton aria-label={t('mrList.header.refresh')} disabled={result.loading || result.refreshing} onClick={() => { result.refresh(); setRefreshes((count) => count + 1) }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+          <IconButton label={t('mrList.header.manageSaved', { count: savedSearches.length })} onClick={() => setSavedSearchesOpen(true)} tooltip={t('mrList.saved.title')}><BookmarksOutlinedIcon /></IconButton>
+          <Tooltip title={t('mrList.header.refresh')}><span><IconButton label={t('mrList.header.refresh')} disabled={result.loading || result.refreshing} onClick={() => { result.refresh(); setRefreshes((count) => count + 1) }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
         </>}
         navigation={navigation}
         title={title}
@@ -404,7 +404,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
                         <Button onClick={() => { applySavedSearch(saved); setSavedSearchesOpen(false) }} sx={{ flex: 1, justifyContent: 'flex-start', minWidth: 0, overflowWrap: 'anywhere', textAlign: 'left', whiteSpace: 'normal' }}>
                           {saved.label}
                         </Button>
-                        <Tooltip title={t('mrList.saved.delete')}><IconButton aria-label={t('mrList.saved.deleteAria', { name: saved.label })} onClick={() => deleteSavedSearch(saved.id)}><DeleteOutlineRoundedIcon /></IconButton></Tooltip>
+                        <IconButton label={t('mrList.saved.deleteAria', { name: saved.label })} onClick={() => deleteSavedSearch(saved.id)} tooltip={t('mrList.saved.delete')}><DeleteOutlineRoundedIcon /></IconButton>
                       </Row>
                       <Row spacing={1}>
                         <TextField fullWidth label={t('mrList.saved.name')} onChange={(event) => setRenameLabels((current) => ({ ...current, [saved.id]: event.target.value }))} value={renameLabels[saved.id] ?? saved.label} />
@@ -763,15 +763,15 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
   // CI is shown only when GitLab included it; the row does not offer a lookup.
   const pipeline = mergeRequest.pipeline
   const hasUnread = unread !== undefined && unread > 0
-  const pinButton = <Tooltip title={pinned ? t('mrList.row.unpin') : t('mrList.row.pin')}><IconButton aria-label={pinned ? t('mrList.row.unpinAria', { iid: mergeRequest.iid }) : t('mrList.row.pinAria', { iid: mergeRequest.iid })} color={pinned ? 'primary' : 'default'} onClick={() => handlers.togglePinned(mergeRequest)}>{pinned ? <PushPinIcon /> : <PushPinOutlinedIcon />}</IconButton></Tooltip>
+  const pinButton = <IconButton label={pinned ? t('mrList.row.unpinAria', { iid: mergeRequest.iid }) : t('mrList.row.pinAria', { iid: mergeRequest.iid })} tone={pinned ? 'primary' : undefined} onClick={() => handlers.togglePinned(mergeRequest)} tooltip={pinned ? t('mrList.row.unpin') : t('mrList.row.pin')}>{pinned ? <PushPinIcon /> : <PushPinOutlinedIcon />}</IconButton>
 
   return (
     <ListRow
       actions={<>
         {previewing
-          ? <Tooltip title={t('mrList.row.closePreview')}><IconButton aria-label={t('mrList.row.closePreviewAria', { iid: mergeRequest.iid })} aria-pressed color="primary" onClick={() => handlers.preview(mergeRequest)}><VisibilityOffOutlinedIcon /></IconButton></Tooltip>
-          : <Tooltip title={t('mrList.row.preview')}><IconButton aria-label={t('mrList.row.previewAria', { iid: mergeRequest.iid })} onClick={(event) => handlers.preview(mergeRequest, event.detail > 0 ? { x: event.clientX, y: event.clientY } : undefined)}><VisibilityOutlinedIcon /></IconButton></Tooltip>}
-        {pipeline?.webUrl ? <Tooltip title={t('mrList.row.openPipeline')}><IconButton aria-label={t('mrList.row.openPipelineAria', { iid: mergeRequest.iid })} onClick={() => void handlers.openPipeline(pipeline.webUrl)}><LaunchRoundedIcon /></IconButton></Tooltip> : null}
+          ? <IconButton label={t('mrList.row.closePreviewAria', { iid: mergeRequest.iid })} pressed tone="primary" onClick={() => handlers.preview(mergeRequest)} tooltip={t('mrList.row.closePreview')}><VisibilityOffOutlinedIcon /></IconButton>
+          : <IconButton label={t('mrList.row.previewAria', { iid: mergeRequest.iid })} onClick={(event) => handlers.preview(mergeRequest, event.detail > 0 ? { x: event.clientX, y: event.clientY } : undefined)} tooltip={t('mrList.row.preview')}><VisibilityOutlinedIcon /></IconButton>}
+        {pipeline?.webUrl ? <IconButton label={t('mrList.row.openPipelineAria', { iid: mergeRequest.iid })} onClick={() => void handlers.openPipeline(pipeline.webUrl)} tooltip={t('mrList.row.openPipeline')}><LaunchRoundedIcon /></IconButton> : null}
         {pinned ? null : pinButton}
       </>}
       // The state leads the row as an icon, so a list reads by shape and colour before words.
