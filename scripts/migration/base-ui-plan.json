@@ -170,7 +170,7 @@
       ],
       "metrics": {
         "import:@mui/material/useMediaQuery": 0
-      }, "done": "2026-12-10, branch migration/s1-media-query: src/ui/useMediaQuery.ts (useSyncExternalStore over matchMedia, with tests) replaces MUI's useMediaQuery in ClientApp. It reads the query on the first render, where MUI's read it after; the narrow navigation is right from the first frame and the settled screens do not change, so ui:check was not run."
+      }
     },
     {
       "id": "s1-icons",
