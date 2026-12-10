@@ -63,6 +63,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           action={notice?.onAction ? <Button color="inherit" onClick={() => { notice.onAction?.(); closeNotice() }} size="small">{notice.actionLabel ?? t('common.feedback.undo')}</Button> : undefined}
           onClose={closeNotice}
           severity={notice?.severity ?? 'info'}
+          data-kind={notice?.celebrate ? 'milestone' : 'ordinary'}
           variant={notice?.celebrate ? 'filled' : 'outlined'}
         >
           {notice?.message}

@@ -821,7 +821,7 @@ it('keeps the screen and its URL when the token expires, and offers reconnecting
     expect(screen.getByRole('button', { name: '再接続' })).toBeInTheDocument()
     await new Promise((resolve) => globalThis.setTimeout(resolve, 20))
     expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&mr=42-7')
-    expect(screen.getByRole('button', { name: 'MR一覧' })).toHaveClass('Mui-disabled')
+    expect(screen.getByRole('button', { name: 'MR一覧' })).toHaveAttribute('aria-disabled', 'true')
     expect(within(screen.getByRole('contentinfo')).getByText(/再認証が必要です/u)).toBeInTheDocument()
   } finally {
     Object.assign(connection, { reauthRequired: null })

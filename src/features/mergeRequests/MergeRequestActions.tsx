@@ -183,7 +183,7 @@ export const MergeRequestActions = memo(function MergeRequestActions({ disabled,
     : !opened ? null
       : mergeRequest.autoMerge ? <Button disabled={busy} onClick={() => void cancelAutoMerge()} variant="outlined">{t('mergeRequest.autoMerge.cancel')}</Button>
         : needsRebase ? <Button disabled={busy} onClick={() => void rebase()} variant="outlined">{t('mergeRequest.menu.rebase')}</Button>
-          : <Button disabled={busy} onClick={onOpenMerge} startIcon={<CallMergeRoundedIcon />} variant={mergePrimary ? 'contained' : 'outlined'}>{readiness.canAutoMerge ? t('mergeRequest.mergeDialog.submitAuto') : t('mergeRequest.menu.merge')}</Button>
+          : <Button disabled={busy} onClick={onOpenMerge} data-kind={mergePrimary ? 'primary' : 'secondary'} startIcon={<CallMergeRoundedIcon />} variant={mergePrimary ? 'contained' : 'outlined'}>{readiness.canAutoMerge ? t('mergeRequest.mergeDialog.submitAuto') : t('mergeRequest.menu.merge')}</Button>
 
   return (
     <>

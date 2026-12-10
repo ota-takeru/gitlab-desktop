@@ -244,14 +244,14 @@ describe('MergeRequestActions', () => {
 
   it('makes the merge a primary button only when told to, and offers no merge once merged', () => {
     const { rerender } = renderActions(base)
-    expect(screen.getByRole('button', { name: 'マージ…' })).toHaveClass('MuiButton-outlined')
+    expect(screen.getByRole('button', { name: 'マージ…' })).toHaveAttribute('data-kind', 'secondary')
     rerender({ ...base, state: 'merged' })
     expect(screen.queryByRole('button', { name: 'マージ…' })).not.toBeInTheDocument()
   })
 
   it('shows the merge as the primary action when the header asks for it', () => {
     renderActions(base, undefined, false, true)
-    expect(screen.getByRole('button', { name: 'マージ…' })).toHaveClass('MuiButton-contained')
+    expect(screen.getByRole('button', { name: 'マージ…' })).toHaveAttribute('data-kind', 'primary')
   })
 
   it('puts the rebase on the button while it is what blocks the merge', async () => {

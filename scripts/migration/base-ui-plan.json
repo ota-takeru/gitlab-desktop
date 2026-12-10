@@ -113,7 +113,8 @@
       "after": [
         "s0-confirm"
       ],
-      "evidence": "The commit that adds @base-ui/react (chosen in s0-api); a guard run that rejects an off-grid value in a CSS Module; the CSS rules of the guard that replace its sx-based rules (fonts, radii, spacing, line heights, heights, borders, negative margins, icon sizes, row alignment); and the ESLint rule that rejects imports of Base UI outside src/ui (D3); and the shared common.json keys, in all 10 locales, for the texts MUI's locale gave (docs/base-ui-target-api.md), which src/ui components set themselves", "done": "2026-12-10, branch migration/s1-ui-setup: @base-ui/react 1.9.0 was added in stage 0 (commit 4df6f72, chosen in s0-api). scripts/design-guard-css.mjs holds the CSS rules that replace the sx-based ones for .css files (type, radii, spacing, line heights, heights, borders, negative side margins, icon sizes, row alignment), with 8 tests in design-guard-css.test.mjs (in test:release). A guard run on a CSS Module with padding: 6px 8px failed with \"padding 6px 8px; vertical lengths are px in 4px steps\". ESLint rejects @base-ui/react imports outside src/ui (no-restricted-imports). common.json in all 10 locales has ui.close, ui.clear, ui.openOptions, ui.closeOptions, ui.showPath, ui.loading, ui.noOptions and ui.notifications. Decisions: the keys take the prefix ui., as the other common keys have prefixes; the translations were written for the app, with MUI's locales only as a reference; the prototype CSS is left out of the type rules until s1-tokens, and its 14px field inset and 6px chip margin carry grid-exempt with the reason."
+      "evidence": "The commit that adds @base-ui/react (chosen in s0-api); a guard run that rejects an off-grid value in a CSS Module; the CSS rules of the guard that replace its sx-based rules (fonts, radii, spacing, line heights, heights, borders, negative margins, icon sizes, row alignment); and the ESLint rule that rejects imports of Base UI outside src/ui (D3); and the shared common.json keys, in all 10 locales, for the texts MUI's locale gave (docs/base-ui-target-api.md), which src/ui components set themselves",
+      "done": "2026-12-10, branch migration/s1-ui-setup: @base-ui/react 1.9.0 was added in stage 0 (commit 4df6f72, chosen in s0-api). scripts/design-guard-css.mjs holds the CSS rules that replace the sx-based ones for .css files (type, radii, spacing, line heights, heights, borders, negative side margins, icon sizes, row alignment), with 8 tests in design-guard-css.test.mjs (in test:release). A guard run on a CSS Module with padding: 6px 8px failed with \"padding 6px 8px; vertical lengths are px in 4px steps\". ESLint rejects @base-ui/react imports outside src/ui (no-restricted-imports). common.json in all 10 locales has ui.close, ui.clear, ui.openOptions, ui.closeOptions, ui.showPath, ui.loading, ui.noOptions and ui.notifications. Decisions: the keys take the prefix ui., as the other common keys have prefixes; the translations were written for the app, with MUI's locales only as a reference; the prototype CSS is left out of the type rules until s1-tokens, and its 14px field inset and 6px chip margin carry grid-exempt with the reason."
     },
     {
       "id": "s1-tokens",
@@ -122,7 +123,8 @@
       "after": [
         "s0-confirm"
       ],
-      "evidence": "The generator; a check that the MUI theme and the CSS show the same values in both themes; and the contrast test of src/theme.test.ts moved to the token definition", "done": "2026-12-10, branch migration/s1-tokens: the module is src/tokens.ts (colours, derived colours, type scale, fonts, grid); src/theme.ts reads it, and createAppTheme gives the same theme as before in both modes (compared once, not kept as a test). The generator is scripts/tokens-css.mjs (npm run tokens:css), which writes src/ui/tokens.css: :root holds the type, fonts and grid, :root:lang(...) the CJK font stacks, and :root[data-theme=light|dark] the colours; App.tsx sets data-theme from the colour mode. src/tokens.test.ts checks that tokens.css is up to date and shows the same colours and type as the MUI theme in both modes, and holds the contrast tests moved from src/theme.test.ts, which now tests only the theme's own mapping. Decisions: the token test computes contrast itself, so it imports nothing from MUI and the ceiling of @mui/material/styles stays; the design guard leaves the token files and the generated CSS out of the raw-colour rule, as it does src/theme.ts."
+      "evidence": "The generator; a check that the MUI theme and the CSS show the same values in both themes; and the contrast test of src/theme.test.ts moved to the token definition",
+      "done": "2026-12-10, branch migration/s1-tokens: the module is src/tokens.ts (colours, derived colours, type scale, fonts, grid); src/theme.ts reads it, and createAppTheme gives the same theme as before in both modes (compared once, not kept as a test). The generator is scripts/tokens-css.mjs (npm run tokens:css), which writes src/ui/tokens.css: :root holds the type, fonts and grid, :root:lang(...) the CJK font stacks, and :root[data-theme=light|dark] the colours; App.tsx sets data-theme from the colour mode. src/tokens.test.ts checks that tokens.css is up to date and shows the same colours and type as the MUI theme in both modes, and holds the contrast tests moved from src/theme.test.ts, which now tests only the theme's own mapping. Decisions: the token test computes contrast itself, so it imports nothing from MUI and the ceiling of @mui/material/styles stays; the design guard leaves the token files and the generated CSS out of the raw-colour rule, as it does src/theme.ts."
     },
     {
       "id": "s1-style-helpers",
@@ -142,7 +144,8 @@
       "after": [
         "s0-confirm"
       ],
-      "evidence": "The commit; .Mui references left only in code that stages 2 to 4 remove (src/lib/gridAudit.ts and the tests no longer rely on them)"
+      "evidence": "The commit; .Mui references left only in code that stages 2 to 4 remove (src/lib/gridAudit.ts and the tests no longer rely on them)",
+      "done": "2026-12-10, branch migration/s1-checks-off-mui: src/lib/gridAudit.ts skips text inside a field by [data-field], which the theme puts on every MUI field box (MuiInputBase defaultProps); the check is unchanged. The tests no longer find elements by MUI classes: a filled notice by data-kind=milestone (Feedback), the primary merge button by data-kind=primary (MergeRequestActions), the displayed file by aria-current (DiffFileTree), a disabled nav button by aria-disabled, the own reaction by aria-pressed alone, and the search field's boxes and menu layer by their place in the DOM. .Mui references left: src/theme.test.ts, which tests the MUI theme that s4-theme removes, and component code that stage 2 replaces (ConditionSearchField, design guard's MuiButton-size rule removed in s4-build). Decisions: aria-current on the displayed file row is an accessibility gain kept on purpose; data-kind uses the kind names of the target API so stage 2 can keep it. Locally, ui:check failed only by 30s timeouts under load (31 failed, none by a grid, text-centre or a11y rule), so CI decides."
     },
     {
       "id": "s1-global-css",
@@ -855,7 +858,7 @@
     "import:@mui/material/styles": 55,
     "import:@mui/material/useMediaQuery": 1,
     "pattern:anchorEl": 31,
-    "pattern:muiClass": 84,
+    "pattern:muiClass": 79,
     "pattern:muiShapedProp": 3,
     "pattern:slotProps": 48,
     "pattern:sx": 1314,

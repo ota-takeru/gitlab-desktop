@@ -90,7 +90,7 @@ function addCondition(name: string) {
 }
 
 function conditionTags(): string[] {
-  return Array.from(screen.getByLabelText('適用中の条件').querySelectorAll('.MuiChip-label'), (label) => label.textContent ?? '')
+  return Array.from(screen.getByLabelText('適用中の条件').children, (tag) => tag.textContent ?? '')
 }
 
 describe('MergeRequestList search filters', () => {
@@ -111,11 +111,14 @@ describe('MergeRequestList search filters', () => {
     })
     try {
       render(<MergeRequestList initialParams={{ state: 'opened' }} onOpenMergeRequest={vi.fn()} />)
-      const anchor = screen.getByRole('combobox', { name: /で検索$/u }).closest<HTMLElement>('.MuiTextField-root')!
+      // The menu takes the width of the field's outer box (the input's box, then the field around it).
+      const anchor = screen.getByRole('combobox', { name: /で検索$/u }).parentElement!.parentElement!
       let width = 320
       Object.defineProperty(anchor, 'clientWidth', { configurable: true, get: () => width })
       openSearchOptions()
-      const popper = screen.getByRole('menu').closest<HTMLElement>('.MuiPopper-root')!
+      // The layer around the menu is the one that is kept within the window.
+      let popper = screen.getByRole('menu')
+      while (getComputedStyle(popper).maxWidth === 'none' && popper.parentElement) popper = popper.parentElement
       expect(getComputedStyle(popper).width).toBe('320px')
       expect(getComputedStyle(popper).maxWidth).toBe(`${window.innerWidth - 16}px`)
 
@@ -233,7 +236,7 @@ describe('MergeRequestList search filters', () => {
 
     // The values are tags inside the field; the search word is the field's own text.
     const tags = screen.getByLabelText('適用中の条件')
-    expect(field.closest('.MuiInputBase-root')).toContainElement(tags)
+    expect(field.parentElement).toContainElement(tags)
     expect(conditionTags()).toEqual(['状態: Merged', 'ラベル: bug'])
     expect(field).toHaveValue('cache')
 

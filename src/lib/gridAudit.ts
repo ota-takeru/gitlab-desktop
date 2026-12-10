@@ -47,7 +47,7 @@ export function auditGrid(root: ParentNode = document.body): GridIssue[] {
     }
 
     // A field centres its text in its own height (6px in a 32px select), as an input does.
-    if (ownsText && /^(?:block|list-item|table-cell)$/u.test(style.display) && !element.closest('.MuiInputBase-root')) {
+    if (ownsText && /^(?:block|list-item|table-cell)$/u.test(style.display) && !element.closest('[data-field]')) {
       const inset = Number.parseFloat(style.paddingTop) + Number.parseFloat(style.borderTopWidth)
       if (!near(inset, grid)) issues.push({ element, kind: 'inset', detail: `text starts ${inset.toFixed(2)}px inside` })
     }

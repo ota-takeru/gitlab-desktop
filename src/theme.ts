@@ -398,6 +398,8 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
       MuiSelect: {
         defaultProps: { size: 'small' },
       },
+      // Every field marks its box with the app's own data-field, which the grid audit and tests find it by (D5).
+      MuiInputBase: { defaultProps: { ...({ 'data-field': '' } as object) } },
       MuiOutlinedInput: {
         styleOverrides: {
           root: {
