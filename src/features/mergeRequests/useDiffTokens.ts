@@ -8,7 +8,15 @@ export { clearDiffTokenCache } from './diffTokenCache'
 
 type Step = (tokens: SyntaxToken[][]) => void
 
-const NOTHING: { key: string | null; later: Step[]; tokens: SyntaxToken[][] } = { key: null, later: [], tokens: [] }
+type FirstTokens = { key: string | null; later: Step[]; tokens: SyntaxToken[][] }
+
+const NOTHING: FirstTokens = { key: null, later: [], tokens: [] }
+
+/**
+ * How far the later steps of each first render have come. A hidden screen's effects stop (see KeepAlive),
+ * so a tab left before its diff is coloured goes on from here when it shows again, not from the start.
+ */
+const progress = new WeakMap<FirstTokens, { next: number; tokens: SyntaxToken[][] }>()
 
 /** Context lines read before each run of removed lines, so a construct opened there still colours them. */
 const OLD_SIDE_CONTEXT = 20
@@ -72,7 +80,7 @@ function removedSegments(lines: ParsedLine[], oldSide: number[]): number[][] {
  * whenever the lines do, the finished tokens are kept and used again for the same key.
  */
 export function useDiffTokens(lines: ParsedLine[], language: string | null, enabled: boolean, cacheKey: string | null = null): SyntaxToken[][] {
-  const first = useMemo(() => {
+  const first = useMemo((): FirstTokens => {
     if (!enabled) return NOTHING
     const key = language && cacheKey !== null ? `${language}\0${cacheKey}` : null
     const kept = key ? keptFinished(key, lines.length) : null
@@ -103,13 +111,16 @@ export function useDiffTokens(lines: ParsedLine[], language: string | null, enab
       if (first.key) keepFinished(first.key, first.tokens, lines)
       return
     }
-    const tokens = [...first.tokens]
-    let next = 0
+    const state = progress.get(first) ?? { next: 0, tokens: [...first.tokens] }
+    progress.set(first, state)
+    const { tokens } = state
+    // Finished while the result was being shown; the finished tokens are in state already.
+    if (state.next >= first.later.length) return
     let timer: ReturnType<typeof setTimeout>
     const step = () => {
-      first.later[next](tokens)
-      next += 1
-      if (next < first.later.length) timer = setTimeout(step)
+      first.later[state.next](tokens)
+      state.next += 1
+      if (state.next < first.later.length) timer = setTimeout(step)
       // Every row renders again with its colours, so this must not hold up scrolling or typing.
       else {
         if (first.key) keepFinished(first.key, tokens, lines)

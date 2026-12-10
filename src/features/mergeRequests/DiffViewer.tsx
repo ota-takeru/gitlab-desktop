@@ -294,6 +294,10 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   // A discussion opens in the tab under the maximized diff.
   const openDiscussion = useMemo(() => onOpenDiscussion && ((id: string) => { setMaximized(() => false); onOpenDiscussion(id) }), [onOpenDiscussion, setMaximized])
   const threadView = useMemo(() => (discussions || composer || draftsByLine.size) && parsed.status === 'valid' ? { actions: threadActions, composer, drafts: draftsByLine, onOpen: openDiscussion, sessionId: threadSessionId, suggestionActions, threads: lineThreads.byLine } : undefined, [composer, discussions, draftsByLine, lineThreads.byLine, openDiscussion, parsed.status, suggestionActions, threadActions, threadSessionId])
+  // Which lines hold something below them, apart from the handlers: the caller passes new ones with every render, and folds
+  // or the ruler made from them would render every row again (all of a long file's, when a kept tab shows again).
+  const threadsShown = threadView !== undefined
+  const threadPlaces = useMemo(() => threadsShown ? { composer, drafts: draftsByLine, threads: lineThreads.byLine } : undefined, [composer, draftsByLine, lineThreads.byLine, threadsShown])
 
   // Lines chosen for a comment: the open editor's lines, or a range being chosen
   // with Shift+click, Shift+↑/↓ on the 「+」 buttons, or by dragging over the gutter.
@@ -604,6 +608,9 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     // Whichever box scrolls the page (it may not overflow yet when the file opens) reports here.
     const onScroll = (event: Event) => {
       if (!(event.target instanceof Node) || !event.target.contains(root)) return
+      // A tab left for another stays under it while that one fades in (see KeepAlive): the scroll is the other tab's,
+      // and measuring here would lay out every diff row in the middle of the switch.
+      if (root.closest('[data-screen-active]')?.getAttribute('data-screen-active') === 'false') return
       clearTimeout(pending)
       const now = Date.now()
       if (now - last >= SHOWN_PLACE_INTERVAL) { last = now; note() }
@@ -778,10 +785,10 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     const gaps = diffGaps(displayLines, 0)
     return foldRanges(displayLines.map((line) => line.text), markdownDiff, (index) => displayLines[index].hunk !== displayLines[index - 1].hunk || gaps[index].count > 0)
   }, [displayLines, markdownDiff])
-  const lineHoldsThreads = useCallback((index: number) => lineHasThreads(displayLines[index], threadView), [displayLines, threadView])
+  const lineHoldsThreads = useCallback((index: number) => lineHasThreads(displayLines[index], threadPlaces), [displayLines, threadPlaces])
   // The overview ruler beside the code rows; the rendered Markdown preview and the whole file have none.
   const rulerShown = view === 'diff' && !historyStart && !renderedMarkdownDiff && parsed.status === 'valid' && displayLines.length > 0
-  const rulerLines = useMemo(() => rulerShown ? new Set(displayLines.flatMap((line, index) => lineHasThreads(line, threadView) ? [index] : [])) : null, [displayLines, rulerShown, threadView])
+  const rulerLines = useMemo(() => rulerShown ? new Set(displayLines.flatMap((line, index) => lineHasThreads(line, threadPlaces) ? [index] : [])) : null, [displayLines, rulerShown, threadPlaces])
   const folds = useLineFolds(lineFoldRanges, diffKey, [selectedLineIndex, currentSearchMatch, chosenRange?.[0] ?? -1, chosenRange?.[1] ?? -1, shownOutlineTarget?.lineIndex ?? -1], lineHoldsThreads)
   const firstRows = wholePageKey === diffKey ? displayLines.length : Math.max(selectedLineIndex, currentSearchMatch, chosenRange?.[1] ?? -1, shownOutlineTarget?.lineIndex ?? -1, placeRow) + 1
   const diffContent = renderedMarkdownDiff

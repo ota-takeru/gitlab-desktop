@@ -399,3 +399,40 @@ Not checked:
 
 - WebView2 and real memory pressure from the system.
 - A switch from normal to memory pressure while the app is running.
+
+## Returning to the Changes tab
+
+Added 2026-12-10. Returning to a kept Changes tab rendered every diff row again. A diff renders its rows in groups of 50, and a group renders again when one of its props is a new object. One of them is the folds: the runs of deeper-indented lines, or the sections under a Markdown heading, that a reader can collapse as in an editor. The MR screen passes new thread handlers (reply, resolve, open a discussion) to the diff with every render. The folds and the marks beside the scrollbar were made from the object that holds those handlers, so every render of the MR screen gave every group new folds. They are now made from the threads, drafts and line comment editor alone. In a profile of one run before the change, returning to the Changes tab rendered all 72 groups of the first file's 3,600 rows, and the folds were the only prop of theirs that changed. A unit test checks that new thread handlers alone no longer render the rows again.
+
+Two smaller changes came with it:
+
+- A diff left before it was colored goes on coloring from where it stopped when its tab shows again. Before, it started over.
+- A diff does not note the line at its top while another tab fades in over it. Before, the scroll of the tab fading in made the diff measure its rows, which laid out every row in the middle of the switch.
+
+Measured on 2026-12-10 with `npm run perf -- --runs 10`, without `--low-memory`, the CPU slowed 4× and the default data: a 3,000-line first file shown as 3,600 rows, 40 more files and 60 threads. The base was 6cc8299, the code just before the change. The target was the same code with this change, before it was committed. The PC was 13–38% busy (median 19%). No run failed. On 6cc8299, no step began with the speed check over 1.5 times its median for that step. With the change, 3 steps did: scrollDiff (9.1×) and discussion (1.7×) in one round, and returnChanges (53.8×, 2,162 ms against about 40 ms) in another. A slow page makes a step longer, so they do not make the change look faster.
+
+Returning to the Changes tab from the Discussion tab (`returnChanges`):
+
+| Number | 6cc8299 | With the change | Ratio (lower/higher/pairs) |
+| --- | --- | --- | --- |
+| settled | 9,109 ms | 2,839 ms | 0.28 (10/0/10) |
+| cond1 (first rows) | 6,911 ms | 2,491 ms | 0.32 (10/0/10) |
+| long tasks, total | 4,396 ms | 1,769 ms | 0.34 (10/0/10) |
+| main thread busy | 9,590 ms | 3,906 ms | 0.40 (10/0/10) |
+| script | 8,172 ms | 2,543 ms | 0.31 (10/0/10) |
+
+At `end`, the JavaScript heap was 106 MB with the change against 139 MB on 6cc8299 (0.77, 10/0/10). The DOM nodes did not differ.
+
+What can be said:
+
+- Returning to the Changes tab took about a third of the time in the medians, and it was shorter in all 10 rounds. Per round, settled took 0.19 to 0.53 of the time on 6cc8299.
+- Opening an MR, opening the Changes tab the first time, switching to the Discussion tab and the two scrolling steps did not differ by the rule in [Measuring screen performance](performance.md).
+- An earlier comparison of 5 rounds, on the same code and a busier PC (17–58%), gave a cond0 ratio of 1.45 (1/4/5) for opening an MR. By the rule this is not a difference. In 2 of the 4 rounds where the change was slower, the speed check took 3.2 and 2.2 times its median. The 10 rounds above did not show it, so no slowdown of opening an MR is claimed.
+- Why the heap at `end` is smaller was not looked into.
+
+Not checked:
+
+- WebView2 and a real GitLab connection.
+- Returning under memory pressure, where the Changes tab is built again rather than kept.
+- Which of the three changes gives how much of the difference. The steps also do not measure coloring after a return: `returnChanges` has no cond2.
+- Renders of the MR screen while the Changes tab is on view, such as those 自動更新 (auto refresh) brings every 60 s and when the window gets focus. `npm run perf` switches 自動更新 off. Before this change, such renders rendered every row too, so they may gain as well.
