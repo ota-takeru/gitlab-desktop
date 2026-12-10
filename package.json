@@ -27,6 +27,7 @@
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
     "design:guard": "node scripts/design-guard.mjs",
+    "tokens:css": "node scripts/tokens-css.mjs",
     "migration:progress": "node scripts/migration/base-ui-progress.mjs",
     "migration:check": "node scripts/migration/base-ui-progress.mjs --check",
     "native:check": "cargo fmt --manifest-path src-tauri/Cargo.toml -- --check && cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml --locked",

@@ -122,7 +122,7 @@
       "after": [
         "s0-confirm"
       ],
-      "evidence": "The generator; a check that the MUI theme and the CSS show the same values in both themes; and the contrast test of src/theme.test.ts moved to the token definition"
+      "evidence": "The generator; a check that the MUI theme and the CSS show the same values in both themes; and the contrast test of src/theme.test.ts moved to the token definition", "done": "2026-12-10, branch migration/s1-tokens: the module is src/tokens.ts (colours, derived colours, type scale, fonts, grid); src/theme.ts reads it, and createAppTheme gives the same theme as before in both modes (compared once, not kept as a test). The generator is scripts/tokens-css.mjs (npm run tokens:css), which writes src/ui/tokens.css: :root holds the type, fonts and grid, :root:lang(...) the CJK font stacks, and :root[data-theme=light|dark] the colours; App.tsx sets data-theme from the colour mode. src/tokens.test.ts checks that tokens.css is up to date and shows the same colours and type as the MUI theme in both modes, and holds the contrast tests moved from src/theme.test.ts, which now tests only the theme's own mapping. Decisions: the token test computes contrast itself, so it imports nothing from MUI and the ceiling of @mui/material/styles stays; the design guard leaves the token files and the generated CSS out of the raw-colour rule, as it does src/theme.ts."
     },
     {
       "id": "s1-style-helpers",

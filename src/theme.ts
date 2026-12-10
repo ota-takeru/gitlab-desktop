@@ -3,30 +3,9 @@ import { alpha, createTheme, type PaletteMode } from '@mui/material/styles'
 
 import { frame, hairline, panelFrame } from './components/hairline'
 import type { Locale } from './i18n/locales'
+import { type AvatarTone, baseText, codeFontFamily, derivedTokens, type DiffPalette, fontFamily, grid, gridLine, type PlacePalette, type SyntaxPalette, syntaxTokens, tokens, typeStyle } from './tokens'
 
-interface SyntaxPalette {
-  keyword: string
-  string: string
-  comment: string
-  number: string
-  title: string
-  type: string
-  attribute: string
-  tag: string
-  variable: string
-}
-
-interface DiffPalette {
-  /** Code on unchanged lines; on the dark theme a step below comments, so they stand out from the code. */
-  text: string
-  addedBackground: string
-  deletedBackground: string
-  addedText: string
-  deletedText: string
-  /** Text matched by the in-diff search. */
-  searchMatchBackground: string
-  searchMatchText: string
-}
+export { appBadgeColors, grid, gridLine, type PlacePalette, typeLines } from './tokens'
 
 interface SurfacePalette {
   nav: string
@@ -44,19 +23,6 @@ interface FillPalette {
   primaryHover: string
   /** Text and icons on a primary fill. */
   primaryText: string
-}
-
-/** Each place in the navigation has its own colour, so it is found by colour as well as by its icon and name. */
-export interface PlacePalette {
-  mergeRequests: string
-  projects: string
-  notifications: string
-}
-
-/** Initial avatars use quiet tints that never read as a state colour. */
-interface AvatarTone {
-  background: string
-  text: string
 }
 
 declare module '@mui/material/styles' {
@@ -139,112 +105,13 @@ declare module '@mui/material/Button' {
   }
 }
 
-// GitHub-like token colours, readable on both the plain and the added/removed diff backgrounds.
-const syntaxTokens: Record<PaletteMode, SyntaxPalette> = {
-  light: { keyword: '#cf222e', string: '#0a3069', comment: '#57606a', number: '#0550ae', title: '#7339d0', type: '#953800', attribute: '#0550ae', tag: '#116329', variable: '#953800' },
-  dark: { keyword: '#f0766d', string: '#94c0e4', comment: '#9da5b0', number: '#6eace4', title: '#bc97e4', type: '#e49550', attribute: '#6eace4', tag: '#72cf7b', variable: '#e49550' },
-}
-
-interface Tokens {
-  canvas: string
-  nav: string
-  list: string
-  surface: string
-  raised: string
-  ink: string
-  inkBody: string
-  inkMuted: string
-  border: string
-  borderStrong: string
-  /** Outline of text inputs; at least 3:1 against the input and the surfaces around it. */
-  inputBorder: string
-  primary: string
-  primaryStrong: string
-  /** Background of filled primary controls; white text must stay readable on it. */
-  primaryFill: string
-  /** Darker, opaque hover of the fill, so white text keeps its contrast. */
-  primaryFillHover: string
-  accent: string
-  success: string
-  warning: string
-  error: string
-  info: string
-  tooltip: string
-  diff: DiffPalette
-  avatar: AvatarTone[]
-  place: PlacePalette
-}
-
-/**
- * The layout grid. Every line box, control height and gap is a whole number of steps, so rows built
- * from text, chips and buttons share the same pixel edges instead of drifting by fractions of a pixel.
- */
-export const grid = 4
-/** A line height of whole grid steps, in px: a unitless ratio such as 1.45 × 12px leaves a 17.4px line. */
-export const gridLine = (steps: number) => `${steps * grid}px`
-
-/** The unread mark drawn over the taskbar button (lib/appBadge); the taskbar follows neither the app's light nor dark theme. */
-export const appBadgeColors = { fill: '#e01e5a', text: '#ffffff' } as const
-
-/** The line height of each text variant, in grid steps, so a mark can be sized to a variant's first line (components/rows). */
-export const typeLines = { body1: 6, body2: 5, caption: 5, code: 5, h1: 6, h2: 5, h3: 5, iconCount: 4, markdownHeading: 7, markdownSection: 6, markdownTitle: 9, overline: 4, subtitle1: 6, subtitle2: 5 } as const
-
 const forcedColors = '@media (forced-colors: active)'
 const selectedOutline = { outline: '2px solid Highlight', outlineOffset: -2 }
 
-// Neutral grays, blue only for selection and the primary action.
-const tokens: Record<PaletteMode, Tokens> = {
-  light: {
-    canvas: '#ffffff', nav: '#f1f3f5', list: '#f8f9fb', surface: '#ffffff', raised: '#ffffff',
-    ink: '#1b1f24', inkBody: '#333a42', inkMuted: '#5d6672', border: '#e3e6ea', borderStrong: '#cfd4da', inputBorder: '#848c96',
-    primary: '#2860c4', primaryStrong: '#1f56b8', primaryFill: '#2f6fde', primaryFillHover: '#2459b8', accent: '#6f45d8',
-    success: '#1a7440', warning: '#8c5800', error: '#b5352f', info: '#0a6676', tooltip: '#24292f',
-    diff: { text: '#1b1f24', addedBackground: '#e6f4ea', deletedBackground: '#fbe9eb', addedText: '#1a6b34', deletedText: '#a3242f', searchMatchBackground: '#fff0b3', searchMatchText: '#1b1f24' },
-    avatar: [
-      { background: '#e3e8f4', text: '#3a4a6b' },
-      { background: '#e0efec', text: '#2f5a52' },
-      { background: '#f2eadf', text: '#6b4f2a' },
-      { background: '#ece5f3', text: '#58447a' },
-    ],
-    place: { mergeRequests: '#2860c4', projects: '#0b6e5f', notifications: '#9a5700' },
-  },
-  dark: {
-    canvas: '#1a1c20', nav: '#0c0d0f', list: '#131417', surface: '#1a1c20', raised: '#2a2c32',
-    ink: '#eceef1', inkBody: '#e2e5e9', inkMuted: '#a1a8b2', border: '#3a3d45', borderStrong: '#4d515a', inputBorder: '#7e848e',
-    primary: '#7aa7ee', primaryStrong: '#a3c2f5', primaryFill: '#2e66c8', primaryFillHover: '#2858b0', accent: '#a990ea',
-    success: '#5cbf8e', warning: '#dca54f', error: '#f07c7c', info: '#5bb8d4', tooltip: '#2a2c32',
-    diff: { text: '#c6cad0', addedBackground: '#17392a', deletedBackground: '#452128', addedText: '#c6cad0', deletedText: '#c6cad0', searchMatchBackground: '#5c4a12', searchMatchText: '#eceef1' },
-    avatar: [
-      { background: '#2d3446', text: '#b9c6e4' },
-      { background: '#263b37', text: '#a9d3c9' },
-      { background: '#3d3428', text: '#e0c9a6' },
-      { background: '#352f42', text: '#cdbfe6' },
-    ],
-    place: { mergeRequests: '#7aa7ee', projects: '#4fbfa9', notifications: '#e0a650' },
-  },
-}
-
-// Han characters take a different form in each CJK language, so the language's own font comes first.
-// Other languages start with the Japanese fonts for Japanese text from GitLab. The rest follow, so a
-// character a font lacks, such as a simplified Chinese one in Japanese fonts, falls back the same way
-// on every machine.
-// App Sans JP, SC, TC and KR are Noto Sans CJK moved to Latin text's centre (public/boot.css,
-// scripts/build-fonts.py); the system fonts after them only draw what those subsets leave out.
-const japaneseFonts = '"App Sans JP", "Noto Sans JP", "Yu Gothic UI", Meiryo'
-const cjkFonts: Partial<Record<Locale, string>> = {
-  ja: japaneseFonts,
-  'zh-Hans': '"App Sans SC", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei"',
-  'zh-Hant': '"App Sans TC", "Noto Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei"',
-  ko: '"App Sans KR", "Noto Sans KR", "Malgun Gothic"',
-}
-
 export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
-  const first = cjkFonts[locale] ?? japaneseFonts
-  const languageFonts = [first, ...Object.values(cjkFonts).filter((fonts) => fonts !== first)].join(', ')
   const palette = tokens[mode]
-  const selected = alpha(palette.primary, mode === 'dark' ? 0.18 : 0.1)
-  // Text on the main colour: white on the light theme's dark blue, dark ink on the dark theme's light blue.
-  const onMain = mode === 'dark' ? palette.nav : '#ffffff'
+  const derived = derivedTokens(mode)
+  const { selected, onMain } = derived
 
   return createTheme({
     palette: {
@@ -267,15 +134,15 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
         primary: palette.ink,
         secondary: palette.inkMuted,
         body: palette.inkBody,
-        disabled: alpha(palette.ink, 0.42),
+        disabled: derived.inkDisabled,
       },
       divider: palette.border,
       action: {
-        hover: alpha(palette.ink, mode === 'dark' ? 0.05 : 0.04),
+        hover: derived.hover,
         selected,
-        focus: alpha(palette.primary, 0.2),
-        disabled: alpha(palette.ink, 0.38),
-        disabledBackground: alpha(palette.ink, 0.1),
+        focus: derived.focus,
+        disabled: derived.disabled,
+        disabledBackground: derived.disabledBackground,
       },
       success: { main: palette.success },
       warning: { main: palette.warning },
@@ -291,48 +158,28 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
         borderStrong: palette.borderStrong,
         inputBorder: palette.inputBorder,
       },
-      fill: { primary: palette.primaryFill, primaryHover: palette.primaryFillHover, primaryText: '#ffffff' },
+      fill: { primary: palette.primaryFill, primaryHover: palette.primaryFillHover, primaryText: derived.onFill },
       avatar: palette.avatar,
       place: palette.place,
     },
     typography: {
       fontSize: 13,
       fontWeightBold: 600,
-      // The balanced faces (public/boot.css) are Segoe UI with metrics that put Latin text in the middle of its line box.
-      fontFamily: `"Segoe UI Variable Balanced", "Segoe UI Balanced", Inter, "Segoe UI Variable Text", "Segoe UI", ${languageFonts}, system-ui, sans-serif`,
-      code: {
-        fontFamily: '"Cascadia Code", "Cascadia Mono", "SFMono-Regular", Consolas, monospace',
-        fontSize: '0.8125rem',
-        lineHeight: gridLine(typeLines.code),
-      },
-      h1: {
-        fontSize: '1.125rem',
-        fontWeight: 700,
-        letterSpacing: '-0.01em',
-        lineHeight: gridLine(typeLines.h1),
-      },
-      h2: {
-        fontSize: '0.9375rem',
-        fontWeight: 600,
-        letterSpacing: 0,
-        lineHeight: gridLine(typeLines.h2),
-      },
-      h3: {
-        fontSize: '0.8125rem',
-        fontWeight: 600,
-        lineHeight: gridLine(typeLines.h3),
-      },
-      body1: { fontSize: '0.875rem', lineHeight: gridLine(typeLines.body1) },
-      body2: { fontSize: '0.8125rem', lineHeight: gridLine(typeLines.body2) },
-      // Titles of list rows, so they stand out from the metadata around them.
-      subtitle1: { fontSize: '0.9375rem', fontWeight: 600, lineHeight: gridLine(typeLines.subtitle1) },
-      subtitle2: { lineHeight: gridLine(typeLines.subtitle2) },
-      caption: { fontSize: '0.75rem', lineHeight: gridLine(typeLines.caption), letterSpacing: 0 },
-      overline: { fontSize: '0.6875rem', fontWeight: 600, letterSpacing: '0.06em', lineHeight: gridLine(typeLines.overline) },
-      iconCount: { fontSize: '0.6875rem', fontVariantNumeric: 'tabular-nums', fontWeight: 700, letterSpacing: 0, lineHeight: gridLine(typeLines.iconCount) },
-      markdownTitle: { fontSize: '1.625rem', fontWeight: 700, lineHeight: gridLine(typeLines.markdownTitle) },
-      markdownHeading: { fontSize: '1.25rem', fontWeight: 600, lineHeight: gridLine(typeLines.markdownHeading) },
-      markdownSection: { fontSize: '1.0625rem', fontWeight: 600, lineHeight: gridLine(typeLines.markdownSection) },
+      fontFamily: fontFamily(locale),
+      code: { fontFamily: codeFontFamily, ...typeStyle('code') },
+      h1: typeStyle('h1'),
+      h2: typeStyle('h2'),
+      h3: typeStyle('h3'),
+      body1: typeStyle('body1'),
+      body2: typeStyle('body2'),
+      subtitle1: typeStyle('subtitle1'),
+      subtitle2: typeStyle('subtitle2'),
+      caption: typeStyle('caption'),
+      overline: typeStyle('overline'),
+      iconCount: { fontVariantNumeric: 'tabular-nums', ...typeStyle('iconCount') },
+      markdownTitle: typeStyle('markdownTitle'),
+      markdownHeading: typeStyle('markdownHeading'),
+      markdownSection: typeStyle('markdownSection'),
     },
     // Radii are 4 (small) or 8 (standard): `borderRadius: 1` or `2` in sx.
     shape: {
@@ -365,8 +212,7 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
           'html, body': { overscrollBehavior: 'none' },
           body: {
             minWidth: 360,
-            fontSize: '0.8125rem',
-            lineHeight: gridLine(5),
+            ...baseText,
           },
           '*': {
             scrollbarColor: `${palette.borderStrong} transparent`,
@@ -421,7 +267,7 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
           },
           // The ring sits apart from the fill in the text colour, so it shows even when the fill is the focus colour.
           // Disabled fills keep MUI's disabled colours, so a primary button never looks pressable while disabled.
-          contained: { '&:focus-visible': { outlineColor: palette.ink, outlineOffset: 2 }, [forcedColors]: { '&:focus-visible': { outlineColor: 'Highlight' } }, '&.MuiButton-colorPrimary:not(.Mui-disabled)': { backgroundColor: palette.primaryFill, color: '#ffffff', '&:hover': { backgroundColor: palette.primaryFillHover } } },
+          contained: { '&:focus-visible': { outlineColor: palette.ink, outlineOffset: 2 }, [forcedColors]: { '&:focus-visible': { outlineColor: 'Highlight' } }, '&.MuiButton-colorPrimary:not(.Mui-disabled)': { backgroundColor: palette.primaryFill, color: derived.onFill, '&:hover': { backgroundColor: palette.primaryFillHover } } },
           outlined: { '&.MuiButton-colorPrimary': { borderColor: palette.borderStrong, color: palette.ink, '&:hover': { borderColor: palette.borderStrong, backgroundColor: alpha(palette.ink, 0.05) } } },
           // A frameless button's padding, which edgeRow() takes back at the start or end of a row (components/edges).
           text: { '--edge-inset': '12px', '&.MuiButton-colorPrimary': { color: mode === 'dark' ? palette.primaryStrong : palette.primary } },
@@ -452,7 +298,7 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
       MuiTooltip: {
         defaultProps: { disableInteractive: true, enterDelay: 350, slots: { transition: Fade } },
         styleOverrides: {
-          tooltip: { backgroundColor: palette.tooltip, ...frame({ color: palette.borderStrong }), color: '#eef1f5', fontSize: '0.75rem', fontWeight: 400, lineHeight: gridLine(4), padding: '4px 8px' },
+          tooltip: { backgroundColor: palette.tooltip, ...frame({ color: palette.borderStrong }), color: derived.tooltipInk, fontSize: '0.75rem', fontWeight: 400, lineHeight: gridLine(4), padding: '4px 8px' },
         },
       },
       MuiCard: {
@@ -490,7 +336,7 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
           },
           // Neutral chips are metadata such as labels; they recede behind titles and coloured states.
           outlined: { borderColor: palette.borderStrong, '&.MuiChip-colorDefault': { color: palette.inkMuted, fontWeight: 400 } },
-          filled: { '&.MuiChip-colorPrimary': { backgroundColor: palette.primaryFill, color: '#ffffff' } },
+          filled: { '&.MuiChip-colorPrimary': { backgroundColor: palette.primaryFill, color: derived.onFill } },
           icon: { fontSize: 14, marginLeft: 4 },
         },
       },
@@ -586,7 +432,7 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
       },
       MuiMenu: {
         defaultProps: { slots: { transition: Fade }, transitionDuration: { enter: 160, exit: 100 } },
-        styleOverrides: { paper: { ...frame({ color: palette.border }), boxShadow: `0 8px 24px ${alpha('#000000', mode === 'dark' ? 0.45 : 0.12)}` } },
+        styleOverrides: { paper: { ...frame({ color: palette.border }), boxShadow: derived.shadowPopup } },
       },
       MuiSnackbar: {
         defaultProps: { slots: { transition: Fade } },
@@ -619,9 +465,9 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
             '&.MuiAlert-colorInfo': { outlineColor: alpha(palette.info, 0.35) },
             '&.MuiAlert-colorSuccess': { outlineColor: alpha(palette.success, 0.35) },
             // A toast floats over lists and diffs, so it needs its own opaque surface.
-            '.MuiSnackbar-root &': { backgroundColor: palette.raised, boxShadow: `0 8px 24px ${alpha('#000000', mode === 'dark' ? 0.45 : 0.16)}` },
+            '.MuiSnackbar-root &': { backgroundColor: palette.raised, boxShadow: derived.shadowToast },
             // A milestone notice is filled with the success colour instead.
-            '.MuiSnackbar-root &.MuiAlert-filled.MuiAlert-colorSuccess': { backgroundColor: palette.success, color: mode === 'dark' ? palette.nav : '#ffffff', outlineColor: palette.success },
+            '.MuiSnackbar-root &.MuiAlert-filled.MuiAlert-colorSuccess': { backgroundColor: palette.success, color: onMain, outlineColor: palette.success },
           },
           icon: { fontSize: 18, padding: '8px 0' },
         },
