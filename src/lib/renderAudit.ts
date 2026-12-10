@@ -7,6 +7,10 @@
 // minified build shows short names. Time is known only where React times renders: development
 // builds and react-dom/profiling.
 //
+// It also counts the renders React started and threw away before a commit, from the marks React puts
+// on the Performance panel with console.timeStamp. Those marks tell why and how long, not which
+// components, and React puts them only in development builds and react-dom/profiling.
+//
 // installRenderAudit must stay self-contained, using nothing outside its own body: npm run perf
 // injects its source text into the page (scripts/perf/run.mjs).
 
@@ -28,7 +32,7 @@ export interface RenderRecord {
   keys: string[]
   /** Time React spent in this component alone, without its children; null where React does not time renders. */
   selfMs: number | null
-  /** The named components above it, nearest last, at most three. */
+  /** The named components above it that are not a library's (setLibrary), nearest last, at most three. */
   path: string
   /**
    * For a wasted render: the nearest component above it that rendered for a reason in the same
@@ -49,9 +53,10 @@ export interface ComponentSummary {
   identity: number
   /** For identity renders: how often each prop was passed as a new object with the same content. */
   identityKeys: Record<string, number>
-  /** Time in renders and mounts, and in wasted renders alone; 0 where renders are not timed. */
+  /** Time in renders and mounts, in wasted renders alone, and in the rest (needed); 0 where renders are not timed. */
   selfMs: number
   wastedMs: number
+  neededMs: number
   /** Where one of its wasted renders happened, or else one of its renders. */
   path: string
 }
@@ -62,6 +67,21 @@ export interface OriginSummary {
   /** The wasted renders below it, and their time. */
   wasted: number
   wastedMs: number
+}
+
+/**
+ * Renders React started and threw away before a commit, by React's name for why:
+ * - Interrupted Render, Interrupted Hydration: another update came first, so React started again.
+ * - Prewarm: a component waited for data (suspended), so React threw the render away until the data came.
+ *   React also gives this name to any render it threw away to render hidden content ahead of time instead.
+ * - Teared Render: a store read with useSyncExternalStore changed during the render, so React rendered again.
+ * React's "Suspended" mark is left out: it covers the wait after such a render, not a render.
+ */
+export interface DiscardedRenders {
+  count: number
+  /** From the start of each render to when React threw it away, waits between pieces of work included. */
+  ms: number
+  kinds: Record<string, { count: number, ms: number }>
 }
 
 export interface RenderSummary {
@@ -75,6 +95,9 @@ export interface RenderSummary {
   components: ComponentSummary[]
   /** Where the wasted renders started, most wasted time first. */
   origins: OriginSummary[]
+  /** The components that spent time in needed renders and mounts, most needed time first; empty where renders are not timed. */
+  heavy: ComponentSummary[]
+  discarded: DiscardedRenders
 }
 
 export interface RenderAudit {
@@ -84,12 +107,32 @@ export interface RenderAudit {
   stop(): RenderSummary
   /** Sums up what was recorded so far, still recording. */
   peek(): RenderSummary
+  /**
+   * Names the components of libraries, such as MUI's: those with one of the names, or a name starting
+   * with one of the prefixes. Paths, and so origins, leave them out, so they show the app's components.
+   */
+  setLibrary(names: string[], prefixes?: string[]): void
   readonly recording: boolean
 }
 
 export interface RenderAuditOptions {
   /** Called after each commit recorded, with the components that rendered in it. */
   onCommit?: (records: RenderRecord[]) => void
+  /** Called for each render React threw away while recording, with React's name for why (DiscardedRenders). */
+  onDiscard?: (kind: string, ms: number) => void
+}
+
+/**
+ * What this app's audit leaves out of paths besides the components MUI exports (exportedComponents of
+ * @mui/material): MUI's styled parts and inner components, Emotion's, React Transition Group's, MUI's
+ * icons (Component), and the components without a name of their own.
+ */
+export const LIBRARY_PREFIXES = ['Mui', 'Styled(']
+export const LIBRARY_NAMES = ['Anonymous', 'ForwardRef', 'Component', 'Insertion', 'NotchedOutline', 'SelectInput', 'SwitchBase', 'Ripple', 'TouchRipple', 'TabScrollButton', 'Transition', 'TransitionGroup', 'FocusTrap']
+
+/** The names of the components a module exports: those starting with a capital letter. */
+export function exportedComponents(module: object): string[] {
+  return Object.keys(module).filter((name) => /^[A-Z]/.test(name))
 }
 
 /** Installs the audit on a window, or returns the one already installed there. It records nothing until start(). */
@@ -135,6 +178,7 @@ export function installRenderAudit(target: object, options: RenderAuditOptions =
   let recording = false
   let commits = 0
   let records: RenderRecord[] = []
+  let discarded: DiscardedRenders = { count: 0, ms: 0, kinds: {} }
 
   const nameOf = (fiber: Fiber): string => {
     const type = fiber.type as Named | null
@@ -142,9 +186,16 @@ export function installRenderAudit(target: object, options: RenderAuditOptions =
     if (fiber.tag === FORWARD_REF) return type?.displayName || type?.render?.displayName || type?.render?.name || 'ForwardRef'
     return element?.displayName || type?.displayName || type?.name || 'Anonymous'
   }
+  let libraryNames = new Set<string>()
+  let libraryPrefixes: string[] = []
+  const inLibrary = (name: string) => libraryNames.has(name) || libraryPrefixes.some((prefix) => name.startsWith(prefix))
   const pathOf = (fiber: Fiber): string => {
     const names: string[] = []
-    for (let up = fiber.return; up && names.length < 3; up = up.return) if (COMPONENT_TAGS.has(up.tag)) names.unshift(nameOf(up))
+    for (let up = fiber.return; up && names.length < 3; up = up.return) {
+      if (!COMPONENT_TAGS.has(up.tag)) continue
+      const name = nameOf(up)
+      if (!inLibrary(name)) names.unshift(name)
+    }
     return names.join(' > ')
   }
 
@@ -295,15 +346,15 @@ export function installRenderAudit(target: object, options: RenderAuditOptions =
     for (const r of records) {
       let s = byName.get(r.name)
       if (!s) {
-        s = { name: r.name, renders: 0, mounts: 0, wasted: 0, parent: 0, identity: 0, identityKeys: {}, selfMs: 0, wastedMs: 0, path: r.path }
+        s = { name: r.name, renders: 0, mounts: 0, wasted: 0, parent: 0, identity: 0, identityKeys: {}, selfMs: 0, wastedMs: 0, neededMs: 0, path: r.path }
         byName.set(r.name, s)
       }
       const ms = r.selfMs ?? 0
       timed ||= r.selfMs !== null
       s.selfMs += ms
-      if (r.cause === 'mount') { s.mounts += 1; continue }
+      if (r.cause === 'mount') { s.mounts += 1; s.neededMs += ms; continue }
       s.renders += 1
-      if (!wastedCause(r.cause)) continue
+      if (!wastedCause(r.cause)) { s.neededMs += ms; continue }
       const origin = r.origin ?? 'root'
       const o = byOrigin.get(origin) ?? { origin, wasted: 0, wastedMs: 0 }
       o.wasted += 1
@@ -321,7 +372,9 @@ export function installRenderAudit(target: object, options: RenderAuditOptions =
     const components = [...byName.values()].sort((a, b) => b.wastedMs - a.wastedMs || b.wasted - a.wasted || b.selfMs - a.selfMs || b.renders - a.renders)
     const total = (pick: (s: ComponentSummary) => number) => components.reduce((n, s) => n + pick(s), 0)
     const origins = [...byOrigin.values()].sort((a, b) => b.wastedMs - a.wastedMs || b.wasted - a.wasted)
-    return { commits, rendered: total((s) => s.renders), mounts: total((s) => s.mounts), wasted: total((s) => s.wasted), timed, components, origins }
+    const heavy = components.filter((s) => s.neededMs > 0).sort((a, b) => b.neededMs - a.neededMs)
+    const kinds = Object.fromEntries(Object.entries(discarded.kinds).map(([kind, k]) => [kind, { ...k }]))
+    return { commits, rendered: total((s) => s.renders), mounts: total((s) => s.mounts), wasted: total((s) => s.wasted), timed, components, origins, heavy, discarded: { ...discarded, kinds } }
   }
 
   let hook = host.__REACT_DEVTOOLS_GLOBAL_HOOK__
@@ -350,10 +403,33 @@ export function installRenderAudit(target: object, options: RenderAuditOptions =
     return previous?.call(this, id, root, ...rest)
   }
 
+  // React marks a render it threw away on its Scheduler track: console.timeStamp(name, start, end,
+  // track, "Scheduler ⚛", color) in react-dom (prepareFreshStack and performWorkOnRoot).
+  const DISCARDED = new Set(['Interrupted Render', 'Interrupted Hydration', 'Prewarm', 'Teared Render'])
+  const hostConsole = (target as { console?: { timeStamp?: (...args: unknown[]) => void } }).console
+  const timeStamp = hostConsole?.timeStamp
+  if (hostConsole && typeof timeStamp === 'function') {
+    hostConsole.timeStamp = function (this: unknown, ...args: unknown[]) {
+      const [kind, start, end, , group] = args
+      if (recording && group === 'Scheduler \u269b' && typeof kind === 'string' && DISCARDED.has(kind) && typeof start === 'number' && typeof end === 'number') {
+        const ms = end - start
+        const k = discarded.kinds[kind] ?? { count: 0, ms: 0 }
+        k.count += 1
+        k.ms += ms
+        discarded.kinds[kind] = k
+        discarded.count += 1
+        discarded.ms += ms
+        options.onDiscard?.(kind, ms)
+      }
+      return timeStamp.apply(this, args)
+    }
+  }
+
   const audit: RenderAudit = {
-    start: () => { records = []; commits = 0; recording = true },
+    start: () => { records = []; commits = 0; discarded = { count: 0, ms: 0, kinds: {} }; recording = true },
     stop: () => { recording = false; return summarize() },
     peek: summarize,
+    setLibrary: (names, prefixes = []) => { libraryNames = new Set(names); libraryPrefixes = prefixes },
     get recording() { return recording },
   }
   host.__renderAudit = audit

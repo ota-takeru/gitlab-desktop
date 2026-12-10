@@ -126,10 +126,16 @@ A wasted render is a render that React could have skipped. The component rendere
 - The development server with `?renderAudit` in the address: whatever you do on the screen.
 - Unit tests, with `recordRenders` from `src/test/renderAudit.ts`.
 
+The audit also finds two kinds of render time that are not wasted renders. One is needed renders that take long. The other is renders that React threw away. See "Slow needed renders and renders thrown away".
+
 ### Deciding what to fix
 
 1. In the step's part of the report, read **Where they started** from the top row. The top row is the origin with the most wasted time below it. An origin is described under "Where a chain started". Compare the wasted time with the step's main thread busy time in the same run with `--render-audit`. When the wasted time is small next to it, wasted renders are not what makes the step slow.
-2. In the table of components below it, find the components under that origin. The report does not link them to the origin. So look for the origin's name, or the components written before it, in the `where` column of each component. `where` holds only the three named components nearest above. So a component more than three levels below the origin shares none of them with the origin. For such a component, follow the components above it in the code. Look at how their renders were wasted:
+2. In the table of components below it, find the components under that origin. The report does not link them to the origin. So look for the origin's name, or the components written before it, in the `where` column of each component.
+
+   `where` holds only the three nearest components above that are the app's, not MUI's (see "Where a chain started"). So when three or more of the app's components lie between a component and the origin, the component's `where` shares none of its components with the origin. For such a component, follow the components above it in the code.
+
+   Look at how their renders were wasted:
    - When their renders are under `wasted: same content`, they got new objects or functions with the same content. Pass the same ones, with `useMemo` or `useCallback` in the component that makes them. The report names these props in the column of props passed as new objects with the same content.
    - When their renders are under `wasted: parent rendered`, nothing they get changed. Wrap them in `memo`.
 
@@ -162,13 +168,37 @@ Two functions with the same source text count as the same. A function made again
 
 For each wasted render, the audit records its origin. The origin is the nearest component above it whose render was not wasted. The chain of wasted renders below it started there. The report shows origins under **Where they started**. `__renderAudit` and `results.jsonl` show them under `origins`. For `__renderAudit`, see "On the development server".
 
-An origin is written as the components above it, its name, and why it rendered, with up to three of the props that changed. For example, `MergeRequestScreen > Box > Styled(div) (props: children)` means that a `Styled(div)` in `MergeRequestScreen` rendered for new `children`, and the wasted renders below it followed.
+An origin begins with up to three of the app's components above it. Then come its name and why it rendered, with up to three of the props that changed. For example, `ChangesTab > DiffViewer > Row > Styled(div) (props: children)` means that a `Styled(div)` rendered for new `children`, and the wasted renders below it followed. The `Styled(div)` is in `Row`, which is in `DiffViewer`, which is in `ChangesTab`.
 
 A value too large to compare counts as changed, so its component rendered for `props`. There is one exception. When only such props changed, and the render of the component above was wasted, the component is not an origin. The chain then goes on through it, and its origin is the origin of the component above. For example, a box that holds 3,600 rows gets `children` too large to compare. When its parent's render was wasted, the box is not an origin.
 
 Components are named by their functions. Components with the same name count together, in one row. MUI's components show under their own names, such as `ButtonBase` or `Styled(div)`. They are often the most numerous wasted renders, and often an origin too.
 
-To find the part of the app, read the components before the name in an origin, or the `where` column in the table of components. When all the components in an origin are MUI's, as in `Grid > Styled(div) > Box > Styled(div)`, the origin does not tell the part of the app. Then start from the components in the table.
+In an origin and in the `where` column, the components written before a name are the app's only. The components of MUI and of the libraries it uses are left out, so that the written components tell the part of the app. The audit leaves out:
+
+- the components that `@mui/material` exports, such as `Box`, `Grid` and `Tooltip`
+- the names that start with `Mui` or `Styled(`
+- the names in `LIBRARY_NAMES` in `src/lib/renderAudit.ts`. These are MUI's inner components, such as `NotchedOutline`, MUI's icons (`Component`), Emotion's `Insertion`, React Transition Group's `Transition` and `TransitionGroup`, and components without a name of their own, such as `Anonymous`.
+
+The audit leaves these components out in `npm run perf`. On the development server, it leaves them out once MUI has loaded, a moment after the page opens. In unit tests, origins and the `where` column keep every component. An app component is left out too when its name matches one of the rules above. When MUI is updated and a new inner component shows in an origin or in the `where` column, add its name to `LIBRARY_NAMES`.
+
+### Slow needed renders and renders thrown away
+
+A needed render is a render that was not wasted. It is a mount, or a render for `state`, `context` or `props`. The time of a component's needed renders is its needed time.
+
+A needed render can still be slow, for example when a component draws a long list. The audit lists the components with the most needed time. To make them faster, render less. For example, show only the visible rows, or split the component so that only the changed part renders.
+
+React sometimes starts a render and throws it away before it commits. The audit counts these renders by the reason that React gives them:
+
+- `Interrupted Render`, `Interrupted Hydration`: another update came first, so React started again.
+- `Prewarm`: a component waited for data (suspended), so React threw the render away. React renders again when the data comes. React also gives this name to any render it threw away to render hidden content ahead of time instead.
+- `Teared Render`: a store read with `useSyncExternalStore` changed during the render, so React rendered again.
+
+The audit reads these from the marks that React puts on the Performance panel of the browser's developer tools. The marks tell why and how long, but not which components rendered. The Performance panel shows the same marks on the `Scheduler ⚛` track. It does not show the components of a render thrown away either: React marks the components only for the renders it commits.
+
+The time of such a render runs from its start to when React threw it away. It includes the pauses in which React let the browser do other work, so it can be far longer than the work itself.
+
+For example, on 2026-12-10, three runs were made of the code after 546e378. In them, `changes` listed `DiffViewer` first, with 1,757 ms of needed time per run. In `returnChanges`, React threw away one `Interrupted Render` per run. It was 1,073, 1,026 and 316 ms long in the three runs, including the pauses.
 
 ### In npm run perf
 
@@ -183,34 +213,54 @@ With `--render-audit`, the target is built with React's profiling build (`react-
 Wasted time is the time of the wasted renders. Each render counts only the component's own time, without its children. A component's wasted time covers its own wasted renders. An origin's wasted time covers the wasted renders below it. For each step, the report adds:
 
 - The number of commits, renders, mounts and wasted renders, per run on average.
+- The renders React threw away before a commit, by reason, with their count and time.
+- The components with the most needed time. For each component, the report gives:
+  - its renders and its mounts
+  - its needed time
+  - all its time: its needed and wasted time together
+  - `where`
 - **Where they started**: the origins with the most wasted time below them.
 - The components with the most wasted time. For each component, the report gives:
   - its renders, and the wasted ones by cause
   - its wasted time
   - the props passed as new objects with the same content
-  - `where`: the named components above it, nearest last
+  - `where`: up to three of the app's components above it, nearest last
 
-`results.jsonl` keeps, for each step, the 40 components and 20 origins with the most wasted time. A component that was not among a run's 40 counts as 0 for that run in the mean, so the lower rows of the report may read lower than they were.
+In both tables, `where` is taken from one of the component's wasted renders, or from one of its renders when none was wasted. So in the table of needed time, `where` may show a place where the component's render was wasted.
+
+For each step, `results.jsonl` keeps the 40 components and 20 origins with the most wasted time. It also keeps the 20 components with the most needed time, under `heavy`. A component that was not among a run's 40 with the most wasted time, or among its 20 with the most needed time, counts as 0 for that run in the mean of that table. So the lower rows of the report may read lower than they were.
 
 The totals say "Renders were not timed in this build" when React did not time the renders, and also when nothing rendered in the step, as in `scrollDiff` at times.
 
 The audit itself takes time after each commit, and the profiling build is slower than the production build. So the times of a run with `--render-audit` are not comparable with those of a run without it. Measure times and audit renders in separate runs.
 
-The counts vary between runs too. The same step of the same commit can render a different number of times. In three runs of 6cc8299 on 2026-12-10, `returnChanges` rendered 6,420 to 8,874 times. Why is not known. How React batches and interrupts updates, depending on timing, may be the cause.
+The counts vary between runs too. The same step of the same commit can render a different number of times. In three runs of the code after 546e378 on 2026-12-10, `returnChanges` rendered 2,943 to 5,159 times. Why is not known. How React batches and interrupts updates, depending on timing, may be the cause.
 
 The report gives the mean per run. Use `--runs 3` or more when you compare counts. A component that has wasted renders on every run shows already in one run, as in the example below.
 
 For example, 6cc8299 is the commit before the fix described under "Returning to the Changes tab" in [Validation results](validation.md). In each run of it, `returnChanges` listed `UnifiedRows` with 72 renders. All of them were under `wasted: same content`, with `folds` as the prop. The 3,600 renders of `LineThreads` below them were under `wasted: parent rendered`. After the fix, `returnChanges` lists neither component.
 
+The top origin of `returnChanges` on 6cc8299 was `ChangesTab > DiffViewer > Row > Styled(div) (props: children)`, with 3,725 wasted renders below it per run. That origin is no longer among the top origins of `returnChanges`.
+
 ### On the development server
 
-Open the app with `?renderAudit`, for example `http://localhost:1420/?fixture=ready&renderAudit`. From the start, every commit with wasted renders is written to the browser console as a collapsed group. The group holds a table with the component, the cause, the props, the time, where it is, and its origin.
+Open the app with `?renderAudit`, for example `http://localhost:1420/?fixture=ready&renderAudit`. From the start, the audit writes a commit to the browser console as a collapsed group when the commit has wasted renders, or needed renders of 1 ms or more. The group holds up to two tables:
+
+- the wasted renders, with the component, the cause, the props, the time, where it is, and its origin
+- the needed renders of 1 ms or more, the slowest first, with the component, the cause, the props or contexts that changed, the time, and where it is
+
+Each render that React threw away is written as a line of its own, such as `render audit: React threw a render away (Interrupted Render, 1.7 ms)`.
 
 The audit is also at `window.__renderAudit` in every development build, without `?renderAudit`. This is useful in the desktop app (`npm run desktop:dev`), where the address cannot be changed. In the console:
 
 - `__renderAudit.start()` starts recording and writing commits to the console.
 - `__renderAudit.peek()` gives the totals so far.
-- `__renderAudit.stop()` stops and gives the totals: `components` and `origins`, the most wasted time first. `console.table(__renderAudit.stop().components)` shows them as a table.
+- `__renderAudit.stop()` stops and gives the totals:
+  - `components` and `origins`, the most wasted time first
+  - `heavy`, the most needed time first
+  - `discarded`, the renders React threw away
+
+`console.table(__renderAudit.stop().components)` shows the components as a table.
 
 The development build of React times the renders too. It renders each component twice in `StrictMode`; the audit counts the two as one. A production build contains none of this code.
 
@@ -228,7 +278,11 @@ const summary = await recordRenders(() => { rerender(view()) })
 expect(rendersOf(summary, 'UnifiedRows').wasted).toBe(0)
 ```
 
-`rendersOf` gives one component's numbers, with zeros when it did not render. The numbers are the fields of `ComponentSummary` in `src/lib/renderAudit.ts`, such as `renders`, `mounts`, `wasted`, `parent`, `identity` and `identityKeys`. To check that a component no longer renders for nothing, but may still render for a reason, compare `wasted` with 0. To check that it does not render again, compare `renders` with 0. `renders` does not count mounts. If the component must not appear either, compare `mounts` with 0 too.
+`rendersOf` gives one component's numbers, with zeros when it did not render. The numbers are the fields of `ComponentSummary` in `src/lib/renderAudit.ts`, such as `renders`, `mounts`, `wasted`, `parent`, `identity`, `identityKeys` and `neededMs`.
+
+To check that a component no longer renders for nothing, but may still render for a reason, compare `wasted` with 0. To check that it does not render again, compare `renders` with 0. `renders` does not count mounts. If the component must not appear either, compare `mounts` with 0 too.
+
+`summary.discarded.count` gives the number of renders React threw away. The test environment lacks `console.timeStamp` and `performance.measure`. React needs them to mark the renders it throws away. So `src/test/renderAudit.setup.ts` puts empty ones in place before React loads.
 
 ## Writing the results down
 

@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 import { metricsObject, stepMetrics } from './stats.mjs'
 import { writeReport } from './report.mjs'
-import { installRenderAudit } from '../../src/lib/renderAudit.ts'
+import { exportedComponents, installRenderAudit, LIBRARY_NAMES, LIBRARY_PREFIXES } from '../../src/lib/renderAudit.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repo = path.resolve(here, '../..')
@@ -132,14 +132,19 @@ const firstFileRows = data.diffLines + Math.ceil(data.diffLines / 5)
 const inpage = fs.readFileSync(path.join(here, 'inpage.js'), 'utf8')
 const perfConfig = { mr: MR, changesTab: CHANGES_TAB, firstFile: 'src/gen/file0.ts', firstFileRows, autoRefresh }
 // Installed before the app loads, so the audit sees react-dom start; it records from then on for the load step.
-const auditScript = renderAudit ? `(${installRenderAudit.toString()})(window);\nwindow.__renderAudit.start();\n` : ''
+// Paths name the app's components, not MUI's: the names come from this checkout's MUI.
+const library = renderAudit ? [...exportedComponents(await import('@mui/material')), ...LIBRARY_NAMES] : []
+const auditScript = renderAudit
+  ? `(${installRenderAudit.toString()})(window);\nwindow.__renderAudit.setLibrary(${JSON.stringify(library)}, ${JSON.stringify(LIBRARY_PREFIXES)});\nwindow.__renderAudit.start();\n`
+  : ''
 // The components and origins kept for each step; the others count in the totals only.
 const AUDIT_COMPONENTS = 40
 const AUDIT_ORIGINS = 20
+const AUDIT_HEAVY = 20
 const renders = async (page) => {
   if (!renderAudit) return {}
   const summary = await page.evaluate(() => window.__renderAudit.stop())
-  return { renders: { ...summary, components: summary.components.slice(0, AUDIT_COMPONENTS), origins: summary.origins.slice(0, AUDIT_ORIGINS) } }
+  return { renders: { ...summary, components: summary.components.slice(0, AUDIT_COMPONENTS), origins: summary.origins.slice(0, AUDIT_ORIGINS), heavy: summary.heavy.slice(0, AUDIT_HEAVY) } }
 }
 
 /**
