@@ -156,6 +156,7 @@ To pass `ui:check` an argument that starts with `-`, run the script itself, such
 - [UI design](docs/ui-design.md): screen structure, information density, shared components and the change rules that keep the UI consistent.
 - [Feasibility and next stages](docs/feasibility.md): expected performance, constraints and the design of the GitLab connection.
 - [Validation](docs/validation.md): the initial build, tests and connectivity checks on real Windows machines.
+- [Target API of src/ui](docs/base-ui-target-api.md): the components, props and role names that `src/ui` provides in the migration to Base UI.
 - [Localization](docs/i18n.md): message files, supported languages and how to write messages.
 
 MUI renders in WebView2. Actual speed gains are verified through fetching only the needed APIs, paging, caching and controlling how lists and diffs render. The current foundation alone does not measure a speed improvement over GitLab on the web.

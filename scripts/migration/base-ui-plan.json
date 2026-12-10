@@ -154,7 +154,7 @@
       "metrics": {
         "import:@mui/material/CssBaseline": 0
       },
-      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed; isolation: isolate on the root element (docs/base-ui-target-api.md)",
       "screens": true
     },
     {
@@ -179,7 +179,7 @@
       "metrics": {
         "import:@mui/icons-material/": 0
       },
-      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed; the 156 icons generated from @material-design-icons/svg into src/ui/icons, and the generator",
       "screens": true
     },
     {
@@ -207,7 +207,7 @@
         "import:@mui/material/FormControlLabel@!src/ui": 0,
         "import:@mui/material/CardActionArea@!src/ui": 0
       },
-      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); that no caller relies on the null the old component returned (docs/base-ui-target-api.md)",
       "screens": true
     },
     {
@@ -232,7 +232,7 @@
         "import:@mui/material/FormControlLabel": 0,
         "import:@mui/material/CardActionArea": 0
       },
-      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI; whether ResolveToggle looks like a Tag, decided within D5",
       "screens": true
     },
     {
@@ -372,7 +372,7 @@
         "import:@mui/material/Tab@!src/ui": 0,
         "import:@mui/material/Breadcrumbs@!src/ui": 0
       },
-      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); where the project-only parts went (docs/base-ui-target-api.md)",
       "screens": true
     },
     {
@@ -387,7 +387,7 @@
         "import:@mui/material/Tab": 0,
         "import:@mui/material/Breadcrumbs": 0
       },
-      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI; the parts of the target API built or dropped, with the reason",
       "screens": true
     },
     {
@@ -425,7 +425,7 @@
         "import:@mui/material/Select": 0,
         "import:@mui/material/Autocomplete": 0
       },
-      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI; the search field built from Menu and Input (or React Aria), the choice for the five Autocompletes with its reason, and src/ui/prototype removed",
       "screens": true
     },
     {
@@ -621,12 +621,12 @@
     {
       "id": "s4-csp",
       "stage": "4",
-      "title": "Remove style-src 'unsafe-inline' from csp and devCsp, or record why it stays",
+      "title": "Record in AGENTS.md why style-src 'unsafe-inline' stays (s0-confirm (d))",
       "after": [
         "s4-deps",
         "s0-inline-styles"
       ],
-      "evidence": "What was measured, and the change to csp and devCsp in src-tauri/tauri.conf.json or the reason in AGENTS.md"
+      "evidence": "The reason in AGENTS.md (Mermaid inserts <style> while drawing); what else stopped needing it (TipTap with injectCSS: false, Base UI with CSPProvider disableStyleElements); csp and devCsp unchanged"
     },
     {
       "id": "s4-docs",

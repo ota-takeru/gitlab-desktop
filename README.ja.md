@@ -158,5 +158,6 @@ mainへpushすると、検査後にActionsがタグ・インストーラー・�
 - [UI設計](docs/ui-design.md): 画面構造、情報密度、共通部品、UIの一貫性を守る変更ルール。
 - [採用調査と次の開発段階](docs/feasibility.md): 性能の見込み、制約、GitLab接続の設計方針。
 - [検証結果](docs/validation.md): 初期ビルド、テスト、Windows実機での疎通確認。
+- [src/ui の目標の API](docs/base-ui-target-api.md): Base UI への移行で `src/ui` が提供する部品、props、役割の名前。
 
 MUIの描画はWebView2上です。実際の速度向上は、必要なAPIだけの取得・ページング・キャッシュ・一覧やdiffの描画制御で検証します。現在の土台だけではGitLab Webに対する速度改善は測れません。

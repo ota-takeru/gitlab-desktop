@@ -399,3 +399,41 @@ Not checked:
 
 - WebView2 and real memory pressure from the system.
 - A switch from normal to memory pressure while the app is running.
+
+## Screen performance at the start of the Base UI migration
+
+Added 2026-12-10. These numbers record the screens before the [migration from MUI to Base UI](base-ui-migration.md) (step `s0-perf`), so that the same measurement can be repeated after it.
+
+Measured on 2026-12-10 with `npm run perf` at its defaults, as described in [Measuring screen performance](performance.md). One target, `fc48b7b`, was measured, in 5 runs with the CPU slowed 4×. The fixture client used generated data: a first file of 3,000 lines, 40 more files and 60 threads. Auto refresh was off, and `--low-memory` was not used. The tables give medians of the 5 runs.
+
+Clicks:
+
+| Step | Until settled | Until the first condition shows | Longest frame | Dropped frames |
+| --- | --- | --- | --- | --- |
+| Page load | 13,366 ms | MR list: 9,489 ms | – | – |
+| Opening the MR from the list | 6,406 ms | Its title: 5,877 ms | 2,771 ms | 70.6% |
+| Changes tab | 27,698 ms | First rows: 5,972 ms | 4,872 ms | 78.6% |
+| Discussion tab | 15,332 ms | Its content: 12,917 ms | 5,653 ms | 69.9% |
+| Back to the Changes tab | 12,201 ms | First rows: 12,062 ms | 4,793 ms | 75.8% |
+
+Scrolling, 20 steps of 900 px every 50 ms:
+
+| Step | Frame p95 | Frame p99 | Longest frame | Dropped frames |
+| --- | --- | --- | --- | --- |
+| The diff, down | 100 ms | 276 ms | 1,031 ms | 58.1% |
+| The discussion, up | 80.1 ms | 150 ms | 450 ms | 44.2% |
+
+After a forced garbage collection at the end, the page held 183,876 DOM nodes and 134 MB of JavaScript heap.
+
+The PC was 25% to 59% busy (median 43%). No run failed. Four steps began while the page ran more than 1.5× slower than usual for that step:
+- the Discussion tab in the first run (2.3×) and in the second run (1.7×)
+- scrolling the discussion in the first run (2.2×) and in the third run (1.9×)
+
+Edge's web accessibility was off before the runs and on after them, so for at least part of the time the numbers include updating the accessibility tree. Edge can switch it on without being asked. Why and when it does so is not known ([Measuring screen performance](performance.md)). This is one reason to compare only targets measured in the same `npm run perf`.
+
+What can be said is only that these are the numbers of `fc48b7b` on this PC on this day. Nothing was measured beside them, so they show no difference.
+
+What cannot be said:
+
+- Whether the migration makes the screens faster or slower. The [migration plan](base-ui-migration.md) (`s0-perf`) says how that comparison is made.
+- How the screens perform on WebView2 or with a real GitLab connection.
