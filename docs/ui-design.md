@@ -27,8 +27,14 @@ Screens outside `src/ui` keep MUI and `sx`, and follow the table above, until a 
 - Lengths and line heights are px on the 4px grid. The 2px exceptions are those in the Grid row under [Layout baseline proposal](#layout-baseline-proposal).
 - Colours come from the token custom properties in `src/ui/tokens.css`, such as `var(--ink)` (D6 of the plan). Type comes from the `--text-…` and `--font-…` properties in the same file. The prototype in `src/ui/prototype` still copies MUI's type values to compare with MUI, so the guard leaves its type alone until `s2-inputs-internals` replaces it. A module never writes a colour as a literal value.
 - A divider is a border on a pseudo-element laid over the box's edge, as `hairline()` draws it. A frame is an inset outline with a negative `outline-offset`, as `frame()` draws it. Neither changes the size of the box, as a `border` on the box itself would.
-- The style helpers of `src/components` have CSS Modules equivalents that return class names: `hairline()`, `frame()` and `panelFrame()` in `src/ui/lines.ts`, `firstLine()` and `edgeRow` in `src/ui/rows.ts`, `paneResults()`, `delayedReveal`, `fadeIn` and `contentFadeIn` in `src/ui/pane.ts`, and `markdownBody()` in `src/ui/markdownBody.ts`. A line's colour is a tone of the tokens, such as `{ tone: 'strong' }`, not a colour value. The UI catalog shows each of them in its "Style helpers" section.
-- `edgeRow` finds a frameless control by its `data-frameless` attribute, and pulls it out by the control's own `--edge-inset`. So a frameless control in `src/ui` carries `data-frameless` and declares `--edge-inset`.
+- The `sx` style helpers of `src/components` below have CSS Modules equivalents that give class names. The equivalents sit in these files:
+  - `src/ui/lines.ts`: `hairline()`, `frame()` and `panelFrame()`
+  - `src/ui/rows.ts`: `firstLine()` and `edgeRow`
+  - `src/ui/pane.ts`: `paneResults()`, `delayedReveal`, `fadeIn` and `contentFadeIn`
+  - `src/ui/markdownBody.ts`: `markdownBody()`
+- A caller gives a line's colour as a tone of the tokens, such as `{ tone: 'strong' }`, not as a colour value.
+- The UI catalog's section "Style helpers (CSS Modules)" shows each of them but `fadeIn` and `contentFadeIn`. A screenshot cannot show their fades, so the section leaves them out.
+- `edgeRow` finds a frameless control by its `data-frameless` attribute. It pulls that control out by the control's own `--edge-inset`. So every frameless control in `src/ui` carries `data-frameless` and declares `--edge-inset`. The text button, the icon button and the tabs are such controls.
 - A component's selectors stay inside its own module. A module does not reach into MUI's classes (`.Mui…`) or into another component's classes.
 - A caller's `className` sets only what [Target API of src/ui](base-ui-target-api.md) allows. Colours, text, sizes and lines stay in the component.
 - `npm run design:guard` rejects raw colours in every file, CSS included. It also checks CSS against the rules in `scripts/design-guard-css.mjs`. These are the same rules as for `sx`. They cover type, radii, spacing, line heights, heights, borders, negative side margins, icon sizes and row alignment.
