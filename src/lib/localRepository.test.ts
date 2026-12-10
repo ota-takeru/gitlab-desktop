@@ -7,7 +7,7 @@ vi.mock('@tauri-apps/api/core', async () => {
   return { ...actual, invoke: invokeMock, isTauri: () => true }
 })
 
-import { findOwnLocalRepositories } from './localRepository'
+import { findOwnLocalRepositories, getLocalChanges } from './localRepository'
 
 const mergeRequest = (projectId: string, projectPath: string | null) => ({ projectId, projectPath })
 const page = (data: unknown[], nextPage: number | null = null) => ({ completeness: 'page', data, fetchedAt: 0, nextPage, source: 'network' })
@@ -39,6 +39,22 @@ describe('findOwnLocalRepositories', () => {
     expect(results).toEqual([
       { error: null, projectId: '8', projectPath: 'group/api', result: { declined: false, repository: { path: 'C:/src/api', projectPath: 'group/api' } } },
       { error: 'リモートが違います。', projectId: '9', projectPath: 'group/web', result: null },
+    ])
+  })
+})
+
+describe('getLocalChanges', () => {
+  beforeEach(() => invokeMock.mockReset())
+
+  it('sends no scope for all of the local work, the word for the uncommitted part and the SHA for one commit', async () => {
+    invokeMock.mockResolvedValue({ diffs: [] })
+    await getLocalChanges('s1', '8', 'head', 'feature', 'from')
+    await getLocalChanges('s1', '8', 'head', 'feature', undefined, 'uncommitted')
+    await getLocalChanges('s1', '8', 'head', 'feature', undefined, { commit: 'abc123' })
+    expect(invokeMock.mock.calls.map(([command, args]) => [command, args.scope, args.fromSha])).toEqual([
+      ['get_local_changes', undefined, 'from'],
+      ['get_local_changes', 'uncommitted', undefined],
+      ['get_local_changes', 'abc123', undefined],
     ])
   })
 })

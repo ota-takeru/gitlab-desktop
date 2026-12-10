@@ -202,6 +202,7 @@
   "notifications.newActivity": "{count, plural, other {您的合併請求有 # 則新動態。}}",
   "link.projectNotFound": "無法取得專案。",
   "link.openFailed": "無法開啟連結：{message}",
+  "storage.saveFailed": "無法將取得的資料儲存到本機。資料已顯示，但離線時無法查看。請檢查磁碟可用空間和存取權限。",
   "richMarkdown.image": "[圖片：{alt}]",
   "richMarkdown.imageLoading": "[圖片：{alt} · 載入中]",
   "richMarkdown.imageUnavailable": "[圖片：{alt} · 無法顯示]",

@@ -202,6 +202,7 @@
   "notifications.newActivity": "{count, plural, one {# new update on your merge requests.} other {# new updates on your merge requests.}}",
   "link.projectNotFound": "Couldn't get the project.",
   "link.openFailed": "Couldn't open the link: {message}",
+  "storage.saveFailed": "The fetched data could not be saved locally. It is shown, but will not be available offline. Check the free disk space and access rights.",
   "richMarkdown.image": "[Image: {alt}]",
   "richMarkdown.imageLoading": "[Image: {alt} · loading]",
   "richMarkdown.imageUnavailable": "[Image: {alt} · unavailable]",

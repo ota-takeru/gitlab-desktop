@@ -202,6 +202,7 @@
   "notifications.newActivity": "{count, plural, one {# actualización nueva en tus solicitudes de fusión.} other {# actualizaciones nuevas en tus solicitudes de fusión.}}",
   "link.projectNotFound": "No se pudo obtener el proyecto.",
   "link.openFailed": "No se pudo abrir el enlace: {message}",
+  "storage.saveFailed": "No se pudieron guardar localmente los datos obtenidos. Se muestran, pero no estarán disponibles sin conexión. Comprueba el espacio libre en disco y los permisos de acceso.",
   "richMarkdown.image": "[Imagen: {alt}]",
   "richMarkdown.imageLoading": "[Imagen: {alt} · cargando]",
   "richMarkdown.imageUnavailable": "[Imagen: {alt} · no disponible]",

@@ -202,6 +202,7 @@
   "notifications.newActivity": "{count, plural, other {내 머지 리퀘스트에 새 업데이트가 #개 있습니다.}}",
   "link.projectNotFound": "프로젝트를 가져올 수 없습니다.",
   "link.openFailed": "링크를 열 수 없습니다: {message}",
+  "storage.saveFailed": "가져온 데이터를 로컬에 저장하지 못했습니다. 화면에는 표시되지만 오프라인에서는 볼 수 없습니다. 디스크 여유 공간과 접근 권한을 확인하세요.",
   "richMarkdown.image": "[이미지: {alt}]",
   "richMarkdown.imageLoading": "[이미지: {alt} · 불러오는 중]",
   "richMarkdown.imageUnavailable": "[이미지: {alt} · 표시할 수 없음]",

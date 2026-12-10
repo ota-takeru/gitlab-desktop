@@ -21,7 +21,7 @@ export function useDiscussionCode({ discussions, enabled, headSha, iid, projectI
     .map((note) => note.position)
     .filter((position): position is Position => Boolean(position && hasLine(position) && position.headSha === headSha))
     .map((position) => position.newPath || position.oldPath))].sort(), [discussions, headSha])
-  const pages = useLoadedDiffPages(sessionId, projectId, iid, headSha)
+  const pages = useLoadedDiffPages(sessionId, projectId, iid, headSha, enabled)
   const found = useMemo(() => new Set(Object.values(pages).flatMap((page) => page.data.flatMap((diff) => [diff.newPath, diff.oldPath]))), [pages])
   const missing = enabled && Boolean(headSha) && paths.some((path) => !found.has(path))
   const requestPage = missing ? nextUnreadPage(pages) : null
@@ -58,11 +58,15 @@ function nextUnreadPage(pages: Record<number, { nextPage: number | null }>): num
 
 export type LoadedDiffPages = Record<number, { data: Diff[]; nextPage: number | null }>
 
-/** Diff pages of this MR head already in the query cache, by page number. */
-function useLoadedDiffPages(sessionId: string | null, projectId: string, iid: string, headSha: string | undefined): LoadedDiffPages {
+/**
+ * Diff pages of this MR head already in the query cache, by page number. While not `enabled` they are not
+ * followed: the changes tab reads the same pages one after another, and each would render the whole MR
+ * again for a list no one is looking at. They are read again as soon as it is enabled.
+ */
+function useLoadedDiffPages(sessionId: string | null, projectId: string, iid: string, headSha: string | undefined, enabled: boolean): LoadedDiffPages {
   const client = useQueryClient()
   const matches = useCallback((queryKey: readonly unknown[]) => isDiffPageKey(queryKey, sessionId, projectId, iid, headSha), [headSha, iid, projectId, sessionId])
-  const getVersion = useCallback(() => client.getQueryCache().findAll({ predicate: (query) => matches(query.queryKey) }).map((query) => `${query.queryHash}:${query.state.dataUpdateCount}`).join('|'), [client, matches])
+  const getVersion = useCallback(() => enabled ? client.getQueryCache().findAll({ predicate: (query) => matches(query.queryKey) }).map((query) => `${query.queryHash}:${query.state.dataUpdateCount}`).join('|') : '', [client, enabled, matches])
   const version = useStoreInTransition(useQueryCacheSubscription(), getVersion)
   return useMemo(() => readLoadedDiffPages(client, sessionId, projectId, iid, headSha), [client, headSha, iid, projectId, sessionId, version]) // eslint-disable-line react-hooks/exhaustive-deps
 }

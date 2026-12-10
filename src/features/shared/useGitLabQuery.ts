@@ -132,8 +132,11 @@ export function useGitLabQuery<Q extends GitLabQuery>(
   // A screen waiting to show (see KeepAlive) stays out of sight until this read has checked the saved data.
   const holdScreen = useScreenReadiness()
   const checkKey = hasQuery ? savedDataKey(sessionId ?? '', queryJson) : ''
-  const savedDataChecked = useSyncExternalStore(subscribeToSavedDataChecks, () => checkedSavedData.has(checkKey))
-  const waitingForSavedData = hasQuery && !background && !snapshot && !queryError && loaded.isPending && !savedDataChecked
+  // Followed only while nothing is shown yet: every read flips its key twice, and a change here renders the
+  // screen at once, outside a transition, which a long diff read page by page felt as a stutter on each page.
+  const savedDataMatters = hasQuery && !background && !snapshot && !queryError && loaded.isPending
+  const savedDataChecked = useSyncExternalStore(subscribeToSavedDataChecks, () => savedDataMatters && checkedSavedData.has(checkKey))
+  const waitingForSavedData = savedDataMatters && !savedDataChecked
   useEffect(() => {
     if (waitingForSavedData && holdScreen) return holdScreen()
   }, [holdScreen, waitingForSavedData])

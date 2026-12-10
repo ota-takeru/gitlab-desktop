@@ -625,18 +625,18 @@ it('keeps the navigation folded while the notifications are open', async () => {
   // Resting on the notification button does not unfold the navigation; resting elsewhere in it does.
   fireEvent.mouseOver(screen.getByRole('button', { name: '通知' }))
   await peekDelay()
-  expect(screen.queryByText('GitLab Desktop')).not.toBeInTheDocument()
+  expect(within(aside).queryByText('プロジェクト')).not.toBeInTheDocument()
   fireEvent.mouseOver(screen.getByRole('button', { name: 'MR一覧' }))
   await peekDelay()
-  expect(screen.getByText('GitLab Desktop')).toBeInTheDocument()
+  expect(within(aside).getByText('プロジェクト')).toBeInTheDocument()
 
   // Opening the notifications folds it, and the panel's own pointer events (a portal's still
   // reach the navigation) do not unfold it while they are open.
   fireEvent.click(screen.getByRole('button', { name: '通知' }))
-  expect(screen.queryByText('GitLab Desktop')).not.toBeInTheDocument()
+  expect(within(aside).queryByText('プロジェクト')).not.toBeInTheDocument()
   fireEvent.mouseOver(screen.getByRole('dialog', { name: '通知' }))
   await peekDelay()
-  expect(screen.queryByText('GitLab Desktop')).not.toBeInTheDocument()
+  expect(within(aside).queryByText('プロジェクト')).not.toBeInTheDocument()
   fireEvent.keyDown(screen.getByRole('dialog', { name: '通知' }), { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('dialog', { name: '通知' })).not.toBeInTheDocument())
   fireEvent.mouseLeave(aside)
@@ -653,11 +653,11 @@ it('keeps the peeked navigation expanded after a click anywhere in it', async ()
 
   fireEvent.mouseOver(screen.getByRole('button', { name: 'MR一覧' }))
   await act(() => new Promise((resolve) => globalThis.setTimeout(resolve, 400)))
-  fireEvent.click(screen.getByText('GitLab Desktop'))
+  fireEvent.click(within(aside).getByText('プロジェクト'))
 
   // Leaving it no longer folds it, and the choice is kept.
   fireEvent.mouseLeave(aside)
-  expect(screen.getByText('GitLab Desktop')).toBeInTheDocument()
+  expect(within(aside).getByText('プロジェクト')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'ナビゲーションを折りたたむ' })).toBeInTheDocument()
   expect(localStorage.getItem('gitlab-desktop:sidebar-collapsed')).toBe('false')
 })
@@ -840,12 +840,12 @@ it('shows the restore state at startup even when the window opens on a screen', 
   expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened')
 })
 
-it('turns the footer amber while GitLab cannot be reached and green again after a success', () => {
+it('turns the footer amber while GitLab cannot be reached and quiet again after a success', () => {
   window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened')
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
   render(<ThemeProvider theme={createAppTheme('dark')}><ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} /></ThemeProvider>)
   const footer = screen.getByRole('contentinfo')
-  expect(within(footer).getByText(/^接続済み/u)).toBeInTheDocument()
+  expect(within(footer).getByRole('status')).toBeEmptyDOMElement()
 
   act(() => reportGitLabConnectivity({ code: 'NETWORK' }, true))
   expect(within(footer).getByText(/GitLabに接続できません · 保存済みデータを表示中/u)).toBeInTheDocument()
@@ -853,7 +853,7 @@ it('turns the footer amber while GitLab cannot be reached and green again after 
   act(() => reportGitLabConnectivity({ code: 'FORBIDDEN' }))
   expect(within(footer).getByText(/GitLabに接続できません/u)).toBeInTheDocument()
   act(() => reportGitLabConnectivity(null))
-  expect(within(footer).getByText(/^接続済み/u)).toBeInTheDocument()
+  expect(within(footer).getByRole('status')).toBeEmptyDOMElement()
 })
 
 it('keeps the MR list mounted when it applies a search itself', async () => {

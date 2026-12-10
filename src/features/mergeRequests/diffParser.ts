@@ -284,6 +284,11 @@ export interface DiffLineCounts {
   removed: number
 }
 
+/** Line counts compared by value: they are counted again for every file whenever the list changes. */
+export function sameLineCounts(left: DiffLineCounts | null | undefined, right: DiffLineCounts | null | undefined): boolean {
+  return left === right || (Boolean(left) && Boolean(right) && left!.added === right!.added && left!.removed === right!.removed)
+}
+
 /**
  * Added and removed lines of a diff, without building its rows: every file of a
  * merge request is counted when it opens. Only lines inside a hunk are records,

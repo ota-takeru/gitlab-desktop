@@ -8,7 +8,7 @@ import ListItemButton from '@mui/material/ListItemButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 
 import { hairline, panelFrame } from '../../components/hairline'
 import { Row } from '../../components/Row'
@@ -37,9 +37,10 @@ interface OutlineGroup {
 
 /**
  * Table of contents of the threads the discussion list shows, grouped by file in the order the files first appear.
- * The thread in view is marked, and choosing one scrolls the list to it.
+ * The thread in view is marked, and choosing one scrolls the list to it. Memoized: the MR rendering again for
+ * something else (a page of the diff read for the threads' code) does not build the outline again.
  */
-export function ThreadOutline({ discussions, filter, olderNotLoaded, onSelect, unreadNoteIds }: { discussions: Discussion[]; filter: DiscussionFilter; olderNotLoaded: boolean; onSelect: (discussionId: string) => void; unreadNoteIds: string[] }) {
+export const ThreadOutline = memo(function ThreadOutline({ discussions, filter, olderNotLoaded, onSelect, unreadNoteIds }: { discussions: Discussion[]; filter: DiscussionFilter; olderNotLoaded: boolean; onSelect: (discussionId: string) => void; unreadNoteIds: string[] }) {
   const t = useT()
   const navRef = useRef<HTMLElement | null>(null)
   const listRef = useRef<HTMLDivElement | null>(null)
@@ -78,7 +79,7 @@ export function ThreadOutline({ discussions, filter, olderNotLoaded, onSelect, u
       {olderNotLoaded ? <Typography color="textSecondary" sx={{ ...hairline('top'), px: 1.5, py: 0.5 }} variant="caption">{t('review.outline.olderNotLoaded')}</Typography> : null}
     </Stack>
   )
-}
+})
 
 function GroupHeading({ path }: { path: string }) {
   const t = useT()

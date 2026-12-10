@@ -12,6 +12,7 @@ vi.mock('@tauri-apps/api/core', async () => {
 
 import { cancelGitLabRequest, clearGitLabCache, connectGitLab, connectGitLabFromGlab, createRequestId, disconnectGitLab, getGitLabAvatar, getGitLabImage, listGlabConnections, mutateGitLab, normalizeGitLabError, openExternalUrl, openGitLabUrl, openTokenCreationPage, queryCacheFirst, queryGitLab, restoreGitLabSession } from './gitlab'
 import { GitLabCommandError } from '../types/gitlab'
+import { onSaveFailure } from './saveFailures'
 
 const action: GitLabAction = { body: '本文', iid: '1', kind: 'comment', projectId: 'project-1', thread: false }
 
@@ -57,6 +58,17 @@ describe('queryGitLab', () => {
     await expect(queryGitLab({ mode: 'network', query, sessionId: 'session-1' })).resolves.toEqual(saved)
     invokeMock.mockResolvedValue(null)
     await expect(queryGitLab({ mode: 'cache', query, sessionId: 'session-1' })).resolves.toBeNull()
+  })
+
+  it('returns an answer that could not be saved and reports it once', async () => {
+    const listener = vi.fn()
+    const stop = onSaveFailure(listener)
+    invokeMock.mockResolvedValue({ ...saved, saveFailed: true })
+    await expect(queryGitLab({ mode: 'network', query, sessionId: 'session-1' })).resolves.toEqual({ ...saved, saveFailed: true })
+    invokeMock.mockResolvedValue(saved)
+    await queryGitLab({ mode: 'network', query, sessionId: 'session-1' })
+    stop()
+    expect(listener).toHaveBeenCalledTimes(1)
   })
 })
 

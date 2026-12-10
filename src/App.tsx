@@ -8,6 +8,7 @@ import { deDE, enUS, esES, frFR, jaJP, koKR, ptBR, ruRU, zhCN, zhTW } from '@mui
 import { createAppTheme } from './theme'
 import { ClientApp } from './features/ClientApp'
 import { FeedbackProvider } from './components/Feedback'
+import { SaveFailureNotice } from './features/shared/SaveFailureNotice'
 import { readColorPreference, saveColorPreference, useSystemColorMode, type ColorPreference } from './features/colorMode'
 import type { Locale } from './i18n/locales'
 import { useLocale, useT } from './i18n/useT'
@@ -66,6 +67,7 @@ export default function App() {
           <DevelopmentApp mode={mode} onModeChange={onModeChange} route={route} />
         </Suspense>
       ) : <ClientApp colorPreference={preference} onColorPreferenceChange={onColorPreferenceChange} />}
+      <SaveFailureNotice />
       </FeedbackProvider>
       {GridOverlay ? <Suspense fallback={null}><GridOverlay /></Suspense> : null}
     </ThemeProvider>

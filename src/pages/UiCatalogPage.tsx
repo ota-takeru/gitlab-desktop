@@ -398,7 +398,7 @@ function CatalogFrameParts() {
             <Typography color="textSecondary" variant="caption">24px高の下部ステータスバー。接続済み・接続の問題・未接続（サンプル）</Typography>
             <Divider />
             <Stack spacing={1}>
-              <StatusBar tone="connected" trailing={<Typography color="textSecondary" noWrap variant="caption">v0.7.0</Typography>}>接続済み · https://gitlab.example.com · @reviewer</StatusBar>
+              <StatusBar tone="connected" trailing={<Typography color="textSecondary" noWrap variant="caption">v0.7.0</Typography>} />
               <StatusBar tone="warning">GitLabに接続できません · 保存済みデータを表示中 · https://gitlab.example.com</StatusBar>
               <StatusBar tone="disconnected">未接続 · データは表示していません</StatusBar>
             </Stack>

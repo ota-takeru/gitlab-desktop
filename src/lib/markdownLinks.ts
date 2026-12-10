@@ -27,17 +27,24 @@ export function projectUrlOf(mergeRequestUrl: string): string | undefined {
 /**
  * The URL a link opens: web and mail links as written, and GitLab's root-relative
  * links on the connected instance (`/uploads/` belongs to the project). Anything
- * else, such as `javascript:` or a path relative to an unknown file, opens nothing.
+ * else, such as `javascript:`, opens nothing. A link to `#section` stays in the body.
  * An image (`key` is `src`) in a repository file is read from that file's version, and a
- * relative link in one opens the linked file on GitLab at that version (which the app opens itself).
+ * relative link in one opens the linked file on GitLab at that version (which the app opens itself);
+ * a relative link elsewhere opens the file on the project's default branch, as GitLab links it.
  */
 export function resolveMarkdownUrl(url: string, base: MarkdownLinkBase, key?: string): string {
   if (/^(https?:\/\/|mailto:)/iu.test(url)) return url
+  // A heading or footnote of the same body.
+  if (key === 'href' && url.startsWith('#')) return url
   if (key === 'src' && base.repository && base.instanceUrl && !url.startsWith('/uploads/') && !url.startsWith('//') && !/^[a-z][a-z\d+.-]*:/iu.test(url)) {
     return repositoryImageUrl(url, base.repository, base.instanceUrl)
   }
   if (key === 'href' && base.repository && base.projectUrl && !url.startsWith('#') && !url.startsWith('/uploads/') && !url.startsWith('//') && !/^[a-z][a-z\d+.-]*:/iu.test(url)) {
     return repositoryFileUrl(url, base.repository, base.projectUrl)
+  }
+  // Elsewhere, such as in a comment, GitLab reads the path from the root of the default branch.
+  if (key === 'href' && base.projectUrl && !url.startsWith('/') && !/^[a-z][a-z\d+.-]*:/iu.test(url)) {
+    return repositoryFileUrl(url, { projectId: '', path: '' }, base.projectUrl)
   }
   if (!url.startsWith('/') || url.startsWith('//')) return ''
   if (url.startsWith('/uploads/')) return base.projectUrl ? `${trimSlash(base.projectUrl)}${url}` : ''
@@ -80,7 +87,7 @@ function repositoryImageUrl(url: string, repository: MarkdownRepositoryFile, ins
 interface MarkdownNode { type: string; value?: string; url?: string; children?: MarkdownNode[] }
 
 // `!12` / `#12` (optionally after `group/project`) and `@username`, not inside words, paths or e-mail addresses.
-const REFERENCE = /(?<![\w@/.!#-])(?:((?:[\w.-]+\/)+[\w.-]+)?([!#])([1-9]\d*)|@(\w(?:[\w.-]*\w)?))(?![\w])/gu
+const REFERENCE = /(?<![\w@/.!#+%-])(?:((?:[\w.-]+\/)+[\w.-]+)?([!#])([1-9]\d*)|@(\w(?:[\w.-]*\w)?))(?![\w])/gu
 
 function referenceUrl(match: RegExpExecArray, base: MarkdownLinkBase): string | undefined {
   const [, project, sigil, number, username] = match

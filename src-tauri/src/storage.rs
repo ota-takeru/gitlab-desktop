@@ -55,6 +55,17 @@ pub struct Snapshot {
     pub completeness: String,
 }
 
+/// Marks the JSON of an answer that could not be saved, so the screen shows it and
+/// says that it was not saved. A snapshot's JSON is an object, so the mark is its
+/// last field. Only an answer sent to the screen is marked; nothing marked is saved.
+pub fn mark_save_failed(mut text: String) -> String {
+    if text.ends_with('}') {
+        text.pop();
+        text.push_str(r#","saveFailed":true}"#);
+    }
+    text
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LocalDraft {
@@ -85,6 +96,7 @@ impl EncodedSnapshot {
     }
 }
 
+#[cfg(test)]
 pub fn encode_snapshot(snapshot: &Snapshot) -> Result<EncodedSnapshot, AppError> {
     let text = serde_json::to_string(snapshot).map_err(|_| storage_error())?;
     encoded_text(text, snapshot.fetched_at)
@@ -92,13 +104,19 @@ pub fn encode_snapshot(snapshot: &Snapshot) -> Result<EncodedSnapshot, AppError>
 
 /// Readies a snapshot already written out as `text` for saving, without writing it out again.
 pub fn encoded_text(text: String, fetched_at: u64) -> Result<EncodedSnapshot, AppError> {
-    if text.len() > 8 * 1024 * 1024 {
-        return Err(
-            AppError::new("TOO_LARGE", "保存するデータが上限を超えました。")
-                .key("native.storage.tooLarge"),
-        );
+    if !fits_saving(&text) {
+        return Err(too_large_to_save());
     }
     Ok(EncodedSnapshot { text, fetched_at })
+}
+
+/// Whether an answer written out as `text` is small enough to be saved.
+pub fn fits_saving(text: &str) -> bool {
+    text.len() <= 8 * 1024 * 1024
+}
+
+pub fn too_large_to_save() -> AppError {
+    AppError::new("TOO_LARGE", "保存するデータが上限を超えました。").key("native.storage.tooLarge")
 }
 
 pub fn parse_snapshot(text: &str) -> Result<Snapshot, AppError> {
@@ -386,6 +404,17 @@ impl Store {
             .map_err(|_| storage_error())?;
         // secure_delete overwrites removed payloads; auto_vacuum reclaims pages
         // at commit without rebuilding the database on every review operation.
+        self.discard_log()
+    }
+
+    /// Removes one saved answer of the account, leaving no removed payload on disk.
+    pub fn remove(&mut self, account: &str, key: &str) -> Result<(), AppError> {
+        self.0
+            .execute(
+                "DELETE FROM cache WHERE account=? AND key=?",
+                params![account, key],
+            )
+            .map_err(|_| storage_error())?;
         self.discard_log()
     }
 

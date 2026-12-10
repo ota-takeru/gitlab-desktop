@@ -202,6 +202,7 @@
   "notifications.newActivity": "{count, plural, one {# nova atualização nos seus merge requests.} other {# novas atualizações nos seus merge requests.}}",
   "link.projectNotFound": "Não foi possível obter o projeto.",
   "link.openFailed": "Não foi possível abrir o link: {message}",
+  "storage.saveFailed": "Não foi possível salvar localmente os dados obtidos. Eles são exibidos, mas não estarão disponíveis offline. Verifique o espaço livre em disco e as permissões de acesso.",
   "richMarkdown.image": "[Imagem: {alt}]",
   "richMarkdown.imageLoading": "[Imagem: {alt} · carregando]",
   "richMarkdown.imageUnavailable": "[Imagem: {alt} · indisponível]",

@@ -15,7 +15,6 @@ import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
-import Typography from '@mui/material/Typography'
 
 export type MockSection = 'review' | 'projects' | 'search' | 'catalog'
 
@@ -64,14 +63,13 @@ export function MockSidebar({
           direction="row"
           sx={{
             alignItems: 'center',
-            justifyContent: collapsed ? 'center' : 'space-between',
+            justifyContent: collapsed ? 'center' : 'flex-start',
             minHeight: 36,
             px: 0.5,
             py: 0.25,
             '@media (max-width: 1100px)': { display: 'none' },
           }}
         >
-          {!collapsed ? <Typography noWrap sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold', minWidth: 0 }}>GitLab Desktop</Typography> : null}
           <Tooltip title={collapsed ? 'ナビゲーションを展開' : 'ナビゲーションを折りたたむ'}>
             <IconButton
               aria-label={collapsed ? 'ナビゲーションを展開' : 'ナビゲーションを折りたたむ'}

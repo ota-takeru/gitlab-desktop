@@ -608,7 +608,7 @@ async fn local_drafts_deny_invalid_sessions_survive_auth_deactivation_and_clear_
         .unwrap();
     let account = session.account.clone();
     state
-        .record_error(&session, &auth_required(), None)
+        .record_error(&session, &auth_required(), Stale::Nothing)
         .await
         .unwrap();
     let restored = same_account_session(
@@ -1196,6 +1196,145 @@ async fn a_restored_session_stays_when_gitlab_confirms_its_user() {
     started.await.unwrap();
     release.send(()).unwrap();
     pending.await.unwrap().unwrap();
+    assert!(state.active(&session.public.id).is_ok());
+    server.join().unwrap();
+}
+
+async fn put_saved_answer(state: &Arc<NativeState>, session: &LiveSession, key: &str) {
+    let (account, key) = (session.account.clone(), key.to_owned());
+    state
+        .blocking(move |inner| {
+            inner.store.put(
+                &account,
+                &key,
+                &Snapshot {
+                    data: serde_json::json!([]),
+                    fetched_at: now_ms(),
+                    source: "network".into(),
+                    next_page: None,
+                    total_pages: None,
+                    completeness: "complete".into(),
+                },
+            )
+        })
+        .await
+        .unwrap();
+}
+
+async fn has_saved_answer(state: &Arc<NativeState>, session: &LiveSession, key: &str) -> bool {
+    let (account, key) = (session.account.clone(), key.to_owned());
+    state
+        .blocking(move |inner| inner.store.get(&account, &key))
+        .await
+        .unwrap()
+        .is_some()
+}
+
+#[tokio::test]
+async fn a_check_that_says_nothing_about_the_token_keeps_the_restored_session_and_its_cache() {
+    for (status, body) in [
+        ("429 Too Many Requests", "{}"),
+        ("403 Forbidden", "{}"),
+        ("404 Not Found", "{}"),
+        ("302 Found", "{}"),
+        ("200 OK", "<html>proxy</html>"),
+        ("502 Bad Gateway", "{}"),
+    ] {
+        let (api, started, release, server) = spawn_http_response(status, body);
+        let (state, session) = test_state(api);
+        put_saved_answer(&state, &session, "cached").await;
+        let worker = state.clone();
+        let id = session.public.id.clone();
+        let pending = tokio::spawn(async move { worker.verify_session(id).await });
+        started.await.unwrap();
+        release.send(()).unwrap();
+        pending.await.unwrap().unwrap();
+        assert!(state.active(&session.public.id).is_ok(), "{status}");
+        assert!(
+            has_saved_answer(&state, &session, "cached").await,
+            "{status}"
+        );
+        server.join().unwrap();
+    }
+}
+
+#[tokio::test]
+async fn a_refused_token_ends_the_restored_session_and_removes_its_cache() {
+    let (api, started, release, server) = spawn_http_response("401 Unauthorized", "{}");
+    let (state, session) = test_state(api);
+    put_saved_answer(&state, &session, "cached").await;
+    let worker = state.clone();
+    let id = session.public.id.clone();
+    let pending = tokio::spawn(async move { worker.verify_session(id).await });
+    started.await.unwrap();
+    release.send(()).unwrap();
+    assert_eq!(pending.await.unwrap().unwrap_err().code, "AUTH_REQUIRED");
+    assert!(state.active(&session.public.id).is_err());
+    assert!(!has_saved_answer(&state, &session, "cached").await);
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn a_refused_read_removes_only_its_own_saved_answer() {
+    for status in ["403 Forbidden", "404 Not Found"] {
+        let (api, started, release, server) = spawn_http_response(status, "{}");
+        let (state, session) = test_state(api);
+        let input = projects_input(&session, ReadMode::NetworkOnly);
+        let key = query_key(&input.query).unwrap();
+        put_saved_answer(&state, &session, &key).await;
+        put_saved_answer(&state, &session, "cached").await;
+        let worker = state.clone();
+        let pending = tokio::spawn(async move { worker.query(input).await });
+        started.await.unwrap();
+        release.send(()).unwrap();
+        assert!(pending.await.unwrap().is_err(), "{status}");
+        assert!(!has_saved_answer(&state, &session, &key).await, "{status}");
+        assert!(
+            has_saved_answer(&state, &session, "cached").await,
+            "{status}"
+        );
+        assert!(state.active(&session.public.id).is_ok(), "{status}");
+        server.join().unwrap();
+    }
+}
+
+#[tokio::test]
+async fn a_refused_read_with_an_expired_token_removes_the_account_cache_and_ends_the_session() {
+    let (api, started, release, server) = spawn_http_response("401 Unauthorized", "{}");
+    let (state, session) = test_state(api);
+    put_saved_answer(&state, &session, "cached").await;
+    let input = projects_input(&session, ReadMode::NetworkOnly);
+    let worker = state.clone();
+    let pending = tokio::spawn(async move { worker.query(input).await });
+    started.await.unwrap();
+    release.send(()).unwrap();
+    // Ending the session cancels the read itself, so it answers as cancelled.
+    assert!(pending.await.unwrap().is_err());
+    assert!(!has_saved_answer(&state, &session, "cached").await);
+    assert!(state.active(&session.public.id).is_err());
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn a_refused_write_keeps_the_saved_answers_it_does_not_change() {
+    let (api, started, release, server) = spawn_http_response("403 Forbidden", "{}");
+    let (state, session) = test_state(api);
+    put_saved_answer(&state, &session, "cached").await;
+    let input = MutationInput {
+        session_id: session.public.id.clone(),
+        request_id: uuid::Uuid::new_v4().to_string(),
+        action: comment_action(),
+        local_draft_key: None,
+    };
+    let worker = state.clone();
+    let pending = tokio::spawn(async move { worker.mutate(input).await });
+    tokio::time::timeout(Duration::from_secs(5), started)
+        .await
+        .unwrap()
+        .unwrap();
+    release.send(()).unwrap();
+    assert_eq!(pending.await.unwrap().unwrap_err().code, "FORBIDDEN");
+    assert!(has_saved_answer(&state, &session, "cached").await);
     assert!(state.active(&session.public.id).is_ok());
     server.join().unwrap();
 }

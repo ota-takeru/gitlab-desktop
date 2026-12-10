@@ -2,8 +2,8 @@ use crate::dto::{Action, AppError, Query, Session, User};
 use crate::gitlab_api;
 use crate::local_git;
 use crate::storage::{
-    check_snapshot, encode_snapshot, encoded_text, now_ms, parse_snapshot, storage_error,
-    CacheRule, EncodedSnapshot, LocalDraft, Snapshot, Store,
+    check_snapshot, encoded_text, fits_saving, mark_save_failed, now_ms, parse_snapshot,
+    storage_error, too_large_to_save, CacheRule, EncodedSnapshot, LocalDraft, Snapshot, Store,
 };
 use reqwest::header::{HeaderMap, HeaderValue};
 use serde::{Deserialize, Serialize};
@@ -524,12 +524,6 @@ fn query_key(query: &Query) -> Result<String, AppError> {
     Ok(key)
 }
 
-async fn encode_off_thread(snapshot: Snapshot) -> Result<EncodedSnapshot, AppError> {
-    tauri::async_runtime::spawn_blocking(move || encode_snapshot(&snapshot))
-        .await
-        .map_err(|_| storage_error())?
-}
-
 /// A read's answer, or its JSON when it was already written out for saving, so the
 /// same answer is not written out twice for the screen.
 enum Reply {
@@ -587,8 +581,6 @@ impl NativeState {
             .ok_or_else(auth_required)
     }
 
-    /// Lets go of the avatars and Markdown images fetched for the signed-in session; each is
-    /// fetched again when shown. Runs off the calling thread, as a storage job may hold the lock.
     /// Starts or ends the lower number of reads at once while memory is short. Runs off
     /// the calling thread like `release_images`; the latest report wins if two overlap.
     pub fn set_memory_constrained(&self, constrained: bool) {
@@ -604,6 +596,8 @@ impl NativeState {
         });
     }
 
+    /// Lets go of the avatars and Markdown images fetched for the signed-in session; each is
+    /// fetched again when shown. Runs off the calling thread, as a storage job may hold the lock.
     pub fn release_images(&self) {
         let inner = self.inner.clone();
         tauri::async_runtime::spawn_blocking(move || {
@@ -717,6 +711,14 @@ impl NativeState {
                 inner
                     .store
                     .clear_private_account(&previous.credential_key)?;
+                // The previous account's linked clones and folders go as on disconnect.
+                for key in [
+                    local_repositories_key(&previous.credential_key),
+                    local_scan_folders_key(&previous.credential_key),
+                    local_scan_declined_key(&previous.credential_key),
+                ] {
+                    inner.store.delete_setting(&key)?;
+                }
                 if let Err(error) = delete_credential(&previous.credential_key) {
                     let rollback = previous_credential.as_ref().map_or(Ok(()), |password| {
                         restore_credential(&previous.credential_key, password.as_deref())
@@ -826,17 +828,18 @@ impl NativeState {
         Ok(Some(public))
     }
 
-    /// Confirms that the restored session's token still belongs to its user. A
-    /// network failure keeps the session for cache-only navigation; any other
-    /// failure ends it and removes the account's saved answers, as a refused
-    /// read does.
+    /// Confirms that the restored session's token still belongs to its user. Only a
+    /// refused token (`AUTH_REQUIRED`) or a token of another user ends the session and
+    /// removes the account's saved answers. Any other failure, such as the network, a
+    /// rate limit, a proxy page or a redirect, says nothing about the token and keeps
+    /// the session for cache-only navigation.
     pub async fn verify_session(&self, id: String) -> Result<(), AppError> {
         let session = self.active(&id)?;
         let error = match identify(&session.client, &session.api_base).await {
             Ok(user) if user.id == session.public.user.id => return Ok(()),
             Ok(_) => auth_required(),
-            Err(error) if error.code == "NETWORK" || error.code == "TIMEOUT" => return Ok(()),
-            Err(error) => error,
+            Err(error) if error.code == "AUTH_REQUIRED" => error,
+            Err(_) => return Ok(()),
         };
         let _lifecycle = self.lifecycle.lock().await;
         self.blocking(move |inner| {
@@ -981,11 +984,16 @@ impl NativeState {
         Ok(())
     }
 
+    /// Notes a refused request. Only an expired or revoked token (`AUTH_REQUIRED`)
+    /// removes all of the account's saved answers and ends the session. A refused
+    /// or missing resource (`FORBIDDEN`, `NOT_FOUND`) removes only the answers that
+    /// `stale` names, so that resource never falls back to a previous private
+    /// snapshot while the rest stays readable.
     async fn record_error(
         &self,
         session: &Arc<LiveSession>,
         error: &AppError,
-        key: Option<String>,
+        stale: Stale,
     ) -> Result<(), AppError> {
         if error.code == "RATE_LIMITED" {
             session.retry_at.fetch_max(
@@ -1002,13 +1010,19 @@ impl NativeState {
             let _ = self
                 .blocking(move |inner| {
                     ensure_active(inner, &session)?;
-                    // A permission denial must never fall back to a previous private snapshot.
-                    let deletion = inner.store.clear_account(&session.account);
+                    let deletion = match (revoke, &stale) {
+                        (true, _) => inner.store.clear_account(&session.account),
+                        (false, Stale::Key(key)) => inner.store.remove(&session.account, key),
+                        (false, Stale::Queries(rules)) => {
+                            inner.store.clear_account_queries(&session.account, rules)
+                        }
+                        (false, Stale::Nothing) => Ok(()),
+                    };
+                    // A saved answer that could not be removed must not be shown again.
                     if revoke || deletion.is_err() {
                         session.cancelled.cancel();
                         inner.active = None;
                     }
-                    let _ = key;
                     deletion
                 })
                 .await;
@@ -1137,7 +1151,7 @@ impl NativeState {
                                 | Query::RepositoryCommits { .. }
                         );
                     if !expected_missing {
-                        self.record_error(&session, &error, Some(key.clone()))
+                        self.record_error(&session, &error, Stale::Key(key.clone()))
                             .await?;
                     }
                     return Err(error);
@@ -1221,11 +1235,32 @@ impl NativeState {
             }
             // Written out before the store is locked, so a large answer does not
             // hold back the saved answers other screens are waiting for.
-            let encoded = encode_off_thread(snapshot).await?;
-            let encoded = self
-                .blocking(move |inner| save(inner, Some(&encoded)).map(|()| encoded))
-                .await?;
-            Ok(Some(Reply::Text(encoded.into_text())))
+            let fetched_at = snapshot.fetched_at;
+            let text = tauri::async_runtime::spawn_blocking(move || {
+                serde_json::to_string(&snapshot).map_err(|_| storage_error())
+            })
+            .await
+            .map_err(|_| storage_error())??;
+            let (saved, text) = if fits_saving(&text) {
+                let encoded = encoded_text(text, fetched_at)?;
+                self.blocking(move |inner| {
+                    let saved = save(inner, Some(&encoded));
+                    Ok((saved, encoded.into_text()))
+                })
+                .await?
+            } else {
+                (Err(too_large_to_save()), text)
+            };
+            match saved {
+                Ok(()) => Ok(Some(Reply::Text(text))),
+                // A full disk or the store's size limit does not hide what GitLab
+                // answered; the screen shows it and says that it was not saved.
+                Err(error) if matches!(error.code.as_str(), "STORAGE" | "TOO_LARGE") => {
+                    Ok(Some(Reply::Text(mark_save_failed(text))))
+                }
+                // A session that ended or changed its data meanwhile drops the answer.
+                Err(error) => Err(error),
+            }
         };
         tokio::select! { result = work => result, _ = session.cancelled.cancelled()=>Err(cancelled()), _ = registration.token.cancelled()=>Err(cancelled()) }
     }
@@ -1389,7 +1424,12 @@ impl NativeState {
                 session.revision.fetch_add(1, Ordering::SeqCst);
             }
             if let Err(error) = &result {
-                self.record_error(&session, error, None).await?;
+                // A refused write says nothing about reading; only the answers the
+                // write would have changed may be out of date.
+                let stale = changed_queries
+                    .clone()
+                    .map_or(Stale::Nothing, Stale::Queries);
+                self.record_error(&session, error, stale).await?;
             }
             if changes_cached_data
                 && (result.is_ok()
@@ -1703,13 +1743,14 @@ impl NativeState {
         head_sha: String,
         source_branch: Option<String>,
         from_sha: Option<String>,
+        scope: Option<String>,
     ) -> Result<serde_json::Value, AppError> {
         self.read_linked(
             id,
             project,
             head_sha,
             source_branch,
-            LocalRead::Changes(from_sha),
+            LocalRead::Changes(from_sha, scope),
         )
         .await
     }
@@ -1767,8 +1808,9 @@ impl NativeState {
             }
             let root = worktree?;
             match read {
-                LocalRead::Changes(from_sha) => {
-                    local_git::local_changes(&root, &head_sha, from_sha.as_deref()).await
+                LocalRead::Changes(from_sha, scope) => {
+                    let scope = local_git::LocalScope::parse(scope.as_deref())?;
+                    local_git::local_changes(&root, &head_sha, from_sha.as_deref(), scope).await
                 }
                 LocalRead::Status => local_git::local_status(&root, &head_sha).await,
             }
@@ -1922,7 +1964,8 @@ async fn worktree_on(root: PathBuf, source_branch: Option<&str>) -> Result<PathB
 
 /// What is read from a linked clone.
 enum LocalRead {
-    Changes(Option<String>),
+    /// From the commit a range starts after, and the part of the local work read.
+    Changes(Option<String>, Option<String>),
     Status,
 }
 
@@ -2324,6 +2367,15 @@ fn unknown_write() -> AppError {
 /// A saved answer is only shown until the network refresh that always follows
 /// it, so these rules keep the written change from flashing back to its old
 /// state; other merge requests mentioned in a comment refresh as usual.
+/// The saved answers a refused request may have made out of date.
+enum Stale {
+    /// The answer to the read that was refused.
+    Key(String),
+    /// The answers a refused write would have changed.
+    Queries(Vec<CacheRule>),
+    Nothing,
+}
+
 fn queries_changed_by(action: &Action, project_id: &str, iid: &str) -> Option<Vec<CacheRule>> {
     let rule = |kind: &'static str, project_id: Option<&str>, iid: Option<&str>| CacheRule {
         kind,

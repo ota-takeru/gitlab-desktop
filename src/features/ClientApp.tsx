@@ -33,6 +33,7 @@ import { ClientNavItem } from '../components/ClientNavItem'
 import { useConfirm } from '../components/feedbackContext'
 import { PaneEmpty, PaneNavigation } from '../components/Pane'
 import { KeepAlive } from '../components/KeepAlive'
+import { useScreenReadiness } from '../components/screenReadinessContext'
 import { MarkdownLinkProvider } from '../components/MarkdownLinks'
 import { delayedRevealSx } from '../components/paneSx'
 import { SettingsSection } from '../components/SettingsSection'
@@ -627,8 +628,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
         {/* In a narrow window an expanded navigation lies over the page, like the peek, instead of taking its width. */}
         <PeekingNavigation collapsed={sidebarIsCollapsed} onPin={expandSidebar} overlays={isNarrowNav && !sidebarIsCollapsed} resizeHandle={sidebarIsCollapsed || isNarrowNav ? null : <SidebarResizeHandle onResize={setSidebarWidth} onResizingChange={setResizing} width={sidebarWidth} />} resizing={resizing} slotWidth={sidebarIsCollapsed || isNarrowNav ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} width={sidebarWidth}>
         {({ collapsed: navCollapsed, foldForNotifications, stopPeek }) => <>
-          <Row sx={{ justifyContent: navCollapsed ? 'center' : 'space-between', minHeight: 36, mb: 1, pl: navCollapsed ? 0 : 1 }}>
-            {navCollapsed ? null : <Typography component="div" noWrap variant="h3">GitLab Desktop</Typography>}
+          <Row sx={{ justifyContent: navCollapsed ? 'center' : 'flex-start', minHeight: 36, mb: 1 }}>
             <Tooltip placement="right" title={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}>
               <IconButton
                 aria-label={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}
@@ -863,7 +863,7 @@ function SidebarResizeHandle({ onResize, onResizingChange, width }: { onResize: 
   />
 }
 
-/** The footer's account line: green only while GitLab answers, amber when requests fail or the token expired. */
+/** The footer's account line: silent while GitLab answers, amber when requests fail or the token expired, grey when not connected. */
 function ConnectionStatusBar({ awaitingReauth, trailing }: { awaitingReauth: boolean; trailing: React.ReactNode }) {
   const { session } = useConnection()
   const t = useT()
@@ -878,9 +878,9 @@ function ConnectionStatusBar({ awaitingReauth, trailing }: { awaitingReauth: boo
         ? offline
           ? t('app.status.offline', { instanceUrl: session.instanceUrl })
           : t(connectivity.showingCache ? 'app.status.unreachableCached' : 'app.status.unreachable', { instanceUrl: session.instanceUrl })
-        : t('app.status.connected', { instanceUrl: session.instanceUrl, username: session.user.username })
+        : null
   return <StatusBar tone={warning ? 'warning' : session ? 'connected' : 'disconnected'} trailing={trailing}>
-    {!isTauri() ? t('app.status.browserPreview', { status: text }) : text}
+    {!isTauri() ? t('app.status.browserPreview', { status: text ?? t('app.status.connected', { instanceUrl: session?.instanceUrl ?? '', username: session?.user.username ?? '' }) }) : text}
   </StatusBar>
 }
 
@@ -1033,6 +1033,10 @@ function describeMergeRequestFailure(error: GitLabCommandError | null): { title:
 /** Placeholder with the shape of the MR detail header, so the detail does not jump in. */
 function MergeRequestSkeleton() {
   const t = useT()
+  // An MR opened from a tab waits out of sight while it loads (see KeepAlive), the MR before it still showing, so
+  // its header does not give way to this placeholder for a moment once the saved data turns out to lack the MR.
+  const holdScreen = useScreenReadiness()
+  useEffect(() => holdScreen?.(), [holdScreen])
   const bar = (width: number | string, height = 12) => <Box sx={{ bgcolor: 'action.hover', borderRadius: 1, height, width }} />
   return <Box aria-live="polite" role="status" sx={{ ...delayedRevealSx, ...hairline('bottom'), px: { md: 3, xs: 2 }, pb: 1.5, pt: 1.5 }}>
     <Row spacing={1} sx={{ minHeight: 32 }}>

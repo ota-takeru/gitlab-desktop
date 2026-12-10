@@ -6,7 +6,7 @@ Working contract for the implementation. Credentials never return over IPC. The 
 
 - `connect_gitlab({input:{url,token}})` -> Session
 - `restore_session()` -> Session|null (reads the saved credential without network so stored data shows at once; errors are explicit)
-- `verify_session(sessionId)` -> void (validates the restored credential with /user; a network failure keeps the session, any other failure ends it and clears the account cache)
+- `verify_session(sessionId)` -> void (validates the restored credential with /user; only a refused token (401) or a token of another user ends the session and clears the account cache, and any other failure keeps the session)
 - `disconnect_gitlab({sessionId})` -> void; invalidates session and deletes account data and credential
 - `query_gitlab({input:{sessionId,requestId,mode,query}})` -> Snapshot|null, null only for cache miss
 - `mutate_gitlab({input:{sessionId,requestId,action}})` -> void

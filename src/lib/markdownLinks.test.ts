@@ -42,9 +42,17 @@ describe('Markdown images in repository files', () => {
     expect(resolveMarkdownUrl('/LICENSE', file, 'href')).toBe(`${blob}/LICENSE`)
     expect(resolveMarkdownUrl('a b.md', file, 'href')).toBe(`${blob}/docs/guide/a%20b.md`)
     expect(resolveMarkdownUrl('CHANGELOG.md', { ...base, repository: { projectId: '42', path: 'README.md' } }, 'href')).toBe('https://gitlab.example/gitlab/team/desktop/-/blob/HEAD/CHANGELOG.md')
-    expect(resolveMarkdownUrl('#usage', file, 'href')).toBe('')
+    // A section of the same file, such as one the table of contents links.
+    expect(resolveMarkdownUrl('#usage', file, 'href')).toBe('#usage')
     expect(resolveMarkdownUrl('../../../a.md', file, 'href')).toBe('')
     expect(resolveMarkdownUrl('a.md', { instanceUrl: base.instanceUrl, repository: file.repository }, 'href')).toBe('')
+  })
+
+  it('opens a relative link in a comment as the file on the default branch, as GitLab links it', () => {
+    const project = { instanceUrl: base.instanceUrl, projectUrl: 'https://gitlab.example/gitlab/team/desktop' }
+    expect(resolveMarkdownUrl('docs/a b.md#x', project, 'href')).toBe('https://gitlab.example/gitlab/team/desktop/-/blob/HEAD/docs/a%20b.md#x')
+    expect(resolveMarkdownUrl('../a.md', project, 'href')).toBe('')
+    expect(resolveMarkdownUrl('a.md', { instanceUrl: base.instanceUrl }, 'href')).toBe('')
   })
 
   it('keeps uploads and links as before and reads nothing outside the repository', () => {

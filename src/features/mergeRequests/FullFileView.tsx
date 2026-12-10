@@ -14,6 +14,7 @@ import { highlightLines } from '../../lib/syntaxHighlight'
 import { BlameCell } from './BlamePanel'
 import { blameCellStyles } from './blameLines'
 import { ChangeMarker } from './ChangeMarker'
+import { DiffScrollbar } from './DiffScrollbar'
 import { changeMarkerStyles } from './changeMarkerStyles'
 import { PageControls } from './DiffPageControls'
 import { splitFileLines, type ParsedLine } from './diffParser'
@@ -48,11 +49,31 @@ function HtmlPreview({ content, title }: { content: string; title: string }) {
   return <Box component="iframe" sandbox="" srcDoc={content} title={title} sx={{ bgcolor: 'common.white', border: 0, display: 'block', height: '70vh', width: '100%' }} />
 }
 
+/**
+ * Long lines kept on one line: the rows take the width of the longest one and scroll sideways, with the line
+ * numbers and Blame staying in view, and removed lines staying as wide as the view. The bar at the bottom edge scrolls them.
+ */
+const unwrappedFileStyles = {
+  containerType: 'inline-size',
+  overflowX: 'auto',
+  scrollbarWidth: 'none',
+  '& .file-rows': { minWidth: '100%', width: 'max-content' },
+  '& .file-code': { flex: '1 0 auto', overflowWrap: 'normal', whiteSpace: 'pre' },
+  '& .blame-cell': { left: 0, position: 'sticky', zIndex: 1 },
+  // Beside Blame, the numbers stay just right of it.
+  '& .file-number': { bgcolor: 'background.paper', left: 'var(--file-number-left, 0px)', position: 'sticky', zIndex: 1 },
+  '& [data-testid="file-deletion"]': { boxSizing: 'border-box', left: 0, position: 'sticky', width: '100cqw' },
+} as const
+
+/** The width of a Blame cell, which the line numbers stay beside while the code scrolls sideways. */
+const BLAME_CELL_WIDTH = 132
+
 /** The line number, then the fold toggle. */
 const LINE_NUMBER_WIDTH = 68
 
-export function FullFileView({ blameEnabled = false, content, diffLines, language, loading, path, targetLine, targetTop }: { blameEnabled?: boolean; content?: string | null; diffLines?: ParsedLine[]; language: string | null; loading: boolean; path?: string | null; targetLine?: number; /** Where on screen `targetLine` is put, as it was in the view switched from; centred without it. */ targetTop?: number }) {
+export function FullFileView({ blameEnabled = false, content, diffLines, language, loading, onShowSourceChange, path, showSource: chosenSource, targetLine, targetTop, wrap = true }: { blameEnabled?: boolean; /** Whether a Markdown or HTML file shows its source, when the choice is held by the caller. */ showSource?: boolean; onShowSourceChange?: (source: boolean) => void; content?: string | null; diffLines?: ParsedLine[]; language: string | null; loading: boolean; path?: string | null; targetLine?: number; /** Where on screen `targetLine` is put, as it was in the view switched from; centred without it. */ targetTop?: number; /** Long lines wrap; otherwise the code scrolls sideways under the line numbers, as in the diff. */ wrap?: boolean }) {
   const t = useT()
+  const linesRef = useRef<HTMLDivElement>(null)
   const lines = useMemo(() => content === null || content === undefined ? [] : splitFileLines(content), [content])
   const contentKey = content ?? '__missing__'
   const focus = targetLine ?? 0
@@ -63,7 +84,9 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
   const changeMarkers = annotations?.consistent ? annotations : null
   const firstOffset = targetLine ? filePageStart(targetLine, lines.length, FILE_PAGE_SIZE) : 0
   const [filePaging, setFilePaging] = useState({ contentKey: '', focus: 0, offset: 0 })
-  const [showSource, setShowSource] = useState(false)
+  const [ownSource, setOwnSource] = useState(false)
+  const showSource = chosenSource ?? ownSource
+  const setShowSource = onShowSourceChange ?? setOwnSource
   const rootRef = useRef<HTMLDivElement>(null)
   const lastPositioned = useRef<{ content: string | null | undefined; line: number; source: boolean } | null>(null)
   // The line shown at the top when the Markdown source/render toggle was used, kept at that place after the switch.
@@ -148,7 +171,7 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
         })}><MockMarkdown body={content} renderBlame={blameEnabled ? (line) => <BlameCell line={line} side="new" /> : undefined} review={changeMarkers ?? NO_FILE_ANNOTATIONS} size="body1" /></Box>
         : <>
           <PageControls offset={offset} pageSize={FILE_PAGE_SIZE} total={lines.length} onNext={nextPage} onPrevious={previousPage} />
-          <Box data-testid="file-lines" sx={(theme) => ({ ...syntaxStyles(theme), ...foldStyles(theme, '2px'), py: 0.5 })}>{visibleLines.map((line, index) => {
+          <Box data-testid="file-lines" ref={linesRef} sx={(theme) => ({ ...syntaxStyles(theme), ...foldStyles(theme, '2px'), py: 0.5, ...(wrap ? {} : { ...unwrappedFileStyles, '--file-number-left': `${blameEnabled ? BLAME_CELL_WIDTH : 0}px`, '& [data-change="add"] .file-number': { backgroundImage: `linear-gradient(${theme.palette.diff?.addedBackground}, ${theme.palette.diff?.addedBackground})` } }) })}><Box className="file-rows">{visibleLines.map((line, index) => {
             const fileLine = offset + index + 1
             if (folds.hidden.has(fileLine - 1)) return null
             const additions = changeMarkers?.addedLines.has(fileLine)
@@ -157,11 +180,12 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
               <Row data-change={additions ? 'add' : undefined} data-file-line={fileLine} data-testid="file-line" align="stretch" sx={(theme) => ({
                 backgroundColor: additions ? theme.palette.diff?.addedBackground : undefined,
                 boxShadow: additions ? `inset 3px 0 0 ${theme.palette.success.main}` : undefined, minHeight: 20,
-              })}>{blameEnabled ? <BlameCell line={fileLine} side="new" /> : null}<Typography color="textSecondary" sx={{ ...hairline('right'), flex: `0 0 ${LINE_NUMBER_WIDTH}px`, pl: 1, position: 'relative', pr: '20px', textAlign: 'right', userSelect: 'none' }} variant="code">{fileLine}{foldToggle(fileLine - 1, folds)}</Typography><Typography component="span" sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', px: 1, whiteSpace: 'pre-wrap' }} variant="code">{renderCode(visibleTokens[index] ?? [{ text: line }], '')}{foldSummary(fileLine - 1, folds)}</Typography></Row>
+              })}>{blameEnabled ? <BlameCell line={fileLine} side="new" /> : null}<Typography className="file-number" color="textSecondary" sx={{ ...hairline('right'), flex: `0 0 ${LINE_NUMBER_WIDTH}px`, pl: 1, position: 'relative', pr: '20px', textAlign: 'right', userSelect: 'none' }} variant="code">{fileLine}{foldToggle(fileLine - 1, folds)}</Typography><Typography className="file-code" component="span" sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', px: 1, whiteSpace: 'pre-wrap' }} variant="code">{renderCode(visibleTokens[index] ?? [{ text: line }], '')}{foldSummary(fileLine - 1, folds)}</Typography></Row>
             </Fragment>
           })}
           {offset + visibleLines.length >= lines.length ? (changeMarkers?.removedByAnchor.get(lines.length + 1) ?? []).map((item, index) => <RemovedFullFileLines blameEnabled={blameEnabled} item={item} key={`last:${item.oldStart}:${index}`} />) : null}
-          </Box>
+          </Box></Box>
+          {wrap ? null : <DiffScrollbar content={`${offset}:${contentKey.length}:${blameEnabled}`} target={linesRef} />}
           <PageControls offset={offset} pageSize={FILE_PAGE_SIZE} total={lines.length} onNext={() => turnPageFromBottom(nextPage)} onPrevious={() => turnPageFromBottom(previousPage)} />
         </>}
   </Box>

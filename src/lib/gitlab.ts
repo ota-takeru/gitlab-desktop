@@ -1,6 +1,7 @@
 import { invoke, isTauri as tauriIsTauri } from '@tauri-apps/api/core'
 
 import { hasMessage, translate } from '../i18n/i18n'
+import { reportSaveFailure } from './saveFailures'
 import {
   GitLabCommandError,
   isGitLabErrorShape,
@@ -122,6 +123,7 @@ export async function queryGitLab<Q extends GitLabQuery>({
     const snapshot = await invoke<GitLabSnapshot<GitLabQueryData<Q>> | null>('query_gitlab', {
       input: { background, mode, query, requestId, sessionId },
     })
+    if (snapshot?.saveFailed) reportSaveFailure()
     // Rust sends a saved answer as it was saved, still marked with where it first came from.
     return snapshot && mode === 'cache' ? { ...snapshot, source: 'cache' } : snapshot
   } catch (error) {

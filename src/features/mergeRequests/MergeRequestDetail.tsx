@@ -65,6 +65,7 @@ import { DiscussionList, type DiscussionFilter, type NoteReactions, type OlderDi
 import { commentScrollPositions } from './composerBuffers'
 import { diffFileOrder } from './diffFileOrder'
 import { LocalChanges, LocalStatusBadge } from './LocalChanges'
+import type { LocalScope } from '../../lib/localRepository'
 import { DiscussionLayout } from './DiscussionLayout'
 import { lineKey, threadsByLine } from './diffLineThreads'
 import { isUnresolvedDiscussion } from './discussionStatus'
@@ -190,6 +191,8 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const [localChanges, setLocalChanges] = useState(false)
   // The commit the local changes are compared from when they end a range of the MR's commits (null: the MR head).
   const [localFrom, setLocalFrom] = useState<string | null>(null)
+  // All the local work, its uncommitted part or one local commit; choosing the local changes on the commit row shows all again.
+  const [localScope, setLocalScope] = useState<LocalScope>('all')
   const [fileView, setFileView] = useState<'diff' | 'file' | null>(null)
   // The diff line being commented on; its editor opens under the line in the changes tab.
   const [position, setPosition] = useState<Position | undefined>()
@@ -306,18 +309,24 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const renderCodeContext = useDiscussionCode({ discussions, enabled: activeTab === 'discussion', headSha: mergeRequestHeadSha, iid, projectId: resourceId, sessionId: session?.id ?? null })
   const drafts = (draftsResult.data ?? []) as Draft[]
   const approvals = approvalsResult.data as Approvals | null
-  const selectedDiff = diffs.find((diff) => (diff.newPath || diff.oldPath) === selectedFile) ?? diffs[0]
+  // A chosen file stays chosen in another commit or range: until every page is read it may still come, so the diff waits for it
+  // rather than showing the first file and then switching; once all are read and it is not there, the diff says so.
+  const selectedDiff = selectedFile === null ? diffs[0] : diffs.find((diff) => (diff.newPath || diff.oldPath) === selectedFile)
+  const selectionPending = changesResult.loading && !selectedDiff && diffs.length > 0
   const resolvedFileView = fileView ?? 'diff'
   const fileSha = selectedCommit ?? (comparing ? compareTo : null) ?? mergeRequest?.headSha
   const beforeFileSha = selectedCommit
     ? commits.find((commit) => commit.id === selectedCommit)?.parentIds?.[0]
     : comparing ? compareVersion ?? undefined : mergeRequest?.diffRefs?.baseSha
-  const fileQuery = useMemo<FileQuery | null>(() => activeTab === 'changes' && resolvedFileView === 'file' && selectedDiff && fileSha ? ({ kind: 'file', path: selectedDiff.newPath || selectedDiff.oldPath, projectId: resourceId, sha: fileSha }) : null, [activeTab, fileSha, resolvedFileView, resourceId, selectedDiff])
+  const fileQuery = useMemo<FileQuery | null>(() => activeTab === 'changes' && !showingLocal && resolvedFileView === 'file' && selectedDiff && fileSha ? ({ kind: 'file', path: selectedDiff.newPath || selectedDiff.oldPath, projectId: resourceId, sha: fileSha }) : null, [activeTab, fileSha, resolvedFileView, resourceId, selectedDiff, showingLocal])
   const fileResult = useGitLabQuery<FileQuery>(session?.id ?? null, fileQuery)
   const previousCommentIds = useRef<{ sessionId: string; notes: Map<string, string> } | null>(null)
   const commentNotes = useMemo(() => discussions.flatMap((discussion) => discussion.notes).filter((note) => !note.system), [discussions])
   const mentionParticipants = useMemo(() => mergeRequestParticipants(mergeRequest, commentNotes, session?.user.id), [commentNotes, mergeRequest, session?.user.id])
-  const unreadNoteIds = workspace.unreadIds({ projectId: resourceId, iid }, commentNotes)
+  // The same unread comments keep the same list, so what is worked out from it (the opening place, the
+  // outline, each thread's unread mark) is not worked out again whenever anything else renders the MR.
+  const unreadKey = workspace.unreadIds({ projectId: resourceId, iid }, commentNotes).join('\n')
+  const unreadNoteIds = useMemo(() => unreadKey ? unreadKey.split('\n') : [], [unreadKey])
   // Reactions on the comments shown, read back to the oldest one in a single GraphQL request.
   const projectPath = mergeRequest?.projectPath ?? null
   const sinceNoteId = useMemo(() => oldestNoteId(commentNotes), [commentNotes])
@@ -1121,7 +1130,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
           renderReactions: renderNoteReactions,
           replyDiscussionId: replyDiscussion?.id ?? null,
           replyComposer,
-        }} pendingDrafts={readOnlyChanges ? undefined : drafts} lineComposer={lineComposer} discussions={readOnlyChanges ? undefined : discussions} compareBaseSha={mergeRequest.diffRefs?.baseSha} discussionHeadSha={mergeRequestHeadSha} discussionsIncomplete={discussionWindow.hasOlder} onOpenDiscussion={(discussionId) => { pendingThread.current = discussionId; setActiveTab('discussion') }} reviewContext={session && !readOnlyChanges && mergeRequestHeadSha ? { instanceUrl: session.instanceUrl, userId: session.user.id, projectId: resourceId, mergeRequestIid: iid, revision: mergeRequestHeadSha } : undefined} allowComments={!readOnlyChanges} changesError={changesResult.error} changesLoading={Boolean(pendingFileTarget) || changesResult.loading} changesMissing={!selectedCommit && !comparing && !changesResult.loading && !changesResult.error && listMissesFiles(mergeRequest.changesCount, diffs.length) ? mergeRequest.changesCount : null} changesTruncated={comparing && changesResult.snapshot?.completeness === 'truncated'} moreCommits={commitsResult.more} commits={commits} commitsError={commitsResult.error} local={session && mergeRequestHeadSha ? { active: showingLocal, from: localFrom, badge: <LocalStatusBadge headSha={mergeRequestHeadSha} projectId={resourceId} projectPath={mergeRequest.projectPath ?? null} sessionId={session.id} sourceBranch={mergeRequest.sourceBranch} />, content: <LocalChanges fromSha={localFrom ?? undefined} headSha={mergeRequestHeadSha} onSelectFile={setSelectedFile} projectId={resourceId} projectPath={mergeRequest.projectPath ?? null} selectedFile={selectedFile} sessionId={session.id} sourceBranch={mergeRequest.sourceBranch} userId={session.user.id} />, onSelect: (from) => { setLocalChanges(true); setLocalFrom(from ?? null); setSelectedCommit(null); setCompareVersion(null); setCompareTo(null); setSelectedFile(null); setFileView(null) } } : undefined} commitsLoading={commitsResult.loading} diffs={pendingFileTarget ? [] : diffs} fileResult={fileResult} fileView={resolvedFileView} onComment={commentOnLines} onSelectCommit={(sha) => { setSelectedCommit(sha); setCompareVersion(null); setCompareTo(null); setLocalChanges(false); setSelectedFile(null); setFileView(null) }} onSelectFile={setSelectedFile} onViewChange={setFileView} selectedCommit={selectedCommit} selectedFile={selectedFile} selectedPosition={viewPosition ?? commentPosition} suggestionActions={readOnlyChanges ? undefined : suggestionActions} versions={{ compareFrom: comparing ? compareVersion : null, compareTo: comparing ? compareTo : null, error: versionsResult.error, headSha: mergeRequestHeadSha, items: (versionsResult.data ?? []) as MrVersion[], loading: versionsResult.loading, more: (versionsResult.snapshot?.nextPage ?? null) !== null, onSelect: (from, to) => { setCompareVersion(from); setCompareTo(to); setSelectedCommit(null); setLocalChanges(false); setSelectedFile(null); setFileView(null) } }} /></Stack> : null}
+        }} pendingDrafts={readOnlyChanges ? undefined : drafts} lineComposer={lineComposer} discussions={readOnlyChanges ? undefined : discussions} compareBaseSha={mergeRequest.diffRefs?.baseSha} discussionHeadSha={mergeRequestHeadSha} discussionsIncomplete={discussionWindow.hasOlder} onOpenDiscussion={(discussionId) => { pendingThread.current = discussionId; setActiveTab('discussion') }} reviewContext={session && !readOnlyChanges && mergeRequestHeadSha ? { instanceUrl: session.instanceUrl, userId: session.user.id, projectId: resourceId, mergeRequestIid: iid, revision: mergeRequestHeadSha } : undefined} allowComments={!readOnlyChanges} changesError={changesResult.error} changesLoading={Boolean(pendingFileTarget) || changesResult.loading} changesMissing={!selectedCommit && !comparing && !changesResult.loading && !changesResult.error && listMissesFiles(mergeRequest.changesCount, diffs.length) ? mergeRequest.changesCount : null} changesTruncated={comparing && changesResult.snapshot?.completeness === 'truncated'} moreCommits={commitsResult.more} commits={commits} commitsError={commitsResult.error} local={session && mergeRequestHeadSha ? { active: showingLocal, from: localFrom, badge: <LocalStatusBadge headSha={mergeRequestHeadSha} projectId={resourceId} projectPath={mergeRequest.projectPath ?? null} sessionId={session.id} sourceBranch={mergeRequest.sourceBranch} />, content: <LocalChanges fromSha={localFrom ?? undefined} headSha={mergeRequestHeadSha} onScopeChange={setLocalScope} onSelectFile={setSelectedFile} scope={localScope} onViewChange={setFileView} view={resolvedFileView} projectId={resourceId} projectPath={mergeRequest.projectPath ?? null} selectedFile={selectedFile} sessionId={session.id} sourceBranch={mergeRequest.sourceBranch} userId={session.user.id} />, scope: localFrom ? 'all' : localScope, onSelect: (from) => { setLocalChanges(true); setLocalFrom(from ?? null); setLocalScope('all'); setSelectedCommit(null); setCompareVersion(null); setCompareTo(null) } } : undefined} commitsLoading={commitsResult.loading} diffs={pendingFileTarget || selectionPending ? [] : diffs} fileResult={fileResult} fileView={resolvedFileView} onComment={commentOnLines} onSelectCommit={(sha) => { setSelectedCommit(sha); setCompareVersion(null); setCompareTo(null); setLocalChanges(false) }} onSelectFile={setSelectedFile} onViewChange={setFileView} selectedCommit={selectedCommit} selectedFile={selectedFile} selectedPosition={viewPosition ?? commentPosition} suggestionActions={readOnlyChanges ? undefined : suggestionActions} versions={{ compareFrom: comparing ? compareVersion : null, compareTo: comparing ? compareTo : null, error: versionsResult.error, headSha: mergeRequestHeadSha, items: (versionsResult.data ?? []) as MrVersion[], loading: versionsResult.loading, more: (versionsResult.snapshot?.nextPage ?? null) !== null, onSelect: (from, to) => { setCompareVersion(from); setCompareTo(to); setSelectedCommit(null); setLocalChanges(false) } }} /></Stack> : null}
         {activeTab === 'overview' ? <OverviewTab approvedBy={approvedBy} approvalsError={approvalsResult.error} approvalsLoading={approvalsResult.loading} description={mergeRequest.description} descriptionEdit={descriptionEdit} editDisabled={mutation.isLocked || mutation.isPending} mergePanel={mergeRequest.state === 'opened' ? <MergePanel canApprove={!myApproved && !approvalDisabled} disabled={peopleDisabled} focusRequested={mergePanelFocus} key={`${resourceId}-${iid}`} mergeRequest={mergeRequest} onCancelAutoMerge={() => void actionsRef.current?.cancelAutoMerge()} onFocused={mergePanelFocused} onMerge={(options) => actionsRef.current?.merge(options) ?? Promise.resolve(false)} onResolve={resolveMerge} /> : null} mergeRequest={mergeRequest} onRerequestReview={(user) => void rerequestReview(user)} onCancelEdit={() => setDescriptionEdit(null)} onUploadAttachment={uploadAttachment} onChangeEdit={(body) => setDescriptionEdit((current) => current ? { ...current, body } : current)} onSaveEdit={() => void saveDescription()} onStartEdit={() => setDescriptionEdit({ body: mergeRequest.description ?? '', expected: mergeRequest.description ?? '' })} reactions={<Stack spacing={0.5}>
           <ReactionBar awards={mrAwardsResult.data ?? []} currentUserId={session?.user.id ?? ''} disabled={reactionsDisabled} label={t('mergeRequest.reactions.mrLabel')} onToggle={(name, add) => toggleReaction(name, add)} />
           {mrAwardsResult.loading ? <Typography color="textSecondary" role="status" variant="caption">{t('mergeRequest.reactions.loading')}</Typography> : null}
@@ -1164,12 +1173,12 @@ function DiscussionTab({ settled, placeSaved, openingNoteId, openingRef, focusNo
     if (pinned === null || !composer || !host) return
     host.scrollTop += composer.getBoundingClientRect().top - pinned
   }, [discussions])
-  const openThread = (discussionId: string) => {
+  const openThread = useStableCallback((discussionId: string) => {
     const thread = document.querySelector<HTMLElement>(`[data-discussion-id="${CSS.escape(discussionId)}"]`)
     if (!thread) return
     thread.scrollIntoView?.({ behavior: 'auto', block: 'start' })
     thread.querySelector<HTMLElement>('[data-note-id]')?.focus({ preventScroll: true })
-  }
+  })
   return (
     <DiscussionLayout
       composer={(
