@@ -123,6 +123,8 @@ mainへpushすると、検査後にActionsがタグ・インストーラー・�
 | --- | --- |
 | `npm run lint` | ESLint |
 | `npm run design:guard` | テーマ外の生の色、フロントエンドの直接HTTP呼び出しを検出 |
+| `npm run migration:progress` | MUI から Base UI への移行の手順と状態を、コードから測って表示。`-- --next` で着手できる手順だけを表示。[docs/base-ui-migration.md](docs/base-ui-migration.md) を参照 |
+| `npm run migration:check` | MUI の使用が移行計画の上限を超えたら失敗。`npm run build` が実行する |
 | `npm test` | フロントエンドの動作テスト |
 | `npm run build` | TypeScriptとViteビルド |
 | `npm run ui:snap` | UIカタログの各節と、固定データで表示した実際のMR一覧・議論・差分を明暗 × 960×640 / 1280×840 で、取得中・失敗・空・古いキャッシュの状態を明暗 × 1280×840 で撮影し、基準画像と比較。ローカルではこの端末の基準（`output/ui-snap/baselines`、初回に記録）と比べ、CIでは `tests/visual/screenshots` と比べる。差分は `output/ui-snap/report` で確認 |
@@ -156,5 +158,6 @@ mainへpushすると、検査後にActionsがタグ・インストーラー・�
 - [UI設計](docs/ui-design.md): 画面構造、情報密度、共通部品、UIの一貫性を守る変更ルール。
 - [採用調査と次の開発段階](docs/feasibility.md): 性能の見込み、制約、GitLab接続の設計方針。
 - [検証結果](docs/validation.md): 初期ビルド、テスト、Windows実機での疎通確認。
+- [src/ui の目標の API](docs/base-ui-target-api.md): Base UI への移行で `src/ui` が提供する部品、props、役割の名前。
 
 MUIの描画はWebView2上です。実際の速度向上は、必要なAPIだけの取得・ページング・キャッシュ・一覧やdiffの描画制御で検証します。現在の土台だけではGitLab Webに対する速度改善は測れません。

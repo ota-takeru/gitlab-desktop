@@ -1,0 +1,864 @@
+{
+  "$comment": "Steps of docs/base-ui-migration.md. Measured steps are done when their counts reach the targets; evidence steps when \"done\" holds the evidence. Run npm run migration:progress.",
+  "stages": [
+    {
+      "id": "0",
+      "title": "Stage 0. Prepare"
+    },
+    {
+      "id": "1",
+      "title": "Stage 1. Foundation"
+    },
+    {
+      "id": "2",
+      "title": "Stage 2. Interactive components"
+    },
+    {
+      "id": "3",
+      "title": "Stage 3. Layout, text and sx"
+    },
+    {
+      "id": "4",
+      "title": "Stage 4. Removal"
+    }
+  ],
+  "patterns": {
+    "sx": "\\bsx=\\{",
+    "anchorEl": "\\banchorEl\\b",
+    "slotProps": "\\bslotProps\\b",
+    "muiClass": "\\.Mui[A-Z]",
+    "muiShapedProp": "\\b(?:sx|slotProps|slots|anchorEl|component)\\?\\s*:",
+    "sxType": "\\b(?:SxProps|SystemStyleObject|CSSObject)\\b"
+  },
+  "steps": [
+    {
+      "id": "s0-perf",
+      "stage": "0",
+      "title": "Record npm run perf at the start",
+      "after": [],
+      "evidence": "The commit measured, the result, and where it is recorded (docs/performance.md keeps measurements apart from targets)",
+      "done": "fc48b7b measured on 2026-12-10 with the default options (5 runs, CPU 4×, 3000 lines, 40 files, 60 threads); the PC was 25-59% busy. Recorded in docs/validation.md, \"Screen performance at the start of the Base UI migration\""
+    },
+    {
+      "id": "s0-sx-classify",
+      "stage": "0",
+      "title": "Classify sx by how a codemod can convert it",
+      "after": [],
+      "evidence": "The counts of the four classes (static, token, helper, dynamic) and the share a codemod can convert, written into docs/base-ui-migration.md",
+      "done": "1,308 sx props: static 457, token 577, helper 67, dynamic 207, so 84% need no hand rewriting (node scripts/migration/sx-classify.mjs). Written in docs/base-ui-migration.md, \"What stage 0 checks\""
+    },
+    {
+      "id": "s0-api",
+      "stage": "0",
+      "title": "Define the target API of src/ui from the app's usage (D2)",
+      "after": [],
+      "evidence": "The component list with props, role names for text and buttons, and what Base UI's built-in texts cover for the 10 locales, in docs/base-ui-target-api.md",
+      "done": "30 components in src/ui (20 wrap Base UI, 10 built in the app), 14 text roles, button kinds; Base UI has no per-locale texts, and the texts MUI's locale gave move to common.json. Written in docs/base-ui-target-api.md and docs/base-ui-migration.md, \"What stage 0 checks\""
+    },
+    {
+      "id": "s0-combobox",
+      "stage": "0",
+      "title": "Prototype the MR search field on the Base UI Combobox",
+      "after": [
+        "s0-api"
+      ],
+      "evidence": "Sizing code compared with MUI, keyboard behaviour, the grid.visual result, where the prototype is kept, and the fallback if it fails",
+      "done": "Sizes match MUI (field 32, chips 20 with 4 apart, rows 32) and grid audit finds nothing; four keyboard and accessibility differences remain, so the fallback is Menu with Input, or React Aria for this part alone (to confirm in s0-confirm). Prototype in src/ui/prototype and the UI catalog's Search field section. Written in docs/base-ui-migration.md, \"What stage 0 checks\""
+    },
+    {
+      "id": "s0-icons",
+      "stage": "0",
+      "title": "Find an icon package with the same glyphs and no MUI dependency (D7)",
+      "after": [],
+      "evidence": "The package chosen, or the decision to generate the icons from the Material Icons SVG sources, with the glyph comparison",
+      "done": "Generate the 156 icons from @material-design-icons/svg 0.14.15 (Apache-2.0); every glyph draws the same as MUI's. Written in docs/base-ui-migration.md, \"What stage 0 checks\""
+    },
+    {
+      "id": "s0-inline-styles",
+      "stage": "0",
+      "title": "List the libraries other than MUI that need inline styles",
+      "after": [],
+      "evidence": "Each library (Mermaid, KaTeX, TipTap and others) and whether it needs style-src 'unsafe-inline'",
+      "done": "TipTap can drop it (injectCSS: false and a static CSS file); Mermaid inserts <style> while drawing, so removing unsafe-inline shifts its text measurement; KaTeX loses only \\fcolorbox and \\pmb; Base UI's <style> elements stop with CSPProvider disableStyleElements. Decided in s0-confirm: 'unsafe-inline' stays for Mermaid. Written in docs/base-ui-migration.md, \"What stage 0 checks\""
+    },
+    {
+      "id": "s0-confirm",
+      "stage": "0",
+      "title": "Record the decisions taken on the stage 0 results",
+      "after": [
+        "s0-perf",
+        "s0-sx-classify",
+        "s0-api",
+        "s0-combobox",
+        "s0-icons",
+        "s0-inline-styles"
+      ],
+      "evidence": "Each decision with its date, written into docs/base-ui-migration.md",
+      "done": "Decided on 2026-12-10, written in docs/base-ui-migration.md, \"What stage 0 checks\": src/ui components take className for layout only; the search field is built from Menu and Input, or with React Aria for that part alone; the 156 icons are generated from @material-design-icons/svg; style-src 'unsafe-inline' stays for Mermaid, with the reason in AGENTS.md (s4-csp); the five Autocompletes are prototyped in s2-inputs-internals, and the agent chooses Base UI Combobox or React Aria and records why; screenshot differences follow D5; a part Base UI cannot build is composed from Base UI parts, else built with React Aria, and recorded; a ceiling may rise with the reason in the commit message; agents push, open the pull request, run ui:rebaseline and merge once CI passes and the differences stay within D5."
+    },
+    {
+      "id": "s1-docs",
+      "stage": "1",
+      "title": "Update AGENTS.md and docs/ui-design.md for the migration (D9)",
+      "after": [
+        "s0-confirm"
+      ],
+      "evidence": "The commit: Base UI allowed next to MUI, new UI code in src/ui, and how CSS Modules are written"
+    },
+    {
+      "id": "s1-ui-setup",
+      "stage": "1",
+      "title": "Set up src/ui, CSS Modules conventions and the design guard for CSS",
+      "after": [
+        "s0-confirm"
+      ],
+      "evidence": "The commit that adds @base-ui/react (chosen in s0-api); a guard run that rejects an off-grid value in a CSS Module; the CSS rules of the guard that replace its sx-based rules (fonts, radii, spacing, line heights, heights, borders, negative margins, icon sizes, row alignment); and the ESLint rule that rejects imports of Base UI outside src/ui (D3); and the shared common.json keys, in all 10 locales, for the texts MUI's locale gave (docs/base-ui-target-api.md), which src/ui components set themselves"
+    },
+    {
+      "id": "s1-tokens",
+      "stage": "1",
+      "title": "Generate token CSS custom properties from one definition (D6)",
+      "after": [
+        "s0-confirm"
+      ],
+      "evidence": "The generator; a check that the MUI theme and the CSS show the same values in both themes; and the contrast test of src/theme.test.ts moved to the token definition"
+    },
+    {
+      "id": "s1-style-helpers",
+      "stage": "1",
+      "title": "Give the sx style helpers and theme functions CSS Modules equivalents (D4)",
+      "after": [
+        "s1-ui-setup",
+        "s1-tokens"
+      ],
+      "evidence": "Written on the branch before the merge: the CSS Modules for hairline, frame, panelFrame, edgeRow, firstLine, markdownBodySx and paneSx, the catalog section showing them and its images looked at",
+      "screens": true
+    },
+    {
+      "id": "s1-checks-off-mui",
+      "stage": "1",
+      "title": "Move checks and tests off MUI classes (D5)",
+      "after": [
+        "s0-confirm"
+      ],
+      "evidence": "The commit; .Mui references left only in code that stages 2 to 4 remove (src/lib/gridAudit.ts and the tests no longer rely on them)"
+    },
+    {
+      "id": "s1-global-css",
+      "stage": "1",
+      "title": "Replace CssBaseline with global CSS",
+      "after": [
+        "s1-ui-setup",
+        "s1-tokens"
+      ],
+      "metrics": {
+        "import:@mui/material/CssBaseline": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed; isolation: isolate on the root element (docs/base-ui-target-api.md)",
+      "screens": true
+    },
+    {
+      "id": "s1-media-query",
+      "stage": "1",
+      "title": "Replace useMediaQuery with a matchMedia hook in src/ui",
+      "after": [
+        "s1-ui-setup"
+      ],
+      "metrics": {
+        "import:@mui/material/useMediaQuery": 0
+      }
+    },
+    {
+      "id": "s1-icons",
+      "stage": "1",
+      "title": "Move the icons off @mui/icons-material (D7)",
+      "after": [
+        "s0-confirm",
+        "s1-ui-setup"
+      ],
+      "metrics": {
+        "import:@mui/icons-material/": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed; the 156 icons generated from @material-design-icons/svg into src/ui/icons, and the generator",
+      "screens": true
+    },
+    {
+      "id": "s2-actions-calls",
+      "stage": "2",
+      "title": "Rewrite the call sites of actions (buttons, links, chips, toggles, checkboxes, card action areas) to src/ui",
+      "after": [
+        "s1-ui-setup",
+        "s1-tokens",
+        "s1-docs",
+        "s1-checks-off-mui"
+      ],
+      "metrics": {
+        "import:@mui/material/Button@!src/ui": 0,
+        "import:@mui/material/IconButton@!src/ui": 0,
+        "import:@mui/material/ButtonBase@!src/ui": 0,
+        "import:@mui/material/Link@!src/ui": 0,
+        "import:@mui/material/Chip@!src/ui": 0,
+        "import:@mui/material/ToggleButton@!src/ui": 0,
+        "import:@mui/material/ToggleButtonGroup@!src/ui": 0,
+        "import:@mui/material/Checkbox@!src/ui": 0,
+        "import:@mui/material/Switch@!src/ui": 0,
+        "import:@mui/material/Radio@!src/ui": 0,
+        "import:@mui/material/RadioGroup@!src/ui": 0,
+        "import:@mui/material/FormControlLabel@!src/ui": 0,
+        "import:@mui/material/CardActionArea@!src/ui": 0
+      },
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); that no caller relies on the null the old component returned (docs/base-ui-target-api.md)",
+      "screens": true
+    },
+    {
+      "id": "s2-actions-internals",
+      "stage": "2",
+      "title": "Build actions (buttons, links, chips, toggles, checkboxes, card action areas) on Base UI and CSS Modules",
+      "after": [
+        "s2-actions-calls"
+      ],
+      "metrics": {
+        "import:@mui/material/Button": 0,
+        "import:@mui/material/IconButton": 0,
+        "import:@mui/material/ButtonBase": 0,
+        "import:@mui/material/Link": 0,
+        "import:@mui/material/Chip": 0,
+        "import:@mui/material/ToggleButton": 0,
+        "import:@mui/material/ToggleButtonGroup": 0,
+        "import:@mui/material/Checkbox": 0,
+        "import:@mui/material/Switch": 0,
+        "import:@mui/material/Radio": 0,
+        "import:@mui/material/RadioGroup": 0,
+        "import:@mui/material/FormControlLabel": 0,
+        "import:@mui/material/CardActionArea": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI; whether ResolveToggle looks like a Tag, decided within D5",
+      "screens": true
+    },
+    {
+      "id": "s2-feedback-calls",
+      "stage": "2",
+      "title": "Rewrite the call sites of feedback (alerts, snackbar, progress) to src/ui",
+      "after": [
+        "s1-ui-setup",
+        "s1-tokens",
+        "s1-docs",
+        "s1-checks-off-mui"
+      ],
+      "metrics": {
+        "import:@mui/material/Alert@!src/ui": 0,
+        "import:@mui/material/Snackbar@!src/ui": 0,
+        "import:@mui/material/CircularProgress@!src/ui": 0
+      },
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "screens": true
+    },
+    {
+      "id": "s2-feedback-internals",
+      "stage": "2",
+      "title": "Build feedback (alerts, snackbar, progress) on Base UI and CSS Modules",
+      "after": [
+        "s2-feedback-calls"
+      ],
+      "metrics": {
+        "import:@mui/material/Alert": 0,
+        "import:@mui/material/Snackbar": 0,
+        "import:@mui/material/CircularProgress": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "screens": true
+    },
+    {
+      "id": "s2-overlays-calls",
+      "stage": "2",
+      "title": "Rewrite the call sites of overlays (tooltips, popovers, menus, dialogs) to src/ui",
+      "after": [
+        "s1-ui-setup",
+        "s1-tokens",
+        "s1-docs",
+        "s1-checks-off-mui"
+      ],
+      "metrics": {
+        "import:@mui/material/Tooltip@!src/ui": 0,
+        "import:@mui/material/Popover@!src/ui": 0,
+        "import:@mui/material/Popper@!src/ui": 0,
+        "import:@mui/material/Menu@!src/ui": 0,
+        "import:@mui/material/MenuList@!src/ui": 0,
+        "import:@mui/material/MenuItem@!src/ui": 0,
+        "import:@mui/material/Dialog@!src/ui": 0,
+        "import:@mui/material/DialogTitle@!src/ui": 0,
+        "import:@mui/material/DialogContent@!src/ui": 0,
+        "import:@mui/material/DialogContentText@!src/ui": 0,
+        "import:@mui/material/DialogActions@!src/ui": 0,
+        "pattern:anchorEl@!src/ui": 0
+      },
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "screens": true
+    },
+    {
+      "id": "s2-overlays-internals",
+      "stage": "2",
+      "title": "Build overlays (tooltips, popovers, menus, dialogs) on Base UI and CSS Modules",
+      "after": [
+        "s2-overlays-calls"
+      ],
+      "metrics": {
+        "import:@mui/material/Tooltip": 0,
+        "import:@mui/material/Popover": 0,
+        "import:@mui/material/Popper": 0,
+        "import:@mui/material/Menu": 0,
+        "import:@mui/material/MenuList": 0,
+        "import:@mui/material/MenuItem": 0,
+        "import:@mui/material/Dialog": 0,
+        "import:@mui/material/DialogTitle": 0,
+        "import:@mui/material/DialogContent": 0,
+        "import:@mui/material/DialogContentText": 0,
+        "import:@mui/material/DialogActions": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "screens": true
+    },
+    {
+      "id": "s2-lists-calls",
+      "stage": "2",
+      "title": "Rewrite the call sites of lists to src/ui",
+      "after": [
+        "s1-ui-setup",
+        "s1-tokens",
+        "s1-docs",
+        "s1-checks-off-mui"
+      ],
+      "metrics": {
+        "import:@mui/material/List@!src/ui": 0,
+        "import:@mui/material/ListItem@!src/ui": 0,
+        "import:@mui/material/ListItemButton@!src/ui": 0,
+        "import:@mui/material/ListItemIcon@!src/ui": 0,
+        "import:@mui/material/ListItemText@!src/ui": 0,
+        "import:@mui/material/ListSubheader@!src/ui": 0
+      },
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "screens": true
+    },
+    {
+      "id": "s2-lists-internals",
+      "stage": "2",
+      "title": "Build lists on Base UI and CSS Modules",
+      "after": [
+        "s2-lists-calls"
+      ],
+      "metrics": {
+        "import:@mui/material/List": 0,
+        "import:@mui/material/ListItem": 0,
+        "import:@mui/material/ListItemButton": 0,
+        "import:@mui/material/ListItemIcon": 0,
+        "import:@mui/material/ListItemText": 0,
+        "import:@mui/material/ListSubheader": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "screens": true
+    },
+    {
+      "id": "s2-navigation-calls",
+      "stage": "2",
+      "title": "Rewrite the call sites of navigation (tabs, breadcrumbs) to src/ui",
+      "after": [
+        "s1-ui-setup",
+        "s1-tokens",
+        "s1-docs",
+        "s1-checks-off-mui"
+      ],
+      "metrics": {
+        "import:@mui/material/Tabs@!src/ui": 0,
+        "import:@mui/material/Tab@!src/ui": 0,
+        "import:@mui/material/Breadcrumbs@!src/ui": 0
+      },
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); where the project-only parts went (docs/base-ui-target-api.md)",
+      "screens": true
+    },
+    {
+      "id": "s2-navigation-internals",
+      "stage": "2",
+      "title": "Build navigation (tabs, breadcrumbs) on Base UI and CSS Modules",
+      "after": [
+        "s2-navigation-calls"
+      ],
+      "metrics": {
+        "import:@mui/material/Tabs": 0,
+        "import:@mui/material/Tab": 0,
+        "import:@mui/material/Breadcrumbs": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI; the parts of the target API built or dropped, with the reason",
+      "screens": true
+    },
+    {
+      "id": "s2-inputs-calls",
+      "stage": "2",
+      "title": "Rewrite the call sites of inputs (text fields, select, autocomplete) to src/ui",
+      "after": [
+        "s1-ui-setup",
+        "s1-tokens",
+        "s1-docs",
+        "s1-checks-off-mui",
+        "s0-combobox"
+      ],
+      "metrics": {
+        "import:@mui/material/TextField@!src/ui": 0,
+        "import:@mui/material/InputBase@!src/ui": 0,
+        "import:@mui/material/InputAdornment@!src/ui": 0,
+        "import:@mui/material/Select@!src/ui": 0,
+        "import:@mui/material/Autocomplete@!src/ui": 0
+      },
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "screens": true
+    },
+    {
+      "id": "s2-inputs-internals",
+      "stage": "2",
+      "title": "Build inputs (text fields, select, autocomplete) on Base UI and CSS Modules",
+      "after": [
+        "s2-inputs-calls"
+      ],
+      "metrics": {
+        "import:@mui/material/TextField": 0,
+        "import:@mui/material/InputBase": 0,
+        "import:@mui/material/InputAdornment": 0,
+        "import:@mui/material/Select": 0,
+        "import:@mui/material/Autocomplete": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI; the search field built from Menu and Input (or React Aria), the choice for the five Autocompletes with its reason, and src/ui/prototype removed",
+      "screens": true
+    },
+    {
+      "id": "s3-mock",
+      "stage": "3",
+      "title": "Convert src/components/mock",
+      "after": [
+        "s2-actions-calls",
+        "s2-feedback-calls",
+        "s2-overlays-calls",
+        "s2-lists-calls",
+        "s2-navigation-calls",
+        "s2-inputs-calls",
+        "s1-style-helpers"
+      ],
+      "metrics": {
+        "import:@mui/@src/components/mock": 0,
+        "pattern:sx@src/components/mock": 0,
+        "pattern:slotProps@src/components/mock": 0,
+        "pattern:muiClass@src/components/mock": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "screens": true
+    },
+    {
+      "id": "s3-components",
+      "stage": "3",
+      "title": "Convert the rest of src/components",
+      "after": [
+        "s2-actions-calls",
+        "s2-feedback-calls",
+        "s2-overlays-calls",
+        "s2-lists-calls",
+        "s2-navigation-calls",
+        "s2-inputs-calls",
+        "s1-style-helpers",
+        "s3-mock"
+      ],
+      "metrics": {
+        "import:@mui/@src/components": 0,
+        "pattern:sx@src/components": 0,
+        "pattern:slotProps@src/components": 0,
+        "pattern:muiClass@src/components": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "screens": true
+    },
+    {
+      "id": "s3-pages",
+      "stage": "3",
+      "title": "Convert src/pages",
+      "after": [
+        "s2-actions-calls",
+        "s2-feedback-calls",
+        "s2-overlays-calls",
+        "s2-lists-calls",
+        "s2-navigation-calls",
+        "s2-inputs-calls",
+        "s1-style-helpers"
+      ],
+      "metrics": {
+        "import:@mui/@src/pages": 0,
+        "pattern:sx@src/pages": 0,
+        "pattern:slotProps@src/pages": 0,
+        "pattern:muiClass@src/pages": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "screens": true
+    },
+    {
+      "id": "s3-merge-requests",
+      "stage": "3",
+      "title": "Convert src/features/mergeRequests",
+      "after": [
+        "s2-actions-calls",
+        "s2-feedback-calls",
+        "s2-overlays-calls",
+        "s2-lists-calls",
+        "s2-navigation-calls",
+        "s2-inputs-calls",
+        "s1-style-helpers"
+      ],
+      "metrics": {
+        "import:@mui/@src/features/mergeRequests": 0,
+        "pattern:sx@src/features/mergeRequests": 0,
+        "pattern:slotProps@src/features/mergeRequests": 0,
+        "pattern:muiClass@src/features/mergeRequests": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "screens": true
+    },
+    {
+      "id": "s3-projects",
+      "stage": "3",
+      "title": "Convert src/features/projects",
+      "after": [
+        "s2-actions-calls",
+        "s2-feedback-calls",
+        "s2-overlays-calls",
+        "s2-lists-calls",
+        "s2-navigation-calls",
+        "s2-inputs-calls",
+        "s1-style-helpers"
+      ],
+      "metrics": {
+        "import:@mui/@src/features/projects": 0,
+        "pattern:sx@src/features/projects": 0,
+        "pattern:slotProps@src/features/projects": 0,
+        "pattern:muiClass@src/features/projects": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "screens": true
+    },
+    {
+      "id": "s3-features",
+      "stage": "3",
+      "title": "Convert the rest of src/features",
+      "after": [
+        "s2-actions-calls",
+        "s2-feedback-calls",
+        "s2-overlays-calls",
+        "s2-lists-calls",
+        "s2-navigation-calls",
+        "s2-inputs-calls",
+        "s1-style-helpers",
+        "s3-merge-requests",
+        "s3-projects"
+      ],
+      "metrics": {
+        "import:@mui/@src/features": 0,
+        "pattern:sx@src/features": 0,
+        "pattern:slotProps@src/features": 0,
+        "pattern:muiClass@src/features": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "screens": true
+    },
+    {
+      "id": "s4-theme",
+      "stage": "4",
+      "title": "Remove the MUI theme, the old style helpers and the last MUI and Emotion imports, including src/App.tsx, src/main.tsx, src/App.test.tsx and src/theme.test.ts",
+      "after": [
+        "s2-actions-internals",
+        "s2-feedback-internals",
+        "s2-overlays-internals",
+        "s2-lists-internals",
+        "s2-navigation-internals",
+        "s2-inputs-internals",
+        "s3-mock",
+        "s3-components",
+        "s3-pages",
+        "s3-merge-requests",
+        "s3-projects",
+        "s3-features",
+        "s1-icons",
+        "s1-global-css",
+        "s1-media-query"
+      ],
+      "metrics": {
+        "import:@mui/": 0,
+        "import:@emotion/": 0,
+        "pattern:sx": 0,
+        "pattern:muiClass": 0,
+        "pattern:sxType": 0
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed",
+      "screens": true
+    },
+    {
+      "id": "s4-build",
+      "stage": "4",
+      "title": "Remove what the build, the guard and the repository settings keep for MUI and Emotion",
+      "after": [
+        "s4-theme"
+      ],
+      "evidence": "The commit, and a search of the whole repository for @mui, @emotion, Emotion and Mui that finds only this migration's history: the mui chunk in vite.config.ts, the sx-based and MUI rules of scripts/design-guard.mjs with its theme.ts exception and messages, the comments in index.html and public/boot.css, and the mui group in .github/dependabot.yml"
+    },
+    {
+      "id": "s4-deps",
+      "stage": "4",
+      "title": "Remove the MUI and Emotion dependencies",
+      "after": [
+        "s4-theme",
+        "s4-build"
+      ],
+      "metrics": {
+        "dep:@mui/material": 0,
+        "dep:@mui/icons-material": 0,
+        "dep:@emotion/react": 0,
+        "dep:@emotion/styled": 0
+      }
+    },
+    {
+      "id": "s4-csp",
+      "stage": "4",
+      "title": "Record in AGENTS.md why style-src 'unsafe-inline' stays (s0-confirm (d))",
+      "after": [
+        "s4-deps",
+        "s0-inline-styles"
+      ],
+      "evidence": "The reason in AGENTS.md (Mermaid inserts <style> while drawing); what else stopped needing it (TipTap with injectCSS: false, Base UI with CSPProvider disableStyleElements); csp and devCsp unchanged"
+    },
+    {
+      "id": "s4-docs",
+      "stage": "4",
+      "title": "Remove the MUI wording from AGENTS.md, README.md, README.ja.md, docs and the render audit's library list",
+      "after": [
+        "s4-deps"
+      ],
+      "evidence": "The commit, and a search for MUI and Emotion in AGENTS.md, README.md, README.ja.md, docs and src that finds only this migration's history"
+    },
+    {
+      "id": "s4-perf",
+      "stage": "4",
+      "title": "Compare npm run perf with the start",
+      "after": [
+        "s4-deps",
+        "s0-perf"
+      ],
+      "evidence": "Both results and where they are recorded"
+    },
+    {
+      "id": "s4-release",
+      "stage": "4",
+      "title": "Release the finished migration as a minor version (D9)",
+      "after": [
+        "s4-csp",
+        "s4-docs",
+        "s4-perf"
+      ],
+      "evidence": "Written on the branch before the merge: the minor version set with npm run version:bump -- minor, and its commit"
+    }
+  ],
+  "baseline": {
+    "import:@mui/icons-material/": 295,
+    "import:@mui/material/Alert": 31,
+    "import:@mui/material/Autocomplete": 4,
+    "import:@mui/material/Avatar": 5,
+    "import:@mui/material/Box": 88,
+    "import:@mui/material/Breadcrumbs": 1,
+    "import:@mui/material/Button": 57,
+    "import:@mui/material/ButtonBase": 4,
+    "import:@mui/material/Card": 5,
+    "import:@mui/material/CardActionArea": 2,
+    "import:@mui/material/CardContent": 5,
+    "import:@mui/material/Checkbox": 6,
+    "import:@mui/material/Chip": 19,
+    "import:@mui/material/CircularProgress": 1,
+    "import:@mui/material/Collapse": 2,
+    "import:@mui/material/CssBaseline": 2,
+    "import:@mui/material/Dialog": 12,
+    "import:@mui/material/DialogActions": 10,
+    "import:@mui/material/DialogContent": 12,
+    "import:@mui/material/DialogContentText": 4,
+    "import:@mui/material/DialogTitle": 12,
+    "import:@mui/material/Divider": 14,
+    "import:@mui/material/Fade": 1,
+    "import:@mui/material/FormControlLabel": 7,
+    "import:@mui/material/IconButton": 34,
+    "import:@mui/material/InputAdornment": 8,
+    "import:@mui/material/InputBase": 2,
+    "import:@mui/material/Link": 4,
+    "import:@mui/material/List": 10,
+    "import:@mui/material/ListItem": 1,
+    "import:@mui/material/ListItemButton": 12,
+    "import:@mui/material/ListItemIcon": 2,
+    "import:@mui/material/ListItemText": 9,
+    "import:@mui/material/ListSubheader": 2,
+    "import:@mui/material/Menu": 3,
+    "import:@mui/material/MenuItem": 12,
+    "import:@mui/material/MenuList": 3,
+    "import:@mui/material/Paper": 15,
+    "import:@mui/material/Popover": 6,
+    "import:@mui/material/Popper": 2,
+    "import:@mui/material/Radio": 1,
+    "import:@mui/material/RadioGroup": 1,
+    "import:@mui/material/Select": 2,
+    "import:@mui/material/Snackbar": 1,
+    "import:@mui/material/Stack": 52,
+    "import:@mui/material/Switch": 1,
+    "import:@mui/material/Tab": 11,
+    "import:@mui/material/Tabs": 11,
+    "import:@mui/material/TextField": 26,
+    "import:@mui/material/ToggleButton": 7,
+    "import:@mui/material/ToggleButtonGroup": 7,
+    "import:@mui/material/Tooltip": 42,
+    "import:@mui/material/Typography": 84,
+    "import:@mui/material/locale": 1,
+    "import:@mui/material/styles": 54,
+    "import:@mui/material/useMediaQuery": 1,
+    "pattern:anchorEl": 31,
+    "pattern:muiClass": 84,
+    "pattern:muiShapedProp": 3,
+    "pattern:slotProps": 48,
+    "pattern:sx": 1309,
+    "pattern:sxType": 6,
+    "import:@mui/material/Button@!src/ui": 57,
+    "import:@mui/material/IconButton@!src/ui": 34,
+    "import:@mui/material/ButtonBase@!src/ui": 4,
+    "import:@mui/material/Link@!src/ui": 4,
+    "import:@mui/material/Chip@!src/ui": 19,
+    "import:@mui/material/ToggleButton@!src/ui": 7,
+    "import:@mui/material/ToggleButtonGroup@!src/ui": 7,
+    "import:@mui/material/Checkbox@!src/ui": 6,
+    "import:@mui/material/Switch@!src/ui": 1,
+    "import:@mui/material/Radio@!src/ui": 1,
+    "import:@mui/material/RadioGroup@!src/ui": 1,
+    "import:@mui/material/FormControlLabel@!src/ui": 7,
+    "import:@mui/material/Alert@!src/ui": 31,
+    "import:@mui/material/Snackbar@!src/ui": 1,
+    "import:@mui/material/CircularProgress@!src/ui": 1,
+    "import:@mui/material/Tooltip@!src/ui": 42,
+    "import:@mui/material/Popover@!src/ui": 6,
+    "import:@mui/material/Popper@!src/ui": 2,
+    "import:@mui/material/Menu@!src/ui": 3,
+    "import:@mui/material/MenuList@!src/ui": 3,
+    "import:@mui/material/MenuItem@!src/ui": 12,
+    "import:@mui/material/Dialog@!src/ui": 12,
+    "import:@mui/material/DialogTitle@!src/ui": 12,
+    "import:@mui/material/DialogContent@!src/ui": 12,
+    "import:@mui/material/DialogContentText@!src/ui": 4,
+    "import:@mui/material/DialogActions@!src/ui": 10,
+    "pattern:anchorEl@!src/ui": 31,
+    "import:@mui/material/List@!src/ui": 10,
+    "import:@mui/material/ListItem@!src/ui": 1,
+    "import:@mui/material/ListItemButton@!src/ui": 12,
+    "import:@mui/material/ListItemIcon@!src/ui": 2,
+    "import:@mui/material/ListItemText@!src/ui": 9,
+    "import:@mui/material/ListSubheader@!src/ui": 2,
+    "import:@mui/material/Tabs@!src/ui": 11,
+    "import:@mui/material/Tab@!src/ui": 11,
+    "import:@mui/material/Breadcrumbs@!src/ui": 1,
+    "import:@mui/material/TextField@!src/ui": 26,
+    "import:@mui/material/InputBase@!src/ui": 2,
+    "import:@mui/material/InputAdornment@!src/ui": 8,
+    "import:@mui/material/Select@!src/ui": 2,
+    "import:@mui/material/Autocomplete@!src/ui": 4,
+    "import:@mui/@src/components/mock": 176,
+    "pattern:sx@src/components/mock": 332,
+    "pattern:slotProps@src/components/mock": 8,
+    "pattern:muiClass@src/components/mock": 13,
+    "import:@mui/@src/components": 358,
+    "pattern:sx@src/components": 473,
+    "pattern:slotProps@src/components": 12,
+    "pattern:muiClass@src/components": 29,
+    "import:@mui/@src/pages": 79,
+    "pattern:sx@src/pages": 158,
+    "pattern:slotProps@src/pages": 2,
+    "pattern:muiClass@src/pages": 2,
+    "import:@mui/@src/features/mergeRequests": 419,
+    "pattern:sx@src/features/mergeRequests": 522,
+    "pattern:slotProps@src/features/mergeRequests": 24,
+    "pattern:muiClass@src/features/mergeRequests": 9,
+    "import:@mui/@src/features/projects": 86,
+    "pattern:sx@src/features/projects": 84,
+    "pattern:slotProps@src/features/projects": 10,
+    "pattern:muiClass@src/features/projects": 0,
+    "import:@mui/@src/features": 573,
+    "pattern:sx@src/features": 676,
+    "pattern:slotProps@src/features": 34,
+    "pattern:muiClass@src/features": 9,
+    "import:@mui/": 1026,
+    "import:@emotion/": 0,
+    "dep:@mui/material": 1,
+    "dep:@mui/icons-material": 1,
+    "dep:@emotion/react": 1,
+    "dep:@emotion/styled": 1,
+    "pattern:muiShapedProp@src/ui": 0,
+    "import:@mui/material/CardActionArea@!src/ui": 2
+  },
+  "ceilings": {
+    "import:@mui/icons-material/": 295,
+    "import:@mui/material/Alert": 31,
+    "import:@mui/material/Autocomplete": 4,
+    "import:@mui/material/Avatar": 5,
+    "import:@mui/material/Box": 88,
+    "import:@mui/material/Breadcrumbs": 1,
+    "import:@mui/material/Button": 57,
+    "import:@mui/material/ButtonBase": 4,
+    "import:@mui/material/Card": 5,
+    "import:@mui/material/CardActionArea": 2,
+    "import:@mui/material/CardContent": 5,
+    "import:@mui/material/Checkbox": 6,
+    "import:@mui/material/Chip": 19,
+    "import:@mui/material/CircularProgress": 1,
+    "import:@mui/material/Collapse": 2,
+    "import:@mui/material/CssBaseline": 2,
+    "import:@mui/material/Dialog": 12,
+    "import:@mui/material/DialogActions": 10,
+    "import:@mui/material/DialogContent": 12,
+    "import:@mui/material/DialogContentText": 4,
+    "import:@mui/material/DialogTitle": 12,
+    "import:@mui/material/Divider": 14,
+    "import:@mui/material/Fade": 1,
+    "import:@mui/material/FormControlLabel": 7,
+    "import:@mui/material/IconButton": 34,
+    "import:@mui/material/InputAdornment": 8,
+    "import:@mui/material/InputBase": 2,
+    "import:@mui/material/Link": 4,
+    "import:@mui/material/List": 10,
+    "import:@mui/material/ListItem": 1,
+    "import:@mui/material/ListItemButton": 12,
+    "import:@mui/material/ListItemIcon": 2,
+    "import:@mui/material/ListItemText": 9,
+    "import:@mui/material/ListSubheader": 2,
+    "import:@mui/material/Menu": 3,
+    "import:@mui/material/MenuItem": 12,
+    "import:@mui/material/MenuList": 3,
+    "import:@mui/material/Paper": 15,
+    "import:@mui/material/Popover": 6,
+    "import:@mui/material/Popper": 2,
+    "import:@mui/material/Radio": 1,
+    "import:@mui/material/RadioGroup": 1,
+    "import:@mui/material/Select": 2,
+    "import:@mui/material/Snackbar": 1,
+    "import:@mui/material/Stack": 52,
+    "import:@mui/material/Switch": 1,
+    "import:@mui/material/Tab": 11,
+    "import:@mui/material/Tabs": 11,
+    "import:@mui/material/TextField": 26,
+    "import:@mui/material/ToggleButton": 7,
+    "import:@mui/material/ToggleButtonGroup": 7,
+    "import:@mui/material/Tooltip": 42,
+    "import:@mui/material/Typography": 84,
+    "import:@mui/material/locale": 1,
+    "import:@mui/material/styles": 55,
+    "import:@mui/material/useMediaQuery": 1,
+    "pattern:anchorEl": 31,
+    "pattern:muiClass": 84,
+    "pattern:muiShapedProp": 3,
+    "pattern:slotProps": 48,
+    "pattern:sx": 1314,
+    "pattern:sxType": 6,
+    "pattern:muiShapedProp@src/ui": 0
+  }
+}

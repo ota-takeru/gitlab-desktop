@@ -1,0 +1,261 @@
+/*
+ * Prototype styles for ConditionSearchCombobox (s0-combobox).
+ * There are no CSS variables for the tokens yet (D6). The colours are custom properties
+ * that the UI catalog sets on the document from the MUI theme (prototypeColors in UiCatalogPage.tsx), so both
+ * modes follow src/theme.ts and the prototype itself imports nothing from MUI. Elsewhere it has no colours.
+ * Sizes and line heights are copied from src/theme.ts: `typography` and the overrides MuiOutlinedInput,
+ * MuiChip, MuiMenu, MuiMenuItem, MuiIconButton and MuiTooltip.
+ */
+.field {
+
+  align-items: center;
+  background-color: var(--raised);
+  border-radius: 4px; /* shape.borderRadius */
+  box-sizing: border-box;
+  color: var(--ink);
+  cursor: text;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.8125rem; /* MuiOutlinedInput root */
+  line-height: 20px;
+  min-height: 32px; /* a small field is 32px (MuiOutlinedInput input: 20px + 6px + 6px) */
+  /* The frame is an inset outline, as MUI's notched outline takes no room. */
+  outline: 1px solid var(--input-border);
+  outline-offset: -1px;
+  padding: 0 11px 0 14px; /* MUI: 14px on both sides, less the end icon button's -3px edge */
+  position: relative;
+  width: 100%;
+}
+
+.field:hover:not(:focus-within) {
+  outline-color: var(--ink-muted);
+}
+
+.field:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.searchIcon {
+  color: var(--ink-muted);
+  fill: currentColor;
+  flex: none;
+  height: 18px;
+  margin-right: 8px; /* MuiInputAdornment positionStart */
+  width: 18px;
+}
+
+.chips {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-right: 4px;
+  max-width: 100%;
+  padding: 4px 0;
+}
+
+/*
+ * With a menu the input sits inside Base UI's Chips container (its Backspace and arrow keys need it there), so the
+ * chips and the input wrap together. Each line is 32px: the input's 32px, or a chip with 6px above and below.
+ * MUI wraps the chips as one group (4px padding, 4px between lines) and the input after it, so wrapped fields differ.
+ */
+.chipsWithInput {
+  align-items: center;
+  column-gap: 4px;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.chipsWithInput > .tag {
+  margin: 6px 0;
+}
+
+.tag {
+  align-items: center;
+  border-radius: 4px;
+  box-sizing: border-box;
+  display: inline-flex;
+  font-size: 0.6875rem; /* MuiChip root */
+  height: 20px;
+  max-width: 100%;
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
+}
+
+.tagRemovable {
+  color: var(--primary);
+  font-weight: 500;
+  /* MUI's outlined primary chip: the main colour at 0.7 for the border. */
+  outline-color: var(--primary-focus);
+}
+
+.tagFixed {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.tagCode {
+  font-family: "Cascadia Code", "Cascadia Mono", "SFMono-Regular", Consolas, monospace; /* typography.code */
+}
+
+.tagLabel {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  line-height: 16px; /* MuiChip label: gridLine(4) */
+  overflow: hidden;
+  padding: 0 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.tagLabel {
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button.tagLabel:hover {
+  background-color: var(--primary-hover);
+}
+
+.tagRemovable .tagLabel {
+  padding-right: 0;
+}
+
+.tagRemove {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: var(--primary-focus);
+  cursor: pointer;
+  display: inline-flex;
+  margin: 0 4px 0 4px; /* MUI small chip: 16px delete icon, 4px from the edge */
+  padding: 0;
+}
+
+.tagRemove svg {
+  fill: currentColor;
+  height: 16px;
+  width: 16px;
+}
+
+.tagRemove:hover {
+  color: var(--primary);
+}
+
+.input {
+  background: none;
+  border: 0;
+  box-sizing: content-box; /* MUI's input: 20px of text and 6px above and below */
+  color: inherit;
+  flex: 1;
+  font: inherit;
+  height: 20px;
+  line-height: 20px;
+  min-width: 160px;
+  outline: none;
+  padding: 6px 0;
+}
+
+.input::placeholder {
+  color: currentColor;
+  opacity: 0.42;
+}
+
+.submit {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  height: 32px;
+  justify-content: center;
+  margin-left: 8px; /* MuiInputAdornment positionEnd */
+  padding: 7px; /* MuiIconButton sizeSmall */
+  width: 32px;
+}
+
+.submit svg {
+  fill: currentColor;
+  height: 18px;
+  width: 18px;
+}
+
+.submit:hover {
+  background-color: var(--ink-pressed);
+  color: var(--ink);
+}
+
+/* Positioners sit at MUI's modal level (1300), as the Popper did. */
+.layer {
+  z-index: 1300;
+}
+
+.popup {
+  background-color: var(--surface);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
+  color: var(--ink);
+  max-width: calc(100vw - 16px);
+  outline: 1px solid var(--border); /* panelFrame() */
+  outline-offset: -1px;
+  padding: 4px 0;
+  width: var(--anchor-width);
+}
+
+.popupTitle {
+  color: var(--ink-muted);
+  font-size: 0.6875rem; /* typography.overline */
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 16px;
+  padding: 0 12px;
+  text-transform: uppercase;
+}
+
+.list {
+  outline: none;
+  padding: 8px 0; /* MUI MenuList: 8px above and below the items */
+}
+
+.option {
+  align-items: center;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  font-size: 0.8125rem; /* MuiMenuItem root */
+  line-height: 20px;
+  min-height: 32px; /* MuiMenuItem root */
+  padding: 6px 16px;
+  user-select: none;
+}
+
+.option[data-highlighted] {
+  background-color: var(--hover);
+}
+
+@media (forced-colors: active) {
+  .option[data-highlighted] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+.tooltip {
+  background-color: var(--tooltip);
+  border-radius: 4px;
+  color: var(--tooltip-ink);
+  font-size: 0.75rem;
+  line-height: 16px;
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
+  padding: 4px 8px;
+}
