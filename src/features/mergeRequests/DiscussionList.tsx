@@ -194,9 +194,16 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
   const unreadNotes = useMemo(() => loadedCommentNotes.filter(({ note }) => unreadIds.has(note.id)), [loadedCommentNotes, unreadIds])
   const earliestUnreadNote = useMemo(() => [...unreadNotes].sort((left, right) => compareNotesChronologically(left.note, right.note))[0], [unreadNotes])
 
-  // A thread is folded when first shown resolved; one already open stays open when someone else resolves it.
+  // A thread is folded when first shown resolved, and again whenever it turns resolved, here or elsewhere.
   const unseenThreads = commentDiscussions.filter(({ discussion }) => !(discussion.id in collapsedThreads))
   if (unseenThreads.length) setCollapsedThreads((current) => ({ ...Object.fromEntries(unseenThreads.map(({ discussion, notes }) => [discussion.id, isResolved(notes)])), ...current }))
+  const [shownResolved, setShownResolved] = useState<Record<string, boolean>>({})
+  const resolvedChanges = commentDiscussions.filter(({ discussion, notes }) => shownResolved[discussion.id] !== isResolved(notes))
+  if (resolvedChanges.length) {
+    const newlyResolved = resolvedChanges.filter(({ discussion, notes }) => shownResolved[discussion.id] === false && isResolved(notes))
+    setShownResolved((current) => ({ ...current, ...Object.fromEntries(resolvedChanges.map(({ discussion, notes }) => [discussion.id, isResolved(notes)])) }))
+    if (newlyResolved.length) setCollapsedThreads((current) => ({ ...current, ...Object.fromEntries(newlyResolved.map(({ discussion }) => [discussion.id, true])) }))
+  }
   const [revealQueue] = useState(createThreadRevealQueue)
   const [waitingThreads, setWaitingThreads] = useState(noThreads)
   if (deferOffscreen && unseenThreads.length > THREADS_AT_ONCE && typeof IntersectionObserver !== 'undefined') {
@@ -408,7 +415,7 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
         // A long thread shows where it started and its latest replies; unread replies and the one being edited stay in view.
         const noteRows = expandedReplies[discussion.id] ? pageNotes.map((note) => ({ note })) : foldReplies(pageNotes, (note) => unreadIds.has(note.id) || note.id === editing)
         const containsEditingNote = editingNoteIndex >= 0
-        // Resolved threads start collapsed (see unseenThreads); any thread can be folded or opened.
+        // Resolved threads start collapsed and fold when they turn resolved (see unseenThreads); any thread can be folded or opened.
         const replying = discussion.id === replyDiscussionId && Boolean(replyComposer)
         const isCollapsed = isThreadCollapsible(notes) && (collapsedThreads[discussion.id] ?? resolved) && !containsEditingNote && !replying
         const position = notes.find((note) => note.position)?.position ?? null

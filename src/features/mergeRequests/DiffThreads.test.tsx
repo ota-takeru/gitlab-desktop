@@ -14,7 +14,7 @@ const view = (resolved: boolean, onResolve = vi.fn()): ThreadView => ({ actions:
 const threads = (value: ThreadView) => <ThemeProvider theme={createAppTheme('light')}><LineThreads line={line} view={value} /></ThemeProvider>
 
 describe('line threads in the diff', () => {
-  it('starts a resolved thread folded but keeps an open one open when someone else resolves it', () => {
+  it('starts a resolved thread folded and folds an open one when someone else resolves it', () => {
     const folded = render(threads(view(true)))
     expect(screen.queryByText('スレッドの本文')).not.toBeInTheDocument()
     folded.unmount()
@@ -22,6 +22,8 @@ describe('line threads in the diff', () => {
     const open = render(threads(view(false)))
     expect(screen.getByText('スレッドの本文')).toBeInTheDocument()
     open.rerender(threads(view(true)))
+    expect(screen.queryByText('スレッドの本文')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '表示' }))
     expect(screen.getByText('スレッドの本文')).toBeInTheDocument()
   })
 
