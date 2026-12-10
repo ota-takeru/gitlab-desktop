@@ -99,7 +99,7 @@ test('derives the state of each step and lists the ones that can start', () => {
     const next = exec(root, ['--next']).out
     match(next, /moving/)
     match(next, /record: what was decided/)
-    match(next, /confirm: Confirm \(owner\)\n.*\n\s+only the owner marks this done/)
+    match(next, /confirm: Confirm \(owner\)\n.*\n\s+the owner marks this done: an agent does the work/)
     equal(next.includes('later'), false)
     equal(next.includes('gone'), false)
   } finally {

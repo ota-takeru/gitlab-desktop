@@ -227,7 +227,7 @@ export function formatReport(plan, report, { onlyNext = false } = {}) {
       }
       if (step.codemod && onlyNext) lines.push(`      codemod: node ${step.codemod}`)
       if (step.evidence && onlyNext) lines.push(`      record: ${step.evidence}`)
-      if (step.owner && onlyNext) lines.push('      only the owner marks this done: an agent stops here and asks')
+      if (step.owner && onlyNext) lines.push('      the owner marks this done: an agent does the work and the gates, leaves done empty and hands over')
     }
   }
   if (onlyNext && steps.length === 0) lines.push('No step can start now.')

@@ -103,7 +103,7 @@ After a step lowers a count, `npm run migration:progress -- --ratchet` lowers th
 
 ## Stages
 
-Each stage is a group of steps in the plan file. A step lists the steps it waits for, a measured target (counts that must reach a value), the evidence to record, or both. A step of stage 2 or 3 has both: its counts show the conversion, and its evidence records the acceptance of D5. The steps whose acceptance includes looking at screenshots, and `s0-confirm` and `s4-release`, are the owner's.
+Each stage is a group of steps in the plan file. A step lists the steps it waits for, a measured target (counts that must reach a value), the evidence to record, or both. A step of stage 2 or 3 has both: its counts show the conversion, and its evidence records the acceptance of D5. The steps whose acceptance includes looking at screenshots (every step of stages 2 and 3), and `s0-confirm` and `s4-release`, are the owner's to mark done.
 
 | Stage | What it does | Finished when |
 |---|---|---|
@@ -130,9 +130,9 @@ Stage 4 removes everything a search for `@mui`, `@emotion` and `Mui` finds:
 1. `npm run migration:progress -- --next` lists the steps whose prerequisites are done.
 2. Take one step. If `scripts/migration/codemods/<step id>.mjs` exists, `--next` shows it: run it, then rewrite what it listed. A codemod for a step is named after the step.
 3. Run the gates locally: `npm run design:guard`, `npm run lint`, `npm run test`, `npm run build` and `npm run ui:check`.
-4. For a measured step, `npm run migration:progress` shows it done once its counts reach the targets. For an evidence step, write the evidence (what was decided or checked, and where the record is) into its `done` field. A step marked `(owner)`, such as `s0-confirm`, is done only by the owner: an agent stops there and asks.
+4. For a measured step, `npm run migration:progress` shows it done once its counts reach the targets. For an evidence step, write the evidence (what was decided or checked, and where the record is) into its `done` field. A step marked `(owner)` is marked done only by the owner: an agent still does its work and runs the gates, then leaves `done` empty and hands over. For `s0-confirm` and `s4-release`, the work itself is the owner's.
 5. Run `npm run migration:progress -- --ratchet`, then `npm run migration:check -- --strict`, and commit the code and the plan file together.
-6. The owner pushes, opens the pull request, waits for the `ui-preview` job, and where D5 allows a screenshot difference runs `npm run ui:rebaseline`, looks at the images, merges, and writes the pull request into the step's `done` field.
+6. The owner pushes, opens the pull request, waits for the `ui-preview` job, and where D5 allows a screenshot difference runs `npm run ui:rebaseline`, looks at the images, writes the evidence into the step's `done` field on the same branch, pushes it, and merges. The evidence is written before the merge, so recording it needs no commit to `main` of its own, and no release of its own.
 
 Steps 1 to 5 are what an agent runs on its own; step 6 waits for the owner (D9).
 
@@ -155,7 +155,7 @@ What it reports:
 - `--baseline`: records the count at the start for metrics that have none, such as those of a step added later. It never overwrites one.
 - `--json`: the same report as JSON, for an agent.
 
-A step is done when its counts reach the targets and, if it asks for evidence, its `done` field holds the evidence. Counts cannot be marked done by hand. A step with `"owner": true` is the owner's to mark done; the report shows it with `(owner)`, and `--next` says that an agent stops there.
+A step is done when its counts reach the targets and, if it asks for evidence, its `done` field holds the evidence. Counts cannot be marked done by hand. A step with `"owner": true` is the owner's to mark done; the report shows it with `(owner)`, and `--next` says that an agent does the work and leaves `done` to the owner.
 
 The plan file was written once at the start, with the ceilings and the baseline of every metric counted on `fc48b7b`. From then on it is edited by hand (new steps, a raised ceiling with its reason in the commit) and by `--ratchet` and `--baseline`. `npm run migration:progress` and `npm run migration:check` are listed in the README's table of commands.
 

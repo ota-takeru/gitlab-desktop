@@ -196,7 +196,8 @@
         "import:@mui/material/FormControlLabel@!src/ui": 0,
         "import:@mui/material/CardActionArea@!src/ui": 0
       },
-      "evidence": "The pull request: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)"
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "owner": true
     },
     {
       "id": "s2-actions-internals",
@@ -220,7 +221,7 @@
         "import:@mui/material/FormControlLabel": 0,
         "import:@mui/material/CardActionArea": 0
       },
-      "evidence": "The pull request: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
       "owner": true
     },
     {
@@ -238,7 +239,8 @@
         "import:@mui/material/Snackbar@!src/ui": 0,
         "import:@mui/material/CircularProgress@!src/ui": 0
       },
-      "evidence": "The pull request: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)"
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "owner": true
     },
     {
       "id": "s2-feedback-internals",
@@ -252,7 +254,7 @@
         "import:@mui/material/Snackbar": 0,
         "import:@mui/material/CircularProgress": 0
       },
-      "evidence": "The pull request: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
       "owner": true
     },
     {
@@ -279,7 +281,8 @@
         "import:@mui/material/DialogActions@!src/ui": 0,
         "pattern:anchorEl@!src/ui": 0
       },
-      "evidence": "The pull request: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)"
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "owner": true
     },
     {
       "id": "s2-overlays-internals",
@@ -301,7 +304,7 @@
         "import:@mui/material/DialogContentText": 0,
         "import:@mui/material/DialogActions": 0
       },
-      "evidence": "The pull request: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
       "owner": true
     },
     {
@@ -322,7 +325,8 @@
         "import:@mui/material/ListItemText@!src/ui": 0,
         "import:@mui/material/ListSubheader@!src/ui": 0
       },
-      "evidence": "The pull request: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)"
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "owner": true
     },
     {
       "id": "s2-lists-internals",
@@ -339,7 +343,7 @@
         "import:@mui/material/ListItemText": 0,
         "import:@mui/material/ListSubheader": 0
       },
-      "evidence": "The pull request: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
       "owner": true
     },
     {
@@ -357,7 +361,8 @@
         "import:@mui/material/Tab@!src/ui": 0,
         "import:@mui/material/Breadcrumbs@!src/ui": 0
       },
-      "evidence": "The pull request: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)"
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "owner": true
     },
     {
       "id": "s2-navigation-internals",
@@ -371,7 +376,7 @@
         "import:@mui/material/Tab": 0,
         "import:@mui/material/Breadcrumbs": 0
       },
-      "evidence": "The pull request: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
       "owner": true
     },
     {
@@ -392,7 +397,8 @@
         "import:@mui/material/Select@!src/ui": 0,
         "import:@mui/material/Autocomplete@!src/ui": 0
       },
-      "evidence": "The pull request: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)"
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "owner": true
     },
     {
       "id": "s2-inputs-internals",
@@ -408,7 +414,7 @@
         "import:@mui/material/Select": 0,
         "import:@mui/material/Autocomplete": 0
       },
-      "evidence": "The pull request: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
       "owner": true
     },
     {
@@ -430,7 +436,7 @@
         "pattern:slotProps@src/components/mock": 0,
         "pattern:muiClass@src/components/mock": 0
       },
-      "evidence": "The pull request: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
       "owner": true
     },
     {
@@ -453,7 +459,7 @@
         "pattern:slotProps@src/components": 0,
         "pattern:muiClass@src/components": 0
       },
-      "evidence": "The pull request: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
       "owner": true
     },
     {
@@ -475,7 +481,7 @@
         "pattern:slotProps@src/pages": 0,
         "pattern:muiClass@src/pages": 0
       },
-      "evidence": "The pull request: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
       "owner": true
     },
     {
@@ -497,7 +503,7 @@
         "pattern:slotProps@src/features/mergeRequests": 0,
         "pattern:muiClass@src/features/mergeRequests": 0
       },
-      "evidence": "The pull request: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
       "owner": true
     },
     {
@@ -519,7 +525,7 @@
         "pattern:slotProps@src/features/projects": 0,
         "pattern:muiClass@src/features/projects": 0
       },
-      "evidence": "The pull request: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
       "owner": true
     },
     {
@@ -543,7 +549,7 @@
         "pattern:slotProps@src/features": 0,
         "pattern:muiClass@src/features": 0
       },
-      "evidence": "The pull request: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
       "owner": true
     },
     {
