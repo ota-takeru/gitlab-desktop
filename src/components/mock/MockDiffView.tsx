@@ -92,7 +92,7 @@ function AddLineCommentButton({ line, onAddComment, sideLabel }: { line: number;
       title={`${sideLabel}${line}行目にコメント`}
       tone="primary"
     >
-      <CommentOutlinedIcon sx={{ fontSize: 14 }} />
+      <CommentOutlinedIcon fontSize="inherit" sx={{ fontSize: 14 }} />
     </IconButton>
     </Box>
   )
