@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:release": "node --test scripts/npm-audit.test.mjs scripts/release-config.test.mjs scripts/ui-rebaseline.test.mjs scripts/pr-land.test.mjs scripts/perf/stats.test.mjs scripts/migration/base-ui-progress.test.mjs",
+    "test:release": "node --test scripts/npm-audit.test.mjs scripts/release-config.test.mjs scripts/ui-rebaseline.test.mjs scripts/pr-land.test.mjs scripts/perf/stats.test.mjs scripts/migration/base-ui-progress.test.mjs scripts/migration/sx-classify.test.mjs",
     "version:bump": "node scripts/version-bump.mjs",
     "ui:snap": "playwright test",
     "ui:snap:update": "playwright test --update-snapshots",
@@ -33,6 +33,7 @@
     "check": "npm run lint && npm run test && npm run test:release && npm run build && npm run native:check"
   },
   "dependencies": {
+    "@base-ui/react": "1.9.0",
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
     "@mui/icons-material": "9.5.0",

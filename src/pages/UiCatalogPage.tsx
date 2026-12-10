@@ -28,7 +28,7 @@ import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useTheme } from '@mui/material/styles'
+import { alpha, useTheme } from '@mui/material/styles'
 import { useEffect, useRef, useState } from 'react'
 
 import { ClientNavItem } from '../components/ClientNavItem'
@@ -52,6 +52,7 @@ import { StatusPill } from '../components/StatusPill'
 import { NotificationBellIcon, NotificationCount } from '../components/NotificationBellIcon'
 import { UpdateNavButton } from '../components/UpdateNavButton'
 import { UserAvatar } from '../components/UserAvatar'
+import { ConditionSearchCombobox } from '../ui/prototype/ConditionSearchCombobox'
 import { DiscussionLayout } from '../features/mergeRequests/DiscussionLayout'
 import { DiscussionList } from '../features/mergeRequests/DiscussionList'
 import { ThreadOutline } from '../features/mergeRequests/ThreadOutline'
@@ -72,6 +73,32 @@ import type { AwardEmoji } from '../types/gitlab'
 /** `section` is the suffix of a `catalog-*` id, e.g. `#foundation/catalog?section=review`. */
 export function UiCatalogPage({ section }: { section?: string } = {}) {
   const theme = useTheme()
+  // s0-combobox: the prototype has no tokens yet (D6), so the catalog hands it the theme's colours as custom
+  // properties on the document, where its portalled popups also see them. Stage 1 replaces this with the tokens.
+  useEffect(() => {
+    const { MuiTooltip } = theme.components ?? {}
+    const tooltip = (MuiTooltip?.styleOverrides?.tooltip ?? {}) as { backgroundColor?: string; color?: string }
+    const colors: Record<string, string | undefined> = {
+      '--ink': theme.palette.text.primary,
+      '--ink-muted': theme.palette.text.secondary,
+      '--ink-pressed': alpha(theme.palette.text.primary, 0.07),
+      '--surface': theme.palette.background.paper,
+      '--raised': theme.palette.surface.raised,
+      '--border': theme.palette.divider,
+      '--border-strong': theme.palette.surface.borderStrong,
+      '--input-border': theme.palette.surface.inputBorder,
+      '--primary': theme.palette.primary.main,
+      '--primary-focus': alpha(theme.palette.primary.main, 0.7),
+      '--primary-hover': alpha(theme.palette.primary.main, 0.04),
+      '--hover': theme.palette.action.hover,
+      '--shadow': theme.shadows[8],
+      '--tooltip': tooltip.backgroundColor,
+      '--tooltip-ink': tooltip.color,
+    }
+    const root = document.documentElement.style
+    for (const [name, value] of Object.entries(colors)) if (value) root.setProperty(name, value)
+    return () => { for (const name of Object.keys(colors)) root.removeProperty(name) }
+  }, [theme])
   useEffect(() => {
     if (section) document.getElementById(`catalog-${section}`)?.scrollIntoView()
   }, [section])
@@ -265,6 +292,8 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
 function SearchFieldSamples() {
   const inputRef = useRef<HTMLInputElement>(null)
   const [word, setWord] = useState('')
+  const prototypeInputRef = useRef<HTMLInputElement>(null)
+  const [prototypeWord, setPrototypeWord] = useState('')
   const [order, setOrder] = useState('updated_at')
   return (
     <Card component="section" id="catalog-search-field">
@@ -282,6 +311,20 @@ function SearchFieldSamples() {
             submitTooltip="Enter で検索"
             tags={[{ key: 'project', label: 'sample/project' }, { key: 'author', label: '作成者: 検証ユーザー', onRemove: () => undefined, removeLabel: '作成者を外す' }]}
             value={word}
+          />
+          {/* s0-combobox: the same field on Base UI's Combobox, to compare with the one above. */}
+          <Typography color="textSecondary" variant="caption">試作（Base UI Combobox）</Typography>
+          <ConditionSearchCombobox
+            appliedLabel="適用中の条件（試作）"
+            inputRef={prototypeInputRef}
+            label="検索（試作）"
+            menu={{ id: 'catalog-search-options-prototype', label: '条件（試作）', onChoose: () => undefined, options: [{ kind: 'author', label: '作成者' }, { kind: 'label', label: 'ラベル' }], title: '条件を追加' }}
+            onChange={setPrototypeWord}
+            placeholder="検索"
+            submitLabel="検索する"
+            submitTooltip="Enter で検索"
+            tags={[{ key: 'project', label: 'sample/project' }, { key: 'author', label: '作成者: 検証ユーザー', onRemove: () => undefined, removeLabel: '作成者を外す' }]}
+            value={prototypeWord}
           />
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <PillSelect aria-label="並び順" onChange={(event) => setOrder(event.target.value)} value={order}>
