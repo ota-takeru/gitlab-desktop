@@ -1,0 +1,119 @@
+/* Layout of the UI catalog's style helper samples. The helpers under test come from src/ui. */
+.grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sample {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+}
+
+.box {
+  background-color: var(--surface);
+  border-radius: 4px;
+  color: var(--ink);
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-line);
+  padding: 8px 12px;
+}
+
+.boxes {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.panel {
+  background-color: var(--surface);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-line);
+  overflow: hidden;
+}
+
+.panelRow {
+  background-color: var(--hover);
+  padding: 8px 12px;
+  position: relative;
+}
+
+.edgeLines {
+  outline: 1px dashed var(--border-strong);
+  outline-offset: -1px;
+  padding-inline: 12px;
+}
+
+.row {
+  align-items: center;
+  color: var(--ink);
+  display: flex;
+  font-size: var(--text-body2-size);
+  height: 32px;
+  justify-content: space-between;
+  line-height: var(--text-body2-line);
+}
+
+.frameless {
+  --edge-inset: 12px;
+
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--primary);
+  cursor: pointer;
+  font: inherit;
+  height: 32px;
+  padding: 0 12px;
+}
+
+.mark {
+  align-items: start; /* row-exempt: a mark beside text that wraps sits on its first line */
+  color: var(--ink);
+  display: flex;
+  font-size: var(--text-body2-size);
+  gap: 8px;
+  line-height: var(--text-body2-line);
+}
+
+.dot {
+  background-color: var(--success);
+  border-radius: 50%;
+  height: 8px;
+  width: 8px;
+}
+
+.results {
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-body2-size);
+  height: 48px;
+  line-height: var(--text-body2-line);
+}
+
+.placeholder {
+  background-color: var(--hover);
+  border-radius: 4px;
+  height: 20px;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 899px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,55 @@
+/*
+ * Row alignment and edges, the CSS Modules side of components/rows.ts and components/edges.ts.
+ */
+
+/* A box as tall as the first line of the content beside it, centring the mark it wraps on that line. */
+.firstLine {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+}
+
+.body1 { height: var(--text-body1-line); }
+.body2 { height: var(--text-body2-line); }
+.caption { height: var(--text-caption-line); }
+.code { height: var(--text-code-line); }
+.h1 { height: var(--text-h1-line); }
+.h2 { height: var(--text-h2-line); }
+.h3 { height: var(--text-h3-line); }
+.iconCount { height: var(--text-icon-count-line); }
+.markdownHeading { height: var(--text-markdown-heading-line); }
+.markdownSection { height: var(--text-markdown-section-line); }
+.markdownTitle { height: var(--text-markdown-title-line); }
+.overline { height: var(--text-overline-line); }
+.subtitle1 { height: var(--text-subtitle1-line); }
+.subtitle2 { height: var(--text-subtitle2-line); }
+
+/* A first line set by controls, in grid steps. */
+.steps4 { height: 16px; }
+.steps5 { height: 20px; }
+.steps6 { height: 24px; }
+.steps7 { height: 28px; }
+.steps8 { height: 32px; }
+.steps9 { height: 36px; }
+.steps10 { height: 40px; }
+
+/*
+ * Edge alignment. A frameless control (a text button, an icon button, the tabs) pads its label or icon, so at
+ * the start or end of a row its ink would sit inside the edge line that the fields, cards and titles keep.
+ * Such a control carries `data-frameless` and declares that padding as `--edge-inset`, and a row given edgeRow
+ * pulls its first and last control out by it. A control is found as the row's first or last child, or the
+ * first or last inside one or two wrappers (a tooltip's span, a group). It is found by the attribute, not by
+ * the custom property, because a custom property is inherited: the control's own label would be pulled too.
+ */
+.edgeRow > [data-frameless]:first-child,
+.edgeRow > :first-child > [data-frameless]:first-child,
+.edgeRow > :first-child > :first-child > [data-frameless]:first-child {
+  margin-inline-start: calc(-1 * var(--edge-inset, 0px));
+}
+
+.edgeRow > [data-frameless]:last-child,
+.edgeRow > :last-child > [data-frameless]:last-child,
+.edgeRow > :last-child > :last-child > [data-frameless]:last-child {
+  margin-inline-end: calc(-1 * var(--edge-inset, 0px));
+}

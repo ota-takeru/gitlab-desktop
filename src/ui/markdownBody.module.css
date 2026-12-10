@@ -1,0 +1,270 @@
+/*
+ * Typography for rendered Markdown and the rich Markdown editor, the CSS Modules side of
+ * components/markdownBodySx.ts. The gaps say how blocks relate: a heading sits closer to what it introduces
+ * than to what came before, a sentence leading into a list, table or code block sits closer to it than to
+ * another paragraph, and a bigger heading opens a wider gap.
+ * The values that depend on the size are custom properties, so `.roomy` changes them without outranking the
+ * rules that zero a first or last block's margin.
+ */
+.markdown {
+  --md-gap: 12px;
+  --md-line: 20px;
+  --md-size: var(--text-body2-size);
+  --md-heading-top: 16px;
+  --md-major-top: 24px;
+  --md-major-bottom: 8px;
+  --md-h1-size: var(--text-markdown-heading-size);
+  --md-h1-line: 28px;
+  --md-h2-size: var(--text-markdown-section-size);
+  --md-h2-line: 24px;
+  --md-h3-size: var(--text-subtitle1-size);
+  --md-h4-size: var(--text-body1-size);
+
+  color: var(--ink-body);
+  font-size: var(--md-size);
+  line-height: var(--md-line);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+
+/* body1 */
+.roomy {
+  --md-gap: 16px;
+  --md-line: 24px;
+  --md-size: var(--text-body1-size);
+  --md-heading-top: 24px;
+  --md-major-top: 32px;
+  --md-major-bottom: 12px;
+  --md-h1-size: var(--text-markdown-title-size);
+  --md-h1-line: 36px;
+  --md-h2-size: var(--text-markdown-heading-size);
+  --md-h2-line: 28px;
+  --md-h3-size: var(--text-markdown-section-size);
+  --md-h4-size: var(--text-subtitle1-size);
+}
+
+.markdown > :first-child { margin-top: 0; }
+.markdown > :last-child { margin-bottom: 0; }
+.markdown p { margin-block: var(--md-gap); }
+
+.markdown ul,
+.markdown ol {
+  margin-block: var(--md-gap);
+  padding-left: 20px;
+}
+
+.markdown pre {
+  background-color: var(--hover);
+  border-radius: 4px;
+  font-family: var(--font-code);
+  font-size: var(--text-code-size);
+  line-height: 20px;
+  margin-block: var(--md-gap);
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+  overflow-x: auto;
+  padding: 8px;
+}
+
+/* A rendered table sits in a scrolling wrapper; the rich editor's does not. */
+.markdown [data-table-scroll] {
+  margin-block: var(--md-gap);
+  max-height: 480px;
+  overflow: auto;
+}
+
+.markdown [data-table-scroll] > table { margin-block: 0; }
+
+.markdown [data-table-scroll] thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.markdown > p:has(+ ul, + ol, + pre, + [data-table-scroll], + table) { margin-bottom: 8px; }
+
+.markdown > p + ul,
+.markdown > p + ol,
+.markdown > p + pre,
+.markdown > p + [data-table-scroll],
+.markdown > p + table {
+  margin-top: 8px;
+}
+
+.markdown li + li { margin-top: 4px; }
+
+.markdown li > ul,
+.markdown li > ol {
+  margin-bottom: 0;
+  margin-top: 4px;
+}
+
+.markdown li > p { margin-block: 0; }
+.markdown li > p + p { margin-top: 8px; }
+
+.markdown blockquote {
+  background-color: var(--hover);
+  color: var(--ink-muted);
+  margin-block: var(--md-gap);
+  margin-inline: 0;
+  padding: 8px 12px;
+  position: relative;
+}
+
+.markdown blockquote > :first-child { margin-top: 0; }
+.markdown blockquote > :last-child { margin-bottom: 0; }
+
+.markdown :not(pre) > code {
+  background-color: var(--hover);
+  border-radius: 4px;
+  font-family: var(--font-code);
+  font-size: var(--text-code-size);
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+  padding: 2px 4px; /* grid-exempt: inline code inside a line box, so it moves no row */
+  vertical-align: top;
+}
+
+.markdown table {
+  border-collapse: collapse;
+  margin-block: var(--md-gap);
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+}
+
+.markdown td,
+.markdown th {
+  min-width: 14em;
+  padding: 4px 8px;
+  position: relative;
+}
+
+/* Opaque, because the header row stays over the rows scrolling beneath it. That also covers the table's frame, so these cells draw it. */
+.markdown th {
+  background-color: var(--nav);
+  color: var(--ink);
+}
+
+/* Lines drawn over the edges (as hairline() draws them), so no border moves a row. */
+.markdown blockquote::after,
+.markdown td::after,
+.markdown th::after,
+.markdown hr::after,
+.markdown h1::after,
+.markdown h2::after {
+  border: 0 solid var(--border);
+  border-radius: 0;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.markdown blockquote::after { border-color: var(--border-strong); border-left-width: 3px; }
+.markdown td::after { border-bottom-width: 1px; border-radius: inherit; border-right-width: 1px; }
+.markdown th::after { border-bottom-width: 1px; border-radius: inherit; border-right-width: 1px; border-top-width: 1px; }
+.markdown th:first-of-type::after { border-width: 1px; }
+
+.markdown [data-short-cell] {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.markdown [data-short-cell] code { white-space: nowrap; }
+
+/* GitLab's inline diff: `{+ added +}` and `{- deleted -}`. */
+.markdown :global(.idiff) {
+  border-radius: 4px;
+  padding-inline: 2px;
+}
+
+.markdown :global(.idiff.addition) {
+  background-color: var(--diff-added-background);
+  color: var(--diff-added-text);
+}
+
+.markdown :global(.idiff.deletion) {
+  background-color: var(--diff-deleted-background);
+  color: var(--diff-deleted-text);
+}
+
+.markdown hr {
+  border: 0;
+  height: 0;
+  margin-block: var(--md-major-top);
+  position: relative;
+}
+
+.markdown hr::after { border-color: var(--border-strong); border-top-width: 1px; }
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4,
+.markdown h5,
+.markdown h6 {
+  color: var(--ink);
+  font-size: var(--md-size);
+  font-weight: 600;
+  margin-bottom: 4px;
+  margin-top: var(--md-heading-top);
+}
+
+.markdown h1 {
+  font-size: var(--md-h1-size);
+  font-weight: 700;
+  line-height: var(--md-h1-line);
+  margin-bottom: var(--md-major-bottom);
+  margin-top: var(--md-major-top);
+  padding-bottom: 4px;
+  position: relative;
+}
+
+.markdown h1::after { border-bottom-width: 1px; border-color: var(--border-strong); }
+
+.markdown h2 {
+  font-size: var(--md-h2-size);
+  line-height: var(--md-h2-line);
+  margin-bottom: var(--md-major-bottom);
+  margin-top: var(--md-major-top);
+  padding-bottom: 4px;
+  position: relative;
+}
+
+.markdown h2::after { border-bottom-width: 1px; }
+
+.markdown h3 {
+  font-size: var(--md-h3-size);
+  line-height: 24px;
+  margin-bottom: 8px;
+}
+
+.markdown h4 { font-size: var(--md-h4-size); }
+
+.markdown h5,
+.markdown h6 {
+  color: var(--ink-muted);
+}
+
+/* What a heading introduces takes its distance from the heading alone. */
+.markdown :is(h1, h2, h3, h4, h5, h6) + *,
+.markdown :is(h1, h2, h3, h4, h5, h6) + [data-table-scroll] {
+  margin-top: 0;
+}
+
+/* Blame puts each block in a grid row beside its author, so the gaps go on the rows to keep the two level. */
+.markdown [data-review-blame-line] > :last-child > * {
+  margin-bottom: 0;
+  margin-top: 0;
+}
+
+.markdown > * + [data-review-blame-line] { margin-top: var(--md-gap); }
+.markdown > * + [data-review-blame-line]:has(> :last-child > :is(h3, h4, h5, h6)) { margin-top: var(--md-heading-top); }
+
+.markdown > * + [data-review-blame-line]:has(> :last-child > :is(h1, h2, hr)),
+.markdown > [data-review-blame-line]:has(> :last-child > hr) + [data-review-blame-line] {
+  margin-top: var(--md-major-top);
+}
+
+.markdown > [data-review-blame-line]:has(> :last-child > :is(h1, h2, h3, h4, h5, h6)) + [data-review-blame-line] { margin-top: 8px; }
