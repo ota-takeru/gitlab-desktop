@@ -19,7 +19,7 @@
 
 ## UI consistency contract
 
-- Centralize colors, typography, spacing, radii and MUI component defaults in `src/theme.ts`. Reuse `src/components` before inventing page-specific patterns.
+- Centralize colors, typography and the grid in `src/tokens.ts`. Centralize spacing, radii and MUI component defaults in `src/theme.ts`, which reads the tokens from `src/tokens.ts`. After changing a token, run `npm run tokens:css`. Reuse `src/components` before inventing page-specific patterns.
 - Use semantic palette values. Do not put raw colors, gradients, arbitrary fonts or decorative styles in feature files.
 - Use `sx` for layout and semantic theme references, not a parallel design system. Keep one primary action per section and consistent dense desktop spacing.
 - While the migration runs, Base UI sits next to MUI. New primitives, a component that wraps Base UI or sets a basic look, go in `src/ui` and are styled with CSS Modules as [UI design](docs/ui-design.md) describes. Composed patterns stay in `src/components`. D3 of the migration plan decides which is which. Only `src/ui` imports Base UI. Screens keep MUI until a step of the plan replaces it.

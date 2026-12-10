@@ -48,6 +48,8 @@ export default function App() {
   // `?fixture=<state>` keeps the client's own hash routes working.
   const fixtureMode = FixtureApp && new URLSearchParams(window.location.search).has('fixture')
   const theme = useMemo(() => createTheme(createAppTheme(mode, locale), muiLocales[locale]), [locale, mode])
+  // The token custom properties of src/ui/tokens.css follow this attribute (D6).
+  useEffect(() => { document.documentElement.dataset.theme = mode }, [mode])
   const onColorPreferenceChange = (next: ColorPreference) => {
     saveColorPreference(next)
     setPreference(next)

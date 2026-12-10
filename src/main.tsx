@@ -13,6 +13,7 @@ import { readColorPreference, resolveColorMode } from './features/colorMode'
 import { currentLocale, subscribeToLocale } from './i18n/i18n'
 import { isTauri, setTextLanguage } from './lib/runtime'
 import { createAppTheme } from './theme'
+import './ui/tokens.css'
 
 const rootElement = document.getElementById('root')
 

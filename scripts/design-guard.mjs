@@ -195,6 +195,7 @@ const textExempt = (path) => typographyExempt(path) || path.startsWith(join('src
 const commentOrStringPattern = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`/gu
 const japanesePattern = /[\u3000-\u30ff\u3400-\u9fff\uff01-\uff60]+/gu
 const withoutComments = (source) => source.replace(commentOrStringPattern, (token) => token.startsWith('//') || token.startsWith('/*') ? token.replace(/[^\n]/gu, ' ') : token)
+const tokenFiles = new Set([join('src', 'theme.ts'), join('src', 'theme.test.ts'), join('src', 'tokens.ts'), join('src', 'tokens.test.ts'), join('src', 'ui', 'tokens.css')])
 const violations = []
 const lineOf = (source, index) => source.slice(0, index).split('\n').length
 
@@ -209,14 +210,15 @@ function visit(directory) {
 
     const source = readFileSync(path, 'utf8')
     const relativePath = relative(projectRoot, path)
-    // The theme's contrast tests compare literal colours.
-    if (relativePath !== join('src', 'theme.ts') && relativePath !== join('src', 'theme.test.ts')) {
+    // The tokens and the theme define the literal colours and type sizes, their tests compare them, and
+    // src/ui/tokens.css is generated from the tokens (npm run tokens:css).
+    if (!tokenFiles.has(relativePath)) {
       for (const match of source.matchAll(colorPattern)) {
         violations.push(`${relativePath}:${lineOf(source, match.index)}: raw color ${match[0]}`)
       }
       if (entry.endsWith('.css')) {
-        // CSS has its own rules in place of the sx-based ones below. The prototype copies MUI's type sizes until
-        // the token custom properties exist (s1-tokens), so its type is left alone, as development screens are.
+        // CSS has its own rules in place of the sx-based ones below. The prototype copies MUI's type values to
+        // compare with MUI until s2-inputs-internals replaces it, so its type is left alone, as development screens are.
         violations.push(...cssViolations(source, relativePath, { typography: !relativePath.startsWith(join('src', 'ui', 'prototype')) }))
       } else if (!typographyExempt(relativePath)) {
         for (const match of source.matchAll(typographyPattern)) {
@@ -264,5 +266,5 @@ if (violations.length > 0) {
   for (const violation of violations) console.error(`- ${violation}`)
   process.exitCode = 1
 } else {
-  console.log('Design guard passed: colors and type sizes stay in src/theme.ts, line boxes and rows stay on the 4px grid, edges, row alignment, icon sizes and button sizes come from the shared rules, interface text is in the message files, and no direct network calls are present.')
+  console.log('Design guard passed: colors and type sizes stay in src/tokens.ts and src/theme.ts, line boxes and rows stay on the 4px grid, edges, row alignment, icon sizes and button sizes come from the shared rules, interface text is in the message files, and no direct network calls are present.')
 }

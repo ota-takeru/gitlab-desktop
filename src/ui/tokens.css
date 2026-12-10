@@ -1,0 +1,186 @@
+/* Generated from src/tokens.ts by `npm run tokens:css`. Do not edit. */
+
+:root {
+  --grid: 4px;
+  --font-code: "Cascadia Code", "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+  --text-base-size: 0.8125rem;
+  --text-base-line: 20px;
+  --text-code-size: 0.8125rem;
+  --text-code-line: 20px;
+  --text-h1-size: 1.125rem;
+  --text-h1-weight: 700;
+  --text-h1-spacing: -0.01em;
+  --text-h1-line: 24px;
+  --text-h2-size: 0.9375rem;
+  --text-h2-weight: 600;
+  --text-h2-spacing: 0;
+  --text-h2-line: 20px;
+  --text-h3-size: 0.8125rem;
+  --text-h3-weight: 600;
+  --text-h3-line: 20px;
+  --text-body1-size: 0.875rem;
+  --text-body1-line: 24px;
+  --text-body2-size: 0.8125rem;
+  --text-body2-line: 20px;
+  --text-subtitle1-size: 0.9375rem;
+  --text-subtitle1-weight: 600;
+  --text-subtitle1-line: 24px;
+  --text-subtitle2-line: 20px;
+  --text-caption-size: 0.75rem;
+  --text-caption-spacing: 0;
+  --text-caption-line: 20px;
+  --text-overline-size: 0.6875rem;
+  --text-overline-weight: 600;
+  --text-overline-spacing: 0.06em;
+  --text-overline-line: 16px;
+  --text-icon-count-size: 0.6875rem;
+  --text-icon-count-weight: 700;
+  --text-icon-count-spacing: 0;
+  --text-icon-count-line: 16px;
+  --text-markdown-title-size: 1.625rem;
+  --text-markdown-title-weight: 700;
+  --text-markdown-title-line: 36px;
+  --text-markdown-heading-size: 1.25rem;
+  --text-markdown-heading-weight: 600;
+  --text-markdown-heading-line: 28px;
+  --text-markdown-section-size: 1.0625rem;
+  --text-markdown-section-weight: 600;
+  --text-markdown-section-line: 24px;
+  --font-sans: "Segoe UI Variable Balanced", "Segoe UI Balanced", Inter, "Segoe UI Variable Text", "Segoe UI", "App Sans JP", "Noto Sans JP", "Yu Gothic UI", Meiryo, "App Sans SC", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "App Sans TC", "Noto Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "App Sans KR", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+}
+
+:root:lang(zh-Hans) {
+  --font-sans: "Segoe UI Variable Balanced", "Segoe UI Balanced", Inter, "Segoe UI Variable Text", "Segoe UI", "App Sans SC", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "App Sans JP", "Noto Sans JP", "Yu Gothic UI", Meiryo, "App Sans TC", "Noto Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "App Sans KR", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+}
+
+:root:lang(zh-Hant) {
+  --font-sans: "Segoe UI Variable Balanced", "Segoe UI Balanced", Inter, "Segoe UI Variable Text", "Segoe UI", "App Sans TC", "Noto Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "App Sans JP", "Noto Sans JP", "Yu Gothic UI", Meiryo, "App Sans SC", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "App Sans KR", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+}
+
+:root:lang(ko) {
+  --font-sans: "Segoe UI Variable Balanced", "Segoe UI Balanced", Inter, "Segoe UI Variable Text", "Segoe UI", "App Sans KR", "Noto Sans KR", "Malgun Gothic", "App Sans JP", "Noto Sans JP", "Yu Gothic UI", Meiryo, "App Sans SC", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "App Sans TC", "Noto Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei", system-ui, sans-serif;
+}
+
+:root[data-theme="light"] {
+  --canvas: #ffffff;
+  --nav: #f1f3f5;
+  --list: #f8f9fb;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --ink: #1b1f24;
+  --ink-body: #333a42;
+  --ink-muted: #5d6672;
+  --border: #e3e6ea;
+  --border-strong: #cfd4da;
+  --input-border: #848c96;
+  --primary: #2860c4;
+  --primary-strong: #1f56b8;
+  --primary-fill: #2f6fde;
+  --primary-fill-hover: #2459b8;
+  --accent: #6f45d8;
+  --success: #1a7440;
+  --warning: #8c5800;
+  --error: #b5352f;
+  --info: #0a6676;
+  --tooltip: #24292f;
+  --selected: rgba(40, 96, 196, 0.1);
+  --hover: rgba(27, 31, 36, 0.04);
+  --focus: rgba(40, 96, 196, 0.2);
+  --disabled: rgba(27, 31, 36, 0.38);
+  --disabled-background: rgba(27, 31, 36, 0.1);
+  --ink-disabled: rgba(27, 31, 36, 0.42);
+  --on-main: #ffffff;
+  --on-fill: #ffffff;
+  --tooltip-ink: #eef1f5;
+  --shadow-popup: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.16);
+  --diff-text: #1b1f24;
+  --diff-added-background: #e6f4ea;
+  --diff-deleted-background: #fbe9eb;
+  --diff-added-text: #1a6b34;
+  --diff-deleted-text: #a3242f;
+  --diff-search-match-background: #fff0b3;
+  --diff-search-match-text: #1b1f24;
+  --syntax-keyword: #cf222e;
+  --syntax-string: #0a3069;
+  --syntax-comment: #57606a;
+  --syntax-number: #0550ae;
+  --syntax-title: #7339d0;
+  --syntax-type: #953800;
+  --syntax-attribute: #0550ae;
+  --syntax-tag: #116329;
+  --syntax-variable: #953800;
+  --place-merge-requests: #2860c4;
+  --place-projects: #0b6e5f;
+  --place-notifications: #9a5700;
+  --avatar-1-background: #e3e8f4;
+  --avatar-1-text: #3a4a6b;
+  --avatar-2-background: #e0efec;
+  --avatar-2-text: #2f5a52;
+  --avatar-3-background: #f2eadf;
+  --avatar-3-text: #6b4f2a;
+  --avatar-4-background: #ece5f3;
+  --avatar-4-text: #58447a;
+}
+
+:root[data-theme="dark"] {
+  --canvas: #1a1c20;
+  --nav: #0c0d0f;
+  --list: #131417;
+  --surface: #1a1c20;
+  --raised: #2a2c32;
+  --ink: #eceef1;
+  --ink-body: #e2e5e9;
+  --ink-muted: #a1a8b2;
+  --border: #3a3d45;
+  --border-strong: #4d515a;
+  --input-border: #7e848e;
+  --primary: #7aa7ee;
+  --primary-strong: #a3c2f5;
+  --primary-fill: #2e66c8;
+  --primary-fill-hover: #2858b0;
+  --accent: #a990ea;
+  --success: #5cbf8e;
+  --warning: #dca54f;
+  --error: #f07c7c;
+  --info: #5bb8d4;
+  --tooltip: #2a2c32;
+  --selected: rgba(122, 167, 238, 0.18);
+  --hover: rgba(236, 238, 241, 0.05);
+  --focus: rgba(122, 167, 238, 0.2);
+  --disabled: rgba(236, 238, 241, 0.38);
+  --disabled-background: rgba(236, 238, 241, 0.1);
+  --ink-disabled: rgba(236, 238, 241, 0.42);
+  --on-main: #0c0d0f;
+  --on-fill: #ffffff;
+  --tooltip-ink: #eef1f5;
+  --shadow-popup: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --diff-text: #c6cad0;
+  --diff-added-background: #17392a;
+  --diff-deleted-background: #452128;
+  --diff-added-text: #c6cad0;
+  --diff-deleted-text: #c6cad0;
+  --diff-search-match-background: #5c4a12;
+  --diff-search-match-text: #eceef1;
+  --syntax-keyword: #f0766d;
+  --syntax-string: #94c0e4;
+  --syntax-comment: #9da5b0;
+  --syntax-number: #6eace4;
+  --syntax-title: #bc97e4;
+  --syntax-type: #e49550;
+  --syntax-attribute: #6eace4;
+  --syntax-tag: #72cf7b;
+  --syntax-variable: #e49550;
+  --place-merge-requests: #7aa7ee;
+  --place-projects: #4fbfa9;
+  --place-notifications: #e0a650;
+  --avatar-1-background: #2d3446;
+  --avatar-1-text: #b9c6e4;
+  --avatar-2-background: #263b37;
+  --avatar-2-text: #a9d3c9;
+  --avatar-3-background: #3d3428;
+  --avatar-3-text: #e0c9a6;
+  --avatar-4-background: #352f42;
+  --avatar-4-text: #cdbfe6;
+}
