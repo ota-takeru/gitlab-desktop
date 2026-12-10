@@ -134,7 +134,8 @@
         "s1-ui-setup",
         "s1-tokens"
       ],
-      "evidence": "Written on the branch before the merge: the CSS Modules for hairline, frame, panelFrame, edgeRow, firstLine, markdownBodySx and paneSx, the catalog section showing them and its images looked at", "done": "2026-12-11, branch migration/s1-style-helpers: src/ui/lines (hairline, frame, panelFrame), src/ui/rows (firstLine, edgeRow), src/ui/pane (delayedReveal, fadeIn, contentFadeIn, paneResults) and src/ui/markdownBody (markdownBody) give class names; the Markdown body's computed styles (30 elements and their ::after) match markdownBodySx for the same HTML in both themes and sizes. The catalog section style-helpers (4 images, looked at in both themes) was added by ui:rebaseline run 48584513852 in commit 5419b15; no existing screenshot changed (the run's 8 other byte differences were at most one level in single pixels and were not committed). Decisions: line colours are token tones, not colour values; edgeRow finds frameless controls by data-frameless, as an inherited --edge-inset would pull their labels; no ::before variant or alignTop, as no caller needs them; the Markdown hr line that markdownBodySx never draws is kept as it is, to stay equal.",
+      "evidence": "Written on the branch before the merge: the CSS Modules for hairline, frame, panelFrame, edgeRow, firstLine, markdownBodySx and paneSx, the catalog section showing them and its images looked at",
+      "done": "2026-12-11, branch migration/s1-style-helpers: src/ui/lines (hairline, frame, panelFrame), src/ui/rows (firstLine, edgeRow), src/ui/pane (delayedReveal, fadeIn, contentFadeIn, paneResults) and src/ui/markdownBody (markdownBody) give class names; the Markdown body's computed styles (30 elements and their ::after) match markdownBodySx for the same HTML in both themes and sizes. The catalog section style-helpers (4 images, looked at in both themes) was added by ui:rebaseline run 48584513852 in commit 5419b15; no existing screenshot changed (the run's 8 other byte differences were at most one level in single pixels and were not committed). Decisions: line colours are token tones, not colour values; edgeRow finds frameless controls by data-frameless, as an inherited --edge-inset would pull their labels; no ::before variant or alignTop, as no caller needs them; the Markdown hr line that markdownBodySx never draws is kept as it is, to stay equal.",
       "screens": true
     },
     {
@@ -158,7 +159,8 @@
       "metrics": {
         "import:@mui/material/CssBaseline": 0
       },
-      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed; isolation: isolate on the root element (docs/base-ui-target-api.md)", "done": "2026-12-11, branch migration/s1-global-css: no screenshot changed in the end; CI's screenshot comparison passed at ea4de0e, so no baselines were rebuilt. A first version gave the body MUI body1's letter spacing (0.00938em) and changed 92 screenshots; measured on main, the body's letter spacing is normal, so that was dropped and the rebuilt baselines were discarded unpushed. src/ui/global.css replaces CssBaseline and the MuiCssBaseline overrides; computed styles of html, body, #root, strong, p, input and h2 in the catalog match main except isolation: isolate on #root (for Base UI's portals). Decisions: #root is the root element for isolation; data-theme is also set in main.tsx before the first render.",
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed; isolation: isolate on the root element (docs/base-ui-target-api.md)",
+      "done": "2026-12-11, branch migration/s1-global-css: no screenshot changed in the end; CI's screenshot comparison passed at ea4de0e, so no baselines were rebuilt. A first version gave the body MUI body1's letter spacing (0.00938em) and changed 92 screenshots; measured on main, the body's letter spacing is normal, so that was dropped and the rebuilt baselines were discarded unpushed. src/ui/global.css replaces CssBaseline and the MuiCssBaseline overrides; computed styles of html, body, #root, strong, p, input and h2 in the catalog match main except isolation: isolate on #root (for Base UI's portals). Decisions: #root is the root element for isolation; data-theme is also set in main.tsx before the first render.",
       "screens": true
     },
     {
@@ -801,7 +803,7 @@
     "import:@mui/material/CardActionArea@!src/ui": 2
   },
   "ceilings": {
-    "import:@mui/icons-material/": 295,
+    "import:@mui/icons-material/": 0,
     "import:@mui/material/Alert": 31,
     "import:@mui/material/Autocomplete": 4,
     "import:@mui/material/Avatar": 5,
@@ -855,6 +857,7 @@
     "import:@mui/material/Tooltip": 42,
     "import:@mui/material/Typography": 84,
     "import:@mui/material/locale": 1,
+    "import:@mui/material/utils": 1,
     "import:@mui/material/styles": 55,
     "import:@mui/material/useMediaQuery": 0,
     "pattern:anchorEl": 31,

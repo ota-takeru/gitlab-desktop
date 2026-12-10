@@ -1,4 +1,4 @@
-import AddReactionOutlinedIcon from '@mui/icons-material/AddReactionOutlined'
+import AddReactionOutlinedIcon from '../ui/icons/AddReactionOutlined'
 import Box from '@mui/material/Box'
 import Chip from '@mui/material/Chip'
 import IconButton from '@mui/material/IconButton'

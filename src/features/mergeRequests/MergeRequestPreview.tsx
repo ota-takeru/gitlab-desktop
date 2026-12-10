@@ -1,5 +1,5 @@
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded'
+import CloseRoundedIcon from '../../ui/icons/CloseRounded'
+import OpenInFullRoundedIcon from '../../ui/icons/OpenInFullRounded'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'

@@ -1,4 +1,4 @@
-import ScheduleSendOutlinedIcon from '@mui/icons-material/ScheduleSendOutlined'
+import ScheduleSendOutlinedIcon from '../../ui/icons/ScheduleSendOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'

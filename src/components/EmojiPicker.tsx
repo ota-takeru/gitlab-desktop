@@ -1,5 +1,5 @@
-import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
+import HistoryRoundedIcon from '../ui/icons/HistoryRounded'
+import SearchRoundedIcon from '../ui/icons/SearchRounded'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import InputAdornment from '@mui/material/InputAdornment'
