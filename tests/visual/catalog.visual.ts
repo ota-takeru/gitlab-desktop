@@ -50,10 +50,14 @@ for (const theme of themes) {
         await open(page, `/?fixture=ready&theme=${theme}${detail}`)
         await expect(page.getByRole('tab', { name: /議論/u })).toBeVisible()
         await expect(page.getByText('一覧キャッシュの期限が切れたあとも').first()).toBeVisible()
+        // The commented code arrives after the comments, and the list then keeps the thread in place by scrolling.
+        await expect(page.getByText('コードを読み込み中…')).toHaveCount(0)
         await expect.soft(page).toHaveScreenshot(`client-mr-discussion-${suffix}.png`)
 
         await page.getByRole('tab', { name: '変更' }).click()
         await expect(page.getByText('src/lib/review-cache.ts').filter({ visible: true }).first()).toBeVisible()
+        // The file tree shows the path before the diff body arrives; the overview ruler comes with the body.
+        await expect(page.getByTestId('diff-overview-ruler')).toBeVisible()
         await expect.soft(page).toHaveScreenshot(`client-mr-changes-${suffix}.png`)
 
         await open(page, `/?fixture=ready&theme=${theme}#client/branches?projectId=101&projectName=platform%2Fdesktop-client`)
