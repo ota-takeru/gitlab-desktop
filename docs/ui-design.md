@@ -32,9 +32,9 @@ Screens outside `src/ui` keep MUI and `sx`, and follow the table above, until a 
   - `src/ui/rows.ts`: `firstLine()` and `edgeRow`
   - `src/ui/pane.ts`: `paneResults()`, `delayedReveal`, `fadeIn` and `contentFadeIn`
   - `src/ui/markdownBody.ts`: `markdownBody()`
-- `src/ui/place.module.css` gives the classes that place a `src/ui` component in its flex parent through `className`: `alignStart`, `alignEnd`, `noShrink` and `pushEnd`. They stand for `alignSelf: 'flex-start'`, `alignSelf: 'flex-end'`, `flexShrink: 0` and `ml: 'auto'`, and a caller may combine them. Other placements have no class here.
-- A caller gives a line's colour as a tone of the tokens, such as `{ tone: 'strong' }`, not as a colour value.
-- The UI catalog's section "Style helpers (CSS Modules)" shows each of them but `fadeIn` and `contentFadeIn`. A screenshot cannot show their fades, so the section leaves them out.
+- A caller places a `src/ui` component in its flex parent by passing a class from `src/ui/place.module.css` as `className`. The file has four classes: `alignStart` stands for `alignSelf: 'flex-start'`, `alignEnd` for `alignSelf: 'flex-end'`, `noShrink` for `flexShrink: 0` and `pushEnd` for `ml: 'auto'`. A caller may combine them. Other placements have no class here.
+- A caller gives the colour of a line from `hairline()`, `frame()` or `panelFrame()` as a tone of the tokens, such as `{ tone: 'strong' }`, not as a colour value.
+- The UI catalog's section "Style helpers (CSS Modules)" shows each of the style helpers above but `fadeIn` and `contentFadeIn`. A screenshot cannot show their fades, so the section leaves them out.
 - `edgeRow` finds a frameless control by its `data-frameless` attribute. It pulls that control out by the control's own `--edge-inset`. So every frameless control in `src/ui` carries `data-frameless` and declares `--edge-inset`. The text button, the icon button and the tabs are such controls.
 - A component's selectors stay inside its own module. A module does not reach into MUI's classes (`.Mui…`) or into another component's classes.
 - A caller's `className` sets only what [Target API of src/ui](base-ui-target-api.md) allows. Colours, text, sizes and lines stay in the component.
