@@ -21,12 +21,12 @@ export interface IconButtonProps extends NativeProps {
   pressed?: boolean
   /** Pulls the button out by its own inset, toward that end of a field's adornment. */
   edge?: 'start' | 'end'
-  /** 24 px with a 16 px icon, for a caption row or a tab. */
+  /** 24 px, for a caption row or a tab; an icon that inherits the font size is 16 px. */
   compact?: boolean
-  /** Raised over the content beneath it, with a frame and a shadow. */
+  /** Raised over the content beneath it, with a frame and a shadow; not with compact. */
   floating?: boolean
   type?: 'button' | 'submit'
-  /** Makes the button open the file picker: the props of its hidden file input. */
+  /** Makes the button open the file picker: the props of its hidden file input. The button is then a label and takes no type. */
   fileInput?: Omit<ComponentPropsWithRef<'input'>, 'hidden' | 'type'>
 }
 
