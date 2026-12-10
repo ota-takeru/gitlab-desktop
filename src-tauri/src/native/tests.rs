@@ -1209,7 +1209,9 @@ async fn put_saved_answer(state: &Arc<NativeState>, session: &LiveSession, key: 
                 &key,
                 &Snapshot {
                     data: serde_json::json!([]),
-                    fetched_at: now_ms(),
+                    // Saved before any read the test starts: an answer saved in the same
+                    // millisecond as a read is queued is taken as that read's answer.
+                    fetched_at: now_ms() - 1_000,
                     source: "network".into(),
                     next_page: None,
                     total_pages: None,
