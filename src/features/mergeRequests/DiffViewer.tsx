@@ -76,6 +76,11 @@ import { type ShownPlace, useDiffShownPlaces, useDiffViewPrefs } from './diffVie
 /** Keep the file list and code inside the window so long diffs scroll in place. */
 /** Below the MR header, which stays at the top of the detail while it scrolls. */
 const BELOW_DETAIL_HEADER = 'calc(var(--detail-header-height, 0px) + 8px)'
+/**
+ * The height of the file list and the file panel, whose code scrolls inside it. A screen that gives the diff its own
+ * height sets `--diff-panel-height: 0px`, and the panel takes what is left of it; elsewhere it is the window below the header.
+ */
+const PANEL_HEIGHT = 'var(--diff-panel-height, calc(100dvh - var(--detail-header-height, 0px) - 16px))'
 const EMPTY_PARSED_DIFF: ParsedDiff = { lines: [], status: 'valid' }
 const READER_MOVES = ['wheel', 'pointerdown', 'keydown'] as const
 
@@ -155,10 +160,14 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   /** The lines whose history replaces the diff, for the file it was opened from. */
   const [history, setHistory] = useState<{ path: string; start: HistoryCursor } | null>(null)
   const historyStart = history && history.path === displayedPath ? history.start : null
-  /** Where the page was scrolled when the history replaced the file, put back when it closes. */
+  /** The file's own scroll area, below its header and search: the code, the whole file or the history scroll here. */
+  const bodyRef = useRef<HTMLDivElement | null>(null)
+  /** The top of the scroll area, where the first line on screen starts. */
+  const viewTop = () => Math.max(0, bodyRef.current?.getBoundingClientRect().top ?? 0)
+  /** Where the file was scrolled when the history replaced it, put back when it closes. */
   const historyScroll = useRef<{ element: HTMLElement; top: number } | null>(null)
   const openHistory = fileSource && displayedPath ? (start: HistoryCursor) => {
-    const element = scrollParentOf(fileTopRef.current)
+    const element = bodyRef.current ?? scrollParentOf(fileTopRef.current)
     historyScroll.current = { element, top: element.scrollTop }
     setHistory({ path: displayedPath, start })
     // The history opens at the top of the file panel, as the diff did.
@@ -527,14 +536,14 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   /** The entry at the top of the view, read from what is on screen at that point: one lookup per frame, however long the file is. */
   const locateOutlineEntry = useStableCallback((): number | null => {
     const panel = fileTopRef.current?.getBoundingClientRect()
-    const header = fileHeaderRef.current?.getBoundingClientRect()
-    if (!panel || !header) return null
+    const body = bodyRef.current?.getBoundingClientRect()
+    if (!panel || !body) return null
     // Above the first line, as at the top of the page, the search field is at the point rather than a line.
     // The piece, not its first row: a row in a piece off screen has no layout to read, and asking would force one on every frame.
     const start = fileTopRef.current?.querySelector('.diff-chunk, [data-file-anchor]')
-    if (start && start.getBoundingClientRect().top > header.bottom) return 0
+    if (start && start.getBoundingClientRect().top > body.top) return 0
     // All the elements at the point, as the popover's backdrop lies over the diff while it is open.
-    const shown = document.elementsFromPoint?.(panel.left + panel.width / 2, header.bottom + 1) ?? []
+    const shown = document.elementsFromPoint?.(panel.left + panel.width / 2, body.top + 1) ?? []
     const nearest = (selector: string) => shown.map((node) => node.closest<HTMLElement>(selector)).find(Boolean)
     if (renderedMarkdownDiff) {
       const line = Number(nearest('[data-file-anchor]')?.dataset.fileAnchor)
@@ -582,13 +591,14 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     target?.scrollIntoView?.({ behavior: 'auto', block: 'center' })
   }, [currentSearchMatch, layout, view])
 
-  // The page is the only vertical scroll, so a newly chosen file starts at its top
+  // A newly chosen file starts at its top, with the panel in view where the page around it scrolls
   // (and then moves to where it was left, as set when the file was chosen).
   const fileTopRef = useRef<HTMLDivElement>(null)
   const shownPath = useRef(displayedPath)
   useLayoutEffect(() => {
     if (shownPath.current === displayedPath) return
     shownPath.current = displayedPath
+    if (bodyRef.current) bodyRef.current.scrollTop = 0
     const top = fileTopRef.current
     if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView?.({ behavior: 'auto', block: 'start' })
   }, [displayedPath])
@@ -599,15 +609,15 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     const root = fileTopRef.current
     if (!placeKey || !root) return
     const note = () => {
-      const top = Math.max(0, fileHeaderRef.current?.getBoundingClientRect().bottom ?? 0)
+      const top = viewTop()
       const place = view === 'file' ? firstVisibleFileLine(root, top) : firstVisibleDiffLine(root, top)
       if (place) shownPlaces.set(placeKey, place)
     }
     let last = 0
     let pending: ReturnType<typeof setTimeout> | undefined
-    // Whichever box scrolls the page (it may not overflow yet when the file opens) reports here.
+    // The file's own scroll area, or a box around it that scrolls the page, reports here.
     const onScroll = (event: Event) => {
-      if (!(event.target instanceof Node) || !event.target.contains(root)) return
+      if (!(event.target instanceof Node) || !(event.target.contains(root) || root.contains(event.target))) return
       // A tab left for another stays under it while that one fades in (see KeepAlive): the scroll is the other tab's,
       // and measuring here would lay out every diff row in the middle of the switch.
       if (root.closest('[data-screen-active]')?.getAttribute('data-screen-active') === 'false') return
@@ -623,34 +633,16 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     }
   }, [placeKey, shownPlaces, view])
 
-  // A pinned summary line stays below the outer header; the file tree and file header stick below it.
+  // A summary with controls of the screen around it is one line above the panel.
   const summaryPinned = Boolean(summaryLead || summaryEnd)
-  const summaryRef = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const summary = summaryRef.current
-    const root = rootRef.current
-    if (!summary || !root || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => root.style.setProperty('--diff-summary-height', `${summary.offsetHeight}px`))
-    observer.observe(summary)
-    return () => observer.disconnect()
-  }, [summaryPinned, diffs.length])
 
-  // Line comment editors stick their toolbar below the file header, which wraps to more rows when narrow.
   const fileHeaderRef = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const header = fileHeaderRef.current
-    const container = fileTopRef.current
-    if (!header || !container || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => container.style.setProperty('--diff-file-header-height', `${header.offsetHeight}px`))
-    observer.observe(header)
-    return () => observer.disconnect()
-  }, [])
 
   /** The row under the file heading when the view changes size, and how far below the heading it starts. */
   const maximizeAnchor = useRef<{ node: HTMLElement; offset: number } | null>(null)
   const toggleMaximized = useStableCallback(() => {
     const panel = fileTopRef.current?.getBoundingClientRect()
-    const headerBottom = fileHeaderRef.current?.getBoundingClientRect().bottom
+    const headerBottom = bodyRef.current?.getBoundingClientRect().top
     const shown = panel && headerBottom !== undefined ? document.elementsFromPoint?.(panel.left + panel.width / 2, headerBottom + 1) ?? [] : []
     // A thread or the row of omitted lines can be there instead of a line.
     const node = shown.map((element) => element.closest<HTMLElement>('.diff-row, .split-row, [data-file-anchor], [data-file-line]')).find(Boolean)
@@ -660,14 +652,13 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   })
   useLayoutEffect(() => {
     const anchor = maximizeAnchor.current
-    const header = fileHeaderRef.current
+    const body = bodyRef.current
     const panel = fileTopRef.current
     maximizeAnchor.current = null
-    if (!anchor || !header || !panel) return
+    if (!anchor || !body || !panel) return
     const keepPlace = () => {
       if (!anchor.node.isConnected) { stop(); return }
-      // Twice: the heading only sticks once the first move has taken it past its place in the page.
-      for (let pass = 0; pass < 2; pass += 1) scrollNearestBy(anchor.node, anchor.node.getBoundingClientRect().top - header.getBoundingClientRect().bottom - anchor.offset)
+      scrollNearestBy(anchor.node, anchor.node.getBoundingClientRect().top - body.getBoundingClientRect().top - anchor.offset)
     }
     // The new width rewraps the lines, and the pieces off screen take their new heights later, so the place is held until the reader moves.
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(keepPlace)
@@ -732,7 +723,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     if (next === 'file' && displayedPath) {
       // The viewport can be on the third Markdown change block or on a later
       // source-diff hunk. Capture that actual section before unmounting it.
-      const top = Math.max(0, fileHeaderRef.current?.getBoundingClientRect().bottom ?? 0)
+      const top = viewTop()
       const bottom = globalThis.innerHeight || 1000
       const anchors = Array.from(fileTopRef.current?.querySelectorAll<HTMLElement>('[data-file-anchor]') ?? [])
       const visible = anchors.find((node) => {
@@ -746,7 +737,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     }
     if (next === 'diff' && view === 'file' && displayedPath) {
       // The whole file may have been scrolled since it opened, so the line shown at the top now is kept, not the line it opened on.
-      const top = Math.max(0, fileHeaderRef.current?.getBoundingClientRect().bottom ?? 0)
+      const top = viewTop()
       const visible = fileTopRef.current ? firstVisibleFileLine(fileTopRef.current, top) : null
       restoreDiffAnchor.current = visible ? { path: displayedPath, ...visible } : fileAnchor?.path === displayedPath ? { path: displayedPath, line: fileAnchor.line } : null
       if (restoreDiffAnchor.current) setWholePageKey(diffKey)
@@ -805,23 +796,23 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     {lineTotals.uncounted ? <Typography color="textSecondary" variant="caption">{t('review.diff.summary.uncounted', { count: lineTotals.uncounted })}</Typography> : null}
   </>
   return (
-    <Box data-diff-maximized={maximized && !sharedMaximize ? 'true' : undefined} data-diff-viewer ref={rootRef} sx={{ ...(maximized && !sharedMaximize ? MAXIMIZED_SX : {}), '--diff-outer-header': 'var(--detail-header-height, 0px)' }}>
+    <Box data-diff-maximized={maximized && !sharedMaximize ? 'true' : undefined} data-diff-viewer ref={rootRef} sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, ...(maximized && !sharedMaximize ? MAXIMIZED_SX : {}) }}>
       {diffs.length ? summaryPinned
-        ? <Row ref={summaryRef} spacing={1} sx={{ bgcolor: 'background.default', minWidth: 0, pb: 0.5, position: 'sticky', top: 'var(--detail-header-height, 0px)', zIndex: 3 }}>
+        ? <Row spacing={1} sx={{ flexShrink: 0, minWidth: 0, pb: 0.5 }}>
           {summaryLead}
           <Row spacing={1} sx={{ flexShrink: 0 }}>{summaryCounts}</Row>
           <Box sx={{ flex: 1 }} />
           {summaryEnd}
         </Row>
-        : <Row spacing={1} sx={{ flexWrap: 'wrap', mb: 1, px: 0.5 }} useFlexGap>{summaryCounts}</Row> : null}
-      <Row align="top" spacing={1} useFlexGap sx={{ minHeight: 420, ...(summaryPinned ? { '--detail-header-height': 'calc(var(--diff-outer-header) + var(--diff-summary-height, 0px))' } : {}) }}>
-        <Box component="nav" aria-label={t('review.fileTree.title')} ref={treeRef} style={{ flexBasis: shownTreeWidth }} sx={{ ...panelFrame({ position: false }), borderRadius: 1, display: treeShown ? 'flex' : 'none', flexDirection: 'column', flexGrow: 0, flexShrink: 0, maxHeight: `calc(100vh - var(--detail-header-height, 0px) - 40px)`, minWidth: 0, position: 'sticky', top: 'var(--detail-header-height, 0px)' }}>
+        : <Row spacing={1} sx={{ flexShrink: 0, flexWrap: 'wrap', mb: 1, px: 0.5 }} useFlexGap>{summaryCounts}</Row> : null}
+      <Row align="stretch" spacing={1} useFlexGap sx={{ flex: '1 1 auto', height: PANEL_HEIGHT, minHeight: 320 }}>
+        <Box component="nav" aria-label={t('review.fileTree.title')} ref={treeRef} style={{ flexBasis: shownTreeWidth }} sx={{ ...panelFrame({ position: false }), borderRadius: 1, display: treeShown ? 'flex' : 'none', flexDirection: 'column', flexGrow: 0, flexShrink: 0, minWidth: 0 }}>
           {fileTreeContents(selectFile, treeShown)}
           {treeShown ? <ColumnResizeHandle column={treeRef} defaultWidth={DEFAULT_TREE_WIDTH} hint={t('review.fileTree.resizeHint')} label={t('review.fileTree.resize')} max={treeWidthLimit} min={MIN_TREE_WIDTH} onCommit={commitTreeWidth} width={shownTreeWidth} /> : null}
         </Box>
-        <Box ref={fileTopRef} sx={{ '--composer-sticky-top': 'calc(var(--detail-header-height, 0px) + var(--diff-file-header-height, 0px))', ...panelFrame(), borderRadius: 1, display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0, overflow: 'clip', scrollMarginTop: BELOW_DETAIL_HEADER, '--diff-sticky-top': 'calc(var(--detail-header-height, 0px) + var(--diff-file-header-height, 0px))', '& .diff-row, & .split-row, & [data-file-anchor]': { scrollMarginTop: 'var(--diff-sticky-top)' } }}>
+        <Box ref={fileTopRef} sx={{ ...panelFrame(), borderRadius: 1, display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'clip', scrollMarginTop: BELOW_DETAIL_HEADER }}>
           {/* The controls wrap below the path rather than squeezing it. */}
-          <Row ref={fileHeaderRef} spacing={1} useFlexGap sx={{ bgcolor: 'surface.list', ...hairline('bottom', { position: false }), flexWrap: 'wrap', minHeight: 40, position: 'sticky', px: 1, py: 0.5, rowGap: 0.5, top: 'var(--detail-header-height, 0px)', zIndex: 2 }}>
+          <Row ref={fileHeaderRef} spacing={1} useFlexGap sx={{ bgcolor: 'surface.list', ...hairline('bottom', { position: false }), flexShrink: 0, flexWrap: 'wrap', minHeight: 40, px: 1, py: 0.5, rowGap: 0.5 }}>
             <Tooltip title={treeShown ? t('review.fileTree.hide') : t('review.fileTree.show')}><IconButton aria-expanded={treeFits ? undefined : treePopoverOpen} aria-haspopup={treeFits ? undefined : 'dialog'} aria-label={treeShown ? t('review.fileTree.hide') : t('review.fileTree.show')} aria-pressed={treeFits ? treeShown : undefined} onClick={toggleTree}><ViewSidebarOutlinedIcon /></IconButton></Tooltip>
             <Tooltip title={t('review.diff.previousFileTooltip')}><span><IconButton aria-keyshortcuts="[" aria-label={t('review.diff.previousFile')} disabled={displayedIndex <= 0} onClick={() => selectRelative(-1)}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
             <Tooltip title={t('review.diff.nextFileTooltip')}><span><IconButton aria-keyshortcuts="]" aria-label={t('review.diff.nextFile')} disabled={displayedIndex < 0 || displayedIndex >= diffs.length - 1} onClick={() => selectRelative(1)}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
@@ -850,7 +841,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
             <Tooltip title={outlineShown ? t('review.diff.outline.hide') : t('review.diff.outline.show')}><span style={{ marginLeft: 'auto', visibility: outlineAvailable ? undefined : 'hidden' }}><IconButton aria-expanded={outlineFits ? undefined : outlinePopoverOpen} aria-haspopup={outlineFits ? undefined : 'dialog'} aria-label={outlineShown ? t('review.diff.outline.hide') : t('review.diff.outline.show')} aria-pressed={outlineFits ? outlineShown : undefined} onClick={toggleOutline}><TocRoundedIcon /></IconButton></span></Tooltip>
           </Row>
            {/* One dense row: the search fields take the height of a toolbar, not of a form. */}
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ ...hairline('bottom'), px: 1, py: 0.5 }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ ...hairline('bottom'), flexShrink: 0, px: 1, py: 0.5 }}>
             <Tooltip describeChild placement="bottom-start" title={t('review.diff.search.hint')}><TextField
               fullWidth
               onChange={(event) => { setDiffSearch(event.target.value); setActiveSearch(null) }}
@@ -861,6 +852,10 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
             /></Tooltip>
             {treeShown ? null : fileSearchField(false)}
           </Stack>
+          {/* Only the code scrolls, so the file's header and search stay above it; with the ruler beside it as its scrollbar,
+              the marks of the changes run beside the part of the file on screen. Inside, nothing sticks below a header. */}
+          <Row align="stretch" sx={{ flex: 1, minHeight: 0 }}>
+          <Box data-diff-body ref={bodyRef} sx={{ '--composer-sticky-top': '0px', '--detail-header-height': '0px', flex: 1, minWidth: 0, overflowX: 'hidden', overflowY: 'auto', position: 'relative', ...(rulerLines ? { scrollbarWidth: 'none' } : {}) }}>
           {fileSearch.trim() && fileSearchMatches.length === 0 ? <Typography color="textSecondary" role="status" sx={{ px: 1.5, pt: 1 }} variant="caption">{t('review.fileTree.noMatch')}</Typography> : null}
           {omittedKey && selectedDiff && fileSource ? <OmittedDiffReader key={omittedKey} diff={selectedDiff} onRead={reportOmitted} source={fileSource} /> : null}
           {omitted?.status === 'loading' ? <Typography color="textSecondary" role="status" sx={{ display: 'block', px: 1.5, pt: 1 }} variant="caption">{t('review.diff.omitted.loading')}</Typography> : null}
@@ -890,9 +885,11 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
               : diffContent}
           </>}
           </Box>
+          </Box>
+          {rulerLines ? <DiffOverviewRuler activeSearchMatch={currentSearchMatch} lines={displayLines} onJump={jumpToLine} scroller={bodyRef} searchMatches={pageSearchMatches} threadLines={rulerLines} /> : null}
+          </Row>
         </Box>
-        {rulerLines ? <DiffOverviewRuler activeSearchMatch={currentSearchMatch} lines={displayLines} onJump={jumpToLine} searchMatches={pageSearchMatches} threadLines={rulerLines} /> : null}
-        {outlineShown ? <Box component="nav" aria-label={t('review.diff.outline.title')} sx={{ ...panelFrame({ position: false }), borderRadius: 1, display: 'flex', flex: '0 0 220px', flexDirection: 'column', maxHeight: `calc(100vh - var(--detail-header-height, 0px) - 40px)`, minWidth: 0, position: 'sticky', top: 'var(--detail-header-height, 0px)' }}>
+        {outlineShown ? <Box component="nav" aria-label={t('review.diff.outline.title')} sx={{ ...panelFrame({ position: false }), borderRadius: 1, display: 'flex', flex: '0 0 220px', flexDirection: 'column', minWidth: 0 }}>
           <Typography color="textSecondary" component="div" sx={{ ...hairline('bottom'), flexShrink: 0, px: 1.5, py: 0.5 }} variant="overline">{t('review.diff.outline.title')}</Typography>
           <DiffOutlineList locate={locateOutlineEntry} onSelect={selectOutlineEntry} outline={outline} />
         </Box> : null}
