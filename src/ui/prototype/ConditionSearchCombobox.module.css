@@ -22,6 +22,7 @@
   /* The frame is an inset outline, as MUI's notched outline takes no room. */
   outline: 1px solid var(--input-border);
   outline-offset: -1px;
+  /* grid-exempt: MUI's 14px field inset, kept to compare the prototype with MUI (s2-inputs-internals decides). */
   padding: 0 11px 0 14px; /* MUI: 14px on both sides, less the end icon button's -3px edge */
   position: relative;
   width: 100%;
@@ -70,6 +71,7 @@
 }
 
 .chipsWithInput > .tag {
+  /* grid-exempt: 6px + a 20px chip + 6px makes a 32px line. */
   margin: 6px 0;
 }
 

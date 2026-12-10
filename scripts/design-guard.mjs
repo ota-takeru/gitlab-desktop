@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { cssViolations } from './design-guard-css.mjs'
 
 const projectRoot = join(fileURLToPath(new URL('.', import.meta.url)), '..')
 const sourceRoot = join(projectRoot, 'src')
@@ -213,7 +214,11 @@ function visit(directory) {
       for (const match of source.matchAll(colorPattern)) {
         violations.push(`${relativePath}:${lineOf(source, match.index)}: raw color ${match[0]}`)
       }
-      if (!typographyExempt(relativePath)) {
+      if (entry.endsWith('.css')) {
+        // CSS has its own rules in place of the sx-based ones below. The prototype copies MUI's type sizes until
+        // the token custom properties exist (s1-tokens), so its type is left alone, as development screens are.
+        violations.push(...cssViolations(source, relativePath, { typography: !relativePath.startsWith(join('src', 'ui', 'prototype')) }))
+      } else if (!typographyExempt(relativePath)) {
         for (const match of source.matchAll(typographyPattern)) {
           violations.push(`${relativePath}:${lineOf(source, match.index)}: raw ${match[0]}; use a theme typography variant (variant="caption", fontSize: 'body2.fontSize', fontFamily: 'code.fontFamily') or an icon fontSize prop`)
         }

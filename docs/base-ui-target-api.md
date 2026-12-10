@@ -133,6 +133,6 @@ Three props combine with `kind`:
 
 Today, the MUI locale in `src/App.tsx` (`muiLocales`) gives the app the names of five buttons (Alert's close, Autocomplete's clear, open and close, and Breadcrumbs' expand) and Autocomplete's loading and no-options texts.
 
-The `src/ui` components set these texts themselves from shared keys in `src/i18n/messages/*/common.json`. `s1-ui-setup` adds the keys in all 10 locales: `close`, `clear`, `openOptions`, `closeOptions`, `showPath`, and keys for the loading and no-options texts. `s1-ui-setup` also adds `notifications`, the label that `ToastViewport` passes in place of Base UI's English one.
+The `src/ui` components set these texts themselves from shared keys in `src/i18n/messages/*/common.json`. `s1-ui-setup` adds the keys `ui.close`, `ui.clear`, `ui.openOptions`, `ui.closeOptions`, `ui.showPath`, `ui.loading` and `ui.noOptions` to all 10 locales. It also adds `ui.notifications`. `ToastViewport` passes this label to Base UI in place of Base UI's English label.
 
 MUI's translations can serve as a reference. MUI is under the MIT license, so check what the license requires before copying them. `s4-theme` removes `muiLocales`.

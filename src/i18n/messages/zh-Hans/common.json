@@ -215,5 +215,13 @@
   "mergeRequestState.merged": "Merged",
   "mergeRequestState.closed": "Closed",
   "mergeRequestState.locked": "Locked",
-  "mergeRequestState.unknown": "未知"
+  "mergeRequestState.unknown": "未知",
+  "ui.close": "关闭",
+  "ui.clear": "清除",
+  "ui.openOptions": "展开选项",
+  "ui.closeOptions": "收起选项",
+  "ui.showPath": "显示路径",
+  "ui.loading": "正在加载…",
+  "ui.noOptions": "没有选项",
+  "ui.notifications": "通知"
 }
