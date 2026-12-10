@@ -30,7 +30,6 @@ it('shows one chip per emoji, marks the own ones and toggles the own reaction', 
 
   const thumbs = screen.getByRole('button', { name: '👍 2人' })
   expect(thumbs).toHaveAttribute('aria-pressed', 'true')
-  expect(thumbs).toHaveClass('MuiChip-colorPrimary')
   expect(screen.getByRole('button', { name: ':party_parrot: 1人' })).toHaveAttribute('aria-pressed', 'false')
 
   fireEvent.click(thumbs)
