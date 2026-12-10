@@ -245,6 +245,19 @@ describe('full-file diff context', () => {
       expect(scroller.scrollTop).toBe(0)
     })
 
+    it('does not note the line shown while its tab is left for another one fading in over it', () => {
+      const diffs: Diff[] = [{ collapsed: false, deletedFile: false, diff: '@@ -18,5 +18,6 @@\n line 18\n line 19\n+line 20\n line 21\n line 22\n line 23\n', newFile: false, newPath: 'src/a.ts', oldPath: 'src/a.ts', renamedFile: false, tooLarge: false }]
+      const places = new Map<string, ShownPlace>()
+      const view = (active: boolean) => <ThemeProvider theme={theme}><DiffShownPlacesContext.Provider value={places}><div data-screen-active={active ? 'true' : 'false'}><DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/a.ts" selectedPosition={undefined} view="diff" /></div></DiffShownPlacesContext.Provider></ThemeProvider>
+      const { rerender } = render(view(false), { container: scroller })
+      // The scroll is the other tab's, which shares the page's scroll.
+      fireEvent.scroll(scroller)
+      expect(places.size).toBe(0)
+      rerender(view(true))
+      fireEvent.scroll(scroller)
+      expect(places.size).toBe(1)
+    })
+
     it('returns from the whole file to the diff at the line shown at the top, not the line it opened on', () => {
       const content = Array.from({ length: 60 }, (_, index) => `line ${index + 1}`).join('\n')
       const diff: Diff = { collapsed: false, deletedFile: false, diff: '@@ -18,5 +18,6 @@\n line 18\n line 19\n+line 20\n line 21\n line 22\n line 23\n', newFile: false, newPath: 'src/a.ts', oldPath: 'src/a.ts', renamedFile: false, tooLarge: false }

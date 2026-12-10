@@ -2,7 +2,7 @@
 // headless Microsoft Edge driven by Playwright. Builds each target, runs the scenario on them in
 // turn with a fresh browser context per run, and writes results.jsonl and report.md.
 //
-//   npm run perf -- [--target <git ref>]... [--runs 5] [--cpu 4] [--low-memory]
+//   npm run perf -- [--target <git ref>]... [--runs 5] [--cpu 4] [--low-memory] [--render-audit]
 //                   [--diff-lines 3000] [--files 40] [--threads 60] [--out output/perf/<name>]
 //
 // A target is a git ref, or `worktree` for this checkout as it is, uncommitted changes included.
@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 import { metricsObject, stepMetrics } from './stats.mjs'
 import { writeReport } from './report.mjs'
+import { installRenderAudit } from '../../src/lib/renderAudit.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repo = path.resolve(here, '../..')
@@ -31,6 +32,7 @@ const { values: args } = parseArgs({
     cpu: { type: 'string', default: '4' },
     'low-memory': { type: 'boolean', default: false },
     'auto-refresh': { type: 'boolean', default: false },
+    'render-audit': { type: 'boolean', default: false },
     'diff-lines': { type: 'string', default: '3000' },
     files: { type: 'string', default: '40' },
     threads: { type: 'string', default: '60' },
@@ -43,11 +45,15 @@ const runs = Number(args.runs)
 const cpu = Number(args.cpu)
 const lowMemory = args['low-memory']
 const autoRefresh = args['auto-refresh']
+// Records why each component rendered in each step, in a build with React's profiling timers. Going
+// through the rendered components after each commit takes time, so the steps' times are not
+// comparable with those of a run without it.
+const renderAudit = args['render-audit']
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
 const out = path.resolve(args.out ?? path.join(repo, 'output/perf', stamp))
 const buildsDir = path.join(repo, 'output/perf/builds')
 const worktreesDir = path.join(repo, 'output/perf/worktrees')
-const dataKey = `d${data.diffLines}-f${data.files}-t${data.threads}`
+const dataKey = `d${data.diffLines}-f${data.files}-t${data.threads}${renderAudit ? '-profiling' : ''}`
 
 // The MR the scenario opens, and the indexes of its tabs.
 const MR = '101-42'
@@ -82,7 +88,7 @@ function build(target) {
   const result = spawnSync(process.execPath, [path.join(repo, 'node_modules/vite/bin/vite.js'), 'build', '-c', path.join(here, 'vite.perf.config.mjs')], {
     cwd: root,
     stdio: 'inherit',
-    env: { ...process.env, PERF_ROOT: root, PERF_OUT: dist, PERF_DIFF_LINES: String(data.diffLines), PERF_FILES: String(data.files), PERF_THREADS: String(data.threads) },
+    env: { ...process.env, PERF_ROOT: root, PERF_OUT: dist, PERF_DIFF_LINES: String(data.diffLines), PERF_FILES: String(data.files), PERF_THREADS: String(data.threads), PERF_PROFILING: renderAudit ? '1' : '' },
   })
   if (checkout) removeWorktree(checkout)
   if (result.status !== 0) throw new Error(`build of ${target} failed`)
@@ -125,6 +131,16 @@ function busyPct(start, end) {
 const firstFileRows = data.diffLines + Math.ceil(data.diffLines / 5)
 const inpage = fs.readFileSync(path.join(here, 'inpage.js'), 'utf8')
 const perfConfig = { mr: MR, changesTab: CHANGES_TAB, firstFile: 'src/gen/file0.ts', firstFileRows, autoRefresh }
+// Installed before the app loads, so the audit sees react-dom start; it records from then on for the load step.
+const auditScript = renderAudit ? `(${installRenderAudit.toString()})(window);\nwindow.__renderAudit.start();\n` : ''
+// The components and origins kept for each step; the others count in the totals only.
+const AUDIT_COMPONENTS = 40
+const AUDIT_ORIGINS = 20
+const renders = async (page) => {
+  if (!renderAudit) return {}
+  const summary = await page.evaluate(() => window.__renderAudit.stop())
+  return { renders: { ...summary, components: summary.components.slice(0, AUDIT_COMPONENTS), origins: summary.origins.slice(0, AUDIT_ORIGINS) } }
+}
 
 /**
  * The browser's accessibility modes, from edge://accessibility. When web accessibility is on,
@@ -152,7 +168,7 @@ async function runOnce(browser, url) {
     const page = await context.newPage()
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message.slice(0, 300)))
-    await page.addInitScript(`window.__perfConfig = ${JSON.stringify(perfConfig)};\n${inpage}`)
+    await page.addInitScript(`${auditScript}window.__perfConfig = ${JSON.stringify(perfConfig)};\n${inpage}`)
     const cdp = await context.newCDPSession(page)
     await cdp.send('Performance.enable')
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu })
@@ -161,8 +177,11 @@ async function runOnce(browser, url) {
     const step = async (name, action, arg, conds, opts) => {
       const speedCheckMs = await page.evaluate(() => window.__speedCheck())
       const before = await metrics()
-      const record = await page.evaluate(([a, g, c, o]) => window.__measure(a, g, c, o), [action, arg, conds, opts ?? {}])
-      steps[name] = { ...stepMetrics(record, before, await metrics()), speedCheckMs }
+      if (renderAudit) await page.evaluate(() => window.__renderAudit.start())
+      // The audit makes a step that mounts every diff row take over the usual 60 s at times.
+      const measureOpts = renderAudit ? { timeout: 180000, ...opts } : opts ?? {}
+      const record = await page.evaluate(([a, g, c, o]) => window.__measure(a, g, c, o), [action, arg, conds, measureOpts])
+      steps[name] = { ...stepMetrics(record, before, await metrics()), speedCheckMs, ...await renders(page) }
       if (record.timedOut) throw new Error(`step ${name} timed out`)
     }
 
@@ -176,7 +195,7 @@ async function runOnce(browser, url) {
       longTasks: window.__lt.filter(([s]) => s < end).map(([, d]) => d),
       loafs: window.__loaf.filter(([s]) => s < end).map(([, d, b]) => [d, b]),
     }), loaded)
-    steps.load = stepMetrics({ ...settle, conds: [early.listAt], settled: loaded, longTasks: early.longTasks, loafs: early.loafs, frames: [] }, {}, await metrics())
+    steps.load = { ...stepMetrics({ ...settle, conds: [early.listAt], settled: loaded, longTasks: early.longTasks, loafs: early.loafs, frames: [] }, {}, await metrics()), ...await renders(page) }
     await step('openMr', 'clickMr', MR, [['mrShown']])
     await step('changes', 'tab', CHANGES_TAB, [['tabSelected', CHANGES_TAB], ['changesShown'], ['firstFileColored']])
     await step('scrollDiff', 'scroll', { steps: 20, px: 900, interval: 50 }, [['scrollDone']])
@@ -199,7 +218,7 @@ const built = targets.map((target) => ({ target, ...build(target) }))
 fs.mkdirSync(out, { recursive: true })
 const resultsFile = path.join(out, 'results.jsonl')
 const meta = {
-  startedAt: new Date().toISOString(), targets: built.map(({ target, sha }) => ({ target, sha })), runs, cpu, lowMemory, autoRefresh, data,
+  startedAt: new Date().toISOString(), targets: built.map(({ target, sha }) => ({ target, sha })), runs, cpu, lowMemory, autoRefresh, renderAudit, data,
   head: git('rev-parse', '--short=10', 'HEAD'), dirty: git('status', '--porcelain').length > 0,
   machine: { cpus: os.cpus().length, model: os.cpus()[0]?.model, memoryGB: Math.round(os.totalmem() / 2 ** 30) },
 }

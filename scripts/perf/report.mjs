@@ -63,6 +63,55 @@ function speedCheckLines(ran) {
   return [`${head} **${slow.length} step(s) began while the page ran over ${SLOW_CHECK}× slower than usual** for that step: ${list}${slow.length > 12 ? ', …' : ''}. Their numbers may be high because of other work on the PC or an uneven CPU slowdown; when a comparison depends on them, measure again.`]
 }
 
+/**
+ * With --render-audit: for each target, where the wasted renders of a step started and which
+ * components rendered for nothing, per run on average. Each run keeps its 20 origins and 40
+ * components with the most wasted time (run.mjs).
+ */
+const AUDIT_SHOWN = 12
+const ORIGINS_SHOWN = 8
+function renderLines(step, ran, targets, label) {
+  const lines = []
+  for (const target of targets) {
+    const audits = ran.filter((r) => r.target === target).map((r) => r.steps[step]?.renders).filter(Boolean)
+    if (!audits.length) continue
+    const n = audits.length
+    const mean = (pick) => format(audits.reduce((total, a) => total + pick(a), 0) / n)
+    const byName = new Map()
+    for (const a of audits) {
+      for (const c of a.components) {
+        const s = byName.get(c.name) ?? { name: c.name, renders: 0, parent: 0, identity: 0, wasted: 0, wastedMs: 0, keys: {}, path: c.path }
+        for (const key of ['renders', 'parent', 'identity', 'wasted', 'wastedMs']) s[key] += c[key]
+        for (const [key, count] of Object.entries(c.identityKeys)) s.keys[key] = (s.keys[key] ?? 0) + count
+        byName.set(c.name, s)
+      }
+    }
+    const wasted = [...byName.values()].filter((s) => s.wasted > 0).sort((a, b) => b.wastedMs - a.wastedMs || b.wasted - a.wasted).slice(0, AUDIT_SHOWN)
+    lines.push('', `**Renders on ${label(target)}**, per run (${n} runs): ${mean((a) => a.commits)} commits, ${mean((a) => a.rendered)} renders and ${mean((a) => a.mounts)} mounts, of which ${mean((a) => a.wasted)} renders were wasted.${audits.some((a) => !a.timed) ? ' Renders were not timed in this build.' : ''}`)
+    if (!wasted.length) continue
+    const byOrigin = new Map()
+    for (const a of audits) {
+      for (const o of a.origins ?? []) {
+        const s = byOrigin.get(o.origin) ?? { origin: o.origin, wasted: 0, wastedMs: 0 }
+        s.wasted += o.wasted
+        s.wastedMs += o.wastedMs
+        byOrigin.set(o.origin, s)
+      }
+    }
+    const origins = [...byOrigin.values()].sort((a, b) => b.wastedMs - a.wastedMs || b.wasted - a.wasted).slice(0, ORIGINS_SHOWN)
+    if (origins.length) {
+      lines.push('', 'Where they started: the nearest component above that rendered for a reason (its own state, a context, a prop with a new value, or appearing).', '', '| started at | wasted renders below | wasted (ms) |', '| --- | --- | --- |')
+      for (const o of origins) lines.push(`| ${o.origin} | ${format(o.wasted / n)} | ${format(o.wastedMs / n)} |`)
+    }
+    lines.push('', '| component | renders | wasted: parent rendered | wasted: same content | wasted (ms) | props passed as new objects with the same content | where |', '| --- | --- | --- | --- | --- | --- | --- |')
+    for (const s of wasted) {
+      const keys = Object.entries(s.keys).sort((a, b) => b[1] - a[1]).map(([key, count]) => `${key} ${format(count / n)}`).join(', ')
+      lines.push(`| ${s.name} | ${format(s.renders / n)} | ${format(s.parent / n)} | ${format(s.identity / n)} | ${format(s.wastedMs / n)} | ${keys || '–'} | ${s.path || '–'} |`)
+    }
+  }
+  return lines
+}
+
 export function writeReport(folder) {
   const meta = JSON.parse(fs.readFileSync(path.join(folder, 'meta.json'), 'utf8'))
   const records = fs.readFileSync(path.join(folder, 'results.jsonl'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
@@ -81,6 +130,7 @@ export function writeReport(folder) {
   const busy = records.map((r) => r.machineBusyPct)
   lines.push(`Machine busy during runs: ${Math.min(...busy)}–${Math.max(...busy)}% (median ${median(busy)}%). ${failures.length ? `**${failures.length} run(s) failed**; see results.jsonl.` : 'No run failed.'}`)
   const ran = records.filter((r) => !r.failure)
+  if (meta.renderAudit) lines.push('', '**Render audit on (`--render-audit`)**: React\'s profiling build, and the audit going through the rendered components after each commit. The times include both and are not comparable with a run without it. Each step lists the components with wasted renders: those that rendered while nothing they receive changed, or with only new objects or functions of the same content.')
   if (meta.autoRefresh) lines.push('', '自動更新 (auto refresh) was left on: open reviews are read again every 60 s, which may fall inside a step.')
   else if (ran.length) {
     const off = ran.filter((r) => r.autoRefreshOffReads > 0).length
@@ -109,6 +159,7 @@ export function writeReport(folder) {
       })
       lines.push(`| ${name} | ${targets.map((t) => format(row.medians[t])).join(' | ')}${versus.length ? ` | ${versus.join(' | ')}` : ''} |`)
     }
+    if (meta.renderAudit) lines.push(...renderLines(step, ran, targets, label))
   }
   const text = lines.join('\n') + '\n'
   fs.writeFileSync(path.join(folder, 'report.md'), text)

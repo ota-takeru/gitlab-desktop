@@ -1,4 +1,6 @@
-// First, so the language files load while the other modules evaluate.
+// Before react-dom, so the render audit's hook is there when React starts (development only).
+import './lib/renderAuditDev'
+// Next, so the language files load while the other modules evaluate.
 import { localeReady } from './i18n/boot'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

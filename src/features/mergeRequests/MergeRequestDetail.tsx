@@ -96,6 +96,10 @@ export type ReviewTab = 'discussion' | 'changes' | 'overview' | 'pipelines'
 type DraftsQuery = ReviewResourceQuery & { kind: 'drafts' }
 /** 「すべて公開」 reads at most this many pages of drafts before publishing. */
 const MAX_DRAFT_PAGES = 50
+/** Below this, Changes stops shrinking to the window and the page scrolls, so the diff keeps a few lines of code. */
+const CHANGES_MIN_HEIGHT = 520
+/** Each tab fills what is below the header: only Changes gives that a height, and fills it with the diff. */
+const TAB_SCREEN_SX = { display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 } as const
 
 
 export interface MergeRequestDetailProps {
@@ -1072,8 +1076,9 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
 
   return (
     <MarkdownLinkProvider projectUrl={projectUrlOf(mergeRequest.webUrl)} sessionId={session?.id}>
-    <Box component="section" ref={sectionRef} sx={{ minHeight: '100%', width: '100%' }}>
-      <Box component="header" data-sticky-header="true" ref={headerRef} sx={{ bgcolor: 'background.default', ...hairline('bottom', { position: false }), position: 'sticky', px: 2, pt: 1.5, top: 0, zIndex: 2 }}>
+    {/* Changes takes the window's height below the header, and its code scrolls inside the diff; the other tabs scroll with the page. */}
+    <Box component="section" ref={sectionRef} sx={activeTab === 'changes' ? { display: 'flex', flexDirection: 'column', height: '100%', minHeight: CHANGES_MIN_HEIGHT, width: '100%' } : { minHeight: '100%', width: '100%' }}>
+      <Box component="header" data-sticky-header="true" ref={headerRef} sx={{ bgcolor: 'background.default', ...hairline('bottom', { position: false }), flexShrink: 0, position: 'sticky', px: 2, pt: 1.5, top: 0, zIndex: 2 }}>
         <Bar spacing={0.5} sx={{ flexWrap: 'wrap', justifyContent: 'flex-end', minHeight: 32, rowGap: 0.5 }}>
           {onBack ? <Tooltip title={`${backLabel} (Esc)`}><IconButton aria-label={backLabel} onClick={onBack}><ArrowBackRoundedIcon /></IconButton></Tooltip> : null}
           {/* Left: where this MR is and the icon tools for this page. Right: labelled actions. */}
@@ -1113,15 +1118,17 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
         </Stack> : null}
       </Box>
 
-      <Stack spacing={1} sx={{ pb: 2, pt: activeTab === 'changes' ? 1 : 2, px: 2 }}>
+      <Stack spacing={1} sx={activeTab === 'changes' ? { flex: 1, minHeight: 0, pb: 1, pt: 1, px: 2 } : { pb: 2, pt: 2, px: 2 }}>
         {noteAwardsQuery && noteAwardsResult.error ? <Alert action={<Button color="inherit" onClick={noteAwardsResult.refresh}>{t('mergeRequest.reactions.retry')}</Button>} severity="warning">{noteAwardsResult.data ? t('mergeRequest.reactions.refreshFailed', { error: noteAwardsResult.error.message }) : t('mergeRequest.reactions.noteLoadFailed', { error: noteAwardsResult.error.message })}</Alert> : null}
         {noteAwardsQuery && noteAwardsResult.snapshot?.completeness === 'truncated' ? <Alert severity="info">{t('mergeRequest.reactions.truncated')}</Alert> : null}
         {/* Visited tabs stay mounted, hidden, so switching back shows them at once with their scroll, input and highlighted code.
             A tab opened for the first time shows once its saved data is read; the tab before it stays until then. */}
         {commitsResult.loaders}
-        <Box sx={{ position: 'relative' }}><KeepAlive activeKey={activeTab} max={memoryConstrained ? 1 : 4} revealWhenReady>
+        {/* In Changes, a tab left for it stays laid out under it while it fades in (see KeepAlive); clipped to Changes' height, it does not make the page scroll and move Changes up.
+            Changes itself is not clipped: where the header leaves it too little height, the page scrolls to its bottom. */}
+        <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, position: 'relative', ...(activeTab === 'changes' ? { '& > [data-screen-active="false"]': { maxHeight: '100%', overflow: 'clip' } } : {}) }}><KeepAlive activeKey={activeTab} max={memoryConstrained ? 1 : 4} revealWhenReady sx={TAB_SCREEN_SX}>
         {activeTab === 'discussion' ? <Box sx={{ width: '100%' }}><DiscussionTab settled={discussionViewSettled} placeSaved={placeSaved} openingNoteId={earliestUnreadNoteId ?? latestNoteId} openingRef={openingRef} focusNoteId={discussionViewSettled && focusNote && (focusNoteShown || focusRead === focusNote && linkedSettled) ? focusNote.noteId : undefined} detachedDiscussionId={detachedDiscussion?.id} onFocusNoteDone={onNoteFocused} projectId={resourceId} templateProjectPath={projectPath ?? undefined} iid={iid} headSha={mergeRequestHeadSha} suggestionActions={suggestionActions} renderCodeContext={renderCodeContext} onUploadAttachment={uploadAttachment} attachmentTargetKey={attachmentScope} composerKey={createComposerBufferKey(session, resourceId, iid, 'new')} replyComposer={replyComposer} currentUserId={session?.user.id ?? ''} discussions={discussions} mentionParticipants={mentionParticipants} unreadNoteIds={unreadNoteIds} onMarkRead={(notes) => workspace.markRead({ projectId: resourceId, iid }, notes)} onOpenPosition={openCommentPosition} discussionError={discussionWindow.error} older={{ error: discussionWindow.olderError?.message ?? null, hasOlder: discussionWindow.hasOlder, limitReached: discussionWindow.limitReached, loading: discussionWindow.loadingOlder, reading: discussionWindow.reading, onLoad: discussionWindow.loadOlder, onRetry: discussionWindow.retryOlder }} draftEditBufferKey={draftEditBufferKey} draftEditId={draftEditId} draftError={draftsResult.error} draftLoading={draftsResult.loading} draftNextPage={draftsResult.snapshot?.nextPage ?? null} draftPage={draftPage} draftStatuses={draftStatuses} editingNoteId={editingNoteId} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={setEditingNoteId} onPrevDraftPage={() => setDraftPage((current) => Math.max(1, current - 1))} publishingAll={publishingAll} drafts={drafts} loading={discussionWindow.loading} readingSaved={discussionWindow.readingSaved} mutationLocked={mutation.isLocked} mutationPending={mutation.isPending} onDeleteDraft={deleteDraft} onDeleteNote={deleteNote} onEditDraft={editDraft} onEditNote={editNote} onNextDraftPage={() => setDraftPage((current) => current + 1)} onPublishDraft={publishDraft} onPublishAllDrafts={publishAllDrafts} onPublishSelectedDrafts={publishSelectedDrafts} onReply={setReplyDiscussion} onResolve={resolveDiscussion} reactions={noteReactions} onAddReviewers={addReviewers} onSaveDraft={saveDraft} onSetReviewers={setReviewers} onSelectDraft={(id) => setSelectedDrafts((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onSetDraftEdit={setDraftEditId} onSubmitComment={submitComment} onCancelReply={() => setReplyDiscussion(null)} replyDiscussion={replyDiscussion} selectedDrafts={selectedDrafts} /></Box> : null}
-        {activeTab === 'changes' ? <Stack spacing={1}>
+        {activeTab === 'changes' ? <Stack spacing={1} sx={{ flex: 1, minHeight: 0 }}>
         {drafts.length ? <Alert action={<Button color="inherit" onClick={() => setActiveTab('discussion')} size="small">{t('mergeRequest.drafts.publishInDiscussion')}</Button>} severity="info">{t('mergeRequest.drafts.pending', { count: drafts.length })}</Alert> : null}
         <ChangesTab fileSource={session && fileSha ? { projectId: resourceId, sessionId: session.id, sha: fileSha, beforeSha: beforeFileSha, iid, projectUrl: projectUrlOf(mergeRequest.webUrl) } : undefined} threadActions={readOnlyChanges ? undefined : {
           disabled: mutation.isLocked || mutation.isPending,

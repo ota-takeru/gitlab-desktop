@@ -277,14 +277,14 @@ describe('DiscussionList note ownership and resolution', () => {
     expect(screen.getByText('resolved-note の本文')).toBeInTheDocument()
   })
 
-  it('keeps an open thread open when a refetch shows that someone else resolved it', () => {
+  it('folds an open thread when a refetch shows that someone else resolved it', () => {
     const open = createDiscussion([createNote('open-root', otherUser, { resolvable: true })], 'open')
     const view = renderList([open])
     expect(screen.getByText('open-root の本文')).toBeInTheDocument()
 
     const resolvedElsewhere = createDiscussion([createNote('open-root', otherUser, { resolvable: true, resolved: true })], 'open')
     view.rerender(<ThemeProvider theme={createAppTheme('dark')}><DiscussionList currentUserId={currentUser.id} discussions={[resolvedElsewhere]} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} /></ThemeProvider>)
-    expect(screen.getByText('open-root の本文')).toBeInTheDocument()
+    expect(screen.queryByText('open-root の本文')).not.toBeInTheDocument()
   })
 
   it('shows a saved edit at once and returns focus to the edit button after closing', async () => {

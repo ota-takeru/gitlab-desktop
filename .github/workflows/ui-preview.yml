@@ -62,7 +62,9 @@ jobs:
         run: npx playwright test tests/visual/catalog.visual.ts tests/visual/user.visual.ts
       - name: Rebuild the baselines
         if: ${{ inputs.update_snapshots }}
-        run: npx playwright test tests/visual/catalog.visual.ts tests/visual/user.visual.ts --update-snapshots
+        # Every screen is captured again: `changed` would keep a baseline within the comparison's tolerance even
+        # when the screen has moved on. `npm run ui:rebaseline` commits only the images whose bytes differ.
+        run: npx playwright test tests/visual/catalog.visual.ts tests/visual/user.visual.ts --update-snapshots=all
       - name: Upload rebuilt baselines
         if: ${{ inputs.update_snapshots }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

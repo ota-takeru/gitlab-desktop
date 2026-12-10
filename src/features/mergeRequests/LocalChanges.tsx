@@ -191,7 +191,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
         <Button disabled={unlinking} onClick={() => void unlink()} size="small" sx={{ flexShrink: 0 }}>{t('review.local.unlink')}</Button>
   </>
   return (
-    <Stack spacing={1}>
+    <Stack spacing={1} sx={{ flex: 1, minHeight: 0 }}>
       {data?.diffs.length ? null : <Row spacing={1} sx={{ minWidth: 0 }}>{lead}<Box sx={{ flex: 1 }} />{end}</Row>}
       {unlinkError ? <Alert severity="error">{t('review.local.unlinkError', { message: unlinkError })}</Alert> : null}
       {error && !data ? <Alert severity="error">{t('review.local.readError', { message: error.message })}</Alert> : null}
