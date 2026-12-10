@@ -851,13 +851,13 @@
     "import:@mui/material/Tooltip": 42,
     "import:@mui/material/Typography": 84,
     "import:@mui/material/locale": 1,
-    "import:@mui/material/styles": 54,
+    "import:@mui/material/styles": 55,
     "import:@mui/material/useMediaQuery": 1,
     "pattern:anchorEl": 31,
     "pattern:muiClass": 84,
     "pattern:muiShapedProp": 3,
     "pattern:slotProps": 48,
-    "pattern:sx": 1309,
+    "pattern:sx": 1314,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
   }

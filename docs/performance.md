@@ -118,6 +118,118 @@ On the PC the scripts were written on, web accessibility was on in the trace abo
 
 `results.jsonl` has every number of every run. This includes the count of layouts, the count of style recalculations, and the number of frames of 50 ms or more. `meta.json` records the options, the commits and the PC.
 
+## Finding wasted renders
+
+A wasted render is a render that React could have skipped. The component rendered again, but nothing it receives changed. The render audit finds them. Use it when a step is slow and you need to know which components render in it and why. It works in three places, with the same code (`src/lib/renderAudit.ts`):
+
+- `npm run perf -- --render-audit`: the steps of the scenario, in React's profiling build (see "In npm run perf").
+- The development server with `?renderAudit` in the address: whatever you do on the screen.
+- Unit tests, with `recordRenders` from `src/test/renderAudit.ts`.
+
+### Deciding what to fix
+
+1. In the step's part of the report, read **Where they started** from the top row. The top row is the origin with the most wasted time below it. An origin is described under "Where a chain started". Compare the wasted time with the step's main thread busy time in the same run with `--render-audit`. When the wasted time is small next to it, wasted renders are not what makes the step slow.
+2. In the table of components below it, find the components under that origin. The report does not link them to the origin. So look for the origin's name, or the components written before it, in the `where` column of each component. `where` holds only the three named components nearest above. So a component more than three levels below the origin shares none of them with the origin. For such a component, follow the components above it in the code. Look at how their renders were wasted:
+   - When their renders are under `wasted: same content`, they got new objects or functions with the same content. Pass the same ones, with `useMemo` or `useCallback` in the component that makes them. The report names these props in the column of props passed as new objects with the same content.
+   - When their renders are under `wasted: parent rendered`, nothing they get changed. Wrap them in `memo`.
+
+   The origin itself rendered for a reason, and needs no fix when the reason is real. Its reason is `props` when a prop holds something different, or something too large to compare, such as the `children` of a long list.
+
+   The component above the origin made those props. It may make different props on every render, although what the origin shows has not changed. Then make the component above pass the same ones. If the origin is not wrapped in `memo`, wrap it too. Otherwise the origin renders again with its parent, and the chain only starts one level higher.
+3. Run the audit again with two targets (see "In npm run perf"), and check that the wasted renders of those components are gone.
+4. Add a unit test so that they do not come back (see "In unit tests").
+
+On the development server, read `origins` from `__renderAudit.stop()` first, as in step 1, and then `components`, as in step 2 (see "On the development server").
+
+### Why a component rendered
+
+After each React commit, the audit looks at each component that rendered in it. It compares the component with its previous render and gives one cause. The last column tells where the report counts each cause.
+
+| Cause | Meaning | Wasted | Column in the report |
+| --- | --- | --- | --- |
+| mount | It appeared. | No | Only in the step's totals, as mounts, not as renders |
+| state | Its own state changed, or React rendered it again on its own, as it does for `useDeferredValue`. | No | – |
+| context | A context it reads has a new value. | No | – |
+| props | A prop has a new value. | No | – |
+| identity | Only new objects or functions with the same content were passed. | Yes | `wasted: same content` in the table of components |
+| parent | Nothing it receives changed. Its parent rendered, and it is not wrapped in `memo`. | Yes | `wasted: parent rendered` in the table of components |
+
+Plain objects, arrays, dates, sets, maps and React elements are compared by what they hold. The items of a set and the keys of a map must be the same values, not copies, so a new set of new objects counts as changed. A value too large or too deep to compare counts as changed.
+
+Two functions with the same source text count as the same. A function made again on every render looks the same each time, but it may hold other values. So read an `identity` render with a function prop (shown as `onClick()`) as a likely waste, not a sure one.
+
+### Where a chain started
+
+For each wasted render, the audit records its origin. The origin is the nearest component above it whose render was not wasted. The chain of wasted renders below it started there. The report shows origins under **Where they started**. `__renderAudit` and `results.jsonl` show them under `origins`. For `__renderAudit`, see "On the development server".
+
+An origin is written as the components above it, its name, and why it rendered, with up to three of the props that changed. For example, `MergeRequestScreen > Box > Styled(div) (props: children)` means that a `Styled(div)` in `MergeRequestScreen` rendered for new `children`, and the wasted renders below it followed.
+
+A value too large to compare counts as changed, so its component rendered for `props`. There is one exception. When only such props changed, and the render of the component above was wasted, the component is not an origin. The chain then goes on through it, and its origin is the origin of the component above. For example, a box that holds 3,600 rows gets `children` too large to compare. When its parent's render was wasted, the box is not an origin.
+
+Components are named by their functions. Components with the same name count together, in one row. MUI's components show under their own names, such as `ButtonBase` or `Styled(div)`. They are often the most numerous wasted renders, and often an origin too.
+
+To find the part of the app, read the components before the name in an origin, or the `where` column in the table of components. When all the components in an origin are MUI's, as in `Grid > Styled(div) > Box > Styled(div)`, the origin does not tell the part of the app. Then start from the components in the table.
+
+### In npm run perf
+
+```powershell
+npm run perf -- --render-audit --runs 3
+```
+
+To see how a change moved the renders, give two targets, as described under "Running it": `npm run perf -- --render-audit --runs 3 --target main --target worktree`. The audit is put in the page from this checkout, so a commit from before the audit was added can be compared too.
+
+With `--render-audit`, the target is built with React's profiling build (`react-dom/profiling`), which times each component's render. The audit runs in the page from before the app loads.
+
+Wasted time is the time of the wasted renders. Each render counts only the component's own time, without its children. A component's wasted time covers its own wasted renders. An origin's wasted time covers the wasted renders below it. For each step, the report adds:
+
+- The number of commits, renders, mounts and wasted renders, per run on average.
+- **Where they started**: the origins with the most wasted time below them.
+- The components with the most wasted time. For each component, the report gives:
+  - its renders, and the wasted ones by cause
+  - its wasted time
+  - the props passed as new objects with the same content
+  - `where`: the named components above it, nearest last
+
+`results.jsonl` keeps, for each step, the 40 components and 20 origins with the most wasted time. A component that was not among a run's 40 counts as 0 for that run in the mean, so the lower rows of the report may read lower than they were.
+
+The totals say "Renders were not timed in this build" when React did not time the renders, and also when nothing rendered in the step, as in `scrollDiff` at times.
+
+The audit itself takes time after each commit, and the profiling build is slower than the production build. So the times of a run with `--render-audit` are not comparable with those of a run without it. Measure times and audit renders in separate runs.
+
+The counts vary between runs too. The same step of the same commit can render a different number of times. In three runs of 6cc8299 on 2026-12-10, `returnChanges` rendered 6,420 to 8,874 times. Why is not known. How React batches and interrupts updates, depending on timing, may be the cause.
+
+The report gives the mean per run. Use `--runs 3` or more when you compare counts. A component that has wasted renders on every run shows already in one run, as in the example below.
+
+For example, 6cc8299 is the commit before the fix described under "Returning to the Changes tab" in [Validation results](validation.md). In each run of it, `returnChanges` listed `UnifiedRows` with 72 renders. All of them were under `wasted: same content`, with `folds` as the prop. The 3,600 renders of `LineThreads` below them were under `wasted: parent rendered`. After the fix, `returnChanges` lists neither component.
+
+### On the development server
+
+Open the app with `?renderAudit`, for example `http://localhost:1420/?fixture=ready&renderAudit`. From the start, every commit with wasted renders is written to the browser console as a collapsed group. The group holds a table with the component, the cause, the props, the time, where it is, and its origin.
+
+The audit is also at `window.__renderAudit` in every development build, without `?renderAudit`. This is useful in the desktop app (`npm run desktop:dev`), where the address cannot be changed. In the console:
+
+- `__renderAudit.start()` starts recording and writing commits to the console.
+- `__renderAudit.peek()` gives the totals so far.
+- `__renderAudit.stop()` stops and gives the totals: `components` and `origins`, the most wasted time first. `console.table(__renderAudit.stop().components)` shows them as a table.
+
+The development build of React times the renders too. It renders each component twice in `StrictMode`; the audit counts the two as one. A production build contains none of this code.
+
+The audit can fail on a commit, for example after React was updated and its internals changed. Then it writes a `render audit:` warning to the console and leaves that commit out. The app goes on.
+
+### In unit tests
+
+Every test file has the audit installed (`src/test/renderAudit.setup.ts`). It records only inside `recordRenders`:
+
+```tsx
+import { recordRenders, rendersOf } from '../../test/renderAudit'
+
+const { rerender } = render(view())
+const summary = await recordRenders(() => { rerender(view()) })
+expect(rendersOf(summary, 'UnifiedRows').wasted).toBe(0)
+```
+
+`rendersOf` gives one component's numbers, with zeros when it did not render. The numbers are the fields of `ComponentSummary` in `src/lib/renderAudit.ts`, such as `renders`, `mounts`, `wasted`, `parent`, `identity` and `identityKeys`. To check that a component no longer renders for nothing, but may still render for a reason, compare `wasted` with 0. To check that it does not render again, compare `renders` with 0. `renders` does not count mounts. If the component must not appear either, compare `mounts` with 0 too.
+
 ## Writing the results down
 
 In [Validation results](validation.md), add a section with:
@@ -145,7 +257,7 @@ Each target is built for production with the fixture client switched on, without
 | The report says runs failed | `results.jsonl` gives each failure. See "Timed out steps" below. |
 | A run fails with a Playwright timeout on `waitForFunction` | The MR list did not show within 120 s of opening the page. Serve the target's build with `npx vite preview --outDir output/perf/builds/<build>`. `<build>` is the folder named under "How a target is built". Open the page with `?fixture=ready` and look for an error in the console. |
 
-Timed out steps: "step … timed out" means the step did not end within 60 s. Either a condition did not hold, or animations or long tasks did not stop. An older commit may lack what a condition looks for. In that case, pick a newer base commit, or change the condition in `scripts/perf/inpage.js` so that it holds on both the base and the target.
+Timed out steps: "step … timed out" means a step from `openMr` to `returnChanges` did not end in time. The limit is 60 s, or 180 s with `--render-audit`. Either a condition did not hold, or animations or long tasks did not stop. An older commit may lack what a condition looks for. In that case, pick a newer base commit, or change the condition in `scripts/perf/inpage.js` so that it holds on both the base and the target.
 
 ## What it does not measure
 

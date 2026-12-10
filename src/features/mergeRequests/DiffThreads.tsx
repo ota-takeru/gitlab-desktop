@@ -78,9 +78,14 @@ function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions 
   const rangeLabel = position?.lineRange ? t('review.thread.rangeLabel', { lines: positionLines(position) }) : null
   const resolvable = notes.filter((note) => note.resolvable)
   const resolved = resolvable.length > 0 && resolvable.every((note) => note.resolved)
-  // Only resolved threads fold, and only when shown resolved or resolved here: one already open stays
-  // open when someone else resolves it. One being replied to stays open.
+  // Only resolved threads fold: when first shown resolved, and whenever they turn resolved, here or
+  // elsewhere. One being replied to stays open.
   const [folded, setFolded] = useState(resolved)
+  const [shownResolved, setShownResolved] = useState(resolved)
+  if (shownResolved !== resolved) {
+    setShownResolved(resolved)
+    if (resolved) setFolded(true)
+  }
   const replying = actions?.replyDiscussionId === discussion.id
   const expanded = !resolved || !folded || replying
   // `clip` rather than `hidden`, so the reply editor's toolbar can stick while it scrolls.

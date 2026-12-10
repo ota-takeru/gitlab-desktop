@@ -25,6 +25,7 @@ const NOT_SHIPPED = [
   /^(?:vitest|playwright)\.config\.ts$/u,
   /^eslint\.config\.(?:js|mjs|ts)$/u,
   /^scripts\/(?:pr-land|ui-check|ui-rebaseline)\.mjs$/u,
+  /^scripts\/perf\//u,
 ]
 
 /** Whether every changed file is one the released application does not contain. */

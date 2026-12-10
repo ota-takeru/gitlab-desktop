@@ -24,7 +24,9 @@ export function blockingAdvisories(report, ignored = IGNORED_ADVISORIES) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const result = spawnSync('npm', ['audit', '--json'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, shell: process.platform === 'win32' })
+  // npm is a .cmd file on Windows and starts only through a shell; the whole command is one string, as Node no
+  // longer accepts arguments beside `shell`.
+  const result = spawnSync('npm audit --json', { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, shell: true })
   let report
   try {
     report = JSON.parse(result.stdout)

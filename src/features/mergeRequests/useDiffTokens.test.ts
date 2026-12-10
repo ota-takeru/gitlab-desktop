@@ -1,7 +1,15 @@
-import { renderHook, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { render, renderHook, waitFor } from '@testing-library/react'
+import { Activity, createElement } from 'react'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { ParsedLine } from './diffParser'
+import type { SyntaxToken } from '../../lib/syntaxHighlight'
+
+const highlighted = vi.hoisted(() => ({ calls: 0 }))
+vi.mock('../../lib/syntaxHighlight', async (original) => {
+  const actual = await original<typeof import('../../lib/syntaxHighlight')>()
+  return { ...actual, highlightLines: (...args: Parameters<typeof actual.highlightLines>) => { highlighted.calls += 1; return actual.highlightLines(...args) } }
+})
 import { clearDiffTokenCache, useDiffTokens } from './useDiffTokens'
 
 function contextLines(count: number): ParsedLine[] {
@@ -72,5 +80,27 @@ describe('useDiffTokens', () => {
     expect(renderHook(() => useDiffTokens(contextLines(5000), 'typescript', true, 'file-b')).result.current.at(-1)).toEqual([{ text: lines.at(-1)?.text }])
     clearDiffTokenCache()
     expect(renderHook(() => useDiffTokens(contextLines(5000), 'typescript', true, 'file-a')).result.current.at(-1)).toEqual([{ text: lines.at(-1)?.text }])
+  })
+
+  it('goes on from where it was when a hidden screen shows again', async () => {
+    const lines = contextLines(20000)
+    let shown: SyntaxToken[][] = []
+    const Viewer = () => { shown = useDiffTokens(lines, 'typescript', true); return null }
+    const view = (mode: 'visible' | 'hidden') => createElement(Activity, { children: createElement(Viewer), mode })
+
+    // Uninterrupted, for the number of steps the file takes.
+    highlighted.calls = 0
+    const whole = render(view('visible'))
+    await waitFor(() => expect(shown.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' }))
+    const steps = highlighted.calls
+    whole.unmount()
+
+    highlighted.calls = 0
+    const { rerender } = render(view('visible'))
+    await waitFor(() => expect(highlighted.calls).toBeGreaterThan(2))
+    rerender(view('hidden'))
+    rerender(view('visible'))
+    await waitFor(() => expect(shown.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' }))
+    expect(highlighted.calls).toBe(steps)
   })
 })
