@@ -36,21 +36,24 @@
       "stage": "0",
       "title": "Record npm run perf at the start",
       "after": [],
-      "evidence": "The commit measured, the result, and where it is recorded (docs/performance.md keeps measurements apart from targets)"
+      "evidence": "The commit measured, the result, and where it is recorded (docs/performance.md keeps measurements apart from targets)",
+      "done": "fc48b7b measured on 2026-12-10 with the default options (5 runs, CPU 4×, 3000 lines, 40 files, 60 threads); the PC was 25-59% busy. Recorded in docs/validation.md, \"Screen performance at the start of the Base UI migration\""
     },
     {
       "id": "s0-sx-classify",
       "stage": "0",
-      "title": "Classify sx into static, token-only and dynamic",
+      "title": "Classify sx by how a codemod can convert it",
       "after": [],
-      "evidence": "The three counts and the share a codemod can convert, written into docs/base-ui-migration.md"
+      "evidence": "The counts of the four classes (static, token, helper, dynamic) and the share a codemod can convert, written into docs/base-ui-migration.md",
+      "done": "1,308 sx props: static 457, token 577, helper 67, dynamic 207, so 84% need no hand rewriting (node scripts/migration/sx-classify.mjs). Written in docs/base-ui-migration.md, \"What stage 0 checks\""
     },
     {
       "id": "s0-api",
       "stage": "0",
       "title": "Define the target API of src/ui from the app's usage (D2)",
       "after": [],
-      "evidence": "The component list with props, role names for text and buttons, and what Base UI's built-in texts cover for the 10 locales, in docs/base-ui-migration.md"
+      "evidence": "The component list with props, role names for text and buttons, and what Base UI's built-in texts cover for the 10 locales, in docs/base-ui-target-api.md",
+      "done": "30 components in src/ui (20 wrap Base UI, 10 built in the app), 14 text roles, button kinds; Base UI has no per-locale texts, and the texts MUI's locale gave move to common.json. Written in docs/base-ui-target-api.md and docs/base-ui-migration.md, \"What stage 0 checks\""
     },
     {
       "id": "s0-combobox",
@@ -59,26 +62,29 @@
       "after": [
         "s0-api"
       ],
-      "evidence": "Sizing code compared with MUI, keyboard behaviour, the grid.visual result, where the prototype is kept, and the fallback if it fails"
+      "evidence": "Sizing code compared with MUI, keyboard behaviour, the grid.visual result, where the prototype is kept, and the fallback if it fails",
+      "done": "Sizes match MUI (field 32, chips 20 with 4 apart, rows 32) and grid audit finds nothing; four keyboard and accessibility differences remain, so the fallback is Menu with Input, or React Aria for this part alone (to confirm in s0-confirm). Prototype in src/ui/prototype and the UI catalog's Search field section. Written in docs/base-ui-migration.md, \"What stage 0 checks\""
     },
     {
       "id": "s0-icons",
       "stage": "0",
       "title": "Find an icon package with the same glyphs and no MUI dependency (D7)",
       "after": [],
-      "evidence": "The package chosen, or the decision to generate the icons from the Material Icons SVG sources, with the glyph comparison"
+      "evidence": "The package chosen, or the decision to generate the icons from the Material Icons SVG sources, with the glyph comparison",
+      "done": "Generate the 156 icons from @material-design-icons/svg 0.14.15 (Apache-2.0); every glyph draws the same as MUI's. Written in docs/base-ui-migration.md, \"What stage 0 checks\""
     },
     {
       "id": "s0-inline-styles",
       "stage": "0",
       "title": "List the libraries other than MUI that need inline styles",
       "after": [],
-      "evidence": "Each library (Mermaid, KaTeX, TipTap and others) and whether it needs style-src 'unsafe-inline'"
+      "evidence": "Each library (Mermaid, KaTeX, TipTap and others) and whether it needs style-src 'unsafe-inline'",
+      "done": "TipTap can drop it (injectCSS: false and a static CSS file); Mermaid inserts <style> while drawing, so removing unsafe-inline shifts its text measurement; KaTeX loses only \\fcolorbox and \\pmb; Base UI's <style> elements stop with CSPProvider disableStyleElements. Decided in s0-confirm: 'unsafe-inline' stays for Mermaid. Written in docs/base-ui-migration.md, \"What stage 0 checks\""
     },
     {
       "id": "s0-confirm",
       "stage": "0",
-      "title": "The owner confirms the approach and the fallbacks",
+      "title": "Record the decisions taken on the stage 0 results",
       "after": [
         "s0-perf",
         "s0-sx-classify",
@@ -87,8 +93,8 @@
         "s0-icons",
         "s0-inline-styles"
       ],
-      "evidence": "What the owner confirmed and the date",
-      "owner": "work"
+      "evidence": "Each decision with its date, written into docs/base-ui-migration.md",
+      "done": "Decided on 2026-12-10, written in docs/base-ui-migration.md, \"What stage 0 checks\": src/ui components take className for layout only; the search field is built from Menu and Input, or with React Aria for that part alone; the 156 icons are generated from @material-design-icons/svg; style-src 'unsafe-inline' stays for Mermaid, with the reason in AGENTS.md (s4-csp); the five Autocompletes are prototyped in s2-inputs-internals, and the agent chooses Base UI Combobox or React Aria and records why; screenshot differences follow D5; a part Base UI cannot build is composed from Base UI parts, else built with React Aria, and recorded; a ceiling may rise with the reason in the commit message; agents push, open the pull request, run ui:rebaseline and merge once CI passes and the differences stay within D5."
     },
     {
       "id": "s1-docs",
@@ -106,7 +112,7 @@
       "after": [
         "s0-confirm"
       ],
-      "evidence": "The commit with the Base UI package name confirmed; a guard run that rejects an off-grid value in a CSS Module; the CSS rules of the guard that replace its sx-based rules (fonts, radii, spacing, line heights, heights, borders, negative margins, icon sizes, row alignment); and the ESLint rule that rejects imports of Base UI outside src/ui (D3)"
+      "evidence": "The commit that adds @base-ui/react (chosen in s0-api); a guard run that rejects an off-grid value in a CSS Module; the CSS rules of the guard that replace its sx-based rules (fonts, radii, spacing, line heights, heights, borders, negative margins, icon sizes, row alignment); and the ESLint rule that rejects imports of Base UI outside src/ui (D3); and the shared common.json keys, in all 10 locales, for the texts MUI's locale gave (docs/base-ui-target-api.md), which src/ui components set themselves"
     },
     {
       "id": "s1-tokens",
@@ -126,7 +132,7 @@
         "s1-tokens"
       ],
       "evidence": "Written on the branch before the merge: the CSS Modules for hairline, frame, panelFrame, edgeRow, firstLine, markdownBodySx and paneSx, the catalog section showing them and its images looked at",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s1-checks-off-mui",
@@ -149,7 +155,7 @@
         "import:@mui/material/CssBaseline": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s1-media-query",
@@ -174,7 +180,7 @@
         "import:@mui/icons-material/": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s2-actions-calls",
@@ -202,7 +208,7 @@
         "import:@mui/material/CardActionArea@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s2-actions-internals",
@@ -227,7 +233,7 @@
         "import:@mui/material/CardActionArea": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s2-feedback-calls",
@@ -245,7 +251,7 @@
         "import:@mui/material/CircularProgress@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s2-feedback-internals",
@@ -260,7 +266,7 @@
         "import:@mui/material/CircularProgress": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s2-overlays-calls",
@@ -287,7 +293,7 @@
         "pattern:anchorEl@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s2-overlays-internals",
@@ -310,7 +316,7 @@
         "import:@mui/material/DialogActions": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s2-lists-calls",
@@ -331,7 +337,7 @@
         "import:@mui/material/ListSubheader@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s2-lists-internals",
@@ -349,7 +355,7 @@
         "import:@mui/material/ListSubheader": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s2-navigation-calls",
@@ -367,7 +373,7 @@
         "import:@mui/material/Breadcrumbs@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s2-navigation-internals",
@@ -382,7 +388,7 @@
         "import:@mui/material/Breadcrumbs": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s2-inputs-calls",
@@ -403,7 +409,7 @@
         "import:@mui/material/Autocomplete@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s2-inputs-internals",
@@ -420,7 +426,7 @@
         "import:@mui/material/Autocomplete": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s3-mock",
@@ -442,7 +448,7 @@
         "pattern:muiClass@src/components/mock": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s3-components",
@@ -465,7 +471,7 @@
         "pattern:muiClass@src/components": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s3-pages",
@@ -487,7 +493,7 @@
         "pattern:muiClass@src/pages": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s3-merge-requests",
@@ -509,7 +515,7 @@
         "pattern:muiClass@src/features/mergeRequests": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s3-projects",
@@ -531,7 +537,7 @@
         "pattern:muiClass@src/features/projects": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s3-features",
@@ -555,7 +561,7 @@
         "pattern:muiClass@src/features": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s4-theme",
@@ -586,7 +592,7 @@
         "pattern:sxType": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed",
-      "owner": "done"
+      "screens": true
     },
     {
       "id": "s4-build",
@@ -650,8 +656,7 @@
         "s4-docs",
         "s4-perf"
       ],
-      "evidence": "Written on the branch before the merge: the minor version set with npm run version:bump -- minor, and its commit",
-      "owner": "work"
+      "evidence": "Written on the branch before the merge: the minor version set with npm run version:bump -- minor, and its commit"
     }
   ],
   "baseline": {

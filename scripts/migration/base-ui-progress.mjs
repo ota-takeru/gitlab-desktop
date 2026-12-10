@@ -85,8 +85,8 @@ export function planProblems(plan) {
     const measured = step.metrics && Object.keys(step.metrics).length > 0
     if (!measured && !step.evidence) problems.push(`Step "${step.id}" has neither metrics nor evidence`)
     if (!step.evidence && step.done !== undefined) problems.push(`Step "${step.id}" asks for no evidence, so it cannot be marked done by hand`)
-    if (!step.evidence && step.owner) problems.push(`Step "${step.id}" asks for no evidence, so the owner has nothing to mark done`)
-    if (step.owner !== undefined && !OWNER_NOTES[step.owner]) problems.push(`Step "${step.id}" has owner ${JSON.stringify(step.owner)}; use "work" or "done"`)
+    if (step.screens !== undefined && step.screens !== true) problems.push(`Step "${step.id}" has screens ${JSON.stringify(step.screens)}; use true or leave it out`)
+    if (step.screens && !step.evidence) problems.push(`Step "${step.id}" can change the screens but asks for no evidence of what the screenshots showed`)
   }
   for (const step of plan.steps ?? []) {
     for (const before of step.after ?? []) if (!ids.has(before)) problems.push(`Step "${step.id}" waits for unknown step "${before}"`)
@@ -137,7 +137,7 @@ export function evaluate(plan, context) {
       id: step.id,
       stage: step.stage,
       title: step.title,
-      owner: step.owner ?? null,
+      screens: step.screens === true,
       state,
       waitingFor,
       metrics,
@@ -201,11 +201,8 @@ export function fillBaseline(plan, report) {
   return added
 }
 
-// owner "work": the step itself is the owner's. owner "done": an agent does the work, the owner records the acceptance.
-const OWNER_NOTES = {
-  work: 'the owner does this step: an agent stops here and asks',
-  done: 'the owner marks this done: an agent does the work and the gates, leaves done empty and hands over',
-}
+// A step marked screens can change what the screens look like (docs/base-ui-migration.md, "How a step is done").
+const SCREENS_NOTE = 'changes the screens: after CI, rebuild the baseline images with npm run ui:rebaseline, check the differences against D5, then write done'
 
 const MARK = { done: '[x]', 'in progress': '[~]', ready: '[ ]', waiting: '[-]' }
 
@@ -217,7 +214,7 @@ export function formatReport(plan, report, { onlyNext = false } = {}) {
     lines.push(`Steps done: ${finished} of ${report.steps.length}`)
     const total = 'import:@mui/'
     if (report.values.has(total)) lines.push(`MUI imports: ${plan.baseline?.[total] ?? '?'} at the start, ${report.values.get(total)} now`)
-    lines.push('Marks: [x] done, [~] in progress, [ ] can start, [-] waiting for another step, (owner) only the owner marks it done')
+    lines.push('Marks: [x] done, [~] in progress, [ ] can start, [-] waiting for another step, (screens) can change the screens')
   }
   for (const stage of plan.stages ?? []) {
     const inStage = steps.filter((step) => step.stage === stage.id)
@@ -225,7 +222,7 @@ export function formatReport(plan, report, { onlyNext = false } = {}) {
     const finished = inStage.filter((step) => step.state === 'done').length
     lines.push('', onlyNext ? stage.title : `${stage.title} (${finished}/${inStage.length})`)
     for (const step of inStage) {
-      lines.push(`  ${MARK[step.state]} ${step.id}: ${step.title}${step.owner ? ' (owner)' : ''}`)
+      lines.push(`  ${MARK[step.state]} ${step.id}: ${step.title}${step.screens ? ' (screens)' : ''}`)
       if (step.state === 'waiting' && !onlyNext) lines.push(`      waits for ${step.waitingFor.join(', ')}`)
       if (step.state === 'done') continue
       for (const metric of step.metrics) {
@@ -234,7 +231,7 @@ export function formatReport(plan, report, { onlyNext = false } = {}) {
       }
       if (step.codemod && onlyNext) lines.push(`      codemod: node ${step.codemod}`)
       if (step.evidence && onlyNext) lines.push(`      record: ${step.evidence}`)
-      if (step.owner && onlyNext) lines.push(`      ${OWNER_NOTES[step.owner]}`)
+      if (step.screens && onlyNext) lines.push(`      ${SCREENS_NOTE}`)
     }
   }
   if (onlyNext && steps.length === 0) lines.push('No step can start now.')
