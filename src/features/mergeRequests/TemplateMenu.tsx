@@ -1,4 +1,4 @@
-import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined'
+import ArticleOutlinedIcon from '../../ui/icons/ArticleOutlined'
 import Button from '@mui/material/Button'
 import ListItemText from '@mui/material/ListItemText'
 import ListSubheader from '@mui/material/ListSubheader'

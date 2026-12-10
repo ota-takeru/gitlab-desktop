@@ -1,4 +1,4 @@
-import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded'
+import RestartAltRoundedIcon from '../ui/icons/RestartAltRounded'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Tooltip from '@mui/material/Tooltip'

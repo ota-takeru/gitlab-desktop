@@ -1,5 +1,5 @@
-import NotificationsNoneRoundedIcon from '@mui/icons-material/NotificationsNoneRounded'
-import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded'
+import NotificationsNoneRoundedIcon from '../ui/icons/NotificationsNoneRounded'
+import NotificationsRoundedIcon from '../ui/icons/NotificationsRounded'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'

@@ -1,5 +1,5 @@
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import RadioButtonUncheckedRoundedIcon from '@mui/icons-material/RadioButtonUncheckedRounded'
+import CheckCircleRoundedIcon from '../ui/icons/CheckCircleRounded'
+import RadioButtonUncheckedRoundedIcon from '../ui/icons/RadioButtonUncheckedRounded'
 import Button from '@mui/material/Button'
 import Tooltip from '@mui/material/Tooltip'
 

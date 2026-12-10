@@ -1,7 +1,7 @@
-import CallMergeRoundedIcon from '@mui/icons-material/CallMergeRounded'
-import CallSplitRoundedIcon from '@mui/icons-material/CallSplitRounded'
-import DoNotDisturbAltRoundedIcon from '@mui/icons-material/DoNotDisturbAltRounded'
-import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded'
+import CallMergeRoundedIcon from '../ui/icons/CallMergeRounded'
+import CallSplitRoundedIcon from '../ui/icons/CallSplitRounded'
+import DoNotDisturbAltRoundedIcon from '../ui/icons/DoNotDisturbAltRounded'
+import HelpOutlineRoundedIcon from '../ui/icons/HelpOutlineRounded'
 import Box from '@mui/material/Box'
 import Tooltip from '@mui/material/Tooltip'
 

@@ -1,4 +1,4 @@
-import UnfoldMoreRoundedIcon from '@mui/icons-material/UnfoldMoreRounded'
+import UnfoldMoreRoundedIcon from '../../ui/icons/UnfoldMoreRounded'
 import { useMemo, type ReactNode } from 'react'
 
 import { highlightLines, type SyntaxToken } from '../../lib/syntaxHighlight'
