@@ -87,7 +87,8 @@
         "s0-icons",
         "s0-inline-styles"
       ],
-      "evidence": "What the owner confirmed and the date"
+      "evidence": "What the owner confirmed and the date",
+      "owner": true
     },
     {
       "id": "s1-docs",
@@ -105,7 +106,7 @@
       "after": [
         "s0-confirm"
       ],
-      "evidence": "The commit, and a guard run that rejects an off-grid value in a CSS Module"
+      "evidence": "The commit; a guard run that rejects an off-grid value in a CSS Module; and the ESLint rule that rejects imports of Base UI outside src/ui (D3)"
     },
     {
       "id": "s1-tokens",
@@ -148,11 +149,23 @@
       }
     },
     {
+      "id": "s1-media-query",
+      "stage": "1",
+      "title": "Replace useMediaQuery with a matchMedia hook in src/ui",
+      "after": [
+        "s1-ui-setup"
+      ],
+      "metrics": {
+        "import:@mui/material/useMediaQuery": 0
+      }
+    },
+    {
       "id": "s1-icons",
       "stage": "1",
       "title": "Move the icons off @mui/icons-material (D7)",
       "after": [
-        "s0-confirm"
+        "s0-confirm",
+        "s1-ui-setup"
       ],
       "metrics": {
         "import:@mui/icons-material/": 0
@@ -161,7 +174,7 @@
     {
       "id": "s2-actions-calls",
       "stage": "2",
-      "title": "Rewrite the call sites of actions (buttons, links, chips, toggles, checkboxes) to src/ui",
+      "title": "Rewrite the call sites of actions (buttons, links, chips, toggles, checkboxes, card action areas) to src/ui",
       "after": [
         "s1-ui-setup",
         "s1-tokens",
@@ -180,13 +193,15 @@
         "import:@mui/material/Switch@!src/ui": 0,
         "import:@mui/material/Radio@!src/ui": 0,
         "import:@mui/material/RadioGroup@!src/ui": 0,
-        "import:@mui/material/FormControlLabel@!src/ui": 0
-      }
+        "import:@mui/material/FormControlLabel@!src/ui": 0,
+        "import:@mui/material/CardActionArea@!src/ui": 0
+      },
+      "evidence": "The pull request: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)"
     },
     {
       "id": "s2-actions-internals",
       "stage": "2",
-      "title": "Build actions (buttons, links, chips, toggles, checkboxes) on Base UI and CSS Modules",
+      "title": "Build actions (buttons, links, chips, toggles, checkboxes, card action areas) on Base UI and CSS Modules",
       "after": [
         "s2-actions-calls"
       ],
@@ -202,8 +217,11 @@
         "import:@mui/material/Switch": 0,
         "import:@mui/material/Radio": 0,
         "import:@mui/material/RadioGroup": 0,
-        "import:@mui/material/FormControlLabel": 0
-      }
+        "import:@mui/material/FormControlLabel": 0,
+        "import:@mui/material/CardActionArea": 0
+      },
+      "evidence": "The pull request: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "owner": true
     },
     {
       "id": "s2-feedback-calls",
@@ -219,7 +237,8 @@
         "import:@mui/material/Alert@!src/ui": 0,
         "import:@mui/material/Snackbar@!src/ui": 0,
         "import:@mui/material/CircularProgress@!src/ui": 0
-      }
+      },
+      "evidence": "The pull request: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)"
     },
     {
       "id": "s2-feedback-internals",
@@ -232,7 +251,9 @@
         "import:@mui/material/Alert": 0,
         "import:@mui/material/Snackbar": 0,
         "import:@mui/material/CircularProgress": 0
-      }
+      },
+      "evidence": "The pull request: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "owner": true
     },
     {
       "id": "s2-overlays-calls",
@@ -257,7 +278,8 @@
         "import:@mui/material/DialogContentText@!src/ui": 0,
         "import:@mui/material/DialogActions@!src/ui": 0,
         "pattern:anchorEl@!src/ui": 0
-      }
+      },
+      "evidence": "The pull request: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)"
     },
     {
       "id": "s2-overlays-internals",
@@ -278,7 +300,9 @@
         "import:@mui/material/DialogContent": 0,
         "import:@mui/material/DialogContentText": 0,
         "import:@mui/material/DialogActions": 0
-      }
+      },
+      "evidence": "The pull request: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "owner": true
     },
     {
       "id": "s2-lists-calls",
@@ -297,7 +321,8 @@
         "import:@mui/material/ListItemIcon@!src/ui": 0,
         "import:@mui/material/ListItemText@!src/ui": 0,
         "import:@mui/material/ListSubheader@!src/ui": 0
-      }
+      },
+      "evidence": "The pull request: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)"
     },
     {
       "id": "s2-lists-internals",
@@ -313,7 +338,9 @@
         "import:@mui/material/ListItemIcon": 0,
         "import:@mui/material/ListItemText": 0,
         "import:@mui/material/ListSubheader": 0
-      }
+      },
+      "evidence": "The pull request: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "owner": true
     },
     {
       "id": "s2-navigation-calls",
@@ -329,7 +356,8 @@
         "import:@mui/material/Tabs@!src/ui": 0,
         "import:@mui/material/Tab@!src/ui": 0,
         "import:@mui/material/Breadcrumbs@!src/ui": 0
-      }
+      },
+      "evidence": "The pull request: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)"
     },
     {
       "id": "s2-navigation-internals",
@@ -342,7 +370,9 @@
         "import:@mui/material/Tabs": 0,
         "import:@mui/material/Tab": 0,
         "import:@mui/material/Breadcrumbs": 0
-      }
+      },
+      "evidence": "The pull request: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "owner": true
     },
     {
       "id": "s2-inputs-calls",
@@ -361,7 +391,8 @@
         "import:@mui/material/InputAdornment@!src/ui": 0,
         "import:@mui/material/Select@!src/ui": 0,
         "import:@mui/material/Autocomplete@!src/ui": 0
-      }
+      },
+      "evidence": "The pull request: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)"
     },
     {
       "id": "s2-inputs-internals",
@@ -376,7 +407,9 @@
         "import:@mui/material/InputAdornment": 0,
         "import:@mui/material/Select": 0,
         "import:@mui/material/Autocomplete": 0
-      }
+      },
+      "evidence": "The pull request: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "owner": true
     },
     {
       "id": "s3-mock",
@@ -396,7 +429,9 @@
         "pattern:sx@src/components/mock": 0,
         "pattern:slotProps@src/components/mock": 0,
         "pattern:muiClass@src/components/mock": 0
-      }
+      },
+      "evidence": "The pull request: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "owner": true
     },
     {
       "id": "s3-components",
@@ -417,7 +452,9 @@
         "pattern:sx@src/components": 0,
         "pattern:slotProps@src/components": 0,
         "pattern:muiClass@src/components": 0
-      }
+      },
+      "evidence": "The pull request: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "owner": true
     },
     {
       "id": "s3-pages",
@@ -437,7 +474,9 @@
         "pattern:sx@src/pages": 0,
         "pattern:slotProps@src/pages": 0,
         "pattern:muiClass@src/pages": 0
-      }
+      },
+      "evidence": "The pull request: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "owner": true
     },
     {
       "id": "s3-merge-requests",
@@ -457,7 +496,9 @@
         "pattern:sx@src/features/mergeRequests": 0,
         "pattern:slotProps@src/features/mergeRequests": 0,
         "pattern:muiClass@src/features/mergeRequests": 0
-      }
+      },
+      "evidence": "The pull request: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "owner": true
     },
     {
       "id": "s3-projects",
@@ -477,7 +518,9 @@
         "pattern:sx@src/features/projects": 0,
         "pattern:slotProps@src/features/projects": 0,
         "pattern:muiClass@src/features/projects": 0
-      }
+      },
+      "evidence": "The pull request: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "owner": true
     },
     {
       "id": "s3-features",
@@ -499,7 +542,9 @@
         "pattern:sx@src/features": 0,
         "pattern:slotProps@src/features": 0,
         "pattern:muiClass@src/features": 0
-      }
+      },
+      "evidence": "The pull request: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "owner": true
     },
     {
       "id": "s4-theme",
@@ -519,7 +564,8 @@
         "s3-projects",
         "s3-features",
         "s1-icons",
-        "s1-global-css"
+        "s1-global-css",
+        "s1-media-query"
       ],
       "metrics": {
         "import:@mui/": 0,
@@ -581,6 +627,18 @@
         "s0-perf"
       ],
       "evidence": "Both results and where they are recorded"
+    },
+    {
+      "id": "s4-release",
+      "stage": "4",
+      "title": "Release the finished migration as a minor version (D9)",
+      "after": [
+        "s4-csp",
+        "s4-docs",
+        "s4-perf"
+      ],
+      "evidence": "The version and the release that published it",
+      "owner": true
     }
   ],
   "baseline": {
@@ -717,7 +775,8 @@
     "dep:@mui/icons-material": 1,
     "dep:@emotion/react": 1,
     "dep:@emotion/styled": 1,
-    "pattern:muiShapedProp@src/ui": 0
+    "pattern:muiShapedProp@src/ui": 0,
+    "import:@mui/material/CardActionArea@!src/ui": 2
   },
   "ceilings": {
     "import:@mui/icons-material/": 295,

@@ -54,7 +54,7 @@ Not chosen: a wrapper that accepts MUI's props and only redirects the imports. I
 - `src/ui` holds the primitives: every component that wraps Base UI, the text components, and the CSS Modules for the style helpers. Only `src/ui` imports `@base-ui-components/*` (or whatever the package is called at stage 1).
 - `src/components` keeps the app's composite patterns (`Row`, `Bar`, `ListRow`, `PillSelect`, `StatusPill`, `Pane`, `EmptyState` and so on). They are rebuilt on `src/ui` and stay where they are.
 
-The line is "does it wrap a library or define a primitive look". Keeping primitives in their own folder lets a path rule say which code may touch Base UI. Not chosen: putting the primitives into `src/components`, which would need a list of files instead of one folder for that rule.
+The line is "does it wrap a library or define a primitive look". Keeping primitives in their own folder lets a path rule say which code may touch Base UI: stage 1 adds an ESLint rule that rejects imports of Base UI outside `src/ui`. Not chosen: putting the primitives into `src/components`, which would need a list of files instead of one folder for that rule.
 
 ### D4. Two steps per interactive component
 
@@ -64,7 +64,7 @@ For each interactive component:
 
 The temporary use of MUI inside `src/ui` exists only to separate "the API changed" from "the look changed". A simple component may take both steps in one commit when the screens show no difference after the first.
 
-Layout and text (`Box`, `Stack`, `Typography`, `Paper`, `Divider`, `Card`, `Avatar`, `Collapse`, `Fade`) and `sx` have no adapter: they are converted directly, one directory at a time. The style helpers that return `sx` objects (`hairline()`, `frame()`, `panelFrame()`, `edgeRow`, `firstLine()`, `markdownBodySx`, `paneSx`) and the functions that read the MUI theme get CSS Modules equivalents in stage 1, so that stage 3 has something to convert to. The old helpers go in stage 4.
+`CardActionArea` is an interactive component too, in the actions group. Layout and text (`Box`, `Stack`, `Typography`, `Paper`, `Divider`, `Card`, `CardContent`, `Avatar`, `Collapse`, `Fade`) and `sx` have no adapter: they are converted directly, one directory at a time. The style helpers that return `sx` objects (`hairline()`, `frame()`, `panelFrame()`, `edgeRow`, `firstLine()`, `markdownBodySx`, `paneSx`) and the functions that read the MUI theme get CSS Modules equivalents in stage 1, so that stage 3 has something to convert to. `useMediaQuery` is replaced by a `matchMedia` hook in `src/ui` in stage 1. The old helpers go in stage 4.
 
 Not chosen: converting everything at once, which leaves nothing to compare against; and swapping internals under MUI-shaped props, which D2 rules out.
 
@@ -73,7 +73,7 @@ Not chosen: converting everything at once, which leaves nothing to compare again
 - **Values the app's rules define** stay exact: control heights (32px, 28px dense, 24px dense buttons), the 4px grid, icon sizes, row heights, text centring, both themes, focus visibility. The rules in `tests/visual/grid.visual.ts`, `text-centre.visual.ts` and `a11y.visual.ts` do not change. Where a check finds elements through MUI classes (for example `src/lib/gridAudit.ts` skips `.MuiInputBase-root`), stage 1 moves it to a marker of the app's own first, without changing what it checks.
 - **Details that only came from MUI** may change: inner padding that the rules do not fix, DOM nesting, how the focus ring is drawn. Screenshot differences of this kind are reviewed by eye and the baselines rebuilt (see "How a step is done"). The commit names the step and says why the difference is acceptable.
 
-A call-site step (D4 step 1) must not change any screenshot. A difference there is a bug in the codemod or the adapter.
+A call-site step (D4 step 1) must not change an existing screenshot. A difference there is a bug in the codemod or the adapter. The only new images are those of the catalog sections the step adds, which the owner looks at and commits with `npm run ui:rebaseline`.
 
 The screenshots do not show every call site. So a call-site step is accepted on three things together: the screenshots, the unit tests, and a review of the codemod's list of rewritten and hand-rewritten places.
 
@@ -91,24 +91,24 @@ Colors, typography and the grid stay defined once. A script generates CSS custom
 
 `npm run migration:check` fails when a counted MUI use goes above its ceiling in the plan file, or when a `@mui` or `@emotion` module that is not in the plan appears. It runs in `npm run build`, so CI and every branch see it. A branch that has to add MUI raises the ceiling in the plan file, and the raise shows in its diff.
 
-After a step lowers a count, `npm run migration:progress -- --ratchet` lowers the ceilings to the new counts. Ceilings are kept one line per module or pattern. Two branches that lower the same line conflict in the plan file; resolve it by taking either value and running `--ratchet` again after the merge. Since counts only go down, a merged branch cannot exceed a ceiling the other branch lowered unless it added MUI.
+After a step lowers a count, `npm run migration:progress -- --ratchet` lowers the ceilings to the new counts. A forgotten ratchet would leave room to add MUI back, so the gates of a step run `npm run migration:check -- --strict`, which also fails on a count below its ceiling. CI runs the check without `--strict`, because two merged branches can leave a count below a ceiling that neither of them saw, and that must not stop a release. Ceilings are kept one line per module or pattern. Two branches that lower the same line conflict in the plan file; resolve it by taking either value and running `--ratchet` again after the merge. Since counts only go down, a merged branch cannot exceed a ceiling the other branch lowered unless it added MUI.
 
 ### D9. Branches, releases and approvals
 
 - Each wave or directory is a branch from `main` in its own worktree and one pull request, so other branches can merge in between.
-- Every merge to `main` that changes more than documentation publishes a signed release (AGENTS.md). Intermediate states of the migration are released this way: each pull request is accepted only when its screens are acceptable as they are. The version follows AGENTS.md: the automatic patch bump for each wave, and `minor` when stage 4 finishes.
+- Every merge to `main` that changes more than documentation publishes a signed release (AGENTS.md). Intermediate states of the migration are released this way: each pull request is accepted only when its screens are acceptable as they are. The version follows AGENTS.md: the automatic patch bump for each wave, and `minor` when stage 4 finishes (the last step, `s4-release`).
 - An agent may do everything up to a local commit: codemods, hand rewrites, the gates, the plan file. Pushing, `npm run ui:rebaseline` (it starts a GitHub workflow and commits images), looking at changed screenshots, and merging wait for the owner.
 - `npm run pr:land` is not used for a migration pull request when screenshots differ, because it rebuilds and merges images no one has seen. Run `npm run ui:rebaseline`, look at the images, then merge.
 - While the migration runs, AGENTS.md allows Base UI next to MUI (the "second component library" rule) and says that new UI code uses `src/ui`, and `docs/ui-design.md` gains a section on writing CSS Modules: where values live, how tokens are used, and that both ways exist until stage 4. Stage 4 removes the MUI wording.
 
 ## Stages
 
-Each stage is a group of steps in the plan file. A step lists the steps it waits for, and either a measured target (a count that must reach a value) or, for work that cannot be counted, the evidence to record.
+Each stage is a group of steps in the plan file. A step lists the steps it waits for, a measured target (counts that must reach a value), the evidence to record, or both. A step of stage 2 or 3 has both: its counts show the conversion, and its evidence records the acceptance of D5. The steps whose acceptance includes looking at screenshots, and `s0-confirm` and `s4-release`, are the owner's.
 
 | Stage | What it does | Finished when |
 |---|---|---|
 | 0. Prepare | Record `npm run perf` at the start; classify `sx` (static, token-only, dynamic); define the target API (D2) and check Base UI's built-in texts for the 10 locales; prototype the search field with the Base UI Combobox; find the icon package (D7); list the libraries other than MUI that need inline styles (Mermaid, KaTeX, TipTap and others); the owner confirms the approach | Every item is recorded. For a part the prototype shows Base UI cannot build, the fallback is chosen (Base UI parts composed by the app, or React Aria for that part) |
-| 1. Foundation | AGENTS.md and `docs/ui-design.md` for the migration (D9); `src/ui`, CSS Modules conventions and the design guard for CSS; the token CSS (D6); CSS Modules equivalents of the style helpers (D4); checks and tests moved off MUI classes (D5); global styles in place of `CssBaseline`; the icon swap (D7) | No icon import from MUI and no `CssBaseline` is left, and `src/ui` builds with the guard |
+| 1. Foundation | AGENTS.md and `docs/ui-design.md` for the migration (D9); `src/ui`, CSS Modules conventions and the design guard for CSS; the token CSS (D6); CSS Modules equivalents of the style helpers and a `matchMedia` hook (D4); checks and tests moved off MUI classes (D5); global styles in place of `CssBaseline`; the icon swap (D7) | No icon import from MUI, no `CssBaseline` and no `useMediaQuery` is left, and `src/ui` builds with the guard |
 | 2. Interactive components | D4 for each group: actions, feedback, overlays, lists, navigation, inputs | No `@mui/material` import of these components is left anywhere |
 | 3. Layout, text and `sx` | Direct conversion per directory, including `src/pages/UiCatalogPage.tsx` | No MUI import, `sx`, `slotProps` or `.Mui*` class is left in the directory |
 | 4. Removal | See below | No MUI dependency is left and the documents describe the new stack |
@@ -116,7 +116,7 @@ Each stage is a group of steps in the plan file. A step lists the steps it waits
 Stages 2 and 3 may overlap: a directory in stage 3 can start once the interactive components it uses have finished their call-site step.
 
 Stage 4 removes everything a search for `@mui`, `@emotion` and `Mui` finds:
-- the MUI theme in `src/theme.ts`, the old style helpers, and the MUI locale texts in `src/App.tsx`
+- the MUI theme in `src/theme.ts` and `src/theme.test.ts`, the old style helpers, and the files outside the stage 3 directories: `src/App.tsx` (its `sx` and the MUI locale texts), `src/main.tsx` (the `ThemeProvider`) and `src/App.test.tsx`
 - the `mui` chunk in `vite.config.ts`
 - the MUI rules in `scripts/design-guard.mjs` (such as the `MuiButton-size` rule and the handling of `theme.ts`)
 - the `@mui/*` and `@emotion/*` dependencies
@@ -128,11 +128,11 @@ Stage 4 removes everything a search for `@mui`, `@emotion` and `Mui` finds:
 ## How a step is done
 
 1. `npm run migration:progress -- --next` lists the steps whose prerequisites are done.
-2. Take one step. Run its codemod under `scripts/migration/codemods/` if it has one, then rewrite what the codemod listed.
-3. Run the gates locally: `npm run design:guard`, `npm run migration:check`, `npm run lint`, `npm run test`, `npm run build` and `npm run ui:check`.
-4. For a measured step, `npm run migration:progress` shows it done once its counts reach the targets. For an evidence step, write the evidence (what was decided or checked, and where the record is) into its `done` field.
-5. Run `npm run migration:progress -- --ratchet` and commit the code and the plan file together.
-6. The owner pushes, opens the pull request, waits for the `ui-preview` job, and where D5 allows a screenshot difference runs `npm run ui:rebaseline`, looks at the images, and merges.
+2. Take one step. If `scripts/migration/codemods/<step id>.mjs` exists, `--next` shows it: run it, then rewrite what it listed. A codemod for a step is named after the step.
+3. Run the gates locally: `npm run design:guard`, `npm run lint`, `npm run test`, `npm run build` and `npm run ui:check`.
+4. For a measured step, `npm run migration:progress` shows it done once its counts reach the targets. For an evidence step, write the evidence (what was decided or checked, and where the record is) into its `done` field. A step marked `(owner)`, such as `s0-confirm`, is done only by the owner: an agent stops there and asks.
+5. Run `npm run migration:progress -- --ratchet`, then `npm run migration:check -- --strict`, and commit the code and the plan file together.
+6. The owner pushes, opens the pull request, waits for the `ui-preview` job, and where D5 allows a screenshot difference runs `npm run ui:rebaseline`, looks at the images, merges, and writes the pull request into the step's `done` field.
 
 Steps 1 to 5 are what an agent runs on its own; step 6 waits for the owner (D9).
 
@@ -150,12 +150,14 @@ A count can be limited to a path: `pattern:sx@src/pages` counts only under `src/
 What it reports:
 - With no option: each stage and step with its state (done, in progress, can start, waiting) and, for a step that is not done, the counts from the start to the target.
 - `--next`: the steps that can start now, with what an evidence step must record.
-- `--check`: fails on a count above its ceiling, a `@mui` or `@emotion` module missing from the plan, an evidence step marked done before its prerequisites, or a broken plan file (duplicate ids, unknown prerequisites, cycles, undefined patterns).
+- `--check`: fails on a count above its ceiling, a `@mui` or `@emotion` module missing from the plan, an evidence-only step marked done before its prerequisites, or a broken plan file (duplicate ids, unknown prerequisites, cycles, undefined patterns, `done` or `owner` on a step that asks for no evidence). With `--strict` it also fails on a count below its ceiling.
 - `--ratchet`: lowers each ceiling to its current count. It never raises one.
 - `--baseline`: records the count at the start for metrics that have none, such as those of a step added later. It never overwrites one.
 - `--json`: the same report as JSON, for an agent.
 
-A measured step is done only when its counts reach the targets, so it cannot be marked done by hand. An evidence step is done when its `done` field holds the evidence.
+A step is done when its counts reach the targets and, if it asks for evidence, its `done` field holds the evidence. Counts cannot be marked done by hand. A step with `"owner": true` is the owner's to mark done; the report shows it with `(owner)`, and `--next` says that an agent stops there.
+
+The plan file was written once at the start, with the ceilings and the baseline of every metric counted on `fc48b7b`. From then on it is edited by hand (new steps, a raised ceiling with its reason in the commit) and by `--ratchet` and `--baseline`. `npm run migration:progress` and `npm run migration:check` are listed in the README's table of commands.
 
 ## Not yet verified
 

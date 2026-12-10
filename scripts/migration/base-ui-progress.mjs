@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -83,9 +83,9 @@ export function planProblems(plan) {
     else if (ids.has(step.id)) problems.push(`Step id "${step.id}" is used twice`)
     ids.add(step.id)
     const measured = step.metrics && Object.keys(step.metrics).length > 0
-    if (measured && step.evidence) problems.push(`Step "${step.id}" has both metrics and evidence; give it one`)
     if (!measured && !step.evidence) problems.push(`Step "${step.id}" has neither metrics nor evidence`)
-    if (measured && step.done !== undefined) problems.push(`Step "${step.id}" is measured, so it cannot be marked done by hand`)
+    if (!step.evidence && step.done !== undefined) problems.push(`Step "${step.id}" asks for no evidence, so it cannot be marked done by hand`)
+    if (!step.evidence && step.owner) problems.push(`Step "${step.id}" asks for no evidence, so the owner has nothing to mark done`)
   }
   for (const step of plan.steps ?? []) {
     for (const before of step.after ?? []) if (!ids.has(before)) problems.push(`Step "${step.id}" waits for unknown step "${before}"`)
@@ -117,9 +117,9 @@ export function evaluate(plan, context) {
   const done = new Map()
   for (const step of plan.steps) {
     const measured = Object.entries(step.metrics ?? {})
-    done.set(step.id, measured.length > 0
-      ? measured.every(([key, target]) => values.get(key) <= target)
-      : typeof step.done === 'string' && step.done.trim() !== '')
+    const reached = measured.every(([key, target]) => values.get(key) <= target)
+    const recorded = !step.evidence || (typeof step.done === 'string' && step.done.trim() !== '')
+    done.set(step.id, reached && recorded)
   }
   const steps = plan.steps.map((step) => {
     const metrics = Object.entries(step.metrics ?? {}).map(([key, target]) => ({
@@ -131,16 +131,31 @@ export function evaluate(plan, context) {
     const waitingFor = (step.after ?? []).filter((id) => !done.get(id))
     const moved = metrics.some((metric) => metric.baseline !== null && metric.current < metric.baseline)
     const state = done.get(step.id) ? 'done' : waitingFor.length > 0 ? 'waiting' : moved ? 'in progress' : 'ready'
-    return { id: step.id, stage: step.stage, title: step.title, state, waitingFor, metrics, evidence: step.evidence ?? null, done: step.done ?? null }
+    const codemod = `scripts/migration/codemods/${step.id}.mjs`
+    return {
+      id: step.id,
+      stage: step.stage,
+      title: step.title,
+      owner: step.owner === true,
+      state,
+      waitingFor,
+      metrics,
+      evidence: step.evidence ?? null,
+      done: step.done ?? null,
+      codemod: existsSync(join(context.root, codemod)) ? codemod : null,
+    }
   })
   return { values, steps }
 }
 
-export function checkProblems(plan, context, report) {
+// strict: also fail on a count below its ceiling, so a step cannot be committed without --ratchet.
+// CI runs without it, because two merged branches can leave a count below a ceiling that neither of them saw.
+export function checkProblems(plan, context, report, { strict = false } = {}) {
   const problems = []
   for (const [key, ceiling] of Object.entries(plan.ceilings ?? {})) {
     const current = report.values.get(key)
     if (current > ceiling) problems.push(`${key} is ${current}, above its ceiling of ${ceiling}`)
+    else if (strict && current < ceiling) problems.push(`${key} is ${current}, below its ceiling of ${ceiling}: run npm run migration:progress -- --ratchet`)
   }
   const importCeilings = Object.keys(plan.ceilings ?? {}).map(parseMetric).filter((metric) => metric?.kind === 'import')
   const untracked = new Map()
@@ -185,21 +200,6 @@ export function fillBaseline(plan, report) {
   return added
 }
 
-// The first ceilings: every MUI and Emotion module the code imports, icons as one prefix, and the plan's patterns.
-export function initialCeilings(plan, context) {
-  const keys = new Set()
-  for (const file of context.files) {
-    for (const module of file.imports) {
-      if (!TRACKED_MODULE.test(module)) continue
-      keys.add(module.startsWith('@mui/icons-material/') ? 'import:@mui/icons-material/' : `import:${module}`)
-    }
-  }
-  for (const name of Object.keys(plan.patterns ?? {})) keys.add(`pattern:${name}`)
-  const ceilings = {}
-  for (const key of [...keys].sort()) ceilings[key] = measure(key, { ...context, plan })
-  return ceilings
-}
-
 const MARK = { done: '[x]', 'in progress': '[~]', ready: '[ ]', waiting: '[-]' }
 
 export function formatReport(plan, report, { onlyNext = false } = {}) {
@@ -210,7 +210,7 @@ export function formatReport(plan, report, { onlyNext = false } = {}) {
     lines.push(`Steps done: ${finished} of ${report.steps.length}`)
     const total = 'import:@mui/'
     if (report.values.has(total)) lines.push(`MUI imports: ${plan.baseline?.[total] ?? '?'} at the start, ${report.values.get(total)} now`)
-    lines.push('Marks: [x] done, [~] in progress, [ ] can start, [-] waiting for another step')
+    lines.push('Marks: [x] done, [~] in progress, [ ] can start, [-] waiting for another step, (owner) only the owner marks it done')
   }
   for (const stage of plan.stages ?? []) {
     const inStage = steps.filter((step) => step.stage === stage.id)
@@ -218,14 +218,16 @@ export function formatReport(plan, report, { onlyNext = false } = {}) {
     const finished = inStage.filter((step) => step.state === 'done').length
     lines.push('', onlyNext ? stage.title : `${stage.title} (${finished}/${inStage.length})`)
     for (const step of inStage) {
-      lines.push(`  ${MARK[step.state]} ${step.id}: ${step.title}`)
+      lines.push(`  ${MARK[step.state]} ${step.id}: ${step.title}${step.owner ? ' (owner)' : ''}`)
       if (step.state === 'waiting' && !onlyNext) lines.push(`      waits for ${step.waitingFor.join(', ')}`)
       if (step.state === 'done') continue
       for (const metric of step.metrics) {
         if (metric.current <= metric.target) continue
         lines.push(`      ${metric.key}: ${metric.baseline ?? '?'} at the start, ${metric.current} now, target ${metric.target}`)
       }
+      if (step.codemod && onlyNext) lines.push(`      codemod: node ${step.codemod}`)
       if (step.evidence && onlyNext) lines.push(`      record: ${step.evidence}`)
+      if (step.owner && onlyNext) lines.push('      only the owner marks this done: an agent stops here and asks')
     }
   }
   if (onlyNext && steps.length === 0) lines.push('No step can start now.')
@@ -233,18 +235,18 @@ export function formatReport(plan, report, { onlyNext = false } = {}) {
 }
 
 const DEFAULT_PLAN = 'scripts/migration/base-ui-plan.json'
-const USAGE = `Usage: node scripts/migration/base-ui-progress.mjs [--next | --check | --ratchet | --baseline | --init] [--json]
+const USAGE = `Usage: node scripts/migration/base-ui-progress.mjs [--next | --check [--strict] | --ratchet | --baseline] [--json]
   (no option)  every step with its state and remaining counts
   --next       the steps that can start now
   --check      fail on a count above its ceiling, an untracked MUI or Emotion module, or a broken plan
+  --strict     with --check, also fail on a count below its ceiling (a step not yet ratcheted)
   --ratchet    lower each ceiling to its current count (never raises one)
   --baseline   record the starting count of metrics that have none
-  --init       write the first ceilings; refused once the plan has ceilings
   --json       print the report as JSON`
 
 export function run(argv, { root, planPath = DEFAULT_PLAN, out = console.log, err = console.error } = {}) {
   const flags = new Set(argv)
-  const known = ['--next', '--check', '--ratchet', '--baseline', '--init', '--json', '--help']
+  const known = ['--next', '--check', '--strict', '--ratchet', '--baseline', '--json', '--help']
   const unknown = argv.filter((arg) => !known.includes(arg))
   if (unknown.length > 0 || flags.has('--help')) {
     ;(unknown.length > 0 ? err : out)(USAGE)
@@ -258,16 +260,9 @@ export function run(argv, { root, planPath = DEFAULT_PLAN, out = console.log, er
     err(`The plan file ${planPath} has problems:\n${problems.map((problem) => `  - ${problem}`).join('\n')}`)
     return 1
   }
-  const context = { files: scanSources(root), pkg: readPackage(root), plan }
-  if (flags.has('--init')) {
-    if (Object.keys(plan.ceilings ?? {}).length > 0) {
-      err('The plan already has ceilings. --init writes only the first ones; use --ratchet to lower them.')
-      return 1
-    }
-    plan.ceilings = initialCeilings(plan, context)
-  }
+  const context = { root, files: scanSources(root), pkg: readPackage(root), plan }
   const report = evaluate(plan, context)
-  if (flags.has('--init') || flags.has('--baseline')) {
+  if (flags.has('--baseline')) {
     const added = fillBaseline(plan, report)
     save()
     out(added.length > 0 ? `Recorded the baseline of:\n${added.map((line) => `  ${line}`).join('\n')}` : 'Every metric already has a baseline.')
@@ -280,9 +275,9 @@ export function run(argv, { root, planPath = DEFAULT_PLAN, out = console.log, er
     return 0
   }
   if (flags.has('--check')) {
-    const found = checkProblems(plan, context, report)
+    const found = checkProblems(plan, context, report, { strict: flags.has('--strict') })
     if (found.length > 0) {
-      err(`Migration check failed (docs/base-ui-migration.md, D7):\n${found.map((problem) => `  - ${problem}`).join('\n')}`)
+      err(`Migration check failed (docs/base-ui-migration.md, D8):\n${found.map((problem) => `  - ${problem}`).join('\n')}`)
       return 1
     }
     out('Migration check passed.')

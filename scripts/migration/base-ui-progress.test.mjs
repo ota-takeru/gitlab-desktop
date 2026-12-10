@@ -89,38 +89,19 @@ test('derives the state of each step and lists the ones that can start', () => {
     { id: 'gone', stage: '1', title: 'Gone', after: [], metrics: { 'import:@mui/material/Select': 0 } },
     { id: 'moving', stage: '1', title: 'Moving', after: ['gone'], metrics: { 'import:@mui/material/Box': 0 } },
     { id: 'record', stage: '1', title: 'Record', after: [], evidence: 'what was decided' },
+    { id: 'confirm', stage: '1', title: 'Confirm', after: [], evidence: 'what the owner confirmed', owner: true },
     { id: 'later', stage: '1', title: 'Later', after: ['record'], metrics: { 'import:@mui/material/Tabs': 0 } },
   ]
   const root = project(files, basePlan({ steps, baseline: { 'import:@mui/material/Box': 3, 'import:@mui/material/Select': 1 } }))
   try {
     const states = Object.fromEntries(JSON.parse(exec(root, ['--json']).out).steps.map((step) => [step.id, step.state]))
-    deepEqual(states, { gone: 'done', moving: 'in progress', record: 'ready', later: 'waiting' })
+    deepEqual(states, { gone: 'done', moving: 'in progress', record: 'ready', confirm: 'ready', later: 'waiting' })
     const next = exec(root, ['--next']).out
     match(next, /moving/)
     match(next, /record: what was decided/)
+    match(next, /confirm: Confirm \(owner\)\n.*\n\s+only the owner marks this done/)
     equal(next.includes('later'), false)
     equal(next.includes('gone'), false)
-  } finally {
-    rmSync(root, { force: true, recursive: true })
-  }
-})
-
-test('the first ceilings cover every MUI module, icons as one prefix, and the patterns, and are written once', () => {
-  const root = project(files, basePlan())
-  try {
-    equal(exec(root, ['--init']).status, 0)
-    deepEqual(readPlan(root).ceilings, {
-      'import:@mui/icons-material/': 1,
-      'import:@mui/material/Box': 1,
-      'import:@mui/material/Tab': 1,
-      'import:@mui/material/Tabs': 1,
-      'import:@mui/material/Tooltip': 2,
-      'pattern:sx': 2,
-    })
-    equal(readPlan(root).baseline['import:@mui/material/Tooltip'], 2)
-    const again = exec(root, ['--init'])
-    equal(again.status, 1)
-    match(again.err, /already has ceilings/)
   } finally {
     rmSync(root, { force: true, recursive: true })
   }
@@ -166,7 +147,7 @@ test('the ratchet lowers ceilings to the current counts and never raises one', (
   }
 })
 
-test('finds broken plans: duplicate ids, unknown prerequisites, cycles, hand-marked measured steps, undefined patterns', () => {
+test('finds broken plans: duplicate ids, unknown prerequisites, cycles, done or owner without evidence, undefined patterns', () => {
   const problems = planProblems(basePlan({
     steps: [
       { id: 'a', after: ['b'], evidence: 'x' },
@@ -174,12 +155,14 @@ test('finds broken plans: duplicate ids, unknown prerequisites, cycles, hand-mar
       { id: 'b', evidence: 'x' },
       { id: 'c', after: ['missing'], metrics: { 'pattern:nope': 0 }, done: 'yes' },
       { id: 'd' },
+      { id: 'e', metrics: { 'pattern:sx': 0 }, owner: true },
     ],
   }))
+  match(problems.join('\n'), /"e" asks for no evidence, so the owner has nothing to mark done/)
   match(problems.join('\n'), /"b" is used twice/)
   match(problems.join('\n'), /unknown step "missing"/)
   match(problems.join('\n'), /wait for each other/)
-  match(problems.join('\n'), /"c" is measured, so it cannot be marked done by hand/)
+  match(problems.join('\n'), /"c" asks for no evidence, so it cannot be marked done by hand/)
   match(problems.join('\n'), /pattern:nope" names an undefined pattern/)
   match(problems.join('\n'), /"d" has neither metrics nor evidence/)
 })
@@ -212,6 +195,49 @@ test('counts every form that loads a module, including module augmentation, but 
   try {
     const { values } = JSON.parse(exec(root, ['--json']).out)
     deepEqual(values, { 'import:@mui/': 6, 'import:@mui/material/styles': 3 })
+  } finally {
+    rmSync(root, { force: true, recursive: true })
+  }
+})
+
+test('a step with both counts and evidence is done only when the counts reach the targets and the evidence is written', () => {
+  const steps = [
+    { id: 'counted', stage: '1', title: 'Counted', metrics: { 'import:@mui/material/Select': 0 }, evidence: 'the review' },
+    { id: 'recorded', stage: '1', title: 'Recorded', metrics: { 'import:@mui/material/Select': 0 }, evidence: 'the review', done: 'PR 70' },
+    { id: 'early', stage: '1', title: 'Early', metrics: { 'import:@mui/material/Box': 0 }, evidence: 'the review', done: 'PR 71' },
+  ]
+  const root = project(files, basePlan({ steps }))
+  try {
+    const states = Object.fromEntries(JSON.parse(exec(root, ['--json']).out).steps.map((step) => [step.id, step.state]))
+    deepEqual(states, { counted: 'ready', recorded: 'done', early: 'ready' })
+  } finally {
+    rmSync(root, { force: true, recursive: true })
+  }
+})
+
+test('the strict check also fails on a count below its ceiling, and the plain check does not', () => {
+  const ceilings = { 'import:@mui/icons-material/': 1, 'import:@mui/material/Box': 3, 'import:@mui/material/Tab': 1, 'import:@mui/material/Tabs': 1, 'import:@mui/material/Tooltip': 2, 'pattern:sx': 2 }
+  const root = project(files, basePlan({ ceilings }))
+  try {
+    equal(exec(root, ['--check']).status, 0)
+    const strict = exec(root, ['--check', '--strict'])
+    equal(strict.status, 1)
+    match(strict.err, /import:@mui\/material\/Box is 1, below its ceiling of 3: run npm run migration:progress -- --ratchet/)
+  } finally {
+    rmSync(root, { force: true, recursive: true })
+  }
+})
+
+test('shows the codemod named after a step when it exists', () => {
+  const steps = [
+    { id: 'with', stage: '1', title: 'With', metrics: { 'import:@mui/material/Box': 0 } },
+    { id: 'without', stage: '1', title: 'Without', metrics: { 'import:@mui/material/Tab': 0 } },
+  ]
+  const root = project({ ...files, 'scripts/migration/codemods/with.mjs': '' }, basePlan({ steps }))
+  try {
+    const next = exec(root, ['--next']).out
+    match(next, /with: With\n.*\n\s+codemod: node scripts\/migration\/codemods\/with\.mjs/)
+    equal(JSON.parse(exec(root, ['--json']).out).steps[1].codemod, null)
   } finally {
     rmSync(root, { force: true, recursive: true })
   }
