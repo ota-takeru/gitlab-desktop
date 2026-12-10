@@ -26,6 +26,7 @@ When the run ends, the report is in `output/perf/<time>/report.md`. Git ignores 
 | `--runs <n>` | 5 | Number of rounds, each measuring every target once. |
 | `--cpu <rate>` | 4 | How many times slower the CPU runs, 1 being full speed. |
 | `--low-memory` | off | Starts the app with memory pressure simulated (`&lowMemory`). |
+| `--auto-refresh` | off | Leaves 自動更新 (auto refresh) on. Without it, the script switches 自動更新 off, as described under "What is measured". |
 | `--diff-lines <n>` | 3000 | Number of lines in the first diff file. Every fifth line is changed and shows as a removed row and an added row, so 3,000 lines show as 3,600 rows. |
 | `--files <n>` | 40 | Number of extra diff files, 120 lines each. |
 | `--threads <n>` | 60 | Number of threads added to the discussion, 3 comments each. |
@@ -36,6 +37,8 @@ To see how a screen slows down as the data grows, measure the same target with `
 ## What is measured
 
 Each run opens the fixture client (`?fixture=ready`) in a new browser context of headless Edge, at 1280×840. It then goes through these steps. Every MR of the fixture gets the large data. The scenario opens MR 101-42.
+
+自動更新 (auto refresh) is off during the runs, as if switched off in the settings. With 自動更新 on, the app reads the open MR, the MR list, the to-do list and approvals again every 60 s (180 s with `--low-memory`), and when the window gets focus. It then renders them again. When such a read falls inside a step, the time of reading and rendering is added to the step. The script switches 自動更新 off by changing what the app reads from `personal-workspace` in `localStorage`, where the app stores its personal workspace. What is stored is left as it is. The report says whether this worked in every run. An older commit that stores the setting elsewhere keeps 自動更新 on.
 
 | Step | Action | Conditions |
 | --- | --- | --- |
@@ -102,6 +105,10 @@ The report also gives how busy the whole PC was during the runs, including the b
 
 Compare only targets measured in the same `npm run perf`, not results from different runs.
 
+The report also gives the accessibility modes of Edge. The script reads them from `edge://accessibility` before and after the runs. While web accessibility is on, the browser keeps an accessibility tree and updates it as the page changes. The measured times of the steps include these updates. In a trace of a diff scroll on 2026-12-09, the main thread worked for 5.1 s. Updating the accessibility tree took 2.1 s of that.
+
+On the PC the scripts were written on, web accessibility was on in the trace above, although nothing asked for it. It was off before and after the runs of `output/perf/refresh-off-1x`. Why and when Edge switches it on is not known, so compare targets measured in the same `npm run perf` only.
+
 `results.jsonl` has every number of every run. This includes the count of layouts, the count of style recalculations, and the number of frames of 50 ms or more. `meta.json` records the options, the commits and the PC.
 
 ## Writing the results down
@@ -137,6 +144,7 @@ Timed out steps: "step … timed out" means the step did not end within 60 s. Ei
 
 - WebView2, which the product runs on, and the native side. The client runs in Edge on fixed data, with no GitLab connection and no Tauri.
 - Memory pressure from the system. `--low-memory` only switches the app's own memory-pressure rules on.
+- Whether the users' WebView2 has web accessibility on. Whenever Edge had web accessibility on, the numbers include the time spent updating the accessibility tree.
 - Rapid clicks and switching between several open MRs. To measure them, add steps to `runOnce` in `scripts/perf/run.mjs`, and conditions and actions to `scripts/perf/inpage.js`.
 - Frames during page load.
 

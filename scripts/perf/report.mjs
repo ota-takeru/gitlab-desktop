@@ -61,6 +61,18 @@ export function writeReport(folder) {
   const failures = records.filter((r) => r.failure)
   const busy = records.map((r) => r.machineBusyPct)
   lines.push(`Machine busy during runs: ${Math.min(...busy)}–${Math.max(...busy)}% (median ${median(busy)}%). ${failures.length ? `**${failures.length} run(s) failed**; see results.jsonl.` : 'No run failed.'}`)
+  const ran = records.filter((r) => !r.failure)
+  if (meta.autoRefresh) lines.push('', '自動更新 (auto refresh) was left on: open reviews are read again every 60 s, which may fall inside a step.')
+  else if (ran.length) {
+    const off = ran.filter((r) => r.autoRefreshOffReads > 0).length
+    lines.push('', off === ran.length ? `自動更新 (auto refresh) was off in every run.` : `**自動更新 (auto refresh) could not be switched off in ${ran.length - off} of ${ran.length} runs**: their builds store the setting elsewhere, so reads every 60 s may fall inside a step.`)
+  }
+  const modes = (m) => (!m ? 'not read' : m.error ? `not read (${m.error})` : `web ${m.web ? 'on' : 'off'}, native ${m.native ? 'on' : 'off'}`)
+  const a11y = meta.accessibility
+  if (a11y) {
+    const on = a11y.before?.web || a11y.after?.web
+    lines.push('', `Accessibility (edge://accessibility) before the runs: ${modes(a11y.before)}; after them: ${modes(a11y.after)}.${on ? ' **Web accessibility was on at least part of the time: the numbers include updating the accessibility tree.**' : ''}`)
+  }
   const errors = records.flatMap((r) => r.errors ?? [])
   if (errors.length) lines.push('', `Page errors: ${[...new Set(errors)].slice(0, 5).map((e) => `\`${e.split('\n')[0]}\``).join(', ')}`)
   const others = targets.slice(1)

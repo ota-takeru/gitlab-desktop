@@ -9,7 +9,7 @@
 // With no --target, the worktree alone is measured. Give two to compare, for example
 // `--target main --target worktree`: the first is the base the others are compared with.
 // See docs/performance.md.
-/* global window */ // in the callbacks run in the page
+/* global window, document */ // in the callbacks run in the page
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
@@ -17,7 +17,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
+import { chromium } from '@playwright/test'
 import { metricsObject, stepMetrics } from './stats.mjs'
 import { writeReport } from './report.mjs'
 
@@ -30,6 +30,7 @@ const { values: args } = parseArgs({
     runs: { type: 'string', default: '5' },
     cpu: { type: 'string', default: '4' },
     'low-memory': { type: 'boolean', default: false },
+    'auto-refresh': { type: 'boolean', default: false },
     'diff-lines': { type: 'string', default: '3000' },
     files: { type: 'string', default: '40' },
     threads: { type: 'string', default: '60' },
@@ -41,6 +42,7 @@ const data = { diffLines: Number(args['diff-lines']), files: Number(args.files),
 const runs = Number(args.runs)
 const cpu = Number(args.cpu)
 const lowMemory = args['low-memory']
+const autoRefresh = args['auto-refresh']
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
 const out = path.resolve(args.out ?? path.join(repo, 'output/perf', stamp))
 const buildsDir = path.join(repo, 'output/perf/builds')
@@ -122,7 +124,26 @@ function busyPct(start, end) {
 
 const firstFileRows = data.diffLines + Math.ceil(data.diffLines / 5)
 const inpage = fs.readFileSync(path.join(here, 'inpage.js'), 'utf8')
-const perfConfig = { mr: MR, changesTab: CHANGES_TAB, firstFile: 'src/gen/file0.ts', firstFileRows }
+const perfConfig = { mr: MR, changesTab: CHANGES_TAB, firstFile: 'src/gen/file0.ts', firstFileRows, autoRefresh }
+
+/**
+ * The browser's accessibility modes, from edge://accessibility. When web accessibility is on,
+ * Blink keeps an accessibility tree and updates it as the page changes, which takes time in the
+ * steps; Edge may switch it on by itself, as it did on the PC these scripts were written on.
+ */
+async function accessibilityModes(browser) {
+  const context = await browser.newContext()
+  try {
+    const page = await context.newPage()
+    await page.goto('edge://accessibility')
+    await page.waitForSelector('input#web', { timeout: 10000 })
+    return await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('input[type=checkbox]')].map((box) => [box.id, box.checked])))
+  } catch (e) {
+    return { error: String(e).split('\n')[0] }
+  } finally {
+    await context.close()
+  }
+}
 
 /** One run of the scenario on a fresh browser context. */
 async function runOnce(browser, url) {
@@ -164,7 +185,9 @@ async function runOnce(browser, url) {
 
     await cdp.send('HeapProfiler.collectGarbage')
     const end = await metrics()
-    return { steps, memory: { heapMB: end.JSHeapUsedSize / 2 ** 20, nodes: end.Nodes }, errors }
+    // Whether 自動更新 was really off: the reads of the stored setting that were changed.
+    const autoRefreshOffReads = await page.evaluate(() => window.__autoRefreshOff)
+    return { steps, memory: { heapMB: end.JSHeapUsedSize / 2 ** 20, nodes: end.Nodes }, autoRefreshOffReads, errors }
   } finally {
     await context.close()
   }
@@ -175,7 +198,7 @@ const built = targets.map((target) => ({ target, ...build(target) }))
 fs.mkdirSync(out, { recursive: true })
 const resultsFile = path.join(out, 'results.jsonl')
 const meta = {
-  startedAt: new Date().toISOString(), targets: built.map(({ target, sha }) => ({ target, sha })), runs, cpu, lowMemory, data,
+  startedAt: new Date().toISOString(), targets: built.map(({ target, sha }) => ({ target, sha })), runs, cpu, lowMemory, autoRefresh, data,
   head: git('rev-parse', '--short=10', 'HEAD'), dirty: git('status', '--porcelain').length > 0,
   machine: { cpus: os.cpus().length, model: os.cpus()[0]?.model, memoryGB: Math.round(os.totalmem() / 2 ** 30) },
 }
@@ -183,6 +206,9 @@ fs.writeFileSync(path.join(out, 'meta.json'), JSON.stringify(meta, null, 2))
 
 const servers = await Promise.all(built.map(({ dist }) => serve(dist)))
 const browser = await chromium.launch({ channel: 'msedge', headless: true })
+// Edge may switch accessibility on during the runs, so it is read before and after them.
+meta.accessibility = { before: await accessibilityModes(browser) }
+fs.writeFileSync(path.join(out, 'meta.json'), JSON.stringify(meta, null, 2))
 try {
   for (let pair = 0; pair < runs; pair += 1) {
     // The order rotates each round and turns around every other cycle, so no target always goes first.
@@ -210,6 +236,8 @@ try {
     }
   }
 } finally {
+  meta.accessibility.after = await accessibilityModes(browser)
+  fs.writeFileSync(path.join(out, 'meta.json'), JSON.stringify(meta, null, 2))
   await browser.close()
   servers.forEach(({ server }) => server.close())
 }

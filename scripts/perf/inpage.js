@@ -1,4 +1,4 @@
-/* global window, document, performance, requestAnimationFrame, setTimeout, getComputedStyle, PerformanceObserver */
+/* global window, document, performance, requestAnimationFrame, setTimeout, getComputedStyle, PerformanceObserver, Storage */
 // Injected before the app loads (page.addInitScript). Collects long tasks, long animation frames and
 // every animation frame, and offers conditions, actions and `__measure`, which runs one step of a
 // scenario and waits until the screen has settled. `window.__perfConfig` is set by the runner first.
@@ -30,6 +30,32 @@
   requestAnimationFrame(onFrame)
 
   const config = () => window.__perfConfig ?? {}
+
+  // With autoRefresh false, the stored personal workspace reads as if 自動更新 were switched off
+  // in the settings, so open reviews are not read again every 60 s while a step is measured.
+  // __autoRefreshOff counts the reads it changed: 0 means the build stores the setting elsewhere.
+  window.__autoRefreshOff = 0
+  if (config().autoRefresh === false) {
+    const getItem = Storage.prototype.getItem
+    // The app reads the setting on every render that follows the workspace: the answer for the same
+    // stored text is kept, so the change costs one parse per write.
+    let last = { raw: undefined, answer: undefined }
+    Storage.prototype.getItem = function (key) {
+      const raw = getItem.call(this, key)
+      if (typeof key !== 'string' || !key.endsWith(':personal-workspace')) return raw
+      window.__autoRefreshOff += 1
+      if (last.raw === raw) return last.answer
+      let answer = raw
+      try {
+        const value = raw ? JSON.parse(raw) : {}
+        answer = JSON.stringify({ ...value, settings: { ...value.settings, autoRefresh: false } })
+      } catch {
+        // Not JSON: left as it is, and the app falls back to its defaults.
+      }
+      last = { raw, answer }
+      return answer
+    }
+  }
   const activeMain = () => document.querySelector('main[data-screen-active="true"]')
   const activeTabPanel = () => activeMain()?.querySelector('[data-screen-active="true"]') ?? null
   const vis = (el) => !!el && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
