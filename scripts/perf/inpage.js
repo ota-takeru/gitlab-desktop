@@ -123,6 +123,25 @@
     none: () => {},
   }
 
+  /**
+   * The same pure computation every time, run before each step: how fast the page could run just then.
+   * It shares the renderer's CPU and the CPU slowdown with the steps, so it grows when other work on
+   * the PC takes the CPU. The middle of three runs, in ms.
+   */
+  window.__speedCheck = () => {
+    const once = () => {
+      const t = performance.now()
+      let h = 0
+      for (let i = 0; i < 3e6; i += 1) {
+        h = (h * 31 + (i % 97)) | 0
+        h ^= h >>> 7
+      }
+      window.__speedSink = h
+      return performance.now() - t
+    }
+    return [once(), once(), once()].sort((a, b) => a - b)[1]
+  }
+
   const finite = (a) => { try { return a.effect && a.effect.getComputedTiming().endTime !== Infinity } catch { return true } }
   const inWindow = (list, from, to) => list.filter(([s, d]) => s + d > from && s < to + 1)
 

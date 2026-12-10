@@ -27,6 +27,7 @@ const SHOWN = {
   droppedPct: 'dropped frames (%)',
   longTaskTotalMs: 'long tasks, total (ms)',
   loafBlockingMs: 'LoAF blocking (ms)',
+  speedCheckMs: 'speed check just before (ms)',
   taskMs: 'main thread busy (ms)',
   scriptMs: 'script (ms)',
   layoutMs: 'layout (ms)',
@@ -43,6 +44,24 @@ const skip = (step, metric) =>
   || (step === 'load' && /^(frame|dropped)/.test(metric))
 
 const format = (v) => (v === null || v === undefined ? '–' : Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-US') : Number(v.toFixed(1)).toString())
+
+/**
+ * The steps that began while the page ran much slower than usual: their speed check, the same
+ * computation run just before every step, took over SLOW_CHECK times its median for that step.
+ */
+const SLOW_CHECK = 1.5
+function speedCheckLines(ran) {
+  const checks = ran.flatMap((r) => Object.entries(r.steps).filter(([, s]) => typeof s?.speedCheckMs === 'number').map(([step, s]) => ({ r, step, ms: s.speedCheckMs })))
+  if (!checks.length) return ['No speed check was recorded.']
+  const medianOf = {}
+  for (const step of new Set(checks.map((c) => c.step))) medianOf[step] = median(checks.filter((c) => c.step === step).map((c) => c.ms))
+  const slow = checks.filter((c) => c.ms > SLOW_CHECK * medianOf[c.step])
+  const all = checks.map((c) => c.ms)
+  const head = `Speed check before each step: ${format(Math.min(...all))}–${format(Math.max(...all))} ms (median ${format(median(all))} ms).`
+  if (!slow.length) return [`${head} No step began while the page ran over ${SLOW_CHECK}× slower than usual.`]
+  const list = slow.slice(0, 12).map((c) => `${c.r.target} #${c.r.pair} ${c.step} (${(c.ms / medianOf[c.step]).toFixed(1)}×)`).join(', ')
+  return [`${head} **${slow.length} step(s) began while the page ran over ${SLOW_CHECK}× slower than usual** for that step: ${list}${slow.length > 12 ? ', …' : ''}. Their numbers may be high because of other work on the PC or an uneven CPU slowdown; when a comparison depends on them, measure again.`]
+}
 
 export function writeReport(folder) {
   const meta = JSON.parse(fs.readFileSync(path.join(folder, 'meta.json'), 'utf8'))
@@ -73,6 +92,7 @@ export function writeReport(folder) {
     const on = a11y.before?.web || a11y.after?.web
     lines.push('', `Accessibility (edge://accessibility) before the runs: ${modes(a11y.before)}; after them: ${modes(a11y.after)}.${on ? ' **Web accessibility was on at least part of the time: the numbers include updating the accessibility tree.**' : ''}`)
   }
+  lines.push('', ...speedCheckLines(ran))
   const errors = records.flatMap((r) => r.errors ?? [])
   if (errors.length) lines.push('', `Page errors: ${[...new Set(errors)].slice(0, 5).map((e) => `\`${e.split('\n')[0]}\``).join(', ')}`)
   const others = targets.slice(1)

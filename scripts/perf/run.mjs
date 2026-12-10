@@ -159,9 +159,10 @@ async function runOnce(browser, url) {
     const metrics = async () => metricsObject(await cdp.send('Performance.getMetrics'))
     const steps = {}
     const step = async (name, action, arg, conds, opts) => {
+      const speedCheckMs = await page.evaluate(() => window.__speedCheck())
       const before = await metrics()
       const record = await page.evaluate(([a, g, c, o]) => window.__measure(a, g, c, o), [action, arg, conds, opts ?? {}])
-      steps[name] = stepMetrics(record, before, await metrics())
+      steps[name] = { ...stepMetrics(record, before, await metrics()), speedCheckMs }
       if (record.timedOut) throw new Error(`step ${name} timed out`)
     }
 

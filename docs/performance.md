@@ -78,6 +78,7 @@ For each step and each target, the report gives the median of each number. Lower
 | dropped frames (%) | Of the frames that were due, the share that were not drawn. A gap of n × 16.7 ms between two frames counts as n − 1 dropped frames, so a 50 ms gap counts as 2. |
 | long tasks, total | The total length of main thread tasks of 50 ms or more that overlap the step. A task that overlaps the step only in part counts in full. |
 | LoAF blocking | The total time that long animation frames blocked input. A long animation frame is a frame of 50 ms or more, as reported by the Long Animation Frames API. |
+| speed check just before | Time the page took to run a fixed computation just before the step. See below. |
 | main thread busy, script, layout, style | Time the page's main thread spent working, in total and on script, layout and style recalculation. |
 | DOM nodes | Nodes on the page at the end of the step. |
 | JS heap | Memory the page's JavaScript holds, after `end` only. |
@@ -102,6 +103,12 @@ When every pair is equal (0/0/5), there is no difference. Call it a difference w
 Otherwise, measure again with more rounds (`--runs 10`). If the pairs still split, report no clear difference. These thresholds are a rule of thumb, not derived from measurements.
 
 The report also gives how busy the whole PC was during the runs, including the browser under test. In the runs made while the scripts were written, this value ranged from 21% to 50%. So a wide range alone does not show that other work was running. Close other apps before measuring. When the numbers vary much from round to round, check Task Manager.
+
+Before each step from `openMr` to `returnChanges`, the script runs the same fixed computation in the page and records how long it took (speed check). The speed check runs on the same CPU as the steps, with the same slowdown. So it takes longer while other work on the PC uses the CPU. In runs on 2026-12-10, `scrollDiff` tended to take longer in the runs where its speed check took longer. For `discussion`, the link was not clear. With CPU slowed 4×, the speed check itself varied up to 4× between runs.
+
+The usual time of the speed check differs between steps. So the report compares it within each step only. In three runs with CPU slowed 4×, the speed check before most steps took about 95–270 ms. Before `returnChanges`, it took only 25–40 ms in all three runs, and before `scrollDiscussion` 27 ms in one of them. That is about as long as without the slowdown. So the slowdown does not seem to apply evenly. Why is not known.
+
+For each step, the report lists the runs in which the speed check took over 1.5 times its median for that step. In those runs, the numbers of the step may be high because of other work on the PC or the uneven slowdown. When the result of a comparison depends on such a step, measure again with fewer apps running.
 
 Compare only targets measured in the same `npm run perf`, not results from different runs.
 
