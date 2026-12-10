@@ -106,7 +106,7 @@
       "after": [
         "s0-confirm"
       ],
-      "evidence": "The commit; a guard run that rejects an off-grid value in a CSS Module; and the ESLint rule that rejects imports of Base UI outside src/ui (D3)"
+      "evidence": "The commit with the Base UI package name confirmed; a guard run that rejects an off-grid value in a CSS Module; the CSS rules of the guard that replace its sx-based rules (fonts, radii, spacing, line heights, heights, borders, negative margins, icon sizes, row alignment); and the ESLint rule that rejects imports of Base UI outside src/ui (D3)"
     },
     {
       "id": "s1-tokens",
@@ -115,7 +115,7 @@
       "after": [
         "s0-confirm"
       ],
-      "evidence": "The generator, and a check that the MUI theme and the CSS show the same values in both themes"
+      "evidence": "The generator; a check that the MUI theme and the CSS show the same values in both themes; and the contrast test of src/theme.test.ts moved to the token definition"
     },
     {
       "id": "s1-style-helpers",
@@ -125,7 +125,8 @@
         "s1-ui-setup",
         "s1-tokens"
       ],
-      "evidence": "The CSS Modules for hairline, frame, panelFrame, edgeRow, firstLine, markdownBodySx and paneSx, and the catalog entry showing them"
+      "evidence": "Written on the branch before the merge: the CSS Modules for hairline, frame, panelFrame, edgeRow, firstLine, markdownBodySx and paneSx, the catalog section showing them and its images looked at",
+      "owner": "done"
     },
     {
       "id": "s1-checks-off-mui",
@@ -146,7 +147,9 @@
       ],
       "metrics": {
         "import:@mui/material/CssBaseline": 0
-      }
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed",
+      "owner": "done"
     },
     {
       "id": "s1-media-query",
@@ -169,7 +172,9 @@
       ],
       "metrics": {
         "import:@mui/icons-material/": 0
-      }
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed",
+      "owner": "done"
     },
     {
       "id": "s2-actions-calls",
@@ -555,7 +560,7 @@
     {
       "id": "s4-theme",
       "stage": "4",
-      "title": "Remove the MUI theme, MUI locale texts and the last MUI and Emotion imports",
+      "title": "Remove the MUI theme, the old style helpers and the last MUI and Emotion imports, including src/App.tsx, src/main.tsx, src/App.test.tsx and src/theme.test.ts",
       "after": [
         "s2-actions-internals",
         "s2-feedback-internals",
@@ -579,16 +584,18 @@
         "pattern:sx": 0,
         "pattern:muiClass": 0,
         "pattern:sxType": 0
-      }
+      },
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed",
+      "owner": "done"
     },
     {
       "id": "s4-build",
       "stage": "4",
-      "title": "Remove the mui chunk in vite.config.ts and the MUI rules in scripts/design-guard.mjs",
+      "title": "Remove what the build, the guard and the repository settings keep for MUI and Emotion",
       "after": [
         "s4-theme"
       ],
-      "evidence": "The commit, and a search for @mui, @emotion and Mui in vite.config.ts and scripts/ that finds nothing outside scripts/migration"
+      "evidence": "The commit, and a search of the whole repository for @mui, @emotion, Emotion and Mui that finds only this migration's history: the mui chunk in vite.config.ts, the sx-based and MUI rules of scripts/design-guard.mjs with its theme.ts exception and messages, the comments in index.html and public/boot.css, and the mui group in .github/dependabot.yml"
     },
     {
       "id": "s4-deps",
@@ -608,21 +615,21 @@
     {
       "id": "s4-csp",
       "stage": "4",
-      "title": "Remove style-src 'unsafe-inline' from the CSP, or record why it stays",
+      "title": "Remove style-src 'unsafe-inline' from csp and devCsp, or record why it stays",
       "after": [
         "s4-deps",
         "s0-inline-styles"
       ],
-      "evidence": "What was measured, and the CSP change or the reason in AGENTS.md"
+      "evidence": "What was measured, and the change to csp and devCsp in src-tauri/tauri.conf.json or the reason in AGENTS.md"
     },
     {
       "id": "s4-docs",
       "stage": "4",
-      "title": "Remove the MUI wording from AGENTS.md, docs, README and the render audit's library list",
+      "title": "Remove the MUI wording from AGENTS.md, README.md, README.ja.md, docs and the render audit's library list",
       "after": [
         "s4-deps"
       ],
-      "evidence": "The commit, and a search for MUI and Emotion in AGENTS.md, README, docs and src that finds only this migration's history"
+      "evidence": "The commit, and a search for MUI and Emotion in AGENTS.md, README.md, README.ja.md, docs and src that finds only this migration's history"
     },
     {
       "id": "s4-perf",
