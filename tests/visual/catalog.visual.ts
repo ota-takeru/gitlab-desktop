@@ -50,8 +50,14 @@ for (const theme of themes) {
         await open(page, `/?fixture=ready&theme=${theme}${detail}`)
         await expect(page.getByRole('tab', { name: /議論/u })).toBeVisible()
         await expect(page.getByText('一覧キャッシュの期限が切れたあとも').first()).toBeVisible()
-        // The commented code arrives after the comments, and the list then keeps the thread in place by scrolling.
+        // The commented code arrives after the comments, and the list then puts the thread it opened at back below
+        // the tabs by scrolling, a moment later; a rebuilt baseline would otherwise keep the moment in between.
         await expect(page.getByText('コードを読み込み中…')).toHaveCount(0)
+        const openedThread = page.locator('main article').filter({ hasText: 'src/lib/review-cache.ts:12〜13' })
+        await expect.poll(async () => {
+          const [tabs, thread] = await Promise.all([page.getByRole('tablist').first().boundingBox(), openedThread.boundingBox()])
+          return Boolean(tabs && thread && thread.y >= tabs.y + tabs.height)
+        }).toBe(true)
         await expect.soft(page).toHaveScreenshot(`client-mr-discussion-${suffix}.png`)
 
         await page.getByRole('tab', { name: '変更' }).click()
