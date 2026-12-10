@@ -1,6 +1,7 @@
 // Production build of a checkout with the fixture client switched on and its data made large.
 // The runner builds each target with this file. PERF_ROOT is the checkout, PERF_OUT the output
-// folder, and PERF_DIFF_LINES, PERF_FILES and PERF_THREADS give the size of the data.
+// folder, and PERF_DIFF_LINES, PERF_FILES and PERF_THREADS give the size of the data. PERF_PROFILING
+// switches React's profiling build on.
 // The data is added by rewriting src/mock/fixtureIpc.ts while building, not in the app's code, so an
 // older commit can be measured with the same data.
 import path from 'node:path'
@@ -81,5 +82,7 @@ export default mergeConfig(loaded.config, {
   // React's production build, without minifying, so a CPU profile names the functions.
   build: { outDir: path.resolve(process.env.PERF_OUT ?? path.join(root, 'output/perf/dist')), emptyOutDir: true, minify: false },
   plugins: [largeData, fixtureInProduction],
+  // With PERF_PROFILING, React's production build that times each component's render (--render-audit).
+  ...(process.env.PERF_PROFILING ? { resolve: { alias: [{ find: /^react-dom\/client$/, replacement: 'react-dom/profiling' }] } } : {}),
   logLevel: 'warn',
 })
