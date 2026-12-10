@@ -1,0 +1,72 @@
+/*
+ * Lines and frames, the CSS Modules side of components/hairline.ts; lines.ts composes the classes.
+ * A CSS border adds its width to the box (one device pixel: 0.8px at 125% scaling), so every row after a
+ * bordered row would start off the 4px grid. These lines are drawn over the box's edge instead. They are still
+ * borders or outlines, which browsers snap to whole device pixels, so they stay sharp.
+ */
+.hairline,
+.frame,
+.panel {
+  --line-color: var(--border);
+  --line-width: 1px;
+}
+
+.strong { --line-color: var(--border-strong); }
+.input { --line-color: var(--input-border); }
+.primary { --line-color: var(--primary); }
+.success { --line-color: var(--success); }
+.warning { --line-color: var(--warning); }
+.error { --line-color: var(--error); }
+.transparent { --line-color: transparent; }
+.thick { --line-width: 3px; }
+
+/* Off (no `placed`) when the box is placed by its own position (sticky, absolute) or another style sets one. */
+.placed {
+  position: relative;
+}
+
+/* Lines along some edges: a divider under a header, between rows or beside a column. */
+.hairline::after,
+.panel::after {
+  border: 0 solid var(--line-color);
+  border-radius: 0;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.hairline.top::after { border-top-width: var(--line-width); }
+.hairline.right::after { border-right-width: var(--line-width); }
+.hairline.bottom::after { border-bottom-width: var(--line-width); }
+.hairline.left::after { border-left-width: var(--line-width); }
+
+/* Lines follow the corner radius only where two of them meet; a lone divider on a rounded box would bend down at its ends. */
+.hairline:is(.top, .bottom):is(.left, .right)::after {
+  border-radius: inherit;
+}
+
+/*
+ * A frame for a box whose content never paints over its edge (a code block, a chip, a button), drawn as an
+ * inset outline. It follows the corner radius, works on scrolling and inline boxes, and a focus ring simply
+ * takes its place.
+ */
+.frame {
+  outline: var(--line-width) solid var(--line-color);
+  outline-offset: calc(-1 * var(--line-width));
+}
+
+/*
+ * A frame for a card or panel whose rows reach its edges. Browsers paint positioned rows (and sticky ones with
+ * a z-index) over an outline, so the frame is a line of its own, kept above the panel's content: the panel is
+ * its own stacking context, so the line never rises above anything outside it.
+ */
+.panel {
+  isolation: isolate;
+}
+
+.panel::after {
+  border-radius: inherit;
+  border-width: var(--line-width);
+  z-index: 3;
+}
