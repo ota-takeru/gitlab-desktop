@@ -103,7 +103,8 @@
       "after": [
         "s0-confirm"
       ],
-      "evidence": "The commit: Base UI allowed next to MUI, new UI code in src/ui, and how CSS Modules are written"
+      "evidence": "The commit: Base UI allowed next to MUI, new UI code in src/ui, and how CSS Modules are written",
+      "done": "2026-12-10, branch migration/s1-docs: AGENTS.md says Base UI sits next to MUI, new primitives go in src/ui (composed patterns stay in src/components, D3), only src/ui imports Base UI, and migration:check caps MUI imports and sx; docs/ui-design.md has the section \"CSS Modules in src/ui\" (grid lengths, token colours, dividers and frames as hairline() and frame() draw them, no reaching into .Mui classes, className as the target API allows, what design:guard checks in CSS today). Docs only: test:coverage and ui:check were not run because no code or screen changed."
     },
     {
       "id": "s1-ui-setup",
