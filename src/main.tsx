@@ -4,7 +4,6 @@ import './lib/renderAuditDev'
 import { localeReady } from './i18n/boot'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import CssBaseline from '@mui/material/CssBaseline'
 import { ThemeProvider } from '@mui/material/styles'
 
 import App from './App'
@@ -14,6 +13,7 @@ import { currentLocale, subscribeToLocale } from './i18n/i18n'
 import { isTauri, setTextLanguage } from './lib/runtime'
 import { createAppTheme } from './theme'
 import './ui/tokens.css'
+import './ui/global.css'
 
 const rootElement = document.getElementById('root')
 
@@ -31,6 +31,9 @@ const ignoreReactError = () => undefined
 const syncTextLanguage = () => { if (isTauri()) setTextLanguage(currentLocale()).catch(() => undefined) }
 subscribeToLocale(syncTextLanguage)
 
+// The global CSS takes its colours from data-theme, so it is set before the first render; App keeps it up to date.
+document.documentElement.dataset.theme = resolveColorMode(readColorPreference())
+
 void localeReady.then(() => createRoot(rootElement, {
   onCaughtError: ignoreReactError,
   onRecoverableError: ignoreReactError,
@@ -39,7 +42,6 @@ void localeReady.then(() => createRoot(rootElement, {
   <StrictMode>
     {/* The root error screen sits outside App's theme, so it reads the saved appearance itself. */}
     <ThemeProvider theme={createAppTheme(resolveColorMode(readColorPreference()), currentLocale())}>
-      <CssBaseline />
       <AppErrorBoundary>
         <App />
       </AppErrorBoundary>

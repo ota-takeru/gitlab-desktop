@@ -3,7 +3,7 @@ import { alpha, createTheme, type PaletteMode } from '@mui/material/styles'
 
 import { frame, hairline, panelFrame } from './components/hairline'
 import type { Locale } from './i18n/locales'
-import { type AvatarTone, baseText, codeFontFamily, derivedTokens, type DiffPalette, fontFamily, grid, gridLine, type PlacePalette, type SyntaxPalette, syntaxTokens, tokens, typeStyle } from './tokens'
+import { type AvatarTone, boldWeight, codeFontFamily, derivedTokens, type DiffPalette, fontFamily, grid, gridLine, type PlacePalette, type SyntaxPalette, syntaxTokens, tokens, typeStyle } from './tokens'
 
 export { appBadgeColors, grid, gridLine, type PlacePalette, typeLines } from './tokens'
 
@@ -164,7 +164,7 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
     },
     typography: {
       fontSize: 13,
-      fontWeightBold: 600,
+      fontWeightBold: boldWeight,
       fontFamily: fontFamily(locale),
       code: { fontFamily: codeFontFamily, ...typeStyle('code') },
       h1: typeStyle('h1'),
@@ -202,33 +202,6 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
           root: {
             '&:focus-visible': { outline: `2px solid ${palette.primary}`, outlineOffset: 1 },
             [forcedColors]: { '&:focus-visible': { outlineColor: 'Highlight' } },
-          },
-        },
-      },
-      MuiCssBaseline: {
-        styleOverrides: {
-          // A touchpad swipe past the end of the scrollable content would otherwise drag the whole window
-          // (the WebView's overscroll and back/forward swipe) until the fingers lift.
-          'html, body': { overscrollBehavior: 'none' },
-          body: {
-            minWidth: 360,
-            ...baseText,
-          },
-          '*': {
-            scrollbarColor: `${palette.borderStrong} transparent`,
-            scrollbarWidth: 'thin',
-          },
-          '::selection': { backgroundColor: alpha(palette.primary, 0.3) },
-          // GitLab text may be Arabic or Hebrew in an otherwise left-to-right page. Each paragraph takes
-          // its direction from its own first letter, so such a title or comment reads and aligns right
-          // to left while the interface text stays as it is.
-          'p, li, dt, dd, h1, h2, h3, h4, h5, h6, blockquote, figcaption, td, th, textarea, input': { unicodeBidi: 'plaintext' },
-          // High contrast replaces background colours, so states drawn only with a fill or a bar need a shape.
-          [forcedColors]: {
-            ':focus-visible': { outlineColor: 'Highlight' },
-            '[aria-current="true"], [aria-current="page"]': { outline: '2px solid Highlight', outlineOffset: -2 },
-            '[data-kind="add"]:not(.split-number)': { borderInlineStart: '3px solid CanvasText' },
-            '[data-kind="remove"]:not(.split-number)': { borderInlineStart: '3px dashed CanvasText' },
           },
         },
       },

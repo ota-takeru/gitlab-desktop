@@ -1,4 +1,3 @@
-import CssBaseline from '@mui/material/CssBaseline'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
@@ -58,7 +57,6 @@ export default function App() {
   const onModeChange = () => onColorPreferenceChange(mode === 'dark' ? 'light' : 'dark')
   return (
     <ThemeProvider theme={theme}>
-      <CssBaseline />
       <FeedbackProvider>
       {fixtureMode && FixtureApp ? (
         <Suspense fallback={<CatalogLoading />}>
