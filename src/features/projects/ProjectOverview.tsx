@@ -1,6 +1,6 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Typography from '@mui/material/Typography'
 import { useMemo, type ReactNode } from 'react'
 
@@ -81,7 +81,7 @@ function OverviewPanel({ actionLabel, children, empty, error, hasData, isEmpty, 
   return <Box aria-label={title} component="section" sx={{ ...panelFrame(), borderRadius: 2, overflow: 'hidden' }}>
     <Bar spacing={1} sx={{ ...hairline('bottom'), minHeight: 40, px: 1.5 }}>
       <Typography component="h2" sx={{ fontWeight: 600, mr: 'auto' }} variant="body2">{title}</Typography>
-      {onAction ? <Button onClick={onAction} size="dense">{actionLabel}</Button> : null}
+      {onAction ? <Button onClick={onAction} compact>{actionLabel}</Button> : null}
     </Bar>
     {loading && !hasData ? <Typography color="textSecondary" component="div" sx={{ px: 1.5, py: 1 }} variant="caption">{t('project.readme.loading')}</Typography> : null}
     {error ? <Alert severity="warning" sx={{ m: 1 }}>{t('project.overview.failed', { message: error.message })}</Alert> : null}

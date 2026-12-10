@@ -5,7 +5,7 @@ import InfoOutlinedIcon from '../../ui/icons/InfoOutlined'
 import WarningAmberRoundedIcon from '../../ui/icons/WarningAmberRounded'
 import Alert from '@mui/material/Alert'
 import Autocomplete from '@mui/material/Autocomplete'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import ButtonBase from '@mui/material/ButtonBase'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
@@ -179,17 +179,17 @@ export const MergeRequestActions = memo(function MergeRequestActions({ disabled,
 
   // The one step that moves this MR on is a button; while a rebase is what blocks the merge, that step is the rebase.
   const needsRebase = canRebase(mergeRequest) && mergeRequest.detailedMergeStatus === 'need_rebase'
-  const nextStep = mergeRequest.state === 'closed' ? <Button disabled={busy} onClick={() => void setState('reopen')} variant="outlined">{t('mergeRequest.menu.reopen')}</Button>
+  const nextStep = mergeRequest.state === 'closed' ? <Button disabled={busy} onClick={() => void setState('reopen')} kind="secondary">{t('mergeRequest.menu.reopen')}</Button>
     : !opened ? null
-      : mergeRequest.autoMerge ? <Button disabled={busy} onClick={() => void cancelAutoMerge()} variant="outlined">{t('mergeRequest.autoMerge.cancel')}</Button>
-        : needsRebase ? <Button disabled={busy} onClick={() => void rebase()} variant="outlined">{t('mergeRequest.menu.rebase')}</Button>
-          : <Button disabled={busy} onClick={onOpenMerge} data-kind={mergePrimary ? 'primary' : 'secondary'} startIcon={<CallMergeRoundedIcon />} variant={mergePrimary ? 'contained' : 'outlined'}>{readiness.canAutoMerge ? t('mergeRequest.mergeDialog.submitAuto') : t('mergeRequest.menu.merge')}</Button>
+      : mergeRequest.autoMerge ? <Button disabled={busy} onClick={() => void cancelAutoMerge()} kind="secondary">{t('mergeRequest.autoMerge.cancel')}</Button>
+        : needsRebase ? <Button disabled={busy} onClick={() => void rebase()} kind="secondary">{t('mergeRequest.menu.rebase')}</Button>
+          : <Button disabled={busy} onClick={onOpenMerge} data-kind={mergePrimary ? 'primary' : 'secondary'} icon={<CallMergeRoundedIcon />} kind={mergePrimary ? 'primary' : 'secondary'}>{readiness.canAutoMerge ? t('mergeRequest.mergeDialog.submitAuto') : t('mergeRequest.menu.merge')}</Button>
 
   return (
     <>
-      {opened && isReviewer ? <Button disabled={busy || !mergeRequest.projectPath} onClick={() => void requestChanges()} variant="outlined">{t('mergeRequest.menu.requestChanges')}</Button> : null}
+      {opened && isReviewer ? <Button disabled={busy || !mergeRequest.projectPath} onClick={() => void requestChanges()} kind="secondary">{t('mergeRequest.menu.requestChanges')}</Button> : null}
       {nextStep ? <Tooltip describeChild title={opened ? readiness.summary : ''}><span>{nextStep}</span></Tooltip> : null}
-      <Button aria-controls={menuAnchor ? menuId : undefined} aria-expanded={menuAnchor ? 'true' : undefined} aria-haspopup="menu" color="inherit" disabled={busy} endIcon={<ExpandMoreRoundedIcon />} onClick={(event) => setMenuAnchor(event.currentTarget)}>{t('mergeRequest.menu.more')}</Button>
+      <Button aria-controls={menuAnchor ? menuId : undefined} aria-expanded={menuAnchor ? 'true' : undefined} aria-haspopup="menu" kind="neutral" disabled={busy} endIcon={<ExpandMoreRoundedIcon />} onClick={(event) => setMenuAnchor(event.currentTarget)}>{t('mergeRequest.menu.more')}</Button>
       <Menu anchorEl={menuAnchor} anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }} id={menuId} onClose={() => setMenuAnchor(null)} open={Boolean(menuAnchor)} transformOrigin={{ horizontal: 'right', vertical: 'top' }}>
         {canRebase(mergeRequest) && !needsRebase ? [
           <MenuItem key="rebase" onClick={() => choose(() => void rebase())}><ListItemText primary={t('mergeRequest.menu.rebase')} secondary={mergeRequest.divergedCommitsCount ? t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount }) : undefined} /></MenuItem>,
@@ -247,7 +247,7 @@ function TitleDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: bo
       </DialogContent>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
-        <Button disabled={busy || !trimmed || trimmed === expected} onClick={() => void save()} variant="contained">{saving ? t('mergeRequest.common.saving') : t('mergeRequest.common.save')}</Button>
+        <Button disabled={busy || !trimmed || trimmed === expected} onClick={() => void save()} kind="primary">{saving ? t('mergeRequest.common.saving') : t('mergeRequest.common.save')}</Button>
       </DialogActions>
     </Dialog>
   )
@@ -324,7 +324,7 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
       </DialogContent>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
-        <Button disabled={busy || (!add.length && !remove.length)} onClick={() => void save()} variant="contained">{saving ? t('mergeRequest.common.saving') : t('mergeRequest.common.save')}</Button>
+        <Button disabled={busy || (!add.length && !remove.length)} onClick={() => void save()} kind="primary">{saving ? t('mergeRequest.common.saving') : t('mergeRequest.common.save')}</Button>
       </DialogActions>
     </Dialog>
   )
@@ -384,7 +384,7 @@ function MilestoneDialog({ disabled, mergeRequest, onClose, onSave }: { disabled
       </DialogContent>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
-        <Button disabled={busy || unchanged} onClick={() => void save()} variant="contained">{saving ? t('mergeRequest.common.saving') : selected ? t('mergeRequest.common.save') : t('mergeRequest.milestoneDialog.remove')}</Button>
+        <Button disabled={busy || unchanged} onClick={() => void save()} kind="primary">{saving ? t('mergeRequest.common.saving') : selected ? t('mergeRequest.common.save') : t('mergeRequest.milestoneDialog.remove')}</Button>
       </DialogActions>
     </Dialog>
   )

@@ -4,7 +4,8 @@ import CommentOutlinedIcon from '../../ui/icons/CommentOutlined'
 import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import KeyboardArrowRightOutlinedIcon from '../../ui/icons/KeyboardArrowRightOutlined'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import MuiButton from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
@@ -68,7 +69,7 @@ function FileReviewFooter({ viewed, onToggleViewed }: { viewed: boolean; onToggl
       <CheckCircleOutlineOutlinedIcon sx={{ color: viewed ? 'success.main' : 'text.disabled', fontSize: 14 }} />
       <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{viewed ? 'このファイルを確認済みにしました' : '確認したファイルを記録できます'}</Typography>
       <Box sx={{ flex: 1 }} />
-      <Button aria-label={viewed ? 'ファイルの確認済みを解除' : 'ファイルを確認済みにする'} onClick={onToggleViewed} size="small" sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.75 }}>
+      <Button aria-label={viewed ? 'ファイルの確認済みを解除' : 'ファイルを確認済みにする'} onClick={onToggleViewed} compact>
         {viewed ? '解除' : '確認済み'}
       </Button>
     </Stack>
@@ -149,14 +150,14 @@ function DiffLines({ file, discussions, onOpenDiscussion, showDiscussionMarkers,
             </Box>
             <Box sx={{ alignItems: 'center', display: 'flex', justifyContent: 'center' }}>
               {hasDiscussion ? (
-                <Button
+                <MuiButton
                   aria-label={`${line.newLine ?? line.oldLine}行目の議論を開く`}
                   onClick={onOpenDiscussion}
                   size="small"
                   sx={{ color: 'primary.main', minWidth: 22, p: 0.2 }}
                 >
                   <AddCommentOutlinedIcon sx={{ fontSize: 14 }} />
-                </Button>
+                </MuiButton>
               ) : null}
             </Box>
           </Box>

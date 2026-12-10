@@ -7,7 +7,7 @@ import ReplyOutlinedIcon from '../../ui/icons/ReplyOutlined'
 import UndoOutlinedIcon from '../../ui/icons/UndoOutlined'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
 import Dialog from '@mui/material/Dialog'
@@ -231,11 +231,11 @@ function DiscussionCard({
             ) : null}
             <Divider />
             <Stack direction="row" spacing={0.5}>
-              <Button aria-label={`${discussion.author.name}の議論に返信`} onClick={() => onReply(discussion.id)} size="small" startIcon={<ReplyOutlinedIcon />} sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.75 }}>
+              <Button aria-label={`${discussion.author.name}の議論に返信`} onClick={() => onReply(discussion.id)} compact icon={<ReplyOutlinedIcon />}>
                 返信
               </Button>
               {isThread ? (
-                <Button aria-label={isResolved ? '議論を再開' : '議論を解決'} onClick={() => onToggleResolved(discussion.id)} size="small" startIcon={isResolved ? <UndoOutlinedIcon /> : <CheckCircleOutlineOutlinedIcon />} sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.75 }}>
+                <Button aria-label={isResolved ? '議論を再開' : '議論を解決'} onClick={() => onToggleResolved(discussion.id)} compact icon={isResolved ? <UndoOutlinedIcon /> : <CheckCircleOutlineOutlinedIcon />}>
                   {isResolved ? '再開' : '解決'}
                 </Button>
               ) : null}
@@ -253,7 +253,7 @@ function DiscussionCard({
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(undefined)}>キャンセル</Button>
-          <Button color="error" onClick={confirmDelete} variant="contained">削除を確定</Button>
+          <Button kind="primary" danger onClick={confirmDelete}>削除を確定</Button>
         </DialogActions>
       </Dialog>
     </Paper>
@@ -303,8 +303,8 @@ function NoteEditor({
         sx={{ '& .MuiInputBase-root': { fontSize: 'body2.fontSize', lineHeight: 1.6, p: 1 } }}
       />
       <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
-        <Button aria-label="編集をキャンセル" onClick={onCancel} size="small" sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.8 }}>キャンセル</Button>
-        <Button aria-label="編集を保存" disabled={!value.trim()} onClick={onSave} size="small" sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.8 }} variant="contained">保存</Button>
+        <Button aria-label="編集をキャンセル" onClick={onCancel} compact>キャンセル</Button>
+        <Button aria-label="編集を保存" disabled={!value.trim()} onClick={onSave} kind="primary" compact>保存</Button>
       </Stack>
     </Stack>
   )

@@ -2,7 +2,8 @@ import DeleteOutlineRoundedIcon from '../../ui/icons/DeleteOutlineRounded'
 import EditOutlinedIcon from '../../ui/icons/EditOutlined'
 import PublishRoundedIcon from '../../ui/icons/PublishRounded'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import MuiButton from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Checkbox from '@mui/material/Checkbox'
 import Chip from '@mui/material/Chip'
 import { IconButton } from '../../ui/IconButton'
@@ -44,7 +45,7 @@ export function DraftList({ disabled, drafts, draftEditBufferKey, draftEditId, m
   return (
     <Paper component="section" aria-labelledby="draft-list-title" sx={{ bgcolor: 'surface.raised', p: 1.5 }} variant="outlined">
       <Stack spacing={1}>
-        <Row spacing={1}><PublishRoundedIcon color="primary" fontSize="small" /><Typography color="textSecondary" component="h2" id="draft-list-title" variant="overline">{t('review.drafts.title')}</Typography><Chip label={paged ? t('review.drafts.countOnPage', { count: drafts.length }) : t('review.drafts.count', { count: drafts.length })} size="small" variant="outlined" /><Tooltip title={t('review.drafts.publishAllHint')}><Box component="span" sx={{ ml: 'auto' }}><Button disabled={disabled || publishingAll} onClick={() => void onPublishAll()} size="small" startIcon={<PublishRoundedIcon />} variant="outlined">{publishingAll ? t('review.drafts.publishing') : t('review.drafts.publishAll')}</Button></Box></Tooltip></Row>
+        <Row spacing={1}><PublishRoundedIcon color="primary" fontSize="small" /><Typography color="textSecondary" component="h2" id="draft-list-title" variant="overline">{t('review.drafts.title')}</Typography><Chip label={paged ? t('review.drafts.countOnPage', { count: drafts.length }) : t('review.drafts.count', { count: drafts.length })} size="small" variant="outlined" /><Tooltip title={t('review.drafts.publishAllHint')}><Box component="span" sx={{ ml: 'auto' }}><Button disabled={disabled || publishingAll} onClick={() => void onPublishAll()} kind="secondary" icon={<PublishRoundedIcon />}>{publishingAll ? t('review.drafts.publishing') : t('review.drafts.publishAll')}</Button></Box></Tooltip></Row>
         <List disablePadding>
           {drafts.map((fetched) => {
             const savedEdit = savedEdits[fetched.id]
@@ -56,7 +57,7 @@ export function DraftList({ disabled, drafts, draftEditBufferKey, draftEditId, m
             const place = draft.position ? `${draft.position.newPath}:${draft.position.newLine ?? draft.position.oldLine ?? 'file'}` : null
             const position = draft.position
             const secondary = status === 'unknown' ? t('review.drafts.status.unknown') : status === 'success' ? t('review.drafts.status.success') : status === 'error' ? t('review.drafts.status.error')
-              : position && place ? <Tooltip title={place}><Button aria-label={t('review.drafts.goToDiff', { place })} disabled={disabled} onClick={() => onOpenPosition(position)} size="small" sx={{ fontFamily: 'code.fontFamily', fontSize: 'caption.fontSize', fontWeight: 400, justifyContent: 'flex-start', maxWidth: '100%', minHeight: 24, minWidth: 0, px: 0.5 }}><Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('review.drafts.lineComment', { place })}</Box></Button></Tooltip>
+              : position && place ? <Tooltip title={place}><MuiButton aria-label={t('review.drafts.goToDiff', { place })} disabled={disabled} onClick={() => onOpenPosition(position)} size="small" sx={{ fontFamily: 'code.fontFamily', fontSize: 'caption.fontSize', fontWeight: 400, justifyContent: 'flex-start', maxWidth: '100%', minHeight: 24, minWidth: 0, px: 0.5 }}><Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('review.drafts.lineComment', { place })}</Box></MuiButton></Tooltip>
                 : draft.discussionId ? t('review.drafts.reply') : t('review.drafts.newComment')
             return <ListItem key={draft.id} disableGutters sx={{ alignItems: 'stretch', flexDirection: 'column' }}>
               <Row sx={{ minWidth: 0 }}>
@@ -76,8 +77,8 @@ export function DraftList({ disabled, drafts, draftEditBufferKey, draftEditId, m
             </ListItem>
           })}
         </List>
-        {selectedDrafts.length > 0 ? <Row spacing={1}><Typography color="textSecondary" sx={{ mr: 'auto' }} variant="caption">{t('review.drafts.selected', { count: selectedDrafts.length })}</Typography><Button disabled={disabled} onClick={() => void onPublishSelected()} size="small" startIcon={<PublishRoundedIcon />} variant="outlined">{t('review.drafts.publishSelected')}</Button></Row> : null}
-        {paged ? <Row spacing={0.5} sx={{ justifyContent: 'flex-end' }}><Button aria-label={t('review.drafts.page.previous')} disabled={page <= 1} onClick={onPrevPage} size="small">{t('review.diff.page.previous')}</Button><Typography color="textSecondary" variant="caption">{t('review.drafts.page.current', { page })}</Typography><Button aria-label={t('review.drafts.page.next')} disabled={nextPage === null} onClick={onNextPage} size="small">{t('review.diff.page.next')}</Button></Row> : null}
+        {selectedDrafts.length > 0 ? <Row spacing={1}><Typography color="textSecondary" sx={{ mr: 'auto' }} variant="caption">{t('review.drafts.selected', { count: selectedDrafts.length })}</Typography><Button disabled={disabled} onClick={() => void onPublishSelected()} kind="secondary" icon={<PublishRoundedIcon />}>{t('review.drafts.publishSelected')}</Button></Row> : null}
+        {paged ? <Row spacing={0.5} sx={{ justifyContent: 'flex-end' }}><Button aria-label={t('review.drafts.page.previous')} disabled={page <= 1} onClick={onPrevPage}>{t('review.diff.page.previous')}</Button><Typography color="textSecondary" variant="caption">{t('review.drafts.page.current', { page })}</Typography><Button aria-label={t('review.drafts.page.next')} disabled={nextPage === null} onClick={onNextPage}>{t('review.diff.page.next')}</Button></Row> : null}
       </Stack>
     </Paper>
   )
@@ -142,8 +143,8 @@ function DraftEditor({ bufferKey, disabled, draft, mentionParticipants, onClose,
     {attachmentStatus}
     <Row spacing={1} sx={{ justifyContent: 'flex-end' }}>
       <Typography color="textSecondary" sx={{ mr: 'auto' }} variant="caption">{t('review.editor.hint')}</Typography>
-      <Button disabled={saving} onClick={() => void cancel()} size="small">{t('review.editor.cancel')}</Button>
-      <Button disabled={disabled || saving || uploading || !changed || !body.trim()} onClick={() => void save()} size="small" variant="contained">{saving ? t('review.editor.saving') : t('review.editor.save')}</Button>
+      <Button disabled={saving} onClick={() => void cancel()}>{t('review.editor.cancel')}</Button>
+      <Button disabled={disabled || saving || uploading || !changed || !body.trim()} onClick={() => void save()} kind="primary">{saving ? t('review.editor.saving') : t('review.editor.save')}</Button>
     </Row>
   </Stack>
 }

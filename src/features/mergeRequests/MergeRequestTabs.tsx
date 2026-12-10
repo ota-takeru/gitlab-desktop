@@ -2,7 +2,7 @@ import CloseRoundedIcon from '../../ui/icons/CloseRounded'
 import PushPinIcon from '../../ui/icons/PushPin'
 import PushPinOutlinedIcon from '../../ui/icons/PushPinOutlined'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import MuiButton from '@mui/material/Button'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
@@ -48,7 +48,7 @@ export function MergeRequestTabs({ collapsed, onOpen, selected }: { collapsed: b
   // edge-exempt: the scroll area reaches 8px past the column and pads it back, so the tabs' focus rings are not clipped.
   return <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, mx: -1, overflowX: 'hidden', overflowY: 'auto', px: 1 }}>
     {workspace.pinned.length ? <TabSection items={workspace.pinned} label={t('mergeRequest.tabs.pinnedLabel')} onMove={workspace.moveTab} subheader={collapsed ? <Divider component="li" sx={{ my: 1 }} /> : <SectionHeading>{t('mergeRequest.tabs.pinnedHeading')}</SectionHeading>}>{(reorder) => workspace.pinned.map((ref) => tab(ref, true, reorder))}</TabSection> : null}
-    <TabSection items={workspace.open} label={t('mergeRequest.tabs.open')} onMove={workspace.moveTab} subheader={collapsed ? <Divider component="li" sx={{ my: 1 }} /> : <SectionHeading action={workspace.open.length ? <Button onClick={closeAll} size="small" sx={{ minHeight: 24, minWidth: 0, px: 0.5 }}><Typography color="inherit" component="span" variant="caption">{t('mergeRequest.tabs.closeAll')}</Typography></Button> : undefined}>{t('mergeRequest.tabs.open')}</SectionHeading>}>
+    <TabSection items={workspace.open} label={t('mergeRequest.tabs.open')} onMove={workspace.moveTab} subheader={collapsed ? <Divider component="li" sx={{ my: 1 }} /> : <SectionHeading action={workspace.open.length ? <MuiButton onClick={closeAll} size="small" sx={{ minHeight: 24, minWidth: 0, px: 0.5 }}><Typography color="inherit" component="span" variant="caption">{t('mergeRequest.tabs.closeAll')}</Typography></MuiButton> : undefined}>{t('mergeRequest.tabs.open')}</SectionHeading>}>
       {(reorder) => <>
         {workspace.open.map((ref) => tab(ref, false, reorder))}
         {!collapsed && workspace.open.length === 0 ? <Typography color="textSecondary" component="li" sx={{ display: 'block', px: 1, py: 0.5 }} variant="caption">{t('mergeRequest.tabs.empty')}</Typography> : null}

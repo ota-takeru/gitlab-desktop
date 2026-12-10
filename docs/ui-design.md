@@ -32,6 +32,7 @@ Screens outside `src/ui` keep MUI and `sx`, and follow the table above, until a 
   - `src/ui/rows.ts`: `firstLine()` and `edgeRow`
   - `src/ui/pane.ts`: `paneResults()`, `delayedReveal`, `fadeIn` and `contentFadeIn`
   - `src/ui/markdownBody.ts`: `markdownBody()`
+- `src/ui/place.module.css` gives the classes that place a `src/ui` component in its flex parent through `className`: `alignStart`, `alignEnd`, `noShrink` and `pushEnd`. A caller uses one of them in place of an `sx` that only places the component, such as `alignSelf` or `ml: 'auto'`.
 - A caller gives a line's colour as a tone of the tokens, such as `{ tone: 'strong' }`, not as a colour value.
 - The UI catalog's section "Style helpers (CSS Modules)" shows each of them but `fadeIn` and `contentFadeIn`. A screenshot cannot show their fades, so the section leaves them out.
 - `edgeRow` finds a frameless control by its `data-frameless` attribute. It pulls that control out by the control's own `--edge-inset`. So every frameless control in `src/ui` carries `data-frameless` and declares `--edge-inset`. The text button, the icon button and the tabs are such controls.

@@ -10,7 +10,8 @@ import TextSnippetOutlinedIcon from '../ui/icons/TextSnippetOutlined'
 import Avatar from '@mui/material/Avatar'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import MuiButton from '@mui/material/Button'
+import { Button } from '../ui/Button'
 import Card from '@mui/material/Card'
 import CardActionArea from '@mui/material/CardActionArea'
 import CardContent from '@mui/material/CardContent'
@@ -475,9 +476,9 @@ function ProjectScopeBar({ onBack, project }: { onBack: () => void; project?: (t
   if (!project) return null
   return (
     <Box sx={{ alignItems: 'center', bgcolor: 'background.default', borderBottom: 1, borderColor: 'divider', display: 'flex', flexShrink: 0, minHeight: 40, minWidth: 0, px: 1 }}>
-      <Button aria-label={`${project.name} に戻る`} onClick={onBack} size="small" startIcon={<ArrowBackRoundedIcon />} sx={{ flexShrink: 0, fontSize: 'caption.fontSize', minWidth: 0, px: 0.5, textTransform: 'none' }}>
+      <MuiButton aria-label={`${project.name} に戻る`} onClick={onBack} size="small" startIcon={<ArrowBackRoundedIcon />} sx={{ flexShrink: 0, fontSize: 'caption.fontSize', minWidth: 0, px: 0.5, textTransform: 'none' }}>
         {project.name} に戻る
-      </Button>
+      </MuiButton>
       <Typography color="textSecondary" noWrap sx={{ fontSize: 'caption.fontSize', ml: 0.75, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
         · {project.path}
       </Typography>
@@ -593,7 +594,7 @@ function MockCatalogView({ onBackToReview }: { onBackToReview: () => void }) {
             <Typography component="h1" sx={{ fontSize: 24, fontWeight: 'fontWeightBold', letterSpacing: '-0.03em', mt: 0.5 }}>レビューUIカタログ</Typography>
             <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize', mt: 0.5 }}>モックで使う状態と密度を揃えるための、共有パターンの確認画面です。</Typography>
           </Box>
-          <Button onClick={onBackToReview} size="small" startIcon={<ArrowBackRoundedIcon />} sx={{ fontSize: 'caption.fontSize' }} variant="outlined">レビューに戻る</Button>
+          <Button onClick={onBackToReview} kind="secondary" compact icon={<ArrowBackRoundedIcon />}>レビューに戻る</Button>
         </Stack>
         <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))', xs: '1fr' } }}>
           <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>
@@ -614,7 +615,7 @@ function MockCatalogView({ onBackToReview }: { onBackToReview: () => void }) {
             <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>入力の状態</Typography>
             <Stack spacing={0.8} sx={{ mt: 1.25 }}>
               <TextField disabled label="未接続" placeholder="GitLab接続後に利用" size="small" />
-              <Button disabled startIcon={<AddOutlinedIcon />} variant="contained">コメントを投稿</Button>
+              <Button disabled icon={<AddOutlinedIcon />} kind="primary">コメントを投稿</Button>
             </Stack>
           </Paper>
           <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>

@@ -5,7 +5,8 @@ import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import MuiButton from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
@@ -100,7 +101,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
       title={commit.data?.title || t('project.history.title', { project: projectName })}
     >
       <Bar spacing={0.5}>
-        <Button onClick={onBack} startIcon={<ArrowBackRoundedIcon />}>{t('project.history.back')}</Button>
+        <Button onClick={onBack} icon={<ArrowBackRoundedIcon />}>{t('project.history.back')}</Button>
         {newer || older ? <Row spacing={0.25} sx={{ ml: 'auto !important' }}>
           <Tooltip title={t('project.history.newer')}><span><IconButton label={t('project.history.newer')} disabled={!newer} onClick={() => { if (newer) onSelect(newer) }}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
           <Tooltip title={t('project.history.older')}><span><IconButton label={t('project.history.older')} disabled={!older} onClick={() => { if (older) onSelect(older) }}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
@@ -115,7 +116,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
         {commit.data ? <Typography color="textSecondary" variant="caption"><Box component="span" sx={{ fontFamily: 'code.fontFamily', verticalAlign: 'top' }}>{shortSha(sha)}</Box> · {commit.data.authorName || t('review.blame.unknownAuthor')} · {formatAbsoluteTime(commit.data.committedAt ?? commit.data.createdAt)}</Typography> : null}
         {related.data?.length ? <Row spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
           <Typography color="textSecondary" variant="caption">{t('review.blame.relatedMrs')}</Typography>
-          {related.data.map((mr) => <Button key={`${mr.projectId}:${mr.iid}`} onClick={() => onOpenMergeRequest?.({ iid: mr.iid, projectId: mr.projectId })} size="small" sx={{ justifyContent: 'flex-start', textAlign: 'left' }}>!{mr.iid} {mr.title}</Button>)}
+          {related.data.map((mr) => <MuiButton key={`${mr.projectId}:${mr.iid}`} onClick={() => onOpenMergeRequest?.({ iid: mr.iid, projectId: mr.projectId })} size="small" sx={{ justifyContent: 'flex-start', textAlign: 'left' }}>!{mr.iid} {mr.title}</MuiButton>)}
         </Row> : null}
         {openError ? <Alert severity="warning">{t('project.branches.openFailed', { message: openError })}</Alert> : null}
       </Stack>

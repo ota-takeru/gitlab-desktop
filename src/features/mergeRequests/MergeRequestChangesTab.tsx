@@ -6,7 +6,8 @@ import LaptopRoundedIcon from '../../ui/icons/LaptopRounded'
 import VisibilityOutlinedIcon from '../../ui/icons/VisibilityOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import MuiButton from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Divider from '@mui/material/Divider'
 import ButtonBase from '@mui/material/ButtonBase'
 import { IconButton } from '../../ui/IconButton'
@@ -90,7 +91,7 @@ export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, p
       {commitsError && commits.length ? <Alert severity="warning">{t('review.changes.commitsStale', { message: commitsError.message })}</Alert> : null}
       {/* The tab takes the screen's height, so the commit row stays above the diff, whose code scrolls by itself. */}
       {commitRow ? <Box sx={{ flexShrink: 0, py: 0.5 }}>
-        {maximized ? <Button aria-expanded={commitsOpen} onClick={() => setCommitsOpen((open) => !open)} size="small" startIcon={commitsOpen ? <ExpandMoreRoundedIcon /> : <ChevronRightRoundedIcon />}>{commitsOpen ? t('review.changes.hideCommits') : t('review.changes.showCommits')}</Button> : null}
+        {maximized ? <Button aria-expanded={commitsOpen} onClick={() => setCommitsOpen((open) => !open)} icon={commitsOpen ? <ExpandMoreRoundedIcon /> : <ChevronRightRoundedIcon />}>{commitsOpen ? t('review.changes.hideCommits') : t('review.changes.showCommits')}</Button> : null}
         {timelineShown ? <CommitTimeline baseSha={compareBaseSha} commits={commits} local={local} headSha={discussionHeadSha} loading={commitsLoading} more={moreCommits} onSelect={onSelectCommit} selected={selectedCommit} versions={versions} /> : null}
       </Box> : null}
       <Stack spacing={1} sx={{ flex: 1, minHeight: 0 }}>
@@ -122,7 +123,7 @@ function MoreCommitsEnd({ more, rootRef }: { more: MoreCommits; rootRef: React.R
     observer.observe(sentinel)
     return () => observer.disconnect()
   }, [auto, onLoad, rootRef])
-  return <Box ref={sentinelRef} sx={{ alignSelf: 'center', flexShrink: 0, px: 1 }}>{more.loading ? <Typography color="textSecondary" role="status" variant="caption">{t('review.changes.loadingCommits')}</Typography> : <Button onClick={onLoad} size="small">{t('review.changes.nextCommits')}</Button>}</Box>
+  return <Box ref={sentinelRef} sx={{ alignSelf: 'center', flexShrink: 0, px: 1 }}>{more.loading ? <Typography color="textSecondary" role="status" variant="caption">{t('review.changes.loadingCommits')}</Typography> : <Button onClick={onLoad}>{t('review.changes.nextCommits')}</Button>}</Box>
 }
 
 /** The linked local clone as a comparison target, with the view that shows it. */
@@ -557,7 +558,7 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
       <Divider flexItem key="local-divider" orientation="vertical" sx={{ my: 1.5 }} />,
       range && index === range[0] && growStart ? growButton('start') : null,
       index === hovered && hoverStart ? growButton('start', 'hover') : null,
-      <Tooltip describeChild key="local" title={t('review.changes.localHint')}><Button aria-pressed={showingLocal} color="inherit" data-cell-index={index} data-commit-item data-hovered={index === hovered || undefined} onMouseEnter={() => setHoverCell(index)} onClick={(event) => { if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} startIcon={<LaptopRoundedIcon fontSize="small" />} sx={{ ...box(inBand, 0, inBand ? (end > start ? 'outline' : 'none') : 'tint'), alignSelf: 'center' }} tabIndex={index === tabStop ? 0 : -1}>{t('review.changes.local')}{local.badge}</Button></Tooltip>,
+      <Tooltip describeChild key="local" title={t('review.changes.localHint')}><MuiButton aria-pressed={showingLocal} color="inherit" data-cell-index={index} data-commit-item data-hovered={index === hovered || undefined} onMouseEnter={() => setHoverCell(index)} onClick={(event) => { if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} startIcon={<LaptopRoundedIcon fontSize="small" />} sx={{ ...box(inBand, 0, inBand ? (end > start ? 'outline' : 'none') : 'tint'), alignSelf: 'center' }} tabIndex={index === tabStop ? 0 : -1}>{t('review.changes.local')}{local.badge}</MuiButton></Tooltip>,
     ] : null
     const { commit } = at
     const latest = commit.id === head
@@ -606,7 +607,7 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
       {scrollable ? <Tooltip title={t('review.changes.scrollRightTooltip')}><span><IconButton label={t('review.changes.scrollRight')} disabled={!overflow.right} onClick={() => scrollBy(1)}><ChevronRightRoundedIcon /></IconButton></span></Tooltip> : null}
     </Row>
     <Row spacing={1.5} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
-      <Button aria-pressed={whole} color="inherit" onClick={() => { setAnchorSha(null); onSelect(null) }} size="small" sx={{ ...box(false, 0, 'tint', 0), bgcolor: whole ? 'surface.selected' : 'transparent', '&:hover': { bgcolor: whole ? 'surface.selected' : 'transparent', color: 'text.primary' }, color: whole ? 'primary.main' : 'text.secondary' }}>{t('review.changes.wholeMr')}</Button>
+      <MuiButton aria-pressed={whole} color="inherit" onClick={() => { setAnchorSha(null); onSelect(null) }} size="small" sx={{ ...box(false, 0, 'tint', 0), bgcolor: whole ? 'surface.selected' : 'transparent', '&:hover': { bgcolor: whole ? 'surface.selected' : 'transparent', color: 'text.primary' }, color: whole ? 'primary.main' : 'text.secondary' }}>{t('review.changes.wholeMr')}</MuiButton>
       <Typography color="textSecondary" variant="caption">
         {selected ? t('review.changes.showingCommit') : t('review.changes.showing')} <Box component="span" sx={{ color: 'text.primary', fontFamily: 'code.fontFamily', verticalAlign: 'top' }}>{selected ? shortSha(selected) : status}</Box>
         {/* The row shortens a long title; the commit shown has it in full here. */}
@@ -632,7 +633,7 @@ const CommitCell = memo(function CommitCell({ commit, delay, hover, hovered, inB
   const time = commit.committedAt || commit.createdAt
   return <Box sx={{ alignSelf: 'center', flexShrink: 0, position: 'relative' }}>
     {/* Above the row like the arrows' tips, and a little late, so passing over the row does not cover the tabs above. */}
-    <Tooltip describeChild enterDelay={600} placement="top" title={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time)}`}><Button aria-pressed={inBand} color="inherit" data-cell-index={index} data-commit-item data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} sx={{ ...box(marked, delay, hover), justifyContent: 'flex-start', maxWidth: 200 }} tabIndex={tabbable ? 0 : -1}><Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{commit.title}</Box></Button></Tooltip>
+    <Tooltip describeChild enterDelay={600} placement="top" title={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time)}`}><MuiButton aria-pressed={inBand} color="inherit" data-cell-index={index} data-commit-item data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} sx={{ ...box(marked, delay, hover), justifyContent: 'flex-start', maxWidth: 200 }} tabIndex={tabbable ? 0 : -1}><Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{commit.title}</Box></MuiButton></Tooltip>
     {tag ? <Tooltip title={t('review.changes.versionFrom', { version: tag })}><ButtonBase data-version-tag onClick={() => onTag(index)} sx={{ ...tagSx, borderRadius: 1, px: 0.5, transition: 'color 120ms', '&:hover, &.Mui-focusVisible': { color: 'primary.main', textDecoration: 'underline' } }}>{tag}</ButtonBase></Tooltip> : null}
   </Box>
 })
@@ -645,7 +646,7 @@ function RebasedVersions({ active, items, more, numberOf, onPick }: { active: bo
   // versions, and the row renders again on every page of the diff read.
   const [listed, setListed] = useState(false)
   return <>
-    <Button aria-haspopup="menu" aria-pressed={active} color="inherit" data-commit-item endIcon={<ExpandMoreRoundedIcon />} onClick={(event) => { setListed(true); setAnchor(event.currentTarget) }} size="small" startIcon={<HistoryRoundedIcon fontSize="small" />} sx={{ borderRadius: 1, color: active ? 'primary.main' : 'text.secondary', minHeight: 28, transition: 'background-color 120ms, color 120ms', '&:hover': { bgcolor: 'action.hover', color: 'text.primary' } }} tabIndex={-1}>{t('review.changes.rebasedVersions')}</Button>
+    <MuiButton aria-haspopup="menu" aria-pressed={active} color="inherit" data-commit-item endIcon={<ExpandMoreRoundedIcon />} onClick={(event) => { setListed(true); setAnchor(event.currentTarget) }} size="small" startIcon={<HistoryRoundedIcon fontSize="small" />} sx={{ borderRadius: 1, color: active ? 'primary.main' : 'text.secondary', minHeight: 28, transition: 'background-color 120ms, color 120ms', '&:hover': { bgcolor: 'action.hover', color: 'text.primary' } }} tabIndex={-1}>{t('review.changes.rebasedVersions')}</MuiButton>
     <Menu anchorEl={anchor} onClose={() => setAnchor(null)} open={Boolean(anchor)} slotProps={{ transition: { onExited: () => setListed(false) } }}>
       {listed ? items.map((version) => {
         const at = numberOf(version)

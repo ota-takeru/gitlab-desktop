@@ -1,6 +1,6 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Checkbox from '@mui/material/Checkbox'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import Stack from '@mui/material/Stack'
@@ -87,10 +87,10 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
   }
   const showResolution = resolution !== null && (resolution !== 'approve' || canApprove) && (resolution !== 'rebase' || canRebase(mergeRequest))
   const statusAction = mergeRequest.autoMerge
-    ? <Button color="inherit" disabled={busy} onClick={onCancelAutoMerge} size="small">{t('mergeRequest.autoMerge.cancel')}</Button>
+    ? <Button kind="neutral" disabled={busy} onClick={onCancelAutoMerge}>{t('mergeRequest.autoMerge.cancel')}</Button>
     : showResolution
       // Going to another tab or to GitLab writes nothing, so a locked client still offers it.
-      ? <Button color="inherit" disabled={busy && (resolution === 'approve' || resolution === 'markReady' || resolution === 'rebase')} onClick={() => onResolve(resolution)} size="small">{resolutionLabel[resolution]}</Button>
+      ? <Button kind="neutral" disabled={busy && (resolution === 'approve' || resolution === 'markReady' || resolution === 'rebase')} onClick={() => onResolve(resolution)}>{resolutionLabel[resolution]}</Button>
       : undefined
 
   return (
@@ -99,7 +99,7 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
         <Alert action={statusAction} severity={readiness.tone}>{readiness.summary}</Alert>
         {showBehind ? <Row spacing={1}>
           <Typography color="textSecondary" variant="body2">{t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount ?? 0 })}</Typography>
-          <Button disabled={busy} onClick={() => onResolve('rebase')} size="small">{t('mergeRequest.menu.rebase')}</Button>
+          <Button disabled={busy} onClick={() => onResolve('rebase')}>{t('mergeRequest.menu.rebase')}</Button>
         </Row> : null}
         {showOptions ? <>
           <Row sx={{ columnGap: 2, flexWrap: 'wrap' }}>
@@ -115,10 +115,10 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
           {editMessage ? <TextField disabled={busy} label={t('mergeRequest.mergeDialog.message')} minRows={2} multiline onChange={(event) => setMessage(event.target.value)} placeholder={t('mergeRequest.mergeDialog.messagePlaceholder')} size="small" value={message} /> : null}
           <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
             {readiness.canAutoMerge ? <>
-              <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(true)} variant="contained">{t('mergeRequest.mergeDialog.submitAuto')}</Button>
-              {readiness.canMerge ? <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(false)} variant="outlined">{t('mergeRequest.mergeDialog.now')}</Button> : null}
+              <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(true)} kind="primary">{t('mergeRequest.mergeDialog.submitAuto')}</Button>
+              {readiness.canMerge ? <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(false)} kind="secondary">{t('mergeRequest.mergeDialog.now')}</Button> : null}
               <Typography color="textSecondary" variant="caption">{t('mergeRequest.mergeDialog.auto')}</Typography>
-            </> : <Button disabled={busy || !mergeRequest.headSha || !readiness.canMerge} onClick={() => void submit(false)} variant="contained">{t('mergeRequest.mergeDialog.submit')}</Button>}
+            </> : <Button disabled={busy || !mergeRequest.headSha || !readiness.canMerge} onClick={() => void submit(false)} kind="primary">{t('mergeRequest.mergeDialog.submit')}</Button>}
           </Row>
         </> : null}
       </Stack>

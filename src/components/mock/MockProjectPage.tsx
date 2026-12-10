@@ -6,7 +6,7 @@ import SearchOutlinedIcon from '../../ui/icons/SearchOutlined'
 import TextSnippetOutlinedIcon from '../../ui/icons/TextSnippetOutlined'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import MuiButton from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import { IconButton } from '../../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
@@ -94,7 +94,7 @@ export function MockProjectPage({
     <Box component="main" sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: { xs: 1.5, md: 2.5 } }}>
       <Stack spacing={1.75} sx={{ maxWidth: 1040, mx: 'auto' }}>
         <Stack spacing={1.25}>
-          <Button
+          <MuiButton
             aria-label="プロジェクト一覧へ戻る"
             onClick={onBackToProjects}
             size="small"
@@ -102,7 +102,7 @@ export function MockProjectPage({
             sx={{ alignSelf: 'flex-start', fontSize: 'caption.fontSize', minWidth: 0, px: 0.5 }}
           >
             プロジェクト一覧
-          </Button>
+          </MuiButton>
           <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
             <Avatar sx={{ bgcolor: 'action.selected', color: 'primary.main', fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold', height: 38, width: 38 }}>
               {project.name.slice(0, 1)}
@@ -174,17 +174,17 @@ export function MockProjectPage({
                         <Typography color="textSecondary" sx={{ flexShrink: 0, fontSize: 'caption.fontSize' }}>!{mergeRequest.iid}</Typography>
                         <StatusPill label={projectStateLabel(mergeRequest)} size="small" subtle tone={projectStateTone(mergeRequest)} />
                       </Stack>
-                      <Button
+                      <MuiButton
                         aria-label={`!${mergeRequest.iid} ${mergeRequest.title}を開く`}
                         onClick={() => onOpenMr(mergeRequest.id)}
                         sx={{ display: 'block', fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold', justifyContent: 'flex-start', lineHeight: 1.45, minWidth: 0, mt: 0.35, overflow: 'hidden', px: 0, textAlign: 'left', textOverflow: 'ellipsis', textTransform: 'none', whiteSpace: 'nowrap', width: '100%' }}
                       >
                         {mergeRequest.title}
-                      </Button>
+                      </MuiButton>
                     </Box>
-                    <Button aria-label={`MR !${mergeRequest.iid}を開く`} onClick={() => onOpenMr(mergeRequest.id)} size="small" sx={{ flexShrink: 0, fontSize: 'caption.fontSize', mt: 1.1 }} variant="outlined">
+                    <MuiButton aria-label={`MR !${mergeRequest.iid}を開く`} onClick={() => onOpenMr(mergeRequest.id)} size="small" sx={{ flexShrink: 0, fontSize: 'caption.fontSize', mt: 1.1 }} variant="outlined">
                       開く
-                    </Button>
+                    </MuiButton>
                   </Stack>
                   <Typography color="textSecondary" sx={{ display: '-webkit-box', fontSize: 'body2.fontSize', lineHeight: 1.55, overflow: 'hidden', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }}>
                     {mergeRequest.description}

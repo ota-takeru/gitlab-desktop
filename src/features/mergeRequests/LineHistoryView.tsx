@@ -1,6 +1,8 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import MuiButton from '@mui/material/Button'
+import { Button } from '../../ui/Button'
+import place from '../../ui/place.module.css'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
@@ -156,10 +158,10 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
       }}>
         <TextField label={t('review.history.rangeStart')} onChange={(event) => setRangeDraft((draft) => ({ ...draft, start: event.target.value }))} size="small" sx={{ width: 96 }} value={rangeDraft.start} slotProps={{ htmlInput: { inputMode: 'numeric', ref: startFieldRef } }} />
         <TextField label={t('review.history.rangeEnd')} onChange={(event) => setRangeDraft((draft) => ({ ...draft, end: event.target.value }))} size="small" sx={{ width: 96 }} value={rangeDraft.end} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
-        <Button disabled={!draftValid} size="small" type="submit" variant="outlined">{t('review.history.restart')}</Button>
-        {fromStart ? null : <Button onClick={() => editRangeFrom(start, 0)} size="small">{t('review.history.base.reset')}</Button>}
+        <Button disabled={!draftValid} kind="secondary" type="submit">{t('review.history.restart')}</Button>
+        {fromStart ? null : <Button onClick={() => editRangeFrom(start, 0)}>{t('review.history.base.reset')}</Button>}
       </Row>
-      <Button onClick={onClose} size="small" variant="outlined">{closeLabel ?? t('review.history.close')}</Button>
+      <Button onClick={onClose} kind="secondary">{closeLabel ?? t('review.history.close')}</Button>
     </Row>
     <Stack direction={{ xs: 'column', md: 'row' }} sx={{ minHeight: 0 }}>
       <Box ref={listRef} aria-label={t('review.history.steps')} role="list" sx={{ ...hairline('right'), flexShrink: 0, width: { xs: '100%', md: 280 } }}>
@@ -184,14 +186,14 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
         })}
         <Stack spacing={1} sx={{ px: 1.5, py: 1 }}>
           {history.loading ? <Typography color="textSecondary" role="status" variant="caption">{t('review.history.loading')}</Typography> : null}
-          {history.error ? <Alert action={<Button color="inherit" onClick={history.retry} size="small">{t('review.history.retry')}</Button>} severity="warning">{t('review.history.error', { message: history.error })}</Alert> : null}
+          {history.error ? <Alert action={<Button kind="neutral" onClick={history.retry}>{t('review.history.retry')}</Button>} severity="warning">{t('review.history.error', { message: history.error })}</Alert> : null}
           {history.stop ? <Typography color="textSecondary" role="status" variant="caption">{t(`review.history.stop.${history.stop}`)}</Typography> : null}
-          {history.stop === 'tooWide' && history.pending ? <Button onClick={() => editRangeFrom(history.pending!, history.steps.length)} size="small" sx={{ alignSelf: 'flex-start' }} variant="outlined">{t('review.history.narrow', { start: String(history.pending.range.start), end: String(history.pending.range.end) })}</Button> : null}
+          {history.stop === 'tooWide' && history.pending ? <Button onClick={() => editRangeFrom(history.pending!, history.steps.length)} kind="secondary" className={place.alignStart}>{t('review.history.narrow', { start: String(history.pending.range.start), end: String(history.pending.range.end) })}</Button> : null}
           {history.canLoadMore && history.steps.length ? <Button onClick={() => {
             // The first step asked for is shown as soon as it arrives.
             setSelected(history.steps.length)
             history.loadMore()
-          }} size="small" sx={{ alignSelf: 'flex-start' }} variant="outlined">{t('review.history.older')}</Button> : null}
+          }} kind="secondary" className={place.alignStart}>{t('review.history.older')}</Button> : null}
         </Stack>
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -217,12 +219,12 @@ function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { o
     <Typography color="textSecondary" variant="caption"><Box component="span" sx={{ fontFamily: 'code.fontFamily' }}>{shortSha(step.commit.commitId)}</Box> · {step.commit.authorName || t('review.blame.unknownAuthor')} · {step.commit.committedAt ? formatAbsoluteTime(step.commit.committedAt) : t('review.blame.unknownTime')}</Typography>
     <Typography color="textSecondary" sx={{ fontFamily: 'code.fontFamily', overflowWrap: 'anywhere' }} variant="caption">{t('review.history.where', { path: step.path, start: String(step.range.start), end: String(step.range.end) })}</Typography>
     <Row spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-      {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, step.commit.commitId); if (openInApp) openInApp(url); else open(url) }} size="small" variant="outlined">{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
-      <Button onClick={onEditRange} size="small">{t('review.history.editRange')}</Button>
+      {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, step.commit.commitId); if (openInApp) openInApp(url); else open(url) }} kind="secondary">{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
+      <Button onClick={onEditRange}>{t('review.history.editRange')}</Button>
     </Row>
     {related.data?.length ? <Stack sx={{ alignItems: 'flex-start' }}>
       <Typography color="textSecondary" variant="caption">{t('review.blame.relatedMrs')}</Typography>
-      {related.data.map((mr) => <Button key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)} size="small" sx={{ justifyContent: 'flex-start', textAlign: 'left' }}>!{mr.iid} {mr.title}</Button>)}
+      {related.data.map((mr) => <MuiButton key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)} size="small" sx={{ justifyContent: 'flex-start', textAlign: 'left' }}>!{mr.iid} {mr.title}</MuiButton>)}
     </Stack> : null}
     {openError ? <Alert severity="warning">{openError}</Alert> : null}
     {step.segments.length ? null : <Typography color="textSecondary" variant="body2">{t('review.history.noSegments')}</Typography>}

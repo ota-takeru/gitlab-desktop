@@ -1,7 +1,8 @@
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
+import place from '../../ui/place.module.css'
 import { IconButton } from '../../ui/IconButton'
 import ListSubheader from '@mui/material/ListSubheader'
 import MenuItem from '@mui/material/MenuItem'
@@ -188,7 +189,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
         {data?.updatedAt ? <Box sx={{ flexShrink: 0 }}><RelativeTime prefix={t('review.local.updatedAt')} value={new Date(data.updatedAt).toISOString()} /></Box> : null}
         {changes.isFetching && data ? <Typography color="textSecondary" role="status" sx={{ flexShrink: 0 }} variant="caption">{t('review.local.reloading')}</Typography> : changes.dataUpdatedAt && data ? <Box sx={{ flexShrink: 0 }}><RelativeTime prefix={t('review.local.readAt')} value={new Date(changes.dataUpdatedAt).toISOString()} /></Box> : null}
         <Tooltip title={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} label={t('review.local.reload')} onClick={reload} ref={focusOnMount('linked')}><RefreshRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
-        <Button disabled={unlinking} onClick={() => void unlink()} size="small" sx={{ flexShrink: 0 }}>{t('review.local.unlink')}</Button>
+        <Button disabled={unlinking} onClick={() => void unlink()} className={place.noShrink}>{t('review.local.unlink')}</Button>
   </>
   return (
     <Stack spacing={1} sx={{ flex: 1, minHeight: 0 }}>
@@ -244,8 +245,8 @@ function LinkRepository({ fieldRef, onLinked, projectId, projectPath, search, se
       {projectPath ? null : <Alert severity="warning">{t('review.local.link.noProjectPath')}</Alert>}
       <Row align="top" spacing={1}>
         <TextField disabled={linking || !projectPath} fullWidth onChange={(event) => setPath(event.target.value)} inputRef={fieldRef} placeholder={'C:\\path\\to\\repository'} size="small" slotProps={{ htmlInput: { 'aria-label': t('review.local.link.folder'), spellCheck: false } }} value={path} />
-        <Button disabled={linking || !projectPath} onClick={() => void pick()} sx={{ flexShrink: 0 }} variant="outlined">{t('review.local.link.pick')}</Button>
-        <Button disabled={linking || !projectPath || !path.trim()} sx={{ flexShrink: 0 }} type="submit" variant="contained">{linking ? t('review.local.link.checking') : t('review.local.link.submit')}</Button>
+        <Button disabled={linking || !projectPath} onClick={() => void pick()} kind="secondary" className={place.noShrink}>{t('review.local.link.pick')}</Button>
+        <Button disabled={linking || !projectPath || !path.trim()} kind="primary" className={place.noShrink} type="submit">{linking ? t('review.local.link.checking') : t('review.local.link.submit')}</Button>
       </Row>
       {error ? <Alert severity="error">{error}</Alert> : null}
       <ScanFolders project={projectPath ? { path: projectPath, search } : undefined} sessionId={sessionId} userId={userId} />
@@ -327,12 +328,12 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
       <Typography color="textSecondary" variant="caption">{t('review.local.scan.readOnly')}</Typography>
       {saved.map((folder) => <Row key={folder} spacing={1} sx={{ minWidth: 0 }}>
         <Tooltip title={folder}><Typography noWrap sx={{ ...codeSx, flex: '0 1 auto', minWidth: 0 }} variant="caption">{folder}</Typography></Tooltip>
-        <Button aria-label={t('review.local.scan.removeLabel', { folder })} disabled={saving} onClick={() => void save(saved.filter((known) => known !== folder))} size="small" sx={{ flexShrink: 0 }}>{t('review.local.scan.remove')}</Button>
+        <Button aria-label={t('review.local.scan.removeLabel', { folder })} disabled={saving} onClick={() => void save(saved.filter((known) => known !== folder))} className={place.noShrink}>{t('review.local.scan.remove')}</Button>
       </Row>)}
       <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
-        <Button disabled={saving || folders.isPending} onClick={() => void add()} size="small" sx={{ flexShrink: 0 }} variant="outlined">{t('review.local.scan.add')}</Button>
-        {project && search ? <Button disabled={busy || !saved.length} onClick={search.onSearch} size="small" sx={{ flexShrink: 0 }}>{t('review.local.scan.searchProject')}</Button> : null}
-        <Button disabled={busy || !saved.length} onClick={() => void searchOwn()} size="small" sx={{ flexShrink: 0 }}>{t('review.local.scan.searchOwn')}</Button>
+        <Button disabled={saving || folders.isPending} onClick={() => void add()} kind="secondary" className={place.noShrink}>{t('review.local.scan.add')}</Button>
+        {project && search ? <Button disabled={busy || !saved.length} onClick={search.onSearch} className={place.noShrink}>{t('review.local.scan.searchProject')}</Button> : null}
+        <Button disabled={busy || !saved.length} onClick={() => void searchOwn()} className={place.noShrink}>{t('review.local.scan.searchOwn')}</Button>
       </Row>
       {projectStatus ? <Typography color="textSecondary" role="status" variant="caption">{projectStatus}{!search?.searching && search?.searchedAt ? <> <RelativeTime prefix={t('review.local.scan.searchedAt')} value={new Date(search.searchedAt).toISOString()} /></> : null}</Typography> : null}
       {search?.error ? <Alert severity="error">{t('review.local.scan.searchError', { message: search.error })}</Alert> : null}

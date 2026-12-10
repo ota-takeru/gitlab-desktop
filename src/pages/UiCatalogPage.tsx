@@ -17,7 +17,7 @@ import Alert from '@mui/material/Alert'
 import Autocomplete from '@mui/material/Autocomplete'
 import Chip from '@mui/material/Chip'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../ui/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Divider from '@mui/material/Divider'
@@ -54,7 +54,7 @@ import { UpdateNavButton } from '../components/UpdateNavButton'
 import { UserAvatar } from '../components/UserAvatar'
 import { ConditionSearchCombobox } from '../ui/prototype/ConditionSearchCombobox'
 import { StyleHelperSamples } from './StyleHelperSamples'
-import { IconButtonSamples } from './ActionSamples'
+import { ButtonSamples, IconButtonSamples } from './ActionSamples'
 import { DiscussionLayout } from '../features/mergeRequests/DiscussionLayout'
 import { DiscussionList } from '../features/mergeRequests/DiscussionList'
 import { ThreadOutline } from '../features/mergeRequests/ThreadOutline'
@@ -176,10 +176,10 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
             <Divider />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
               <TextField disabled label="GitLab URL" placeholder="接続後に設定" sx={{ flex: 1 }} />
-              <Button disabled variant="contained">
+              <Button disabled kind="primary">
                 保存
               </Button>
-              <Button disabled variant="outlined">
+              <Button disabled kind="secondary">
                 キャンセル
               </Button>
             </Stack>
@@ -279,7 +279,7 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
             <Divider />
             <Box sx={{ bgcolor: 'surface.list', border: 1, borderColor: 'divider', borderRadius: 1 }}>
               <PaneEmpty description="検索条件を変えるか、別のページを取得してください。" icon={<SourceOutlinedIcon fontSize="inherit" />} title="表示するデータがありません">
-                <Button variant="outlined">条件をクリア</Button>
+                <Button kind="secondary">条件をクリア</Button>
               </PaneEmpty>
             </Box>
           </Stack>
@@ -287,6 +287,15 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
       </Card>
 
       <CatalogFrameParts />
+
+      <Card component="section" id="catalog-button">
+        <CardContent>
+          <Stack spacing={2}>
+            <Typography component="h2" variant="h2">Button</Typography>
+            <ButtonSamples />
+          </Stack>
+        </CardContent>
+      </Card>
 
       <Card component="section" id="catalog-icon-button">
         <CardContent>
@@ -401,9 +410,9 @@ function CatalogFeedbackActions() {
   const [shortcuts, setShortcuts] = useState(false)
   return (
     <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-      <Button onClick={() => void confirm({ confirmLabel: '破棄する', destructive: true, message: '確認ダイアログの表示例です。', title: '入力を破棄しますか？' })} variant="outlined">確認ダイアログ</Button>
-      <Button onClick={() => notify({ actionLabel: '元に戻す', message: '入力を破棄しました', onAction: () => undefined })} variant="outlined">元に戻す通知</Button>
-      <Button onClick={() => setShortcuts(true)} variant="outlined">ショートカット一覧</Button>
+      <Button onClick={() => void confirm({ confirmLabel: '破棄する', destructive: true, message: '確認ダイアログの表示例です。', title: '入力を破棄しますか？' })} kind="secondary">確認ダイアログ</Button>
+      <Button onClick={() => notify({ actionLabel: '元に戻す', message: '入力を破棄しました', onAction: () => undefined })} kind="secondary">元に戻す通知</Button>
+      <Button onClick={() => setShortcuts(true)} kind="secondary">ショートカット一覧</Button>
       <KeyboardShortcutsDialog onClose={() => setShortcuts(false)} open={shortcuts} />
     </Stack>
   )

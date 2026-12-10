@@ -1,6 +1,6 @@
 import CheckCircleRoundedIcon from '../ui/icons/CheckCircleRounded'
 import RadioButtonUncheckedRoundedIcon from '../ui/icons/RadioButtonUncheckedRounded'
-import Button from '@mui/material/Button'
+import MuiButton from '@mui/material/Button'
 import Tooltip from '@mui/material/Tooltip'
 
 import { useT } from '../i18n/useT'
@@ -16,7 +16,7 @@ export function ResolveToggle({ dense = false, disabled = false, onToggle, pendi
   const state = pending ? t('common.resolve.updating') : resolved ? t('common.resolve.resolved') : t('common.resolve.unresolved')
   return <Tooltip describeChild title={resolved ? t('common.resolve.unresolve') : t('common.resolve.markResolved')}>
     <span>
-      <Button
+      <MuiButton
         aria-busy={pending || undefined}
         aria-label={t('common.resolve.label', { state, action })}
         color={resolved ? 'success' : 'inherit'}
@@ -26,7 +26,7 @@ export function ResolveToggle({ dense = false, disabled = false, onToggle, pendi
         startIcon={resolved ? <CheckCircleRoundedIcon /> : <RadioButtonUncheckedRoundedIcon />}
         sx={{ borderColor: resolved ? undefined : 'surface.borderStrong', color: resolved ? undefined : 'text.secondary', flexShrink: 0, whiteSpace: 'nowrap' }}
         variant="outlined"
-      >{state}</Button>
+      >{state}</MuiButton>
     </span>
   </Tooltip>
 }
