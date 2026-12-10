@@ -86,6 +86,7 @@ export function planProblems(plan) {
     if (!measured && !step.evidence) problems.push(`Step "${step.id}" has neither metrics nor evidence`)
     if (!step.evidence && step.done !== undefined) problems.push(`Step "${step.id}" asks for no evidence, so it cannot be marked done by hand`)
     if (!step.evidence && step.owner) problems.push(`Step "${step.id}" asks for no evidence, so the owner has nothing to mark done`)
+    if (step.owner !== undefined && !OWNER_NOTES[step.owner]) problems.push(`Step "${step.id}" has owner ${JSON.stringify(step.owner)}; use "work" or "done"`)
   }
   for (const step of plan.steps ?? []) {
     for (const before of step.after ?? []) if (!ids.has(before)) problems.push(`Step "${step.id}" waits for unknown step "${before}"`)
@@ -136,7 +137,7 @@ export function evaluate(plan, context) {
       id: step.id,
       stage: step.stage,
       title: step.title,
-      owner: step.owner === true,
+      owner: step.owner ?? null,
       state,
       waitingFor,
       metrics,
@@ -200,6 +201,12 @@ export function fillBaseline(plan, report) {
   return added
 }
 
+// owner "work": the step itself is the owner's. owner "done": an agent does the work, the owner records the acceptance.
+const OWNER_NOTES = {
+  work: 'the owner does this step: an agent stops here and asks',
+  done: 'the owner marks this done: an agent does the work and the gates, leaves done empty and hands over',
+}
+
 const MARK = { done: '[x]', 'in progress': '[~]', ready: '[ ]', waiting: '[-]' }
 
 export function formatReport(plan, report, { onlyNext = false } = {}) {
@@ -227,7 +234,7 @@ export function formatReport(plan, report, { onlyNext = false } = {}) {
       }
       if (step.codemod && onlyNext) lines.push(`      codemod: node ${step.codemod}`)
       if (step.evidence && onlyNext) lines.push(`      record: ${step.evidence}`)
-      if (step.owner && onlyNext) lines.push('      the owner marks this done: an agent does the work and the gates, leaves done empty and hands over')
+      if (step.owner && onlyNext) lines.push(`      ${OWNER_NOTES[step.owner]}`)
     }
   }
   if (onlyNext && steps.length === 0) lines.push('No step can start now.')

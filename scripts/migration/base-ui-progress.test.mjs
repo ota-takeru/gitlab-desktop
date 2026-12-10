@@ -89,17 +89,19 @@ test('derives the state of each step and lists the ones that can start', () => {
     { id: 'gone', stage: '1', title: 'Gone', after: [], metrics: { 'import:@mui/material/Select': 0 } },
     { id: 'moving', stage: '1', title: 'Moving', after: ['gone'], metrics: { 'import:@mui/material/Box': 0 } },
     { id: 'record', stage: '1', title: 'Record', after: [], evidence: 'what was decided' },
-    { id: 'confirm', stage: '1', title: 'Confirm', after: [], evidence: 'what the owner confirmed', owner: true },
+    { id: 'confirm', stage: '1', title: 'Confirm', after: [], evidence: 'what the owner confirmed', owner: 'work' },
+    { id: 'accept', stage: '1', title: 'Accept', after: [], evidence: 'the screenshots looked at', owner: 'done' },
     { id: 'later', stage: '1', title: 'Later', after: ['record'], metrics: { 'import:@mui/material/Tabs': 0 } },
   ]
   const root = project(files, basePlan({ steps, baseline: { 'import:@mui/material/Box': 3, 'import:@mui/material/Select': 1 } }))
   try {
     const states = Object.fromEntries(JSON.parse(exec(root, ['--json']).out).steps.map((step) => [step.id, step.state]))
-    deepEqual(states, { gone: 'done', moving: 'in progress', record: 'ready', confirm: 'ready', later: 'waiting' })
+    deepEqual(states, { gone: 'done', moving: 'in progress', record: 'ready', confirm: 'ready', accept: 'ready', later: 'waiting' })
     const next = exec(root, ['--next']).out
     match(next, /moving/)
     match(next, /record: what was decided/)
-    match(next, /confirm: Confirm \(owner\)\n.*\n\s+the owner marks this done: an agent does the work/)
+    match(next, /confirm: Confirm \(owner\)\n.*\n\s+the owner does this step: an agent stops here and asks/)
+    match(next, /accept: Accept \(owner\)\n.*\n\s+the owner marks this done: an agent does the work/)
     equal(next.includes('later'), false)
     equal(next.includes('gone'), false)
   } finally {
@@ -155,10 +157,12 @@ test('finds broken plans: duplicate ids, unknown prerequisites, cycles, done or 
       { id: 'b', evidence: 'x' },
       { id: 'c', after: ['missing'], metrics: { 'pattern:nope': 0 }, done: 'yes' },
       { id: 'd' },
-      { id: 'e', metrics: { 'pattern:sx': 0 }, owner: true },
+      { id: 'e', metrics: { 'pattern:sx': 0 }, owner: 'done' },
+      { id: 'f', evidence: 'x', owner: true },
     ],
   }))
   match(problems.join('\n'), /"e" asks for no evidence, so the owner has nothing to mark done/)
+  match(problems.join('\n'), /"f" has owner true; use "work" or "done"/)
   match(problems.join('\n'), /"b" is used twice/)
   match(problems.join('\n'), /unknown step "missing"/)
   match(problems.join('\n'), /wait for each other/)

@@ -88,7 +88,7 @@
         "s0-inline-styles"
       ],
       "evidence": "What the owner confirmed and the date",
-      "owner": true
+      "owner": "work"
     },
     {
       "id": "s1-docs",
@@ -197,7 +197,7 @@
         "import:@mui/material/CardActionArea@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s2-actions-internals",
@@ -222,7 +222,7 @@
         "import:@mui/material/CardActionArea": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s2-feedback-calls",
@@ -240,7 +240,7 @@
         "import:@mui/material/CircularProgress@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s2-feedback-internals",
@@ -255,7 +255,7 @@
         "import:@mui/material/CircularProgress": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s2-overlays-calls",
@@ -282,7 +282,7 @@
         "pattern:anchorEl@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s2-overlays-internals",
@@ -305,7 +305,7 @@
         "import:@mui/material/DialogActions": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s2-lists-calls",
@@ -326,7 +326,7 @@
         "import:@mui/material/ListSubheader@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s2-lists-internals",
@@ -344,7 +344,7 @@
         "import:@mui/material/ListSubheader": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s2-navigation-calls",
@@ -362,7 +362,7 @@
         "import:@mui/material/Breadcrumbs@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s2-navigation-internals",
@@ -377,7 +377,7 @@
         "import:@mui/material/Breadcrumbs": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s2-inputs-calls",
@@ -398,7 +398,7 @@
         "import:@mui/material/Autocomplete@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s2-inputs-internals",
@@ -415,7 +415,7 @@
         "import:@mui/material/Autocomplete": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s3-mock",
@@ -437,7 +437,7 @@
         "pattern:muiClass@src/components/mock": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s3-components",
@@ -460,7 +460,7 @@
         "pattern:muiClass@src/components": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s3-pages",
@@ -482,7 +482,7 @@
         "pattern:muiClass@src/pages": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s3-merge-requests",
@@ -504,7 +504,7 @@
         "pattern:muiClass@src/features/mergeRequests": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s3-projects",
@@ -526,7 +526,7 @@
         "pattern:muiClass@src/features/projects": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s3-features",
@@ -550,7 +550,7 @@
         "pattern:muiClass@src/features": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "owner": true
+      "owner": "done"
     },
     {
       "id": "s4-theme",
@@ -643,8 +643,8 @@
         "s4-docs",
         "s4-perf"
       ],
-      "evidence": "The version and the release that published it",
-      "owner": true
+      "evidence": "Written on the branch before the merge: the minor version set with npm run version:bump -- minor, and its commit",
+      "owner": "work"
     }
   ],
   "baseline": {
