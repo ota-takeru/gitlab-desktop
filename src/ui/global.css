@@ -1,0 +1,91 @@
+/*
+ * The page's global styles, in place of MUI's CssBaseline and the theme's MuiCssBaseline overrides.
+ * Values come from src/ui/tokens.css; data-theme on the root element picks the mode.
+ */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  box-sizing: border-box;
+  /* A touchpad swipe past the end of the scrollable content would otherwise drag the whole window
+     (the WebView's overscroll and back/forward swipe) until the fingers lift. */
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+strong,
+b {
+  font-weight: var(--text-bold-weight);
+}
+
+body {
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-base-size);
+  font-weight: 400;
+  letter-spacing: var(--text-base-spacing);
+  line-height: var(--text-base-line);
+  margin: 0;
+  min-width: 360px;
+  overscroll-behavior: none;
+}
+
+body::backdrop {
+  background-color: var(--canvas);
+}
+
+@media print {
+  body {
+    background-color: white;
+  }
+}
+
+/* Base UI's popups render in a portal beside the app, so the app is its own stacking context. */
+#root {
+  isolation: isolate;
+}
+
+* {
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+::selection {
+  background-color: var(--selection);
+}
+
+/* GitLab text may be Arabic or Hebrew in an otherwise left-to-right page. Each paragraph takes its direction
+   from its own first letter, so such a title or comment reads and aligns right to left while the interface
+   text stays as it is. */
+p, li, dt, dd, h1, h2, h3, h4, h5, h6, blockquote, figcaption, td, th, textarea, input {
+  unicode-bidi: plaintext;
+}
+
+/* High contrast replaces background colours, so states drawn only with a fill or a bar need a shape. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+
+  [aria-current="true"],
+  [aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  [data-kind="add"]:not(.split-number) {
+    /* grid-exempt: only in high contrast, where the bar replaces the fill. */
+    border-inline-start: 3px solid CanvasText;
+  }
+
+  [data-kind="remove"]:not(.split-number) {
+    /* grid-exempt: only in high contrast, where the bar replaces the fill. */
+    border-inline-start: 3px dashed CanvasText;
+  }
+}

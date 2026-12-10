@@ -5,6 +5,8 @@
   --font-code: "Cascadia Code", "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
   --text-base-size: 0.8125rem;
   --text-base-line: 20px;
+  --text-base-spacing: 0.00938em;
+  --text-bold-weight: 600;
   --text-code-size: 0.8125rem;
   --text-code-line: 20px;
   --text-h1-size: 1.125rem;
@@ -92,6 +94,7 @@
   --on-main: #ffffff;
   --on-fill: #ffffff;
   --tooltip-ink: #eef1f5;
+  --selection: rgba(40, 96, 196, 0.3);
   --shadow-popup: 0 8px 24px rgba(0, 0, 0, 0.12);
   --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.16);
   --diff-text: #1b1f24;
@@ -154,6 +157,7 @@
   --on-main: #0c0d0f;
   --on-fill: #ffffff;
   --tooltip-ink: #eef1f5;
+  --selection: rgba(122, 167, 238, 0.3);
   --shadow-popup: 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.45);
   --diff-text: #c6cad0;
