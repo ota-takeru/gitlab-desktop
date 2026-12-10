@@ -48,4 +48,17 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Only src/ui wraps Base UI; screens and shared patterns use src/ui (D3 of docs/base-ui-migration.md).
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['src/ui/**'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          group: ['@base-ui/react', '@base-ui/react/*'],
+          message: 'Only src/ui imports Base UI. Use or add a component in src/ui (D3 of docs/base-ui-migration.md).',
+        }],
+      }],
+    },
+  },
 )

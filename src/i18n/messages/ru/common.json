@@ -215,5 +215,13 @@
   "mergeRequestState.merged": "Merged",
   "mergeRequestState.closed": "Closed",
   "mergeRequestState.locked": "Locked",
-  "mergeRequestState.unknown": "Неизвестно"
+  "mergeRequestState.unknown": "Неизвестно",
+  "ui.close": "Закрыть",
+  "ui.clear": "Очистить",
+  "ui.openOptions": "Открыть варианты",
+  "ui.closeOptions": "Закрыть варианты",
+  "ui.showPath": "Показать путь",
+  "ui.loading": "Загрузка…",
+  "ui.noOptions": "Нет вариантов",
+  "ui.notifications": "Уведомления"
 }

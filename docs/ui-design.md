@@ -29,7 +29,8 @@ Screens outside `src/ui` keep MUI and `sx`, and follow the table above, until a 
 - A divider is a border on a pseudo-element laid over the box's edge, as `hairline()` draws it. A frame is an inset outline with a negative `outline-offset`, as `frame()` draws it. Neither changes the size of the box, as a `border` on the box itself would.
 - A component's selectors stay inside its own module. A module does not reach into MUI's classes (`.Mui…`) or into another component's classes.
 - A caller's `className` sets only what [Target API of src/ui](base-ui-target-api.md) allows. Colours, text, sizes and lines stay in the component.
-- In a CSS Module, `npm run design:guard` now rejects raw colours and a shorthand `border:` with a width, so a divider on a pseudo-element sets one side (`border-bottom`). Step `s1-ui-setup` of the plan adds the CSS rules for lengths and line heights.
+- `npm run design:guard` rejects raw colours in every file, CSS included. It also checks CSS against the rules in `scripts/design-guard-css.mjs`. These are the same rules as for `sx`. They cover type, radii, spacing, line heights, heights, borders, negative side margins, icon sizes and row alignment.
+- As in TypeScript, a mark leaves one group of rules alone. The mark and its reason go in a comment on the line or on the line before. `grid-exempt` leaves the grid and border rules alone. `edge-exempt` leaves the rule on negative side margins alone. `row-exempt` leaves the row-alignment rules on top alignment and on a flex box without `align-items` alone. No mark leaves the type, radius or icon-size rules, or the row-alignment rule on baseline alignment, alone.
 
 ## Comparing and checking with the UI mock
 

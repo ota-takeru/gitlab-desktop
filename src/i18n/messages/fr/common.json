@@ -215,5 +215,13 @@
   "mergeRequestState.merged": "Merged",
   "mergeRequestState.closed": "Closed",
   "mergeRequestState.locked": "Locked",
-  "mergeRequestState.unknown": "Unknown"
+  "mergeRequestState.unknown": "Unknown",
+  "ui.close": "Fermer",
+  "ui.clear": "Effacer",
+  "ui.openOptions": "Ouvrir les options",
+  "ui.closeOptions": "Fermer les options",
+  "ui.showPath": "Afficher le chemin",
+  "ui.loading": "Chargement…",
+  "ui.noOptions": "Aucune option",
+  "ui.notifications": "Notifications"
 }
