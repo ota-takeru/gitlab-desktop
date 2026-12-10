@@ -202,6 +202,7 @@
   "notifications.newActivity": "{count, plural, one {# neue Aktualisierung in Ihren Merge-Requests.} other {# neue Aktualisierungen in Ihren Merge-Requests.}}",
   "link.projectNotFound": "Das Projekt konnte nicht abgerufen werden.",
   "link.openFailed": "Der Link konnte nicht geöffnet werden: {message}",
+  "storage.saveFailed": "Die abgerufenen Daten konnten nicht lokal gespeichert werden. Sie werden angezeigt, sind offline aber nicht verfügbar. Prüfen Sie den freien Speicherplatz und die Zugriffsrechte.",
   "richMarkdown.image": "[Bild: {alt}]",
   "richMarkdown.imageLoading": "[Bild: {alt} · wird geladen]",
   "richMarkdown.imageUnavailable": "[Bild: {alt} · nicht verfügbar]",

@@ -637,3 +637,21 @@ fn the_write_ahead_log_is_cut_back_after_checkpoints() {
     drop(store);
     let _ = fs::remove_file(&path);
 }
+
+#[test]
+fn an_answer_that_could_not_be_saved_is_marked_for_the_screen() {
+    let snapshot = Snapshot {
+        data: serde_json::json!([{ "id": 1 }]),
+        fetched_at: 5,
+        source: "network".into(),
+        next_page: None,
+        total_pages: None,
+        completeness: "complete".into(),
+    };
+    let marked = mark_save_failed(serde_json::to_string(&snapshot).unwrap());
+    let value: serde_json::Value = serde_json::from_str(&marked).unwrap();
+    assert_eq!(value["saveFailed"], true);
+    assert_eq!(value["data"][0]["id"], 1);
+    assert!(fits_saving(&marked));
+    assert!(!fits_saving(&"x".repeat(8 * 1024 * 1024 + 1)));
+}

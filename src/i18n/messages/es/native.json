@@ -104,6 +104,8 @@
   "localGit.invalidHead": "El último commit de la solicitud de fusión no es válido.",
   "localGit.invalidStart": "El commit desde el que se compara no es válido.",
   "localGit.startMissing": "El commit {sha} desde el que se compara no está en el repositorio local. Ejecuta git fetch y recarga.",
+  "localGit.invalidScope": "La parte de los cambios locales que se va a mostrar no es válida.",
+  "localGit.commitNotLocal": "El commit elegido no está en la rama local. Recarga.",
   "localGit.linkedFolderMissing": "No se encontró la carpeta del repositorio local vinculado. Vuelve a vincularla.",
   "localGit.linkedRemoteMismatch": "El remoto de git de la carpeta vinculada no apunta a {projectPath}. Vuelve a vincularla.",
   "localGit.notLinked": "No hay ningún repositorio local vinculado a este proyecto.",

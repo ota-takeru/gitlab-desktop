@@ -4,10 +4,12 @@ import { useEffect, useMemo, type ReactNode } from 'react'
 
 import { delayedRevealSx } from '../../components/paneSx'
 import { useScreenReadiness } from '../../components/screenReadinessContext'
+import { highlightLines, languageForPath } from '../../lib/syntaxHighlight'
 import type { Diff, FileQuery, Position } from '../../types/gitlab'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
+import { renderCode, syntaxStyles } from './diffShared'
 import { splitFileLines, type ParsedLine } from './diffParser'
-import { diffExcerpt, LINES_AFTER, LINES_BEFORE } from './diffExcerpt'
+import { diffExcerpt, excerptTokens, LINES_AFTER, LINES_BEFORE } from './diffExcerpt'
 import { useFadeAfterLoading } from './useFadeAfterLoading'
 import { useT } from '../../i18n/useT'
 
@@ -27,7 +29,7 @@ export function DiscussionCode({ current, position, projectId, sessionId }: { cu
   const diff = current?.find(position.newPath || position.oldPath)
   const excerpt = useMemo(() => diff && !diff.tooLarge ? diffExcerpt(diff, position) : null, [diff, position])
   const fade = useFadeAfterLoading(!excerpt && Boolean(current?.searching && !current.readingSaved))
-  if (excerpt) return <Box sx={fade}><DiffExcerpt lines={excerpt.lines} target={excerpt.target} /></Box>
+  if (excerpt) return <Box sx={fade}><DiffExcerpt language={languageForPath(position.newPath || position.oldPath)} lines={excerpt.lines} target={excerpt.target} /></Box>
   if (current?.searching) return <CodeLoading readingSaved={current.readingSaved} />
   return <FileExcerpt outdated={!current} position={position} projectId={projectId} sessionId={sessionId} />
 }
@@ -41,11 +43,14 @@ const codeSx = {
   overflowWrap: 'anywhere',
   whiteSpace: 'pre-wrap',
 } as const
+/** Lines read above a file excerpt only to colour it. */
+const LINES_BEFORE_HIGHLIGHT = 200
 const numberSx = { color: 'text.secondary', px: 0.5, textAlign: 'right', userSelect: 'none' } as const
 
-function DiffExcerpt({ lines, target }: { lines: ParsedLine[]; target: number }) {
+function DiffExcerpt({ language, lines, target }: { language: string | null; lines: ParsedLine[]; target: number }) {
   const t = useT()
-  return <Box aria-label={t('review.code.diffLabel')} component="figure" role="group" sx={{ m: 0 }}>
+  const tokens = useMemo(() => excerptTokens(lines, language), [language, lines])
+  return <Box aria-label={t('review.code.diffLabel')} component="figure" role="group" sx={(theme) => ({ m: 0, ...syntaxStyles(theme) })}>
     {lines.map((line, index) => (
       <Box
         data-kind={line.kind}
@@ -64,7 +69,7 @@ function DiffExcerpt({ lines, target }: { lines: ParsedLine[]; target: number })
         <Box component="span" sx={numberSx}>{line.oldLine ?? ''}</Box>
         <Box component="span" sx={numberSx}>{line.newLine ?? ''}</Box>
         <Box aria-hidden className="excerpt-prefix" component="span">{line.prefix}</Box>
-        <Box component="span" sx={{ pr: 1 }}>{line.text}</Box>
+        <Box component="span" sx={{ pr: 1 }}>{renderCode(tokens[index], '')}</Box>
       </Box>
     ))}
   </Box>
@@ -80,16 +85,22 @@ function FileExcerpt({ outdated, position, projectId, sessionId }: { outdated: b
   const query = useMemo<FileQuery | null>(() => sha && path ? { kind: 'file', path, projectId, sha } : null, [path, projectId, sha])
   const result = useGitLabQuery<FileQuery>(sessionId, query)
   const lines = useMemo(() => result.data ? splitFileLines(result.data.content) : null, [result.data])
+  const start = Math.max(1, line - LINES_BEFORE)
+  const end = lines ? Math.min(lines.length, line + LINES_AFTER) : 0
+  // The lines before the excerpt are read too, so a comment or string opened above it keeps its colour.
+  const tokens = useMemo(() => {
+    if (!lines || end < start) return []
+    const from = Math.max(1, start - LINES_BEFORE_HIGHLIGHT)
+    return highlightLines(lines.slice(from - 1, end), languageForPath(path)).slice(start - from)
+  }, [end, lines, path, start])
   const fade = useFadeAfterLoading(Boolean(query) && !lines && !result.error && !result.checkingSavedData)
   if (!query) return null
   if (result.error && !lines) return <CodeMessage>{t('review.code.error', { message: result.error.message })}</CodeMessage>
   if (!lines) return <CodeLoading />
   if (line < 1 || line > lines.length) return <CodeMessage>{t('review.code.lineMissing')}</CodeMessage>
-  const start = Math.max(1, line - LINES_BEFORE)
-  const end = Math.min(lines.length, line + LINES_AFTER)
   return <Box sx={fade}>
     {outdated ? <Typography color="textSecondary" component="div" sx={{ px: 1, py: 0.5 }} variant="caption">{t('review.code.outdated', { sha: sha.slice(0, 8) })}</Typography> : null}
-    <Box aria-label={t('review.code.label')} component="figure" role="group" sx={{ m: 0 }}>
+    <Box aria-label={t('review.code.label')} component="figure" role="group" sx={(theme) => ({ m: 0, ...syntaxStyles(theme) })}>
       {lines.slice(start - 1, end).map((text, index) => {
         const number = start + index
         return <Box
@@ -98,7 +109,7 @@ function FileExcerpt({ outdated, position, projectId, sessionId }: { outdated: b
           sx={(theme) => ({ ...codeSx, display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr)', '&[data-target="true"]': { bgcolor: 'action.selected', boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}` } })}
         >
           <Box component="span" sx={numberSx}>{number}</Box>
-          <Box component="span" sx={{ pl: 1, pr: 1 }}>{text}</Box>
+          <Box component="span" sx={{ pl: 1, pr: 1 }}>{renderCode(tokens[index] ?? [{ text }], '')}</Box>
         </Box>
       })}
     </Box>

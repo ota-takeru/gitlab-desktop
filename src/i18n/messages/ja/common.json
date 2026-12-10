@@ -202,6 +202,7 @@
   "notifications.newActivity": "自分のMRに新しい更新が{count}件あります。",
   "link.projectNotFound": "プロジェクトを取得できませんでした。",
   "link.openFailed": "リンクを開けませんでした: {message}",
+  "storage.saveFailed": "取得したデータをローカルに保存できませんでした。表示はできていますが、オフラインでは見られません。ディスクの空き容量とアクセス権を確認してください。",
   "richMarkdown.image": "[画像: {alt}]",
   "richMarkdown.imageLoading": "[画像: {alt} · 読み込み中]",
   "richMarkdown.imageUnavailable": "[画像: {alt} · 表示できません]",

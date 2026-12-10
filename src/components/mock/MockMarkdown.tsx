@@ -4,9 +4,11 @@ import Typography from '@mui/material/Typography'
 import { memo, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import katex from 'katex'
 
 import { useT } from '../../i18n/useT'
 import { emojiForName, useEmojiCatalog, type EmojiCatalog } from '../../lib/awardEmoji'
+import { frontMatterAsCode, remarkGitLabMarkdown } from '../../lib/markdownGitLab'
 import { remarkGitLabReferences, resolveMarkdownUrl, type MarkdownLinkBase } from '../../lib/markdownLinks'
 import { useMarkdownLinks } from '../markdownLinksContext'
 import { markdownBodySx } from '../markdownBodySx'
@@ -46,8 +48,24 @@ function remarkGitLabImageAttributes() {
 function MarkdownAnchor({ children, href }: { children?: ReactNode; href?: string }) {
   const { open } = useMarkdownLinks()
   if (!href) return <span>{children}</span>
+  // A heading or footnote of the same body, as the table of contents and footnotes link them.
+  if (href.startsWith('#')) return <Link href={href} onClick={(event) => { event.preventDefault(); scrollToFragment(event.currentTarget, href.slice(1)) }}>{children}</Link>
   const opensThroughApp = open && /^https?:\/\//iu.test(href)
   return <Link href={href} onClick={opensThroughApp ? (event) => { event.preventDefault(); open(href) } : undefined} rel="noopener noreferrer" target="_blank" title={href}>{children}</Link>
+}
+
+function scrollToFragment(from: Element, fragment: string) {
+  let name = fragment
+  try { name = decodeURIComponent(fragment) } catch { /* written as it is */ }
+  const root = from.closest('[data-markdown-root]')
+  const target = root?.querySelector(`[id="${CSS.escape(name)}"], [id="user-content-${CSS.escape(name)}"]`)
+  target?.scrollIntoView({ block: 'start' })
+}
+
+/** Math, typeset as MathML (as GitLab's page typesets it), with its source kept for reading and copying. */
+function MarkdownMath({ display, source }: { display: boolean; source: string }) {
+  const html = katex.renderToString(source, { displayMode: display, output: 'mathml', throwOnError: false })
+  return <Box component={display ? 'div' : 'span'} data-math-display={display ? 'true' : 'false'} data-math-source={source} dangerouslySetInnerHTML={{ __html: html }} sx={display ? { my: 1, overflowX: 'auto' } : undefined} />
 }
 
 /** Uploads are read by Rust; WebView never follows an arbitrary image URL. */
@@ -87,8 +105,12 @@ const isShortCell = (node: MarkdownNode | undefined) => textLength(node) <= SHOR
 const components: Components = {
   a: ({ href, children }) => <MarkdownAnchor href={href}>{children}</MarkdownAnchor>,
   img: ({ alt, src }) => <MarkdownImage alt={alt} src={src} />,
-  code: ({ children }) => <Typography component="code" variant="code" sx={{ fontSize: 'inherit', whiteSpace: 'pre-wrap' }}>{children}</Typography>,
+  code: ({ children, node }) => node?.properties?.dataMath === 'inline'
+    ? <MarkdownMath display={false} source={String(children)} />
+    : <Typography component="code" variant="code" sx={{ fontSize: 'inherit', whiteSpace: 'pre-wrap' }}>{children}</Typography>,
   pre: ({ node, ...props }) => {
+    const math = mathSource(node)
+    if (math !== null) return <MarkdownMath display source={math} />
     const source = mermaidSource(node)
     return source === null ? <pre {...props} /> : <MarkdownMermaid {...props} source={source} />
   },
@@ -97,6 +119,17 @@ const components: Components = {
   td: ({ node, ...props }) => <td {...props} data-short-cell={isShortCell(node)} />,
   th: ({ node, ...props }) => <th {...props} data-short-cell={isShortCell(node)} />,
 }
+
+/** The source of a ```math block, or null for any other code block. */
+function mathSource(node: { children?: unknown[] } | undefined): string | null {
+  const code = node?.children?.[0] as { tagName?: string; properties?: { className?: unknown }; children?: { value?: string }[] } | undefined
+  const classes = code?.properties?.className
+  if (code?.tagName !== 'code' || !Array.isArray(classes) || !classes.includes('language-math')) return null
+  return (code.children ?? []).map((child) => child.value ?? '').join('').replace(/\n$/u, '')
+}
+
+/** GitLab keeps the footnotes' heading for screen readers only. */
+const remarkRehypeOptions = { footnoteLabelProperties: { style: 'position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap' } }
 
 const MAX_PARSED_BODIES = 2000
 
@@ -126,7 +159,7 @@ function parseMarkdown(body: string, catalog: EmojiCatalog | null, base: Markdow
     parsedBodies.set(key, cached)
     return cached
   }
-  const remarkPlugins = [remarkGfm, remarkGitLabImageAttributes, remarkGitLabEmoji(catalog),remarkGitLabReferences(base)]
+  const remarkPlugins = [remarkGfm, remarkGitLabMarkdown, remarkGitLabImageAttributes, remarkGitLabEmoji(catalog),remarkGitLabReferences(base)]
   const urlTransform = (url: string, key: string) => resolveMarkdownUrl(url, base, key)
   // `Markdown` is synchronous and uses no hooks, so its output can be kept and reused.
   const markdownComponents: Components = renderBlame ? {
@@ -141,7 +174,7 @@ function parseMarkdown(body: string, catalog: EmojiCatalog | null, base: Markdow
       </Box>
     },
   } : components
-  const parsed = Markdown({ children: body, components: markdownComponents, rehypePlugins: annotations ? [rehypeReviewDiff(annotations, Boolean(renderBlame))] : [], remarkPlugins, skipHtml: true, urlTransform })
+  const parsed = Markdown({ children: frontMatterAsCode(body), components: markdownComponents, rehypePlugins: annotations ? [rehypeReviewDiff(annotations, Boolean(renderBlame))] : [], remarkPlugins, remarkRehypeOptions, skipHtml: true, urlTransform })
   parsedBodies.set(key, parsed)
   if (parsedBodies.size > MAX_PARSED_BODIES) parsedBodies.delete(parsedBodies.keys().next().value!)
   return parsed
@@ -151,5 +184,5 @@ function parseMarkdown(body: string, catalog: EmojiCatalog | null, base: Markdow
 export const MockMarkdown = memo(function MockMarkdown({ body, renderBlame, review, size = 'body2' }: { body: string; renderBlame?: (line: number) => ReactNode; review?: FullFileDiffAnnotations; size?: 'body1' | 'body2' }) {
   const { catalog } = useEmojiCatalog()
   const { instanceUrl, projectUrl, repository } = useMarkdownLinks()
-  return <Box sx={markdownBodySx(size)}>{parseMarkdown(body, catalog, { instanceUrl, projectUrl, repository }, review, renderBlame)}</Box>
+  return <Box data-markdown-root sx={markdownBodySx(size)}>{parseMarkdown(body, catalog, { instanceUrl, projectUrl, repository }, review, renderBlame)}</Box>
 })

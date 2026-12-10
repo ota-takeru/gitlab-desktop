@@ -117,7 +117,8 @@ async fn upload_gitlab_attachment(
 ) -> Result<String, AppError> {
     state.native()?.upload_attachment(input).await
 }
-#[tauri::command]
+// Async, so it runs off the main thread: the session lock may be held by a storage job.
+#[tauri::command(async)]
 fn cancel_gitlab_request(
     state: tauri::State<'_, ApplicationState>,
     session_id: String,
@@ -141,7 +142,7 @@ async fn get_gitlab_image(
 ) -> Result<Option<String>, AppError> {
     state.native()?.markdown_image(session_id, url).await
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn open_gitlab_url(
     state: tauri::State<'_, ApplicationState>,
     session_id: String,
@@ -256,10 +257,18 @@ async fn get_local_changes(
     head_sha: String,
     source_branch: Option<String>,
     from_sha: Option<String>,
+    scope: Option<String>,
 ) -> Result<serde_json::Value, AppError> {
     state
         .native()?
-        .local_changes(session_id, project_id, head_sha, source_branch, from_sha)
+        .local_changes(
+            session_id,
+            project_id,
+            head_sha,
+            source_branch,
+            from_sha,
+            scope,
+        )
         .await
 }
 #[tauri::command]

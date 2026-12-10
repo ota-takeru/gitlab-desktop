@@ -58,7 +58,10 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
   const rootRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const diffList = diffs.data ?? []
-  const selectedDiff = diffList.find((diff) => (diff.newPath || diff.oldPath) === selectedFile) ?? diffList[0]
+  // A file chosen in another commit is not replaced by the first file while later pages are read;
+  // once every page is in and it is not there, the viewer says so.
+  const selectedDiff = selectedFile === null ? diffList[0] : diffList.find((diff) => (diff.newPath || diff.oldPath) === selectedFile)
+  const selectionPending = diffs.loading && selectedFile !== null && !selectedDiff && diffList.length > 0
   const fileQuery: FileQuery | null = view === 'file' && selectedDiff && !selectedDiff.deletedFile ? { kind: 'file', path: selectedDiff.newPath || selectedDiff.oldPath, projectId, sha } : null
   const file = useGitLabQuery(sessionId, fileQuery)
   const beforeSha = commit.data?.parentIds?.[0]
@@ -119,9 +122,9 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
       <Stack spacing={1.5} sx={{ px: paneGutter, py: 1.5 }}>
         {diffs.snapshot?.completeness === 'truncated' ? <Alert severity="warning">{t('review.changes.truncated')}</Alert> : null}
         {diffs.error && !diffs.data ? <Alert severity="error">{t('review.changes.diffError', { message: diffs.error.message })}</Alert> : null}
-        {diffs.loading && !diffs.data ? <LoadingSkeleton label={t('review.changes.loading')} variant="changes" /> : null}
+        {diffs.loading && (!diffs.data || selectionPending) ? <LoadingSkeleton label={t('review.changes.loading')} variant="changes" /> : null}
         {!diffs.loading && diffs.data && !diffList.length ? <Typography color="textSecondary" role="status" variant="body2">{t('project.history.noChanges')}</Typography> : null}
-        {diffList.length ? <DiffViewer allowComments={false} diffs={diffList} fileContent={file.data?.content} fileLoading={file.loading} fileSource={fileSource} key={sha} onComment={noComment} onSelectFile={setSelectedFile} onViewChange={setView} selectedFile={selectedFile} selectedPosition={undefined} view={view} /> : null}
+        {diffList.length && !selectionPending ? <DiffViewer allowComments={false} diffs={diffList} fileContent={file.data?.content} fileLoading={file.loading} fileSource={fileSource} key={sha} revision={sha} showMissingSelection onComment={noComment} onSelectFile={setSelectedFile} onViewChange={setView} selectedFile={selectedFile} selectedPosition={undefined} view={view} /> : null}
         {file.error ? <Alert severity="error">{t('review.changes.fileError', { message: file.error.message })}</Alert> : null}
       </Stack>
     </Box>

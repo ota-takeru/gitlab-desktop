@@ -1,16 +1,80 @@
-import { Editor, type Extensions } from '@tiptap/core'
+import { Editor, Extension, type Extensions, type JSONContent } from '@tiptap/core'
+import HardBreak from '@tiptap/extension-hard-break'
 import Image from '@tiptap/extension-image'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
+import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
-import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
-import { Selection, TextSelection } from '@tiptap/pm/state'
+import { DOMParser, type Node as ProseMirrorNode, type Schema } from '@tiptap/pm/model'
+import { Plugin, PluginKey, Selection, TextSelection, type Transaction } from '@tiptap/pm/state'
+import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import StarterKit from '@tiptap/starter-kit'
 
 import { translate } from '../i18n/i18n'
 import { isEquivalentMarkdown } from './markdownEquivalence'
+import { hasGitLabOnlySyntax, markdownBlocks } from './markdownGitLab'
 import type { MarkdownFormat } from './markdownFormat'
+
+/**
+ * A line break is written as two spaces and a newline. Where that would leave a line of only spaces, a blank line that
+ * GitLab reads as a new paragraph, the paragraph marks it to be written with a backslash instead.
+ */
+const GitLabHardBreak = HardBreak.extend({
+  renderMarkdown: (node) => node.attrs?.backslash ? '\\\n' : '  \n',
+})
+
+/** A single newline, with the spaces around it, at the end or the start of a text. */
+const NEWLINE_BEFORE = /[ \t]*\n[ \t]*$/u
+const NEWLINE_AFTER = /^[ \t]*\n[ \t]*/u
+
+/**
+ * Written as GitLab will show the editor's lines: a single newline next to a line break shows as a line break of its
+ * own, so it is written as one; line breaks at the end of a paragraph are left out, as GitLab shows none there; and a
+ * line break that ends a line of only white space (after another line break, or at the start of the paragraph) is
+ * written with a backslash. In a table cell every line
+ * break becomes `<br>`, so none is written with a backslash there.
+ */
+const GitLabParagraph = Paragraph.extend({
+  renderMarkdown(node, helpers, context) {
+    const lineBreak = (): JSONContent => ({ type: 'hardBreak' })
+    const nodes = node.content ?? []
+    const content: JSONContent[] = []
+    nodes.forEach((child, index) => {
+      if (child.type !== 'text' || !child.text) return content.push(child)
+      let text = child.text
+      let trailing = false
+      if (nodes[index - 1]?.type === 'hardBreak' && NEWLINE_AFTER.test(text)) {
+        text = text.replace(NEWLINE_AFTER, '')
+        content.push(lineBreak())
+      }
+      if (nodes[index + 1]?.type === 'hardBreak' && NEWLINE_BEFORE.test(text)) {
+        text = text.replace(NEWLINE_BEFORE, '')
+        trailing = true
+      }
+      if (text) content.push({ ...child, text })
+      if (trailing) content.push(lineBreak())
+    })
+    while (content.at(-1)?.type === 'hardBreak') content.pop()
+    // The parent reads 'table', not 'tableCell': @tiptap/extension-table renders a cell's content
+    // from the table node. markdownParity/editorNewlines.test.tsx covers this if a later version changes it.
+    const inTable = context.parentType === 'table'
+    // Whether the line the next line break ends has only white space so far.
+    let blankLine = true
+    const marked = content.map((child) => {
+      if (child.type === 'hardBreak') {
+        const backslash = blankLine && !inTable
+        blankLine = true
+        return backslash ? { ...child, attrs: { ...child.attrs, backslash: true } } : child
+      }
+      const text = child.type === 'text' ? child.text ?? '' : 'x'
+      const line = text.slice(text.lastIndexOf('\n') + 1)
+      blankLine = (text.includes('\n') || blankLine) && !/\S/u.test(line)
+      return child
+    })
+    return this.parent?.({ ...node, content: marked }, helpers, context) ?? ''
+  },
+})
 
 /** Images are shown as labels, like the comment view; GitLab uploads are not loaded. */
 const LabelledImage = Image.extend({
@@ -20,6 +84,152 @@ const LabelledImage = Image.extend({
   },
 })
 
+/**
+ * GitLab folds the white space around a newline inside a paragraph into one space (a soft line break), and drops it at
+ * the start of a line. The editor keeps that text as written, so the Markdown and the caret positions do not change,
+ * and only shows it folded. A newline after two spaces, or next to a hard break, stays a line break, as GitLab shows it.
+ * Spaces typed in a row in the middle of a line still show, so that typing them does not seem to do nothing, and so do
+ * four or more at the start of a paragraph, which make it a code block once posted.
+ */
+/** The folded white space, by the blocks' positions; exported for tests. */
+export const softLineBreaksKey = new PluginKey<DecorationSet>('softLineBreaks')
+
+const SoftLineBreaks = Extension.create({
+  name: 'softLineBreaks',
+  // Ahead of the hard break's own Shift+Enter.
+  priority: 101,
+  addKeyboardShortcuts() {
+    return {
+      // A line break next to a single newline replaces it, with the spaces around it: kept both, they would be written
+      // as a blank line, which GitLab shows as a new paragraph.
+      'Shift-Enter': () => {
+        const { $from, empty } = this.editor.state.selection
+        // A GitLab heading is one line: a line break there would end it once posted.
+        if ($from.parent.type.name === 'heading') return true
+        if (!empty || $from.parent.type.spec.code) return false
+        const before = /[ \t]*\n[ \t]*$/u.exec($from.parent.textBetween(0, $from.parentOffset, undefined, OTHER_LEAF))
+        const after = /^[ \t]*\n[ \t]*/u.exec($from.parent.textBetween($from.parentOffset, $from.parent.content.size, undefined, OTHER_LEAF))
+        if (!before && !after) return false
+        const range = after ? { from: $from.pos, to: $from.pos + after[0].length } : { from: $from.pos - before![0].length, to: $from.pos }
+        return this.editor.commands.insertContentAt(range, { type: 'hardBreak' })
+      },
+    }
+  },
+  addProseMirrorPlugins() {
+    return [new Plugin({
+      key: softLineBreaksKey,
+      state: {
+        init: (_config, state) => {
+          const decorations: Decoration[] = []
+          state.doc.descendants((node, pos) => {
+            if (!node.isTextblock) return true
+            decorations.push(...foldedSpaces(node, pos))
+            return false
+          })
+          return DecorationSet.create(state.doc, decorations)
+        },
+        // Only the blocks a change touched are worked out again, so typing in a long body stays quick.
+        apply: (tr, previous) => {
+          if (!tr.docChanged) return previous
+          let decorations = previous.map(tr.mapping, tr.doc)
+          const done = new Set<number>()
+          tr.mapping.maps.forEach((map, index) => map.forEach((_oldStart, _oldEnd, newStart, newEnd) => {
+            const after = tr.mapping.slice(index + 1)
+            const from = after.map(newStart, -1)
+            const to = Math.min(after.map(newEnd, 1), tr.doc.content.size)
+            tr.doc.nodesBetween(from, to, (node, pos) => {
+              if (!node.isTextblock) return true
+              if (!done.has(pos)) {
+                done.add(pos)
+                decorations = decorations.remove(decorations.find(pos, pos + node.nodeSize)).add(tr.doc, foldedSpaces(node, pos))
+              }
+              return false
+            })
+          }))
+          return decorations
+        },
+      },
+      props: {
+        decorations(state) { return this.getState(state) },
+        handleDOMEvents: { beforeinput: editFoldedSpace },
+      },
+    }), new Plugin({ props: { domParser: typedTextParser(this.editor.schema) } })]
+  },
+})
+
+/**
+ * Typing or deleting a space where white space is folded is done here rather than by the browser: there the page
+ * folds white space, and the browser would write non-breaking spaces and drop the newline to keep what it shows.
+ */
+function editFoldedSpace(view: EditorView, event: InputEvent): boolean {
+  const { state } = view
+  const { empty, from, to } = state.selection
+  // In folded space or next to it, where the browser may put the caret inside the folded part.
+  const folded = (pos: number) => softLineBreaksKey.getState(state)!.find(pos, pos).length > 0
+  if (!folded(from) && !folded(to)) return false
+  let tr: Transaction
+  if (event.inputType === 'insertText' && event.data) {
+    const text = event.data
+    const typed = () => state.tr.insertText(text, from, to)
+    event.preventDefault()
+    // Typed text goes to the input rules first (`*x*` becoming italic), as text the browser inserts does.
+    if (!view.someProp('handleTextInput', (handle) => handle(view, from, to, text, typed))) view.dispatch(typed().scrollIntoView())
+    return true
+  } else if (!empty && (event.inputType === 'deleteContentBackward' || event.inputType === 'deleteContentForward')) tr = state.tr.deleteSelection()
+  else if (event.inputType === 'deleteContentBackward' && /[ \t\n]/u.test(state.doc.textBetween(Math.max(0, from - 1), from))) tr = state.tr.delete(from - 1, from)
+  else if (event.inputType === 'deleteContentForward' && /[ \t\n]/u.test(state.doc.textBetween(from, Math.min(state.doc.content.size, from + 1)))) tr = state.tr.delete(from, from + 1)
+  else return false
+  event.preventDefault()
+  view.dispatch(tr.scrollIntoView())
+  return true
+}
+
+/**
+ * Reads typed text back from the page with its newlines as they are. ProseMirror reads the part of a paragraph that
+ * typing changed with the parser's default, which makes every newline in it a hard break: typing next to a soft line
+ * break would turn it into a line break in the posted comment. The editor shows text as it is in the document, so the
+ * page holds the document's own newlines. Pasting reads with `parseSlice`, which this leaves alone.
+ */
+function typedTextParser(schema: Schema): DOMParser {
+  const parser = DOMParser.fromSchema(schema)
+  const typed = Object.create(parser) as DOMParser
+  typed.parse = (dom, options = {}) => parser.parse(dom, options.preserveWhitespace === true ? { ...options, preserveWhitespace: 'full' } : options)
+  return typed
+}
+
+/** White space that collapses, as in rendered HTML. */
+const FOLDED_SPACE = { 'data-soft-line-break': '', style: 'white-space: normal' }
+/** Stand-ins for a hard break and for any other leaf (an image) in a block's text. */
+const HARD_BREAK = String.fromCharCode(0xfffc)
+const OTHER_LEAF = String.fromCharCode(0xfffd)
+
+/** The folded white space of the textblock `node` at `pos`. */
+function foldedSpaces(node: ProseMirrorNode, pos: number): Decoration[] {
+  if (node.type.spec.code) return []
+  const decorations: Decoration[] = []
+  // The block's text by position.
+  let text = ''
+  node.forEach((child) => { text += child.isText ? child.text ?? '' : (child.type.name === 'hardBreak' ? HARD_BREAK : OTHER_LEAF).repeat(child.nodeSize) })
+  const fold = (from: number, to: number) => { if (to > from) decorations.push(Decoration.inline(pos + 1 + from, pos + 1 + to, FOLDED_SPACE)) }
+  for (const match of text.matchAll(/[ \t]*\n[ \t]*/gu)) {
+    const start = match.index
+    const end = start + match[0].length
+    const newline = start + match[0].indexOf('\n')
+    // Two spaces, not tabs, make a hard line break.
+    const hard = text.slice(newline - 2, newline) === '  ' || text[start - 1] === HARD_BREAK || text[newline + 1] === HARD_BREAK
+    // A line break stays; the spaces that start the next line do not show.
+    fold(hard ? newline + 1 : start, end)
+  }
+  // Up to three spaces at the start of the block, and any after a hard break, which a match above has not folded.
+  const leading = /^ {1,3}(?![ \t\n])/u.exec(text)
+  if (leading) fold(0, leading[0].length)
+  for (const match of text.matchAll(new RegExp(`${HARD_BREAK}([ \t]+)(?![ \t]*\n)`, 'gu'))) {
+    const end = match.index + match[0].length
+    fold(end - match[1].length, end)
+  }
+  return decorations
+}
+
 /** Markdown nodes that GitLab renders; anything else makes the body unsuitable for rich editing. */
 export function createRichMarkdownExtensions(placeholder?: string): Extensions {
   return [
@@ -27,8 +237,13 @@ export function createRichMarkdownExtensions(placeholder?: string): Extensions {
       // Clicking must not navigate the desktop window; underline has no GitLab Markdown syntax.
       link: { autolink: true, openOnClick: false },
       underline: false,
+      hardBreak: false,
+      paragraph: false,
     }),
+    GitLabHardBreak,
+    GitLabParagraph,
     Markdown,
+    SoftLineBreaks,
     TableKit,
     TaskList,
     TaskItem.configure({ nested: true }),
@@ -50,9 +265,45 @@ let converter: Editor | null = null
  */
 export function canEditAsRichText(body: string): boolean {
   if (!body.trim()) return true
+  // GitLab-only syntax, such as an inline diff, would show as plain text.
+  if (hasGitLabOnlySyntax(body)) return false
   converter ??= new Editor({ extensions: createRichMarkdownExtensions() })
   converter.commands.setContent(body, { contentType: 'markdown', emitUpdate: false })
-  return isEquivalentMarkdown(body, getEditorMarkdown(converter))
+  // The editor's parser reads some lists and blank lines differently from GitLab, and writes them back as they were.
+  return isEquivalentMarkdown(body, getEditorMarkdown(converter)) && editorBlocks(converter.state.doc) === markdownBlocks(body)
+}
+
+/**
+ * The editor's blocks, written as `markdownBlocks` writes them. Left out are the empty paragraph the editor keeps
+ * after a last block that is not a paragraph, so the caret can go below it, and the one its list items must start
+ * with, where an item is empty or starts with another block.
+ */
+function editorBlocks(node: ProseMirrorNode): string {
+  const blocks: string[] = []
+  node.forEach((child, _offset, index) => {
+    const empty = child.type.name === 'paragraph' && !child.content.size
+    if (empty && node.type.name === 'doc' && index === node.childCount - 1 && index > 0) return
+    if (empty && (node.type.name === 'listItem' || node.type.name === 'taskItem') && index === 0) return
+    // The editor's parser sometimes puts an item's text or image straight in the item; it shows as a paragraph.
+    if (child.isInline) {
+      if (index === 0 || !node.child(index - 1).isInline) blocks.push('p')
+      return
+    }
+    const inner = () => editorBlocks(child)
+    switch (child.type.name) {
+      case 'paragraph': blocks.push('p'); break
+      case 'heading': blocks.push(`h${String(child.attrs.level)}`); break
+      case 'codeBlock': blocks.push('pre'); break
+      case 'horizontalRule': blocks.push('hr'); break
+      case 'table': blocks.push('table'); break
+      case 'blockquote': blocks.push(`blockquote(${inner()})`); break
+      case 'orderedList': blocks.push(`ol${String(child.attrs.start ?? 1)}(${inner()})`); break
+      case 'bulletList': case 'taskList': blocks.push(`ul(${inner()})`); break
+      case 'listItem': case 'taskItem': blocks.push(`li(${inner()})`); break
+      default: blocks.push(child.type.name)
+    }
+  })
+  return blocks.join(' ')
 }
 
 /**

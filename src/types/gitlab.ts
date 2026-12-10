@@ -663,6 +663,8 @@ export interface GitLabSnapshot<T = QueryData> {
   /** GitLab's X-Total-Pages; missing for old cache entries and very large collections. */
   totalPages?: number | null
   completeness: 'page' | 'complete' | 'truncated'
+  /** GitLab answered, but the answer could not be saved locally; it is shown all the same. */
+  saveFailed?: boolean
 }
 
 export type CommentAction = {

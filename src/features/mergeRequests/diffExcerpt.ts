@@ -1,3 +1,4 @@
+import { highlightLines, type SyntaxToken } from '../../lib/syntaxHighlight'
 import type { Diff, Position } from '../../types/gitlab'
 import { parseDiff, type ParsedDiff, type ParsedLine } from './diffParser'
 
@@ -46,4 +47,21 @@ function contiguous(previous: ParsedLine, next: ParsedLine): boolean {
   if (previous.kind === 'add' && next.kind === 'remove') return true
   if (previous.kind === 'remove' && next.kind === 'add') return true
   return follows(previous.oldLine, next.oldLine) && follows(previous.newLine, next.newLine)
+}
+
+/**
+ * Tokens of the excerpt's lines, coloured as in the diff viewer: removed lines are read with the old side's
+ * lines and the rest with the new side's, so a string or comment open across lines keeps its colour on each side.
+ */
+export function excerptTokens(lines: ParsedLine[], language: string | null): SyntaxToken[][] {
+  const tokens: SyntaxToken[][] = lines.map((line) => [{ text: line.text }])
+  if (!language) return tokens
+  for (const side of ['old', 'new'] as const) {
+    const indices = lines.flatMap((line, index) => (side === 'old' ? line.kind !== 'add' : line.kind !== 'remove') ? [index] : [])
+    highlightLines(indices.map((index) => lines[index].text), language).forEach((lineTokens, position) => {
+      const index = indices[position]
+      if (side === 'old' ? lines[index].kind === 'remove' : true) tokens[index] = lineTokens
+    })
+  }
+  return tokens
 }

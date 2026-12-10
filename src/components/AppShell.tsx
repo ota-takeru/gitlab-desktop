@@ -47,9 +47,6 @@ export function AppShell({ children, mode, onModeChange, onPageChange, page }: A
   return (
     <Box sx={{ alignItems: 'stretch', bgcolor: 'background.default', display: 'flex', minHeight: '100vh' }}>
       <Box component="aside" sx={{ bgcolor: 'surface.nav', ...hairline('right', { position: false }), display: 'flex', flexDirection: 'column', flexShrink: 0, height: '100vh', position: 'sticky', px: 1, py: 1, top: 0, width: 208 }}>
-        <Row sx={{ justifyContent: 'space-between', minHeight: 36, mb: 1, pl: 1 }}>
-          <Typography component="div" noWrap variant="h3">GitLab Desktop</Typography>
-        </Row>
         <Box component="nav" aria-label={t('common.shell.devNavigation')} sx={{ flex: 1 }}>
           <List disablePadding>
             {primaryNav.map(({ icon: Icon, key, label }) => (

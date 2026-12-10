@@ -10,6 +10,17 @@ export interface LocalRepository {
   projectPath: string
 }
 
+/** A commit on the local HEAD that the MR head does not have. */
+export interface LocalCommit {
+  sha: string
+  title: string
+  /** In ms since the epoch. */
+  committedAt: number
+}
+
+/** The part of the local work read: all of it, what is not committed, or one local commit by its SHA. */
+export type LocalScope = 'all' | 'uncommitted' | { commit: string }
+
 /** The linked clone's working tree against the MR head, read by git when asked. */
 export interface LocalChanges {
   repositoryPath: string
@@ -29,6 +40,8 @@ export interface LocalChanges {
   /** Untracked files shown in `diffs` as new files; the rest are only counted. */
   untrackedIncluded: number
   diffs: Diff[]
+  /** Commits on the local HEAD that the MR head does not have, newest first, each of which can be read alone. */
+  localCommits: LocalCommit[]
   /** The diff was cut at the size limit; later files are missing. */
   truncated: boolean
   /** When the local work was last changed, in ms since the epoch: the newest changed file in the work tree or unpushed commit. Null when neither has a time. */
@@ -72,9 +85,12 @@ export function pickLocalRepositoryFolder(): Promise<string | null> {
   return call('pick_local_repository_folder', { title: translate('common.localRepository.pickFolderTitle') })
 }
 
-/** The working tree against the MR head, or against `fromSha` when the local changes end a range of the MR's commits. */
-export function getLocalChanges(sessionId: string, projectId: string, headSha: string, sourceBranch?: string, fromSha?: string): Promise<LocalChanges> {
-  return call('get_local_changes', { fromSha, headSha, projectId, sessionId, sourceBranch })
+/**
+ * The working tree against the MR head, or against `fromSha` when the local changes end a range of the MR's commits.
+ * With `scope`, only the uncommitted work against the local HEAD, or one local commit against its parent; `fromSha` is then not used.
+ */
+export function getLocalChanges(sessionId: string, projectId: string, headSha: string, sourceBranch?: string, fromSha?: string, scope: LocalScope = 'all'): Promise<LocalChanges> {
+  return call('get_local_changes', { fromSha, headSha, projectId, scope: scope === 'all' ? undefined : scope === 'uncommitted' ? 'uncommitted' : scope.commit, sessionId, sourceBranch })
 }
 
 /** A short summary of the linked clone against the MR head, read without a diff. */

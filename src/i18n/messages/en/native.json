@@ -104,6 +104,8 @@
   "localGit.invalidHead": "The merge request's latest commit is not valid.",
   "localGit.invalidStart": "The commit the comparison starts from is not valid.",
   "localGit.startMissing": "The commit the comparison starts from, {sha}, isn't in the local repository. Run git fetch, then reload.",
+  "localGit.invalidScope": "The part of the local changes to show is not valid.",
+  "localGit.commitNotLocal": "The chosen commit is not on the local branch. Reload.",
   "localGit.linkedFolderMissing": "The linked local repository folder wasn't found. Link it again.",
   "localGit.linkedRemoteMismatch": "The linked folder's git remote doesn't point to {projectPath}. Link it again.",
   "localGit.notLinked": "No local repository is linked to this project.",

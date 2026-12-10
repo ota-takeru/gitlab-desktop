@@ -61,6 +61,11 @@ export function threadsByLine(discussions: Discussion[] | undefined, diff: Diff 
 
 export interface FileThreadCount { total: number; unresolved: number }
 
+/** Thread counts compared by value: they are counted again for every file whenever the threads or files change. */
+export function sameThreadCount(left: FileThreadCount | undefined, right: FileThreadCount | undefined): boolean {
+  return left === right || (Boolean(left) && Boolean(right) && left!.total === right!.total && left!.unresolved === right!.unresolved)
+}
+
 /** Comment threads on each changed file, current or on an older version, and how many still need resolving. */
 export function threadCountsByFile(discussions: Discussion[] | undefined, diffs: Diff[]): Map<string, FileThreadCount> {
   const counts = new Map<string, FileThreadCount>()

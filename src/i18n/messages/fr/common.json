@@ -202,6 +202,7 @@
   "notifications.newActivity": "{count, plural, one {# nouvelle mise à jour sur vos requêtes de fusion.} many {# nouvelles mises à jour sur vos requêtes de fusion.} other {# nouvelles mises à jour sur vos requêtes de fusion.}}",
   "link.projectNotFound": "Impossible d’obtenir le projet.",
   "link.openFailed": "Impossible d’ouvrir le lien : {message}",
+  "storage.saveFailed": "Les données récupérées n’ont pas pu être enregistrées localement. Elles sont affichées, mais ne seront pas disponibles hors ligne. Vérifiez l’espace disque libre et les droits d’accès.",
   "richMarkdown.image": "[Image : {alt}]",
   "richMarkdown.imageLoading": "[Image : {alt} · chargement]",
   "richMarkdown.imageUnavailable": "[Image : {alt} · indisponible]",

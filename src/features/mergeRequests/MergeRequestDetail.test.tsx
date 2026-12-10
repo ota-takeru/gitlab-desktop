@@ -29,6 +29,11 @@ const detailMocks = vi.hoisted(() => {
     fileContent: null as string | null,
     /** Diff pages by page number, when a test needs more than the one file. */
     diffPages: null as Record<number, typeof diff[]> | null,
+    /** A commit's diff pages by page number; without them a commit's diff is empty. */
+    commitDiffPages: null as Record<number, typeof diff[]> | null,
+    /** A commit diff page whose read has not come back yet, until it is cleared and `pageListeners` are called. */
+    heldCommitDiffPage: null as number | null,
+    pageListeners: new Set<() => void>(),
     discussion,
     drafts: [] as { id: string; body: string; discussionId: string | null; position: null }[],
     mutationState: { error: null as Error | null, status: 'idle', unknownAction: null as { kind: string } | null },
@@ -115,12 +120,19 @@ vi.mock('../../lib/attachments', async () => ({
 }))
 
 vi.mock('../shared/useGitLabQuery', async () => {
-  const { useCallback, useState } = await import('react')
+  const { useCallback, useEffect, useState } = await import('react')
   return {
   applyConfirmedGitLabChange: detailMocks.applyConfirmedMock,
   useGitLabQuery: (_sessionId: string | null, query: { kind: string; page?: number; search?: string } | null) => {
     // A refresh reads the query again, as the real hook does, so its snapshot gets a new time.
     const [fetchedAt, setFetchedAt] = useState(1)
+    // A held page comes back when it is released.
+    const [, setReleased] = useState(0)
+    useEffect(() => {
+      const listener = () => setReleased((count) => count + 1)
+      detailMocks.pageListeners.add(listener)
+      return () => { detailMocks.pageListeners.delete(listener) }
+    }, [])
     detailMocks.queryCalls.push(query)
     let data: unknown = null
     if (query?.kind === 'mr') data = detailMocks.mergeRequest
@@ -137,8 +149,10 @@ vi.mock('../shared/useGitLabQuery', async () => {
     else if (query?.kind === 'mrPipelines') data = []
     else if (query?.kind === 'mrVersions') data = detailMocks.versions
     else if (query?.kind === 'versionCompare') data = [detailMocks.diff]
+    else if (query?.kind === 'commitDiff' && detailMocks.commitDiffPages) data = detailMocks.commitDiffPages[query.page ?? 1] ?? []
     const refresh = useCallback(() => { if (query) { detailMocks.refreshKinds.push(query.kind); if (!detailMocks.holdRefresh) setFetchedAt((current) => current + 1) } }, [query])
-    const pages: Record<number, unknown> | undefined = query?.kind === 'diffs' ? detailMocks.diffPages ?? undefined : query?.kind === 'commits' ? detailMocks.commitPages : undefined
+    if (query?.kind === 'commitDiff' && detailMocks.heldCommitDiffPage === (query.page ?? 1)) return { data: null, error: null, loading: true, refreshing: false, refresh, snapshot: null, stale: false }
+    const pages: Record<number, unknown> | undefined = query?.kind === 'diffs' ? detailMocks.diffPages ?? undefined : query?.kind === 'commits' ? detailMocks.commitPages : query?.kind === 'commitDiff' ? detailMocks.commitDiffPages ?? undefined : undefined
     return {
       data,
       error: null,
@@ -769,7 +783,7 @@ describe('suggestions and versions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' }))
 
     expect(await screen.findByText('local line')).toBeInTheDocument()
-    expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', undefined)
+    expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', undefined, 'all')
     expect(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('最新 head-abc → ローカルの作業ツリー')).toBeInTheDocument()
     expect(screen.getByText(/MRの最新より1コミット先（未push）/u)).toBeInTheDocument()
@@ -792,7 +806,7 @@ describe('suggestions and versions', () => {
 
     // The arrow left of it takes the commits before it too: from the target branch to the working tree.
     fireEvent.click(screen.getByRole('button', { name: '最初からここまで' }))
-    await waitFor(() => expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', 'base-abc'))
+    await waitFor(() => expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', 'base-abc', 'all'))
     expect(screen.getByText('head-abc 〜 ローカルの作業ツリー（1件）')).toBeInTheDocument()
     expect(screen.getByRole('note')).toHaveTextContent(/選んだコミットからローカルの作業ツリーまでの変更です/u)
     expect(screen.queryByRole('button', { name: '最初からここまで' })).not.toBeInTheDocument()
@@ -804,8 +818,64 @@ describe('suggestions and versions', () => {
     localMocks.getLocalChanges.mockClear()
     fireEvent.mouseEnter(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' }))
     fireEvent.click(screen.getByRole('button', { name: '最初からここまで' }))
-    await waitFor(() => expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', 'base-abc'))
+    await waitFor(() => expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', 'base-abc', 'all'))
     expect(screen.getByText('head-abc 〜 ローカルの作業ツリー（1件）')).toBeInTheDocument()
+  })
+})
+
+describe('the chosen file when another commit is shown', () => {
+  const file = (path: string, line: string) => ({ ...detailMocks.diff, diff: `@@ -1 +1 @@\n-old\n+${line}\n`, newPath: path, oldPath: path })
+  beforeEach(() => {
+    const commits = detailMocks.commits
+    detailMocks.useComposerBufferMock.mockReset().mockReturnValue({ body: '', change: vi.fn(), discard: vi.fn(), error: null, persistenceStatus: 'saved' })
+    detailMocks.queryCalls.length = 0
+    detailMocks.commits = [{ id: 'head-abc', title: '最新のコミット' }, { id: 'b'.repeat(40), title: '二番目のコミット' }]
+    detailMocks.diffPages = { 1: [file('docs/a.txt', 'a in the MR'), file('docs/b.txt', 'b in the MR')] }
+    return () => {
+      detailMocks.commits = commits
+      detailMocks.diffPages = null
+      detailMocks.commitDiffPages = null
+      detailMocks.heldCommitDiffPage = null
+    }
+  })
+
+  /** Chooses the MR's second file, then the second commit. */
+  async function chooseFileThenCommit() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></ThemeProvider></QueryClientProvider>)
+    expect(await screen.findByText('a in the MR')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '次のファイル' }))
+    expect(await screen.findByText('b in the MR')).toBeInTheDocument()
+    fireEvent.click(within(screen.getByRole('toolbar', { name: '比較対象' })).getByRole('button', { name: /二番目のコミット/u }))
+  }
+
+  it('waits for the later page with the chosen file rather than showing the first file meanwhile', async () => {
+    detailMocks.commitDiffPages = { 1: [file('docs/a.txt', 'a in the commit')], 2: [file('docs/b.txt', 'b in the commit')] }
+    detailMocks.heldCommitDiffPage = 2
+    await chooseFileThenCommit()
+    await waitFor(() => expect(detailMocks.queryCalls).toContainEqual(expect.objectContaining({ kind: 'commitDiff', page: 2 })))
+    expect(screen.getByRole('status', { name: '変更を読み込み中…' })).toBeInTheDocument()
+    expect(screen.queryByText('a in the commit')).not.toBeInTheDocument()
+
+    act(() => {
+      detailMocks.heldCommitDiffPage = null
+      detailMocks.pageListeners.forEach((listener) => listener())
+    })
+    expect(await screen.findByText('b in the commit')).toBeInTheDocument()
+    expect(screen.queryByText('a in the commit')).not.toBeInTheDocument()
+  })
+
+  it('says the chosen file is not changed in the commit once every page is read, and lets another file be chosen', async () => {
+    detailMocks.commitDiffPages = { 1: [file('docs/a.txt', 'a in the commit')], 2: [file('docs/c.txt', 'c in the commit')] }
+    await chooseFileThenCommit()
+    expect(await screen.findByText('docs/b.txt は、表示しているコミット・範囲の変更に含まれていません。ファイル一覧から選んでください。')).toBeInTheDocument()
+    expect(screen.queryByText('a in the commit')).not.toBeInTheDocument()
+
+    // The diff is narrow here, so the file tree opens over it.
+    fireEvent.click(screen.getByRole('button', { name: 'ファイルツリーを表示' }))
+    fireEvent.click(within(await screen.findByRole('navigation', { name: '変更ファイル' })).getByRole('button', { name: /a\.txt/u }))
+    expect(await screen.findByText('a in the commit')).toBeInTheDocument()
+    expect(screen.queryByText(/docs\/b\.txt は/u)).not.toBeInTheDocument()
   })
 })
 

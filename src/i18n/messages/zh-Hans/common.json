@@ -202,6 +202,7 @@
   "notifications.newActivity": "{count, plural, other {你的合并请求有 # 条新动态。}}",
   "link.projectNotFound": "无法获取项目。",
   "link.openFailed": "无法打开链接：{message}",
+  "storage.saveFailed": "无法将获取的数据保存到本地。数据已显示，但离线时无法查看。请检查磁盘可用空间和访问权限。",
   "richMarkdown.image": "[图片：{alt}]",
   "richMarkdown.imageLoading": "[图片：{alt} · 加载中]",
   "richMarkdown.imageUnavailable": "[图片：{alt} · 无法显示]",

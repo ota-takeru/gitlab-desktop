@@ -92,20 +92,23 @@ export function installFixtureIpc(state: FixtureState): void {
       case 'get_local_changes': {
         const linked = localRepositories.get(String(payload.projectId))
         if (!linked) throw { code: 'NOT_FOUND', message: 'このプロジェクトにはローカルリポジトリが紐付けられていません。' } satisfies GitLabErrorShape
+        // The untracked note is the uncommitted work; the config change is the one local commit.
+        const untracked = { collapsed: false, deletedFile: false, diff: '@@ -0,0 +1,2 @@\n+# 手元のメモ\n+未追跡のファイルです。\n', newFile: true, newPath: 'notes/todo.md', oldPath: 'notes/todo.md', renamedFile: false, tooLarge: false, untracked: true }
+        const committed = { collapsed: false, deletedFile: false, diff: '@@ -6,3 +6,4 @@\n export const enabled = true\n-export const limit = 10\n+export const limit = 20\n+export const local = true\n export const retries = 3\n', newFile: false, newPath: 'src/config.ts', oldPath: 'src/config.ts', renamedFile: false, tooLarge: false }
+        const scope = payload.scope === undefined ? null : String(payload.scope)
+        const oneCommit = scope !== null && scope !== 'uncommitted'
         return {
           aheadCount: 1,
           branch: payload.sourceBranch ? String(payload.sourceBranch) : 'feature/local-fixture',
           comparedSha: String(payload.fromSha ?? payload.headSha),
           containsMrHead: true,
-          diffs: [
-            { collapsed: false, deletedFile: false, diff: '@@ -0,0 +1,2 @@\n+# 手元のメモ\n+未追跡のファイルです。\n', newFile: true, newPath: 'notes/todo.md', oldPath: 'notes/todo.md', renamedFile: false, tooLarge: false, untracked: true },
-            { collapsed: false, deletedFile: false, diff: '@@ -6,3 +6,4 @@\n export const enabled = true\n-export const limit = 10\n+export const limit = 20\n+export const local = true\n export const retries = 3\n', newFile: false, newPath: 'src/config.ts', oldPath: 'src/config.ts', renamedFile: false, tooLarge: false },
-          ],
+          diffs: scope === 'uncommitted' ? [untracked] : oneCommit ? [committed] : [untracked, committed],
+          localCommits: [{ committedAt: Date.UTC(2026, 0, 5), sha: 'e'.repeat(40), title: '上限を手元で引き上げる' }],
           localHead: 'f'.repeat(40),
           repositoryPath: linked.path,
           truncated: false,
-          untrackedCount: 1,
-          untrackedIncluded: 1,
+          untrackedCount: oneCommit ? 0 : 1,
+          untrackedIncluded: oneCommit ? 0 : 1,
           untrackedMore: false,
         }
       }

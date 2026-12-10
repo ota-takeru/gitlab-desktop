@@ -106,9 +106,6 @@ export function AppErrorFallback({
         variant="outlined"
       >
         <Stack spacing={2}>
-          <Typography color="textSecondary" component="p" variant="overline">
-            GitLab Desktop
-          </Typography>
           <Typography component="h1" variant="h1">
             {t('common.errorBoundary.title')}
           </Typography>

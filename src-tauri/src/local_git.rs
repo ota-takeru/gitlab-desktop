@@ -100,9 +100,9 @@ async fn run(
     command
         .arg("-C")
         .arg(repository)
-        // A file-system monitor configured for the clone would start a process;
-        // paths are shown as written, without octal escapes.
-        .args(["-c", "core.fsmonitor=false", "-c", "core.quotepath=off"])
+        // Paths are shown as written, without octal escapes. A file-system
+        // monitor configured for the clone is used, as by the user's own git.
+        .args(["-c", "core.quotepath=off"])
         .args(["-c", "color.ui=false", "--no-pager"])
         .args(args)
         .env_clear();
@@ -116,6 +116,9 @@ async fn run(
     command
         .env("GIT_OPTIONAL_LOCKS", "0")
         .env("GIT_TERMINAL_PROMPT", "0")
+        // A partial clone would fetch a missing object from the remote, which can
+        // open a credential prompt; reads stay local. Git before 2.44 ignores it.
+        .env("GIT_NO_LAZY_FETCH", "1")
         .env("LC_ALL", "C")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -312,15 +315,76 @@ fn valid_sha(value: &str) -> bool {
     matches!(value.len(), 40 | 64) && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
+/// Local commits listed beside the changes, newest first; older ones are not offered alone.
+const MAX_LOCAL_COMMITS: usize = 100;
+
+/// Which part of the local work is read: all of it, only what is not
+/// committed, or one of the commits on HEAD that the MR head does not have.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LocalScope<'a> {
+    All,
+    Uncommitted,
+    Commit(&'a str),
+}
+
+impl<'a> LocalScope<'a> {
+    /// `uncommitted`, a commit SHA, or nothing for all of the work.
+    pub fn parse(value: Option<&'a str>) -> Result<Self, AppError> {
+        match value {
+            None => Ok(Self::All),
+            Some("uncommitted") => Ok(Self::Uncommitted),
+            Some(sha) if valid_sha(sha) => Ok(Self::Commit(sha)),
+            Some(_) => Err(AppError::new(
+                "INVALID_INPUT",
+                "ローカルの変更の表示範囲が正しくありません。",
+            )
+            .key("native.localGit.invalidScope")),
+        }
+    }
+}
+
+/// The commits on HEAD that `head_sha` does not have, newest first, from
+/// `git log -z --format=%H%x1f%P%x1f%ct%x1f%s`. A cut-off listing drops its
+/// partial last entry. A commit without a parent has nothing to be read
+/// against, so it is left out.
+fn parse_local_commits(output: &Output) -> Vec<Value> {
+    let mut records: Vec<&[u8]> = output
+        .stdout
+        .split(|byte| *byte == 0)
+        .filter(|record| !record.is_empty())
+        .collect();
+    if output.truncated {
+        records.pop();
+    }
+    records
+        .into_iter()
+        .filter_map(|record| {
+            let text = decode_lossy(record);
+            let mut fields = text.trim_start_matches('\n').splitn(4, '\u{1f}');
+            let sha = fields.next()?.to_owned();
+            if fields.next()?.trim().is_empty() {
+                return None;
+            }
+            let seconds = fields.next()?.parse::<u64>().ok()?;
+            let title = fields.next().unwrap_or_default().to_owned();
+            valid_sha(&sha)
+                .then(|| json!({ "sha": sha, "title": title, "committedAt": seconds * 1000 }))
+        })
+        .collect()
+}
+
 /// The working tree of `root` against `head_sha`, or against `from_sha` when it
 /// is given (the commit a range of the MR's commits starts after), with the
 /// facts needed to read it truthfully: the local branch and HEAD, whether HEAD
 /// contains the MR head, and how many untracked files could be added as new
-/// files. Those facts are always about the MR head.
+/// files. Those facts are always about the MR head. `scope` narrows the changes
+/// to the uncommitted work against HEAD, or to one local commit against its
+/// parent; the local commits are listed in either case so another can be chosen.
 pub async fn local_changes(
     root: &Path,
     head_sha: &str,
     from_sha: Option<&str>,
+    scope: LocalScope<'_>,
 ) -> Result<Value, AppError> {
     if !valid_sha(head_sha) {
         return Err(
@@ -342,15 +406,31 @@ pub async fn local_changes(
         .key("native.localGit.linkedFolderMissing"));
     }
     let program = resolve_program()?;
+    let commits_range = format!("{head_sha}..HEAD");
+    let commits_limit = format!("-n{MAX_LOCAL_COMMITS}");
+    let commits_args = [
+        "log",
+        "-z",
+        "--no-color",
+        &commits_limit,
+        // Commits a local merge brought in are on the merged branch, not local work of their own.
+        "--first-parent",
+        "--format=%H%x1f%P%x1f%ct%x1f%s",
+        &commits_range,
+        "--",
+    ];
     // Reads that do not use each other's results run together; their results
     // are checked in the order they used to run, so the same error is reported.
-    let (head_present, from_present) =
-        tokio::join!(commit_present(&program, root, head_sha), async {
+    let (head_present, from_present, commits) = tokio::join!(
+        commit_present(&program, root, head_sha),
+        async {
             match from_sha {
                 Some(from_sha) => commit_present(&program, root, from_sha).await.map(Some),
                 None => Ok(None),
             }
-        });
+        },
+        run(&program, root, &commits_args, MAX_SMALL_OUTPUT)
+    );
     if !head_present? {
         return Err(AppError::new(
             "NOT_FOUND",
@@ -375,7 +455,36 @@ pub async fn local_changes(
             .value("sha", &from_sha[..8]));
         }
     }
-    let diff_args = [
+    // A repository without commits has no history to list.
+    let commits = commits?;
+    // A listing cut at the size limit stopped git; the commits read before that are still listed.
+    let local_commits = if commits.success || commits.truncated {
+        parse_local_commits(&commits)
+    } else {
+        Vec::new()
+    };
+    // Only a commit the MR head does not have is read alone: the MR's own commits are read from GitLab.
+    let commit_time = match scope {
+        LocalScope::Commit(sha) => Some(
+            local_commits
+                .iter()
+                .find(|commit| commit["sha"] == sha)
+                .and_then(|commit| commit["committedAt"].as_u64())
+                .ok_or_else(|| {
+                    AppError::new(
+                        "NOT_FOUND",
+                        "選んだコミットはローカルのブランチにありません。再読み込みしてください。",
+                    )
+                    .key("native.localGit.commitNotLocal")
+                })?,
+        ),
+        _ => None,
+    };
+    let parent = match scope {
+        LocalScope::Commit(sha) => format!("{sha}^"),
+        _ => String::new(),
+    };
+    let mut diff_args = vec![
         "diff",
         "--no-color",
         "--no-ext-diff",
@@ -383,9 +492,13 @@ pub async fn local_changes(
         "-M",
         "--src-prefix=a/",
         "--dst-prefix=b/",
-        from_sha.unwrap_or(head_sha),
-        "--",
     ];
+    match scope {
+        LocalScope::All => diff_args.push(from_sha.unwrap_or(head_sha)),
+        LocalScope::Uncommitted => diff_args.push("HEAD"),
+        LocalScope::Commit(sha) => diff_args.extend([parent.as_str(), sha]),
+    }
+    diff_args.push("--");
     let (facts, head_time, untracked, diff) = tokio::join!(
         head_facts(&program, root, Some(head_sha)),
         run(
@@ -394,24 +507,38 @@ pub async fn local_changes(
             &["log", "-1", "--format=%ct", "HEAD"],
             MAX_SMALL_OUTPUT,
         ),
-        run(
-            &program,
-            root,
-            &["ls-files", "-z", "--others", "--exclude-standard"],
-            MAX_UNTRACKED_BYTES,
-        ),
+        // A commit holds no untracked files, so they are not listed for one.
+        async {
+            match scope {
+                LocalScope::Commit(_) => Ok(None),
+                _ => run(
+                    &program,
+                    root,
+                    &["ls-files", "-z", "--others", "--exclude-standard"],
+                    MAX_UNTRACKED_BYTES,
+                )
+                .await
+                .map(Some),
+            }
+        },
         run(&program, root, &diff_args, MAX_DIFF_BYTES)
     );
     let (local_head, branch, contains_head, ahead) = facts?;
-    // Unpushed commits are local work too; pushed ones are not counted.
-    let head_time = if contains_head && ahead.is_some_and(|count| count > 0) {
-        single_line(&head_time?)
-            .and_then(|text| text.parse::<u64>().ok())
-            .map(|seconds| seconds * 1000)
-    } else {
-        None
-    };
-    let untracked = untracked?;
+    // Unpushed commits are local work too; pushed ones are not counted, nor are they in the uncommitted work.
+    let head_time =
+        if scope == LocalScope::All && contains_head && ahead.is_some_and(|count| count > 0) {
+            single_line(&head_time?)
+                .and_then(|text| text.parse::<u64>().ok())
+                .map(|seconds| seconds * 1000)
+        } else {
+            None
+        };
+    let untracked = untracked?.unwrap_or(Output {
+        stdout: Vec::new(),
+        truncated: false,
+        success: true,
+        stderr: String::new(),
+    });
     if !untracked.success && !untracked.truncated {
         return Err(explain(&untracked));
     }
@@ -457,15 +584,30 @@ pub async fn local_changes(
             let left = left["newPath"].as_str().unwrap_or_default();
             left.cmp(right["newPath"].as_str().unwrap_or_default())
         });
-        let modified = last_modified(&folder, &diffs);
+        // The files of a commit may have changed since; the commit's own time stands for it.
+        let modified = if commit_time.is_some() {
+            None
+        } else {
+            last_modified(&folder, &diffs)
+        };
         (diffs, truncated, included, modified)
     })
     .await
     .map_err(|_| git_failed())?;
-    let updated_at = modified.into_iter().chain(head_time).max();
+    let updated_at = modified
+        .into_iter()
+        .chain(head_time)
+        .chain(commit_time)
+        .max();
+    let compared = match scope {
+        LocalScope::All => from_sha.unwrap_or(head_sha).to_owned(),
+        LocalScope::Uncommitted => local_head.clone().unwrap_or_default(),
+        LocalScope::Commit(_) => parent.clone(),
+    };
     Ok(json!({
         "repositoryPath": root.to_string_lossy(),
-        "comparedSha": from_sha.unwrap_or(head_sha),
+        "comparedSha": compared,
+        "localCommits": local_commits,
         "localHead": local_head,
         "branch": branch,
         "containsMrHead": contains_head,
@@ -1114,16 +1256,38 @@ mod tests {
         let root = runtime
             .block_on(repository_root(directory.to_str().unwrap()))
             .unwrap();
-        let result = runtime.block_on(local_changes(&root, &head, None)).unwrap();
+        let result = runtime
+            .block_on(local_changes(&root, &head, None, LocalScope::All))
+            .unwrap();
         // The second commit as the MR head, and the first commit as the start of a range.
         let from_head = runtime
-            .block_on(local_changes(&root, &second, None))
+            .block_on(local_changes(&root, &second, None, LocalScope::All))
             .unwrap();
         let from_first = runtime
-            .block_on(local_changes(&root, &second, Some(&head)))
+            .block_on(local_changes(&root, &second, Some(&head), LocalScope::All))
             .unwrap();
-        let missing = runtime.block_on(local_changes(&root, &"0".repeat(40), None));
-        let start_missing = runtime.block_on(local_changes(&root, &head, Some(&"0".repeat(40))));
+        let missing =
+            runtime.block_on(local_changes(&root, &"0".repeat(40), None, LocalScope::All));
+        let start_missing = runtime.block_on(local_changes(
+            &root,
+            &head,
+            Some(&"0".repeat(40)),
+            LocalScope::All,
+        ));
+        let uncommitted = runtime
+            .block_on(local_changes(&root, &head, None, LocalScope::Uncommitted))
+            .unwrap();
+        let one_commit = runtime
+            .block_on(local_changes(
+                &root,
+                &head,
+                None,
+                LocalScope::Commit(&second),
+            ))
+            .unwrap();
+        // The MR head itself is not a local commit.
+        let not_local =
+            runtime.block_on(local_changes(&root, &head, None, LocalScope::Commit(&head)));
         let status = runtime.block_on(local_status(&root, &head)).unwrap();
         let status_missing = runtime
             .block_on(local_status(&root, &"0".repeat(40)))
@@ -1178,6 +1342,43 @@ mod tests {
         assert_eq!(from_first["aheadCount"], 0);
         let start_missing = start_missing.unwrap_err();
         assert_eq!(start_missing.code, "NOT_FOUND");
+        // The local commits are listed with every scope, newest first.
+        assert_eq!(result["localCommits"][0]["sha"], second.as_str());
+        assert_eq!(result["localCommits"][0]["title"], "second");
+        assert_eq!(result["localCommits"].as_array().unwrap().len(), 1);
+        // The uncommitted work is read against HEAD, with the untracked files.
+        assert_eq!(uncommitted["comparedSha"], second.as_str());
+        assert_eq!(
+            uncommitted["diffs"][0]["diff"],
+            "@@ -1,2 +1,3 @@\n one\n two\n+three\n"
+        );
+        assert_eq!(uncommitted["untrackedIncluded"], 2);
+        // One commit is read against its parent, without untracked files.
+        assert_eq!(one_commit["diffs"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            one_commit["diffs"][0]["diff"],
+            "@@ -1 +1,2 @@\n one\n+two\n"
+        );
+        assert_eq!(one_commit["untrackedCount"], 0);
+        assert_eq!(not_local.unwrap_err().code, "NOT_FOUND");
+    }
+
+    #[test]
+    fn local_scopes_are_parsed_strictly() {
+        assert_eq!(LocalScope::parse(None).unwrap(), LocalScope::All);
+        assert_eq!(
+            LocalScope::parse(Some("uncommitted")).unwrap(),
+            LocalScope::Uncommitted
+        );
+        let sha = "a".repeat(40);
+        assert_eq!(
+            LocalScope::parse(Some(&sha)).unwrap(),
+            LocalScope::Commit(&sha)
+        );
+        assert_eq!(
+            LocalScope::parse(Some("HEAD~1")).unwrap_err().code,
+            "INVALID_INPUT"
+        );
     }
 
     #[test]

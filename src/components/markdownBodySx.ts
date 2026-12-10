@@ -51,6 +51,10 @@ export function markdownBodySx(size: 'body1' | 'body2') {
     '& th': { ...hairline(['top', 'right', 'bottom']), bgcolor: 'surface.nav', color: 'text.primary' },
     '& th:first-of-type': hairline(['top', 'right', 'bottom', 'left']),
     '& [data-short-cell]': { minWidth: 0, whiteSpace: 'nowrap', '& code': { whiteSpace: 'nowrap' } },
+    // GitLab's inline diff: `{+ added +}` and `{- deleted -}`.
+    '& .idiff': { borderRadius: 1, px: 0.25 },
+    '& .idiff.addition': { bgcolor: 'diff.addedBackground', color: 'diff.addedText' },
+    '& .idiff.deletion': { bgcolor: 'diff.deletedBackground', color: 'diff.deletedText' },
     '& hr': { border: 0, height: 0, my: roomy ? 4 : 3, ...hairline('top', { color: 'surface.borderStrong' }) },
     '& h1, & h2, & h3, & h4, & h5, & h6': { color: 'text.primary', fontSize: `${size}.fontSize`, fontWeight: 600, mb: 0.5, mt: roomy ? 3 : 2 },
     '& h1': { ...hairline('bottom', { color: 'surface.borderStrong' }), fontSize: roomy ? 'markdownTitle.fontSize' : 'markdownHeading.fontSize', fontWeight: 700, lineHeight: gridLine(roomy ? 9 : 7), mb: roomy ? 1.5 : 1, mt: roomy ? 4 : 3, pb: 0.5 },

@@ -40,6 +40,7 @@ import { matchesFilePath } from './filePathSearch'
 import type { GapExpansion } from './DiffGap'
 import { SplitDiff, UnifiedDiff, type LineSelection, type RowSelection } from './DiffRows'
 import { DiffOutlineList } from './DiffOutlineList'
+import { DiffOverviewRuler } from './DiffOverviewRuler'
 import { diffGaps } from './diffGaps'
 import { lineHasThreads } from './diffLineThreads'
 import { foldRanges, useLineFolds } from './lineFolds'
@@ -53,13 +54,14 @@ import type { HistoryCursor } from './lineHistory'
 import { LineHistoryView } from './LineHistoryView'
 import { FetchedMarkdownDiffPreview, MarkdownDiffPreview } from './MarkdownDiffPreview'
 import { isEditableTarget, isInsideControlGroup, isInsideMenu } from '../../lib/eventTargets'
+import { isHtmlFilePath } from '../../lib/htmlFiles'
 import { isMarkdownFilePath } from '../../lib/markdownFiles'
 import { markdownDiffNeedsFile } from './markdownDiff'
 import { firstChangedFileLine } from './fullFileAnnotations'
 import type { ThreadActions } from './DiffThreads'
-import { fileRowLabel, fileRowNotes, lineKey, pendingDraftsByLine, threadCountsByFile, threadsByLine, type FileThreadCount } from './diffLineThreads'
+import { fileRowLabel, fileRowNotes, lineKey, pendingDraftsByLine, sameThreadCount, threadCountsByFile, threadsByLine, type FileThreadCount } from './diffLineThreads'
 import { languageForPath } from '../../lib/syntaxHighlight'
-import { countDiffLines, ignoreWhitespace as ignoreWhitespaceChanges, parseDiff, type DiffHunk, type DiffLineCounts, type ParsedDiff, type ParsedLine } from './diffParser'
+import { countDiffLines, ignoreWhitespace as ignoreWhitespaceChanges, parseDiff, sameLineCounts, type DiffHunk, type DiffLineCounts, type ParsedDiff, type ParsedLine } from './diffParser'
 import { canReadOmittedDiff, isDiffOmitted, OmittedDiffReader, type OmittedDiffRead } from './omittedDiff'
 import { positionLines } from './diffLineThreads'
 import type { SuggestionActions } from './SuggestionBlock'
@@ -69,6 +71,7 @@ import { useT } from '../../i18n/useT'
 import { useStableCallback } from '../shared/useStableCallback'
 import { Row } from '../../components/Row'
 import { DiffMaximizeContext, MAXIMIZED_SX } from './diffMaximize'
+import { type ShownPlace, useDiffShownPlaces, useDiffViewPrefs } from './diffViewPrefs'
 
 /** Keep the file list and code inside the window so long diffs scroll in place. */
 /** Below the MR header, which stays at the top of the detail while it scrolls. */
@@ -114,18 +117,30 @@ interface DiffViewerProps {
   summaryLead?: React.ReactNode
   /** Shown at the right end of the summary line. */
   summaryEnd?: React.ReactNode
+  /** Which diff this is (the MR, a commit, a range, a local scope), so a file's place is put back only in the same one. */
+  revision?: string
+  /** A chosen file that is not among `diffs` is said to be missing, rather than the first file shown in its place. */
+  showMissingSelection?: boolean
 }
 
-export function DiffViewer({ allowComments = true, allowFileView = true, diffs, discussionHeadSha, discussions, discussionsIncomplete = false, fileContent, fileLoading = false, fileSource, lineComposer, onComment, pendingDrafts, threadActions, onOpenDiscussion, onSelectFile, onViewChange, reviewContext, selectedFile, selectedPosition, suggestionActions, summaryEnd, summaryLead, view }: DiffViewerProps) {
+export function DiffViewer({ allowComments = true, allowFileView = true, diffs, discussionHeadSha, discussions, discussionsIncomplete = false, fileContent, fileLoading = false, fileSource, lineComposer, onComment, pendingDrafts, threadActions, onOpenDiscussion, onSelectFile, onViewChange, reviewContext, revision = '', selectedFile, selectedPosition, showMissingSelection = false, suggestionActions, summaryEnd, summaryLead, view }: DiffViewerProps) {
   const t = useT()
   const selectedDiffIndex = diffs.findIndex((diff) => (diff.newPath || diff.oldPath) === selectedFile)
-  const displayedIndex = selectedDiffIndex >= 0 ? selectedDiffIndex : diffs.length > 0 ? 0 : -1
+  const selectionMissing = showMissingSelection && selectedFile !== null && selectedDiffIndex < 0 && diffs.length > 0
+  const displayedIndex = selectedDiffIndex >= 0 ? selectedDiffIndex : diffs.length > 0 && !selectionMissing ? 0 : -1
   const selectedDiff = displayedIndex >= 0 ? diffs[displayedIndex] : undefined
   const displayedPath = selectedDiff ? selectedDiff.newPath || selectedDiff.oldPath : null
+  /** Where the shown file's place is kept: the same path in another diff has other lines. */
+  const placeKey = displayedPath === null ? null : `${revision}\0${displayedPath}`
   /** The line the whole file opens on, and where the diff showed it on screen when it was measured there. */
   const [fileAnchor, setFileAnchor] = useState<{ path: string; line: number; top?: number } | null>(null)
   /** The line to show after returning to the diff, and where it was on screen when measured. */
   const restoreDiffAnchor = useRef<{ path: string; line: number; top?: number } | null>(null)
+  // Rows that must be on screen with the first render: the line shown, the search hit, the chosen lines.
+  const [wholePageKey, setWholePageKey] = useState<string | null>(null)
+  /** Where a file chosen again was left, put back once its rows are rendered. */
+  const [placeToRestore, setPlaceToRestore] = useState<{ path: string; line: number; top: number } | null>(null)
+  const restoredPlace = useRef<object | null>(null)
   // A file GitLab left the diff of out is compared here from its two versions. It stays read-only: GitLab has not stored these lines.
   const omittedKey = selectedDiff && isDiffOmitted(selectedDiff) && canReadOmittedDiff(selectedDiff, fileSource) ? `${fileSource?.sessionId}\0${fileSource?.projectId}\0${fileSource?.beforeSha ?? ''}\0${fileSource?.sha}\0${selectedDiff.oldPath}\0${selectedDiff.newPath}` : null
   const [omittedRead, setOmittedRead] = useState<{ key: string; read: OmittedDiffRead } | null>(null)
@@ -133,7 +148,10 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   const reportOmitted = useCallback((read: OmittedDiffRead) => { if (omittedKey) setOmittedRead({ key: omittedKey, read }) }, [omittedKey])
   const comparedDiff = omitted?.status === 'ready' ? omitted.diff : null
   const parsed = useMemo(() => selectedDiff ? parseDiff(comparedDiff ?? selectedDiff.diff, selectedDiff.oldPath, selectedDiff.newPath) : EMPTY_PARSED_DIFF, [comparedDiff, selectedDiff])
-  const [blameOpen, setBlameOpen] = useState(false)
+  // Blame and the source/rendered choices stay as they are from file to file, and from diff to diff when held above.
+  const [viewPrefs, setViewPrefs] = useDiffViewPrefs()
+  const shownPlaces = useDiffShownPlaces()
+  const blameOpen = viewPrefs.blame
   /** The lines whose history replaces the diff, for the file it was opened from. */
   const [history, setHistory] = useState<{ path: string; start: HistoryCursor } | null>(null)
   const historyStart = history && history.path === displayedPath ? history.start : null
@@ -162,7 +180,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     saveWrapLines(!wrapLines)
   }
   // Counted as the rows show them, so the totals agree with the file on screen; null where GitLab left the diff out.
-  const fileLineCounts = useMemo(() => new Map(diffs.map((diff) => [diff.newPath || diff.oldPath, isDiffOmitted(diff) ? null : whitespaceIgnored ? linesCounted(ignoreWhitespaceChanges(parseDiff(diff.diff, diff.oldPath, diff.newPath).lines).lines) : countDiffLines(diff.diff)])), [diffs, whitespaceIgnored])
+  const fileLineCounts = useMemo(() => new Map(diffs.map((diff) => [diff.newPath || diff.oldPath, isDiffOmitted(diff) ? null : fileLinesCounted(diff, whitespaceIgnored)])), [diffs, whitespaceIgnored])
   const lineTotals = useMemo(() => {
     const totals = { added: 0, removed: 0, uncounted: 0 }
     for (const counts of fileLineCounts.values()) {
@@ -190,7 +208,9 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   // An incoming line-comment link opens the source diff; normal Markdown files
   // open a rendered, change-only preview. Explicit mode choices take precedence.
   const renderedMarkdownDiff = markdownDiff && parsed.status === 'valid' && !diffSearch.trim()
-    && (markdownMode?.key === markdownModeKey ? markdownMode.mode === 'preview' : !commentTargetsFile)
+    && (markdownMode?.key === markdownModeKey ? markdownMode.mode === 'preview' : !commentTargetsFile && !viewPrefs.markdownSource)
+  // The whole file shown rendered has no code lines to wrap.
+  const renderedFile = Boolean(displayedPath && (markdownDiff || isHtmlFilePath(displayedPath))) && !viewPrefs.fileSource
   const selectedLineIndex = useMemo(() => parsed.status === 'valid' && selectedPosition ? displayLines.findIndex((line) => matchesPosition(line, selectedPosition)) : -1, [displayLines, parsed.status, selectedPosition])
   const [fileSearch, setFileSearch] = useState('')
   const [activeSearch, setActiveSearch] = useState<{ query: string; path: string; lineIndex: number } | null>(null)
@@ -223,6 +243,20 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   const currentSearchMatch = activeSearch?.query === searchQuery && activeSearch.path === displayedPath
     ? activeSearch.lineIndex
     : -1
+  // A file chosen again, or shown again in a diff made anew for the same revision, opens where it was left,
+  // unless a comment link or a search hit points into it.
+  const [placedKey, setPlacedKey] = useState<string | null>(null)
+  if (placedKey !== placeKey) {
+    setPlacedKey(placeKey)
+    const place = placeKey && !commentTargetsFile && currentSearchMatch < 0 ? shownPlaces.get(placeKey) : undefined
+    if (displayedPath && place) {
+      if (view === 'file') setFileAnchor({ path: displayedPath, ...place })
+      else setPlaceToRestore({ path: displayedPath, ...place })
+    }
+  }
+  // The rows down to the line put back are rendered with the first ones, so it can be found.
+  // A line past the last hunk (left in the whole file) goes to the last row.
+  const placeRow = placeToRestore?.path === displayedPath ? lineIndexAtOrAfter(displayLines, placeToRestore.line) : -1
   const diffScrollRef = useRef<HTMLDivElement | null>(null)
   const reviewState = useReviewedFiles(reviewContext, diffs)
   const fileSearchMatches = useMemo(() => {
@@ -462,7 +496,8 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   const outlineShown = outlineAvailable && outlineFits && !outlineHidden
   const outlinePopoverOpen = outlineAvailable && !outlineFits && outlineButton !== null
   const outline = useMemo(() => outlineShown || outlinePopoverOpen ? diffOutline(displayLines, hunks, markdownDiff) : NO_OUTLINE, [displayLines, hunks, markdownDiff, outlinePopoverOpen, outlineShown])
-  const [outlineTarget, setOutlineTarget] = useState<{ diffKey: string; entry: OutlineEntry } | null>(null)
+  // An outline entry, or a line chosen in the overview ruler.
+  const [outlineTarget, setOutlineTarget] = useState<{ diffKey: string; entry: Pick<OutlineEntry, 'anchorLine' | 'lineIndex'> } | null>(null)
   const shownOutlineTarget = outlineTarget?.diffKey === diffKey ? outlineTarget.entry : null
   const selectOutlineEntry = useStableCallback((entry: OutlineEntry) => {
     setOutlineTarget({ diffKey, entry })
@@ -484,6 +519,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     // Only for this choice of an entry, not for later changes of the file shown.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [outlineTarget])
+  const jumpToLine = useStableCallback((lineIndex: number) => setOutlineTarget({ diffKey, entry: { anchorLine: displayLines[lineIndex]?.newLine ?? null, lineIndex } }))
   /** The entry at the top of the view, read from what is on screen at that point: one lookup per frame, however long the file is. */
   const locateOutlineEntry = useStableCallback((): number | null => {
     const panel = fileTopRef.current?.getBoundingClientRect()
@@ -542,7 +578,8 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     target?.scrollIntoView?.({ behavior: 'auto', block: 'center' })
   }, [currentSearchMatch, layout, view])
 
-  // The page is the only vertical scroll, so a newly chosen file starts at its top.
+  // The page is the only vertical scroll, so a newly chosen file starts at its top
+  // (and then moves to where it was left, as set when the file was chosen).
   const fileTopRef = useRef<HTMLDivElement>(null)
   const shownPath = useRef(displayedPath)
   useLayoutEffect(() => {
@@ -551,6 +588,33 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     const top = fileTopRef.current
     if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView?.({ behavior: 'auto', block: 'start' })
   }, [displayedPath])
+
+  // The line at the top of the file is noted as the page scrolls, as the file's rows are gone by the time another file is chosen.
+  // The listener is swapped as the new file's rows go in, so a scroll they cause is not noted for the file before.
+  useLayoutEffect(() => {
+    const root = fileTopRef.current
+    if (!placeKey || !root) return
+    const note = () => {
+      const top = Math.max(0, fileHeaderRef.current?.getBoundingClientRect().bottom ?? 0)
+      const place = view === 'file' ? firstVisibleFileLine(root, top) : firstVisibleDiffLine(root, top)
+      if (place) shownPlaces.set(placeKey, place)
+    }
+    let last = 0
+    let pending: ReturnType<typeof setTimeout> | undefined
+    // Whichever box scrolls the page (it may not overflow yet when the file opens) reports here.
+    const onScroll = (event: Event) => {
+      if (!(event.target instanceof Node) || !event.target.contains(root)) return
+      clearTimeout(pending)
+      const now = Date.now()
+      if (now - last >= SHOWN_PLACE_INTERVAL) { last = now; note() }
+      else pending = setTimeout(() => { last = Date.now(); note() }, SHOWN_PLACE_INTERVAL)
+    }
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    return () => {
+      clearTimeout(pending)
+      document.removeEventListener('scroll', onScroll, { capture: true })
+    }
+  }, [placeKey, shownPlaces, view])
 
   // A pinned summary line stays below the outer header; the file tree and file header stick below it.
   const summaryPinned = Boolean(summaryLead || summaryEnd)
@@ -684,8 +748,10 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   }
 
   useLayoutEffect(() => {
-    const wanted = restoreDiffAnchor.current
-    if (view !== 'diff' || !wanted || wanted.path !== displayedPath) return
+    const place = placeToRestore !== restoredPlace.current ? placeToRestore : null
+    const wanted = restoreDiffAnchor.current ?? place
+    // A line kept from the whole file waits for all rows to be rendered; a place put back renders down to its row (`placeRow`).
+    if (view !== 'diff' || !wanted || wanted.path !== displayedPath || (wanted === restoreDiffAnchor.current && wholePageKey !== diffKey)) return
     const candidates = Array.from(fileTopRef.current?.querySelectorAll<HTMLElement>('[data-file-anchor]') ?? [])
     const target = candidates.reduce<HTMLElement | null>((best, node) => {
       const distance = Math.abs(Number(node.dataset.fileAnchor) - wanted.line)
@@ -695,7 +761,8 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     if (target && wanted.top !== undefined) scrollNearestBy(target, target.getBoundingClientRect().top - wanted.top)
     else target?.scrollIntoView?.({ behavior: 'auto', block: 'center' })
     restoreDiffAnchor.current = null
-  }, [displayedPath, layout, renderedMarkdownDiff, view])
+    restoredPlace.current = placeToRestore
+  }, [diffKey, displayedPath, layout, placeToRestore, renderedMarkdownDiff, view, wholePageKey])
 
   useLayoutEffect(() => {
     if (historyStart || !historyScroll.current) return
@@ -704,8 +771,6 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     element.scrollTop = top
   }, [historyStart])
 
-  // Rows that must be on screen with the first render: the line shown, the search hit, the chosen lines.
-  const [wholePageKey, setWholePageKey] = useState<string | null>(null)
   // The lines chosen for a comment, offered to Blame as a range to follow.
   const blameSelection = chosenRange ? chosenLineRange(displayLines.slice(chosenRange[0], chosenRange[1] + 1)) : undefined
   // Folds run within a hunk, as the lines GitLab left out between hunks could close any block.
@@ -714,8 +779,11 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     return foldRanges(displayLines.map((line) => line.text), markdownDiff, (index) => displayLines[index].hunk !== displayLines[index - 1].hunk || gaps[index].count > 0)
   }, [displayLines, markdownDiff])
   const lineHoldsThreads = useCallback((index: number) => lineHasThreads(displayLines[index], threadView), [displayLines, threadView])
+  // The overview ruler beside the code rows; the rendered Markdown preview and the whole file have none.
+  const rulerShown = view === 'diff' && !historyStart && !renderedMarkdownDiff && parsed.status === 'valid' && displayLines.length > 0
+  const rulerLines = useMemo(() => rulerShown ? new Set(displayLines.flatMap((line, index) => lineHasThreads(line, threadView) ? [index] : [])) : null, [displayLines, rulerShown, threadView])
   const folds = useLineFolds(lineFoldRanges, diffKey, [selectedLineIndex, currentSearchMatch, chosenRange?.[0] ?? -1, chosenRange?.[1] ?? -1, shownOutlineTarget?.lineIndex ?? -1], lineHoldsThreads)
-  const firstRows = wholePageKey === diffKey ? displayLines.length : Math.max(selectedLineIndex, currentSearchMatch, chosenRange?.[1] ?? -1, shownOutlineTarget?.lineIndex ?? -1) + 1
+  const firstRows = wholePageKey === diffKey ? displayLines.length : Math.max(selectedLineIndex, currentSearchMatch, chosenRange?.[1] ?? -1, shownOutlineTarget?.lineIndex ?? -1, placeRow) + 1
   const diffContent = renderedMarkdownDiff
     ? <MarkdownLinkProvider repository={markdownRepository} sessionId={sourceSessionId}>{markdownNeedsFile && gapQuery && sourceSessionId && !selectedDiff?.deletedFile
       ? <FetchedMarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} query={gapQuery} sessionId={sourceSessionId} source={markdownSource} />
@@ -759,13 +827,14 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
             {reviewState.enabled && selectedDiff && !selectedDiff.collapsed && !selectedDiff.tooLarge && parsed.status === 'valid' ? <Tooltip describeChild title={t('review.diff.markReviewedHint')}><Button aria-pressed={reviewState.isReviewed(displayedPath ?? '')} onClick={toggleReviewed} size="small" variant="outlined">{reviewState.isReviewed(displayedPath ?? '') ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</Button></Tooltip> : null}
             <Tooltip describeChild title={whitespaceIgnored ? t('review.diff.whitespace.ignoredHint') : t('review.diff.whitespace.hint')}><ToggleButton onChange={toggleWhitespace} selected={whitespaceIgnored} size="small" sx={{ flexShrink: 0, py: 0.25, ...diffOnlySx }} value="ignore-whitespace">{t('review.diff.whitespace.toggle')}</ToggleButton></Tooltip>
             {/* The rendered Markdown preview has no code rows to wrap. */}
-            <Tooltip describeChild title={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><ToggleButton aria-label={t('review.diff.wrap.toggle')} onChange={toggleWrapLines} selected={wrapLines} size="small" sx={{ flexShrink: 0, ...(renderedMarkdownDiff ? { visibility: 'hidden' } : diffOnlySx) }} value="wrap-lines"><WrapTextRoundedIcon fontSize="small" /></ToggleButton></Tooltip>
-            <ToggleButtonGroup aria-label={t('review.diff.layout')} exclusive onChange={(_, next: DiffLayout | null) => { if (next) changeLayout(next) }} size="small" sx={{ flexShrink: 0, ...diffOnlySx }} value={layout}>
-              <Tooltip title={t('review.diff.unifiedTooltip')}><ToggleButton aria-label={t('review.diff.unified')} value="unified"><ViewStreamOutlinedIcon fontSize="small" /></ToggleButton></Tooltip>
-              <Tooltip title={t('review.diff.splitTooltip')}><ToggleButton aria-label={t('review.diff.split')} value="split"><VerticalSplitOutlinedIcon fontSize="small" /></ToggleButton></Tooltip>
-            </ToggleButtonGroup>
-            {canBlame ? <Button aria-pressed={blameOpen} onClick={() => setBlameOpen((value) => !value)} size="small" variant={blameOpen ? 'contained' : 'outlined'}>{t('review.diff.blame')}</Button> : null}
-            {view === 'diff' && markdownDiff && parsed.status === 'valid' && !diffSearch.trim() ? <Button aria-label={renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')} onClick={() => setMarkdownMode({ key: markdownModeKey, mode: renderedMarkdownDiff ? 'source' : 'preview' })} size="small" variant="outlined">{renderedMarkdownDiff ? t('review.diff.markdown.source') : t('review.diff.markdown.preview')}</Button> : null}
+            <Tooltip describeChild title={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><ToggleButton aria-label={t('review.diff.wrap.toggle')} onChange={toggleWrapLines} selected={wrapLines} size="small" sx={{ flexShrink: 0, ...((view === 'diff' ? renderedMarkdownDiff : renderedFile) ? { visibility: 'hidden' } : {}) }} value="wrap-lines"><WrapTextRoundedIcon fontSize="small" /></ToggleButton></Tooltip>
+            {/* The whole file has one column, so the layout stays in view but cannot be changed there. */}
+            <Tooltip title={view === 'diff' ? '' : t('review.diff.layoutFileHint')}><ToggleButtonGroup aria-label={t('review.diff.layout')} disabled={view !== 'diff'} exclusive onChange={(_, next: DiffLayout | null) => { if (next) changeLayout(next) }} size="small" sx={{ flexShrink: 0 }} value={layout}>
+              <Tooltip title={view === 'diff' ? t('review.diff.unifiedTooltip') : ''}><ToggleButton aria-label={t('review.diff.unified')} value="unified"><ViewStreamOutlinedIcon fontSize="small" /></ToggleButton></Tooltip>
+              <Tooltip title={view === 'diff' ? t('review.diff.splitTooltip') : ''}><ToggleButton aria-label={t('review.diff.split')} value="split"><VerticalSplitOutlinedIcon fontSize="small" /></ToggleButton></Tooltip>
+            </ToggleButtonGroup></Tooltip>
+            {canBlame ? <Button aria-pressed={blameOpen} onClick={() => setViewPrefs({ blame: !blameOpen })} size="small" variant={blameOpen ? 'contained' : 'outlined'}>{t('review.diff.blame')}</Button> : null}
+            {view === 'diff' && markdownDiff && parsed.status === 'valid' && !diffSearch.trim() ? <Button aria-label={renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')} onClick={() => { setMarkdownMode({ key: markdownModeKey, mode: renderedMarkdownDiff ? 'source' : 'preview' }); setViewPrefs({ markdownSource: renderedMarkdownDiff }) }} size="small" variant="outlined">{renderedMarkdownDiff ? t('review.diff.markdown.source') : t('review.diff.markdown.preview')}</Button> : null}
              {allowFileView ? <ToggleButtonGroup aria-label={t('review.diff.viewToggle')} exclusive onChange={(_, next: 'diff' | 'file' | null) => { if (next) changeFileView(next) }} size="small" sx={{ flexShrink: 0 }} value={view}>
               <ToggleButton value="diff">{t('review.diff.view.diff')}</ToggleButton>
               <ToggleButton value="file">{t('review.diff.view.file')}</ToggleButton>
@@ -796,11 +865,11 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
           {historyStart && fileSource ? <LineHistoryView key={JSON.stringify(historyStart)} iid={fileSource.iid} onClose={closeHistory} onRestart={(start) => setHistory({ path: displayedPath ?? '', start })} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} sessionId={fileSource.sessionId} start={historyStart} /> : null}
           {/* The file stays mounted under the history, so closing it keeps its place, opened lines and editors. */}
           <Box sx={historyStart ? { display: 'none' } : { display: 'contents' }}>
-          {view === 'file' ? <MarkdownLinkProvider repository={markdownRepository} sessionId={sourceSessionId}>{canBlame && fileSource && selectedDiff
+          {selectionMissing ? <Box sx={{ p: 2 }}><Typography color="textSecondary" role="status" variant="body2">{t('review.diff.notInChanges', { path: selectedFile })}</Typography></Box> : view === 'file' ? <MarkdownLinkProvider repository={markdownRepository} sessionId={sourceSessionId}>{canBlame && fileSource && selectedDiff
             ? <BlameProvider enabled={blameOpen} onHistory={openHistory} key={`${fileSource.sha}:${displayedPath}:full`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} sessionId={fileSource.sessionId} sha={fileSource.sha}>
-                <FullFileView blameEnabled={blameOpen} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} />
+                <FullFileView blameEnabled={blameOpen} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} showSource={viewPrefs.fileSource} wrap={wrapLines} />
               </BlameProvider>
-            : <FullFileView key={displayedPath ?? ''} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} />}</MarkdownLinkProvider> : <>
+            : <FullFileView key={displayedPath ?? ''} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} showSource={viewPrefs.fileSource} wrap={wrapLines} />}</MarkdownLinkProvider> : <>
             {parsed.status !== 'valid' ? <Typography color="warning" role="status" sx={{ px: 1.5, pt: 1 }} variant="caption">{t('review.diff.invalid')}</Typography> : null}
             {whitespaceOnlyFile ? <Typography role="status" sx={{ px: 1.5, pt: 1 }} variant="caption">{t('review.diff.whitespaceOnly')}</Typography> : null}
             {whitespaceIgnored && commentable ? <Typography color="textSecondary" role="status" sx={{ px: 1.5, pt: 1 }} variant="caption">{t('review.diff.whitespace.ignoredNotice')}</Typography> : null}
@@ -815,6 +884,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
           </>}
           </Box>
         </Box>
+        {rulerLines ? <DiffOverviewRuler activeSearchMatch={currentSearchMatch} lines={displayLines} onJump={jumpToLine} searchMatches={pageSearchMatches} threadLines={rulerLines} /> : null}
         {outlineShown ? <Box component="nav" aria-label={t('review.diff.outline.title')} sx={{ ...panelFrame({ position: false }), borderRadius: 1, display: 'flex', flex: '0 0 220px', flexDirection: 'column', maxHeight: `calc(100vh - var(--detail-header-height, 0px) - 40px)`, minWidth: 0, position: 'sticky', top: 'var(--detail-header-height, 0px)' }}>
           <Typography color="textSecondary" component="div" sx={{ ...hairline('bottom'), flexShrink: 0, px: 1.5, py: 0.5 }} variant="overline">{t('review.diff.outline.title')}</Typography>
           <DiffOutlineList locate={locateOutlineEntry} onSelect={selectOutlineEntry} outline={outline} />
@@ -861,14 +931,40 @@ function markdownBlockFor(blocks: HTMLElement[], line: number | null): HTMLEleme
 
 /** The changed files as a flat list, each with its folder; renders again only when what it shows changes. */
 const FileList = memo(function FileList({ displayedPath, entries, isReviewed, lineCounts, onSelect, threadCount }: { displayedPath: string | null; entries: Array<{ diff: Diff; path: string }>; isReviewed: (path: string) => boolean; lineCounts: ReadonlyMap<string, DiffLineCounts | null>; onSelect: (path: string) => void; threadCount: (path: string) => FileThreadCount | undefined }) {
-  const t = useT()
-  return <>{entries.map(({ diff, path }) => {
-              const { directory, name } = splitPath(path)
-              const kind = diff.tooLarge ? t('review.fileTree.kind.tooLarge') : diff.untracked ? t('review.fileTree.kind.untracked') : diff.newFile ? t('review.fileTree.kind.new') : diff.deletedFile ? t('review.fileTree.kind.deleted') : diff.renamedFile ? t('review.fileTree.kind.renamed', { path: diff.oldPath }) : null
-              const lines = lineCounts.get(path)
-              return <PathTooltip key={`${diff.oldPath}\0${path}`} notes={fileRowNotes(threadCount(path), isReviewed(path))} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><ListItemButton aria-label={fileRowLabel(path, threadCount(path), isReviewed(path), lines)} onClick={() => onSelect(path)} selected={path === displayedPath} sx={{ px: 1, py: 0.5 }}><ListItemText primary={<Row spacing={1} sx={{ minWidth: 0 }}><FileKindMark diff={diff} /><Typography noWrap sx={{ flex: 1, fontWeight: path === displayedPath ? 600 : 400 }} variant="body2">{name}</Typography>{lines ? <LineCounts {...lines} /> : null}<FileThreadMark count={threadCount(path)} />{isReviewed(path) ? <DoneRoundedIcon aria-label={t('review.fileTree.reviewed')} color="success" fontSize="small" /> : null}</Row>} secondary={<Typography color="textSecondary" component="span" noWrap sx={{ display: 'block', pl: 2 }} variant="caption">{[kind, directory].filter(Boolean).join(' · ') || '/'}</Typography>} sx={{ m: 0 }} /></ListItemButton></PathTooltip>
-  })}</>
+  // Each row renders again only when what it shows changes, as in the tree.
+  return <>{entries.map(({ diff, path }) => <FileListRow diff={diff} key={`${diff.oldPath}\0${path}`} lines={lineCounts.get(path)} onSelect={onSelect} path={path} reviewed={isReviewed(path)} selected={path === displayedPath} threads={threadCount(path)} />)}</>
 })
+
+interface FileListRowProps {
+  diff: Diff
+  lines?: DiffLineCounts | null
+  onSelect: (path: string) => void
+  path: string
+  reviewed: boolean
+  selected: boolean
+  threads?: FileThreadCount
+}
+
+const FileListRow = memo(function FileListRow({ diff, lines, onSelect, path, reviewed, selected, threads }: FileListRowProps) {
+  const t = useT()
+  const { directory, name } = splitPath(path)
+  const kind = diff.tooLarge ? t('review.fileTree.kind.tooLarge') : diff.untracked ? t('review.fileTree.kind.untracked') : diff.newFile ? t('review.fileTree.kind.new') : diff.deletedFile ? t('review.fileTree.kind.deleted') : diff.renamedFile ? t('review.fileTree.kind.renamed', { path: diff.oldPath }) : null
+  return <PathTooltip notes={fileRowNotes(threads, reviewed)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><ListItemButton aria-label={fileRowLabel(path, threads, reviewed, lines)} onClick={() => onSelect(path)} selected={selected} sx={{ px: 1, py: 0.5 }}><ListItemText primary={<Row spacing={1} sx={{ minWidth: 0 }}><FileKindMark diff={diff} /><Typography noWrap sx={{ flex: 1, fontWeight: selected ? 600 : 400 }} variant="body2">{name}</Typography>{lines ? <LineCounts {...lines} /> : null}<FileThreadMark count={threads} />{reviewed ? <DoneRoundedIcon aria-label={t('review.fileTree.reviewed')} color="success" fontSize="small" /> : null}</Row>} secondary={<Typography color="textSecondary" component="span" noWrap sx={{ display: 'block', pl: 2 }} variant="caption">{[kind, directory].filter(Boolean).join(' · ') || '/'}</Typography>} sx={{ m: 0 }} /></ListItemButton></PathTooltip>
+}, (previous, next) => previous.diff === next.diff && previous.onSelect === next.onSelect && previous.path === next.path && previous.reviewed === next.reviewed && previous.selected === next.selected && sameLineCounts(previous.lines, next.lines) && sameThreadCount(previous.threads, next.threads))
+
+/** Each file's line counts, kept with its diff, so a page of the diff arriving counts only the files it brings. */
+const countedLines = new WeakMap<Diff, DiffLineCounts>()
+const countedLinesWithoutWhitespace = new WeakMap<Diff, DiffLineCounts>()
+
+function fileLinesCounted(diff: Diff, whitespaceIgnored: boolean): DiffLineCounts {
+  const cache = whitespaceIgnored ? countedLinesWithoutWhitespace : countedLines
+  let counts = cache.get(diff)
+  if (!counts) {
+    counts = whitespaceIgnored ? linesCounted(ignoreWhitespaceChanges(parseDiff(diff.diff, diff.oldPath, diff.newPath).lines).lines) : countDiffLines(diff.diff)
+    cache.set(diff, counts)
+  }
+  return counts
+}
 
 const fileKindMark = (diff: Diff) => <FileKindMark diff={diff} />
 
@@ -984,6 +1080,36 @@ function chosenLineRange(lines: ParsedLine[]): { side: 'old' | 'new'; range: { s
     if (numbers.length) return { range: { end: Math.max(...numbers), start: Math.min(...numbers) }, side }
   }
   return undefined
+}
+
+/** The index of the first line at or after new-file line `line`, or the last line. */
+function lineIndexAtOrAfter(lines: ParsedLine[], line: number): number {
+  const index = lines.findIndex((item) => (item.newLine ?? 0) >= line)
+  return index < 0 ? lines.length - 1 : index
+}
+
+/** How often, at most, the line at the top is noted while the page scrolls, in milliseconds. */
+const SHOWN_PLACE_INTERVAL = 100
+
+/** The first diff row or rendered Markdown change on screen below `top` that has a new-side line, with where it is. */
+function firstVisibleDiffLine(root: HTMLElement, top: number): ShownPlace | null {
+  const bottom = globalThis.innerHeight || 1000
+  const nodes = root.querySelectorAll<HTMLElement>('[data-file-anchor]')
+  // The rows are in page order, so the first one reaching below `top` is found by halving rather than by measuring every row above it.
+  let low = 0
+  let high = nodes.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (nodes[middle].getBoundingClientRect().bottom > top + 2) high = middle
+    else low = middle + 1
+  }
+  for (let index = low; index < nodes.length; index += 1) {
+    const rect = nodes[index].getBoundingClientRect()
+    if (rect.top >= bottom - 2) return null
+    const line = Number(nodes[index].dataset.fileAnchor)
+    if (Number.isSafeInteger(line) && line > 0) return { line, top: rect.top }
+  }
+  return null
 }
 
 /** The element that scrolls `node`: its nearest scrolling ancestor, or the page. */

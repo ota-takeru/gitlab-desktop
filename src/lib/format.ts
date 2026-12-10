@@ -5,6 +5,23 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
+const dateTimeFormats = new Map<string, Intl.DateTimeFormat>()
+
+/**
+ * A date format for the current language, made once per language and options: making one takes about a
+ * millisecond, which adds up in lists that format a time on every row each time they render.
+ */
+export function dateTimeFormat(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const locale = currentLocale()
+  const key = `${locale}\0${JSON.stringify(options)}`
+  let format = dateTimeFormats.get(key)
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, options)
+    dateTimeFormats.set(key, format)
+  }
+  return format
+}
+
 /**
  * Short relative time for dense lists. Older values fall back to a calendar
  * date so the text stays meaningful when a list is left open for a long time.
@@ -34,18 +51,18 @@ function calendarDaysBetween(from: number, to: number): number {
 export function formatAbsoluteTime(value: string | number): string {
   const timestamp = typeof value === 'number' ? value : Date.parse(value)
   if (Number.isNaN(timestamp)) return String(value)
-  return new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(timestamp)
+  return dateTimeFormat({ dateStyle: 'medium', timeStyle: 'short' }).format(timestamp)
 }
 
 /** Time a saved list was fetched, for the 「保存済み · 時刻」 status shown while it is stale. */
 export function formatFetchedAt(timestamp?: number): string {
   if (!timestamp) return translate('time.unknown')
-  return new Intl.DateTimeFormat(currentLocale(), { hour: '2-digit', minute: '2-digit' }).format(timestamp)
+  return dateTimeFormat({ hour: '2-digit', minute: '2-digit' }).format(timestamp)
 }
 
 function formatCalendarDate(timestamp: number, now: number): string {
   const sameYear = new Date(timestamp).getFullYear() === new Date(now).getFullYear()
-  return new Intl.DateTimeFormat(currentLocale(), sameYear ? { month: 'numeric', day: 'numeric' } : { year: 'numeric', month: 'numeric', day: 'numeric' }).format(timestamp)
+  return dateTimeFormat(sameYear ? { month: 'numeric', day: 'numeric' } : { year: 'numeric', month: 'numeric', day: 'numeric' }).format(timestamp)
 }
 
 export function formatMergeRequestState(state: string): string {
