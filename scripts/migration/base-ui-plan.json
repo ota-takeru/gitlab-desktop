@@ -856,7 +856,7 @@
     "import:@mui/material/Typography": 84,
     "import:@mui/material/locale": 1,
     "import:@mui/material/styles": 55,
-    "import:@mui/material/useMediaQuery": 1,
+    "import:@mui/material/useMediaQuery": 0,
     "pattern:anchorEl": 31,
     "pattern:muiClass": 79,
     "pattern:muiShapedProp": 3,
