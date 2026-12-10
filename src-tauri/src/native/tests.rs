@@ -108,6 +108,29 @@ fn same_account_session(account: &str, source: &LiveSession, api: Url) -> Arc<Li
     live
 }
 
+/// The connection the read under test opens. A read that never connects fails the test
+/// within seconds, rather than holding the run until the CI job's time limit.
+fn accept_soon(listener: &std::net::TcpListener) -> std::net::TcpStream {
+    listener.set_nonblocking(true).unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        match listener.accept() {
+            Ok((socket, _)) => {
+                socket.set_nonblocking(false).unwrap();
+                return socket;
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "the read never reached the test server"
+                );
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => panic!("{error}"),
+        }
+    }
+}
+
 fn spawn_http_response(
     status: &str,
     body: &str,
@@ -126,7 +149,7 @@ fn spawn_http_response(
         body.len()
     );
     let server = std::thread::spawn(move || {
-        let (mut socket, _) = listener.accept().unwrap();
+        let mut socket = accept_soon(&listener);
         let mut buffer = [0u8; 16 * 1024];
         let _ = socket.read(&mut buffer);
         started_tx.send(()).unwrap();
@@ -150,7 +173,7 @@ fn spawn_transport_failure() -> (
     let address = listener.local_addr().unwrap();
     let (started_tx, started_rx) = tokio::sync::oneshot::channel();
     let server = std::thread::spawn(move || {
-        let (mut socket, _) = listener.accept().unwrap();
+        let mut socket = accept_soon(&listener);
         let mut buffer = [0u8; 16 * 1024];
         let _ = socket.read(&mut buffer);
         started_tx.send(()).unwrap();
@@ -704,7 +727,7 @@ async fn late_network_response_cannot_recreate_logged_out_cache() {
     let (started_tx, started_rx) = tokio::sync::oneshot::channel();
     let (release_tx, release_rx) = std::sync::mpsc::channel();
     let server = std::thread::spawn(move || {
-        let (mut socket, _) = listener.accept().unwrap();
+        let mut socket = accept_soon(&listener);
         let mut buffer = [0u8; 4096];
         let _ = socket.read(&mut buffer);
         started_tx.send(()).unwrap();
