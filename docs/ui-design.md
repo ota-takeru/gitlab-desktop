@@ -15,9 +15,21 @@ Status: design proposal for the product UI. The existing theme and screens are a
 | How a row aligns | `Row`, `Bar` and `firstLine` from `components/Row` and `components/rows` |
 | How a control meets a row's edge | `Bar` from `components/Row`, or `edgeRow` from `components/edges` on another row; a control's `--edge-inset` is in `src/theme.ts`, or on the control for a custom size |
 | The placement of one element | `sx` on that element |
+| A component in `src/ui` | Its CSS Module, as under "CSS Modules in src/ui" below |
 | A look that a second screen also needs | A component in `src/components`, with a sample in the UI catalog, instead of a copied `sx` |
 
 A long JSX line is split when a change touches it; lines are not reformatted on their own. `npm run design:guard` checks the colour, type, line, row, edge and button-size rules, but not field re-sizing or copied `sx`, and in development `?grid` shows what sits off the grid. The reasons and layout values are in [Layout baseline proposal](#layout-baseline-proposal); colour values are in `tokens`.
+
+### CSS Modules in src/ui
+
+Screens outside `src/ui` keep MUI and `sx`, and follow the table above, until a step of the [migration to Base UI](base-ui-migration.md) replaces them. In the migration, the components of `src/ui` are styled with CSS Modules. A component and its styles sit side by side. For example, `Button.tsx` imports `Button.module.css`. Class names are camelCase, so the component reads them as `styles.root`.
+
+- Lengths and line heights are px on the 4px grid. The 2px exceptions are those in the Grid row under [Layout baseline proposal](#layout-baseline-proposal).
+- Colours come from the token custom properties (D6 of the plan). A module never writes a colour as a literal value. Until the token custom properties exist, a component takes no colour of its own.
+- A divider is a border on a pseudo-element laid over the box's edge, as `hairline()` draws it. A frame is an inset outline with a negative `outline-offset`, as `frame()` draws it. Neither changes the size of the box, as a `border` on the box itself would.
+- A component's selectors stay inside its own module. A module does not reach into MUI's classes (`.Mui…`) or into another component's classes.
+- A caller's `className` sets only what [Target API of src/ui](base-ui-target-api.md) allows. Colours, text, sizes and lines stay in the component.
+- In a CSS Module, `npm run design:guard` now rejects raw colours and a shorthand `border:` with a width, so a divider on a pseudo-element sets one side (`border-bottom`). Step `s1-ui-setup` of the plan adds the CSS rules for lengths and line heights.
 
 ## Comparing and checking with the UI mock
 
