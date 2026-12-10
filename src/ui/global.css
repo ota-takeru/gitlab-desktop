@@ -29,7 +29,6 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-base-size);
   font-weight: 400;
-  letter-spacing: var(--text-base-spacing);
   line-height: var(--text-base-line);
   margin: 0;
   min-width: 360px;

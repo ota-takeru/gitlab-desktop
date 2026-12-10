@@ -211,8 +211,8 @@ export const typeScale: Record<keyof typeof typeLines, TypeRole> = {
 /** A text role as MUI typography: its size, weight and spacing, and its line height on the grid. */
 export const typeStyle = (role: keyof typeof typeLines) => ({ ...typeScale[role], lineHeight: gridLine(typeLines[role]) })
 
-/** The base text of the page: body2's size on a five-step line, with the letter spacing of MUI's body1, which the body had. */
-export const baseText = { fontSize: '0.8125rem', lineHeight: gridLine(5), letterSpacing: '0.00938em' } as const
+/** The base text of the page: body2's size on a five-step line. */
+export const baseText = { fontSize: '0.8125rem', lineHeight: gridLine(5) } as const
 
 /** The weight of `strong` and `b`, and MUI's bold weight. */
 export const boldWeight = 600
@@ -237,7 +237,7 @@ export function colorVariables(mode: Mode): Record<string, string> {
 
 /** The custom properties that do not change with the mode or the locale. */
 export function sharedVariables(): Record<string, string> {
-  const variables: Record<string, string> = { grid: `${grid}px`, 'font-code': codeFontFamily, 'text-base-size': baseText.fontSize, 'text-base-line': baseText.lineHeight, 'text-base-spacing': baseText.letterSpacing, 'text-bold-weight': String(boldWeight) }
+  const variables: Record<string, string> = { grid: `${grid}px`, 'font-code': codeFontFamily, 'text-base-size': baseText.fontSize, 'text-base-line': baseText.lineHeight, 'text-bold-weight': String(boldWeight) }
   for (const role of Object.keys(typeScale) as (keyof typeof typeLines)[]) {
     const { fontSize, fontWeight, letterSpacing } = typeScale[role]
     const name = kebab(role)
