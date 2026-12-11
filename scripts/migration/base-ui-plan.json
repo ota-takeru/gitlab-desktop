@@ -512,7 +512,8 @@
         "s3-pages"
       ],
       "evidence": "Written on the branch before the merge: src/ui/prototype removed with the catalog's prototype sample and its s0-combobox colours in src/pages/UiCatalogPage.tsx, the design guard's and docs/ui-design.md's exceptions for it removed, and which screenshots changed (the search-field section) and why D5 allows it",
-      "screens": true
+      "screens": true,
+      "done": "2026-12-12, PR #108: src/ui/prototype (ConditionSearchCombobox, its CSS Module and its 20 tests) is removed, with the catalog's prototype sample in the search-field section of src/pages/UiCatalogPage.tsx and the s0-combobox effect that set --ink-pressed, --primary-focus, --primary-hover and --shadow on the document for it (nothing else reads them; alpha is no longer imported there). The design guard no longer exempts src/ui/prototype's type, and design-guard-css.test.mjs lost its test of the prototype's CSS Module; docs/ui-design.md lost the exception's sentence, and the s0-combobox record in docs/base-ui-migration.md now speaks of the prototype in the past. Screenshots: ui:rebaseline on 41bc7a5 (run 48820407285, commit 0602d0e) keeps only the four search-field images, which lost the sample's caption and field, so the section is 160 px high instead of 244, as it was before s0-combobox (against 86f872a's images: no pixel above the threshold 40 in light, 13 in dark, from the inputs' later steps). D5 allows it: the sample was a catalog-only comparison and no app rule is touched. The run failed on preview.visual.ts's project overview, which takes no baseline; the other rebuilt images differed by antialiasing only (selects light 126 pixels in the select label, sidebar 5, client-settings and toggles light 2 at most) and keep their earlier versions. Target API: no change. No change outside the step."
     },
     {
       "id": "s3-mock",
