@@ -1,0 +1,4 @@
+/* The status shown while a development page loads. */
+.loading {
+  padding: 24px;
+}

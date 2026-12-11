@@ -1,9 +1,9 @@
-import Box from '@mui/material/Box'
 import { useState } from 'react'
 
 import { Tag } from '../ui/Tag'
 import { ClientApp } from '../features/ClientApp'
 import { installFixtureIpc, parseFixtureState } from '../mock/fixtureIpc'
+import styles from './FixtureApp.module.css'
 
 // Imported only in development: the real client screens backed by fixture IPC.
 export default function FixtureApp({ mode, onModeChange }: { mode: 'light' | 'dark'; onModeChange: () => void }) {
@@ -16,9 +16,9 @@ export default function FixtureApp({ mode, onModeChange }: { mode: 'light' | 'da
   return (
     <>
       <ClientApp mode={mode} onModeChange={onModeChange} />
-      <Box sx={{ bgcolor: 'background.paper', bottom: 0, pointerEvents: 'none', position: 'fixed', px: 1, py: 0.25, right: 0, zIndex: 'snackbar' }}>
+      <div className={styles.badge}>
         <Tag label={`固定データ · GitLab未接続 · ${state}`} tone="warning" />
-      </Box>
+      </div>
     </>
   )
 }

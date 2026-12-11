@@ -5,3 +5,395 @@
   border: 1px solid var(--border); /* grid-exempt: the development-only mock screens keep the frame they were drawn with */
   padding: 8.8px 12px; /* grid-exempt: as the frame */
 }
+
+/*
+ * The frame and views of the development-only mock screens, as their Box, Stack, Paper and Typography drew them.
+ * Their text is Typography's body1 with the mock's own sizes; spacing off the 4px grid is the mock's own.
+ */
+.app {
+  background-color: var(--canvas);
+  display: flex;
+  align-items: normal;
+  height: 100vh;
+  min-height: 640px;
+  min-width: 960px;
+  overflow: hidden;
+}
+
+.column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fill {
+  min-height: 0;
+}
+
+.split {
+  align-items: normal;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.listColumn {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.listColumn > [aria-label="Merge request一覧"] {
+  flex: 1;
+  min-height: 0;
+}
+
+.scoped {
+  width: 314px;
+}
+
+.detailColumn {
+  align-items: normal;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* Below 1100px the list and the detail take turns. */
+@media (max-width: 1100px) {
+  .listColumn {
+    flex: 1;
+    width: 100%;
+  }
+
+  .detailColumn {
+    width: 100%;
+  }
+
+  .narrowHidden {
+    display: none;
+  }
+}
+
+.notice {
+  bottom: 36px;
+  box-shadow: var(--shadow-raised);
+  left: 50%;
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 4;
+}
+
+.footer {
+  align-items: center;
+  border: 0 solid var(--border);
+  border-top-width: 1px; /* grid-exempt: the mock keeps the line it was drawn with */
+  display: flex;
+  flex-shrink: 0;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 12px;
+}
+
+.footerText {
+  font-size: var(--text-caption-size);
+  line-height: 1;
+}
+
+.scopeBar {
+  align-items: center;
+  background-color: var(--canvas);
+  border: 0 solid var(--border);
+  border-bottom-width: 1px; /* grid-exempt: the mock keeps the line it was drawn with */
+  display: flex;
+  flex-shrink: 0;
+  min-height: 40px;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.scopePath {
+  margin-left: 6px; /* grid-exempt: the mock's own spacing */
+  min-width: 0;
+}
+
+/* A view: scrolls under its own column. */
+.view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+
+@media (min-width: 900px) {
+  .view {
+    padding: 28px;
+  }
+}
+
+.viewColumn {
+  display: flex;
+  flex-direction: column;
+  margin-inline: auto;
+}
+
+.projects {
+  gap: 18px; /* grid-exempt: the mock's own spacing */
+  max-width: 1080px;
+}
+
+.history {
+  gap: 16px;
+  max-width: 960px;
+}
+
+.catalog {
+  gap: 18px; /* grid-exempt: the mock's own spacing */
+  max-width: 1040px;
+}
+
+.viewHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+@media (min-width: 900px) {
+  .viewHeader {
+    align-items: end;
+    flex-direction: row;
+  }
+}
+
+.catalogHeader {
+  align-items: end;
+  display: flex;
+  justify-content: space-between;
+}
+
+.eyebrow {
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-bold-weight);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: var(--text-bold-weight);
+  letter-spacing: -0.03em;
+  margin-top: 4px;
+}
+
+.small12 {
+  font-size: var(--text-caption-size);
+}
+
+.small13 {
+  font-size: var(--text-body2-size);
+}
+
+.bold {
+  font-weight: var(--text-bold-weight);
+}
+
+.block {
+  display: block;
+}
+
+.below2 { margin-top: 2px; } /* grid-exempt: the mock's own spacing */
+.below3 { margin-top: 2.8px; } /* grid-exempt: the mock's own spacing */
+.below4 { margin-top: 4px; }
+.below8 { margin-top: 8px; }
+
+.row8 {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.between {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.cards {
+  display: grid;
+  gap: 10px; /* grid-exempt: the mock's own spacing */
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 900px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.projectBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10.4px; /* grid-exempt: the mock's own spacing */
+}
+
+.projectTop {
+  align-items: start; /* row-exempt: the avatar sits beside the name's first line */
+  display: flex;
+}
+
+.avatar {
+  align-items: center;
+  background-color: var(--selected);
+  border-radius: 50%;
+  color: var(--primary);
+  display: flex;
+  flex-shrink: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body2-size);
+  font-weight: var(--text-bold-weight);
+  height: 34px; /* grid-exempt: the mock's own avatar */
+  justify-content: center;
+  line-height: 1;
+  overflow: hidden;
+  position: relative;
+  user-select: none;
+  width: 34px;
+}
+
+.projectName {
+  flex: 1;
+  margin-left: 10px; /* grid-exempt: the mock's own spacing */
+  min-width: 0;
+}
+
+.name {
+  font-size: 14px;
+  font-weight: var(--text-bold-weight);
+}
+
+.description {
+  line-height: 1.65; /* grid-exempt: the mock's own text */
+}
+
+.favorite {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  z-index: 1;
+}
+
+.icon18 {
+  font-size: 18px;
+}
+
+.searchIcon18,
+.searchIcon19 {
+  color: var(--ink-muted);
+}
+
+.searchIcon18 {
+  font-size: 18px;
+}
+
+.searchIcon19 {
+  font-size: 19px;
+}
+
+.pad12 {
+  padding: 12px;
+}
+
+.pad14 {
+  padding: 14px; /* grid-exempt: the mock's own spacing */
+}
+
+.searchBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px; /* grid-exempt: the mock's own spacing */
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px; /* grid-exempt: the mock's own spacing */
+}
+
+.resultText {
+  flex: 1 1 auto;
+  margin: 6px 0; /* grid-exempt: the mock's own spacing */
+  min-width: 0;
+}
+
+.resultDescription {
+  display: block;
+  line-height: 1.6; /* grid-exempt: the mock's own text */
+  margin-top: 2.8px; /* grid-exempt: the mock's own spacing */
+}
+
+.resultCounts {
+  align-items: center;
+  display: flex;
+  gap: 6px; /* grid-exempt: the mock's own spacing */
+  margin-left: 16px;
+  margin-top: 2px; /* grid-exempt: the mock's own spacing */
+}
+
+.countIcon {
+  color: var(--ink-disabled);
+  font-size: 15px;
+}
+
+.noResults {
+  padding: 32px;
+  text-align: center;
+}
+
+.emptyIcon25,
+.emptyIcon26 {
+  color: var(--ink-disabled);
+}
+
+.emptyIcon25 {
+  font-size: 25px;
+}
+
+.emptyIcon26 {
+  font-size: 26px;
+}
+
+.tags {
+  align-items: normal;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px; /* grid-exempt: the mock's own spacing */
+  margin-top: 10px; /* grid-exempt: the mock's own spacing */
+}
+
+.samples {
+  display: flex;
+  flex-direction: column;
+  gap: 6.4px; /* grid-exempt: the mock's own spacing */
+  margin-top: 10px; /* grid-exempt: the mock's own spacing */
+}
+
+.empty {
+  align-items: center;
+  background-color: var(--hover);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  margin-top: 10px; /* grid-exempt: the mock's own spacing */
+  padding: 16px;
+  text-align: center;
+}

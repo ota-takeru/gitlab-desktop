@@ -1,9 +1,9 @@
 import { lazy, Suspense, useState } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { AppShell, type PageKey } from '../components/AppShell'
 import { ModulePage } from './ModulePage'
 import { OverviewPage } from './OverviewPage'
+import { text } from './text'
+import styles from './DevelopmentApp.module.css'
 
 const UiCatalogPage = lazy(() => import('./UiCatalogPage').then(({ UiCatalogPage }) => ({ default: UiCatalogPage })))
 const MockApp = lazy(() => import('./MockApp').then(({ MockApp }) => ({ default: MockApp })))
@@ -12,13 +12,13 @@ const MockApp = lazy(() => import('./MockApp').then(({ MockApp }) => ({ default:
 export default function DevelopmentApp({ mode, onModeChange, route }: { mode: 'light' | 'dark'; onModeChange: () => void; route: string }) {
   const [path, query = ''] = route.split('?')
   const [page, setPage] = useState<PageKey>(() => path === 'foundation/catalog' ? 'catalog' : 'overview')
-  const loading = <Box role="status" sx={{ p: 3 }}><Typography>画面を読み込み中…</Typography></Box>
+  const loading = <div className={styles.loading} role="status"><p className={text('body1')}>画面を読み込み中…</p></div>
   if (route.startsWith('mock')) {
     return <Suspense fallback={loading}><MockApp mode={mode} onModeChange={onModeChange} onBackToFoundation={() => { window.location.hash = '#foundation' }} /></Suspense>
   }
   return <AppShell mode={mode} onModeChange={onModeChange} onPageChange={setPage} page={page}>
     {page === 'overview' ? <OverviewPage onPageChange={setPage} /> : null}
     {page === 'merge-requests' || page === 'issues' || page === 'pipelines' ? <ModulePage module={page} /> : null}
-    {page === 'catalog' ? <Suspense fallback={loading}><UiCatalogPage section={new URLSearchParams(query).get('section') ?? undefined} /></Suspense> : null}
+    {page === 'catalog' ? <Suspense fallback={loading}><UiCatalogPage mode={mode} section={new URLSearchParams(query).get('section') ?? undefined} /></Suspense> : null}
   </AppShell>
 }
