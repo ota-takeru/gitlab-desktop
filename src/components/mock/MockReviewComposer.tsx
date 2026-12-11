@@ -9,18 +9,16 @@ import PreviewOutlinedIcon from '../../ui/icons/PreviewOutlined'
 import SendOutlinedIcon from '../../ui/icons/SendOutlined'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
-import Divider from '@mui/material/Divider'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
 import { Tab, Tabs } from '../../ui/Tabs'
 import { Field } from '../../ui/Field'
 import { TextArea } from '../../ui/TextArea'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
-import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import type { MockCommentOptions, MockCommentPosition } from '../../mock/reviewTypes'
 import { MockMarkdown } from './MockMarkdown'
+import styles from './MockReviewComposer.module.css'
+import { hairline, panelFrame } from '../../ui/lines'
 
 export interface MockReviewComposerProps {
   draft: string
@@ -155,19 +153,19 @@ export function MockReviewComposer({
   }
 
   return (
-    <Paper component="section" aria-label="レビューコメント入力" variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.25 }}>
-      <Stack spacing={0.85}>
-        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
-          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-            <AddCommentOutlinedIcon sx={{ color: 'primary.main', flexShrink: 0, fontSize: 17 }} />
-            <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+    <section className={`${panelFrame()} ${styles.paper1}`} aria-label="レビューコメント入力">
+      <div className={styles.stack1}>
+        <div className={styles.stack2}>
+          <div className={styles.stack3}>
+            <AddCommentOutlinedIcon className={styles.icon1} />
+            <p className={styles.text1}>
               {replyTarget ? `${replyTarget} に返信` : position ? (position.line === undefined ? 'ファイルコメント' : '行コメント') : 'レビューコメント'}
-            </Typography>
-            <Typography color="textSecondary" sx={{ display: { xs: 'none', sm: 'block' }, fontSize: 'caption.fontSize', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            </p>
+            <p className={styles.text2}>
               メモリ内の下書き · 実通信なし
-            </Typography>
-          </Stack>
-          <Stack direction="row" spacing={0.4} sx={{ flexShrink: 0 }}>
+            </p>
+          </div>
+          <div className={styles.stack4}>
             {position && onCancelPosition ? (
               <Button aria-label="行コメントの位置を解除" onClick={onCancelPosition} compact icon={<CloseOutlinedIcon />}>
                 位置を解除
@@ -178,34 +176,34 @@ export function MockReviewComposer({
                 返信をやめる
               </Button>
             ) : null}
-          </Stack>
-        </Stack>
+          </div>
+        </div>
 
         {position ? (
-          <Stack direction="row" spacing={0.6} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <Typography color="textSecondary" component="code" variant="code" sx={{ bgcolor: 'action.hover', borderRadius: 0.5, fontSize: 'caption.fontSize', maxWidth: '100%', overflow: 'hidden', px: 0.65, py: 0.25, textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div className={styles.stack5}>
+            <code className={styles.text3}>
               {positionLabel(position)}
-            </Typography>
-            <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>選択中</Typography>
-          </Stack>
+            </code>
+            <p className={styles.text4}>選択中</p>
+          </div>
         ) : null}
 
-        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 0.35 }}>
+        <div className={styles.stack6}>
           <Tabs
             label="コメント編集モード"
             onValueChange={(value: ComposerTab) => setActiveTab(value)}
             value={activeTab}
           >
-            <Tab icon={<CodeOutlinedIcon sx={{ fontSize: 15 }} />} label="編集" value="edit" />
-            <Tab icon={<PreviewOutlinedIcon sx={{ fontSize: 15 }} />} label="プレビュー" value="preview" />
+            <Tab icon={<CodeOutlinedIcon className={styles.icon2} />} label="編集" value="edit" />
+            <Tab icon={<PreviewOutlinedIcon className={styles.icon2} />} label="プレビュー" value="preview" />
           </Tabs>
           {activeTab === 'edit' ? (
-            <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-              <Button aria-label="太字を挿入" onClick={() => insertMarkdown('**')} compact icon={<FormatBoldOutlinedIcon sx={{ fontSize: 15 }} />}>太字</Button>
+            <div className={styles.stack7}>
+              <Button aria-label="太字を挿入" onClick={() => insertMarkdown('**')} compact icon={<FormatBoldOutlinedIcon className={styles.icon2} />}>太字</Button>
               <Button aria-label="コードを挿入" onClick={() => insertMarkdown('`')} compact>コード</Button>
-              <Button aria-label="引用を挿入" onClick={() => insertMarkdown('> ', '', true)} compact icon={<FormatQuoteOutlinedIcon sx={{ fontSize: 15 }} />}>引用</Button>
-              <Button aria-label="箇条書きを挿入" onClick={() => insertMarkdown('- ', '', true)} compact icon={<FormatListBulletedOutlinedIcon sx={{ fontSize: 15 }} />}>リスト</Button>
-            </Stack>
+              <Button aria-label="引用を挿入" onClick={() => insertMarkdown('> ', '', true)} compact icon={<FormatQuoteOutlinedIcon className={styles.icon2} />}>引用</Button>
+              <Button aria-label="箇条書きを挿入" onClick={() => insertMarkdown('- ', '', true)} compact icon={<FormatListBulletedOutlinedIcon className={styles.icon2} />}>リスト</Button>
+            </div>
           ) : null}
           {!isReply && !isPositioned ? (
             <ToggleGroup dense label="コメント種別" onValueChange={setNewCommentKind} value={newCommentKind}>
@@ -213,26 +211,26 @@ export function MockReviewComposer({
               <ToggleGroupItem label="解決可能なスレッド" value="thread">スレッド</ToggleGroupItem>
             </ToggleGroup>
           ) : null}
-        </Stack>
+        </div>
 
         {activeTab === 'edit' ? (
           <Field label="レビューコメント"><TextArea autoFocus={Boolean(replyTarget || position)} fill ref={inputRef} minRows={2} maxRows={5} onChange={(event) => updateDraft(event.target.value)} onKeyDown={handleKeyDown} placeholder={replyTarget ? 'この議論への返信を書く…' : position ? 'この行についてコメントを書く…' : '変更についてコメントを書く…'} aria-label="レビューコメント" value={draft} /></Field>
         ) : (
-          <Paper variant="outlined" sx={{ bgcolor: 'background.default', maxHeight: 120, minHeight: 76, overflow: 'auto', p: 1 }}>
-            {draft.trim() ? <MockMarkdown body={draft} /> : <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize' }}>プレビューする内容がありません。</Typography>}
-          </Paper>
+          <div className={`${panelFrame()} ${styles.paper2}`}>
+            {draft.trim() ? <MockMarkdown body={draft} /> : <p className={styles.text5}>プレビューする内容がありません。</p>}
+          </div>
         )}
 
         {replyTarget && canResolveReply ? (
           <Checkbox checked={resolveReply} label={replyResolved ? '返信と同時に再開' : '返信と同時に解決'} onCheckedChange={setResolveReply} />
         ) : null}
 
-        <Divider />
-        <Stack direction={{ sm: 'row', xs: 'column' }} spacing={0.75} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
-          <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>
+        <hr className={`${hairline('top')} ${styles.divider1}`} />
+        <div className={styles.stack8}>
+          <p className={styles.text6}>
             {canQueue ? 'Ctrl + Enter でレビューに追加 · Ctrl + Shift + Enter で即時コメント' : 'Ctrl + Enter で投稿シミュレーション'}
-          </Typography>
-          <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          </p>
+          <div className={styles.stack9}>
             <Button aria-label="下書きを保存" onClick={handleSave} kind="secondary" compact icon={saved ? <CheckOutlinedIcon /> : undefined}>
               {saved ? '保存しました' : '下書き保存'}
             </Button>
@@ -244,9 +242,9 @@ export function MockReviewComposer({
             <Button aria-label="コメントを投稿シミュレーション" disabled={!draft.trim()} onClick={() => submit(false)} kind="primary" compact icon={<SendOutlinedIcon />}>
               今すぐコメント
             </Button>
-          </Stack>
-        </Stack>
-      </Stack>
-    </Paper>
+          </div>
+        </div>
+      </div>
+    </section>
   )
 }

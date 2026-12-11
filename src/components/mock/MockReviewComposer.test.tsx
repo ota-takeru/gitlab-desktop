@@ -1,9 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ThemeProvider } from '@mui/material/styles'
 import type { ComponentProps } from 'react'
 
-import { createAppTheme } from '../../theme'
 import type { MockCommentPosition } from '../../mock/reviewTypes'
 import { MockReviewComposer } from './MockReviewComposer'
 
@@ -27,9 +25,7 @@ function renderComposer(overrides: Partial<ComponentProps<typeof MockReviewCompo
   }
   return {
     ...render(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <MockReviewComposer {...props} />
-      </ThemeProvider>,
+      <MockReviewComposer {...props} />
     ),
     props,
   }

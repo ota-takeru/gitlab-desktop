@@ -5,16 +5,10 @@ import CodeOutlinedIcon from '../../ui/icons/CodeOutlined'
 import ForumOutlinedIcon from '../../ui/icons/ForumOutlined'
 import ThumbUpAltOutlinedIcon from '../../ui/icons/ThumbUpAltOutlined'
 import VerifiedOutlinedIcon from '../../ui/icons/VerifiedOutlined'
-import Avatar from '@mui/material/Avatar'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import styles from './MockReviewPane.module.css'
 import { Tag, type TagTone } from '../../ui/Tag'
-import Collapse from '@mui/material/Collapse'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
 import { Tab, Tabs } from '../../ui/Tabs'
-import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { getDiscussionCount, type MockMergeRequest } from '../../mock/fixtures'
 import { getMockCommitsForMergeRequest } from '../../mock/commits'
@@ -24,6 +18,8 @@ import { MockDiscussionList } from './MockDiscussionList'
 import { MockCommitTimeline, type MockCommitTimelineValue } from './MockCommitTimeline'
 import { MockPendingReview } from './MockPendingReview'
 import { MockReviewComposer } from './MockReviewComposer'
+import { MockCollapse } from './MockCollapse'
+import { panelFrame } from '../../ui/lines'
 
 export type ReviewTab = 'overview' | 'changes' | 'discussion'
 
@@ -110,9 +106,9 @@ export function MockReviewPane({
     onSelectFile(nextFiles[0]?.path ?? '')
   }
   return (
-    <Box component="section" aria-label={`MR !${mergeRequest.iid} 詳細`} sx={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
-      <Box sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', px: { xs: 1.5, md: 2.25 }, pt: 1.5 }}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
+    <section className={styles.box1} aria-label={`MR !${mergeRequest.iid} 詳細`}>
+      <div className={styles.box2}>
+        <div className={styles.stack1}>
           <Button aria-label="MR一覧へ戻る" className={styles.narrowOnly} compact icon={<ArrowBackRoundedIcon />} onClick={onBackToList}>
             一覧
           </Button>
@@ -121,25 +117,25 @@ export function MockReviewPane({
               {mergeRequest.projectPath}
             </Button>
           ) : (
-            <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.projectPath}</Typography>
+            <p className={styles.text1}>{mergeRequest.projectPath}</p>
           )}
-          <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>·</Typography>
-          <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>!{mergeRequest.iid}</Typography>
+          <p className={styles.text2}>·</p>
+          <p className={styles.text1}>!{mergeRequest.iid}</p>
           <Tag label={stateLabel(mergeRequest)} tone={stateTone(mergeRequest)} />
-          <Box sx={{ flex: 1 }} />
-          <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.updatedAt}</Typography>
-        </Stack>
-        <Typography component="h1" sx={{ fontSize: { xs: 17, md: 20 }, fontWeight: 'fontWeightBold', letterSpacing: '-0.025em', lineHeight: 1.35, maxWidth: 780 }}>
+          <div className={styles.box3} />
+          <p className={styles.text1}>{mergeRequest.updatedAt}</p>
+        </div>
+        <h1 className={styles.text3}>
           {mergeRequest.title}
-        </Typography>
-        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mt: 1 }}>
-          <Avatar sx={{ bgcolor: 'action.hover', color: 'primary.main', fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', height: 23, width: 23 }}>{mergeRequest.author.initials}</Avatar>
-          <Typography sx={{ fontSize: 'caption.fontSize', fontWeight: 600 }}>{mergeRequest.author.name}</Typography>
-          <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.author.handle}</Typography>
+        </h1>
+        <div className={styles.stack2}>
+          <div className={styles.avatar1}>{mergeRequest.author.initials}</div>
+          <p className={styles.text4}>{mergeRequest.author.name}</p>
+          <p className={styles.text1}>{mergeRequest.author.handle}</p>
           <Button aria-expanded={showMetadata} aria-label="MRの付帯情報を表示" onClick={() => setShowMetadata((current) => !current)}>
             {showMetadata ? '詳細を隠す' : '詳細'}
           </Button>
-          <Box sx={{ flex: 1 }} />
+          <div className={styles.box3} />
           {reviewActions ? (
             <MockPendingReview
               onDelete={reviewActions.onDeletePending}
@@ -152,28 +148,28 @@ export function MockReviewPane({
           <Button aria-label={approved ? '承認を取り消す' : 'MRを承認'} compact icon={approved ? <VerifiedOutlinedIcon /> : <ThumbUpAltOutlinedIcon />} kind={approved ? 'secondary' : 'primary'} onClick={onApproveToggle} tone={approved ? 'success' : undefined}>
             {approved ? '承認済み · 取消' : '承認する'}
           </Button>
-        </Stack>
-        <Collapse in={showMetadata} unmountOnExit={false}>
-          <Stack direction={{ sm: 'row', xs: 'column' }} spacing={0.75} sx={{ alignItems: { sm: 'center' }, mt: 0.9 }}>
-            <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</Typography>
-            <Typography color="textDisabled" sx={{ display: { xs: 'none', sm: 'block' }, fontSize: 'caption.fontSize' }}>·</Typography>
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        </div>
+        <MockCollapse open={showMetadata}>
+          <div className={styles.stack3}>
+            <p className={styles.text1}>{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</p>
+            <p className={styles.text5}>·</p>
+            <div className={styles.stack4}>
               {mergeRequest.labels.map((label) => <Tag key={label} label={label} />)}
-            </Stack>
-          </Stack>
-        </Collapse>
+            </div>
+          </div>
+        </MockCollapse>
         <Tabs
           label="MR詳細タブ"
           onValueChange={(value: ReviewTab) => onSelectTab(value)}
           value={activeTab}
         >
-          <Tab icon={<ForumOutlinedIcon sx={{ fontSize: 16 }} />} label={`議論 ${discussionCount}`} value="discussion" />
-          <Tab icon={<AccountTreeOutlinedIcon sx={{ fontSize: 16 }} />} label={`変更 ${mergeRequest.files.length}`} value="changes" />
-          <Tab icon={<CodeOutlinedIcon sx={{ fontSize: 16 }} />} label="概要" value="overview" />
+          <Tab icon={<ForumOutlinedIcon className={styles.icon1} />} label={`議論 ${discussionCount}`} value="discussion" />
+          <Tab icon={<AccountTreeOutlinedIcon className={styles.icon1} />} label={`変更 ${mergeRequest.files.length}`} value="changes" />
+          <Tab icon={<CodeOutlinedIcon className={styles.icon1} />} label="概要" value="overview" />
         </Tabs>
-      </Box>
+      </div>
 
-      <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
+      <div className={styles.box4}>
         {activeTab === 'overview' ? (
           <OverviewContent
             mergeRequest={mergeRequest}
@@ -182,15 +178,15 @@ export function MockReviewPane({
           />
         ) : null}
         {activeTab === 'changes' ? (
-          <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
-            <Stack spacing={0.35} sx={{ borderBottom: 1, borderColor: 'divider', flexShrink: 0, px: { xs: 1, md: 1.25 }, pt: 0.3 }}>
+          <div className={styles.box5}>
+            <div className={styles.stack5}>
               <MockCommitTimeline commits={commits} onChange={handleTimelineChange} value={timelineValue} />
-              <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', overflowWrap: 'anywhere' }}>
+              <p className={styles.text6}>
                 {reviewScope === 'overall'
                   ? 'MR全体 · すべての変更ファイル'
                   : `親コミット → 選択コミット: ${selectedCommit?.parentSHA ?? 'root'} → ${selectedCommit?.sha ?? '—'}`}
-              </Typography>
-            </Stack>
+              </p>
+            </div>
             <MockDiffView
               key={diffKey}
               discussions={mergeRequest.discussions}
@@ -205,18 +201,18 @@ export function MockReviewPane({
               selectedPath={selectedFile}
               showDiscussionMarkers={reviewScope === 'overall'}
             />
-          </Box>
+          </div>
         ) : null}
         {activeTab === 'discussion' ? (
-          <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: { xs: 1.25, md: 2.25 } }}>
-            <Stack spacing={1.25} sx={{ maxWidth: 860, mx: 'auto' }}>
-              <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
-                <Box>
-                  <Typography component="h2" sx={{ fontSize: 14, fontWeight: 700 }}>レビューの議論</Typography>
-                  <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.25 }}>解決・返信の状態もこの画面で確認できます。</Typography>
-                </Box>
+          <div className={styles.box6}>
+            <div className={styles.stack6}>
+              <div className={styles.stack7}>
+                <div>
+                  <h2 className={styles.text7}>レビューの議論</h2>
+                  <p className={styles.text8}>解決・返信の状態もこの画面で確認できます。</p>
+                </div>
                 <Tag icon={<CheckCircleOutlineOutlinedIcon />} label={`解決済み ${resolvedIds.length}`} />
-              </Stack>
+              </div>
               <MockDiscussionList
                 currentUserHandle="@otata"
                 discussions={mergeRequest.discussions}
@@ -226,12 +222,12 @@ export function MockReviewPane({
                 onToggleResolved={onToggleResolved}
                 resolvedIds={resolvedIds}
               />
-            </Stack>
-          </Box>
+            </div>
+          </div>
         ) : null}
         {activeTab === 'discussion' ? (
-          <Box sx={{ borderTop: 1, borderColor: 'divider', p: { xs: 1.25, md: 2.25 }, pt: 1.25 }}>
-            <Box sx={{ maxWidth: 860, mx: 'auto' }}>
+          <div className={styles.box7}>
+            <div className={styles.box8}>
               <MockReviewComposer
                 canResolveReply={Boolean(replyTargetId && mergeRequest.discussions.find((discussion) => discussion.id === replyTargetId && discussion.kind !== 'comment'))}
                 key={composerKey ?? `${mergeRequest.id}:${replyTarget ?? 'new'}`}
@@ -247,11 +243,11 @@ export function MockReviewPane({
                 replyTarget={replyTarget}
                 reviewCount={reviewActions?.pending.length}
               />
-            </Box>
-          </Box>
+            </div>
+          </div>
         ) : null}
-      </Box>
-    </Box>
+      </div>
+    </section>
   )
 }
 
@@ -269,37 +265,37 @@ function OverviewContent({
   const openDiscussionCount = mergeRequest.discussions.filter((discussion) => !resolvedIds.includes(discussion.id) && discussion.state !== 'resolved').length
 
   return (
-    <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: { xs: 1.25, md: 2.25 } }}>
-      <Stack spacing={1.5} sx={{ maxWidth: 860, mx: 'auto' }}>
-        <Paper component="section" variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.5 }}>
-          <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', letterSpacing: '0.08em', textTransform: 'uppercase' }}>説明</Typography>
-          <Typography sx={{ fontSize: 'body2.fontSize', lineHeight: 1.75, mt: 0.6, whiteSpace: 'pre-wrap' }}>{mergeRequest.description}</Typography>
-        </Paper>
+    <div className={styles.box6}>
+      <div className={styles.stack8}>
+        <section className={`${panelFrame()} ${styles.paper1}`}>
+          <p className={styles.text9}>説明</p>
+          <p className={styles.text10}>{mergeRequest.description}</p>
+        </section>
 
-        <Paper component="section" variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.25 }}>
-          <Stack direction={{ sm: 'row', xs: 'column' }} spacing={1} sx={{ alignItems: { sm: 'center' }, flexWrap: 'wrap', rowGap: 0.75 }}>
-            <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</Typography>
-            <Typography color="textDisabled" sx={{ display: { xs: 'none', sm: 'block' }, fontSize: 'caption.fontSize' }}>·</Typography>
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        <section className={`${panelFrame()} ${styles.paper2}`}>
+          <div className={styles.stack9}>
+            <p className={styles.text1}>{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</p>
+            <p className={styles.text5}>·</p>
+            <div className={styles.stack4}>
               {mergeRequest.labels.map((label) => <Tag key={label} label={label} />)}
-            </Stack>
-          </Stack>
-        </Paper>
+            </div>
+          </div>
+        </section>
 
-        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', flexWrap: 'wrap', px: 0.25, rowGap: 0.5 }}>
-          <Typography color={mergeRequest.checksPassed === mergeRequest.checksTotal ? 'success' : 'warning'} sx={{ fontSize: 'caption.fontSize', fontWeight: 700 }}>
+        <div className={styles.stack10}>
+          <p className={`${styles.summary} ${styles.checks}`} data-passed={mergeRequest.checksPassed === mergeRequest.checksTotal ? 'true' : undefined}>
             Checks {mergeRequest.checksPassed}/{mergeRequest.checksTotal}
-          </Typography>
-          <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>変更 {mergeRequest.files.length}ファイル</Typography>
-          <Typography color={openDiscussionCount > 0 ? 'primary' : 'textSecondary'} sx={{ fontSize: 'caption.fontSize', fontWeight: openDiscussionCount > 0 ? 700 : undefined }}>
+          </p>
+          <p className={styles.text1}>変更 {mergeRequest.files.length}ファイル</p>
+          <p className={`${styles.summary} ${styles.open}`} data-open={openDiscussionCount > 0 ? 'true' : undefined}>
             未解決 {openDiscussionCount}件
-          </Typography>
-          <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>承認 {mergeRequest.approvals}/{mergeRequest.requiredApprovals}</Typography>
-          <Box sx={{ flex: 1, minWidth: 12 }} />
+          </p>
+          <p className={styles.text1}>承認 {mergeRequest.approvals}/{mergeRequest.requiredApprovals}</p>
+          <div className={styles.box9} />
           <Button onClick={() => onSelectTab('discussion')} compact>議論に戻る</Button>
           <Button onClick={() => onSelectTab('changes')} kind="secondary" compact>変更を見る</Button>
-        </Stack>
-      </Stack>
-    </Box>
+        </div>
+      </div>
+    </div>
   )
 }
