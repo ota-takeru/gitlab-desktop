@@ -161,7 +161,18 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
   const [flash, setFlash] = useState<{ noteId: string; at: number } | null>(null)
   const listRef = useRef<HTMLDivElement | null>(null)
   const restoreScrollRef = useRef<{ element: HTMLElement; top: number; left: number } | null>(null)
-  const anchorRef = useRef<ScrollAnchor | null>(null)
+  // TEMP diagnostics for PR #89: record every change of the anchor
+  const [anchorRef] = useState(() => {
+    let value: ScrollAnchor | null = null
+    return {
+      get current() { return value },
+      set current(next: ScrollAnchor | null) {
+        const w = window as unknown as { __alog?: string[] }
+        ;(w.__alog ??= []).push(`${Math.round(performance.now())} anchor ${next ? `${next.id}/${next.noteId ?? '-'}/${next.offset}` : 'null'} scroll=${document.querySelector('main')?.scrollTop} ${(new Error().stack ?? '').split('\n')[2]?.trim().slice(0, 90)}`)
+        value = next
+      },
+    }
+  })
   const holdingOpeningRef = useRef(false)
   const olderRef = useRef(older)
   const { setUnsafe } = useAutoUpdateSafety('note-edit')
@@ -277,7 +288,7 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
     // N / P, the outline and jumps move to a comment by focusing it.
     root.addEventListener('focusin', release)
     // Content that changes size by itself (an image loading, a code context arriving) is kept from moving the reading position too.
-    const resizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (anchorRef.current) restoreAnchor(host, root, anchorRef.current) })
+    const resizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { const before = host.scrollTop; if (anchorRef.current) restoreAnchor(host, root, anchorRef.current); const w = window as unknown as { __alog?: string[] }; (w.__alog ??= []).push(`${Math.round(performance.now())} resize anchor=${anchorRef.current ? `${anchorRef.current.id}/${anchorRef.current.noteId ?? '-'}` : 'null'} scroll ${before}->${host.scrollTop}`) })
     resizes?.observe(root)
     return () => {
       resizes?.disconnect()
