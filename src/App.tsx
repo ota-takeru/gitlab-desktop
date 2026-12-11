@@ -1,23 +1,15 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { createTheme, ThemeProvider } from '@mui/material/styles'
-import { deDE, enUS, esES, frFR, jaJP, koKR, ptBR, ruRU, zhCN, zhTW } from '@mui/material/locale'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
-import { createAppTheme } from './theme'
+import styles from './App.module.css'
 import { ClientApp } from './features/ClientApp'
 import { FeedbackProvider } from './components/Feedback'
 import { SaveFailureNotice } from './features/shared/SaveFailureNotice'
 import { readColorPreference, saveColorPreference, useSystemColorMode, type ColorPreference } from './features/colorMode'
-import type { Locale } from './i18n/locales'
-import { useLocale, useT } from './i18n/useT'
+import { useT } from './i18n/useT'
 
 const DevelopmentApp = import.meta.env.DEV ? lazy(() => import('./pages/DevelopmentApp')) : null
 const FixtureApp = import.meta.env.DEV ? lazy(() => import('./pages/FixtureApp')) : null
 const GridOverlay = import.meta.env.DEV ? lazy(() => import('./components/GridOverlay').then((module) => ({ default: module.GridOverlay }))) : null
-
-/** MUI's own texts (pagination, autocomplete and so on) follow the app language. */
-const muiLocales: Record<Locale, typeof enUS> = { en: enUS, ja: jaJP, 'zh-Hans': zhCN, 'zh-Hant': zhTW, ko: koKR, de: deDE, fr: frFR, es: esES, 'pt-BR': ptBR, ru: ruRU }
 
 /** Development screens accept `theme=light|dark` (in the hash or the query) to open in a fixed theme without saving it. */
 function routeThemeOverride(route: string): 'light' | 'dark' | null {
@@ -30,7 +22,6 @@ export default function App() {
   const [preference, setPreference] = useState<ColorPreference>(readColorPreference)
   const [routeOverride, setRouteOverride] = useState(() => routeThemeOverride(window.location.hash.replace(/^#/u, '')))
   const systemMode = useSystemColorMode()
-  const locale = useLocale()
   const mode = routeOverride ?? (preference === 'system' ? systemMode : preference)
   const [route, setRoute] = useState(() => window.location.hash.replace(/^#/u, ''))
   useEffect(() => {
@@ -46,7 +37,6 @@ export default function App() {
   const developmentRoute = DevelopmentApp && (route.startsWith('mock') || route.startsWith('foundation'))
   // `?fixture=<state>` keeps the client's own hash routes working.
   const fixtureMode = FixtureApp && new URLSearchParams(window.location.search).has('fixture')
-  const theme = useMemo(() => createTheme(createAppTheme(mode, locale), muiLocales[locale]), [locale, mode])
   // The token custom properties of src/ui/tokens.css follow this attribute (D6).
   useEffect(() => { document.documentElement.dataset.theme = mode }, [mode])
   const onColorPreferenceChange = (next: ColorPreference) => {
@@ -56,7 +46,7 @@ export default function App() {
   }
   const onModeChange = () => onColorPreferenceChange(mode === 'dark' ? 'light' : 'dark')
   return (
-    <ThemeProvider theme={theme}>
+    <>
       <FeedbackProvider>
       {fixtureMode && FixtureApp ? (
         <Suspense fallback={<CatalogLoading />}>
@@ -70,17 +60,17 @@ export default function App() {
       <SaveFailureNotice />
       </FeedbackProvider>
       {GridOverlay ? <Suspense fallback={null}><GridOverlay /></Suspense> : null}
-    </ThemeProvider>
+    </>
   )
 }
 
 function CatalogLoading() {
   const t = useT()
   return (
-    <Box aria-live="polite" role="status" sx={{ py: 8, textAlign: 'center' }}>
-      <Typography color="textSecondary" variant="body2">
+    <div aria-live="polite" className={styles.loading} role="status">
+      <p className={styles.loadingText}>
         {t('app.loading')}
-      </Typography>
-    </Box>
+      </p>
+    </div>
   )
 }

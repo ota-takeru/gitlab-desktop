@@ -30,8 +30,8 @@ const heightPattern = /\b(?:height|minHeight|maxHeight)\s*:\s*(?:(\d+(?:\.\d+)?)
 // A border adds its width to the box, so the rows after it start off the grid; hairline(), frame() and
 // panelFrame() draw over the edge instead. A box taken out of the flow (absolute, fixed, a pseudo-element)
 // may keep a border, and a line marked `grid-exempt` with its reason is left alone.
-// A frameless control at the start or end of a row is pulled out to the edge line by edgeRow() from
-// components/edges, which reads the control's own --edge-inset. A screen writing a negative side margin
+// A frameless control at the start or end of a row is pulled out to the edge line by edgeRow from
+// ui/rows, which reads the control's own --edge-inset. A screen writing a negative side margin
 // itself drifts from the others; a line marked `edge-exempt` with its reason is left alone.
 const sideMarginPattern = /\b(?:m|mx|ml|mr|marginLeft|marginRight|marginInline(?:Start|End)?)\s*:\s*(?:-\d|(['"`])-)/gu
 // Icons come in a few sizes: 14 beside caption text and in chips, 16 as a list or row marker, 18 in a control,
@@ -139,11 +139,9 @@ function gridChecks(source, relativePath) {
 /** One way to do a thing: edges, row alignment, icon sizes and button sizes come from the shared rules, not from each screen. */
 function consistencyChecks(source, relativePath) {
   const at = (match) => `${relativePath}:${lineOf(source, match.index)}`
-  if (relativePath !== join('src', 'components', 'edges.ts')) {
-    for (const match of source.matchAll(sideMarginPattern)) {
-      if (exempted(source, match.index, 'edge-exempt')) continue
-      violations.push(`${at(match)}: ${match[0]} pulls a control by hand; give its row edgeRow from components/edges (the control declares --edge-inset)`)
-    }
+  for (const match of source.matchAll(sideMarginPattern)) {
+    if (exempted(source, match.index, 'edge-exempt')) continue
+    violations.push(`${at(match)}: ${match[0]} pulls a control by hand; give its row edgeRow from ui/rows (the control declares --edge-inset)`)
   }
   for (const match of source.matchAll(iconSizePattern)) {
     const value = Number(match[1])

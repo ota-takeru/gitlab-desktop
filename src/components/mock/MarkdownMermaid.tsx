@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore, type ComponentProps } from '
 
 import { useT } from '../../i18n/useT'
 import { finishedMermaidDiagram, renderMermaidDiagram } from '../../lib/mermaidDiagram'
-import { grid } from '../../theme'
+import { grid } from '../../tokens'
 import styles from './MarkdownMermaid.module.css'
 
 /** Whether the dark theme is on: data-theme on the root element, which App keeps up to date. */

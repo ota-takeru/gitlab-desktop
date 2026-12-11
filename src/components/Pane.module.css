@@ -1,4 +1,4 @@
-/* The pane header (Pane.tsx): 16px gutters (paneGutter of components/paneSx), so a list and the MR it opens start on the same edge. */
+/* The pane header (Pane.tsx): 16px gutters, so a list and the MR it opens start on the same edge. */
 :where(.text1, .text2, .text3, .text4) {
   margin: 0;
 }

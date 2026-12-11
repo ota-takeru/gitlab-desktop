@@ -1,5 +1,5 @@
 /*
- * Lines and frames, the CSS Modules side of components/hairline.ts; lines.ts composes the classes.
+ * Lines and frames; lines.ts composes the classes.
  * A CSS border adds its width to the box (one device pixel: 0.8px at 125% scaling), so every row after a
  * bordered row would start off the 4px grid. These lines are drawn over the box's edge instead. They are still
  * borders or outlines, which browsers snap to whole device pixels, so they stay sharp.

@@ -1,5 +1,5 @@
 /*
- * Row and Bar (Row.tsx): a flex row aligned by the shared rule (components/rows). Every rule has no
+ * Row and Bar (Row.tsx): a flex row aligned by the shared rule (ui/rows). Every rule has no
  * specificity, so the caller's className places, sizes or hides the row.
  */
 :where(.row) {

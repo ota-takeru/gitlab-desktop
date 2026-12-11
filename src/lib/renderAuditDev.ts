@@ -2,7 +2,7 @@
 // records from the start; from the console, __renderAudit.start() records from then on. While it
 // records, the console gets each commit with wasted renders or needed renders of 1 ms or more, and
 // each render React threw away; __renderAudit.stop() gives the totals per component.
-import { exportedComponents, installRenderAudit, LIBRARY_NAMES, LIBRARY_PREFIXES, type RenderRecord } from './renderAudit'
+import { installRenderAudit, LIBRARY_NAMES, LIBRARY_PREFIXES, type RenderRecord } from './renderAudit'
 
 // A needed render this long is listed. Development builds render several times slower than production.
 const SLOW_MS = 1
@@ -24,7 +24,7 @@ const logDiscard = (kind: string, ms: number) => console.info(`render audit: Rea
 
 if (import.meta.env.DEV) {
   const audit = installRenderAudit(window, { onCommit: logCommit, onDiscard: logDiscard })
-  // Paths name the app's components, not MUI's.
-  void import('@mui/material').then((mui) => audit.setLibrary([...exportedComponents(mui), ...LIBRARY_NAMES], LIBRARY_PREFIXES))
+  // Paths name the app's components, not the libraries'.
+  audit.setLibrary(LIBRARY_NAMES, LIBRARY_PREFIXES)
   if (new URLSearchParams(window.location.search).has('renderAudit')) audit.start()
 }

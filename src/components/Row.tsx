@@ -19,7 +19,7 @@ function renderRow({ align = 'center', as = 'div', className, gap, ...props }: R
   return createElement(as, { ...props, className: classes, ref })
 }
 
-/** A row of items, aligned by the shared rule (components/rows): centred unless told otherwise. */
+/** A row of items, aligned by the shared rule (ui/rows): centred unless told otherwise. */
 export const Row = forwardRef<HTMLElement, RowProps>(function Row(props, ref) {
   return renderRow(props, ref, false)
 })
