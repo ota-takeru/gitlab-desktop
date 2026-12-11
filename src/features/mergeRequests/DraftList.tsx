@@ -57,7 +57,7 @@ export function DraftList({ disabled, drafts, draftEditBufferKey, draftEditId, m
             const place = draft.position ? `${draft.position.newPath}:${draft.position.newLine ?? draft.position.oldLine ?? 'file'}` : null
             const position = draft.position
             const secondary = status === 'unknown' ? t('review.drafts.status.unknown') : status === 'success' ? t('review.drafts.status.success') : status === 'error' ? t('review.drafts.status.error')
-              : position && place ? <Box sx={{ alignItems: 'center', display: 'flex', fontFamily: 'code.fontFamily', fontSize: '0.8125rem', lineHeight: '20px', maxWidth: '100%', minHeight: 32, minWidth: 0, px: 1.5 }}><Tooltip title={place}><TextLink aria-label={t('review.drafts.goToDiff', { place })} disabled={disabled} onClick={() => onOpenPosition(position)} truncate>{t('review.drafts.lineComment', { place })}</TextLink></Tooltip></Box>
+              : position && place ? <Box sx={{ alignItems: 'center', display: 'flex', fontFamily: 'code.fontFamily', fontSize: 'body2.fontSize', lineHeight: '20px', maxWidth: '100%', minHeight: 32, minWidth: 0, px: 1.5 }}><Tooltip title={place}><TextLink aria-label={t('review.drafts.goToDiff', { place })} disabled={disabled} onClick={() => onOpenPosition(position)} truncate>{t('review.drafts.lineComment', { place })}</TextLink></Tooltip></Box>
                 : draft.discussionId ? t('review.drafts.reply') : t('review.drafts.newComment')
             return <ListItem key={draft.id} disableGutters sx={{ alignItems: 'stretch', flexDirection: 'column' }}>
               <Row sx={{ minWidth: 0 }}>
