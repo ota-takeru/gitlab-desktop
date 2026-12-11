@@ -18,6 +18,7 @@ import type { MessageKey } from '../i18n/i18n'
 import { useT } from '../i18n/useT'
 import type { MarkdownFormat } from '../lib/markdownFormat'
 import { Row } from './Row'
+import styles from './MarkdownToolbar.module.css'
 
 const tools: { format: MarkdownFormat; icon: ReactNode; label: MessageKey; shortcut?: string }[] = [
   { format: 'heading', icon: <TitleRoundedIcon />, label: 'common.markdownToolbar.heading' },
@@ -37,7 +38,7 @@ const tools: { format: MarkdownFormat; icon: ReactNode; label: MessageKey; short
 export function MarkdownToolbar({ disabled = false, onEmoji, onFormat }: { disabled?: boolean; onEmoji?: (anchor: HTMLElement) => void; onFormat: (format: MarkdownFormat) => void }) {
   const t = useT()
   return (
-    <Row aria-label={t('common.markdownToolbar.label')} role="toolbar" sx={{ columnGap: 0.25, flexWrap: 'wrap', rowGap: 0.5 }}>
+    <Row aria-label={t('common.markdownToolbar.label')} role="toolbar" className={styles.row1}>
       {tools.map((tool) => (
         <Tooltip key={tool.format} content={tool.shortcut ? t('common.markdownToolbar.withShortcut', { label: t(tool.label), shortcut: tool.shortcut }) : t(tool.label)}>
           <span>

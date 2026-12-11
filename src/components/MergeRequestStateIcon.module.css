@@ -1,0 +1,25 @@
+/* The MR state's icon (MergeRequestStateIcon.tsx). Open is the split icon turned over, as in GitLab. */
+.turned {
+  transform: rotate(180deg);
+}
+
+/* The compact marker of list rows: a 16px glyph in the state's colour. */
+.marker {
+  --icon-size: 16px;
+
+  align-items: center;
+  display: inline-flex;
+  font-size: var(--icon-size);
+}
+
+.opened {
+  color: var(--success);
+}
+
+.merged {
+  color: var(--accent);
+}
+
+.other {
+  color: var(--ink-muted);
+}

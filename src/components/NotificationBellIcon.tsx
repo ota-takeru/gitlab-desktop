@@ -1,13 +1,12 @@
 import NotificationsNoneRoundedIcon from '../ui/icons/NotificationsNoneRounded'
 import NotificationsRoundedIcon from '../ui/icons/NotificationsRounded'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 import { countLabel } from '../lib/notificationCount'
+import styles from './NotificationBellIcon.module.css'
 
 /** A small quiet tag in the place it belongs, rather than a badge on a corner. Narrow enough for "9+" in the collapsed navigation. */
 function CountTag({ children }: { children: ReactNode }) {
-  return <Box aria-hidden component="span" sx={{ alignItems: 'center', bgcolor: 'action.selected', borderRadius: 2, display: 'inline-flex', gap: 0.25, height: 20, justifyContent: 'center', minWidth: 20, px: 0.5, '&& .MuiSvgIcon-root': { fontSize: 14 } }}>{children}</Box>
+  return <span aria-hidden className={styles.tag}>{children}</span>
 }
 
 /**
@@ -19,11 +18,11 @@ function CountTag({ children }: { children: ReactNode }) {
 export function NotificationBellIcon({ count, more = false, withCount = true }: { count: number; more?: boolean; withCount?: boolean }) {
   if (count === 0 && !more) return <NotificationsNoneRoundedIcon />
   if (!withCount) return <NotificationsRoundedIcon />
-  return <CountTag><NotificationsRoundedIcon /><Typography color="inherit" component="span" variant="iconCount">{countLabel(count, more)}</Typography></CountTag>
+  return <CountTag><NotificationsRoundedIcon /><span className={styles.count}>{countLabel(count, more)}</span></CountTag>
 }
 
 /** The count alone, at the end of a labelled row; nothing when there are none. */
 export function NotificationCount({ count, more = false }: { count: number; more?: boolean }) {
   if (count === 0 && !more) return null
-  return <CountTag><Typography color="inherit" component="span" variant="iconCount">{countLabel(count, more)}</Typography></CountTag>
+  return <CountTag><span className={styles.count}>{countLabel(count, more)}</span></CountTag>
 }

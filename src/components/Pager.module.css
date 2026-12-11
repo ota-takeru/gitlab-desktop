@@ -1,0 +1,29 @@
+:where(.text1, .text2) {
+  margin: 0;
+}
+
+.row1 {
+  justify-content: flex-end;
+  min-height: 32px;
+}
+
+.text1 {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  letter-spacing: var(--text-caption-spacing);
+  color: var(--ink-muted);
+  margin-right: auto;
+}
+
+.text2 {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  letter-spacing: var(--text-caption-spacing);
+  color: var(--ink-muted);
+  min-width: 48px;
+  text-align: center;
+}

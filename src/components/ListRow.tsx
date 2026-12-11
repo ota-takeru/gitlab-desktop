@@ -1,9 +1,8 @@
-import Box from '@mui/material/Box'
 import type { ReactNode } from 'react'
 import { hairline } from '../ui/lines'
 import { Pressable } from '../ui/Pressable'
 import styles from './ListRow.module.css'
-import { firstLine } from './rows'
+import { firstLine } from '../ui/rows'
 import { Row } from './Row'
 
 interface ListRowProps {
@@ -42,20 +41,7 @@ const rowLine = hairline('bottom', { position: false })
 export function ListRow({ selected = false, disabled = false, onOpen, children, actions, stickyActions, onPreview, onFocus, previewing = false, leading, ariaLabel, mrId, reserveActionsSpace = true }: ListRowProps) {
   const reserve = reserveActionsSpace && Boolean(actions || stickyActions)
   return (
-    <Box
-      component="li"
-      sx={{
-        listStyle: 'none',
-        position: 'relative',
-        '&:hover .list-row-actions, &:focus-within .list-row-actions': { bgcolor: 'surface.raised', borderColor: 'divider' },
-        '&:hover .list-row-hover-actions, &:focus-within .list-row-hover-actions': { maxWidth: 240, opacity: 1 },
-        // The previewed row keeps its buttons where they were, so the one that opened the preview closes it without moving the pointer.
-        ...(previewing ? { '& .list-row-actions': { bgcolor: 'surface.raised', borderColor: 'divider' }, '& .list-row-hover-actions': { maxWidth: 240, opacity: 1 } } : {}),
-        // Selected is a solid bar; previewed is a dashed outline, so the two differ in shape as well as colour.
-        '&::before': selected ? { bgcolor: 'primary.main', borderRadius: 1, bottom: 6, content: '""', left: 0, position: 'absolute', top: 6, width: 3 } : undefined,
-        '&::after': previewing ? { border: 1, borderColor: 'text.secondary', borderRadius: 1, borderStyle: 'dashed', content: '""', inset: 2, pointerEvents: 'none', position: 'absolute' } : undefined,
-      }}
-    >
+    <li className={[styles.row, selected ? styles.selectedRow : '', previewing ? styles.previewingRow : ''].join(' ')}>
       <Pressable
         aria-current={selected ? 'true' : undefined}
         aria-label={ariaLabel}
@@ -71,19 +57,16 @@ export function ListRow({ selected = false, disabled = false, onOpen, children, 
         onKeyUp={onPreview ? (event) => { if (event.key === ' ') event.preventDefault() } : undefined}
         className={[styles.open, rowLine, selected ? styles.selected : previewing ? styles.previewing : ''].join(' ')}
       >
-        {leading ? <Box sx={firstLine('caption')}>{leading}</Box> : null}
-        <Box sx={{ flex: 1, minWidth: 0, pr: reserve ? ACTIONS_SPACE : 0 }}>{children}</Box>
+        {leading ? <div className={firstLine('caption')}>{leading}</div> : null}
+        <div className={reserve ? `${styles.content} ${styles.reserve}` : styles.content}>{children}</div>
       </Pressable>
       {actions || stickyActions ? (
-        <Row className="list-row-actions" sx={{ border: 1, borderColor: 'transparent', borderRadius: 1, bottom: 6, position: 'absolute', right: 8 }}>
+        <Row className={styles.actions}>
           {/* Hidden by width rather than display, so keyboard focus can still reach them. */}
-          {actions ? <Row className="list-row-hover-actions" sx={{ maxWidth: 0, opacity: 0, overflow: 'hidden', transition: 'opacity 100ms', '@media (prefers-reduced-motion: reduce)': { transition: 'none' }, '@media (hover: none)': { maxWidth: 240, opacity: 1 } }}>{actions}</Row> : null}
+          {actions ? <Row className={styles.hoverActions}>{actions}</Row> : null}
           {stickyActions}
         </Row>
       ) : null}
-    </Box>
+    </li>
   )
 }
-
-/** One 32px action button with its border and the 8px inset, less the row's own 16px padding, plus a gap. */
-const ACTIONS_SPACE = 4.5

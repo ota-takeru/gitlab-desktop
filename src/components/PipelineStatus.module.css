@@ -1,0 +1,27 @@
+/* A pipeline's state with its name (PipelineStatus.tsx): a 16px icon and a caption in the state's colour. */
+.status {
+  --icon-size: 16px;
+
+  align-items: center;
+  display: inline-flex;
+  font-size: var(--icon-size);
+  white-space: nowrap;
+}
+
+.success { color: var(--success); }
+.error { color: var(--error); }
+.info { color: var(--info); }
+.warning { color: var(--warning); }
+.neutral { color: var(--ink-muted); }
+
+.label {
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  letter-spacing: var(--text-caption-spacing);
+  line-height: var(--text-caption-line);
+}
+
+:where(.label) {
+  margin: 0;
+}

@@ -1,7 +1,5 @@
-import Box from '@mui/material/Box'
-import type { SxProps, Theme } from '@mui/material/styles'
 import { Activity, memo, useEffect, useLayoutEffect, useRef, useState, type ElementType, type ReactNode, type SyntheticEvent } from 'react'
-import { fadeInSx } from './paneSx'
+import { fadeIn } from '../ui/pane'
 import { ScreenReadinessGate } from './ScreenReadiness'
 
 interface KeepAliveProps {
@@ -14,7 +12,8 @@ interface KeepAliveProps {
   /** Screens that stay mounted once shown, however many there are, until they leave this list. */
   keep?: readonly string[]
   component?: ElementType
-  sx?: SxProps<Theme>
+  /** The screens' wrappers' class. The screen states (hidden, waiting, arriving) are inline styles, so they win over it. */
+  className?: string
   /**
    * While set, the active screen renders again from here only when this
    * changes, e.g. a list under an open MR that only needs to follow which MR is open.
@@ -29,13 +28,19 @@ interface KeepAliveProps {
   /** Whether a new screen is out of sight or still fading in with no kept screen under it, so the caller shows what was there. */
   onRevealPendingChange?: (pending: boolean) => void
   /** Behind a screen fading in, so what it replaces does not show through it. */
-  arrivalBackground?: string
+  arrivalBackground?: 'background.default' | 'surface.list'
 }
 
 /** A screen fading in stops covering the one before it by now, should its fade never report an end (reduced motion, a hidden parent). */
 const ARRIVAL_LIMIT_MS = 500
 
 const noKeys: readonly string[] = []
+
+const arrivals = { 'background.default': 'var(--canvas)', 'surface.list': 'var(--list)' } as const
+/** A new screen builds out of sight over the one before it. */
+const waitingStyle = { inset: 0, opacity: 0, pointerEvents: 'none', position: 'absolute' } as const
+/** A screen fading in covers what it replaces with its background. */
+const arrivingStyle = { inset: 0, position: 'absolute', zIndex: 1 } as const
 
 interface KeptScreens {
   /** Render order: the order screens were first shown, so returning to one never moves its DOM (and its scroll). */
@@ -86,7 +91,8 @@ const arrived = (key: string) => (latest: KeptScreens): KeptScreens => latest.ar
  * Only the active screen's wrapper carries `data-screen-active="true"`, for
  * document queries that must ignore the hidden ones.
  */
-export function KeepAlive({ activeKey, arrivalBackground = 'background.default', children, component = 'div', keep = noKeys, max, onRevealPendingChange, renderKey, revealWhenReady = false, sx }: KeepAliveProps) {
+export function KeepAlive({ activeKey, arrivalBackground = 'background.default', children, component = 'div', keep = noKeys, max, onRevealPendingChange, renderKey, revealWhenReady = false, className }: KeepAliveProps) {
+  const Component = component
   // The first screen shows at once: there is nothing before it to keep showing.
   const [screens, setScreens] = useState<KeptScreens>({ active: activeKey, arriving: null, kept: '', max, order: [], pending: null, previous: null, recent: [] })
   let current = screens
@@ -124,13 +130,15 @@ export function KeepAlive({ activeKey, arrivalBackground = 'background.default',
     // A waiting screen is laid out at its full size, transparent, so it measures itself and can take focus as when it shows.
     // A screen coming back from display: none starts the fade again, so every switch fades in.
     // It fades in on top of the screen before it, which hides only when the fade ends: hiding it first shows a blank pane.
-    return <Box component={component} data-screen-active={active ? 'true' : 'false'} key={key} ref={active && arriving ? arrivingRef : undefined} onAnimationCancel={fadeEnded} onAnimationEnd={fadeEnded} sx={[...(Array.isArray(sx) ? sx : [sx]), !active && !shown && { display: 'none' }, under && { isolation: 'isolate' }, waiting && { inset: 0, opacity: 0, pointerEvents: 'none', position: 'absolute' }, active && arriving && { bgcolor: arrivalBackground, inset: 0, position: 'absolute', zIndex: 1 }, active && !waiting && fadeInSx]}>
+    const names = [className, active && !waiting && fadeIn].filter(Boolean).join(' ')
+    const style = !active && !shown ? { display: 'none' } : { ...(under && { isolation: 'isolate' }), ...(waiting && waitingStyle), ...(active && arriving && { ...arrivingStyle, backgroundColor: arrivals[arrivalBackground] }) }
+    return <Component className={names || undefined} data-screen-active={active ? 'true' : 'false'} key={key} ref={active && arriving ? arrivingRef : undefined} onAnimationCancel={fadeEnded} onAnimationEnd={fadeEnded} style={style}>
       <Activity mode={active || shown ? 'visible' : 'hidden'}>
         <ScreenReadinessGate onReady={reveal} waiting={waiting}>
           <LastContent hidden={!active} renderKey={active ? renderKey : undefined}>{active ? children : null}</LastContent>
         </ScreenReadinessGate>
       </Activity>
-    </Box>
+    </Component>
   })}</>
 }
 

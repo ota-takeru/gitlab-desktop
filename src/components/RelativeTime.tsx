@@ -1,15 +1,15 @@
 import { Tooltip } from '../ui/Tooltip'
-import Typography, { type TypographyProps } from '@mui/material/Typography'
 
 import { useLocale } from '../i18n/useT'
 import { formatAbsoluteTime, formatRelativeTime } from '../lib/format'
+import styles from './RelativeTime.module.css'
 
 interface RelativeTimeProps {
   value: string
   /** Optional text before the time, for example 「更新」. */
   prefix?: string
-  color?: TypographyProps['color']
-  variant?: TypographyProps['variant']
+  color?: 'textSecondary' | 'textPrimary'
+  variant?: 'caption' | 'body2'
 }
 
 /** Relative time with the exact local time available on hover and to assistive technology. */
@@ -19,9 +19,9 @@ export function RelativeTime({ value, prefix, color = 'textSecondary', variant =
   const absolute = formatAbsoluteTime(value)
   return (
     <Tooltip content={absolute}>
-      <Typography color={color} component="time" dateTime={value} sx={{ whiteSpace: 'nowrap' }} variant={variant}>
+      <time className={`${styles.time} ${styles[variant]} ${styles[color]}`} dateTime={value}>
         {prefix ? `${prefix} ` : ''}{formatRelativeTime(value)}
-      </Typography>
+      </time>
     </Tooltip>
   )
 }

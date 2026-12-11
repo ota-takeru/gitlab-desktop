@@ -1,0 +1,29 @@
+/* A relative time (RelativeTime.tsx) on one line, as the theme's caption or body2 text. */
+.time {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+:where(.time) {
+  margin: 0;
+}
+
+.caption {
+  font-size: var(--text-caption-size);
+  letter-spacing: var(--text-caption-spacing);
+  line-height: var(--text-caption-line);
+}
+
+.body2 {
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-line);
+}
+
+.textSecondary {
+  color: var(--ink-muted);
+}
+
+.textPrimary {
+  color: var(--ink);
+}

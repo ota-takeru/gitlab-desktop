@@ -1,13 +1,10 @@
-import Box from '@mui/material/Box'
 import { TextArea } from '../ui/TextArea'
 import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
 import place from '../ui/place.module.css'
-import Typography from '@mui/material/Typography'
 import type { Editor, EditorOptions } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { TextSelection } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
-import type { Theme } from '@mui/material/styles'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type FocusEvent as ReactFocusEvent, type ReactNode, type Ref } from 'react'
 
@@ -16,16 +13,16 @@ import { shownOffsetOfSource, sourceOffsetOfShown } from '../lib/markdownPositio
 import { MentionHighlight, setMentionStatuses } from '../lib/mentionHighlight'
 import { findMentionRanges, type MentionStatuses } from '../lib/mentionRanges'
 import { applyRichFormat, canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, richTextBefore, shownText } from '../lib/richMarkdown'
-import { hairline, panelFrame } from './hairline'
+import { hairline, panelFrame } from '../ui/lines'
 import { useT } from '../i18n/useT'
 import { findScrollContainer } from '../features/mergeRequests/discussionScroll'
 import { insertTextareaText, useMarkdownFormatting } from '../features/shared/useMarkdownFormatting'
 import { emojiForName } from '../lib/awardEmoji'
 import { EmojiPicker } from './EmojiPicker'
 import { MarkdownToolbar } from './MarkdownToolbar'
-import { markdownBodySx } from './markdownBodySx'
-import { alignTop } from './rows'
+import { markdownBody } from '../ui/markdownBody'
 import { Row } from './Row'
+import styles from './MarkdownEditor.module.css'
 
 export type MarkdownEditorMode = 'rich' | 'source'
 export const MARKDOWN_EDITOR_MODE_KEY = 'gitlab-desktop.markdownEditorMode'
@@ -149,9 +146,9 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
   }
 
   return (
-    <Box ref={rootRef} sx={{ bgcolor: 'background.paper', ...panelFrame({ color: 'surface.inputBorder' }), borderRadius: 1, minWidth: 0, '&:focus-within::after': { borderColor: 'primary.main', borderWidth: '2px' } }}>
+    <div className={`${panelFrame({ tone: 'input' })} ${styles.editor}`} ref={rootRef}>
       {/* The editor grows with its text, so its toolbar stays in view below the MR header. */}
-      <Row ref={toolbarRef} sx={{ bgcolor: 'background.paper', ...hairline('bottom', { position: false }), borderTopLeftRadius: 'inherit', borderTopRightRadius: 'inherit', columnGap: 0.5, flexWrap: 'wrap', position: 'sticky', px: 0.5, py: 0.5, top: 'var(--composer-sticky-top, var(--detail-header-height, 0px))', zIndex: 1 }}>
+      <Row className={`${hairline('bottom', { position: false })} ${styles.toolbar}`} ref={toolbarRef}>
         <MarkdownToolbar
           disabled={disabled}
           onEmoji={setEmojiAnchor}
@@ -175,11 +172,11 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
         ? <RichInput {...inputProps} autoFocus={inputProps.autoFocus && switchedCaret === null} editorRef={richRef} handleRef={ref} initialCaret={switchedCaret} onUnsupported={() => setRichBlocked(true)} />
         : <SourceInput {...inputProps} autoFocus={inputProps.autoFocus && switchedCaret === null} handleRef={ref} initialCaret={switchedCaret} inputHandleRef={sourceRef} />}
       {richBlocked && preferredMode === 'rich' ? (
-        <Typography color="textSecondary" component="p" sx={{ ...hairline('top'), px: 1, py: 0.5 }} variant="caption">
+        <p className={`${hairline('top')} ${styles.blocked}`}>
           {t('common.markdownEditor.richBlocked', { label })}
-        </Typography>
+        </p>
       ) : null}
-    </Box>
+    </div>
   )
 }
 
@@ -228,7 +225,7 @@ function RichInput({ activeDescendantId, autoFocus, controlsId, disabled = false
   const [initialContent] = useState(value)
   const extensions = useMemo(() => [...createRichMarkdownExtensions(placeholder), MentionHighlight], [placeholder])
   const editorProps = useMemo<EditorOptions['editorProps']>(() => ({
-    attributes: { 'aria-label': label, 'aria-multiline': 'true', role: 'textbox' },
+    attributes: { 'aria-label': label, 'aria-multiline': 'true', class: `${markdownBody('body2')} ${styles.prose}`, role: 'textbox' },
     // ProseMirror counts clicks itself within 500ms and 10px, so a double-click right after placing the caret counts
     // as a triple-click and selects the whole paragraph, every line of it. The browser selects by the system's count:
     // a word on a double-click, the clicked line on a triple-click.
@@ -385,7 +382,7 @@ function RichInput({ activeDescendantId, autoFocus, controlsId, disabled = false
     restoredCaret: () => keptRef.current !== null,
   }), [editor])
 
-  return <Box ref={wrapperRef} sx={richEditorSx}><EditorContent editor={editor} /></Box>
+  return <div className={styles.rich} ref={wrapperRef}><EditorContent editor={editor} /></div>
 }
 
 interface SourceInputHandle {
@@ -509,7 +506,7 @@ function SourceInput({ activeDescendantId, autoFocus, controlsId, disabled = fal
   }))
 
   return (
-    <Box sx={{ position: 'relative' }}>
+    <div className={styles.source}>
       <TextArea
         appearance="bare"
         disabled={disabled}
@@ -545,7 +542,7 @@ function SourceInput({ activeDescendantId, autoFocus, controlsId, disabled = fal
         value={value}
       />
       <MentionBackdrop statuses={mentionStatuses} textareaRef={inputRef} value={value} />
-    </Box>
+    </div>
   )
 }
 
@@ -588,7 +585,7 @@ function MentionBackdrop({ statuses, textareaRef, value }: { statuses: MentionSt
     last = range.end
   }
   parts.push(value.slice(last))
-  return <Box aria-hidden ref={backdropRef} sx={mentionBackdropSx}>{parts}</Box>
+  return <div aria-hidden className={`${styles.mentions} ${styles.backdrop}`} ref={backdropRef}>{parts}</div>
 }
 
 /** Focus left the input, not for its suggestion list (or the box scrolling it) nor only for another window. */
@@ -720,44 +717,4 @@ function writeMode(mode: MarkdownEditorMode) {
   } catch {
     // The choice only lasts for this editor.
   }
-}
-
-/** A known user's mention reads as a link; one GitLab does not know is underlined as a mistake. */
-const mentionStatusSx = {
-  '& .mention-resolved': { textDecoration: 'underline', textDecorationColor: (theme: Theme) => theme.palette.primary.main, textUnderlineOffset: '2px' },
-  '& .mention-unresolved': { textDecoration: 'underline wavy', textDecorationColor: (theme: Theme) => theme.palette.error.main, textUnderlineOffset: '2px' },
-}
-
-const mentionBackdropSx = {
-  ...mentionStatusSx,
-  borderColor: 'transparent',
-  color: 'transparent',
-  m: 0,
-  overflow: 'hidden',
-  overflowWrap: 'break-word',
-  pointerEvents: 'none',
-  position: 'absolute',
-  whiteSpace: 'pre-wrap',
-}
-
-const richEditorSx = {
-  '& .ProseMirror': {
-    ...mentionStatusSx,
-    '& .mention-resolved': { ...mentionStatusSx['& .mention-resolved'], color: 'primary.main' },
-    ...markdownBodySx('body2'),
-    minHeight: 60,
-    outline: 'none',
-    px: 1,
-    py: 1,
-    '& p.is-editor-empty:first-of-type::before': { color: 'text.secondary', content: 'attr(data-placeholder)', float: 'left', height: 0, pointerEvents: 'none' },
-    '& ul[data-type="taskList"]': { listStyle: 'none', pl: 0.5 },
-    '& ul[data-type="taskList"] li': { ...alignTop, display: 'flex', gap: 1 },
-    '& ul[data-type="taskList"] li > div': { flex: 1, minWidth: 0 },
-    '& ul[data-type="taskList"] li > label': { lineHeight: 1, pt: 0.5 },
-    '& ul[data-type="taskList"] li p, & td p, & th p': { my: 0 },
-    '& td, & th': { minWidth: '6em' },
-    '& [data-markdown-image]': { color: 'text.secondary', fontSize: 'caption.fontSize' },
-    '& a': { color: 'primary.main' },
-    '& .selectedCell': { bgcolor: 'action.selected' },
-  },
 }

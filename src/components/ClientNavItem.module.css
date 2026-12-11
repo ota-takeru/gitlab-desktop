@@ -1,4 +1,8 @@
 /* A place in the client's navigation (ClientNavItem.tsx): a row of a navigation list in the muted text colour. */
+:where(.box2) {
+  margin: 0;
+}
+
 .item {
   color: var(--ink-muted);
 }
@@ -30,4 +34,70 @@
 .projects[data-selected]:hover,
 .notifications[data-selected]:hover {
   background-color: color-mix(in srgb, var(--place) 14%, transparent);
+}
+
+.box1 {
+  display: block;
+  list-style: none;
+}
+
+.box2 {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.box3 {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+/* The icon: in the place's colour, or the primary colour when selected; 30px wide beside the label, alone in the middle when collapsed. */
+.icon {
+  align-items: center;
+  color: inherit;
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: flex-start;
+  min-width: 30px;
+}
+
+.collapsed .icon {
+  justify-content: center;
+  min-width: 0;
+}
+
+.icon svg {
+  --icon-size: 18px;
+
+  font-size: var(--icon-size);
+}
+
+.placeIcon {
+  color: var(--place);
+}
+
+.selectedIcon {
+  color: var(--primary);
+}
+
+/* The label: body2 on one line, medium, and semibold when selected. */
+.label {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--text-body2-size);
+  font-weight: 500;
+  line-height: var(--text-body2-line);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.label) {
+  margin: 0;
+}
+
+.selectedLabel {
+  font-weight: var(--text-bold-weight);
 }
