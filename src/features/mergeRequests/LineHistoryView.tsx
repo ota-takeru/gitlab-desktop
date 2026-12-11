@@ -1,4 +1,4 @@
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { TextLink } from '../../ui/TextLink'
@@ -188,7 +188,7 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
         })}
         <Stack spacing={1} sx={{ px: 1.5, py: 1 }}>
           {history.loading ? <Typography color="textSecondary" role="status" variant="caption">{t('review.history.loading')}</Typography> : null}
-          {history.error ? <Alert action={<Button kind="neutral" onClick={history.retry}>{t('review.history.retry')}</Button>} severity="warning">{t('review.history.error', { message: history.error })}</Alert> : null}
+          {history.error ? <Alert action={<Button kind="neutral" onClick={history.retry}>{t('review.history.retry')}</Button>} tone="warning">{t('review.history.error', { message: history.error })}</Alert> : null}
           {history.stop ? <Typography color="textSecondary" role="status" variant="caption">{t(`review.history.stop.${history.stop}`)}</Typography> : null}
           {history.stop === 'tooWide' && history.pending ? <Button onClick={() => editRangeFrom(history.pending!, history.steps.length)} kind="secondary" className={place.alignStart}>{t('review.history.narrow', { start: String(history.pending.range.start), end: String(history.pending.range.end) })}</Button> : null}
           {history.canLoadMore && history.steps.length ? <Button onClick={() => {
@@ -228,7 +228,7 @@ function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { o
       <Typography color="textSecondary" variant="caption">{t('review.blame.relatedMrs')}</Typography>
       {related.data.map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)}>!{mr.iid} {mr.title}</TextLink>)}
     </Stack> : null}
-    {openError ? <Alert severity="warning">{openError}</Alert> : null}
+    {openError ? <Alert tone="warning">{openError}</Alert> : null}
     {step.segments.length ? null : <Typography color="textSecondary" variant="body2">{t('review.history.noSegments')}</Typography>}
     {step.segments.map((segment, index) => <StepSegment key={index} lines={segment} step={step} />)}
   </Stack>

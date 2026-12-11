@@ -1,0 +1,15 @@
+/* A changed file in the mock screens' MR (MockDiffView.tsx). */
+.file {
+  align-items: start; /* row-exempt: the icons sit on the file name's line */
+  padding: 6.4px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+/* In a narrow window the files sit side by side, 220px each. */
+@media (max-width: 1100px) {
+  .file {
+    display: inline-flex; /* row-exempt: the icons sit on the file name's line, as above */
+    margin-right: 4px;
+    vertical-align: top;
+    width: 220px;
+  }
+}

@@ -4,7 +4,7 @@ import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
 import LoginRoundedIcon from '../../ui/icons/LoginRounded'
 import LogoutRoundedIcon from '../../ui/icons/LogoutRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
@@ -187,7 +187,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             </Row>
             {tokenFormOpen ? <Stack component="form" noValidate onSubmit={(event) => { event.preventDefault(); void handleTokenRefresh() }} spacing={1.5}>
               <Typography color="textSecondary" variant="body2">{t('connection.token.updateDescription', { username: session.user.username })}</Typography>
-              {validation ? <Alert onClose={() => setValidation(null)} severity="warning">{validation}</Alert> : null}
+              {validation ? <Alert onClose={() => setValidation(null)} tone="warning">{validation}</Alert> : null}
               <Field description={t('connection.token.scopeHint')} label={t('connection.token.newLabel')}><Input autoComplete="off" autoFocus fill onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /></Field>
               {tokenPageLink(session.instanceUrl)}
               <Row spacing={1} sx={{ justifyContent: 'flex-end' }}>
@@ -226,9 +226,9 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             </Box>
           </Row>
           {status === 'unsupported' ? (
-            <Alert severity="warning">{t('connection.connect.unsupported')}</Alert>
+            <Alert tone="warning">{t('connection.connect.unsupported')}</Alert>
           ) : null}
-          {validation ? <Alert onClose={() => setValidation(null)} severity="warning">{validation}</Alert> : null}
+          {validation ? <Alert onClose={() => setValidation(null)} tone="warning">{validation}</Alert> : null}
           {error && !glabDialogOpen ? <ConnectionError error={error.message} /> : null}
           <Stack component="form" noValidate onSubmit={(event) => { event.preventDefault(); void handleSubmit() }} spacing={1.5}>
             <Button
@@ -270,8 +270,8 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
           <Stack spacing={1.5} sx={{ pt: 0.5 }}>
             <Typography color="textSecondary" variant="body2">{t('connection.glab.dialogDescription')}</Typography>
             {glabListLoading ? <Typography aria-live="polite" color="textSecondary" role="status" variant="body2">{t('connection.glab.loading')}</Typography> : null}
-            {glabNoConnections ? <Alert severity="info">{t('connection.glab.none')}</Alert> : null}
-            {glabListError ? <Alert severity="warning">{glabListError}</Alert> : null}
+            {glabNoConnections ? <Alert tone="info">{t('connection.glab.none')}</Alert> : null}
+            {glabListError ? <Alert tone="warning">{glabListError}</Alert> : null}
             {glabTargets.length > 0 ? <RadioGroup
               label={t('connection.glab.targetsLabel')}
               onValueChange={setSelectedGlabTarget}
@@ -307,7 +307,7 @@ function ConnectionValue({ label, value }: { label: string; value: string }) {
 }
 
 function ConnectionError({ error }: { error: string }) {
-  return <Alert severity="error">{error}</Alert>
+  return <Alert tone="error">{error}</Alert>
 }
 
 function isHttpsUrl(value: string): boolean {

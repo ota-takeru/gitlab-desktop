@@ -1,12 +1,12 @@
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
 import { Select, SelectItem } from '../../ui/Select'
 import styles from './LocalChanges.module.css'
 import { IconButton } from '../../ui/IconButton'
-import ListSubheader from '@mui/material/ListSubheader'
+import { MenuGroupLabel } from '../../ui/MenuGroupLabel'
 import Stack from '@mui/material/Stack'
 import { Input } from '../../ui/Input'
 import Tooltip from '@mui/material/Tooltip'
@@ -131,7 +131,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   useWindowFocus(() => { if (linked) reload() })
 
   if (repository.isPending) return <Typography color="textSecondary" role="status" sx={{ ...delayedRevealSx, py: 2 }} variant="body2">{t('review.local.checkingLink')}</Typography>
-  if (repository.error) return <Alert severity="error">{t('review.local.linkReadError', { message: normalizeGitLabError(repository.error).message })}</Alert>
+  if (repository.error) return <Alert tone="error">{t('review.local.linkReadError', { message: normalizeGitLabError(repository.error).message })}</Alert>
   if (!linked) return <LinkRepository fieldRef={focusOnMount('unlinked')} onLinked={(next) => { focusAfter.current = 'linked'; client.setQueryData(repositoryKey, next) }} projectId={projectId} projectPath={projectPath} search={{ declined: Boolean(found.data?.declined), error: found.error ? normalizeGitLabError(found.error).message : null, notFound: found.data?.repository === null && !found.isFetching, onSearch: () => void searchNow(), searchedAt: found.dataUpdatedAt, searching: found.isFetching }} sessionId={sessionId} userId={userId} />
 
   const unlink = async () => {
@@ -174,7 +174,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   const scopeSelect = scopeOffered ? <Select<string> appearance="pill" className={`${place.noShrink} ${styles.scope}`} label={t('review.local.scope.label')} onValueChange={(next) => { setScope(next === 'all' || next === 'uncommitted' ? next : { commit: next }) }} renderValue={(value) => value === 'all' ? t('review.local.scope.all') : value === 'uncommitted' ? t('review.local.scope.uncommitted') : `${shortSha(value)} ${listedCommits.find((commit) => commit.sha === value)?.title ?? ''}`} value={scopeKey}>
     <SelectItem value="all">{t('review.local.scope.all')}</SelectItem>
     <SelectItem value="uncommitted">{t('review.local.scope.uncommitted')}</SelectItem>
-    {listedCommits.length ? <ListSubheader>{t('review.local.scope.commits')}</ListSubheader> : null}
+    {listedCommits.length ? <MenuGroupLabel>{t('review.local.scope.commits')}</MenuGroupLabel> : null}
     {listedCommits.map((commit) => <SelectItem key={commit.sha} value={commit.sha}><Box component="span" sx={{ ...codeSx, mr: 1 }}>{shortSha(commit.sha)}</Box>{commit.title}</SelectItem>)}
     {/* A commit chosen before it left the branch stays named, so the field does not go blank. */}
     {typeof scope === 'object' && !listedCommits.some((commit) => commit.sha === scope.commit) ? <SelectItem value={scope.commit}><Box component="span" sx={codeSx}>{shortSha(scope.commit)}</Box></SelectItem> : null}
@@ -194,18 +194,18 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   return (
     <Stack spacing={1} sx={{ flex: 1, minHeight: 0 }}>
       {data?.diffs.length ? null : <Row spacing={1} sx={{ minWidth: 0 }}>{lead}<Box sx={{ flex: 1 }} />{end}</Row>}
-      {unlinkError ? <Alert severity="error">{t('review.local.unlinkError', { message: unlinkError })}</Alert> : null}
-      {error && !data ? <Alert severity="error">{t('review.local.readError', { message: error.message })}</Alert> : null}
-      {error && data ? <Alert severity="warning">{t('review.local.staleError', { message: error.message })}</Alert> : null}
+      {unlinkError ? <Alert tone="error">{t('review.local.unlinkError', { message: unlinkError })}</Alert> : null}
+      {error && !data ? <Alert tone="error">{t('review.local.readError', { message: error.message })}</Alert> : null}
+      {error && data ? <Alert tone="warning">{t('review.local.staleError', { message: error.message })}</Alert> : null}
       {changes.isPending && !error ? <Typography color="textSecondary" role="status" sx={{ ...delayedRevealSx, py: 2 }} variant="body2">{t('review.local.loading')}</Typography> : null}
-      {data && otherBranch ? <Alert severity="warning">{t('review.local.otherBranch', { branch: data.branch ?? '', source: sourceBranch ?? '' })}</Alert> : null}
-      {data && !data.containsMrHead ? <Alert severity="warning">{t('review.local.missingMrHead', { sha: shortSha(headSha) })}</Alert> : null}
-      {data?.truncated ? <Alert severity="warning">{t('review.local.truncated')}</Alert> : null}
-      {data && (data.untrackedCount > data.untrackedIncluded || data.untrackedMore) ? <Alert severity="warning">{t(data.untrackedMore ? 'review.local.untrackedOmittedMore' : 'review.local.untrackedOmitted', { count: data.untrackedCount - data.untrackedIncluded })}</Alert> : null}
+      {data && otherBranch ? <Alert tone="warning">{t('review.local.otherBranch', { branch: data.branch ?? '', source: sourceBranch ?? '' })}</Alert> : null}
+      {data && !data.containsMrHead ? <Alert tone="warning">{t('review.local.missingMrHead', { sha: shortSha(headSha) })}</Alert> : null}
+      {data?.truncated ? <Alert tone="warning">{t('review.local.truncated')}</Alert> : null}
+      {data && (data.untrackedCount > data.untrackedIncluded || data.untrackedMore) ? <Alert tone="warning">{t(data.untrackedMore ? 'review.local.untrackedOmittedMore' : 'review.local.untrackedOmitted', { count: data.untrackedCount - data.untrackedIncluded })}</Alert> : null}
       {data && !data.diffs.length && !data.truncated ? <Typography color="textSecondary" role="status" variant="body2">{t('review.local.noDiff')}</Typography> : null}
       {data?.diffs.length ? <DiffViewer allowComments={false} diffs={data.diffs} fileContent={readable ? file.data?.content : null} fileLoading={file.isLoading} key={`local:${fromSha ?? headSha}:${scopeKey}`} revision={`local:${fromSha ?? headSha}:${scopeKey}`} showMissingSelection onComment={NO_COMMENT} onSelectFile={onSelectFile} allowFileView={!oneCommit} onViewChange={onViewChange ?? setOwnView} selectedFile={selectedFile} selectedPosition={undefined} summaryEnd={end} summaryLead={lead} view={shownView} /> : null}
       {shownView === 'file' && shown?.deletedFile ? <Typography color="textSecondary" role="status" variant="body2">{t('review.local.fileDeleted')}</Typography> : null}
-      {shownView === 'file' && file.error ? <Alert severity="error">{t('review.local.fileReadError', { message: normalizeGitLabError(file.error).message })}</Alert> : null}
+      {shownView === 'file' && file.error ? <Alert tone="error">{t('review.local.fileReadError', { message: normalizeGitLabError(file.error).message })}</Alert> : null}
     </Stack>
   )
 }
@@ -242,13 +242,13 @@ function LinkRepository({ fieldRef, onLinked, projectId, projectPath, search, se
     <Stack component="form" onSubmit={(event) => { event.preventDefault(); void submit() }} spacing={1}>
       <Typography variant="body2">{t('review.local.link.description')}</Typography>
       <Typography color="textSecondary" variant="caption">{t('review.local.link.readOnly', { project: projectPath ?? t('review.local.link.thisProject') })}</Typography>
-      {projectPath ? null : <Alert severity="warning">{t('review.local.link.noProjectPath')}</Alert>}
+      {projectPath ? null : <Alert tone="warning">{t('review.local.link.noProjectPath')}</Alert>}
       <Row align="top" spacing={1}>
         <Input disabled={linking || !projectPath} fill onChange={(event) => setPath(event.target.value)} ref={fieldRef} placeholder={'C:\\path\\to\\repository'} aria-label={t('review.local.link.folder')} spellCheck={false} value={path} />
         <Button disabled={linking || !projectPath} onClick={() => void pick()} kind="secondary" className={place.noShrink}>{t('review.local.link.pick')}</Button>
         <Button disabled={linking || !projectPath || !path.trim()} kind="primary" className={place.noShrink} type="submit">{linking ? t('review.local.link.checking') : t('review.local.link.submit')}</Button>
       </Row>
-      {error ? <Alert severity="error">{error}</Alert> : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
       <ScanFolders project={projectPath ? { path: projectPath, search } : undefined} sessionId={sessionId} userId={userId} />
     </Stack>
   )
@@ -336,10 +336,10 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
         <Button disabled={busy || !saved.length} onClick={() => void searchOwn()} className={place.noShrink}>{t('review.local.scan.searchOwn')}</Button>
       </Row>
       {projectStatus ? <Typography color="textSecondary" role="status" variant="caption">{projectStatus}{!search?.searching && search?.searchedAt ? <> <RelativeTime prefix={t('review.local.scan.searchedAt')} value={new Date(search.searchedAt).toISOString()} /></> : null}</Typography> : null}
-      {search?.error ? <Alert severity="error">{t('review.local.scan.searchError', { message: search.error })}</Alert> : null}
+      {search?.error ? <Alert tone="error">{t('review.local.scan.searchError', { message: search.error })}</Alert> : null}
       {ownSearching ? <Typography color="textSecondary" role="status" variant="caption">{t('review.local.scan.searchingOwn')}</Typography> : ownResults ? <OwnSearchResults results={ownResults} /> : null}
-      {folders.error ? <Alert severity="error">{t('review.local.scan.readError', { message: normalizeGitLabError(folders.error).message })}</Alert> : null}
-      {error ? <Alert severity="error">{error}</Alert> : null}
+      {folders.error ? <Alert tone="error">{t('review.local.scan.readError', { message: normalizeGitLabError(folders.error).message })}</Alert> : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
     </Stack>
   )
 }

@@ -7,9 +7,10 @@ import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemText from '@mui/material/ListItemText'
+import { NavList } from '../../ui/NavList'
+import { navItem } from '../../ui/navItem'
+import { Pressable } from '../../ui/Pressable'
+import styles from './MockMrList.module.css'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
@@ -118,25 +119,17 @@ export function MockMrList({
       <Divider />
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 0.85, py: 0.75 }}>
         {mergeRequests.length > 0 ? (
-          <List disablePadding>
+          <NavList>
             {mergeRequests.map((mergeRequest) => {
               const discussionCount = getDiscussionCount(mergeRequest)
               return (
-                <ListItemButton
+                <Pressable
                   key={mergeRequest.id}
                   aria-current={selectedId === mergeRequest.id ? 'true' : undefined}
                   aria-label={`${mergeRequest.projectName} !${mergeRequest.iid} ${mergeRequest.title}`}
+                  className={`${navItem} ${styles.item}`}
+                  data-selected={selectedId === mergeRequest.id ? 'true' : undefined}
                   onClick={() => onSelect(mergeRequest.id)}
-                  selected={selectedId === mergeRequest.id}
-                  sx={{
-                    alignItems: 'stretch',
-                    display: 'block',
-                    mb: 0.4,
-                    px: 1,
-                    py: 1,
-                    '&.Mui-selected': { bgcolor: 'action.selected' },
-                    '&.Mui-selected:hover': { bgcolor: 'action.selected' },
-                  }}
                 >
                   <Stack spacing={0.7}>
                     <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
@@ -145,22 +138,23 @@ export function MockMrList({
                       </Typography>
                       <Tag label={stateLabel(mergeRequest)} tone={stateTone(mergeRequest)} />
                     </Stack>
-                    <ListItemText
-                      primary={mergeRequest.title}
-                      slotProps={{
-                        primary: {
-                          sx: {
-                            display: '-webkit-box',
-                            fontSize: 'body2.fontSize',
-                            fontWeight: 700,
-                            lineHeight: 1.45,
-                            overflow: 'hidden',
-                            WebkitBoxOrient: 'vertical',
-                            WebkitLineClamp: 2,
-                          },
-                        },
-                      }}
-                    />
+                    <Box sx={{ flex: '1 1 auto', minWidth: 0, my: 0.5 }}>
+                      <Typography
+                        component="span"
+                        sx={{
+                          display: '-webkit-box',
+                          fontSize: 'body2.fontSize',
+                          fontWeight: 700,
+                          lineHeight: 1.45,
+                          overflow: 'hidden',
+                          WebkitBoxOrient: 'vertical',
+                          WebkitLineClamp: 2,
+                        }}
+                        variant="body1"
+                      >
+                        {mergeRequest.title}
+                      </Typography>
+                    </Box>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                       <Avatar sx={{ bgcolor: 'action.hover', color: 'primary.main', fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', height: 18, width: 18 }}>
                         {mergeRequest.author.initials}
@@ -184,10 +178,10 @@ export function MockMrList({
                       <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.updatedAt}</Typography>
                     </Stack>
                   </Stack>
-                </ListItemButton>
+                </Pressable>
               )
             })}
-          </List>
+          </NavList>
         ) : (
           <Paper sx={{ bgcolor: 'action.hover', mt: 1, p: 2, textAlign: 'center' }}>
             <Typography sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' }}>一致するMRがありません</Typography>

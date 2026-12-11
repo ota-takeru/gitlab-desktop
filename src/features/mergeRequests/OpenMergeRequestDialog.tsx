@@ -1,4 +1,4 @@
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
@@ -61,7 +61,7 @@ export function OpenMergeRequestDialog({ open, onClose, onOpen, onOpenPage }: { 
     <DialogTitle id="open-mr-title">{onOpenPage ? t('mergeRequest.openDialog.titlePage') : t('mergeRequest.openDialog.title')}</DialogTitle>
     <DialogContent><Stack component="form" id="open-mr-form" onSubmit={(event) => { event.preventDefault(); void submit() }} spacing={1} sx={{ pt: 0.5 }}>
       <Field label={onOpenPage ? t('mergeRequest.openDialog.urlLabelPage') : t('mergeRequest.openDialog.urlLabel')}><Input autoFocus disabled={pending} fill onChange={(event) => setUrl(event.target.value)} placeholder={`${session?.instanceUrl ?? 'https://gitlab.example'}/group/project/-/merge_requests/123`} value={url} /></Field>
-      {error ? <Alert severity="error">{error}</Alert> : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
     </Stack></DialogContent>
     <DialogActions><Button disabled={pending} onClick={onClose}>{t('mergeRequest.common.close')}</Button><Button disabled={!session || !url.trim() || pending} form="open-mr-form" type="submit" kind="primary">{pending ? t('mergeRequest.common.checking') : t('mergeRequest.openDialog.submit')}</Button></DialogActions>
   </Dialog>

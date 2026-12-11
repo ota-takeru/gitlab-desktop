@@ -5,22 +5,25 @@ import RateReviewOutlinedIcon from '../ui/icons/RateReviewOutlined'
 import SettingsOutlinedIcon from '../ui/icons/SettingsOutlined'
 import SourceOutlinedIcon from '../ui/icons/SourceOutlined'
 import LinkRoundedIcon from '../ui/icons/LinkRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../ui/Alert'
+import place from '../ui/place.module.css'
 import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import { IconButton } from '../ui/IconButton'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
+import { NavList } from '../ui/NavList'
+import { Pressable } from '../ui/Pressable'
+import { hairline as hairlineClass } from '../ui/lines'
+import { navItem } from '../ui/navItem'
+import styles from './ClientApp.module.css'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import { Field } from '../ui/Field'
 import { Select, SelectItem } from '../ui/Select'
 import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
-import styles from './ClientApp.module.css'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { focusManager, QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
@@ -640,27 +643,27 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
           </Row>
           {/* Only the tabs scroll, so the places above and the settings below stay in view. */}
           <Box component="nav" aria-label={t('app.nav.label')} sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
-            <List disablePadding>
+            <NavList>
               <ClientNavItem collapsed={navCollapsed} disabled={!session} icon={<RateReviewOutlinedIcon />} label={t('app.nav.mergeRequests')} place="mergeRequests" onClick={openLastHub} selected={!selected && hubTab !== null} title={t('app.nav.mergeRequests')} />
               <ClientNavItem collapsed={navCollapsed} disabled={!session} icon={<SourceOutlinedIcon />} label={t('app.nav.projects')} place="projects" onClick={() => navigate('projects')} selected={projectsSelected} title={t('app.nav.projects')} />
-            </List>
+            </NavList>
             <MergeRequestTabs collapsed={navCollapsed} onOpen={openMergeRequestRef} selected={selected} />
           </Box>
           {/* Notifications are not a place: they open over the page, from beside the settings. */}
-          <List data-no-peek disablePadding sx={{ mt: 1 }}><NotificationNavItem collapsed={navCollapsed} navigationWidth={sidebarIsCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} onOpen={(ref, noteId) => openMergeRequestTarget(ref, { tab: 'discussion', ...(noteId ? { noteId } : {}) })} onOpenChange={foldForNotifications} /></List>
+          <NavList className={styles.notifications} data-no-peek><NotificationNavItem collapsed={navCollapsed} navigationWidth={sidebarIsCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} onOpen={(ref, noteId) => openMergeRequestTarget(ref, { tab: 'discussion', ...(noteId ? { noteId } : {}) })} onOpenChange={foldForNotifications} /></NavList>
           <AutoInstallAllowed status={status}>{(allowed) => <UpdateSidebarButton autoInstallAllowed={allowed} collapsed={navCollapsed} onOpenUnsent={openUnsent} />}</AutoInstallAllowed>
           {/* The account and the settings are one entry: theme and connection both live in the settings. */}
           <Tooltip placement="right" title={navCollapsed ? session ? t('app.nav.settings.tooltip', { name: session.user.name, username: session.user.username }) : t('app.nav.settings.tooltipDisconnected') : ''}>
-            <ListItemButton aria-current={route === 'settings' ? 'page' : undefined} aria-label={session ? t('app.nav.settings.label', { username: session.user.username }) : t('app.nav.settings.labelDisconnected')} onClick={() => navigate('settings')} selected={route === 'settings'} sx={{ ...hairline('top'), color: 'text.secondary', flexGrow: 0, gap: 1, justifyContent: navCollapsed ? 'center' : 'initial', minHeight: 40, mt: 1, px: navCollapsed ? 0 : 1, py: 0.5, '&:hover': { color: 'text.primary' }, '&.Mui-selected': { bgcolor: 'action.selected', color: 'text.primary' } }}>
+            <Pressable aria-current={route === 'settings' ? 'page' : undefined} aria-label={session ? t('app.nav.settings.label', { username: session.user.username }) : t('app.nav.settings.labelDisconnected')} className={[navItem, styles.settings, navCollapsed ? styles.settingsCollapsed : styles.settingsExpanded, hairlineClass('top')].join(' ')} data-selected={route === 'settings' ? 'true' : undefined} onClick={() => navigate('settings')}>
               <Box component="span" sx={{ alignItems: 'center', display: 'flex', flexShrink: 0 }}>{session ? <GitLabUserAvatar sessionId={session.id} size={24} user={session.user} /> : <SettingsOutlinedIcon sx={{ fontSize: 20, m: 0.25 }} />}</Box>
               {navCollapsed ? null : <Typography color="inherit" noWrap sx={{ flex: 1, minWidth: 0 }} variant="caption">{session ? `@${session.user.username}` : t('app.nav.disconnected')}</Typography>}
               {navCollapsed || !session ? null : <SettingsOutlinedIcon sx={{ fontSize: 18 }} />}
-            </ListItemButton>
+            </Pressable>
           </Tooltip>
         </>}
         </PeekingNavigation>
         <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0 }}>
-          {awaitingReauth ? <Alert action={<Button kind="neutral" onClick={() => setReconnectOpen(true)}>{t('app.reauth.reconnect')}</Button>} severity="warning" sx={{ borderRadius: 0, flexShrink: 0 }}>
+          {awaitingReauth ? <Alert action={<Button kind="neutral" onClick={() => setReconnectOpen(true)}>{t('app.reauth.reconnect')}</Button>} tone="warning" banner className={place.noShrink}>
             {t('app.reauth.alert')}
           </Alert> : null}
           <Dialog aria-labelledby="gitlab-connection-title" fullWidth maxWidth="sm" onClose={() => setReconnectOpen(false)} open={reconnectOpen && !session}>

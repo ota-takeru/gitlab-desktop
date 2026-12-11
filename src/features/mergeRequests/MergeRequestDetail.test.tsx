@@ -1077,7 +1077,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
     renderDetail('discussion')
     const header = (await screen.findByRole('heading', { level: 1 })).closest('header') as HTMLElement
     expect(within(header).getByText('GitLabが拒否しました。')).toBeInTheDocument()
-    fireEvent.click(within(header).getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(header).getByRole('button', { name: '閉じる' }))
     expect(screen.queryByText('GitLabが拒否しました。')).not.toBeInTheDocument()
   })
 

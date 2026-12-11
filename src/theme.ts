@@ -307,7 +307,7 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
             padding: '4px 8px',
             '&.Mui-selected': {
               backgroundColor: selected,
-              '&:hover': { backgroundColor: mode === 'dark' ? alpha(palette.ink, 0.12) : alpha(palette.primary, 0.14) },
+              '&:hover': { backgroundColor: derived.selectedHover },
             },
             [forcedColors]: { '&.Mui-selected': selectedOutline },
           },
