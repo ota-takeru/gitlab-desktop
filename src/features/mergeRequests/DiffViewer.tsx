@@ -14,7 +14,6 @@ import TocRoundedIcon from '../../ui/icons/TocRounded'
 import CloseFullscreenRoundedIcon from '../../ui/icons/CloseFullscreenRounded'
 import OpenInFullRoundedIcon from '../../ui/icons/OpenInFullRounded'
 import Box from '@mui/material/Box'
-import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
@@ -823,7 +822,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
               {/* Nothing to count until a diff GitLab left out has been compared here. */}
               {selectedDiff && (comparedDiff || !isDiffOmitted(selectedDiff)) ? <LineCounts {...lineCounts} label={t('review.diff.lineCounts', { added: lineCounts.added, removed: lineCounts.removed })} sx={diffOnlySx} /> : null}
             </Row></PathTooltip>
-            {reviewState.enabled && selectedDiff && !selectedDiff.collapsed && !selectedDiff.tooLarge && parsed.status === 'valid' ? <Tooltip describeChild title={t('review.diff.markReviewedHint')}><MuiButton aria-pressed={reviewState.isReviewed(displayedPath ?? '')} onClick={toggleReviewed} size="small" variant="outlined">{reviewState.isReviewed(displayedPath ?? '') ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</MuiButton></Tooltip> : null}
+            {reviewState.enabled && selectedDiff && !selectedDiff.collapsed && !selectedDiff.tooLarge && parsed.status === 'valid' ? <Tooltip describeChild title={t('review.diff.markReviewedHint')}><Button kind="secondary" onClick={toggleReviewed} pressed={reviewState.isReviewed(displayedPath ?? '')}>{reviewState.isReviewed(displayedPath ?? '') ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</Button></Tooltip> : null}
             <Tooltip describeChild title={whitespaceIgnored ? t('review.diff.whitespace.ignoredHint') : t('review.diff.whitespace.hint')}><Toggle className={view === 'diff' ? place.noShrink : `${place.noShrink} ${place.hiddenInPlace}`} onPressedChange={toggleWhitespace} pressed={whitespaceIgnored}>{t('review.diff.whitespace.toggle')}</Toggle></Tooltip>
             {/* The rendered Markdown preview has no code rows to wrap. */}
             <Tooltip describeChild title={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><Toggle className={(view === 'diff' ? renderedMarkdownDiff : renderedFile) ? `${place.noShrink} ${place.hiddenInPlace}` : place.noShrink} label={t('review.diff.wrap.toggle')} onPressedChange={toggleWrapLines} pressed={wrapLines}><WrapTextRoundedIcon fontSize="small" /></Toggle></Tooltip>

@@ -6,8 +6,8 @@ import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import ReplyRoundedIcon from '../../ui/icons/ReplyRounded'
 import UnfoldMoreRoundedIcon from '../../ui/icons/UnfoldMoreRounded'
 import Box from '@mui/material/Box'
-import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
+import { TextLink } from '../../ui/TextLink'
 import Chip from '@mui/material/Chip'
 import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
@@ -432,13 +432,13 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
                   {position ? <InsertDriveFileOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 16 }} /> : <ForumOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 16 }} />}
                   {/* A long path gives way with an ellipsis (full path in the tooltip) rather than run under the controls. */}
                   {position && positionLabel ? <Tooltip describeChild title={positionLabel}>{onOpenPosition ? (
-                    <Box component="span" sx={{ alignItems: 'center', display: 'flex', flex: '0 1 auto', minWidth: 0 }}>
-                      <MuiButton
+                    <Box component="span" sx={{ alignItems: 'center', display: 'flex', flex: '0 1 auto', fontFamily: 'code.fontFamily', fontSize: 'body2.fontSize', fontWeight: 500, lineHeight: '20px', minHeight: 32, minWidth: 0, px: 1.5 }}>
+                      <TextLink
                         aria-label={t('review.discussion.goToDiff', { place: positionLabel })}
                         disabled={disabled || Boolean(editing || replyDiscussionId)}
                         onClick={() => onOpenPosition(position)}
-                        sx={{ display: 'block', fontFamily: 'code.fontFamily', fontSize: 'caption.fontSize', fontWeight: 500, minHeight: 24, minWidth: 0, overflow: 'hidden', px: 0.5, py: 0, textAlign: 'left', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                      >{positionLabel}</MuiButton>
+                        truncate
+                      >{positionLabel}</TextLink>
                     </Box>
                   ) : <Typography color="textSecondary" noWrap sx={{ flex: '0 1 auto', fontFamily: 'code.fontFamily', minWidth: 0 }} variant="caption">{positionLabel}</Typography>}</Tooltip> : <Typography color="textSecondary" sx={{ flexShrink: 0 }} variant="caption">{t('review.discussion.overview')}</Typography>}
                   {position && position.headSha !== headSha && headSha && sessionId && projectId ? <CommentChangeStatus headSha={headSha} iid={iid} position={position} projectId={projectId} sessionId={sessionId} /> : null}

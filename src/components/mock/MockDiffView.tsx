@@ -4,7 +4,6 @@ import CommentOutlinedIcon from '../../ui/icons/CommentOutlined'
 import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import KeyboardArrowRightOutlinedIcon from '../../ui/icons/KeyboardArrowRightOutlined'
 import Box from '@mui/material/Box'
-import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
 import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
@@ -150,14 +149,14 @@ function DiffLines({ file, discussions, onOpenDiscussion, showDiscussionMarkers,
             </Box>
             <Box sx={{ alignItems: 'center', display: 'flex', justifyContent: 'center' }}>
               {hasDiscussion ? (
-                <MuiButton
-                  aria-label={`${line.newLine ?? line.oldLine}行目の議論を開く`}
+                <IconButton
+                  compact
+                  label={`${line.newLine ?? line.oldLine}行目の議論を開く`}
                   onClick={onOpenDiscussion}
-                  size="small"
-                  sx={{ color: 'primary.main', minWidth: 22, p: 0.2 }}
+                  tone="primary"
                 >
-                  <AddCommentOutlinedIcon sx={{ fontSize: 14 }} />
-                </MuiButton>
+                  <AddCommentOutlinedIcon fontSize="inherit" sx={{ fontSize: 14 }} />
+                </IconButton>
               ) : null}
             </Box>
           </Box>

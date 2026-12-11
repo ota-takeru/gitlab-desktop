@@ -4,9 +4,9 @@ import Inventory2OutlinedIcon from '../../ui/icons/Inventory2Outlined'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import SourceOutlinedIcon from '../../ui/icons/SourceOutlined'
 import Box from '@mui/material/Box'
-import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
+import place from '../../ui/place.module.css'
 import Chip from '@mui/material/Chip'
 import { IconButton } from '../../ui/IconButton'
 import MenuItem from '@mui/material/MenuItem'
@@ -159,7 +159,7 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
           <Row spacing={2} sx={{ flexWrap: 'wrap', mt: 1, rowGap: 0.5 }}>
             {!user ? <Switch aria-label={t('project.list.membershipOnlyLabel')} checked={membershipOnly} compact disabled={byContributor} label={t('project.list.membershipOnly')} onCheckedChange={(checked) => setConditions({ membershipOnly: checked, page: 1 })} /> : null}
             <Switch aria-label={t('project.list.includeArchivedLabel')} checked={includeArchived} compact disabled={byContributor} label={t('project.list.archived')} onCheckedChange={(checked) => setConditions({ includeArchived: checked, page: 1 })} />
-            {conditionsChanged ? <MuiButton onClick={clearConditions} sx={{ color: 'text.secondary', minHeight: 24, ml: user ? 'auto !important' : undefined, px: 1 }}>{t('project.list.clearConditions')}</MuiButton> : null}
+            {conditionsChanged ? <Button className={user ? place.pushEnd : undefined} onClick={clearConditions}>{t('project.list.clearConditions')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the switches. */}
             {!user ? <Row sx={{ gap: 0.5, ml: 'auto !important' }}>
               <PillSelect aria-label={t('project.order.aria')} onChange={(event) => applyFilters({ orderBy: event.target.value as ProjectFilterValues['orderBy'] })} value={filters.orderBy}>

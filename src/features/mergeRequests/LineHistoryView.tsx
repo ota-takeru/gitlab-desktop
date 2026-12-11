@@ -1,7 +1,7 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
+import { TextLink } from '../../ui/TextLink'
 import place from '../../ui/place.module.css'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
@@ -224,7 +224,7 @@ function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { o
     </Row>
     {related.data?.length ? <Stack sx={{ alignItems: 'flex-start' }}>
       <Typography color="textSecondary" variant="caption">{t('review.blame.relatedMrs')}</Typography>
-      {related.data.map((mr) => <MuiButton key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)} size="small" sx={{ justifyContent: 'flex-start', textAlign: 'left' }}>!{mr.iid} {mr.title}</MuiButton>)}
+      {related.data.map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)}>!{mr.iid} {mr.title}</TextLink>)}
     </Stack> : null}
     {openError ? <Alert severity="warning">{openError}</Alert> : null}
     {step.segments.length ? null : <Typography color="textSecondary" variant="body2">{t('review.history.noSegments')}</Typography>}
