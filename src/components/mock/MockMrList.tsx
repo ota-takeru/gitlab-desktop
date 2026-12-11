@@ -3,22 +3,17 @@ import CheckCircleOutlineOutlinedIcon from '../../ui/icons/CheckCircleOutlineOut
 import FilterListOutlinedIcon from '../../ui/icons/FilterListOutlined'
 import SearchOutlinedIcon from '../../ui/icons/SearchOutlined'
 import TextSnippetOutlinedIcon from '../../ui/icons/TextSnippetOutlined'
-import Avatar from '@mui/material/Avatar'
-import Box from '@mui/material/Box'
-import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
 import { NavList } from '../../ui/NavList'
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
 import styles from './MockMrList.module.css'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
 import { Tab, Tabs } from '../../ui/Tabs'
 import { Input } from '../../ui/Input'
-import Typography from '@mui/material/Typography'
 
 import { Tag, type TagTone } from '../../ui/Tag'
 import { getDiscussionCount, type MockMergeRequest } from '../../mock/fixtures'
+import { hairline } from '../../ui/lines'
 
 export type MrFilter = 'all' | 'open' | 'merged' | 'closed' | 'needs-review'
 
@@ -75,33 +70,23 @@ export function MockMrList({
   onSelect,
 }: MockMrListProps) {
   return (
-    <Box
-      component="section"
+    <section
+      className={styles.box1}
       aria-label="Merge request一覧"
-      sx={{
-        bgcolor: 'background.paper',
-        borderRight: 1,
-        borderColor: 'divider',
-        display: 'flex',
-        flexDirection: 'column',
-        minWidth: 0,
-        width: 314,
-        '@media (max-width: 1100px)': { borderRight: 0, width: '100%' },
-      }}
     >
-      <Stack spacing={1.25} sx={{ p: 1.75, pb: 1.25 }}>
-        <Stack direction="row" sx={{ alignItems: 'start', justifyContent: 'space-between' }}>
-          <Box>
-            <Typography sx={{ fontSize: 14, fontWeight: 700, letterSpacing: '-0.02em' }}>レビューキュー</Typography>
-            <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.35 }}>
+      <div className={styles.stack1}>
+        <div className={styles.stack2}>
+          <div>
+            <p className={styles.text1}>レビューキュー</p>
+            <p className={styles.text2}>
               サンプルデータ · {mergeRequests.length}件のMR
-            </Typography>
-          </Box>
+            </p>
+          </div>
           <IconButton label={filter === 'needs-review' ? 'すべて表示' : '要レビューだけ表示'} onClick={() => onFilterChange(filter === 'needs-review' ? 'all' : 'needs-review')} tooltip>
-              <FilterListOutlinedIcon sx={{ fontSize: 18 }} />
+              <FilterListOutlinedIcon className={styles.icon1} />
             </IconButton>
-        </Stack>
-        <Input fill onChange={(event) => onQueryChange(event.target.value)} placeholder="タイトル・説明を検索" value={query} aria-label="タイトル・説明を検索" leading={<SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 17 }} />} />
+        </div>
+        <Input fill onChange={(event) => onQueryChange(event.target.value)} placeholder="タイトル・説明を検索" value={query} aria-label="タイトル・説明を検索" leading={<SearchOutlinedIcon className={styles.icon2} />} />
         <Tabs
           label="Merge requestの状態"
           onValueChange={(value: MrFilter) => onFilterChange(value)}
@@ -112,9 +97,9 @@ export function MockMrList({
             <Tab key={key} label={`${label} ${filterCount(allMergeRequests, key)}`} value={key} />
           ))}
         </Tabs>
-      </Stack>
-      <Divider />
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 0.85, py: 0.75 }}>
+      </div>
+      <hr className={`${hairline('top')} ${styles.divider1}`} />
+      <div className={styles.box2}>
         {mergeRequests.length > 0 ? (
           <NavList>
             {mergeRequests.map((mergeRequest) => {
@@ -128,64 +113,54 @@ export function MockMrList({
                   data-selected={selectedId === mergeRequest.id ? 'true' : undefined}
                   onClick={() => onSelect(mergeRequest.id)}
                 >
-                  <Stack spacing={0.7}>
-                    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Typography color="textSecondary" noWrap sx={{ fontSize: 'caption.fontSize', maxWidth: 180 }}>
+                  <div className={styles.stack3}>
+                    <div className={styles.stack4}>
+                      <p className={styles.text3}>
                         {mergeRequest.projectPath} · !{mergeRequest.iid}
-                      </Typography>
+                      </p>
                       <Tag label={stateLabel(mergeRequest)} tone={stateTone(mergeRequest)} />
-                    </Stack>
-                    <Box sx={{ flex: '1 1 auto', minWidth: 0, my: 0.5 }}>
-                      <Typography
-                        component="span"
-                        sx={{
-                          display: '-webkit-box',
-                          fontSize: 'body2.fontSize',
-                          fontWeight: 700,
-                          lineHeight: 1.45,
-                          overflow: 'hidden',
-                          WebkitBoxOrient: 'vertical',
-                          WebkitLineClamp: 2,
-                        }}
-                        variant="body1"
+                    </div>
+                    <div className={styles.box3}>
+                      <span
+                        className={styles.text4}
                       >
                         {mergeRequest.title}
-                      </Typography>
-                    </Box>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                      <Avatar sx={{ bgcolor: 'action.hover', color: 'primary.main', fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', height: 18, width: 18 }}>
+                      </span>
+                    </div>
+                    <div className={styles.stack5}>
+                      <div className={styles.avatar1}>
                         {mergeRequest.author.initials}
-                      </Avatar>
-                      <Typography color="textSecondary" noWrap sx={{ fontSize: 'caption.fontSize', minWidth: 0 }}>
+                      </div>
+                      <p className={styles.text5}>
                         {mergeRequest.author.name}
-                      </Typography>
-                      <Box sx={{ flex: 1 }} />
-                      <Stack direction="row" spacing={0.35} sx={{ alignItems: 'center' }}>
-                        <TextSnippetOutlinedIcon sx={{ color: 'text.disabled', fontSize: 'body2.fontSize' }} />
-                        <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.files.length}</Typography>
-                        <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>·</Typography>
-                        <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{discussionCount}</Typography>
-                      </Stack>
-                    </Stack>
-                    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                      <CheckCircleOutlineOutlinedIcon sx={{ color: mergeRequest.checksPassed === mergeRequest.checksTotal ? 'success.main' : 'warning.main', fontSize: 'body2.fontSize' }} />
-                      <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.checksPassed}/{mergeRequest.checksTotal} checks</Typography>
-                      <Box sx={{ flex: 1 }} />
-                      <AccessTimeOutlinedIcon sx={{ color: 'text.disabled', fontSize: 'body2.fontSize' }} />
-                      <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.updatedAt}</Typography>
-                    </Stack>
-                  </Stack>
+                      </p>
+                      <div className={styles.box4} />
+                      <div className={styles.stack6}>
+                        <TextSnippetOutlinedIcon className={styles.icon3} />
+                        <p className={styles.text6}>{mergeRequest.files.length}</p>
+                        <p className={styles.text7}>·</p>
+                        <p className={styles.text6}>{discussionCount}</p>
+                      </div>
+                    </div>
+                    <div className={styles.stack7}>
+                      <CheckCircleOutlineOutlinedIcon className={styles.checksMark} data-passed={mergeRequest.checksPassed === mergeRequest.checksTotal ? 'true' : undefined} />
+                      <p className={styles.text6}>{mergeRequest.checksPassed}/{mergeRequest.checksTotal} checks</p>
+                      <div className={styles.box4} />
+                      <AccessTimeOutlinedIcon className={styles.icon3} />
+                      <p className={styles.text6}>{mergeRequest.updatedAt}</p>
+                    </div>
+                  </div>
                 </Pressable>
               )
             })}
           </NavList>
         ) : (
-          <Paper sx={{ bgcolor: 'action.hover', mt: 1, p: 2, textAlign: 'center' }}>
-            <Typography sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' }}>一致するMRがありません</Typography>
-            <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.5 }}>検索語か状態を変えてみてください。</Typography>
-          </Paper>
+          <div className={styles.paper1}>
+            <p className={styles.text8}>一致するMRがありません</p>
+            <p className={styles.text9}>検索語か状態を変えてみてください。</p>
+          </div>
         )}
-      </Box>
-    </Box>
+      </div>
+    </section>
   )
 }

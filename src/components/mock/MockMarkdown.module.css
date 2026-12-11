@@ -1,0 +1,49 @@
+/* Parts of rendered Markdown (MockMarkdown.tsx); the body's typography is src/ui/markdownBody. */
+
+/* The note shown in place of an image that is loading or cannot be shown. */
+.imageNote {
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  letter-spacing: var(--text-caption-spacing);
+  line-height: var(--text-caption-line);
+  margin: 0;
+}
+
+/* An image. Its bottom margin, set inline, fills its height up to the grid. */
+.image {
+  display: block;
+  height: auto;
+  max-height: 480px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.code {
+  font-family: var(--font-code);
+  font-size: inherit;
+  line-height: var(--text-code-line);
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* A block of math scrolls by itself when it is wide. */
+.displayMath {
+  margin-bottom: 8px;
+  margin-top: 8px;
+  overflow-x: auto;
+}
+
+/* A line of a reviewed file with its blame beside it, both from the top. */
+.blameLine {
+  align-items: flex-start; /* row-exempt: the blame and the line start on their first lines */
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(110px, 132px) minmax(0, 1fr);
+  min-width: 0;
+}
+
+.blameCell {
+  min-width: 0;
+}

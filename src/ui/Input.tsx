@@ -1,29 +1,13 @@
-import InputAdornment from '@mui/material/InputAdornment'
-import TextField from '@mui/material/TextField'
-import type { ChangeEvent, ComponentPropsWithRef, ReactNode } from 'react'
-import { useFieldProps } from './fieldParts'
+import { Input as BaseInput } from '@base-ui/react/input'
+import { useState, type ChangeEvent, type ComponentPropsWithRef, type ReactNode } from 'react'
+import styles from './Field.module.css'
+import { useFieldState } from './fieldParts'
+import { FieldOutline, FieldShell } from './FieldShell'
 
 /*
- * A one-line text input (docs/base-ui-target-api.md, Input). Inside a Field it shows the Field's label,
- * description and error. For now it is MUI's TextField inside (D4 of docs/base-ui-migration.md): this step
- * changes the call sites, s2-inputs-internals the inside.
+ * A one-line text input (docs/base-ui-target-api.md, Input): Base UI's Input in the app's field frame
+ * (src/ui/FieldShell.tsx). Inside a Field it shows the Field's label, description and error.
  */
-
-// MUI's fields take the theme's 28 px size as size="dense" (the theme's MuiOutlinedInput). The declarations sit
-// here, with the only component that passes it, so that no MUI field is named outside src/ui.
-declare module '@mui/material/InputBase' {
-  interface InputBasePropsSizeOverrides {
-    /** 28px, for fields in a toolbar. */
-    dense: true
-  }
-}
-
-declare module '@mui/material/TextField' {
-  interface TextFieldPropsSizeOverrides {
-    /** 28px, for fields in a toolbar. */
-    dense: true
-  }
-}
 
 type NativeProps = Omit<ComponentPropsWithRef<'input'>, 'children' | 'color' | 'defaultValue' | 'onChange' | 'size' | 'style' | 'type' | 'value'>
 
@@ -48,40 +32,37 @@ export interface InputProps extends NativeProps {
   fill?: boolean
 }
 
-const taggedSx = { flexWrap: 'wrap', '& .MuiInputBase-input': { flex: 1, minWidth: 160, width: 'auto' } } as const
-const dateLabel = { shrink: true } as const
+const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ')
 
-export function Input({ value, onValueChange, onChange, type, size, leading, trailing, tags, fill, className, ref, disabled, placeholder, autoFocus, autoComplete, ...props }: InputProps) {
-  const field = useFieldProps(disabled)
-  const start = leading === undefined && tags === undefined ? undefined : <>
-    {leading === undefined ? null : <InputAdornment position="start">{leading}</InputAdornment>}
-    {tags}
-  </>
+export function Input({ value, onValueChange, onChange, type, size, leading, trailing, tags, fill, className, disabled, ...props }: InputProps) {
+  const field = useFieldState(disabled)
+  // Whether an input without `value` holds text, which keeps the label on the frame's line.
+  const [typed, setTyped] = useState(false)
+  const filled = value === undefined ? typed : value !== ''
+  const frame = join(styles.frame, size === 'dense' && styles.dense, leading !== undefined || tags !== undefined ? styles.leading : undefined, trailing !== undefined && styles.trailing, tags !== undefined && styles.tagged)
   return (
-    <TextField
-      {...field.textField}
-      autoComplete={autoComplete}
-      autoFocus={autoFocus}
-      className={className}
-      fullWidth={fill}
-      inputRef={ref}
-      onChange={(event: ChangeEvent<HTMLInputElement>) => {
-        onChange?.(event)
-        onValueChange?.(event.target.value)
-      }}
-      placeholder={placeholder}
-      size={size}
-      slotProps={{
-        htmlInput: { 'aria-label': field.ariaLabel, ...props },
-        input: {
-          startAdornment: start,
-          endAdornment: trailing === undefined ? undefined : <InputAdornment position="end">{trailing}</InputAdornment>,
-          sx: tags === undefined ? undefined : taggedSx,
-        },
-        inputLabel: type === 'date' ? dateLabel : undefined,
-      }}
-      type={type}
-      value={value}
-    />
+    <FieldShell className={className} field={field} fill={fill} shrink={filled || leading !== undefined || tags !== undefined || type === 'date'}>
+      {/* A press on the frame around the text puts the focus in the text, as MUI's InputBase did. */}
+      <div className={frame} data-field="" onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.querySelector('input')?.focus() }}>
+        {leading === undefined ? null : <div className={`${styles.adornment} ${styles.start}`}>{leading}</div>}
+        {tags}
+        <BaseInput
+          aria-label={field.ariaLabel}
+          {...props}
+          // A name given to the control wins over the Field's label, as it did on MUI's input; Base UI would point at the label.
+          {...(props['aria-label'] ? { 'aria-labelledby': undefined } : null)}
+          className={styles.control}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => {
+            if (value === undefined) setTyped(event.target.value !== '')
+            onChange?.(event)
+            onValueChange?.(event.target.value)
+          }}
+          type={type}
+          value={value}
+        />
+        {trailing === undefined ? null : <div className={`${styles.adornment} ${styles.end}`}>{trailing}</div>}
+        <FieldOutline field={field} />
+      </div>
+    </FieldShell>
   )
 }

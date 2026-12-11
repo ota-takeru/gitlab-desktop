@@ -218,7 +218,7 @@ function visit(directory) {
       }
       if (entry.endsWith('.css')) {
         // CSS has its own rules in place of the sx-based ones below. The prototype copies MUI's type values to
-        // compare with MUI until s2-inputs-internals replaces it, so its type is left alone, as development screens are.
+        // compare with MUI until s3-prototype removes it, so its type is left alone, as development screens are.
         // The development screens' own CSS Modules keep their type, as their sx did.
         violations.push(...cssViolations(source, relativePath, { typography: !relativePath.startsWith(join('src', 'ui', 'prototype')) && !typographyExempt(relativePath) }))
       } else if (!typographyExempt(relativePath)) {

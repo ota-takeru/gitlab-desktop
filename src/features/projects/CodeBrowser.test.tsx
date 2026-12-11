@@ -67,7 +67,7 @@ it('shows a file by its blob id with line numbers, and fetches no folder meanwhi
   expect(within(screen.getByRole('navigation', { name: '場所' })).getByText('README.md')).toBeInTheDocument()
 })
 
-it('names the default branch and starts at the top of the repository when another branch is chosen', () => {
+it('names the default branch and starts at the top of the repository when another branch is chosen', async () => {
   const onNavigate = vi.fn()
   render(<CodeBrowser location={{ path: 'docs' }} onNavigate={onNavigate} projectId="7" projectName="group/project" />)
 
@@ -75,7 +75,10 @@ it('names the default branch and starts at the top of the repository when anothe
   const branch = screen.getByRole('combobox', { name: 'ブランチ' })
   expect(branch).toHaveTextContent('main（デフォルト）')
   fireEvent.mouseDown(branch)
-  fireEvent.click(screen.getByRole('option', { name: 'feature/x' }))
+  // Base UI's Select takes a mouse click only when the press started on the option.
+  const option = await screen.findByRole('option', { name: 'feature/x' })
+  fireEvent.pointerDown(option)
+  fireEvent.click(option)
   expect(onNavigate).toHaveBeenLastCalledWith({ path: '', ref: 'feature/x' })
 })
 

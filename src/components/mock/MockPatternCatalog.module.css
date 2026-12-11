@@ -1,0 +1,125 @@
+.stack1 {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stack2 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.text1 {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: var(--text-body1-line);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.text2 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  letter-spacing: var(--text-caption-spacing);
+  color: var(--ink-muted);
+}
+
+.text3 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  letter-spacing: var(--text-caption-spacing);
+  color: var(--ink-disabled);
+}
+
+.paper1 {
+  color: var(--ink);
+  border-radius: 4px;
+  background-color: var(--surface);
+  padding: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.stack3 {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+@media (min-width: 600px) {
+  .stack3 {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.text4 {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: var(--text-body1-line);
+  font-size: var(--text-body2-size);
+  font-weight: 700;
+}
+
+.text5 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  margin-top: 1.6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.paper2 {
+  color: var(--ink);
+  border-radius: 4px;
+  background-color: var(--canvas);
+  margin-top: 8px;
+  overflow: hidden;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.text6 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  padding-left: 8px;
+  padding-right: 8px;
+  padding-top: 5.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.text7 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  color: var(--ink-muted);
+  border-top: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  border-color: var(--border);
+  font-size: var(--text-caption-size);
+  padding-left: 8px;
+  padding-right: 8px;
+  padding-top: 4.4px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  padding-bottom: 4.4px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.box1 {
+  border: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  border-color: var(--border);
+  display: flex; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
+  height: 500px;
+  min-height: 0;
+  margin-top: 8px;
+  overflow: hidden;
+}
