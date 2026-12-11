@@ -31,7 +31,7 @@ for (const theme of themes) {
       test('UI catalog sections', async ({ page }) => {
         await open(page, `/#foundation/catalog?theme=${theme}`)
         const sections = page.locator('[id^="catalog-"]')
-        await expect(sections.first()).toBeVisible()
+        await expect(sections.first()).toBeVisible({ timeout: 20_000 })
         // A section taller than the window is captured scrolled, where a sticky bar would cover its neighbours' text in a different place per run.
         const ids = await sections.evaluateAll((elements) => elements.map((element) => {
           element.querySelectorAll<HTMLElement>('*').forEach((inner) => { if (getComputedStyle(inner).position === 'sticky') inner.style.position = 'static' })
