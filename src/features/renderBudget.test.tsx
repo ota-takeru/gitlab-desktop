@@ -25,7 +25,7 @@ vi.mock('../mock/gitlabFixtures', async (importOriginal) => {
   const longFile = () => {
     const lines: string[] = []
     for (let i = 0; i < LONG_FILE_LINES; i += 1) {
-      const text = `export function handler${i}(request: Request): Promise<Response> { return fetch(request.url, { method: "GET" }) }`
+      const text = `export function handler${i}(request: Request): Promise<Response> { return send(request.url, { method: "GET" }) }`
       if (i % 5 === 0) lines.push(`-${text}`, `+${text.replace('GET', 'POST')}`)
       else lines.push(` ${text}`)
     }
@@ -82,7 +82,8 @@ const tabSelected = (index: number) => tab(index)?.getAttribute('aria-selected')
 const changesShown = () => Boolean(activeTabPanel()?.querySelector('.diff-row'))
 const listRow = (id: string) => document.querySelector(`[data-screen-active="true"] [data-list-row="true"][data-mr-id="${id}"]`)
 const title = () => activeMain()?.querySelector('h1')?.textContent ?? null
-const sidebarTab = (iid: string) => [...document.querySelectorAll('.MuiListItemButton-root[aria-label]')]
+// The MR's tab in the sidebar: a list item whose button is named with the MR's iid.
+const sidebarTab = (iid: string) => [...document.querySelectorAll('li > [aria-label]')]
   .find((el) => new RegExp(`!${iid}([^0-9]|$)`).test(el.getAttribute('aria-label') ?? ''))
 const click = (el: Element | null | undefined) => {
   if (!el) throw new Error('Nothing to click: the screen differs from what the scenario expects.')

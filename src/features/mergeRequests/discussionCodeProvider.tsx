@@ -64,6 +64,9 @@ type LoadedDiffPages = Record<number, { data: Diff[]; nextPage: number | null }>
 
 /** Diff pages of this MR head already in the query cache, by page number. */
 function useLoadedDiffPages(sessionId: string | null, projectId: string, iid: string, headSha: string | undefined): LoadedDiffPages {
+  // Not compiled by React Compiler: the pages below depend on the cache's version, which they do not read, and the
+  // compiler takes its dependencies from what the code reads, so it would keep the first pages.
+  'use no memo'
   const client = useQueryClient()
   const matches = useCallback((queryKey: readonly unknown[]) => isDiffPageKey(queryKey, sessionId, projectId, iid, headSha), [headSha, iid, projectId, sessionId])
   const getVersion = useCallback(() => client.getQueryCache().findAll({ predicate: (query) => matches(query.queryKey) }).map((query) => `${query.queryHash}:${query.state.dataUpdateCount}`).join('|'), [client, matches])

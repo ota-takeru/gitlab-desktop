@@ -9,6 +9,9 @@ import { startTransition, useEffect, useRef, useState } from 'react'
  * notify while a component renders (the query cache does; see useQueryCacheSubscription).
  */
 export function useStoreInTransition<T>(subscribe: (onChange: () => void) => () => void, getSnapshot: () => T): T {
+  // Not compiled by React Compiler: it would keep the snapshot while getSnapshot keeps its identity, but each render
+  // must read the store again, as it changes outside React.
+  'use no memo'
   const snapshot = getSnapshot()
   // Only a trigger: setting the snapshot it already holds renders nothing.
   const [, setSeen] = useState(snapshot)

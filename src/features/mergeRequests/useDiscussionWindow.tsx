@@ -80,6 +80,9 @@ function searchLastPage(store: PageStore, firstViewFixed: boolean): { last: numb
  * older pages on request.
  */
 export function useDiscussionWindow(sessionId: string | null, projectId: string, iid: string, active: boolean): DiscussionWindow {
+  // Not compiled by React Compiler: the state below depends on the store's version, which it does not read, and the
+  // compiler takes its dependencies from what the code reads, so it would keep the first state.
+  'use no memo'
   const [store] = useState(() => new PageStore())
   const version = useStoreInTransition(store.subscribe, store.getVersion)
   const [fixedLow, setFixedLow] = useState<number | null>(null)

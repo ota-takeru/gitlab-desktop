@@ -31,6 +31,9 @@ export function useQueryCacheSubscription(): (listener: () => void) => () => voi
 }
 
 export function useDiscussionPages(sessionId: string | null, projectId: string, iid: string, page: number, currentData: Discussion[] | null) {
+  // Not compiled by React Compiler: the pages below depend on the cache's version, which they do not read, and the
+  // compiler takes its dependencies from what the code reads, so it would keep the first pages.
+  'use no memo'
   const client = useQueryClient()
   const matches = (queryKey: readonly unknown[]) => {
     if (queryKey[0] !== 'gitlab' || queryKey[1] !== sessionId || typeof queryKey[2] !== 'string') return false

@@ -4,8 +4,9 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 
 export default defineConfig({
   // React Compiler memoizes each component's values and elements, so a parent rendering again does not render
-  // children whose props did not change. Tests run the same compiled components as the app.
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+  // children whose props did not change. Tests run the same compiled components as the app. The tests' own components
+  // are left as written: some render for nothing on purpose, to check what counts renders.
+  plugins: [react(), babel({ exclude: [/\.test\.tsx?$/, /[\\/]src[\\/]test[\\/]/], presets: [reactCompilerPreset()] })],
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
     maxWorkers: 2,
