@@ -553,8 +553,8 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
             <Typography color="textSecondary" variant="overline">{t('review.fileTree.title')}</Typography>
             <Typography color="textSecondary" sx={{ flex: 1 }} variant="caption">{fileSearchMatches.length}/{diffs.length}</Typography>
             <ToggleGroup dense label={t('review.fileTree.mode')} onValueChange={changeFileListMode} value={fileListMode}>
-              <Tooltip content={t('review.fileTree.treeTooltip')}><ToggleGroupItem label={t('review.fileTree.tree')} value="tree"><AccountTreeOutlinedIcon fontSize="small" /></ToggleGroupItem></Tooltip>
-              <Tooltip content={t('review.fileTree.listTooltip')}><ToggleGroupItem label={t('review.fileTree.list')} value="list"><ViewListOutlinedIcon fontSize="small" /></ToggleGroupItem></Tooltip>
+              <ToggleGroupItem label={t('review.fileTree.tree')} tooltip={t('review.fileTree.treeTooltip')} value="tree"><AccountTreeOutlinedIcon fontSize="small" /></ToggleGroupItem>
+              <ToggleGroupItem label={t('review.fileTree.list')} tooltip={t('review.fileTree.listTooltip')} value="list"><ViewListOutlinedIcon fontSize="small" /></ToggleGroupItem>
             </ToggleGroup>
           </Row>
           {reviewState.enabled ? <Typography color="textSecondary" component="div" sx={{ ...hairline('bottom'), flexShrink: 0, lineHeight: gridLine(5), px: 1.5 }} variant="caption">{t('review.fileTree.reviewedCount', { reviewed: reviewedCount, total: diffs.length })}</Typography> : null}
@@ -670,7 +670,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   useEffect(() => {
     if (!maximized) return
     const close = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || isInsideControlGroup(event.target) || document.querySelector('.MuiModal-root:not(.MuiModal-hidden)')) return
+      if (event.key !== 'Escape' || event.defaultPrevented || isInsideControlGroup(event.target) || document.querySelector('.MuiModal-root:not(.MuiModal-hidden), [data-modal-overlay]')) return
       // A line choice being extended from its button ends first.
       if (choosingLines && event.target instanceof Element && event.target.closest('[data-line-action]')) return
       event.preventDefault()
@@ -829,8 +829,8 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
             <Tooltip describes content={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><Toggle className={(view === 'diff' ? renderedMarkdownDiff : renderedFile) ? `${place.noShrink} ${place.hiddenInPlace}` : place.noShrink} label={t('review.diff.wrap.toggle')} onPressedChange={toggleWrapLines} pressed={wrapLines}><WrapTextRoundedIcon fontSize="small" /></Toggle></Tooltip>
             {/* The whole file has one column, so the layout stays in view but cannot be changed there. */}
             <Tooltip content={view === 'diff' ? '' : t('review.diff.layoutFileHint')}><ToggleGroup className={place.noShrink} disabled={view !== 'diff'} label={t('review.diff.layout')} onValueChange={changeLayout} value={layout}>
-              <Tooltip content={view === 'diff' ? t('review.diff.unifiedTooltip') : ''}><ToggleGroupItem label={t('review.diff.unified')} value="unified"><ViewStreamOutlinedIcon fontSize="small" /></ToggleGroupItem></Tooltip>
-              <Tooltip content={view === 'diff' ? t('review.diff.splitTooltip') : ''}><ToggleGroupItem label={t('review.diff.split')} value="split"><VerticalSplitOutlinedIcon fontSize="small" /></ToggleGroupItem></Tooltip>
+              <ToggleGroupItem label={t('review.diff.unified')} tooltip={view === 'diff' ? t('review.diff.unifiedTooltip') : ''} value="unified"><ViewStreamOutlinedIcon fontSize="small" /></ToggleGroupItem>
+              <ToggleGroupItem label={t('review.diff.split')} tooltip={view === 'diff' ? t('review.diff.splitTooltip') : ''} value="split"><VerticalSplitOutlinedIcon fontSize="small" /></ToggleGroupItem>
             </ToggleGroup></Tooltip>
             {canBlame ? <Button kind="secondary" pressed={blameOpen} onClick={() => setViewPrefs({ blame: !blameOpen })}>{t('review.diff.blame')}</Button> : null}
             {view === 'diff' && markdownDiff && parsed.status === 'valid' && !diffSearch.trim() ? <Button aria-label={renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')} onClick={() => { setMarkdownMode({ key: markdownModeKey, mode: renderedMarkdownDiff ? 'source' : 'preview' }); setViewPrefs({ markdownSource: renderedMarkdownDiff }) }} kind="secondary">{renderedMarkdownDiff ? t('review.diff.markdown.source') : t('review.diff.markdown.preview')}</Button> : null}

@@ -101,12 +101,13 @@ describe('MergeRequestList search filters', () => {
     queryMock.mockReturnValue(emptyResult)
   })
 
-  it('keeps the conditions menu as wide as the search field, within the window', () => {
-    const observers: Array<{ callback: () => void; observed: Element[] }> = []
+  it('keeps the conditions menu as wide as the search field, within the window', async () => {
+    const observers: Array<{ callback: (entries: Array<{ target: Element }>) => void; observed: Element[] }> = []
     vi.stubGlobal('ResizeObserver', class {
       observed: Element[] = []
-      constructor(public callback: () => void) { observers.push(this) }
+      constructor(public callback: (entries: Array<{ target: Element }>) => void) { observers.push(this) }
       observe(target: Element) { this.observed.push(target) }
+      unobserve() {}
       disconnect() {}
     })
     try {
@@ -115,20 +116,24 @@ describe('MergeRequestList search filters', () => {
       // width, so the test does not depend on how many elements the field nests.
       const input = screen.getByRole('combobox', { name: /で検索$/u })
       let width = 320
+      const boxes: HTMLElement[] = []
       for (let box: HTMLElement | null = input; box && box.tagName !== 'FORM'; box = box.parentElement) {
-        Object.defineProperty(box, 'clientWidth', { configurable: true, get: () => width })
+        boxes.push(box)
+        vi.spyOn(box, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, width, 32))
       }
       openSearchOptions()
-      // The layer around the menu is the one that is kept within the window.
-      let popper = screen.getByRole('menu')
-      while (getComputedStyle(popper).maxWidth === 'none' && popper.parentElement) popper = popper.parentElement
-      expect(getComputedStyle(popper).width).toBe('320px')
-      expect(getComputedStyle(popper).maxWidth).toBe(`${window.innerWidth - 16}px`)
+      // Base UI's positioner hands the anchor's width to the popup as --anchor-width, and the popup stays within the window.
+      const popup = screen.getByRole('menu').parentElement!
+      const positioner = popup.parentElement!
+      expect(getComputedStyle(popup).width).toBe('var(--anchor-width)')
+      expect(getComputedStyle(popup).maxWidth).toBe(`${window.innerWidth - 16}px`)
+      await waitFor(() => expect(positioner.style.getPropertyValue('--anchor-width')).toBe('320px'))
 
       width = 480
-      const observer = observers.find((item) => item.observed.some((target) => target.contains(input)))!
-      act(() => observer.callback())
-      expect(getComputedStyle(popper).width).toBe('480px')
+      act(() => {
+        for (const observer of observers) for (const target of observer.observed.filter((item) => boxes.includes(item as HTMLElement))) observer.callback([{ target }])
+      })
+      await waitFor(() => expect(positioner.style.getPropertyValue('--anchor-width')).toBe('480px'))
     } finally {
       vi.unstubAllGlobals()
     }

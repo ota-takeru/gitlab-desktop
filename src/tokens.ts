@@ -160,6 +160,12 @@ export function derivedTokens(mode: Mode) {
     shadowRaised: `0 3px 1px -2px ${alpha('#000000', 0.2)}, 0 2px 2px 0 ${alpha('#000000', 0.14)}, 0 1px 5px 0 ${alpha('#000000', 0.12)}`,
     /** The thumb of a switch. */
     shadowThumb: `0 2px 1px -1px ${alpha('#000000', 0.2)}, 0 1px 1px 0 ${alpha('#000000', 0.14)}, 0 1px 3px 0 ${alpha('#000000', 0.12)}`,
+    /** A popover, and a menu that leaves the page usable: MUI's shadow 8. */
+    shadowPopover: `0 5px 5px -3px ${alpha('#000000', 0.2)}, 0 8px 10px 1px ${alpha('#000000', 0.14)}, 0 3px 14px 2px ${alpha('#000000', 0.12)}`,
+    /** A dialog: MUI's shadow 24. */
+    shadowDialog: `0 11px 15px -7px ${alpha('#000000', 0.2)}, 0 24px 38px 3px ${alpha('#000000', 0.14)}, 0 9px 46px 8px ${alpha('#000000', 0.12)}`,
+    /** The page behind a dialog. */
+    backdrop: alpha('#000000', 0.5),
   }
 }
 

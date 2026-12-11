@@ -2,6 +2,7 @@ import { Toggle as BaseToggle } from '@base-ui/react/toggle'
 import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group'
 import { createContext, useContext, type ComponentPropsWithRef, type ReactNode } from 'react'
 import styles from './ToggleGroup.module.css'
+import { Tooltip } from './Tooltip'
 
 /*
  * A group of toggle buttons with one value (docs/base-ui-target-api.md, ToggleGroup and ToggleGroupItem), and a
@@ -47,16 +48,16 @@ export interface ToggleGroupItemProps extends ItemNativeProps {
   value: string
   /** The item's name, its `aria-label`, for an item that shows only an icon. */
   label?: string
+  /** A tooltip; an empty one shows nothing. The label stays the item's name. */
+  tooltip?: ReactNode
   children: ReactNode
 }
 
-// The tooltip prop of the target API waits for src/ui's own Tooltip (s2-overlays-calls): here it would add an import
-// of MUI's Tooltip, so the callers keep their Tooltip around the item until then.
-export function ToggleGroupItem({ label, className, children, ...props }: ToggleGroupItemProps) {
+export function ToggleGroupItem({ label, tooltip, className, children, ...props }: ToggleGroupItemProps) {
   const dense = useContext(DenseContext)
   const names = [styles.item, dense && styles.dense, className].filter(Boolean).join(' ')
-  // The label comes after the props, over the aria-label that a Tooltip around the item gives it.
-  return <BaseToggle className={names} {...props} aria-label={label ?? (props as { 'aria-label'?: string })['aria-label']}>{children}</BaseToggle>
+  const item = <BaseToggle className={names} {...props} {...(label === undefined ? null : { 'aria-label': label })}>{children}</BaseToggle>
+  return tooltip === undefined ? item : <Tooltip content={tooltip}>{item}</Tooltip>
 }
 
 type ToggleNativeProps = Omit<ComponentPropsWithRef<'button'>, 'aria-label' | 'aria-pressed' | 'children' | 'color' | 'defaultValue' | 'onChange' | 'onClick' | 'style' | 'type' | 'value'>
