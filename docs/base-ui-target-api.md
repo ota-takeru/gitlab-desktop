@@ -74,7 +74,7 @@ Notes on the components:
 - `Tooltip`: Base UI names nothing, so the component sets `aria-label` on the trigger, or `aria-describedby` with `describes`.
 - `Dialog`: the manual `aria-labelledby` and `id` go away. Whether Base UI links the title by itself was not checked. In the actions, cancel is `plain`, confirm is `primary`, and a destructive confirm is `primary` with `danger`.
 - `Tabs`: Base UI has no scroll buttons. `s2-navigation-internals` builds them or drops them, within D5 of the migration plan. A `value` of `null` selects no tab. A `Tab` may leave out `label` when it has an `icon`.
-- `Tabs` `glyphs`: tabs that each show a single emoji or a single icon. They are 36 px tall with no side padding. An emoji is 18 px. An icon stays 16 px, like every tab icon.
+- `Tabs` `glyphs`: tabs that each show a single emoji or a single icon. They are 36 px tall with no side padding. An emoji is 18 px. An icon takes the size that its own `fontSize` prop sets. The icon on the picker's recent tab has a `fontSize` of `small`, which is 20 px.
 - `Tabs` in the emoji picker: the picker uses `glyphs` together with `fill`. It names each tab with `aria-label`. Its recent tab shows only an icon, with no `label`. While the picker shows search results, it sets `value` to `null`. No tab is then selected.
 - `TextArea`: whether WebView2 supports `field-sizing: content` was not checked. If it does not, the component measures the height.
 - `Combobox`: the label, error and description go on the outer `Field`. `s2-inputs-internals` chooses between the two foundations (`s0-confirm` (e)). `loadingText` and `emptyText` default to the app's messages (see "Texts from the app's messages").

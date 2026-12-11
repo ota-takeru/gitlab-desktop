@@ -24,7 +24,7 @@ export interface TabsProps<V extends TabValue> extends NativeTabsProps {
   fill?: boolean
   /** Moving the focus with the arrow keys also selects the tab. */
   activateOnFocus?: boolean
-  /** Tabs that each show one glyph (an emoji or an icon): 36 px tall, no side padding, an emoji 18 px and an icon 16 px. */
+  /** Tabs that each show one glyph (an emoji or an icon): 36 px tall, no side padding, an emoji 18 px; an icon keeps its own size. */
   glyphs?: boolean
   children: ReactNode
 }
