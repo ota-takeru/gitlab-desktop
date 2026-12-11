@@ -1,6 +1,4 @@
 import { Alert } from '../../ui/Alert'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { lazy, Suspense, useMemo } from 'react'
 
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
@@ -8,7 +6,9 @@ import { useT } from '../../i18n/useT'
 import { isMarkdownFilePath } from '../../lib/markdownFiles'
 import { MockMarkdown } from '../../components/mock/MockMarkdown'
 import type { BlobQuery, Project, TreeQuery } from '../../types/gitlab'
+import styles from './ProjectReadmePreview.module.css'
 import { chooseReadmeFile } from './readmeFiles'
+import text from './text.module.css'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 
 // A README that is not Markdown is rare; the file view (and its highlighting) loads only for one.
@@ -27,13 +27,13 @@ export function ProjectReadmePreview({ project, sessionId, instanceUrl }: { proj
   const blob = useGitLabQuery(sessionId, blobQuery)
   const repository = readme ? { projectId: project.id, path: readme.path } : undefined
   const markdown = Boolean(readme && (isMarkdownFilePath(readme.name) || /^readme$/iu.test(readme.name)))
-  return <Box aria-label={t('project.readme.label', { project: project.name })} component="section" sx={{ px: 1 }}>
-    <Typography component="h2" sx={{ fontWeight: 600, mb: 1 }} variant="subtitle1">{readme ? readme.name : t('project.overview.readme')}</Typography>
-    {tree.loading || readme && blob.loading ? <Typography color="textSecondary" variant="body2">{t('project.readme.loading')}</Typography> : null}
+  return <section aria-label={t('project.readme.label', { project: project.name })} className={styles.readme}>
+    <h2 className={`${text.subtitle1} ${text.bold} ${styles.title}`}>{readme ? readme.name : t('project.overview.readme')}</h2>
+    {tree.loading || readme && blob.loading ? <p className={`${text.body2} ${text.muted}`}>{t('project.readme.loading')}</p> : null}
     {tree.error ? <Alert tone="warning">{t('project.readme.listFailed', { message: tree.error.message })}</Alert> : null}
     {readme && blob.error ? <Alert tone="warning">{t('project.readme.loadFailed', { message: blob.error.message })}</Alert> : null}
-    {tree.data && !readme ? <Typography color="textSecondary" variant="body2">{tree.snapshot?.nextPage ? t('project.readme.notInFirstPage') : t('project.readme.none')}</Typography> : null}
-    {blob.data && markdown ? <MarkdownLinkProvider instanceUrl={instanceUrl} projectUrl={project.webUrl} repository={repository} sessionId={sessionId}><Box sx={{ pl: 3 }}><MockMarkdown body={blob.data.content} size="body1" /></Box></MarkdownLinkProvider> : null}
+    {tree.data && !readme ? <p className={`${text.body2} ${text.muted}`}>{tree.snapshot?.nextPage ? t('project.readme.notInFirstPage') : t('project.readme.none')}</p> : null}
+    {blob.data && markdown ? <MarkdownLinkProvider instanceUrl={instanceUrl} projectUrl={project.webUrl} repository={repository} sessionId={sessionId}><div className={styles.body}><MockMarkdown body={blob.data.content} size="body1" /></div></MarkdownLinkProvider> : null}
     {blob.data && !markdown ? <Suspense fallback={null}><FullFileView content={blob.data.content} language="text" loading={false} /></Suspense> : null}
-  </Box>
+  </section>
 }

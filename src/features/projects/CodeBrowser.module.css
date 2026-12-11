@@ -1,0 +1,4 @@
+/* The open file stays mounted under the history of its lines, so closing the history keeps its place. */
+.hidden {
+  display: none;
+}

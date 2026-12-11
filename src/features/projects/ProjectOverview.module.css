@@ -1,0 +1,70 @@
+/* The overview scrolls under the header; its layout follows its own width, not the window's. */
+.scroll {
+  container-type: inline-size;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 12px;
+}
+
+@media (min-width: 900px) {
+  .scroll {
+    padding-inline: 16px;
+  }
+}
+
+/* The README, with the lists beside it when wide and above it when narrow. */
+.columns {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.panels {
+  display: grid;
+  gap: 16px;
+  grid-auto-rows: min-content;
+  min-width: 0;
+}
+
+.readme {
+  min-width: 0;
+}
+
+@container (min-width: 1200px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .panels {
+    align-self: start;
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 0;
+  }
+
+  .readme {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+/* A list beside the README: a framed card whose rows reach its edges. */
+.panel {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.panelHeader {
+  min-height: 40px;
+  padding-inline: 12px;
+}
+
+.panelTitle {
+  margin-inline-end: auto;
+}
+
+.panelNote {
+  padding: 8px 12px;
+}
