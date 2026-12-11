@@ -1,11 +1,12 @@
 import MergeTypeOutlinedIcon from '../ui/icons/MergeTypeOutlined'
 import ReportProblemOutlinedIcon from '../ui/icons/ReportProblemOutlined'
 import TimelineOutlinedIcon from '../ui/icons/TimelineOutlined'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 
 import { EmptyState } from '../components/EmptyState'
 import { Tag } from '../ui/Tag'
+import { text } from './text'
+import surfaces from './surfaces.module.css'
+import styles from './ModulePage.module.css'
 
 export type ModuleKey = 'merge-requests' | 'issues' | 'pipelines'
 
@@ -48,29 +49,25 @@ export function ModulePage({ module }: { module: ModuleKey }) {
   const Icon = details.icon
 
   return (
-    <Stack spacing={3.5} sx={{ maxWidth: 1120, mx: 'auto' }}>
-      <Stack spacing={1}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+    <div className={surfaces.page}>
+      <div className={surfaces.heading}>
+        <div className={styles.eyebrow}>
           <Icon color="primary" fontSize="small" />
-          <Typography color="primary" sx={{ fontWeight: 800 }} variant="overline">
+          <span className={`${text('overline', 'primary')} ${styles.eyebrowText}`}>
             {details.eyebrow}
-          </Typography>
-        </Stack>
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1.5}
-          sx={{ alignItems: { sm: 'center' } }}
-        >
-          <Typography component="h1" variant="h1">
+          </span>
+        </div>
+        <div className={styles.titleRow}>
+          <h1 className={text('h1')}>
             {details.title}
-          </Typography>
+          </h1>
           <Tag label="未接続" />
-        </Stack>
-        <Typography color="textSecondary" sx={{ maxWidth: 690 }} variant="body1">
+        </div>
+        <p className={`${text('body1', 'muted')} ${surfaces.lead}`}>
           {details.description}
-        </Typography>
-      </Stack>
+        </p>
+      </div>
       <EmptyState description={details.emptyDescription} title={details.emptyTitle} />
-    </Stack>
+    </div>
   )
 }
