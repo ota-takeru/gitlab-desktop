@@ -1,7 +1,7 @@
 {
   "name": "gitlab-desktop",
   "private": true,
-  "version": "0.36.40",
+  "version": "0.36.41",
   "type": "module",
   "engines": {
     "node": ">=24 <25",
