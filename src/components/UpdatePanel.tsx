@@ -305,7 +305,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
     // The footer keeps its height whatever shows here, so the page never shifts.
     const hiddenError = state.status === 'error' && (state === dismissedError || (state.source === 'check' && checkErrorDismissedRecently()))
     const errorNotice = (message: string, onClose: () => void) => <>
-      <Row aria-label={t('common.update.label')} component="section" spacing={0.5} className={styles.row1}>
+      <Row aria-label={t('common.update.label')} as="section" gap={4} className={styles.row1}>
         <WarningAmberRoundedIcon color="warning" fontSize="inherit" />
         <span className={styles.text2} role="status" title={message}>{message}</span>
         <IconButton label={t('common.update.closeNotice')} onClick={onClose} compact tooltip={t('common.update.close')}>
@@ -319,7 +319,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
       if (state.download === 'failed' && state !== dismissedError) return errorNotice(state.downloadError ?? t('common.update.downloadFailed'), () => setDismissedError(state))
       const availableNotice = state.download === 'ready' ? t('common.update.noticeDownloaded', { version: String(availableVersion) }) : t('common.update.noticeAvailable', { version: String(availableVersion) })
       return <>
-        <Row aria-label={t('common.update.label')} component="section" spacing={0.5} className={styles.row1}>
+        <Row aria-label={t('common.update.label')} as="section" gap={4} className={styles.row1}>
           <span className={styles.text3} title={availableNotice}>{availableNotice}</span>
           {installButton('small')}
         </Row>
@@ -336,7 +336,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
     return <>
       <section aria-label={t('common.update.label')} className={`${panelFrame()} ${styles.card}`}><div className={styles.content}>
         <div className={styles.stack1}>
-          <Row spacing={1} className={styles.row2}>
+          <Row gap={8} className={styles.row2}>
             <Tag label={copy.label} tone={copy.tone} />
             <span aria-live="polite" className={styles.text4}>{copy.title}{availableVersion ? ` · v${availableVersion}` : ''}</span>
             {inTauri ? <Button disabled={isBusy} onClick={check}>{t('common.update.check')}</Button> : null}
@@ -353,10 +353,10 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
   // The settings page: its section already carries the heading.
   return <>
     <div className={styles.stack2}>
-      <Row aria-atomic="true" aria-live="polite" align="top" spacing={1}>
+      <Row aria-atomic="true" aria-live="polite" align="top" gap={8}>
         <div className={firstLine('body2')}>{copy.icon}</div>
         <div className={styles.stack3}>
-          <Row spacing={1} className={styles.row2}>
+          <Row gap={8} className={styles.row2}>
             <p className={styles.text6}>{copy.title}</p>
             <Tag label={copy.label} tone={copy.tone} />
           </Row>
@@ -365,11 +365,11 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
           <span className={styles.text5}>{copy.message}</span>
         </div>
       </Row>
-      {inTauri ? <Row spacing={1.5} className={styles.row2}>
+      {inTauri ? <Row gap={12} className={styles.row2}>
         <span className={styles.text5}>{t('common.update.currentVersion', { version: currentVersion ? `v${currentVersion}` : '—' })}</span>
         {lastCheckedAt ? <RelativeTime prefix={t('common.update.lastChecked')} value={new Date(lastCheckedAt).toISOString()} /> : <span className={styles.text5}>{t('common.update.lastCheckedNever')}</span>}
       </Row> : null}
-      <Row spacing={1} className={styles.row3}>
+      <Row gap={8} className={styles.row3}>
         {inTauri ? <Button disabled={isBusy} onClick={check} kind="secondary">{t('common.update.check')}</Button> : null}
         {state.status === 'available' ? installButton('medium') : null}
       </Row>

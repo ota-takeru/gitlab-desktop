@@ -1,10 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { GitLabCommandError } from '../../types/gitlab'
-import { createAppTheme } from '../../theme'
 
 const mocks = vi.hoisted(() => ({
   findLocalRepository: vi.fn(),
@@ -28,7 +26,7 @@ const changes = { aheadCount: 0, branch: 'feature', comparedSha: 'a'.repeat(40),
 
 function renderLocal(projectPath: string | null = 'group/app') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('light')}><LocalChanges headSha={'a'.repeat(40)} onSelectFile={vi.fn()} projectId="7" projectPath={projectPath} selectedFile={null} sessionId="s1" sourceBranch="feature" userId="u1" /></ThemeProvider></QueryClientProvider>)
+  render(<QueryClientProvider client={client}><LocalChanges headSha={'a'.repeat(40)} onSelectFile={vi.fn()} projectId="7" projectPath={projectPath} selectedFile={null} sessionId="s1" sourceBranch="feature" userId="u1" /></QueryClientProvider>)
 }
 
 describe('LocalChanges', () => {
@@ -183,7 +181,7 @@ describe('LocalChanges', () => {
     mocks.getLocalChanges.mockResolvedValue({ ...changes, diffs: [changes.diffs[0], { ...changes.diffs[0], newPath: 'b.txt', oldPath: 'b.txt' }] })
     mocks.getLocalFile.mockImplementation((_session: string, _project: string, path: string) => Promise.resolve({ content: `one\nbody of ${path}\n` }))
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const view = (selectedFile: string) => <QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('light')}><LocalChanges headSha={'a'.repeat(40)} onSelectFile={vi.fn()} projectId="7" projectPath="group/app" selectedFile={selectedFile} sessionId="s1" sourceBranch="feature" userId="u1" /></ThemeProvider></QueryClientProvider>
+    const view = (selectedFile: string) => <QueryClientProvider client={client}><LocalChanges headSha={'a'.repeat(40)} onSelectFile={vi.fn()} projectId="7" projectPath="group/app" selectedFile={selectedFile} sessionId="s1" sourceBranch="feature" userId="u1" /></QueryClientProvider>
     const { rerender } = render(view('a.txt'))
     fireEvent.click(await screen.findByRole('button', { name: 'ファイル全体' }))
     expect(await screen.findByText('body of a.txt')).toBeInTheDocument()
@@ -250,7 +248,7 @@ describe('LocalChanges', () => {
     mocks.getLocalRepository.mockResolvedValue({ path: 'C:/repos/app', projectPath: 'group/app' })
     mocks.getLocalChanges.mockResolvedValueOnce(changes).mockImplementationOnce(() => new Promise(() => undefined))
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const view = <QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('light')}><LocalChanges headSha={'a'.repeat(40)} onSelectFile={vi.fn()} projectId="7" projectPath="group/app" selectedFile={null} sessionId="s1" sourceBranch="feature" userId="u1" /></ThemeProvider></QueryClientProvider>
+    const view = <QueryClientProvider client={client}><LocalChanges headSha={'a'.repeat(40)} onSelectFile={vi.fn()} projectId="7" projectPath="group/app" selectedFile={null} sessionId="s1" sourceBranch="feature" userId="u1" /></QueryClientProvider>
     const first = render(view)
     expect(await screen.findByText('two')).toBeInTheDocument()
     first.unmount()
@@ -293,7 +291,7 @@ describe('local changes found without opening the view', () => {
 
   function renderBadge() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('light')}><button type="button">ローカルの変更<LocalStatusBadge headSha={'a'.repeat(40)} projectId="7" projectPath="group/app" sessionId="s1" sourceBranch="feature" /></button></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><button type="button">ローカルの変更<LocalStatusBadge headSha={'a'.repeat(40)} projectId="7" projectPath="group/app" sessionId="s1" sourceBranch="feature" /></button></QueryClientProvider>)
   }
 
   it('names unpushed work, and what keeps the clone from matching the MR', () => {

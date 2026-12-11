@@ -193,7 +193,7 @@ export function ReviewComposer({
     // A reply opens in place of the thread's reply field, so it has no frame or heading of its own.
     <section aria-label={t('review.composer.label')} className={replyDiscussionId ? styles.reply : `${panelFrame()} ${styles.composer}`} data-composer="" ref={mentionContainerRef}>
       <div className={styles.body}>
-        {replyDiscussionId ? null : <Row className={styles.heading} spacing={0.5}>
+        {replyDiscussionId ? null : <Row className={styles.heading} gap={4}>
           <p className={`${text.body2} ${text.bold}`}>{inlineTarget ? t('review.composer.commentOn', { target: targetLabel }) : t('review.composer.addComment')}</p>
           {targetPosition && !inlineTarget ? <Tag disabled={targetControlsDisabled} label={targetLabel} onRemove={() => { if (!uploadingRef.current) onClearPosition() }} removeLabel={t('review.composer.clearTarget')} wrap /> : null}
         </Row>}
@@ -240,13 +240,13 @@ export function ReviewComposer({
         {attachmentError ? <Alert onClose={() => setAttachmentError(null)} tone="error">{attachmentError}</Alert> : null}
         {suggestionError ? <Alert onClose={() => setSuggestionError(null)} tone="warning">{suggestionError}</Alert> : null}
         {mentionPopup}
-        <Row className={styles.footer} spacing={1}>
-          <Row className={styles.options} spacing={1}>
+        <Row className={styles.footer} gap={8}>
+          <Row className={styles.options} gap={8}>
             {/* Line comments always start a resolvable thread. */}
             {!replyDiscussionId && !targetPosition ? <Checkbox checked={thread} className={place.noEndMargin} disabled={controlsDisabled} label={t('review.composer.thread')} onCheckedChange={setThread} /> : null}
             {uploading ? null : <span className={`${text.caption} ${text.muted}`}>{t('review.composer.shortcuts')}</span>}
           </Row>
-          <Row className={styles.actions} spacing={1}>
+          <Row className={styles.actions} gap={8}>
             {replyDiscussionId || inlineTarget ? <Tooltip content={t('review.composer.closeTooltip')}><span><Button disabled={targetControlsDisabled} onClick={() => { if (!uploadingRef.current) close() }}>{t('review.composer.close')}</Button></span></Tooltip> : null}
             {/* GitLab's two actions: keep it in the pending review, or publish it now. */}
             <Tooltip content={t('review.composer.addToReviewTooltip')}><span><Button disabled={targetControlsDisabled || !value.trim()} onClick={() => void submit('draft')} icon={<AddCommentRoundedIcon />} kind="secondary">{t('review.composer.addToReview')}</Button></span></Tooltip>

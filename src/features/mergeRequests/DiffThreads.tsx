@@ -57,7 +57,7 @@ export function LineThreads({ line, view }: { line?: ParsedLine; view?: ThreadVi
     <div className={styles.stack}>
       {threads.map((discussion) => <DiffThread actions={view?.actions} discussion={discussion} key={discussion.id} onOpen={view?.onOpen} sessionId={view?.sessionId} suggestionActions={view?.suggestionActions} />)}
       {drafts.map((draft) => <article aria-label={t('review.thread.draft')} className={styles.draft} key={draft.id}>
-        <Row spacing={1}>
+        <Row gap={8}>
           <StateIcon icon={<ScheduleSendOutlinedIcon fontSize="inherit" />} label={t('review.thread.draftState')} tone="warning" />
           {draft.position?.lineRange ? <span className={`${text.caption} ${text.muted}`}>{t('review.thread.lines', { lines: positionLines(draft.position) })}</span> : null}
         </Row>
@@ -92,7 +92,7 @@ function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions 
       {notes.map((note, index) => <div className={index > 0 ? noteAfterClass : styles.note} key={note.id}>
         <div className={avatarClass}><GitLabUserAvatar sessionId={sessionId} user={note.author} /></div>
         <div className={styles.noteBody}>
-          <Row className={styles.noteHeading} spacing={1}>
+          <Row className={styles.noteHeading} gap={8}>
             <p className={styles.author}>{note.author.name}</p>
             <RelativeTime value={note.createdAt} />
           </Row>
@@ -101,7 +101,7 @@ function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions 
         </div>
       </div>)}
     </div> : null}
-    <Bar className={expanded ? barAfterNotesClass : styles.bar} spacing={1}>
+    <Bar className={expanded ? barAfterNotesClass : styles.bar} gap={8}>
       {actions && resolvable.length > 0 ? <ResolveToggle dense disabled={actions.disabled} onToggle={(resolve) => { setFolded(resolve); actions.onResolve(discussion, resolve) }} resolved={resolved} /> : null}
       {!expanded ? <span className={summaryClass} title={notes[0] ? plainExcerpt(notes[0].body, 200) : undefined}>{rangeLabel ? `${rangeLabel} · ` : ''}{notes.length > 1 ? t('review.thread.summaryMore', { author: notes[0]?.author.name ?? '', count: notes.length - 1 }) : t('review.thread.summary', { author: notes[0]?.author.name ?? '' })}</span>
         : <span className={summaryClass}>{rangeLabel}</span>}

@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { createTheme } from '@mui/material/styles'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -70,7 +69,7 @@ it('counts only event notifications in the bell and opens them as a stack', () =
   ])
   // A mention quotes its comment; a blocking event stands out by colour as well as shape.
   expect(within(cards[0]).getByText('作者: @reviewer ここを見てください')).toBeInTheDocument()
-  expect(within(cards[1]).getByRole('img', { name: 'CI失敗' })).toHaveStyle({ color: createTheme().palette.error.main })
+  expect(within(cards[1]).getByRole('img', { name: 'CI失敗' })).toHaveStyle({ color: 'var(--error)' })
   expect(screen.queryByText('Assigned')).not.toBeInTheDocument()
   expect(screen.queryByText('Requested')).not.toBeInTheDocument()
 })

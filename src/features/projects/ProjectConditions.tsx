@@ -80,7 +80,7 @@ function EditorBody({ apply, currentUser, kind, values }: { apply: (patch: Parti
 function TextEditor({ apply, field, values }: { apply: (patch: Partial<ProjectFilterValues>) => void; field: 'topics' | 'language'; values: ProjectFilterValues }) {
   const t = useT()
   const [value, setValue] = useState(values[field])
-  return <Row component="form" align="top" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ [field]: value.trim() }) }} spacing={1}>
+  return <Row as="form" align="top" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ [field]: value.trim() }) }} gap={8}>
     <Field description={t(field === 'topics' ? 'project.editor.topicsHelper' : 'project.editor.languageHelper')} label={t(CONDITION_NAMES[field])}><Input autoFocus fill onChange={(event) => setValue(event.target.value)} aria-label={t('project.editor.field', { condition: t(CONDITION_NAMES[field]) })} value={value} /></Field>
     <Button disabled={!value.trim()} type="submit" kind="primary">{t('project.editor.apply')}</Button>
   </Row>
@@ -92,7 +92,7 @@ function ActivityEditor({ apply, values }: { apply: (patch: Partial<ProjectFilte
   const [before, setBefore] = useState(values.activityBefore)
   const reversed = Boolean(after && before && after > before)
   return <form className={styles.stack} onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ activityAfter: after, activityBefore: before }) }}>
-    <Row spacing={1}>
+    <Row gap={8}>
       <Field label={t('project.editor.activityFrom')}><Input autoFocus onChange={(event) => setAfter(event.target.value)} aria-label={t('project.editor.activityFromAria')} type="date" value={after} /></Field>
       <Field error={reversed} label={t('project.editor.activityTo')}><Input onChange={(event) => setBefore(event.target.value)} aria-label={t('project.editor.activityToAria')} type="date" value={before} /></Field>
     </Row>

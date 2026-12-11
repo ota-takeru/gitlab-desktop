@@ -46,7 +46,7 @@ export function PipelineStatus({ compact = false, prefix = 'CI', status }: { com
   const tone = known?.tone ?? 'neutral'
   if (compact) return <StateIcon icon={icon} label={label} spinning={status === 'running'} tone={tone} />
   return (
-    <Row aria-label={label} className={`${styles.status} ${styles[tone]}`} component="span" role="img" spacing={0.5}>
+    <Row aria-label={label} className={`${styles.status} ${styles[tone]}`} as="span" role="img" gap={4}>
       {icon}
       <span aria-hidden className={styles.label}>{label}</span>
     </Row>

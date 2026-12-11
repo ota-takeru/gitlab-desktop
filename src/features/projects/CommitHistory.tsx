@@ -111,7 +111,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
         navigation={navigation}
         title={t('project.history.title', { project: projectName })}
       >
-        <Row className={place.shrinkable} spacing={1}>
+        <Row className={place.shrinkable} gap={8}>
           <BranchSelect branches={branches.data} onChange={(next) => onNavigate({ path, ...(next ? { ref: next } : {}) })} value={ref} />
           {/* Remounted with the applied path, so following a link shows that path in the box. */}
           <PathFilter inputRef={inputRef} key={path ?? ''} onApply={(next) => onNavigate({ ref, ...(next ? { path: next } : {}) })} path={path} />
@@ -146,7 +146,7 @@ function PathFilter({ inputRef, onApply, path }: { inputRef: React.RefObject<HTM
 export function CommitRow({ commit, onOpen }: { commit: Commit; onOpen: () => void }) {
   const t = useT()
   return <ListRow leading={<CommitRoundedIcon className={layout.rowIcon} />} onOpen={onOpen}>
-    <Row className={place.shrinkable} spacing={1}>
+    <Row className={place.shrinkable} gap={8}>
       <Tooltip delay="slow" content={commit.title}><p className={`${text.body2} ${text.bold} ${text.truncate} ${place.shrinkable}`}>{commit.title || t('review.blame.noMessage')}</p></Tooltip>
       <RelativeTime value={commitTime(commit)} />
     </Row>

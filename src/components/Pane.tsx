@@ -13,10 +13,10 @@ import styles from './Pane.module.css'
  */
 export function PaneHeader({ title, subtitle, actions, children, navigation }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children?: ReactNode; navigation?: ReactNode }) {
   const titleRef = useFullTextTitle<HTMLHeadingElement>()
-  const actionsGroup = actions ? <Row spacing={0.25} className={styles.row1}>{actions}</Row> : null
+  const actionsGroup = actions ? <Row gap={2} className={styles.row1}>{actions}</Row> : null
   if (navigation) return <>
     <div className={`${hairline('bottom')} ${styles.navigationHeader}`}>
-      <Bar align="top" spacing={1} className={styles.bar1}>
+      <Bar align="top" gap={8} className={styles.bar1}>
         <div className={styles.box1}>
           <h1 className={`${styles.visuallyHidden} ${styles.hiddenHeading}`}>{title}</h1>
           {navigation}
@@ -31,7 +31,7 @@ export function PaneHeader({ title, subtitle, actions, children, navigation }: {
   </>
   return (
     <div className={`${hairline('bottom')} ${styles.header}`}>
-      <Bar spacing={1} className={styles.bar2}>
+      <Bar gap={8} className={styles.bar2}>
         <div className={styles.box1}>
           <h1 className={styles.text2} ref={titleRef}>{title}</h1>
         </div>
@@ -50,7 +50,7 @@ export function PaneHeader({ title, subtitle, actions, children, navigation }: {
  */
 export function PaneNavigation({ heading, tabs }: { heading: ReactNode; tabs: ReactNode }) {
   return <div className={styles.bar1}>
-    <Row spacing={1.5} className={styles.bar2}>{heading}</Row>
+    <Row gap={12} className={styles.bar2}>{heading}</Row>
     <div className={`${edgeRow} ${styles.tabs}`}>{tabs}</div>
   </div>
 }

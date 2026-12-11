@@ -64,7 +64,7 @@ export function ProjectOverview({ instanceUrl, navigation, onOpenCommit, onOpenM
           <OverviewPanel actionLabel={t('project.overview.showAll')} empty={t('project.overview.noMergeRequests')} error={mergeRequests.error} hasData={Boolean(mergeRequests.data)} isEmpty={!mergeRequests.data?.length} loading={mergeRequests.loading} onAction={onShowMergeRequests} title={t('project.overview.openMergeRequests')}>
             {mergeRequests.data?.slice(0, PANEL_ROWS).map((mergeRequest) => <ListRow key={mergeRequest.iid} leading={<MergeRequestStateIcon state={mergeRequest.state} />} onOpen={() => onOpenMergeRequest?.({ iid: mergeRequest.iid, projectId: mergeRequest.projectId })}>
               <p className={`${text.body2} ${text.bold} ${text.truncate}`} title={mergeRequest.title}>{mergeRequest.title}</p>
-              <Row className={place.shrinkable} spacing={1}>
+              <Row className={place.shrinkable} gap={8}>
                 <span className={`${text.caption} ${text.muted} ${text.truncate} ${place.shrinkable}`}>!{mergeRequest.iid} · {mergeRequest.author.name}</span>
                 <RelativeTime value={mergeRequest.updatedAt} />
               </Row>
@@ -82,7 +82,7 @@ export function ProjectOverview({ instanceUrl, navigation, onOpenCommit, onOpenM
 function OverviewPanel({ actionLabel, children, empty, error, hasData, isEmpty, loading, onAction, title }: { actionLabel: string; children: ReactNode; empty: string; error: Error | null; hasData: boolean; isEmpty: boolean; loading: boolean; onAction?: () => void; title: string }) {
   const t = useT()
   return <section aria-label={title} className={`${panelFrame()} ${styles.panel}`}>
-    <Bar className={`${hairline('bottom')} ${styles.panelHeader}`} spacing={1}>
+    <Bar className={`${hairline('bottom')} ${styles.panelHeader}`} gap={8}>
       <h2 className={`${text.body2} ${text.bold} ${styles.panelTitle}`}>{title}</h2>
       {onAction ? <Button onClick={onAction} compact>{actionLabel}</Button> : null}
     </Bar>

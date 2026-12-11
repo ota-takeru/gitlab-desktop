@@ -1075,10 +1075,10 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
     {/* Changes takes the window's height below the header, and its code scrolls inside the diff; the other tabs scroll with the page. */}
     <section className={activeTab === 'changes' ? `${styles.screen} ${styles.changes}` : styles.screen} ref={sectionRef}>
       <header className={`${hairline('bottom', { position: false })} ${styles.header}`} data-sticky-header="true" ref={headerRef}>
-        <Bar className={styles.topBar} spacing={0.5}>
+        <Bar className={styles.topBar} gap={4}>
           {onBack ? <IconButton label={backLabel} onClick={onBack} tooltip={`${backLabel} (Esc)`}><ArrowBackRoundedIcon /></IconButton> : null}
           {/* Left: where this MR is and the icon tools for this page. Right: labelled actions. */}
-          <Row className={styles.place} spacing={0.5}>
+          <Row className={styles.place} gap={4}>
             <div className={styles.project}><Tooltip content={mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })}><TextLink onClick={onOpenProject} tone="inherit" truncate>{mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })}</TextLink></Tooltip></div>
             <p className={`${text.body2} ${text.muted} ${styles.noShrink}`}>!{mergeRequest.iid}</p>
             <IconButton label={t('mergeRequest.detail.copyLink')} onClick={() => void copyLink()} tooltip><LinkRoundedIcon /></IconButton>
@@ -1087,7 +1087,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
             <Tooltip content={refreshing ? t('mergeRequest.common.refreshing') : t('mergeRequest.detail.refreshTooltip')}><span><IconButton label={t('mergeRequest.detail.refresh')} disabled={refreshing} onClick={refreshAll}><RefreshRoundedIcon /></IconButton></span></Tooltip>
             {currentResult.stale ? <Tooltip content={t('mergeRequest.detail.staleTooltip')}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.savedAt}`}>{t('mergeRequest.common.savedAt', { time: formatFetchedAt(currentResult.snapshot?.fetchedAt) })}</span></Tooltip> : null}
           </Row>
-          <Row className={styles.noShrink} spacing={1}>
+          <Row className={styles.noShrink} gap={8}>
             {session && mergeRequestNotifications[0] ? <Tooltip content={mergeRequestNotifications.length > 1 ? t('mergeRequest.detail.markOneRead', { count: mergeRequestNotifications.length }) : t('mergeRequest.detail.markRead')}><span><MarkNotificationReadButton sessionId={session.id} todo={mergeRequestNotifications[0]} /></span></Tooltip> : null}
             {mergeRequest.state !== 'opened' ? null : approvalsResult.error && !approvalWriting ? <Tooltip content={t('mergeRequest.approval.loadFailed', { error: approvalsResult.error.message })}><span><Button disabled={retryingApprovals} onClick={() => void retryApprovals()} icon={<RefreshRoundedIcon />} kind="secondary">{retryingApprovals ? t('mergeRequest.approval.retrying') : t('mergeRequest.approval.retry')}</Button></span></Tooltip>
               : <Button disabled={approvalDisabled} onClick={() => void toggleApproval()} icon={myApproved ? <UndoRoundedIcon /> : <CheckRoundedIcon />} kind={myApproved || mergePrimary ? 'secondary' : 'primary'}>{approvalWriting === 'approve' ? t('mergeRequest.approval.approving') : approvalWriting === 'unapprove' ? t('mergeRequest.approval.revoking') : approvalsResult.loading && !approvals ? t('mergeRequest.common.checking') : myApproved ? t('mergeRequest.approval.revoke') : t('mergeRequest.approval.approve')}</Button>}
@@ -1099,7 +1099,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
         <Bar className={styles.tabBar}>
           <ReviewTabStrip label={t('mergeRequest.detail.tabs')} onChange={setActiveTab} value={selectedTab}>
             <Tab label={t('mergeRequest.detail.tabOverview')} value="overview" />
-            <Tab label={<Row spacing={1}><span>{t('mergeRequest.detail.tabDiscussion')}</span>{unresolvedCount > 0 ? <Tag aria-label={t('mergeRequest.detail.unresolvedCount', { count: unresolvedCount })} tone="warning" label={unresolvedCount} /> : null}</Row>} value="discussion" />
+            <Tab label={<Row gap={8}><span>{t('mergeRequest.detail.tabDiscussion')}</span>{unresolvedCount > 0 ? <Tag aria-label={t('mergeRequest.detail.unresolvedCount', { count: unresolvedCount })} tone="warning" label={unresolvedCount} /> : null}</Row>} value="discussion" />
             <Tab label={t('mergeRequest.detail.tabChanges')} value="changes" />
             <Tab label={t('mergeRequest.detail.tabPipelines')} value="pipelines" />
           </ReviewTabStrip>
@@ -1315,7 +1315,7 @@ export function BufferedReviewComposer({ onAddReviewers, onSetReviewers, ...prop
   const mentionedParticipants = (props.mentionParticipants ?? []).filter((user) => mentionedNames.includes(user.username.toLocaleLowerCase()))
   const onSubmitComment = (nextBody: string, thread: boolean, position?: Position) => flushBeforeSubmit(() => props.onSubmitComment(nextBody, thread, position))
   const onSaveDraft = (nextBody: string, position?: Position) => flushBeforeSubmit(() => props.onSaveDraft(nextBody, position))
-  return <div className={styles.composer}><ReviewComposer {...props} disabled={props.disabled || submitting} onChange={change} onDetachedAttachment={(markdown) => { appendComposerBuffer(props.bufferKey, markdown) }} onSaveDraft={onSaveDraft} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={place.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="muted">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <span className={`${text.caption} ${text.muted}`}>{persistenceLabel}</span> : null}{onSetReviewers && mentionedNames.length ? <Alert action={<Row spacing={0.5}>{onAddReviewers && mentionedParticipants.length ? <Button kind="neutral" disabled={props.disabled || props.pending} onClick={() => onAddReviewers(mentionedParticipants)}>{t('mergeRequest.composer.addMentionedReviewers', { count: mentionedParticipants.length, name: `@${mentionedParticipants[0].username}` })}</Button> : null}<Button kind="neutral" onClick={onSetReviewers}>{mentionedParticipants.length ? t('mergeRequest.composer.chooseReviewers') : t('mergeRequest.composer.setReviewers')}</Button></Row>} tone="info">{t('mergeRequest.composer.noReviewers')}</Alert> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</div>
+  return <div className={styles.composer}><ReviewComposer {...props} disabled={props.disabled || submitting} onChange={change} onDetachedAttachment={(markdown) => { appendComposerBuffer(props.bufferKey, markdown) }} onSaveDraft={onSaveDraft} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={place.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="muted">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <span className={`${text.caption} ${text.muted}`}>{persistenceLabel}</span> : null}{onSetReviewers && mentionedNames.length ? <Alert action={<Row gap={4}>{onAddReviewers && mentionedParticipants.length ? <Button kind="neutral" disabled={props.disabled || props.pending} onClick={() => onAddReviewers(mentionedParticipants)}>{t('mergeRequest.composer.addMentionedReviewers', { count: mentionedParticipants.length, name: `@${mentionedParticipants[0].username}` })}</Button> : null}<Button kind="neutral" onClick={onSetReviewers}>{mentionedParticipants.length ? t('mergeRequest.composer.chooseReviewers') : t('mergeRequest.composer.setReviewers')}</Button></Row>} tone="info">{t('mergeRequest.composer.noReviewers')}</Alert> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</div>
 }
 
 
@@ -1335,7 +1335,7 @@ function ReviewTabStrip({ children, label, onChange, value }: { children: ReactN
 const MergeRequestSummary = memo(function MergeRequestSummary({ approvedBy, mergeRequest, myApproved, onCopyHeadSha, onEditPeople, onOpenMerge, peopleDisabled }: { approvedBy: GitLabUser[]; mergeRequest: MergeRequest; myApproved: boolean; onCopyHeadSha: (sha: string) => Promise<void>; onEditPeople: (field: 'assignees' | 'reviewers') => void; onOpenMerge: () => void; peopleDisabled: boolean }) {
   const t = useT()
   return <>
-    <Row align="top" className={styles.titleRow} spacing={1}>
+    <Row align="top" className={styles.titleRow} gap={8}>
       <Tooltip delay="slow" content={mergeRequest.title}><h1 className={`${text.h1} ${text.clamp2} ${styles.title}`}>{mergeRequest.title}</h1></Tooltip>
     </Row>
     <Row className={styles.summary}>

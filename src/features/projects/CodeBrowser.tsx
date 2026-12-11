@@ -93,7 +93,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
         navigation={navigation}
         title={t('project.code.title', { project: projectName })}
       >
-        <Row className={place.shrinkable} spacing={1}>
+        <Row className={place.shrinkable} gap={8}>
           <BranchSelect branches={branches.data} onChange={(next) => onNavigate({ path: '', ...(next ? { ref: next } : {}) })} value={ref} />
           <Breadcrumbs label={t('project.code.location')} className={place.shrinkable} maxItems={6}>
             {segments.length || file ? <TextLink onClick={() => openFolder('')}>{projectName}</TextLink> : <p className={`${text.body2} ${text.ink}`}>{projectName}</p>}
@@ -146,7 +146,7 @@ function TreeRow({ entry, onOpenFile, onOpenFolder }: { entry: TreeEntry; onOpen
   const icon = entry.type === 'tree' ? <FolderOutlinedIcon className={`${layout.rowIcon} ${layout.placeIcon}`} /> : entry.type === 'commit' ? <LinkRoundedIcon className={layout.rowIcon} /> : <InsertDriveFileOutlinedIcon className={layout.rowIcon} />
   // A submodule points at another repository, so it has nothing to open here.
   return <ListRow disabled={entry.type === 'commit'} leading={icon} onOpen={entry.type === 'tree' ? onOpenFolder : onOpenFile}>
-    <Row className={place.shrinkable} spacing={1}>
+    <Row className={place.shrinkable} gap={8}>
       <p className={`${text.body2} ${text.code} ${text.truncate} ${place.shrinkable}`}>{entry.name}</p>
       {entry.type === 'commit' ? <span className={`${text.caption} ${text.muted}`}>{t('project.code.submodule')}</span> : null}
     </Row>

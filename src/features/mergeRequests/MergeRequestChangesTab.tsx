@@ -568,9 +568,9 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
   const readOnlyNote = selected ? t('review.changes.commitNote') : showingLocal ? t(local?.scope === 'uncommitted' ? 'review.changes.localUncommittedNote' : typeof local?.scope === 'object' ? 'review.changes.localCommitNote' : local?.from ? 'review.changes.localRangeNote' : 'review.changes.localNote') : versions.compareFrom ? t('review.changes.rangeNote') : null
   const hasTags = ordered.some((commit) => commit.id !== head && versionLabel(commit.id))
   return <div className={styles.timeline}>
-    <Row className={styles.scrollLine} spacing={0.5}>
+    <Row className={styles.scrollLine} gap={4}>
       <div aria-label={t('review.changes.compareTarget')} className={styles.scroller} onKeyDown={moveFocus} ref={scrollerRef} role="toolbar">
-        <Row onLostPointerCapture={() => endGesture(true)} onMouseLeave={() => setHoverCell(-1)} onPointerCancel={() => endGesture(false)} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => endGesture(true)} className={hasTags ? `${styles.row} ${styles.withTags}` : styles.row} ref={rowRef} spacing={ROW_GAP / 8}>
+        <Row onLostPointerCapture={() => endGesture(true)} onMouseLeave={() => setHoverCell(-1)} onPointerCancel={() => endGesture(false)} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => endGesture(true)} className={hasTags ? `${styles.row} ${styles.withTags}` : styles.row} ref={rowRef} gap={ROW_GAP}>
           {/* One tinted piece per commit, 2px apart, each with the same corners, so even the whole MR reads as separate commits. */}
           {shownBand && range ? pieces(shownBand).map((piece) => <div aria-hidden className={preview ? `${styles.piece} ${styles.still}` : styles.piece} key={piece.key} style={{ height: shownBand.height, left: piece.left, top: shownBand.top, width: piece.width }} />) : null}
           {aimedBand ? <div aria-hidden className={`${styles.aimed} ${activeAim?.side === 'start' ? styles.growLeft : styles.growRight} ${frame({ tone: 'primary' })}`} key={activeAim?.side} style={{ height: aimedBand.height, left: aimedBand.left, top: aimedBand.top, width: aimedBand.width }} /> : null}
@@ -580,7 +580,7 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
       {scrollable ? <Tooltip content={t('review.changes.scrollLeftTooltip')}><span><IconButton label={t('review.changes.scrollLeft')} disabled={!overflow.left} onClick={() => scrollBy(-1)}><ChevronLeftRoundedIcon /></IconButton></span></Tooltip> : null}
       {scrollable ? <Tooltip content={t('review.changes.scrollRightTooltip')}><span><IconButton label={t('review.changes.scrollRight')} disabled={!overflow.right} onClick={() => scrollBy(1)}><ChevronRightRoundedIcon /></IconButton></span></Tooltip> : null}
     </Row>
-    <Row className={styles.statusLine} spacing={1.5}>
+    <Row className={styles.statusLine} gap={12}>
       <Pressable aria-pressed={whole} className={`${styles.box} ${styles.whole}`} onClick={() => { setAnchorSha(null); onSelect(null) }} {...box(false)}>{t('review.changes.wholeMr')}</Pressable>
       <span className={`${text.caption} ${text.muted}`}>
         {selected ? t('review.changes.showingCommit') : t('review.changes.showing')} <span className={`${text.code} ${styles.showing}`}>{selected ? shortSha(selected) : status}</span>

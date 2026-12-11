@@ -628,7 +628,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
         {/* In a narrow window an expanded navigation lies over the page, like the peek, instead of taking its width. */}
         <PeekingNavigation collapsed={sidebarIsCollapsed} onPin={expandSidebar} overlays={isNarrowNav && !sidebarIsCollapsed} resizeHandle={sidebarIsCollapsed || isNarrowNav ? null : <SidebarResizeHandle onResize={setSidebarWidth} onResizingChange={setResizing} width={sidebarWidth} />} resizing={resizing} slotWidth={sidebarIsCollapsed || isNarrowNav ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} width={sidebarWidth}>
         {({ collapsed: navCollapsed, foldForNotifications, stopPeek }) => <>
-          <Row sx={{ justifyContent: navCollapsed ? 'center' : 'flex-start', minHeight: 36, mb: 1 }}>
+          <Row className={navCollapsed ? `${styles.navHeader} ${styles.navHeaderCollapsed}` : styles.navHeader}>
             <Tooltip side="right" content={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}>
               <IconButton
                 label={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}
@@ -969,7 +969,7 @@ function CacheSettings({ sessionId }: { sessionId: string | null }) {
   return <Stack spacing={1.5}>
     <Dialog size="fit" open={discarding}><DialogTitle>{t('settings.data.discard.progressTitle')}</DialogTitle><DialogBody><Typography variant="body2">{t('settings.data.discard.progress')}</Typography></DialogBody></Dialog>
     <Typography color="textSecondary" variant="body2">{t('settings.data.note')}</Typography>
-    <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+    <Row className={styles.dataActions} gap={8}>
       <Button disabled={!sessionId} onClick={() => void clear()} kind="secondary">{t('settings.data.clearCache')}</Button>
       <Button kind="secondary" danger disabled={discarding} onClick={() => void discardInputs()}>{t('settings.data.discard.button')}</Button>
     </Row>
@@ -1005,7 +1005,7 @@ const MergeRequestRoute = memo(function MergeRequestRoute({ backLabel, focusNote
     if (lookup.loading) return <MergeRequestSkeleton />
     const failure = describeMergeRequestFailure(lookup.error)
     return <PaneEmpty description={failure.description} title={failure.title}>
-      <Row spacing={1}>
+      <Row gap={8}>
         {failure.retry ? <Button onClick={lookup.refresh} kind="secondary">{t('app.mergeRequest.retry')}</Button> : null}
         <Button onClick={onBack} icon={<ArrowBackRoundedIcon />}>{backLabel}</Button>
       </Row>
@@ -1039,7 +1039,7 @@ function MergeRequestSkeleton() {
   useEffect(() => holdScreen?.(), [holdScreen])
   const bar = (width: number | string, height = 12) => <Box sx={{ bgcolor: 'action.hover', borderRadius: 1, height, width }} />
   return <Box aria-live="polite" role="status" sx={{ ...delayedRevealSx, ...hairline('bottom'), px: { md: 3, xs: 2 }, pb: 1.5, pt: 1.5 }}>
-    <Row spacing={1} sx={{ minHeight: 32 }}>
+    <Row className={styles.loadingRow} gap={8}>
       <Typography color="textSecondary" variant="caption">{t('app.mergeRequest.loading')}</Typography>
     </Row>
     <Stack spacing={1.5} sx={{ mt: 1 }}>

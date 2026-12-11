@@ -1,16 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import type { Diff } from '../../types/gitlab'
 import { DiffViewer } from './DiffViewer'
 import { FullFileView } from './FullFileView'
 import { parseDiff } from './diffParser'
 import { DiffShownPlacesContext, type ShownPlace } from './diffViewPrefs'
 
-const theme = createAppTheme('light')
 function parsed(oldPath: string, diff: string) {
   const result = parseDiff(diff, oldPath, oldPath)
   expect(result.status).toBe('valid')
@@ -19,18 +16,18 @@ function parsed(oldPath: string, diff: string) {
 
 describe('full-file wrapping', () => {
   it('keeps long lines on one line with a sideways bar when wrapping is off', () => {
-    const { container, rerender } = render(<ThemeProvider theme={theme}><FullFileView content={'const a = 1\n'} language="typescript" loading={false} path="a.ts" /></ThemeProvider>)
+    const { container, rerender } = render(<FullFileView content={'const a = 1\n'} language="typescript" loading={false} path="a.ts" />)
     const code = () => container.querySelector<HTMLElement>('[data-testid="file-line"] .file-code')!
     expect(getComputedStyle(code()).whiteSpace).toBe('pre-wrap')
     expect(screen.queryByTestId('diff-scrollbar')).toBeNull()
-    rerender(<ThemeProvider theme={theme}><FullFileView content={'const a = 1\n'} language="typescript" loading={false} path="a.ts" wrap={false} /></ThemeProvider>)
+    rerender(<FullFileView content={'const a = 1\n'} language="typescript" loading={false} path="a.ts" wrap={false} />)
     expect(getComputedStyle(code()).whiteSpace).toBe('pre')
     expect(screen.getByTestId('diff-scrollbar')).toBeInTheDocument()
   })
 
   it('shows the source of a rendered file when the caller keeps that choice', () => {
     const onShowSourceChange = vi.fn()
-    render(<ThemeProvider theme={theme}><FullFileView content={'# Title\n'} language="markdown" loading={false} onShowSourceChange={onShowSourceChange} path="a.md" showSource /></ThemeProvider>)
+    render(<FullFileView content={'# Title\n'} language="markdown" loading={false} onShowSourceChange={onShowSourceChange} path="a.md" showSource />)
     expect(screen.getAllByTestId('file-line')).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'Markdownをレンダリング' }))
     expect(onShowSourceChange).toHaveBeenCalledWith(false)
@@ -41,7 +38,7 @@ describe('full-file diff context', () => {
   it('keeps rendered Markdown, highlights added text and shows old deletions at the edit', () => {
     const content = '# Guide\n\n## **New section**\n\nKeep this paragraph\n\n## Other section\n\nUnchanged'
     const lines = parsed('docs/guide.md', '@@ -3,1 +3,1 @@\n-## Old section\n+## **New section**\n')
-    render(<ThemeProvider theme={theme}><FullFileView content={content} diffLines={lines} language="markdown" loading={false} path="docs/guide.md" targetLine={3} /></ThemeProvider>)
+    render(<FullFileView content={content} diffLines={lines} language="markdown" loading={false} path="docs/guide.md" targetLine={3} />)
     const area = screen.getByLabelText('Markdownプレビュー')
     const added = within(area).getByRole('heading', { name: 'New section' })
     expect(added).toHaveAttribute('data-review-change', 'add')
@@ -58,7 +55,7 @@ describe('full-file diff context', () => {
 
   it('renders an HTML file in a frame without scripts and switches to its source', () => {
     const content = '<h1>Title</h1>\n<script>alert(1)</script>'
-    render(<ThemeProvider theme={theme}><FullFileView content={content} language="html" loading={false} path="site/index.HTML" /></ThemeProvider>)
+    render(<FullFileView content={content} language="html" loading={false} path="site/index.HTML" />)
     const frame = screen.getByTitle('HTMLプレビュー')
     expect(frame.tagName).toBe('IFRAME')
     expect(frame).toHaveAttribute('sandbox', '')
@@ -74,7 +71,7 @@ describe('full-file diff context', () => {
   it('opens a 1,201-line source file at the matching paged line and marks the change', () => {
     const code = Array.from({ length: 1400 }, (_, i) => i === 1200 ? 'NEW' : `line ${i + 1}`).join('\n')
     const lines = parsed('src/large.ts', '@@ -1201 +1201 @@\n-OLD\n+NEW\n')
-    render(<ThemeProvider theme={theme}><FullFileView content={code} diffLines={lines} language="typescript" loading={false} path="src/large.ts" targetLine={1201} /></ThemeProvider>)
+    render(<FullFileView content={code} diffLines={lines} language="typescript" loading={false} path="src/large.ts" targetLine={1201} />)
     const rows = screen.getAllByTestId('file-line')
     expect(rows[0]).toHaveAttribute('data-file-line', '1001')
     expect(rows[200]).toHaveAttribute('data-file-line', '1201')
@@ -94,7 +91,7 @@ describe('full-file diff context', () => {
       const [view, setView] = useState<'diff' | 'file'>('diff')
       return <DiffViewer diffs={[diff]} fileContent={content} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={setView} selectedFile={diff.newPath} selectedPosition={undefined} view={view} />
     }
-    const view = render(<ThemeProvider theme={theme}><Harness /></ThemeProvider>)
+    const view = render(<Harness />)
     const marks = Array.from(view.container.querySelectorAll<HTMLElement>('[data-file-anchor]'))
     expect(marks.map((node) => node.dataset.fileAnchor)).toEqual(['10', '1201'])
     const rect = (top: number, bottom: number): DOMRect => ({
@@ -113,7 +110,7 @@ describe('full-file diff context', () => {
 
   it('does not imply stale or inconsistent diff annotations are accurate', () => {
     const lines = parsed('src/code.ts', '@@ -1 +1 @@\n-old\n+expected\n')
-    render(<ThemeProvider theme={theme}><FullFileView content={'different'} diffLines={lines} language="typescript" loading={false} targetLine={1} /></ThemeProvider>)
+    render(<FullFileView content={'different'} diffLines={lines} language="typescript" loading={false} targetLine={1} />)
     expect(screen.getByRole('status')).toHaveTextContent('差分の行が一致しない')
     expect(screen.getByTestId('file-line')).not.toHaveAttribute('data-change')
     expect(screen.queryByTestId('file-deletion')).not.toBeInTheDocument()
@@ -126,7 +123,7 @@ describe('full-file diff context', () => {
       const [view, setView] = useState<'diff' | 'file'>('diff')
       return <DiffViewer diffs={[diff]} fileContent={content} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={setView} selectedFile={diff.newPath} selectedPosition={undefined} view={view} />
     }
-    render(<ThemeProvider theme={theme}><Harness /></ThemeProvider>)
+    render(<Harness />)
     expect(screen.getAllByTestId('diff-line')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'ファイル全体' }))
     const rows = screen.getAllByTestId('file-line')
@@ -162,7 +159,7 @@ describe('full-file diff context', () => {
     it('keeps the Markdown block or source line at the top in place when switching between them', () => {
       const content = Array.from({ length: 30 }, (_, index) => `para ${index * 2 + 1}`).join('\n\n')
       const lines = parsed('docs/guide.md', '@@ -1 +1 @@\n-old\n+para 1\n')
-      render(<ThemeProvider theme={theme}><FullFileView content={content} diffLines={lines} language="markdown" loading={false} path="docs/guide.md" targetLine={1} /></ThemeProvider>, { container: scroller })
+      render(<FullFileView content={content} diffLines={lines} language="markdown" loading={false} path="docs/guide.md" targetLine={1} />, { container: scroller })
       vi.mocked(Element.prototype.scrollIntoView).mockClear()
 
       // Block 11 is the first one below the top (at 40px); its source line goes to the same place.
@@ -176,7 +173,7 @@ describe('full-file diff context', () => {
 
     it('keeps the place in rendered Markdown that has no diff marks or Blame', () => {
       const content = Array.from({ length: 30 }, (_, index) => `para ${index * 2 + 1}`).join('\n\n')
-      render(<ThemeProvider theme={theme}><FullFileView content={content} language="markdown" loading={false} path="README.md" /></ThemeProvider>, { container: scroller })
+      render(<FullFileView content={content} language="markdown" loading={false} path="README.md" />, { container: scroller })
       expect(screen.getByText('para 11').closest('[data-source-start]')).toHaveAttribute('data-source-start', '11')
       expect(document.querySelector('[data-review-change]')).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: 'Markdownのソースを表示' }))
@@ -188,7 +185,7 @@ describe('full-file diff context', () => {
       const diff: Diff = { collapsed: false, deletedFile: false, diff: '@@ -18,5 +18,6 @@\n line 18\n line 19\n+line 20\n line 21\n line 22\n line 23\n', newFile: false, newPath: 'src/a.ts', oldPath: 'src/a.ts', renamedFile: false, tooLarge: false }
       function Harness() {
         const [view, setView] = useState<'diff' | 'file'>('diff')
-        return <ThemeProvider theme={theme}><DiffViewer diffs={[diff]} fileContent={content} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={setView} selectedFile="src/a.ts" selectedPosition={undefined} view={view} /></ThemeProvider>
+        return <DiffViewer diffs={[diff]} fileContent={content} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={setView} selectedFile="src/a.ts" selectedPosition={undefined} view={view} />
       }
       render(<Harness />, { container: scroller })
       vi.mocked(Element.prototype.scrollIntoView).mockClear()
@@ -205,7 +202,7 @@ describe('full-file diff context', () => {
       function Harness() {
         const [file, setFile] = useState('src/a.ts')
         choose = setFile
-        return <ThemeProvider theme={theme}><DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={setFile} onViewChange={vi.fn()} selectedFile={file} selectedPosition={undefined} view="diff" /></ThemeProvider>
+        return <DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={setFile} onViewChange={vi.fn()} selectedFile={file} selectedPosition={undefined} view="diff" />
       }
       render(<Harness />, { container: scroller })
       // Row 18 of a.ts is at the top (140px) when another file is chosen.
@@ -228,7 +225,7 @@ describe('full-file diff context', () => {
         // A commit, a range or the whole MR is drawn by a new viewer, as the changes tab does.
         const [revision, setRevision] = useState('mr')
         show = setRevision
-        return <ThemeProvider theme={theme}><DiffShownPlacesContext.Provider value={places}><DiffViewer key={revision} diffs={diffs} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} revision={revision} selectedFile="src/a.ts" selectedPosition={undefined} view="diff" /></DiffShownPlacesContext.Provider></ThemeProvider>
+        return <DiffShownPlacesContext.Provider value={places}><DiffViewer key={revision} diffs={diffs} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} revision={revision} selectedFile="src/a.ts" selectedPosition={undefined} view="diff" /></DiffShownPlacesContext.Provider>
       }
       render(<Harness />, { container: scroller })
       // Row 18 is at the top (140px) of the whole MR's a.ts when a commit is shown.
@@ -248,7 +245,7 @@ describe('full-file diff context', () => {
     it('does not note the line shown while its tab is left for another one fading in over it', () => {
       const diffs: Diff[] = [{ collapsed: false, deletedFile: false, diff: '@@ -18,5 +18,6 @@\n line 18\n line 19\n+line 20\n line 21\n line 22\n line 23\n', newFile: false, newPath: 'src/a.ts', oldPath: 'src/a.ts', renamedFile: false, tooLarge: false }]
       const places = new Map<string, ShownPlace>()
-      const view = (active: boolean) => <ThemeProvider theme={theme}><DiffShownPlacesContext.Provider value={places}><div data-screen-active={active ? 'true' : 'false'}><DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/a.ts" selectedPosition={undefined} view="diff" /></div></DiffShownPlacesContext.Provider></ThemeProvider>
+      const view = (active: boolean) => <DiffShownPlacesContext.Provider value={places}><div data-screen-active={active ? 'true' : 'false'}><DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/a.ts" selectedPosition={undefined} view="diff" /></div></DiffShownPlacesContext.Provider>
       const { rerender } = render(view(false), { container: scroller })
       // The scroll is the other tab's, which shares the page's scroll.
       fireEvent.scroll(scroller)
@@ -263,7 +260,7 @@ describe('full-file diff context', () => {
       const diff: Diff = { collapsed: false, deletedFile: false, diff: '@@ -18,5 +18,6 @@\n line 18\n line 19\n+line 20\n line 21\n line 22\n line 23\n', newFile: false, newPath: 'src/a.ts', oldPath: 'src/a.ts', renamedFile: false, tooLarge: false }
       function Harness() {
         const [view, setView] = useState<'diff' | 'file'>('file')
-        return <ThemeProvider theme={theme}><DiffViewer diffs={[diff]} fileContent={content} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={setView} selectedFile="src/a.ts" selectedPosition={undefined} view={view} /></ThemeProvider>
+        return <DiffViewer diffs={[diff]} fileContent={content} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={setView} selectedFile="src/a.ts" selectedPosition={undefined} view={view} />
       }
       render(<Harness />, { container: scroller })
       // Line 20 is at the top of the whole file; its diff row (at 600px) is brought to the top.

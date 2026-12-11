@@ -1,0 +1,13 @@
+/* The connected instance and its buttons, at the two ends of the row (ConnectionView.tsx). */
+.connected {
+  justify-content: space-between;
+}
+
+.instance {
+  min-width: 0;
+}
+
+/* The token form's buttons, at the end. */
+.formActions {
+  justify-content: flex-end;
+}

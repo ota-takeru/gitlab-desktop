@@ -1,8 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import type { Draft, GitLabUser, Note } from '../../types/gitlab'
 import { DiscussionList } from './DiscussionList'
 import { DraftList } from './DraftList'
@@ -32,7 +30,7 @@ describe('mentions while editing', () => {
 
   it('offers the MR participants in an own comment being edited', () => {
     const note: Note = { author: currentUser, body: '元の本文', createdAt: '2026-01-01T00:00:00.000Z', id: 'note-1', position: null, resolvable: false, resolved: false, system: false }
-    render(<ThemeProvider theme={createAppTheme('dark')}><DiscussionList currentUserId={currentUser.id} discussions={[{ id: 'discussion-1', individualNote: false, notes: [note] }]} mentionParticipants={participants} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} sessionId="session-1" /></ThemeProvider>)
+    render(<DiscussionList currentUserId={currentUser.id} discussions={[{ id: 'discussion-1', individualNote: false, notes: [note] }]} mentionParticipants={participants} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} sessionId="session-1" />)
 
     fireEvent.click(screen.getByRole('button', { name: '自分のコメント「元の本文」を編集' }))
     const textbox = screen.getByRole('textbox', { name: 'コメントを編集' })
@@ -52,7 +50,7 @@ describe('mentions while editing', () => {
   it('shows which mentions in an own comment being edited name a user', async () => {
     queryGitLab.mockImplementation(async ({ query }: { query: { username: string } }) => ({ data: query.username === 'sato' ? { id: 'user-3', name: '佐藤', username: 'sato' } : null }))
     const note: Note = { author: currentUser, body: '@ota @sato @nobody', createdAt: '2026-01-01T00:00:00.000Z', id: 'note-1', position: null, resolvable: false, resolved: false, system: false }
-    const view = render(<ThemeProvider theme={createAppTheme('dark')}><DiscussionList currentUserId={currentUser.id} discussions={[{ id: 'discussion-1', individualNote: false, notes: [note] }]} mentionParticipants={participants} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} sessionId="session-1" /></ThemeProvider>)
+    const view = render(<DiscussionList currentUserId={currentUser.id} discussions={[{ id: 'discussion-1', individualNote: false, notes: [note] }]} mentionParticipants={participants} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} sessionId="session-1" />)
 
     fireEvent.click(screen.getByRole('button', { name: '自分のコメント「@ota @sato @nobody」を編集' }))
     // A participant counts at once; the others once GitLab has answered.

@@ -67,7 +67,7 @@ function TabSection({ children, items, label, onMove, subheader }: { children: (
 }
 
 function SectionHeading({ action, children }: { action?: React.ReactNode; children: React.ReactNode }) {
-  return <Row className={styles.sectionHeading} component="li">
+  return <Row className={styles.sectionHeading} as="li">
     <span className={`${text.overline} ${text.muted}`}>{children}</span>
     {action}
   </Row>

@@ -77,8 +77,8 @@ export const DiffOutlineList = memo(function DiffOutlineList({ locate, onSelect,
     {outline.entries.map((entry, index) => {
       const current = index === active
       return <Pressable aria-current={current ? 'location' : undefined} aria-label={t('review.diff.outline.entry', { label: entry.label, line: String(entry.line) })} className={[navItem, styles.entry, entry.nested ? styles.nested : ''].join(' ')} data-selected={current ? 'true' : undefined} key={`${entry.kind}:${entry.lineIndex}`} onClick={() => { chosen.current = index; setActive(index); onSelect(entry) }} title={entry.label}>
-        {entry.kind === 'hunk' ? <Row spacing={1}><span className={`${text.caption} ${text.muted} ${text.code}`}>{entry.line}</span>{entry.counts ? <LineCounts {...entry.counts} /> : null}</Row> : null}
-        <Row align="top" className={styles.line} spacing={0.5}>
+        {entry.kind === 'hunk' ? <Row gap={8}><span className={`${text.caption} ${text.muted} ${text.code}`}>{entry.line}</span>{entry.counts ? <LineCounts {...entry.counts} /> : null}</Row> : null}
+        <Row align="top" className={styles.line} gap={4}>
           {entry.kind === 'definition' ? <span aria-hidden className={`${text.caption} ${text.muted} ${text.code} ${styles.lineNumber}`}><span className={LINE_COLOR[entry.lineKind]}>{LINE_MARK[entry.lineKind]}</span>{entry.line}</span> : null}
           {/* Two lines tell most entries apart; the title has the rest. */}
           <span className={`${text.caption} ${text.code} ${text.clamp2} ${styles.label}${entry.kind === 'hunk' ? ` ${text.bold}` : ''}`}>{entry.label}</span>

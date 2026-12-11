@@ -18,6 +18,7 @@ import { GitLabUserAvatar } from '../shared/GitLabUserAvatar'
 import type { MrRef } from '../shared/personalWorkspace'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { Row } from '../../components/Row'
+import styles from './UserView.module.css'
 
 export type UserTab = 'mrs' | 'projects'
 
@@ -28,7 +29,7 @@ export function UserNavigation({ onTabChange, sessionId, status, tab, user }: { 
     heading={<>
       <GitLabUserAvatar sessionId={sessionId} size={24} user={user} />
       {/* Name and username share one baseline. */}
-      <Tooltip content={`${user.name} @${user.username}`}><Row spacing={1} sx={{ flexShrink: 1, minWidth: 0 }}>
+      <Tooltip content={`${user.name} @${user.username}`}><Row className={styles.name} gap={8}>
         <Typography component="div" noWrap sx={{ minWidth: 0 }} variant="h1">{user.name || user.username}</Typography>
         <Typography color="textSecondary" component="div" noWrap sx={{ flexShrink: 0 }} variant="caption">@{user.username}{status ? ` · ${status}` : ''}</Typography>
       </Row></Tooltip>

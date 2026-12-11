@@ -101,7 +101,7 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
   return (
     // The overview's reading width, so on a wide window a job's duration and actions stay near its name.
     <div className={styles.tab}>
-      <Bar className={styles.header} spacing={1}>
+      <Bar className={styles.header} gap={8}>
         <h2 className={`${text.overline} ${text.muted}`}>{t('mergeRequest.pipelines.heading')}</h2>
         <span className={`${text.caption} ${text.muted}`} role="status">
           {list.refreshing ? t('mergeRequest.common.refreshing') : list.stale ? t('mergeRequest.common.savedAt', { time: formatFetchedAt(list.snapshot?.fetchedAt) }) : ''}
@@ -121,7 +121,7 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
                 const current = item.id === selected?.id
                 return (
                   <Pressable aria-current={current ? 'true' : undefined} className={`${navItem} ${styles.pipeline}`} data-selected={current ? 'true' : undefined} key={item.id} onClick={() => setSelectedId(item.id)}>
-                    <Row className={styles.pipelineLine} spacing={1}>
+                    <Row className={styles.pipelineLine} gap={8}>
                       <PipelineStatus status={item.status} />
                       <span className={`${text.caption} ${text.muted}`}>#{item.id}</span>
                     </Row>
@@ -200,9 +200,9 @@ function JobRow({ disabled, job, onCancel, onOpenUrl, onPlay, onRetry, onSelect,
     </>
   )
   return (
-    <Bar className={styles.jobRow} component="li">
+    <Bar className={styles.jobRow} as="li">
       {bridge
-        ? <Row className={styles.bridge} spacing={1}>{summary}</Row>
+        ? <Row className={styles.bridge} gap={8}>{summary}</Row>
         : <Pressable aria-label={t('mergeRequest.jobs.showLog', { name: job.name })} aria-pressed={selected} className={`${navItem} ${styles.job}`} data-selected={selected ? 'true' : undefined} onClick={onSelect}>{summary}</Pressable>}
       <Row className={styles.jobActions}>
         {bridge && job.downstreamPipeline ? <>

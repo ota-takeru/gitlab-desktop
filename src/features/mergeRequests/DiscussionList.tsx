@@ -364,7 +364,7 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
   // The older pages are loaded where they belong: above the threads read, or below a thread read on its own.
   const detachedShown = visibleDiscussions.some(({ discussion }) => discussion.id === detachedDiscussionId)
   const olderRow = older && (older.hasOlder || older.loading || older.limitReached || older.error) ? (
-    <Row className={styles.olderRow} spacing={1}>
+    <Row className={styles.olderRow} gap={8}>
       {older.loading ? <span className={`${text.caption} ${text.muted}`} role="status">{t('review.discussion.older.loading')}</span>
         : older.error ? <><span className={`${text.caption} ${text.error}`}>{t('review.discussion.older.error', { message: older.error })}</span><Button onClick={older.onRetry}>{t('review.discussion.older.retry')}</Button></>
           : older.hasOlder ? <Button onClick={() => { const host = findScrollContainer(listRef.current); if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
@@ -384,7 +384,7 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
           <ToggleGroupItem value="all">{t('review.discussion.filter.all')}</ToggleGroupItem>
           <ToggleGroupItem value="unresolved">{t('review.discussion.filter.unresolved')}</ToggleGroupItem>
         </ToggleGroup>
-        <Row className={styles.wrap} spacing={0.5}>
+        <Row className={styles.wrap} gap={4}>
           {latestNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(latestNote)}>{t('review.discussion.latest')}</Button> : null}
           {earliestUnreadNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(earliestUnreadNote)}>{t('review.discussion.unread')} <CountBadge className={styles.unreadCount} count={unreadNotes.length} label={String(unreadNotes.length)} /></Button> : null}
           {onMarkRead ? <Button disabled={disabled || unreadNotes.length === 0} onClick={() => onMarkRead(loadedCommentNotes.map(({ note }) => note))}>{t('review.discussion.markRead')}</Button> : null}
@@ -422,8 +422,8 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
           <article className={`${panelFrame(resolved ? {} : { tone: 'strong' })} ${styles.thread}`} key={discussion.id} data-discussion-id={discussion.id}>
             <DeferredThread estimatedHeight={isCollapsed ? THREAD_HEADER_HEIGHT : THREAD_HEADER_HEIGHT + noteRows.length * ESTIMATED_NOTE_HEIGHT} firstNoteId={isCollapsed ? undefined : firstNote?.id} queue={revealQueue} wait={waitingThreads.has(discussion.id) && !needed}>
             {isThreadCollapsible(notes) ? (
-              <Bar className={isCollapsed ? styles.threadHeader : `${hairline('bottom')} ${styles.threadHeader}`} spacing={1}>
-                <Row className={styles.threadTitle} spacing={1}>
+              <Bar className={isCollapsed ? styles.threadHeader : `${hairline('bottom')} ${styles.threadHeader}`} gap={8}>
+                <Row className={styles.threadTitle} gap={8}>
                   {position ? <InsertDriveFileOutlinedIcon className={styles.threadIcon} fontSize="inherit" /> : <ForumOutlinedIcon className={styles.threadIcon} fontSize="inherit" />}
                   {/* A long path gives way with an ellipsis (full path in the tooltip) rather than run under the controls. */}
                   {position && positionLabel ? <Tooltip describes content={positionLabel}>{onOpenPosition ? (
@@ -439,7 +439,7 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
                   {position && position.headSha !== headSha && headSha && sessionId && projectId ? <CommentChangeStatus headSha={headSha} iid={iid} position={position} projectId={projectId} sessionId={sessionId} /> : null}
                   {isCollapsed && firstNote ? <Tooltip describes content={plainExcerpt(firstNote.body, 300)}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.excerpt}`}>— {firstNote.author.name}: {plainExcerpt(firstNote.body, 80)}</span></Tooltip> : null}
                 </Row>
-                <Row className={styles.noShrink} spacing={1}>
+                <Row className={styles.noShrink} gap={8}>
                   {canResolve ? <ResolveToggle disabled={disabled} onToggle={(resolve) => void onResolve(discussion, resolve).then((ok) => { if (ok) setCollapsedThreads((current) => ({ ...current, [discussion.id]: resolve })) })} resolved={resolved} /> : null}
                   <Button
                     aria-expanded={!isCollapsed}
@@ -486,12 +486,12 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
             </ol>
             </div></div> : null}
             {/* A folded thread shows only its header; replying starts from the open thread. */}
-            {!isCollapsed ? <Row className={`${hairline('top')} ${styles.replyBar}`} spacing={1}>
+            {!isCollapsed ? <Row className={`${hairline('top')} ${styles.replyBar}`} gap={8}>
               {replying ? <div className={styles.replyComposer}>{replyComposer}</div> : (
                 <Button disabled={disabled} onClick={() => onReply(discussion)} icon={<ReplyRoundedIcon />}>{t('review.discussion.reply')}</Button>
               )}
               {notePageCount > 1 ? (
-                <Row className={styles.notePager} spacing={0.25}>
+                <Row className={styles.notePager} gap={2}>
                   <Button aria-label={t('review.discussion.previousComments', { thread: threadLabel })} disabled={disabled || paginationDisabled || notePage <= 1} onClick={() => updatePreservingScroll(() => setNotePages((current) => ({ ...current, [discussion.id]: notePage - 1 })))}>{t('review.diff.page.previous')}</Button>
                   <span className={`${text.caption} ${text.muted}`}>{t('review.discussion.commentRange', { start: noteRangeStart(notePage, NOTES_PER_PAGE), end: noteRangeEnd(notePage, NOTES_PER_PAGE, notes.length), total: notes.length })}</span>
                   <Button aria-label={t('review.discussion.nextComments', { thread: threadLabel })} disabled={disabled || paginationDisabled || notePage >= notePageCount} onClick={() => updatePreservingScroll(() => setNotePages((current) => ({ ...current, [discussion.id]: notePage + 1 })))}>{t('review.diff.page.next')}</Button>
@@ -571,8 +571,8 @@ const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabl
     >
       <div className={firstLine(6)}><GitLabUserAvatar sessionId={sessionId} user={note.author} /></div>
       <div className={styles.noteMain}>
-        <Bar className={styles.noteHeader} spacing={1}>
-          <Row className={styles.noteMeta} spacing={1}>
+        <Bar className={styles.noteHeader} gap={8}>
+          <Row className={styles.noteMeta} gap={8}>
             <p className={`${text.body2} ${text.bold} ${text.breakAnywhere}`}><GitLabUserLink user={note.author} /></p>
             <span className={`${text.caption} ${text.muted} ${text.breakAnywhere}`}>@{note.author.username}</span>
             {own ? <span className={`${text.caption} ${text.muted}`}>{t('review.note.own')}</span> : null}
@@ -661,7 +661,7 @@ function NoteEditor({ bufferKey, disabled, mentionParticipants, note, onClose, o
       />
       {mentionPopup}
       {attachmentStatus}
-      <Row className={styles.editorActions} spacing={1}>
+      <Row className={styles.editorActions} gap={8}>
         <span className={`${text.caption} ${text.muted} ${styles.hint}`}>{t('review.editor.hint')}</span>
         <Button disabled={saving} onClick={() => void cancel()}>{t('review.editor.cancel')}</Button>
         <Button disabled={!body.trim() || disabled || saving || uploading} onClick={() => void save()} kind="primary">{saving ? t('review.editor.saving') : t('review.editor.save')}</Button>

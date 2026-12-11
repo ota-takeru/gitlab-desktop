@@ -25,6 +25,8 @@ import { useAutoUpdateSafety } from '../shared/autoUpdateSafetyContext'
 import { useConnection } from './connectionContext'
 import { normalizeInstanceInput, readLastInstanceUrl, sameInstance } from './lastInstance'
 import { Row } from '../../components/Row'
+import { firstLine as firstLineClass } from '../../ui/rows'
+import styles from './ConnectionView.module.css'
 
 export function ConnectionView({ compact = false }: { compact?: boolean }) {
   const { connect, connectFromGlab, disconnect, error, reauthRequired, refreshToken, restore, restoreFailed, session, status } = useConnection()
@@ -161,8 +163,8 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
       <Box component="section" aria-labelledby="gitlab-connection-title">
         <Box sx={{ p: compact ? 2 : 0 }}>
           <Stack spacing={2}>
-            <Row align="top" spacing={1.5} sx={{ justifyContent: 'space-between' }}>
-              <Row align="top" spacing={1} sx={{ minWidth: 0 }}>
+            <Row align="top" className={styles.connected} gap={12}>
+              <Row align="top" className={styles.instance} gap={8}>
                 <Box sx={firstLine('body1')}><CheckCircleOutlineRoundedIcon color="success" /></Box>
                 <Box sx={{ minWidth: 0 }}>
                   <Typography component="h3" id="gitlab-connection-title" sx={{ fontWeight: 600 }} variant="body1">
@@ -173,7 +175,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
                   </Typography>
                 </Box>
               </Row>
-              <Row spacing={1} sx={firstLine('body1')}>
+              <Row className={firstLineClass('body1')} gap={8}>
                 <Button disabled={status === 'checking' || tokenFormOpen} onClick={() => { setValidation(null); setTokenFormOpen(true) }} icon={<KeyRoundedIcon />} kind="secondary">
                   {t('connection.token.update')}
                 </Button>
@@ -187,7 +189,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
               {validation ? <Alert onClose={() => setValidation(null)} tone="warning">{validation}</Alert> : null}
               <Field description={t('connection.token.scopeHint')} label={t('connection.token.newLabel')}><Input autoComplete="off" autoFocus fill onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /></Field>
               {tokenPageLink(session.instanceUrl)}
-              <Row spacing={1} sx={{ justifyContent: 'flex-end' }}>
+              <Row className={styles.formActions} gap={8}>
                 <Button disabled={status === 'checking'} onClick={() => { setToken(''); setPatUnsafe(false); setValidation(null); setTokenFormOpen(false) }}>{t('connection.cancel')}</Button>
                 <Button disabled={status === 'checking'} type="submit" kind="primary">{status === 'checking' ? t('connection.token.updating') : t('connection.token.update')}</Button>
               </Row>
@@ -209,7 +211,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
     <Box component="section" aria-labelledby="gitlab-connection-title">
       <Box sx={{ p: compact ? 2 : 0 }}>
         <Stack spacing={2}>
-          <Row align="top" spacing={1}>
+          <Row align="top" gap={8}>
             <Box sx={firstLine('body1')}><LoginRoundedIcon color="primary" /></Box>
             <Box>
               <Typography component="h3" id="gitlab-connection-title" sx={{ fontWeight: 600 }} variant="body1">

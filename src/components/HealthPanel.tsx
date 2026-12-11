@@ -78,7 +78,7 @@ export function HealthPanel() {
           <div
             className={styles.stack2}
           >
-            <Row align="top" spacing={1.5}>
+            <Row align="top" gap={12}>
               <div className={firstLine('h2')}><MemoryOutlinedIcon className={styles.icon1} /></div>
               <div className={styles.stack3}>
                 <h2 className={styles.text1} id="runtime-health-title">
@@ -97,7 +97,7 @@ export function HealthPanel() {
           <div
             className={styles.stack4}
           >
-            <Row aria-atomic="true" aria-live="polite" spacing={1}>
+            <Row aria-atomic="true" aria-live="polite" gap={8}>
               {state.status === 'success' ? (
                 <CheckCircleOutlineRoundedIcon color="success" fontSize="small" />
               ) : state.status === 'error' ? (
@@ -106,7 +106,7 @@ export function HealthPanel() {
                 <ScheduleRoundedIcon color={state.status === 'pending' ? 'info' : 'disabled'} fontSize="small" />
               )}
               <div className={styles.stack5}>
-                <Row spacing={1}>
+                <Row gap={8}>
                   <p className={styles.text3}>
                     Rust runtime
                   </p>

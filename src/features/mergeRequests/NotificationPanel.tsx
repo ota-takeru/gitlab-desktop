@@ -289,7 +289,7 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
       : { message: t('mrList.notifications.markedAll', { count: read.length + events }), severity: 'success' })
   }
   return <>
-    <Row className={`${hairline('bottom')} ${styles.header}`} spacing={1}>
+    <Row className={`${hairline('bottom')} ${styles.header}`} gap={8}>
       <h2 className={text.h2}>{t('mrList.notifications.title')}</h2>
       <ToggleGroup dense disabled={marking !== null} label={t('mrList.notifications.show')} onValueChange={(next) => showRead(next === 'read')} value={read ? 'read' : 'unread'}>
         <ToggleGroupItem value="unread">{t('mrList.notifications.unread')}</ToggleGroupItem>
@@ -370,7 +370,7 @@ function NotificationCard({ disabled, group, onOpen }: { disabled: boolean; grou
     {Array.from({ length: behind }, (_, index) => <div aria-hidden className={`${frame()} ${styles.behind}`} key={index} style={{ bottom: (behind - 1 - index) * 4, left: (index + 1) * 6, right: (index + 1) * 6 }} />)}
     <div className={`${panelFrame()} ${styles.face}`}>
       <Pressable className={styles.open} data-list-row="true" disabled={disabled} onClick={onOpen}>
-        <Row className={styles.cardHeading} spacing={0.5}>
+        <Row className={styles.cardHeading} gap={4}>
           <StateIcon icon={todo ? actionIcons[todo.actionName] ?? <NotificationsNoneRoundedIcon fontSize="inherit" /> : activityIcons[activity.kind]} label={label} tone={(todo ? actionTones[todo.actionName] : activityTones[activity.kind]) ?? 'info'} />
           <span aria-hidden className={`${text.caption} ${text.bold}`}>{label}</span>
           <span aria-hidden className={`${text.caption} ${text.muted}`}>·</span>
