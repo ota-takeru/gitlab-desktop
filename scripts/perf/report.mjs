@@ -14,6 +14,13 @@ const STEPS = {
   discussion: 'Click on the Discussion tab (cond0: its content shows)',
   scrollDiscussion: 'Scrolling the discussion up 20 × 900 px, one step every 50 ms',
   returnChanges: 'Click back to the Changes tab (cond0: tab selected, cond1: first rows)',
+  returnDiscussion: 'Click back to the Discussion tab, shown before (cond0: its content shows)',
+  changesAgain: 'Click back to the Changes tab once more (cond0: tab selected, cond1: first rows)',
+  backToList: 'Back from the MR to the list (cond0: the list shows)',
+  openOtherMr: 'Click on a second MR in the list (cond0: its title shows)',
+  switchMr: 'Click on the first MR in the sidebar, kept since it was shown (cond0: its title, cond1: Changes tab selected, cond2: first rows)',
+  switchOtherMr: 'Click on the second MR in the sidebar (cond0: its title shows)',
+  switchMrAgain: 'Click on the first MR in the sidebar once more (as switchMr)',
   end: 'Left on the page after a forced garbage collection',
 }
 const SHOWN = {
@@ -29,6 +36,8 @@ const SHOWN = {
   loafBlockingMs: 'LoAF blocking (ms)',
   speedCheckMs: 'speed check just before (ms)',
   taskMs: 'main thread busy (ms)',
+  threadMs: 'main thread CPU (ms)',
+  processMs: 'renderer CPU (ms)',
   scriptMs: 'script (ms)',
   layoutMs: 'layout (ms)',
   styleMs: 'style (ms)',
@@ -148,7 +157,7 @@ export function writeReport(folder) {
   const lines = [
     '# Screen performance',
     '',
-    `${meta.startedAt}. Fixture client on generated data (${meta.data.diffLines}-line first file, ${meta.data.files} more files, ${meta.data.threads} threads), production build without minifying, headless Microsoft Edge at 1280×840, CPU slowed ${meta.cpu}×${meta.lowMemory ? ', memory pressure simulated (`&lowMemory`)' : ''}. ${meta.runs} runs per target; medians. Targets: ${meta.targets.map((t) => (t.sha ? `${t.target} (${t.sha})` : `${t.target} (HEAD ${meta.head}${meta.dirty ? ' with uncommitted changes' : ''})`)).join(', ')}.`,
+    `${meta.startedAt}. Fixture client on generated data (${meta.data.diffLines}-line first file, ${meta.data.files} more files, ${meta.data.threads} threads), production build without minifying, headless Microsoft Edge at 1280×840, CPU slowed ${meta.cpu}×${meta.lowMemory ? ', memory pressure simulated (`&lowMemory`)' : ''}${meta.highPriority ? ', test browser at High priority without power throttling (`--high-priority`)' : ''}${meta.switchSteps === false ? ', without the switching steps (`--no-switch`)' : ''}. ${meta.runs} runs per target; medians. Targets: ${meta.targets.map((t) => (t.sha ? `${t.target} (${t.sha})` : `${t.target} (HEAD ${meta.head}${meta.dirty ? ' with uncommitted changes' : ''})`)).join(', ')}.`,
     '',
   ]
   const failures = records.filter((r) => r.failure)

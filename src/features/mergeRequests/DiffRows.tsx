@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { Fragment, memo, startTransition, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { Fragment, memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { hairline } from '../../components/hairline'
 import { translate } from '../../i18n/i18n'
@@ -43,7 +43,7 @@ function dragOver(selection: RowSelection) {
   }
 }
 
-export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, chosenRange, firstRows, folds = NO_FOLDS, gapExpansion, lines, scrollRef, searchMatchIndices, searchTerm, selectedPosition, selection, startIndex, threadView, tokens, wrap }: { activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenRange: [number, number] | null; firstRows: number; folds?: LineFolds; gapExpansion?: GapExpansion; lines: ParsedLine[]; scrollRef: React.RefObject<HTMLDivElement | null>; searchMatchIndices: Set<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; startIndex: number; threadView?: ThreadView; tokens: SyntaxToken[][]; wrap: boolean }) {
+export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, chosenRange, folds = NO_FOLDS, gapExpansion, keepRows = NO_ROWS, lines, scrollRef, searchMatchIndices, searchTerm, selectedPosition, selection, startIndex, threadView, tokens, wrap }: { activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenRange: [number, number] | null; keepRows?: readonly number[]; folds?: LineFolds; gapExpansion?: GapExpansion; lines: ParsedLine[]; scrollRef: React.RefObject<HTMLDivElement | null>; searchMatchIndices: Set<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; startIndex: number; threadView?: ThreadView; tokens: SyntaxToken[][]; wrap: boolean }) {
   const t = useT()
   const pieces = useMemo(() => {
     const skipped = diffGaps(lines, startIndex)
@@ -51,7 +51,11 @@ export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, ch
   }, [lines, startIndex])
   // Apart from the pieces, so colours arriving later do not start the rows over.
   const pieceTokens = useMemo(() => chunkRanges(lines.length).map(([from, to]) => tokens.slice(from, to)), [lines.length, tokens])
-  const shown = useProgressiveCount(pieces, firstRows)
+  const kept = useMemo(() => keptPieces(keepRows.map((index) => Math.floor((index - startIndex) / ROW_CHUNK)), pieces.length), [keepRows, pieces.length, startIndex])
+  const shown = useProgressiveCount(pieces, (Math.max(-1, ...kept) + 1) * ROW_CHUNK)
+  const rowsRef = useRef<HTMLDivElement | null>(null)
+  const near = usePiecesNearView(rowsRef, pieces.length)
+  const measuredHeights = usePieceHeights(rowsRef)
   // The prefix and the space after it take two columns of the code cell.
   const measured = useCodeColumns(scrollRef, '.diff-code', `unified:${blameEnabled}:${wrap}`)
   const columns = wrap ? measured : 0
@@ -91,14 +95,14 @@ export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, ch
       '& .diff-code': { flex: '1 0 auto', overflowWrap: 'normal', whiteSpace: 'pre' },
     }))]}>
       {lines.length === 0 ? <Typography color="textSecondary" sx={{ fontFamily: 'fontFamily', p: 2 }} variant="body2">{t('review.diff.empty')}</Typography> : null}
-      <div className="diff-rows" onMouseOver={allowComments ? dragOver(selection) : undefined} style={wrap ? undefined : { minWidth: `max(100%, calc(${longest}ch + ${(blameEnabled ? 106 : 0) + UNIFIED_GUTTER_WIDTH}px))` }}>
+      <div className="diff-rows" onMouseOver={allowComments ? dragOver(selection) : undefined} ref={rowsRef} style={wrap ? undefined : { minWidth: `max(100%, calc(${longest}ch + ${(blameEnabled ? 106 : 0) + UNIFIED_GUTTER_WIDTH}px))` }}>
         {pieces.map((piece, pieceIndex) => {
-          // A piece still to come holds its estimated room, so the page keeps its length while it fills in.
-          if (pieceIndex >= shown) return <div key={piece.start} style={{ height: heights[pieceIndex] }} />
           const end = piece.start + piece.lines.length - 1
-          const hasMatch = searchMatchIndices.size > 0 && piece.lines.some((_, index) => searchMatchIndices.has(piece.start + index))
           const hasThreads = Boolean(threadView) && piece.lines.some((line) => lineHasThreads(line, threadView))
-          return <UnifiedRows
+          // A piece away from the view, or still to come, holds its room empty, so the page keeps its length.
+          const rendered = pieceShown(pieceIndex, shown, near, kept, hasThreads)
+          const hasMatch = searchMatchIndices.size > 0 && piece.lines.some((_, index) => searchMatchIndices.has(piece.start + index))
+          return <div {...pieceProps(pieceIndex, piece.start, piece.lines.length, heights[pieceIndex], rendered, measuredHeights)} data-threads={hasThreads ? 'true' : undefined} key={piece.start}>{rendered ? <UnifiedRows
             activeSearchMatch={activeSearchMatch >= piece.start && activeSearchMatch <= end ? activeSearchMatch : -1}
             allowComments={allowComments}
             blameEnabled={blameEnabled}
@@ -106,8 +110,6 @@ export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, ch
             chosenTo={chosenRange && chosenRange[1] >= piece.start && chosenRange[0] <= end ? Math.min(chosenRange[1], end) : -1}
             folds={folds}
             gapExpansion={piece.skipped.some((gap) => gap.count > 0) ? gapExpansion : undefined}
-            height={heights[pieceIndex]}
-            key={piece.start}
             lines={piece.lines}
             searchMatchIndices={hasMatch ? searchMatchIndices : NO_MATCHES}
             searchTerm={hasMatch ? searchTerm : ''}
@@ -117,7 +119,7 @@ export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, ch
             startIndex={piece.start}
             threadView={hasThreads ? threadView : undefined}
             tokens={pieceTokens[pieceIndex]}
-          />
+          /> : null}</div>
         })}
       </div>
     </Box>
@@ -127,7 +129,7 @@ export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, ch
 }
 
 /** A piece of a unified page; it renders again only when what it shows changes. */
-const UnifiedRows = memo(function UnifiedRows({ activeSearchMatch, allowComments, blameEnabled, chosenFrom, chosenTo, folds, gapExpansion, height, lines, searchMatchIndices, searchTerm, selectedPosition, selection, skipped, startIndex, threadView, tokens }: { activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenFrom: number; chosenTo: number; folds: LineFolds; gapExpansion?: GapExpansion; height: number; lines: ParsedLine[]; searchMatchIndices: ReadonlySet<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; skipped: DiffGapInfo[]; startIndex: number; threadView?: ThreadView; tokens: SyntaxToken[][] }) {
+const UnifiedRows = memo(function UnifiedRows({ activeSearchMatch, allowComments, blameEnabled, chosenFrom, chosenTo, folds, gapExpansion, lines, searchMatchIndices, searchTerm, selectedPosition, selection, skipped, startIndex, threadView, tokens }: { activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenFrom: number; chosenTo: number; folds: LineFolds; gapExpansion?: GapExpansion; lines: ParsedLine[]; searchMatchIndices: ReadonlySet<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; skipped: DiffGapInfo[]; startIndex: number; threadView?: ThreadView; tokens: SyntaxToken[][] }) {
   const t = useT()
   // Opened unchanged lines: plain context rows, outside paging and search.
   const openedRows = (opened: ParsedLine[], openedTokens: SyntaxToken[][]) => opened.map((line, index) => <Fragment key={`opened-${line.newLine}`}>
@@ -138,7 +140,8 @@ const UnifiedRows = memo(function UnifiedRows({ activeSearchMatch, allowComments
     </div>
     <LineThreads line={line} view={threadView} />
   </Fragment>)
-  return <div className="diff-chunk" data-threads={threadView ? 'true' : undefined} style={chunkSize(height)}>
+  // One element for all the rows, so emptying the piece removes one node from its parent, not every row.
+  return <div>
     {lines.map((line, index) => {
       const isSelectedPosition = matchesPosition(line, selectedPosition)
       const position = linePosition(line)
@@ -163,7 +166,7 @@ const UnifiedRows = memo(function UnifiedRows({ activeSearchMatch, allowComments
   </div>
 })
 
-/** Rows rendered as one memoized piece; a piece off screen also skips layout and paint. */
+/** Rows rendered as one memoized piece; only the pieces near the view are in the page. */
 const ROW_CHUNK = 50
 
 /** Pieces rendered with the page at once; the rest follow in the background. */
@@ -176,9 +179,6 @@ const ROW_HEIGHT = 20
 const GAP_HEIGHT = 24
 
 const NO_MATCHES: ReadonlySet<number> = new Set()
-
-/** Pieces without threads skip their layout and paint while off screen; a thread's editor or menus are never clipped. */
-const chunkStyles = { '& .diff-chunk:not([data-threads])': { contentVisibility: 'auto' } }
 
 /**
  * With long lines kept on one line, the view scrolls sideways by itself, with `DiffScrollbar` for its bar.
@@ -196,9 +196,194 @@ const unwrappedStyles = {
 /** The two line numbers, the comment button and the space after the code in a unified row. */
 const UNIFIED_GUTTER_WIDTH = 154
 
-/** One height for a piece off screen; no width, which would widen a view that sizes itself to its rows. */
-function chunkSize(height: number): React.CSSProperties {
-  return { containIntrinsicSize: `auto 0px auto ${height}px` }
+/**
+ * A rendered piece off screen, near the view but out of it, also skips its layout and paint (each row's sticky
+ * line numbers would otherwise be layers to update). One with threads never does: their editors and menus are not clipped.
+ */
+const chunkStyles = { '& .diff-chunk:not([data-threads]):not([data-empty])': { contentVisibility: 'auto' } }
+
+const NO_ROWS: readonly number[] = []
+
+/** The pieces rendered before the view is known. */
+const FIRST_PIECES: ReadonlySet<number> = new Set(Array.from({ length: FIRST_CHUNKS }, (_, index) => index))
+
+/**
+ * Room above and below the view, in pixels, in which pieces render, and beyond which a rendered piece
+ * empties again. About one and two and a half pieces: a wheel or the keys never reach an empty piece.
+ */
+const NEAR_MARGIN = 1000
+const FAR_MARGIN = 2500
+
+/** How long the view stays still before the pieces beyond FAR_MARGIN are emptied, in milliseconds. */
+const SETTLE_MS = 400
+
+/** Pieces emptied at a time; the next ones wait for the browser to be idle, so no one task removes many rows. */
+const EMPTY_BATCH = 2
+
+/** The pieces of the lines that must be in the page (the line shown, the search hit, the chosen lines), with one on each side. */
+function keptPieces(pieces: number[], count: number): number[] {
+  const kept = new Set<number>()
+  for (const piece of pieces) {
+    if (!(piece >= 0)) continue
+    for (const near of [piece - 1, piece, piece + 1]) if (near >= 0 && near < count) kept.add(near)
+  }
+  return [...kept]
+}
+
+/**
+ * Whether a piece renders its rows: near the view, holding a line kept or a thread (whose editor and
+ * folding live in it), and in the first pieces until the view is known. Without IntersectionObserver
+ * every piece renders, the first ones at once and the rest in the background.
+ */
+function pieceShown(index: number, shown: number, near: ReadonlySet<number> | null, kept: number[], hasThreads: boolean): boolean {
+  if (kept.includes(index) || hasThreads) return true
+  return near === null ? index < shown : near.has(index)
+}
+
+/**
+ * The pieces near the view of the diff's scroll area (`[data-diff-body]`), followed as it scrolls:
+ * a piece starts rendering within NEAR_MARGIN of the view, and stops beyond FAR_MARGIN once the
+ * view has stayed still for SETTLE_MS. A long file then holds only the rows around the reader in the
+ * page, so showing, hiding and styling it again touch only those rows. Null where
+ * IntersectionObserver is missing.
+ */
+function usePiecesNearView(rowsRef: React.RefObject<HTMLDivElement | null>, count: number): ReadonlySet<number> | null {
+  const [near, setNear] = useState<ReadonlySet<number> | null>(() => typeof IntersectionObserver === 'undefined' ? null : FIRST_PIECES)
+  useLayoutEffect(() => {
+    const rows = rowsRef.current
+    if (!rows || typeof IntersectionObserver === 'undefined') return
+    const root = rows.closest<HTMLElement>('[data-diff-body]')
+    // Pieces beyond FAR_MARGIN, emptied once the view has stayed still for a moment: emptying them while it moves
+    // would take time from the frames that bring the pieces coming into view.
+    const away = new Set<number>()
+    const elements = new Map([...rows.querySelectorAll<HTMLElement>(':scope > [data-piece]')].map((piece) => [Number(piece.dataset.piece), piece]))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let idle: number | undefined
+    const stopEmptying = () => {
+      clearTimeout(timer)
+      if (idle !== undefined) (globalThis.cancelIdleCallback ?? clearTimeout)(idle)
+      idle = undefined
+    }
+    const emptyAway = () => {
+      idle = undefined
+      // Only pieces with rows. A piece the far observer sees come back within FAR_MARGIN is no longer in `away`.
+      // A piece that holds the focus or part of a text selection stays, so neither is lost; it is tried again after the next scroll.
+      const selection = globalThis.getSelection?.()
+      const held = (piece: HTMLElement) => piece.contains(document.activeElement) || Boolean(selection && !selection.isCollapsed && selection.containsNode(piece, true))
+      const batch = [...away].filter((index) => {
+        const piece = elements.get(index)
+        return piece !== undefined && piece.dataset.empty === undefined && !held(piece)
+      }).slice(0, EMPTY_BATCH)
+      if (!batch.length) return
+      for (const index of batch) away.delete(index)
+      startTransition(() => setNear((current) => {
+        const base = current ?? FIRST_PIECES
+        return batch.some((index) => base.has(index)) ? new Set([...base].filter((index) => !batch.includes(index))) : current
+      }))
+      idle = (globalThis.requestIdleCallback ?? ((callback: () => void) => setTimeout(callback, 1)))(emptyAway) as number
+    }
+    const settle = () => {
+      stopEmptying()
+      timer = setTimeout(emptyAway, SETTLE_MS)
+    }
+    const pieceOf = (entry: IntersectionObserverEntry) => Number((entry.target as HTMLElement | undefined)?.dataset?.piece)
+    const nearObserver = new IntersectionObserver((entries) => {
+      const coming = entries.filter((entry) => entry.isIntersecting).map(pieceOf).filter(Number.isInteger)
+      // In a transition, so making the rows' elements is split between frames instead of holding up the scroll;
+      // NEAR_MARGIN gives it time to finish before the piece comes into view.
+      if (coming.length) startTransition(() => setNear((current) => {
+        const base = current ?? FIRST_PIECES
+        return coming.every((index) => base.has(index)) ? current : new Set([...base, ...coming])
+      }))
+    }, { root, rootMargin: `${NEAR_MARGIN}px 0px` })
+    const farObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const index = pieceOf(entry)
+        if (!Number.isInteger(index)) continue
+        if (entry.isIntersecting) away.delete(index)
+        else away.add(index)
+      }
+      settle()
+    }, { root, rootMargin: `${FAR_MARGIN}px 0px` })
+    // Every scroll starts the wait again, so pieces are emptied only once the view has stayed still, not while it moves
+    // slowly between two pieces crossing FAR_MARGIN.
+    const onScroll = () => { if (away.size) settle() }
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    // Every piece keeps its element whether it renders its rows or holds its room, so each is observed once.
+    for (const piece of elements.values()) {
+      nearObserver.observe(piece)
+      farObserver.observe(piece)
+    }
+    return () => {
+      stopEmptying()
+      document.removeEventListener('scroll', onScroll, { capture: true })
+      nearObserver.disconnect()
+      farObserver.disconnect()
+    }
+  }, [count, rowsRef])
+  return near
+}
+
+/** A piece's height as last laid out with its rows, and the estimate it had then; by piece index. */
+type PieceHeights = ReadonlyMap<number, { estimate: number; height: number }>
+
+/**
+ * The heights of the pieces rendered so far, so a piece that empties again keeps the room its rows
+ * took (threads, wrapped lines) rather than its estimate, and the rows below do not move.
+ */
+function usePieceHeights(rowsRef: React.RefObject<HTMLDivElement | null>): PieceHeights {
+  const [heights, setHeights] = useState<PieceHeights>(() => new Map())
+  const observer = useRef<ResizeObserver | null>(null)
+  useLayoutEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return
+    const resize = new ResizeObserver((entries) => {
+      const changes: Array<[number, { estimate: number; height: number }]> = []
+      for (const entry of entries) {
+        const element = entry.target as HTMLElement | undefined
+        if (!element?.dataset || element.dataset.empty !== undefined) continue
+        const index = Number(element.dataset.piece)
+        const height = entry.contentRect.height
+        if (Number.isInteger(index) && height > 0) changes.push([index, { estimate: Number(element.dataset.estimate), height }])
+      }
+      if (changes.length) setHeights((current) => {
+        if (changes.every(([index, value]) => current.get(index)?.height === value.height && current.get(index)?.estimate === value.estimate)) return current
+        const next = new Map(current)
+        for (const [index, value] of changes) next.set(index, value)
+        return next
+      })
+    })
+    observer.current = resize
+    return () => {
+      resize.disconnect()
+      observer.current = null
+    }
+  }, [])
+  // Pieces that start rendering their rows are observed as they come; observing one again does nothing.
+  useLayoutEffect(() => {
+    const rows = rowsRef.current
+    if (!rows || !observer.current) return
+    for (const piece of rows.querySelectorAll<HTMLElement>(':scope > [data-piece]:not([data-empty])')) observer.current.observe(piece)
+  })
+  return heights
+}
+
+/**
+ * The element of a piece, the same whether it renders its rows or not, so the observers above follow it.
+ * Empty, it holds its height when last rendered, while its estimate is unchanged. Its first line and
+ * number of lines let the overview ruler place a line in it without rows to read.
+ */
+function pieceProps(index: number, start: number, lines: number, estimate: number, rendered: boolean, measured: PieceHeights) {
+  const last = measured.get(index)
+  return {
+    className: 'diff-chunk',
+    'data-empty': rendered ? undefined : '',
+    'data-estimate': estimate,
+    'data-piece': index,
+    'data-piece-lines': lines,
+    'data-piece-start': start,
+    // Rendered, it holds its estimated room while it skips its layout off screen, and its own height once laid out.
+    style: rendered ? { containIntrinsicSize: `auto 0px auto ${estimate}px` } : { height: last && last.estimate === estimate ? last.height : estimate },
+  }
 }
 
 /** Columns of the widest line. A wide character counts as two here, as a line that is too short would be cut off. */
@@ -339,13 +524,19 @@ function buildSplitRows(lines: ParsedLine[], startIndex: number): SplitRow[] {
   return rows
 }
 
-export function SplitDiff({ activeSearchMatch, allowComments, blameEnabled, chosenRange, firstRows, folds = NO_FOLDS, gapExpansion, lines, scrollRef, searchMatchIndices, searchTerm, selectedPosition, selection, startIndex, threadView, tokens, wrap }: { activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenRange: [number, number] | null; firstRows: number; folds?: LineFolds; gapExpansion?: GapExpansion; lines: ParsedLine[]; scrollRef: React.RefObject<HTMLDivElement | null>; searchMatchIndices: Set<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; startIndex: number; threadView?: ThreadView; tokens: SyntaxToken[][]; wrap: boolean }) {
+export function SplitDiff({ activeSearchMatch, allowComments, blameEnabled, chosenRange, folds = NO_FOLDS, gapExpansion, keepRows = NO_ROWS, lines, scrollRef, searchMatchIndices, searchTerm, selectedPosition, selection, startIndex, threadView, tokens, wrap }: { activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenRange: [number, number] | null; keepRows?: readonly number[]; folds?: LineFolds; gapExpansion?: GapExpansion; lines: ParsedLine[]; scrollRef: React.RefObject<HTMLDivElement | null>; searchMatchIndices: Set<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; startIndex: number; threadView?: ThreadView; tokens: SyntaxToken[][]; wrap: boolean }) {
   const t = useT()
   const rows = useMemo(() => buildSplitRows(lines, startIndex), [lines, startIndex])
   const pieces = useMemo(() => chunkRanges(rows.length).map(([from, to]) => rows.slice(from, to)), [rows])
-  // A split row holds one or two lines, so the pieces needed at once are counted in rows that reach `firstRows`.
-  const lastFirstLine = startIndex + firstRows - 1
-  const shown = useProgressiveCount(pieces, firstRows > 0 ? rows.findIndex((row) => (row.leftIndex ?? -1) >= lastFirstLine || (row.rightIndex ?? -1) >= lastFirstLine) + 1 : 0)
+  // A split row holds one or two lines, so a line kept is found in the row that reaches it.
+  const kept = useMemo(() => keptPieces(keepRows.map((index) => {
+    const row = rows.findIndex((candidate) => (candidate.leftIndex ?? -1) >= index || (candidate.rightIndex ?? -1) >= index)
+    return Math.floor((row < 0 ? rows.length - 1 : row) / ROW_CHUNK)
+  }), pieces.length), [keepRows, pieces.length, rows])
+  const shown = useProgressiveCount(pieces, (Math.max(-1, ...kept) + 1) * ROW_CHUNK)
+  const rowsRef = useRef<HTMLDivElement | null>(null)
+  const near = usePiecesNearView(rowsRef, pieces.length)
+  const measuredHeights = usePieceHeights(rowsRef)
   const measured = useCodeColumns(scrollRef, '.split-code', `split:${blameEnabled}:${wrap}`)
   const columns = wrap ? measured : 0
   // Each row is its own grid, so both sides take the width of their widest line to stay in line with the other rows.
@@ -385,15 +576,16 @@ export function SplitDiff({ activeSearchMatch, allowComments, blameEnabled, chos
       '& .diff-chunk': { minWidth: `calc(${sideWidths.left + sideWidths.right}ch + ${blameEnabled ? 388 : 176}px)` },
     } : false]} onMouseOver={allowComments ? dragOver(selection) : undefined}>
       {rows.length === 0 ? <Typography color="textSecondary" sx={{ fontFamily: 'fontFamily', p: 2 }} variant="body2">{t('review.diff.empty')}</Typography> : null}
+      <div className="diff-rows" ref={rowsRef}>
       {pieces.map((piece, pieceIndex) => {
-        if (pieceIndex >= shown) return <div key={piece[0].key} style={{ height: heights[pieceIndex] }} />
         const indices = piece.flatMap((row) => [row.leftIndex, row.rightIndex]).filter((index): index is number => index !== undefined)
         const from = Math.min(...indices)
         const to = Math.max(...indices)
-        const hasMatch = searchMatchIndices.size > 0 && indices.some((index) => searchMatchIndices.has(index))
         const hasThreads = Boolean(threadView) && piece.some((row) => lineHasThreads(row.left, threadView) || lineHasThreads(row.right, threadView))
+        const rendered = pieceShown(pieceIndex, shown, near, kept, hasThreads)
+        const hasMatch = searchMatchIndices.size > 0 && indices.some((index) => searchMatchIndices.has(index))
         const chosen = chosenRange !== null && chosenRange[1] >= from && chosenRange[0] <= to
-        return <SplitRows
+        return <div {...pieceProps(pieceIndex, from, to - from + 1, heights[pieceIndex], rendered, measuredHeights)} data-threads={hasThreads ? 'true' : undefined} key={piece[0].key}>{rendered ? <SplitRows
           activeSearchMatch={piece.some((row) => inRow(row, activeSearchMatch)) ? activeSearchMatch : -1}
           allowComments={allowComments}
           blameEnabled={blameEnabled}
@@ -401,8 +593,6 @@ export function SplitDiff({ activeSearchMatch, allowComments, blameEnabled, chos
           chosenTo={chosen ? Math.min(chosenRange[1], to) : -1}
           folds={folds}
           gapExpansion={piece.some((row) => row.gap && row.gap.count > 0) ? gapExpansion : undefined}
-          height={heights[pieceIndex]}
-          key={piece[0].key}
           rows={piece}
           searchMatchIndices={hasMatch ? searchMatchIndices : NO_MATCHES}
           searchTerm={hasMatch ? searchTerm : ''}
@@ -411,8 +601,9 @@ export function SplitDiff({ activeSearchMatch, allowComments, blameEnabled, chos
           startIndex={startIndex}
           threadView={hasThreads ? threadView : undefined}
           tokens={tokens}
-        />
+        /> : null}</div>
       })}
+      </div>
     </Box>
     {sideWidths ? <DiffScrollbar content={`${sideWidths.left}:${sideWidths.right}:${blameEnabled}`} target={scrollRef} /> : null}
     </>
@@ -420,7 +611,7 @@ export function SplitDiff({ activeSearchMatch, allowComments, blameEnabled, chos
 }
 
 /** A piece of a split page; it renders again only when what it shows changes. */
-const SplitRows = memo(function SplitRows({ activeSearchMatch, allowComments, blameEnabled, chosenFrom, chosenTo, folds, gapExpansion, height, rows, searchMatchIndices, searchTerm, selectedPosition, selection, startIndex, threadView, tokens }: { activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenFrom: number; chosenTo: number; folds: LineFolds; gapExpansion?: GapExpansion; height: number; rows: SplitRow[]; searchMatchIndices: ReadonlySet<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; startIndex: number; threadView?: ThreadView; tokens: SyntaxToken[][] }) {
+const SplitRows = memo(function SplitRows({ activeSearchMatch, allowComments, blameEnabled, chosenFrom, chosenTo, folds, gapExpansion, rows, searchMatchIndices, searchTerm, selectedPosition, selection, startIndex, threadView, tokens }: { activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenFrom: number; chosenTo: number; folds: LineFolds; gapExpansion?: GapExpansion; rows: SplitRow[]; searchMatchIndices: ReadonlySet<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; startIndex: number; threadView?: ThreadView; tokens: SyntaxToken[][] }) {
   const t = useT()
   const cell = (shownLine: ParsedLine | undefined, side: 'old' | 'new', lineIndex: number | undefined) => {
     // A side folded away is left empty, while the line paired with it is still shown.
@@ -459,7 +650,8 @@ const SplitRows = memo(function SplitRows({ activeSearchMatch, allowComments, bl
       <LineThreads line={line} view={threadView} />
     </Fragment>
   })
-  return <div className="diff-chunk" data-threads={threadView ? 'true' : undefined} style={chunkSize(height)}>
+  // One element for all the rows, as in UnifiedRows.
+  return <div>
     {rows.map((row) => {
       const selected = Boolean(selectedPosition && ((row.left && matchesPosition(row.left, selectedPosition)) || (row.right && matchesPosition(row.right, selectedPosition))))
       const activeSearch = row.leftIndex === activeSearchMatch || row.rightIndex === activeSearchMatch

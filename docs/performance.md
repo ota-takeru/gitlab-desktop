@@ -31,6 +31,11 @@ When the run ends, the report is in `output/perf/<time>/report.md`. Git ignores 
 | `--files <n>` | 40 | Number of extra diff files, 120 lines each. |
 | `--threads <n>` | 60 | Number of threads added to the discussion, 3 comments each. |
 | `--out <folder>` | `output/perf/<time>` | Where the results go. |
+| `--no-switch` | off | Leaves out the steps from `returnDiscussion` to `switchMrAgain`, which go back and forth between tabs and MRs. |
+| `--trace` | off | Saves a Chromium trace of each step, as described under "Tracing a step". |
+| `--high-priority` | off | On Windows only: sets the Edge under test to High priority and turns off its power throttling (EcoQoS). |
+
+Use `--no-switch` to compare with an older commit that lacks what these steps look for, such as the MRs in the sidebar or the back button. It also makes a run shorter. Use `--high-priority` when other work on the PC cannot be stopped.
 
 To see how a screen slows down as the data grows, measure the same target with `--diff-lines` or `--threads` at several sizes. The script makes a separate build for each size.
 
@@ -49,6 +54,13 @@ Each run opens the fixture client (`?fixture=ready`) in a new browser context of
 | `discussion` | Click on the Discussion tab | cond0: its content shows |
 | `scrollDiscussion` | Scroll the discussion up 900 px every 50 ms, 20 times | The last scroll is done |
 | `returnChanges` | Click back to the Changes tab | cond0: the tab is selected; cond1: the first rows show |
+| `returnDiscussion` | Click back to the Discussion tab | cond0: its content shows |
+| `changesAgain` | Click back to the Changes tab once more | As `returnChanges` |
+| `backToList` | Click on the back button of the MR | cond0: the MR list shows |
+| `openOtherMr` | Click on a second MR (101-39) in the list | cond0: its title shows |
+| `switchMr` | Click on the MR that `openMr` opened, in the sidebar | cond0: its title shows; cond1: the Changes tab is selected; cond2: the first rows show |
+| `switchOtherMr` | Click on the MR that `openOtherMr` opened, in the sidebar | cond0: its title shows |
+| `switchMrAgain` | Click on the MR that `openMr` opened, in the sidebar, once more | As `switchMr` |
 | `end` | Force a garbage collection | – |
 
 A step waits until all of these have happened:
@@ -60,6 +72,8 @@ A step waits until all of these have happened:
 The step then ends 500 ms later, if no new animation or long task has started by then. For `load`, the wait is 1.5 s instead of 500 ms.
 
 Older commits that show a diff in pages of 600 rows render only the first page, so their cond2 covers 600 rows, not 3,600. Compare cond2 with such a commit only as the time until the first page is highlighted.
+
+Some commits render only the rows near the view, in pieces. On those commits, cond2 likewise covers only the first pieces rendered, up to their last row. On a commit that renders every row, cond2 waits until the whole first file, up to row 3,600, is highlighted. So cond2 does not measure the same thing on the two kinds of commit. Do not compare it between them.
 
 On older commits whose diff rows carry no `data-line-index`, the script cannot tell when the first file is highlighted. On those commits, the `changes` step does not wait for cond2. The report shows cond2 as – and gives no ratio for it. The highlighting may then go on into `scrollDiff`. When cond2 shows as – for one target, do not report the ratios of `changes` and `scrollDiff` as differences. Write that they could not be compared.
 
@@ -80,6 +94,7 @@ For each step and each target, the report gives the median of each number. Lower
 | LoAF blocking | The total time that long animation frames blocked input. A long animation frame is a frame of 50 ms or more, as reported by the Long Animation Frames API. |
 | speed check just before | Time the page took to run a fixed computation just before the step. See below. |
 | main thread busy, script, layout, style | Time the page's main thread spent working, in total and on script, layout and style recalculation. |
+| main thread CPU, renderer CPU | CPU time of the page's main thread, and of the page's whole renderer process. |
 | DOM nodes | Nodes on the page at the end of the step. |
 | JS heap | Memory the page's JavaScript holds, after `end` only. |
 
@@ -87,9 +102,11 @@ At 60 Hz, one frame lasts 16.7 ms. For `load`, settled and cond0 count from the 
 
 Main thread busy, script, layout and style are read from the CDP `Performance.getMetrics` counters before and after the step. They include work during the 500 ms of waiting. Unlike the times above, they do not depend on when the work happened, so they show how much work the step took.
 
+Main thread CPU and renderer CPU are read the same way, from the `ThreadTime` and `ProcessTime` counters. They count only the time the thread or process ran on a CPU. So when other work on the PC takes the CPU, they grow less than the other times.
+
 What to look at first:
 
-- Click steps (`openMr`, `changes`, `discussion`, `returnChanges`): settled, the conditions, long tasks, and main thread busy.
+- Click steps: settled, the conditions, long tasks, and main thread busy. The click steps are all steps except `load`, `end` and the two scrolling steps.
 - Scrolling steps: frame p95, longest frame, and dropped frames.
 - Memory: DOM nodes and JS heap at `end`.
 
@@ -104,7 +121,7 @@ Otherwise, measure again with more rounds (`--runs 10`). If the pairs still spli
 
 The report also gives how busy the whole PC was during the runs, including the browser under test. In the runs made while the scripts were written, this value ranged from 21% to 50%. So a wide range alone does not show that other work was running. Close other apps before measuring. When the numbers vary much from round to round, check Task Manager.
 
-Before each step from `openMr` to `returnChanges`, the script runs the same fixed computation in the page and records how long it took (speed check). The speed check runs on the same CPU as the steps, with the same slowdown. So it takes longer while other work on the PC uses the CPU. In runs on 2026-12-10, `scrollDiff` tended to take longer in the runs where its speed check took longer. For `discussion`, the link was not clear. With CPU slowed 4×, the speed check itself varied up to 4× between runs.
+Before each step from `openMr` to `switchMrAgain`, the script runs the same fixed computation in the page and records how long it took (speed check). The speed check runs on the same CPU as the steps, with the same slowdown. So it takes longer while other work on the PC uses the CPU. In runs on 2026-12-10, `scrollDiff` tended to take longer in the runs where its speed check took longer. For `discussion`, the link was not clear. With CPU slowed 4×, the speed check itself varied up to 4× between runs.
 
 The usual time of the speed check differs between steps. So the report compares it within each step only. In three runs with CPU slowed 4×, the speed check before most steps took about 95–270 ms. Before `returnChanges`, it took only 25–40 ms in all three runs, and before `scrollDiscussion` 27 ms in one of them. That is about as long as without the slowdown. So the slowdown does not seem to apply evenly. Why is not known.
 
@@ -284,11 +301,27 @@ To check that a component no longer renders for nothing, but may still render fo
 
 `summary.discarded.count` gives the number of renders React threw away. The test environment lacks `console.timeStamp` and `performance.measure`. React needs them to mark the renders it throws away. So `src/test/renderAudit.setup.ts` puts empty ones in place before React loads.
 
+## Tracing a step
+
+To see where a step spends its time, run with `--trace`. It saves a Chromium trace of each step, with CPU samples, in `<out>/traces/<target>-<round>-<step>.json`. Rounds are counted from 0. Summarize one or more traces:
+
+```powershell
+node scripts/perf/trace-summary.mjs output/perf/<time>/traces/worktree-0-changes.json
+```
+
+It lists the main thread's time by trace event and by JavaScript function. Trace events include `Layout`, and `UpdateLayoutTree`, which is style recalculation. With several traces, it gives the mean per trace. With `--timeline 15`, it lists instead each main thread task of 15 ms or more in one trace. For each task, it gives when the task started and what took most of its time:
+
+```powershell
+node scripts/perf/trace-summary.mjs output/perf/<time>/traces/worktree-0-changes.json --timeline 15
+```
+
+Tracing slows the page. In a traced run, the trace event `V8.InvokeApiInterruptCallbacks` can take a large share of a step. So do not compare the times of a run with `--trace` with those of a run without it.
+
 ## Writing the results down
 
 In [Validation results](validation.md), add a section with:
 
-- The date, the commits compared, and the options (`--runs`, `--cpu`, data sizes, `--low-memory`). The first paragraph of the report gives all of these, the targets' commits included.
+- The date, the commits compared, and the options (`--runs`, `--cpu`, data sizes, `--low-memory`, `--high-priority`, `--no-switch`). The first paragraph of the report gives all of these, the targets' commits included.
 - The rows of the report that show a difference, with their ratios and `lower/higher/pairs`.
 - How busy the PC was.
 - What can be said and what cannot, as in the existing sections.
@@ -311,14 +344,14 @@ Each target is built for production with the fixture client switched on, without
 | The report says runs failed | `results.jsonl` gives each failure. See "Timed out steps" below. |
 | A run fails with a Playwright timeout on `waitForFunction` | The MR list did not show within 120 s of opening the page. Serve the target's build with `npx vite preview --outDir output/perf/builds/<build>`. `<build>` is the folder named under "How a target is built". Open the page with `?fixture=ready` and look for an error in the console. |
 
-Timed out steps: "step … timed out" means a step from `openMr` to `returnChanges` did not end in time. The limit is 60 s, or 180 s with `--render-audit`. Either a condition did not hold, or animations or long tasks did not stop. An older commit may lack what a condition looks for. In that case, pick a newer base commit, or change the condition in `scripts/perf/inpage.js` so that it holds on both the base and the target.
+Timed out steps: "step … timed out" means a step from `openMr` to `switchMrAgain` did not end in time. The limit is 60 s, or 180 s with `--render-audit`. Either a condition did not hold, or animations or long tasks did not stop. An older commit may lack what a condition looks for. In that case, pick a newer base commit, or change the condition in `scripts/perf/inpage.js` so that it holds on both the base and the target.
 
 ## What it does not measure
 
 - WebView2, which the product runs on, and the native side. The client runs in Edge on fixed data, with no GitLab connection and no Tauri.
 - Memory pressure from the system. `--low-memory` only switches the app's own memory-pressure rules on.
 - Whether the users' WebView2 has web accessibility on. Whenever Edge had web accessibility on, the numbers include the time spent updating the accessibility tree.
-- Rapid clicks and switching between several open MRs. To measure them, add steps to `runOnce` in `scripts/perf/run.mjs`, and conditions and actions to `scripts/perf/inpage.js`.
+- Rapid clicks, and switching between more than two open MRs. To measure them, add steps to `runOnce` in `scripts/perf/run.mjs`, and conditions and actions to `scripts/perf/inpage.js`.
 - Frames during page load.
 
 `npm run test:release` tests the calculations in `scripts/perf/stats.mjs`. It does not test the report's layout or run the measurement.

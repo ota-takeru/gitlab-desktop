@@ -33,6 +33,9 @@ const { values: args } = parseArgs({
     'low-memory': { type: 'boolean', default: false },
     'auto-refresh': { type: 'boolean', default: false },
     'render-audit': { type: 'boolean', default: false },
+    'no-switch': { type: 'boolean', default: false },
+    trace: { type: 'boolean', default: false },
+    'high-priority': { type: 'boolean', default: false },
     'diff-lines': { type: 'string', default: '3000' },
     files: { type: 'string', default: '40' },
     threads: { type: 'string', default: '60' },
@@ -49,6 +52,13 @@ const autoRefresh = args['auto-refresh']
 // through the rendered components after each commit takes time, so the steps' times are not
 // comparable with those of a run without it.
 const renderAudit = args['render-audit']
+// Steps after returnChanges that switch tabs again and switch between two MRs in the sidebar.
+const switchSteps = !args['no-switch']
+// Saves a Chromium trace of each step, with CPU samples, to <out>/traces; see scripts/perf/trace-summary.mjs.
+const tracing = args.trace
+// On Windows, runs the test browser's processes at High priority and without power throttling, so other programs on the PC take less of its CPU.
+const highPriority = args['high-priority']
+const TRACE_CATEGORIES = ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'v8.execute', 'disabled-by-default-v8.cpu_profiler', 'blink.user_timing']
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
 const out = path.resolve(args.out ?? path.join(repo, 'output/perf', stamp))
 const buildsDir = path.join(repo, 'output/perf/builds')
@@ -57,6 +67,8 @@ const dataKey = `d${data.diffLines}-f${data.files}-t${data.threads}${renderAudit
 
 // The MR the scenario opens, and the indexes of its tabs.
 const MR = '101-42'
+// A second MR of the fixture, opened from the list to switch between the two in the sidebar.
+const OTHER_MR = '101-39'
 const DISCUSSION_TAB = 1
 const CHANGES_TAB = 2
 
@@ -166,11 +178,33 @@ async function accessibilityModes(browser) {
   }
 }
 
+/**
+ * Sets the processes of the browsers Playwright started (by their profile folder) to High priority, and turns off
+ * Windows power throttling (EcoQoS) for them, which can move a process without a visible window to the slower
+ * efficiency cores. Windows only.
+ */
+function raisePriority() {
+  if (process.platform !== 'win32') return
+  const script = `
+Add-Type -Namespace Perf -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool SetProcessInformation(IntPtr process, int infoClass, int[] info, int size);'
+Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*playwright*' } | ForEach-Object {
+  try {
+    $p = Get-Process -Id $_.ProcessId
+    $p.PriorityClass = 'High'
+    # PROCESS_POWER_THROTTLING_STATE: version 1, control execution speed (1), state 0 = not throttled.
+    [void][Perf.Power]::SetProcessInformation($p.Handle, 4, @(1, 1, 0), 12)
+  } catch {}
+}`
+  spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { stdio: 'ignore' })
+}
+
 /** One run of the scenario on a fresh browser context. */
-async function runOnce(browser, url) {
+async function runOnce(browser, url, label) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 840 }, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' })
   try {
     const page = await context.newPage()
+    // Each context starts its own renderer process, so the priority is set again for every run.
+    if (highPriority) raisePriority()
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message.slice(0, 300)))
     await page.addInitScript(`${auditScript}window.__perfConfig = ${JSON.stringify(perfConfig)};\n${inpage}`)
@@ -185,7 +219,12 @@ async function runOnce(browser, url) {
       if (renderAudit) await page.evaluate(() => window.__renderAudit.start())
       // The audit makes a step that mounts every diff row take over the usual 60 s at times.
       const measureOpts = renderAudit ? { timeout: 180000, ...opts } : opts ?? {}
+      if (tracing) {
+        fs.mkdirSync(path.join(out, 'traces'), { recursive: true })
+        await browser.startTracing(page, { path: path.join(out, 'traces', `${label}-${name}.json`), categories: TRACE_CATEGORIES })
+      }
       const record = await page.evaluate(([a, g, c, o]) => window.__measure(a, g, c, o), [action, arg, conds, measureOpts])
+      if (tracing) await browser.stopTracing()
       steps[name] = { ...stepMetrics(record, before, await metrics()), speedCheckMs, ...await renders(page) }
       if (record.timedOut) throw new Error(`step ${name} timed out`)
     }
@@ -207,6 +246,18 @@ async function runOnce(browser, url) {
     await step('discussion', 'tab', DISCUSSION_TAB, [['tabContent', DISCUSSION_TAB]])
     await step('scrollDiscussion', 'scroll', { steps: 20, px: -900, interval: 50 }, [['scrollDone']])
     await step('returnChanges', 'tab', CHANGES_TAB, [['tabSelected', CHANGES_TAB], ['changesShown']])
+    if (switchSteps) {
+      // Tabs of an MR already shown, and switching between MRs kept in the sidebar.
+      await step('returnDiscussion', 'tab', DISCUSSION_TAB, [['tabContent', DISCUSSION_TAB]])
+      await step('changesAgain', 'tab', CHANGES_TAB, [['tabSelected', CHANGES_TAB], ['changesShown']])
+      const title = await page.evaluate(() => document.querySelector('main[data-screen-active="true"] h1').textContent)
+      await step('backToList', 'back', null, [['listShown', OTHER_MR]])
+      await step('openOtherMr', 'clickMr', OTHER_MR, [['mrShown']])
+      const otherTitle = await page.evaluate(() => document.querySelector('main[data-screen-active="true"] h1').textContent)
+      await step('switchMr', 'sidebarTab', MR.split('-')[1], [['mrTitled', title], ['tabSelected', CHANGES_TAB], ['changesShown']])
+      await step('switchOtherMr', 'sidebarTab', OTHER_MR.split('-')[1], [['mrTitled', otherTitle]])
+      await step('switchMrAgain', 'sidebarTab', MR.split('-')[1], [['mrTitled', title], ['tabSelected', CHANGES_TAB], ['changesShown']])
+    }
 
     await cdp.send('HeapProfiler.collectGarbage')
     const end = await metrics()
@@ -223,7 +274,7 @@ const built = targets.map((target) => ({ target, ...build(target) }))
 fs.mkdirSync(out, { recursive: true })
 const resultsFile = path.join(out, 'results.jsonl')
 const meta = {
-  startedAt: new Date().toISOString(), targets: built.map(({ target, sha }) => ({ target, sha })), runs, cpu, lowMemory, autoRefresh, renderAudit, data,
+  startedAt: new Date().toISOString(), targets: built.map(({ target, sha }) => ({ target, sha })), runs, cpu, lowMemory, autoRefresh, renderAudit, switchSteps, highPriority, data,
   head: git('rev-parse', '--short=10', 'HEAD'), dirty: git('status', '--porcelain').length > 0,
   machine: { cpus: os.cpus().length, model: os.cpus()[0]?.model, memoryGB: Math.round(os.totalmem() / 2 ** 30) },
 }
@@ -246,7 +297,7 @@ try {
       const cpuStart = cpuTimes()
       const record = { target, pair }
       try {
-        Object.assign(record, await runOnce(browser, servers[index].url))
+        Object.assign(record, await runOnce(browser, servers[index].url, `${target.replace(/[^\w.-]/g, '_')}-${pair}`))
         // The memory left on the page at the end counts as a step of its own in the report.
         record.steps.end = record.memory
         delete record.memory

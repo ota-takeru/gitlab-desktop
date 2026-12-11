@@ -41,12 +41,11 @@ export const DiffOverviewRuler = memo(function DiffOverviewRuler({ activeSearchM
     if (!onThumb) { onJump(Math.min(total - 1, Math.floor(ratioAt(event.clientY) * total))); return }
     event.preventDefault()
     const grab = ratioAt(event.clientY) * total - shown.start
-    const rows = lineRows(view)
     const target = event.currentTarget
     target.setPointerCapture?.(event.pointerId)
     const move = (moveEvent: PointerEvent) => {
       const first = Math.round(Math.min(total - shownLines, Math.max(0, ratioAt(moveEvent.clientY) * total - grab)))
-      scrollLineToTop(view, rows, first)
+      scrollLineToTop(view, first)
     }
     const end = () => {
       target.removeEventListener('pointermove', move)
@@ -130,6 +129,12 @@ function lineAt(view: HTMLElement, y: number): number | null {
   // Below every piece: the last line; above the first or between pieces (an opened gap): the line before.
   const piece = pieces[Math.min(low, pieces.length - 1)]
   if (!piece) return null
+  // A piece away from the view holds only its room: the line is placed in it by its height.
+  if (piece.dataset.empty !== undefined) {
+    const { first, count } = pieceLines(piece)
+    const rect = piece.getBoundingClientRect()
+    return first + Math.min(count - 1, Math.max(0, Math.floor(((y - rect.top) / (rect.height || 1)) * count)))
+  }
   const rows = piece.querySelectorAll<HTMLElement>('.diff-row, .split-row')
   let found: number | null = null
   for (const row of rows) {
@@ -147,30 +152,42 @@ function rowLine(row: HTMLElement): number | null {
   return value !== undefined && Number.isSafeInteger(index) ? index : null
 }
 
-/** The rendered rows with a line, in order, read once when a drag starts. */
-function lineRows(view: HTMLElement): { index: number; row: HTMLElement }[] {
-  const rows: { index: number; row: HTMLElement }[] = []
-  for (const row of view.querySelectorAll<HTMLElement>('.diff-row, .split-row')) {
-    const index = rowLine(row)
-    if (index !== null && (rows.length === 0 || rows[rows.length - 1].index < index)) rows.push({ index, row })
-  }
-  return rows
+/** The first line of a piece of rows and how many lines it holds, as the piece's element names them. */
+function pieceLines(piece: HTMLElement): { count: number; first: number } {
+  return { count: Math.max(1, Number(piece.dataset.pieceLines) || 1), first: Number(piece.dataset.pieceStart) || 0 }
 }
 
-/** Scrolls the row of `line`, or of the last rendered line before it, to the top of the view. */
-function scrollLineToTop(view: HTMLElement, rows: { index: number; row: HTMLElement }[], line: number) {
-  if (!rows.length) return
+/**
+ * Scrolls the row of `line`, or of the last rendered line before it in its piece, to the top of the view. The pieces
+ * are read again on every move, as those reached render their rows; in a piece still empty the line is placed by height.
+ */
+function scrollLineToTop(view: HTMLElement, line: number) {
   if (line <= 0) { view.scrollTop = 0; return }
+  const pieces = [...view.querySelectorAll<HTMLElement>('.diff-chunk')]
   let low = 0
-  let high = rows.length - 1
+  let high = pieces.length - 1
   while (low < high) {
     const middle = (low + high + 1) >> 1
-    if (rows[middle].index <= line) low = middle
+    if (pieceLines(pieces[middle]).first <= line) low = middle
     else high = middle - 1
   }
-  const { row } = rows[low]
-  if (!row.isConnected) return
-  view.scrollTop += row.getBoundingClientRect().top - view.getBoundingClientRect().top
+  const piece = pieces[low]
+  if (!piece) return
+  const viewTop = view.getBoundingClientRect().top
+  if (piece.dataset.empty !== undefined) {
+    const { first, count } = pieceLines(piece)
+    const rect = piece.getBoundingClientRect()
+    view.scrollTop += rect.top + (Math.min(count, line - first) / count) * rect.height - viewTop
+    return
+  }
+  let found: HTMLElement | null = null
+  for (const row of piece.querySelectorAll<HTMLElement>('.diff-row, .split-row')) {
+    const index = rowLine(row)
+    if (index === null) continue
+    if (index > line) break
+    found = row
+  }
+  view.scrollTop += (found ?? piece).getBoundingClientRect().top - viewTop
 }
 
 function markStyles(theme: Theme) {
