@@ -14,3 +14,231 @@
   max-height: 60vh;
   width: 320px;
 }
+
+.viewer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.fill {
+  flex: 1;
+}
+
+.hidden {
+  display: none;
+}
+
+.contents {
+  display: contents;
+}
+
+.block {
+  display: block;
+}
+
+/* The summary line: pinned above the files, or wrapping above them. */
+.summary {
+  flex-shrink: 0;
+  min-width: 0;
+  padding-bottom: 4px;
+}
+
+.summaryWrapped {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
+
+/*
+ * The file list and the file panel, whose code scrolls inside it. A screen that gives the diff its own height sets
+ * `--diff-panel-height: 0px`, and the panel takes what is left of it; elsewhere it is the window below the MR header.
+ */
+.panels {
+  flex: 1 1 auto;
+  height: var(--diff-panel-height, calc(100dvh - var(--detail-header-height, 0px) - 16px));
+  min-height: 320px;
+}
+
+.tree {
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 0;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.tree.hidden {
+  display: none;
+}
+
+.treeHeader {
+  flex-shrink: 0;
+  padding: 4px 4px 4px 12px;
+}
+
+.reviewedCount {
+  flex-shrink: 0;
+  padding: 0 12px;
+}
+
+.treeFilter {
+  flex-shrink: 0;
+  padding: 4px;
+}
+
+/* The rows are buttons, not list items. */
+.treeRows {
+  overflow-y: auto;
+  padding: 4px;
+  position: relative;
+}
+
+/* The number of the current match in a search field. */
+.matchCount {
+  min-width: 48px;
+  text-align: center;
+}
+
+/* The file panel, kept below the MR header, which stays at the top of the detail while it scrolls. */
+.file {
+  border-radius: 4px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: clip;
+  scroll-margin-top: calc(var(--detail-header-height, 0px) + 8px);
+}
+
+/* The controls wrap below the path rather than squeezing it. */
+.fileHeader {
+  background-color: var(--list);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  min-height: 40px;
+  padding: 4px 8px;
+  row-gap: 4px;
+}
+
+.headingLine {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+/* One dense row: the search fields take the height of a toolbar, not of a form. Stacked on a narrow window. */
+.searchBar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+@media (min-width: 600px) {
+  .searchBar {
+    flex-direction: row;
+  }
+}
+
+.bodyLine {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Only the code scrolls; inside it nothing sticks below a header. With the ruler beside it, the ruler is its scrollbar. */
+.body {
+  --composer-sticky-top: 0px;
+  --detail-header-height: 0px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  position: relative;
+}
+
+.body.ruled {
+  scrollbar-width: none;
+}
+
+/* A note above the code. */
+.notice {
+  padding: 8px 12px 0;
+}
+
+.omittedFailure {
+  display: block;
+  padding: 0 16px 8px;
+}
+
+.message {
+  padding: 16px;
+}
+
+.outline {
+  border-radius: 4px;
+  display: flex;
+  flex: 0 0 220px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.outlineTitle {
+  flex-shrink: 0;
+  padding: 4px 12px;
+}
+
+/* A path on one line: its folders give way first and its file name last. */
+.headingPath {
+  align-items: center;
+  display: flex;
+  min-width: 0;
+}
+
+.headingFolder {
+  flex-shrink: 100000;
+  min-width: 0;
+}
+
+.headingName {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+/* A row of the flat file list: the name on its first line, the folder under it. */
+.fileListText {
+  flex: 1 1 auto;
+  margin: 0;
+  min-width: 0;
+}
+
+.fileListLine {
+  min-width: 0;
+}
+
+.fileListFolder {
+  display: block;
+  padding-left: 16px;
+}
+
+/* A file's kind as a letter, drawn from `data-kind`. */
+.kind {
+  flex-shrink: 0;
+  font-family: var(--font-code);
+  font-size: var(--text-overline-size);
+  font-weight: 700;
+  width: 10px;
+}
+
+.kind::before {
+  content: attr(data-kind);
+}
+
+.added { color: var(--success); }
+.deleted { color: var(--error); }
+.renamed { color: var(--info); }
+.modified { color: var(--warning); }
