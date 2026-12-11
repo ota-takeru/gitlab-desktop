@@ -1,4 +1,292 @@
+/* The threads of the discussion (DiscussionList.tsx). */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-anchor: none;
+}
+
+/* The filter and the jumps above the threads: stacked in a narrow window, one row from 600px. */
+.toolbar {
+  column-gap: 8px;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  row-gap: 4px;
+}
+
+@media (min-width: 600px) {
+  .toolbar {
+    align-items: center;
+    flex-direction: row;
+  }
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
 /* The unread count in the button that jumps to the first unread comment, a small gap after the button's text. */
 .unreadCount {
   margin-inline-start: 4px;
+}
+
+.olderRow {
+  justify-content: center;
+  min-height: 32px;
+}
+
+/*
+ * A thread. A thread skipped out of view keeps the height it was last laid out at; one added since takes an
+ * estimate until shown.
+ */
+.thread {
+  background-color: var(--raised);
+  border-radius: 4px;
+  contain-intrinsic-size: auto 240px;
+  min-width: 0;
+  overflow: clip;
+  scroll-margin-top: calc(var(--detail-header-height, 0px) + 8px);
+}
+
+.list[data-skip-offscreen="true"] > .thread {
+  content-visibility: auto;
+}
+
+.threadHeader {
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 4px 12px;
+}
+
+.threadTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.threadIcon {
+  color: var(--ink-muted);
+  flex-shrink: 0;
+  height: 16px;
+  width: 16px;
+}
+
+/* A long path gives way with an ellipsis rather than run under the controls. */
+.positionLink {
+  align-items: center;
+  display: flex;
+  flex: 0 1 auto;
+  font-family: var(--font-code);
+  font-size: var(--text-body2-size);
+  font-weight: 500;
+  line-height: 20px;
+  min-height: 32px;
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.positionLabel {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.noShrink {
+  flex-shrink: 0;
+}
+
+.excerpt {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.threadBody {
+  container-type: inline-size;
+}
+
+.threadGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Narrow threads put the code above the comments. */
+.code {
+  min-width: 0;
+  position: relative;
+}
+
+.notes {
+  list-style: none;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+/* From a thread width of 960px the comments stay where every thread starts and the code sits on their right, kept in view while reading. */
+@container (min-width: 960px) {
+  .withCode {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .code {
+    align-self: start;
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: calc(var(--detail-header-height, 0px) + 8px);
+  }
+
+  /* The line beside the code instead of under it; three classes, to outrank the hairline's bottom line. */
+  .threadGrid.withCode > .code::after {
+    border-width: 0 0 0 1px;
+  }
+
+  .notes {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+.fold {
+  padding: 4px 8px;
+}
+
+.replyBar {
+  background-color: var(--hover);
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 4px 8px;
+  row-gap: 4px;
+}
+
+.replyComposer {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.notePager {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.empty {
+  background-color: var(--surface);
+  border-radius: 4px;
+  color: var(--ink);
+  padding: 24px;
+  text-align: center;
+}
+
+/* One comment. */
+.note {
+  column-gap: 12px;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  min-width: 0;
+  padding: 12px 16px;
+  position: relative;
+}
+
+.note:focus {
+  outline: none;
+}
+
+.note:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.unreadNote::before {
+  background-color: var(--primary);
+  bottom: 0;
+  content: "";
+  left: 0;
+  position: absolute;
+  top: 0;
+  width: 3px;
+}
+
+/* Lit for a moment (FLASH_MS in DiscussionList.tsx) after a jump landed on the comment. */
+.flash::after {
+  animation: flash-fade 2000ms ease-out forwards;
+  background-color: var(--primary);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+@keyframes flash-fade {
+  from { opacity: 0.2; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash::after {
+    animation: none;
+    opacity: 0.12;
+  }
+}
+
+.noteMain {
+  min-width: 0;
+}
+
+.noteHeader {
+  min-height: 24px;
+  min-width: 0;
+}
+
+.noteMeta {
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
+  row-gap: 0;
+}
+
+/* The edit and delete buttons of an own comment show on hover or focus, and always without hover. */
+.noteActions {
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 100ms;
+}
+
+.noteActions.shown,
+.note:hover .noteActions,
+.note:focus-within .noteActions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .noteActions {
+    opacity: 1;
+  }
+}
+
+.noteBody {
+  color: var(--ink);
+  margin-top: 4px;
+}
+
+.noteBody :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
+  max-width: 760px;
+}
+
+.reactions {
+  margin-top: 8px;
+}
+
+/* The editor of an own comment. */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.editorActions {
+  justify-content: flex-end;
+}
+
+.hint {
+  margin-right: auto;
 }

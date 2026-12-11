@@ -1,0 +1,58 @@
+/* The discussion tab's layout (DiscussionLayout.tsx), measured against the detail pane's width. */
+.layout {
+  container-type: inline-size;
+}
+
+.grid {
+  column-gap: 24px;
+  display: grid;
+  grid-template-areas: "threads" "side" "composer";
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 8px;
+}
+
+.threads,
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.threads {
+  grid-area: threads;
+}
+
+.side {
+  grid-area: side;
+}
+
+.navigator {
+  display: none;
+}
+
+.composer {
+  grid-area: composer;
+  min-width: 0;
+}
+
+/* Detail-pane width from which the side column is used: 1200px, measured inside the pane's 16px side padding, so 1200 - 2 × 16. */
+@container (min-width: 1168px) {
+  .grid {
+    grid-template-areas: "threads side" "composer side";
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto 1fr;
+  }
+
+  .side {
+    align-self: start;
+    max-height: calc(100vh - var(--detail-header-height, 0px) - 48px);
+    overflow-y: auto;
+    position: sticky;
+    top: calc(var(--detail-header-height, 0px) + 8px);
+  }
+
+  .navigator {
+    display: block;
+  }
+}
