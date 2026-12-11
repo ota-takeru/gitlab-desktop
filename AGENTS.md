@@ -8,7 +8,7 @@
 
 ## Product scope
 
-- A personal Windows-first GitLab API client: Tauri 2 + Rust + React + TypeScript + MUI. The UI is moving to Base UI with CSS Modules, as the [migration plan](docs/base-ui-migration.md) describes.
+- A personal Windows-first GitLab API client: Tauri 2 + Rust + React + TypeScript + Base UI. The UI moved from MUI to Base UI with CSS Modules, as the [migration plan](docs/base-ui-migration.md) describes.
 - Support GitLab.com and Self-Managed GitLab; current live validation targets GitLab.com because no internal instance is available. Project discovery and historical MR search are first-class requirements alongside MR review. Follow `docs/architecture.md` and `docs/ui-design.md`; distinguish plans from implemented functionality.
 - MR search covers titles and descriptions. The initial usable release includes comments, line comments, replies, own-comment edits/deletion, resolve/reopen, drafts and approve/unapprove where supported. Read-only delivery is an intermediate checkpoint.
 - Do not use glab for normal authentication, HTTP, login, refresh, or global configuration changes; connect directly to GitLab APIs from Rust over the internal network. The explicit user action "Connect with glab credentials" is the only exception: Rust may perform the bounded, host-matched import described in `docs/architecture.md`, then stores the verified PAT/OAuth access token in the Windows credential store and uses Rust HTTP thereafter.
@@ -19,15 +19,15 @@
 
 ## UI consistency contract
 
-- Centralize colors, typography and the grid in `src/tokens.ts`. Centralize spacing, radii and MUI component defaults in `src/theme.ts`, which reads the tokens from `src/tokens.ts`. After changing a token, run `npm run tokens:css`. Reuse `src/components` before inventing page-specific patterns.
+- Centralize colors, typography and the grid in `src/tokens.ts`. The CSS Modules of `src/ui` read the tokens from `src/ui/tokens.css`, and set spacing and radii on the 4px grid, which `npm run design:guard` checks. After changing a token, run `npm run tokens:css`. Reuse `src/components` before inventing page-specific patterns.
 - Use semantic palette values. Do not put raw colors, gradients, arbitrary fonts or decorative styles in feature files.
-- Use `sx` for layout and semantic theme references, not a parallel design system. Keep one primary action per section and consistent dense desktop spacing.
-- While the migration runs, Base UI sits next to MUI. New primitives, a component that wraps Base UI or sets a basic look, go in `src/ui` and are styled with CSS Modules as [UI design](docs/ui-design.md) describes. Composed patterns stay in `src/components`. D3 of the migration plan decides which is which. Only `src/ui` imports Base UI. Screens keep MUI until a step of the plan replaces it.
-- `npm run migration:check` runs in the build and fails when MUI imports or `sx` props go past their maximum counts (ceilings) in the plan. Do not add either past its ceiling.
+- A caller's `className` sets layout only, as the [target API](docs/base-ui-target-api.md) allows. Keep one primary action per section and consistent dense desktop spacing.
+- Primitives, a component that wraps Base UI or sets a basic look, go in `src/ui` and are styled with CSS Modules as [UI design](docs/ui-design.md) describes. Composed patterns stay in `src/components`. D3 of the migration plan decides which is which. Only `src/ui` imports Base UI.
+- `npm run migration:check` runs in the build and fails when MUI imports or `sx` props go past their maximum counts (ceilings) in the plan. The ceilings are 0 now, so do not add either.
 - Any new shared visual pattern must appear in the UI catalog. Review both themes, keyboard focus and 960×640 / 1280×840 layouts.
 - Distinguish initial loading, background refresh, empty, error and stale data when data fetching is introduced.
 - Run lint/design checks, type checking and relevant behavior tests. For visual changes, inspect the rendered page; screenshots alone do not prove behavior.
-- Do not add a second component library, paid MUI X dependency or icon font without an explicit architectural reason. Base UI replaces MUI. React Aria is used only where the migration plan builds a part with React Aria.
+- Do not add a second component library or icon font without an explicit architectural reason. Base UI replaced MUI. React Aria is used only where the migration plan builds a part with React Aria.
 
 ## Boundaries and security
 

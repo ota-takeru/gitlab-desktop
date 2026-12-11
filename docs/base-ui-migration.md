@@ -4,7 +4,7 @@ This document is the plan for replacing MUI with Base UI and CSS Modules: what i
 
 ## Why
 
-The app sets its own look: a 4px grid, its own palette, and rows aligned to the pixel. MUI ships behaviour, DOM structure and a Material look together. The app uses the behaviour (focus, keyboard, positioning). It spends about 300 lines of `src/theme.ts` undoing the look and the default sizes. For example, the button line height of 1.75 makes a 32.75px button. The layered input needs `ownerState` to size it. With components that have no look and are styled by the app's own CSS, nothing has to be undone. A reader then finds a final value in one CSS file instead of across MUI defaults, theme overrides and `sx`.
+The app sets its own look: a 4px grid, its own palette, and rows aligned to the pixel. MUI ships behaviour, DOM structure and a Material look together. The app used the behaviour (focus, keyboard, positioning). It spent about 300 lines of `src/theme.ts` undoing the look and the default sizes. For example, the button line height of 1.75 made a 32.75px button. The layered input needed `ownerState` to size it. With components that have no look and are styled by the app's own CSS, nothing has to be undone. A reader then finds a final value in one CSS file instead of across MUI defaults, theme overrides and `sx`.
 
 Some things do not come from MUI, so they stay hard after the migration: the 0.8px borders at 125% scaling, centring Japanese and Latin text, the grid rules, `edgeRow` and the design guard.
 
@@ -358,7 +358,7 @@ Base UI 1.9.0 has no locale provider. In its source, three components set fixed 
 | Combobox | `Dismiss`, on two invisible buttons | No | See the Combobox check |
 | Number Field | `Increase`, `Decrease` | Not checked | None. The app has no number field |
 
-The texts that MUI's locale gives the app today move to the app's messages, as "Texts from the app's messages" in the target API describes.
+The texts that MUI's locale gave the app moved to the app's messages, as "Texts from the app's messages" in the target API describes.
 
 ### The screen performance at the start (`s0-perf`)
 

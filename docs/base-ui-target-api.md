@@ -90,7 +90,7 @@ Notes on the components:
 - `DialogActions`: cancel is `plain`, confirm is `primary`, and a destructive confirm is `primary` with `danger`.
 - `Dialog` `size="fit"`: the dialog is as wide as the content, up to `sm`. It is for a short notice, such as the one shown while an update installs.
 - `Dialog` without `onOpenChange`: the dialog cannot be dismissed.
-- `Dialog`: MUI's DialogContentText is not kept. Where it was used, the text is now in the muted colour. For now, that text is Typography or Box with `textSecondary`. Stage 3 converts that text to a text role.
+- `Dialog`: MUI's DialogContentText is not kept. Where it was used, the text is now in the muted colour. Until stage 3, that text was Typography or Box with `textSecondary`. Stage 3 converted that text to a text role.
 - `Tabs`: Base UI has no scroll buttons. `s2-navigation-internals` dropped them: no call site showed them, and `overflow="scroll"` scrolls the tabs with no buttons, bringing the selected tab into view. A `value` of `null` selects no tab. A `Tab` may leave out `label` when it has an `icon`.
 - `Tabs` `glyphs`: tabs that each show a single emoji or a single icon. They are 36 px tall with no side padding. An emoji is 18 px. An icon takes the size that its own `fontSize` prop sets. The icon on the picker's recent tab has a `fontSize` of `small`, which is 20 px.
 - `Tabs` in the emoji picker: the picker uses `glyphs` together with `fill`. It names each tab with `aria-label`. Its recent tab shows only an icon, with no `label`. While the picker shows search results, it sets `value` to `null`. No tab is then selected.
@@ -159,7 +159,7 @@ These counts are rough. A codemod that reads the parent from the AST should deci
 
 `Button` and `ButtonLink` take one `kind`:
 
-| `kind` | MUI now | Use |
+| `kind` | MUI before | Use |
 |---|---|---|
 | `primary` | `contained` | The main action: confirm, send, save, connect, the way out of an empty state |
 | `secondary` | `outlined` with no color | An action beside the main one: retry, open settings, clear the cache |
@@ -176,8 +176,8 @@ Three props combine with `kind`:
 
 ## Texts from the app's messages
 
-Today, the MUI locale in `src/App.tsx` (`muiLocales`) gives the app the names of five buttons (Alert's close, Autocomplete's clear, open and close, and Breadcrumbs' expand) and Autocomplete's loading and no-options texts.
+Before the migration, the MUI locale in `src/App.tsx` (`muiLocales`) gave the app the names of five buttons (Alert's close, Autocomplete's clear, open and close, and Breadcrumbs' expand) and Autocomplete's loading and no-options texts.
 
 The `src/ui` components set these texts themselves from shared keys in `src/i18n/messages/*/common.json`. `s1-ui-setup` adds the keys `ui.close`, `ui.clear`, `ui.openOptions`, `ui.closeOptions`, `ui.showPath`, `ui.loading` and `ui.noOptions` to all 10 locales. It also adds `ui.notifications`. `ToastViewport` passes this label to Base UI in place of Base UI's English label.
 
-MUI's translations can serve as a reference. MUI is under the MIT license, so check what the license requires before copying them. `s4-theme` removes `muiLocales`.
+MUI's translations can serve as a reference. MUI is under the MIT license, so check what the license requires before copying them. `s4-theme` removed `muiLocales`.

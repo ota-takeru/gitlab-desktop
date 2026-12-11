@@ -150,7 +150,7 @@ The audit also finds two kinds of render time that are not wasted renders. One i
 1. In the step's part of the report, read **Where they started** from the top row. The top row is the origin with the most wasted time below it. An origin is described under "Where a chain started". Compare the wasted time with the step's main thread busy time in the same run with `--render-audit`. When the wasted time is small next to it, wasted renders are not what makes the step slow.
 2. In the table of components below it, find the components under that origin. The report does not link them to the origin. So look for the origin's name, or the components written before it, in the `where` column of each component.
 
-   `where` holds only the three nearest components above that are the app's, not MUI's (see "Where a chain started"). So when three or more of the app's components lie between a component and the origin, the component's `where` shares none of its components with the origin. For such a component, follow the components above it in the code.
+   `where` holds only the three nearest components above that are the app's, not a library's (see "Where a chain started"). So when three or more of the app's components lie between a component and the origin, the component's `where` shares none of its components with the origin. For such a component, follow the components above it in the code.
 
    Look at how their renders were wasted:
    - When their renders are under `wasted: same content`, they got new objects or functions with the same content. Pass the same ones, with `useMemo` or `useCallback` in the component that makes them. The report names these props in the column of props passed as new objects with the same content.
@@ -189,15 +189,15 @@ An origin begins with up to three of the app's components above it. Then come it
 
 A value too large to compare counts as changed, so its component rendered for `props`. There is one exception. When only such props changed, and the render of the component above was wasted, the component is not an origin. The chain then goes on through it, and its origin is the origin of the component above. For example, a box that holds 3,600 rows gets `children` too large to compare. When its parent's render was wasted, the box is not an origin.
 
-Components are named by their functions. Components with the same name count together, in one row. MUI's components show under their own names, such as `ButtonBase` or `Styled(div)`. They are often the most numerous wasted renders, and often an origin too.
+Components are named by their functions. Components with the same name count together, in one row. A library's components show under their own names, such as Base UI's parts.
 
-In an origin and in the `where` column, the components written before a name are the app's only. The components of MUI and of the libraries it uses are left out, so that the written components tell the part of the app. The audit leaves out:
+In an origin and in the `where` column, the components written before a name are the app's only. The audit leaves out the components without a name of their own, and the names that MUI's components had, so that the paths compare with the runs from before MUI was removed (s0-perf). It leaves out:
 
-- the components that `@mui/material` exports, such as `Box`, `Grid` and `Tooltip`
+- in `npm run perf` only, the names that `@mui/material` 9.5.0 exported, such as `Box`, `Grid` and `Tooltip`, kept in `scripts/perf/mui-components.json`. An app component with one of these names, such as the app's `Tooltip`, is left out too
 - the names that start with `Mui` or `Styled(`
-- the names in `LIBRARY_NAMES` in `src/lib/renderAudit.ts`. These are MUI's inner components, such as `NotchedOutline`, MUI's icons (`Component`), Emotion's `Insertion`, React Transition Group's `Transition` and `TransitionGroup`, and components without a name of their own, such as `Anonymous`.
+- the names in `LIBRARY_NAMES` in `src/lib/renderAudit.ts`. These are the names of MUI's inner components, such as `NotchedOutline`, of MUI's icons (`Component`), of Emotion's `Insertion` and of React Transition Group's `Transition` and `TransitionGroup`, and components without a name of their own, such as `Anonymous`.
 
-The audit leaves these components out in `npm run perf`. On the development server, it leaves them out once MUI has loaded, a moment after the page opens. In unit tests, origins and the `where` column keep every component. An app component is left out too when its name matches one of the rules above. When MUI is updated and a new inner component shows in an origin or in the `where` column, add its name to `LIBRARY_NAMES`.
+The audit leaves these components out in `npm run perf`. On the development server, it leaves out those of the last two rules. In unit tests, origins and the `where` column keep every component. An app component is left out too when its name matches one of the rules above.
 
 ### Slow needed renders and renders thrown away
 

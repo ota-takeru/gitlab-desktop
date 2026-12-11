@@ -1,6 +1,6 @@
 /*
  * The cards, panels and dividers of the development pages, as MUI's Card, CardContent, Paper and Divider drew them
- * with the theme (src/theme.ts): the paper colour, 4px corners, and the frame and line drawn over the edge
+ * with the MUI theme: the paper colour, 4px corners, and the frame and line drawn over the edge
  * (panelFrame of src/ui/lines for the frame), so the rows inside and after them stay on the grid.
  */
 .card,
@@ -31,7 +31,7 @@
   padding-bottom: 24px;
 }
 
-/* A divider takes no room: its line is drawn over the edge, as the theme's MuiDivider draws it. */
+/* A divider takes no room: its line is drawn over the edge, as the MUI theme drew MUI's Divider. */
 .divider {
   border: 0;
   flex-shrink: 0;
