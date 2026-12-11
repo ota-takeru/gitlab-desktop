@@ -1,0 +1,47 @@
+/*
+ * Where the toasts float (Toast.tsx), as MUI's Snackbar placed them at the bottom centre: 8px from the edges of a
+ * narrow window, and 24px above the bottom of a window 600px wide or more.
+ */
+
+.viewport {
+  align-items: center;
+  bottom: 8px;
+  display: flex;
+  justify-content: center;
+  left: 8px;
+  /* Only the toast takes the pointer, not the empty band beside it. */
+  pointer-events: none;
+  position: fixed;
+  right: 8px;
+  z-index: 1400;
+}
+
+@media (min-width: 600px) {
+  .viewport {
+    bottom: 24px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+}
+
+/* Fades in and out, as MUI's Fade did with the theme's durations. */
+.toast {
+  pointer-events: auto;
+  transition: opacity 160ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.toast[data-starting-style],
+.toast[data-ending-style] {
+  opacity: 0;
+}
+
+.toast[data-ending-style] {
+  transition-duration: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    transition: none;
+  }
+}

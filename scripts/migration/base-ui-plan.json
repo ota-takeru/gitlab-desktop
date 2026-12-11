@@ -882,7 +882,7 @@
   "ceilings": {
     "import:@mui/icons-material/": 0,
     "import:@mui/material": 1,
-    "import:@mui/material/Alert": 2,
+    "import:@mui/material/Alert": 0,
     "import:@mui/material/Autocomplete": 4,
     "import:@mui/material/Avatar": 5,
     "import:@mui/material/Box": 88,
@@ -894,7 +894,7 @@
     "import:@mui/material/CardContent": 5,
     "import:@mui/material/Checkbox": 1,
     "import:@mui/material/Chip": 3,
-    "import:@mui/material/CircularProgress": 1,
+    "import:@mui/material/CircularProgress": 0,
     "import:@mui/material/Collapse": 2,
     "import:@mui/material/CssBaseline": 0,
     "import:@mui/material/Dialog": 12,
@@ -924,7 +924,7 @@
     "import:@mui/material/Radio": 1,
     "import:@mui/material/RadioGroup": 1,
     "import:@mui/material/Select": 2,
-    "import:@mui/material/Snackbar": 1,
+    "import:@mui/material/Snackbar": 0,
     "import:@mui/material/Stack": 52,
     "import:@mui/material/Switch": 1,
     "import:@mui/material/Tab": 11,
@@ -942,7 +942,7 @@
     "pattern:muiClass": 70,
     "pattern:muiShapedProp": 3,
     "pattern:slotProps": 40,
-    "pattern:sx": 1182,
+    "pattern:sx": 1181,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
   }
