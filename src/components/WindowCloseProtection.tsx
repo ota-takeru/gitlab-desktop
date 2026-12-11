@@ -1,5 +1,5 @@
 import Alert from '@mui/material/Alert'
-import Button from '@mui/material/Button'
+import { Button } from '../ui/Button'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
 
@@ -78,7 +78,7 @@ export function WindowCloseProtection() {
   return <Alert role="status" severity="warning">
     <Row spacing={1} sx={{ justifyContent: 'space-between' }}>
       <Typography variant="body2">{t('common.closeProtection.enableFailed')}</Typography>
-      <Button onClick={() => { setStatus('starting'); setRetry((current) => current + 1) }} size="small" variant="outlined">{t('common.closeProtection.retry')}</Button>
+      <Button onClick={() => { setStatus('starting'); setRetry((current) => current + 1) }} kind="secondary">{t('common.closeProtection.retry')}</Button>
     </Row>
   </Alert>
 }

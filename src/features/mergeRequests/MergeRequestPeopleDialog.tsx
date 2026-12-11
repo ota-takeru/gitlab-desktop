@@ -1,6 +1,7 @@
 import Alert from '@mui/material/Alert'
 import Autocomplete from '@mui/material/Autocomplete'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
+import place from '../../ui/place.module.css'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
@@ -92,14 +93,14 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
             }}
             value={selected}
           />
-          {self && !selected.some((user) => user.id === self.id) ? <Button disabled={busy} onClick={() => setSelected((users) => [...users, self])} size="small" sx={{ alignSelf: 'flex-start' }}>{t('mergeRequest.people.addSelf')}</Button> : null}
+          {self && !selected.some((user) => user.id === self.id) ? <Button disabled={busy} onClick={() => setSelected((users) => [...users, self])} className={place.alignStart}>{t('mergeRequest.people.addSelf')}</Button> : null}
           <Typography color="textSecondary" variant="caption">{t('mergeRequest.people.limitNote')}</Typography>
           {failed ? <Alert severity="error">{t('mergeRequest.people.saveFailed', { label })}</Alert> : null}
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
-        <Button disabled={busy || unchanged} onClick={() => void save()} variant="contained">{saving ? t('mergeRequest.people.saving') : t('mergeRequest.people.save')}</Button>
+        <Button disabled={busy || unchanged} onClick={() => void save()} kind="primary">{saving ? t('mergeRequest.people.saving') : t('mergeRequest.people.save')}</Button>
       </DialogActions>
     </Dialog>
   )

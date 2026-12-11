@@ -1,6 +1,6 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import Tooltip from '@mui/material/Tooltip'
@@ -60,13 +60,13 @@ export function UserView({ initialParams, onOpenMergeRequest, onOpenProject, onO
   if (!user) return <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
     <PaneHeader title={`@${username}`} />
     {result.loading ? <PaneStatus announcement={t('user.loading')}>{t('user.loading')}</PaneStatus>
-      : result.error ? <Alert action={<Button color="inherit" onClick={result.refresh}>{t('user.retry')}</Button>} severity="error" sx={{ m: 1.5 }}>{result.error.message}</Alert>
+      : result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('user.retry')}</Button>} severity="error" sx={{ m: 1.5 }}>{result.error.message}</Alert>
       : result.snapshot ? <PaneEmpty description={t('user.notFound.description')} title={t('user.notFound.title')} /> : null}
   </Box>
   const status = result.stale ? t('user.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) }) : result.refreshing ? t('user.status.refreshing') : undefined
   const navigation = <UserNavigation onTabChange={onTabChange} sessionId={session?.id} status={status} tab={tab} user={user} />
   return <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
-    {result.error ? <Alert action={<Button color="inherit" onClick={result.refresh}>{t('user.retry')}</Button>} severity="warning" sx={{ m: 1.5 }}>{t('user.refreshFailed', { message: result.error.message })}</Alert> : null}
+    {result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('user.retry')}</Button>} severity="warning" sx={{ m: 1.5 }}>{t('user.refreshFailed', { message: result.error.message })}</Alert> : null}
     {tab === 'projects'
       ? <ProjectView key={user.id} navigation={navigation} onOpenProject={onOpenProject} onOpenProjectId={onOpenProjectId} user={user} />
       : <MergeRequestList author={user} initialParams={initialParams} navigation={navigation} onOpenMergeRequest={onOpenMergeRequest} onSearchStateChange={onSearchStateChange} recentMrId={recentMrId} selected={selected} />}

@@ -7,7 +7,7 @@ import SourceOutlinedIcon from '../ui/icons/SourceOutlined'
 import LinkRoundedIcon from '../ui/icons/LinkRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../ui/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
@@ -660,7 +660,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
         </>}
         </PeekingNavigation>
         <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0 }}>
-          {awaitingReauth ? <Alert action={<Button color="inherit" onClick={() => setReconnectOpen(true)} size="small" variant="outlined">{t('app.reauth.reconnect')}</Button>} severity="warning" sx={{ borderRadius: 0, flexShrink: 0 }}>
+          {awaitingReauth ? <Alert action={<Button kind="neutral" onClick={() => setReconnectOpen(true)}>{t('app.reauth.reconnect')}</Button>} severity="warning" sx={{ borderRadius: 0, flexShrink: 0 }}>
             {t('app.reauth.alert')}
           </Alert> : null}
           <Dialog aria-labelledby="gitlab-connection-title" fullWidth maxWidth="sm" onClose={() => setReconnectOpen(false)} open={reconnectOpen && !session}>
@@ -921,7 +921,7 @@ function SettingsView({ autoInstallAllowed, colorPreference, onColorPreferenceCh
     <SettingsSection description={t('settings.shortcuts.description')} id="settings-shortcuts" title={t('settings.shortcuts.title')}>
       <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
         <Typography color="textSecondary" variant="body2">{t('settings.shortcuts.hint')}</Typography>
-        <Button onClick={onShowShortcuts} variant="outlined">{t('settings.shortcuts.show')}</Button>
+        <Button onClick={onShowShortcuts} kind="secondary">{t('settings.shortcuts.show')}</Button>
       </Stack>
     </SettingsSection>
     <SettingsSection description={t('settings.data.description')} id="settings-data" title={t('settings.data.title')}><CacheSettings sessionId={session?.id ?? null} /></SettingsSection>
@@ -970,8 +970,8 @@ function CacheSettings({ sessionId }: { sessionId: string | null }) {
     <Dialog aria-labelledby="discard-inputs-title" open={discarding}><DialogTitle id="discard-inputs-title">{t('settings.data.discard.progressTitle')}</DialogTitle><DialogContent><Typography variant="body2">{t('settings.data.discard.progress')}</Typography></DialogContent></Dialog>
     <Typography color="textSecondary" variant="body2">{t('settings.data.note')}</Typography>
     <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-      <Button disabled={!sessionId} onClick={() => void clear()} variant="outlined">{t('settings.data.clearCache')}</Button>
-      <Button color="error" disabled={discarding} onClick={() => void discardInputs()} variant="outlined">{t('settings.data.discard.button')}</Button>
+      <Button disabled={!sessionId} onClick={() => void clear()} kind="secondary">{t('settings.data.clearCache')}</Button>
+      <Button kind="secondary" danger disabled={discarding} onClick={() => void discardInputs()}>{t('settings.data.discard.button')}</Button>
     </Row>
     {status ? <Typography color="textSecondary" role="status" variant="caption">{status}</Typography> : null}
   </Stack>
@@ -1006,8 +1006,8 @@ const MergeRequestRoute = memo(function MergeRequestRoute({ backLabel, focusNote
     const failure = describeMergeRequestFailure(lookup.error)
     return <PaneEmpty description={failure.description} title={failure.title}>
       <Row spacing={1}>
-        {failure.retry ? <Button onClick={lookup.refresh} variant="outlined">{t('app.mergeRequest.retry')}</Button> : null}
-        <Button onClick={onBack} startIcon={<ArrowBackRoundedIcon />}>{backLabel}</Button>
+        {failure.retry ? <Button onClick={lookup.refresh} kind="secondary">{t('app.mergeRequest.retry')}</Button> : null}
+        <Button onClick={onBack} icon={<ArrowBackRoundedIcon />}>{backLabel}</Button>
       </Row>
     </PaneEmpty>
   }

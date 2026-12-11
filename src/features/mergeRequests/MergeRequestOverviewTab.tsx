@@ -3,7 +3,7 @@ import EditOutlinedIcon from '../../ui/icons/EditOutlined'
 import ReplayRoundedIcon from '../../ui/icons/ReplayRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
@@ -52,7 +52,7 @@ export function OverviewTab({ approvedBy, approvalsError, approvalsLoading, desc
     <Box sx={{ minWidth: 0 }}>
       <Row sx={{ mb: 1 }}>
         <Typography color="textSecondary" sx={{ flex: 1 }} variant="overline">{t('mergeRequest.overview.description')}</Typography>
-        {descriptionEdit ? null : <Button disabled={editDisabled} onClick={onStartEdit} size="small" startIcon={<EditOutlinedIcon />}>{t('mergeRequest.overview.editDescription')}</Button>}
+        {descriptionEdit ? null : <Button disabled={editDisabled} onClick={onStartEdit} icon={<EditOutlinedIcon />}>{t('mergeRequest.overview.editDescription')}</Button>}
       </Row>
       {descriptionEdit ? <Stack spacing={1}>
         <MarkdownEditor autoFocus disabled={editDisabled} label={t('mergeRequest.overview.editDescription')} onChange={onChangeEdit} onPasteImage={onPasteImage} ref={editorRef} toolbarEnd={<TemplateMenu disabled={editDisabled} onInsert={(content) => editorRef.current?.insertBlock(content)} query={{ kind: 'descriptionTemplates', projectId: mergeRequest.projectId }} />} value={descriptionEdit.body} />
@@ -60,7 +60,7 @@ export function OverviewTab({ approvedBy, approvalsError, approvalsLoading, desc
         {descriptionEdit.expected !== (description ?? '') ? <Alert severity="warning">{t('mergeRequest.overview.descriptionChanged')}</Alert> : null}
         <Row spacing={1} sx={{ justifyContent: 'flex-end' }}>
           <Button onClick={() => void (async () => { if (descriptionEdit.body === descriptionEdit.expected || await confirm({ cancelLabel: t('mergeRequest.overview.discardKeepEditing'), confirmLabel: t('mergeRequest.overview.discardConfirm'), destructive: true, title: t('mergeRequest.overview.discardTitle') })) onCancelEdit() })()}>{t('mergeRequest.common.cancel')}</Button>
-          <Button disabled={editDisabled || uploading || descriptionEdit.body === descriptionEdit.expected} onClick={onSaveEdit} variant="contained">{t('mergeRequest.common.save')}</Button>
+          <Button disabled={editDisabled || uploading || descriptionEdit.body === descriptionEdit.expected} onClick={onSaveEdit} kind="primary">{t('mergeRequest.common.save')}</Button>
         </Row>
       </Stack> : <MockMarkdown body={description || t('mergeRequest.common.descriptionEmpty')} />}
       {reactions ? <Box sx={{ mt: 1.5 }}>{reactions}</Box> : null}
@@ -108,7 +108,7 @@ export function DescriptionPanel({ description, mergeRequest, onClose, onEdit }:
     <Box aria-label={t('mergeRequest.overview.descriptionPanel')} component="aside" sx={{ bgcolor: 'background.paper', ...hairline('left', { position: false }), bottom: statusBarHeight, boxShadow: 8, display: 'flex', flexDirection: 'column', position: 'fixed', right: 0, top: 'var(--detail-header-height, 0px)', width: 'min(520px, 50vw)', zIndex: 'drawer' }}>
       <Row spacing={0.5} sx={{ ...hairline('bottom'), flexShrink: 0, pl: 2, pr: 0.5, py: 0.5 }}>
         <Typography color="textSecondary" sx={{ flex: 1 }} variant="overline">{t('mergeRequest.overview.description')}</Typography>
-        <Button onClick={onEdit} size="small" startIcon={<EditOutlinedIcon />}>{t('mergeRequest.overview.editInOverview')}</Button>
+        <Button onClick={onEdit} icon={<EditOutlinedIcon />}>{t('mergeRequest.overview.editInOverview')}</Button>
         <IconButton label={t('mergeRequest.overview.closeDescription')} onClick={onClose} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton>
       </Row>
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, py: 1.5 }}>

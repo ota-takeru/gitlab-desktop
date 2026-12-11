@@ -14,7 +14,8 @@ import TocRoundedIcon from '../../ui/icons/TocRounded'
 import CloseFullscreenRoundedIcon from '../../ui/icons/CloseFullscreenRounded'
 import OpenInFullRoundedIcon from '../../ui/icons/OpenInFullRounded'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import MuiButton from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
@@ -822,7 +823,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
               {/* Nothing to count until a diff GitLab left out has been compared here. */}
               {selectedDiff && (comparedDiff || !isDiffOmitted(selectedDiff)) ? <LineCounts {...lineCounts} label={t('review.diff.lineCounts', { added: lineCounts.added, removed: lineCounts.removed })} sx={diffOnlySx} /> : null}
             </Row></PathTooltip>
-            {reviewState.enabled && selectedDiff && !selectedDiff.collapsed && !selectedDiff.tooLarge && parsed.status === 'valid' ? <Tooltip describeChild title={t('review.diff.markReviewedHint')}><Button aria-pressed={reviewState.isReviewed(displayedPath ?? '')} onClick={toggleReviewed} size="small" variant="outlined">{reviewState.isReviewed(displayedPath ?? '') ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</Button></Tooltip> : null}
+            {reviewState.enabled && selectedDiff && !selectedDiff.collapsed && !selectedDiff.tooLarge && parsed.status === 'valid' ? <Tooltip describeChild title={t('review.diff.markReviewedHint')}><MuiButton aria-pressed={reviewState.isReviewed(displayedPath ?? '')} onClick={toggleReviewed} size="small" variant="outlined">{reviewState.isReviewed(displayedPath ?? '') ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</MuiButton></Tooltip> : null}
             <Tooltip describeChild title={whitespaceIgnored ? t('review.diff.whitespace.ignoredHint') : t('review.diff.whitespace.hint')}><ToggleButton onChange={toggleWhitespace} selected={whitespaceIgnored} size="small" sx={{ flexShrink: 0, py: 0.25, ...diffOnlySx }} value="ignore-whitespace">{t('review.diff.whitespace.toggle')}</ToggleButton></Tooltip>
             {/* The rendered Markdown preview has no code rows to wrap. */}
             <Tooltip describeChild title={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><ToggleButton aria-label={t('review.diff.wrap.toggle')} onChange={toggleWrapLines} selected={wrapLines} size="small" sx={{ flexShrink: 0, ...((view === 'diff' ? renderedMarkdownDiff : renderedFile) ? { visibility: 'hidden' } : {}) }} value="wrap-lines"><WrapTextRoundedIcon fontSize="small" /></ToggleButton></Tooltip>
@@ -831,8 +832,8 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
               <Tooltip title={view === 'diff' ? t('review.diff.unifiedTooltip') : ''}><ToggleButton aria-label={t('review.diff.unified')} value="unified"><ViewStreamOutlinedIcon fontSize="small" /></ToggleButton></Tooltip>
               <Tooltip title={view === 'diff' ? t('review.diff.splitTooltip') : ''}><ToggleButton aria-label={t('review.diff.split')} value="split"><VerticalSplitOutlinedIcon fontSize="small" /></ToggleButton></Tooltip>
             </ToggleButtonGroup></Tooltip>
-            {canBlame ? <Button aria-pressed={blameOpen} onClick={() => setViewPrefs({ blame: !blameOpen })} size="small" variant={blameOpen ? 'contained' : 'outlined'}>{t('review.diff.blame')}</Button> : null}
-            {view === 'diff' && markdownDiff && parsed.status === 'valid' && !diffSearch.trim() ? <Button aria-label={renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')} onClick={() => { setMarkdownMode({ key: markdownModeKey, mode: renderedMarkdownDiff ? 'source' : 'preview' }); setViewPrefs({ markdownSource: renderedMarkdownDiff }) }} size="small" variant="outlined">{renderedMarkdownDiff ? t('review.diff.markdown.source') : t('review.diff.markdown.preview')}</Button> : null}
+            {canBlame ? <Button kind="secondary" pressed={blameOpen} onClick={() => setViewPrefs({ blame: !blameOpen })}>{t('review.diff.blame')}</Button> : null}
+            {view === 'diff' && markdownDiff && parsed.status === 'valid' && !diffSearch.trim() ? <Button aria-label={renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')} onClick={() => { setMarkdownMode({ key: markdownModeKey, mode: renderedMarkdownDiff ? 'source' : 'preview' }); setViewPrefs({ markdownSource: renderedMarkdownDiff }) }} kind="secondary">{renderedMarkdownDiff ? t('review.diff.markdown.source') : t('review.diff.markdown.preview')}</Button> : null}
              {allowFileView ? <ToggleButtonGroup aria-label={t('review.diff.viewToggle')} exclusive onChange={(_, next: 'diff' | 'file' | null) => { if (next) changeFileView(next) }} size="small" sx={{ flexShrink: 0 }} value={view}>
               <ToggleButton value="diff">{t('review.diff.view.diff')}</ToggleButton>
               <ToggleButton value="file">{t('review.diff.view.file')}</ToggleButton>

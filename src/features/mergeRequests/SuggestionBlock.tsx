@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
@@ -68,7 +68,7 @@ export function SuggestionBlock({ actions, above, below, lines, suggestion, unid
       {suggestion?.applied ? <Typography color="success" variant="caption">{t('review.suggestion.applied')}</Typography>
         : suggestion && !suggestion.appliable ? <Typography color="textSecondary" variant="caption">{t('review.suggestion.notAppliable')}</Typography>
           : suggestion && actions ? <ApplyButton actions={actions} count={1} suggestionIds={[suggestion.id]} />
-            : unidentified && actions?.onOpenInGitLab ? <Button onClick={actions.onOpenInGitLab} size="small">{t('review.suggestion.applyInGitLab')}</Button> : null}
+            : unidentified && actions?.onOpenInGitLab ? <Button onClick={actions.onOpenInGitLab}>{t('review.suggestion.applyInGitLab')}</Button> : null}
     </Row>
     <Box sx={(theme) => ({
       fontFamily: theme.typography.code?.fontFamily ?? 'monospace',
@@ -93,7 +93,7 @@ function ApplyButton({ actions, count, suggestionIds }: { actions: SuggestionAct
   const [open, setOpen] = useState(false)
   const label = count > 1 ? t('review.suggestion.applyBatch', { count }) : t('review.suggestion.apply')
   return <>
-    <Button disabled={actions.disabled || !actions.headSha} onClick={() => setOpen(true)} size="small" variant="outlined">{label}</Button>
+    <Button disabled={actions.disabled || !actions.headSha} onClick={() => setOpen(true)} kind="secondary">{label}</Button>
     {open ? <ApplySuggestionDialog count={count} headSha={actions.headSha ?? ''} onApply={(message) => actions.onApply(suggestionIds, message)} onClose={() => setOpen(false)} /> : null}
   </>
 }
@@ -123,7 +123,7 @@ export function ApplySuggestionDialog({ count, headSha, onApply, onClose }: { co
     </DialogContent>
     <DialogActions>
       <Button autoFocus disabled={applying} onClick={onClose}>{t('review.suggestion.dialog.cancel')}</Button>
-      <Button disabled={applying} onClick={() => void apply()} variant="contained">{applying ? t('review.suggestion.dialog.applying') : count > 1 ? t('review.suggestion.dialog.applyBatch', { count }) : t('review.suggestion.dialog.apply')}</Button>
+      <Button disabled={applying} onClick={() => void apply()} kind="primary">{applying ? t('review.suggestion.dialog.applying') : count > 1 ? t('review.suggestion.dialog.applyBatch', { count }) : t('review.suggestion.dialog.apply')}</Button>
     </DialogActions>
   </Dialog>
 }

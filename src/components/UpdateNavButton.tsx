@@ -1,6 +1,6 @@
 import RestartAltRoundedIcon from '../ui/icons/RestartAltRounded'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import MuiButton from '@mui/material/Button'
 import Tooltip from '@mui/material/Tooltip'
 
 import { useT } from '../i18n/useT'
@@ -19,7 +19,7 @@ export function UpdateNavButton({ collapsed, onClick, version }: UpdateNavButton
   return (
     <Tooltip placement="right" title={collapsed ? t('common.update.navTooltip', { label, hint }) : hint}>
       <Box component="span" sx={{ alignItems: 'center', display: 'flex', flexShrink: 0, mt: 1 }}>
-        <Button
+        <MuiButton
           aria-label={t('common.update.navAriaLabel', { version })}
           fullWidth
           onClick={onClick}
@@ -28,7 +28,7 @@ export function UpdateNavButton({ collapsed, onClick, version }: UpdateNavButton
           variant="contained"
         >
           {collapsed ? <RestartAltRoundedIcon fontSize="small" /> : label}
-        </Button>
+        </MuiButton>
       </Box>
     </Tooltip>
   )

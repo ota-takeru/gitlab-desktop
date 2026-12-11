@@ -1,6 +1,6 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../ui/Button'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -122,14 +122,14 @@ export function AppErrorFallback({
             spacing={1}
             sx={{ alignItems: { sm: 'center', xs: 'stretch' } }}
           >
-            <Button onClick={onRetry} variant="contained">
+            <Button onClick={onRetry} kind="primary">
               {t('common.errorBoundary.retry')}
             </Button>
-            <Button onClick={onGoToConnectionSettings} variant="outlined">
+            <Button onClick={onGoToConnectionSettings} kind="secondary">
               {t('common.errorBoundary.goToSettings')}
             </Button>
             {compact ? null : (
-              <Button onClick={() => window.location.reload()} variant="text">
+              <Button onClick={() => window.location.reload()}>
                 {t('common.errorBoundary.reload')}
               </Button>
             )}

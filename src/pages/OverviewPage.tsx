@@ -3,7 +3,7 @@ import MergeTypeOutlinedIcon from '../ui/icons/MergeTypeOutlined'
 import ReportProblemOutlinedIcon from '../ui/icons/ReportProblemOutlined'
 import TimelineOutlinedIcon from '../ui/icons/TimelineOutlined'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { ButtonLink } from '../ui/ButtonLink'
 import Card from '@mui/material/Card'
 import CardActionArea from '@mui/material/CardActionArea'
 import CardContent from '@mui/material/CardContent'
@@ -53,9 +53,9 @@ export function OverviewPage({ onPageChange }: OverviewPageProps) {
           ここは個人向けクライアントの基礎画面です。まず実行環境を確かめ、接続レイヤーを追加したあとに各モジュールを育てていきます。
         </Typography>
         <Box>
-          <Button href="#mock" endIcon={<ArrowForwardRoundedIcon />} variant="outlined">
+          <ButtonLink href="#mock" endIcon={<ArrowForwardRoundedIcon />} kind="secondary">
             UIモックを開く
-          </Button>
+          </ButtonLink>
           <Typography color="textSecondary" sx={{ mt: 0.75 }} variant="caption">
             サンプルデータで画面と操作を確認できます。GitLabには接続しません。
           </Typography>

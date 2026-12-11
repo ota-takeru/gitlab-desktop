@@ -18,7 +18,7 @@ import ReplayRoundedIcon from '../../ui/icons/ReplayRounded'
 import WarningAmberRoundedIcon from '../../ui/icons/WarningAmberRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import ButtonBase from '@mui/material/ButtonBase'
 import { IconButton } from '../../ui/IconButton'
 import Popover, { type PopoverVirtualElement } from '@mui/material/Popover'
@@ -304,11 +304,11 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
       <Typography aria-live="polite" color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} variant="caption">
         {shown ? <>{t(nextPage !== null ? 'mrList.notifications.countMore' : 'mrList.notifications.count', { count: entries.length })}{result.stale ? ` · ${t('mrList.notifications.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) })}` : result.refreshing ? ` · ${t('mrList.notifications.refreshing')}` : ''}</> : result.loading ? t('mrList.notifications.loading') : null}
       </Typography>
-      {read ? null : <Button disabled={!shown || !entries.length || marking !== null} onClick={() => void markAllRead()} size="small">{marking ? marking.total === null ? t('mrList.notifications.checking') : t('mrList.notifications.marking', { done: marking.done, total: marking.total }) : t('mrList.notifications.markAll')}</Button>}
+      {read ? null : <Button disabled={!shown || !entries.length || marking !== null} onClick={() => void markAllRead()}>{marking ? marking.total === null ? t('mrList.notifications.checking') : t('mrList.notifications.marking', { done: marking.done, total: marking.total }) : t('mrList.notifications.markAll')}</Button>}
       <Tooltip title={t('mrList.notifications.refresh')}><span><IconButton label={t('mrList.notifications.refreshAria')} disabled={result.loading || result.refreshing} onClick={() => { setMorePages(0); result.refresh() }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
     </Row>
     <Box ref={scrollRef} sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
-      {result.error ? <Alert action={<Button color="inherit" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} severity={result.data ? 'warning' : 'error'} sx={{ m: 1 }}>{result.data ? t('mrList.notifications.staleError', { error: result.error.message }) : result.error.message}</Alert> : null}
+      {result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} severity={result.data ? 'warning' : 'error'} sx={{ m: 1 }}>{result.data ? t('mrList.notifications.staleError', { error: result.error.message }) : result.error.message}</Alert> : null}
       {shown && entries.length === 0 && nextPage === null ? read
         ? <PaneEmpty description={t('mrList.notifications.emptyReadDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyReadTitle')} />
         : <PaneEmpty description={t('mrList.notifications.emptyDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyTitle')} /> : null}
@@ -347,10 +347,10 @@ function MoreNotifications({ capped, cappedNote, error, loading, onLoad, onRetry
   }, [onLoad, rootRef])
   return (
     <Box ref={sentinelRef} sx={{ alignItems: 'center', display: 'flex', justifyContent: 'center', minHeight: 48, px: 1, pb: 1 }}>
-      {error ? <Alert action={<Button color="inherit" onClick={onRetry}>{t('mrList.notifications.retry')}</Button>} severity="error" sx={{ flex: 1 }}>{t('mrList.notifications.more.error', { error: error.message })}</Alert>
+      {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.notifications.retry')}</Button>} severity="error" sx={{ flex: 1 }}>{t('mrList.notifications.more.error', { error: error.message })}</Alert>
         : loading ? <Typography color="textSecondary" role="status" variant="caption">{t('mrList.notifications.more.loading')}</Typography>
           : capped ? <Typography color="textSecondary" variant="caption">{t('mrList.notifications.more.capped', { count: MAX_PAGES * 100, note: cappedNote })}</Typography>
-            : onLoad ? <Button onClick={onLoad} size="small">{t('mrList.notifications.more.load')}</Button>
+            : onLoad ? <Button onClick={onLoad}>{t('mrList.notifications.more.load')}</Button>
               : <Typography color="textSecondary" variant="caption">{t('mrList.notifications.more.all')}</Typography>}
     </Box>
   )
@@ -407,5 +407,5 @@ export function MarkNotificationReadButton({ sessionId, todo }: { sessionId: str
       if (await markNotificationRead(notify, sessionId, todo, true)) forgetDoneTodos(queryClient, sessionId, [todo.id])
     } finally { setSending(false) }
   }
-  return <Button disabled={mutation.isLocked || sending} onClick={() => void markRead()} startIcon={<DoneRoundedIcon />} variant="outlined">{sending ? t('mrList.notifications.markingOne') : t('mrList.notifications.markOne')}</Button>
+  return <Button disabled={mutation.isLocked || sending} onClick={() => void markRead()} icon={<DoneRoundedIcon />} kind="secondary">{sending ? t('mrList.notifications.markingOne') : t('mrList.notifications.markOne')}</Button>
 }

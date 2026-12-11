@@ -7,7 +7,8 @@ import ThumbUpAltOutlinedIcon from '../../ui/icons/ThumbUpAltOutlined'
 import VerifiedOutlinedIcon from '../../ui/icons/VerifiedOutlined'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import MuiButton from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
 import Paper from '@mui/material/Paper'
@@ -115,13 +116,13 @@ export function MockReviewPane({
     <Box component="section" aria-label={`MR !${mergeRequest.iid} 詳細`} sx={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
       <Box sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', px: { xs: 1.5, md: 2.25 }, pt: 1.5 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
-          <Button aria-label="MR一覧へ戻る" onClick={onBackToList} size="small" startIcon={<ArrowBackRoundedIcon />} sx={{ display: 'none', fontSize: 'caption.fontSize', minWidth: 0, px: 0.5, '@media (max-width: 1100px)': { display: 'inline-flex' } }}>
+          <MuiButton aria-label="MR一覧へ戻る" onClick={onBackToList} size="small" startIcon={<ArrowBackRoundedIcon />} sx={{ display: 'none', fontSize: 'caption.fontSize', minWidth: 0, px: 0.5, '@media (max-width: 1100px)': { display: 'inline-flex' } }}>
             一覧
-          </Button>
+          </MuiButton>
           {onOpenProject ? (
-            <Button aria-label="このプロジェクトを開く" onClick={onOpenProject} size="small" sx={{ color: 'text.secondary', fontSize: 'caption.fontSize', minWidth: 0, p: 0, textTransform: 'none' }}>
+            <MuiButton aria-label="このプロジェクトを開く" onClick={onOpenProject} size="small" sx={{ color: 'text.secondary', fontSize: 'caption.fontSize', minWidth: 0, p: 0, textTransform: 'none' }}>
               {mergeRequest.projectPath}
-            </Button>
+            </MuiButton>
           ) : (
             <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.projectPath}</Typography>
           )}
@@ -138,9 +139,9 @@ export function MockReviewPane({
           <Avatar sx={{ bgcolor: 'action.hover', color: 'primary.main', fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', height: 23, width: 23 }}>{mergeRequest.author.initials}</Avatar>
           <Typography sx={{ fontSize: 'caption.fontSize', fontWeight: 600 }}>{mergeRequest.author.name}</Typography>
           <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.author.handle}</Typography>
-          <Button aria-expanded={showMetadata} aria-label="MRの付帯情報を表示" onClick={() => setShowMetadata((current) => !current)} size="small" sx={{ color: 'text.secondary', fontSize: 'caption.fontSize', minWidth: 0, ml: 0.5, px: 0.5, textTransform: 'none' }}>
+          <MuiButton aria-expanded={showMetadata} aria-label="MRの付帯情報を表示" onClick={() => setShowMetadata((current) => !current)} size="small" sx={{ color: 'text.secondary', fontSize: 'caption.fontSize', minWidth: 0, ml: 0.5, px: 0.5, textTransform: 'none' }}>
             {showMetadata ? '詳細を隠す' : '詳細'}
-          </Button>
+          </MuiButton>
           <Box sx={{ flex: 1 }} />
           {reviewActions ? (
             <MockPendingReview
@@ -151,9 +152,9 @@ export function MockReviewPane({
               pending={reviewActions.pending}
             />
           ) : null}
-          <Button aria-label={approved ? '承認を取り消す' : 'MRを承認'} color={approved ? 'success' : 'primary'} onClick={onApproveToggle} size="small" startIcon={approved ? <VerifiedOutlinedIcon /> : <ThumbUpAltOutlinedIcon />} sx={{ fontSize: 'caption.fontSize', px: 1 }} variant={approved ? 'outlined' : 'contained'}>
+          <MuiButton aria-label={approved ? '承認を取り消す' : 'MRを承認'} color={approved ? 'success' : 'primary'} onClick={onApproveToggle} size="small" startIcon={approved ? <VerifiedOutlinedIcon /> : <ThumbUpAltOutlinedIcon />} sx={{ fontSize: 'caption.fontSize', px: 1 }} variant={approved ? 'outlined' : 'contained'}>
             {approved ? '承認済み · 取消' : '承認する'}
-          </Button>
+          </MuiButton>
         </Stack>
         <Collapse in={showMetadata} unmountOnExit={false}>
           <Stack direction={{ sm: 'row', xs: 'column' }} spacing={0.75} sx={{ alignItems: { sm: 'center' }, mt: 0.9 }}>
@@ -299,8 +300,8 @@ function OverviewContent({
           </Typography>
           <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>承認 {mergeRequest.approvals}/{mergeRequest.requiredApprovals}</Typography>
           <Box sx={{ flex: 1, minWidth: 12 }} />
-          <Button onClick={() => onSelectTab('discussion')} size="small" sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.75 }} variant="text">議論に戻る</Button>
-          <Button onClick={() => onSelectTab('changes')} size="small" sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.75 }} variant="outlined">変更を見る</Button>
+          <Button onClick={() => onSelectTab('discussion')} compact>議論に戻る</Button>
+          <Button onClick={() => onSelectTab('changes')} kind="secondary" compact>変更を見る</Button>
         </Stack>
       </Stack>
     </Box>

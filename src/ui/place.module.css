@@ -1,0 +1,23 @@
+/*
+ * Placement of a component inside its flex parent, for the className that src/ui components take for layout
+ * only (s0-confirm (a) of docs/base-ui-migration.md).
+ */
+.alignStart {
+  align-self: flex-start;
+}
+
+.alignEnd {
+  align-self: flex-end;
+}
+
+.noShrink {
+  flex-shrink: 0;
+}
+
+/*
+ * Pushes the item and those after it to the end of the row. The class is doubled to outrank the margin: 0 of
+ * MUI's ButtonBase, which has the same weight and comes later; s2-actions-internals drops the doubling.
+ */
+.pushEnd.pushEnd {
+  margin-inline-start: auto;
+}

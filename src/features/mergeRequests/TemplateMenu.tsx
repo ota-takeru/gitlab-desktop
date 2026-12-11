@@ -1,5 +1,5 @@
 import ArticleOutlinedIcon from '../../ui/icons/ArticleOutlined'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import ListItemText from '@mui/material/ListItemText'
 import ListSubheader from '@mui/material/ListSubheader'
 import Menu from '@mui/material/Menu'
@@ -50,8 +50,7 @@ export function TemplateMenu({ disabled = false, onInsert, query }: {
       aria-haspopup="menu"
       disabled={disabled}
       onClick={(event) => { setOpened(true); setAnchor(event.currentTarget) }}
-      size="small"
-      startIcon={<ArticleOutlinedIcon />}
+      icon={<ArticleOutlinedIcon />}
     >
       {t('review.template.button')}
     </Button>

@@ -1,6 +1,6 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -170,7 +170,7 @@ export function MockPatternCatalog() {
             <Typography component="h2" sx={{ fontSize: 'body2.fontSize', fontWeight: 700 }}>コミットタイムライン</Typography>
             <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.2 }}>MR全体を先頭に、古いコミットから順に表示します。選択した版の差分とファイル全体を切り替えられます。</Typography>
           </Box>
-          <Button onClick={() => setNotice('この画面の変更範囲を操作できます。')} size="small" sx={{ fontSize: 'caption.fontSize', minWidth: 0 }} variant="outlined">操作例</Button>
+          <Button onClick={() => setNotice('この画面の変更範囲を操作できます。')} kind="secondary" compact>操作例</Button>
         </Stack>
         <Paper component="section" variant="outlined" sx={{ bgcolor: 'background.default', mt: 1, overflow: 'hidden', px: 0.5 }}>
           <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', px: 1, pt: 0.65 }}>コミットが多い場合の表示例 · UI確認用</Typography>

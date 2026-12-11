@@ -1,6 +1,8 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import MuiButton from '@mui/material/Button'
+import { Button } from '../../ui/Button'
+import place from '../../ui/place.module.css'
 import Divider from '@mui/material/Divider'
 import Popover from '@mui/material/Popover'
 import Stack from '@mui/material/Stack'
@@ -174,17 +176,17 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
           <Typography sx={{ overflowWrap: 'anywhere' }} variant="body2">{selection.block.title || t('review.blame.noMessage')}</Typography>
           {onHistory ? <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
             <Typography color="textSecondary" variant="caption">{t('review.blame.followHeading')}</Typography>
-            <Button onClick={() => followFrom({ end: selection.line, start: selection.line })} size="small" variant="outlined">{t('review.blame.historyLine', { line: String(selection.line) })}</Button>
-            {commitRun && commitRun.end > commitRun.start ? <Button onClick={() => followFrom(commitRun)} size="small" variant="outlined">{t('review.blame.historyRun', { start: String(commitRun.start), end: String(commitRun.end) })}</Button> : null}
-            {chosen ? <Button onClick={() => followFrom(chosen)} size="small" variant="outlined">{t('review.blame.historySelected', { start: String(chosen.start), end: String(chosen.end) })}</Button> : null}
+            <Button onClick={() => followFrom({ end: selection.line, start: selection.line })} kind="secondary">{t('review.blame.historyLine', { line: String(selection.line) })}</Button>
+            {commitRun && commitRun.end > commitRun.start ? <Button onClick={() => followFrom(commitRun)} kind="secondary">{t('review.blame.historyRun', { start: String(commitRun.start), end: String(commitRun.end) })}</Button> : null}
+            {chosen ? <Button onClick={() => followFrom(chosen)} kind="secondary">{t('review.blame.historySelected', { start: String(chosen.start), end: String(chosen.end) })}</Button> : null}
           </Stack> : null}
-          {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, selection.block.commitId); if (openInApp) { setSelection(null); openInApp(url) } else open(url) }} size="small" sx={{ alignSelf: 'flex-start' }}>{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
+          {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, selection.block.commitId); if (openInApp) { setSelection(null); openInApp(url) } else open(url) }} className={place.alignStart}>{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
           <Divider />
           <Typography color="textSecondary" variant="caption">{t('review.blame.relatedMrs')}</Typography>
           {related.loading && !related.data ? <Typography variant="caption">{t('review.blame.loading')}</Typography> : null}
           {related.error ? <Alert severity="warning">{t('review.blame.relatedError', { message: related.error.message })}</Alert> : null}
           {related.data?.length === 0 ? <Typography color="textSecondary" variant="caption">{t('review.blame.noRelated')}</Typography> : null}
-          {(related.data ?? []).map((mr) => <Button key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)} size="small" sx={{ alignSelf: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>!{mr.iid} {mr.title}</Button>)}
+          {(related.data ?? []).map((mr) => <MuiButton key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)} size="small" sx={{ alignSelf: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>!{mr.iid} {mr.title}</MuiButton>)}
           {openError ? <Alert severity="warning">{openError}</Alert> : null}
         </Stack>
       </Box> : null}
