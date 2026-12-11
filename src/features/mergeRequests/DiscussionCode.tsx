@@ -29,7 +29,7 @@ export function DiscussionCode({ current, position, projectId, sessionId }: { cu
   const diff = current?.find(position.newPath || position.oldPath)
   const excerpt = useMemo(() => diff && !diff.tooLarge ? diffExcerpt(diff, position) : null, [diff, position])
   const fade = useFadeAfterLoading(!excerpt && Boolean(current?.searching && !current.readingSaved))
-  if (excerpt) return <Box sx={fade}><DiffExcerpt language={languageForPath(position.newPath || position.oldPath)} lines={excerpt.lines} target={excerpt.target} /></Box>
+  if (excerpt) return <Box className={fade}><DiffExcerpt language={languageForPath(position.newPath || position.oldPath)} lines={excerpt.lines} target={excerpt.target} /></Box>
   if (current?.searching) return <CodeLoading readingSaved={current.readingSaved} />
   return <FileExcerpt outdated={!current} position={position} projectId={projectId} sessionId={sessionId} />
 }
@@ -98,7 +98,7 @@ function FileExcerpt({ outdated, position, projectId, sessionId }: { outdated: b
   if (result.error && !lines) return <CodeMessage>{t('review.code.error', { message: result.error.message })}</CodeMessage>
   if (!lines) return <CodeLoading />
   if (line < 1 || line > lines.length) return <CodeMessage>{t('review.code.lineMissing')}</CodeMessage>
-  return <Box sx={fade}>
+  return <Box className={fade}>
     {outdated ? <Typography color="textSecondary" component="div" sx={{ px: 1, py: 0.5 }} variant="caption">{t('review.code.outdated', { sha: sha.slice(0, 8) })}</Typography> : null}
     <Box aria-label={t('review.code.label')} component="figure" role="group" sx={(theme) => ({ m: 0, ...syntaxStyles(theme) })}>
       {lines.slice(start - 1, end).map((text, index) => {

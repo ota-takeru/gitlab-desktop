@@ -1,0 +1,26 @@
+/* The handle in the 12px gap beside a column (ColumnResizeHandle.tsx), with a line in its middle when pointed at or focused. */
+.handle {
+  bottom: 0;
+  cursor: col-resize;
+  outline: none;
+  position: absolute;
+  right: -12px;
+  top: 0;
+  touch-action: none;
+  width: 12px;
+}
+
+.handle::after {
+  background-color: transparent;
+  bottom: 0;
+  content: "";
+  left: 5px;
+  position: absolute;
+  top: 0;
+  width: 2px;
+}
+
+.handle:hover::after,
+.handle:focus-visible::after {
+  background-color: var(--primary);
+}

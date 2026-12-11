@@ -1,0 +1,16 @@
+/*
+ * A maximized diff (diffMaximize.ts): over the whole window, above the side navigation's drawer. The class is doubled
+ * so it wins over the layout of the element it is put on, whichever module comes first.
+ */
+.maximized.maximized {
+  --detail-header-height: 0px;
+  --diff-panel-height: 0px;
+  background-color: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  inset: 0;
+  overflow: hidden;
+  padding: 8px;
+  position: fixed;
+  z-index: 1201;
+}

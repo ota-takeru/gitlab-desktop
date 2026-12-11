@@ -13,3 +13,29 @@
 .nested {
   padding-left: 16px;
 }
+
+/* The list scrolls by itself, beside the diff or in its popup. */
+.list {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.line {
+  min-width: 0;
+}
+
+/* A definition's line number, right-aligned in a column of its own. */
+.lineNumber {
+  flex-shrink: 0;
+  min-width: 32px;
+  text-align: right;
+}
+
+.label {
+  min-width: 0;
+}
+
+.omitted {
+  padding: 0 8px;
+}

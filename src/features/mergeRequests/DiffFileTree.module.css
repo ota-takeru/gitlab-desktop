@@ -11,3 +11,29 @@
   gap: 8px;
   padding: 2px 8px 2px calc(var(--indent) + 4px);
 }
+
+.chevron {
+  align-items: center;
+  color: var(--ink-muted);
+  display: flex;
+}
+
+/* A row's name takes the room left beside its marks, cut with an ellipsis. */
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Threads on a file (FileThreadMark), as an icon and their number. */
+.threadMark {
+  align-items: center;
+  display: inline-flex;
+  flex-shrink: 0;
+  /* grid-exempt: a half step between the icon and the number inside one line, as before */
+  gap: 2px;
+}
+
+/* The number is drawn from `data-count`, so a row's name is not given a stray digit. */
+.count::before {
+  content: attr(data-count);
+}

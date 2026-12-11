@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { contentFadeInSx } from '../../components/paneSx'
+import { contentFadeIn } from '../../ui/pane'
 
 /** A placeholder shown longer than this was seen; the content after it fades in. Saved data arrives sooner. */
 const SEEN_MS = 100
 
-/** The sx for content that replaces a placeholder: it fades in only after a placeholder that was seen. */
+/** The class name for content that replaces a placeholder: it fades in only after a placeholder that was seen. */
 export function useFadeAfterLoading(placeholder: boolean) {
   const [seen, setSeen] = useState(false)
   useEffect(() => {
@@ -12,5 +12,5 @@ export function useFadeAfterLoading(placeholder: boolean) {
     const timer = setTimeout(() => setSeen(true), SEEN_MS)
     return () => clearTimeout(timer)
   }, [placeholder])
-  return seen ? contentFadeInSx : undefined
+  return seen ? contentFadeIn : undefined
 }
