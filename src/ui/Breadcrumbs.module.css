@@ -1,0 +1,67 @@
+/*
+ * Breadcrumbs (Breadcrumbs.tsx): the look MUI's Breadcrumbs had under the app's theme. The text is body2, the
+ * size of the rows beside it, in the muted colour; the steps wrap, with a slash 8px from each side.
+ */
+
+.root {
+  color: var(--ink-muted);
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-line);
+}
+
+.list {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.separator {
+  align-items: center;
+  display: flex;
+  margin-inline: 8px;
+  user-select: none;
+}
+
+/* The button in place of the folded steps. */
+.expand {
+  align-items: center;
+  background-color: var(--hover);
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  margin: 0 4px;
+  padding: 0;
+  user-select: none;
+}
+
+.expand:hover,
+.expand:focus-visible {
+  background-color: var(--disabled-background);
+}
+
+/* MUI's greys, stronger in the dark theme, from the nearest tokens. */
+:global(:root[data-theme="dark"]) .expand {
+  background-color: var(--border-strong);
+  color: var(--ink);
+}
+
+:global(:root[data-theme="dark"]) .expand:hover,
+:global(:root[data-theme="dark"]) .expand:focus-visible {
+  background-color: var(--input-border);
+}
+
+.expand:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.expand > svg {
+  height: 16px;
+  width: 24px;
+}
