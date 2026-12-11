@@ -44,9 +44,11 @@ export function Radio({ value, label, disabled, className, ...props }: RadioProp
       className={choice.box}
       disabled={disabled}
       nativeButton
-      // A <label> around the native button names it; Base UI puts its hidden input outside the label.
+      // A <label> around the native button names it; Base UI puts its hidden input outside the label. `htmlFor` ties
+      // the label to the button by Base UI's id as well: axe exempts a disabled control's label from colour contrast
+      // only when the label points at it or holds an <input>, and a <button> inside the label is neither.
       render={(buttonProps) => (
-        <label className={[choice.label, disabled && choice.labelDisabled, className].filter(Boolean).join(' ')} {...props}>
+        <label className={[choice.label, disabled && choice.labelDisabled, className].filter(Boolean).join(' ')} htmlFor={buttonProps.id} {...props}>
           <button type="button" {...buttonProps} />
           <span className={`${choice.text} ${styles.text}`}>{label}</span>
         </label>
