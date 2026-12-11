@@ -1,0 +1,18 @@
+/* Tag with wrap: the label wraps onto more lines, and the frame is an outline, so the taller box stays on the grid. */
+.wrap {
+  border: 0;
+  height: auto;
+  min-width: 0;
+}
+
+.wrapLabel {
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  padding-bottom: 0;
+  padding-top: 0;
+  white-space: normal;
+}
+
+.mono {
+  font-family: var(--font-code);
+}

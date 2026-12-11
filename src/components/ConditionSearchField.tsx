@@ -1,8 +1,7 @@
-import CancelRoundedIcon from '../ui/icons/CancelRounded'
 import KeyboardReturnRoundedIcon from '../ui/icons/KeyboardReturnRounded'
 import SearchRoundedIcon from '../ui/icons/SearchRounded'
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../ui/Tag'
 import { IconButton } from '../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import MenuItem from '@mui/material/MenuItem'
@@ -103,11 +102,13 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
         } : { 'aria-label': label },
         input: {
           // Clicking the field, but not a tag in it, lists the conditions that can be added.
-          onClick: menu ? (event) => { if (!(event.target as Element).closest('.MuiChip-root, button')) open(false) } : undefined,
+          onClick: menu ? (event) => { if (!(event.target as Element).closest('[data-tag], button')) open(false) } : undefined,
           startAdornment: <>
             <InputAdornment position="start"><SearchRoundedIcon sx={{ color: 'text.secondary', fontSize: 18 }} /></InputAdornment>
             {tags.length ? <Box aria-label={appliedLabel} role="group" sx={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 0.5, maxWidth: '100%', mr: 0.5, py: 0.5 }}>
-              {tags.map((tag) => <Chip color={tag.onRemove ? 'primary' : 'default'} deleteIcon={tag.onRemove ? <CancelRoundedIcon aria-label={tag.removeLabel} /> : undefined} key={tag.key} label={tag.label} onClick={tag.onOpen} onDelete={tag.onRemove} size="small" sx={{ fontFamily: tag.code ? 'code.fontFamily' : undefined, maxWidth: '100%' }} variant="outlined" />)}
+              {tags.map((tag) => tag.onRemove
+                ? <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} onRemove={tag.onRemove} removeLabel={tag.removeLabel ?? ''} tone="primary" />
+                : <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} />)}
             </Box> : null}
           </>,
           endAdornment: <InputAdornment position="end"><IconButton label={submitLabel} edge="end" type="submit" tooltip={submitTooltip}><KeyboardReturnRoundedIcon /></IconButton></InputAdornment>,

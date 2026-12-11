@@ -7,7 +7,7 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import place from '../../ui/place.module.css'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
@@ -223,8 +223,8 @@ function ShortcutGroup({ icon, ids, label, labelOf, onOpen }: { icon?: React.Rea
   return <Row align="top" spacing={1}><Typography color="textSecondary" sx={{ alignItems: 'center', display: 'inline-flex', flex: '0 0 auto', gap: 0.5, minHeight: 24, minWidth: 32 }} variant="caption">{icon}{label}</Typography><Row sx={{ flexWrap: 'wrap', gap: 0.5 }}>{ids.map((id) => {
     const project = labelOf(id)
     // A shortcut saved before names were kept shows its id until the project is listed again.
-    if (!project) return <Chip clickable key={`${label}:${id}`} label={t('project.fallbackName', { id })} onClick={() => onOpen(id)} size="small" variant="outlined" />
-    return <Tooltip key={`${label}:${id}`} title={project.pathWithNamespace}><Chip aria-label={t('project.shortcuts.chip', { name: project.name, path: project.pathWithNamespace })} clickable label={project.name} onClick={() => onOpen(id)} size="small" variant="outlined" /></Tooltip>
+    if (!project) return <Tag key={`${label}:${id}`} label={t('project.fallbackName', { id })} onClick={() => onOpen(id)} />
+    return <Tooltip key={`${label}:${id}`} title={project.pathWithNamespace}><Tag aria-label={t('project.shortcuts.chip', { name: project.name, path: project.pathWithNamespace })} label={project.name} onClick={() => onOpen(id)} /></Tooltip>
   })}</Row></Row>
 }
 

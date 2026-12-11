@@ -252,6 +252,7 @@
   "titleDialog.saved": "Título cambiado",
   "labelsDialog.title": "Editar etiquetas",
   "labelsDialog.label": "Etiquetas",
+  "labelsDialog.remove": "Quitar {name}",
   "labelsDialog.placeholder": "Buscar etiquetas",
   "labelsDialog.loadFailed": "No se pudieron cargar las etiquetas",
   "labelsDialog.hint": "Solo se envían las etiquetas que añades o quitas, así que se mantienen las que otros añadan mientras tanto.",

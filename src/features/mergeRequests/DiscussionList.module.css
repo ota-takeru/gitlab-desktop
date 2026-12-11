@@ -1,0 +1,4 @@
+/* The unread count in the button that jumps to the first unread comment, a small gap after the button's text. */
+.unreadCount {
+  margin-inline-start: 4px;
+}

@@ -887,7 +887,7 @@
     "import:@mui/material/CardActionArea": 0,
     "import:@mui/material/CardContent": 5,
     "import:@mui/material/Checkbox": 1,
-    "import:@mui/material/Chip": 19,
+    "import:@mui/material/Chip": 3,
     "import:@mui/material/CircularProgress": 1,
     "import:@mui/material/Collapse": 2,
     "import:@mui/material/CssBaseline": 0,
@@ -933,10 +933,10 @@
     "import:@mui/material/styles": 55,
     "import:@mui/material/useMediaQuery": 0,
     "pattern:anchorEl": 31,
-    "pattern:muiClass": 76,
+    "pattern:muiClass": 73,
     "pattern:muiShapedProp": 3,
     "pattern:slotProps": 47,
-    "pattern:sx": 1217,
+    "pattern:sx": 1201,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
   }
