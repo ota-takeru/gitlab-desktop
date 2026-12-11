@@ -1,0 +1,39 @@
+/*
+ * Pressable has no look of its own: its caller's className gives the area's look. These resets sit in :where(), with
+ * no specificity, so the caller's class always wins whatever order the modules load in.
+ */
+:where(.root) {
+  align-items: center;
+  appearance: none;
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  box-sizing: border-box;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  text-decoration: none;
+  user-select: none;
+  vertical-align: middle;
+}
+
+:where(.root):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+:where(.root):disabled,
+:where(.root)[aria-disabled='true'] {
+  cursor: default;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  :where(.root):focus-visible {
+    outline-color: Highlight;
+  }
+}

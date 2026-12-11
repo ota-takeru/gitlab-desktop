@@ -1,14 +1,14 @@
-import Chip from '@mui/material/Chip'
+import { Toggle } from '@base-ui/react/toggle'
 import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react'
+import { chipLook, chipStyles } from './chipLook'
 import styles from './ToggleChip.module.css'
 
 /*
- * A chip that turns something on or off, such as a filter (docs/base-ui-target-api.md, ToggleChip). For now it is
- * MUI's Chip inside (D4 of docs/base-ui-migration.md): this step changes the call sites, s2-actions-internals the
- * inside.
+ * A chip that turns something on or off, such as a filter (docs/base-ui-target-api.md, ToggleChip): Base UI's
+ * Toggle, with the chip look.
  */
 
-type NativeProps = Omit<ComponentPropsWithRef<'div'>, 'aria-busy' | 'aria-pressed' | 'children' | 'color' | 'onClick' | 'style'>
+type NativeProps = Omit<ComponentPropsWithRef<'button'>, 'aria-busy' | 'aria-pressed' | 'children' | 'color' | 'onClick' | 'style' | 'type' | 'value' | 'defaultValue'>
 
 export interface ToggleChipProps extends NativeProps {
   pressed: boolean
@@ -24,19 +24,11 @@ export interface ToggleChipProps extends NativeProps {
 }
 
 export function ToggleChip({ pressed, onPressedChange, label, icon, busy, reaction, className, ...props }: ToggleChipProps) {
+  const names = chipLook(pressed ? 'primary' : 'neutral', pressed && !reaction, true, reaction && styles.reaction, className)
   return (
-    <Chip
-      aria-busy={busy || undefined}
-      aria-pressed={pressed}
-      className={[className, reaction && styles.reaction].filter(Boolean).join(' ') || undefined}
-      classes={reaction ? { label: styles.reactionLabel } : undefined}
-      color={pressed ? 'primary' : 'default'}
-      icon={icon}
-      label={label}
-      onClick={() => onPressedChange(!pressed)}
-      size="small"
-      variant={pressed && !reaction ? 'filled' : 'outlined'}
-      {...props}
-    />
+    <Toggle aria-busy={busy || undefined} className={names} onPressedChange={onPressedChange} pressed={pressed} {...props}>
+      {icon ? <span className={chipStyles.icon}>{icon}</span> : null}
+      <span className={reaction ? `${chipStyles.label} ${styles.reactionLabel}` : chipStyles.label}>{label}</span>
+    </Toggle>
   )
 }
