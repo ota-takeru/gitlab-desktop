@@ -179,7 +179,7 @@ A step in the plan file has these fields besides `id`, `stage` and `title`:
 - `done`: a string the agent adds to a step that has `evidence`, on the step's branch before the merge. So it needs no commit to `main` and no release of its own. For example, `done` of `s0-perf` gives the commit and options measured and where the result is recorded.
 - `screens`: `true` when the step can change the app's screens: `s1-global-css`, `s1-icons`, `s1-style-helpers`, every step of stages 2 and 3, and `s4-theme`. A step that changes only sections of the UI catalog has no `screens`. `s0-combobox` is such a step. Its screenshot baselines are still rebuilt in step 6 of "How a step is done".
 
-Every step of stages 2 and 3 has both `metrics` and `evidence`, as `s2-actions-calls-button-rest` does (its metrics shortened to two):
+Every step of stages 2 and 3 has both `metrics` and `evidence`. Here is `s2-actions-calls-button-rest`, with its metrics shortened to two and its evidence to its first part:
 
 ```json
 {
@@ -196,7 +196,7 @@ Every step of stages 2 and 3 has both `metrics` and `evidence`, as `s2-actions-c
 }
 ```
 
-The target of `Button` is 1, not 0: the one import left is in `src/features/mergeRequests/MergeRequestChangesTab.tsx`, and `s2-actions-calls-changes-tab` rewrites it.
+The target of `Button` is 1, not 0. When the step is done, the one import left outside `src/ui` is in `src/features/mergeRequests/MergeRequestChangesTab.tsx`. `s2-actions-calls-changes-tab` rewrites that one.
 
 `--next` prints the steps that can start now, each with what its evidence must record. After stage 0, the output begins like this:
 
