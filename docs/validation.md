@@ -613,7 +613,7 @@ Added 2026-12-12. This is step `s4-perf` of the [migration plan](base-ui-migrati
 
 In short: every click step settled sooner on `03a5d73` than on `fc48b7b`, most of them 2.5 to 12 times sooner. The page also held about a tenth of the DOM nodes. Most of this came before the migration's main work, from two changes made for performance.
 
-The migration itself, from `b0fc5af` to `03a5d73`, made the Discussion tab show its content sooner. Opening the second MR settled sooner in run 2. Run 3 did not measure this step. Other settled times showed no clear difference. The migration also made layout longer while scrolling the discussion and in two clicks. This step records these layout increases and does not fix them.
+The migration itself, from `b0fc5af` to `03a5d73`, made the Discussion tab show its content sooner. Opening the second MR settled sooner in run 2. Run 3 did not measure this step. Other settled times showed no clear difference. The migration also made layout longer while scrolling the discussion and in two clicks. This step records these layout increases and does not fix them. "Why layout rose, and the scenario fixed" at the end of this section later found that these increases came from flaws in the scenario, not from the migration.
 
 ### How it was measured
 
@@ -723,3 +723,45 @@ What cannot be said:
 - Whether frame p95 of scrolling the discussion is higher because of the migration. It was higher than on `fc48b7b` in run 1, but split between the rounds against `b0fc5af` in run 3.
 - How these numbers compare with `s0-perf`. The PC was 25% to 59% busy then, so they are not compared.
 - How the screens perform on WebView2 or with a real GitLab connection.
+
+### Why layout rose, and the scenario fixed
+
+Added 2026-12-12, after the runs above. The layout that rose in `scrollDiscussion`, `returnChanges` and `backToList` was not caused by the migrated screens. It was the emoji picker's glyph warm-up, described below, which ran while the page was idle and fell inside those steps. Two flaws in the scenario let it in. Both are fixed in `scripts/perf/inpage.js` and `scripts/perf/run.mjs`. [Measuring screen performance](performance.md) describes the scenario as it is now. The app is unchanged. After the fix, in runs 4 and 5 below, these three rows no longer rose. Only the layout of going back to the Discussion tab was still higher, and the warm-up is the likely cause.
+
+What was found, on the builds of `b0fc5af` and `03a5d73` used above:
+
+- `scrollDiscussion` did not scroll. The Discussion tab opens at its top, and the step scrolled up. In a check of one round on each build, the scrolled element was at 0 px before and after the step. So the step measured about 2 s of a page left to itself.
+- In that time the emoji picker warms its glyphs. When an emoji picker first mounts with the emoji list loaded, `warmGlyphs` in `src/components/EmojiPicker.tsx` starts. The Discussion tab mounts one for reactions and in comment editors. `warmGlyphs` keeps a hidden element on the page, called the box below. In idle callbacks, it puts the next 4 emoji in it and reads its `offsetHeight`, which forces a layout. Below, a change of the box means one such put-and-read.
+- Layout in the step followed the warm-up. In 3 rounds of each build, the box changed 0, 61 and 1 times during the step on `03a5d73`, with layout of 220, 1,225 and 171 ms. In the round with 61 changes, the step had 66 layouts, about 19 ms each with the CPU slowed 4×. On `b0fc5af` the box changed 21, 0 and 0 times, with layout of 477, 168 and 257 ms. With the box removed from the page before the step, layout was 164 ms on `b0fc5af` and 175 ms on `03a5d73`, the medians of 3 rounds. How much of the 19 ms is loading glyphs, and how much is the rest of the page still to be laid out, was not separated.
+- In the scenario, nothing paused the warm-up. It pauses after a reader's wheel, scroll, click or key, as performance.md describes. The scroll did not move, and the clicks were `element.click()`, which sends no pointer events.
+- It reached the steps more often after the migration because the page became idle sooner. The Discussion tab mounts its threads a few at a time. In one round each, 500 ms after the tab settled, 31 threads were not yet mounted on `b0fc5af` and 9 on `03a5d73`. In 7 rounds each, `scrollDiscussion` ran a median of 1.32 s of script on `b0fc5af` and 0.54 s on `03a5d73`. Whether the warm-up runs in a step depends on these timings, so the layout of the step varied from round to round.
+- A run with the old scenario showed no rise from the migration when the box was removed. For this check only, the measuring script removed the box from the page as soon as `warmGlyphs` added it. It was 5 rounds of `b0fc5af` against `03a5d73`, with the PC 9–12% busy (median 11%). `scrollDiscussion` layout was 221 ms → 265 ms, which split, 1.75 (2/3/5). `returnChanges` layout fell, 289 ms → 176 ms, 0.53 (5/0/5). `backToList` layout fell, 110 ms → 91 ms, 0.89 (5/0/5).
+
+What was changed in the scenario: `scrollDiscussion` scrolls down, each scroll follows a wheel event, and each click follows a `pointerdown` event, as performance.md describes. Without the wheel event, the Discussion tab kept moving the view back to the comment it opened at while threads mounted. It does so until the reader scrolls with a wheel, touch, pointer or key. In 6 rounds with the step scrolling down but no wheel event, the view ended between 0 px and 1,800 px, of the 18,000 px that 20 scrolls of 900 px would move.
+
+The runs after the change used the same builds and the defaults, with Edge's web accessibility on before and after:
+
+| Run | Rounds | PC busy |
+| --- | --- | --- |
+| 4 | 5 | 9–23% (median 14%) |
+| 5 | 10, with `--no-switch` | 9–17% (median 10%) |
+
+Run 5 does not measure the steps after `returnChanges`, so the last two rows below come from run 4.
+
+| Row | `b0fc5af` | `03a5d73` | Ratio | Run |
+| --- | --- | --- | --- | --- |
+| Scrolling the discussion, `layout` | 182 ms | 150 ms | 0.88 (6/4/10) | 5 |
+| Scrolling the discussion, frame p95 | 221 ms | 143 ms | 0.73 (8/2/10) | 5 |
+| Scrolling the discussion, LoAF blocking | 1,384 ms | 134 ms | 0.11 (10/0/10) | 5 |
+| Back to the Changes tab, `layout` | 449 ms | 357 ms | 0.64 (8/2/10) | 5 |
+| Back to the list, `layout` | 205 ms | 138 ms | 1.03 (2/3/5) | 4 |
+| Back to the Discussion tab, `layout` | 345 ms | 497 ms | 1.44 (0/5/5) | 4 |
+
+Before the change, the layout of scrolling the discussion was 167 ms → 571 ms, 3.51 (0/10/10), in run 3. Going back to the Changes tab was 1.28 (0/10/10) in run 3, and going back to the list 1.79 (0/5/5) in run 2. None of the three rises in runs 4 and 5. In run 4, the first two split: scrolling the discussion 171 ms → 189 ms, 1.27 (1/4/5), and going back to the Changes tab 1.03 (2/3/5). Run 5 measured them again with 10 rounds, as the table gives.
+
+Apart from the table, the rows higher by the rule in runs 4 and 5 were these. Run 4: the number of layouts and style recalculations of page load, 1.11 and 1.18 (0/4/5); the number of layouts of going back to the Discussion tab, 2.38 (0/4/5); frame p95 of the two Discussion tab clicks; frame p50 of both scrolling steps; the number of long tasks of scrolling the diff, 1.11 (0/4/5); dropped frames of the Discussion tab click, 1.10 (0/5/5); the number of frames of going back to the list, 1.25 (0/3/5); and `style` of scrolling the discussion, 1.59 (0/5/5). Run 5: frame p95 of the Discussion tab click, 2.36 (0/10/10). Performance.md reads frame times and dropped frames for the scrolling steps only. The rows of run 4 only were not measured again.
+
+What is still open:
+
+- Layout of going back to the Discussion tab is higher on `03a5d73` in run 4, 1.44 (0/5/5). The step settled sooner, 5,900 ms → 1,708 ms, 0.28 (5/0/5). The click pauses the warm-up for 1 s, but the step takes 1.7 s, so the warm-up can run again in the rest of it. A reader's click leaves the same gap, so the scenario does not close it. In the run with the box removed, this layout fell, 0.38 (5/0/5). So the warm-up is the likely cause, but the box was not counted in the new scenario. Neither the app nor the scenario was changed for this row.
+- Whether the warm-up delays a reader's frames was not measured. One idle callback of the warm-up can run past its deadline by one forced layout, about 19 ms with the CPU slowed 4×.

@@ -52,7 +52,7 @@ Each run opens the fixture client (`?fixture=ready`) in a new browser context of
 | `changes` | Click on the Changes tab | cond0: the tab is selected; cond1: the first rows show; cond2: the first file is highlighted from its first row to its last rendered row |
 | `scrollDiff` | Scroll the diff down 900 px every 50 ms, 20 times | The last scroll is done |
 | `discussion` | Click on the Discussion tab | cond0: its content shows |
-| `scrollDiscussion` | Scroll the discussion up 900 px every 50 ms, 20 times | The last scroll is done |
+| `scrollDiscussion` | Scroll the discussion down 900 px every 50 ms, 20 times | The last scroll is done |
 | `returnChanges` | Click back to the Changes tab | cond0: the tab is selected; cond1: the first rows show |
 | `returnDiscussion` | Click back to the Discussion tab | cond0: its content shows |
 | `changesAgain` | Click back to the Changes tab once more | As `returnChanges` |
@@ -78,6 +78,13 @@ Some commits render only the rows near the view, in pieces. On those commits, co
 On older commits whose diff rows carry no `data-line-index`, the script cannot tell when the first file is highlighted. On those commits, the `changes` step does not wait for cond2. The report shows cond2 as – and gives no ratio for it. The highlighting may then go on into `scrollDiff`. When cond2 shows as – for one target, do not report the ratios of `changes` and `scrollDiff` as differences. Write that they could not be compared.
 
 In the Changes tab, a scroll moves the scrollable element that contains the first diff row. In the Discussion tab, it moves the scrollable element that contains the first article, list item or paragraph.
+
+The actions stand in for a reader's input in two ways:
+
+- Each scroll follows a wheel event on the scrolled element. Until the reader scrolls with a wheel, touch, pointer or key, the Discussion tab keeps the comment it opened at in view and moves the view back to it while threads mount.
+- Each click follows a `pointerdown` event sent to `window` only, so no control reacts to it. The emoji picker lays out its glyphs ahead of time while the page is idle (`warmGlyphs` in `src/components/EmojiPicker.tsx`). It pauses for 1 s after a wheel, scroll, `pointerdown` or `keydown` on `window`. A reader's click pauses it, so a click step does too.
+
+Runs made before this change sent neither event, and `scrollDiscussion` scrolled up from the top of the discussion, so it did not move. These include runs 1 to 3 of "Screen performance after the Base UI migration" in [validation.md](validation.md). Do not compare their `scrollDiscussion`, or the main thread busy, script, layout and style of their click steps, with later runs. Why is in "Why layout rose, and the scenario fixed" in validation.md.
 
 ## Reading the report
 

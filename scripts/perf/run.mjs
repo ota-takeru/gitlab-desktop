@@ -246,7 +246,8 @@ async function runOnce(browser, url, label) {
     await step('changes', 'tab', CHANGES_TAB, [['tabSelected', CHANGES_TAB], ['changesShown'], ['firstFileColored']])
     await step('scrollDiff', 'scroll', { steps: 20, px: 900, interval: 50 }, [['scrollDone']])
     await step('discussion', 'tab', DISCUSSION_TAB, [['tabContent', DISCUSSION_TAB]])
-    await step('scrollDiscussion', 'scroll', { steps: 20, px: -900, interval: 50 }, [['scrollDone']])
+    // The discussion opens at its top, so it is scrolled down: scrolled up, as before 2026-12-12, it did not move.
+    await step('scrollDiscussion', 'scroll', { steps: 20, px: 900, interval: 50 }, [['scrollDone']])
     await step('returnChanges', 'tab', CHANGES_TAB, [['tabSelected', CHANGES_TAB], ['changesShown']])
     if (switchSteps) {
       // Tabs of an MR already shown, and switching between MRs kept in the sidebar.
