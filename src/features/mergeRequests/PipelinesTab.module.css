@@ -1,0 +1,13 @@
+/* A pipeline in the list of the pipelines tab (PipelinesTab.tsx): its lines stacked at the start. */
+.pipeline {
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+/* A job that shows its log: the row's width beside its action buttons. */
+.job {
+  align-items: center;
+  flex: 1;
+  gap: 8px;
+  padding: 2px 8px;
+}

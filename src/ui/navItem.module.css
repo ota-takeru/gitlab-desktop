@@ -1,0 +1,60 @@
+/*
+ * A row of a navigation list: a Pressable that looks as MUI's ListItemButton does under the app's theme
+ * (docs/base-ui-target-api.md, NavList). navItem.ts gives the class; the state is data-selected on the row.
+ */
+.item {
+  align-items: center;
+  border-radius: 4px;
+  display: flex;
+  flex-grow: 1;
+  font: inherit; /* a <button> takes the control font otherwise */
+  justify-content: flex-start;
+  min-height: 32px;
+  min-width: 0;
+  padding: 4px 8px;
+  text-align: left;
+  transition: background-color 80ms cubic-bezier(0, 0, 0.2, 1);
+  width: 100%; /* a <button> is as wide as its content otherwise */
+}
+
+.item:hover {
+  background-color: var(--hover);
+}
+
+@media (hover: none) {
+  .item:hover {
+    background-color: transparent;
+  }
+}
+
+.item:focus-visible {
+  background-color: var(--focus);
+}
+
+.item[data-selected] {
+  background-color: var(--selected);
+}
+
+/* MUI adds its focus opacity to its selected opacity, and both differ by theme. */
+.item[data-selected]:focus-visible {
+  background-color: color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+:global(:root[data-theme="dark"]) .item[data-selected]:focus-visible {
+  background-color: color-mix(in srgb, var(--primary) 28%, transparent);
+}
+
+.item[data-selected]:hover {
+  background-color: var(--selected-hover);
+}
+
+.item:disabled {
+  opacity: 0.38;
+}
+
+@media (forced-colors: active) {
+  .item[data-selected] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

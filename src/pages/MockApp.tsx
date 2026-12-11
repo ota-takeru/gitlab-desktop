@@ -13,14 +13,14 @@ import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import place from '../ui/place.module.css'
 import Card from '@mui/material/Card'
+import { navItem } from '../ui/navItem'
 import { Pressable } from '../ui/Pressable'
 import overview from './OverviewPage.module.css'
 import CardContent from '@mui/material/CardContent'
 import { Tag } from '../ui/Tag'
 import { IconButton } from '../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemText from '@mui/material/ListItemText'
+import styles from './MockApp.module.css'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import { Tab, Tabs } from '../ui/Tabs'
@@ -568,13 +568,13 @@ function HistoricalSearchView({ historicalFilter, historicalQuery, onFilterChang
         </Paper>
         <Stack spacing={0.75}>
           {results.map((mergeRequest) => (
-            <ListItemButton key={mergeRequest.id} onClick={() => onOpenMr(mergeRequest.id)} sx={{ alignItems: 'start', bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 1, px: 1.5, py: 1.1 }}>
-              <ListItemText
-                primary={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>{mergeRequest.title}</Typography><Tag label={mergeRequest.state} /></Stack>}
-                secondary={<Typography color="textSecondary" sx={{ display: 'block', fontSize: 'caption.fontSize', lineHeight: 1.6, mt: 0.35 }}>{mergeRequest.projectPath} · !{mergeRequest.iid} · {mergeRequest.description}</Typography>}
-              />
+            <Pressable className={`${navItem} ${styles.result}`} key={mergeRequest.id} onClick={() => onOpenMr(mergeRequest.id)}>
+              <Box sx={{ flex: '1 1 auto', minWidth: 0, my: 0.75 }}>
+                <Typography component="span" sx={{ display: 'block' }} variant="body1"><Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>{mergeRequest.title}</Typography><Tag label={mergeRequest.state} /></Stack></Typography>
+                <Typography color="textSecondary" sx={{ display: 'block', fontSize: 'caption.fontSize', lineHeight: 1.6, mt: 0.35 }}>{mergeRequest.projectPath} · !{mergeRequest.iid} · {mergeRequest.description}</Typography>
+              </Box>
               <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', ml: 2, mt: 0.25 }}><TextSnippetOutlinedIcon sx={{ color: 'text.disabled', fontSize: 15 }} /><Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.files.length}</Typography><HistoryOutlinedIcon sx={{ color: 'text.disabled', fontSize: 15 }} /><Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.updatedAt}</Typography></Stack>
-            </ListItemButton>
+            </Pressable>
           ))}
           {results.length === 0 ? <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 4, textAlign: 'center' }}><FilterAltOutlinedIcon sx={{ color: 'text.disabled', fontSize: 26 }} /><Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold', mt: 1 }}>検索結果がありません</Typography><Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.5 }}>タイトル・説明・状態を変えて試してください。</Typography></Paper> : null}
         </Stack>

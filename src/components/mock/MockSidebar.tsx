@@ -9,12 +9,13 @@ import RateReviewOutlinedIcon from '../../ui/icons/RateReviewOutlined'
 import SearchOutlinedIcon from '../../ui/icons/SearchOutlined'
 import Box from '@mui/material/Box'
 import { IconButton } from '../../ui/IconButton'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
+import { NavList } from '../../ui/NavList'
+import { navItem } from '../../ui/navItem'
+import { Pressable } from '../../ui/Pressable'
+import styles from './MockSidebar.module.css'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
+import Typography from '@mui/material/Typography'
 
 export type MockSection = 'review' | 'projects' | 'search' | 'catalog'
 
@@ -79,58 +80,44 @@ export function MockSidebar({
         </Stack>
 
         <Box component="nav" aria-label="モック画面のナビゲーション" sx={{ mt: 0.75 }}>
-          <List disablePadding>
+          <NavList>
             {navigation.map(({ caption, icon: Icon, key, label }) => (
               <Tooltip key={key} placement="right" title={label} disableHoverListener={false}>
-                <ListItemButton
+                <Pressable
                   aria-current={section === key ? 'page' : undefined}
                   aria-label={`${label} ${caption}`}
+                  className={[navItem, styles.item, collapsed ? styles.collapsed : ''].join(' ')}
+                  data-selected={section === key ? 'true' : undefined}
                   onClick={() => onSectionChange(key)}
-                  selected={section === key}
-                  sx={{
-                    minHeight: 36,
-                    px: 1,
-                    py: 0,
-                    '&.Mui-selected': {
-                      bgcolor: 'action.selected',
-                      color: 'primary.main',
-                    },
-                    ...(collapsed ? { justifyContent: 'center', px: 0 } : {}),
-                    '@media (max-width: 1100px)': { justifyContent: 'center', px: 0 },
-                  }}
                 >
-                  <ListItemIcon sx={{ color: 'inherit', minWidth: 30, '@media (max-width: 1100px)': { minWidth: 0 }, ...(collapsed ? { minWidth: 0 } : {}) }}>
+                  <Box sx={{ color: 'inherit', display: 'inline-flex', flexShrink: 0, minWidth: 30, '@media (max-width: 1100px)': { minWidth: 0 }, ...(collapsed ? { minWidth: 0 } : {}) }}>
                     <Icon sx={{ fontSize: 19 }} />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={label}
-                    sx={{ m: 0, ...(collapsed ? { display: 'none' } : {}), '@media (max-width: 1100px)': { display: 'none' } }}
-                    slotProps={{ primary: { sx: { fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' } } }}
-                  />
-                </ListItemButton>
+                  </Box>
+                  <Box sx={{ flex: '1 1 auto', m: 0, minWidth: 0, ...(collapsed ? { display: 'none' } : {}), '@media (max-width: 1100px)': { display: 'none' } }}>
+                    <Typography component="span" sx={{ display: 'block', fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }} variant="body1">{label}</Typography>
+                  </Box>
+                </Pressable>
               </Tooltip>
             ))}
-          </List>
+          </NavList>
         </Box>
 
         <Box sx={{ flex: 1 }} />
         <Tooltip placement="right" title="UIカタログ">
-          <ListItemButton
+          <Pressable
             aria-current={section === 'catalog' ? 'page' : undefined}
             aria-label="UIカタログ 共通パターン"
+            className={[navItem, styles.item, styles.catalog, collapsed ? styles.collapsed : ''].join(' ')}
+            data-selected={section === 'catalog' ? 'true' : undefined}
             onClick={() => onSectionChange('catalog')}
-            selected={section === 'catalog'}
-            sx={{ color: 'text.secondary', flex: '0 0 auto', minHeight: 36, px: 1, py: 0, ...(collapsed ? { justifyContent: 'center', px: 0 } : {}), '@media (max-width: 1100px)': { justifyContent: 'center', px: 0 } }}
           >
-            <ListItemIcon sx={{ color: 'inherit', minWidth: 30, '@media (max-width: 1100px)': { minWidth: 0 }, ...(collapsed ? { minWidth: 0 } : {}) }}>
+            <Box sx={{ color: 'inherit', display: 'inline-flex', flexShrink: 0, minWidth: 30, '@media (max-width: 1100px)': { minWidth: 0 }, ...(collapsed ? { minWidth: 0 } : {}) }}>
               <BookmarkBorderOutlinedIcon sx={{ fontSize: 18 }} />
-            </ListItemIcon>
-            <ListItemText
-              primary="UIカタログ"
-              sx={{ m: 0, ...(collapsed ? { display: 'none' } : {}), '@media (max-width: 1100px)': { display: 'none' } }}
-              slotProps={{ primary: { sx: { fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' } } }}
-            />
-          </ListItemButton>
+            </Box>
+            <Box sx={{ flex: '1 1 auto', m: 0, minWidth: 0, ...(collapsed ? { display: 'none' } : {}), '@media (max-width: 1100px)': { display: 'none' } }}>
+              <Typography component="span" sx={{ display: 'block', fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' }} variant="body1">UIカタログ</Typography>
+            </Box>
+          </Pressable>
         </Tooltip>
       </Stack>
 
