@@ -1,0 +1,132 @@
+/*
+ * Tabs (Tabs.tsx): the look MUI's Tabs and Tab had under the app's theme. A tab is 40px tall with 12px at
+ * its sides, its label muted until it is selected; a 2px bar in the primary colour sits under the selected tab.
+ */
+
+.root {
+  /* The first tab's label meets the edge line under edgeRow, as a text button's does. */
+  --edge-inset: 12px;
+  /* The list fills the bar's height, as the tabs fill the list's. */
+  align-items: stretch;
+  display: flex;
+  min-height: 40px;
+  overflow: hidden;
+}
+
+.list {
+  align-items: stretch;
+  display: flex;
+  flex: 1 1 auto;
+  overflow: hidden;
+  position: relative;
+  white-space: nowrap;
+}
+
+.scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  -webkit-tap-highlight-color: transparent;
+  align-items: center;
+  appearance: none;
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: flex;
+  flex-shrink: 0;
+  font: inherit;
+  font-size: var(--text-body2-size);
+  font-weight: 500;
+  justify-content: center;
+  line-height: var(--text-body2-line);
+  margin: 0;
+  max-width: 360px;
+  min-height: 40px;
+  min-width: 0;
+  outline: 0;
+  overflow: hidden;
+  padding: 8px 12px;
+  position: relative;
+  text-align: center;
+  text-decoration: none;
+  text-transform: none;
+  user-select: none;
+  vertical-align: middle;
+  white-space: normal;
+}
+
+.tab[data-active] {
+  color: var(--ink);
+  font-weight: var(--text-bold-weight);
+}
+
+.tab:disabled {
+  color: var(--ink-disabled);
+  cursor: default;
+}
+
+/* Inside the ring of the tab, so the scrolling tab bar does not clip it. */
+.tab:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+/* The icon before a label. */
+.labelled > :first-child {
+  margin-inline-end: 8px;
+}
+
+.fill .tab {
+  flex: 1 1 0;
+  max-width: none;
+}
+
+.glyphs {
+  /* An emoji's size in a glyph tab. */
+  --glyph-size: 18px;
+  min-height: 36px;
+}
+
+.glyphs .tab {
+  font-size: var(--glyph-size);
+  min-height: 36px;
+  padding-inline: 0;
+}
+
+.indicator {
+  background-color: var(--primary);
+  border-radius: 4px;
+  bottom: 0;
+  height: 2px;
+  left: var(--active-tab-left);
+  position: absolute;
+  transition: left 160ms cubic-bezier(0, 0, 0.2, 1), width 160ms cubic-bezier(0, 0, 0.2, 1);
+  width: var(--active-tab-width);
+  z-index: 1;
+}
+
+/* The indicator moves on a layer of its own, so its frames do not repaint the glyphs in the tabs. */
+.glyphs .indicator {
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicator {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .indicator {
+    background-color: Highlight;
+    forced-color-adjust: none;
+  }
+}

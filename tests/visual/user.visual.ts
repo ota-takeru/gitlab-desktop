@@ -30,7 +30,8 @@ for (const theme of ['light', 'dark'] as const) {
         await mrRow.click()
         await expect(page.getByRole('button', { name: '@akari.tに戻る', exact: true })).toBeVisible()
         await page.getByRole('button', { name: '@akari.tに戻る', exact: true }).click()
-        await expect(page.getByRole('tab', { name: '作成したMR', exact: true })).toBeVisible()
+        // Two user screens can show at once while one fades in over the other: only the active screen's tab counts.
+        await expect(page.locator('[data-screen-active="true"]').getByRole('tab', { name: '作成したMR', exact: true })).toBeVisible()
         await page.goto(`/?theme=${theme}#foundation/catalog?section=user-navigation`)
         await expect.soft(page.locator('#catalog-user-navigation')).toHaveScreenshot(`user-navigation-${suffix}.png`)
       })
