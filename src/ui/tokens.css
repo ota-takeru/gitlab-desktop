@@ -85,6 +85,7 @@
   --info: #0a6676;
   --tooltip: #24292f;
   --selected: rgba(40, 96, 196, 0.1);
+  --selected-hover: rgba(40, 96, 196, 0.14);
   --hover: rgba(27, 31, 36, 0.04);
   --focus: rgba(40, 96, 196, 0.2);
   --disabled: rgba(27, 31, 36, 0.38);
@@ -148,6 +149,7 @@
   --info: #5bb8d4;
   --tooltip: #2a2c32;
   --selected: rgba(122, 167, 238, 0.18);
+  --selected-hover: rgba(236, 238, 241, 0.12);
   --hover: rgba(236, 238, 241, 0.05);
   --focus: rgba(122, 167, 238, 0.2);
   --disabled: rgba(236, 238, 241, 0.38);

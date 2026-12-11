@@ -1,0 +1,17 @@
+/* A thread in the outline of the discussion (ThreadOutline.tsx). */
+.row {
+  align-items: flex-start; /* row-exempt: the status mark sits on the excerpt's first line, in a box as tall as that line */
+  column-gap: 8px;
+  padding: 4px 8px 4px 12px;
+}
+
+/* The thread shown is marked by a bar at its start. */
+.row[data-selected]::before {
+  background-color: var(--primary);
+  bottom: 4px;
+  content: "";
+  left: 0;
+  position: absolute;
+  top: 4px;
+  width: 3px;
+}

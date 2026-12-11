@@ -1,0 +1,30 @@
+/* The sidebar tabs (MergeRequestTabs.tsx): rows of a navigation list in the muted text colour. */
+
+/* Collapsed, the state icon above the number, in the width of the rail. */
+.collapsedTab {
+  color: var(--ink-muted);
+  flex-direction: column;
+  min-height: 36px;
+  padding: 0;
+}
+
+.collapsedTab[data-selected] {
+  color: var(--ink);
+}
+
+.tab {
+  align-items: flex-start; /* row-exempt: the state icon sits on the title's first line, in a box as tall as that line */
+  color: var(--ink-muted);
+  gap: 8px;
+  padding: 4px 4px 4px 8px;
+}
+
+.tab:hover,
+.tab[data-selected] {
+  color: var(--ink);
+}
+
+/* While a tab is dragged. */
+.grabbing {
+  cursor: grabbing;
+}
