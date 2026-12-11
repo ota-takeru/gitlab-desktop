@@ -74,7 +74,7 @@ export function LinkSamples() {
       <div className={styles.row}>
         <span className={styles.label}>TextLink</span>
         <TextLink onClick={() => undefined}>desktop-client</TextLink>
-        <span>担当: <TextLink onClick={() => undefined} tone="inherit">高橋 明里</TextLink></span>
+        <span>担当: <TextLink href="#catalog" tone="inherit">高橋 明里</TextLink></span>
         <TextLink external href="https://example.com/">外部のリンク</TextLink>
         <span className={styles.narrow}><TextLink truncate onClick={() => undefined}>src/features/mergeRequests/MergeRequestDetail.tsx</TextLink></span>
       </div>
