@@ -138,14 +138,14 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
   }
 
   return <div aria-label={t('review.history.label', { path: start.path })} className={styles.view} role="region">
-    <Row className={`${hairline('bottom')} ${styles.header}`} spacing={1} useFlexGap>
+    <Row className={`${hairline('bottom')} ${styles.header}`} gap={8}>
       <div className={styles.heading}>
         <p className={styles.strong}>{t('review.history.title', { start: String(start.range.start), end: String(start.range.end) })}</p>
         <span className={`${text.caption} ${fromStart ? text.muted : text.primary} ${text.breakAnywhere}`}>
           {fromStart ? t('review.history.base.start', { path: start.path }) : t('review.history.base.commit', { path: base.cursor.path, sha: shortSha(base.cursor.sha) })}
         </span>
       </div>
-      <Row component="form" spacing={1} onSubmit={(event) => {
+      <Row as="form" gap={8} onSubmit={(event) => {
         event.preventDefault()
         if (!draftValid) return
         const cursor = { ...base.cursor, range: { start: draftStart, end: draftEnd } }
@@ -219,7 +219,7 @@ function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { o
     <p className={`${styles.strong} ${text.breakAnywhere}`}>{step.commit.title || t('review.blame.noMessage')}</p>
     <span className={`${text.caption} ${text.muted}`}><span className={text.code}>{shortSha(step.commit.commitId)}</span> · {step.commit.authorName || t('review.blame.unknownAuthor')} · {step.commit.committedAt ? formatAbsoluteTime(step.commit.committedAt) : t('review.blame.unknownTime')}</span>
     <span className={`${text.caption} ${text.muted} ${text.code} ${text.breakAnywhere}`}>{t('review.history.where', { path: step.path, start: String(step.range.start), end: String(step.range.end) })}</span>
-    <Row className={styles.actions} spacing={1} useFlexGap>
+    <Row className={styles.actions} gap={8}>
       {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, step.commit.commitId); if (openInApp) openInApp(url); else open(url) }} kind="secondary">{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
       <Button onClick={onEditRange}>{t('review.history.editRange')}</Button>
     </Row>

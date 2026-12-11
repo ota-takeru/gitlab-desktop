@@ -76,7 +76,7 @@ export function WindowCloseProtection() {
 
   if (status !== 'failed' || !isTauri()) return null
   return <Alert live="polite" tone="warning">
-    <Row spacing={1} className={styles.row1}>
+    <Row gap={8} className={styles.row1}>
       <p className={styles.text1}>{t('common.closeProtection.enableFailed')}</p>
       <Button onClick={() => { setStatus('starting'); setRetry((current) => current + 1) }} kind="secondary">{t('common.closeProtection.retry')}</Button>
     </Row>

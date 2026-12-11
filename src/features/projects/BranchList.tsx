@@ -102,7 +102,7 @@ function BranchRow({ branch, onOpenInGitLab, onShowHistory, onShowMergeRequests 
     {branch.webUrl ? <IconButton label={t('project.branches.openNamedInGitLab', { branch: branch.name })} onClick={() => void onOpenInGitLab(branch.webUrl)} tooltip={t('project.branches.openInGitLab')}><LaunchRoundedIcon /></IconButton> : null}
   </>
   return <ListRow actions={actions} ariaLabel={t('project.branches.showMergeRequests', { branch: branch.name })} leading={<AltRouteRoundedIcon className={layout.rowIcon} />} onOpen={() => onShowMergeRequests(branch.name)}>
-    <Row className={place.shrinkable} spacing={1}>
+    <Row className={place.shrinkable} gap={8}>
       {/* The name takes only its own width, so its marks and time follow it instead of the row's far edge. */}
       <Tooltip delay="slow" content={branch.name}><p className={`${text.body2} ${text.code} ${text.bold} ${text.truncate} ${place.shrinkable}`}>{branch.name}</p></Tooltip>
       {branch.default ? <StateIcon icon={<HomeRoundedIcon fontSize="inherit" />} label={t('project.branches.default')} tone="info" /> : null}

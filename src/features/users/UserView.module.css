@@ -1,0 +1,5 @@
+/* The user's name and username in the header (UserView.tsx), shrinking before the avatar does. */
+.name {
+  flex-shrink: 1;
+  min-width: 0;
+}

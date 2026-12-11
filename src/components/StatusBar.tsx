@@ -19,6 +19,6 @@ export function StatusBar({ children, tone, trailing }: { children?: ReactNode; 
   return <footer aria-label={t('common.statusBar.label')} className={`${hairline('top')} ${styles.bar}`}>
     {children == null ? null : <div className={`${styles.dot} ${styles[tone]}`} />}
     <span className={warning ? `${styles.text} ${styles.warningText}` : styles.text} role="status">{children}</span>
-    {trailing ? <Row spacing={1.5} className={styles.row1}>{trailing}</Row> : null}
+    {trailing ? <Row gap={12} className={styles.row1}>{trailing}</Row> : null}
   </footer>
 }

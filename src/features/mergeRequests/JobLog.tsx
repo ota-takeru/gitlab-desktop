@@ -69,7 +69,7 @@ export function JobLog({ job, onOpenUrl, projectId, sessionId }: { job: Pipeline
   const openButton = job.webUrl ? <Button kind="neutral" onClick={() => onOpenUrl(job.webUrl)}>{t('mergeRequest.common.openInGitLab')}</Button> : undefined
   return (
     <section aria-label={t('mergeRequest.jobLog.label', { name: job.name })} className={styles.log}>
-      <Row className={styles.header} spacing={1}>
+      <Row className={styles.header} gap={8}>
         <h3 className={`${text.overline} ${text.muted}`}>{t('mergeRequest.jobLog.heading')}</h3>
         <p className={`${text.body2} ${text.code} ${text.truncate} ${styles.name}`}>{job.name}</p>
         <PipelineStatus prefix="" status={job.status} />
@@ -85,7 +85,7 @@ export function JobLog({ job, onOpenUrl, projectId, sessionId }: { job: Pipeline
       {result.loading ? <p className={`${text.body2} ${text.muted}`} role="status">{t('mergeRequest.jobLog.loading')}</p> : null}
       {result.data && lines.length === 0 ? <p className={`${text.body2} ${text.muted}`}>{active ? t('mergeRequest.jobLog.emptyActive') : t('mergeRequest.jobLog.empty')}</p> : null}
       {lines.length > LOG_PAGE_LINES ? (
-        <Row aria-label={t('mergeRequest.jobLog.pages')} className={styles.pages} spacing={1}>
+        <Row aria-label={t('mergeRequest.jobLog.pages')} className={styles.pages} gap={8}>
           <span className={`${text.caption} ${text.muted} ${styles.range}`}>{t('mergeRequest.jobLog.range', { end: String(offset + end), start: String(offset + start + 1), total: String(offset + lines.length) })}</span>
           <Button aria-label={t('mergeRequest.jobLog.previousLines', { count: LOG_PAGE_LINES })} disabled={start === 0} onClick={() => setPinnedEnd(offset + start)}>{t('mergeRequest.jobLog.previous')}</Button>
           <Button aria-label={t('mergeRequest.jobLog.nextLines', { count: LOG_PAGE_LINES })} disabled={latest} onClick={() => setPinnedEnd(end + LOG_PAGE_LINES >= lines.length ? null : offset + end + LOG_PAGE_LINES)}>{t('mergeRequest.jobLog.next')}</Button>

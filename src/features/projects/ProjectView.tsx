@@ -155,7 +155,7 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
             tags={chips.map((chip) => ({ code: chip.code, key: chip.kind, label: chip.label, onOpen: isSwitchCondition(chip.kind) ? undefined : (event: MouseEvent<HTMLElement>) => setEditing({ anchor: event.currentTarget, kind: chip.kind }), onRemove: () => applyFilters(chip.clear), removeLabel: t('project.search.removeCondition', { name: chip.name }) }))}
             value={searchInput}
           />
-          <Row className={styles.switches} spacing={2}>
+          <Row className={styles.switches} gap={16}>
             {!user ? <Switch aria-label={t('project.list.membershipOnlyLabel')} checked={membershipOnly} compact disabled={byContributor} label={t('project.list.membershipOnly')} onCheckedChange={(checked) => setConditions({ membershipOnly: checked, page: 1 })} /> : null}
             <Switch aria-label={t('project.list.includeArchivedLabel')} checked={includeArchived} compact disabled={byContributor} label={t('project.list.archived')} onCheckedChange={(checked) => setConditions({ includeArchived: checked, page: 1 })} />
             {conditionsChanged ? <Button className={user ? place.pushEnd : undefined} onClick={clearConditions}>{t('project.list.clearConditions')}</Button> : null}
@@ -193,7 +193,7 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
                 leading={<SourceOutlinedIcon className={`${layout.rowIcon} ${layout.placeIcon}`} />}
                 onOpen={() => openProject(project)}
               >
-                <Row className={place.shrinkable} spacing={1}>
+                <Row className={place.shrinkable} gap={8}>
                   <Tooltip delay="slow" content={project.name}><p className={`${text.body2} ${text.bold} ${text.truncate} ${place.shrinkable}`}>{project.name}</p></Tooltip>
                   {project.archived ? <StateIcon icon={<Inventory2OutlinedIcon fontSize="inherit" />} label={t('project.list.archived')} /> : null}
                   {project.lastActivityAt ? <RelativeTime prefix={t('project.list.activity')} value={project.lastActivityAt} /> : null}
@@ -219,7 +219,7 @@ export function ProjectShortcuts({ ids, label, labelOf, onOpen, secondaryIds, se
 function ShortcutGroup({ icon, ids, label, labelOf, onOpen }: { icon?: React.ReactNode; ids: string[]; label: string; labelOf: (id: string) => ProjectLabel | undefined; onOpen: (projectId: string) => void }) {
   const t = useT()
   if (ids.length === 0) return null
-  return <Row align="top" spacing={1}><span className={`${text.caption} ${text.muted} ${styles.groupLabel}`}>{icon}{label}</span><Row className={styles.chips}>{ids.map((id) => {
+  return <Row align="top" gap={8}><span className={`${text.caption} ${text.muted} ${styles.groupLabel}`}>{icon}{label}</span><Row className={styles.chips}>{ids.map((id) => {
     const project = labelOf(id)
     // A shortcut saved before names were kept shows its id until the project is listed again.
     if (!project) return <Tag key={`${label}:${id}`} label={t('project.fallbackName', { id })} onClick={() => onOpen(id)} />

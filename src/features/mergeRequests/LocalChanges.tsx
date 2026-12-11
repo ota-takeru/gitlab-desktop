@@ -190,7 +190,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   </>
   return (
     <div className={styles.changes}>
-      {data?.diffs.length ? null : <Row className={styles.line} spacing={1}>{lead}<div className={styles.spacer} />{end}</Row>}
+      {data?.diffs.length ? null : <Row className={styles.line} gap={8}>{lead}<div className={styles.spacer} />{end}</Row>}
       {unlinkError ? <Alert tone="error">{t('review.local.unlinkError', { message: unlinkError })}</Alert> : null}
       {error && !data ? <Alert tone="error">{t('review.local.readError', { message: error.message })}</Alert> : null}
       {error && data ? <Alert tone="warning">{t('review.local.staleError', { message: error.message })}</Alert> : null}
@@ -240,7 +240,7 @@ function LinkRepository({ fieldRef, onLinked, projectId, projectPath, search, se
       <p className={text.body2}>{t('review.local.link.description')}</p>
       <span className={`${text.caption} ${text.muted}`}>{t('review.local.link.readOnly', { project: projectPath ?? t('review.local.link.thisProject') })}</span>
       {projectPath ? null : <Alert tone="warning">{t('review.local.link.noProjectPath')}</Alert>}
-      <Row align="top" spacing={1}>
+      <Row align="top" gap={8}>
         <Input disabled={linking || !projectPath} fill onChange={(event) => setPath(event.target.value)} ref={fieldRef} placeholder={'C:\\path\\to\\repository'} aria-label={t('review.local.link.folder')} spellCheck={false} value={path} />
         <Button disabled={linking || !projectPath} onClick={() => void pick()} kind="secondary" className={place.noShrink}>{t('review.local.link.pick')}</Button>
         <Button disabled={linking || !projectPath || !path.trim()} kind="primary" className={place.noShrink} type="submit">{linking ? t('review.local.link.checking') : t('review.local.link.submit')}</Button>
@@ -323,11 +323,11 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
     <section aria-label={t('review.local.scan.label')} className={styles.scan}>
       <p className={text.body2}>{t('review.local.scan.description')}</p>
       <span className={`${text.caption} ${text.muted}`}>{t('review.local.scan.readOnly')}</span>
-      {saved.map((folder) => <Row className={styles.line} key={folder} spacing={1}>
+      {saved.map((folder) => <Row className={styles.line} key={folder} gap={8}>
         <Tooltip content={folder}><span className={`${text.caption} ${text.code} ${text.truncate} ${styles.code} ${styles.facts}`}>{folder}</span></Tooltip>
         <Button aria-label={t('review.local.scan.removeLabel', { folder })} disabled={saving} onClick={() => void save(saved.filter((known) => known !== folder))} className={place.noShrink}>{t('review.local.scan.remove')}</Button>
       </Row>)}
-      <Row className={styles.buttons} spacing={1}>
+      <Row className={styles.buttons} gap={8}>
         <Button disabled={saving || folders.isPending} onClick={() => void add()} kind="secondary" className={place.noShrink}>{t('review.local.scan.add')}</Button>
         {project && search ? <Button disabled={busy || !saved.length} onClick={search.onSearch} className={place.noShrink}>{t('review.local.scan.searchProject')}</Button> : null}
         <Button disabled={busy || !saved.length} onClick={() => void searchOwn()} className={place.noShrink}>{t('review.local.scan.searchOwn')}</Button>

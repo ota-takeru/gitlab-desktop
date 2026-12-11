@@ -47,3 +47,23 @@
   min-width: 0;
   overflow: auto;
 }
+
+/* The navigation's header row with the fold button; centred when the navigation is folded. */
+.navHeader {
+  margin-bottom: 8px;
+  min-height: 36px;
+}
+
+.navHeaderCollapsed {
+  justify-content: center;
+}
+
+/* The data settings' buttons, wrapping in a narrow pane. */
+.dataActions {
+  flex-wrap: wrap;
+}
+
+/* The line of the MR detail while it loads. */
+.loadingRow {
+  min-height: 32px;
+}

@@ -57,7 +57,7 @@ function ChangedFragment({ blameEnabled, kind, side }: { blameEnabled: boolean; 
   const sideType = removed ? 'old' : 'new'
   const lineLabel = side.firstLine === side.lastLine ? String(side.firstLine) : t('review.lineRange', { start: String(side.firstLine), end: String(side.lastLine) })
   return <section aria-label={t(removed ? 'review.markdownDiff.removedLines' : 'review.markdownDiff.addedLines', { lines: lineLabel })} className={removed ? removedClass : addedClass} data-kind={kind}>
-    <Row className={styles.fragmentHeading} spacing={1}>
+    <Row className={styles.fragmentHeading} gap={8}>
       <ChangeMarker firstLine={side.firstLine} kind={kind} lastLine={side.lastLine} title={t(removed ? 'review.markdownDiff.removeTitle' : 'review.markdownDiff.addTitle', { lines: lineLabel })} />
       {blameEnabled ? <BlameCell line={side.firstLine} side={sideType} /> : null}
     </Row>

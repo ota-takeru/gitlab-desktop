@@ -390,7 +390,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
           <div className={styles.savedSections}>
             <div>
               <span className={`${text.overline} ${text.muted} ${styles.savedHeading}`}>{t('mrList.saved.saveCurrent')}</span>
-              <Row spacing={1}>
+              <Row gap={8}>
                 <Field label={t('mrList.saved.nameOptional')}><Input fill onChange={(event) => setSaveLabel(event.target.value)} value={saveLabel} /></Field>
                 <Button onClick={() => { if (saveSearch()) setSavedSearchesOpen(false) }} icon={<SaveRoundedIcon />} type="button" kind="primary">{t('mrList.saved.save')}</Button>
               </Row>
@@ -402,13 +402,13 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
                   {savedSearches.map((saved, index) => <Fragment key={saved.id}>
                     {index ? <hr className={`${hairline('top')} ${styles.savedDivider}`} /> : null}
                     <div className={styles.saved}>
-                      <Row spacing={0.5}>
+                      <Row gap={4}>
                         <Pressable className={styles.savedSearch} onClick={() => { applySavedSearch(saved); setSavedSearchesOpen(false) }}>
                           {saved.label}
                         </Pressable>
                         <IconButton label={t('mrList.saved.deleteAria', { name: saved.label })} onClick={() => deleteSavedSearch(saved.id)} tooltip={t('mrList.saved.delete')}><DeleteOutlineRoundedIcon /></IconButton>
                       </Row>
-                      <Row spacing={1}>
+                      <Row gap={8}>
                         <Field label={t('mrList.saved.name')}><Input fill onChange={(event) => setRenameLabels((current) => ({ ...current, [saved.id]: event.target.value }))} value={renameLabels[saved.id] ?? saved.label} /></Field>
                         <Button disabled={!cleanOptional(renameLabels[saved.id]) || (renameLabels[saved.id] ?? saved.label).trim() === saved.label} onClick={() => renameSavedSearch(saved)} icon={<EditOutlinedIcon />} className={place.noShrink}>{t('mrList.saved.rename')}</Button>
                       </Row>
@@ -781,7 +781,7 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
       selected={selected}
     >
       {/* The time follows the MR's name instead of sitting at the far edge of a wide row. */}
-      <Row className={styles.rowHeading} spacing={1}>
+      <Row className={styles.rowHeading} gap={8}>
         <Tooltip content={`${showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!${mergeRequest.iid}`}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.rowReference}`}>{showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!{mergeRequest.iid}</span></Tooltip>
         <span aria-hidden className={`${text.caption} ${text.muted}`}>·</span>
         <RelativeTime prefix={byCreation ? t('mrList.row.created') : t('mrList.row.updated')} value={byCreation && createdAt ? createdAt : mergeRequest.updatedAt} />

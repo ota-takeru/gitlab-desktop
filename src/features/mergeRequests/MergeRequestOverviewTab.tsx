@@ -38,7 +38,7 @@ export function OverviewTab({ approvedBy, approvalsError, approvalsLoading, desc
     [t('mergeRequest.overview.branch'), <span className={styles.branch} key="branch">{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</span>],
     [t('mergeRequest.overview.assignees'), mergeRequest.assignees?.length ? formatNames(mergeRequest.assignees.map((user) => user.name)) : t('mergeRequest.common.none')],
     [t('mergeRequest.overview.reviewers'), mergeRequest.reviewers?.length ? <span className={styles.reviewers} key="reviewers">{mergeRequest.reviewers.map((user) => (
-      <Row component="span" key={user.id}>
+      <Row as="span" key={user.id}>
         <span>{user.name}</span>
         {canRerequest && user.id !== session?.user.id ? <Tooltip content={t('mergeRequest.overview.rerequestReview')}><span><IconButton label={t('mergeRequest.overview.rerequestReviewFrom', { name: user.name })} disabled={editDisabled} onClick={() => onRerequestReview(user)} className={styles.inline}><ReplayRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
       </Row>
@@ -57,7 +57,7 @@ export function OverviewTab({ approvedBy, approvalsError, approvalsLoading, desc
         <MarkdownEditor autoFocus disabled={editDisabled} label={t('mergeRequest.overview.editDescription')} onChange={onChangeEdit} onPasteImage={onPasteImage} ref={editorRef} toolbarEnd={<TemplateMenu disabled={editDisabled} onInsert={(content) => editorRef.current?.insertBlock(content)} query={{ kind: 'descriptionTemplates', projectId: mergeRequest.projectId }} />} value={descriptionEdit.body} />
         {attachmentStatus}
         {descriptionEdit.expected !== (description ?? '') ? <Alert tone="warning">{t('mergeRequest.overview.descriptionChanged')}</Alert> : null}
-        <Row className={styles.editActions} spacing={1}>
+        <Row className={styles.editActions} gap={8}>
           <Button onClick={() => void (async () => { if (descriptionEdit.body === descriptionEdit.expected || await confirm({ cancelLabel: t('mergeRequest.overview.discardKeepEditing'), confirmLabel: t('mergeRequest.overview.discardConfirm'), destructive: true, title: t('mergeRequest.overview.discardTitle') })) onCancelEdit() })()}>{t('mergeRequest.common.cancel')}</Button>
           <Button disabled={editDisabled || uploading || descriptionEdit.body === descriptionEdit.expected} onClick={onSaveEdit} kind="primary">{t('mergeRequest.common.save')}</Button>
         </Row>
@@ -78,7 +78,7 @@ function useLabelChips(mergeRequest: MergeRequest): React.ReactNode {
   // Label colours come from the project's first page of labels; a label not on it shows without one.
   const labelsQuery = useMemo<LabelsQuery | null>(() => mergeRequest.labels?.length ? { kind: 'labels', page: 1, projectId: mergeRequest.projectId, search: '' } : null, [mergeRequest.labels?.length, mergeRequest.projectId])
   const labelColors = useGitLabQuery<LabelsQuery>(session?.id ?? null, labelsQuery)
-  return mergeRequest.labels?.length ? <Row className={styles.labels} key="labels" spacing={0.5}>{mergeRequest.labels.map((label) => <Tag icon={labelSwatch(labelColors.data?.find((item) => item.name === label)?.color)} key={label} label={label} />)}</Row> : t('mergeRequest.common.none')
+  return mergeRequest.labels?.length ? <Row className={styles.labels} key="labels" gap={4}>{mergeRequest.labels.map((label) => <Tag icon={labelSwatch(labelColors.data?.find((item) => item.name === label)?.color)} key={label} label={label} />)}</Row> : t('mergeRequest.common.none')
 }
 
 function milestoneText(mergeRequest: MergeRequest): string {
@@ -105,7 +105,7 @@ export function DescriptionPanel({ description, mergeRequest, onClose, onEdit }:
   }, [onClose])
   return (
     <aside aria-label={t('mergeRequest.overview.descriptionPanel')} className={`${hairline('left', { position: false })} ${styles.panel}`} style={{ bottom: statusBarHeight }}>
-      <Row className={`${hairline('bottom')} ${styles.panelHeader}`} spacing={0.5}>
+      <Row className={`${hairline('bottom')} ${styles.panelHeader}`} gap={4}>
         <span className={`${text.overline} ${text.muted} ${styles.heading}`}>{t('mergeRequest.overview.description')}</span>
         <Button onClick={onEdit} icon={<EditOutlinedIcon />}>{t('mergeRequest.overview.editInOverview')}</Button>
         <IconButton label={t('mergeRequest.overview.closeDescription')} onClick={onClose} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton>

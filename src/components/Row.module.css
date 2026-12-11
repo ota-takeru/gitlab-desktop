@@ -1,0 +1,19 @@
+/*
+ * Row and Bar (Row.tsx): a flex row aligned by the shared rule (components/rows). Every rule has no
+ * specificity, so the caller's className places, sizes or hides the row.
+ */
+:where(.row) {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+}
+
+:where(.top) { align-items: flex-start; } /* row-exempt: align="top", for a mark beside content that wraps, wrapped in firstLine */
+:where(.stretch) { align-items: stretch; }
+
+/* 2px only between items: the rows that use it do not wrap. */
+:where(.gap2) { column-gap: 2px; }
+:where(.gap4) { gap: 4px; }
+:where(.gap8) { gap: 8px; }
+:where(.gap12) { gap: 12px; }
+:where(.gap16) { gap: 16px; }

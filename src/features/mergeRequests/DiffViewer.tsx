@@ -538,7 +538,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   })
 
   const fileTreeContents = (select: (path: string) => void, withFilter: boolean) => <>
-          <Row className={`${hairline('bottom')} ${styles.treeHeader}`} spacing={1}>
+          <Row className={`${hairline('bottom')} ${styles.treeHeader}`} gap={8}>
             <span className={`${text.overline} ${text.muted}`}>{t('review.fileTree.title')}</span>
             <span className={`${text.caption} ${text.muted} ${styles.fill}`}>{fileSearchMatches.length}/{diffs.length}</span>
             <ToggleGroup dense label={t('review.fileTree.mode')} onValueChange={changeFileListMode} value={fileListMode}>
@@ -788,25 +788,25 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   return (
     <div className={maximized && !sharedMaximize ? `${styles.viewer} ${maximizedView}` : styles.viewer} data-diff-maximized={maximized && !sharedMaximize ? 'true' : undefined} data-diff-viewer ref={rootRef}>
       {diffs.length ? summaryPinned
-        ? <Row className={styles.summary} spacing={1}>
+        ? <Row className={styles.summary} gap={8}>
           {summaryLead}
-          <Row className={place.noShrink} spacing={1}>{summaryCounts}</Row>
+          <Row className={place.noShrink} gap={8}>{summaryCounts}</Row>
           <div className={styles.fill} />
           {summaryEnd}
         </Row>
-        : <Row className={styles.summaryWrapped} spacing={1} useFlexGap>{summaryCounts}</Row> : null}
-      <Row align="stretch" className={styles.panels} spacing={1} useFlexGap>
+        : <Row className={styles.summaryWrapped} gap={8}>{summaryCounts}</Row> : null}
+      <Row align="stretch" className={styles.panels} gap={8}>
         <nav aria-label={t('review.fileTree.title')} className={`${panelFrame({ position: false })} ${styles.tree}${treeShown ? '' : ` ${styles.hidden}`}`} ref={treeRef} style={{ flexBasis: shownTreeWidth }}>
           {fileTreeContents(selectFile, treeShown)}
           {treeShown ? <ColumnResizeHandle column={treeRef} defaultWidth={DEFAULT_TREE_WIDTH} hint={t('review.fileTree.resizeHint')} label={t('review.fileTree.resize')} max={treeWidthLimit} min={MIN_TREE_WIDTH} onCommit={commitTreeWidth} width={shownTreeWidth} /> : null}
         </nav>
         <div className={`${panelFrame()} ${styles.file}`} ref={fileTopRef}>
           {/* The controls wrap below the path rather than squeezing it. */}
-          <Row className={`${hairline('bottom', { position: false })} ${styles.fileHeader}`} ref={fileHeaderRef} spacing={1} useFlexGap>
+          <Row className={`${hairline('bottom', { position: false })} ${styles.fileHeader}`} ref={fileHeaderRef} gap={8}>
             <IconButton aria-expanded={treeFits ? undefined : treePopoverOpen} aria-haspopup={treeFits ? undefined : 'dialog'} label={treeShown ? t('review.fileTree.hide') : t('review.fileTree.show')} pressed={treeFits ? treeShown : undefined} onClick={toggleTree} ref={treeButtonRef} tooltip><ViewSidebarOutlinedIcon /></IconButton>
             <Tooltip content={t('review.diff.previousFileTooltip')}><span><IconButton aria-keyshortcuts="[" label={t('review.diff.previousFile')} disabled={displayedIndex <= 0} onClick={() => selectRelative(-1)}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
             <Tooltip content={t('review.diff.nextFileTooltip')}><span><IconButton aria-keyshortcuts="]" label={t('review.diff.nextFile')} disabled={displayedIndex < 0 || displayedIndex >= diffs.length - 1} onClick={() => selectRelative(1)}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
-            <PathTooltip align="start" path={displayedPath} side="bottom"><Row className={styles.headingLine} spacing={1}>
+            <PathTooltip align="start" path={displayedPath} side="bottom"><Row className={styles.headingLine} gap={8}>
               <HeadingPath path={displayedPath ?? t('review.diff.selectFile')} />
               {diffs.length > 1 ? <span className={`${text.caption} ${text.muted} ${place.noShrink}`}>{displayedIndex + 1}/{diffs.length}</span> : null}
               {/* Nothing to count until a diff GitLab left out has been compared here. */}
@@ -843,7 +843,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
           {omittedKey && selectedDiff && fileSource ? <OmittedDiffReader key={omittedKey} diff={selectedDiff} onRead={reportOmitted} source={fileSource} /> : null}
           {omitted?.status === 'loading' ? <span className={`${text.caption} ${text.muted} ${styles.notice} ${styles.block}`} role="status">{t('review.diff.omitted.loading')}</span> : null}
           {omitted?.status === 'ready' ? <span className={`${text.caption} ${text.muted} ${styles.notice} ${styles.block}`} role="note">{t(omitted.diff ? 'review.diff.omitted.notice' : 'review.diff.omitted.noChange')}</span> : null}
-          {selectedDiff?.tooLarge && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><Row spacing={1}><ErrorOutlineRoundedIcon color="warning" fontSize="small" /><p className={text.body2}>{t('review.diff.tooLarge')}</p></Row></div> : null}
+          {selectedDiff?.tooLarge && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><Row gap={8}><ErrorOutlineRoundedIcon color="warning" fontSize="small" /><p className={text.body2}>{t('review.diff.tooLarge')}</p></Row></div> : null}
           {selectedDiff?.collapsed && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><p className={`${text.body2} ${text.muted}`}>{t('review.diff.collapsed')}</p></div> : null}
           {omitted?.status === 'notComparable' ? <span className={`${text.caption} ${text.warning} ${styles.omittedFailure}`} role="status">{t('review.diff.omitted.notComparable')}</span> : null}
           {omitted?.status === 'failed' ? <span className={`${text.caption} ${text.warning} ${styles.omittedFailure}`} role="status">{t('review.diff.omitted.failed', { message: omitted.message })}</span> : null}
@@ -944,7 +944,7 @@ const FileListRow = memo(function FileListRow({ diff, lines, onSelect, path, rev
   const t = useT()
   const { directory, name } = splitPath(path)
   const kind = diff.tooLarge ? t('review.fileTree.kind.tooLarge') : diff.untracked ? t('review.fileTree.kind.untracked') : diff.newFile ? t('review.fileTree.kind.new') : diff.deletedFile ? t('review.fileTree.kind.deleted') : diff.renamedFile ? t('review.fileTree.kind.renamed', { path: diff.oldPath }) : null
-  return <PathTooltip notes={fileRowNotes(threads, reviewed)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-label={fileRowLabel(path, threads, reviewed, lines)} className={navItem} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}><div className={styles.fileListText}><span className={`${text.body1} ${styles.block}`}><Row className={styles.fileListLine} spacing={1}><FileKindMark diff={diff} /><span className={`${text.body2} ${text.truncate} ${styles.fill}${selected ? ` ${text.bold}` : ''}`}>{name}</span>{lines ? <LineCounts {...lines} /> : null}<FileThreadMark count={threads} />{reviewed ? <DoneRoundedIcon aria-label={t('review.fileTree.reviewed')} color="success" fontSize="small" /> : null}</Row></span><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.fileListFolder}`}>{[kind, directory].filter(Boolean).join(' · ') || '/'}</span></div></Pressable></PathTooltip>
+  return <PathTooltip notes={fileRowNotes(threads, reviewed)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-label={fileRowLabel(path, threads, reviewed, lines)} className={navItem} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}><div className={styles.fileListText}><span className={`${text.body1} ${styles.block}`}><Row className={styles.fileListLine} gap={8}><FileKindMark diff={diff} /><span className={`${text.body2} ${text.truncate} ${styles.fill}${selected ? ` ${text.bold}` : ''}`}>{name}</span>{lines ? <LineCounts {...lines} /> : null}<FileThreadMark count={threads} />{reviewed ? <DoneRoundedIcon aria-label={t('review.fileTree.reviewed')} color="success" fontSize="small" /> : null}</Row></span><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.fileListFolder}`}>{[kind, directory].filter(Boolean).join(' · ') || '/'}</span></div></Pressable></PathTooltip>
 }, (previous, next) => previous.diff === next.diff && previous.onSelect === next.onSelect && previous.path === next.path && previous.reviewed === next.reviewed && previous.selected === next.selected && sameLineCounts(previous.lines, next.lines) && sameThreadCount(previous.threads, next.threads))
 
 /** Each file's line counts, kept with its diff, so a page of the diff arriving counts only the files it brings. */

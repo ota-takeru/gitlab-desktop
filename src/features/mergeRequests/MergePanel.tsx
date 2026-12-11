@@ -96,7 +96,7 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
     <section aria-label={t('mergeRequest.mergePanel.title')} className={`${panelFrame()} ${styles.panel}`} ref={rootRef} tabIndex={-1}>
       <div className={styles.body}>
         <Alert action={statusAction} tone={readiness.tone}>{readiness.summary}</Alert>
-        {showBehind ? <Row spacing={1}>
+        {showBehind ? <Row gap={8}>
           <p className={`${text.body2} ${text.muted}`}>{t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount ?? 0 })}</p>
           <Button disabled={busy} onClick={() => onResolve('rebase')}>{t('mergeRequest.menu.rebase')}</Button>
         </Row> : null}
@@ -112,7 +112,7 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
                 : squashFixed ? t('mergeRequest.mergeDialog.squashRequested')
                   : project.error ? t('mergeRequest.mergeDialog.squashUnknown') : t('mergeRequest.mergeDialog.squashHint')}</span>
           {editMessage ? <Field label={t('mergeRequest.mergeDialog.message')}><TextArea disabled={busy} minRows={2} onChange={(event) => setMessage(event.target.value)} placeholder={t('mergeRequest.mergeDialog.messagePlaceholder')} value={message} /></Field> : null}
-          <Row className={styles.actions} spacing={1}>
+          <Row className={styles.actions} gap={8}>
             {readiness.canAutoMerge ? <>
               <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(true)} kind="primary">{t('mergeRequest.mergeDialog.submitAuto')}</Button>
               {readiness.canMerge ? <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(false)} kind="secondary">{t('mergeRequest.mergeDialog.now')}</Button> : null}

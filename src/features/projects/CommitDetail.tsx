@@ -101,9 +101,9 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
       navigation={navigation}
       title={commit.data?.title || t('project.history.title', { project: projectName })}
     >
-      <Bar spacing={0.5}>
+      <Bar gap={4}>
         <Button onClick={onBack} icon={<ArrowBackRoundedIcon />}>{t('project.history.back')}</Button>
-        {newer || older ? <Row className={place.pushEnd} spacing={0.25}>
+        {newer || older ? <Row className={place.pushEnd} gap={2}>
           <Tooltip content={t('project.history.newer')}><span><IconButton label={t('project.history.newer')} disabled={!newer} onClick={() => { if (newer) onSelect(newer) }}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
           <Tooltip content={t('project.history.older')}><span><IconButton label={t('project.history.older')} disabled={!older} onClick={() => { if (older) onSelect(older) }}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
         </Row> : null}
@@ -115,7 +115,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
         <p className={`${text.body1} ${text.bold} ${text.wrapAnywhere}`}>{commit.data ? commit.data.title || t('review.blame.noMessage') : commit.loading ? t('project.history.loading') : shortSha(sha)}</p>
         {body ? <p className={`${text.body2} ${text.muted} ${text.wrapAnywhere} ${styles.body}`}>{body}</p> : null}
         {commit.data ? <span className={`${text.caption} ${text.muted}`}><span className={text.sha}>{shortSha(sha)}</span> · {commit.data.authorName || t('review.blame.unknownAuthor')} · {formatAbsoluteTime(commit.data.committedAt ?? commit.data.createdAt)}</span> : null}
-        {related.data?.length ? <Row className={styles.related} spacing={0.5}>
+        {related.data?.length ? <Row className={styles.related} gap={4}>
           <span className={`${text.caption} ${text.muted}`}>{t('review.blame.relatedMrs')}</span>
           {related.data.map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => onOpenMergeRequest?.({ iid: mr.iid, projectId: mr.projectId })}>!{mr.iid} {mr.title}</TextLink>)}
         </Row> : null}

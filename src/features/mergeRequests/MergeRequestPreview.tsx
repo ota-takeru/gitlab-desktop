@@ -61,7 +61,7 @@ export function MergeRequestPreview({ approval, closeAt, mergeRequest, onClose, 
     <aside aria-label={t('mergeRequest.preview.label', { iid: mergeRequest.iid })} className={`${hairline('left', { position: false })} ${styles.preview}`} ref={rootRef}>
       {/* Keyboard and screen reader users close with Esc or the header's button; this one only saves pointer travel. */}
       {closeSpot ? <div className={styles.closeSpot} style={{ left: closeSpot.left, top: closeSpot.top }}><IconButton aria-hidden floating label={t('mergeRequest.preview.close')} onClick={onClose} tabIndex={-1} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton></div> : null}
-      <Row className={`${hairline('bottom')} ${styles.header}`} ref={headerRef} spacing={0.5}>
+      <Row className={`${hairline('bottom')} ${styles.header}`} ref={headerRef} gap={4}>
         <Tooltip content={`${mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })} !${mergeRequest.iid}`}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.reference}`}>{mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })} !{mergeRequest.iid}</span></Tooltip>
         <Button onClick={onOpen} kind="primary" icon={<OpenInFullRoundedIcon />}>{t('mergeRequest.preview.open')}</Button>
         <IconButton label={t('mergeRequest.preview.close')} onClick={onClose} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton>

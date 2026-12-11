@@ -114,7 +114,7 @@ function TextEditor({ apply, kind, values }: { apply: (patch: Partial<ConditionV
   const t = useT()
   const { field, helper } = TEXT_FIELDS[kind]
   const [value, setValue] = useState(values[field])
-  return <Row component="form" align="top" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ [field]: value.trim() }) }} spacing={1}>
+  return <Row as="form" align="top" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ [field]: value.trim() }) }} gap={8}>
     <Field description={t(helper)} label={t(CONDITION_NAMES[kind])}><Input autoFocus fill onChange={(event) => setValue(event.target.value)} aria-label={t('mrList.editor.field', { condition: t(CONDITION_NAMES[kind]) })} value={value} /></Field>
     <Button disabled={!value.trim()} type="submit" kind="primary">{t('mrList.editor.apply')}</Button>
   </Row>
@@ -125,7 +125,7 @@ function UpdatedEditor({ apply, values }: { apply: (patch: Partial<ConditionValu
   const [after, setAfter] = useState(values.updatedAfter.slice(0, 10))
   const [before, setBefore] = useState(values.updatedBefore.slice(0, 10))
   return <form className={styles.fields} onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ updatedAfter: after, updatedBefore: before }) }}>
-    <Row spacing={1}>
+    <Row gap={8}>
       <Field label={t('mrList.editor.updatedFrom')}><Input autoFocus onChange={(event) => setAfter(event.target.value)} aria-label={t('mrList.editor.updatedFromAria')} type="date" value={after} /></Field>
       <Field label={t('mrList.editor.updatedTo')}><Input onChange={(event) => setBefore(event.target.value)} aria-label={t('mrList.editor.updatedToAria')} type="date" value={before} /></Field>
     </Row>

@@ -1,9 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import type { Diff, Position } from '../../types/gitlab'
 import { scopedKey } from '../shared/preferences'
 import { FILE_PAGE_SIZE } from './diffShared'
@@ -13,18 +11,16 @@ import { setFileReviewed, type ReviewedFileContext } from './useReviewedFiles'
 
 function renderViewer(diff: Diff, options: { fileContent?: string | null; selectedPosition?: Position; view?: 'diff' | 'file' } = {}) {
   return render(
-    <ThemeProvider theme={createAppTheme('dark')}>
-      <DiffViewer
-        diffs={[diff]}
-        fileContent={options.fileContent}
-        onComment={vi.fn()}
-        onSelectFile={vi.fn()}
-        selectedFile={diff.newPath || diff.oldPath}
-        selectedPosition={options.selectedPosition}
-        view={options.view ?? 'diff'}
-        onViewChange={vi.fn()}
-      />
-    </ThemeProvider>,
+    <DiffViewer
+      diffs={[diff]}
+      fileContent={options.fileContent}
+      onComment={vi.fn()}
+      onSelectFile={vi.fn()}
+      selectedFile={diff.newPath || diff.oldPath}
+      selectedPosition={options.selectedPosition}
+      view={options.view ?? 'diff'}
+      onViewChange={vi.fn()}
+    />,
   )
 }
 
@@ -51,7 +47,7 @@ function renderMany(diffList: Diff[], options: { context?: ReviewedFileContext; 
   function Harness() {
     const [selectedFile, setSelectedFile] = useState(options.initialFile ?? diffList[0]?.newPath ?? null)
     const [view, setView] = useState<'diff' | 'file'>('diff')
-    return <ThemeProvider theme={createAppTheme('dark')}><DiffViewer diffs={diffList} onComment={vi.fn()} onSelectFile={setSelectedFile} onViewChange={setView} reviewContext={options.context} selectedFile={selectedFile} selectedPosition={undefined} view={view} /></ThemeProvider>
+    return <DiffViewer diffs={diffList} onComment={vi.fn()} onSelectFile={setSelectedFile} onViewChange={setView} reviewContext={options.context} selectedFile={selectedFile} selectedPosition={undefined} view={view} />
   }
   return render(<Harness />)
 }
@@ -72,7 +68,7 @@ describe('DiffViewer', () => {
     localStorage.removeItem('gitlab-desktop:diff-layout')
     const onComment = vi.fn()
     const diff = makeDiff('@@ -1,4 +1,3 @@\n a\n-b\n-c\n+d\n e\n')
-    const view = render(<ThemeProvider theme={createAppTheme('dark')}><DiffViewer diffs={[diff]} onComment={onComment} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile={diff.newPath} selectedPosition={undefined} view="diff" /></ThemeProvider>)
+    const view = render(<DiffViewer diffs={[diff]} onComment={onComment} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile={diff.newPath} selectedPosition={undefined} view="diff" />)
 
     expect(screen.getAllByTestId('diff-line')).toHaveLength(5)
     fireEvent.click(screen.getByRole('button', { name: '左右に並べて比較' }))
@@ -92,7 +88,7 @@ describe('DiffViewer', () => {
 
     // The choice is remembered for the next file or session.
     view.unmount()
-    render(<ThemeProvider theme={createAppTheme('dark')}><DiffViewer diffs={[diff]} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile={diff.newPath} selectedPosition={undefined} view="diff" /></ThemeProvider>)
+    render(<DiffViewer diffs={[diff]} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile={diff.newPath} selectedPosition={undefined} view="diff" />)
     expect(screen.getAllByTestId('diff-split-row')).toHaveLength(4)
     localStorage.removeItem('gitlab-desktop:diff-layout')
   })
@@ -101,7 +97,7 @@ describe('DiffViewer', () => {
     const onSelectFile = vi.fn()
     const first = makeDiff('@@ -1 +1 @@\n-a\n+b\n', 'src/a.ts')
     const second = makeDiff('@@ -1 +1 @@\n-c\n+d\n', 'src/b.ts')
-    render(<ThemeProvider theme={createAppTheme('dark')}><DiffViewer diffs={[first, second]} onComment={vi.fn()} onSelectFile={onSelectFile} onViewChange={vi.fn()} selectedFile="src/a.ts" selectedPosition={undefined} view="diff" /></ThemeProvider>)
+    render(<DiffViewer diffs={[first, second]} onComment={vi.fn()} onSelectFile={onSelectFile} onViewChange={vi.fn()} selectedFile="src/a.ts" selectedPosition={undefined} view="diff" />)
     expect(screen.getByRole('button', { name: '前のファイル' })).toBeDisabled()
     expect(screen.getByText('1/2')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '次のファイル' }))
@@ -449,9 +445,7 @@ describe('DiffViewer', () => {
     const position: Position = { baseSha: 'base', headSha: 'head', newLine: 1201, newPath: diff.newPath, oldPath: diff.oldPath, positionType: 'text', startSha: 'start' }
 
     render(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <DiffViewer diffs={[diff]} onComment={onComment} onSelectFile={vi.fn()} selectedFile={diff.newPath} selectedPosition={position} view="diff" onViewChange={vi.fn()} />
-      </ThemeProvider>,
+      <DiffViewer diffs={[diff]} onComment={onComment} onSelectFile={vi.fn()} selectedFile={diff.newPath} selectedPosition={position} view="diff" onViewChange={vi.fn()} />,
     )
 
     const comment = await screen.findByRole('button', { name: 'src/example.tsの1201行にコメント' })
@@ -663,11 +657,11 @@ describe('DiffViewer line comments', () => {
 
   it('places current threads under their lines, folds resolved ones and counts outdated ones', () => {
     const diff = makeDiff('@@ -1,2 +1,2 @@\n-old\n+new\n same\n')
-    render(<ThemeProvider theme={createAppTheme('dark')}><DiffViewer discussionHeadSha="head" discussions={[
+    render(<DiffViewer discussionHeadSha="head" discussions={[
       thread('removed', at('head', { oldLine: 1 }), '削除行へのコメント'),
       thread('resolved', at('head', { newLine: 2, oldLine: 2 }), '解決済みの本文', true),
       thread('outdated', at('older', { newLine: 1 }), '古い版へのコメント'),
-    ]} diffs={[diff]} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/example.ts" selectedPosition={undefined} view="diff" /></ThemeProvider>)
+    ]} diffs={[diff]} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/example.ts" selectedPosition={undefined} view="diff" />)
 
     const removed = screen.getByText('削除行へのコメント').closest('.diff-threads')
     expect(removed?.previousElementSibling?.textContent).toContain('old')
@@ -684,7 +678,7 @@ describe('DiffViewer multi-line comments and whitespace', () => {
   // Rows: a (10/10), -b (11), +B (11), +C (12), d (12/13) | -x (30), +y (31)
   const diff = makeDiff('@@ -10,3 +10,4 @@\n a\n-b\n+B\n+C\n d\n@@ -30 +31 @@\n-x\n+y\n')
   const renderFor = (onComment = vi.fn(), extra: Partial<React.ComponentProps<typeof DiffViewer>> = {}) => {
-    render(<ThemeProvider theme={createAppTheme('dark')}><DiffViewer diffs={[diff]} onComment={onComment} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/example.ts" selectedPosition={undefined} view="diff" {...extra} /></ThemeProvider>)
+    render(<DiffViewer diffs={[diff]} onComment={onComment} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/example.ts" selectedPosition={undefined} view="diff" {...extra} />)
     return onComment
   }
   const lineButton = (label: string, index = 0) => screen.getAllByRole('button', { name: `src/example.tsの${label}行にコメント` })[index]
@@ -746,7 +740,7 @@ describe('DiffViewer multi-line comments and whitespace', () => {
 
   it('folds whitespace-only changes when asked, remembers it, and stops new line comments meanwhile', () => {
     const spaced = makeDiff('@@ -1,3 +1,3 @@\n-if (a) {\n-  run()\n+if (a)  {\n+    run()\n }\n', 'src/space.ts')
-    const view = render(<ThemeProvider theme={createAppTheme('dark')}><DiffViewer allowComments diffs={[spaced]} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/space.ts" selectedPosition={undefined} view="diff" /></ThemeProvider>)
+    const view = render(<DiffViewer allowComments diffs={[spaced]} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/space.ts" selectedPosition={undefined} view="diff" />)
     expect(screen.getAllByTestId('diff-line')).toHaveLength(5)
 
     fireEvent.click(screen.getByRole('button', { name: '空白を無視' }))
@@ -768,9 +762,9 @@ describe('DiffViewer multi-line comments and whitespace', () => {
 
 describe('Markdown full-file preview', () => {
   it('renders Markdown by default and allows inspecting the original source', () => {
-    render(<ThemeProvider theme={createAppTheme('light')}>
+    render(
       <FullFileView content={'# Example heading\n\n**important**'} language="markdown" loading={false} path="docs/guide.MD" />
-    </ThemeProvider>)
+    )
     expect(screen.getByRole('heading', { name: 'Example heading' })).toBeInTheDocument()
     expect(screen.queryByTestId('file-line')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Markdownのソースを表示' }))

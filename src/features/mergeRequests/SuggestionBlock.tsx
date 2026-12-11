@@ -57,7 +57,7 @@ export function SuggestionBlock({ actions, above, below, lines, suggestion, unid
   const removed = suggestion ? contentLines(suggestion.fromContent) : null
   const scope = above || below ? t('review.suggestion.scopeRange', { above, below }) : t('review.suggestion.scope')
   return <figure aria-label={t('review.suggestion.title')} className={blockClass}>
-    <Row className={headerClass} spacing={1}>
+    <Row className={headerClass} gap={8}>
       <figcaption className={styles.title}>{t('review.suggestion.title')}</figcaption>
       <span className={`${text.caption} ${text.muted} ${styles.scope}`}>{scope}</span>
       {suggestion?.applied ? <span className={`${text.caption} ${text.success}`}>{t('review.suggestion.applied')}</span>

@@ -147,7 +147,7 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
         <div aria-hidden className={styles.hover} style={hoveredAt(previewed ? shown.indexOf(previewed) : -1)} />
       </div>}
     </div>
-    <Row className={`${hairline('top')} ${styles.preview}`} spacing={1}>
+    <Row className={`${hairline('top')} ${styles.preview}`} gap={8}>
       {preview ? <>
         <div aria-hidden className={styles.box2}>{preview.emoji}</div>
         <div className={styles.box3}>

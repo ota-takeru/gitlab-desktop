@@ -85,11 +85,11 @@ function GroupHeading({ path }: { path: string }) {
   const t = useT()
   const slash = path.lastIndexOf('/')
   return (
-    <Row className={styles.groupHeading} data-outline-heading spacing={0.5}>
+    <Row className={styles.groupHeading} data-outline-heading gap={4}>
       {path ? <InsertDriveFileOutlinedIcon className={styles.groupIcon} fontSize="inherit" /> : <ForumOutlinedIcon className={styles.groupIcon} fontSize="inherit" />}
       {path ? (
         <Tooltip side="left" content={path}>
-          <Row className={styles.path} spacing={0.5}>
+          <Row className={styles.path} gap={4}>
             <span className={`${text.caption} ${text.code} ${text.bold} ${text.truncate} ${styles.fileName}`}>{path.slice(slash + 1)}</span>
             {slash > 0 ? <span className={`${text.caption} ${text.code} ${text.muted} ${text.truncate} ${styles.folder}`}><bdi>{path.slice(0, slash)}</bdi></span> : null}
           </Row>
