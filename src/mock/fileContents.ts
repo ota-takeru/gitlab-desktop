@@ -179,7 +179,7 @@ pub async fn execute_with_cooldown(
     response.error_for_status().map_err(Error::from)
 }`.trimEnd()
 
-export const reviewShortcutHint = `import KeyboardOutlinedIcon from '@mui/icons-material/KeyboardOutlined'
+export const reviewShortcutHint = `import KeyboardOutlinedIcon from '../ui/icons/KeyboardOutlined'
 
 export function ReviewShortcutHint() {
   return (

@@ -1,26 +1,27 @@
-import AlternateEmailRoundedIcon from '@mui/icons-material/AlternateEmailRounded'
-import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined'
-import BlockRoundedIcon from '@mui/icons-material/BlockRounded'
-import BookmarkBorderRoundedIcon from '@mui/icons-material/BookmarkBorderRounded'
-import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined'
-import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded'
-import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded'
-import CommitRoundedIcon from '@mui/icons-material/CommitRounded'
-import DoneRoundedIcon from '@mui/icons-material/DoneRounded'
-import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded'
-import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined'
-import MergeRoundedIcon from '@mui/icons-material/MergeRounded'
-import NotificationsNoneRoundedIcon from '@mui/icons-material/NotificationsNoneRounded'
-import PersonSearchOutlinedIcon from '@mui/icons-material/PersonSearchOutlined'
-import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
-import RemoveCircleOutlineRoundedIcon from '@mui/icons-material/RemoveCircleOutlineRounded'
-import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded'
-import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded'
+import AlternateEmailRoundedIcon from '../../ui/icons/AlternateEmailRounded'
+import AssignmentIndOutlinedIcon from '../../ui/icons/AssignmentIndOutlined'
+import BlockRoundedIcon from '../../ui/icons/BlockRounded'
+import BookmarkBorderRoundedIcon from '../../ui/icons/BookmarkBorderRounded'
+import CancelOutlinedIcon from '../../ui/icons/CancelOutlined'
+import ChatBubbleOutlineRoundedIcon from '../../ui/icons/ChatBubbleOutlineRounded'
+import CheckCircleOutlineRoundedIcon from '../../ui/icons/CheckCircleOutlineRounded'
+import CommitRoundedIcon from '../../ui/icons/CommitRounded'
+import DoneRoundedIcon from '../../ui/icons/DoneRounded'
+import ErrorOutlineRoundedIcon from '../../ui/icons/ErrorOutlineRounded'
+import HowToRegOutlinedIcon from '../../ui/icons/HowToRegOutlined'
+import MergeRoundedIcon from '../../ui/icons/MergeRounded'
+import NotificationsNoneRoundedIcon from '../../ui/icons/NotificationsNoneRounded'
+import PersonSearchOutlinedIcon from '../../ui/icons/PersonSearchOutlined'
+import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
+import RemoveCircleOutlineRoundedIcon from '../../ui/icons/RemoveCircleOutlineRounded'
+import ReplayRoundedIcon from '../../ui/icons/ReplayRounded'
+import WarningAmberRoundedIcon from '../../ui/icons/WarningAmberRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import ButtonBase from '@mui/material/ButtonBase'
-import IconButton from '@mui/material/IconButton'
+import { Button } from '../../ui/Button'
+import { Pressable } from '../../ui/Pressable'
+import styles from './NotificationPanel.module.css'
+import { IconButton } from '../../ui/IconButton'
 import Popover, { type PopoverVirtualElement } from '@mui/material/Popover'
 import Stack from '@mui/material/Stack'
 import ToggleButton from '@mui/material/ToggleButton'
@@ -304,11 +305,11 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
       <Typography aria-live="polite" color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} variant="caption">
         {shown ? <>{t(nextPage !== null ? 'mrList.notifications.countMore' : 'mrList.notifications.count', { count: entries.length })}{result.stale ? ` · ${t('mrList.notifications.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) })}` : result.refreshing ? ` · ${t('mrList.notifications.refreshing')}` : ''}</> : result.loading ? t('mrList.notifications.loading') : null}
       </Typography>
-      {read ? null : <Button disabled={!shown || !entries.length || marking !== null} onClick={() => void markAllRead()} size="small">{marking ? marking.total === null ? t('mrList.notifications.checking') : t('mrList.notifications.marking', { done: marking.done, total: marking.total }) : t('mrList.notifications.markAll')}</Button>}
-      <Tooltip title={t('mrList.notifications.refresh')}><span><IconButton aria-label={t('mrList.notifications.refreshAria')} disabled={result.loading || result.refreshing} onClick={() => { setMorePages(0); result.refresh() }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+      {read ? null : <Button disabled={!shown || !entries.length || marking !== null} onClick={() => void markAllRead()}>{marking ? marking.total === null ? t('mrList.notifications.checking') : t('mrList.notifications.marking', { done: marking.done, total: marking.total }) : t('mrList.notifications.markAll')}</Button>}
+      <Tooltip title={t('mrList.notifications.refresh')}><span><IconButton label={t('mrList.notifications.refreshAria')} disabled={result.loading || result.refreshing} onClick={() => { setMorePages(0); result.refresh() }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
     </Row>
     <Box ref={scrollRef} sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
-      {result.error ? <Alert action={<Button color="inherit" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} severity={result.data ? 'warning' : 'error'} sx={{ m: 1 }}>{result.data ? t('mrList.notifications.staleError', { error: result.error.message }) : result.error.message}</Alert> : null}
+      {result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} severity={result.data ? 'warning' : 'error'} sx={{ m: 1 }}>{result.data ? t('mrList.notifications.staleError', { error: result.error.message }) : result.error.message}</Alert> : null}
       {shown && entries.length === 0 && nextPage === null ? read
         ? <PaneEmpty description={t('mrList.notifications.emptyReadDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyReadTitle')} />
         : <PaneEmpty description={t('mrList.notifications.emptyDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyTitle')} /> : null}
@@ -347,10 +348,10 @@ function MoreNotifications({ capped, cappedNote, error, loading, onLoad, onRetry
   }, [onLoad, rootRef])
   return (
     <Box ref={sentinelRef} sx={{ alignItems: 'center', display: 'flex', justifyContent: 'center', minHeight: 48, px: 1, pb: 1 }}>
-      {error ? <Alert action={<Button color="inherit" onClick={onRetry}>{t('mrList.notifications.retry')}</Button>} severity="error" sx={{ flex: 1 }}>{t('mrList.notifications.more.error', { error: error.message })}</Alert>
+      {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.notifications.retry')}</Button>} severity="error" sx={{ flex: 1 }}>{t('mrList.notifications.more.error', { error: error.message })}</Alert>
         : loading ? <Typography color="textSecondary" role="status" variant="caption">{t('mrList.notifications.more.loading')}</Typography>
           : capped ? <Typography color="textSecondary" variant="caption">{t('mrList.notifications.more.capped', { count: MAX_PAGES * 100, note: cappedNote })}</Typography>
-            : onLoad ? <Button onClick={onLoad} size="small">{t('mrList.notifications.more.load')}</Button>
+            : onLoad ? <Button onClick={onLoad}>{t('mrList.notifications.more.load')}</Button>
               : <Typography color="textSecondary" variant="caption">{t('mrList.notifications.more.all')}</Typography>}
     </Box>
   )
@@ -375,7 +376,7 @@ function NotificationCard({ disabled, group, onOpen }: { disabled: boolean; grou
   return <Box component="li" sx={{ listStyle: 'none', pb: behind * 0.5, position: 'relative' }}>
     {Array.from({ length: behind }, (_, index) => <Box aria-hidden key={index} sx={{ bgcolor: 'surface.raised', ...frame(), borderRadius: 2, bottom: (behind - 1 - index) * 4, left: (index + 1) * 6, position: 'absolute', right: (index + 1) * 6, top: 8 }} />)}
     <Box sx={{ bgcolor: 'surface.raised', ...panelFrame(), borderRadius: 2, overflow: 'hidden' }}>
-      <ButtonBase data-list-row="true" disabled={disabled} onClick={onOpen} sx={{ alignItems: 'stretch', display: 'flex', flexDirection: 'column', pb: 1, px: 1.5, pt: 1, textAlign: 'left', width: '100%', '&:hover': { bgcolor: 'action.hover' }, '&:focus-visible': { outlineOffset: -2 } }}>
+      <Pressable className={styles.open} data-list-row="true" disabled={disabled} onClick={onOpen}>
         <Row spacing={0.5} sx={{ minWidth: 0 }}>
           <StateIcon icon={todo ? actionIcons[todo.actionName] ?? <NotificationsNoneRoundedIcon fontSize="inherit" /> : activityIcons[activity.kind]} label={label} tone={(todo ? actionTones[todo.actionName] : activityTones[activity.kind]) ?? 'info'} />
           <Typography aria-hidden sx={{ fontWeight: 600 }} variant="caption">{label}</Typography>
@@ -389,7 +390,7 @@ function NotificationCard({ disabled, group, onOpen }: { disabled: boolean; grou
         {quote ? <Typography color="textSecondary" sx={{ display: '-webkit-box', overflow: 'hidden', overflowWrap: 'anywhere', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }} variant="caption">{item.author.name}: {quote}</Typography>
           : <Typography color="textSecondary" noWrap variant="caption">{item.author.name}</Typography>}
         {others.length ? <Typography color="primary" sx={{ fontWeight: 600 }} variant="caption">{t('mrList.notifications.others', { count: others.length })}</Typography> : null}
-      </ButtonBase>
+      </Pressable>
     </Box>
   </Box>
 }
@@ -407,5 +408,5 @@ export function MarkNotificationReadButton({ sessionId, todo }: { sessionId: str
       if (await markNotificationRead(notify, sessionId, todo, true)) forgetDoneTodos(queryClient, sessionId, [todo.id])
     } finally { setSending(false) }
   }
-  return <Button disabled={mutation.isLocked || sending} onClick={() => void markRead()} startIcon={<DoneRoundedIcon />} variant="outlined">{sending ? t('mrList.notifications.markingOne') : t('mrList.notifications.markOne')}</Button>
+  return <Button disabled={mutation.isLocked || sending} onClick={() => void markRead()} icon={<DoneRoundedIcon />} kind="secondary">{sending ? t('mrList.notifications.markingOne') : t('mrList.notifications.markOne')}</Button>
 }

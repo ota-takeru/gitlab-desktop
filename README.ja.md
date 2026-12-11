@@ -123,12 +123,14 @@ mainへpushすると、検査後にActionsがタグ・インストーラー・�
 | --- | --- |
 | `npm run lint` | ESLint |
 | `npm run design:guard` | テーマ外の生の色、フロントエンドの直接HTTP呼び出しを検出 |
+| `npm run migration:progress` | MUI から Base UI への移行の手順と状態を、コードから測って表示。`-- --next` で着手できる手順だけを表示。[docs/base-ui-migration.md](docs/base-ui-migration.md) を参照 |
+| `npm run migration:check` | MUI の使用が移行計画の上限を超えたら失敗。`npm run build` が実行する |
 | `npm test` | フロントエンドの動作テスト |
 | `npm run build` | TypeScriptとViteビルド |
 | `npm run ui:snap` | UIカタログの各節と、固定データで表示した実際のMR一覧・議論・差分を明暗 × 960×640 / 1280×840 で、取得中・失敗・空・古いキャッシュの状態を明暗 × 1280×840 で撮影し、基準画像と比較。ローカルではこの端末の基準（`output/ui-snap/baselines`、初回に記録）と比べ、CIでは `tests/visual/screenshots` と比べる。差分は `output/ui-snap/report` で確認 |
 | `npm run ui:snap:update` | 意図した見た目の変更後に、この端末の基準画像を撮り直す。コミット済みの基準画像は `npm run ui:rebaseline` で更新する |
 | `npm run ui:check` | 見た目を変えた変更をpushする前に実行する。[見た目を変えたとき](#見た目を変えたとき)を参照。実行中はこのチェックアウトを今のコミットから動かさない。動かすと失敗する。テストはポート1420にテスト用のサーバーを起動する。そこで別のサーバーが動いているときは、`UI_PORT` で空いているポートを指定する（PowerShellなら `$env:UI_PORT=1431; npm run ui:check`）。CIがクライアントに対して実行するPlaywrightのテストを実行する。対象はアクセシビリティ、4pxグリッド、文字の上下中央、プレビュー画面、コミット済みの基準画像（`tests/visual/screenshots`）とのスクリーンショット比較である |
-| `npm run ui:rebaseline` | GitHub Actionsのランナーで基準画像を作り直し、変わった画像だけをコミットする。スクリーンショットを比較するステップだけが失敗したときは `pr:land` が実行する。手で実行するのは、マージ前に画像を見たいときと、マージせずに基準画像を更新したいときである。`main` 以外のブランチで実行する。ローカルのブランチは、originの同じブランチと同じコミットにしておく。`tests/visual/screenshots` 以下には、未コミットの変更も未追跡のファイルも置かない。GitHub CLIにはログインしておく。CIはpush済みのコミットから作り直すので、`tests/visual/screenshots` の外にある未コミットの変更は使わない。その変更は、そのまま残る。実行の完了を待つので数十分かかることがある。pushはしない |
+| `npm run ui:rebaseline` | GitHub Actionsのランナーで基準画像を作り直し、変わった画像だけをコミットする。スクリーンショットを比較するステップだけが失敗したときは `pr:land` が実行する。手で実行するのは、マージ前に画像を見たいときと、マージせずに基準画像を更新したいときである。`main` 以外のブランチで実行する。ローカルのブランチは、originの同じブランチと同じコミットにしておく。`tests/visual/screenshots` 以下には、未コミットの変更も未追跡のファイルも置かない。GitHub CLIにはログインしておく。CIはpush済みのコミットから作り直すので、`tests/visual/screenshots` の外にある未コミットの変更は使わない。その変更は、そのまま残る。実行の完了を待つので数十分かかることがある。pushはしない。アクセシビリティの検査のような、画像に関係のない検査が失敗しても、作り直しは止まらない。GitHub Actionsの実行が失敗しても、このコマンドは作り直した画像をコミットする。そのうえで、実行が失敗したことを表示する。作り直した画像を使う前に、GitHub Actionsの実行のログを読む |
 | `npm run pr:land <番号>` | PRのブランチで実行する。ローカルのブランチは、originの同じブランチと同じコミットにしておく。`tests/visual/screenshots` 以下には、未コミットの変更も未追跡のファイルも置かない。GitHub CLIには、マージ権限のあるアカウントでログインしておく。`origin` へpushできるようにしておく。`tests/visual/screenshots` の外にある未コミットの変更は、そのまま残る。数十分かかることがあり、終わるまでこのチェックアウトをそのブランチから動かさない。チェックの完了を待ち、マージコミットでマージする。マージするのは、すべてのチェックが合格またはスキップで、待っている間に別のコミットが来ず、GitHubがマージ可能と報告したときだけである。それ以外はマージせず、理由を表示する。**ほかの条件ではマージできるPRで、スクリーンショットを比較するステップだけが失敗したときは、基準画像を作り直してブランチへpushし、チェックをやり直す。そのため、誰も見ていない画像をマージすることがある。** [見た目を変えたとき](#見た目を変えたとき)を参照。マージすると、この表の直前の規則に従ってリリースが公開されることがある。`--dry-run` はチェックを待って何をするかを表示し、何も変更しない |
 | `npm run native:check` | Rustの書式・静的検査・テスト |
 | `npm run tauri -- info` | Tauri開発環境の診断 |
@@ -156,5 +158,6 @@ mainへpushすると、検査後にActionsがタグ・インストーラー・�
 - [UI設計](docs/ui-design.md): 画面構造、情報密度、共通部品、UIの一貫性を守る変更ルール。
 - [採用調査と次の開発段階](docs/feasibility.md): 性能の見込み、制約、GitLab接続の設計方針。
 - [検証結果](docs/validation.md): 初期ビルド、テスト、Windows実機での疎通確認。
+- [src/ui の目標の API](docs/base-ui-target-api.md): Base UI への移行で `src/ui` が提供する部品、props、役割の名前。
 
 MUIの描画はWebView2上です。実際の速度向上は、必要なAPIだけの取得・ページング・キャッシュ・一覧やdiffの描画制御で検証します。現在の土台だけではGitLab Webに対する速度改善は測れません。

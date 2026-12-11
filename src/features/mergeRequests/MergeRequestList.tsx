@@ -1,27 +1,31 @@
-import BookmarksOutlinedIcon from '@mui/icons-material/BookmarksOutlined'
-import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
-import SaveRoundedIcon from '@mui/icons-material/SaveRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import LaunchRoundedIcon from '@mui/icons-material/LaunchRounded'
-import PushPinIcon from '@mui/icons-material/PushPin'
-import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
-import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded'
-import MarkChatUnreadRoundedIcon from '@mui/icons-material/MarkChatUnreadRounded'
-import ThumbUpOutlinedIcon from '@mui/icons-material/ThumbUpOutlined'
-import ThumbUpRoundedIcon from '@mui/icons-material/ThumbUpRounded'
-import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined'
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
+import BookmarksOutlinedIcon from '../../ui/icons/BookmarksOutlined'
+import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
+import SaveRoundedIcon from '../../ui/icons/SaveRounded'
+import DeleteOutlineRoundedIcon from '../../ui/icons/DeleteOutlineRounded'
+import EditOutlinedIcon from '../../ui/icons/EditOutlined'
+import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
+import PushPinIcon from '../../ui/icons/PushPin'
+import PushPinOutlinedIcon from '../../ui/icons/PushPinOutlined'
+import EditNoteRoundedIcon from '../../ui/icons/EditNoteRounded'
+import MarkChatUnreadRoundedIcon from '../../ui/icons/MarkChatUnreadRounded'
+import ThumbUpOutlinedIcon from '../../ui/icons/ThumbUpOutlined'
+import ThumbUpRoundedIcon from '../../ui/icons/ThumbUpRounded'
+import VisibilityOffOutlinedIcon from '../../ui/icons/VisibilityOffOutlined'
+import VisibilityOutlinedIcon from '../../ui/icons/VisibilityOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
+import { ButtonLink } from '../../ui/ButtonLink'
+import { Pressable } from '../../ui/Pressable'
+import place from '../../ui/place.module.css'
+import styles from './MergeRequestList.module.css'
 import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogActions from '@mui/material/DialogActions'
 import DialogTitle from '@mui/material/DialogTitle'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
@@ -261,7 +265,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   }
 
   if (!session) {
-    return <PaneEmpty description={t('mrList.noSession.description')} title={t('mrList.noSession.title')}><Button href="#client/settings" variant="contained">{t('mrList.noSession.openSettings')}</Button></PaneEmpty>
+    return <PaneEmpty description={t('mrList.noSession.description')} title={t('mrList.noSession.title')}><ButtonLink href="#client/settings" kind="primary">{t('mrList.noSession.openSettings')}</ButtonLink></PaneEmpty>
   }
 
   // Exactly one condition on the reader (with text, state and order) is a personal queue: it gets its title and grouping.
@@ -330,8 +334,8 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
       <PaneHeader
         actions={<>
           {actions}
-          <Tooltip title={t('mrList.saved.title')}><IconButton aria-label={t('mrList.header.manageSaved', { count: savedSearches.length })} onClick={() => setSavedSearchesOpen(true)}><BookmarksOutlinedIcon /></IconButton></Tooltip>
-          <Tooltip title={t('mrList.header.refresh')}><span><IconButton aria-label={t('mrList.header.refresh')} disabled={result.loading || result.refreshing} onClick={() => { result.refresh(); setRefreshes((count) => count + 1) }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+          <IconButton label={t('mrList.header.manageSaved', { count: savedSearches.length })} onClick={() => setSavedSearchesOpen(true)} tooltip={t('mrList.saved.title')}><BookmarksOutlinedIcon /></IconButton>
+          <Tooltip title={t('mrList.header.refresh')}><span><IconButton label={t('mrList.header.refresh')} disabled={result.loading || result.refreshing} onClick={() => { result.refresh(); setRefreshes((count) => count + 1) }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
         </>}
         navigation={navigation}
         title={title}
@@ -356,7 +360,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             {queueSwitches.length ? <Row aria-label={t('mrList.queue.group')} role="group" sx={{ gap: 0.5, mr: 0.5 }}>
               {queueSwitches.map(({ active, label, patch }) => <Chip aria-pressed={active} color={active ? 'primary' : 'default'} key={label} label={label} onClick={() => applyConditions(patch)} size="small" variant={active ? 'filled' : 'outlined'} />)}
             </Row> : null}
-            {conditionsChanged ? <Button onClick={resetConditions} sx={{ color: 'text.secondary', minHeight: 24, px: 1 }}>{t('mrList.search.clear')}</Button> : null}
+            {conditionsChanged ? <Button onClick={resetConditions}>{t('mrList.search.clear')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the field. */}
             <Row sx={{ gap: 0.5, ml: 'auto' }}>
               <PillSelect aria-label={t('mrList.order.aria')} displayEmpty onChange={(event) => applyConditions({ orderBy: event.target.value as OrderBy })} value={draft.orderBy}>
@@ -391,7 +395,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
               <Typography color="textSecondary" sx={{ display: 'block', mb: 1 }} variant="overline">{t('mrList.saved.saveCurrent')}</Typography>
               <Row spacing={1}>
                 <TextField fullWidth label={t('mrList.saved.nameOptional')} onChange={(event) => setSaveLabel(event.target.value)} value={saveLabel} />
-                <Button onClick={() => { if (saveSearch()) setSavedSearchesOpen(false) }} startIcon={<SaveRoundedIcon />} type="button" variant="contained">{t('mrList.saved.save')}</Button>
+                <Button onClick={() => { if (saveSearch()) setSavedSearchesOpen(false) }} icon={<SaveRoundedIcon />} type="button" kind="primary">{t('mrList.saved.save')}</Button>
               </Row>
             </Box>
             <Box>
@@ -401,14 +405,14 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
                   {savedSearches.map((saved) => (
                     <Stack key={saved.id} spacing={1} sx={{ p: 1 }}>
                       <Row spacing={0.5}>
-                        <Button onClick={() => { applySavedSearch(saved); setSavedSearchesOpen(false) }} sx={{ flex: 1, justifyContent: 'flex-start', minWidth: 0, overflowWrap: 'anywhere', textAlign: 'left', whiteSpace: 'normal' }}>
+                        <Pressable className={styles.savedSearch} onClick={() => { applySavedSearch(saved); setSavedSearchesOpen(false) }}>
                           {saved.label}
-                        </Button>
-                        <Tooltip title={t('mrList.saved.delete')}><IconButton aria-label={t('mrList.saved.deleteAria', { name: saved.label })} onClick={() => deleteSavedSearch(saved.id)}><DeleteOutlineRoundedIcon /></IconButton></Tooltip>
+                        </Pressable>
+                        <IconButton label={t('mrList.saved.deleteAria', { name: saved.label })} onClick={() => deleteSavedSearch(saved.id)} tooltip={t('mrList.saved.delete')}><DeleteOutlineRoundedIcon /></IconButton>
                       </Row>
                       <Row spacing={1}>
                         <TextField fullWidth label={t('mrList.saved.name')} onChange={(event) => setRenameLabels((current) => ({ ...current, [saved.id]: event.target.value }))} value={renameLabels[saved.id] ?? saved.label} />
-                        <Button disabled={!cleanOptional(renameLabels[saved.id]) || (renameLabels[saved.id] ?? saved.label).trim() === saved.label} onClick={() => renameSavedSearch(saved)} startIcon={<EditOutlinedIcon />} sx={{ flexShrink: 0 }}>{t('mrList.saved.rename')}</Button>
+                        <Button disabled={!cleanOptional(renameLabels[saved.id]) || (renameLabels[saved.id] ?? saved.label).trim() === saved.label} onClick={() => renameSavedSearch(saved)} icon={<EditOutlinedIcon />} className={place.noShrink}>{t('mrList.saved.rename')}</Button>
                       </Row>
                     </Stack>
                   ))}
@@ -424,13 +428,13 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
       {/* The preview sits beside the results, so it hides none of them. */}
       <Box sx={{ alignItems: 'stretch', display: 'flex', flex: 1, minHeight: 0 }}>
       <Box aria-busy={result.previous} ref={resultsRef} sx={paneResultsSx(result.previous)}>
-        {result.error && !result.data ? <Alert action={<Button color="inherit" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} severity="error" sx={{ m: 1.5 }}>{result.error.message}</Alert> : null}
-        {result.error && result.data ? <Alert action={<Button color="inherit" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} severity="warning" sx={{ m: 1.5 }}>{t('mrList.results.staleError', { error: result.error.message })}</Alert> : null}
+        {result.error && !result.data ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} severity="error" sx={{ m: 1.5 }}>{result.error.message}</Alert> : null}
+        {result.error && result.data ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} severity="warning" sx={{ m: 1.5 }}>{t('mrList.results.staleError', { error: result.error.message })}</Alert> : null}
         {pipelineOpenError ? <Alert onClose={() => setPipelineOpenError(null)} severity="error" sx={{ m: 1.5 }}>{t('mrList.results.pipelineError', { error: pipelineOpenError })}</Alert> : null}
         {result.loading && !result.data ? <LoadingRows /> : null}
         {!result.loading && !result.data && !result.error && !filterError ? <PaneEmpty description={t('mrList.empty.description', { target: searchTarget })} title={t('mrList.empty.title')} /> : null}
-        {result.data && result.data.length === 0 ? <PaneEmpty description={<>{t('mrList.empty.appliedConditions', { conditions: chips.length ? chips.map((chip) => chip.label).join(' · ') : t('mrList.empty.noConditions') })}<br />{searchTarget}</>} title={t('mrList.empty.noMatchTitle')}>{conditionsChanged ? <Button onClick={resetConditions} variant="outlined">{t('mrList.search.clear')}</Button> : null}</PaneEmpty> : null}
-        {page > 1 && rows.length ? <Box sx={{ ...hairline('bottom'), px: 1, py: 0.5 }}><Button onClick={() => updatePage(1)} size="small">{t('mrList.results.fromFirstPage')}</Button></Box> : null}
+        {result.data && result.data.length === 0 ? <PaneEmpty description={<>{t('mrList.empty.appliedConditions', { conditions: chips.length ? chips.map((chip) => chip.label).join(' · ') : t('mrList.empty.noConditions') })}<br />{searchTarget}</>} title={t('mrList.empty.noMatchTitle')}>{conditionsChanged ? <Button onClick={resetConditions} kind="secondary">{t('mrList.search.clear')}</Button> : null}</PaneEmpty> : null}
+        {page > 1 && rows.length ? <Box sx={{ ...hairline('bottom'), px: 1, py: 0.5 }}><Button onClick={() => updatePage(1)}>{t('mrList.results.fromFirstPage')}</Button></Box> : null}
         {rows.length ? <MergeRequestResults currentUserId={session.user.id} grouping={personalQueue === 'waiting' ? 'mine' : personalQueue ? 'any' : null} pages={pages} onFocusRow={(next) => setPreview((current) => current ? next : current)} onOpenMergeRequest={openMergeRequest} onOpenPipeline={openPipeline} onPreview={(next) => setPreview((current) => current?.mergeRequest.id === next.mergeRequest.id ? null : next)} orderBy={applied?.orderBy ?? 'updated_at'} personalWorkspace={personalWorkspace} previewing={preview?.mergeRequest ?? null} recentMrId={recentMrId} selected={selected ?? null} sessionId={session.id} showProject={!projectName} /> : null}
         {rows.length && (morePages > 0 || hasNext) ? <MoreRows
           capped={hasNext && loaded.length >= MAX_LOADED_PAGES}
@@ -494,10 +498,10 @@ function MoreRows({ capped, count, error, loading, onLoad, onRetry, rootRef }: {
   }, [onLoad, rootRef])
   return (
     <Box ref={sentinelRef} sx={{ alignItems: 'center', display: 'flex', justifyContent: 'center', minHeight: 48, px: paneGutter, py: 1 }}>
-      {error ? <Alert action={<Button color="inherit" onClick={onRetry}>{t('mrList.results.retry')}</Button>} severity="error" sx={{ flex: 1 }}>{t('mrList.more.error', { error: error.message })}</Alert>
+      {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.results.retry')}</Button>} severity="error" sx={{ flex: 1 }}>{t('mrList.more.error', { error: error.message })}</Alert>
         : loading ? <Typography color="textSecondary" role="status" variant="caption">{t('mrList.more.loading')}</Typography>
           : capped ? <Typography color="textSecondary" variant="caption">{t('mrList.more.capped', { count })}</Typography>
-            : onLoad ? <Button onClick={onLoad} size="small">{t('mrList.more.load')}</Button>
+            : onLoad ? <Button onClick={onLoad}>{t('mrList.more.load')}</Button>
               : <Typography color="textSecondary" variant="caption">{t('mrList.more.all')}</Typography>}
     </Box>
   )
@@ -763,15 +767,15 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
   // CI is shown only when GitLab included it; the row does not offer a lookup.
   const pipeline = mergeRequest.pipeline
   const hasUnread = unread !== undefined && unread > 0
-  const pinButton = <Tooltip title={pinned ? t('mrList.row.unpin') : t('mrList.row.pin')}><IconButton aria-label={pinned ? t('mrList.row.unpinAria', { iid: mergeRequest.iid }) : t('mrList.row.pinAria', { iid: mergeRequest.iid })} color={pinned ? 'primary' : 'default'} onClick={() => handlers.togglePinned(mergeRequest)}>{pinned ? <PushPinIcon /> : <PushPinOutlinedIcon />}</IconButton></Tooltip>
+  const pinButton = <IconButton label={pinned ? t('mrList.row.unpinAria', { iid: mergeRequest.iid }) : t('mrList.row.pinAria', { iid: mergeRequest.iid })} tone={pinned ? 'primary' : undefined} onClick={() => handlers.togglePinned(mergeRequest)} tooltip={pinned ? t('mrList.row.unpin') : t('mrList.row.pin')}>{pinned ? <PushPinIcon /> : <PushPinOutlinedIcon />}</IconButton>
 
   return (
     <ListRow
       actions={<>
         {previewing
-          ? <Tooltip title={t('mrList.row.closePreview')}><IconButton aria-label={t('mrList.row.closePreviewAria', { iid: mergeRequest.iid })} aria-pressed color="primary" onClick={() => handlers.preview(mergeRequest)}><VisibilityOffOutlinedIcon /></IconButton></Tooltip>
-          : <Tooltip title={t('mrList.row.preview')}><IconButton aria-label={t('mrList.row.previewAria', { iid: mergeRequest.iid })} onClick={(event) => handlers.preview(mergeRequest, event.detail > 0 ? { x: event.clientX, y: event.clientY } : undefined)}><VisibilityOutlinedIcon /></IconButton></Tooltip>}
-        {pipeline?.webUrl ? <Tooltip title={t('mrList.row.openPipeline')}><IconButton aria-label={t('mrList.row.openPipelineAria', { iid: mergeRequest.iid })} onClick={() => void handlers.openPipeline(pipeline.webUrl)}><LaunchRoundedIcon /></IconButton></Tooltip> : null}
+          ? <IconButton label={t('mrList.row.closePreviewAria', { iid: mergeRequest.iid })} pressed tone="primary" onClick={() => handlers.preview(mergeRequest)} tooltip={t('mrList.row.closePreview')}><VisibilityOffOutlinedIcon /></IconButton>
+          : <IconButton label={t('mrList.row.previewAria', { iid: mergeRequest.iid })} onClick={(event) => handlers.preview(mergeRequest, event.detail > 0 ? { x: event.clientX, y: event.clientY } : undefined)} tooltip={t('mrList.row.preview')}><VisibilityOutlinedIcon /></IconButton>}
+        {pipeline?.webUrl ? <IconButton label={t('mrList.row.openPipelineAria', { iid: mergeRequest.iid })} onClick={() => void handlers.openPipeline(pipeline.webUrl)} tooltip={t('mrList.row.openPipeline')}><LaunchRoundedIcon /></IconButton> : null}
         {pinned ? null : pinButton}
       </>}
       // The state leads the row as an icon, so a list reads by shape and colour before words.

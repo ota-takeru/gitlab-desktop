@@ -1,8 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import type { Diff, Position } from '../../types/gitlab'
 import { DiffViewer } from './DiffViewer'
 
@@ -46,7 +44,7 @@ function view(selectedPosition?: Position) {
   // 500 changed lines: 10 pieces of 50 rows.
   const body = Array.from({ length: 500 }, (_, index) => `+const value${index} = ${index}`).join('\n')
   const diffs: Diff[] = [{ collapsed: false, deletedFile: false, diff: `@@ -0,0 +1,500 @@\n${body}\n`, newFile: true, newPath: 'src/a.ts', oldPath: 'src/a.ts', renamedFile: false, tooLarge: false }]
-  return <ThemeProvider theme={createAppTheme('light')}><DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/a.ts" selectedPosition={selectedPosition} view="diff" /></ThemeProvider>
+  return <DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/a.ts" selectedPosition={selectedPosition} view="diff" />
 }
 
 describe('diff rows away from the view', () => {

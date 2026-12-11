@@ -221,7 +221,7 @@ const keyboardDiff: MockChangedFile = {
   deletions: 3,
   fullContent: reviewShortcutHint,
   lines: [
-    { kind: 'context', oldLine: 1, newLine: 1, code: "import KeyboardOutlinedIcon from '@mui/icons-material/KeyboardOutlined'" },
+    { kind: 'context', oldLine: 1, newLine: 1, code: "import KeyboardOutlinedIcon from '../ui/icons/KeyboardOutlined'" },
     { kind: 'context', oldLine: 2, newLine: 2, code: '' },
     { kind: 'addition', newLine: 3, code: 'export function ReviewShortcutHint() {' },
     { kind: 'addition', newLine: 4, code: '  return (' },

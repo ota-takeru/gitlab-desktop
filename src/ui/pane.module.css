@@ -1,0 +1,59 @@
+/*
+ * Pane motion and results, the CSS Modules side of components/paneSx.ts.
+ */
+
+/* Loading placeholders appear only after a short wait: data read from the local cache arrives within it, and
+   the screen goes straight to the content instead of flashing a placeholder for one frame. */
+.delayedReveal {
+  animation: delayed-reveal 0s linear 200ms both;
+}
+
+@keyframes delayed-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* A screen that comes into view, or content that replaces a placeholder, fades in over a moment instead of cutting to it. */
+.fadeIn {
+  animation: fade-in 150ms ease-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Content that replaces a faint placeholder: it starts partly visible, as fading from nothing would first dim the pane below the placeholder. */
+.contentFadeIn {
+  animation: content-fade-in 150ms ease-out;
+}
+
+@keyframes content-fade-in {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}
+
+/* The scrolling results of a list; rows of the previous page or conditions stay, dimmed, until the new ones arrive. */
+.results {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  opacity: 1;
+  overflow-y: auto;
+  transition: opacity 120ms;
+}
+
+.results.previous {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fadeIn,
+  .contentFadeIn {
+    animation: none;
+  }
+
+  .results {
+    transition: none;
+  }
+}

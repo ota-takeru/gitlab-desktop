@@ -1,24 +1,23 @@
-import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded'
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
-import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded'
-import LaptopRoundedIcon from '@mui/icons-material/LaptopRounded'
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
+import ChevronLeftRoundedIcon from '../../ui/icons/ChevronLeftRounded'
+import ChevronRightRoundedIcon from '../../ui/icons/ChevronRightRounded'
+import ExpandMoreRoundedIcon from '../../ui/icons/ExpandMoreRounded'
+import HistoryRoundedIcon from '../../ui/icons/HistoryRounded'
+import LaptopRoundedIcon from '../../ui/icons/LaptopRounded'
+import VisibilityOutlinedIcon from '../../ui/icons/VisibilityOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Divider from '@mui/material/Divider'
-import ButtonBase from '@mui/material/ButtonBase'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
+import { Pressable } from '../../ui/Pressable'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { keyframes } from '@mui/material/styles'
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { frame } from '../../components/hairline'
-import { gridLine } from '../../theme'
 import { dateTimeFormat, formatAbsoluteTime, shortSha } from '../../lib/format'
 import type { Commit, Diff, Discussion, Draft, MrVersion, Position } from '../../types/gitlab'
 import type { ThreadActions } from './DiffThreads'
@@ -36,6 +35,7 @@ import { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import { useStableCallback } from '../shared/useStableCallback'
 import { Row } from '../../components/Row'
+import styles from './MergeRequestChangesTab.module.css'
 
 /** The MR's versions, and the range the changes tab compares, if it shows one. */
 export interface VersionChoice {
@@ -90,7 +90,7 @@ export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, p
       {commitsError && commits.length ? <Alert severity="warning">{t('review.changes.commitsStale', { message: commitsError.message })}</Alert> : null}
       {/* The tab takes the screen's height, so the commit row stays above the diff, whose code scrolls by itself. */}
       {commitRow ? <Box sx={{ flexShrink: 0, py: 0.5 }}>
-        {maximized ? <Button aria-expanded={commitsOpen} onClick={() => setCommitsOpen((open) => !open)} size="small" startIcon={commitsOpen ? <ExpandMoreRoundedIcon /> : <ChevronRightRoundedIcon />}>{commitsOpen ? t('review.changes.hideCommits') : t('review.changes.showCommits')}</Button> : null}
+        {maximized ? <Button aria-expanded={commitsOpen} onClick={() => setCommitsOpen((open) => !open)} icon={commitsOpen ? <ExpandMoreRoundedIcon /> : <ChevronRightRoundedIcon />}>{commitsOpen ? t('review.changes.hideCommits') : t('review.changes.showCommits')}</Button> : null}
         {timelineShown ? <CommitTimeline baseSha={compareBaseSha} commits={commits} local={local} headSha={discussionHeadSha} loading={commitsLoading} more={moreCommits} onSelect={onSelectCommit} selected={selectedCommit} versions={versions} /> : null}
       </Box> : null}
       <Stack spacing={1} sx={{ flex: 1, minHeight: 0 }}>
@@ -122,7 +122,7 @@ function MoreCommitsEnd({ more, rootRef }: { more: MoreCommits; rootRef: React.R
     observer.observe(sentinel)
     return () => observer.disconnect()
   }, [auto, onLoad, rootRef])
-  return <Box ref={sentinelRef} sx={{ alignSelf: 'center', flexShrink: 0, px: 1 }}>{more.loading ? <Typography color="textSecondary" role="status" variant="caption">{t('review.changes.loadingCommits')}</Typography> : <Button onClick={onLoad} size="small">{t('review.changes.nextCommits')}</Button>}</Box>
+  return <Box ref={sentinelRef} sx={{ alignSelf: 'center', flexShrink: 0, px: 1 }}>{more.loading ? <Typography color="textSecondary" role="status" variant="caption">{t('review.changes.loadingCommits')}</Typography> : <Button onClick={onLoad}>{t('review.changes.nextCommits')}</Button>}</Box>
 }
 
 /** The linked local clone as a comparison target, with the view that shows it. */
@@ -168,19 +168,11 @@ const growLeft = keyframes`from { clip-path: inset(0 0 0 100%) } to { clip-path:
 // A box has no frame of its own: the tinted pieces behind the range say what is chosen. Under the pointer, a box
 // outside the range is tinted; a box inside a range of several commits is outlined as the piece a click would leave
 // (that commit alone), the same outline a grow button shows, set 3px inside; the one commit shown alone does not
-// react. Both are drawn in the shape of a piece (the box and `reach` past it on each side), so a tinted box sits in
-// the row exactly as a chosen one does.
-// A box the button would add turns as the range would reach it, nearest first.
-function box(inBand: boolean, delay = 0, hover: 'tint' | 'outline' | 'none' = 'tint', reach = GROW_REACH) {
-  return {
-    bgcolor: 'transparent', borderRadius: 1, color: inBand ? 'text.primary' : 'text.secondary', cursor: hover === 'none' ? 'default' : 'pointer', flexShrink: 0, fontWeight: 400, minHeight: 28, minWidth: 0, position: 'relative', px: 1, transition: `color 140ms ${delay}ms`, zIndex: 2,
-    '&::before': { borderRadius: 1, bottom: 0, content: '""', left: -reach, outline: '1px solid transparent', outlineOffset: -3, pointerEvents: 'none', position: 'absolute', right: -reach, top: 0, transition: 'background-color 120ms, outline-color 120ms', zIndex: -1 },
-    '&:hover': { bgcolor: 'transparent', color: hover === 'tint' ? 'text.primary' : undefined },
-    '&:hover::before': hover === 'tint' ? { bgcolor: 'action.hover' } : hover === 'outline' ? { outlineColor: 'primary.main' } : {},
-    // Stays tinted (or outlined) while the pointer is on one of its buttons.
-    '&[data-hovered]': hover === 'tint' ? { color: 'text.primary' } : {},
-    '&[data-hovered]::before': hover === 'tint' ? { bgcolor: 'action.hover' } : hover === 'outline' ? { outlineColor: 'primary.main' } : {},
-  }
+// react. Both are drawn in the shape of a piece (the box and its reach past it on each side), so a tinted box sits in
+// the row exactly as a chosen one does. The look is `.box` in the CSS module; these are the attributes it reads.
+// A box the button would add turns as the range would reach it, nearest first: `--box-delay`, set on an element around it.
+function box(inBand: boolean, hover: 'tint' | 'outline' | 'none' = 'tint') {
+  return { 'data-hover': hover, 'data-in-band': inBand || undefined }
 }
 
 /**
@@ -514,10 +506,14 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
       setAnchorSha(at?.kind === 'commit' ? at.commit.id : null)
       choose(side === 'start' ? baseCell : hovered, side === 'end' ? headCell : hovered)
     }
-    return <Tooltip enterDelay={300} key={`grow-${target}-${side}`} placement="top" slotProps={{ popper: { modifiers: [{ name: 'offset', options: { offset: [0, -10] } }] } }} title={label}>
-      <ButtonBase
+    // Its place is given through CSS variables on an element around it, which has no box of its own.
+    return <span className={styles.place} key={`grow-${target}-${side}`} style={{ '--grow-height': `${edges.height}px`, '--grow-left': `${x - 10}px`, '--grow-top': `${edges.top}px` } as CSSProperties}><Tooltip enterDelay={300} placement="top" slotProps={{ popper: { modifiers: [{ name: 'offset', options: { offset: [0, -10] } }] } }} title={label}>
+      <Pressable
         aria-label={label}
+        className={styles.grow}
         data-commit-item
+        data-on={on || undefined}
+        data-pressed={(on && activeAim?.pressed) || undefined}
         data-range-grow={side}
         onBlur={() => setAim(null)}
         onClick={() => { setAim(null); grow() }}
@@ -526,21 +522,9 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
         onMouseLeave={() => setAim(null)}
         onPointerDown={() => setAim({ pressed: true, side, target })}
         onPointerUp={() => setAim((current) => current && { ...current, pressed: false })}
-        sx={{
-          // No fill of its own under the pointer: the range leaning towards it and the outline say enough, and a filled
-          // square on the tinted range would read as a third surface.
-          // The lighter blue stands out from the tinted range in the dark theme too.
-          borderRadius: 1, color: on ? 'primary.light' : 'text.secondary', height: edges.height, left: x - 10, position: 'absolute', top: edges.top, transform: on && activeAim?.pressed ? 'scale(0.9)' : 'none', transition: `left 160ms ${GROW_EASE}, background-color 120ms, color 120ms, transform 120ms ${GROW_EASE}`, width: 20, zIndex: 3,
-          // The button takes the full height of the row, and its hit area reaches a little past the range's edge and
-          // over the start of the box's text, so it is easy to take without the arrow looking any bigger. The box
-          // under it is already in the range, so a click there loses little.
-          '&::before': { bottom: 0, content: '""', position: 'absolute', top: 0, ...(side === 'start' ? { left: -6, right: -8 } : { left: -8, right: -6 }) },
-          '& svg': { fontSize: 16, transform: on ? `translateX(${side === 'start' ? -2 : 2}px)` : 'none', transition: `transform 160ms ${GROW_EASE}` },
-          '@media (prefers-reduced-motion: reduce)': { transition: 'none', '& svg': { transition: 'none' } },
-        }}
         tabIndex={-1}
-      ><Icon /></ButtonBase>
-    </Tooltip>
+      ><Icon /></Pressable>
+    </Tooltip></span>
   }
   // Stable, so a commit's cell renders again only when what it shows changes, not on every hover or page read.
   const pickCommit = useStableCallback((commit: Commit, element: HTMLElement) => { if (skipClick.current) skipClick.current = false; else { centre(element); setAnchorSha(commit.id); onSelect(commit.id) } })
@@ -557,7 +541,7 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
       <Divider flexItem key="local-divider" orientation="vertical" sx={{ my: 1.5 }} />,
       range && index === range[0] && growStart ? growButton('start') : null,
       index === hovered && hoverStart ? growButton('start', 'hover') : null,
-      <Tooltip describeChild key="local" title={t('review.changes.localHint')}><Button aria-pressed={showingLocal} color="inherit" data-cell-index={index} data-commit-item data-hovered={index === hovered || undefined} onMouseEnter={() => setHoverCell(index)} onClick={(event) => { if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} startIcon={<LaptopRoundedIcon fontSize="small" />} sx={{ ...box(inBand, 0, inBand ? (end > start ? 'outline' : 'none') : 'tint'), alignSelf: 'center' }} tabIndex={index === tabStop ? 0 : -1}>{t('review.changes.local')}{local.badge}</Button></Tooltip>,
+      <Tooltip describeChild key="local" title={t('review.changes.localHint')}><Pressable aria-pressed={showingLocal} className={`${styles.box} ${styles.local}`} data-cell-index={index} data-commit-item data-hovered={index === hovered || undefined} onMouseEnter={() => setHoverCell(index)} onClick={(event) => { if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} {...box(inBand, inBand ? (end > start ? 'outline' : 'none') : 'tint')} tabIndex={index === tabStop ? 0 : -1}><span className={styles.startIcon}><LaptopRoundedIcon fontSize="small" /></span>{t('review.changes.local')}{local.badge}</Pressable></Tooltip>,
     ] : null
     const { commit } = at
     const latest = commit.id === head
@@ -602,11 +586,11 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
           {loading && !ordered.length ? <Typography color="textSecondary" sx={{ px: 1 }} variant="caption">{t('review.changes.loadingCommits')}</Typography> : cells.map((_, index) => cell(index))}
         </Row>
       </Box>
-      {scrollable ? <Tooltip title={t('review.changes.scrollLeftTooltip')}><span><IconButton aria-label={t('review.changes.scrollLeft')} disabled={!overflow.left} onClick={() => scrollBy(-1)}><ChevronLeftRoundedIcon /></IconButton></span></Tooltip> : null}
-      {scrollable ? <Tooltip title={t('review.changes.scrollRightTooltip')}><span><IconButton aria-label={t('review.changes.scrollRight')} disabled={!overflow.right} onClick={() => scrollBy(1)}><ChevronRightRoundedIcon /></IconButton></span></Tooltip> : null}
+      {scrollable ? <Tooltip title={t('review.changes.scrollLeftTooltip')}><span><IconButton label={t('review.changes.scrollLeft')} disabled={!overflow.left} onClick={() => scrollBy(-1)}><ChevronLeftRoundedIcon /></IconButton></span></Tooltip> : null}
+      {scrollable ? <Tooltip title={t('review.changes.scrollRightTooltip')}><span><IconButton label={t('review.changes.scrollRight')} disabled={!overflow.right} onClick={() => scrollBy(1)}><ChevronRightRoundedIcon /></IconButton></span></Tooltip> : null}
     </Row>
     <Row spacing={1.5} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
-      <Button aria-pressed={whole} color="inherit" onClick={() => { setAnchorSha(null); onSelect(null) }} size="small" sx={{ ...box(false, 0, 'tint', 0), bgcolor: whole ? 'surface.selected' : 'transparent', '&:hover': { bgcolor: whole ? 'surface.selected' : 'transparent', color: 'text.primary' }, color: whole ? 'primary.main' : 'text.secondary' }}>{t('review.changes.wholeMr')}</Button>
+      <Pressable aria-pressed={whole} className={`${styles.box} ${styles.whole}`} onClick={() => { setAnchorSha(null); onSelect(null) }} {...box(false)}>{t('review.changes.wholeMr')}</Pressable>
       <Typography color="textSecondary" variant="caption">
         {selected ? t('review.changes.showingCommit') : t('review.changes.showing')} <Box component="span" sx={{ color: 'text.primary', fontFamily: 'code.fontFamily', verticalAlign: 'top' }}>{selected ? shortSha(selected) : status}</Box>
         {/* The row shortens a long title; the commit shown has it in full here. */}
@@ -622,18 +606,15 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
 /** Read by screen readers only. */
 const visuallyHiddenSx = { clip: 'rect(0 0 0 0)', height: '1px', overflow: 'hidden', position: 'absolute', whiteSpace: 'nowrap', width: '1px' } as const
 
-/** Under the right end of the commit it marks (the last commit of that push), so it reads as that box's own mark. */
-const tagSx = { color: 'text.secondary', fontSize: 'caption.fontSize', lineHeight: gridLine(4), position: 'absolute', right: 4, top: '100%', whiteSpace: 'nowrap' } as const
-
 /** One commit on the row; it renders again only when its own state changes, so a long row stays quick under the pointer. */
 const CommitCell = memo(function CommitCell({ commit, delay, hover, hovered, inBand, index, marked, onHover, onPick, onRegister, onTag, tabbable, tag }: { commit: Commit; delay: number; hover: 'tint' | 'outline' | 'none'; hovered: boolean; inBand: boolean; index: number; marked: boolean; onHover: (index: number) => void; onPick: (commit: Commit, element: HTMLElement) => void; onRegister: (index: number, element: HTMLElement | null) => void; onTag: (index: number) => void; tabbable: boolean; tag?: string }) {
   const t = useT()
   const cellRef = useCallback((element: HTMLElement | null) => onRegister(index, element), [index, onRegister])
   const time = commit.committedAt || commit.createdAt
-  return <Box sx={{ alignSelf: 'center', flexShrink: 0, position: 'relative' }}>
+  return <Box style={{ '--box-delay': `${delay}ms` } as CSSProperties} sx={{ alignSelf: 'center', flexShrink: 0, position: 'relative' }}>
     {/* Above the row like the arrows' tips, and a little late, so passing over the row does not cover the tabs above. */}
-    <Tooltip describeChild enterDelay={600} placement="top" title={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time)}`}><Button aria-pressed={inBand} color="inherit" data-cell-index={index} data-commit-item data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} sx={{ ...box(marked, delay, hover), justifyContent: 'flex-start', maxWidth: 200 }} tabIndex={tabbable ? 0 : -1}><Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{commit.title}</Box></Button></Tooltip>
-    {tag ? <Tooltip title={t('review.changes.versionFrom', { version: tag })}><ButtonBase data-version-tag onClick={() => onTag(index)} sx={{ ...tagSx, borderRadius: 1, px: 0.5, transition: 'color 120ms', '&:hover, &.Mui-focusVisible': { color: 'primary.main', textDecoration: 'underline' } }}>{tag}</ButtonBase></Tooltip> : null}
+    <Tooltip describeChild enterDelay={600} placement="top" title={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time)}`}><Pressable aria-pressed={inBand} className={`${styles.box} ${styles.commit}`} data-cell-index={index} data-commit-item data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} {...box(marked, hover)} tabIndex={tabbable ? 0 : -1}><Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{commit.title}</Box></Pressable></Tooltip>
+    {tag ? <Tooltip title={t('review.changes.versionFrom', { version: tag })}><Pressable className={styles.tag} data-version-tag onClick={() => onTag(index)}>{tag}</Pressable></Tooltip> : null}
   </Box>
 })
 
@@ -645,7 +626,7 @@ function RebasedVersions({ active, items, more, numberOf, onPick }: { active: bo
   // versions, and the row renders again on every page of the diff read.
   const [listed, setListed] = useState(false)
   return <>
-    <Button aria-haspopup="menu" aria-pressed={active} color="inherit" data-commit-item endIcon={<ExpandMoreRoundedIcon />} onClick={(event) => { setListed(true); setAnchor(event.currentTarget) }} size="small" startIcon={<HistoryRoundedIcon fontSize="small" />} sx={{ borderRadius: 1, color: active ? 'primary.main' : 'text.secondary', minHeight: 28, transition: 'background-color 120ms, color 120ms', '&:hover': { bgcolor: 'action.hover', color: 'text.primary' } }} tabIndex={-1}>{t('review.changes.rebasedVersions')}</Button>
+    <Pressable aria-haspopup="menu" aria-pressed={active} className={styles.rebased} data-commit-item onClick={(event) => { setListed(true); setAnchor(event.currentTarget) }} tabIndex={-1}><span className={styles.startIcon}><HistoryRoundedIcon fontSize="small" /></span>{t('review.changes.rebasedVersions')}<span className={styles.endIcon}><ExpandMoreRoundedIcon /></span></Pressable>
     <Menu anchorEl={anchor} onClose={() => setAnchor(null)} open={Boolean(anchor)} slotProps={{ transition: { onExited: () => setListed(false) } }}>
       {listed ? items.map((version) => {
         const at = numberOf(version)

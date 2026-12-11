@@ -1,16 +1,15 @@
-import CancelRoundedIcon from '@mui/icons-material/CancelRounded'
-import KeyboardReturnRoundedIcon from '@mui/icons-material/KeyboardReturnRounded'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
+import CancelRoundedIcon from '../ui/icons/CancelRounded'
+import KeyboardReturnRoundedIcon from '../ui/icons/KeyboardReturnRounded'
+import SearchRoundedIcon from '../ui/icons/SearchRounded'
 import Box from '@mui/material/Box'
 import Chip from '@mui/material/Chip'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import MenuItem from '@mui/material/MenuItem'
 import MenuList from '@mui/material/MenuList'
 import Paper from '@mui/material/Paper'
 import Popper from '@mui/material/Popper'
 import TextField from '@mui/material/TextField'
-import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import type { FocusEvent, KeyboardEvent, MouseEvent, RefObject } from 'react'
@@ -111,7 +110,7 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
               {tags.map((tag) => <Chip color={tag.onRemove ? 'primary' : 'default'} deleteIcon={tag.onRemove ? <CancelRoundedIcon aria-label={tag.removeLabel} /> : undefined} key={tag.key} label={tag.label} onClick={tag.onOpen} onDelete={tag.onRemove} size="small" sx={{ fontFamily: tag.code ? 'code.fontFamily' : undefined, maxWidth: '100%' }} variant="outlined" />)}
             </Box> : null}
           </>,
-          endAdornment: <InputAdornment position="end"><Tooltip title={submitTooltip}><IconButton aria-label={submitLabel} edge="end" type="submit"><KeyboardReturnRoundedIcon /></IconButton></Tooltip></InputAdornment>,
+          endAdornment: <InputAdornment position="end"><IconButton label={submitLabel} edge="end" type="submit" tooltip={submitTooltip}><KeyboardReturnRoundedIcon /></IconButton></InputAdornment>,
           sx: { flexWrap: 'wrap', '& .MuiInputBase-input': { flex: 1, minWidth: 160, width: 'auto' } },
         },
       }}

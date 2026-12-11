@@ -1,9 +1,9 @@
-import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded'
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
-import DoneRoundedIcon from '@mui/icons-material/DoneRounded'
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
-import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
-import MarkChatUnreadOutlinedIcon from '@mui/icons-material/MarkChatUnreadOutlined'
+import ChatBubbleOutlineRoundedIcon from '../../ui/icons/ChatBubbleOutlineRounded'
+import ChevronRightRoundedIcon from '../../ui/icons/ChevronRightRounded'
+import DoneRoundedIcon from '../../ui/icons/DoneRounded'
+import ExpandMoreRoundedIcon from '../../ui/icons/ExpandMoreRounded'
+import FolderOutlinedIcon from '../../ui/icons/FolderOutlined'
+import MarkChatUnreadOutlinedIcon from '../../ui/icons/MarkChatUnreadOutlined'
 import Box from '@mui/material/Box'
 import ListItemButton from '@mui/material/ListItemButton'
 import Typography from '@mui/material/Typography'
@@ -79,7 +79,7 @@ interface FileTreeRowProps {
 
 const FileTreeRow = memo(function FileTreeRow({ diff, fileMark, indent, lines, name, onSelect, path, reviewed, selected, threads }: FileTreeRowProps) {
   const t = useT()
-  return <PathTooltip notes={fileRowNotes(threads, reviewed)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><ListItemButton aria-label={fileRowLabel(path, threads, reviewed, lines)} onClick={() => onSelect(path)} selected={selected} sx={{ gap: 1, pl: indent + 0.5, pr: 1, py: 0.25 }}>
+  return <PathTooltip notes={fileRowNotes(threads, reviewed)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><ListItemButton aria-current={selected || undefined} aria-label={fileRowLabel(path, threads, reviewed, lines)} onClick={() => onSelect(path)} selected={selected} sx={{ gap: 1, pl: indent + 0.5, pr: 1, py: 0.25 }}>
     {fileMark(diff)}
     <Typography noWrap sx={{ flex: 1, fontWeight: selected ? 600 : 400, minWidth: 0 }} variant="body2">{name}</Typography>
     {lines ? <LineCounts {...lines} /> : null}

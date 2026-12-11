@@ -1,11 +1,12 @@
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
-import MergeTypeOutlinedIcon from '@mui/icons-material/MergeTypeOutlined'
-import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined'
-import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined'
+import ArrowForwardRoundedIcon from '../ui/icons/ArrowForwardRounded'
+import MergeTypeOutlinedIcon from '../ui/icons/MergeTypeOutlined'
+import ReportProblemOutlinedIcon from '../ui/icons/ReportProblemOutlined'
+import TimelineOutlinedIcon from '../ui/icons/TimelineOutlined'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { ButtonLink } from '../ui/ButtonLink'
 import Card from '@mui/material/Card'
-import CardActionArea from '@mui/material/CardActionArea'
+import { Pressable } from '../ui/Pressable'
+import styles from './OverviewPage.module.css'
 import CardContent from '@mui/material/CardContent'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -53,9 +54,9 @@ export function OverviewPage({ onPageChange }: OverviewPageProps) {
           ここは個人向けクライアントの基礎画面です。まず実行環境を確かめ、接続レイヤーを追加したあとに各モジュールを育てていきます。
         </Typography>
         <Box>
-          <Button href="#mock" endIcon={<ArrowForwardRoundedIcon />} variant="outlined">
+          <ButtonLink href="#mock" endIcon={<ArrowForwardRoundedIcon />} kind="secondary">
             UIモックを開く
-          </Button>
+          </ButtonLink>
           <Typography color="textSecondary" sx={{ mt: 0.75 }} variant="caption">
             サンプルデータで画面と操作を確認できます。GitLabには接続しません。
           </Typography>
@@ -85,7 +86,7 @@ export function OverviewPage({ onPageChange }: OverviewPageProps) {
         >
           {modules.map(({ description, icon: Icon, key, title }) => (
             <Card key={key}>
-              <CardActionArea onClick={() => onPageChange(key)} sx={{ height: '100%' }}>
+              <Pressable className={styles.open} onClick={() => onPageChange(key)}>
                 <CardContent sx={{ p: 2.25 }}>
                   <Stack spacing={2}>
                     <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
@@ -115,7 +116,7 @@ export function OverviewPage({ onPageChange }: OverviewPageProps) {
                     </Stack>
                   </Stack>
                 </CardContent>
-              </CardActionArea>
+              </Pressable>
             </Card>
           ))}
         </Box>

@@ -1,9 +1,9 @@
-import LaunchRoundedIcon from '@mui/icons-material/LaunchRounded'
-import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
+import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
+import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
+import { Button } from '../../ui/Button'
+import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -68,7 +68,7 @@ export function JobLog({ job, onOpenUrl, projectId, sessionId }: { job: Pipeline
   const end = latest ? lines.length : pinnedEnd - offset > 0 ? pinnedEnd - offset : Math.min(lines.length, LOG_PAGE_LINES)
   const start = Math.max(0, end - LOG_PAGE_LINES)
   const shown = useMemo(() => lines.slice(start, end), [end, lines, start])
-  const openButton = job.webUrl ? <Button color="inherit" onClick={() => onOpenUrl(job.webUrl)} size="small">{t('mergeRequest.common.openInGitLab')}</Button> : undefined
+  const openButton = job.webUrl ? <Button kind="neutral" onClick={() => onOpenUrl(job.webUrl)}>{t('mergeRequest.common.openInGitLab')}</Button> : undefined
   return (
     <Stack component="section" aria-label={t('mergeRequest.jobLog.label', { name: job.name })} spacing={1}>
       <Row spacing={1} sx={{ minHeight: 32 }}>
@@ -77,8 +77,8 @@ export function JobLog({ job, onOpenUrl, projectId, sessionId }: { job: Pipeline
         <PipelineStatus prefix="" status={job.status} />
         <Box sx={{ flex: 1 }} />
         {result.refreshing ? <Typography color="textSecondary" role="status" variant="caption">{t('mergeRequest.common.refreshing')}</Typography> : null}
-        <Tooltip title={t('mergeRequest.jobLog.refresh')}><span><IconButton aria-label={t('mergeRequest.jobLog.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
-        {job.webUrl ? <Tooltip title={t('mergeRequest.jobLog.openJob')}><IconButton aria-label={t('mergeRequest.jobLog.openJob')} onClick={() => onOpenUrl(job.webUrl)}><LaunchRoundedIcon /></IconButton></Tooltip> : null}
+        <Tooltip title={t('mergeRequest.jobLog.refresh')}><span><IconButton label={t('mergeRequest.jobLog.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+        {job.webUrl ? <IconButton label={t('mergeRequest.jobLog.openJob')} onClick={() => onOpenUrl(job.webUrl)} tooltip><LaunchRoundedIcon /></IconButton> : null}
       </Row>
       {active ? <Typography color="textSecondary" variant="caption">{autoRefresh ? t('mergeRequest.jobLog.autoRefreshOn') : t('mergeRequest.jobLog.autoRefreshOff')}</Typography> : null}
       {result.error && !result.data ? <Alert action={openButton} severity="error">{t('mergeRequest.jobLog.loadFailed', { error: result.error.message })}</Alert> : null}
@@ -89,9 +89,9 @@ export function JobLog({ job, onOpenUrl, projectId, sessionId }: { job: Pipeline
       {lines.length > LOG_PAGE_LINES ? (
         <Row aria-label={t('mergeRequest.jobLog.pages')} spacing={1} sx={{ flexWrap: 'wrap' }}>
           <Typography color="textSecondary" sx={{ mr: 'auto' }} variant="caption">{t('mergeRequest.jobLog.range', { end: String(offset + end), start: String(offset + start + 1), total: String(offset + lines.length) })}</Typography>
-          <Button aria-label={t('mergeRequest.jobLog.previousLines', { count: LOG_PAGE_LINES })} disabled={start === 0} onClick={() => setPinnedEnd(offset + start)} size="small">{t('mergeRequest.jobLog.previous')}</Button>
-          <Button aria-label={t('mergeRequest.jobLog.nextLines', { count: LOG_PAGE_LINES })} disabled={latest} onClick={() => setPinnedEnd(end + LOG_PAGE_LINES >= lines.length ? null : offset + end + LOG_PAGE_LINES)} size="small">{t('mergeRequest.jobLog.next')}</Button>
-          <Button disabled={latest} onClick={() => setPinnedEnd(null)} size="small">{t('mergeRequest.jobLog.last')}</Button>
+          <Button aria-label={t('mergeRequest.jobLog.previousLines', { count: LOG_PAGE_LINES })} disabled={start === 0} onClick={() => setPinnedEnd(offset + start)}>{t('mergeRequest.jobLog.previous')}</Button>
+          <Button aria-label={t('mergeRequest.jobLog.nextLines', { count: LOG_PAGE_LINES })} disabled={latest} onClick={() => setPinnedEnd(end + LOG_PAGE_LINES >= lines.length ? null : offset + end + LOG_PAGE_LINES)}>{t('mergeRequest.jobLog.next')}</Button>
+          <Button disabled={latest} onClick={() => setPinnedEnd(null)}>{t('mergeRequest.jobLog.last')}</Button>
         </Row>
       ) : null}
       {shown.length ? <JobLogLines label={t('mergeRequest.jobLog.body', { name: job.name })} lines={shown} /> : null}

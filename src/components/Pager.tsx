@@ -1,4 +1,4 @@
-import Button from '@mui/material/Button'
+import { Button } from '../ui/Button'
 import Typography from '@mui/material/Typography'
 
 import { useT } from '../i18n/useT'
@@ -23,9 +23,9 @@ export function Pager({ page, hasPrevious, hasNext, onPrevious, onNext, disabled
     <Row component="nav" aria-label={t('common.pager.label')} spacing={0.5} sx={{ justifyContent: 'flex-end', minHeight: 32 }}>
       {summary ? <Typography color="textSecondary" sx={{ mr: 'auto' }} variant="caption">{summary}</Typography> : null}
       {hasPrevious || hasNext ? <>
-        <Button disabled={disabled || !hasPrevious} onClick={onPrevious} size="small">{t('common.pager.previous')}</Button>
+        <Button disabled={disabled || !hasPrevious} onClick={onPrevious}>{t('common.pager.previous')}</Button>
         <Typography color="textSecondary" sx={{ minWidth: 48, textAlign: 'center' }} variant="caption">{t('common.pager.page', { page })}</Typography>
-        <Button disabled={disabled || !hasNext} onClick={onNext} size="small">{t('common.pager.next')}</Button>
+        <Button disabled={disabled || !hasNext} onClick={onNext}>{t('common.pager.next')}</Button>
       </> : null}
     </Row>
   )

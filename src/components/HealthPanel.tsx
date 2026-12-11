@@ -1,9 +1,9 @@
-import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded'
-import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded'
-import MemoryOutlinedIcon from '@mui/icons-material/MemoryOutlined'
-import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
+import CheckCircleOutlineRoundedIcon from '../ui/icons/CheckCircleOutlineRounded'
+import ErrorOutlineRoundedIcon from '../ui/icons/ErrorOutlineRounded'
+import MemoryOutlinedIcon from '../ui/icons/MemoryOutlined'
+import ScheduleRoundedIcon from '../ui/icons/ScheduleRounded'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../ui/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Divider from '@mui/material/Divider'
@@ -140,8 +140,8 @@ export function HealthPanel() {
             <Button
               disabled={state.status === 'pending'}
               onClick={() => void handleCheck()}
-              startIcon={state.status === 'pending' ? <ScheduleRoundedIcon /> : <MemoryOutlinedIcon />}
-              variant="contained"
+              icon={state.status === 'pending' ? <ScheduleRoundedIcon /> : <MemoryOutlinedIcon />}
+              kind="primary"
             >
               {state.status === 'pending' ? t('common.health.checking') : t('common.health.check')}
             </Button>

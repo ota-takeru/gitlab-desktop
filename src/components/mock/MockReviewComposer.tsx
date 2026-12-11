@@ -1,13 +1,13 @@
-import AddCommentOutlinedIcon from '@mui/icons-material/AddCommentOutlined'
-import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined'
-import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
-import CodeOutlinedIcon from '@mui/icons-material/CodeOutlined'
-import FormatBoldOutlinedIcon from '@mui/icons-material/FormatBoldOutlined'
-import FormatListBulletedOutlinedIcon from '@mui/icons-material/FormatListBulletedOutlined'
-import FormatQuoteOutlinedIcon from '@mui/icons-material/FormatQuoteOutlined'
-import PreviewOutlinedIcon from '@mui/icons-material/PreviewOutlined'
-import SendOutlinedIcon from '@mui/icons-material/SendOutlined'
-import Button from '@mui/material/Button'
+import AddCommentOutlinedIcon from '../../ui/icons/AddCommentOutlined'
+import CheckOutlinedIcon from '../../ui/icons/CheckOutlined'
+import CloseOutlinedIcon from '../../ui/icons/CloseOutlined'
+import CodeOutlinedIcon from '../../ui/icons/CodeOutlined'
+import FormatBoldOutlinedIcon from '../../ui/icons/FormatBoldOutlined'
+import FormatListBulletedOutlinedIcon from '../../ui/icons/FormatListBulletedOutlined'
+import FormatQuoteOutlinedIcon from '../../ui/icons/FormatQuoteOutlined'
+import PreviewOutlinedIcon from '../../ui/icons/PreviewOutlined'
+import SendOutlinedIcon from '../../ui/icons/SendOutlined'
+import { Button } from '../../ui/Button'
 import Checkbox from '@mui/material/Checkbox'
 import Divider from '@mui/material/Divider'
 import FormControlLabel from '@mui/material/FormControlLabel'
@@ -171,12 +171,12 @@ export function MockReviewComposer({
           </Stack>
           <Stack direction="row" spacing={0.4} sx={{ flexShrink: 0 }}>
             {position && onCancelPosition ? (
-              <Button aria-label="行コメントの位置を解除" onClick={onCancelPosition} size="small" startIcon={<CloseOutlinedIcon />} sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.75 }}>
+              <Button aria-label="行コメントの位置を解除" onClick={onCancelPosition} compact icon={<CloseOutlinedIcon />}>
                 位置を解除
               </Button>
             ) : null}
             {replyTarget ? (
-              <Button aria-label="返信先を解除" onClick={onCancelReply} size="small" startIcon={<CloseOutlinedIcon />} sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.75 }}>
+              <Button aria-label="返信先を解除" onClick={onCancelReply} compact icon={<CloseOutlinedIcon />}>
                 返信をやめる
               </Button>
             ) : null}
@@ -204,10 +204,10 @@ export function MockReviewComposer({
           </Tabs>
           {activeTab === 'edit' ? (
             <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-              <Button aria-label="太字を挿入" onClick={() => insertMarkdown('**')} size="small" sx={{ fontSize: 'caption.fontSize', minHeight: 25, minWidth: 0, px: 0.65 }} startIcon={<FormatBoldOutlinedIcon sx={{ fontSize: 15 }} />}>太字</Button>
-              <Button aria-label="コードを挿入" onClick={() => insertMarkdown('`')} size="small" sx={{ fontSize: 'caption.fontSize', minHeight: 25, minWidth: 0, px: 0.65 }}>コード</Button>
-              <Button aria-label="引用を挿入" onClick={() => insertMarkdown('> ', '', true)} size="small" sx={{ fontSize: 'caption.fontSize', minHeight: 25, minWidth: 0, px: 0.65 }} startIcon={<FormatQuoteOutlinedIcon sx={{ fontSize: 15 }} />}>引用</Button>
-              <Button aria-label="箇条書きを挿入" onClick={() => insertMarkdown('- ', '', true)} size="small" sx={{ fontSize: 'caption.fontSize', minHeight: 25, minWidth: 0, px: 0.65 }} startIcon={<FormatListBulletedOutlinedIcon sx={{ fontSize: 15 }} />}>リスト</Button>
+              <Button aria-label="太字を挿入" onClick={() => insertMarkdown('**')} compact icon={<FormatBoldOutlinedIcon sx={{ fontSize: 15 }} />}>太字</Button>
+              <Button aria-label="コードを挿入" onClick={() => insertMarkdown('`')} compact>コード</Button>
+              <Button aria-label="引用を挿入" onClick={() => insertMarkdown('> ', '', true)} compact icon={<FormatQuoteOutlinedIcon sx={{ fontSize: 15 }} />}>引用</Button>
+              <Button aria-label="箇条書きを挿入" onClick={() => insertMarkdown('- ', '', true)} compact icon={<FormatListBulletedOutlinedIcon sx={{ fontSize: 15 }} />}>リスト</Button>
             </Stack>
           ) : null}
           {!isReply && !isPositioned ? (
@@ -260,15 +260,15 @@ export function MockReviewComposer({
             {canQueue ? 'Ctrl + Enter でレビューに追加 · Ctrl + Shift + Enter で即時コメント' : 'Ctrl + Enter で投稿シミュレーション'}
           </Typography>
           <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            <Button aria-label="下書きを保存" onClick={handleSave} size="small" startIcon={saved ? <CheckOutlinedIcon /> : undefined} sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 1 }} variant="outlined">
+            <Button aria-label="下書きを保存" onClick={handleSave} kind="secondary" compact icon={saved ? <CheckOutlinedIcon /> : undefined}>
               {saved ? '保存しました' : '下書き保存'}
             </Button>
             {canQueue ? (
-              <Button aria-label={reviewCount ? 'レビューに追加' : 'レビューを開始'} disabled={!draft.trim()} onClick={() => submit(true)} size="small" sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 1 }} variant="outlined">
+              <Button aria-label={reviewCount ? 'レビューに追加' : 'レビューを開始'} disabled={!draft.trim()} onClick={() => submit(true)} kind="secondary" compact>
                 {reviewCount ? 'レビューに追加' : 'レビューを開始'}
               </Button>
             ) : null}
-            <Button aria-label="コメントを投稿シミュレーション" disabled={!draft.trim()} onClick={() => submit(false)} size="small" startIcon={<SendOutlinedIcon />} sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 1 }} variant="contained">
+            <Button aria-label="コメントを投稿シミュレーション" disabled={!draft.trim()} onClick={() => submit(false)} kind="primary" compact icon={<SendOutlinedIcon />}>
               今すぐコメント
             </Button>
           </Stack>

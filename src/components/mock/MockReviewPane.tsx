@@ -1,13 +1,14 @@
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined'
-import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined'
-import CodeOutlinedIcon from '@mui/icons-material/CodeOutlined'
-import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined'
-import ThumbUpAltOutlinedIcon from '@mui/icons-material/ThumbUpAltOutlined'
-import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined'
+import ArrowBackRoundedIcon from '../../ui/icons/ArrowBackRounded'
+import AccountTreeOutlinedIcon from '../../ui/icons/AccountTreeOutlined'
+import CheckCircleOutlineOutlinedIcon from '../../ui/icons/CheckCircleOutlineOutlined'
+import CodeOutlinedIcon from '../../ui/icons/CodeOutlined'
+import ForumOutlinedIcon from '../../ui/icons/ForumOutlined'
+import ThumbUpAltOutlinedIcon from '../../ui/icons/ThumbUpAltOutlined'
+import VerifiedOutlinedIcon from '../../ui/icons/VerifiedOutlined'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
+import styles from './MockReviewPane.module.css'
 import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
 import Paper from '@mui/material/Paper'
@@ -115,11 +116,11 @@ export function MockReviewPane({
     <Box component="section" aria-label={`MR !${mergeRequest.iid} 詳細`} sx={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
       <Box sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', px: { xs: 1.5, md: 2.25 }, pt: 1.5 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
-          <Button aria-label="MR一覧へ戻る" onClick={onBackToList} size="small" startIcon={<ArrowBackRoundedIcon />} sx={{ display: 'none', fontSize: 'caption.fontSize', minWidth: 0, px: 0.5, '@media (max-width: 1100px)': { display: 'inline-flex' } }}>
+          <Button aria-label="MR一覧へ戻る" className={styles.narrowOnly} compact icon={<ArrowBackRoundedIcon />} onClick={onBackToList}>
             一覧
           </Button>
           {onOpenProject ? (
-            <Button aria-label="このプロジェクトを開く" onClick={onOpenProject} size="small" sx={{ color: 'text.secondary', fontSize: 'caption.fontSize', minWidth: 0, p: 0, textTransform: 'none' }}>
+            <Button aria-label="このプロジェクトを開く" kind="quiet" onClick={onOpenProject}>
               {mergeRequest.projectPath}
             </Button>
           ) : (
@@ -138,7 +139,7 @@ export function MockReviewPane({
           <Avatar sx={{ bgcolor: 'action.hover', color: 'primary.main', fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', height: 23, width: 23 }}>{mergeRequest.author.initials}</Avatar>
           <Typography sx={{ fontSize: 'caption.fontSize', fontWeight: 600 }}>{mergeRequest.author.name}</Typography>
           <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.author.handle}</Typography>
-          <Button aria-expanded={showMetadata} aria-label="MRの付帯情報を表示" onClick={() => setShowMetadata((current) => !current)} size="small" sx={{ color: 'text.secondary', fontSize: 'caption.fontSize', minWidth: 0, ml: 0.5, px: 0.5, textTransform: 'none' }}>
+          <Button aria-expanded={showMetadata} aria-label="MRの付帯情報を表示" onClick={() => setShowMetadata((current) => !current)}>
             {showMetadata ? '詳細を隠す' : '詳細'}
           </Button>
           <Box sx={{ flex: 1 }} />
@@ -151,7 +152,7 @@ export function MockReviewPane({
               pending={reviewActions.pending}
             />
           ) : null}
-          <Button aria-label={approved ? '承認を取り消す' : 'MRを承認'} color={approved ? 'success' : 'primary'} onClick={onApproveToggle} size="small" startIcon={approved ? <VerifiedOutlinedIcon /> : <ThumbUpAltOutlinedIcon />} sx={{ fontSize: 'caption.fontSize', px: 1 }} variant={approved ? 'outlined' : 'contained'}>
+          <Button aria-label={approved ? '承認を取り消す' : 'MRを承認'} compact icon={approved ? <VerifiedOutlinedIcon /> : <ThumbUpAltOutlinedIcon />} kind={approved ? 'secondary' : 'primary'} onClick={onApproveToggle} tone={approved ? 'success' : undefined}>
             {approved ? '承認済み · 取消' : '承認する'}
           </Button>
         </Stack>
@@ -299,8 +300,8 @@ function OverviewContent({
           </Typography>
           <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>承認 {mergeRequest.approvals}/{mergeRequest.requiredApprovals}</Typography>
           <Box sx={{ flex: 1, minWidth: 12 }} />
-          <Button onClick={() => onSelectTab('discussion')} size="small" sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.75 }} variant="text">議論に戻る</Button>
-          <Button onClick={() => onSelectTab('changes')} size="small" sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.75 }} variant="outlined">変更を見る</Button>
+          <Button onClick={() => onSelectTab('discussion')} compact>議論に戻る</Button>
+          <Button onClick={() => onSelectTab('changes')} kind="secondary" compact>変更を見る</Button>
         </Stack>
       </Stack>
     </Box>

@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import Link from '@mui/material/Link'
+import { TextLink } from '../../ui/TextLink'
 import Typography from '@mui/material/Typography'
 import { memo, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import Markdown, { type Components } from 'react-markdown'
@@ -49,9 +49,9 @@ function MarkdownAnchor({ children, href }: { children?: ReactNode; href?: strin
   const { open } = useMarkdownLinks()
   if (!href) return <span>{children}</span>
   // A heading or footnote of the same body, as the table of contents and footnotes link them.
-  if (href.startsWith('#')) return <Link href={href} onClick={(event) => { event.preventDefault(); scrollToFragment(event.currentTarget, href.slice(1)) }}>{children}</Link>
+  if (href.startsWith('#')) return <TextLink href={href} onClick={(event) => { event.preventDefault(); scrollToFragment(event.currentTarget, href.slice(1)) }}>{children}</TextLink>
   const opensThroughApp = open && /^https?:\/\//iu.test(href)
-  return <Link href={href} onClick={opensThroughApp ? (event) => { event.preventDefault(); open(href) } : undefined} rel="noopener noreferrer" target="_blank" title={href}>{children}</Link>
+  return <TextLink external href={href} onClick={opensThroughApp ? (event) => { event.preventDefault(); open(href) } : undefined} title={href}>{children}</TextLink>
 }
 
 function scrollToFragment(from: Element, fragment: string) {

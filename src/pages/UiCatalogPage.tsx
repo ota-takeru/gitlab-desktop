@@ -1,35 +1,35 @@
-import CallMergeRoundedIcon from '@mui/icons-material/CallMergeRounded'
-import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded'
-import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded'
-import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded'
-import HomeRoundedIcon from '@mui/icons-material/HomeRounded'
-import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined'
-import LockRoundedIcon from '@mui/icons-material/LockRounded'
-import MarkChatUnreadRoundedIcon from '@mui/icons-material/MarkChatUnreadRounded'
-import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
-import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined'
-import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
-import SourceOutlinedIcon from '@mui/icons-material/SourceOutlined'
-import ThumbUpOutlinedIcon from '@mui/icons-material/ThumbUpOutlined'
-import ThumbUpRoundedIcon from '@mui/icons-material/ThumbUpRounded'
+import CallMergeRoundedIcon from '../ui/icons/CallMergeRounded'
+import CheckCircleOutlineRoundedIcon from '../ui/icons/CheckCircleOutlineRounded'
+import EditNoteRoundedIcon from '../ui/icons/EditNoteRounded'
+import ErrorOutlineRoundedIcon from '../ui/icons/ErrorOutlineRounded'
+import HomeRoundedIcon from '../ui/icons/HomeRounded'
+import Inventory2OutlinedIcon from '../ui/icons/Inventory2Outlined'
+import LockRoundedIcon from '../ui/icons/LockRounded'
+import MarkChatUnreadRoundedIcon from '../ui/icons/MarkChatUnreadRounded'
+import ScheduleRoundedIcon from '../ui/icons/ScheduleRounded'
+import RateReviewOutlinedIcon from '../ui/icons/RateReviewOutlined'
+import RefreshRoundedIcon from '../ui/icons/RefreshRounded'
+import SettingsOutlinedIcon from '../ui/icons/SettingsOutlined'
+import SourceOutlinedIcon from '../ui/icons/SourceOutlined'
+import ThumbUpOutlinedIcon from '../ui/icons/ThumbUpOutlined'
+import ThumbUpRoundedIcon from '../ui/icons/ThumbUpRounded'
 import Alert from '@mui/material/Alert'
 import Autocomplete from '@mui/material/Autocomplete'
 import Chip from '@mui/material/Chip'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../ui/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Divider from '@mui/material/Divider'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../ui/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useTheme } from '@mui/material/styles'
-import { useEffect, useRef, useState } from 'react'
+import { alpha, useTheme } from '@mui/material/styles'
+import { type ComponentType, useEffect, useRef, useState } from 'react'
 
 import { ClientNavItem } from '../components/ClientNavItem'
 import { ConditionSearchField } from '../components/ConditionSearchField'
@@ -52,6 +52,8 @@ import { StatusPill } from '../components/StatusPill'
 import { NotificationBellIcon, NotificationCount } from '../components/NotificationBellIcon'
 import { UpdateNavButton } from '../components/UpdateNavButton'
 import { UserAvatar } from '../components/UserAvatar'
+import { ConditionSearchCombobox } from '../ui/prototype/ConditionSearchCombobox'
+import { StyleHelperSamples } from './StyleHelperSamples'
 import { DiscussionLayout } from '../features/mergeRequests/DiscussionLayout'
 import { DiscussionList } from '../features/mergeRequests/DiscussionList'
 import { ThreadOutline } from '../features/mergeRequests/ThreadOutline'
@@ -69,9 +71,48 @@ import { GitLabUserLink } from '../components/GitLabUserLink'
 import { MarkdownLinkProvider } from '../components/MarkdownLinks'
 import type { AwardEmoji } from '../types/gitlab'
 
+/** A file `catalog/<Name>.section.tsx`: one section of the catalog, so parallel steps add sections without editing this page. */
+type CatalogSection = {
+  /** The suffix of the section's `catalog-*` id, which also names its screenshots. */
+  id: string
+  title: string
+  /** Where the section goes among the others: lower comes first. */
+  order: number
+  Samples: ComponentType
+}
+
+const catalogSections = Object.values(import.meta.glob<CatalogSection>('./catalog/*.section.tsx', { eager: true }))
+  .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
+
 /** `section` is the suffix of a `catalog-*` id, e.g. `#foundation/catalog?section=review`. */
 export function UiCatalogPage({ section }: { section?: string } = {}) {
   const theme = useTheme()
+  // s0-combobox: the prototype has no tokens yet (D6), so the catalog hands it the theme's colours as custom
+  // properties on the document, where its portalled popups also see them. Stage 1 replaces this with the tokens.
+  useEffect(() => {
+    const { MuiTooltip } = theme.components ?? {}
+    const tooltip = (MuiTooltip?.styleOverrides?.tooltip ?? {}) as { backgroundColor?: string; color?: string }
+    const colors: Record<string, string | undefined> = {
+      '--ink': theme.palette.text.primary,
+      '--ink-muted': theme.palette.text.secondary,
+      '--ink-pressed': alpha(theme.palette.text.primary, 0.07),
+      '--surface': theme.palette.background.paper,
+      '--raised': theme.palette.surface.raised,
+      '--border': theme.palette.divider,
+      '--border-strong': theme.palette.surface.borderStrong,
+      '--input-border': theme.palette.surface.inputBorder,
+      '--primary': theme.palette.primary.main,
+      '--primary-focus': alpha(theme.palette.primary.main, 0.7),
+      '--primary-hover': alpha(theme.palette.primary.main, 0.04),
+      '--hover': theme.palette.action.hover,
+      '--shadow': theme.shadows[8],
+      '--tooltip': tooltip.backgroundColor,
+      '--tooltip-ink': tooltip.color,
+    }
+    const root = document.documentElement.style
+    for (const [name, value] of Object.entries(colors)) if (value) root.setProperty(name, value)
+    return () => { for (const name of Object.keys(colors)) root.removeProperty(name) }
+  }, [theme])
   useEffect(() => {
     if (section) document.getElementById(`catalog-${section}`)?.scrollIntoView()
   }, [section])
@@ -147,10 +188,10 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
             <Divider />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
               <TextField disabled label="GitLab URL" placeholder="接続後に設定" sx={{ flex: 1 }} />
-              <Button disabled variant="contained">
+              <Button disabled kind="primary">
                 保存
               </Button>
-              <Button disabled variant="outlined">
+              <Button disabled kind="secondary">
                 キャンセル
               </Button>
             </Stack>
@@ -174,7 +215,7 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
             </Typography>
             <Divider />
             <Box sx={{ bgcolor: 'surface.list', border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden' }}>
-              <PaneHeader actions={<IconButton aria-label="更新（サンプル）" disabled><RefreshRoundedIcon /></IconButton>} subtitle="一覧ペインの見出し（サンプル）" title="ペイン見出し" />
+              <PaneHeader actions={<IconButton label="更新（サンプル）" disabled><RefreshRoundedIcon /></IconButton>} subtitle="一覧ペインの見出し（サンプル）" title="ペイン見出し" />
               <PaneStatus>2件取得</PaneStatus>
               <Box component="ul" sx={{ m: 0, p: 0 }}>
                 <ListRow leading={<MergeRequestStateIcon state="opened" />} onOpen={() => undefined} selected>
@@ -192,7 +233,7 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
               </Box>
             </Box>
             <Box sx={{ bgcolor: 'surface.list', border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden' }}>
-              <PaneHeader actions={<IconButton aria-label="更新（タブ付きサンプル）" disabled><RefreshRoundedIcon /></IconButton>} navigation={<PaneNavigation heading={<Typography component="div" noWrap variant="h1">サンプルの名前</Typography>} tabs={<Tabs aria-label="並列の一覧（サンプル）" value="first"><Tab label="一覧A" value="first" /><Tab label="一覧B" value="second" /></Tabs>} />} title="タブで切り替える一覧（サンプル）" />
+              <PaneHeader actions={<IconButton label="更新（タブ付きサンプル）" disabled><RefreshRoundedIcon /></IconButton>} navigation={<PaneNavigation heading={<Typography component="div" noWrap variant="h1">サンプルの名前</Typography>} tabs={<Tabs aria-label="並列の一覧（サンプル）" value="first"><Tab label="一覧A" value="first" /><Tab label="一覧B" value="second" /></Tabs>} />} title="タブで切り替える一覧（サンプル）" />
               <PaneStatus>並列の一覧は名前の下のタブで切り替える</PaneStatus>
             </Box>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Kbd>J</Kbd><Kbd>K</Kbd><Typography color="textSecondary" variant="caption">キーボード操作の表示</Typography></Stack>
@@ -250,7 +291,7 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
             <Divider />
             <Box sx={{ bgcolor: 'surface.list', border: 1, borderColor: 'divider', borderRadius: 1 }}>
               <PaneEmpty description="検索条件を変えるか、別のページを取得してください。" icon={<SourceOutlinedIcon fontSize="inherit" />} title="表示するデータがありません">
-                <Button variant="outlined">条件をクリア</Button>
+                <Button kind="secondary">条件をクリア</Button>
               </PaneEmpty>
             </Box>
           </Stack>
@@ -258,6 +299,26 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
       </Card>
 
       <CatalogFrameParts />
+
+      {catalogSections.map(({ id, Samples, title }) => (
+        <Card component="section" id={`catalog-${id}`} key={id}>
+          <CardContent>
+            <Stack spacing={2}>
+              <Typography component="h2" variant="h2">{title}</Typography>
+              <Samples />
+            </Stack>
+          </CardContent>
+        </Card>
+      ))}
+
+      <Card component="section" id="catalog-style-helpers">
+        <CardContent>
+          <Stack spacing={2}>
+            <Typography component="h2" variant="h2">Style helpers (CSS Modules)</Typography>
+            <StyleHelperSamples />
+          </Stack>
+        </CardContent>
+      </Card>
     </Stack>
   )
 }
@@ -265,6 +326,8 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
 function SearchFieldSamples() {
   const inputRef = useRef<HTMLInputElement>(null)
   const [word, setWord] = useState('')
+  const prototypeInputRef = useRef<HTMLInputElement>(null)
+  const [prototypeWord, setPrototypeWord] = useState('')
   const [order, setOrder] = useState('updated_at')
   return (
     <Card component="section" id="catalog-search-field">
@@ -282,6 +345,20 @@ function SearchFieldSamples() {
             submitTooltip="Enter で検索"
             tags={[{ key: 'project', label: 'sample/project' }, { key: 'author', label: '作成者: 検証ユーザー', onRemove: () => undefined, removeLabel: '作成者を外す' }]}
             value={word}
+          />
+          {/* s0-combobox: the same field on Base UI's Combobox, to compare with the one above. */}
+          <Typography color="textSecondary" variant="caption">試作（Base UI Combobox）</Typography>
+          <ConditionSearchCombobox
+            appliedLabel="適用中の条件（試作）"
+            inputRef={prototypeInputRef}
+            label="検索（試作）"
+            menu={{ id: 'catalog-search-options-prototype', label: '条件（試作）', onChoose: () => undefined, options: [{ kind: 'author', label: '作成者' }, { kind: 'label', label: 'ラベル' }], title: '条件を追加' }}
+            onChange={setPrototypeWord}
+            placeholder="検索"
+            submitLabel="検索する"
+            submitTooltip="Enter で検索"
+            tags={[{ key: 'project', label: 'sample/project' }, { key: 'author', label: '作成者: 検証ユーザー', onRemove: () => undefined, removeLabel: '作成者を外す' }]}
+            value={prototypeWord}
           />
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <PillSelect aria-label="並び順" onChange={(event) => setOrder(event.target.value)} value={order}>
@@ -338,9 +415,9 @@ function CatalogFeedbackActions() {
   const [shortcuts, setShortcuts] = useState(false)
   return (
     <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-      <Button onClick={() => void confirm({ confirmLabel: '破棄する', destructive: true, message: '確認ダイアログの表示例です。', title: '入力を破棄しますか？' })} variant="outlined">確認ダイアログ</Button>
-      <Button onClick={() => notify({ actionLabel: '元に戻す', message: '入力を破棄しました', onAction: () => undefined })} variant="outlined">元に戻す通知</Button>
-      <Button onClick={() => setShortcuts(true)} variant="outlined">ショートカット一覧</Button>
+      <Button onClick={() => void confirm({ confirmLabel: '破棄する', destructive: true, message: '確認ダイアログの表示例です。', title: '入力を破棄しますか？' })} kind="secondary">確認ダイアログ</Button>
+      <Button onClick={() => notify({ actionLabel: '元に戻す', message: '入力を破棄しました', onAction: () => undefined })} kind="secondary">元に戻す通知</Button>
+      <Button onClick={() => setShortcuts(true)} kind="secondary">ショートカット一覧</Button>
       <KeyboardShortcutsDialog onClose={() => setShortcuts(false)} open={shortcuts} />
     </Stack>
   )

@@ -1,12 +1,13 @@
-import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded'
-import KeyRoundedIcon from '@mui/icons-material/KeyRounded'
-import LaunchRoundedIcon from '@mui/icons-material/LaunchRounded'
-import LoginRoundedIcon from '@mui/icons-material/LoginRounded'
-import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded'
-import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
+import CheckCircleOutlineRoundedIcon from '../../ui/icons/CheckCircleOutlineRounded'
+import KeyRoundedIcon from '../../ui/icons/KeyRounded'
+import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
+import LoginRoundedIcon from '../../ui/icons/LoginRounded'
+import LogoutRoundedIcon from '../../ui/icons/LogoutRounded'
+import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
+import place from '../../ui/place.module.css'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
@@ -155,7 +156,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
     }
   }
   const tokenPageLink = (instanceUrl: string) => <>
-    <Button onClick={() => void openTokenPage(instanceUrl)} size="small" startIcon={<LaunchRoundedIcon />} sx={{ alignSelf: 'flex-start' }} variant="text">{t('connection.token.create')}</Button>
+    <Button onClick={() => void openTokenPage(instanceUrl)} className={place.alignStart} icon={<LaunchRoundedIcon />}>{t('connection.token.create')}</Button>
     {tokenLinkStatus ? <Typography color="textSecondary" role="status" sx={{ overflowWrap: 'anywhere' }} variant="caption">{tokenLinkStatus}</Typography> : null}
   </>
 
@@ -177,10 +178,10 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
                 </Box>
               </Row>
               <Row spacing={1} sx={firstLine('body1')}>
-                <Button disabled={status === 'checking' || tokenFormOpen} onClick={() => { setValidation(null); setTokenFormOpen(true) }} startIcon={<KeyRoundedIcon />} variant="outlined">
+                <Button disabled={status === 'checking' || tokenFormOpen} onClick={() => { setValidation(null); setTokenFormOpen(true) }} icon={<KeyRoundedIcon />} kind="secondary">
                   {t('connection.token.update')}
                 </Button>
-                <Button color="error" disabled={status === 'checking'} onClick={() => void handleDisconnect()} startIcon={<LogoutRoundedIcon />} variant="outlined">
+                <Button kind="secondary" danger disabled={status === 'checking'} onClick={() => void handleDisconnect()} icon={<LogoutRoundedIcon />}>
                   {t('connection.disconnect.button')}
                 </Button>
               </Row>
@@ -200,8 +201,8 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
               />
               {tokenPageLink(session.instanceUrl)}
               <Row spacing={1} sx={{ justifyContent: 'flex-end' }}>
-                <Button disabled={status === 'checking'} onClick={() => { setToken(''); setPatUnsafe(false); setValidation(null); setTokenFormOpen(false) }} variant="text">{t('connection.cancel')}</Button>
-                <Button disabled={status === 'checking'} type="submit" variant="contained">{status === 'checking' ? t('connection.token.updating') : t('connection.token.update')}</Button>
+                <Button disabled={status === 'checking'} onClick={() => { setToken(''); setPatUnsafe(false); setValidation(null); setTokenFormOpen(false) }}>{t('connection.cancel')}</Button>
+                <Button disabled={status === 'checking'} type="submit" kind="primary">{status === 'checking' ? t('connection.token.updating') : t('connection.token.update')}</Button>
               </Row>
             </Stack> : null}
             <Divider />
@@ -243,9 +244,8 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             <Button
               disabled={status === 'checking' || status === 'unsupported' || glabListLoading || glabConnecting}
               onClick={() => void handleOpenGlabDialog()}
-              startIcon={<LoginRoundedIcon />}
-              variant="outlined"
-              sx={{ alignSelf: 'flex-start' }}
+              icon={<LoginRoundedIcon />}
+              kind="secondary" className={place.alignStart}
             >
               {glabListLoading ? t('connection.glab.checking') : t('connection.glab.connect')}
             </Button>
@@ -272,10 +272,10 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             <Typography color="textSecondary" variant="caption">{t('connection.connect.storage')}</Typography>
             <Stack direction={{ xs: 'column-reverse', sm: 'row' }} spacing={1} sx={{ justifyContent: 'flex-end' }}>
               {/* Only a failed restore can succeed on retry; without a saved connection there is nothing to restore. */}
-              {restoreFailed ? <Button disabled={status === 'checking'} onClick={() => void restore()} startIcon={<RefreshRoundedIcon />} variant="text">
+              {restoreFailed ? <Button disabled={status === 'checking'} onClick={() => void restore()} icon={<RefreshRoundedIcon />}>
                 {t('connection.connect.retryRestore')}
               </Button> : null}
-              <Button disabled={status === 'checking' || status === 'unsupported'} startIcon={<LoginRoundedIcon />} type="submit" variant="contained">
+              <Button disabled={status === 'checking' || status === 'unsupported'} icon={<LoginRoundedIcon />} type="submit" kind="primary">
                 {status === 'checking' ? t('connection.connect.connecting') : t('connection.connect.submit')}
               </Button>
             </Stack>
@@ -307,11 +307,11 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button disabled={glabConnecting} onClick={() => setGlabDialogOpen(false)} variant="text">{t('connection.cancel')}</Button>
+          <Button disabled={glabConnecting} onClick={() => setGlabDialogOpen(false)}>{t('connection.cancel')}</Button>
           <Button
             disabled={!selectedGlabTarget || glabListLoading || glabConnecting || status === 'checking'}
             onClick={() => void handleGlabConnect()}
-            variant="contained"
+            kind="primary"
           >
             {glabConnecting ? t('connection.connect.connecting') : t('connection.glab.connectTarget')}
           </Button>

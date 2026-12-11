@@ -1,6 +1,6 @@
-import ScheduleSendOutlinedIcon from '@mui/icons-material/ScheduleSendOutlined'
+import ScheduleSendOutlinedIcon from '../../ui/icons/ScheduleSendOutlined'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
@@ -107,9 +107,9 @@ function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions 
       {actions && resolvable.length > 0 ? <ResolveToggle dense disabled={actions.disabled} onToggle={(resolve) => { setFolded(resolve); actions.onResolve(discussion, resolve) }} resolved={resolved} /> : null}
       {!expanded ? <Typography color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} title={notes[0] ? plainExcerpt(notes[0].body, 200) : undefined} variant="caption">{rangeLabel ? `${rangeLabel} · ` : ''}{notes.length > 1 ? t('review.thread.summaryMore', { author: notes[0]?.author.name ?? '', count: notes.length - 1 }) : t('review.thread.summary', { author: notes[0]?.author.name ?? '' })}</Typography>
         : <Typography color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} variant="caption">{rangeLabel}</Typography>}
-      {resolved && !replying ? <Button onClick={() => setFolded(expanded)} size="dense">{expanded ? t('review.discussion.collapse') : t('review.thread.show')}</Button> : null}
-      {actions && !replying ? <Button disabled={actions.disabled} onClick={() => actions.onReply(discussion)} size="dense">{t('review.discussion.reply')}</Button> : null}
-      {onOpen ? <Button onClick={() => onOpen(discussion.id)} size="dense">{actions ? t('review.thread.openInDiscussions') : t('review.thread.replyInDiscussions')}</Button> : null}
+      {resolved && !replying ? <Button onClick={() => setFolded(expanded)} compact>{expanded ? t('review.discussion.collapse') : t('review.thread.show')}</Button> : null}
+      {actions && !replying ? <Button disabled={actions.disabled} onClick={() => actions.onReply(discussion)} compact>{t('review.discussion.reply')}</Button> : null}
+      {onOpen ? <Button onClick={() => onOpen(discussion.id)} compact>{actions ? t('review.thread.openInDiscussions') : t('review.thread.replyInDiscussions')}</Button> : null}
     </Bar>
     {replying ? <Box sx={{ ...hairline('top'), px: 1, py: 1 }}>{actions?.replyComposer}</Box> : null}
   </Box>

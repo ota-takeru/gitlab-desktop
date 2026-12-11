@@ -1,4 +1,4 @@
-import Link from '@mui/material/Link'
+import { TextLink } from '../ui/TextLink'
 import type { ReactNode } from 'react'
 
 import type { GitLabUser } from '../types/gitlab'
@@ -10,5 +10,5 @@ export function GitLabUserLink({ children, user }: { children?: ReactNode; user:
   const label = children ?? user.name
   if (!instanceUrl || !user.username) return <>{label}</>
   const href = `${instanceUrl.replace(/\/+$/u, '')}/${encodeURIComponent(user.username)}`
-  return <Link color="inherit" href={href} onClick={open ? (event) => { event.preventDefault(); event.stopPropagation(); open(href) } : undefined} rel="noopener noreferrer" target="_blank" title={`${user.name} @${user.username}`} underline="hover">{label}</Link>
+  return <TextLink external href={href} onClick={open ? (event) => { event.preventDefault(); event.stopPropagation(); open(href) } : undefined} title={`${user.name} @${user.username}`} tone="inherit">{label}</TextLink>
 }

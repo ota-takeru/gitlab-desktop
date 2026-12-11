@@ -1,15 +1,14 @@
-import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined'
-import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined'
-import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined'
-import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined'
-import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined'
-import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined'
-import WidgetsOutlinedIcon from '@mui/icons-material/WidgetsOutlined'
+import DarkModeOutlinedIcon from '../ui/icons/DarkModeOutlined'
+import InsightsOutlinedIcon from '../ui/icons/InsightsOutlined'
+import LightModeOutlinedIcon from '../ui/icons/LightModeOutlined'
+import RateReviewOutlinedIcon from '../ui/icons/RateReviewOutlined'
+import ReportProblemOutlinedIcon from '../ui/icons/ReportProblemOutlined'
+import TimelineOutlinedIcon from '../ui/icons/TimelineOutlined'
+import WidgetsOutlinedIcon from '../ui/icons/WidgetsOutlined'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../ui/IconButton'
 import List from '@mui/material/List'
-import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 
@@ -60,11 +59,9 @@ export function AppShell({ children, mode, onModeChange, onPageChange, page }: A
         </Box>
         <Row sx={{ ...hairline('top'), justifyContent: 'space-between', pl: 1, pt: 1 }}>
           <Typography color="textSecondary" variant="caption">{t('common.shell.devScreen')}</Typography>
-          <Tooltip title={mode === 'dark' ? t('common.shell.switchToLight') : t('common.shell.switchToDark')}>
-            <IconButton aria-label={mode === 'dark' ? t('common.shell.switchToLight') : t('common.shell.switchToDark')} onClick={onModeChange}>
+          <IconButton label={mode === 'dark' ? t('common.shell.switchToLight') : t('common.shell.switchToDark')} onClick={onModeChange} tooltip>
               {mode === 'dark' ? <LightModeOutlinedIcon /> : <DarkModeOutlinedIcon />}
             </IconButton>
-          </Tooltip>
         </Row>
       </Box>
       <Box component="main" sx={{ flex: 1, minWidth: 0, px: { md: 3, xs: 2 }, py: 3 }}>

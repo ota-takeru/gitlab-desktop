@@ -1,4 +1,5 @@
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
+import place from '../../ui/place.module.css'
 import MenuItem from '@mui/material/MenuItem'
 import MenuList from '@mui/material/MenuList'
 import Popover from '@mui/material/Popover'
@@ -56,7 +57,7 @@ function EditorBody({ apply, currentUser, kind, values }: { apply: (patch: Parti
         selectedName={values.contributorId && !self ? values.contributorName : undefined}
         value={self ? '' : values.contributorId}
       />
-      <Button onClick={() => apply(contributorPatch(currentUser.id, currentUser.name))} sx={{ alignSelf: 'flex-start' }} variant={self ? 'contained' : 'outlined'}>{t('project.editor.self')}</Button>
+      <Button onClick={() => apply(contributorPatch(currentUser.id, currentUser.name))} kind={self ? 'primary' : 'secondary'} className={place.alignStart}>{t('project.editor.self')}</Button>
       <Typography color="textSecondary" variant="caption">{t('project.editor.contributorHelper')}</Typography>
     </Stack>
   }
@@ -84,7 +85,7 @@ function TextEditor({ apply, field, values }: { apply: (patch: Partial<ProjectFi
   const [value, setValue] = useState(values[field])
   return <Row component="form" align="top" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ [field]: value.trim() }) }} spacing={1}>
     <TextField autoFocus fullWidth helperText={t(field === 'topics' ? 'project.editor.topicsHelper' : 'project.editor.languageHelper')} label={t(CONDITION_NAMES[field])} onChange={(event) => setValue(event.target.value)} slotProps={{ htmlInput: { 'aria-label': t('project.editor.field', { condition: t(CONDITION_NAMES[field]) }) } }} value={value} />
-    <Button disabled={!value.trim()} type="submit" variant="contained">{t('project.editor.apply')}</Button>
+    <Button disabled={!value.trim()} type="submit" kind="primary">{t('project.editor.apply')}</Button>
   </Row>
 }
 
@@ -98,6 +99,6 @@ function ActivityEditor({ apply, values }: { apply: (patch: Partial<ProjectFilte
       <TextField autoFocus label={t('project.editor.activityFrom')} onChange={(event) => setAfter(event.target.value)} slotProps={{ htmlInput: { 'aria-label': t('project.editor.activityFromAria') }, inputLabel: { shrink: true } }} type="date" value={after} />
       <TextField error={reversed} label={t('project.editor.activityTo')} onChange={(event) => setBefore(event.target.value)} slotProps={{ htmlInput: { 'aria-label': t('project.editor.activityToAria') }, inputLabel: { shrink: true } }} type="date" value={before} />
     </Row>
-    <Button disabled={(!after && !before) || reversed} sx={{ alignSelf: 'flex-end' }} type="submit" variant="contained">{t('project.editor.apply')}</Button>
+    <Button disabled={(!after && !before) || reversed} kind="primary" className={place.alignEnd} type="submit">{t('project.editor.apply')}</Button>
   </Stack>
 }

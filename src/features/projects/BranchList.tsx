@@ -1,16 +1,17 @@
-import AltRouteRoundedIcon from '@mui/icons-material/AltRouteRounded'
-import CallMergeRoundedIcon from '@mui/icons-material/CallMergeRounded'
-import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded'
-import HomeRoundedIcon from '@mui/icons-material/HomeRounded'
-import KeyboardReturnRoundedIcon from '@mui/icons-material/KeyboardReturnRounded'
-import LaunchRoundedIcon from '@mui/icons-material/LaunchRounded'
-import LockRoundedIcon from '@mui/icons-material/LockRounded'
-import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
+import AltRouteRoundedIcon from '../../ui/icons/AltRouteRounded'
+import CallMergeRoundedIcon from '../../ui/icons/CallMergeRounded'
+import HistoryRoundedIcon from '../../ui/icons/HistoryRounded'
+import HomeRoundedIcon from '../../ui/icons/HomeRounded'
+import KeyboardReturnRoundedIcon from '../../ui/icons/KeyboardReturnRounded'
+import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
+import LockRoundedIcon from '../../ui/icons/LockRounded'
+import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
+import SearchRoundedIcon from '../../ui/icons/SearchRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
+import { Button } from '../../ui/Button'
+import { ButtonLink } from '../../ui/ButtonLink'
+import { IconButton } from '../../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
@@ -64,7 +65,7 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
   }
 
   if (!session) {
-    return <PaneEmpty description={t('project.connect.branches')} title={t('project.connect.title')}><Button href="#client/settings" variant="contained">{t('project.connect.openSettings')}</Button></PaneEmpty>
+    return <PaneEmpty description={t('project.connect.branches')} title={t('project.connect.title')}><ButtonLink href="#client/settings" kind="primary">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty>
   }
 
   const freshness = result.stale ? ` · ${t('project.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) })}` : result.refreshing ? ` · ${t('project.status.refreshing')}` : ''
@@ -72,7 +73,7 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
   return (
     <Box component="section" sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
       <PaneHeader
-        actions={<Tooltip title={t('project.refresh')}><span><IconButton aria-label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>}
+        actions={<Tooltip title={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>}
         navigation={navigation}
         subtitle={t('project.branches.subtitle')}
         title={t('project.branches.title', { project: projectName })}
@@ -87,7 +88,7 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
               htmlInput: { 'aria-label': t('project.branches.searchLabel') },
               input: {
                 startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ color: 'text.secondary', fontSize: 18 }} /></InputAdornment>,
-                endAdornment: <InputAdornment position="end"><Tooltip title={t('project.search.submitTooltip')}><IconButton aria-label={t('project.search.submit')} edge="end" type="submit"><KeyboardReturnRoundedIcon /></IconButton></Tooltip></InputAdornment>,
+                endAdornment: <InputAdornment position="end"><IconButton label={t('project.search.submit')} edge="end" type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton></InputAdornment>,
               },
             }}
             value={searchInput}
@@ -98,7 +99,7 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
       <Box aria-busy={result.previous} sx={paneResultsSx(result.previous)}>
         <ProjectFetchAlerts error={result.error} failed={result.error?.message ?? ''} hasData={Boolean(result.data)} onRetry={result.refresh} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })} />
         {openError ? <Alert onClose={() => setOpenError(null)} severity="error" sx={{ m: 1.5 }}>{t('project.branches.openFailed', { message: openError })}</Alert> : null}
-        {result.data && result.data.length === 0 ? <PaneEmpty description={search ? t('project.branches.appliedSearch', { search }) : t('project.branches.empty.description')} icon={<AltRouteRoundedIcon fontSize="inherit" />} title={search ? t('project.branches.noMatch.title') : t('project.branches.empty.title')}>{search ? <Button onClick={clearSearch} variant="outlined">{t('project.branches.clearSearch')}</Button> : null}</PaneEmpty> : null}
+        {result.data && result.data.length === 0 ? <PaneEmpty description={search ? t('project.branches.appliedSearch', { search }) : t('project.branches.empty.description')} icon={<AltRouteRoundedIcon fontSize="inherit" />} title={search ? t('project.branches.noMatch.title') : t('project.branches.empty.title')}>{search ? <Button onClick={clearSearch} kind="secondary">{t('project.branches.clearSearch')}</Button> : null}</PaneEmpty> : null}
         {result.data?.length ? <Box aria-label={t('project.branches.label')} component="ul" onKeyDown={moveListRowFocus} sx={{ m: 0, p: 0 }}>{result.data.map((branch) => <BranchRow branch={branch} key={branch.name} onOpenInGitLab={openInGitLab} onShowHistory={onShowHistory} onShowMergeRequests={onShowMergeRequests} />)}</Box> : null}
       </Box>
       {result.data && (page > 1 || result.snapshot?.nextPage != null) ? <Box sx={{ ...hairline('top'), px: 1, py: 0.5 }}><Pager disabled={result.refreshing} hasNext={result.snapshot?.nextPage != null} hasPrevious={page > 1} onNext={() => setConditions({ page: result.snapshot!.nextPage! })} onPrevious={() => setConditions({ page: Math.max(1, page - 1) })} page={page} /></Box> : null}
@@ -109,8 +110,8 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
 function BranchRow({ branch, onOpenInGitLab, onShowHistory, onShowMergeRequests }: { branch: GitLabBranch; onOpenInGitLab: (url: string) => Promise<void>; onShowHistory?: (branch: string) => void; onShowMergeRequests: (branch: string) => void }) {
   const t = useT()
   const actions = <>
-    {onShowHistory ? <Tooltip title={t('project.branches.showHistory')}><IconButton aria-label={t('project.branches.showHistoryNamed', { branch: branch.name })} onClick={() => onShowHistory(branch.name)}><HistoryRoundedIcon /></IconButton></Tooltip> : null}
-    {branch.webUrl ? <Tooltip title={t('project.branches.openInGitLab')}><IconButton aria-label={t('project.branches.openNamedInGitLab', { branch: branch.name })} onClick={() => void onOpenInGitLab(branch.webUrl)}><LaunchRoundedIcon /></IconButton></Tooltip> : null}
+    {onShowHistory ? <IconButton label={t('project.branches.showHistoryNamed', { branch: branch.name })} onClick={() => onShowHistory(branch.name)} tooltip={t('project.branches.showHistory')}><HistoryRoundedIcon /></IconButton> : null}
+    {branch.webUrl ? <IconButton label={t('project.branches.openNamedInGitLab', { branch: branch.name })} onClick={() => void onOpenInGitLab(branch.webUrl)} tooltip={t('project.branches.openInGitLab')}><LaunchRoundedIcon /></IconButton> : null}
   </>
   return <ListRow actions={actions} ariaLabel={t('project.branches.showMergeRequests', { branch: branch.name })} leading={<AltRouteRoundedIcon sx={{ color: 'text.secondary', fontSize: 16 }} />} onOpen={() => onShowMergeRequests(branch.name)}>
     <Row spacing={1} sx={{ minWidth: 0 }}>

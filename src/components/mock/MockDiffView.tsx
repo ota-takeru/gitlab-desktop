@@ -1,13 +1,13 @@
-import AddCommentOutlinedIcon from '@mui/icons-material/AddCommentOutlined'
-import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined'
-import CommentOutlinedIcon from '@mui/icons-material/CommentOutlined'
-import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined'
-import KeyboardArrowRightOutlinedIcon from '@mui/icons-material/KeyboardArrowRightOutlined'
+import AddCommentOutlinedIcon from '../../ui/icons/AddCommentOutlined'
+import CheckCircleOutlineOutlinedIcon from '../../ui/icons/CheckCircleOutlineOutlined'
+import CommentOutlinedIcon from '../../ui/icons/CommentOutlined'
+import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
+import KeyboardArrowRightOutlinedIcon from '../../ui/icons/KeyboardArrowRightOutlined'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
@@ -68,7 +68,7 @@ function FileReviewFooter({ viewed, onToggleViewed }: { viewed: boolean; onToggl
       <CheckCircleOutlineOutlinedIcon sx={{ color: viewed ? 'success.main' : 'text.disabled', fontSize: 14 }} />
       <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{viewed ? 'このファイルを確認済みにしました' : '確認したファイルを記録できます'}</Typography>
       <Box sx={{ flex: 1 }} />
-      <Button aria-label={viewed ? 'ファイルの確認済みを解除' : 'ファイルを確認済みにする'} onClick={onToggleViewed} size="small" sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.75 }}>
+      <Button aria-label={viewed ? 'ファイルの確認済みを解除' : 'ファイルを確認済みにする'} onClick={onToggleViewed} compact>
         {viewed ? '解除' : '確認済み'}
       </Button>
     </Stack>
@@ -84,27 +84,17 @@ function lineCommentPosition(file: MockChangedFile, line: MockDiffLine, sha: str
 
 function AddLineCommentButton({ line, onAddComment, sideLabel }: { line: number; onAddComment: () => void; sideLabel: string }) {
   return (
+    <Box className="line-comment-action" sx={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', '&:focus-within': { opacity: 1 } }}>
     <IconButton
-      aria-label={`${sideLabel}${line}行目にコメント`}
-      className="line-comment-action"
+      label={`${sideLabel}${line}行目にコメント`}
+      compact
       onClick={onAddComment}
-      size="small"
-      sx={{
-        bgcolor: 'background.paper',
-        color: 'primary.main',
-        minWidth: 22,
-        p: 0.2,
-        position: 'absolute',
-        right: 2,
-        top: '50%',
-        transform: 'translateY(-50%)',
-        '&:hover': { bgcolor: 'action.selected' },
-        '&:focus-visible': { opacity: 1 },
-      }}
       title={`${sideLabel}${line}行目にコメント`}
+      tone="primary"
     >
-      <CommentOutlinedIcon sx={{ fontSize: 14 }} />
+      <CommentOutlinedIcon fontSize="inherit" sx={{ fontSize: 14 }} />
     </IconButton>
+    </Box>
   )
 }
 
@@ -159,14 +149,14 @@ function DiffLines({ file, discussions, onOpenDiscussion, showDiscussionMarkers,
             </Box>
             <Box sx={{ alignItems: 'center', display: 'flex', justifyContent: 'center' }}>
               {hasDiscussion ? (
-                <Button
-                  aria-label={`${line.newLine ?? line.oldLine}行目の議論を開く`}
+                <IconButton
+                  compact
+                  label={`${line.newLine ?? line.oldLine}行目の議論を開く`}
                   onClick={onOpenDiscussion}
-                  size="small"
-                  sx={{ color: 'primary.main', minWidth: 22, p: 0.2 }}
+                  tone="primary"
                 >
-                  <AddCommentOutlinedIcon sx={{ fontSize: 14 }} />
-                </Button>
+                  <AddCommentOutlinedIcon fontSize="inherit" sx={{ fontSize: 14 }} />
+                </IconButton>
               ) : null}
             </Box>
           </Box>
@@ -279,7 +269,7 @@ export function MockDiffView({ files, discussions, selectedPath, onSelectPath, o
             <Chip label={`−${selectedFile.deletions}`} size="small" sx={{ bgcolor: 'diff.deletedBackground', color: 'diff.deletedText', fontSize: 'caption.fontSize', height: 20 }} />
           </Stack>
           <Box sx={{ flex: '1 1 8px', minWidth: 8 }} />
-          <IconButton aria-label="このファイルにコメント" onClick={() => onAddComment?.({ path: selectedFile.path, side: 'new', sha: contentVersionLabel, scope: commentScope })} size="small" sx={{ color: 'primary.main', p: 0.45 }} title="このファイルにコメント">
+          <IconButton label="このファイルにコメント" onClick={() => onAddComment?.({ path: selectedFile.path, side: 'new', sha: contentVersionLabel, scope: commentScope })} title="このファイルにコメント" tone="primary">
             <AddCommentOutlinedIcon sx={{ fontSize: 17 }} />
           </IconButton>
           <ToggleButtonGroup

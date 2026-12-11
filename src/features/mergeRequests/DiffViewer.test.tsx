@@ -58,7 +58,7 @@ describe('DiffViewer', () => {
     expect(screen.queryByText('ファイルを選択')).not.toBeInTheDocument()
     expect(shownPath()).toBe('src/example.ts')
     // The file list is shown only in wide containers; it still marks the displayed file.
-    expect(screen.getByRole('button', { hidden: true, name: fileRow('src/example.ts') })).toHaveClass('Mui-selected')
+    expect(screen.getByRole('button', { hidden: true, name: fileRow('src/example.ts') })).toHaveAttribute('aria-current', 'true')
   })
 
   it('compares old and new side by side, pairs changed lines and comments on the chosen side', () => {

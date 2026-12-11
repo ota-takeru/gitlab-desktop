@@ -1,7 +1,7 @@
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
+import CheckCircleRoundedIcon from '../ui/icons/CheckCircleRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../ui/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
@@ -53,16 +53,17 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         <DialogActions>
           <Button autoFocus onClick={() => settle('cancel')}>{pending?.cancelLabel ?? t('common.feedback.cancel')}</Button>
           {/* The alternative gives something up, so it reads as a warning beside the main action. */}
-          {pending?.alternativeLabel ? <Button color="error" onClick={() => settle('alternative')}>{pending.alternativeLabel}</Button> : null}
-          <Button color={pending?.destructive ? 'error' : 'primary'} onClick={() => settle('confirm')} variant="contained">{pending?.confirmLabel}</Button>
+          {pending?.alternativeLabel ? <Button danger onClick={() => settle('alternative')}>{pending.alternativeLabel}</Button> : null}
+          <Button kind="primary" danger={pending?.destructive} onClick={() => settle('confirm')}>{pending?.confirmLabel}</Button>
         </DialogActions>
       </Dialog>
       <Snackbar anchorOrigin={{ horizontal: 'center', vertical: 'bottom' }} autoHideDuration={notice?.onAction ? 8000 : 4000} key={notice?.key} onClose={(_, reason) => { if (reason !== 'clickaway') closeNotice() }} open={notice !== null}>
         <Alert
           icon={notice?.celebrate && notice.severity === 'success' ? <CelebrationMark /> : undefined}
-          action={notice?.onAction ? <Button color="inherit" onClick={() => { notice.onAction?.(); closeNotice() }} size="small">{notice.actionLabel ?? t('common.feedback.undo')}</Button> : undefined}
+          action={notice?.onAction ? <Button kind="neutral" onClick={() => { notice.onAction?.(); closeNotice() }}>{notice.actionLabel ?? t('common.feedback.undo')}</Button> : undefined}
           onClose={closeNotice}
           severity={notice?.severity ?? 'info'}
+          data-kind={notice?.celebrate ? 'milestone' : 'ordinary'}
           variant={notice?.celebrate ? 'filled' : 'outlined'}
         >
           {notice?.message}

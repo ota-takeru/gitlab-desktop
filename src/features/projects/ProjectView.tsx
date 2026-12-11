@@ -1,13 +1,15 @@
-import StarBorderRoundedIcon from '@mui/icons-material/StarBorderRounded'
-import StarRoundedIcon from '@mui/icons-material/StarRounded'
-import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined'
-import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
-import SourceOutlinedIcon from '@mui/icons-material/SourceOutlined'
+import StarBorderRoundedIcon from '../../ui/icons/StarBorderRounded'
+import StarRoundedIcon from '../../ui/icons/StarRounded'
+import Inventory2OutlinedIcon from '../../ui/icons/Inventory2Outlined'
+import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
+import SourceOutlinedIcon from '../../ui/icons/SourceOutlined'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
+import { ButtonLink } from '../../ui/ButtonLink'
+import place from '../../ui/place.module.css'
 import Chip from '@mui/material/Chip'
 import FormControlLabel from '@mui/material/FormControlLabel'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import Switch from '@mui/material/Switch'
@@ -135,12 +137,12 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
   }
 
   if (!session) {
-    return <PaneEmpty description={t('project.connect.projects')} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.connect.title')}><Button href="#client/settings" variant="contained">{t('project.connect.openSettings')}</Button></PaneEmpty>
+    return <PaneEmpty description={t('project.connect.projects')} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.connect.title')}><ButtonLink href="#client/settings" kind="primary">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty>
   }
 
   return (
     <Box component="section" sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
-      <PaneHeader actions={<Tooltip title={t('project.refresh')}><span><IconButton aria-label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>} navigation={navigation} title={t('project.list.title')}>
+      <PaneHeader actions={<Tooltip title={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>} navigation={navigation} title={t('project.list.title')}>
         <Box component="form" onSubmit={(event) => { event.preventDefault(); setConditions({ page: 1, search: searchInput.trim() }) }}>
           <ConditionSearchField
             appliedLabel={t('project.search.applied')}
@@ -158,7 +160,7 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
           <Row spacing={2} sx={{ flexWrap: 'wrap', mt: 1, rowGap: 0.5 }}>
             {!user ? <FormControlLabel control={<Switch checked={membershipOnly} disabled={byContributor} onChange={(event) => setConditions({ membershipOnly: event.target.checked, page: 1 })} slotProps={{ input: { 'aria-label': t('project.list.membershipOnlyLabel') } }} />} label={t('project.list.membershipOnly')} slotProps={{ typography: { color: 'text.secondary', variant: 'caption' } }} /> : null}
             <FormControlLabel control={<Switch checked={includeArchived} disabled={byContributor} onChange={(event) => setConditions({ includeArchived: event.target.checked, page: 1 })} slotProps={{ input: { 'aria-label': t('project.list.includeArchivedLabel') } }} />} label={t('project.list.archived')} slotProps={{ typography: { color: 'text.secondary', variant: 'caption' } }} />
-            {conditionsChanged ? <Button onClick={clearConditions} sx={{ color: 'text.secondary', minHeight: 24, ml: user ? 'auto !important' : undefined, px: 1 }}>{t('project.list.clearConditions')}</Button> : null}
+            {conditionsChanged ? <Button className={user ? place.pushEnd : undefined} onClick={clearConditions}>{t('project.list.clearConditions')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the switches. */}
             {!user ? <Row sx={{ gap: 0.5, ml: 'auto !important' }}>
               <PillSelect aria-label={t('project.order.aria')} onChange={(event) => applyFilters({ orderBy: event.target.value as ProjectFilterValues['orderBy'] })} value={filters.orderBy}>
@@ -180,11 +182,11 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
       <Box aria-busy={result.previous} sx={paneResultsSx(result.previous)}>
         <ProjectFetchAlerts error={result.error} failed={result.error?.message ?? ''} hasData={Boolean(result.data)} onRetry={result.refresh} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })} />
         {!result.loading && !result.data && !result.error ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived) : t('project.list.empty.description')} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.empty.title')} /> : null}
-        {result.data && projects.length === 0 ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived) : t('project.conditions.applied', { conditions: [...(byContributor ? [] : [projectConditionSummary(search, membershipOnly, includeArchived)]), ...chips.map((chip) => chip.label)].join(' · ') })} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.noMatch.title')}>{conditionsChanged ? <Button onClick={clearConditions} variant="outlined">{t('project.list.clearConditions')}</Button> : null}</PaneEmpty> : null}
+        {result.data && projects.length === 0 ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived) : t('project.conditions.applied', { conditions: [...(byContributor ? [] : [projectConditionSummary(search, membershipOnly, includeArchived)]), ...chips.map((chip) => chip.label)].join(' · ') })} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.noMatch.title')}>{conditionsChanged ? <Button onClick={clearConditions} kind="secondary">{t('project.list.clearConditions')}</Button> : null}</PaneEmpty> : null}
         {projects.length ? <Box aria-label={t('project.list.label')} component="ul" onKeyDown={moveListRowFocus} sx={{ m: 0, p: 0 }}>
           {projects.map((project) => {
             const isPinned = pinned.includes(project.id)
-            const favouriteButton = <Tooltip title={isPinned ? t('project.list.favourite.remove') : t('project.list.favourite.add')}><IconButton aria-label={isPinned ? t('project.list.favourite.removeNamed', { name: project.name }) : t('project.list.favourite.addNamed', { name: project.name })} color={isPinned ? 'primary' : 'default'} onClick={() => togglePinned(project)}>{isPinned ? <StarRoundedIcon /> : <StarBorderRoundedIcon />}</IconButton></Tooltip>
+            const favouriteButton = <IconButton label={isPinned ? t('project.list.favourite.removeNamed', { name: project.name }) : t('project.list.favourite.addNamed', { name: project.name })} tone={isPinned ? 'primary' : undefined} onClick={() => togglePinned(project)} tooltip={isPinned ? t('project.list.favourite.remove') : t('project.list.favourite.add')}>{isPinned ? <StarRoundedIcon /> : <StarBorderRoundedIcon />}</IconButton>
             return (
               <ListRow key={project.id}
                 actions={!isPinned ? favouriteButton : undefined}

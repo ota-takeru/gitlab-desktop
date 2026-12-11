@@ -1,14 +1,15 @@
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded'
-import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined'
-import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined'
-import ReplyRoundedIcon from '@mui/icons-material/ReplyRounded'
-import UnfoldMoreRoundedIcon from '@mui/icons-material/UnfoldMoreRounded'
+import DeleteOutlineRoundedIcon from '../../ui/icons/DeleteOutlineRounded'
+import EditOutlinedIcon from '../../ui/icons/EditOutlined'
+import ExpandLessRoundedIcon from '../../ui/icons/ExpandLessRounded'
+import ForumOutlinedIcon from '../../ui/icons/ForumOutlined'
+import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
+import ReplyRoundedIcon from '../../ui/icons/ReplyRounded'
+import UnfoldMoreRoundedIcon from '../../ui/icons/UnfoldMoreRounded'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
+import { TextLink } from '../../ui/TextLink'
 import Chip from '@mui/material/Chip'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import { keyframes } from '@mui/material/styles'
@@ -372,7 +373,7 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
     <Row spacing={1} sx={{ justifyContent: 'center', minHeight: 32 }}>
       {older.loading ? <Typography color="textSecondary" role="status" variant="caption">{t('review.discussion.older.loading')}</Typography>
         : older.error ? <><Typography color="error" variant="caption">{t('review.discussion.older.error', { message: older.error })}</Typography><Button onClick={older.onRetry}>{t('review.discussion.older.retry')}</Button></>
-          : older.hasOlder ? <Button onClick={() => { const host = findScrollContainer(listRef.current); if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current); older.onLoad() }} startIcon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
+          : older.hasOlder ? <Button onClick={() => { const host = findScrollContainer(listRef.current); if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
             : <Typography color="textSecondary" variant="caption">{t('review.discussion.older.limit')}</Typography>}
     </Row>
   ) : null
@@ -395,9 +396,9 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
           <ToggleButton value="unresolved">{t('review.discussion.filter.unresolved')}</ToggleButton>
         </ToggleButtonGroup>
         <Row spacing={0.5} sx={{ flexWrap: 'wrap' }}>
-          {latestNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(latestNote)} size="small">{t('review.discussion.latest')}</Button> : null}
-          {earliestUnreadNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(earliestUnreadNote)} size="small">{t('review.discussion.unread')} <Chip color="primary" label={unreadNotes.length} size="small" sx={{ ml: 0.5 }} /></Button> : null}
-          {onMarkRead ? <Button disabled={disabled || unreadNotes.length === 0} onClick={() => onMarkRead(loadedCommentNotes.map(({ note }) => note))} size="small">{t('review.discussion.markRead')}</Button> : null}
+          {latestNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(latestNote)}>{t('review.discussion.latest')}</Button> : null}
+          {earliestUnreadNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(earliestUnreadNote)}>{t('review.discussion.unread')} <Chip color="primary" label={unreadNotes.length} size="small" sx={{ ml: 0.5 }} /></Button> : null}
+          {onMarkRead ? <Button disabled={disabled || unreadNotes.length === 0} onClick={() => onMarkRead(loadedCommentNotes.map(({ note }) => note))}>{t('review.discussion.markRead')}</Button> : null}
         </Row>
       </Stack>
       {detachedShown ? null : olderRow}
@@ -437,13 +438,13 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
                   {position ? <InsertDriveFileOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 16 }} /> : <ForumOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 16 }} />}
                   {/* A long path gives way with an ellipsis (full path in the tooltip) rather than run under the controls. */}
                   {position && positionLabel ? <Tooltip describeChild title={positionLabel}>{onOpenPosition ? (
-                    <Box component="span" sx={{ alignItems: 'center', display: 'flex', flex: '0 1 auto', minWidth: 0 }}>
-                      <Button
+                    <Box component="span" sx={{ alignItems: 'center', display: 'flex', flex: '0 1 auto', fontFamily: 'code.fontFamily', fontSize: 'body2.fontSize', fontWeight: 500, lineHeight: '20px', minHeight: 32, minWidth: 0, px: 1.5 }}>
+                      <TextLink
                         aria-label={t('review.discussion.goToDiff', { place: positionLabel })}
                         disabled={disabled || Boolean(editing || replyDiscussionId)}
                         onClick={() => onOpenPosition(position)}
-                        sx={{ display: 'block', fontFamily: 'code.fontFamily', fontSize: 'caption.fontSize', fontWeight: 500, minHeight: 24, minWidth: 0, overflow: 'hidden', px: 0.5, py: 0, textAlign: 'left', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                      >{positionLabel}</Button>
+                        truncate
+                      >{positionLabel}</TextLink>
                     </Box>
                   ) : <Typography color="textSecondary" noWrap sx={{ flex: '0 1 auto', fontFamily: 'code.fontFamily', minWidth: 0 }} variant="caption">{positionLabel}</Typography>}</Tooltip> : <Typography color="textSecondary" sx={{ flexShrink: 0 }} variant="caption">{t('review.discussion.overview')}</Typography>}
                   {position && position.headSha !== headSha && headSha && sessionId && projectId ? <CommentChangeStatus headSha={headSha} iid={iid} position={position} projectId={projectId} sessionId={sessionId} /> : null}
@@ -469,8 +470,7 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
                   <Button
                     // The first reply shown takes the focus the button had.
                     onClick={() => updatePreservingScroll(() => { setExpandedReplies((current) => ({ ...current, [discussion.id]: true })); setPendingJumpNoteId(row.hidden[0].id) })}
-                    size="small"
-                    startIcon={<UnfoldMoreRoundedIcon />}
+                    icon={<UnfoldMoreRoundedIcon />}
                   >{t('review.discussion.hiddenReplies', { count: row.hidden.length })}</Button>
                 </Box>
               ) : <NoteItem
@@ -500,13 +500,13 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
             {/* A folded thread shows only its header; replying starts from the open thread. */}
             {!isCollapsed ? <Row spacing={1} sx={{ bgcolor: 'action.hover', ...hairline('top'), flexWrap: 'wrap', justifyContent: 'space-between', px: 1, py: 0.5, rowGap: 0.5 }}>
               {replying ? <Box sx={{ flex: '1 1 100%', minWidth: 0 }}>{replyComposer}</Box> : (
-                <Button disabled={disabled} onClick={() => onReply(discussion)} size="small" startIcon={<ReplyRoundedIcon />}>{t('review.discussion.reply')}</Button>
+                <Button disabled={disabled} onClick={() => onReply(discussion)} icon={<ReplyRoundedIcon />}>{t('review.discussion.reply')}</Button>
               )}
               {notePageCount > 1 ? (
                 <Row spacing={0.25} sx={{ flexShrink: 0, ml: 'auto' }}>
-                  <Button aria-label={t('review.discussion.previousComments', { thread: threadLabel })} disabled={disabled || paginationDisabled || notePage <= 1} onClick={() => updatePreservingScroll(() => setNotePages((current) => ({ ...current, [discussion.id]: notePage - 1 })))} size="small">{t('review.diff.page.previous')}</Button>
+                  <Button aria-label={t('review.discussion.previousComments', { thread: threadLabel })} disabled={disabled || paginationDisabled || notePage <= 1} onClick={() => updatePreservingScroll(() => setNotePages((current) => ({ ...current, [discussion.id]: notePage - 1 })))}>{t('review.diff.page.previous')}</Button>
                   <Typography color="textSecondary" variant="caption">{t('review.discussion.commentRange', { start: noteRangeStart(notePage, NOTES_PER_PAGE), end: noteRangeEnd(notePage, NOTES_PER_PAGE, notes.length), total: notes.length })}</Typography>
-                  <Button aria-label={t('review.discussion.nextComments', { thread: threadLabel })} disabled={disabled || paginationDisabled || notePage >= notePageCount} onClick={() => updatePreservingScroll(() => setNotePages((current) => ({ ...current, [discussion.id]: notePage + 1 })))} size="small">{t('review.diff.page.next')}</Button>
+                  <Button aria-label={t('review.discussion.nextComments', { thread: threadLabel })} disabled={disabled || paginationDisabled || notePage >= notePageCount} onClick={() => updatePreservingScroll(() => setNotePages((current) => ({ ...current, [discussion.id]: notePage + 1 })))}>{t('review.diff.page.next')}</Button>
                 </Row>
               ) : null}
             </Row> : null}
@@ -611,8 +611,8 @@ const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabl
           </Row>
           {own && !note.system ? (
             <Row className="note-actions" sx={{ flexShrink: 0, opacity: editing ? 1 : 0, transition: 'opacity 100ms', '@media (hover: none)': { opacity: 1 } }}>
-              <Tooltip title={t('review.note.editTooltip')}><IconButton aria-label={t('review.note.edit', { author: note.author.name, excerpt: plainExcerpt(shown.body, 30) })} disabled={disabled} onClick={() => setEditing(note.id)} ref={editButtonRef}><EditOutlinedIcon /></IconButton></Tooltip>
-              <Tooltip title={t('review.note.deleteTooltip')}><IconButton aria-label={t('review.note.delete', { author: note.author.name, excerpt: plainExcerpt(note.body, 30) })} disabled={disabled} onClick={() => void confirm({ cancelLabel: t('review.drafts.delete.cancel'), confirmLabel: t('review.drafts.delete.confirm'), destructive: true, message: plainExcerpt(note.body, 120), title: t('review.note.delete.title') }).then((ok) => { if (ok) void onDelete(note) })}><DeleteOutlineRoundedIcon /></IconButton></Tooltip>
+              <IconButton label={t('review.note.edit', { author: note.author.name, excerpt: plainExcerpt(shown.body, 30) })} disabled={disabled} onClick={() => setEditing(note.id)} ref={editButtonRef} tooltip={t('review.note.editTooltip')}><EditOutlinedIcon /></IconButton>
+              <IconButton label={t('review.note.delete', { author: note.author.name, excerpt: plainExcerpt(note.body, 30) })} disabled={disabled} onClick={() => void confirm({ cancelLabel: t('review.drafts.delete.cancel'), confirmLabel: t('review.drafts.delete.confirm'), destructive: true, message: plainExcerpt(note.body, 120), title: t('review.note.delete.title') }).then((ok) => { if (ok) void onDelete(note) })} tooltip={t('review.note.deleteTooltip')}><DeleteOutlineRoundedIcon /></IconButton>
             </Row>
           ) : null}
         </Bar>
@@ -692,7 +692,7 @@ function NoteEditor({ bufferKey, disabled, mentionParticipants, note, onClose, o
       <Row spacing={1} sx={{ justifyContent: 'flex-end' }}>
         <Typography color="textSecondary" sx={{ mr: 'auto' }} variant="caption">{t('review.editor.hint')}</Typography>
         <Button disabled={saving} onClick={() => void cancel()}>{t('review.editor.cancel')}</Button>
-        <Button disabled={!body.trim() || disabled || saving || uploading} onClick={() => void save()} variant="contained">{saving ? t('review.editor.saving') : t('review.editor.save')}</Button>
+        <Button disabled={!body.trim() || disabled || saving || uploading} onClick={() => void save()} kind="primary">{saving ? t('review.editor.saving') : t('review.editor.save')}</Button>
       </Row>
     </Stack>
   )

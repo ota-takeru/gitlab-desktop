@@ -215,5 +215,13 @@
   "mergeRequestState.merged": "Merged",
   "mergeRequestState.closed": "Closed",
   "mergeRequestState.locked": "Locked",
-  "mergeRequestState.unknown": "Unknown"
+  "mergeRequestState.unknown": "Unknown",
+  "ui.close": "閉じる",
+  "ui.clear": "クリア",
+  "ui.openOptions": "候補を開く",
+  "ui.closeOptions": "候補を閉じる",
+  "ui.showPath": "パスを表示",
+  "ui.loading": "読み込み中…",
+  "ui.noOptions": "候補がありません",
+  "ui.notifications": "通知"
 }

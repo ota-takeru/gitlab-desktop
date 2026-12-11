@@ -1,0 +1,144 @@
+# Target API of src/ui
+
+This document is the reference for building `src/ui` in the [migration from MUI to Base UI](base-ui-migration.md). It lists the components that `src/ui` provides, with their final props, and the names of the text and button roles.
+
+When code and this document disagree on a component's API, this document is the one to follow. It became authoritative with the decisions of `s0-confirm` in the migration plan. A prop that this document lacks is added here (`s0-confirm` (g)).
+
+It is the result of step `s0-api`, derived from how `src` used MUI at `fc48b7b`. Its counts are of JSX elements in `src`, tests excluded.
+
+Every component follows these rules:
+- It declares none of the props that D2 of the migration plan forbids.
+- It passes native attributes (`aria-*`, `data-*`, `id`, `title`, event handlers) to the element it renders.
+- It takes `ref` as a prop (React 19).
+- It takes `className` for layout only: the outer margins, the width, and the placement inside a flex or grid container (`s0-confirm` (a)). `Pressable` is the exception, as its note below says.
+- Its default size is the theme's: buttons and inputs are 32 px. Buttons are 24 px with `compact`, and inputs and Select are 28 px with `size="dense"`. MUI's `size="small"` equals the default, so the call-site codemods drop it.
+
+Base UI's portals need `isolation: isolate` on the root element. `s1-global-css` puts it there in the global CSS it adds.
+
+## Components
+
+A set of parts that work together, such as the Dialog parts, counts as one component. Of the 30 components, 20 wrap Base UI and 10 are the app's own.
+
+| # | `src/ui` component | Replaces | Built on | Props |
+|---|---|---|---|---|
+| 1 | `Button` | Button without `href` | Base UI `Button` | `kind?` (see "Buttons", default `plain`), `danger?`, `compact?`, `pressed?`, `tone?: 'muted' \| 'success'`, `icon?` (was `startIcon`), `endIcon?`, `type?: 'button' \| 'submit'`, `form?`, `disabled?`, `onClick?`, `autoFocus?`, `children` |
+| 2 | `ButtonLink` | Button with `href` | Base UI `Button` with `render={<a/>}` and `nativeButton={false}` | `href`, `kind?`, `icon?`, `endIcon?`, `external?` (adds `target="_blank" rel="noopener noreferrer"`), `children` |
+| 3 | `IconButton` | IconButton | Base UI `Button` | `label` (required, becomes `aria-label`), `children` (the icon), `tooltip?: ReactNode \| true`, `tone?: 'primary'`, `pressed?`, `edge?: 'start' \| 'end'` (pulls the button out by its own inset, toward that end of a field's adornment, as MUI's `edge` does), `compact?` (24 px), `floating?`, `fileInput?`, `type?`, `disabled?`, `onClick?`, `onMouseDown?`. Declares `--edge-inset` for `edgeRow`, whether or not `edge` is set |
+| 4 | `TextLink` | Link with `component="button"`, Link with `href` inside text | Own: an `<a>` when `href` is given, otherwise a `<button>` that looks like a text link | `onClick?`, `href?`, `external?`, `title?`, `tone?: 'inherit'`, `truncate?`, `children`. Underlined on hover |
+| 5 | `Pressable` | ButtonBase, CardActionArea | Base UI `Button` | `onClick`, `disabled?`, `focusableWhenDisabled?`, pointer and key events, `children`. A pressable area with no look. `ListRow` is built on it |
+| 6 | `Tag` | Static Chip, `LabelChip`, `StatusPill` | Own | `label`, `icon?`, `tone?: 'neutral' \| 'primary' \| 'success' \| 'warning' \| 'error'`, `filled?`, `mono?`, `onClick?`, `onRemove?`, `removeLabel?` (required with `onRemove`), `disabled?` |
+| 7 | `CountBadge` | Chip with `color="primary"` showing a count | Own | `count`, `label` (becomes `aria-label`), `icon?` |
+| 8 | `ToggleChip` | Chip with `aria-pressed` | Base UI `Toggle` | `pressed`, `onPressedChange`, `label`, `icon?`, `disabled?`, `busy?` |
+| 9 | `ToggleGroup` | ToggleButtonGroup | Base UI `ToggleGroup` | `value`, `onValueChange`, `label` (becomes `aria-label`), `disabled?`, `children` |
+| 10 | `ToggleGroupItem` | ToggleButton | Base UI `Toggle` | `value`, `label?`, `tooltip?`, `children` |
+| 11 | `Checkbox` | Checkbox in FormControlLabel | Base UI `Checkbox` | `checked`, `onCheckedChange`, `label?`, `disabled?` |
+| 12 | `Switch` | Switch in FormControlLabel | Base UI `Switch` | `checked`, `onCheckedChange`, `label?`, `disabled?` |
+| 13 | `RadioGroup`, `Radio` | RadioGroup, Radio in FormControlLabel | Base UI `RadioGroup`, `Radio` | RadioGroup: `value`, `onValueChange`, `label`. Radio: `value`, `label`, `disabled?` |
+| 14 | `Alert` | Alert | Own | `tone: 'info' \| 'success' \| 'warning' \| 'error'`, `action?`, `onClose?` (the close button's name comes from the app's messages), `icon?: ReactNode \| false`, `live?: 'assertive' \| 'polite'`, `children` |
+| 15 | `ToastViewport` | Snackbar in `Feedback.tsx` | Base UI `Toast` | `label` (required, from the app's messages) |
+| 16 | `Spinner` | CircularProgress | Own | `size?: 16 \| 20`, `label?` |
+| 17 | `Tooltip` | Tooltip | Base UI `Tooltip` | `content` (was `title`), `children` (rendered as the trigger), `side?: 'top' \| 'bottom' \| 'left' \| 'right'`, `align?: 'start' \| 'center' \| 'end'`, `delay?: 'normal' \| 'slow'` (600 ms is `slow`), `describes?` (was `describeChild`), `disabled?`, `open?`, `onOpenChange?` |
+| 18 | `Popover`, `PopoverTrigger`, `PopoverPopup` | Popover | Base UI `Popover` | Popover: `open?`, `onOpenChange?`. Trigger: renders its child. Popup: `side?`, `align?`, `sideOffset?`, `anchor?: RefObject<Element> \| VirtualElement`, `initialFocus?`, `finalFocus?`, `label?`, `width?: 'anchor'`, `children` |
+| 19 | `Menu`, `MenuTrigger`, `MenuPopup`, `MenuItem`, `MenuGroupLabel` | Menu, MenuList, MenuItem with `onClick` | Base UI `Menu` | Menu: `open?`, `onOpenChange?`, `onOpenChangeComplete?`. Popup: `side?`, `align?`, `anchor?`, `maxHeight?`. Item: `onClick`, `disabled?`, `closeOnClick?`, `lang?`. GroupLabel: the small heading in a menu |
+| 20 | `Dialog`, `DialogTitle`, `DialogBody`, `DialogActions` | Dialog and its parts | Base UI `Dialog` | Dialog: `open`, `onOpenChange`, `size?: 'sm' \| 'xs'` (full width by default), `dismissible?`. Title: `children`. Body: `dividers?` |
+| 21 | `NavList`, `NavListItem`, `NavListHeading` | List, ListItem, ListItemButton, ListItemText, ListItemIcon, ListSubheader | Own: `<ul>` with `Pressable` | NavList: `label?`, `dense?`, no padding by default. Item: `selected?`, `current?: boolean \| 'page' \| 'location'`, `icon?`, `primary`, `secondary?`, `onClick`, `disabled?`, `title?`. Heading: `children` |
+| 22 | `Tabs`, `Tab` | Tabs, Tab | Base UI `Tabs` | Tabs: `value`, `onValueChange`, `label`, `overflow?: 'scroll'`, `fill?`, `activateOnFocus?`. Tab: `value`, `label`, `icon?` (always before the label), `title?` |
+| 23 | `Field` | The label, `helperText` and `error` of TextField | Base UI `Field` | `label?`, `labelHidden?` (the label becomes `aria-label`), `description?`, `error?: ReactNode \| boolean`, `disabled?`, `children` (an Input, TextArea, Select or Combobox) |
+| 24 | `Input` | The input of TextField, InputAdornment | Base UI `Input` | `value`, `onValueChange?` or `onChange?`, `placeholder?`, `type?: 'text' \| 'password' \| 'date' \| 'search'`, `size?: 'dense'`, `leading?`, `trailing?`, `autoFocus?`, `autoComplete?`, `readOnly?`, `disabled?`, `onKeyDown?`. `ref` replaces `inputRef` |
+| 25 | `TextArea` | TextField with `multiline`, InputBase | Own: `Field.Control` rendering a `<textarea>` | `value`, `onValueChange`, `minRows?`, `maxRows?`, `placeholder?`, `disabled?`, `onKeyDown?` |
+| 26 | `Select`, `SelectItem` | Select, PillSelect, TextField with `select`, MenuItem with `value` | Base UI `Select` | Select: `value`, `onValueChange`, `items?`, `placeholder?`, `renderValue?`, `appearance?: 'field' \| 'pill'`, `size?: 'dense'`, `label?`, `disabled?`. Item: `value`, `mono?`, `children` |
+| 27 | `Combobox` | Autocomplete | Base UI `Combobox`, or React Aria's `useComboBox` | `items`, `value`, `onValueChange`, `multiple?`, `inputValue?`, `onInputValueChange?`, `itemToString` (was `getOptionLabel`), `isItemEqualToValue?`, `itemKey?`, `renderItem?`, `serverFiltered?` (Base UI `filter={null}`), `hideSelected?`, `loading?`, `loadingText?`, `emptyText?`, `onOpenChange?`, `autoHighlight?`, `disabled?`, `clearLabel?` |
+| 28 | `Breadcrumbs` | Breadcrumbs | Own | `label`, `maxItems?`, `children` |
+| 29 | Text components | Typography | Own | One component for each role in "Text roles". Each takes `as?` (`h1` to `h4`, `p`, `div`, `span`, `dt`, `dd`, `time`), `tone?: 'muted' \| 'disabled' \| 'primary' \| 'warning' \| 'error' \| 'success' \| 'inherit'` (was `color`; `textSecondary` is `muted`), `truncate?` (was `noWrap`), `id?`, `role?` |
+| 30 | `VisuallyHidden` | Hidden labels written with `sx` | Own | `children` |
+
+Notes on the components:
+- `IconButton`: `tooltip={true}` shows the label as the tooltip. The prop replaces the 35 Tooltips that wrap an IconButton.
+- `IconButton` `compact`: for a caption row or a tab. With `compact`, an icon that inherits the font size is 16 px.
+- `IconButton` `floating`: raised over the content beneath it, with a frame and a shadow. It cannot be combined with `compact`.
+- `TextLink` `href`: with `href`, `TextLink` renders an `<a>`. Use it for a link inside text, such as a user's name. `ButtonLink` is for a link that looks like a button.
+- `TextLink` `truncate`: keeps the text on one line and cuts it with an ellipsis. It works as `truncate` on the text components does.
+- `Pressable` has no look of its own. So its `className` gives the area's look, such as padding, hover and frame, as well as its layout. The layout-only rule for `className` applies only to the components that have a look. The colours in `Pressable`'s class come from the token properties, as in every module.
+- `IconButton` `fileInput`: the props of a hidden file input; the button then opens the file picker. With `fileInput`, the button renders as a `<label>` through `render={<label/>}` and `nativeButton={false}`. It then takes no `type`.
+- `ToggleGroup`: one value only, as every current use is `exclusive`. The component ignores MUI's `null` on a second click. `s2-actions-calls-toggles` checks that no caller relies on that `null`.
+- `Alert`: `live` defaults to `assertive`, as MUI's `role="alert"` does. The one Alert with `role="status"` becomes `polite`.
+- `ToastViewport`: `src/ui` also wraps `Toast.useToastManager`. `FeedbackProvider` and `useFeedback` keep their API. Their 4,000 and 8,000 ms go to `add({ timeout })`.
+- `Tooltip`: Base UI names nothing, so the component sets `aria-label` on the trigger, or `aria-describedby` with `describes`.
+- `Dialog`: the manual `aria-labelledby` and `id` go away. Whether Base UI links the title by itself was not checked. In the actions, cancel is `plain`, confirm is `primary`, and a destructive confirm is `primary` with `danger`.
+- `Tabs`: Base UI has no scroll buttons. `s2-navigation-internals` builds them or drops them, within D5 of the migration plan.
+- `TextArea`: whether WebView2 supports `field-sizing: content` was not checked. If it does not, the component measures the height.
+- `Combobox`: the label, error and description go on the outer `Field`. `s2-inputs-internals` chooses between the two foundations (`s0-confirm` (e)). `loadingText` and `emptyText` default to the app's messages (see "Texts from the app's messages").
+- `Breadcrumbs`: the expand button's name comes from the app's messages. Its only use is in `CodeBrowser`, so `s2-navigation-calls` may put it into `src/features/projects` instead.
+
+The search field with chips (`ConditionSearchField`) is not in the table, because it is built as `s0-confirm` (b) decides.
+
+## Text roles
+
+Typography's variants become the following 14 roles. The sizes stay those of the theme variant in the second column.
+
+| Role | Size (variant) | Where | How a codemod tells it |
+|---|---|---|---|
+| `PaneTitle` | h1 | Pane and screen headings | `variant="h1"` |
+| `SectionHeading` | h2, h3 | Section headings | `variant="h2"` or `"h3"`. h3 gets `as="h3"` |
+| `GroupLabel` | overline | Small headings in lists and panels | `variant="overline"` |
+| `ItemTitle` | `size="md"` is 15 px (subtitle1), `size="sm"` is 13 px (body2) | Titles of rows and cards | One of: body2 or body1 with `fontWeight`; body2 with `noWrap`; subtitle1; subtitle2 |
+| `Body` | body2 | Body text of dialogs and panels | body2 with no color and no weight |
+| `Lead` | body1 | The opening text of a screen | body1 with `textSecondary` |
+| `Hint` | caption, or body2 muted | Explanations under a section or a field | Wrapping text whose parent is a Stack or Box |
+| `Meta` | caption muted | Metadata of a row: path, ref, count, relative time | caption with `noWrap`, or caption whose parent is `Row`, `Bar`, `ListRow` or `ListItemButton` |
+| `StatusText` | caption or body2 (`size?: 'sm' \| 'md'`) | Loading, no match, failure | `role="status"` or `"note"` |
+| `TermLabel` | caption | Terms of a definition list | `component="dt"` |
+| `TermValue` | body2 | Values of a definition list | `component="dd"` |
+| `Code` | code | Code fragments | `variant="code"` |
+| `IconCount` | iconCount | A count over an icon | `variant="iconCount"` |
+| `MockText` | No variant (body1) | Text of the mock screens | In `src/components/mock/` or a `Mock*.tsx` file. Not needed if the mock screens are removed before stage 3 |
+
+caption splits the most. A caption becomes one of four roles:
+- `StatusText` when it has a role
+- `Meta` when it has `noWrap` or a row parent
+- `TermLabel` when it is a `dt`
+- `Hint` when it wraps under a Stack or Box
+
+When the parent is a Box, the attributes cannot tell `Meta` from `Hint`. In the rows of `src/features/mergeRequests` it is usually `Meta`, and in panels and dialogs usually `Hint`.
+
+Hints come in 13 px (body2) and 12 px (caption). Making them one size changes the screens. So the stage 3 step that converts them decides whether to do it, within D5 of the migration plan.
+
+A codemod can decide the role of 368 of the 536 Typography elements (69%):
+
+| Decided by | Elements | Share |
+|---|---|---|
+| The attributes alone | 274 | 51% |
+| Also the parent element, or `fontWeight` in `sx` | 94 | 18% |
+| A person | 167 | 31% |
+| Rewritten by hand: `RelativeTime` passes its variant as a prop | 1 | 0% |
+
+Of the 167 that a person decides, 112 are captions that are `Meta` or `Hint`, and 34 are muted body2 that are `Body` or `Hint`.
+
+These counts are rough. A codemod that reads the parent from the AST should decide more. For the elements a person decides, the codemod marks them as "`Meta` or `Hint`" and lists them for review.
+
+## Buttons
+
+`Button` and `ButtonLink` take one `kind`:
+
+| `kind` | MUI now | Use |
+|---|---|---|
+| `primary` | `contained` | The main action: confirm, send, save, connect, the way out of an empty state |
+| `secondary` | `outlined` with no color | An action beside the main one: retry, open settings, clear the cache |
+| `plain` (default) | `text` or no variant, with no color | An action with no frame: paging, cancel, actions inside a row, reply |
+| `neutral` | No variant or `outlined`, with `color="inherit"` | An action in a bar or a toast that takes the surrounding text color |
+| `quiet` | `quiet` | Text that can be pressed, with a pencil after it: 24 px, muted, darker on hover |
+
+Three props combine with `kind`:
+- `danger` replaces `color="error"`. It marks an action that cannot be undone, and goes with `primary`, `secondary` or `plain`.
+- `compact` replaces `size="dense"`. It makes the button 24 px, for buttons in a caption row.
+- `pressed` replaces `aria-pressed` and the switch between `contained` and `outlined`. It sets `aria-pressed` and shows the button pressed.
+
+`tone` keeps two looks that no kind gives: `muted` puts the label and the frame in the muted colours (the discard of a draft, `ResolveToggle` while unresolved), and `success` shows `ResolveToggle`'s resolved state. `color="success"` on `ResolveToggle` and `color="primary"` on one button are expected to become `pressed`. `ResolveToggle` means "resolved", so it may look like a `Tag` (which replaces `StatusPill`) instead. `s2-actions-internals` decides this, within D5 of the migration plan.
+
+## Texts from the app's messages
+
+Today, the MUI locale in `src/App.tsx` (`muiLocales`) gives the app the names of five buttons (Alert's close, Autocomplete's clear, open and close, and Breadcrumbs' expand) and Autocomplete's loading and no-options texts.
+
+The `src/ui` components set these texts themselves from shared keys in `src/i18n/messages/*/common.json`. `s1-ui-setup` adds the keys `ui.close`, `ui.clear`, `ui.openOptions`, `ui.closeOptions`, `ui.showPath`, `ui.loading` and `ui.noOptions` to all 10 locales. It also adds `ui.notifications`. `ToastViewport` passes this label to Base UI in place of Base UI's English label.
+
+MUI's translations can serve as a reference. MUI is under the MIT license, so check what the license requires before copying them. `s4-theme` removes `muiLocales`.

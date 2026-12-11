@@ -1,10 +1,11 @@
-import CommitRoundedIcon from '@mui/icons-material/CommitRounded'
-import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded'
-import KeyboardReturnRoundedIcon from '@mui/icons-material/KeyboardReturnRounded'
-import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
+import CommitRoundedIcon from '../../ui/icons/CommitRounded'
+import HistoryRoundedIcon from '../../ui/icons/HistoryRounded'
+import KeyboardReturnRoundedIcon from '../../ui/icons/KeyboardReturnRounded'
+import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
+import { Button } from '../../ui/Button'
+import { ButtonLink } from '../../ui/ButtonLink'
+import { IconButton } from '../../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
@@ -81,7 +82,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
   useFocusSearchShortcut(inputRef)
 
   if (!session) {
-    return <PaneEmpty description={t('project.connect.history')} title={t('project.connect.title')}><Button href="#client/settings" variant="contained">{t('project.connect.openSettings')}</Button></PaneEmpty>
+    return <PaneEmpty description={t('project.connect.history')} title={t('project.connect.title')}><ButtonLink href="#client/settings" kind="primary">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty>
   }
 
   const commits = result.data ?? []
@@ -105,7 +106,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
     /></Suspense> : null}
     <Box sx={{ display: sha ? 'none' : 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
       <PaneHeader
-        actions={<Tooltip title={t('project.refresh')}><span><IconButton aria-label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>}
+        actions={<Tooltip title={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>}
         navigation={navigation}
         title={t('project.history.title', { project: projectName })}
       >
@@ -118,7 +119,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
       <PaneStatus announcement={result.data && !result.previous ? t('project.history.announcement', { count: commits.length, page }) : null}>{result.data && !result.previous ? <>{t('project.status.fetched', { count: commits.length })}{hasPages ? ` · ${t('project.status.page', { page })}` : ''}{freshness}</> : result.loading || result.previous ? t('project.history.loading') : null}</PaneStatus>
       <Box aria-busy={result.previous} sx={paneResultsSx(result.previous)}>
         <ProjectFetchAlerts error={result.error} failed={result.error?.message ?? ''} hasData={Boolean(result.data)} onRetry={result.refresh} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })} />
-        {result.data && commits.length === 0 ? <PaneEmpty description={path ? t('project.history.noMatch.description', { path }) : t('project.history.empty.description')} icon={<HistoryRoundedIcon fontSize="inherit" />} title={path ? t('project.history.noMatch.title') : t('project.history.empty.title')}>{path ? <Button onClick={() => onNavigate({ ref })} variant="outlined">{t('project.history.clearPath')}</Button> : null}</PaneEmpty> : null}
+        {result.data && commits.length === 0 ? <PaneEmpty description={path ? t('project.history.noMatch.description', { path }) : t('project.history.empty.description')} icon={<HistoryRoundedIcon fontSize="inherit" />} title={path ? t('project.history.noMatch.title') : t('project.history.empty.title')}>{path ? <Button onClick={() => onNavigate({ ref })} kind="secondary">{t('project.history.clearPath')}</Button> : null}</PaneEmpty> : null}
         {commits.length ? <Box aria-label={t('project.history.label')} onKeyDown={moveListRowFocus} role="group">
           {groupByDay(commits).map((group) => <Box aria-label={group.label} component="section" key={group.commits[0].id}>
             <Typography color="textSecondary" component="div" sx={{ ...hairline('bottom'), bgcolor: 'background.default', position: 'sticky', px: paneGutter, py: 0.5, top: 0, zIndex: 1 }} variant="caption">{group.label}</Typography>
@@ -144,7 +145,7 @@ function PathFilter({ inputRef, onApply, path }: { inputRef: React.RefObject<HTM
       placeholder={t('project.history.pathPlaceholder')}
       slotProps={{
         htmlInput: { 'aria-label': t('project.history.pathLabel') },
-        input: { endAdornment: <InputAdornment position="end"><Tooltip title={t('project.search.submitTooltip')}><IconButton aria-label={t('project.search.submit')} edge="end" type="submit"><KeyboardReturnRoundedIcon /></IconButton></Tooltip></InputAdornment> },
+        input: { endAdornment: <InputAdornment position="end"><IconButton label={t('project.search.submit')} edge="end" type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton></InputAdornment> },
       }}
       value={draft}
     />

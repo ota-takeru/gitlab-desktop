@@ -1,17 +1,17 @@
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import MenuOpenRoundedIcon from '@mui/icons-material/MenuOpenRounded'
-import MenuRoundedIcon from '@mui/icons-material/MenuRounded'
-import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined'
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
-import SourceOutlinedIcon from '@mui/icons-material/SourceOutlined'
-import LinkRoundedIcon from '@mui/icons-material/LinkRounded'
+import ArrowBackRoundedIcon from '../ui/icons/ArrowBackRounded'
+import MenuOpenRoundedIcon from '../ui/icons/MenuOpenRounded'
+import MenuRoundedIcon from '../ui/icons/MenuRounded'
+import RateReviewOutlinedIcon from '../ui/icons/RateReviewOutlined'
+import SettingsOutlinedIcon from '../ui/icons/SettingsOutlined'
+import SourceOutlinedIcon from '../ui/icons/SourceOutlined'
+import LinkRoundedIcon from '../ui/icons/LinkRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../ui/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../ui/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import MenuItem from '@mui/material/MenuItem'
@@ -23,7 +23,6 @@ import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import useMediaQuery from '@mui/material/useMediaQuery'
 import { focusManager, QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 
@@ -47,6 +46,7 @@ import { clearLocalDrafts } from '../lib/localDrafts'
 import { getRuntimeInfo, isTauri } from '../lib/runtime'
 import type { UnsentTarget } from '../lib/windowSafety'
 import type { GitLabCommandError, GitLabSnapshot, MergeRequest, Project } from '../types/gitlab'
+import { useMediaQuery } from '../ui/useMediaQuery'
 import type { ColorMode, ColorPreference } from './colorMode'
 import { reportGitLabConnectivity, resetGitLabConnectivity, useGitLabConnectivity } from './connectivity'
 import { KeyboardShortcutsDialog } from './KeyboardShortcutsDialog'
@@ -592,7 +592,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
     navigate(last.route, last.params)
   }
   // Opening by URL is a one-off action of the MR list, beside its title.
-  const hubActions = hubTab ? <Tooltip title={t('app.openUrl.tooltip')}><IconButton aria-label={t('app.openUrl.label')} onClick={() => setOpenUrlDialog(true)}><LinkRoundedIcon /></IconButton></Tooltip> : undefined
+  const hubActions = hubTab ? <IconButton label={t('app.openUrl.label')} onClick={() => setOpenUrlDialog(true)} tooltip={t('app.openUrl.tooltip')}><LinkRoundedIcon /></IconButton> : undefined
   // A project's screen shows its name over tabs for its MRs, its history, its code and its branches.
   const projectTab = route === 'overview' || route === 'history' || route === 'branches' || route === 'code' ? route : route === 'mrs' && hubTab === null && params.projectId && params.projectName ? 'mrs' : null
   const projectBase = { projectId: params.projectId, projectName: params.projectName ?? t('project.fallbackName', { id: params.projectId }), ...(params.projectUrl ? { projectUrl: params.projectUrl } : {}) }
@@ -631,7 +631,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
           <Row sx={{ justifyContent: navCollapsed ? 'center' : 'flex-start', minHeight: 36, mb: 1 }}>
             <Tooltip placement="right" title={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}>
               <IconButton
-                aria-label={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}
+                label={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}
                 onClick={() => { stopPeek(); toggleSidebar() }}
               >
                 {sidebarIsCollapsed ? <MenuRoundedIcon /> : <MenuOpenRoundedIcon />}
@@ -660,7 +660,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
         </>}
         </PeekingNavigation>
         <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0 }}>
-          {awaitingReauth ? <Alert action={<Button color="inherit" onClick={() => setReconnectOpen(true)} size="small" variant="outlined">{t('app.reauth.reconnect')}</Button>} severity="warning" sx={{ borderRadius: 0, flexShrink: 0 }}>
+          {awaitingReauth ? <Alert action={<Button kind="neutral" onClick={() => setReconnectOpen(true)}>{t('app.reauth.reconnect')}</Button>} severity="warning" sx={{ borderRadius: 0, flexShrink: 0 }}>
             {t('app.reauth.alert')}
           </Alert> : null}
           <Dialog aria-labelledby="gitlab-connection-title" fullWidth maxWidth="sm" onClose={() => setReconnectOpen(false)} open={reconnectOpen && !session}>
@@ -921,7 +921,7 @@ function SettingsView({ autoInstallAllowed, colorPreference, onColorPreferenceCh
     <SettingsSection description={t('settings.shortcuts.description')} id="settings-shortcuts" title={t('settings.shortcuts.title')}>
       <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
         <Typography color="textSecondary" variant="body2">{t('settings.shortcuts.hint')}</Typography>
-        <Button onClick={onShowShortcuts} variant="outlined">{t('settings.shortcuts.show')}</Button>
+        <Button onClick={onShowShortcuts} kind="secondary">{t('settings.shortcuts.show')}</Button>
       </Stack>
     </SettingsSection>
     <SettingsSection description={t('settings.data.description')} id="settings-data" title={t('settings.data.title')}><CacheSettings sessionId={session?.id ?? null} /></SettingsSection>
@@ -970,8 +970,8 @@ function CacheSettings({ sessionId }: { sessionId: string | null }) {
     <Dialog aria-labelledby="discard-inputs-title" open={discarding}><DialogTitle id="discard-inputs-title">{t('settings.data.discard.progressTitle')}</DialogTitle><DialogContent><Typography variant="body2">{t('settings.data.discard.progress')}</Typography></DialogContent></Dialog>
     <Typography color="textSecondary" variant="body2">{t('settings.data.note')}</Typography>
     <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-      <Button disabled={!sessionId} onClick={() => void clear()} variant="outlined">{t('settings.data.clearCache')}</Button>
-      <Button color="error" disabled={discarding} onClick={() => void discardInputs()} variant="outlined">{t('settings.data.discard.button')}</Button>
+      <Button disabled={!sessionId} onClick={() => void clear()} kind="secondary">{t('settings.data.clearCache')}</Button>
+      <Button kind="secondary" danger disabled={discarding} onClick={() => void discardInputs()}>{t('settings.data.discard.button')}</Button>
     </Row>
     {status ? <Typography color="textSecondary" role="status" variant="caption">{status}</Typography> : null}
   </Stack>
@@ -1006,8 +1006,8 @@ const MergeRequestRoute = memo(function MergeRequestRoute({ backLabel, focusNote
     const failure = describeMergeRequestFailure(lookup.error)
     return <PaneEmpty description={failure.description} title={failure.title}>
       <Row spacing={1}>
-        {failure.retry ? <Button onClick={lookup.refresh} variant="outlined">{t('app.mergeRequest.retry')}</Button> : null}
-        <Button onClick={onBack} startIcon={<ArrowBackRoundedIcon />}>{backLabel}</Button>
+        {failure.retry ? <Button onClick={lookup.refresh} kind="secondary">{t('app.mergeRequest.retry')}</Button> : null}
+        <Button onClick={onBack} icon={<ArrowBackRoundedIcon />}>{backLabel}</Button>
       </Row>
     </PaneEmpty>
   }

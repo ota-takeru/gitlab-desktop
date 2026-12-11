@@ -1,0 +1,20 @@
+/*
+ * Placement of a component inside its flex parent, for the className that src/ui components take for layout
+ * only (s0-confirm (a) of docs/base-ui-migration.md).
+ */
+.alignStart {
+  align-self: flex-start;
+}
+
+.alignEnd {
+  align-self: flex-end;
+}
+
+.noShrink {
+  flex-shrink: 0;
+}
+
+/* Pushes the item and those after it to the end of the row. */
+.pushEnd {
+  margin-inline-start: auto;
+}

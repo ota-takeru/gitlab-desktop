@@ -1,13 +1,13 @@
-import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined'
-import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
-import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined'
-import ReplyOutlinedIcon from '@mui/icons-material/ReplyOutlined'
-import UndoOutlinedIcon from '@mui/icons-material/UndoOutlined'
+import CheckCircleOutlineOutlinedIcon from '../../ui/icons/CheckCircleOutlineOutlined'
+import DeleteOutlineOutlinedIcon from '../../ui/icons/DeleteOutlineOutlined'
+import EditOutlinedIcon from '../../ui/icons/EditOutlined'
+import ExpandMoreOutlinedIcon from '../../ui/icons/ExpandMoreOutlined'
+import ForumOutlinedIcon from '../../ui/icons/ForumOutlined'
+import ReplyOutlinedIcon from '../../ui/icons/ReplyOutlined'
+import UndoOutlinedIcon from '../../ui/icons/UndoOutlined'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../../ui/Button'
 import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
 import Dialog from '@mui/material/Dialog'
@@ -16,7 +16,7 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogContentText from '@mui/material/DialogContentText'
 import DialogTitle from '@mui/material/DialogTitle'
 import Divider from '@mui/material/Divider'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
@@ -149,19 +149,19 @@ function DiscussionCard({
           </Box>
           <Box sx={{ flex: 1 }} />
           {canEditRoot ? (
-            <IconButton aria-label="コメントを編集" onClick={() => beginEdit('root', discussion.body)} size="small">
+            <IconButton label="コメントを編集" onClick={() => beginEdit('root', discussion.body)}>
               <EditOutlinedIcon sx={{ fontSize: 16 }} />
             </IconButton>
           ) : null}
           {canDeleteRoot ? (
-            <IconButton aria-label="コメントを削除" onClick={() => setDeleteTarget('root')} size="small">
+            <IconButton label="コメントを削除" onClick={() => setDeleteTarget('root')}>
               <DeleteOutlineOutlinedIcon sx={{ fontSize: 16 }} />
             </IconButton>
           ) : null}
           {isThread ? (
             isResolved ? <Chip icon={<CheckCircleOutlineOutlinedIcon />} label="解決済み" size="small" color="success" sx={{ fontSize: 'caption.fontSize', height: 22 }} /> : <Chip label="未解決" size="small" color="warning" sx={{ fontSize: 'caption.fontSize', height: 22 }} />
           ) : null}
-          <IconButton aria-label={expanded ? '議論を折りたたむ' : '議論を展開する'} onClick={() => setExpanded((current) => !current)} size="small">
+          <IconButton label={expanded ? '議論を折りたたむ' : '議論を展開する'} onClick={() => setExpanded((current) => !current)}>
             <ExpandMoreOutlinedIcon sx={{ fontSize: 17, transform: expanded ? 'rotate(180deg)' : undefined, transition: 'transform 120ms ease' }} />
           </IconButton>
         </Stack>
@@ -202,12 +202,12 @@ function DiscussionCard({
                         <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{reply.author.handle} · {reply.createdAt}{reply.edited ? ' · 編集済み' : ''}</Typography>
                         <Box sx={{ flex: 1 }} />
                         {canEditReply ? (
-                          <IconButton aria-label="返信を編集" onClick={() => beginEdit(replyTarget, reply.body)} size="small">
+                          <IconButton label="返信を編集" onClick={() => beginEdit(replyTarget, reply.body)}>
                             <EditOutlinedIcon sx={{ fontSize: 15 }} />
                           </IconButton>
                         ) : null}
                         {canDeleteReply ? (
-                          <IconButton aria-label="返信を削除" onClick={() => setDeleteTarget(replyTarget)} size="small">
+                          <IconButton label="返信を削除" onClick={() => setDeleteTarget(replyTarget)}>
                             <DeleteOutlineOutlinedIcon sx={{ fontSize: 15 }} />
                           </IconButton>
                         ) : null}
@@ -231,11 +231,11 @@ function DiscussionCard({
             ) : null}
             <Divider />
             <Stack direction="row" spacing={0.5}>
-              <Button aria-label={`${discussion.author.name}の議論に返信`} onClick={() => onReply(discussion.id)} size="small" startIcon={<ReplyOutlinedIcon />} sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.75 }}>
+              <Button aria-label={`${discussion.author.name}の議論に返信`} onClick={() => onReply(discussion.id)} compact icon={<ReplyOutlinedIcon />}>
                 返信
               </Button>
               {isThread ? (
-                <Button aria-label={isResolved ? '議論を再開' : '議論を解決'} onClick={() => onToggleResolved(discussion.id)} size="small" startIcon={isResolved ? <UndoOutlinedIcon /> : <CheckCircleOutlineOutlinedIcon />} sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.75 }}>
+                <Button aria-label={isResolved ? '議論を再開' : '議論を解決'} onClick={() => onToggleResolved(discussion.id)} compact icon={isResolved ? <UndoOutlinedIcon /> : <CheckCircleOutlineOutlinedIcon />}>
                   {isResolved ? '再開' : '解決'}
                 </Button>
               ) : null}
@@ -253,7 +253,7 @@ function DiscussionCard({
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(undefined)}>キャンセル</Button>
-          <Button color="error" onClick={confirmDelete} variant="contained">削除を確定</Button>
+          <Button kind="primary" danger onClick={confirmDelete}>削除を確定</Button>
         </DialogActions>
       </Dialog>
     </Paper>
@@ -303,8 +303,8 @@ function NoteEditor({
         sx={{ '& .MuiInputBase-root': { fontSize: 'body2.fontSize', lineHeight: 1.6, p: 1 } }}
       />
       <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
-        <Button aria-label="編集をキャンセル" onClick={onCancel} size="small" sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.8 }}>キャンセル</Button>
-        <Button aria-label="編集を保存" disabled={!value.trim()} onClick={onSave} size="small" sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 0.8 }} variant="contained">保存</Button>
+        <Button aria-label="編集をキャンセル" onClick={onCancel} compact>キャンセル</Button>
+        <Button aria-label="編集を保存" disabled={!value.trim()} onClick={onSave} kind="primary" compact>保存</Button>
       </Stack>
     </Stack>
   )

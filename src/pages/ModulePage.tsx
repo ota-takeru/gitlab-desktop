@@ -1,6 +1,6 @@
-import MergeTypeOutlinedIcon from '@mui/icons-material/MergeTypeOutlined'
-import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined'
-import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined'
+import MergeTypeOutlinedIcon from '../ui/icons/MergeTypeOutlined'
+import ReportProblemOutlinedIcon from '../ui/icons/ReportProblemOutlined'
+import TimelineOutlinedIcon from '../ui/icons/TimelineOutlined'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 

@@ -1,12 +1,14 @@
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import KeyboardArrowLeftRoundedIcon from '@mui/icons-material/KeyboardArrowLeftRounded'
-import KeyboardArrowRightRoundedIcon from '@mui/icons-material/KeyboardArrowRightRounded'
-import LaunchRoundedIcon from '@mui/icons-material/LaunchRounded'
-import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
+import ArrowBackRoundedIcon from '../../ui/icons/ArrowBackRounded'
+import KeyboardArrowLeftRoundedIcon from '../../ui/icons/KeyboardArrowLeftRounded'
+import KeyboardArrowRightRoundedIcon from '../../ui/icons/KeyboardArrowRightRounded'
+import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
+import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
+import { Button } from '../../ui/Button'
+import { TextLink } from '../../ui/TextLink'
+import place from '../../ui/place.module.css'
+import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -93,17 +95,17 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
   return <Box onKeyDown={onKeyDown} ref={rootRef} sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, outline: 'none' }} tabIndex={-1}>
     <PaneHeader
       actions={<>
-        {projectUrl ? <Tooltip title={t('project.history.openInGitLab')}><IconButton aria-label={t('project.history.openInGitLab')} onClick={openInGitLab}><LaunchRoundedIcon /></IconButton></Tooltip> : null}
-        <Tooltip title={t('project.refresh')}><span><IconButton aria-label={t('project.refresh')} disabled={commit.loading || commit.refreshing} onClick={refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+        {projectUrl ? <IconButton label={t('project.history.openInGitLab')} onClick={openInGitLab} tooltip><LaunchRoundedIcon /></IconButton> : null}
+        <Tooltip title={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={commit.loading || commit.refreshing} onClick={refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
       </>}
       navigation={navigation}
       title={commit.data?.title || t('project.history.title', { project: projectName })}
     >
       <Bar spacing={0.5}>
-        <Button onClick={onBack} startIcon={<ArrowBackRoundedIcon />}>{t('project.history.back')}</Button>
+        <Button onClick={onBack} icon={<ArrowBackRoundedIcon />}>{t('project.history.back')}</Button>
         {newer || older ? <Row spacing={0.25} sx={{ ml: 'auto !important' }}>
-          <Tooltip title={t('project.history.newer')}><span><IconButton aria-label={t('project.history.newer')} disabled={!newer} onClick={() => { if (newer) onSelect(newer) }}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
-          <Tooltip title={t('project.history.older')}><span><IconButton aria-label={t('project.history.older')} disabled={!older} onClick={() => { if (older) onSelect(older) }}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
+          <Tooltip title={t('project.history.newer')}><span><IconButton label={t('project.history.newer')} disabled={!newer} onClick={() => { if (newer) onSelect(newer) }}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
+          <Tooltip title={t('project.history.older')}><span><IconButton label={t('project.history.older')} disabled={!older} onClick={() => { if (older) onSelect(older) }}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
         </Row> : null}
       </Bar>
     </PaneHeader>
@@ -115,7 +117,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
         {commit.data ? <Typography color="textSecondary" variant="caption"><Box component="span" sx={{ fontFamily: 'code.fontFamily', verticalAlign: 'top' }}>{shortSha(sha)}</Box> · {commit.data.authorName || t('review.blame.unknownAuthor')} · {formatAbsoluteTime(commit.data.committedAt ?? commit.data.createdAt)}</Typography> : null}
         {related.data?.length ? <Row spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
           <Typography color="textSecondary" variant="caption">{t('review.blame.relatedMrs')}</Typography>
-          {related.data.map((mr) => <Button key={`${mr.projectId}:${mr.iid}`} onClick={() => onOpenMergeRequest?.({ iid: mr.iid, projectId: mr.projectId })} size="small" sx={{ justifyContent: 'flex-start', textAlign: 'left' }}>!{mr.iid} {mr.title}</Button>)}
+          {related.data.map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => onOpenMergeRequest?.({ iid: mr.iid, projectId: mr.projectId })}>!{mr.iid} {mr.title}</TextLink>)}
         </Row> : null}
         {openError ? <Alert severity="warning">{t('project.branches.openFailed', { message: openError })}</Alert> : null}
       </Stack>

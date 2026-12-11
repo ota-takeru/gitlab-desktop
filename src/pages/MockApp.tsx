@@ -1,21 +1,23 @@
-import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import FavoriteBorderOutlinedIcon from '@mui/icons-material/FavoriteBorderOutlined'
-import FavoriteOutlinedIcon from '@mui/icons-material/FavoriteOutlined'
-import FilterAltOutlinedIcon from '@mui/icons-material/FilterAltOutlined'
-import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined'
-import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined'
-import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined'
-import TextSnippetOutlinedIcon from '@mui/icons-material/TextSnippetOutlined'
+import AddOutlinedIcon from '../ui/icons/AddOutlined'
+import ArrowBackRoundedIcon from '../ui/icons/ArrowBackRounded'
+import FavoriteBorderOutlinedIcon from '../ui/icons/FavoriteBorderOutlined'
+import FavoriteOutlinedIcon from '../ui/icons/FavoriteOutlined'
+import FilterAltOutlinedIcon from '../ui/icons/FilterAltOutlined'
+import FolderOpenOutlinedIcon from '../ui/icons/FolderOpenOutlined'
+import HistoryOutlinedIcon from '../ui/icons/HistoryOutlined'
+import SearchOutlinedIcon from '../ui/icons/SearchOutlined'
+import TextSnippetOutlinedIcon from '../ui/icons/TextSnippetOutlined'
 import Avatar from '@mui/material/Avatar'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../ui/Button'
+import place from '../ui/place.module.css'
 import Card from '@mui/material/Card'
-import CardActionArea from '@mui/material/CardActionArea'
+import { Pressable } from '../ui/Pressable'
+import overview from './OverviewPage.module.css'
 import CardContent from '@mui/material/CardContent'
 import Chip from '@mui/material/Chip'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
@@ -24,7 +26,6 @@ import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
-import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo, useState } from 'react'
 
@@ -476,7 +477,7 @@ function ProjectScopeBar({ onBack, project }: { onBack: () => void; project?: (t
   if (!project) return null
   return (
     <Box sx={{ alignItems: 'center', bgcolor: 'background.default', borderBottom: 1, borderColor: 'divider', display: 'flex', flexShrink: 0, minHeight: 40, minWidth: 0, px: 1 }}>
-      <Button aria-label={`${project.name} に戻る`} onClick={onBack} size="small" startIcon={<ArrowBackRoundedIcon />} sx={{ flexShrink: 0, fontSize: 'caption.fontSize', minWidth: 0, px: 0.5, textTransform: 'none' }}>
+      <Button aria-label={`${project.name} に戻る`} className={place.noShrink} compact icon={<ArrowBackRoundedIcon />} onClick={onBack}>
         {project.name} に戻る
       </Button>
       <Typography color="textSecondary" noWrap sx={{ fontSize: 'caption.fontSize', ml: 0.75, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -509,7 +510,7 @@ function ProjectsView({ favoriteOverrides, onOpenProject, onToggleFavorite, proj
             const openMrCount = mockMergeRequests.filter((mergeRequest) => mergeRequest.projectId === project.id && mergeRequest.state === 'open').length
             return (
               <Card component="article" key={project.id} sx={{ position: 'relative' }} variant="outlined">
-                <CardActionArea onClick={() => onOpenProject(project.id)} sx={{ height: '100%' }}>
+                <Pressable className={overview.open} onClick={() => onOpenProject(project.id)}>
                   <CardContent sx={{ p: 2 }}>
                     <Stack spacing={1.3}>
                       <Stack direction="row" sx={{ alignItems: 'start' }}>
@@ -528,12 +529,10 @@ function ProjectsView({ favoriteOverrides, onOpenProject, onToggleFavorite, proj
                       </Stack>
                     </Stack>
                   </CardContent>
-                </CardActionArea>
-                <Tooltip title={favorite ? 'お気に入りを外す' : 'お気に入りに追加'}>
-                  <IconButton aria-label={favorite ? `${project.name}をお気に入りから外す` : `${project.name}をお気に入りに追加`} onClick={() => onToggleFavorite(project.id)} size="small" sx={{ position: 'absolute', right: 9, top: 9, zIndex: 1 }}>
+                </Pressable>
+                <Box sx={{ position: 'absolute', right: 9, top: 9, zIndex: 1 }}><IconButton label={favorite ? `${project.name}をお気に入りから外す` : `${project.name}をお気に入りに追加`} onClick={() => onToggleFavorite(project.id)} tooltip={favorite ? 'お気に入りを外す' : 'お気に入りに追加'}>
                     {favorite ? <FavoriteOutlinedIcon color="warning" sx={{ fontSize: 18 }} /> : <FavoriteBorderOutlinedIcon sx={{ fontSize: 18 }} />}
-                  </IconButton>
-                </Tooltip>
+                  </IconButton></Box>
               </Card>
             )
           })}
@@ -596,7 +595,7 @@ function MockCatalogView({ onBackToReview }: { onBackToReview: () => void }) {
             <Typography component="h1" sx={{ fontSize: 24, fontWeight: 'fontWeightBold', letterSpacing: '-0.03em', mt: 0.5 }}>レビューUIカタログ</Typography>
             <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize', mt: 0.5 }}>モックで使う状態と密度を揃えるための、共有パターンの確認画面です。</Typography>
           </Box>
-          <Button onClick={onBackToReview} size="small" startIcon={<ArrowBackRoundedIcon />} sx={{ fontSize: 'caption.fontSize' }} variant="outlined">レビューに戻る</Button>
+          <Button onClick={onBackToReview} kind="secondary" compact icon={<ArrowBackRoundedIcon />}>レビューに戻る</Button>
         </Stack>
         <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))', xs: '1fr' } }}>
           <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>
@@ -617,7 +616,7 @@ function MockCatalogView({ onBackToReview }: { onBackToReview: () => void }) {
             <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>入力の状態</Typography>
             <Stack spacing={0.8} sx={{ mt: 1.25 }}>
               <TextField disabled label="未接続" placeholder="GitLab接続後に利用" size="small" />
-              <Button disabled startIcon={<AddOutlinedIcon />} variant="contained">コメントを投稿</Button>
+              <Button disabled icon={<AddOutlinedIcon />} kind="primary">コメントを投稿</Button>
             </Stack>
           </Paper>
           <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>

@@ -1,17 +1,17 @@
-import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined'
-import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded'
-import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
-import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded'
+import CheckCircleOutlineRoundedIcon from '../ui/icons/CheckCircleOutlineRounded'
+import CloseRoundedIcon from '../ui/icons/CloseRounded'
+import DownloadOutlinedIcon from '../ui/icons/DownloadOutlined'
+import ErrorOutlineRoundedIcon from '../ui/icons/ErrorOutlineRounded'
+import ScheduleRoundedIcon from '../ui/icons/ScheduleRounded'
+import WarningAmberRoundedIcon from '../ui/icons/WarningAmberRounded'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '../ui/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../ui/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -282,7 +282,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
   const installButton = (size: 'small' | 'medium') => (
     <Tooltip title={t('common.update.installHint')}>
       <Box component="span" sx={{ flexShrink: 0 }}>
-        <Button disabled={isBusy} onClick={() => void install()} size={size === 'small' ? 'dense' : 'medium'} startIcon={size === 'medium' ? <DownloadOutlinedIcon /> : undefined} variant={size === 'small' ? 'text' : 'contained'}>
+        <Button compact={size === 'small'} disabled={isBusy} icon={size === 'medium' ? <DownloadOutlinedIcon /> : undefined} kind={size === 'small' ? 'plain' : 'primary'} onClick={() => void install()}>
           {t('common.update.restartAndUpdate')}
         </Button>
       </Box>
@@ -296,11 +296,9 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
       <Row aria-label={t('common.update.label')} component="section" spacing={0.5} sx={{ minWidth: 0 }}>
         <WarningAmberRoundedIcon color="warning" fontSize="inherit" />
         <Typography color="warning" noWrap role="status" sx={{ minWidth: 0 }} title={message} variant="caption">{message}</Typography>
-        <Tooltip title={t('common.update.close')}>
-          <IconButton aria-label={t('common.update.closeNotice')} onClick={onClose} size="small" sx={{ flexShrink: 0, fontSize: 16, p: 0.5, '--edge-inset': '4px' }}>
+        <IconButton label={t('common.update.closeNotice')} onClick={onClose} compact tooltip={t('common.update.close')}>
             <CloseRoundedIcon fontSize="inherit" />
           </IconButton>
-        </Tooltip>
       </Row>
       {installingDialog}
     </>
@@ -329,7 +327,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
           <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
             <StatusPill label={copy.label} tone={copy.tone} />
             <Typography aria-live="polite" sx={{ flex: 1 }} variant="caption">{copy.title}{availableVersion ? ` · v${availableVersion}` : ''}</Typography>
-            {inTauri ? <Button disabled={isBusy} onClick={check} size="small">{t('common.update.check')}</Button> : null}
+            {inTauri ? <Button disabled={isBusy} onClick={check}>{t('common.update.check')}</Button> : null}
             {state.status === 'available' ? installButton('small') : null}
           </Row>
           {state.status === 'error' || state.status === 'installing' ? <Typography color="textSecondary" variant="caption">{copy.message}</Typography> : null}
@@ -360,7 +358,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
         {lastCheckedAt ? <RelativeTime prefix={t('common.update.lastChecked')} value={new Date(lastCheckedAt).toISOString()} /> : <Typography color="textSecondary" variant="caption">{t('common.update.lastCheckedNever')}</Typography>}
       </Row> : null}
       <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-        {inTauri ? <Button disabled={isBusy} onClick={check} variant="outlined">{t('common.update.check')}</Button> : null}
+        {inTauri ? <Button disabled={isBusy} onClick={check} kind="secondary">{t('common.update.check')}</Button> : null}
         {state.status === 'available' ? installButton('medium') : null}
       </Row>
       {state.status === 'available' ? <ReleaseNotes notes={state.update.notes} title={t('common.update.changesIn', { version: `v${state.update.version}` })} /> : null}

@@ -14,11 +14,11 @@ it('fills a milestone notice and pops its mark in, and keeps an ordinary one out
   fireEvent.click(screen.getByRole('button', { name: 'notify' }))
   const alert = screen.getByRole('alert')
   expect(alert).toHaveTextContent('!42 を承認しました')
-  expect(alert.className).toContain('MuiAlert-filled')
+  expect(alert).toHaveAttribute('data-kind', 'milestone')
   expect(alert.querySelector('[data-testid="CheckCircleRoundedIcon"]')).toBeInTheDocument()
   unmount()
 
   render(<FeedbackProvider><Trigger /></FeedbackProvider>)
   fireEvent.click(screen.getByRole('button', { name: 'notify' }))
-  expect(screen.getByRole('alert').className).toContain('MuiAlert-outlined')
+  expect(screen.getByRole('alert')).toHaveAttribute('data-kind', 'ordinary')
 })

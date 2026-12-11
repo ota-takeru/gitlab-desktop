@@ -1,4 +1,3 @@
-import CssBaseline from '@mui/material/CssBaseline'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
@@ -48,6 +47,8 @@ export default function App() {
   // `?fixture=<state>` keeps the client's own hash routes working.
   const fixtureMode = FixtureApp && new URLSearchParams(window.location.search).has('fixture')
   const theme = useMemo(() => createTheme(createAppTheme(mode, locale), muiLocales[locale]), [locale, mode])
+  // The token custom properties of src/ui/tokens.css follow this attribute (D6).
+  useEffect(() => { document.documentElement.dataset.theme = mode }, [mode])
   const onColorPreferenceChange = (next: ColorPreference) => {
     saveColorPreference(next)
     setPreference(next)
@@ -56,7 +57,6 @@ export default function App() {
   const onModeChange = () => onColorPreferenceChange(mode === 'dark' ? 'light' : 'dark')
   return (
     <ThemeProvider theme={theme}>
-      <CssBaseline />
       <FeedbackProvider>
       {fixtureMode && FixtureApp ? (
         <Suspense fallback={<CatalogLoading />}>

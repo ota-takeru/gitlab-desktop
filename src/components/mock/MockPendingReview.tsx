@@ -1,8 +1,9 @@
-import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined'
-import SendOutlinedIcon from '@mui/icons-material/SendOutlined'
-import Button from '@mui/material/Button'
+import DeleteOutlineOutlinedIcon from '../../ui/icons/DeleteOutlineOutlined'
+import EditOutlinedIcon from '../../ui/icons/EditOutlined'
+import HistoryOutlinedIcon from '../../ui/icons/HistoryOutlined'
+import SendOutlinedIcon from '../../ui/icons/SendOutlined'
+import { Button } from '../../ui/Button'
+import place from '../../ui/place.module.css'
 import Checkbox from '@mui/material/Checkbox'
 import Chip from '@mui/material/Chip'
 import Dialog from '@mui/material/Dialog'
@@ -12,7 +13,7 @@ import DialogContentText from '@mui/material/DialogContentText'
 import DialogTitle from '@mui/material/DialogTitle'
 import Divider from '@mui/material/Divider'
 import FormControlLabel from '@mui/material/FormControlLabel'
-import IconButton from '@mui/material/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
@@ -96,7 +97,7 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
 
   return (
     <>
-      <Button aria-label={`レビューを送信 (${pending.length})`} disabled={!pending.length} onClick={() => setOpen(true)} size="small" startIcon={<HistoryOutlinedIcon />} sx={{ fontSize: 'caption.fontSize', minWidth: 0, px: 1 }} variant="contained">
+      <Button aria-label={`レビューを送信 (${pending.length})`} disabled={!pending.length} onClick={() => setOpen(true)} kind="primary" compact icon={<HistoryOutlinedIcon />}>
         レビューを送信 ({pending.length})
       </Button>
 
@@ -120,8 +121,8 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
                       </Typography>
                     </Stack>
                     <Stack direction="row" spacing={0.25} sx={{ flexShrink: 0 }}>
-                      <IconButton aria-label={`未公開コメント${index + 1}（${target}）を編集`} onClick={() => startEdit(item)} size="small" title={`${target}を編集`}><EditOutlinedIcon sx={{ fontSize: 17 }} /></IconButton>
-                      <IconButton aria-label={`未公開コメント${index + 1}（${target}）を削除`} onClick={() => deletePending(item.id)} size="small" title={`${target}を削除`}><DeleteOutlineOutlinedIcon sx={{ fontSize: 17 }} /></IconButton>
+                      <IconButton label={`未公開コメント${index + 1}（${target}）を編集`} onClick={() => startEdit(item)} title={`${target}を編集`}><EditOutlinedIcon sx={{ fontSize: 17 }} /></IconButton>
+                      <IconButton label={`未公開コメント${index + 1}（${target}）を削除`} onClick={() => deletePending(item.id)} title={`${target}を削除`}><DeleteOutlineOutlinedIcon sx={{ fontSize: 17 }} /></IconButton>
                     </Stack>
                   </Stack>
                   {item.resolution ? <Typography color={item.resolution === 'resolved' ? 'success' : 'warning'} sx={{ fontSize: 'caption.fontSize' }}>{item.resolution === 'resolved' ? '投稿時に解決' : '投稿時に再開'}</Typography> : null}
@@ -129,8 +130,8 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
                     <Stack spacing={0.6}>
                       <TextField autoFocus fullWidth label="コメントを編集" minRows={2} multiline onChange={(event) => setEditingBody(event.target.value)} value={editingBody} />
                       <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
-                        <Button onClick={() => setEditingId(undefined)} size="small" sx={{ fontSize: 'caption.fontSize' }}>キャンセル</Button>
-                        <Button disabled={!editingBody.trim()} onClick={saveEdit} size="small" sx={{ fontSize: 'caption.fontSize' }} variant="outlined">保存</Button>
+                        <Button onClick={() => setEditingId(undefined)} compact>キャンセル</Button>
+                        <Button disabled={!editingBody.trim()} onClick={saveEdit} kind="secondary" compact>保存</Button>
                       </Stack>
                     </Stack>
                   ) : <MockMarkdown body={item.body} />}
@@ -148,9 +149,9 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 2, py: 1 }}>
-          <Button color="error" onClick={() => setDiscardOpen(true)} size="small" sx={{ fontSize: 'caption.fontSize', mr: 'auto' }}>レビューを破棄</Button>
-          <Button onClick={closeDialog} size="small" sx={{ fontSize: 'caption.fontSize' }}>戻る</Button>
-          <Button disabled={!pending.length || Boolean(editingId)} onClick={publish} size="small" startIcon={<SendOutlinedIcon />} sx={{ fontSize: 'caption.fontSize' }} variant="contained">レビューを送信シミュレーション</Button>
+          <Button compact danger onClick={() => setDiscardOpen(true)}>レビューを破棄</Button>
+          <Button className={place.pushEnd} compact onClick={closeDialog}>戻る</Button>
+          <Button disabled={!pending.length || Boolean(editingId)} onClick={publish} kind="primary" compact icon={<SendOutlinedIcon />}>レビューを送信シミュレーション</Button>
         </DialogActions>
       </Dialog>
 
@@ -160,8 +161,8 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
           <DialogContentText sx={{ fontSize: 'body2.fontSize' }}>保留中のコメント {pending.length}件とレビュー概要を破棄します。この操作はモック内でのみ行われます。</DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDiscardOpen(false)} size="small">キャンセル</Button>
-          <Button color="error" onClick={discard} size="small" variant="contained">破棄する</Button>
+          <Button onClick={() => setDiscardOpen(false)}>キャンセル</Button>
+          <Button kind="primary" danger onClick={discard}>破棄する</Button>
         </DialogActions>
       </Dialog>
     </>

@@ -1,16 +1,16 @@
-import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded'
-import CodeRoundedIcon from '@mui/icons-material/CodeRounded'
-import FormatBoldRoundedIcon from '@mui/icons-material/FormatBoldRounded'
-import FormatItalicRoundedIcon from '@mui/icons-material/FormatItalicRounded'
-import FormatListBulletedRoundedIcon from '@mui/icons-material/FormatListBulletedRounded'
-import FormatListNumberedRoundedIcon from '@mui/icons-material/FormatListNumberedRounded'
-import FormatQuoteRoundedIcon from '@mui/icons-material/FormatQuoteRounded'
-import GridOnRoundedIcon from '@mui/icons-material/GridOnRounded'
-import InsertEmoticonRoundedIcon from '@mui/icons-material/InsertEmoticonRounded'
-import LinkRoundedIcon from '@mui/icons-material/LinkRounded'
-import StrikethroughSRoundedIcon from '@mui/icons-material/StrikethroughSRounded'
-import TitleRoundedIcon from '@mui/icons-material/TitleRounded'
-import IconButton from '@mui/material/IconButton'
+import ChecklistRoundedIcon from '../ui/icons/ChecklistRounded'
+import CodeRoundedIcon from '../ui/icons/CodeRounded'
+import FormatBoldRoundedIcon from '../ui/icons/FormatBoldRounded'
+import FormatItalicRoundedIcon from '../ui/icons/FormatItalicRounded'
+import FormatListBulletedRoundedIcon from '../ui/icons/FormatListBulletedRounded'
+import FormatListNumberedRoundedIcon from '../ui/icons/FormatListNumberedRounded'
+import FormatQuoteRoundedIcon from '../ui/icons/FormatQuoteRounded'
+import GridOnRoundedIcon from '../ui/icons/GridOnRounded'
+import InsertEmoticonRoundedIcon from '../ui/icons/InsertEmoticonRounded'
+import LinkRoundedIcon from '../ui/icons/LinkRounded'
+import StrikethroughSRoundedIcon from '../ui/icons/StrikethroughSRounded'
+import TitleRoundedIcon from '../ui/icons/TitleRounded'
+import { IconButton } from '../ui/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import type { ReactNode } from 'react'
 
@@ -42,12 +42,11 @@ export function MarkdownToolbar({ disabled = false, onEmoji, onFormat }: { disab
         <Tooltip key={tool.format} title={tool.shortcut ? t('common.markdownToolbar.withShortcut', { label: t(tool.label), shortcut: tool.shortcut }) : t(tool.label)}>
           <span>
             <IconButton
-              aria-label={t('common.markdownToolbar.insert', { label: t(tool.label) })}
+              label={t('common.markdownToolbar.insert', { label: t(tool.label) })}
               disabled={disabled}
               onClick={() => onFormat(tool.format)}
               // Keep the textarea's selection while clicking.
               onMouseDown={(event) => event.preventDefault()}
-              size="small"
             >{tool.icon}</IconButton>
           </span>
         </Tooltip>
@@ -56,11 +55,10 @@ export function MarkdownToolbar({ disabled = false, onEmoji, onFormat }: { disab
         <span>
           <IconButton
             aria-haspopup="dialog"
-            aria-label={t('common.markdownToolbar.insert', { label: t('common.markdownToolbar.emoji') })}
+            label={t('common.markdownToolbar.insert', { label: t('common.markdownToolbar.emoji') })}
             disabled={disabled}
             onClick={(event) => onEmoji(event.currentTarget)}
             onMouseDown={(event) => event.preventDefault()}
-            size="small"
           ><InsertEmoticonRoundedIcon /></IconButton>
         </span>
       </Tooltip> : null}
