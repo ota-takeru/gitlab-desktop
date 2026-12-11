@@ -29,9 +29,11 @@ export function Checkbox({ checked, onCheckedChange, label, disabled, className,
       disabled={disabled}
       nativeButton
       onCheckedChange={(next) => onCheckedChange(next)}
-      // A <label> around the native button names it; Base UI puts its hidden input outside the label.
+      // A <label> around the native button names it; Base UI puts its hidden input outside the label. `htmlFor` ties
+      // the label to the button by Base UI's id as well: axe exempts a disabled control's label from colour contrast
+      // only when the label points at it or holds an <input>, and a <button> inside the label is neither.
       render={label === undefined ? <button type="button" /> : (buttonProps) => (
-        <label className={[styles.label, disabled && styles.labelDisabled, className].filter(Boolean).join(' ')}>
+        <label className={[styles.label, disabled && styles.labelDisabled, className].filter(Boolean).join(' ')} htmlFor={buttonProps.id}>
           <button type="button" {...buttonProps} />
           <span className={styles.text}>{label}</span>
         </label>
