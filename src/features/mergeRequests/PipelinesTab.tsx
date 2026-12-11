@@ -4,7 +4,6 @@ import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import ReplayRoundedIcon from '../../ui/icons/ReplayRounded'
 import DoNotDisturbAltRoundedIcon from '../../ui/icons/DoNotDisturbAltRounded'
 import { Alert } from '../../ui/Alert'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
@@ -12,9 +11,8 @@ import { NavList } from '../../ui/NavList'
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
 import styles from './PipelinesTab.module.css'
-import Stack from '@mui/material/Stack'
+import text from './text.module.css'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useState } from 'react'
 
 import { type ConfirmOptions } from '../../components/Feedback'
@@ -102,65 +100,65 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
 
   return (
     // The overview's reading width, so on a wide window a job's duration and actions stay near its name.
-    <Stack spacing={1.5} sx={{ maxWidth: 1200 }}>
-      <Bar spacing={1} sx={{ minHeight: 32 }}>
-        <Typography color="textSecondary" component="h2" variant="overline">{t('mergeRequest.pipelines.heading')}</Typography>
-        <Typography color="textSecondary" role="status" variant="caption">
+    <div className={styles.tab}>
+      <Bar className={styles.header} spacing={1}>
+        <h2 className={`${text.overline} ${text.muted}`}>{t('mergeRequest.pipelines.heading')}</h2>
+        <span className={`${text.caption} ${text.muted}`} role="status">
           {list.refreshing ? t('mergeRequest.common.refreshing') : list.stale ? t('mergeRequest.common.savedAt', { time: formatFetchedAt(list.snapshot?.fetchedAt) }) : ''}
-        </Typography>
-        <Box sx={{ flex: 1 }} />
+        </span>
+        <div className={styles.spacer} />
         <Tooltip content={t('mergeRequest.pipelines.refreshTooltip')}><span><IconButton label={t('mergeRequest.pipelines.refresh')} disabled={list.loading} onClick={refreshAll}><RefreshRoundedIcon /></IconButton></span></Tooltip>
       </Bar>
       {list.error && !pipelines.length ? <Alert tone="error">{t('mergeRequest.pipelines.loadFailed', { error: list.error.message })}</Alert> : null}
       {list.error && pipelines.length ? <Alert tone="warning">{t('mergeRequest.pipelines.refreshFailed', { error: list.error.message })}</Alert> : null}
-      {list.loading ? <Typography color="textSecondary" role="status" variant="body2">{t('mergeRequest.pipelines.loading')}</Typography> : null}
-      {list.data && !pipelines.length && !list.error ? <Typography color="textSecondary" variant="body2">{page > 1 ? t('mergeRequest.pipelines.emptyPage') : t('mergeRequest.pipelines.empty')}</Typography> : null}
+      {list.loading ? <p className={`${text.body2} ${text.muted}`} role="status">{t('mergeRequest.pipelines.loading')}</p> : null}
+      {list.data && !pipelines.length && !list.error ? <p className={`${text.body2} ${text.muted}`}>{page > 1 ? t('mergeRequest.pipelines.emptyPage') : t('mergeRequest.pipelines.empty')}</p> : null}
       {pipelines.length || page > 1 ? (
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: '240px minmax(0, 1fr)', xs: '1fr' } }}>
-          <Stack spacing={0.5} sx={{ minWidth: 0 }}>
+        <div className={styles.columns}>
+          <div className={styles.list}>
             <NavList label={t('mergeRequest.pipelines.list')}>
               {pipelines.map((item) => {
                 const current = item.id === selected?.id
                 return (
                   <Pressable aria-current={current ? 'true' : undefined} className={`${navItem} ${styles.pipeline}`} data-selected={current ? 'true' : undefined} key={item.id} onClick={() => setSelectedId(item.id)}>
-                    <Row spacing={1} sx={{ maxWidth: '100%' }}>
+                    <Row className={styles.pipelineLine} spacing={1}>
                       <PipelineStatus status={item.status} />
-                      <Typography color="textSecondary" variant="caption">#{item.id}</Typography>
+                      <span className={`${text.caption} ${text.muted}`}>#{item.id}</span>
                     </Row>
-                    <Typography noWrap sx={{ fontFamily: 'code.fontFamily', maxWidth: '100%' }} variant="caption">{item.ref} · {shortSha(item.sha)}</Typography>
+                    <span className={`${text.caption} ${text.code} ${text.truncate} ${styles.pipelineRef}`}>{item.ref} · {shortSha(item.sha)}</span>
                     {item.createdAt ? <RelativeTime prefix={t('mergeRequest.common.created')} value={item.createdAt} /> : null}
                   </Pressable>
                 )
               })}
             </NavList>
             <Pager hasNext={Boolean(list.snapshot?.nextPage)} hasPrevious={page > 1} onNext={() => { setPage(page + 1); setSelectedId(null) }} onPrevious={() => { setPage(Math.max(1, page - 1)); setSelectedId(null) }} page={page} />
-          </Stack>
+          </div>
           {pipeline ? (
-            <Stack component="section" aria-label={t('mergeRequest.pipelines.title', { id: pipeline.id })} spacing={1.5} sx={{ minWidth: 0 }}>
-              <Bar sx={{ columnGap: 1.5, flexWrap: 'wrap', rowGap: 0.5 }}>
-                <Typography component="h3" variant="subtitle1">{t('mergeRequest.pipelines.title', { id: pipeline.id })}</Typography>
+            <section aria-label={t('mergeRequest.pipelines.title', { id: pipeline.id })} className={styles.detail}>
+              <Bar className={styles.detailHeader}>
+                <h3 className={text.subtitle1}>{t('mergeRequest.pipelines.title', { id: pipeline.id })}</h3>
                 <PipelineStatus status={pipeline.status} />
-                <Box sx={{ flex: 1 }} />
+                <div className={styles.spacer} />
                 {canRetryPipeline(pipeline.status) ? <Button disabled={writesDisabled} onClick={() => void run('retry-pipeline', pipelineAction('retryPipeline', pipeline), { confirmLabel: t('mergeRequest.pipelines.retryConfirm'), message: t('mergeRequest.pipelines.retryMessage'), title: t('mergeRequest.pipelines.retryTitle', { id: pipeline.id }) })} kind="secondary" icon={<ReplayRoundedIcon />}>{busy === 'retry-pipeline' ? t('mergeRequest.pipelines.retrying') : t('mergeRequest.pipelines.retry')}</Button> : null}
                 {canCancel(pipeline.status) ? <Button kind="secondary" danger disabled={writesDisabled} onClick={() => void run('cancel-pipeline', pipelineAction('cancelPipeline', pipeline), { cancelLabel: t('mergeRequest.pipelines.cancelKeepRunning'), confirmLabel: t('mergeRequest.pipelines.cancelConfirm'), destructive: true, message: t('mergeRequest.pipelines.cancelMessage'), title: t('mergeRequest.pipelines.cancelTitle', { id: pipeline.id }) })} icon={<DoNotDisturbAltRoundedIcon />}>{busy === 'cancel-pipeline' ? t('mergeRequest.pipelines.canceling') : t('mergeRequest.pipelines.cancel')}</Button> : null}
                 {pipeline.webUrl ? <IconButton label={t('mergeRequest.pipelines.openInGitLab')} onClick={() => onOpenUrl(pipeline.webUrl)} tooltip><LaunchRoundedIcon /></IconButton> : null}
               </Bar>
-              <Row sx={{ columnGap: 1.5, flexWrap: 'wrap', rowGap: 0.5 }}>
-                <Tooltip content={pipeline.ref}><Typography color="textSecondary" noWrap sx={{ fontFamily: 'code.fontFamily', maxWidth: '100%', minWidth: 0 }} variant="caption">{pipeline.ref}</Typography></Tooltip>
-                <Tooltip content={pipeline.sha}><Typography color="textSecondary" sx={{ fontFamily: 'code.fontFamily' }} variant="caption">{shortSha(pipeline.sha)}</Typography></Tooltip>
+              <Row className={styles.detailMeta}>
+                <Tooltip content={pipeline.ref}><span className={`${text.caption} ${text.muted} ${text.code} ${text.truncate} ${styles.detailRef}`}>{pipeline.ref}</span></Tooltip>
+                <Tooltip content={pipeline.sha}><span className={`${text.caption} ${text.muted} ${text.code}`}>{shortSha(pipeline.sha)}</span></Tooltip>
                 {pipeline.createdAt ? <RelativeTime prefix={t('mergeRequest.common.created')} value={pipeline.createdAt} /> : null}
-                {formatDuration(pipeline.duration) ? <Typography color="textSecondary" variant="caption">{t('mergeRequest.pipelines.duration', { duration: formatDuration(pipeline.duration) ?? '' })}</Typography> : null}
+                {formatDuration(pipeline.duration) ? <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.pipelines.duration', { duration: formatDuration(pipeline.duration) ?? '' })}</span> : null}
               </Row>
-              {active ? <Typography color="textSecondary" variant="caption">{autoRefresh ? t('mergeRequest.pipelines.autoRefreshOn') : t('mergeRequest.pipelines.autoRefreshOff')}</Typography> : null}
+              {active ? <span className={`${text.caption} ${text.muted}`}>{autoRefresh ? t('mergeRequest.pipelines.autoRefreshOn') : t('mergeRequest.pipelines.autoRefreshOff')}</span> : null}
               {detail.error ? <Alert tone="warning">{t('mergeRequest.pipelines.detailFailed', { error: detail.error.message })}</Alert> : null}
               {jobsResult.error && !jobs.length ? <Alert tone="error">{t('mergeRequest.pipelines.jobsFailed', { error: jobsResult.error.message })}</Alert> : null}
               {jobsResult.error && jobs.length ? <Alert tone="warning">{t('mergeRequest.pipelines.jobsRefreshFailed', { error: jobsResult.error.message })}</Alert> : null}
-              {jobsResult.loading ? <Typography color="textSecondary" role="status" variant="body2">{t('mergeRequest.pipelines.jobsLoading')}</Typography> : null}
+              {jobsResult.loading ? <p className={`${text.body2} ${text.muted}`} role="status">{t('mergeRequest.pipelines.jobsLoading')}</p> : null}
               {jobsResult.snapshot?.completeness === 'truncated' ? <Alert tone="info">{t('mergeRequest.pipelines.jobsTruncated')}</Alert> : null}
-              {jobsResult.data && !jobs.length && !jobsResult.error ? <Typography color="textSecondary" variant="body2">{t('mergeRequest.pipelines.jobsEmpty')}</Typography> : null}
+              {jobsResult.data && !jobs.length && !jobsResult.error ? <p className={`${text.body2} ${text.muted}`}>{t('mergeRequest.pipelines.jobsEmpty')}</p> : null}
               {stages.map((group) => (
-                <Box component="section" aria-label={group.stage ? t('mergeRequest.pipelines.stage', { stage: group.stage }) : t('mergeRequest.pipelines.stageUnknownLabel')} key={group.stage}>
-                  <Typography color="textSecondary" component="h4" variant="overline">{group.stage || t('mergeRequest.pipelines.stageUnknown')}</Typography>
+                <section aria-label={group.stage ? t('mergeRequest.pipelines.stage', { stage: group.stage }) : t('mergeRequest.pipelines.stageUnknownLabel')} key={group.stage}>
+                  <h4 className={`${text.overline} ${text.muted}`}>{group.stage || t('mergeRequest.pipelines.stageUnknown')}</h4>
                   <NavList>
                     {group.jobs.map((job) => (
                       <JobRow
@@ -176,15 +174,15 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
                       />
                     ))}
                   </NavList>
-                </Box>
+                </section>
               ))}
               {shownJob ? <JobLog job={shownJob} key={shownJob.id} onOpenUrl={onOpenUrl} projectId={pipelineProjectId} sessionId={sessionId} />
-                : jobs.some((job) => job.kind === 'job') ? <Typography color="textSecondary" variant="caption">{t('mergeRequest.jobs.selectHint')}</Typography> : null}
-            </Stack>
+                : jobs.some((job) => job.kind === 'job') ? <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.jobs.selectHint')}</span> : null}
+            </section>
           ) : null}
-        </Box>
+        </div>
       ) : null}
-    </Stack>
+    </div>
   )
 }
 
@@ -195,18 +193,18 @@ function JobRow({ disabled, job, onCancel, onOpenUrl, onPlay, onRetry, onSelect,
   const summary = (
     <>
       <PipelineStatus prefix="" status={job.status} />
-      <Typography noWrap sx={{ flex: 1, fontFamily: 'code.fontFamily', minWidth: 0 }} variant="body2">{job.name}</Typography>
+      <p className={`${text.body2} ${text.code} ${text.truncate} ${styles.jobName}`}>{job.name}</p>
       {job.allowFailure && job.status === 'failed' ? <Tag label={t('mergeRequest.jobs.allowFailure')} /> : null}
       {bridge ? <Tag label={t('mergeRequest.jobs.downstream')} /> : null}
-      {duration ? <Typography color="textSecondary" sx={{ flexShrink: 0 }} variant="caption">{duration}</Typography> : null}
+      {duration ? <span className={`${text.caption} ${text.muted} ${styles.jobDuration}`}>{duration}</span> : null}
     </>
   )
   return (
-    <Bar component="li" sx={{ gap: 0.5, listStyle: 'none' }}>
+    <Bar className={styles.jobRow} component="li">
       {bridge
-        ? <Row spacing={1} sx={{ flex: 1, minHeight: 32, minWidth: 0, px: 1 }}>{summary}</Row>
+        ? <Row className={styles.bridge} spacing={1}>{summary}</Row>
         : <Pressable aria-label={t('mergeRequest.jobs.showLog', { name: job.name })} aria-pressed={selected} className={`${navItem} ${styles.job}`} data-selected={selected ? 'true' : undefined} onClick={onSelect}>{summary}</Pressable>}
-      <Row sx={{ flexShrink: 0 }}>
+      <Row className={styles.jobActions}>
         {bridge && job.downstreamPipeline ? <>
           <PipelineStatus prefix={t('mergeRequest.jobs.downstreamPrefix')} status={job.downstreamPipeline.status} />
           {job.downstreamPipeline.webUrl ? <IconButton label={t('mergeRequest.jobs.openDownstreamOf', { name: job.name })} onClick={() => onOpenUrl(job.downstreamPipeline!.webUrl)} tooltip={t('mergeRequest.jobs.openDownstream')}><LaunchRoundedIcon fontSize="small" /></IconButton> : null}

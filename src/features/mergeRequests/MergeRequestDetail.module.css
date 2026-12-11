@@ -1,0 +1,188 @@
+/* The MR screen (MergeRequestDetail.tsx): its sticky header, the tabs under it and the discussion's composer. */
+
+/* Asked before a write to an MR the reader neither wrote, is assigned to nor reviews. */
+.outsiderNote {
+  color: var(--warning);
+  display: block;
+}
+
+.outsiderNote.spaced {
+  margin-bottom: 8px;
+}
+
+.accessDenied {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+/* The other tabs scroll with the page. */
+.screen {
+  min-height: 100%;
+  width: 100%;
+}
+
+/* Changes takes the window's height below the header; below 520px, it stops shrinking and the page scrolls, so the diff keeps a few lines of code. */
+.screen.changes {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 520px;
+}
+
+.header {
+  background-color: var(--canvas);
+  flex-shrink: 0;
+  padding: 12px 16px 0;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.topBar {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-height: 32px;
+  row-gap: 4px;
+}
+
+/* Left: where this MR is and the icon tools for this page. */
+.place {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.project {
+  align-items: center;
+  color: var(--ink-muted);
+  display: flex;
+  font-size: var(--text-body2-size);
+  line-height: 20px;
+  min-height: 32px;
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.noShrink {
+  flex-shrink: 0;
+}
+
+.savedAt {
+  flex-shrink: 0;
+  padding-left: 4px;
+}
+
+.tabBar {
+  column-gap: 8px;
+  margin-top: 4px;
+}
+
+/* Beside the description button it follows it; alone it goes to the end of the bar. */
+.stepper {
+  margin-left: auto;
+}
+
+.stepper.afterDescription {
+  margin-left: 0;
+}
+
+/* Write results stay in view under the header, wherever in a long thread the action was taken. */
+.writeResults {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0 8px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.body.changes {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 16px;
+}
+
+/* The kept tabs. Each fills what is below the header: only Changes gives that a height, and fills it with the diff.
+   Without weight, so KeepAlive's own styles (a hidden or arriving tab) win. */
+.screens {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+}
+
+:where(.screens > *) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* In Changes, a tab left for it stays laid out under it while it fades in; clipped to Changes' height, it does not make the page scroll. */
+.screens.changes > [data-screen-active="false"] {
+  max-height: 100%;
+  overflow: clip;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+.changesTab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.reactions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.titleRow {
+  margin-top: 8px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+}
+
+.summary {
+  column-gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  row-gap: 4px;
+}
+
+.author {
+  color: var(--ink);
+}
+
+.branches {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.people {
+  column-gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  row-gap: 0;
+}

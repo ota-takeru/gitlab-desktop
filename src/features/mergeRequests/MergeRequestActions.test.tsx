@@ -1,9 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { createRef } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import type { GitLabAction, MergeRequest } from '../../types/gitlab'
 
 const mocks = vi.hoisted(() => ({
@@ -60,7 +58,7 @@ function renderActions(mergeRequest: MergeRequest, onRun = vi.fn<(action: GitLab
   const onRefresh = vi.fn(() => { mocks.refreshes += 1 })
   const onOpenMerge = vi.fn()
   const handle = createRef<MergeRequestActionsHandle>()
-  const element = (next: MergeRequest) => <ThemeProvider theme={createAppTheme('light')}><MergeRequestActions disabled={false} isReviewer={isReviewer} mergePrimary={mergePrimary} mergeRequest={next} onOpenMerge={onOpenMerge} onRefresh={onRefresh} onRun={onRun} ref={handle} /></ThemeProvider>
+  const element = (next: MergeRequest) => <MergeRequestActions disabled={false} isReviewer={isReviewer} mergePrimary={mergePrimary} mergeRequest={next} onOpenMerge={onOpenMerge} onRefresh={onRefresh} onRun={onRun} ref={handle} />
   const view = render(element(mergeRequest))
   return { handle, onOpenMerge, onRefresh, onRun, rerender: (next: MergeRequest) => view.rerender(element(next)) }
 }
@@ -87,7 +85,7 @@ describe('MergeRequestActions', () => {
     clickButton('マージ…')
     expect(onOpenMerge).toHaveBeenCalledTimes(1)
     const onOpen = vi.fn()
-    render(<ThemeProvider theme={createAppTheme('light')}><MergeStatusText mergeRequest={{ ...base, detailedMergeStatus: 'draft_status' }} onOpen={onOpen} /></ThemeProvider>)
+    render(<MergeStatusText mergeRequest={{ ...base, detailedMergeStatus: 'draft_status' }} onOpen={onOpen} />)
     fireEvent.click(screen.getByRole('button', { name: 'Draftのためマージできません' }))
     expect(onOpen).toHaveBeenCalledTimes(1)
   })

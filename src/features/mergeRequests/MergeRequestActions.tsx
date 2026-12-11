@@ -8,15 +8,12 @@ import { Button } from '../../ui/Button'
 import { Pressable } from '../../ui/Pressable'
 import styles from './MergeRequestActions.module.css'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
-import Divider from '@mui/material/Divider'
 import { MenuItemText } from '../../ui/MenuItemText'
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
-import Stack from '@mui/material/Stack'
 import { Combobox } from '../../ui/Combobox'
 import { Field } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 
 import { useConfirm, useNotify } from '../../components/feedbackContext'
@@ -28,6 +25,8 @@ import { shortSha } from '../../lib/format'
 import type { GitLabAction, GitLabLabel, LabelsQuery, MergeRequest, Milestone, MilestonesQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
+import { hairline } from '../../ui/lines'
+import text from './text.module.css'
 import { canRebase, mergeReadiness, titleWithDraft } from './mergeActions'
 
 /** After a rebase is accepted, the MR is read again this often while GitLab works on it. */
@@ -190,13 +189,13 @@ export const MergeRequestActions = memo(function MergeRequestActions({ disabled,
         <MenuPopup align="end" side="bottom">
           {canRebase(mergeRequest) && !needsRebase ? [
             <MenuItem key="rebase" onClick={() => void rebase()}><MenuItemText primary={t('mergeRequest.menu.rebase')} secondary={mergeRequest.divergedCommitsCount ? t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount }) : undefined} /></MenuItem>,
-            <Divider key="divider-edit" />,
+            <hr className={`${hairline('top')} ${styles.menuLine}`} key="divider-edit" />,
           ] : null}
           <MenuItem onClick={() => setEditor('title')}>{t('mergeRequest.menu.editTitle')}</MenuItem>
           {opened ? <MenuItem onClick={() => void toggleDraft()}>{mergeRequest.draft ? t('mergeRequest.draft.markReady') : t('mergeRequest.draft.markDraft')}</MenuItem> : null}
           <MenuItem onClick={() => setEditor('labels')}>{t('mergeRequest.menu.editLabels')}</MenuItem>
           <MenuItem onClick={() => setEditor('milestone')}>{t('mergeRequest.menu.changeMilestone')}</MenuItem>
-          {opened ? <Divider /> : null}
+          {opened ? <hr className={`${hairline('top')} ${styles.menuLine}`} /> : null}
           {opened ? <MenuItem danger onClick={() => void setState('close')}>{t('mergeRequest.menu.close')}</MenuItem> : null}
         </MenuPopup>
       </Menu>
@@ -236,11 +235,11 @@ function TitleDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: bo
     <Dialog dismissible={!saving} onOpenChange={onClose} open>
       <DialogTitle>{t('mergeRequest.titleDialog.title')}</DialogTitle>
       <DialogBody>
-        <Stack spacing={1} sx={{ pt: 0.5 }}>
+        <div className={styles.dialogBody}>
           <Field label={t('mergeRequest.titleDialog.label')}><Input autoFocus disabled={busy} onChange={(event) => setTitle(event.target.value.replace(/[\r\n]+/gu, ' '))} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void save() } }} maxLength={255} value={title} /></Field>
-          <Typography color="textSecondary" variant="caption">{t('mergeRequest.titleDialog.draftHint')}</Typography>
+          <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.titleDialog.draftHint')}</span>
           {mergeRequest.title !== expected ? <Alert tone="warning">{t('mergeRequest.titleDialog.changed')}</Alert> : null}
-        </Stack>
+        </div>
       </DialogBody>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
@@ -291,7 +290,7 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
     <Dialog dismissible={!saving} onOpenChange={onClose} open>
       <DialogTitle>{t('mergeRequest.labelsDialog.title')}</DialogTitle>
       <DialogBody>
-        <Stack spacing={1} sx={{ pt: 0.5 }}>
+        <div className={styles.dialogBody}>
           <Field label={t('mergeRequest.labelsDialog.label')}>
             <Combobox<string>
               autoFocus
@@ -308,14 +307,14 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
               renderChip={(name, { key, onDelete, ...chipProps }) => <Tag key={key} {...chipProps} icon={labelSwatch(known.get(name)?.color)} label={name} onRemove={onDelete} removeLabel={t('mergeRequest.labelsDialog.remove', { name })} />}
               renderItem={(name) => {
                 const label = known.get(name)
-                return <Stack sx={{ minWidth: 0 }}><Tag icon={labelSwatch(label?.color)} label={name} />{label?.description ? <Typography color="textSecondary" variant="caption">{label.description}</Typography> : null}</Stack>
+                return <div className={styles.option}><Tag icon={labelSwatch(label?.color)} label={name} />{label?.description ? <span className={`${text.caption} ${text.muted}`}>{label.description}</span> : null}</div>
               }}
               serverFiltered
               value={selected}
             />
           </Field>
-          <Typography color="textSecondary" variant="caption">{t('mergeRequest.labelsDialog.hint')}</Typography>
-        </Stack>
+          <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.labelsDialog.hint')}</span>
+        </div>
       </DialogBody>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
@@ -353,7 +352,7 @@ function MilestoneDialog({ disabled, mergeRequest, onClose, onSave }: { disabled
     <Dialog dismissible={!saving} onOpenChange={onClose} open>
       <DialogTitle>{t('mergeRequest.milestoneDialog.title')}</DialogTitle>
       <DialogBody>
-        <Stack spacing={1} sx={{ pt: 0.5 }}>
+        <div className={styles.dialogBody}>
           <Field label={t('mergeRequest.milestoneDialog.label')}>
             <Combobox<Milestone>
               autoFocus
@@ -368,13 +367,13 @@ function MilestoneDialog({ disabled, mergeRequest, onClose, onSave }: { disabled
               onInputValueChange={(value) => setSearchText(value)}
               onValueChange={(milestone) => setSelected(milestone)}
               placeholder={t('mergeRequest.common.none')}
-              renderItem={(milestone) => <Stack sx={{ minWidth: 0 }}><Typography variant="body2">{milestone.title}</Typography>{milestone.dueDate ? <Typography color="textSecondary" variant="caption">{t('mergeRequest.milestoneDialog.due', { date: milestone.dueDate })}</Typography> : null}</Stack>}
+              renderItem={(milestone) => <div className={styles.option}><p className={text.body2}>{milestone.title}</p>{milestone.dueDate ? <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.milestoneDialog.due', { date: milestone.dueDate })}</span> : null}</div>}
               serverFiltered
               value={selected}
             />
           </Field>
-          <Typography color="textSecondary" variant="caption">{t('mergeRequest.milestoneDialog.hint')}</Typography>
-        </Stack>
+          <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.milestoneDialog.hint')}</span>
+        </div>
       </DialogBody>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
