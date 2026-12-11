@@ -255,7 +255,7 @@
         "s1-checks-off-mui"
       ],
       "metrics": {
-        "import:@mui/material/Button@!src/ui": 1,
+        "import:@mui/material/Button@!src/ui": 2,
         "import:@mui/material/IconButton@!src/ui": 0,
         "import:@mui/material/Link@!src/ui": 0,
         "import:@mui/material/CardActionArea@!src/ui": 0

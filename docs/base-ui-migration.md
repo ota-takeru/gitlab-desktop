@@ -188,7 +188,7 @@ Every step of stages 2 and 3 has both `metrics` and `evidence`. Here is `s2-acti
   "title": "Rewrite the remaining call sites of Button, IconButton, Link and CardActionArea to src/ui, except those in the changes tab",
   "after": ["s1-ui-setup", "s1-tokens", "s1-docs", "s1-checks-off-mui"],
   "metrics": {
-    "import:@mui/material/Button@!src/ui": 1,
+    "import:@mui/material/Button@!src/ui": 2,
     "import:@mui/material/CardActionArea@!src/ui": 0
   },
   "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
@@ -196,7 +196,7 @@ Every step of stages 2 and 3 has both `metrics` and `evidence`. Here is `s2-acti
 }
 ```
 
-The target of `Button` is 1, not 0. When the step is done, the one import left outside `src/ui` is in `src/features/mergeRequests/MergeRequestChangesTab.tsx`. `s2-actions-calls-changes-tab` rewrites that one.
+The target of `Button` is 2, not 0. When the step is done, two places outside `src/ui` still name the module. One is the import in `src/features/mergeRequests/MergeRequestChangesTab.tsx`, which `s2-actions-calls-changes-tab` rewrites. The other is the `declare module` in `src/theme.ts`, which `s4-theme` removes.
 
 `--next` prints the steps that can start now, each with what its evidence must record. After stage 0, the output begins like this:
 
