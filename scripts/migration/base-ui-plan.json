@@ -945,10 +945,10 @@
     "import:@mui/material/styles": 54,
     "import:@mui/material/useMediaQuery": 0,
     "pattern:anchorEl": 18,
-    "pattern:muiClass": 56,
+    "pattern:muiClass": 55,
     "pattern:muiShapedProp": 3,
     "pattern:slotProps": 36,
-    "pattern:sx": 1170,
+    "pattern:sx": 1167,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
   }
