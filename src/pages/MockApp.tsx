@@ -23,8 +23,7 @@ import InputAdornment from '@mui/material/InputAdornment'
 import styles from './MockApp.module.css'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../ui/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useMemo, useState } from 'react'
@@ -560,7 +559,7 @@ function HistoricalSearchView({ historicalFilter, historicalQuery, onFilterChang
           <Stack spacing={1.25}>
             <TextField fullWidth onChange={(event) => onQueryChange(event.target.value)} placeholder="例: キャッシュ、接続、検索…" value={historicalQuery} slotProps={{ htmlInput: { 'aria-label': '過去のMRをタイトル・説明で検索' }, input: { startAdornment: <InputAdornment position="start"><SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 19 }} /></InputAdornment> } }} />
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-              <Tabs aria-label="過去MRの状態" onChange={(_, value: HistoricalFilter) => onFilterChange(value)} sx={{ minHeight: 32, '& .MuiTab-root': { minHeight: 32, minWidth: 0, px: 1, fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' } }} value={historicalFilter}>
+              <Tabs label="過去MRの状態" onValueChange={(value: HistoricalFilter) => onFilterChange(value)} value={historicalFilter}>
                 {tabs.map(({ key, label }) => <Tab key={key} label={label} value={key} />)}
               </Tabs>
               <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{results.length}件 · 保存済みの表示例</Typography>

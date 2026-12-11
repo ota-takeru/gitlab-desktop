@@ -2,8 +2,7 @@ import { Alert } from '../../ui/Alert'
 import alertPlace from '../../ui/alertPlace.module.css'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../../ui/Tabs'
 import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo } from 'react'
@@ -34,7 +33,7 @@ export function UserNavigation({ onTabChange, sessionId, status, tab, user }: { 
         <Typography color="textSecondary" component="div" noWrap sx={{ flexShrink: 0 }} variant="caption">@{user.username}{status ? ` · ${status}` : ''}</Typography>
       </Row></Tooltip>
     </>}
-    tabs={<Tabs aria-label={t('user.tabs.label')} onChange={(_, value: UserTab) => onTabChange(value)} scrollButtons="auto" value={tab} variant="scrollable">
+    tabs={<Tabs label={t('user.tabs.label')} onValueChange={(value: UserTab) => onTabChange(value)} value={tab} overflow="scroll">
       <Tab label={t('user.tabs.mergeRequests')} value="mrs" />
       <Tab label={t('user.tabs.projects')} value="projects" />
     </Tabs>}

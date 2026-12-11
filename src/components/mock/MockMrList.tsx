@@ -14,8 +14,7 @@ import { Pressable } from '../../ui/Pressable'
 import styles from './MockMrList.module.css'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../../ui/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 
@@ -121,12 +120,10 @@ export function MockMrList({
           sx={{ '& .MuiInputBase-root': { fontSize: 'body2.fontSize', minHeight: 36 } }}
         />
         <Tabs
-          aria-label="Merge requestの状態"
-          onChange={(_, value: MrFilter) => onFilterChange(value)}
-          scrollButtons={false}
-          sx={{ minHeight: 29, '& .MuiTab-root': { minHeight: 29, minWidth: 0, px: 0.65, fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' } }}
+          label="Merge requestの状態"
+          onValueChange={(value: MrFilter) => onFilterChange(value)}
           value={filter}
-          variant="scrollable"
+          overflow="scroll"
         >
           {filterTabs.map(({ key, label }) => (
             <Tab key={key} label={`${label} ${filterCount(allMergeRequests, key)}`} value={key} />

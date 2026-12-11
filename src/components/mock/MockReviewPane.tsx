@@ -13,8 +13,7 @@ import { Tag, type TagTone } from '../../ui/Tag'
 import Collapse from '@mui/material/Collapse'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../../ui/Tabs'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { getDiscussionCount, type MockMergeRequest } from '../../mock/fixtures'
@@ -164,14 +163,13 @@ export function MockReviewPane({
           </Stack>
         </Collapse>
         <Tabs
-          aria-label="MR詳細タブ"
-          onChange={(_, value: ReviewTab) => onSelectTab(value)}
-          sx={{ minHeight: 38, mt: 1.25, '& .MuiTab-root': { minHeight: 38, minWidth: 0, mr: 2.5, px: 0, fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' } }}
+          label="MR詳細タブ"
+          onValueChange={(value: ReviewTab) => onSelectTab(value)}
           value={activeTab}
         >
-          <Tab icon={<ForumOutlinedIcon sx={{ fontSize: 16 }} />} iconPosition="start" label={`議論 ${discussionCount}`} value="discussion" />
-          <Tab icon={<AccountTreeOutlinedIcon sx={{ fontSize: 16 }} />} iconPosition="start" label={`変更 ${mergeRequest.files.length}`} value="changes" />
-          <Tab icon={<CodeOutlinedIcon sx={{ fontSize: 16 }} />} iconPosition="start" label="概要" value="overview" />
+          <Tab icon={<ForumOutlinedIcon sx={{ fontSize: 16 }} />} label={`議論 ${discussionCount}`} value="discussion" />
+          <Tab icon={<AccountTreeOutlinedIcon sx={{ fontSize: 16 }} />} label={`変更 ${mergeRequest.files.length}`} value="changes" />
+          <Tab icon={<CodeOutlinedIcon sx={{ fontSize: 16 }} />} label="概要" value="overview" />
         </Tabs>
       </Box>
 
