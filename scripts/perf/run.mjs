@@ -58,7 +58,7 @@ const switchSteps = !args['no-switch']
 const tracing = args.trace
 // On Windows, runs the test browser's processes at High priority and without power throttling, so other programs on the PC take less of its CPU.
 const highPriority = args['high-priority']
-const TRACE_CATEGORIES = ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'v8.execute', 'disabled-by-default-v8.cpu_profiler', 'blink.user_timing']
+const TRACE_CATEGORIES = ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'v8.execute', 'disabled-by-default-v8.cpu_profiler', 'blink.user_timing', ...(process.env.PERF_TRACE_EXTRA ? process.env.PERF_TRACE_EXTRA.split(',') : [])]
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
 const out = path.resolve(args.out ?? path.join(repo, 'output/perf', stamp))
 const buildsDir = path.join(repo, 'output/perf/builds')
