@@ -1,0 +1,85 @@
+/*
+ * The Blame gutter's look (BlamePanel.tsx's BlameCell), shared by every view that shows it. The cells are plain
+ * elements with fixed class names, one per row, so they are styled from the view around them.
+ */
+.blame :global(.blame-cell) {
+  align-items: stretch;
+  background-color: var(--list);
+  color: var(--ink-muted);
+  display: inline-flex;
+  flex-shrink: 0;
+  font-family: var(--font-code);
+  font-size: var(--text-caption-size);
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  width: 132px;
+}
+
+/* The line on its right, drawn over the edge as ui/lines' hairline. */
+.blame :global(.blame-cell)::after {
+  border: 0 solid var(--border);
+  border-right-width: 1px;
+  border-radius: 0;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.blame :global(.blame-cell[data-first="true"]) {
+  box-shadow: inset 0 1px 0 var(--border);
+}
+
+.blame :global(.blame-action) {
+  /* row-exempt: top-aligned with the line number, so a wrapped code line keeps its commit on its first row. */
+  align-items: flex-start;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 1;
+  font: inherit;
+  font-size: var(--text-caption-size);
+  /* grid-exempt: the space between the commit and its author in one line. */
+  gap: 6px;
+  line-height: 20px;
+  min-width: 0;
+  padding: 0 4px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.blame :global(.blame-action[data-continued="true"]) {
+  opacity: 0.5;
+}
+
+.blame :global(.blame-action:is(:hover, :focus-visible)) {
+  background-color: var(--hover);
+  color: var(--primary);
+  opacity: 1;
+}
+
+.blame :global(.blame-action:is(:hover, :focus-visible) .blame-sha) {
+  text-decoration: underline;
+}
+
+.blame :global(.blame-sha) {
+  flex-shrink: 0;
+}
+
+.blame :global(.blame-author) {
+  font-size: var(--text-caption-size);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blame :global(.blame-status) {
+  align-items: center;
+  display: flex;
+  line-height: 20px;
+  padding: 0 4px;
+}

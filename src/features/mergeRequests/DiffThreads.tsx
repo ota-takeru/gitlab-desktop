@@ -1,15 +1,11 @@
 import ScheduleSendOutlinedIcon from '../../ui/icons/ScheduleSendOutlined'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
+import { hairline, panelFrame } from '../../ui/lines'
+import { firstLine } from '../../ui/rows'
 import { useState } from 'react'
 
-import { frame, hairline, panelFrame } from '../../components/hairline'
-import { gridLine } from '../../theme'
 import { RelativeTime } from '../../components/RelativeTime'
 import { ResolveToggle } from '../../components/ResolveToggle'
-import { firstLine } from '../../components/rows'
 import { StateIcon } from '../../components/StateIcon'
 import type { Discussion, Draft, Note, Position } from '../../types/gitlab'
 import { GitLabUserAvatar } from '../shared/GitLabUserAvatar'
@@ -19,6 +15,8 @@ import { plainExcerpt } from './discussionText'
 import { NoteBody, type SuggestionActions } from './SuggestionBlock'
 import { useT } from '../../i18n/useT'
 import { Bar, Row } from '../../components/Row'
+import styles from './DiffThreads.module.css'
+import text from './text.module.css'
 
 /**
  * What the diff shows under its lines, as on GitLab: line comment threads,
@@ -55,19 +53,19 @@ export function LineThreads({ line, view }: { line?: ParsedLine; view?: ThreadVi
   const drafts = keys.flatMap((at) => view?.drafts?.get(at) ?? [])
   const composer = lineComposer(line, view)
   if (!threads.length && !drafts.length && !composer) return null
-  return <Box className="diff-threads" sx={{ bgcolor: 'surface.list', ...hairline(['top', 'bottom']), fontFamily: 'fontFamily', lineHeight: gridLine(5), px: 1.5, py: 1, whiteSpace: 'normal' }}>
-    <Stack spacing={1} sx={{ maxWidth: 900 }}>
+  return <div className={threadsClass}>
+    <div className={styles.stack}>
       {threads.map((discussion) => <DiffThread actions={view?.actions} discussion={discussion} key={discussion.id} onOpen={view?.onOpen} sessionId={view?.sessionId} suggestionActions={view?.suggestionActions} />)}
-      {drafts.map((draft) => <Box aria-label={t('review.thread.draft')} component="article" key={draft.id} sx={{ bgcolor: 'surface.raised', ...frame({ color: 'warning.main' }), outlineStyle: 'dashed', borderRadius: 1, px: 1.5, py: 1 }}>
+      {drafts.map((draft) => <article aria-label={t('review.thread.draft')} className={styles.draft} key={draft.id}>
         <Row spacing={1}>
           <StateIcon icon={<ScheduleSendOutlinedIcon fontSize="inherit" />} label={t('review.thread.draftState')} tone="warning" />
-          {draft.position?.lineRange ? <Typography color="textSecondary" variant="caption">{t('review.thread.lines', { lines: positionLines(draft.position) })}</Typography> : null}
+          {draft.position?.lineRange ? <span className={`${text.caption} ${text.muted}`}>{t('review.thread.lines', { lines: positionLines(draft.position) })}</span> : null}
         </Row>
         <NoteBody note={{ body: draft.body }} size="body2" />
-      </Box>)}
+      </article>)}
       {composer}
-    </Stack>
-  </Box>
+    </div>
+  </div>
 }
 
 function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions }: { actions?: ThreadActions; discussion: Discussion; onOpen?: (discussionId: string) => void; sessionId?: string | null; suggestionActions?: SuggestionActions }) {
@@ -89,29 +87,35 @@ function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions 
   const replying = actions?.replyDiscussionId === discussion.id
   const expanded = !resolved || !folded || replying
   // `clip` rather than `hidden`, so the reply editor's toolbar can stick while it scrolls.
-  return <Box aria-label={t('review.discussion.threadLabel', { author: notes[0]?.author.name ?? '' })} component="article" data-diff-thread={discussion.id} tabIndex={-1} sx={{ bgcolor: 'surface.raised', ...panelFrame({ color: resolved ? 'divider' : 'surface.borderStrong' }), borderRadius: 1, overflow: 'clip', scrollMarginTop: 'calc(var(--detail-header-height, 0px) + var(--diff-file-header-height, 0px) + 8px)', '&:focus-visible': { boxShadow: (theme) => `inset 0 0 0 2px ${theme.palette.primary.main}` } }}>
-    {expanded ? <Stack divider={<Box sx={hairline('top')} />}>
-      {notes.map((note) => <Box key={note.id} sx={{ columnGap: 1.5, display: 'grid', gridTemplateColumns: '28px minmax(0, 1fr)', px: 1.5, py: 1 }}>
-        <Box sx={{ ...firstLine(6), mt: 0.5 }}><GitLabUserAvatar sessionId={sessionId} user={note.author} /></Box>
-        <Box sx={{ minWidth: 0 }}>
-          <Row spacing={1} sx={{ flexWrap: 'wrap', minHeight: 24, minWidth: 0, pt: 0.5, rowGap: 0 }}>
-            <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }} variant="body2">{note.author.name}</Typography>
+  return <article aria-label={t('review.discussion.threadLabel', { author: notes[0]?.author.name ?? '' })} className={`${panelFrame({ tone: resolved ? undefined : 'strong' })} ${styles.thread}`} data-diff-thread={discussion.id} tabIndex={-1}>
+    {expanded ? <div>
+      {notes.map((note, index) => <div className={index > 0 ? noteAfterClass : styles.note} key={note.id}>
+        <div className={avatarClass}><GitLabUserAvatar sessionId={sessionId} user={note.author} /></div>
+        <div className={styles.noteBody}>
+          <Row className={styles.noteHeading} spacing={1}>
+            <p className={styles.author}>{note.author.name}</p>
             <RelativeTime value={note.createdAt} />
           </Row>
-          <Box sx={{ color: 'text.primary', mt: 0.5 }}><NoteBody actions={suggestionActions} note={note} size="body1" /></Box>
-          {actions?.renderReactions ? <Box sx={{ mt: 1 }}>{actions.renderReactions(note)}</Box> : null}
-        </Box>
-      </Box>)}
-    </Stack> : null}
-    <Bar spacing={1} sx={{ bgcolor: 'action.hover', ...(expanded ? hairline('top') : {}), px: 1, py: 0.25 }}>
+          <div className={styles.text}><NoteBody actions={suggestionActions} note={note} size="body1" /></div>
+          {actions?.renderReactions ? <div className={styles.reactions}>{actions.renderReactions(note)}</div> : null}
+        </div>
+      </div>)}
+    </div> : null}
+    <Bar className={expanded ? barAfterNotesClass : styles.bar} spacing={1}>
       {actions && resolvable.length > 0 ? <ResolveToggle dense disabled={actions.disabled} onToggle={(resolve) => { setFolded(resolve); actions.onResolve(discussion, resolve) }} resolved={resolved} /> : null}
-      {!expanded ? <Typography color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} title={notes[0] ? plainExcerpt(notes[0].body, 200) : undefined} variant="caption">{rangeLabel ? `${rangeLabel} · ` : ''}{notes.length > 1 ? t('review.thread.summaryMore', { author: notes[0]?.author.name ?? '', count: notes.length - 1 }) : t('review.thread.summary', { author: notes[0]?.author.name ?? '' })}</Typography>
-        : <Typography color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} variant="caption">{rangeLabel}</Typography>}
+      {!expanded ? <span className={summaryClass} title={notes[0] ? plainExcerpt(notes[0].body, 200) : undefined}>{rangeLabel ? `${rangeLabel} · ` : ''}{notes.length > 1 ? t('review.thread.summaryMore', { author: notes[0]?.author.name ?? '', count: notes.length - 1 }) : t('review.thread.summary', { author: notes[0]?.author.name ?? '' })}</span>
+        : <span className={summaryClass}>{rangeLabel}</span>}
       {resolved && !replying ? <Button onClick={() => setFolded(expanded)} compact>{expanded ? t('review.discussion.collapse') : t('review.thread.show')}</Button> : null}
       {actions && !replying ? <Button disabled={actions.disabled} onClick={() => actions.onReply(discussion)} compact>{t('review.discussion.reply')}</Button> : null}
       {onOpen ? <Button onClick={() => onOpen(discussion.id)} compact>{actions ? t('review.thread.openInDiscussions') : t('review.thread.replyInDiscussions')}</Button> : null}
     </Bar>
-    {replying ? <Box sx={{ ...hairline('top'), px: 1, py: 1 }}>{actions?.replyComposer}</Box> : null}
-  </Box>
+    {replying ? <div className={`${hairline('top')} ${styles.reply}`}>{actions?.replyComposer}</div> : null}
+  </article>
 }
+
+const threadsClass = `diff-threads ${hairline(['top', 'bottom'])} ${styles.threads}`
+const noteAfterClass = `${hairline('top')} ${styles.note}`
+const avatarClass = `${firstLine(6)} ${styles.avatar}`
+const barAfterNotesClass = `${hairline('top')} ${styles.bar}`
+const summaryClass = `${text.caption} ${text.muted} ${text.truncate} ${styles.summary}`
 

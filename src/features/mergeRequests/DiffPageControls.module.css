@@ -1,0 +1,9 @@
+/* The paging of a long file's lines (DiffPageControls.tsx). */
+.controls {
+  flex-wrap: wrap;
+  padding: 8px 12px;
+}
+
+.range {
+  margin-right: auto;
+}

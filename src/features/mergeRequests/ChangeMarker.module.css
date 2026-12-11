@@ -1,0 +1,32 @@
+/*
+ * A compact UI badge for changed lines (ChangeMarker.tsx), styled apart from rendered Markdown so it is not read
+ * as document text. `reviewMarkers` gives the same look to the markers that rendered Markdown draws itself.
+ */
+.marker,
+.reviewMarkers :global([data-review-marker="remove"]) {
+  align-items: center;
+  border-radius: 4px;
+  color: var(--marker-color);
+  display: inline-flex;
+  font-family: var(--font-code);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  gap: 4px;
+  height: 20px;
+  line-height: 16px;
+  /* A frame drawn as an inset outline, as ui/lines' frame. */
+  outline: 1px solid var(--marker-color);
+  outline-offset: -1px;
+  padding: 0 4px;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.add {
+  --marker-color: var(--success);
+}
+
+.remove,
+.reviewMarkers :global([data-review-marker="remove"]) {
+  --marker-color: var(--error);
+}

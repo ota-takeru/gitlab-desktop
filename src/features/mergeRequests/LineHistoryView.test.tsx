@@ -1,8 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { beforeEach, expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import { LineHistoryView } from './LineHistoryView'
 
 const { queryGitLabMock } = vi.hoisted(() => ({ queryGitLabMock: vi.fn() }))
@@ -25,7 +23,7 @@ beforeEach(() => {
 })
 
 it('follows the lines back commit after commit without asking, through a rename, to where they were added', async () => {
-  render(<ThemeProvider theme={createAppTheme('light')}><LineHistoryView iid="5" onClose={vi.fn()} onRestart={vi.fn()} projectId="7" projectUrl="https://gitlab.example/x" sessionId="s1" start={{ path: 'b.ts', range: { start: 2, end: 2 }, sha: sha('h') }} /></ThemeProvider>)
+  render(<LineHistoryView iid="5" onClose={vi.fn()} onRestart={vi.fn()} projectId="7" projectUrl="https://gitlab.example/x" sessionId="s1" start={{ path: 'b.ts', range: { start: 2, end: 2 }, sha: sha('h') }} />)
   const steps = screen.getByRole('list', { name: '変更したコミット' })
   expect(await within(steps).findByText('Add two')).toBeInTheDocument()
   expect(within(steps).getByText('Rewrite two')).toBeInTheDocument()
@@ -41,14 +39,14 @@ it('follows the lines back commit after commit without asking, through a rename,
 })
 
 it('reads a repository file\'s commits without an MR', async () => {
-  render(<ThemeProvider theme={createAppTheme('light')}><LineHistoryView onClose={vi.fn()} onRestart={vi.fn()} projectId="7" sessionId="s1" start={{ path: 'b.ts', range: { start: 2, end: 2 }, sha: sha('h') }} /></ThemeProvider>)
+  render(<LineHistoryView onClose={vi.fn()} onRestart={vi.fn()} projectId="7" sessionId="s1" start={{ path: 'b.ts', range: { start: 2, end: 2 }, sha: sha('h') }} />)
   expect(await screen.findAllByText('Rewrite two')).not.toHaveLength(0)
   expect(queryGitLabMock).toHaveBeenCalledWith(expect.objectContaining({ mode: 'network', query: { kind: 'commitDiff', page: 1, projectId: '7', sha: sha('c') } }))
 })
 
 it('follows other lines from an earlier commit, keeping the steps that led there', async () => {
   const onRestart = vi.fn()
-  render(<ThemeProvider theme={createAppTheme('light')}><LineHistoryView iid="5" onClose={vi.fn()} onRestart={onRestart} projectId="7" sessionId="s1" start={{ path: 'b.ts', range: { start: 2, end: 2 }, sha: sha('h') }} /></ThemeProvider>)
+  render(<LineHistoryView iid="5" onClose={vi.fn()} onRestart={onRestart} projectId="7" sessionId="s1" start={{ path: 'b.ts', range: { start: 2, end: 2 }, sha: sha('h') }} />)
   const steps = screen.getByRole('list', { name: '変更したコミット' })
   fireEvent.click(await within(steps).findByText('Add two'))
   fireEvent.click(screen.getByRole('button', { name: 'この版から範囲を変えて辿る' }))
@@ -61,7 +59,7 @@ it('follows other lines from an earlier commit, keeping the steps that led there
 
 it('follows other lines when the range is changed', async () => {
   const onRestart = vi.fn()
-  render(<ThemeProvider theme={createAppTheme('light')}><LineHistoryView iid="5" onClose={vi.fn()} onRestart={onRestart} projectId="7" sessionId="s1" start={{ path: 'b.ts', range: { start: 2, end: 2 }, sha: sha('h') }} /></ThemeProvider>)
+  render(<LineHistoryView iid="5" onClose={vi.fn()} onRestart={onRestart} projectId="7" sessionId="s1" start={{ path: 'b.ts', range: { start: 2, end: 2 }, sha: sha('h') }} />)
   fireEvent.change(screen.getByRole('textbox', { name: '終了行' }), { target: { value: '9' } })
   fireEvent.click(screen.getByRole('button', { name: 'この範囲で辿り直す' }))
   expect(onRestart).toHaveBeenCalledWith({ path: 'b.ts', range: { start: 2, end: 9 }, sha: sha('h') })

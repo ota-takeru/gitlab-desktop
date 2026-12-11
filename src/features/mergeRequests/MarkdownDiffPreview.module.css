@@ -1,0 +1,85 @@
+/* Only the edited fragments of a Markdown file, rendered (MarkdownDiffPreview.tsx). */
+.preview {
+  min-width: 0;
+  padding: 12px 8px;
+}
+
+@media (min-width: 600px) {
+  .preview {
+    padding: 12px 16px;
+  }
+}
+
+/* A fragment names its commit in a compact Blame mark, not in the gutter of the code views. */
+.preview :global(.blame-cell) {
+  align-items: center;
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.preview :global(.blame-action) {
+  background-color: transparent;
+  border: 0;
+  color: var(--ink-muted);
+  cursor: pointer;
+  font-family: var(--font-code);
+  font-size: var(--text-caption-size);
+  padding: 0 4px;
+}
+
+.preview :global(.blame-author) {
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.changes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.change {
+  border-radius: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.position {
+  background-color: var(--list);
+  padding: 4px 12px;
+}
+
+.fragments {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 4px;
+}
+
+@media (min-width: 900px) {
+  .fragments.split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.fragment {
+  min-width: 0;
+  padding: 8px 12px 8px 24px;
+}
+
+.fragment[data-kind="remove"] {
+  background-color: var(--diff-deleted-background);
+}
+
+.fragment[data-kind="add"] {
+  background-color: var(--diff-added-background);
+}
+
+.fragmentHeading {
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}

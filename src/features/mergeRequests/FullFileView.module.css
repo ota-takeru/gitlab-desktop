@@ -1,0 +1,181 @@
+/* The whole file (FullFileView.tsx): its source lines, or its rendered Markdown or HTML. */
+.message {
+  padding: 16px;
+}
+
+.notice {
+  padding: 8px 12px;
+}
+
+.toolbar {
+  padding: 4px 8px;
+}
+
+/* The file's own HTML, on the white a page has by default. */
+.html {
+  background-color: white;
+  border: 0;
+  display: block;
+  height: 70vh;
+  width: 100%;
+}
+
+/* Rendered Markdown, with what the diff added and removed marked in it. */
+.markdown {
+  min-width: 0;
+  padding: 12px 16px 12px 32px;
+}
+
+.markdown :global([data-review-change="add"]) {
+  background-color: var(--diff-added-background);
+  border-radius: 4px;
+  box-shadow: inset 3px 0 0 var(--success);
+  padding: 0 4px;
+}
+
+.markdown :global([data-review-deleted="true"]) {
+  background-color: var(--diff-deleted-background);
+  margin: 8px 0;
+  padding: 8px 12px;
+  position: relative;
+}
+
+/* The bar on its left, drawn over the edge as ui/lines' hairline. */
+.markdown :global([data-review-deleted="true"])::after {
+  border: 0 solid var(--error);
+  border-left-width: 3px;
+  border-radius: 0;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.markdown :global([data-review-deleted="true"] pre) {
+  font-family: var(--font-code);
+  font-size: var(--text-code-size);
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* The source lines. The fold toggle sits just inside the line number's right edge. */
+.lines {
+  --fold-right: 2px;
+  padding: 4px 0;
+}
+
+.line {
+  align-items: stretch;
+  display: flex;
+  min-height: 20px;
+}
+
+.line[data-change="add"] {
+  background-color: var(--diff-added-background);
+  box-shadow: inset 3px 0 0 var(--success);
+}
+
+/* The line number, then the fold toggle. */
+.number {
+  color: var(--ink-muted);
+  flex: 0 0 68px;
+  font-family: var(--font-code);
+  font-size: var(--text-code-size);
+  line-height: var(--text-code-line);
+  margin: 0;
+  padding: 0 20px 0 8px;
+  text-align: right;
+  user-select: none;
+}
+
+.code {
+  flex: 1;
+  font-family: var(--font-code);
+  font-size: var(--text-code-size);
+  line-height: var(--text-code-line);
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 0 8px;
+  white-space: pre-wrap;
+}
+
+/*
+ * Long lines kept on one line: the rows take the width of the longest one and scroll sideways, with the line
+ * numbers and Blame staying in view, and removed lines staying as wide as the view. The bar at the bottom edge scrolls them.
+ */
+.unwrapped {
+  container-type: inline-size;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.lines.unwrapped :global(.file-rows) {
+  min-width: 100%;
+  width: max-content;
+}
+
+.lines.unwrapped :global(.file-code) {
+  flex: 1 0 auto;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+.lines.unwrapped :global(.blame-cell) {
+  left: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+/* Beside Blame, the numbers stay just right of it (132px, the width of a Blame cell). */
+.lines.unwrapped :global(.file-number) {
+  background-color: var(--surface);
+  left: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+.lines.unwrapped.besideBlame :global(.file-number) {
+  left: 132px;
+}
+
+.lines.unwrapped :global([data-change="add"] .file-number) {
+  background-image: linear-gradient(var(--diff-added-background), var(--diff-added-background));
+}
+
+.lines.unwrapped :global([data-testid="file-deletion"]) {
+  box-sizing: border-box;
+  left: 0;
+  position: sticky;
+  width: 100cqw;
+}
+
+/* Lines the diff removed, between the file's lines. */
+.deletion {
+  background-color: var(--diff-deleted-background);
+  flex: 1;
+  margin: 4px 0;
+  min-width: 0;
+  padding: 4px 12px;
+}
+
+.removedCode {
+  font-family: var(--font-code);
+  font-size: var(--text-code-size);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Beside Blame, the room of the line numbers, so removed code lines up with the file's code column. */
+.numberRoom {
+  flex: 0 0 68px;
+}
+
+.removedRow {
+  align-items: stretch;
+  display: flex;
+}

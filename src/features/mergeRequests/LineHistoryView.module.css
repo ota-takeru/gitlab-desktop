@@ -2,3 +2,150 @@
 .rangeField {
   width: 96px;
 }
+
+.view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.header {
+  flex-wrap: wrap;
+  padding: 8px 12px;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+  min-width: 0;
+}
+
+/* A commit's title, as the body2 role in semibold. */
+.strong {
+  font-family: var(--font-sans);
+  font-size: var(--text-body2-size);
+  font-weight: 600;
+  line-height: var(--text-body2-line);
+  margin: 0;
+}
+
+/* The steps beside the selected one's detail on a wide window, above it on a narrow one. */
+.body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.steps {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+@media (min-width: 900px) {
+  .body {
+    flex-direction: row;
+  }
+
+  .steps {
+    width: 280px;
+  }
+}
+
+.step {
+  background-color: transparent;
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  padding: 8px 12px;
+  text-align: left;
+  width: 100%;
+}
+
+.step[aria-current="true"] {
+  background-color: var(--selected);
+}
+
+.step:hover {
+  background-color: var(--hover);
+}
+
+.stepsEnd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.detail {
+  flex: 1;
+  min-width: 0;
+}
+
+.stepDetail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.actions {
+  flex-wrap: wrap;
+}
+
+.related {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+}
+
+/* One hunk part in the diff viewer's code style; the followed lines carry the accent bar. */
+.segment {
+  border-radius: 4px;
+  margin: 0;
+  overflow: hidden;
+}
+
+.segmentLine {
+  color: var(--ink);
+  display: grid;
+  font-family: var(--font-code);
+  font-size: var(--text-code-size);
+  grid-template-columns: 44px 44px 16px minmax(0, 1fr);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.segmentLine[data-kind="add"] {
+  background-color: var(--diff-added-background);
+}
+
+.segmentLine[data-kind="remove"] {
+  background-color: var(--diff-deleted-background);
+}
+
+.segmentLine[data-followed="true"] {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.lineNumber {
+  color: var(--ink-muted);
+  padding: 0 4px;
+  text-align: right;
+  user-select: none;
+}
+
+.segmentLine[data-kind="add"] .prefix {
+  color: var(--diff-added-text);
+}
+
+.segmentLine[data-kind="remove"] .prefix {
+  color: var(--diff-deleted-text);
+}
+
+.lineText {
+  padding-right: 8px;
+}

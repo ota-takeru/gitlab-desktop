@@ -1,11 +1,8 @@
 import { Alert } from '../../ui/Alert'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { TextLink } from '../../ui/TextLink'
 import place from '../../ui/place.module.css'
-import Divider from '@mui/material/Divider'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
+import { hairline } from '../../ui/lines'
 import { Popover, PopoverPopup } from '../../ui/Popover'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
@@ -18,6 +15,7 @@ import { blameAttributions, blameWindowStart, BLAME_WINDOW, type BlameAttributio
 import { MAX_HISTORY_LINES, type HistoryCursor, type LineRange } from './lineHistory'
 import { useT } from '../../i18n/useT'
 import styles from './BlamePanel.module.css'
+import text from './text.module.css'
 
 type Side = 'old' | 'new'
 /** Windows read at once; the rest wait, so a long file does not send every read together. */
@@ -171,27 +169,27 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
     }) : null}
     <Popover onOpenChange={(open) => { if (!open) setSelection(null) }} open={enabled && Boolean(selection)}>
       <PopoverPopup anchor={selection?.anchor ?? null} className={styles.details}>
-        {selection ? <Box aria-label={t('review.blame.details')} role="dialog">
-          <Stack spacing={1}>
-            <Typography sx={{ fontWeight: 700 }} variant="subtitle2">{shortSha(selection.block.commitId)} · {selection.block.authorName || t('review.blame.unknownAuthor')}</Typography>
-            <Typography color="textSecondary" variant="caption">{t(selection.side === 'old' ? 'review.blame.oldLine' : 'review.blame.newLine', { line: String(selection.line), time: selection.block.committedAt ? formatAbsoluteTime(selection.block.committedAt) : t('review.blame.unknownTime') })}</Typography>
-            <Typography sx={{ overflowWrap: 'anywhere' }} variant="body2">{selection.block.title || t('review.blame.noMessage')}</Typography>
-            {onHistory ? <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-              <Typography color="textSecondary" variant="caption">{t('review.blame.followHeading')}</Typography>
+        {selection ? <div aria-label={t('review.blame.details')} role="dialog">
+          <div className={styles.stack}>
+            <h6 className={styles.commit}>{shortSha(selection.block.commitId)} · {selection.block.authorName || t('review.blame.unknownAuthor')}</h6>
+            <span className={`${text.caption} ${text.muted}`}>{t(selection.side === 'old' ? 'review.blame.oldLine' : 'review.blame.newLine', { line: String(selection.line), time: selection.block.committedAt ? formatAbsoluteTime(selection.block.committedAt) : t('review.blame.unknownTime') })}</span>
+            <p className={`${text.body2} ${text.breakAnywhere}`}>{selection.block.title || t('review.blame.noMessage')}</p>
+            {onHistory ? <div className={styles.follow}>
+              <span className={`${text.caption} ${text.muted}`}>{t('review.blame.followHeading')}</span>
               <Button onClick={() => followFrom({ end: selection.line, start: selection.line })} kind="secondary">{t('review.blame.historyLine', { line: String(selection.line) })}</Button>
               {commitRun && commitRun.end > commitRun.start ? <Button onClick={() => followFrom(commitRun)} kind="secondary">{t('review.blame.historyRun', { start: String(commitRun.start), end: String(commitRun.end) })}</Button> : null}
               {chosen ? <Button onClick={() => followFrom(chosen)} kind="secondary">{t('review.blame.historySelected', { start: String(chosen.start), end: String(chosen.end) })}</Button> : null}
-            </Stack> : null}
+            </div> : null}
             {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, selection.block.commitId); if (openInApp) { setSelection(null); openInApp(url) } else open(url) }} className={place.alignStart}>{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
-            <Divider />
-            <Typography color="textSecondary" variant="caption">{t('review.blame.relatedMrs')}</Typography>
-            {related.loading && !related.data ? <Typography variant="caption">{t('review.blame.loading')}</Typography> : null}
+            <hr className={`${hairline('bottom')} ${styles.divider}`} />
+            <span className={`${text.caption} ${text.muted}`}>{t('review.blame.relatedMrs')}</span>
+            {related.loading && !related.data ? <span className={text.caption}>{t('review.blame.loading')}</span> : null}
             {related.error ? <Alert tone="warning">{t('review.blame.relatedError', { message: related.error.message })}</Alert> : null}
-            {related.data?.length === 0 ? <Typography color="textSecondary" variant="caption">{t('review.blame.noRelated')}</Typography> : null}
+            {related.data?.length === 0 ? <span className={`${text.caption} ${text.muted}`}>{t('review.blame.noRelated')}</span> : null}
             {(related.data ?? []).map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)}>!{mr.iid} {mr.title}</TextLink>)}
             {openError ? <Alert tone="warning">{openError}</Alert> : null}
-          </Stack>
-        </Box> : null}
+          </div>
+        </div> : null}
       </PopoverPopup>
     </Popover>
   </BlameContext.Provider>
