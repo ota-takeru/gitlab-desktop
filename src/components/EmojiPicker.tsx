@@ -1,7 +1,7 @@
 import HistoryRoundedIcon from '../ui/icons/HistoryRounded'
 import SearchRoundedIcon from '../ui/icons/SearchRounded'
 import Box from '@mui/material/Box'
-import CircularProgress from '@mui/material/CircularProgress'
+import { Spinner } from '../ui/Spinner'
 import InputAdornment from '@mui/material/InputAdornment'
 import Popover from '@mui/material/Popover'
 import Stack from '@mui/material/Stack'
@@ -160,7 +160,7 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
       {!catalog ? <Stack spacing={1} sx={{ alignItems: 'center', justifyContent: 'center', height: '100%' }}>
         {failed
           ? <Typography color="error" variant="body2">{t('common.emoji.loadFailed')}</Typography>
-          : <><CircularProgress size={20} /><Typography color="textSecondary" variant="caption">{t('common.emoji.loading')}</Typography></>}
+          : <><Spinner /><Typography color="textSecondary" variant="caption">{t('common.emoji.loading')}</Typography></>}
       </Stack> : shown.length === 0 ? <Typography color="textSecondary" sx={{ pt: 2, textAlign: 'center' }} variant="body2">
         {t('common.emoji.noResults', { query: query.trim() })}
       </Typography> : <Box aria-label={searching ? t('common.emoji.results') : shownTab === RECENT ? t('common.emoji.recent') : t(EMOJI_CATEGORIES[shownTab])} role="group" sx={gridSx}>

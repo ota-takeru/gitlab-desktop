@@ -5,7 +5,8 @@ import RateReviewOutlinedIcon from '../ui/icons/RateReviewOutlined'
 import SettingsOutlinedIcon from '../ui/icons/SettingsOutlined'
 import SourceOutlinedIcon from '../ui/icons/SourceOutlined'
 import LinkRoundedIcon from '../ui/icons/LinkRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../ui/Alert'
+import place from '../ui/place.module.css'
 import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import Dialog from '@mui/material/Dialog'
@@ -662,7 +663,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
         </>}
         </PeekingNavigation>
         <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0 }}>
-          {awaitingReauth ? <Alert action={<Button kind="neutral" onClick={() => setReconnectOpen(true)}>{t('app.reauth.reconnect')}</Button>} severity="warning" sx={{ borderRadius: 0, flexShrink: 0 }}>
+          {awaitingReauth ? <Alert action={<Button kind="neutral" onClick={() => setReconnectOpen(true)}>{t('app.reauth.reconnect')}</Button>} tone="warning" banner className={place.noShrink}>
             {t('app.reauth.alert')}
           </Alert> : null}
           <Dialog aria-labelledby="gitlab-connection-title" fullWidth maxWidth="sm" onClose={() => setReconnectOpen(false)} open={reconnectOpen && !session}>

@@ -1,4 +1,5 @@
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
+import alertPlace from '../../ui/alertPlace.module.css'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import Typography from '@mui/material/Typography'
@@ -84,7 +85,7 @@ function OverviewPanel({ actionLabel, children, empty, error, hasData, isEmpty, 
       {onAction ? <Button onClick={onAction} compact>{actionLabel}</Button> : null}
     </Bar>
     {loading && !hasData ? <Typography color="textSecondary" component="div" sx={{ px: 1.5, py: 1 }} variant="caption">{t('project.readme.loading')}</Typography> : null}
-    {error ? <Alert severity="warning" sx={{ m: 1 }}>{t('project.overview.failed', { message: error.message })}</Alert> : null}
+    {error ? <Alert tone="warning" className={alertPlace.margin8}>{t('project.overview.failed', { message: error.message })}</Alert> : null}
     {hasData && isEmpty ? <Typography color="textSecondary" component="div" sx={{ px: 1.5, py: 1 }} variant="caption">{empty}</Typography> : null}
     {hasData && !isEmpty ? <Box component="ul" onKeyDown={moveListRowFocus} sx={{ m: 0, p: 0 }}>{children}</Box> : null}
   </Box>
