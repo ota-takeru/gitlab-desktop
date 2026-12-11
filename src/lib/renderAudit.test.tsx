@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { StrictMode, createContext, memo, useContext, useState } from 'react'
+import { StrictMode, Suspense, createContext, memo, use, useContext, useState, useTransition } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import { recordRenders, rendersOf } from '../test/renderAudit'
+import type { RenderAudit } from './renderAudit'
 
 function Plain({ label }: { label: string }) { return <span>{label}</span> }
 const List = memo(function List({ items }: { items: string[] }) { return <span>{items.join(',')}</span> })
@@ -93,6 +94,28 @@ describe('render audit', () => {
     expect(rendersOf(context, 'Counter')).toMatchObject({ renders: 1, wasted: 1, parent: 1 })
   })
 
+  it('leaves the components of a library out of paths and origins', async () => {
+    function Leaf() { return <span>leaf</span> }
+    function Frame({ children }: { children: React.ReactNode }) { return <div>{children}</div> }
+    const Styled = ({ children }: { children: React.ReactNode }) => <div>{children}</div>
+    Styled.displayName = 'Styled(div)'
+    function Panel({ n }: { n: number }) { return <Styled><Frame><Leaf /></Frame><i>{n}</i></Styled> }
+    function Screen() {
+      const [n, setN] = useState(0)
+      return <><button onClick={() => setN(n + 1)}>{n}</button><Panel n={n} /></>
+    }
+    render(<Screen />)
+    const audit = (globalThis as { __renderAudit?: RenderAudit }).__renderAudit
+    audit?.setLibrary(['Frame'], ['Styled('])
+    try {
+      const summary = await recordRenders(() => { fireEvent.click(screen.getByRole('button')) })
+      expect(rendersOf(summary, 'Leaf').path).toBe('Screen > Panel')
+      expect(summary.origins.map((o) => o.origin)).toEqual(['Screen > Panel > Styled(div) (props: children)'])
+    } finally {
+      audit?.setLibrary([])
+    }
+  })
+
   it('counts the two renders of StrictMode as one', async () => {
     const view = (n: number) => <StrictMode><div data-n={n}><Plain label="a" /></div></StrictMode>
     const { rerender } = render(view(1))
@@ -106,9 +129,39 @@ describe('render audit', () => {
     expect(summary.timed).toBe(true)
   })
 
+  it('lists the time of needed renders apart from wasted ones', async () => {
+    function Counter() {
+      const [n, setN] = useState(0)
+      return <><button onClick={() => setN(n + 1)}>{n}</button><Plain label="same" /></>
+    }
+    render(<Counter />)
+    const summary = await recordRenders(() => { fireEvent.click(screen.getByRole('button')) })
+    const counter = rendersOf(summary, 'Counter')
+    const plain = rendersOf(summary, 'Plain')
+    expect(counter.neededMs).toBeGreaterThan(0)
+    expect(counter.neededMs).toBe(counter.selfMs)
+    expect(plain).toMatchObject({ neededMs: 0, wasted: 1 })
+    expect(summary.heavy.map((c) => c.name)).toEqual(['Counter'])
+  })
+
+  it('counts a render React threw away while a component waited for data', async () => {
+    const never = new Promise<string>(() => undefined)
+    function Wait({ go }: { go: boolean }) { return <span>{go ? use(never) : 'ready'}</span> }
+    function Screen() {
+      const [go, setGo] = useState(false)
+      const [, startTransition] = useTransition()
+      return <><button onClick={() => startTransition(() => setGo(true))}>go</button><Suspense fallback="…"><Wait go={go} /></Suspense></>
+    }
+    render(<Screen />)
+    const summary = await recordRenders(() => { fireEvent.click(screen.getByRole('button')) })
+    expect(summary.discarded).toMatchObject({ count: 1, kinds: { Prewarm: { count: 1 } } })
+    expect(summary.discarded.ms).toBeGreaterThan(0)
+    expect(screen.getByText('ready')).toBeInTheDocument()
+  })
+
   it('records nothing outside a recording', async () => {
     render(<Plain label="a" />)
     const summary = await recordRenders(() => undefined)
-    expect(summary).toMatchObject({ commits: 0, rendered: 0, mounts: 0 })
+    expect(summary).toMatchObject({ commits: 0, rendered: 0, mounts: 0, discarded: { count: 0 } })
   })
 })
