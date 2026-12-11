@@ -28,7 +28,6 @@ export default defineConfig({
     channel: 'msedge',
     locale: 'ja-JP',
     timezoneId: 'Asia/Tokyo',
-    trace: 'retain-on-failure', // TEMP diagnostics for PR #89
   },
   webServer: {
     command: `npx vite --host localhost --port ${port} --strictPort`,
