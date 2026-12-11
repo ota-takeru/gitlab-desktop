@@ -1,0 +1,7 @@
+/* A label's colour dot (LabelSwatch.tsx), framed so a light colour shows on the paper; the colour is the label's own. */
+.swatch {
+  border-radius: 50%;
+  flex-shrink: 0;
+  height: 10px;
+  width: 10px;
+}

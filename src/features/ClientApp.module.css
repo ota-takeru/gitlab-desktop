@@ -31,3 +31,19 @@
   justify-content: center;
   padding-inline: 0;
 }
+
+/* The kept screens of the list pane (KeepAlive), each a column filling the pane. */
+.listScreen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* The kept MR screens (KeepAlive), each scrolling beside the list. */
+.mrScreen {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}

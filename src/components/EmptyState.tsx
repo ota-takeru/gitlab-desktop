@@ -1,9 +1,7 @@
 import InboxOutlinedIcon from '../ui/icons/InboxOutlined'
-import Box from '@mui/material/Box'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
+import styles from './EmptyState.module.css'
+import { panelFrame } from '../ui/lines'
 
 interface EmptyStateProps {
   title: string
@@ -13,41 +11,23 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
-    <Paper
-      component="section"
-      variant="outlined"
-      sx={{
-        alignItems: 'center',
-        display: 'flex',
-        justifyContent: 'center',
-        minHeight: 280,
-        p: { xs: 4, md: 7 },
-        textAlign: 'center',
-      }}
+    <section
+      className={`${panelFrame()} ${styles.paper1}`}
     >
-      <Stack spacing={2} sx={{ alignItems: 'center', maxWidth: 480 }}>
-        <Box
-          sx={{
-            alignItems: 'center',
-            bgcolor: 'action.hover',
-            borderRadius: '50%',
-            color: 'text.secondary',
-            display: 'flex',
-            height: 56,
-            justifyContent: 'center',
-            width: 56,
-          }}
+      <div className={styles.stack1}>
+        <div
+          className={styles.box1}
         >
           <InboxOutlinedIcon />
-        </Box>
-        <Typography component="h2" variant="h2">
+        </div>
+        <h2 className={styles.text1}>
           {title}
-        </Typography>
-        <Typography color="textSecondary" variant="body2">
+        </h2>
+        <p className={styles.text2}>
           {description}
-        </Typography>
+        </p>
         {action}
-      </Stack>
-    </Paper>
+      </div>
+    </section>
   )
 }

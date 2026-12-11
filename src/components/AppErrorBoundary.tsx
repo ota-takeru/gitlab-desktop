@@ -1,12 +1,10 @@
 import { Alert } from '../ui/Alert'
-import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { Component, Fragment, type ReactNode } from 'react'
 
 import { useT } from '../i18n/useT'
+import { panelFrame } from '../ui/lines'
+import styles from './AppErrorBoundary.module.css'
 
 interface AppErrorBoundaryProps {
   children: ReactNode
@@ -87,40 +85,24 @@ export function AppErrorFallback({
   compact = false,
 }: AppErrorFallbackProps) {
   const t = useT()
+  const Wrapper = compact ? 'div' : 'main'
   return (
-    <Box
-      aria-label={t('common.errorBoundary.label')}
-      role="alert"
-      sx={{
-        alignItems: 'center',
-        bgcolor: 'background.default',
-        display: 'flex',
-        justifyContent: 'center',
-        minHeight: compact ? undefined : '100vh',
-        p: { md: 4, xs: 2 },
-      }}
-    >
-      <Paper
-        component={compact ? 'div' : 'main'}
-        sx={{ maxWidth: 600, p: { md: 4, xs: 3 }, width: '100%' }}
-        variant="outlined"
-      >
-        <Stack spacing={2}>
-          <Typography component="h1" variant="h1">
+    <div aria-label={t('common.errorBoundary.label')} className={compact ? styles.fallback : `${styles.fallback} ${styles.window}`} role="alert">
+      <Wrapper className={`${panelFrame()} ${styles.panel}`}>
+        <div className={styles.stack1}>
+          <h1 className={styles.text1}>
             {t('common.errorBoundary.title')}
-          </Typography>
-          <Typography color="textSecondary" variant="body1">
+          </h1>
+          <p className={styles.text2}>
             {t('common.errorBoundary.message')}
-          </Typography>
+          </p>
           {retryCount > 0 ? (
             <Alert tone="warning">
               {t('common.errorBoundary.retryFailed')}
             </Alert>
           ) : null}
-          <Stack
-            direction={{ sm: 'row', xs: 'column' }}
-            spacing={1}
-            sx={{ alignItems: { sm: 'center', xs: 'stretch' } }}
+          <div
+            className={styles.stack2}
           >
             <Button onClick={onRetry} kind="primary">
               {t('common.errorBoundary.retry')}
@@ -133,9 +115,9 @@ export function AppErrorFallback({
                 {t('common.errorBoundary.reload')}
               </Button>
             )}
-          </Stack>
-        </Stack>
-      </Paper>
-    </Box>
+          </div>
+        </div>
+      </Wrapper>
+    </div>
   )
 }

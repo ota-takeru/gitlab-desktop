@@ -1,0 +1,64 @@
+:where(.divider1, .text1) {
+  margin: 0;
+}
+
+.box1 {
+  align-items: stretch;
+  background-color: var(--canvas);
+  display: flex;
+  min-height: 100vh;
+}
+
+.aside {
+  background-color: var(--nav);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  height: 100vh;
+  padding: 8px;
+  position: sticky;
+  top: 0;
+  width: 208px;
+}
+
+.foot {
+  justify-content: space-between;
+  padding-left: 8px;
+  padding-top: 8px;
+}
+
+.box2 {
+  flex: 1;
+}
+
+.divider1 {
+  border: 0;
+  flex-shrink: 0;
+  height: 0;
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+.text1 {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  letter-spacing: var(--text-caption-spacing);
+  color: var(--ink-muted);
+}
+
+.box3 {
+  flex: 1;
+  min-width: 0;
+  padding-left: 16px;
+  padding-right: 16px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+@media (min-width: 900px) {
+  .box3 {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}

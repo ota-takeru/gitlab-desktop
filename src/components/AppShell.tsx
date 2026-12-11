@@ -5,18 +5,16 @@ import RateReviewOutlinedIcon from '../ui/icons/RateReviewOutlined'
 import ReportProblemOutlinedIcon from '../ui/icons/ReportProblemOutlined'
 import TimelineOutlinedIcon from '../ui/icons/TimelineOutlined'
 import WidgetsOutlinedIcon from '../ui/icons/WidgetsOutlined'
-import Box from '@mui/material/Box'
-import Divider from '@mui/material/Divider'
 import { IconButton } from '../ui/IconButton'
 import { NavList } from '../ui/NavList'
-import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 
 import type { MessageKey } from '../i18n/i18n'
-import { hairline } from './hairline'
 import { useT } from '../i18n/useT'
 import { ClientNavItem } from './ClientNavItem'
 import { Row } from './Row'
+import styles from './AppShell.module.css'
+import { hairline } from '../ui/lines'
 
 export type PageKey =
   | 'overview'
@@ -44,29 +42,29 @@ const primaryNav = [
 export function AppShell({ children, mode, onModeChange, onPageChange, page }: AppShellProps) {
   const t = useT()
   return (
-    <Box sx={{ alignItems: 'stretch', bgcolor: 'background.default', display: 'flex', minHeight: '100vh' }}>
-      <Box component="aside" sx={{ bgcolor: 'surface.nav', ...hairline('right', { position: false }), display: 'flex', flexDirection: 'column', flexShrink: 0, height: '100vh', position: 'sticky', px: 1, py: 1, top: 0, width: 208 }}>
-        <Box component="nav" aria-label={t('common.shell.devNavigation')} sx={{ flex: 1 }}>
+    <div className={styles.box1}>
+      <aside className={`${hairline('right', { position: false })} ${styles.aside}`}>
+        <nav className={styles.box2} aria-label={t('common.shell.devNavigation')}>
           <NavList>
             {primaryNav.map(({ icon: Icon, key, label }) => (
               <ClientNavItem collapsed={false} icon={<Icon />} key={key} label={t(label)} onClick={() => onPageChange(key)} selected={page === key} title={t(label)} />
             ))}
           </NavList>
-          <Divider sx={{ my: 1 }} />
+          <hr className={`${hairline('top')} ${styles.divider1}`} />
           <NavList>
             <ClientNavItem collapsed={false} icon={<WidgetsOutlinedIcon />} label={t('common.shell.catalog')} onClick={() => onPageChange('catalog')} selected={page === 'catalog'} title={t('common.shell.catalog')} />
           </NavList>
-        </Box>
-        <Row sx={{ ...hairline('top'), justifyContent: 'space-between', pl: 1, pt: 1 }}>
-          <Typography color="textSecondary" variant="caption">{t('common.shell.devScreen')}</Typography>
+        </nav>
+        <Row className={`${hairline('top')} ${styles.foot}`}>
+          <span className={styles.text1}>{t('common.shell.devScreen')}</span>
           <IconButton label={mode === 'dark' ? t('common.shell.switchToLight') : t('common.shell.switchToDark')} onClick={onModeChange} tooltip>
               {mode === 'dark' ? <LightModeOutlinedIcon /> : <DarkModeOutlinedIcon />}
             </IconButton>
         </Row>
-      </Box>
-      <Box component="main" sx={{ flex: 1, minWidth: 0, px: { md: 3, xs: 2 }, py: 3 }}>
+      </aside>
+      <main className={styles.box3}>
         {children}
-      </Box>
-    </Box>
+      </main>
+    </div>
   )
 }

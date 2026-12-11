@@ -1,0 +1,55 @@
+:where(.text1, .text2) {
+  margin: 0;
+}
+
+.paper1 {
+  background-color: var(--surface);
+  color: var(--ink);
+  border-radius: 4px;
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 280px;
+  padding: 32px;
+  text-align: center;
+}
+@media (min-width: 900px) {
+  .paper1 {
+    padding: 56px;
+  }
+}
+
+.stack1 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 480px;
+  gap: 16px;
+}
+
+.box1 {
+  align-items: center;
+  background-color: var(--hover);
+  border-radius: 50%;
+  color: var(--ink-muted);
+  display: flex;
+  height: 56px;
+  justify-content: center;
+  width: 56px;
+}
+
+.text1 {
+  font-family: var(--font-sans);
+  font-weight: var(--text-h2-weight);
+  font-size: var(--text-h2-size);
+  line-height: var(--text-h2-line);
+  letter-spacing: var(--text-h2-spacing);
+}
+
+.text2 {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-line);
+  color: var(--ink-muted);
+}

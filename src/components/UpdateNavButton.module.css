@@ -10,3 +10,10 @@
   padding-inline: 0;
   width: 100%;
 }
+
+.box1 {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  margin-top: 8px;
+}

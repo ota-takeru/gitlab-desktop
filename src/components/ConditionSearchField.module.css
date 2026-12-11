@@ -1,0 +1,17 @@
+.icon1 {
+  color: var(--ink-muted);
+  --icon-size: 18px;
+
+  font-size: var(--icon-size);
+}
+
+.box1 {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+  margin-right: 4px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}

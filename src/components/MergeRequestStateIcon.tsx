@@ -2,11 +2,11 @@ import CallMergeRoundedIcon from '../ui/icons/CallMergeRounded'
 import CallSplitRoundedIcon from '../ui/icons/CallSplitRounded'
 import DoNotDisturbAltRoundedIcon from '../ui/icons/DoNotDisturbAltRounded'
 import HelpOutlineRoundedIcon from '../ui/icons/HelpOutlineRounded'
-import Box from '@mui/material/Box'
 import { Tooltip } from '../ui/Tooltip'
 
 import { useLocale } from '../i18n/useT'
 import { formatMergeRequestState } from '../lib/format'
+import styles from './MergeRequestStateIcon.module.css'
 
 /**
  * The MR state's icon, also used inside the state pill of headers. Open is the split icon turned over, as in GitLab.
@@ -14,7 +14,7 @@ import { formatMergeRequestState } from '../lib/format'
  */
 export function MergeRequestStateGlyph({ state, className }: { state: string; className?: string }) {
   const opened = state === 'opened' || state === 'open'
-  if (opened) return <CallSplitRoundedIcon className={className} fontSize="inherit" sx={{ transform: 'rotate(180deg)' }} />
+  if (opened) return <CallSplitRoundedIcon className={className ? `${className} ${styles.turned}` : styles.turned} fontSize="inherit" />
   if (state === 'merged') return <CallMergeRoundedIcon className={className} fontSize="inherit" />
   if (state === 'closed') return <DoNotDisturbAltRoundedIcon className={className} fontSize="inherit" />
   return <HelpOutlineRoundedIcon className={className} fontSize="inherit" />
@@ -26,10 +26,10 @@ export function MergeRequestStateIcon({ state }: { state: string }) {
   useLocale()
   const label = formatMergeRequestState(state)
   const opened = state === 'opened' || state === 'open'
-  const color = opened ? 'success.main' : state === 'merged' ? 'secondary.main' : 'text.secondary'
+  const tone = opened ? styles.opened : state === 'merged' ? styles.merged : styles.other
   return (
     <Tooltip content={label}>
-      <Box aria-label={label} component="span" role="img" sx={{ color, display: 'inline-flex', fontSize: 16 }}><MergeRequestStateGlyph state={state} /></Box>
+      <span aria-label={label} className={`${styles.marker} ${tone}`} role="img"><MergeRequestStateGlyph state={state} /></span>
     </Tooltip>
   )
 }
