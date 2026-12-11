@@ -9,7 +9,7 @@ import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { IconButton } from '../../ui/IconButton'
 import { TextLink } from '../../ui/TextLink'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo, useState, type ReactNode } from 'react'
 

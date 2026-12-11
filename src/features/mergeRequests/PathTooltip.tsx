@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import Tooltip, { type TooltipProps } from '@mui/material/Tooltip'
+import Tooltip, { type TooltipProps } from '../../ui/Tooltip'
 import { type ReactElement, useEffect, useId, useState } from 'react'
 
 import { splitPath } from './diffFileOrder'

@@ -3,7 +3,7 @@ import CallSplitRoundedIcon from '../ui/icons/CallSplitRounded'
 import DoNotDisturbAltRoundedIcon from '../ui/icons/DoNotDisturbAltRounded'
 import HelpOutlineRoundedIcon from '../ui/icons/HelpOutlineRounded'
 import Box from '@mui/material/Box'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../ui/Tooltip'
 
 import { useLocale } from '../i18n/useT'
 import { formatMergeRequestState } from '../lib/format'

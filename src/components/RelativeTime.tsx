@@ -1,4 +1,4 @@
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../ui/Tooltip'
 import Typography, { type TypographyProps } from '@mui/material/Typography'
 
 import { useLocale } from '../i18n/useT'

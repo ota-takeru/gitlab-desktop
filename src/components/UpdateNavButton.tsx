@@ -2,7 +2,7 @@ import RestartAltRoundedIcon from '../ui/icons/RestartAltRounded'
 import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import styles from './UpdateNavButton.module.css'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../ui/Tooltip'
 
 import { useT } from '../i18n/useT'
 

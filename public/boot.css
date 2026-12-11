@@ -27,7 +27,12 @@ html { background: #ffffff; color-scheme: light dark; }
 @font-face { font-family: 'Segoe UI Balanced'; src: local('Segoe UI Semibold'); font-weight: 600; ascent-override: 97.5%; descent-override: 35.5%; line-gap-override: 0%; }
 @font-face { font-family: 'Segoe UI Balanced'; src: local('Segoe UI Bold'); font-weight: 700; ascent-override: 97.5%; descent-override: 35.5%; line-gap-override: 0%; }
 /* Noto Sans CJK, licensed under the SIL Open Font License 1.1 (fonts/LICENSE-app-sans.txt). */
-@font-face { font-family: 'App Sans JP'; src: url('/fonts/app-sans-jp.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
-@font-face { font-family: 'App Sans SC'; src: url('/fonts/app-sans-sc.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
-@font-face { font-family: 'App Sans TC'; src: url('/fonts/app-sans-tc.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
-@font-face { font-family: 'App Sans KR'; src: url('/fonts/app-sans-kr.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
+/*
+ * unicode-range lists the characters each font has (python scripts/build-fonts.py --ranges). Without it, a character
+ * the earlier fonts lack, such as an emoji, made the page download and decode every later font of the stack to look
+ * for it (8.6 MB for SC, TC and KR), and lay its text out again after each. Now it goes straight to the system fonts.
+ */
+@font-face { font-family: 'App Sans JP'; src: url('/fonts/app-sans-jp.woff2') format('woff2'); font-weight: 100 900; font-display: block; unicode-range: U+A7-F7, U+391-451, U+2010-203B, U+2103-22BF, U+2312, U+2460-2473, U+2500-254B, U+25A0-266F, U+3000-30FE, U+3231-3239, U+32A4-32A8, U+3303-33CD, U+4E00-7E9C, U+7F36-8B9A, U+8C37-8D16, U+8D64-9481, U+9577-9C78, U+9CE5-9E1E, U+9E75-9FA0, U+F929, U+F9DC-FA2D, U+FF01-FFEE; }
+@font-face { font-family: 'App Sans SC'; src: url('/fonts/app-sans-sc.woff2') format('woff2'); font-weight: 100 900; font-display: block; unicode-range: U+A4-16B, U+1CE-1DC, U+2C7-2C9, U+391-451, U+2015-203B, U+2103-2116, U+2160-2193, U+2208-22A5, U+2312, U+2460-249B, U+2500-254B, U+25A0-2642, U+3000-3129, U+3220-3229, U+4E00-6AAC, U+6B20-7DAE, U+7E3B-8A93, U+8B07-8C98, U+8D1D-8ECE, U+8F66-91DC, U+9274-92C8, U+933E-93D6, U+943E-957F, U+95E8-97F6, U+9875-99A8, U+9A6C-9B54, U+9C7C-9CE2, U+9E1F-9FA0, U+FF01-FFEE; }
+@font-face { font-family: 'App Sans TC'; src: url('/fonts/app-sans-tc.woff2') format('woff2'); font-weight: 100 900; font-display: block; unicode-range: U+A2-F7, U+2C7-2D9, U+391-451, U+2013-203B, U+2103-2109, U+2160-2199, U+221A-22BF, U+2460-247D, U+2500-2642, U+3000-3129, U+32A3, U+338E-33D5, U+4E00-7E9C, U+7F36-8B9F, U+8C37-8D1B, U+8D64-9483, U+9577-9C7A, U+9CE5-9E1E, U+9E75-9FA4, U+FA0C-FA0D, U+FE30-FE6B, U+FF01-FFEE; }
+@font-face { font-family: 'App Sans KR'; src: url('/fonts/app-sans-kr.woff2') format('woff2'); font-weight: 100 900; font-display: block; unicode-range: U+A1-111, U+152-153, U+2C7-2D9, U+391-451, U+1100-11FF, U+2015-20AC, U+2103-22A5, U+2312, U+2460-254B, U+2592-266D, U+3000-318E, U+3200-321C, U+3260-327F, U+3380-33DD, U+4E00-7E9C, U+7F36-8B9A, U+8C37-8D16, U+8D64-947F, U+9577-9C57, U+9CE5-9E1E, U+9E75-9F9C, U+AC00-D7A3, U+F900-FA0B, U+FF01-FFEE; }

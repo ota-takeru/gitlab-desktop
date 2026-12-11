@@ -14,7 +14,7 @@ import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 import Stack from '@mui/material/Stack'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../../ui/Tooltip'
 
 export type MockSection = 'review' | 'projects' | 'search' | 'catalog'
 

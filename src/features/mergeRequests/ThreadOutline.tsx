@@ -6,7 +6,7 @@ import RadioButtonUncheckedRoundedIcon from '../../ui/icons/RadioButtonUnchecked
 import Box from '@mui/material/Box'
 import ListItemButton from '@mui/material/ListItemButton'
 import Stack from '@mui/material/Stack'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 
@@ -81,7 +81,9 @@ export const ThreadOutline = memo(function ThreadOutline({ discussions, filter, 
   )
 })
 
-function GroupHeading({ path }: { path: string }) {
+// Memoized, as the rows are: the thread in view changes as the reader scrolls, and only the two rows it moves between
+// change with it. Without memo every row rendered again, about 2,300 renders each time the Discussion tab opened.
+const GroupHeading = memo(function GroupHeading({ path }: { path: string }) {
   const t = useT()
   const slash = path.lastIndexOf('/')
   return (
@@ -98,9 +100,9 @@ function GroupHeading({ path }: { path: string }) {
       ) : <Typography sx={{ fontWeight: 600 }} variant="caption">{t('review.outline.overview')}</Typography>}
     </Row>
   )
-}
+})
 
-function OutlineRow({ active, onSelect, thread }: { active: boolean; onSelect: (discussionId: string) => void; thread: OutlineThread }) {
+const OutlineRow = memo(function OutlineRow({ active, onSelect, thread }: { active: boolean; onSelect: (discussionId: string) => void; thread: OutlineThread }) {
   const t = useT()
   const statusLabel = t(`review.outline.status.${thread.status}`)
   const details = [
@@ -134,7 +136,7 @@ function OutlineRow({ active, onSelect, thread }: { active: boolean; onSelect: (
       ) : null}
     </ListItemButton>
   )
-}
+})
 
 function outline(discussions: Discussion[], filter: DiscussionFilter, unreadIds: Set<string>): { groups: OutlineGroup[]; total: number; unresolved: number } {
   const groups = new Map<string, OutlineThread[]>()

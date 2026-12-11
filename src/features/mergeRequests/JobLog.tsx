@@ -5,7 +5,7 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo, useState } from 'react'
 

@@ -11,7 +11,7 @@ import LinkRoundedIcon from '../ui/icons/LinkRounded'
 import StrikethroughSRoundedIcon from '../ui/icons/StrikethroughSRounded'
 import TitleRoundedIcon from '../ui/icons/TitleRounded'
 import { IconButton } from '../ui/IconButton'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../ui/Tooltip'
 import type { ReactNode } from 'react'
 
 import type { MessageKey } from '../i18n/i18n'

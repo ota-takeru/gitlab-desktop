@@ -10,7 +10,7 @@ import FormControlLabel from '@mui/material/FormControlLabel'
 import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 

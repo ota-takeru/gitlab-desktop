@@ -24,7 +24,7 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import InputAdornment from '@mui/material/InputAdornment'
 import { memo, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -128,7 +128,9 @@ interface DiffViewerProps {
   showMissingSelection?: boolean
 }
 
-export function DiffViewer({ allowComments = true, allowFileView = true, diffs, discussionHeadSha, discussions, discussionsIncomplete = false, fileContent, fileLoading = false, fileSource, lineComposer, onComment, pendingDrafts, threadActions, onOpenDiscussion, onSelectFile, onViewChange, reviewContext, revision = '', selectedFile, selectedPosition, showMissingSelection = false, suggestionActions, summaryEnd, summaryLead, view }: DiffViewerProps) {
+// Memoized: MergeRequestDetail renders often, and the diff, with its toolbar and rows, rendered with it (the toolbar alone
+// 1,631 renders when Changes opened, in the render audit of 2026-12-11). ChangesTab holds its props still.
+export const DiffViewer = memo(function DiffViewer({ allowComments = true, allowFileView = true, diffs, discussionHeadSha, discussions, discussionsIncomplete = false, fileContent, fileLoading = false, fileSource, lineComposer, onComment, pendingDrafts, threadActions, onOpenDiscussion, onSelectFile, onViewChange, reviewContext, revision = '', selectedFile, selectedPosition, showMissingSelection = false, suggestionActions, summaryEnd, summaryLead, view }: DiffViewerProps) {
   const t = useT()
   const selectedDiffIndex = diffs.findIndex((diff) => (diff.newPath || diff.oldPath) === selectedFile)
   const selectionMissing = showMissingSelection && selectedFile !== null && selectedDiffIndex < 0 && diffs.length > 0
@@ -174,8 +176,6 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     if (fileTopRef.current && fileTopRef.current.getBoundingClientRect().top < 0) fileTopRef.current.scrollIntoView({ block: 'start' })
   } : undefined
   const closeHistory = () => setHistory(null)
-  // Diff-only controls keep their place in the whole-file view, so the header does not rewrap and move the content and the view switch under the pointer.
-  const diffOnlySx = view === 'diff' ? undefined : { visibility: 'hidden' } as const
   const canBlame = Boolean(fileSource && displayedPath && selectedDiff && !selectedDiff.collapsed && !selectedDiff.tooLarge && (!selectedDiff.deletedFile || fileSource?.beforeSha))
   // GitLab's diff API has no whitespace option, so whitespace-only changes are folded here.
   const [whitespaceIgnored, setWhitespaceIgnored] = useState(readIgnoreWhitespace)
@@ -802,6 +802,19 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     <LineCounts added={lineTotals.added} label={t('review.diff.lineCounts', { added: lineTotals.added, removed: lineTotals.removed })} removed={lineTotals.removed} />
     {lineTotals.uncounted ? <Typography color="textSecondary" variant="caption">{t('review.diff.summary.uncounted', { count: lineTotals.uncounted })}</Typography> : null}
   </>
+  // The toolbar's handlers, each with one identity, so the memoized toolbar renders only when what it shows changes.
+  const toolbarHandlers = {
+    changeFileView: useStableCallback(changeFileView),
+    changeLayout: useStableCallback(changeLayout),
+    selectRelative: useStableCallback(selectRelative),
+    toggleBlame: useStableCallback(() => setViewPrefs({ blame: !blameOpen })),
+    toggleMarkdown: useStableCallback(() => { setMarkdownMode({ key: markdownModeKey, mode: renderedMarkdownDiff ? 'source' : 'preview' }); setViewPrefs({ markdownSource: renderedMarkdownDiff }) }),
+    toggleOutline: useStableCallback(toggleOutline),
+    toggleReviewed: useStableCallback(toggleReviewed),
+    toggleTree: useStableCallback(toggleTree),
+    toggleWhitespace: useStableCallback(toggleWhitespace),
+    toggleWrapLines: useStableCallback(toggleWrapLines),
+  }
   return (
     <Box data-diff-maximized={maximized && !sharedMaximize ? 'true' : undefined} data-diff-viewer ref={rootRef} sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, ...(maximized && !sharedMaximize ? MAXIMIZED_SX : {}) }}>
       {diffs.length ? summaryPinned
@@ -819,34 +832,43 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
         </Box>
         <Box ref={fileTopRef} sx={{ ...panelFrame(), borderRadius: 1, display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'clip', scrollMarginTop: BELOW_DETAIL_HEADER }}>
           {/* The controls wrap below the path rather than squeezing it. */}
-          <Row ref={fileHeaderRef} spacing={1} useFlexGap sx={{ bgcolor: 'surface.list', ...hairline('bottom', { position: false }), flexShrink: 0, flexWrap: 'wrap', minHeight: 40, px: 1, py: 0.5, rowGap: 0.5 }}>
-            <IconButton aria-expanded={treeFits ? undefined : treePopoverOpen} aria-haspopup={treeFits ? undefined : 'dialog'} label={treeShown ? t('review.fileTree.hide') : t('review.fileTree.show')} pressed={treeFits ? treeShown : undefined} onClick={toggleTree} tooltip><ViewSidebarOutlinedIcon /></IconButton>
-            <Tooltip title={t('review.diff.previousFileTooltip')}><span><IconButton aria-keyshortcuts="[" label={t('review.diff.previousFile')} disabled={displayedIndex <= 0} onClick={() => selectRelative(-1)}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
-            <Tooltip title={t('review.diff.nextFileTooltip')}><span><IconButton aria-keyshortcuts="]" label={t('review.diff.nextFile')} disabled={displayedIndex < 0 || displayedIndex >= diffs.length - 1} onClick={() => selectRelative(1)}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
-            <PathTooltip path={displayedPath} placement="bottom-start"><Row spacing={1} sx={{ flex: '1 1 220px', minWidth: 0 }}>
-              <HeadingPath path={displayedPath ?? t('review.diff.selectFile')} />
-              {diffs.length > 1 ? <Typography color="textSecondary" sx={{ flexShrink: 0 }} variant="caption">{displayedIndex + 1}/{diffs.length}</Typography> : null}
-              {/* Nothing to count until a diff GitLab left out has been compared here. */}
-              {selectedDiff && (comparedDiff || !isDiffOmitted(selectedDiff)) ? <LineCounts {...lineCounts} label={t('review.diff.lineCounts', { added: lineCounts.added, removed: lineCounts.removed })} sx={diffOnlySx} /> : null}
-            </Row></PathTooltip>
-            {reviewState.enabled && selectedDiff && !selectedDiff.collapsed && !selectedDiff.tooLarge && parsed.status === 'valid' ? <Tooltip describeChild title={t('review.diff.markReviewedHint')}><Button kind="secondary" onClick={toggleReviewed} pressed={reviewState.isReviewed(displayedPath ?? '')}>{reviewState.isReviewed(displayedPath ?? '') ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</Button></Tooltip> : null}
-            <Tooltip describeChild title={whitespaceIgnored ? t('review.diff.whitespace.ignoredHint') : t('review.diff.whitespace.hint')}><ToggleButton onChange={toggleWhitespace} selected={whitespaceIgnored} size="small" sx={{ flexShrink: 0, py: 0.25, ...diffOnlySx }} value="ignore-whitespace">{t('review.diff.whitespace.toggle')}</ToggleButton></Tooltip>
-            {/* The rendered Markdown preview has no code rows to wrap. */}
-            <Tooltip describeChild title={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><ToggleButton aria-label={t('review.diff.wrap.toggle')} onChange={toggleWrapLines} selected={wrapLines} size="small" sx={{ flexShrink: 0, ...((view === 'diff' ? renderedMarkdownDiff : renderedFile) ? { visibility: 'hidden' } : {}) }} value="wrap-lines"><WrapTextRoundedIcon fontSize="small" /></ToggleButton></Tooltip>
-            {/* The whole file has one column, so the layout stays in view but cannot be changed there. */}
-            <Tooltip title={view === 'diff' ? '' : t('review.diff.layoutFileHint')}><ToggleButtonGroup aria-label={t('review.diff.layout')} disabled={view !== 'diff'} exclusive onChange={(_, next: DiffLayout | null) => { if (next) changeLayout(next) }} size="small" sx={{ flexShrink: 0 }} value={layout}>
-              <Tooltip title={view === 'diff' ? t('review.diff.unifiedTooltip') : ''}><ToggleButton aria-label={t('review.diff.unified')} value="unified"><ViewStreamOutlinedIcon fontSize="small" /></ToggleButton></Tooltip>
-              <Tooltip title={view === 'diff' ? t('review.diff.splitTooltip') : ''}><ToggleButton aria-label={t('review.diff.split')} value="split"><VerticalSplitOutlinedIcon fontSize="small" /></ToggleButton></Tooltip>
-            </ToggleButtonGroup></Tooltip>
-            {canBlame ? <Button kind="secondary" pressed={blameOpen} onClick={() => setViewPrefs({ blame: !blameOpen })}>{t('review.diff.blame')}</Button> : null}
-            {view === 'diff' && markdownDiff && parsed.status === 'valid' && !diffSearch.trim() ? <Button aria-label={renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')} onClick={() => { setMarkdownMode({ key: markdownModeKey, mode: renderedMarkdownDiff ? 'source' : 'preview' }); setViewPrefs({ markdownSource: renderedMarkdownDiff }) }} kind="secondary">{renderedMarkdownDiff ? t('review.diff.markdown.source') : t('review.diff.markdown.preview')}</Button> : null}
-             {allowFileView ? <ToggleButtonGroup aria-label={t('review.diff.viewToggle')} exclusive onChange={(_, next: 'diff' | 'file' | null) => { if (next) changeFileView(next) }} size="small" sx={{ flexShrink: 0 }} value={view}>
-              <ToggleButton value="diff">{t('review.diff.view.diff')}</ToggleButton>
-              <ToggleButton value="file">{t('review.diff.view.file')}</ToggleButton>
-            </ToggleButtonGroup> : null}
-            <IconButton aria-keyshortcuts={maximized ? 'Escape' : undefined} label={maximized ? t('review.diff.restore') : t('review.diff.maximize')} pressed={maximized} onClick={toggleMaximized} tooltip>{maximized ? <CloseFullscreenRoundedIcon /> : <OpenInFullRoundedIcon />}</IconButton>
-            <Tooltip title={outlineShown ? t('review.diff.outline.hide') : t('review.diff.outline.show')}><span style={{ marginLeft: 'auto', visibility: outlineAvailable ? undefined : 'hidden' }}><IconButton aria-expanded={outlineFits ? undefined : outlinePopoverOpen} aria-haspopup={outlineFits ? undefined : 'dialog'} label={outlineShown ? t('review.diff.outline.hide') : t('review.diff.outline.show')} pressed={outlineFits ? outlineShown : undefined} onClick={toggleOutline}><TocRoundedIcon /></IconButton></span></Tooltip>
-          </Row>
+          <FileToolbar
+            allowFileView={allowFileView}
+            blameOpen={blameOpen}
+            canBlame={canBlame}
+            count={diffs.length}
+            headerRef={fileHeaderRef}
+            index={displayedIndex}
+            layout={layout}
+            lineCounts={selectedDiff && (comparedDiff || !isDiffOmitted(selectedDiff)) ? lineCounts : null}
+            markdownToggle={view === 'diff' && markdownDiff && parsed.status === 'valid' && !diffSearch.trim()}
+            maximized={maximized}
+            onChangeFileView={toolbarHandlers.changeFileView}
+            onChangeLayout={toolbarHandlers.changeLayout}
+            onSelectRelative={toolbarHandlers.selectRelative}
+            onToggleBlame={toolbarHandlers.toggleBlame}
+            onToggleMarkdown={toolbarHandlers.toggleMarkdown}
+            onToggleMaximized={toggleMaximized}
+            onToggleOutline={toolbarHandlers.toggleOutline}
+            onToggleReviewed={toolbarHandlers.toggleReviewed}
+            onToggleTree={toolbarHandlers.toggleTree}
+            onToggleWhitespace={toolbarHandlers.toggleWhitespace}
+            onToggleWrapLines={toolbarHandlers.toggleWrapLines}
+            outlineAvailable={outlineAvailable}
+            outlineFits={outlineFits}
+            outlinePopoverOpen={outlinePopoverOpen}
+            outlineShown={outlineShown}
+            path={displayedPath}
+            renderedMarkdownDiff={renderedMarkdownDiff}
+            reviewed={reviewState.enabled && selectedDiff && !selectedDiff.collapsed && !selectedDiff.tooLarge && parsed.status === 'valid' ? reviewState.isReviewed(displayedPath ?? '') : null}
+            treeFits={treeFits}
+            treePopoverOpen={treePopoverOpen}
+            treeShown={treeShown}
+            view={view}
+            whitespaceIgnored={whitespaceIgnored}
+            wrapHidden={Boolean(view === 'diff' ? renderedMarkdownDiff : renderedFile)}
+            wrapLines={wrapLines}
+          />
            {/* One dense row: the search fields take the height of a toolbar, not of a form. */}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ ...hairline('bottom'), flexShrink: 0, px: 1, py: 0.5 }}>
             <Tooltip describeChild placement="bottom-start" title={t('review.diff.search.hint')}><TextField
@@ -909,7 +931,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
       </Popover>
     </Box>
   )
-}
+})
 
 const NO_SHOWN_GAPS: ReadonlyMap<string, number> = new Map()
 const NO_HUNKS: DiffHunk[] = []
@@ -1132,3 +1154,80 @@ function scrollParentOf(node: HTMLElement | null): HTMLElement {
   return (document.scrollingElement ?? document.documentElement) as HTMLElement
 }
 
+interface FileToolbarProps {
+  allowFileView: boolean
+  blameOpen: boolean
+  canBlame: boolean
+  count: number
+  headerRef: React.RefObject<HTMLDivElement | null>
+  index: number
+  layout: DiffLayout
+  /** Null while there is nothing to count. */
+  lineCounts: DiffLineCounts | null
+  markdownToggle: boolean
+  maximized: boolean
+  onChangeFileView: (next: 'diff' | 'file') => void
+  onChangeLayout: (next: DiffLayout) => void
+  onSelectRelative: (delta: number) => void
+  onToggleBlame: () => void
+  onToggleMarkdown: () => void
+  onToggleMaximized: () => void
+  onToggleOutline: (event: React.MouseEvent<HTMLElement>) => void
+  onToggleReviewed: () => void
+  onToggleTree: (event: React.MouseEvent<HTMLElement>) => void
+  onToggleWhitespace: () => void
+  onToggleWrapLines: () => void
+  outlineAvailable: boolean
+  outlineFits: boolean
+  outlinePopoverOpen: boolean
+  outlineShown: boolean
+  path: string | null
+  renderedMarkdownDiff: boolean
+  /** Whether the file is marked reviewed; null when it cannot be marked. */
+  reviewed: boolean | null
+  treeFits: boolean
+  treePopoverOpen: boolean
+  treeShown: boolean
+  view: 'diff' | 'file'
+  whitespaceIgnored: boolean
+  wrapHidden: boolean
+  wrapLines: boolean
+}
+
+// The shown file's toolbar, memoized: DiffViewer renders as the diff loads, is drawn and scrolls, and the toolbar, with
+// its tooltips and toggles, rendered with it (796 renders when Changes opened, in the render audit of 2026-12-11).
+const FileToolbar = memo(function FileToolbar({ allowFileView, blameOpen, canBlame, count, headerRef, index, layout, lineCounts, markdownToggle, maximized, onChangeFileView, onChangeLayout, onSelectRelative, onToggleBlame, onToggleMarkdown, onToggleMaximized, onToggleOutline, onToggleReviewed, onToggleTree, onToggleWhitespace, onToggleWrapLines, outlineAvailable, outlineFits, outlinePopoverOpen, outlineShown, path, renderedMarkdownDiff, reviewed, treeFits, treePopoverOpen, treeShown, view, whitespaceIgnored, wrapHidden, wrapLines }: FileToolbarProps) {
+  const t = useT()
+  // Diff-only controls keep their place in the whole-file view, so the header does not rewrap and move the content and the view switch under the pointer.
+  const diffOnlySx = view === 'diff' ? undefined : { visibility: 'hidden' } as const
+  return (
+    <Row ref={headerRef} spacing={1} useFlexGap sx={{ bgcolor: 'surface.list', ...hairline('bottom', { position: false }), flexShrink: 0, flexWrap: 'wrap', minHeight: 40, px: 1, py: 0.5, rowGap: 0.5 }}>
+      <IconButton aria-expanded={treeFits ? undefined : treePopoverOpen} aria-haspopup={treeFits ? undefined : 'dialog'} label={treeShown ? t('review.fileTree.hide') : t('review.fileTree.show')} pressed={treeFits ? treeShown : undefined} onClick={onToggleTree} tooltip><ViewSidebarOutlinedIcon /></IconButton>
+      <Tooltip title={t('review.diff.previousFileTooltip')}><span><IconButton aria-keyshortcuts="[" label={t('review.diff.previousFile')} disabled={index <= 0} onClick={() => onSelectRelative(-1)}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
+      <Tooltip title={t('review.diff.nextFileTooltip')}><span><IconButton aria-keyshortcuts="]" label={t('review.diff.nextFile')} disabled={index < 0 || index >= count - 1} onClick={() => onSelectRelative(1)}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
+      <PathTooltip path={path} placement="bottom-start"><Row spacing={1} sx={{ flex: '1 1 220px', minWidth: 0 }}>
+        <HeadingPath path={path ?? t('review.diff.selectFile')} />
+        {count > 1 ? <Typography color="textSecondary" sx={{ flexShrink: 0 }} variant="caption">{index + 1}/{count}</Typography> : null}
+        {/* Nothing to count until a diff GitLab left out has been compared here. */}
+        {lineCounts ? <LineCounts {...lineCounts} label={t('review.diff.lineCounts', { added: lineCounts.added, removed: lineCounts.removed })} sx={diffOnlySx} /> : null}
+      </Row></PathTooltip>
+      {reviewed !== null ? <Tooltip describeChild title={t('review.diff.markReviewedHint')}><Button kind="secondary" onClick={onToggleReviewed} pressed={reviewed}>{reviewed ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</Button></Tooltip> : null}
+      <Tooltip describeChild title={whitespaceIgnored ? t('review.diff.whitespace.ignoredHint') : t('review.diff.whitespace.hint')}><ToggleButton onChange={onToggleWhitespace} selected={whitespaceIgnored} size="small" sx={{ flexShrink: 0, py: 0.25, ...diffOnlySx }} value="ignore-whitespace">{t('review.diff.whitespace.toggle')}</ToggleButton></Tooltip>
+      {/* The rendered Markdown preview has no code rows to wrap. */}
+      <Tooltip describeChild title={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><ToggleButton aria-label={t('review.diff.wrap.toggle')} onChange={onToggleWrapLines} selected={wrapLines} size="small" sx={{ flexShrink: 0, ...(wrapHidden ? { visibility: 'hidden' } : {}) }} value="wrap-lines"><WrapTextRoundedIcon fontSize="small" /></ToggleButton></Tooltip>
+      {/* The whole file has one column, so the layout stays in view but cannot be changed there. */}
+      <Tooltip title={view === 'diff' ? '' : t('review.diff.layoutFileHint')}><ToggleButtonGroup aria-label={t('review.diff.layout')} disabled={view !== 'diff'} exclusive onChange={(_, next: DiffLayout | null) => { if (next) onChangeLayout(next) }} size="small" sx={{ flexShrink: 0 }} value={layout}>
+        <Tooltip title={view === 'diff' ? t('review.diff.unifiedTooltip') : ''}><ToggleButton aria-label={t('review.diff.unified')} value="unified"><ViewStreamOutlinedIcon fontSize="small" /></ToggleButton></Tooltip>
+        <Tooltip title={view === 'diff' ? t('review.diff.splitTooltip') : ''}><ToggleButton aria-label={t('review.diff.split')} value="split"><VerticalSplitOutlinedIcon fontSize="small" /></ToggleButton></Tooltip>
+      </ToggleButtonGroup></Tooltip>
+      {canBlame ? <Button kind="secondary" pressed={blameOpen} onClick={onToggleBlame}>{t('review.diff.blame')}</Button> : null}
+      {markdownToggle ? <Button aria-label={renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')} onClick={onToggleMarkdown} kind="secondary">{renderedMarkdownDiff ? t('review.diff.markdown.source') : t('review.diff.markdown.preview')}</Button> : null}
+       {allowFileView ? <ToggleButtonGroup aria-label={t('review.diff.viewToggle')} exclusive onChange={(_, next: 'diff' | 'file' | null) => { if (next) onChangeFileView(next) }} size="small" sx={{ flexShrink: 0 }} value={view}>
+        <ToggleButton value="diff">{t('review.diff.view.diff')}</ToggleButton>
+        <ToggleButton value="file">{t('review.diff.view.file')}</ToggleButton>
+      </ToggleButtonGroup> : null}
+      <IconButton aria-keyshortcuts={maximized ? 'Escape' : undefined} label={maximized ? t('review.diff.restore') : t('review.diff.maximize')} pressed={maximized} onClick={onToggleMaximized} tooltip>{maximized ? <CloseFullscreenRoundedIcon /> : <OpenInFullRoundedIcon />}</IconButton>
+      <Tooltip title={outlineShown ? t('review.diff.outline.hide') : t('review.diff.outline.show')}><span style={{ marginLeft: 'auto', visibility: outlineAvailable ? undefined : 'hidden' }}><IconButton aria-expanded={outlineFits ? undefined : outlinePopoverOpen} aria-haspopup={outlineFits ? undefined : 'dialog'} label={outlineShown ? t('review.diff.outline.hide') : t('review.diff.outline.show')} pressed={outlineFits ? outlineShown : undefined} onClick={onToggleOutline}><TocRoundedIcon /></IconButton></span></Tooltip>
+    </Row>
+  )
+})

@@ -6,9 +6,9 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
-import { useEffect, useMemo, useRef } from 'react'
+import { memo, useEffect, useMemo, useRef } from 'react'
 import { useConfirm } from '../../components/feedbackContext'
 import { hairline } from '../../components/hairline'
 import { MarkdownEditor, type MarkdownEditorHandle } from '../../components/MarkdownEditor'
@@ -26,7 +26,8 @@ import { useAttachmentPaste } from './useAttachmentPaste'
 import styles from './MergeRequestOverviewTab.module.css'
 import { Row } from '../../components/Row'
 
-export function OverviewTab({ approvedBy, approvalsError, approvalsLoading, description, descriptionEdit, editDisabled, mergePanel, mergeRequest, onCancelEdit, onChangeEdit, onRerequestReview, onSaveEdit, onStartEdit, onUploadAttachment, reactions }: { approvedBy: GitLabUser[]; approvalsError: Error | null; approvalsLoading: boolean; description: string; descriptionEdit: { body: string; expected: string } | null; editDisabled: boolean; mergePanel?: React.ReactNode; mergeRequest: MergeRequest; onCancelEdit: () => void; onChangeEdit: (body: string) => void; onRerequestReview: (user: GitLabUser) => void; onSaveEdit: () => void; onStartEdit: () => void; onUploadAttachment?: (file: File) => Promise<string | null>; reactions?: React.ReactNode }) {
+// Memoized; MergeRequestDetail holds its props still (HeldOverviewTab).
+export const OverviewTab = memo(function OverviewTab({ approvedBy, approvalsError, approvalsLoading, description, descriptionEdit, editDisabled, mergePanel, mergeRequest, onCancelEdit, onChangeEdit, onRerequestReview, onSaveEdit, onStartEdit, onUploadAttachment, reactions }: { approvedBy: GitLabUser[]; approvalsError: Error | null; approvalsLoading: boolean; description: string; descriptionEdit: { body: string; expected: string } | null; editDisabled: boolean; mergePanel?: React.ReactNode; mergeRequest: MergeRequest; onCancelEdit: () => void; onChangeEdit: (body: string) => void; onRerequestReview: (user: GitLabUser) => void; onSaveEdit: () => void; onStartEdit: () => void; onUploadAttachment?: (file: File) => Promise<string | null>; reactions?: React.ReactNode }) {
   const t = useT()
   const confirm = useConfirm()
   const { session } = useConnection()
@@ -70,7 +71,7 @@ export function OverviewTab({ approvedBy, approvalsError, approvalsLoading, desc
       {rows.map(([label, value]) => <Box key={label}><Typography color="textSecondary" component="dt" variant="caption">{label}</Typography><Typography component="dd" sx={{ m: 0, overflowWrap: 'anywhere' }} variant="body2">{value}</Typography></Box>)}
     </Box>
   </Box></>
-}
+})
 
 /** The MR's labels as chips, or なし. */
 function useLabelChips(mergeRequest: MergeRequest): React.ReactNode {

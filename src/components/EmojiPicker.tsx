@@ -44,7 +44,7 @@ export function EmojiPicker({ anchorEl, keepFocus = false, label, mine, onClose,
   const t = useT()
   const { catalog } = useEmojiCatalog()
   useEffect(() => {
-    if (catalog) warmGlyphs(catalog)
+    if (catalog) warmGlyphs(openingEmoji(catalog))
   }, [catalog])
   return <Popover
     anchorEl={anchorEl}
@@ -81,6 +81,9 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
   const searchRef = useRef<HTMLInputElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
   const recent = useMemo(() => [...new Set([...readRecentReactions(), ...REACTION_CHOICES])], [])
+  useEffect(() => {
+    if (catalog) warmGlyphs(tabEmoji(catalog))
+  }, [catalog])
 
   const searching = query.trim() !== ''
   const shown = useMemo(() => {
@@ -180,18 +183,37 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
   </Stack>
 }
 
+const warmed = new Set<string>()
+const warmQueue: string[] = []
 let warming = false
 
-/**
- * Lays out the picker's emoji once, a few at a time while the app is idle, the first rows of each tab first.
- * Showing an emoji for the first time loads its glyph (about 1.4 ms each in WebView2 on Windows), which held a
- * tab opened cold for hundreds of milliseconds; laid out once anywhere, the grid lays them out in a few.
- */
-function warmGlyphs(catalog: EmojiCatalog) {
-  if (warming || typeof requestIdleCallback !== 'function') return
-  warming = true
+/** The emoji the picker shows when it opens: the recent tab. */
+function openingEmoji(catalog: EmojiCatalog): string[] {
+  return [...new Set([...readRecentReactions(), ...REACTION_CHOICES])].flatMap((name) => catalog.choiceByName.get(name)?.emoji ?? [])
+}
+
+/** Every emoji of the category tabs, the first rows of each tab first. */
+function tabEmoji(catalog: EmojiCatalog): string[] {
   const byCategory = EMOJI_CATEGORIES.map((_, category) => catalog.choices.filter((choice) => choice.category === category))
-  const queue = [...byCategory.flatMap((choices) => choices.slice(0, FIRST_CELLS)), ...byCategory.flatMap((choices) => choices.slice(FIRST_CELLS))].map((choice) => choice.emoji)
+  return [...byCategory.flatMap((choices) => choices.slice(0, FIRST_CELLS)), ...byCategory.flatMap((choices) => choices.slice(FIRST_CELLS))].map((choice) => choice.emoji)
+}
+
+/**
+ * Lays emoji out once, a few at a time while the app is idle. Showing an emoji for the first time loads its glyph
+ * (about 1.4 ms each in WebView2 on Windows), which held a tab opened cold for hundreds of milliseconds; laid out once
+ * anywhere, the grid lays them out in a few. A closed picker asks only for the recent tab: every tab's emoji, over a
+ * thousand, took about 3 s of the main thread after each MR opened (headless Edge, 2026-12-11), as any MR with a
+ * comment box mounts a picker. The tabs are asked for once the picker opens.
+ */
+function warmGlyphs(emoji: readonly string[]) {
+  if (typeof requestIdleCallback !== 'function') return
+  for (const glyph of emoji) {
+    if (warmed.has(glyph)) continue
+    warmed.add(glyph)
+    warmQueue.push(glyph)
+  }
+  if (warming || !warmQueue.length) return
+  warming = true
   const box = document.createElement('div')
   box.setAttribute('aria-hidden', 'true')
   box.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;white-space:pre;font-size:20px;contain:strict`
@@ -202,18 +224,17 @@ function warmGlyphs(catalog: EmojiCatalog) {
   const active = () => { lastActivity = performance.now() }
   const activity = ['scroll', 'wheel', 'pointerdown', 'keydown'] as const
   for (const type of activity) window.addEventListener(type, active, { capture: true, passive: true })
-  let next = 0
   const step = (deadline: IdleDeadline) => {
     const quietFor = performance.now() - lastActivity
     if (quietFor < WARM_QUIET_MS) { setTimeout(() => requestIdleCallback(step), WARM_QUIET_MS - quietFor); return }
-    while (next < queue.length && deadline.timeRemaining() > 4) {
-      box.textContent = queue.slice(next, next + 4).join(' ')
+    while (warmQueue.length && deadline.timeRemaining() > 4) {
+      box.textContent = warmQueue.splice(0, 4).join(' ')
       void box.offsetHeight
-      next += 4
     }
-    if (next < queue.length) { requestIdleCallback(step); return }
+    if (warmQueue.length) { requestIdleCallback(step); return }
     box.remove()
     for (const type of activity) window.removeEventListener(type, active, { capture: true })
+    warming = false
   }
   requestIdleCallback(step)
 }

@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../ui/Tooltip'
 import { alpha } from '@mui/material/styles'
 import type { MouseEvent, ReactNode } from 'react'
 

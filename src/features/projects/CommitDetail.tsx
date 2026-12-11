@@ -10,7 +10,7 @@ import { TextLink } from '../../ui/TextLink'
 import place from '../../ui/place.module.css'
 import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 

@@ -263,8 +263,14 @@ function RichInput({ activeDescendantId, autoFocus, controlsId, disabled = false
     },
   }), [editorRef, label])
 
-  // Null between TipTap destroying the editor of a screen kept hidden for a while and creating it again when the screen shows.
+  // Null until the first commit, and between TipTap destroying the editor of a screen kept hidden for a while and creating
+  // it again when the screen shows.
   const editor: Editor | null = useEditor({
+    // Created after the commit, not in the render. Made in the render, TipTap destroys the editor 1 ms later unless the
+    // component has mounted by then; a render that yields, as the Discussion tab's does, takes longer, so the editor
+    // went, React threw the whole render away (548 ms in a render audit of 2026-12-11), rendered it again at once in a
+    // frame it could not yield, and the editor was made a second time.
+    immediatelyRender: false,
     // Focused in onCreate instead: autofocus would also move the caret to the end and scroll there each time the editor is created again.
     autofocus: false,
     content: initialContent,
@@ -387,7 +393,8 @@ function RichInput({ activeDescendantId, autoFocus, controlsId, disabled = false
     restoredCaret: () => keptRef.current !== null,
   }), [editor])
 
-  return <Box ref={wrapperRef} sx={richEditorSx}><EditorContent editor={editor} /></Box>
+  // Until the editor exists, an empty box of its size keeps the composer's height.
+  return <Box ref={wrapperRef} sx={richEditorSx}>{editor ? <EditorContent editor={editor} /> : <div aria-hidden className="ProseMirror" />}</Box>
 }
 
 interface SourceInputHandle {

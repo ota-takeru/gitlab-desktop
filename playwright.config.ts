@@ -16,6 +16,7 @@ export default defineConfig({
   testDir: 'tests/visual',
   testMatch: '**/*.visual.ts',
   outputDir: 'output/ui-snap/results',
+  globalSetup: './tests/visual/warmup.ts',
   snapshotPathTemplate: committedBaselines ? '{testDir}/screenshots/{arg}{ext}' : 'output/ui-snap/baselines/{arg}{ext}',
   updateSnapshots: committedBaselines ? 'none' : 'missing',
   fullyParallel: true,

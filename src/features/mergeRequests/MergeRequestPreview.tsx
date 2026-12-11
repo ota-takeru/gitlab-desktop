@@ -4,7 +4,7 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import Chip from '@mui/material/Chip'
 import { IconButton } from '../../ui/IconButton'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 

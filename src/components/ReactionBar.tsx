@@ -2,7 +2,7 @@ import AddReactionOutlinedIcon from '../ui/icons/AddReactionOutlined'
 import Box from '@mui/material/Box'
 import Chip from '@mui/material/Chip'
 import { IconButton } from '../ui/IconButton'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../ui/Tooltip'
 import { useState } from 'react'
 
 import { useT } from '../i18n/useT'

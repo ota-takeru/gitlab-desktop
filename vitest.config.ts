@@ -1,8 +1,11 @@
 import { defineConfig } from 'vitest/config'
-import react from '@vitejs/plugin-react'
+import babel from '@rolldown/plugin-babel'
+import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 
 export default defineConfig({
-  plugins: [react()],
+  // React Compiler memoizes each component's values and elements, so a parent rendering again does not render
+  // children whose props did not change. Tests run the same compiled components as the app.
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
     maxWorkers: 2,

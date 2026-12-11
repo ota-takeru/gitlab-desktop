@@ -2,7 +2,7 @@ import CheckCircleRoundedIcon from '../ui/icons/CheckCircleRounded'
 import RadioButtonUncheckedRoundedIcon from '../ui/icons/RadioButtonUncheckedRounded'
 import { Button } from '../ui/Button'
 import place from '../ui/place.module.css'
-import Tooltip from '@mui/material/Tooltip'
+import Tooltip from '../ui/Tooltip'
 
 import { useT } from '../i18n/useT'
 
