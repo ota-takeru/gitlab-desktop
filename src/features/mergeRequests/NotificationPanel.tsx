@@ -16,7 +16,8 @@ import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import RemoveCircleOutlineRoundedIcon from '../../ui/icons/RemoveCircleOutlineRounded'
 import ReplayRoundedIcon from '../../ui/icons/ReplayRounded'
 import WarningAmberRoundedIcon from '../../ui/icons/WarningAmberRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
+import alertPlace from '../../ui/alertPlace.module.css'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Pressable } from '../../ui/Pressable'
@@ -308,7 +309,7 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
       <Tooltip title={t('mrList.notifications.refresh')}><span><IconButton label={t('mrList.notifications.refreshAria')} disabled={result.loading || result.refreshing} onClick={() => { setMorePages(0); result.refresh() }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
     </Row>
     <Box ref={scrollRef} sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
-      {result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} severity={result.data ? 'warning' : 'error'} sx={{ m: 1 }}>{result.data ? t('mrList.notifications.staleError', { error: result.error.message }) : result.error.message}</Alert> : null}
+      {result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} tone={result.data ? 'warning' : 'error'} className={alertPlace.margin8}>{result.data ? t('mrList.notifications.staleError', { error: result.error.message }) : result.error.message}</Alert> : null}
       {shown && entries.length === 0 && nextPage === null ? read
         ? <PaneEmpty description={t('mrList.notifications.emptyReadDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyReadTitle')} />
         : <PaneEmpty description={t('mrList.notifications.emptyDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyTitle')} /> : null}
@@ -347,7 +348,7 @@ function MoreNotifications({ capped, cappedNote, error, loading, onLoad, onRetry
   }, [onLoad, rootRef])
   return (
     <Box ref={sentinelRef} sx={{ alignItems: 'center', display: 'flex', justifyContent: 'center', minHeight: 48, px: 1, pb: 1 }}>
-      {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.notifications.retry')}</Button>} severity="error" sx={{ flex: 1 }}>{t('mrList.notifications.more.error', { error: error.message })}</Alert>
+      {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.notifications.retry')}</Button>} tone="error" className={alertPlace.grow}>{t('mrList.notifications.more.error', { error: error.message })}</Alert>
         : loading ? <Typography color="textSecondary" role="status" variant="caption">{t('mrList.notifications.more.loading')}</Typography>
           : capped ? <Typography color="textSecondary" variant="caption">{t('mrList.notifications.more.capped', { count: MAX_PAGES * 100, note: cappedNote })}</Typography>
             : onLoad ? <Button onClick={onLoad}>{t('mrList.notifications.more.load')}</Button>
