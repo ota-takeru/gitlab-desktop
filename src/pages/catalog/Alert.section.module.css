@@ -1,0 +1,5 @@
+/* The alerts of the section, one under another. */
+.stack {
+  display: grid;
+  gap: 8px;
+}

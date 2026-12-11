@@ -1,4 +1,4 @@
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import { Checkbox } from '../../ui/Checkbox'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
@@ -45,6 +45,6 @@ export function WorkspaceSettings() {
     <Checkbox checked={workspace.settings.notifyComments} disabled={!session || busy} label={t('settings.workspace.notifyComments')} onCheckedChange={(value) => void toggleNotification('notifyComments', value)} />
     <Checkbox checked={workspace.settings.notifyTodos} disabled={!session || busy} label={t('settings.workspace.notifyTodos')} onCheckedChange={(value) => void toggleNotification('notifyTodos', value)} />
     <Typography color="textSecondary" sx={{ mt: -0.5, pl: 3 }} variant="caption">{t('settings.workspace.notifyHint')}</Typography>
-    {error ? <Alert severity="warning">{error}</Alert> : null}
+    {error ? <Alert tone="warning">{error}</Alert> : null}
   </Stack></Box>
 }

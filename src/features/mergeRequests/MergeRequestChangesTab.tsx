@@ -4,7 +4,7 @@ import ExpandMoreRoundedIcon from '../../ui/icons/ExpandMoreRounded'
 import HistoryRoundedIcon from '../../ui/icons/HistoryRounded'
 import LaptopRoundedIcon from '../../ui/icons/LaptopRounded'
 import VisibilityOutlinedIcon from '../../ui/icons/VisibilityOutlined'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import Divider from '@mui/material/Divider'
@@ -85,8 +85,8 @@ export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, p
   return (
     <DiffMaximizeContext.Provider value={maximize}><DiffViewPrefsContext.Provider value={viewPrefs}><DiffShownPlacesContext.Provider value={shownPlaces}>
     <Stack data-diff-maximized={maximized ? 'true' : undefined} ref={rootRef} spacing={1.5} sx={{ '--diff-panel-height': '0px', flex: 1, minHeight: 0, ...(maximized ? MAXIMIZED_SX : {}) }}>
-      {commitsError && !commits.length ? <Alert severity="error">{t('review.changes.commitsError', { message: commitsError.message })}</Alert> : null}
-      {commitsError && commits.length ? <Alert severity="warning">{t('review.changes.commitsStale', { message: commitsError.message })}</Alert> : null}
+      {commitsError && !commits.length ? <Alert tone="error">{t('review.changes.commitsError', { message: commitsError.message })}</Alert> : null}
+      {commitsError && commits.length ? <Alert tone="warning">{t('review.changes.commitsStale', { message: commitsError.message })}</Alert> : null}
       {/* The tab takes the screen's height, so the commit row stays above the diff, whose code scrolls by itself. */}
       {commitRow ? <Box sx={{ flexShrink: 0, py: 0.5 }}>
         {maximized ? <Button aria-expanded={commitsOpen} onClick={() => setCommitsOpen((open) => !open)} icon={commitsOpen ? <ExpandMoreRoundedIcon /> : <ChevronRightRoundedIcon />}>{commitsOpen ? t('review.changes.hideCommits') : t('review.changes.showCommits')}</Button> : null}
@@ -94,14 +94,14 @@ export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, p
       </Box> : null}
       <Stack spacing={1} sx={{ flex: 1, minHeight: 0 }}>
       {showingLocal ? local?.content : <>
-      {changesTruncated ? <Alert severity="warning">{t('review.changes.truncated')}</Alert> : null}
-      {changesMissing ? <Alert severity="warning">{t('review.changes.filesMissing', { shown: diffs.length, total: changesMissing })}</Alert> : null}
-      {changesError && !diffs.length ? <Alert severity="error">{t('review.changes.diffError', { message: changesError.message })}</Alert> : null}
-      {changesError && diffs.length ? <Alert severity="warning">{t('review.changes.diffStale', { message: changesError.message })}</Alert> : null}
+      {changesTruncated ? <Alert tone="warning">{t('review.changes.truncated')}</Alert> : null}
+      {changesMissing ? <Alert tone="warning">{t('review.changes.filesMissing', { shown: diffs.length, total: changesMissing })}</Alert> : null}
+      {changesError && !diffs.length ? <Alert tone="error">{t('review.changes.diffError', { message: changesError.message })}</Alert> : null}
+      {changesError && diffs.length ? <Alert tone="warning">{t('review.changes.diffStale', { message: changesError.message })}</Alert> : null}
       {changesLoading && !diffs.length ? <LoadingSkeleton label={t('review.changes.loading')} variant="changes" /> : null}
       {!changesLoading && !changesError && compareFrom && !diffs.length ? <Typography color="textSecondary" role="status" variant="body2">{t('review.changes.noChangesInRange')}</Typography> : null}
       {(!changesLoading || diffs.length) && (!changesError || diffs.length) ? <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, ...diffsFade }}><DiffViewer threadActions={threadActions} pendingDrafts={pendingDrafts} lineComposer={lineComposer} discussionHeadSha={discussionHeadSha} discussions={discussions} discussionsIncomplete={discussionsIncomplete} onOpenDiscussion={onOpenDiscussion} reviewContext={!changesLoading && !changesError ? reviewContext : undefined} key={revision} revision={revision} showMissingSelection allowComments={allowComments} diffs={diffs} fileContent={fileResult.data?.content} fileLoading={fileResult.loading} fileSource={fileSource} onComment={onComment} onSelectFile={onSelectFile} onViewChange={onViewChange} selectedFile={selectedFile} selectedPosition={selectedPosition} suggestionActions={suggestionActions} view={fileView} /></Box> : null}
-      {fileResult.error ? <Alert severity="error">{t('review.changes.fileError', { message: fileResult.error.message })}</Alert> : null}
+      {fileResult.error ? <Alert tone="error">{t('review.changes.fileError', { message: fileResult.error.message })}</Alert> : null}
       </>}
       </Stack>
     </Stack>

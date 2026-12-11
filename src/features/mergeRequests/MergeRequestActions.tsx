@@ -3,7 +3,7 @@ import CheckCircleOutlineRoundedIcon from '../../ui/icons/CheckCircleOutlineRoun
 import ExpandMoreRoundedIcon from '../../ui/icons/ExpandMoreRounded'
 import InfoOutlinedIcon from '../../ui/icons/InfoOutlined'
 import WarningAmberRoundedIcon from '../../ui/icons/WarningAmberRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Autocomplete from '@mui/material/Autocomplete'
 import { Button } from '../../ui/Button'
 import { Pressable } from '../../ui/Pressable'
@@ -238,7 +238,7 @@ function TitleDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: bo
         <Stack spacing={1} sx={{ pt: 0.5 }}>
           <TextField autoFocus disabled={busy} label={t('mergeRequest.titleDialog.label')} onChange={(event) => setTitle(event.target.value.replace(/[\r\n]+/gu, ' '))} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void save() } }} size="small" slotProps={{ htmlInput: { maxLength: 255 } }} value={title} />
           <Typography color="textSecondary" variant="caption">{t('mergeRequest.titleDialog.draftHint')}</Typography>
-          {mergeRequest.title !== expected ? <Alert severity="warning">{t('mergeRequest.titleDialog.changed')}</Alert> : null}
+          {mergeRequest.title !== expected ? <Alert tone="warning">{t('mergeRequest.titleDialog.changed')}</Alert> : null}
         </Stack>
       </DialogBody>
       <DialogActions>

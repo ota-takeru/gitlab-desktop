@@ -2,7 +2,7 @@ import AddCommentRoundedIcon from '../../ui/icons/AddCommentRounded'
 import AttachFileRoundedIcon from '../../ui/icons/AttachFileRounded'
 import DifferenceOutlinedIcon from '../../ui/icons/DifferenceOutlined'
 import SendRoundedIcon from '../../ui/icons/SendRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import place from '../../ui/place.module.css'
@@ -237,8 +237,8 @@ export function ReviewComposer({
           value={value}
         />
         {uploading ? <Typography aria-live="polite" color="textSecondary" variant="caption">{t('review.composer.attach.uploadingNotice')}</Typography> : null}
-        {attachmentError ? <Alert onClose={() => setAttachmentError(null)} severity="error">{attachmentError}</Alert> : null}
-        {suggestionError ? <Alert onClose={() => setSuggestionError(null)} severity="warning">{suggestionError}</Alert> : null}
+        {attachmentError ? <Alert onClose={() => setAttachmentError(null)} tone="error">{attachmentError}</Alert> : null}
+        {suggestionError ? <Alert onClose={() => setSuggestionError(null)} tone="warning">{suggestionError}</Alert> : null}
         {mentionPopup}
         <Row spacing={1} sx={{ flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 1 }}>
           <Row spacing={1} sx={{ flex: '1 1 auto', flexWrap: 'wrap', minWidth: 0, rowGap: 0.5 }}>

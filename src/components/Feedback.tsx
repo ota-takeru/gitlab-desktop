@@ -1,9 +1,9 @@
 import CheckCircleRoundedIcon from '../ui/icons/CheckCircleRounded'
-import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
+import { ToastProvider, ToastViewport } from '../ui/Toast'
+import { useToastManager } from '../ui/toastContext'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../ui/Dialog'
-import Snackbar from '@mui/material/Snackbar'
 import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { useT } from '../i18n/useT'
@@ -20,9 +20,13 @@ export function ConfirmScope({ children, confirm }: { children: ReactNode; confi
 
 /** One themed confirmation dialog and one notice at a time for the whole client. */
 export function FeedbackProvider({ children }: { children: ReactNode }) {
+  return <ToastProvider><FeedbackState>{children}</FeedbackState></ToastProvider>
+}
+
+function FeedbackState({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<ConfirmOptions & { alternativeLabel?: string } | null>(null)
   const resolveRef = useRef<((value: Choice) => void) | null>(null)
-  const [notice, setNotice] = useState<(NotifyOptions & { key: number }) | null>(null)
+  const toasts = useToastManager()
   const t = useT()
 
   const choose = useCallback((options: ConfirmOptions & { alternativeLabel?: string }) => new Promise<Choice>((resolve) => {
@@ -36,9 +40,15 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     resolveRef.current = null
     setPending(null)
   }
-  const notify = useCallback((options: NotifyOptions) => setNotice({ ...options, key: Date.now() }), [])
+  const notify = useCallback(({ actionLabel, celebrate, message, onAction, severity }: NotifyOptions) => toasts.add({
+    action: onAction ? { label: actionLabel ?? t('common.feedback.undo'), onClick: onAction } : undefined,
+    icon: celebrate && severity === 'success' ? <CelebrationMark /> : undefined,
+    message,
+    milestone: celebrate,
+    timeout: onAction ? 8000 : 4000,
+    tone: severity,
+  }), [t, toasts])
   const value = useMemo(() => ({ choose, confirm, notify }), [choose, confirm, notify])
-  const closeNotice = () => setNotice(null)
 
   return (
     <FeedbackContext.Provider value={value}>
@@ -53,18 +63,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           <Button kind="primary" danger={pending?.destructive} onClick={() => settle('confirm')}>{pending?.confirmLabel}</Button>
         </DialogActions>
       </Dialog>
-      <Snackbar anchorOrigin={{ horizontal: 'center', vertical: 'bottom' }} autoHideDuration={notice?.onAction ? 8000 : 4000} key={notice?.key} onClose={(_, reason) => { if (reason !== 'clickaway') closeNotice() }} open={notice !== null}>
-        <Alert
-          icon={notice?.celebrate && notice.severity === 'success' ? <CelebrationMark /> : undefined}
-          action={notice?.onAction ? <Button kind="neutral" onClick={() => { notice.onAction?.(); closeNotice() }}>{notice.actionLabel ?? t('common.feedback.undo')}</Button> : undefined}
-          onClose={closeNotice}
-          severity={notice?.severity ?? 'info'}
-          data-kind={notice?.celebrate ? 'milestone' : 'ordinary'}
-          variant={notice?.celebrate ? 'filled' : 'outlined'}
-        >
-          {notice?.message}
-        </Alert>
-      </Snackbar>
+      <ToastViewport label={t('common.ui.notifications')} />
     </FeedbackContext.Provider>
   )
 }

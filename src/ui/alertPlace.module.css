@@ -1,0 +1,22 @@
+/*
+ * Placement of an Alert in its container, for the className that src/ui components take for layout only
+ * (s0-confirm (a) of docs/base-ui-migration.md).
+ */
+
+/* Outer margins, for an alert set apart from the edges of its container. */
+.margin8 {
+  margin: 8px;
+}
+
+.margin12 {
+  margin: 12px;
+}
+
+.marginTop8 {
+  margin-top: 8px;
+}
+
+/* Takes the free space of the row. */
+.grow {
+  flex: 1;
+}

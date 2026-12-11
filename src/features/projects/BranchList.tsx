@@ -7,7 +7,8 @@ import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
 import LockRoundedIcon from '../../ui/icons/LockRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import SearchRoundedIcon from '../../ui/icons/SearchRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
+import alertPlace from '../../ui/alertPlace.module.css'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
@@ -98,7 +99,7 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
       <PaneStatus announcement={result.data && !result.previous ? t('project.branches.announcement', { count: result.data.length, page }) : null}>{result.data && !result.previous ? <>{t('project.status.fetched', { count: result.data.length })}{page > 1 || result.snapshot?.nextPage != null ? ` · ${t('project.status.page', { page })}` : ''}{freshness}</> : result.loading || result.previous ? t('project.branches.loading') : null}</PaneStatus>
       <Box aria-busy={result.previous} sx={paneResultsSx(result.previous)}>
         <ProjectFetchAlerts error={result.error} failed={result.error?.message ?? ''} hasData={Boolean(result.data)} onRetry={result.refresh} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })} />
-        {openError ? <Alert onClose={() => setOpenError(null)} severity="error" sx={{ m: 1.5 }}>{t('project.branches.openFailed', { message: openError })}</Alert> : null}
+        {openError ? <Alert onClose={() => setOpenError(null)} tone="error" className={alertPlace.margin12}>{t('project.branches.openFailed', { message: openError })}</Alert> : null}
         {result.data && result.data.length === 0 ? <PaneEmpty description={search ? t('project.branches.appliedSearch', { search }) : t('project.branches.empty.description')} icon={<AltRouteRoundedIcon fontSize="inherit" />} title={search ? t('project.branches.noMatch.title') : t('project.branches.empty.title')}>{search ? <Button onClick={clearSearch} kind="secondary">{t('project.branches.clearSearch')}</Button> : null}</PaneEmpty> : null}
         {result.data?.length ? <Box aria-label={t('project.branches.label')} component="ul" onKeyDown={moveListRowFocus} sx={{ m: 0, p: 0 }}>{result.data.map((branch) => <BranchRow branch={branch} key={branch.name} onOpenInGitLab={openInGitLab} onShowHistory={onShowHistory} onShowMergeRequests={onShowMergeRequests} />)}</Box> : null}
       </Box>
