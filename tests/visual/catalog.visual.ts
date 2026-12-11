@@ -44,6 +44,26 @@ for (const theme of themes) {
 
       // The real client screens, backed by the development-only fixture IPC.
       test('client MR list and detail', async ({ page }) => {
+        // TEMP diagnostics for PR #89
+        await page.addInitScript(() => {
+          const w = window as unknown as { __log: string[] }
+          w.__log = []; const t0 = performance.now(); let last = ''
+          const tick = () => {
+            const host = document.querySelector('main')
+            const th = Array.from(document.querySelectorAll('main article')).find((a) => (a.textContent ?? '').includes('src/lib/review-cache.ts:12〜13'))
+            if (host && th) {
+              const tt = th.getBoundingClientRect().top
+              const above = Array.from(host.querySelectorAll('article')).filter((e) => e.getBoundingClientRect().top < tt && !th.contains(e)).map((e) => Math.round(e.getBoundingClientRect().height)).join(',')
+              const list = host.querySelector('[data-skip-offscreen]') ? 'skip' : ''
+              const st = `scroll=${host.scrollTop} thread=${Math.round(tt)} above=${above} ${list}`
+              if (st !== last) { last = st; w.__log.push(`${Math.round(performance.now() - t0)} ${st}`) }
+            }
+            requestAnimationFrame(tick)
+          }
+          requestAnimationFrame(tick)
+          document.addEventListener('focusin', (e) => { w.__log.push(`${Math.round(performance.now() - t0)} FOCUSIN ${(e.target as Element).tagName}`) }, true)
+          for (const type of ['wheel', 'pointerdown', 'keydown', 'touchstart']) document.addEventListener(type, () => { w.__log.push(`${Math.round(performance.now() - t0)} ${type}`) }, true)
+        })
         await open(page, `/?fixture=ready&theme=${theme}${queue}`)
         await expect(page.getByText(detailTitle).first()).toBeVisible()
         await expect.soft(page).toHaveScreenshot(`client-mr-list-${suffix}.png`)
@@ -55,12 +75,13 @@ for (const theme of themes) {
         // the tabs by scrolling, a moment later; a rebuilt baseline would otherwise keep the moment in between.
         await expect(page.getByText('コードを読み込み中…')).toHaveCount(0)
         const openedThread = page.locator('main article').filter({ hasText: 'src/lib/review-cache.ts:12〜13' })
-        await expect.poll(async () => {
+        await expect.soft.poll(async () => {
           const [tabs, thread] = await Promise.all([page.getByRole('tablist').first().boundingBox(), openedThread.boundingBox()])
           // TEMP diagnostics for PR #89
           console.log('DIAG', suffix, JSON.stringify({ tabs, thread, lists: await page.getByRole('tablist').count(), threads: await openedThread.count(), scroll: await page.evaluate(() => Array.from(document.querySelectorAll('*')).filter((e) => e.scrollTop > 0).map((e) => `${e.tagName}.${String(e.className).slice(0, 40)}:${e.scrollTop}/${e.scrollHeight}/${e.clientHeight}`)), vp: page.viewportSize() }))
           return Boolean(tabs && thread && thread.y >= tabs.y + tabs.height)
         }).toBe(true)
+        console.log('TIMELINE', suffix, JSON.stringify(await page.evaluate(() => (window as unknown as { __log: string[] }).__log)))
         await expect.soft(page).toHaveScreenshot(`client-mr-discussion-${suffix}.png`)
 
         await page.getByRole('tab', { name: '変更' }).click()
