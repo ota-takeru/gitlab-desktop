@@ -7,7 +7,7 @@
   color: var(--ink-muted);
   flex-shrink: 0;
   font-family: var(--font-sans);
-  font-size: 0.8125rem;
+  font-size: var(--text-body2-size);
   font-weight: 400;
   line-height: 20px;
   min-height: 32px;
@@ -81,26 +81,29 @@
   color: var(--ink);
 }
 
+/* The icons beside a label, where MUI's Button put them: 2px past the padding on the outer side. */
 .startIcon {
   align-items: center;
   display: inherit;
-  margin-left: -2px;
+  margin-left: -2px; /* edge-exempt: MUI Button's place for a start icon, kept until s2-actions-internals */
   margin-right: 8px;
 }
 
 .startIcon > :first-child {
-  font-size: 16px;
+  height: 16px;
+  width: 16px;
 }
 
 .endIcon {
   align-items: center;
   display: inherit;
   margin-left: 8px;
-  margin-right: -2px;
+  margin-right: -2px; /* edge-exempt: MUI Button's place for an end icon, kept until s2-actions-internals */
 }
 
 .endIcon > :first-child {
-  font-size: 18px;
+  height: 18px;
+  width: 18px;
 }
 
 /* The menu of the versions pushed before a rebase. */
@@ -108,7 +111,7 @@
   border-radius: 4px;
   color: var(--ink-muted);
   font-family: var(--font-sans);
-  font-size: 0.8125rem;
+  font-size: var(--text-body2-size);
   font-weight: 500;
   line-height: 20px;
   min-height: 32px;
@@ -201,8 +204,9 @@
 }
 
 .grow svg {
-  font-size: 16px;
+  height: 16px;
   transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+  width: 16px;
 }
 
 .grow[data-on][data-range-grow="start"] svg {
