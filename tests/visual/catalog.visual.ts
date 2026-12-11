@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const themes = ['light', 'dark'] as const
 const viewports = [
@@ -13,11 +13,12 @@ const queue = '#client/mrs?reviewer=self&state=opened'
 const detail = `${queue}&mr=101-42&tab=discussion`
 const detailTitle = 'MR一覧の検索結果をSQLiteキャッシュから再利用する'
 
-async function open(page: Page, url: string) {
+// `ready` is what shows once the page has drawn: before React draws, the page is blank, so waiting for a loading text to be gone passes at once.
+async function open(page: Page, url: string, ready: (page: Page) => Locator) {
   await page.clock.setFixedTime(fixedNow)
   await page.goto(url)
   // The first visit to a screen waits for the dev server to transform its modules, which can take longer than the default 5 s.
-  await expect(page.getByText('画面を読み込み中…')).toHaveCount(0, { timeout: 20_000 })
+  await expect(ready(page)).toBeVisible({ timeout: 30_000 })
 }
 
 for (const theme of themes) {
@@ -29,9 +30,8 @@ for (const theme of themes) {
 
       // Every element with a `catalog-*` id is captured, so new catalog sections are covered automatically.
       test('UI catalog sections', async ({ page }) => {
-        await open(page, `/#foundation/catalog?theme=${theme}`)
         const sections = page.locator('[id^="catalog-"]')
-        await expect(sections.first()).toBeVisible({ timeout: 20_000 })
+        await open(page, `/#foundation/catalog?theme=${theme}`, () => sections.first())
         // A section taller than the window is captured scrolled, where a sticky bar would cover its neighbours' text in a different place per run.
         const ids = await sections.evaluateAll((elements) => elements.map((element) => {
           element.querySelectorAll<HTMLElement>('*').forEach((inner) => { if (getComputedStyle(inner).position === 'sticky') inner.style.position = 'static' })
@@ -44,12 +44,10 @@ for (const theme of themes) {
 
       // The real client screens, backed by the development-only fixture IPC.
       test('client MR list and detail', async ({ page }) => {
-        await open(page, `/?fixture=ready&theme=${theme}${queue}`)
-        await expect(page.getByText(detailTitle).first()).toBeVisible()
+        await open(page, `/?fixture=ready&theme=${theme}${queue}`, (p) => p.getByText(detailTitle).first())
         await expect.soft(page).toHaveScreenshot(`client-mr-list-${suffix}.png`)
 
-        await open(page, `/?fixture=ready&theme=${theme}${detail}`)
-        await expect(page.getByRole('tab', { name: /議論/u })).toBeVisible()
+        await open(page, `/?fixture=ready&theme=${theme}${detail}`, (p) => p.getByRole('tab', { name: /議論/u }))
         await expect(page.getByText('一覧キャッシュの期限が切れたあとも').first()).toBeVisible()
         // The commented code arrives after the comments, and the list then puts the thread it opened at back below
         // the tabs by scrolling, a moment later; a rebuilt baseline would otherwise keep the moment in between.
@@ -67,12 +65,10 @@ for (const theme of themes) {
         await expect(page.getByTestId('diff-overview-ruler')).toBeVisible()
         await expect.soft(page).toHaveScreenshot(`client-mr-changes-${suffix}.png`)
 
-        await open(page, `/?fixture=ready&theme=${theme}#client/branches?projectId=101&projectName=platform%2Fdesktop-client`)
-        await expect(page.getByText('feat/reuse-mr-cache').first()).toBeVisible()
+        await open(page, `/?fixture=ready&theme=${theme}#client/branches?projectId=101&projectName=platform%2Fdesktop-client`, (p) => p.getByText('feat/reuse-mr-cache').first())
         await expect.soft(page).toHaveScreenshot(`client-project-branches-${suffix}.png`)
 
-        await open(page, `/?fixture=ready&theme=${theme}#client/settings`)
-        await expect(page.getByRole('heading', { name: '設定' })).toBeVisible()
+        await open(page, `/?fixture=ready&theme=${theme}#client/settings`, (p) => p.getByRole('heading', { name: '設定' }))
         await expect.soft(page).toHaveScreenshot(`client-settings-${suffix}.png`)
       })
     })
@@ -93,9 +89,8 @@ for (const theme of themes) {
 
     for (const { state, url, text } of states) {
       test(`client ${state}`, async ({ page }) => {
-        await open(page, `/?fixture=${state}&theme=${theme}${url}`)
         // The list kept under an open MR is hidden; look only at what is shown.
-        await expect(page.getByText(text, { exact: false }).filter({ visible: true }).first()).toBeVisible()
+        await open(page, `/?fixture=${state}&theme=${theme}${url}`, (p) => p.getByText(text, { exact: false }).filter({ visible: true }).first())
         await expect(page).toHaveScreenshot(`client-${state}-${theme}-1280x840.png`)
       })
     }
