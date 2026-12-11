@@ -741,7 +741,8 @@
         "s4-deps",
         "s0-inline-styles"
       ],
-      "evidence": "The reason in AGENTS.md (Mermaid inserts <style> while drawing); what else stopped needing it (TipTap with injectCSS: false, Base UI with CSPProvider disableStyleElements); csp and devCsp unchanged"
+      "evidence": "The reason in AGENTS.md (Mermaid inserts <style> while drawing); what else stopped needing it (TipTap with injectCSS: false, Base UI with CSPProvider disableStyleElements); csp and devCsp unchanged",
+      "done": "2026-12-12, branch migration/s4-csp-docs: AGENTS.md, \"Boundaries and security\", says style-src 'unsafe-inline' stays in csp and devCsp for Mermaid, which inserts a <style> and style attributes while drawing (a nonce or a hash cannot cover them; without it Mermaid measures its text without the theme's font), and that Emotion, which also needed it, went with MUI. TipTap's injectCSS: false and Base UI's CSPProvider disableStyleElements are not set in the code (src has no injectCSS or CSPProvider; tiptap still injects its <style>, and Base UI 1.9.0's Select still writes one), so AGENTS.md says that they can stop needing it but are not set to yet, and that KaTeX needs it only for \\fcolorbox and \\pmb. src-tauri/tauri.conf.json (csp, devCsp) is unchanged."
     },
     {
       "id": "s4-docs",
@@ -750,7 +751,8 @@
       "after": [
         "s4-deps"
       ],
-      "evidence": "The commit, and a search for MUI and Emotion in AGENTS.md, README.md, README.ja.md, docs and src that finds only this migration's history"
+      "evidence": "The commit, and a search for MUI and Emotion in AGENTS.md, README.md, README.ja.md, docs and src that finds only this migration's history",
+      "done": "2026-12-12, branch migration/s4-csp-docs, commit \"Remove the MUI wording from the documents and comments (s4-docs)\": AGENTS.md, README.md, README.ja.md, docs/ui-design.md, architecture.md, i18n.md, performance.md (the render audit's paragraphs only), base-ui-target-api.md and base-ui-migration.md no longer describe MUI, Emotion, sx or src/theme.ts as the current state; the pointers to removed sx helpers (components/hairline, rows, edges, markdownBodySx) now name src/ui/lines.ts, rows.ts and markdownBody.ts. In src, the comments that described MUI as present were rewritten (tokens.ts, eventTargets.ts, MenuGroupLabel.tsx, global.css, navItem.module.css, place.module.css, surfaces.module.css, text.module.css, rows.ts' design:guard rule), and the unused exportedComponents was removed from src/lib/renderAudit.ts. LIBRARY_NAMES and LIBRARY_PREFIXES keep their MUI-era names, with the reason in their comment: npm run perf leaves out scripts/perf/mui-components.json + LIBRARY_NAMES, and removing names would change the paths compared with s0-perf (as s4-build kept mui-components.json). A search for MUI and Emotion (rg -i '\\bmui|emotion') then finds: in AGENTS.md and the READMEs, the migration plan, migration:progress and migration:check; in docs, base-ui-migration.md and base-ui-target-api.md (the migration's history), feasibility.md (the dated study of 2026-09-30), validation.md (measurements before the migration) and performance.md (the names kept for comparison); in src, comments that record which MUI value a CSS Module or component copies (\"as MUI's ... drew it\"), and the render audit's kept names. scripts/icons-generate.mjs keeps \"An icon keeps its MUI name\", because the icons are still named that way. Two reader reviews and a rule review of the documents' changes (write-for-readers) were run; the one remaining reader note, that docs/ui-design.md's \"A line or frame\" row does not mention the borders of fixed-height controls, is about wording outside this step and was left."
     },
     {
       "id": "s4-perf",

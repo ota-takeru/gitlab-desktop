@@ -1,5 +1,5 @@
 /*
- * A row of a navigation list: a Pressable that looks as MUI's ListItemButton does under the app's theme
+ * A row of a navigation list: a Pressable that looks as MUI's ListItemButton did under the app's theme
  * (docs/base-ui-target-api.md, NavList). navItem.ts gives the class; the state is data-selected on the row.
  */
 .item {
@@ -35,7 +35,7 @@
   background-color: var(--selected);
 }
 
-/* MUI adds its focus opacity to its selected opacity, and both differ by theme. */
+/* As MUI added its focus opacity to its selected opacity; both differ by theme. */
 .item[data-selected]:focus-visible {
   background-color: color-mix(in srgb, var(--primary) 20%, transparent);
 }

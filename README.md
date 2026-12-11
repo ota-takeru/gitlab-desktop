@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-A personal GitLab API client for Windows. It is built with Tauri 2, Rust, React, TypeScript and MUI, and connects from Rust directly to GitLab.com and Self-Managed GitLab. Normal connections and requests do not depend on glab or on embedding the GitLab website.
+A personal GitLab API client for Windows. It is built with Tauri 2, Rust, React, TypeScript and Base UI, and connects from Rust directly to GitLab.com and Self-Managed GitLab. Normal connections and requests do not depend on glab or on embedding the GitLab website.
 
 Source and downloads: [GitHub](https://github.com/ota-takeru/gitlab-desktop) / [Releases](https://github.com/ota-takeru/gitlab-desktop/releases).
 
@@ -151,7 +151,7 @@ To pass `ui:check` an argument that starts with `-`, run the script itself, such
 
 ## Code and design
 
-- `src/`: UI, MUI theme, shared components and typed IPC wrappers.
+- `src/`: UI, design tokens, shared components and typed IPC wrappers.
 - `src-tauri/`: Rust commands, window settings, CSP and least privilege.
 - `AGENTS.md`: UI and responsibility rules that AI-assisted implementation also follows.
 - [Architecture](docs/architecture.md): the architecture and development order, centered on Self-Managed GitLab, project and past-MR search, and MR review.
@@ -161,4 +161,4 @@ To pass `ui:check` an argument that starts with `-`, run the script itself, such
 - [Target API of src/ui](docs/base-ui-target-api.md): the components, props and role names that `src/ui` provides in the migration to Base UI.
 - [Localization](docs/i18n.md): message files, supported languages and how to write messages.
 
-MUI renders in WebView2. Actual speed gains are verified through fetching only the needed APIs, paging, caching and controlling how lists and diffs render. The current foundation alone does not measure a speed improvement over GitLab on the web.
+The UI renders in WebView2. Actual speed gains are verified through fetching only the needed APIs, paging, caching and controlling how lists and diffs render. The current foundation alone does not measure a speed improvement over GitLab on the web.

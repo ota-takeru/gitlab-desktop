@@ -108,7 +108,7 @@ export interface RenderAudit {
   /** Sums up what was recorded so far, still recording. */
   peek(): RenderSummary
   /**
-   * Names the components of libraries, such as MUI's: those with one of the names, or a name starting
+   * Names the components of libraries: those with one of the names, or a name starting
    * with one of the prefixes. Paths, and so origins, leave them out, so they show the app's components.
    */
   setLibrary(names: string[], prefixes?: string[]): void
@@ -123,17 +123,13 @@ export interface RenderAuditOptions {
 }
 
 /**
- * What this app's audit leaves out of paths besides the components MUI exports (exportedComponents of
- * @mui/material): MUI's styled parts and inner components, Emotion's, React Transition Group's, MUI's
- * icons (Component), and the components without a name of their own.
+ * What this app's audit leaves out of paths: the names that MUI's styled parts and inner components, Emotion's,
+ * React Transition Group's and MUI's icons (Component) had, and the components without a name of their own.
+ * They stay after MUI's removal, so the paths compare with the runs from before it (scripts/perf/run.mjs adds
+ * the names @mui/material exported).
  */
 export const LIBRARY_PREFIXES = ['Mui', 'Styled(']
 export const LIBRARY_NAMES = ['Anonymous', 'ForwardRef', 'Component', 'Insertion', 'NotchedOutline', 'SelectInput', 'SwitchBase', 'Ripple', 'TouchRipple', 'TabScrollButton', 'Transition', 'TransitionGroup', 'FocusTrap']
-
-/** The names of the components a module exports: those starting with a capital letter. */
-export function exportedComponents(module: object): string[] {
-  return Object.keys(module).filter((name) => /^[A-Z]/.test(name))
-}
 
 /** Installs the audit on a window, or returns the one already installed there. It records nothing until start(). */
 export function installRenderAudit(target: object, options: RenderAuditOptions = {}): RenderAudit {
