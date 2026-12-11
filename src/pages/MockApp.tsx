@@ -8,7 +8,7 @@ import HistoryOutlinedIcon from '../ui/icons/HistoryOutlined'
 import SearchOutlinedIcon from '../ui/icons/SearchOutlined'
 import TextSnippetOutlinedIcon from '../ui/icons/TextSnippetOutlined'
 import Avatar from '@mui/material/Avatar'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import place from '../ui/place.module.css'
@@ -438,7 +438,7 @@ export function MockApp({ mode, onModeChange, onBackToFoundation }: MockAppProps
                 resolvedIds={resolvedIds}
                 selectedFile={selectedFile}
               />
-              {notice ? <Alert onClose={() => setNotice(undefined)} severity="info" sx={{ borderRadius: 0, bottom: 36, boxShadow: 2, fontSize: 'caption.fontSize', left: '50%', position: 'absolute', transform: 'translateX(-50%)', zIndex: 4 }} onClick={() => setNotice(undefined)}>{notice}</Alert> : null}
+              {notice ? <Box sx={{ bottom: 36, boxShadow: 2, left: '50%', position: 'absolute', transform: 'translateX(-50%)', zIndex: 4 }}><Alert banner onClose={() => setNotice(undefined)} tone="info" onClick={() => setNotice(undefined)}>{notice}</Alert></Box> : null}
             </Box>
             </Box>
           </Box>
@@ -608,8 +608,8 @@ function MockCatalogView({ onBackToReview }: { onBackToReview: () => void }) {
           <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>
             <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>フィードバック</Typography>
             <Stack spacing={0.8} sx={{ mt: 1.25 }}>
-              <Alert severity="info" sx={{ fontSize: 'caption.fontSize', py: 0.1 }}>保存済みの表示例を先に表示しています。</Alert>
-              <Alert severity="success" sx={{ fontSize: 'caption.fontSize', py: 0.1 }}>シミュレーション操作が完了しました。</Alert>
+              <Alert tone="info">保存済みの表示例を先に表示しています。</Alert>
+              <Alert tone="success">シミュレーション操作が完了しました。</Alert>
             </Stack>
           </Paper>
           <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>

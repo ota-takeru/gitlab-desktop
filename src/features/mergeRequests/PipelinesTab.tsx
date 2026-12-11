@@ -3,7 +3,7 @@ import PlayArrowRoundedIcon from '../../ui/icons/PlayArrowRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import ReplayRoundedIcon from '../../ui/icons/ReplayRounded'
 import DoNotDisturbAltRoundedIcon from '../../ui/icons/DoNotDisturbAltRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import Chip from '@mui/material/Chip'
@@ -109,8 +109,8 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
         <Box sx={{ flex: 1 }} />
         <Tooltip title={t('mergeRequest.pipelines.refreshTooltip')}><span><IconButton label={t('mergeRequest.pipelines.refresh')} disabled={list.loading} onClick={refreshAll}><RefreshRoundedIcon /></IconButton></span></Tooltip>
       </Bar>
-      {list.error && !pipelines.length ? <Alert severity="error">{t('mergeRequest.pipelines.loadFailed', { error: list.error.message })}</Alert> : null}
-      {list.error && pipelines.length ? <Alert severity="warning">{t('mergeRequest.pipelines.refreshFailed', { error: list.error.message })}</Alert> : null}
+      {list.error && !pipelines.length ? <Alert tone="error">{t('mergeRequest.pipelines.loadFailed', { error: list.error.message })}</Alert> : null}
+      {list.error && pipelines.length ? <Alert tone="warning">{t('mergeRequest.pipelines.refreshFailed', { error: list.error.message })}</Alert> : null}
       {list.loading ? <Typography color="textSecondary" role="status" variant="body2">{t('mergeRequest.pipelines.loading')}</Typography> : null}
       {list.data && !pipelines.length && !list.error ? <Typography color="textSecondary" variant="body2">{page > 1 ? t('mergeRequest.pipelines.emptyPage') : t('mergeRequest.pipelines.empty')}</Typography> : null}
       {pipelines.length || page > 1 ? (
@@ -150,11 +150,11 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
                 {formatDuration(pipeline.duration) ? <Typography color="textSecondary" variant="caption">{t('mergeRequest.pipelines.duration', { duration: formatDuration(pipeline.duration) ?? '' })}</Typography> : null}
               </Row>
               {active ? <Typography color="textSecondary" variant="caption">{autoRefresh ? t('mergeRequest.pipelines.autoRefreshOn') : t('mergeRequest.pipelines.autoRefreshOff')}</Typography> : null}
-              {detail.error ? <Alert severity="warning">{t('mergeRequest.pipelines.detailFailed', { error: detail.error.message })}</Alert> : null}
-              {jobsResult.error && !jobs.length ? <Alert severity="error">{t('mergeRequest.pipelines.jobsFailed', { error: jobsResult.error.message })}</Alert> : null}
-              {jobsResult.error && jobs.length ? <Alert severity="warning">{t('mergeRequest.pipelines.jobsRefreshFailed', { error: jobsResult.error.message })}</Alert> : null}
+              {detail.error ? <Alert tone="warning">{t('mergeRequest.pipelines.detailFailed', { error: detail.error.message })}</Alert> : null}
+              {jobsResult.error && !jobs.length ? <Alert tone="error">{t('mergeRequest.pipelines.jobsFailed', { error: jobsResult.error.message })}</Alert> : null}
+              {jobsResult.error && jobs.length ? <Alert tone="warning">{t('mergeRequest.pipelines.jobsRefreshFailed', { error: jobsResult.error.message })}</Alert> : null}
               {jobsResult.loading ? <Typography color="textSecondary" role="status" variant="body2">{t('mergeRequest.pipelines.jobsLoading')}</Typography> : null}
-              {jobsResult.snapshot?.completeness === 'truncated' ? <Alert severity="info">{t('mergeRequest.pipelines.jobsTruncated')}</Alert> : null}
+              {jobsResult.snapshot?.completeness === 'truncated' ? <Alert tone="info">{t('mergeRequest.pipelines.jobsTruncated')}</Alert> : null}
               {jobsResult.data && !jobs.length && !jobsResult.error ? <Typography color="textSecondary" variant="body2">{t('mergeRequest.pipelines.jobsEmpty')}</Typography> : null}
               {stages.map((group) => (
                 <Box component="section" aria-label={group.stage ? t('mergeRequest.pipelines.stage', { stage: group.stage }) : t('mergeRequest.pipelines.stageUnknownLabel')} key={group.stage}>

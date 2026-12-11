@@ -12,12 +12,13 @@ import ThumbUpOutlinedIcon from '../../ui/icons/ThumbUpOutlined'
 import ThumbUpRoundedIcon from '../../ui/icons/ThumbUpRounded'
 import VisibilityOffOutlinedIcon from '../../ui/icons/VisibilityOffOutlined'
 import VisibilityOutlinedIcon from '../../ui/icons/VisibilityOutlined'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { Pressable } from '../../ui/Pressable'
 import place from '../../ui/place.module.css'
+import alertPlace from '../../ui/alertPlace.module.css'
 import styles from './MergeRequestList.module.css'
 import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
@@ -383,7 +384,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             onClose={() => setEditing(null)}
             values={applied ?? draft}
           />
-          {filterError ? <Alert severity="error" sx={{ mt: 1 }}>{filterError}</Alert> : null}
+          {filterError ? <Alert tone="error" className={alertPlace.marginTop8}>{filterError}</Alert> : null}
         </Box>
       </PaneHeader>
 
@@ -428,9 +429,9 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
       {/* The preview sits beside the results, so it hides none of them. */}
       <Box sx={{ alignItems: 'stretch', display: 'flex', flex: 1, minHeight: 0 }}>
       <Box aria-busy={result.previous} ref={resultsRef} sx={paneResultsSx(result.previous)}>
-        {result.error && !result.data ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} severity="error" sx={{ m: 1.5 }}>{result.error.message}</Alert> : null}
-        {result.error && result.data ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} severity="warning" sx={{ m: 1.5 }}>{t('mrList.results.staleError', { error: result.error.message })}</Alert> : null}
-        {pipelineOpenError ? <Alert onClose={() => setPipelineOpenError(null)} severity="error" sx={{ m: 1.5 }}>{t('mrList.results.pipelineError', { error: pipelineOpenError })}</Alert> : null}
+        {result.error && !result.data ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} tone="error" className={alertPlace.margin12}>{result.error.message}</Alert> : null}
+        {result.error && result.data ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} tone="warning" className={alertPlace.margin12}>{t('mrList.results.staleError', { error: result.error.message })}</Alert> : null}
+        {pipelineOpenError ? <Alert onClose={() => setPipelineOpenError(null)} tone="error" className={alertPlace.margin12}>{t('mrList.results.pipelineError', { error: pipelineOpenError })}</Alert> : null}
         {result.loading && !result.data ? <LoadingRows /> : null}
         {!result.loading && !result.data && !result.error && !filterError ? <PaneEmpty description={t('mrList.empty.description', { target: searchTarget })} title={t('mrList.empty.title')} /> : null}
         {result.data && result.data.length === 0 ? <PaneEmpty description={<>{t('mrList.empty.appliedConditions', { conditions: chips.length ? chips.map((chip) => chip.label).join(' · ') : t('mrList.empty.noConditions') })}<br />{searchTarget}</>} title={t('mrList.empty.noMatchTitle')}>{conditionsChanged ? <Button onClick={resetConditions} kind="secondary">{t('mrList.search.clear')}</Button> : null}</PaneEmpty> : null}
@@ -498,7 +499,7 @@ function MoreRows({ capped, count, error, loading, onLoad, onRetry, rootRef }: {
   }, [onLoad, rootRef])
   return (
     <Box ref={sentinelRef} sx={{ alignItems: 'center', display: 'flex', justifyContent: 'center', minHeight: 48, px: paneGutter, py: 1 }}>
-      {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.results.retry')}</Button>} severity="error" sx={{ flex: 1 }}>{t('mrList.more.error', { error: error.message })}</Alert>
+      {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.results.retry')}</Button>} tone="error" className={alertPlace.grow}>{t('mrList.more.error', { error: error.message })}</Alert>
         : loading ? <Typography color="textSecondary" role="status" variant="caption">{t('mrList.more.loading')}</Typography>
           : capped ? <Typography color="textSecondary" variant="caption">{t('mrList.more.capped', { count })}</Typography>
             : onLoad ? <Button onClick={onLoad}>{t('mrList.more.load')}</Button>

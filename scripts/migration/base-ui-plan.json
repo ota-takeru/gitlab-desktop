@@ -297,6 +297,7 @@
       "id": "s2-feedback-calls",
       "stage": "2",
       "title": "Rewrite the call sites of feedback (alerts, snackbar, progress) to src/ui",
+      "codemod": "scripts/migration/codemods/feedback.mjs",
       "after": [
         "s1-ui-setup",
         "s1-tokens",
@@ -876,7 +877,7 @@
   "ceilings": {
     "import:@mui/icons-material/": 0,
     "import:@mui/material": 1,
-    "import:@mui/material/Alert": 31,
+    "import:@mui/material/Alert": 2,
     "import:@mui/material/Autocomplete": 4,
     "import:@mui/material/Avatar": 5,
     "import:@mui/material/Box": 88,
@@ -936,7 +937,7 @@
     "pattern:muiClass": 76,
     "pattern:muiShapedProp": 3,
     "pattern:slotProps": 47,
-    "pattern:sx": 1217,
+    "pattern:sx": 1202,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
   }
