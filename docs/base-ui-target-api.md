@@ -63,7 +63,7 @@ Notes on the components:
 - `ToggleChip` `reaction`: makes the chip an emoji reaction. The chip is 28 px high. Its label is the emoji and the count. When pressed, the chip shows the primary colour without the fill.
 - `Pressable` has no look of its own. So its `className` gives the area's look, such as padding, hover and frame, as well as its layout. The layout-only rule for `className` applies only to the components that have a look. The colours in `Pressable`'s class come from the token properties, as in every module.
 - `IconButton` `fileInput`: the props of a hidden file input; the button then opens the file picker. With `fileInput`, the button renders as a `<label>` through `render={<label/>}` and `nativeButton={false}`. It then takes no `type`.
-- `ToggleGroup`: one value only, as every current use is `exclusive`. The component ignores MUI's `null` on a second click. `s2-actions-calls` checks that no caller relies on that `null`.
+- `ToggleGroup`: one value only, as every current use is `exclusive`. The component ignores MUI's `null` on a second click. `s2-actions-calls-toggles` checks that no caller relies on that `null`.
 - `Alert`: `live` defaults to `assertive`, as MUI's `role="alert"` does. The one Alert with `role="status"` becomes `polite`.
 - `ToastViewport`: `src/ui` also wraps `Toast.useToastManager`. `FeedbackProvider` and `useFeedback` keep their API. Their 4,000 and 8,000 ms go to `add({ timeout })`.
 - `Tooltip`: Base UI names nothing, so the component sets `aria-label` on the trigger, or `aria-describedby` with `describes`.

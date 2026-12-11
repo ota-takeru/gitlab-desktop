@@ -30,7 +30,7 @@ import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
-import { useEffect, useRef, useState } from 'react'
+import { type ComponentType, useEffect, useRef, useState } from 'react'
 
 import { ClientNavItem } from '../components/ClientNavItem'
 import { ConditionSearchField } from '../components/ConditionSearchField'
@@ -54,7 +54,6 @@ import { UpdateNavButton } from '../components/UpdateNavButton'
 import { UserAvatar } from '../components/UserAvatar'
 import { ConditionSearchCombobox } from '../ui/prototype/ConditionSearchCombobox'
 import { StyleHelperSamples } from './StyleHelperSamples'
-import { ButtonSamples, IconButtonSamples, LinkSamples, TagSamples } from './ActionSamples'
 import { DiscussionLayout } from '../features/mergeRequests/DiscussionLayout'
 import { DiscussionList } from '../features/mergeRequests/DiscussionList'
 import { ThreadOutline } from '../features/mergeRequests/ThreadOutline'
@@ -71,6 +70,19 @@ import { UserNavigation, type UserTab } from '../features/users/UserView'
 import { GitLabUserLink } from '../components/GitLabUserLink'
 import { MarkdownLinkProvider } from '../components/MarkdownLinks'
 import type { AwardEmoji } from '../types/gitlab'
+
+/** A file `catalog/<Name>.section.tsx`: one section of the catalog, so parallel steps add sections without editing this page. */
+type CatalogSection = {
+  /** The suffix of the section's `catalog-*` id, which also names its screenshots. */
+  id: string
+  title: string
+  /** Where the section goes among the others: lower comes first. */
+  order: number
+  Samples: ComponentType
+}
+
+const catalogSections = Object.values(import.meta.glob<CatalogSection>('./catalog/*.section.tsx', { eager: true }))
+  .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
 
 /** `section` is the suffix of a `catalog-*` id, e.g. `#foundation/catalog?section=review`. */
 export function UiCatalogPage({ section }: { section?: string } = {}) {
@@ -288,41 +300,16 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
 
       <CatalogFrameParts />
 
-      <Card component="section" id="catalog-tags">
-        <CardContent>
-          <Stack spacing={2}>
-            <Typography component="h2" variant="h2">Tag, CountBadge and ToggleChip</Typography>
-            <TagSamples />
-          </Stack>
-        </CardContent>
-      </Card>
-
-      <Card component="section" id="catalog-links">
-        <CardContent>
-          <Stack spacing={2}>
-            <Typography component="h2" variant="h2">TextLink and Pressable</Typography>
-            <LinkSamples />
-          </Stack>
-        </CardContent>
-      </Card>
-
-      <Card component="section" id="catalog-button">
-        <CardContent>
-          <Stack spacing={2}>
-            <Typography component="h2" variant="h2">Button</Typography>
-            <ButtonSamples />
-          </Stack>
-        </CardContent>
-      </Card>
-
-      <Card component="section" id="catalog-icon-button">
-        <CardContent>
-          <Stack spacing={2}>
-            <Typography component="h2" variant="h2">IconButton</Typography>
-            <IconButtonSamples />
-          </Stack>
-        </CardContent>
-      </Card>
+      {catalogSections.map(({ id, Samples, title }) => (
+        <Card component="section" id={`catalog-${id}`} key={id}>
+          <CardContent>
+            <Stack spacing={2}>
+              <Typography component="h2" variant="h2">{title}</Typography>
+              <Samples />
+            </Stack>
+          </CardContent>
+        </Card>
+      ))}
 
       <Card component="section" id="catalog-style-helpers">
         <CardContent>
