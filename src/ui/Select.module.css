@@ -1,0 +1,89 @@
+/*
+ * Select's trigger, as MUI's Select drew it in the field frame (Field.module.css): 20px of text with 6px above and
+ * below (4px dense) and room for the arrow at the end. The list is drawn as the app's menus (Menu.module.css).
+ */
+.trigger {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  box-sizing: content-box;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  flex: 1 1 auto;
+  font: inherit;
+  height: 20px;
+  line-height: 20px;
+  margin: 0;
+  min-width: 16px;
+  outline: 0;
+  overflow: hidden;
+  /* grid-exempt: MUI's 14px before the text, and 32px after it for the arrow */
+  padding: 6px 32px 6px 14px;
+  text-align: left;
+  text-overflow: ellipsis;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.dense > .trigger {
+  padding-bottom: 4px;
+  padding-top: 4px;
+}
+
+.trigger:disabled {
+  color: var(--ink-disabled);
+  cursor: default;
+}
+
+/* The arrow, 7px from the end, turned up while the list is open. */
+.icon {
+  color: var(--ink-muted);
+  height: 24px;
+  pointer-events: none;
+  position: absolute;
+  right: 7px;
+  top: calc(50% - 12px);
+  width: 24px;
+}
+
+:global(:root[data-theme="dark"]) .icon {
+  /* MUI's action colour, white in the dark theme. */
+  color: var(--ink);
+}
+
+.trigger[data-popup-open] > .icon {
+  transform: rotate(180deg);
+}
+
+.trigger:disabled > .icon {
+  color: var(--disabled);
+}
+
+/* A pill is on the pane's own surface, with a smaller arrow. */
+.pill {
+  background-color: transparent;
+}
+
+.pill .icon {
+  height: 18px;
+  top: calc(50% - 9px);
+  width: 18px;
+}
+
+/* At least as wide as the trigger's frame, as MUI's Menu under a Select was. */
+.popup {
+  min-width: var(--anchor-width);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  outline: 0;
+  padding: 0;
+}
+
+.mono {
+  font-family: var(--font-code);
+}

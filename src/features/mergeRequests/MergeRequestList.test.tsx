@@ -478,16 +478,21 @@ describe('MergeRequestList search filters', () => {
     expect(updated?.textContent).toMatch(/^更新 /u)
   })
 
-  it('applies the order and the state at once, leaving typed text for Enter, and preserves them in URL state', () => {
+  it('applies the order and the state at once, leaving typed text for Enter, and preserves them in URL state', async () => {
     const onSearchStateChange = vi.fn()
     render(<MergeRequestList onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
 
     fireEvent.change(screen.getByRole('combobox', { name: 'MRをタイトル・説明・MR番号で検索' }), { target: { value: 'typed' } })
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'MRの並び順' }))
-    fireEvent.click(screen.getByRole('option', { name: '作成日時' }))
+    // Base UI's Select takes a mouse click only when the press started on the option.
+    const order = await screen.findByRole('option', { name: '作成日時' })
+    fireEvent.pointerDown(order)
+    fireEvent.click(order)
     expect(latestHookMrsQuery()).toMatchObject({ orderBy: 'created_at', search: '' })
     fireEvent.mouseDown(screen.getByRole('combobox', { name: '並び順の方向' }))
-    fireEvent.click(screen.getByRole('option', { name: '古い順' }))
+    const direction = await screen.findByRole('option', { name: '古い順' })
+    fireEvent.pointerDown(direction)
+    fireEvent.click(direction)
     addCondition('状態')
     fireEvent.click(within(screen.getByRole('menu', { name: '状態の条件' })).getByRole('menuitem', { name: 'Merged' }))
     expect(conditionTags()).toEqual(['状態: Merged'])
