@@ -1,0 +1,14 @@
+/* A whole path in a tooltip (PathTooltip.tsx). Long paths break anywhere, as they have no spaces. */
+.path {
+  font-family: var(--font-code);
+  overflow-wrap: anywhere;
+}
+
+/* The folders and the path before a rename, set back from the file's name. */
+.folder {
+  opacity: 0.72;
+}
+
+.name {
+  font-weight: 600;
+}

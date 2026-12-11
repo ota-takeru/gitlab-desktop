@@ -2,3 +2,99 @@
 .scope {
   max-width: 320px;
 }
+
+/* The local changes: the clone's line, its notices and the diff, which takes the height left. */
+.changes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.line {
+  min-width: 0;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* A path or a SHA in a line of text, in the code font (text.code) and the main text colour. */
+.code {
+  color: var(--ink);
+  vertical-align: top;
+}
+
+.sha {
+  margin-right: 8px;
+}
+
+/* The path read, kept at least a few characters wide beside the facts about the clone. */
+.readPath {
+  flex: 0 1 auto;
+  min-width: 48px;
+}
+
+.facts {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* A note shown while the link or the changes are read. */
+.waiting {
+  padding: 16px 0;
+}
+
+/* The local state beside the tab's name. */
+.status {
+  background-color: var(--selected);
+  border-radius: 8px;
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  margin-left: 8px;
+  /* grid-exempt: the pill's side room around caption text, as before; it does not move other rows */
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.status.changesTone {
+  color: var(--ink);
+}
+
+.status.warningTone {
+  color: var(--warning);
+}
+
+.status.quietTone {
+  background-color: transparent;
+  color: var(--ink-muted);
+  padding: 0;
+}
+
+/* Linking a clone, and the folders searched for clones. */
+.link {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scan,
+.ownResults {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.scan {
+  padding-top: 8px;
+}
+
+.buttons {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.found {
+  color: var(--ink);
+}
