@@ -1,6 +1,5 @@
 import Box from '@mui/material/Box'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../../ui/Tabs'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 
@@ -70,35 +69,15 @@ export function MockCommitTimeline({ commits, onChange, value }: MockCommitTimel
   return (
     <Box aria-label="比較対象のタイムライン" sx={{ minWidth: 0, overflow: 'hidden' }}>
       <Tabs
-        aria-label="比較対象のタイムライン"
-        onChange={(_, nextValue: MockCommitTimelineValue) => onChange(nextValue)}
-        selectionFollowsFocus
-        scrollButtons="auto"
-        sx={{
-          minHeight: 66,
-          '& .MuiTab-root': {
-            alignItems: 'stretch',
-            borderBottom: 0,
-            justifyContent: 'flex-start',
-            minHeight: 66,
-            minWidth: 0,
-            px: 1,
-            py: 0.7,
-            position: 'relative',
-            textTransform: 'none',
-          },
-          '& .MuiTabs-indicator': {
-            bottom: 0,
-            height: 2,
-          },
-        }}
+        label="比較対象のタイムライン"
+        onValueChange={(nextValue: MockCommitTimelineValue) => onChange(nextValue)}
+        activateOnFocus
         value={value}
-        variant="scrollable"
+        overflow="scroll"
       >
         <Tab
           aria-label="MR全体"
           label={<TimelineLabel overall selected={value === 'overall'} />}
-          sx={{ '&::before': { borderTop: commits.length ? 1 : 0, borderColor: 'divider', content: '""', left: 14, position: 'absolute', right: 0, top: 14 }, flexShrink: 0, width: 112 }}
           value="overall"
         />
         {commits.map((commit) => {
@@ -109,7 +88,6 @@ export function MockCommitTimeline({ commits, onChange, value }: MockCommitTimel
               key={commit.id}
               aria-label={`${commit.sha} ${commit.message.split('\n')[0]}`}
               label={label}
-              sx={{ '&::before': { borderTop: 1, borderColor: 'divider', content: '""', left: 0, position: 'absolute', right: 0, top: 14 }, '&:last-child::before': { right: 'calc(100% - 14px)' }, flexShrink: 0, width: 200 }}
               value={commit.id}
             />
           )

@@ -20,8 +20,7 @@ import { navItem } from '../ui/navItem'
 import styles from './ClientApp.module.css'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../ui/Tabs'
 import TextField from '@mui/material/TextField'
 import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
 import Tooltip from '@mui/material/Tooltip'
@@ -601,13 +600,13 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   const projectBase = { projectId: params.projectId, projectName: params.projectName ?? t('project.fallbackName', { id: params.projectId }), ...(params.projectUrl ? { projectUrl: params.projectUrl } : {}) }
   const projectNavigation = projectTab ? <PaneNavigation
     heading={<Tooltip title={params.projectName ?? ''}><Typography component="div" noWrap sx={{ flexShrink: 1, minWidth: 0 }} variant="h1">{params.projectName}</Typography></Tooltip>}
-    tabs={<Tabs aria-label={t('project.tabs.label')} onChange={(_, value: 'overview' | 'mrs' | 'history' | 'branches' | 'code') => navigate(value, {
+    tabs={<Tabs label={t('project.tabs.label')} onValueChange={(value: 'overview' | 'mrs' | 'history' | 'branches' | 'code') => navigate(value, {
       projectId: params.projectId,
       projectName: params.projectName,
       ...(params.projectUrl ? { projectUrl: params.projectUrl } : {}),
       // History and code read the same branch, so moving between them keeps it.
       ...((value === 'history' || value === 'code') && (route === 'history' || route === 'code') && params.ref ? { ref: params.ref } : {}),
-    })} scrollButtons={false} value={projectTab} variant="scrollable">
+    })} value={projectTab} overflow="scroll">
       {/* Choosing MR again, e.g. after a branch's MRs, returns to all the project's MRs. */}
       <Tab label={t('project.tabs.overview')} value="overview" />
       <Tab label={t('project.tabs.mergeRequests')} onClick={() => { if (projectTab === 'mrs' && Object.keys(listParams).some((key) => key !== 'projectId' && key !== 'projectName')) navigate('mrs', { projectId: params.projectId, projectName: params.projectName }) }} value="mrs" />

@@ -42,7 +42,7 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | 19 | `Menu`, `MenuTrigger`, `MenuPopup`, `MenuItem`, `MenuGroupLabel`, `MenuItemText` | Menu, MenuList, MenuItem with `onClick`, ListSubheader in a menu or in a Select's list, ListItemText in a menu | Base UI `Menu` | Menu: `open?`, `onOpenChange?`, `onOpenChangeComplete?`. Popup: `side?`, `align?`, `anchor?`, `maxHeight?`. Item: `onClick`, `disabled?`, `closeOnClick?`, `lang?`. GroupLabel: the small heading of a group in a menu. ItemText: `primary`, `secondary?` (a muted second line), `truncate?` (keeps the second line on one line) |
 | 20 | `Dialog`, `DialogTitle`, `DialogBody`, `DialogActions` | Dialog and its parts | Base UI `Dialog` | Dialog: `open`, `onOpenChange`, `size?: 'sm' \| 'xs'` (full width by default), `dismissible?`. Title: `children`. Body: `dividers?` |
 | 21 | `NavList` | List, ListItem, and the rows made of ListItemButton, ListItemText and ListItemIcon | Own: `<ul>`, with `Pressable` rows | NavList: `label?`. The list has no padding. Rows: see the note on `NavList` |
-| 22 | `Tabs`, `Tab` | Tabs, Tab | Base UI `Tabs` | Tabs: `value`, `onValueChange`, `label`, `overflow?: 'scroll'`, `fill?`, `activateOnFocus?`. Tab: `value`, `label`, `icon?` (always before the label), `title?` |
+| 22 | `Tabs`, `Tab` | Tabs, Tab | Base UI `Tabs` | Tabs: `value`, `onValueChange`, `label`, `overflow?: 'scroll'`, `fill?`, `activateOnFocus?`, `glyphs?`. Tab: `value`, `label`, `icon?` (always before the label), `title?` |
 | 23 | `Field` | The label, `helperText` and `error` of TextField | Base UI `Field` | `label?`, `labelHidden?` (the label becomes `aria-label`), `description?`, `error?: ReactNode \| boolean`, `disabled?`, `children` (an Input, TextArea, Select or Combobox) |
 | 24 | `Input` | The input of TextField, InputAdornment | Base UI `Input` | `value`, `onValueChange?` or `onChange?`, `placeholder?`, `type?: 'text' \| 'password' \| 'date' \| 'search'`, `size?: 'dense'`, `leading?`, `trailing?`, `autoFocus?`, `autoComplete?`, `readOnly?`, `disabled?`, `onKeyDown?`. `ref` replaces `inputRef` |
 | 25 | `TextArea` | TextField with `multiline`, InputBase | Own: `Field.Control` rendering a `<textarea>` | `value`, `onValueChange`, `minRows?`, `maxRows?`, `placeholder?`, `disabled?`, `onKeyDown?` |
@@ -79,10 +79,12 @@ Notes on the components:
 - `ToastProvider`, `useToastManager`: `ToastProvider` holds the toasts. `useToastManager` returns `add` and `close`. `add` takes `message`, `tone?`, `timeout`, `action?`, `icon?` and `milestone?`. `action` has `label` and `onClick`, and pressing the action closes the toast. A toast with `milestone` is filled with the tone's colour.
 - `Tooltip`: Base UI names nothing, so the component sets `aria-label` on the trigger, or `aria-describedby` with `describes`.
 - `Dialog`: the manual `aria-labelledby` and `id` go away. Whether Base UI links the title by itself was not checked. In the actions, cancel is `plain`, confirm is `primary`, and a destructive confirm is `primary` with `danger`.
-- `Tabs`: Base UI has no scroll buttons. `s2-navigation-internals` builds them or drops them, within D5 of the migration plan.
+- `Tabs`: Base UI has no scroll buttons. `s2-navigation-internals` builds them or drops them, within D5 of the migration plan. A `value` of `null` selects no tab. A `Tab` may leave out `label` when it has an `icon`.
+- `Tabs` `glyphs`: tabs that each show a single emoji or a single icon. They are 36 px tall with no side padding. An emoji is 18 px. An icon takes the size that its own `fontSize` prop sets. The icon on the picker's recent tab has a `fontSize` of `small`, which is 20 px.
+- `Tabs` in the emoji picker: the picker uses `glyphs` together with `fill`. It names each tab with `aria-label`. Its recent tab shows only an icon, with no `label`. While the picker shows search results, it sets `value` to `null`. No tab is then selected.
 - `TextArea`: whether WebView2 supports `field-sizing: content` was not checked. If it does not, the component measures the height.
 - `Combobox`: the label, error and description go on the outer `Field`. `s2-inputs-internals` chooses between the two foundations (`s0-confirm` (e)). `loadingText` and `emptyText` default to the app's messages (see "Texts from the app's messages").
-- `Breadcrumbs`: the expand button's name comes from the app's messages. Its only use is in `CodeBrowser`, so `s2-navigation-calls` may put it into `src/features/projects` instead.
+- `Breadcrumbs`: the expand button's name comes from the app's message `common.ui.showPath`. The breadcrumb text has the size of the theme's `body2`.
 
 The search field with chips (`ConditionSearchField`) is not in the table, because it is built as `s0-confirm` (b) decides.
 
