@@ -18,3 +18,8 @@
 .pushEnd {
   margin-inline-start: auto;
 }
+
+/* A small gap before the item, after the text it follows. */
+.gapStart {
+  margin-inline-start: 4px;
+}

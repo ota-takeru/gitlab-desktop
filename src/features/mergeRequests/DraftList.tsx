@@ -5,7 +5,7 @@ import Box from '@mui/material/Box'
 import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
 import Checkbox from '@mui/material/Checkbox'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
@@ -45,7 +45,7 @@ export function DraftList({ disabled, drafts, draftEditBufferKey, draftEditId, m
   return (
     <Paper component="section" aria-labelledby="draft-list-title" sx={{ bgcolor: 'surface.raised', p: 1.5 }} variant="outlined">
       <Stack spacing={1}>
-        <Row spacing={1}><PublishRoundedIcon color="primary" fontSize="small" /><Typography color="textSecondary" component="h2" id="draft-list-title" variant="overline">{t('review.drafts.title')}</Typography><Chip label={paged ? t('review.drafts.countOnPage', { count: drafts.length }) : t('review.drafts.count', { count: drafts.length })} size="small" variant="outlined" /><Tooltip title={t('review.drafts.publishAllHint')}><Box component="span" sx={{ ml: 'auto' }}><Button disabled={disabled || publishingAll} onClick={() => void onPublishAll()} kind="secondary" icon={<PublishRoundedIcon />}>{publishingAll ? t('review.drafts.publishing') : t('review.drafts.publishAll')}</Button></Box></Tooltip></Row>
+        <Row spacing={1}><PublishRoundedIcon color="primary" fontSize="small" /><Typography color="textSecondary" component="h2" id="draft-list-title" variant="overline">{t('review.drafts.title')}</Typography><Tag label={paged ? t('review.drafts.countOnPage', { count: drafts.length }) : t('review.drafts.count', { count: drafts.length })} /><Tooltip title={t('review.drafts.publishAllHint')}><Box component="span" sx={{ ml: 'auto' }}><Button disabled={disabled || publishingAll} onClick={() => void onPublishAll()} kind="secondary" icon={<PublishRoundedIcon />}>{publishingAll ? t('review.drafts.publishing') : t('review.drafts.publishAll')}</Button></Box></Tooltip></Row>
         <List disablePadding>
           {drafts.map((fetched) => {
             const savedEdit = savedEdits[fetched.id]

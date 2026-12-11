@@ -6,7 +6,7 @@ import KeyboardArrowRightOutlinedIcon from '../../ui/icons/KeyboardArrowRightOut
 import Box from '@mui/material/Box'
 import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../../ui/Tag'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
@@ -266,8 +266,8 @@ export function MockDiffView({ files, discussions, selectedPath, onSelectPath, o
             {selectedFile.path}
           </Typography>
           <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <Chip label={`+${selectedFile.additions}`} size="small" sx={{ bgcolor: 'diff.addedBackground', color: 'diff.addedText', fontSize: 'caption.fontSize', height: 20 }} />
-            <Chip label={`−${selectedFile.deletions}`} size="small" sx={{ bgcolor: 'diff.deletedBackground', color: 'diff.deletedText', fontSize: 'caption.fontSize', height: 20 }} />
+            <Tag label={`+${selectedFile.additions}`} tone="success" />
+            <Tag label={`−${selectedFile.deletions}`} tone="error" />
           </Stack>
           <Box sx={{ flex: '1 1 8px', minWidth: 8 }} />
           <IconButton label="このファイルにコメント" onClick={() => onAddComment?.({ path: selectedFile.path, side: 'new', sha: contentVersionLabel, scope: commentScope })} title="このファイルにコメント" tone="primary">

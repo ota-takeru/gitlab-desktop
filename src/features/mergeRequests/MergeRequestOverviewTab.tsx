@@ -13,7 +13,8 @@ import { useConfirm } from '../../components/feedbackContext'
 import { hairline } from '../../components/hairline'
 import { MarkdownEditor, type MarkdownEditorHandle } from '../../components/MarkdownEditor'
 import { MockMarkdown } from '../../components/mock/MockMarkdown'
-import { LabelChip } from '../../components/LabelChip'
+import { labelSwatch } from '../../components/LabelSwatch'
+import { Tag } from '../../ui/Tag'
 import { statusBarHeight } from '../../components/StatusBar'
 import { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
@@ -79,7 +80,7 @@ function useLabelChips(mergeRequest: MergeRequest): React.ReactNode {
   // Label colours come from the project's first page of labels; a label not on it shows without one.
   const labelsQuery = useMemo<LabelsQuery | null>(() => mergeRequest.labels?.length ? { kind: 'labels', page: 1, projectId: mergeRequest.projectId, search: '' } : null, [mergeRequest.labels?.length, mergeRequest.projectId])
   const labelColors = useGitLabQuery<LabelsQuery>(session?.id ?? null, labelsQuery)
-  return mergeRequest.labels?.length ? <Row key="labels" spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>{mergeRequest.labels.map((label) => <LabelChip color={labelColors.data?.find((item) => item.name === label)?.color} key={label} name={label} />)}</Row> : t('mergeRequest.common.none')
+  return mergeRequest.labels?.length ? <Row key="labels" spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>{mergeRequest.labels.map((label) => <Tag icon={labelSwatch(labelColors.data?.find((item) => item.name === label)?.color)} key={label} label={label} />)}</Row> : t('mergeRequest.common.none')
 }
 
 function milestoneText(mergeRequest: MergeRequest): string {

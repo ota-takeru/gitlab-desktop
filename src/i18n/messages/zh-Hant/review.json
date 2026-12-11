@@ -292,6 +292,7 @@
   "composer.label": "審查留言",
   "composer.commentOn": "對{target}留言",
   "composer.addComment": "新增留言",
+  "composer.clearTarget": "移除留言目標",
   "composer.body": "留言",
   "composer.replyTo": "回覆 {author}",
   "composer.placeholder": "以 Markdown 撰寫留言",

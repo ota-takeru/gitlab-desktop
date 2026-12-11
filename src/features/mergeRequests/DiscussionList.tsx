@@ -8,7 +8,8 @@ import UnfoldMoreRoundedIcon from '../../ui/icons/UnfoldMoreRounded'
 import Box from '@mui/material/Box'
 import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
-import Chip from '@mui/material/Chip'
+import { CountBadge } from '../../ui/CountBadge'
+import place from '../../ui/place.module.css'
 import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -397,7 +398,7 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
         </ToggleButtonGroup>
         <Row spacing={0.5} sx={{ flexWrap: 'wrap' }}>
           {latestNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(latestNote)}>{t('review.discussion.latest')}</Button> : null}
-          {earliestUnreadNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(earliestUnreadNote)}>{t('review.discussion.unread')} <Chip color="primary" label={unreadNotes.length} size="small" sx={{ ml: 0.5 }} /></Button> : null}
+          {earliestUnreadNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(earliestUnreadNote)}>{t('review.discussion.unread')} <CountBadge className={place.gapStart} count={unreadNotes.length} label={String(unreadNotes.length)} /></Button> : null}
           {onMarkRead ? <Button disabled={disabled || unreadNotes.length === 0} onClick={() => onMarkRead(loadedCommentNotes.map(({ note }) => note))}>{t('review.discussion.markRead')}</Button> : null}
         </Row>
       </Stack>

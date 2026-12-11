@@ -15,7 +15,8 @@ import ThumbUpOutlinedIcon from '../ui/icons/ThumbUpOutlined'
 import ThumbUpRoundedIcon from '../ui/icons/ThumbUpRounded'
 import Alert from '@mui/material/Alert'
 import Autocomplete from '@mui/material/Autocomplete'
-import Chip from '@mui/material/Chip'
+import { CountBadge } from '../ui/CountBadge'
+import { Tag } from '../ui/Tag'
 import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import Card from '@mui/material/Card'
@@ -35,7 +36,7 @@ import { ClientNavItem } from '../components/ClientNavItem'
 import { ConditionSearchField } from '../components/ConditionSearchField'
 import { useConfirm, useNotify } from '../components/feedbackContext'
 import { AppErrorFallback } from '../components/AppErrorBoundary'
-import { LabelChip } from '../components/LabelChip'
+import { labelSwatch } from '../components/LabelSwatch'
 import { ListRow } from '../components/ListRow'
 import { MergeRequestStateGlyph, MergeRequestStateIcon } from '../components/MergeRequestStateIcon'
 import { Kbd, PaneEmpty, PaneHeader, PaneNavigation, PaneStatus } from '../components/Pane'
@@ -48,13 +49,12 @@ import { ResolveToggle } from '../components/ResolveToggle'
 import { SettingsSection } from '../components/SettingsSection'
 import { StateIcon } from '../components/StateIcon'
 import { StatusBar } from '../components/StatusBar'
-import { StatusPill } from '../components/StatusPill'
 import { NotificationBellIcon, NotificationCount } from '../components/NotificationBellIcon'
 import { UpdateNavButton } from '../components/UpdateNavButton'
 import { UserAvatar } from '../components/UserAvatar'
 import { ConditionSearchCombobox } from '../ui/prototype/ConditionSearchCombobox'
 import { StyleHelperSamples } from './StyleHelperSamples'
-import { ButtonSamples, IconButtonSamples, LinkSamples } from './ActionSamples'
+import { ButtonSamples, IconButtonSamples, LinkSamples, TagSamples } from './ActionSamples'
 import { DiscussionLayout } from '../features/mergeRequests/DiscussionLayout'
 import { DiscussionList } from '../features/mergeRequests/DiscussionList'
 import { ThreadOutline } from '../features/mergeRequests/ThreadOutline'
@@ -130,11 +130,11 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
               </Typography>
               <Divider />
               <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-                <StatusPill label="未確認" />
-                <StatusPill label="接続済み" tone="success" />
-                <StatusPill label="確認中" tone="info" />
-                <StatusPill label="未接続" />
-                <StatusPill label="エラー" tone="error" />
+                <Tag label="未確認" />
+                <Tag label="接続済み" tone="success" />
+                <Tag label="確認中" tone="info" />
+                <Tag label="未接続" />
+                <Tag label="エラー" tone="error" />
               </Stack>
             </Stack>
           </CardContent>
@@ -184,8 +184,8 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
               </Button>
             </Stack>
             <Autocomplete disabled getOptionLabel={(option) => option.name} options={[{ id: '42', name: '検証ユーザー @sample' }]} renderInput={(params) => <TextField {...params} label="ユーザー候補（サンプル）" />} size="small" />
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}><Chip aria-label="未読 3" color="primary" icon={<MarkChatUnreadRoundedIcon />} label={3} size="small" /><Chip icon={<EditNoteRoundedIcon />} label="Draft" size="small" variant="outlined" /><StatusPill icon={<MergeRequestStateGlyph state="opened" />} label="Open" size="small" subtle tone="success" /></Stack>
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>{/* Label colours are GitLab data; theme colours stand in for them here. */}<LabelChip color={theme.palette.error.main} name="bug" /><LabelChip color={theme.palette.info.main} name="review" /><LabelChip name="色不明のラベル" /></Stack>
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}><CountBadge label="未読 3" icon={<MarkChatUnreadRoundedIcon />} count={3} /><Tag icon={<EditNoteRoundedIcon />} label="Draft" /><Tag icon={<MergeRequestStateGlyph state="opened" />} label="Open" tone="success" /></Stack>
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>{/* Label colours are GitLab data; theme colours stand in for them here. */}<Tag icon={labelSwatch(theme.palette.error.main)} label="bug" /><Tag icon={labelSwatch(theme.palette.info.main)} label="review" /><Tag label="色不明のラベル" /></Stack>
           </Stack>
         </CardContent>
       </Card>
@@ -287,6 +287,15 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
       </Card>
 
       <CatalogFrameParts />
+
+      <Card component="section" id="catalog-tags">
+        <CardContent>
+          <Stack spacing={2}>
+            <Typography component="h2" variant="h2">Tag, CountBadge and ToggleChip</Typography>
+            <TagSamples />
+          </Stack>
+        </CardContent>
+      </Card>
 
       <Card component="section" id="catalog-links">
         <CardContent>

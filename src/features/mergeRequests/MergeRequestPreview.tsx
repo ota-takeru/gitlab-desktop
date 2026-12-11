@@ -2,7 +2,7 @@ import CloseRoundedIcon from '../../ui/icons/CloseRounded'
 import OpenInFullRoundedIcon from '../../ui/icons/OpenInFullRounded'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -14,7 +14,6 @@ import { MockMarkdown } from '../../components/mock/MockMarkdown'
 import { projectUrlOf } from '../../lib/markdownLinks'
 import { MergeRequestStateGlyph } from '../../components/MergeRequestStateIcon'
 import { RelativeTime } from '../../components/RelativeTime'
-import { StatusPill } from '../../components/StatusPill'
 import { useT } from '../../i18n/useT'
 import { formatMergeRequestState, mergeRequestStateTone } from '../../lib/format'
 import type { MergeRequest } from '../../types/gitlab'
@@ -70,14 +69,14 @@ export function MergeRequestPreview({ approval, closeAt, mergeRequest, onClose, 
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, py: 1.5 }}>
         <Typography component="h2" sx={{ overflowWrap: 'anywhere' }} variant="h2">{mergeRequest.title}</Typography>
         <Row sx={{ columnGap: 1, flexWrap: 'wrap', mt: 1, rowGap: 0.5 }}>
-          <StatusPill icon={<MergeRequestStateGlyph state={mergeRequest.state} />} label={formatMergeRequestState(mergeRequest.state)} tone={mergeRequestStateTone(mergeRequest.state)} />
+          <Tag icon={<MergeRequestStateGlyph state={mergeRequest.state} />} label={formatMergeRequestState(mergeRequest.state)} tone={mergeRequestStateTone(mergeRequest.state)} />
           {approval ? <Typography color="textSecondary" variant="caption">{approval}</Typography> : null}
           <Typography sx={{ fontWeight: 500 }} variant="caption">{mergeRequest.author.name}</Typography>
           <RelativeTime prefix={t('mergeRequest.common.updated')} value={mergeRequest.updatedAt} />
         </Row>
         <Typography color="textSecondary" component="div" sx={{ fontFamily: 'code.fontFamily', mt: 1, overflowWrap: 'anywhere' }} variant="caption">{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</Typography>
         {people.length ? <Typography color="textSecondary" component="div" variant="caption">{people.join(' · ')}</Typography> : null}
-        {mergeRequest.labels?.length ? <Row sx={{ flexWrap: 'wrap', gap: 0.5, mt: 1 }}>{mergeRequest.labels.map((label) => <Chip key={label} label={label} size="small" variant="outlined" />)}</Row> : null}
+        {mergeRequest.labels?.length ? <Row sx={{ flexWrap: 'wrap', gap: 0.5, mt: 1 }}>{mergeRequest.labels.map((label) => <Tag key={label} label={label} />)}</Row> : null}
         <Box sx={{ ...hairline('top'), mt: 1.5, pt: 1.5 }}>
           <MarkdownLinkProvider projectUrl={projectUrlOf(mergeRequest.webUrl)}><MockMarkdown body={mergeRequest.description || t('mergeRequest.common.descriptionEmpty')} /></MarkdownLinkProvider>
         </Box>

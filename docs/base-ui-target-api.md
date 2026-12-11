@@ -26,9 +26,9 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | 3 | `IconButton` | IconButton | Base UI `Button` | `label` (required, becomes `aria-label`), `children` (the icon), `tooltip?: ReactNode \| true`, `tone?: 'primary'`, `pressed?`, `edge?: 'start' \| 'end'` (pulls the button out by its own inset, toward that end of a field's adornment, as MUI's `edge` does), `compact?` (24 px), `floating?`, `fileInput?`, `type?`, `disabled?`, `onClick?`, `onMouseDown?`. Declares `--edge-inset` for `edgeRow`, whether or not `edge` is set |
 | 4 | `TextLink` | Link with `component="button"`, Link with `href` inside text | Own: an `<a>` when `href` is given, otherwise a `<button>` that looks like a text link | `onClick?`, `href?`, `external?`, `title?`, `tone?: 'inherit'`, `truncate?`, `children`. Underlined on hover |
 | 5 | `Pressable` | ButtonBase, CardActionArea | Base UI `Button` | `onClick`, `disabled?`, `focusableWhenDisabled?`, pointer and key events, `children`. A pressable area with no look. `ListRow` is built on it |
-| 6 | `Tag` | Static Chip, `LabelChip`, `StatusPill` | Own | `label`, `icon?`, `tone?: 'neutral' \| 'primary' \| 'success' \| 'warning' \| 'error'`, `filled?`, `mono?`, `onClick?`, `onRemove?`, `removeLabel?` (required with `onRemove`), `disabled?` |
+| 6 | `Tag` | Static Chip, `LabelChip`, `StatusPill` | Own | `label`, `icon?`, `tone?: 'neutral' \| 'primary' \| 'success' \| 'warning' \| 'error' \| 'info' \| 'merged'`, `filled?`, `mono?`, `wrap?`, `onClick?`, `onRemove?`, `removeLabel?` (required with `onRemove`), `disabled?` |
 | 7 | `CountBadge` | Chip with `color="primary"` showing a count | Own | `count`, `label` (becomes `aria-label`), `icon?` |
-| 8 | `ToggleChip` | Chip with `aria-pressed` | Base UI `Toggle` | `pressed`, `onPressedChange`, `label`, `icon?`, `disabled?`, `busy?` |
+| 8 | `ToggleChip` | Chip with `aria-pressed` | Base UI `Toggle` | `pressed`, `onPressedChange`, `label`, `icon?`, `disabled?`, `busy?`, `reaction?` |
 | 9 | `ToggleGroup` | ToggleButtonGroup | Base UI `ToggleGroup` | `value`, `onValueChange`, `label` (becomes `aria-label`), `disabled?`, `children` |
 | 10 | `ToggleGroupItem` | ToggleButton | Base UI `Toggle` | `value`, `label?`, `tooltip?`, `children` |
 | 11 | `Checkbox` | Checkbox in FormControlLabel | Base UI `Checkbox` | `checked`, `onCheckedChange`, `label?`, `disabled?` |
@@ -58,6 +58,9 @@ Notes on the components:
 - `IconButton` `floating`: raised over the content beneath it, with a frame and a shadow. It cannot be combined with `compact`.
 - `TextLink` `href`: with `href`, `TextLink` renders an `<a>`. Use it for a link inside text, such as a user's name. `ButtonLink` is for a link that looks like a button.
 - `TextLink` `truncate`: keeps the text on one line and cuts it with an ellipsis. It works as `truncate` on the text components does.
+- `Tag` `tone`: `info` is for a state that is in progress or only informs, such as an update being checked. `merged` is for a merged MR. It shows the same purple as GitLab.
+- `Tag` `wrap`: lets a long label wrap onto more lines. The comment form uses it for the file and line that a comment is on.
+- `ToggleChip` `reaction`: makes the chip an emoji reaction. The chip is 28 px high. Its label is the emoji and the count. When pressed, the chip shows the primary colour without the fill.
 - `Pressable` has no look of its own. So its `className` gives the area's look, such as padding, hover and frame, as well as its layout. The layout-only rule for `className` applies only to the components that have a look. The colours in `Pressable`'s class come from the token properties, as in every module.
 - `IconButton` `fileInput`: the props of a hidden file input; the button then opens the file picker. With `fileInput`, the button renders as a `<label>` through `render={<label/>}` and `nativeButton={false}`. It then takes no `type`.
 - `ToggleGroup`: one value only, as every current use is `exclusive`. The component ignores MUI's `null` on a second click. `s2-actions-calls` checks that no caller relies on that `null`.
