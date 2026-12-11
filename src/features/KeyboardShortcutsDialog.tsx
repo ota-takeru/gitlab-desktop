@@ -1,9 +1,6 @@
 import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Dialog, DialogActions, DialogBody, DialogTitle } from '../ui/Dialog'
 import Typography from '@mui/material/Typography'
 import { Fragment, memo } from 'react'
 
@@ -49,9 +46,9 @@ const shortcutGroups: Array<{ title: MessageKey; items: Array<{ keys: string[][]
 export const KeyboardShortcutsDialog = memo(function KeyboardShortcutsDialog({ onClose, open }: { onClose: () => void; open: boolean }) {
   const t = useT()
   return (
-    <Dialog aria-labelledby="keyboard-shortcuts-title" fullWidth maxWidth="xs" onClose={onClose} open={open}>
-      <DialogTitle id="keyboard-shortcuts-title">{t('shortcuts.title')}</DialogTitle>
-      <DialogContent dividers>
+    <Dialog size="xs" onOpenChange={onClose} open={open}>
+      <DialogTitle>{t('shortcuts.title')}</DialogTitle>
+      <DialogBody dividers>
         {shortcutGroups.map((group) => (
           <Box component="section" key={group.title} sx={{ '& + &': { mt: 2 } }}>
             <Typography color="textSecondary" component="h3" sx={{ mb: 1 }} variant="overline">{t(group.title)}</Typography>
@@ -77,7 +74,7 @@ export const KeyboardShortcutsDialog = memo(function KeyboardShortcutsDialog({ o
             </Box>
           </Box>
         ))}
-      </DialogContent>
+      </DialogBody>
       <DialogActions>
         <Button onClick={onClose}>{t('shortcuts.close')}</Button>
       </DialogActions>

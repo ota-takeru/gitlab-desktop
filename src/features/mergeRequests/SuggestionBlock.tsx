@@ -1,14 +1,10 @@
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogContentText from '@mui/material/DialogContentText'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { hairline, panelFrame } from '../../components/hairline'
 import { MockMarkdown } from '../../components/mock/MockMarkdown'
@@ -103,7 +99,6 @@ export function ApplySuggestionDialog({ count, headSha, onApply, onClose }: { co
   const t = useT()
   const [message, setMessage] = useState('')
   const [applying, setApplying] = useState(false)
-  const titleId = useId()
   const apply = async () => {
     if (applying) return
     setApplying(true)
@@ -113,14 +108,14 @@ export function ApplySuggestionDialog({ count, headSha, onApply, onClose }: { co
       setApplying(false)
     }
   }
-  return <Dialog aria-labelledby={titleId} fullWidth maxWidth="sm" onClose={() => { if (!applying) onClose() }} open>
-    <DialogTitle id={titleId}>{count > 1 ? t('review.suggestion.dialog.titleBatch', { count }) : t('review.suggestion.dialog.title')}</DialogTitle>
-    <DialogContent>
+  return <Dialog onOpenChange={() => { if (!applying) onClose() }} open>
+    <DialogTitle>{count > 1 ? t('review.suggestion.dialog.titleBatch', { count }) : t('review.suggestion.dialog.title')}</DialogTitle>
+    <DialogBody>
       <Stack spacing={2}>
-        <DialogContentText variant="body2">{t(count > 1 ? 'review.suggestion.dialog.descriptionBatch' : 'review.suggestion.dialog.description', { sha: shortSha(headSha) })}</DialogContentText>
+        <Typography color="textSecondary" variant="body2">{t(count > 1 ? 'review.suggestion.dialog.descriptionBatch' : 'review.suggestion.dialog.description', { sha: shortSha(headSha) })}</Typography>
         <TextField disabled={applying} label={t('review.suggestion.dialog.message')} minRows={2} multiline onChange={(event) => setMessage(event.target.value)} placeholder={t('review.suggestion.dialog.messagePlaceholder')} size="small" value={message} />
       </Stack>
-    </DialogContent>
+    </DialogBody>
     <DialogActions>
       <Button autoFocus disabled={applying} onClick={onClose}>{t('review.suggestion.dialog.cancel')}</Button>
       <Button disabled={applying} onClick={() => void apply()} kind="primary">{applying ? t('review.suggestion.dialog.applying') : count > 1 ? t('review.suggestion.dialog.applyBatch', { count }) : t('review.suggestion.dialog.apply')}</Button>

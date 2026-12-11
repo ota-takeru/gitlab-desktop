@@ -8,12 +8,10 @@ import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
-import Dialog from '@mui/material/Dialog'
-import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Dialog, DialogBody, DialogTitle } from '../ui/Dialog'
 import { IconButton } from '../ui/IconButton'
 import Stack from '@mui/material/Stack'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
@@ -262,25 +260,17 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
   const copy = getCopy(state, inTauri)
   const isBusy = state.status === 'pending' || state.status === 'installing'
   const installingDialog = state.status === 'installing' ? (
-    <Dialog
-      aria-labelledby="app-update-installing-title"
-      open
-      sx={{
-        '& .MuiDialog-paper': {
-          boxShadow: 8,
-        },
-      }}
-    >
-      <DialogTitle id="app-update-installing-title">{t('common.update.installingTitle')}</DialogTitle>
-      <DialogContent sx={{ pt: 0 }}>
+    <Dialog open size="fit">
+      <DialogTitle>{t('common.update.installingTitle')}</DialogTitle>
+      <DialogBody>
         <Typography color="textSecondary" variant="body2">
           {t('common.update.installingMessage')}
         </Typography>
-      </DialogContent>
+      </DialogBody>
     </Dialog>
   ) : null
   const installButton = (size: 'small' | 'medium') => (
-    <Tooltip title={t('common.update.installHint')}>
+    <Tooltip content={t('common.update.installHint')}>
       <Box component="span" sx={{ flexShrink: 0 }}>
         <Button compact={size === 'small'} disabled={isBusy} icon={size === 'medium' ? <DownloadOutlinedIcon /> : undefined} kind={size === 'small' ? 'plain' : 'primary'} onClick={() => void install()}>
           {t('common.update.restartAndUpdate')}

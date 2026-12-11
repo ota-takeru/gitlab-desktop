@@ -8,7 +8,7 @@ beforeEach(() => globalThis.localStorage.clear())
 
 function renderPicker(mine: string[] = []) {
   const onPick = vi.fn()
-  render(<EmojiPicker anchorEl={document.body} label="このMR" mine={new Set(mine)} onClose={vi.fn()} onPick={onPick} />)
+  render(<EmojiPicker anchor={document.body} label="このMR" mine={new Set(mine)} onClose={vi.fn()} onPick={onPick} />)
   return { onPick, picker: screen.getByRole('dialog', { name: 'このMRに付ける絵文字' }) }
 }
 

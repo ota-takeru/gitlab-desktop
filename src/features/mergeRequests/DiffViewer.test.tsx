@@ -190,7 +190,7 @@ describe('DiffViewer', () => {
     fireEvent.mouseOver(row)
     expect((await screen.findByRole('tooltip')).textContent).toBe(path)
     // A scroll brings another row under the pointer, and the tooltip goes to it rather than following the row away.
-    const next = screen.getAllByRole('button', { hidden: true }).find((button) => button !== row && button.closest('[data-path-tooltip]') === button)!
+    const next = screen.getAllByRole('button', { hidden: true }).find((button) => button !== row && button.closest('[data-scroll-tooltip]') === button)!
     const elementFromPoint = vi.fn(() => next)
     Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: elementFromPoint })
     try {

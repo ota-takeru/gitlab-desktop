@@ -1,9 +1,9 @@
-import Popper, { type PopperProps } from '@mui/material/Popper'
-import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
+import { useCallback, useContext, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 
 import type { MarkdownEditorHandle, MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
 import type { MentionStatuses } from '../../lib/mentionRanges'
 import type { GitLabUser } from '../../types/gitlab'
+import { Popover, PopoverPopup } from '../../ui/Popover'
 import { ConnectionContext } from '../connections/connectionContext'
 import { MentionSuggestions } from './MentionSuggestions'
 import { useMentionStatuses } from './useMentionStatuses'
@@ -32,7 +32,6 @@ export function useMentionSuggestions({ disabled = false, editorRef, enabled, pa
   const listId = useId()
   const containerRef = useRef<HTMLElement | null>(null)
   const setContainer = useCallback((element: HTMLElement | null) => { containerRef.current = element }, [])
-  const popperRef = useRef<PopperInstance | null>(null)
   // The candidates follow the `@` being typed; the container's scroll parents move them too.
   const anchor = useMemo(() => ({
     getBoundingClientRect: () => editorRef.current?.mentionAnchorRect() ?? new DOMRect(),
@@ -43,10 +42,6 @@ export function useMentionSuggestions({ disabled = false, editorRef, enabled, pa
   const sessionId = useContext(ConnectionContext)?.session?.id ?? null
   const mentionStatuses = useMentionStatuses(enabled ? sessionId : null, value, participants)
   const listShown = shown && candidates.length > 0 && !disabled
-
-  useEffect(() => {
-    popperRef.current?.update()
-  }, [query])
 
   const onCandidatesChange = useCallback((users: GitLabUser[]) => {
     setCandidates(users)
@@ -100,9 +95,12 @@ export function useMentionSuggestions({ disabled = false, editorRef, enabled, pa
     },
     handleKeyDown,
     popup: (
-      <Popper anchorEl={anchor} modifiers={[{ name: 'offset', options: { offset: [0, 4] } }]} open={shown && !disabled} placement="bottom-start" popperRef={popperRef} sx={{ zIndex: 'modal' }}>
-        <MentionSuggestions id={listId} onSelect={insert} onUsersChange={onCandidatesChange} optionId={(index) => mentionOptionId(listId, index)} participants={participants} search={query ?? ''} selectedIndex={activeIndex} />
-      </Popper>
+      // The candidates take no focus: the typing goes on in the editor, which moves through them with the arrow keys.
+      <Popover onOpenChange={(open) => { if (!open) close() }} open={shown && !disabled}>
+        <PopoverPopup anchor={anchor} initialFocus={false} sideOffset={4}>
+          <MentionSuggestions id={listId} onSelect={insert} onUsersChange={onCandidatesChange} optionId={(index) => mentionOptionId(listId, index)} participants={participants} search={query ?? ''} selectedIndex={activeIndex} />
+        </PopoverPopup>
+      </Popover>
     ),
   }
 }
@@ -112,5 +110,3 @@ function mentionOptionId(listId: string, index: number): string {
 }
 
 const EMPTY_USERS: GitLabUser[] = []
-
-type PopperInstance = PopperProps['popperRef'] extends Ref<infer Instance> | undefined ? Instance : never

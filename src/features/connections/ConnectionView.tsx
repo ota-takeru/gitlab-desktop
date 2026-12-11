@@ -8,10 +8,7 @@ import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import Divider from '@mui/material/Divider'
 import { Radio, RadioGroup } from '../../ui/Radio'
 import Stack from '@mui/material/Stack'
@@ -281,14 +278,11 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
         </Stack>
       </Box>
       <Dialog
-        aria-labelledby="glab-connections-title"
-        fullWidth
-        maxWidth="sm"
-        onClose={() => { if (!glabConnecting) setGlabDialogOpen(false) }}
+        onOpenChange={() => { if (!glabConnecting) setGlabDialogOpen(false) }}
         open={glabDialogOpen}
       >
-        <DialogTitle id="glab-connections-title">{t('connection.glab.dialogTitle')}</DialogTitle>
-        <DialogContent dividers>
+        <DialogTitle>{t('connection.glab.dialogTitle')}</DialogTitle>
+        <DialogBody dividers>
           <Stack spacing={1.5} sx={{ pt: 0.5 }}>
             <Typography color="textSecondary" variant="body2">{t('connection.glab.dialogDescription')}</Typography>
             {glabListLoading ? <Typography aria-live="polite" color="textSecondary" role="status" variant="body2">{t('connection.glab.loading')}</Typography> : null}
@@ -303,7 +297,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             </RadioGroup> : null}
             {glabConnectAttempted && error ? <ConnectionError error={error.message} /> : null}
           </Stack>
-        </DialogContent>
+        </DialogBody>
         <DialogActions>
           <Button disabled={glabConnecting} onClick={() => setGlabDialogOpen(false)}>{t('connection.cancel')}</Button>
           <Button

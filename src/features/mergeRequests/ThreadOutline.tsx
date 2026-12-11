@@ -8,7 +8,7 @@ import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
 import styles from './ThreadOutline.module.css'
 import Stack from '@mui/material/Stack'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 
@@ -90,7 +90,7 @@ function GroupHeading({ path }: { path: string }) {
     <Row data-outline-heading spacing={0.5} sx={{ bgcolor: 'surface.raised', minWidth: 0, position: 'sticky', pt: 1, pb: 0.25, px: 1.5, top: 0, zIndex: 1 }}>
       {path ? <InsertDriveFileOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 14 }} /> : <ForumOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 14 }} />}
       {path ? (
-        <Tooltip placement="left" title={path}>
+        <Tooltip side="left" content={path}>
           <Row spacing={0.5} sx={{ minWidth: 0 }}>
             <Typography noWrap sx={{ flexShrink: 0, fontFamily: 'code.fontFamily', fontWeight: 600, maxWidth: '100%' }} variant="caption">{path.slice(slash + 1)}</Typography>
             {/* The folder gives way first, keeping its end (the part nearest the file) in view. */}
@@ -118,7 +118,7 @@ function OutlineRow({ active, onSelect, thread }: { active: boolean; onSelect: (
       data-selected={active ? 'true' : undefined}
       onClick={() => onSelect(thread.id)}
     >
-      <Tooltip title={statusLabel}>
+      <Tooltip content={statusLabel}>
         <Box aria-label={statusLabel} component="span" role="img" sx={firstLine('body2')}>
           {thread.status === 'unresolved' ? <RadioButtonUncheckedRoundedIcon color="warning" sx={{ fontSize: 14 }} />
             : thread.status === 'resolved' ? <CheckCircleRoundedIcon color="success" sx={{ fontSize: 14 }} />
