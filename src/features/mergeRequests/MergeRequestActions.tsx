@@ -3,7 +3,7 @@ import CheckCircleOutlineRoundedIcon from '../../ui/icons/CheckCircleOutlineRoun
 import ExpandMoreRoundedIcon from '../../ui/icons/ExpandMoreRounded'
 import InfoOutlinedIcon from '../../ui/icons/InfoOutlined'
 import WarningAmberRoundedIcon from '../../ui/icons/WarningAmberRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Autocomplete from '@mui/material/Autocomplete'
 import { Button } from '../../ui/Button'
 import { Pressable } from '../../ui/Pressable'
@@ -13,7 +13,7 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import Divider from '@mui/material/Divider'
-import ListItemText from '@mui/material/ListItemText'
+import { MenuItemText } from '../../ui/MenuItemText'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
@@ -194,7 +194,7 @@ export const MergeRequestActions = memo(function MergeRequestActions({ disabled,
       <Button aria-controls={menuAnchor ? menuId : undefined} aria-expanded={menuAnchor ? 'true' : undefined} aria-haspopup="menu" kind="neutral" disabled={busy} endIcon={<ExpandMoreRoundedIcon />} onClick={(event) => setMenuAnchor(event.currentTarget)}>{t('mergeRequest.menu.more')}</Button>
       <Menu anchorEl={menuAnchor} anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }} id={menuId} onClose={() => setMenuAnchor(null)} open={Boolean(menuAnchor)} transformOrigin={{ horizontal: 'right', vertical: 'top' }}>
         {canRebase(mergeRequest) && !needsRebase ? [
-          <MenuItem key="rebase" onClick={() => choose(() => void rebase())}><ListItemText primary={t('mergeRequest.menu.rebase')} secondary={mergeRequest.divergedCommitsCount ? t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount }) : undefined} /></MenuItem>,
+          <MenuItem key="rebase" onClick={() => choose(() => void rebase())}><MenuItemText primary={t('mergeRequest.menu.rebase')} secondary={mergeRequest.divergedCommitsCount ? t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount }) : undefined} /></MenuItem>,
           <Divider key="divider-edit" />,
         ] : null}
         <MenuItem onClick={() => choose(() => setEditor('title'))}>{t('mergeRequest.menu.editTitle')}</MenuItem>
@@ -244,7 +244,7 @@ function TitleDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: bo
         <Stack spacing={1} sx={{ pt: 0.5 }}>
           <TextField autoFocus disabled={busy} label={t('mergeRequest.titleDialog.label')} onChange={(event) => setTitle(event.target.value.replace(/[\r\n]+/gu, ' '))} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void save() } }} size="small" slotProps={{ htmlInput: { maxLength: 255 } }} value={title} />
           <Typography color="textSecondary" variant="caption">{t('mergeRequest.titleDialog.draftHint')}</Typography>
-          {mergeRequest.title !== expected ? <Alert severity="warning">{t('mergeRequest.titleDialog.changed')}</Alert> : null}
+          {mergeRequest.title !== expected ? <Alert tone="warning">{t('mergeRequest.titleDialog.changed')}</Alert> : null}
         </Stack>
       </DialogContent>
       <DialogActions>

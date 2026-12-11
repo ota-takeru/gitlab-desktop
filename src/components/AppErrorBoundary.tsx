@@ -1,4 +1,4 @@
-import Alert from '@mui/material/Alert'
+import { Alert } from '../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import Paper from '@mui/material/Paper'
@@ -113,7 +113,7 @@ export function AppErrorFallback({
             {t('common.errorBoundary.message')}
           </Typography>
           {retryCount > 0 ? (
-            <Alert severity="warning">
+            <Alert tone="warning">
               {t('common.errorBoundary.retryFailed')}
             </Alert>
           ) : null}

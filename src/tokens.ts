@@ -140,6 +140,8 @@ export function derivedTokens(mode: Mode) {
   return {
     /** A selected row or item. */
     selected: alpha(palette.primary, dark ? 0.18 : 0.1),
+    /** A selected row under the pointer. */
+    selectedHover: dark ? alpha(palette.ink, 0.12) : alpha(palette.primary, 0.14),
     hover: alpha(palette.ink, dark ? 0.05 : 0.04),
     focus: alpha(palette.primary, 0.2),
     disabled: alpha(palette.ink, 0.38),

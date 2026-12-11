@@ -1,4 +1,4 @@
-import Alert from '@mui/material/Alert'
+import { Alert } from '../ui/Alert'
 import { Button } from '../ui/Button'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
@@ -75,7 +75,7 @@ export function WindowCloseProtection() {
   }, [status, unsafe])
 
   if (status !== 'failed' || !isTauri()) return null
-  return <Alert role="status" severity="warning">
+  return <Alert live="polite" tone="warning">
     <Row spacing={1} sx={{ justifyContent: 'space-between' }}>
       <Typography variant="body2">{t('common.closeProtection.enableFailed')}</Typography>
       <Button onClick={() => { setStatus('starting'); setRetry((current) => current + 1) }} kind="secondary">{t('common.closeProtection.retry')}</Button>

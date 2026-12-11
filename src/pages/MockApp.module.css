@@ -1,0 +1,7 @@
+/* A result of the mock screens' MR search (MockApp.tsx): a framed card on the paper colour. */
+.result {
+  align-items: start; /* row-exempt: the counts sit on the title's line */
+  background-color: var(--surface);
+  border: 1px solid var(--border); /* grid-exempt: the development-only mock screens keep the frame they were drawn with */
+  padding: 8.8px 12px; /* grid-exempt: as the frame */
+}

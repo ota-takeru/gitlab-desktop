@@ -8,7 +8,7 @@ import WidgetsOutlinedIcon from '../ui/icons/WidgetsOutlined'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../ui/IconButton'
-import List from '@mui/material/List'
+import { NavList } from '../ui/NavList'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 
@@ -47,15 +47,15 @@ export function AppShell({ children, mode, onModeChange, onPageChange, page }: A
     <Box sx={{ alignItems: 'stretch', bgcolor: 'background.default', display: 'flex', minHeight: '100vh' }}>
       <Box component="aside" sx={{ bgcolor: 'surface.nav', ...hairline('right', { position: false }), display: 'flex', flexDirection: 'column', flexShrink: 0, height: '100vh', position: 'sticky', px: 1, py: 1, top: 0, width: 208 }}>
         <Box component="nav" aria-label={t('common.shell.devNavigation')} sx={{ flex: 1 }}>
-          <List disablePadding>
+          <NavList>
             {primaryNav.map(({ icon: Icon, key, label }) => (
               <ClientNavItem collapsed={false} icon={<Icon />} key={key} label={t(label)} onClick={() => onPageChange(key)} selected={page === key} title={t(label)} />
             ))}
-          </List>
+          </NavList>
           <Divider sx={{ my: 1 }} />
-          <List disablePadding>
+          <NavList>
             <ClientNavItem collapsed={false} icon={<WidgetsOutlinedIcon />} label={t('common.shell.catalog')} onClick={() => onPageChange('catalog')} selected={page === 'catalog'} title={t('common.shell.catalog')} />
-          </List>
+          </NavList>
         </Box>
         <Row sx={{ ...hairline('top'), justifyContent: 'space-between', pl: 1, pt: 1 }}>
           <Typography color="textSecondary" variant="caption">{t('common.shell.devScreen')}</Typography>
