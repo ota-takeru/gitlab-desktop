@@ -1,0 +1,143 @@
+/*
+ * A menu, as MUI's Menu and MenuItem drew it under the app's theme. A menu that leaves the page usable is drawn
+ * as the dense MenuList on a Paper that it was, with a panel frame and MUI's shadow 8.
+ */
+.positioner {
+  /* MUI's modal layer. */
+  z-index: 1300;
+}
+
+/* In :where(), so that the caller's className for the width wins. */
+:where(.popup) {
+  background-color: var(--surface);
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-base-size);
+  line-height: var(--text-base-line);
+  max-height: min(var(--available-height), var(--menu-max-height, 100vh));
+  overflow-y: auto;
+}
+
+:where(.modal) {
+  box-shadow: var(--shadow-popup);
+  max-height: min(var(--available-height), calc(100vh - 96px), var(--menu-max-height, 100vh));
+  padding: 8px 0;
+  transition: opacity 160ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+:where(.modal)[data-starting-style],
+:where(.modal)[data-ending-style] {
+  opacity: 0;
+}
+
+:where(.modal)[data-ending-style] {
+  transition-duration: 100ms;
+}
+
+:where(.passive) {
+  box-shadow: var(--shadow-popover);
+  max-width: calc(100vw - 16px);
+  padding: 4px 0;
+}
+
+:where(.anchorWidth) {
+  width: var(--anchor-width);
+}
+
+.heading {
+  color: var(--ink-muted);
+  display: block;
+  font-size: var(--text-overline-size);
+  font-weight: var(--text-overline-weight);
+  letter-spacing: var(--text-overline-spacing);
+  line-height: var(--text-overline-line);
+  padding: 0 12px;
+  text-transform: uppercase;
+}
+
+.list {
+  outline: 0;
+  padding: 8px 0;
+}
+
+/* The share of the main colour in a selected item, as MUI's selectedOpacity and its hover and focus steps. */
+.item {
+  --selected-share: 8%;
+  --selected-hover-share: 12%;
+  --selected-focus-share: 20%;
+
+  align-items: center;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  justify-content: flex-start;
+  line-height: 24px;
+  outline: 0;
+  padding: 6px 16px;
+  position: relative;
+  user-select: none;
+  white-space: nowrap;
+}
+
+:global(:root[data-theme="dark"]) .item {
+  --selected-share: 16%;
+  --selected-hover-share: 24%;
+  --selected-focus-share: 28%;
+}
+
+/* A dense item, as in the list under a field. */
+.passive .item {
+  line-height: var(--text-base-line);
+  min-height: 32px;
+  padding: 4px 16px;
+}
+
+.item:hover {
+  background-color: var(--hover);
+}
+
+.item:focus-visible {
+  background-color: var(--focus);
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.item[data-selected] {
+  background-color: color-mix(in srgb, var(--primary) var(--selected-share), transparent);
+}
+
+.item[data-selected]:hover {
+  background-color: color-mix(in srgb, var(--primary) var(--selected-hover-share), transparent);
+}
+
+.item[data-selected]:focus-visible {
+  background-color: color-mix(in srgb, var(--primary) var(--selected-focus-share), transparent);
+}
+
+.item[data-disabled] {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.danger {
+  color: var(--error);
+}
+
+@media (forced-colors: active) {
+  .item:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .item[data-selected] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.modal) {
+    transition: none;
+  }
+}

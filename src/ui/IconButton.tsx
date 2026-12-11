@@ -1,11 +1,10 @@
 import { Button as BaseButton } from '@base-ui/react/button'
-import Tooltip from '@mui/material/Tooltip'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import styles from './IconButton.module.css'
+import { Tooltip } from './Tooltip'
 
 /*
- * A button that shows only an icon (docs/base-ui-target-api.md, IconButton): Base UI's Button. Its tooltip is still
- * MUI's Tooltip, until s2-overlays-internals gives src/ui its own.
+ * A button that shows only an icon (docs/base-ui-target-api.md, IconButton): Base UI's Button, with src/ui's Tooltip.
  */
 
 type NativeProps = Omit<ComponentPropsWithRef<'button'>, 'aria-label' | 'aria-pressed' | 'children' | 'color' | 'style' | 'type'>
@@ -46,5 +45,5 @@ export function IconButton({ label, tooltip, tone, pressed, edge, compact, float
       {fileInput ? <input hidden type="file" {...fileInput} /> : null}
     </BaseButton>
   )
-  return tooltip === undefined ? button : <Tooltip title={tooltip === true ? label : tooltip}>{button}</Tooltip>
+  return tooltip === undefined ? button : <Tooltip content={tooltip === true ? label : tooltip}>{button}</Tooltip>
 }

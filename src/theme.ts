@@ -1,7 +1,7 @@
 import Fade from '@mui/material/Fade'
 import { alpha, createTheme, type PaletteMode } from '@mui/material/styles'
 
-import { frame, hairline, panelFrame } from './components/hairline'
+import { frame, panelFrame } from './components/hairline'
 import type { Locale } from './i18n/locales'
 import { type AvatarTone, boldWeight, codeFontFamily, derivedTokens, type DiffPalette, fontFamily, grid, gridLine, type PlacePalette, type SyntaxPalette, syntaxTokens, tokens, typeStyle } from './tokens'
 
@@ -242,12 +242,6 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
           vertical: { height: 'auto', width: 0, '&::after': { borderWidth: '0 0 0 1px', bottom: 0, right: 'auto' } },
         },
       },
-      MuiTooltip: {
-        defaultProps: { disableInteractive: true, enterDelay: 350, slots: { transition: Fade } },
-        styleOverrides: {
-          tooltip: { backgroundColor: palette.tooltip, ...frame({ color: palette.borderStrong }), color: derived.tooltipInk, fontSize: '0.75rem', fontWeight: 400, lineHeight: gridLine(4), padding: '4px 8px' },
-        },
-      },
       MuiCard: {
         styleOverrides: {
           root: {
@@ -388,18 +382,6 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
       },
       MuiMenuItem: {
         styleOverrides: { root: { fontSize: '0.8125rem', minHeight: 32, [forcedColors]: { '&.Mui-selected': selectedOutline } } },
-      },
-      MuiDialog: {
-        styleOverrides: { paper: { backgroundColor: palette.surface, borderRadius: 8, ...frame({ color: palette.border }) } },
-      },
-      MuiDialogTitle: {
-        styleOverrides: { root: { fontSize: '0.9375rem', fontWeight: 600, padding: '16px 24px 8px', '&:has(+ .MuiDialogContent-dividers)': hairline('bottom', { color: palette.border }) } },
-      },
-      MuiDialogContent: {
-        styleOverrides: { dividers: { border: 0 } },
-      },
-      MuiDialogActions: {
-        styleOverrides: { root: { '.MuiDialogContent-dividers + &': hairline('top', { color: palette.border }) } },
       },
       MuiAlert: {
         styleOverrides: {

@@ -89,8 +89,6 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
   // s0-combobox: the prototype has no tokens yet (D6), so the catalog hands it the theme's colours as custom
   // properties on the document, where its portalled popups also see them. Stage 1 replaces this with the tokens.
   useEffect(() => {
-    const { MuiTooltip } = theme.components ?? {}
-    const tooltip = (MuiTooltip?.styleOverrides?.tooltip ?? {}) as { backgroundColor?: string; color?: string }
     const colors: Record<string, string | undefined> = {
       '--ink': theme.palette.text.primary,
       '--ink-muted': theme.palette.text.secondary,
@@ -105,8 +103,6 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
       '--primary-hover': alpha(theme.palette.primary.main, 0.04),
       '--hover': theme.palette.action.hover,
       '--shadow': theme.shadows[8],
-      '--tooltip': tooltip.backgroundColor,
-      '--tooltip-ink': tooltip.color,
     }
     const root = document.documentElement.style
     for (const [name, value] of Object.entries(colors)) if (value) root.setProperty(name, value)
