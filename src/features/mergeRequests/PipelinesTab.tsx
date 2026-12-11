@@ -8,8 +8,10 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
+import { NavList } from '../../ui/NavList'
+import { navItem } from '../../ui/navItem'
+import { Pressable } from '../../ui/Pressable'
+import styles from './PipelinesTab.module.css'
 import Stack from '@mui/material/Stack'
 import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -116,21 +118,21 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
       {pipelines.length || page > 1 ? (
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: '240px minmax(0, 1fr)', xs: '1fr' } }}>
           <Stack spacing={0.5} sx={{ minWidth: 0 }}>
-            <List aria-label={t('mergeRequest.pipelines.list')} dense disablePadding>
+            <NavList label={t('mergeRequest.pipelines.list')}>
               {pipelines.map((item) => {
                 const current = item.id === selected?.id
                 return (
-                  <ListItemButton aria-current={current ? 'true' : undefined} key={item.id} onClick={() => setSelectedId(item.id)} selected={current} sx={{ alignItems: 'flex-start', borderRadius: 1, flexDirection: 'column', px: 1, py: 0.5 }}>
+                  <Pressable aria-current={current ? 'true' : undefined} className={`${navItem} ${styles.pipeline}`} data-selected={current ? 'true' : undefined} key={item.id} onClick={() => setSelectedId(item.id)}>
                     <Row spacing={1} sx={{ maxWidth: '100%' }}>
                       <PipelineStatus status={item.status} />
                       <Typography color="textSecondary" variant="caption">#{item.id}</Typography>
                     </Row>
                     <Typography noWrap sx={{ fontFamily: 'code.fontFamily', maxWidth: '100%' }} variant="caption">{item.ref} · {shortSha(item.sha)}</Typography>
                     {item.createdAt ? <RelativeTime prefix={t('mergeRequest.common.created')} value={item.createdAt} /> : null}
-                  </ListItemButton>
+                  </Pressable>
                 )
               })}
-            </List>
+            </NavList>
             <Pager hasNext={Boolean(list.snapshot?.nextPage)} hasPrevious={page > 1} onNext={() => { setPage(page + 1); setSelectedId(null) }} onPrevious={() => { setPage(Math.max(1, page - 1)); setSelectedId(null) }} page={page} />
           </Stack>
           {pipeline ? (
@@ -159,7 +161,7 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
               {stages.map((group) => (
                 <Box component="section" aria-label={group.stage ? t('mergeRequest.pipelines.stage', { stage: group.stage }) : t('mergeRequest.pipelines.stageUnknownLabel')} key={group.stage}>
                   <Typography color="textSecondary" component="h4" variant="overline">{group.stage || t('mergeRequest.pipelines.stageUnknown')}</Typography>
-                  <List disablePadding dense>
+                  <NavList>
                     {group.jobs.map((job) => (
                       <JobRow
                         disabled={writesDisabled}
@@ -173,7 +175,7 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
                         selected={shownJob?.id === job.id}
                       />
                     ))}
-                  </List>
+                  </NavList>
                 </Box>
               ))}
               {shownJob ? <JobLog job={shownJob} key={shownJob.id} onOpenUrl={onOpenUrl} projectId={pipelineProjectId} sessionId={sessionId} />
@@ -203,7 +205,7 @@ function JobRow({ disabled, job, onCancel, onOpenUrl, onPlay, onRetry, onSelect,
     <Bar component="li" sx={{ gap: 0.5, listStyle: 'none' }}>
       {bridge
         ? <Row spacing={1} sx={{ flex: 1, minHeight: 32, minWidth: 0, px: 1 }}>{summary}</Row>
-        : <ListItemButton aria-label={t('mergeRequest.jobs.showLog', { name: job.name })} aria-pressed={selected} onClick={onSelect} selected={selected} sx={{ borderRadius: 1, flex: 1, gap: 1, minHeight: 32, minWidth: 0, px: 1, py: 0.25 }}>{summary}</ListItemButton>}
+        : <Pressable aria-label={t('mergeRequest.jobs.showLog', { name: job.name })} aria-pressed={selected} className={`${navItem} ${styles.job}`} data-selected={selected ? 'true' : undefined} onClick={onSelect}>{summary}</Pressable>}
       <Row sx={{ flexShrink: 0 }}>
         {bridge && job.downstreamPipeline ? <>
           <PipelineStatus prefix={t('mergeRequest.jobs.downstreamPrefix')} status={job.downstreamPipeline.status} />

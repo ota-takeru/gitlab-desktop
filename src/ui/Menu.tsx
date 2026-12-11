@@ -5,7 +5,7 @@ import Paper from '@mui/material/Paper'
 import Popper from '@mui/material/Popper'
 import Typography from '@mui/material/Typography'
 import {
-  Children, cloneElement, createContext, type FocusEvent, isValidElement, type MouseEvent, type ReactElement, type ReactNode, type RefObject,
+  cloneElement, createContext, type FocusEvent, type MouseEvent, type ReactElement, type ReactNode, type RefObject,
   useContext, useEffect, useId, useRef, useState,
 } from 'react'
 
@@ -97,12 +97,14 @@ export interface MenuPopupProps {
   initialFocus?: boolean
   /** Where the focus goes when Escape closes the menu, when it has no trigger to return to. */
   finalFocus?: RefObject<HTMLElement | null>
+  /** A small heading above the items, outside the list. Only for a menu with `modal={false}`. */
+  heading?: ReactNode
   /** For layout only: the popup's width. */
   className?: string
   children: ReactNode
 }
 
-export function MenuPopup({ anchor, side, align = 'start', sideOffset, maxHeight, width, label, id, initialFocus, finalFocus, className, children }: MenuPopupProps) {
+export function MenuPopup({ anchor, side, align = 'start', sideOffset, maxHeight, width, label, id, initialFocus, finalFocus, heading, className, children }: MenuPopupProps) {
   const { complete, modal, open, popupId: ownId, setOpen, trigger } = useMenu('MenuPopup')
   const popupId = id ?? ownId
   const anchorEl = anchor === undefined ? trigger : anchorElement(anchor)
@@ -116,13 +118,10 @@ export function MenuPopup({ anchor, side, align = 'start', sideOffset, maxHeight
       if (next && (popupRef.current?.contains(next) || (anchorEl instanceof Element && anchorEl.contains(next)))) return
       setOpen(false)
     }
-    // A group label is a heading above the list, not one of its items.
-    const items = Children.toArray(children)
-    const labels = items.filter((child) => isValidElement(child) && child.type === MenuGroupLabel)
     return (
       <Popper anchorEl={anchorEl} open={open && anchorEl !== null} placement={placement} sx={{ maxWidth: 'calc(100vw - 16px)', width: anchorWidth, zIndex: 'modal' }}>
         <Paper className={[panelFrame(), className].filter(Boolean).join(' ')} ref={popupRef} sx={{ boxShadow: 8, maxHeight, mt: 0.5, py: 0.5 }}>
-          {labels}
+          {heading ? <Typography color="textSecondary" sx={{ display: 'block', px: 1.5 }} variant="overline">{heading}</Typography> : null}
           <MenuList
             aria-label={label}
             autoFocusItem={initialFocus}
@@ -135,7 +134,7 @@ export function MenuPopup({ anchor, side, align = 'start', sideOffset, maxHeight
               finalFocus?.current?.focus()
             }}
           >
-            {items.filter((child) => !labels.includes(child))}
+            {children}
           </MenuList>
         </Paper>
       </Popper>
@@ -205,7 +204,3 @@ export function MenuItem({ onClick, disabled, closeOnClick = true, selected, dan
   )
 }
 
-/** The small heading of a group of items. */
-export function MenuGroupLabel({ children }: { children: ReactNode }) {
-  return <Typography color="textSecondary" sx={{ display: 'block', px: 1.5 }} variant="overline">{children}</Typography>
-}

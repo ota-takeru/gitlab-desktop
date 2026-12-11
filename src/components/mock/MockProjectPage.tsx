@@ -12,7 +12,6 @@ import { TextLink } from '../../ui/TextLink'
 import { Tag, type TagTone } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
-import List from '@mui/material/List'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
@@ -159,7 +158,7 @@ export function MockProjectPage({
         </Paper>
 
         {results.length > 0 ? (
-          <List aria-label={`${project.name}のMerge request一覧`} disablePadding sx={{ display: 'grid', gap: 0.75 }}>
+          <Box aria-label={`${project.name}のMerge request一覧`} component="ul" sx={{ display: 'grid', gap: 0.75, listStyle: 'none', m: 0, p: 0, position: 'relative' }}>
             {results.map((mergeRequest) => (
               <Paper component="article" key={mergeRequest.id} variant="outlined" sx={{ bgcolor: 'background.paper' }}>
                 <Stack spacing={0.7} sx={{ p: { xs: 1.25, md: 1.5 } }}>
@@ -199,7 +198,7 @@ export function MockProjectPage({
                 </Stack>
               </Paper>
             ))}
-          </List>
+          </Box>
         ) : (
           <EmptyState
             description={query.trim() ? '検索語か状態を変えて、このプロジェクトのMRを探してください。' : filter === 'open' ? '現在オープンのMRはありません。過去のMRは「すべて」または「Merged」から確認できます。' : 'この条件に一致するMRはありません。'}

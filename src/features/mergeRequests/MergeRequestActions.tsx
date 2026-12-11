@@ -9,9 +9,9 @@ import { Button } from '../../ui/Button'
 import { Pressable } from '../../ui/Pressable'
 import styles from './MergeRequestActions.module.css'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
 import Divider from '@mui/material/Divider'
-import ListItemText from '@mui/material/ListItemText'
+import { MenuItemText } from '../../ui/MenuItemText'
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import { Tooltip } from '../../ui/Tooltip'
@@ -188,7 +188,7 @@ export const MergeRequestActions = memo(function MergeRequestActions({ disabled,
         <MenuTrigger><Button kind="neutral" disabled={busy} endIcon={<ExpandMoreRoundedIcon />}>{t('mergeRequest.menu.more')}</Button></MenuTrigger>
         <MenuPopup align="end" side="bottom">
           {canRebase(mergeRequest) && !needsRebase ? [
-            <MenuItem key="rebase" onClick={() => void rebase()}><ListItemText primary={t('mergeRequest.menu.rebase')} secondary={mergeRequest.divergedCommitsCount ? t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount }) : undefined} /></MenuItem>,
+            <MenuItem key="rebase" onClick={() => void rebase()}><MenuItemText primary={t('mergeRequest.menu.rebase')} secondary={mergeRequest.divergedCommitsCount ? t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount }) : undefined} /></MenuItem>,
             <Divider key="divider-edit" />,
           ] : null}
           <MenuItem onClick={() => setEditor('title')}>{t('mergeRequest.menu.editTitle')}</MenuItem>

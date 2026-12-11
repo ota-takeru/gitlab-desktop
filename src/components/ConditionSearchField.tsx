@@ -8,7 +8,7 @@ import TextField from '@mui/material/TextField'
 import { useRef, useState } from 'react'
 import type { FocusEvent, KeyboardEvent, MouseEvent, RefObject } from 'react'
 
-import { Menu, MenuGroupLabel, MenuItem, MenuPopup } from '../ui/Menu'
+import { Menu, MenuItem, MenuPopup } from '../ui/Menu'
 
 /** An applied condition, shown as a tag in the field: the tag opens its editor, ✕ removes it. */
 export interface ConditionTag {
@@ -104,8 +104,7 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
       value={value}
     />
     {menu ? <Menu modal={false} onOpenChange={(next) => { if (!next) setOpened(null) }} open={Boolean(opened)}>
-      <MenuPopup anchor={fieldRef} finalFocus={inputRef} id={menu.id} initialFocus={opened?.keyboard} label={menu.label} width="anchor">
-        <MenuGroupLabel>{menu.title}</MenuGroupLabel>
+      <MenuPopup anchor={fieldRef} finalFocus={inputRef} heading={menu.title} id={menu.id} initialFocus={opened?.keyboard} label={menu.label} width="anchor">
         {menu.options.map(({ kind, label: optionLabel }) => <MenuItem key={kind} onClick={() => {
           if (fieldRef.current) menu.onChoose(kind, fieldRef.current)
         }}>{optionLabel}</MenuItem>)}

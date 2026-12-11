@@ -1,0 +1,13 @@
+/* The rows of the changed files' tree (DiffFileTree.tsx), indented by `--indent`, set on an element around each row. */
+.folder {
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px var(--indent);
+}
+
+/* A file's mark sits a half step further in than a folder's chevron. */
+.file {
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px 2px calc(var(--indent) + 4px);
+}

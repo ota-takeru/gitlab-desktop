@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Button } from '../../ui/Button'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
-import { Menu, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
 import { Popover, PopoverPopup } from '../../ui/Popover'
 import { Tooltip } from '../../ui/Tooltip'
 import shared from './samples.module.css'
@@ -66,8 +66,7 @@ export function Samples() {
         <div className={styles.openMenu}>
           <div className={styles.menuAnchor} ref={setMenuAnchor} />
           <Menu modal={false} open>
-            <MenuPopup anchor={menuAnchor} label="追加できる条件" width="anchor">
-              <MenuGroupLabel>条件を追加</MenuGroupLabel>
+            <MenuPopup anchor={menuAnchor} heading="条件を追加" label="追加できる条件" width="anchor">
               <MenuItem onClick={() => undefined}>作成者</MenuItem>
               <MenuItem onClick={() => undefined}>ラベル</MenuItem>
               <MenuItem onClick={() => undefined}>ブランチ</MenuItem>
