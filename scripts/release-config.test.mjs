@@ -6,7 +6,7 @@ import { test } from 'node:test'
 
 import { createReleaseConfig, UPDATER_ENDPOINT } from './release-config.mjs'
 import { readProjectVersions, validateReleaseTag } from './release-guard.mjs'
-import { decideRelease, isDocumentationOnly, isOutsideApplication } from './release-main.mjs'
+import { decideRelease, isDocumentationOnly, isOutsideApplication, releaseBase } from './release-main.mjs'
 import { formatReleaseNotes } from './release-notes.mjs'
 import { createUpdaterManifest, releaseBody, writeReleaseAssets } from './updater-manifest.mjs'
 import { nextVersion, writeProjectVersion } from './version-bump.mjs'
@@ -66,8 +66,15 @@ test('documentation-only pushes and other branches are not released', () => {
   strictEqual(isDocumentationOnly([]), false)
 })
 
+test('compares a main push with the last release tag, so a superseded run is released by the next one', () => {
+  strictEqual(releaseBase({ lastTag: 'v0.4.0', pushBefore: 'abc123' }), 'v0.4.0')
+  strictEqual(releaseBase({ lastTag: '', pushBefore: 'abc123' }), 'abc123')
+  strictEqual(releaseBase({ lastTag: '', pushBefore: '0000000000000000000000000000000000000000' }), 'HEAD^')
+  strictEqual(releaseBase({ lastTag: '', pushBefore: undefined }), 'HEAD^')
+})
+
 test('pushes that change only tests, baselines, CI or test settings are not released', () => {
-  const unchangedApp = ['tests/visual/a11y.visual.ts', 'tests/visual/screenshots/sidebar-dark-960x640.png', 'src/features/App.test.tsx', 'src/test/setup.ts', 'src-tauri/src/native/tests.rs', '.github/workflows/ci.yml', '.github/dependabot.yml', 'vitest.config.ts', 'playwright.config.ts', 'scripts/release-config.test.mjs', 'scripts/pr-land.mjs', 'scripts/ui-check.mjs', 'scripts/ui-rebaseline.mjs', 'scripts/perf/run.mjs', 'scripts/perf/inpage.js']
+  const unchangedApp = ['tests/visual/a11y.visual.ts', 'tests/visual/screenshots/sidebar-dark-960x640.png', 'src/features/App.test.tsx', 'src/test/setup.ts', 'src-tauri/src/native/tests.rs', '.github/workflows/ci.yml', '.github/dependabot.yml', 'vitest.config.ts', 'playwright.config.ts', 'scripts/release-config.test.mjs', 'scripts/pr-land.mjs', 'scripts/test-changed.mjs', 'scripts/ui-check.mjs', 'scripts/ui-rebaseline.mjs', 'scripts/perf/run.mjs', 'scripts/perf/inpage.js']
   strictEqual(decideRelease({ ...mainPush, changedPaths: unchangedApp }).shouldRelease, false)
   for (const shipped of ['src/features/App.tsx', 'src-tauri/src/native.rs', 'package.json', 'package-lock.json', 'src-tauri/Cargo.lock', 'vite.config.ts', 'scripts/release-main.mjs', 'src-tauri/tauri.conf.json']) {
     strictEqual(decideRelease({ ...mainPush, changedPaths: [...unchangedApp, shipped] }).autoBump, true, shipped)

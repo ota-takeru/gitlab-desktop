@@ -292,6 +292,7 @@
   "composer.label": "Review comment",
   "composer.commentOn": "Comment on {target}",
   "composer.addComment": "Add a comment",
+  "composer.clearTarget": "Remove the comment's target",
   "composer.body": "Comment",
   "composer.replyTo": "Reply to {author}",
   "composer.placeholder": "Write a comment in Markdown",

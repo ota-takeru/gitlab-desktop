@@ -4,15 +4,14 @@ import HistoryOutlinedIcon from '../../ui/icons/HistoryOutlined'
 import SendOutlinedIcon from '../../ui/icons/SendOutlined'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
-import Checkbox from '@mui/material/Checkbox'
-import Chip from '@mui/material/Chip'
+import { Checkbox } from '../../ui/Checkbox'
+import { Tag } from '../../ui/Tag'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogContentText from '@mui/material/DialogContentText'
 import DialogTitle from '@mui/material/DialogTitle'
 import Divider from '@mui/material/Divider'
-import FormControlLabel from '@mui/material/FormControlLabel'
 import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -115,7 +114,7 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
                 <Stack spacing={0.7}>
                   <Stack direction="row" spacing={0.6} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                     <Stack direction="row" spacing={0.6} sx={{ alignItems: 'center', minWidth: 0 }}>
-                      <Chip label={item.kind === 'thread' ? 'スレッド' : 'コメント'} size="small" sx={{ fontSize: 'caption.fontSize', height: 22 }} variant="outlined" />
+                      <Tag label={item.kind === 'thread' ? 'スレッド' : 'コメント'} />
                       <Typography color="textSecondary" component="code" title={target} variant="code" sx={{ fontSize: 'caption.fontSize', maxWidth: '100%', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                         {target}
                       </Typography>
@@ -141,11 +140,7 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
             })}
             <Divider />
             <TextField fullWidth label="レビュー概要（任意）" minRows={2} multiline onChange={(event) => setSummary(event.target.value)} placeholder="今回のレビューについて一言…" value={summary} />
-            <FormControlLabel
-              control={<Checkbox checked={approve} onChange={(event) => setApprove(event.target.checked)} size="small" />}
-              label="このレビューを承認として送信"
-              sx={{ '& .MuiFormControlLabel-label': { fontSize: 'body2.fontSize' }, m: 0 }}
-            />
+            <Checkbox checked={approve} label="このレビューを承認として送信" onCheckedChange={setApprove} />
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 2, py: 1 }}>

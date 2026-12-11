@@ -12,7 +12,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
 import { HealthPanel } from '../components/HealthPanel'
-import { StatusPill } from '../components/StatusPill'
+import { Tag } from '../ui/Tag'
 import type { PageKey } from '../components/AppShell'
 
 interface OverviewPageProps {
@@ -75,7 +75,7 @@ export function OverviewPage({ onPageChange }: OverviewPageProps) {
               いずれも GitLab 接続後にデータを表示する領域です。
             </Typography>
           </Box>
-          <StatusPill label="未接続" tone="default" />
+          <Tag label="未接続" />
         </Stack>
         <Box
           sx={{

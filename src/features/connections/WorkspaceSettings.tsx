@@ -1,6 +1,5 @@
 import Alert from '@mui/material/Alert'
-import Checkbox from '@mui/material/Checkbox'
-import FormControlLabel from '@mui/material/FormControlLabel'
+import { Checkbox } from '../../ui/Checkbox'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -40,11 +39,11 @@ export function WorkspaceSettings() {
     finally { setBusy(false) }
   }
   return <Box><Stack spacing={0.5}>
-    <FormControlLabel control={<Checkbox checked={workspace.settings.autoRefresh} disabled={!session} onChange={(_, value) => workspace.setSettings({ autoRefresh: value })} size="small" />} label={t('settings.workspace.autoRefresh')} />
+    <Checkbox checked={workspace.settings.autoRefresh} disabled={!session} label={t('settings.workspace.autoRefresh')} onCheckedChange={(value) => workspace.setSettings({ autoRefresh: value })} />
     <Typography color="textSecondary" sx={{ mb: 1, mt: -0.5, pl: 3 }} variant="caption">{t('settings.workspace.autoRefreshHint')}</Typography>
-    <FormControlLabel control={<Checkbox checked={workspace.settings.showActivity} disabled={!session} onChange={(_, value) => workspace.setSettings({ showActivity: value })} size="small" />} label={t('settings.workspace.showActivity')} />
-    <FormControlLabel control={<Checkbox checked={workspace.settings.notifyComments} disabled={!session || busy} onChange={(_, value) => void toggleNotification('notifyComments', value)} size="small" />} label={t('settings.workspace.notifyComments')} />
-    <FormControlLabel control={<Checkbox checked={workspace.settings.notifyTodos} disabled={!session || busy} onChange={(_, value) => void toggleNotification('notifyTodos', value)} size="small" />} label={t('settings.workspace.notifyTodos')} />
+    <Checkbox checked={workspace.settings.showActivity} disabled={!session} label={t('settings.workspace.showActivity')} onCheckedChange={(value) => workspace.setSettings({ showActivity: value })} />
+    <Checkbox checked={workspace.settings.notifyComments} disabled={!session || busy} label={t('settings.workspace.notifyComments')} onCheckedChange={(value) => void toggleNotification('notifyComments', value)} />
+    <Checkbox checked={workspace.settings.notifyTodos} disabled={!session || busy} label={t('settings.workspace.notifyTodos')} onCheckedChange={(value) => void toggleNotification('notifyTodos', value)} />
     <Typography color="textSecondary" sx={{ mt: -0.5, pl: 3 }} variant="caption">{t('settings.workspace.notifyHint')}</Typography>
     {error ? <Alert severity="warning">{error}</Alert> : null}
   </Stack></Box>

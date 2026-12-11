@@ -19,7 +19,9 @@ import { ButtonLink } from '../../ui/ButtonLink'
 import { Pressable } from '../../ui/Pressable'
 import place from '../../ui/place.module.css'
 import styles from './MergeRequestList.module.css'
-import Chip from '@mui/material/Chip'
+import { CountBadge } from '../../ui/CountBadge'
+import { Tag } from '../../ui/Tag'
+import { ToggleChip } from '../../ui/ToggleChip'
 import Divider from '@mui/material/Divider'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
@@ -358,7 +360,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
           />
           <Row sx={{ flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
             {queueSwitches.length ? <Row aria-label={t('mrList.queue.group')} role="group" sx={{ gap: 0.5, mr: 0.5 }}>
-              {queueSwitches.map(({ active, label, patch }) => <Chip aria-pressed={active} color={active ? 'primary' : 'default'} key={label} label={label} onClick={() => applyConditions(patch)} size="small" variant={active ? 'filled' : 'outlined'} />)}
+              {queueSwitches.map(({ active, label, patch }) => <ToggleChip key={label} label={label} onPressedChange={() => applyConditions(patch)} pressed={active} />)}
             </Row> : null}
             {conditionsChanged ? <Button onClick={resetConditions}>{t('mrList.search.clear')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the field. */}
@@ -803,10 +805,10 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
         {mergeRequest.draft ? <StateIcon icon={<EditNoteRoundedIcon fontSize="inherit" />} label={t('mrList.row.draft')} /> : null}
         {pipeline ? <PipelineStatus compact status={pipeline.status} /> : null}
         <ApprovalStatus approval={approval} pending={approvalPending} state={mergeRequest.state} />
-        {hasUnread ? <Tooltip title={t('mrList.row.unread', { count: unread })}><Chip aria-label={t('mrList.row.unreadAria', { count: unread })} color="primary" icon={<MarkChatUnreadRoundedIcon />} label={unread} size="small" /></Tooltip> : null}
+        {hasUnread ? <Tooltip title={t('mrList.row.unread', { count: unread })}><CountBadge label={t('mrList.row.unreadAria', { count: unread })} icon={<MarkChatUnreadRoundedIcon />} count={unread} /></Tooltip> : null}
         <Typography sx={{ fontWeight: 500 }} variant="caption">{mergeRequest.author.name}</Typography>
-        {labels.slice(0, ROW_LABELS).map((label) => <Chip key={label} label={label} size="small" sx={{ maxWidth: '100%' }} variant="outlined" />)}
-        {hiddenLabels.length ? <Tooltip title={hiddenLabels.join(', ')}><Chip aria-label={t('mrList.row.moreLabels', { count: hiddenLabels.length, labels: hiddenLabels.join(', ') })} label={`+${hiddenLabels.length}`} size="small" variant="outlined" /></Tooltip> : null}
+        {labels.slice(0, ROW_LABELS).map((label) => <Tag key={label} label={label} />)}
+        {hiddenLabels.length ? <Tooltip title={hiddenLabels.join(', ')}><Tag aria-label={t('mrList.row.moreLabels', { count: hiddenLabels.length, labels: hiddenLabels.join(', ') })} label={`+${hiddenLabels.length}`} /></Tooltip> : null}
       </Row>
     </ListRow>
   )

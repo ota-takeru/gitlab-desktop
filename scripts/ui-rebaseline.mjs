@@ -80,7 +80,8 @@ export function retry(action, { attempts = 4, delayMs = 15_000, wait = sleep, wh
 export function rebuildBaselines() {
   const branch = git('rev-parse', '--abbrev-ref', 'HEAD')
   if (branch === 'main' || branch === 'HEAD') throw new Error('Check out the branch whose baselines should change; main and a detached HEAD are refused.')
-  if (git('status', '--porcelain')) throw new Error('Commit or set aside the working tree changes first, so the rebuild matches this checkout.')
+  // CI rebuilds the pushed commit, so other uncommitted work cannot change its images; only the baselines it overwrites must be clean.
+  if (git('status', '--porcelain', '--', BASELINES)) throw new Error(`Commit or set aside the changes under ${BASELINES} first, so the rebuilt images do not overwrite them.`)
   const sha = git('rev-parse', 'HEAD')
   const remote = run('git', ['ls-remote', 'origin', `refs/heads/${branch}`]).split(/\s/u)[0]
   if (remote !== sha) throw new Error(`Push ${branch} first: CI rebuilds what is on GitHub, and origin has ${remote || 'no such branch'}.`)
@@ -105,10 +106,12 @@ export function rebuildBaselines() {
     const changed = changedBaselines(dir, BASELINES)
     if (!changed.length) return []
     for (const name of changed) copyFileSync(join(dir, name), join(BASELINES, name))
-    git('add', ...changed.map((name) => `${BASELINES}/${name}`))
+    const paths = changed.map((name) => `${BASELINES}/${name}`)
+    git('add', ...paths)
     const message = ['Rebuild the changed screenshots on the CI runner']
     if (failed) message.push(`Run ${runId} ended with "${conclusion}"; these are the images it rebuilt before or despite the failure.`)
-    git('commit', ...message.flatMap((paragraph) => ['-m', paragraph]))
+    // Naming the paths keeps anything else that is staged out of this commit.
+    git('commit', ...message.flatMap((paragraph) => ['-m', paragraph]), '--', ...paths)
     return changed
   } finally {
     rmSync(dir, { force: true, recursive: true })

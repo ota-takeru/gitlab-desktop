@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import InputBase from '@mui/material/InputBase'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
+import place from '../ui/place.module.css'
 import Typography from '@mui/material/Typography'
 import type { Editor, EditorOptions } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
@@ -160,18 +160,17 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
         />
         <EmojiPicker anchorEl={emojiAnchor} keepFocus label={label} mine={NO_EMOJI} onClose={() => setEmojiAnchor(null)} onPick={insertEmoji} />
         {toolbarEnd}
-        <ToggleButtonGroup
-          aria-label={t('common.markdownEditor.mode')}
+        <ToggleGroup
+          className={place.pushEnd}
+          dense
           disabled={disabled}
-          exclusive
-          onChange={(_, next: MarkdownEditorMode | null) => { if (next) changeMode(next) }}
-          size="small"
-          sx={{ ml: 'auto' }}
+          label={t('common.markdownEditor.mode')}
+          onValueChange={changeMode}
           value={mode}
         >
-          <ToggleButton sx={{ px: 1, py: 0.25 }} title={t('common.markdownEditor.richTitle')} value="rich">{t('common.markdownEditor.rich')}</ToggleButton>
-          <ToggleButton sx={{ px: 1, py: 0.25 }} title={t('common.markdownEditor.sourceTitle')} value="source">Markdown</ToggleButton>
-        </ToggleButtonGroup>
+          <ToggleGroupItem title={t('common.markdownEditor.richTitle')} value="rich">{t('common.markdownEditor.rich')}</ToggleGroupItem>
+          <ToggleGroupItem title={t('common.markdownEditor.sourceTitle')} value="source">Markdown</ToggleGroupItem>
+        </ToggleGroup>
       </Row>
       {mode === 'rich'
         ? <RichInput {...inputProps} autoFocus={inputProps.autoFocus && switchedCaret === null} editorRef={richRef} handleRef={ref} initialCaret={switchedCaret} onUnsupported={() => setRichBlocked(true)} />

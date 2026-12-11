@@ -22,5 +22,5 @@ export async function recordRenders(action: () => void | Promise<void>): Promise
 /** One component's numbers in a summary; zeros when it did not render. */
 export function rendersOf(summary: RenderSummary, name: string): ComponentSummary {
   return summary.components.find((c) => c.name === name)
-    ?? { name, renders: 0, mounts: 0, wasted: 0, parent: 0, identity: 0, identityKeys: {}, selfMs: 0, wastedMs: 0, path: '' }
+    ?? { name, renders: 0, mounts: 0, wasted: 0, parent: 0, identity: 0, identityKeys: {}, selfMs: 0, wastedMs: 0, neededMs: 0, path: '' }
 }

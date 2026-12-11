@@ -9,7 +9,7 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
 import { TextLink } from '../../ui/TextLink'
-import Chip from '@mui/material/Chip'
+import { Tag, type TagTone } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import List from '@mui/material/List'
@@ -21,7 +21,6 @@ import Typography from '@mui/material/Typography'
 import { useMemo } from 'react'
 
 import { EmptyState } from '../EmptyState'
-import { StatusPill, type StatusTone } from '../StatusPill'
 import { getDiscussionCount, type MockMergeRequest, type MockProject } from '../../mock/fixtures'
 
 export type ProjectMrFilter = 'all' | 'open' | 'merged' | 'closed'
@@ -54,9 +53,9 @@ function projectStateLabel(mergeRequest: MockMergeRequest) {
   return '要レビュー'
 }
 
-function projectStateTone(mergeRequest: MockMergeRequest): StatusTone {
+function projectStateTone(mergeRequest: MockMergeRequest): TagTone {
   if (mergeRequest.state === 'merged') return 'info'
-  if (mergeRequest.state === 'closed') return 'default'
+  if (mergeRequest.state === 'closed') return 'neutral'
   if (mergeRequest.reviewState === 'approved') return 'success'
   if (mergeRequest.reviewState === 'changes-requested') return 'error'
   return 'warning'
@@ -116,8 +115,8 @@ export function MockProjectPage({
             </Box>
           </Stack>
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', pl: { xs: 0, md: 6.25 } }}>
-            <Chip label={`${mergeRequests.length} MR`} size="small" variant="outlined" />
-            <Chip label={`${openCount} open`} color="primary" size="small" variant="outlined" />
+            <Tag label={`${mergeRequests.length} MR`} />
+            <Tag label={`${openCount} open`} tone="primary" />
             <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergedCount} merged · {closedCount} closed</Typography>
             <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>·</Typography>
             <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{project.activity}</Typography>
@@ -165,7 +164,7 @@ export function MockProjectPage({
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
                         <Typography color="textSecondary" sx={{ flexShrink: 0, fontSize: 'caption.fontSize' }}>!{mergeRequest.iid}</Typography>
-                        <StatusPill label={projectStateLabel(mergeRequest)} size="small" subtle tone={projectStateTone(mergeRequest)} />
+                        <Tag label={projectStateLabel(mergeRequest)} tone={projectStateTone(mergeRequest)} />
                       </Stack>
                       <TextLink aria-label={`!${mergeRequest.iid} ${mergeRequest.title}を開く`} onClick={() => onOpenMr(mergeRequest.id)} truncate>
                         {mergeRequest.title}

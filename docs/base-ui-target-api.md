@@ -17,7 +17,7 @@ Base UI's portals need `isolation: isolate` on the root element. `s1-global-css`
 
 ## Components
 
-A set of parts that work together, such as the Dialog parts, counts as one component. Of the 30 components, 20 wrap Base UI and 10 are the app's own.
+A set of parts that work together, such as the Dialog parts, counts as one component. Of the 31 components, 21 wrap Base UI and 10 are the app's own.
 
 | # | `src/ui` component | Replaces | Built on | Props |
 |---|---|---|---|---|
@@ -26,13 +26,13 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | 3 | `IconButton` | IconButton | Base UI `Button` | `label` (required, becomes `aria-label`), `children` (the icon), `tooltip?: ReactNode \| true`, `tone?: 'primary'`, `pressed?`, `edge?: 'start' \| 'end'` (pulls the button out by its own inset, toward that end of a field's adornment, as MUI's `edge` does), `compact?` (24 px), `floating?`, `fileInput?`, `type?`, `disabled?`, `onClick?`, `onMouseDown?`. Declares `--edge-inset` for `edgeRow`, whether or not `edge` is set |
 | 4 | `TextLink` | Link with `component="button"`, Link with `href` inside text | Own: an `<a>` when `href` is given, otherwise a `<button>` that looks like a text link | `onClick?`, `href?`, `external?`, `title?`, `tone?: 'inherit'`, `truncate?`, `children`. Underlined on hover |
 | 5 | `Pressable` | ButtonBase, CardActionArea | Base UI `Button` | `onClick`, `disabled?`, `focusableWhenDisabled?`, pointer and key events, `children`. A pressable area with no look. `ListRow` is built on it |
-| 6 | `Tag` | Static Chip, `LabelChip`, `StatusPill` | Own | `label`, `icon?`, `tone?: 'neutral' \| 'primary' \| 'success' \| 'warning' \| 'error'`, `filled?`, `mono?`, `onClick?`, `onRemove?`, `removeLabel?` (required with `onRemove`), `disabled?` |
+| 6 | `Tag` | Static Chip, `LabelChip`, `StatusPill` | Own | `label`, `icon?`, `tone?: 'neutral' \| 'primary' \| 'success' \| 'warning' \| 'error' \| 'info' \| 'merged'`, `filled?`, `mono?`, `wrap?`, `onClick?`, `onRemove?`, `removeLabel?` (required with `onRemove`), `disabled?` |
 | 7 | `CountBadge` | Chip with `color="primary"` showing a count | Own | `count`, `label` (becomes `aria-label`), `icon?` |
-| 8 | `ToggleChip` | Chip with `aria-pressed` | Base UI `Toggle` | `pressed`, `onPressedChange`, `label`, `icon?`, `disabled?`, `busy?` |
-| 9 | `ToggleGroup` | ToggleButtonGroup | Base UI `ToggleGroup` | `value`, `onValueChange`, `label` (becomes `aria-label`), `disabled?`, `children` |
-| 10 | `ToggleGroupItem` | ToggleButton | Base UI `Toggle` | `value`, `label?`, `tooltip?`, `children` |
+| 8 | `ToggleChip` | Chip with `aria-pressed` | Base UI `Toggle` | `pressed`, `onPressedChange`, `label`, `icon?`, `disabled?`, `busy?`, `reaction?` |
+| 9 | `ToggleGroup` | ToggleButtonGroup | Base UI `ToggleGroup` | `value`, `onValueChange`, `label` (becomes `aria-label`), `disabled?`, `dense?` (8 px at the sides of each item instead of 12 px), `children` |
+| 10 | `ToggleGroupItem` | ToggleButton in a group | Base UI `Toggle` | `value`, `label?` (becomes `aria-label`), `tooltip?`, `children` |
 | 11 | `Checkbox` | Checkbox in FormControlLabel | Base UI `Checkbox` | `checked`, `onCheckedChange`, `label?`, `disabled?` |
-| 12 | `Switch` | Switch in FormControlLabel | Base UI `Switch` | `checked`, `onCheckedChange`, `label?`, `disabled?` |
+| 12 | `Switch` | Switch in FormControlLabel | Base UI `Switch` | `checked`, `onCheckedChange`, `label?`, `disabled?`, `compact?` (shows the label muted, at caption size) |
 | 13 | `RadioGroup`, `Radio` | RadioGroup, Radio in FormControlLabel | Base UI `RadioGroup`, `Radio` | RadioGroup: `value`, `onValueChange`, `label`. Radio: `value`, `label`, `disabled?` |
 | 14 | `Alert` | Alert | Own | `tone: 'info' \| 'success' \| 'warning' \| 'error'`, `action?`, `onClose?` (the close button's name comes from the app's messages), `icon?: ReactNode \| false`, `live?: 'assertive' \| 'polite'`, `children` |
 | 15 | `ToastViewport` | Snackbar in `Feedback.tsx` | Base UI `Toast` | `label` (required, from the app's messages) |
@@ -51,6 +51,7 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | 28 | `Breadcrumbs` | Breadcrumbs | Own | `label`, `maxItems?`, `children` |
 | 29 | Text components | Typography | Own | One component for each role in "Text roles". Each takes `as?` (`h1` to `h4`, `p`, `div`, `span`, `dt`, `dd`, `time`), `tone?: 'muted' \| 'disabled' \| 'primary' \| 'warning' \| 'error' \| 'success' \| 'inherit'` (was `color`; `textSecondary` is `muted`), `truncate?` (was `noWrap`), `id?`, `role?` |
 | 30 | `VisuallyHidden` | Hidden labels written with `sx` | Own | `children` |
+| 31 | `Toggle` | ToggleButton on its own | Base UI `Toggle` | `pressed`, `onPressedChange`, `label?` (becomes `aria-label`), `disabled?`, `children` |
 
 Notes on the components:
 - `IconButton`: `tooltip={true}` shows the label as the tooltip. The prop replaces the 35 Tooltips that wrap an IconButton.
@@ -58,9 +59,16 @@ Notes on the components:
 - `IconButton` `floating`: raised over the content beneath it, with a frame and a shadow. It cannot be combined with `compact`.
 - `TextLink` `href`: with `href`, `TextLink` renders an `<a>`. Use it for a link inside text, such as a user's name. `ButtonLink` is for a link that looks like a button.
 - `TextLink` `truncate`: keeps the text on one line and cuts it with an ellipsis. It works as `truncate` on the text components does.
+- `Tag` `tone`: `info` is for a state that is in progress or only informs, such as an update being checked. `merged` is for a merged MR. It shows the same purple as GitLab.
+- `Tag` `wrap`: lets a long label wrap onto more lines. The comment form uses it for the file and line that a comment is on.
+- `ToggleChip` `reaction`: makes the chip an emoji reaction. The chip is 28 px high. Its label is the emoji and the count. When pressed, the chip shows the primary colour without the fill.
 - `Pressable` has no look of its own. So its `className` gives the area's look, such as padding, hover and frame, as well as its layout. The layout-only rule for `className` applies only to the components that have a look. The colours in `Pressable`'s class come from the token properties, as in every module.
 - `IconButton` `fileInput`: the props of a hidden file input; the button then opens the file picker. With `fileInput`, the button renders as a `<label>` through `render={<label/>}` and `nativeButton={false}`. It then takes no `type`.
-- `ToggleGroup`: one value only, as every current use is `exclusive`. The component ignores MUI's `null` on a second click. `s2-actions-calls-toggles` checks that no caller relies on that `null`.
+- `ToggleGroup`: one value only, as every current use is `exclusive`. The component ignores MUI's `null` on a second click. No caller relies on that `null`.
+- `ToggleGroupItem` `tooltip`: for now, the callers keep MUI's Tooltip around the item. Adding the prop now would add one more import of MUI's Tooltip and take that import above its ceiling. So `s2-actions-internals` adds the prop when it gives the component its new inside.
+- `ToggleGroup` `dense`: for a group in a header row or a toolbar, such as the file list's header row and the toolbar of the notification list.
+- `Toggle`: a toggle button on its own, such as the diff toolbar's buttons for ignoring whitespace and for wrapping lines. `Toggle` looks like a `ToggleGroup` item. `ToggleChip` looks like a chip instead.
+- `Checkbox` and `Switch`: when the control has no visible label, or its visible label is shorter than the control's name, the caller passes the name as `aria-label`. The switches above the project list do this.
 - `Alert`: `live` defaults to `assertive`, as MUI's `role="alert"` does. The one Alert with `role="status"` becomes `polite`.
 - `ToastViewport`: `src/ui` also wraps `Toast.useToastManager`. `FeedbackProvider` and `useFeedback` keep their API. Their 4,000 and 8,000 ms go to `add({ timeout })`.
 - `Tooltip`: Base UI names nothing, so the component sets `aria-label` on the trigger, or `aria-describedby` with `describes`.

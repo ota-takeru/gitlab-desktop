@@ -1,4 +1,4 @@
-import type { StatusTone } from '../components/StatusPill'
+import type { TagTone } from '../ui/Tag'
 import { currentLocale, translate } from '../i18n/i18n'
 
 const MINUTE = 60_000
@@ -77,10 +77,10 @@ export function shortSha(value: string): string {
   return value.length > 10 ? value.slice(0, 8) : value
 }
 
-export function mergeRequestStateTone(state: string): StatusTone {
+export function mergeRequestStateTone(state: string): TagTone {
   if (state === 'opened' || state === 'open') return 'success'
   // Merged is purple as in GitLab, apart from the blue used for actions.
-  if (state === 'merged') return 'secondary'
-  if (state === 'closed') return 'default'
+  if (state === 'merged') return 'merged'
+  if (state === 'closed') return 'neutral'
   return 'warning'
 }

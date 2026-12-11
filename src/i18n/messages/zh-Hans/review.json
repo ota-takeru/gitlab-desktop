@@ -292,6 +292,7 @@
   "composer.label": "审核评论",
   "composer.commentOn": "对{target}发表评论",
   "composer.addComment": "添加评论",
+  "composer.clearTarget": "移除评论目标",
   "composer.body": "评论",
   "composer.replyTo": "回复 {author}",
   "composer.placeholder": "使用 Markdown 撰写评论",

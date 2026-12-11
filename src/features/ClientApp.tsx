@@ -18,8 +18,7 @@ import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import { Tab, Tabs } from '../ui/Tabs'
 import TextField from '@mui/material/TextField'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { focusManager, QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
@@ -907,11 +906,11 @@ function SettingsView({ autoInstallAllowed, colorPreference, onColorPreferenceCh
     </Box>
     <SettingsSection description={t('settings.connection.description')} id="settings-connection" title={t('settings.connection.title')}><ConnectionView /></SettingsSection>
     <SettingsSection description={t('settings.display.description')} id="settings-display" title={t('settings.display.title')}>
-      <ToggleButtonGroup aria-label={t('settings.display.colorScheme')} exclusive onChange={(_, value: ColorPreference | null) => { if (value && value !== colorPreference) onColorPreferenceChange(value) }} size="small" value={colorPreference}>
-        <ToggleButton value="system">{t('settings.display.system')}</ToggleButton>
-        <ToggleButton value="light">{t('settings.display.light')}</ToggleButton>
-        <ToggleButton value="dark">{t('settings.display.dark')}</ToggleButton>
-      </ToggleButtonGroup>
+      <ToggleGroup label={t('settings.display.colorScheme')} onValueChange={onColorPreferenceChange} value={colorPreference}>
+        <ToggleGroupItem value="system">{t('settings.display.system')}</ToggleGroupItem>
+        <ToggleGroupItem value="light">{t('settings.display.light')}</ToggleGroupItem>
+        <ToggleGroupItem value="dark">{t('settings.display.dark')}</ToggleGroupItem>
+      </ToggleGroup>
     </SettingsSection>
     <SettingsSection description={t('settings.language.description')} id="settings-language" title={t('settings.language.title')}><LanguageSettings /></SettingsSection>
     <SettingsSection description={t('settings.workspace.description')} id="settings-workspace" title={t('settings.workspace.title')}><WorkspaceSettings /></SettingsSection>

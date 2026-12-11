@@ -5,15 +5,15 @@ import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import KeyboardArrowRightOutlinedIcon from '../../ui/icons/KeyboardArrowRightOutlined'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../../ui/Tag'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
 import Stack from '@mui/material/Stack'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
+import place from '../../ui/place.module.css'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
@@ -265,24 +265,17 @@ export function MockDiffView({ files, discussions, selectedPath, onSelectPath, o
             {selectedFile.path}
           </Typography>
           <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <Chip label={`+${selectedFile.additions}`} size="small" sx={{ bgcolor: 'diff.addedBackground', color: 'diff.addedText', fontSize: 'caption.fontSize', height: 20 }} />
-            <Chip label={`−${selectedFile.deletions}`} size="small" sx={{ bgcolor: 'diff.deletedBackground', color: 'diff.deletedText', fontSize: 'caption.fontSize', height: 20 }} />
+            <Tag label={`+${selectedFile.additions}`} tone="success" />
+            <Tag label={`−${selectedFile.deletions}`} tone="error" />
           </Stack>
           <Box sx={{ flex: '1 1 8px', minWidth: 8 }} />
           <IconButton label="このファイルにコメント" onClick={() => onAddComment?.({ path: selectedFile.path, side: 'new', sha: contentVersionLabel, scope: commentScope })} title="このファイルにコメント" tone="primary">
             <AddCommentOutlinedIcon sx={{ fontSize: 17 }} />
           </IconButton>
-          <ToggleButtonGroup
-            aria-label="ファイルの表示範囲"
-            exclusive
-            onChange={(_, nextMode: MockDiffDisplayMode | null) => { if (nextMode) onDisplayModeChange(nextMode) }}
-            size="small"
-            value={displayMode}
-            sx={{ flexShrink: 0, '& .MuiToggleButton-root': { borderColor: 'divider', fontSize: 'caption.fontSize', minHeight: 26, px: 0.85, py: 0.2, textTransform: 'none' }, '& .Mui-selected': { bgcolor: 'action.selected', color: 'primary.main' } }}
-          >
-            <ToggleButton aria-label="差分" value="diff">差分</ToggleButton>
-            <ToggleButton aria-label="ファイル全体" value="full">ファイル全体</ToggleButton>
-          </ToggleButtonGroup>
+          <ToggleGroup className={place.noShrink} dense label="ファイルの表示範囲" onValueChange={onDisplayModeChange} value={displayMode}>
+            <ToggleGroupItem value="diff">差分</ToggleGroupItem>
+            <ToggleGroupItem value="full">ファイル全体</ToggleGroupItem>
+          </ToggleGroup>
         </Stack>
         {displayMode === 'full' ? (
           <Stack direction={{ sm: 'row', xs: 'column' }} spacing={0.5} sx={{ alignItems: { sm: 'center' }, borderBottom: 1, borderColor: 'divider', flexShrink: 0, px: 1.5, py: 0.45 }}>

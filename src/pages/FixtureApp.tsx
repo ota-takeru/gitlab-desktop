@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import { useState } from 'react'
 
-import { StatusPill } from '../components/StatusPill'
+import { Tag } from '../ui/Tag'
 import { ClientApp } from '../features/ClientApp'
 import { installFixtureIpc, parseFixtureState } from '../mock/fixtureIpc'
 
@@ -17,7 +17,7 @@ export default function FixtureApp({ mode, onModeChange }: { mode: 'light' | 'da
     <>
       <ClientApp mode={mode} onModeChange={onModeChange} />
       <Box sx={{ bgcolor: 'background.paper', bottom: 0, pointerEvents: 'none', position: 'fixed', px: 1, py: 0.25, right: 0, zIndex: 'snackbar' }}>
-        <StatusPill label={`固定データ · GitLab未接続 · ${state}`} tone="warning" />
+        <Tag label={`固定データ · GitLab未接続 · ${state}`} tone="warning" />
       </Box>
     </>
   )

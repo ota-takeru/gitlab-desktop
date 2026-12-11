@@ -242,6 +242,7 @@
         "import:@mui/material/ButtonBase@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); that no caller relies on the null the old component returned (docs/base-ui-target-api.md)",
+      "done": "2026-12-11, PR #78 (f6d7c51): the four Buttons (the local cell, the whole MR, the commit cell, the menu before a rebase) and the two ButtonBases (the arrow that widens the range, the version tag) of MergeRequestChangesTab.tsx are Pressables, with the look in MergeRequestChangesTab.module.css, states in data attributes, pressed kept as aria-pressed, and moving values as CSS variables set on an outer element, as Pressable takes no style. The CSS holds the values that were drawn, not the sx values the theme's size small overrode. Hand rewrite, no codemod; no catalog section, as no src/ui component was added. Compared with main in Edge at 1280x840 in both themes, at rest and with the pointer on each control: the computed styles of the commit column match, but the span around the local icon is 16px tall instead of 20px with the icon in the same place, and the screenshots match but for tooltip timing and the cursor. The ui:rebaseline images differed only in noise of at most 29 levels (client-mr-changes) and a band in two dark screens this file does not draw, so that commit was dropped. The menu before a rebase does not appear in the fixtures and was not compared. The icon's -2px margin, which MUI's Button set, is kept as edge-exempt until s2-actions-internals. No caller relies on a null value.",
       "screens": true
     },
     {
@@ -261,6 +262,7 @@
         "import:@mui/material/CardActionArea@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); that no caller relies on the null the old component returned (docs/base-ui-target-api.md)",
+      "done": "2026-12-11, PRs #74 (df6727c, IconButton), #75 (c8cc94d, Button and ButtonLink), #76 (54f50cf, TextLink and Pressable) and #77 (df1c851, the remaining Button call sites): every call site of IconButton, Link and CardActionArea outside src/ui, and of Button outside src/ui and the changes tab, uses src/ui; the one import left is the theme's declare module in src/theme.ts, which s2-actions-internals removes. The codemods scripts/migration/codemods/icon-button.mjs and button.mjs printed their rewritten and hand-rewritten lists in the commit messages, and the hand rewrites were read one by one. Catalog sections catalog-icon-button, catalog-button and catalog-links were added by ui:rebaseline and looked at in both themes; tests select by role and name, not MUI classes. No existing screenshot changed: in each PR the rebuilt images differed from the committed ones by at most 2 pixels (client-settings, sidebar), and those commits were dropped. The rebuilds caught three regressions CI's comparison had passed, all fixed before merging: the tab icons grew to 18px, the discussion tab's explanation button moved left, and in #77 the rewrite had copied sx values the theme's two-class .MuiButton-sizeSmall and .MuiButton-colorPrimary rules overrode (height, padding, size, colour), so the boxes around the new links take the values that were in effect. Decisions: Button gains tone ('muted' | 'success') for ResolveToggle and the discard of a draft (target API); Pressable takes its look from the caller's className, an exception to D2 written in the target API; MUI's styles go first in the head (StyledEngineProvider injectFirst), so a CSS Modules class wins over a MUI default of the same specificity; placement uses src/ui/place.module.css. No caller relies on a null value.",
       "screens": true
     },
     {
@@ -874,6 +876,7 @@
   },
   "ceilings": {
     "import:@mui/icons-material/": 0,
+    "import:@mui/material": 1,
     "import:@mui/material/Alert": 31,
     "import:@mui/material/Autocomplete": 4,
     "import:@mui/material/Avatar": 5,
@@ -884,8 +887,8 @@
     "import:@mui/material/Card": 5,
     "import:@mui/material/CardActionArea": 0,
     "import:@mui/material/CardContent": 5,
-    "import:@mui/material/Checkbox": 6,
-    "import:@mui/material/Chip": 19,
+    "import:@mui/material/Checkbox": 1,
+    "import:@mui/material/Chip": 3,
     "import:@mui/material/CircularProgress": 1,
     "import:@mui/material/Collapse": 2,
     "import:@mui/material/CssBaseline": 0,
@@ -896,7 +899,7 @@
     "import:@mui/material/DialogTitle": 12,
     "import:@mui/material/Divider": 14,
     "import:@mui/material/Fade": 1,
-    "import:@mui/material/FormControlLabel": 7,
+    "import:@mui/material/FormControlLabel": 3,
     "import:@mui/material/IconButton": 1,
     "import:@mui/material/InputAdornment": 8,
     "import:@mui/material/InputBase": 2,
@@ -922,8 +925,8 @@
     "import:@mui/material/Tab": 1,
     "import:@mui/material/Tabs": 1,
     "import:@mui/material/TextField": 26,
-    "import:@mui/material/ToggleButton": 7,
-    "import:@mui/material/ToggleButtonGroup": 7,
+    "import:@mui/material/ToggleButton": 1,
+    "import:@mui/material/ToggleButtonGroup": 1,
     "import:@mui/material/Tooltip": 37,
     "import:@mui/material/Typography": 84,
     "import:@mui/material/locale": 1,
@@ -931,10 +934,10 @@
     "import:@mui/material/styles": 55,
     "import:@mui/material/useMediaQuery": 0,
     "pattern:anchorEl": 31,
-    "pattern:muiClass": 72,
+    "pattern:muiClass": 66,
     "pattern:muiShapedProp": 3,
-    "pattern:slotProps": 48,
-    "pattern:sx": 1226,
+    "pattern:slotProps": 47,
+    "pattern:sx": 1193,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
   }

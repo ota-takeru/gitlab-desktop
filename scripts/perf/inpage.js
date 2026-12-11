@@ -73,6 +73,8 @@
   window.__conds = {
     listShown: (id) => vis(document.querySelector(`[data-list-row="true"][data-mr-id="${id}"]`)),
     mrShown: () => vis(activeMain()?.querySelector('h1')),
+    // The MR with this title is on view.
+    mrTitled: (title) => { const h1 = activeMain()?.querySelector('h1'); return vis(h1) && h1.textContent === title },
     tabSelected: (index) => selectedTab(index) && vis(activeTabPanel()),
     // The selected tab's own content is on view: only the Changes tab holds a diff viewer.
     tabContent: (index) => {
@@ -92,9 +94,11 @@
       if (!vis(first) || !(first.querySelector('.line-action')?.getAttribute('aria-label') ?? '').startsWith(config().firstFile)) return false
       if (!first.querySelector('.hljs-keyword')) return false
       // Commits before 2026-11-05 show a diff in pages of 600 rows, with page controls labelled 行ページ
-      // (the runner uses the Japanese locale). The current code renders every row, in pieces.
+      // (the runner uses the Japanese locale). Commits from then to 2026-12-10 render every row, in pieces;
+      // later ones render only the pieces near the view, and an empty piece stands for each of the others.
       const paged = !!v.querySelector('[aria-label="行ページ"]')
-      const last = paged
+      const windowed = !!v.querySelector('.diff-chunk[data-empty]')
+      const last = paged || windowed
         ? [...v.querySelectorAll('.diff-row[data-line-index]')].at(-1)
         : v.querySelector(`.diff-row[data-line-index="${config().firstFileRows - 1}"]`)
       return !!last?.querySelector('.hljs-keyword')
@@ -104,6 +108,10 @@
 
   window.__actions = {
     clickMr: (id) => document.querySelector(`[data-list-row="true"][data-mr-id="${id}"]`).click(),
+    // Back from the open MR to the list, with the MR's back button: the first labelled button of its header.
+    back: () => activeMain().querySelector('header button[aria-label]').click(),
+    // The MR's tab in the sidebar, by its iid.
+    sidebarTab: (iid) => [...document.querySelectorAll('.MuiListItemButton-root[aria-label]')].find((el) => new RegExp(`!${iid}([^0-9]|$)`).test(el.getAttribute('aria-label'))).click(),
     tab: (index) => activeMain().querySelectorAll('[role=tab]')[index].click(),
     // Scrolls the active tab's scroller down by `px` every `interval` ms, `steps` times, as a wheel does.
     scroll: ({ steps, px, interval }) => {

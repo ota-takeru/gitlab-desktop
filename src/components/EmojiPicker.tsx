@@ -192,20 +192,32 @@ function warmGlyphs(catalog: EmojiCatalog) {
   const queue = [...byCategory.flatMap((choices) => choices.slice(0, FIRST_CELLS)), ...byCategory.flatMap((choices) => choices.slice(FIRST_CELLS))].map((choice) => choice.emoji)
   const box = document.createElement('div')
   box.setAttribute('aria-hidden', 'true')
-  box.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;white-space:pre;font-size:20px`
+  box.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;white-space:pre;font-size:20px;contain:strict`
   document.body.append(box)
+  // Each step lays the page out to measure the box, so none runs while the reader scrolls or types: the page is then
+  // often still to be laid out, and the step would do it ahead of the frame.
+  let lastActivity = 0
+  const active = () => { lastActivity = performance.now() }
+  const activity = ['scroll', 'wheel', 'pointerdown', 'keydown'] as const
+  for (const type of activity) window.addEventListener(type, active, { capture: true, passive: true })
   let next = 0
   const step = (deadline: IdleDeadline) => {
+    const quietFor = performance.now() - lastActivity
+    if (quietFor < WARM_QUIET_MS) { setTimeout(() => requestIdleCallback(step), WARM_QUIET_MS - quietFor); return }
     while (next < queue.length && deadline.timeRemaining() > 4) {
       box.textContent = queue.slice(next, next + 4).join(' ')
       void box.offsetHeight
       next += 4
     }
-    if (next < queue.length) requestIdleCallback(step)
-    else box.remove()
+    if (next < queue.length) { requestIdleCallback(step); return }
+    box.remove()
+    for (const type of activity) window.removeEventListener(type, active, { capture: true })
   }
   requestIdleCallback(step)
 }
+
+/** How long the reader has not scrolled or typed before the emoji glyphs are laid out, in milliseconds. */
+const WARM_QUIET_MS = 1000
 
 /**
  * The grid's buttons, apart from the picker so that hovering, which changes

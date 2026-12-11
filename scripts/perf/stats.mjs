@@ -54,6 +54,10 @@ export function stepMetrics(page, before, after) {
     ...frameStats(page.frames),
     // CDP gives seconds; work done in the page's main thread during the step.
     taskMs: delta('TaskDuration') * 1000,
+    // CPU time of the page's main thread and of its whole renderer process. Unlike the times above, these hardly
+    // grow when other programs take the CPU: the thread waiting for a core does not count.
+    threadMs: delta('ThreadTime') * 1000,
+    processMs: delta('ProcessTime') * 1000,
     scriptMs: delta('ScriptDuration') * 1000,
     layoutMs: delta('LayoutDuration') * 1000,
     styleMs: delta('RecalcStyleDuration') * 1000,
