@@ -1,6 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react'
 import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fadeIn } from '../ui/pane'
 import { KeepAlive } from './KeepAlive'
 import { useScreenReadiness } from './screenReadinessContext'
 
@@ -76,19 +77,20 @@ describe('revealWhenReady', () => {
     rerender(view('b', true))
     expect(screenOf(container, 'a')).not.toHaveStyle({ display: 'none' })
     expect(screenOf(container, 'b')).toHaveStyle({ opacity: '0', position: 'absolute' })
-    expect(screenOf(container, 'b')).not.toHaveStyle({ animation: 'gitlab-fade-in 150ms ease-out' })
+    expect(screenOf(container, 'b')).not.toHaveClass(fadeIn)
 
     rerender(view('b', false))
     act(() => { vi.advanceTimersToNextFrame() })
     // It fades in on top of the screen before it, so no blank pane shows between the two.
     expect(screenOf(container, 'a')).not.toHaveStyle({ display: 'none' })
     expect(screenOf(container, 'b')).not.toHaveStyle({ opacity: '0' })
-    expect(screenOf(container, 'b')).toHaveStyle({ animation: 'gitlab-fade-in 150ms ease-out', position: 'absolute' })
+    expect(screenOf(container, 'b')).toHaveClass(fadeIn)
+    expect(screenOf(container, 'b')).toHaveStyle({ position: 'absolute' })
 
     endFade(screenOf(container, 'b'))
     expect(screenOf(container, 'a')).toHaveStyle({ display: 'none' })
     expect(screenOf(container, 'b')).not.toHaveStyle({ position: 'absolute' })
-    expect(screenOf(container, 'b')).toHaveStyle({ animation: 'gitlab-fade-in 150ms ease-out' })
+    expect(screenOf(container, 'b')).toHaveClass(fadeIn)
   })
 
   it('keeps the screen before one coming back under it until its fade ends', () => {

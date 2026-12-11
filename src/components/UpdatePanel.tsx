@@ -4,15 +4,10 @@ import DownloadOutlinedIcon from '../ui/icons/DownloadOutlined'
 import ErrorOutlineRoundedIcon from '../ui/icons/ErrorOutlineRounded'
 import ScheduleRoundedIcon from '../ui/icons/ScheduleRounded'
 import WarningAmberRoundedIcon from '../ui/icons/WarningAmberRounded'
-import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
 import { Dialog, DialogBody, DialogTitle } from '../ui/Dialog'
 import { IconButton } from '../ui/IconButton'
-import Stack from '@mui/material/Stack'
 import { Tooltip } from '../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { translate } from '../i18n/i18n'
@@ -26,11 +21,13 @@ import { flushComposerBuffers } from '../features/mergeRequests/useComposerBuffe
 import { unsentItems, type UnsentTarget } from '../lib/windowSafety'
 import { useConfirm } from './feedbackContext'
 import { RelativeTime } from './RelativeTime'
-import { firstLine } from './rows'
+import { firstLine } from '../ui/rows'
+import { panelFrame } from '../ui/lines'
 import { Tag, type TagTone } from '../ui/Tag'
 import { UpdateNavButton } from './UpdateNavButton'
 import { withItems } from './withItems'
 import { Row } from './Row'
+import styles from './UpdatePanel.module.css'
 
 export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
 /** Returning to the window checks again once the last check is this old. */
@@ -288,19 +285,19 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
     <Dialog open size="fit">
       <DialogTitle>{t('common.update.installingTitle')}</DialogTitle>
       <DialogBody>
-        <Typography color="textSecondary" variant="body2">
+        <p className={styles.text1}>
           {t('common.update.installingMessage')}
-        </Typography>
+        </p>
       </DialogBody>
     </Dialog>
   ) : null
   const installButton = (size: 'small' | 'medium') => (
     <Tooltip content={t('common.update.installHint')}>
-      <Box component="span" sx={{ flexShrink: 0 }}>
+      <span className={styles.box1}>
         <Button compact={size === 'small'} disabled={isBusy} icon={size === 'medium' ? <DownloadOutlinedIcon /> : undefined} kind={size === 'small' ? 'plain' : 'primary'} onClick={() => void install()}>
           {t('common.update.restartAndUpdate')}
         </Button>
-      </Box>
+      </span>
     </Tooltip>
   )
 
@@ -308,9 +305,9 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
     // The footer keeps its height whatever shows here, so the page never shifts.
     const hiddenError = state.status === 'error' && (state === dismissedError || (state.source === 'check' && checkErrorDismissedRecently()))
     const errorNotice = (message: string, onClose: () => void) => <>
-      <Row aria-label={t('common.update.label')} component="section" spacing={0.5} sx={{ minWidth: 0 }}>
+      <Row aria-label={t('common.update.label')} component="section" spacing={0.5} className={styles.row1}>
         <WarningAmberRoundedIcon color="warning" fontSize="inherit" />
-        <Typography color="warning" noWrap role="status" sx={{ minWidth: 0 }} title={message} variant="caption">{message}</Typography>
+        <span className={styles.text2} role="status" title={message}>{message}</span>
         <IconButton label={t('common.update.closeNotice')} onClick={onClose} compact tooltip={t('common.update.close')}>
             <CloseRoundedIcon fontSize="inherit" />
           </IconButton>
@@ -322,8 +319,8 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
       if (state.download === 'failed' && state !== dismissedError) return errorNotice(state.downloadError ?? t('common.update.downloadFailed'), () => setDismissedError(state))
       const availableNotice = state.download === 'ready' ? t('common.update.noticeDownloaded', { version: String(availableVersion) }) : t('common.update.noticeAvailable', { version: String(availableVersion) })
       return <>
-        <Row aria-label={t('common.update.label')} component="section" spacing={0.5} sx={{ minWidth: 0 }}>
-          <Typography color="textSecondary" noWrap sx={{ minWidth: 0 }} title={availableNotice} variant="caption">{availableNotice}</Typography>
+        <Row aria-label={t('common.update.label')} component="section" spacing={0.5} className={styles.row1}>
+          <span className={styles.text3} title={availableNotice}>{availableNotice}</span>
           {installButton('small')}
         </Row>
         {installingDialog}
@@ -337,48 +334,48 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
 
   if (compact) {
     return <>
-      <Card component="section" aria-label={t('common.update.label')}><CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
-        <Stack spacing={0.5}>
-          <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
+      <section aria-label={t('common.update.label')} className={`${panelFrame()} ${styles.card}`}><div className={styles.content}>
+        <div className={styles.stack1}>
+          <Row spacing={1} className={styles.row2}>
             <Tag label={copy.label} tone={copy.tone} />
-            <Typography aria-live="polite" sx={{ flex: 1 }} variant="caption">{copy.title}{availableVersion ? ` · v${availableVersion}` : ''}</Typography>
+            <span aria-live="polite" className={styles.text4}>{copy.title}{availableVersion ? ` · v${availableVersion}` : ''}</span>
             {inTauri ? <Button disabled={isBusy} onClick={check}>{t('common.update.check')}</Button> : null}
             {state.status === 'available' ? installButton('small') : null}
           </Row>
-          {state.status === 'error' || state.status === 'installing' ? <Typography color="textSecondary" variant="caption">{copy.message}</Typography> : null}
-          {state.status === 'available' ? <Typography color={state.download === 'failed' ? 'warning' : 'textSecondary'} variant="caption">{downloadStatus(state)}</Typography> : null}
-        </Stack>
-      </CardContent></Card>
+          {state.status === 'error' || state.status === 'installing' ? <span className={styles.text5}>{copy.message}</span> : null}
+          {state.status === 'available' ? <span className={state.download === 'failed' ? `${styles.text5} ${styles.warningText}` : styles.text5}>{downloadStatus(state)}</span> : null}
+        </div>
+      </div></section>
       {installingDialog}
     </>
   }
 
   // The settings page: its section already carries the heading.
   return <>
-    <Stack spacing={1.5}>
+    <div className={styles.stack2}>
       <Row aria-atomic="true" aria-live="polite" align="top" spacing={1}>
-        <Box sx={firstLine('body2')}>{copy.icon}</Box>
-        <Stack sx={{ minWidth: 0 }}>
-          <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
-            <Typography sx={{ fontWeight: 600 }} variant="body2">{copy.title}</Typography>
+        <div className={firstLine('body2')}>{copy.icon}</div>
+        <div className={styles.stack3}>
+          <Row spacing={1} className={styles.row2}>
+            <p className={styles.text6}>{copy.title}</p>
             <Tag label={copy.label} tone={copy.tone} />
           </Row>
-          {state.status === 'available' ? <Typography sx={{ fontWeight: 600 }} variant="body2">v{state.update.version}</Typography> : null}
-          {state.status === 'available' ? <Typography color={state.download === 'failed' ? 'warning' : 'textSecondary'} variant="caption">{downloadStatus(state)}</Typography> : null}
-          <Typography color="textSecondary" variant="caption">{copy.message}</Typography>
-        </Stack>
+          {state.status === 'available' ? <p className={styles.text6}>v{state.update.version}</p> : null}
+          {state.status === 'available' ? <span className={state.download === 'failed' ? `${styles.text5} ${styles.warningText}` : styles.text5}>{downloadStatus(state)}</span> : null}
+          <span className={styles.text5}>{copy.message}</span>
+        </div>
       </Row>
-      {inTauri ? <Row spacing={1.5} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
-        <Typography color="textSecondary" variant="caption">{t('common.update.currentVersion', { version: currentVersion ? `v${currentVersion}` : '—' })}</Typography>
-        {lastCheckedAt ? <RelativeTime prefix={t('common.update.lastChecked')} value={new Date(lastCheckedAt).toISOString()} /> : <Typography color="textSecondary" variant="caption">{t('common.update.lastCheckedNever')}</Typography>}
+      {inTauri ? <Row spacing={1.5} className={styles.row2}>
+        <span className={styles.text5}>{t('common.update.currentVersion', { version: currentVersion ? `v${currentVersion}` : '—' })}</span>
+        {lastCheckedAt ? <RelativeTime prefix={t('common.update.lastChecked')} value={new Date(lastCheckedAt).toISOString()} /> : <span className={styles.text5}>{t('common.update.lastCheckedNever')}</span>}
       </Row> : null}
-      <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+      <Row spacing={1} className={styles.row3}>
         {inTauri ? <Button disabled={isBusy} onClick={check} kind="secondary">{t('common.update.check')}</Button> : null}
         {state.status === 'available' ? installButton('medium') : null}
       </Row>
       {state.status === 'available' ? <ReleaseNotes notes={state.update.notes} title={t('common.update.changesIn', { version: `v${state.update.version}` })} /> : null}
       {currentVersion ? <ReleaseNotes notes={CURRENT_RELEASE_NOTES} title={t('common.update.changesIn', { version: `v${currentVersion}` })} /> : null}
-    </Stack>
+    </div>
     {installingDialog}
   </>
 }
@@ -387,12 +384,12 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
 function ReleaseNotes({ notes, title }: { notes: string | null | undefined; title: string }) {
   const lines = releaseNoteLines(notes)
   if (!lines.length) return null
-  return <Stack component="section" aria-label={title} spacing={0.5}>
-    <Typography sx={{ fontWeight: 600 }} variant="body2">{title}</Typography>
-    <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-      {lines.map((line, index) => <Typography component="li" key={index} variant="body2">{line}</Typography>)}
-    </Box>
-  </Stack>
+  return <section className={styles.stack1} aria-label={title}>
+    <p className={styles.text6}>{title}</p>
+    <ul className={styles.box2}>
+      {lines.map((line, index) => <li className={styles.text7} key={index}>{line}</li>)}
+    </ul>
+  </section>
 }
 
 function downloadStatus(state: Extract<UpdateState, { status: 'available' }>): string {

@@ -1,5 +1,3 @@
-import type { CSSObject } from '@mui/material/styles'
-
 type Side = 'top' | 'right' | 'bottom' | 'left'
 
 interface LineOptions {
@@ -40,7 +38,7 @@ const lines = (sides: Side | readonly Side[], { color = 'divider', width = 1 }: 
 
 /** Lines along some edges: a divider under a header, between rows or beside a column. */
 export function hairline(sides: Side | readonly Side[] = 'bottom', { pseudo = '::after', position = true, ...options }: HairlineOptions = {}) {
-  return { ...(position ? { position: 'relative' } : {}), [`&${pseudo}`]: lines(sides, options) } as const
+  return { ...(position ? { position: 'relative' as const } : {}), [`&${pseudo}`]: lines(sides, options) } as const
 }
 
 /**
@@ -57,10 +55,10 @@ export function frame({ color = 'divider', width = 1 }: LineOptions = {}) {
  * a z-index) over an outline, so the frame is a line of its own, kept above the panel's content: the panel is
  * its own stacking context, so the line never rises above anything outside it.
  */
-export function panelFrame({ position = true, ...options }: LineOptions & { position?: boolean } = {}): CSSObject {
+export function panelFrame({ position = true, ...options }: LineOptions & { position?: boolean } = {}) {
   return {
     isolation: 'isolate',
-    ...(position ? { position: 'relative' } : {}),
+    ...(position ? { position: 'relative' as const } : {}),
     '&::after': { ...lines(['top', 'right', 'bottom', 'left'], options), zIndex: 3 },
-  }
+  } as const
 }

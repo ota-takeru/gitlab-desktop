@@ -1,12 +1,8 @@
-import Box from '@mui/material/Box'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import { gridLine } from '../theme'
-import { edgeRow } from './edges'
-import { frame, hairline } from './hairline'
-import { paneGutter } from './paneSx'
+import { frame, hairline } from '../ui/lines'
+import { edgeRow } from '../ui/rows'
 import { Bar, Row } from './Row'
+import styles from './Pane.module.css'
 
 /**
  * Heading of the list pane: title, short context and icon actions on one line.
@@ -17,33 +13,33 @@ import { Bar, Row } from './Row'
  */
 export function PaneHeader({ title, subtitle, actions, children, navigation }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children?: ReactNode; navigation?: ReactNode }) {
   const titleRef = useFullTextTitle<HTMLHeadingElement>()
-  const actionsGroup = actions ? <Row spacing={0.25} sx={{ flexShrink: 0, minHeight: 32 }}>{actions}</Row> : null
+  const actionsGroup = actions ? <Row spacing={0.25} className={styles.row1}>{actions}</Row> : null
   if (navigation) return <>
-    <Box sx={{ ...hairline('bottom'), flexShrink: 0, px: paneGutter, pt: 1.5 }}>
-      <Bar align="top" spacing={1} sx={{ minWidth: 0 }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography component="h1" sx={visuallyHiddenSx}>{title}</Typography>
+    <div className={`${hairline('bottom')} ${styles.navigationHeader}`}>
+      <Bar align="top" spacing={1} className={styles.bar1}>
+        <div className={styles.box1}>
+          <h1 className={`${styles.visuallyHidden} ${styles.hiddenHeading}`}>{title}</h1>
           {navigation}
-        </Box>
+        </div>
         {actionsGroup}
       </Bar>
-    </Box>
-    {subtitle || children ? <Box sx={{ ...hairline('bottom'), flexShrink: 0, px: paneGutter, py: 1 }}>
-      {subtitle ? <Typography color="textSecondary" component="div" variant="caption">{subtitle}</Typography> : null}
-      {children ? <Box sx={{ mt: subtitle ? 0.5 : 0 }}>{children}</Box> : null}
-    </Box> : null}
+    </div>
+    {subtitle || children ? <div className={`${hairline('bottom')} ${styles.band}`}>
+      {subtitle ? <div className={styles.text1}>{subtitle}</div> : null}
+      {children ? <div className={subtitle ? styles.belowSubtitle : undefined}>{children}</div> : null}
+    </div> : null}
   </>
   return (
-    <Box sx={{ ...hairline('bottom'), flexShrink: 0, px: paneGutter, pb: 1, pt: 1.5 }}>
-      <Bar spacing={1} sx={{ minHeight: 32, minWidth: 0 }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography component="h1" noWrap ref={titleRef} variant="h1">{title}</Typography>
-        </Box>
+    <div className={`${hairline('bottom')} ${styles.header}`}>
+      <Bar spacing={1} className={styles.bar2}>
+        <div className={styles.box1}>
+          <h1 className={styles.text2} ref={titleRef}>{title}</h1>
+        </div>
         {actionsGroup}
       </Bar>
-      {subtitle ? <Typography color="textSecondary" component="div" variant="caption">{subtitle}</Typography> : null}
-      {children ? <Box sx={{ mt: 1 }}>{children}</Box> : null}
-    </Box>
+      {subtitle ? <div className={styles.text1}>{subtitle}</div> : null}
+      {children ? <div className={styles.box2}>{children}</div> : null}
+    </div>
   )
 }
 
@@ -53,10 +49,10 @@ export function PaneHeader({ title, subtitle, actions, children, navigation }: {
  * tab indicator lies on the header's divider.
  */
 export function PaneNavigation({ heading, tabs }: { heading: ReactNode; tabs: ReactNode }) {
-  return <Box sx={{ minWidth: 0 }}>
-    <Row spacing={1.5} sx={{ minHeight: 32, minWidth: 0 }}>{heading}</Row>
-    <Box sx={{ mt: 0.5, ...edgeRow }}>{tabs}</Box>
-  </Box>
+  return <div className={styles.bar1}>
+    <Row spacing={1.5} className={styles.bar2}>{heading}</Row>
+    <div className={`${edgeRow} ${styles.tabs}`}>{tabs}</div>
+  </div>
 }
 
 /**
@@ -69,8 +65,8 @@ export function PaneNavigation({ heading, tabs }: { heading: ReactNode; tabs: Re
 export function PaneStatus({ announcement, children }: { announcement?: string | null; children?: ReactNode }) {
   const statusRef = useFullTextTitle<HTMLDivElement>()
   return <>
-    <Typography color="textSecondary" component="div" noWrap ref={statusRef} sx={{ ...hairline('bottom'), flexShrink: 0, height: 28, px: paneGutter, py: 0.5 }} variant="caption">{children}</Typography>
-    {announcement === undefined ? null : <Box aria-live="polite" sx={visuallyHiddenSx}>{announcement ?? ''}</Box>}
+    <div className={`${hairline('bottom')} ${styles.status}`} ref={statusRef}>{children}</div>
+    {announcement === undefined ? null : <div aria-live="polite" className={styles.visuallyHidden}>{announcement ?? ''}</div>}
   </>
 }
 
@@ -87,21 +83,19 @@ function useFullTextTitle<T extends HTMLElement>() {
   return ref
 }
 
-const visuallyHiddenSx = { clip: 'rect(0 0 0 0)', height: '1px', overflow: 'hidden', position: 'absolute', whiteSpace: 'nowrap', width: '1px' } as const
-
 /** Centered placeholder for an empty pane. */
 export function PaneEmpty({ icon, title, description, children }: { icon?: ReactNode; title: string; description?: ReactNode; children?: ReactNode }) {
   return (
-    <Stack spacing={1} sx={{ alignItems: 'center', color: 'text.secondary', justifyContent: 'center', minHeight: 240, px: 3, py: 6, textAlign: 'center' }}>
-      {icon ? <Box sx={{ alignItems: 'center', color: 'text.disabled', display: 'flex', fontSize: 40, mb: 0.5 }}>{icon}</Box> : null}
-      <Typography color="textPrimary" sx={{ fontWeight: 600 }} variant="body2">{title}</Typography>
-      {description ? <Typography color="textSecondary" sx={{ maxWidth: 360 }} variant="body2">{description}</Typography> : null}
+    <div className={styles.stack1}>
+      {icon ? <div className={styles.box3}>{icon}</div> : null}
+      <p className={styles.text3}>{title}</p>
+      {description ? <p className={styles.text4}>{description}</p> : null}
       {children}
-    </Stack>
+    </div>
   )
 }
 
 /** Keyboard key rendered inline in help text. */
 export function Kbd({ children }: { children: ReactNode }) {
-  return <Box component="kbd" sx={{ bgcolor: 'surface.raised', ...frame({ color: 'surface.borderStrong' }), borderRadius: 1, boxShadow: (theme) => `inset 0 -2px 0 ${theme.palette.surface.borderStrong}`, color: 'text.primary', display: 'inline-block', fontFamily: 'code.fontFamily', fontSize: 'overline.fontSize', lineHeight: gridLine(4), minWidth: 18, px: 0.5, textAlign: 'center' }}>{children}</Box>
+  return <kbd className={`${frame({ tone: 'strong' })} ${styles.kbd}`}>{children}</kbd>
 }

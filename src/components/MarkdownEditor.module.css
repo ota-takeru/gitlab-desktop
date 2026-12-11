@@ -1,0 +1,139 @@
+/* The Markdown editor (MarkdownEditor.tsx): a framed box with a sticky toolbar over the rich or the Markdown input. */
+.editor {
+  background-color: var(--surface);
+  border-radius: 4px;
+  min-width: 0;
+}
+
+.editor:focus-within {
+  --line-color: var(--primary);
+  --line-width: 2px;
+}
+
+/* The editor grows with its text, so its toolbar stays in view below the MR header. */
+.toolbar {
+  background-color: var(--surface);
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+  column-gap: 4px;
+  flex-wrap: wrap;
+  padding: 4px;
+  position: sticky;
+  top: var(--composer-sticky-top, var(--detail-header-height, 0px));
+  z-index: 1;
+}
+
+.blocked {
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  letter-spacing: var(--text-caption-spacing);
+  line-height: var(--text-caption-line);
+  padding: 4px 8px;
+}
+
+:where(.blocked) {
+  margin: 0;
+}
+
+.source {
+  position: relative;
+}
+
+/* A known user's mention reads as a link; one GitLab does not know is underlined as a mistake. */
+.mentions :global(.mention-resolved),
+.prose :global(.mention-resolved) {
+  text-decoration: underline;
+  text-decoration-color: var(--primary);
+  text-underline-offset: 2px;
+}
+
+.mentions :global(.mention-unresolved),
+.prose :global(.mention-unresolved) {
+  text-decoration: underline wavy;
+  text-decoration-color: var(--error);
+  text-underline-offset: 2px;
+}
+
+/* The Markdown input's mentions, drawn on a copy of its text behind it (the textarea's text styles are copied to it). */
+.backdrop {
+  border-color: transparent;
+  color: transparent;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  pointer-events: none;
+  position: absolute;
+  white-space: pre-wrap;
+}
+
+/*
+ * The rich input: rendered Markdown (src/ui markdownBody) on the ProseMirror element, with the editor's own rules.
+ * They are written under .rich, so they win over markdownBody's.
+ */
+.rich .prose {
+  min-height: 60px;
+  outline: none;
+  /* Over ProseMirror's own break-word: a long word or URL still breaks, as in a posted comment. */
+  overflow-wrap: anywhere;
+  padding: 8px;
+}
+
+.rich .prose :global(.mention-resolved) {
+  color: var(--primary);
+}
+
+.rich .prose :global(p.is-editor-empty:first-of-type)::before {
+  color: var(--ink-muted);
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.rich .prose ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 4px;
+}
+
+.rich .prose ul[data-type="taskList"] li {
+  align-items: flex-start; /* row-exempt: a task's checkbox sits on the first line of its text */
+  display: flex;
+  gap: 8px;
+}
+
+.rich .prose ul[data-type="taskList"] li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.rich .prose ul[data-type="taskList"] li > label {
+  line-height: 1;
+  padding-top: 4px;
+}
+
+.rich .prose ul[data-type="taskList"] li p,
+.rich .prose td p,
+.rich .prose th p {
+  margin-bottom: 0;
+  margin-top: 0;
+}
+
+.rich .prose td,
+.rich .prose th {
+  min-width: 6em;
+}
+
+.rich .prose [data-markdown-image] {
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+}
+
+.rich .prose a {
+  color: var(--primary);
+}
+
+.rich .prose :global(.selectedCell) {
+  background-color: var(--selected);
+}

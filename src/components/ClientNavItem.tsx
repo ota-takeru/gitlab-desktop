@@ -1,6 +1,4 @@
-import Box from '@mui/material/Box'
 import { Tooltip } from '../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import type { MouseEvent, ReactNode } from 'react'
 
 import type { PlacePalette } from '../theme'
@@ -19,12 +17,12 @@ export function ClientNavItem({ collapsed, disabled = false, expanded, icon, lab
   const t = useT()
   // A disabled button gets no pointer events, so the tooltip listens on a wrapper, which is also the item of the navigation list.
   return <Tooltip side="right" content={disabled ? t('common.nav.requiresConnection') : collapsed || title !== label ? title : ''}>
-    <Box component="li" sx={{ display: 'block', listStyle: 'none' }}>
+    <li className={styles.box1}>
     <Pressable aria-current={selected && expanded === undefined ? 'page' : undefined} aria-expanded={expanded} aria-haspopup={expanded === undefined ? undefined : 'dialog'} aria-label={title} className={[navItem, styles.item, collapsed ? styles.collapsed : styles.expanded, place ? styles[place] : ''].join(' ')} data-selected={selected ? 'true' : undefined} disabled={disabled} onClick={onClick}>
-      <Box sx={{ color: place ? `place.${place}` : selected ? 'primary.main' : 'inherit', display: 'inline-flex', flexShrink: 0, justifyContent: collapsed ? 'center' : 'flex-start', minWidth: collapsed ? 0 : 30, '& .MuiSvgIcon-root': { fontSize: 18 } }}>{icon}</Box>
-      {collapsed ? null : <Box sx={{ flex: '1 1 auto', m: 0, minWidth: 0 }}><Typography noWrap sx={{ display: 'block', fontWeight: selected ? 600 : 500 }} variant="body2">{label}</Typography></Box>}
-      {collapsed || !trailing ? null : <Box component="span" sx={{ alignItems: 'center', display: 'flex', flexShrink: 0, ml: 1 }}>{trailing}</Box>}
+      <div className={[styles.icon, place ? styles.placeIcon : selected ? styles.selectedIcon : ''].join(' ')}>{icon}</div>
+      {collapsed ? null : <div className={styles.box2}><p className={selected ? `${styles.label} ${styles.selectedLabel}` : styles.label}>{label}</p></div>}
+      {collapsed || !trailing ? null : <span className={styles.box3}>{trailing}</span>}
     </Pressable>
-    </Box>
+    </li>
   </Tooltip>
 }

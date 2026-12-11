@@ -1,6 +1,5 @@
 import KeyboardReturnRoundedIcon from '../ui/icons/KeyboardReturnRounded'
 import SearchRoundedIcon from '../ui/icons/SearchRounded'
-import Box from '@mui/material/Box'
 import { Tag } from '../ui/Tag'
 import { IconButton } from '../ui/IconButton'
 import { Input } from '../ui/Input'
@@ -8,6 +7,7 @@ import { useRef, useState } from 'react'
 import type { FocusEvent, KeyboardEvent, MouseEvent, RefObject } from 'react'
 
 import { Menu, MenuItem, MenuPopup } from '../ui/Menu'
+import styles from './ConditionSearchField.module.css'
 
 /** An applied condition, shown as a tag in the field: the tag opens its editor, ✕ removes it. */
 export interface ConditionTag {
@@ -83,12 +83,12 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
             open(true)
           } else if (event.key === 'Escape') setOpened(null)
         } : undefined}
-        leading={<SearchRoundedIcon sx={{ color: 'text.secondary', fontSize: 18 }} />}
-        tags={tags.length ? <Box aria-label={appliedLabel} role="group" sx={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 0.5, maxWidth: '100%', mr: 0.5, py: 0.5 }}>
+        leading={<SearchRoundedIcon className={styles.icon1} />}
+        tags={tags.length ? <div aria-label={appliedLabel} role="group" className={styles.box1}>
               {tags.map((tag) => tag.onRemove
                 ? <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} onRemove={tag.onRemove} removeLabel={tag.removeLabel ?? ''} tone="primary" />
                 : <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} />)}
-            </Box> : null}
+            </div> : null}
         trailing={<IconButton label={submitLabel} edge="end" type="submit" tooltip={submitTooltip}><KeyboardReturnRoundedIcon /></IconButton>}
         value={value}
       />

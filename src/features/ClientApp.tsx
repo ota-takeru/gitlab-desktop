@@ -686,7 +686,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
               <Box aria-label={t('app.pane.list')} component="section" data-list-pane="true" sx={{ bgcolor: 'surface.list', display: (selected && !mrRevealPending) || route === 'settings' ? 'none' : 'flex', flex: 1, flexDirection: 'column', minHeight: 0, minWidth: 0, position: 'relative', ...(selected && mrRevealPending && { inset: 0, isolation: 'isolate', position: 'absolute' }) }}>
                 {/* Under an open MR the list follows only which MR is open (for J/K) and the refresh policy.
                     A list shown for the first time shows once its saved data is read; the list before it stays until then. */}
-                <KeepAlive activeKey={route === 'settings' ? null : listScreenKey} arrivalBackground="surface.list" max={memoryConstrained ? 1 : 6} revealWhenReady renderKey={selected ? `${params.mr}:${refreshAllowed}` : undefined} sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, minWidth: 0 }}>
+                <KeepAlive activeKey={route === 'settings' ? null : listScreenKey} arrivalBackground="surface.list" max={memoryConstrained ? 1 : 6} className={styles.listScreen} revealWhenReady renderKey={selected ? `${params.mr}:${refreshAllowed}` : undefined}>
                 <QueryRefreshPolicy value={refreshAllowed}>
                 <AppErrorBoundary compact>
                 {route === 'projects' ? <ProjectView onOpenProject={openProject} onOpenProjectId={openProjectId} /> : null}
@@ -701,7 +701,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
                 </KeepAlive>
               </Box>
               {/* An MR opened for the first time shows once its saved data is read; the list or the MR before it stays until then. */}
-              <KeepAlive activeKey={selected && route !== 'settings' ? mrRefKey(selected) : null} component="main" keep={memoryConstrained ? undefined : openTabKeys} max={memoryConstrained ? 1 : 5} onRevealPendingChange={setMrRevealPending} revealWhenReady sx={{ flex: 1, minWidth: 0, overflow: 'auto' }}>
+              <KeepAlive activeKey={selected && route !== 'settings' ? mrRefKey(selected) : null} component="main" keep={memoryConstrained ? undefined : openTabKeys} max={memoryConstrained ? 1 : 5} className={styles.mrScreen} onRevealPendingChange={setMrRevealPending} revealWhenReady>
               {/* An MR with a sidebar tab keeps its data while hidden, so switching back shows it at once. */}
               {selected ? <QueryRefreshPolicy value={refreshAllowed}><QueryRetention value={selectedHasTab && !memoryConstrained ? STALE_TAB_MS : undefined}><AppErrorBoundary compact key={`${selected.projectId}:${selected.iid}`}>
                 <MergeRequestRoute

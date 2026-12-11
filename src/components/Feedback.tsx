@@ -1,5 +1,4 @@
 import CheckCircleRoundedIcon from '../ui/icons/CheckCircleRounded'
-import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import { ToastProvider, ToastViewport } from '../ui/Toast'
 import { useToastManager } from '../ui/toastContext'
@@ -8,6 +7,7 @@ import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } fr
 
 import { useT } from '../i18n/useT'
 import { FeedbackContext, type Choice, type ConfirmOptions, type Feedback, type NotifyOptions } from './feedbackContext'
+import styles from './Feedback.module.css'
 
 export type { Choice, ChoiceOptions, ConfirmOptions, NotifyOptions } from './feedbackContext'
 
@@ -55,7 +55,7 @@ function FeedbackState({ children }: { children: ReactNode }) {
       {children}
       <Dialog size="xs" onOpenChange={() => settle('cancel')} open={pending !== null}>
         <DialogTitle>{pending?.title}</DialogTitle>
-        {pending?.message ? <DialogBody><Box sx={{ color: 'text.secondary', typography: 'body2' }}><ConfirmMessage cancel={() => settle('cancel')} message={pending.message} /></Box></DialogBody> : null}
+        {pending?.message ? <DialogBody><div className={styles.box1}><ConfirmMessage cancel={() => settle('cancel')} message={pending.message} /></div></DialogBody> : null}
         <DialogActions>
           <Button autoFocus onClick={() => settle('cancel')}>{pending?.cancelLabel ?? t('common.feedback.cancel')}</Button>
           {/* The alternative gives something up, so it reads as a warning beside the main action. */}
@@ -75,13 +75,5 @@ function ConfirmMessage({ cancel, message }: { cancel: () => void; message: Conf
 
 /** The check of a milestone notice pops in while a ring spreads from it; still when the system asks for less motion. */
 function CelebrationMark() {
-  return <Box component="span" sx={{
-    display: 'inline-flex',
-    position: 'relative',
-    '@keyframes celebration-pop': { '0%': { transform: 'scale(0.3)' }, '60%': { transform: 'scale(1.2)' }, '100%': { transform: 'scale(1)' } },
-    '@keyframes celebration-ring': { '0%': { opacity: 0.7, transform: 'scale(0.6)' }, '100%': { opacity: 0, transform: 'scale(2.2)' } },
-    '& > svg': { animation: 'celebration-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both' },
-    '&::after': { animation: 'celebration-ring 600ms ease-out 120ms both', border: 2, borderColor: 'currentColor', borderRadius: '50%', content: '""', inset: 0, pointerEvents: 'none', position: 'absolute' },
-    '@media (prefers-reduced-motion: reduce)': { '& > svg, &::after': { animation: 'none' }, '&::after': { display: 'none' } },
-  }}><CheckCircleRoundedIcon fontSize="inherit" /></Box>
+  return <span className={styles.celebration}><CheckCircleRoundedIcon fontSize="inherit" /></span>
 }
