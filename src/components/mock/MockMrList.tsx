@@ -8,17 +8,17 @@ import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemText from '@mui/material/ListItemText'
+import { NavList } from '../../ui/NavList'
+import { navItem } from '../../ui/navItem'
+import { Pressable } from '../../ui/Pressable'
+import styles from './MockMrList.module.css'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../../ui/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 
-import { StatusPill, type StatusTone } from '../StatusPill'
+import { Tag, type TagTone } from '../../ui/Tag'
 import { getDiscussionCount, type MockMergeRequest } from '../../mock/fixtures'
 
 export type MrFilter = 'all' | 'open' | 'merged' | 'closed' | 'needs-review'
@@ -49,9 +49,9 @@ function stateLabel(mergeRequest: MockMergeRequest) {
   return '要レビュー'
 }
 
-function stateTone(mergeRequest: MockMergeRequest): StatusTone {
+function stateTone(mergeRequest: MockMergeRequest): TagTone {
   if (mergeRequest.state === 'merged') return 'info'
-  if (mergeRequest.state === 'closed') return 'default'
+  if (mergeRequest.state === 'closed') return 'neutral'
   if (mergeRequest.reviewState === 'approved') return 'success'
   if (mergeRequest.reviewState === 'changes-requested') return 'error'
   return 'warning'
@@ -120,12 +120,10 @@ export function MockMrList({
           sx={{ '& .MuiInputBase-root': { fontSize: 'body2.fontSize', minHeight: 36 } }}
         />
         <Tabs
-          aria-label="Merge requestの状態"
-          onChange={(_, value: MrFilter) => onFilterChange(value)}
-          scrollButtons={false}
-          sx={{ minHeight: 29, '& .MuiTab-root': { minHeight: 29, minWidth: 0, px: 0.65, fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' } }}
+          label="Merge requestの状態"
+          onValueChange={(value: MrFilter) => onFilterChange(value)}
           value={filter}
-          variant="scrollable"
+          overflow="scroll"
         >
           {filterTabs.map(({ key, label }) => (
             <Tab key={key} label={`${label} ${filterCount(allMergeRequests, key)}`} value={key} />
@@ -135,49 +133,42 @@ export function MockMrList({
       <Divider />
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 0.85, py: 0.75 }}>
         {mergeRequests.length > 0 ? (
-          <List disablePadding>
+          <NavList>
             {mergeRequests.map((mergeRequest) => {
               const discussionCount = getDiscussionCount(mergeRequest)
               return (
-                <ListItemButton
+                <Pressable
                   key={mergeRequest.id}
                   aria-current={selectedId === mergeRequest.id ? 'true' : undefined}
                   aria-label={`${mergeRequest.projectName} !${mergeRequest.iid} ${mergeRequest.title}`}
+                  className={`${navItem} ${styles.item}`}
+                  data-selected={selectedId === mergeRequest.id ? 'true' : undefined}
                   onClick={() => onSelect(mergeRequest.id)}
-                  selected={selectedId === mergeRequest.id}
-                  sx={{
-                    alignItems: 'stretch',
-                    display: 'block',
-                    mb: 0.4,
-                    px: 1,
-                    py: 1,
-                    '&.Mui-selected': { bgcolor: 'action.selected' },
-                    '&.Mui-selected:hover': { bgcolor: 'action.selected' },
-                  }}
                 >
                   <Stack spacing={0.7}>
                     <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                       <Typography color="textSecondary" noWrap sx={{ fontSize: 'caption.fontSize', maxWidth: 180 }}>
                         {mergeRequest.projectPath} · !{mergeRequest.iid}
                       </Typography>
-                      <StatusPill label={stateLabel(mergeRequest)} size="small" subtle tone={stateTone(mergeRequest)} />
+                      <Tag label={stateLabel(mergeRequest)} tone={stateTone(mergeRequest)} />
                     </Stack>
-                    <ListItemText
-                      primary={mergeRequest.title}
-                      slotProps={{
-                        primary: {
-                          sx: {
-                            display: '-webkit-box',
-                            fontSize: 'body2.fontSize',
-                            fontWeight: 700,
-                            lineHeight: 1.45,
-                            overflow: 'hidden',
-                            WebkitBoxOrient: 'vertical',
-                            WebkitLineClamp: 2,
-                          },
-                        },
-                      }}
-                    />
+                    <Box sx={{ flex: '1 1 auto', minWidth: 0, my: 0.5 }}>
+                      <Typography
+                        component="span"
+                        sx={{
+                          display: '-webkit-box',
+                          fontSize: 'body2.fontSize',
+                          fontWeight: 700,
+                          lineHeight: 1.45,
+                          overflow: 'hidden',
+                          WebkitBoxOrient: 'vertical',
+                          WebkitLineClamp: 2,
+                        }}
+                        variant="body1"
+                      >
+                        {mergeRequest.title}
+                      </Typography>
+                    </Box>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                       <Avatar sx={{ bgcolor: 'action.hover', color: 'primary.main', fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', height: 18, width: 18 }}>
                         {mergeRequest.author.initials}
@@ -201,10 +192,10 @@ export function MockMrList({
                       <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.updatedAt}</Typography>
                     </Stack>
                   </Stack>
-                </ListItemButton>
+                </Pressable>
               )
             })}
-          </List>
+          </NavList>
         ) : (
           <Paper sx={{ bgcolor: 'action.hover', mt: 1, p: 2, textAlign: 'center' }}>
             <Typography sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' }}>一致するMRがありません</Typography>

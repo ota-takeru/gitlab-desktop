@@ -12,17 +12,16 @@ import ThumbUpRoundedIcon from '../../ui/icons/ThumbUpRounded'
 import UndoRoundedIcon from '../../ui/icons/UndoRounded'
 import PushPinIcon from '../../ui/icons/PushPin'
 import PushPinOutlinedIcon from '../../ui/icons/PushPinOutlined'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
 import { TextLink } from '../../ui/TextLink'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
-import Tooltip from '../../ui/Tooltip'
+import { Tab, Tabs } from '../../ui/Tabs'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useOptimistic, useRef, useState, type ComponentProps, type ReactNode, type Ref } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -42,7 +41,6 @@ import { ReactionBar } from '../../components/ReactionBar'
 import { applyOwnReaction } from '../../lib/awardEmoji'
 import { RelativeTime } from '../../components/RelativeTime'
 import { StateIcon } from '../../components/StateIcon'
-import { StatusPill } from '../../components/StatusPill'
 import { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import { isEditableTarget, isInsideMenu } from '../../lib/eventTargets'
@@ -650,7 +648,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const noteEditBufferKey = useCallback((note: Note) => createComposerBufferKey(session, resourceId, iid, `edit:${note.id}`), [iid, resourceId, session])
 
   if (!mergeRequest) {
-    return <Stack spacing={1.5} sx={{ px: 2, py: 2 }}>{onBack ? <Button onClick={onBack} icon={<ArrowBackRoundedIcon />} className={place.alignStart}>{backLabel}</Button> : null}<Alert severity="error">{t('mergeRequest.detail.accessDenied')}</Alert></Stack>
+    return <Stack spacing={1.5} sx={{ px: 2, py: 2 }}>{onBack ? <Button onClick={onBack} icon={<ArrowBackRoundedIcon />} className={place.alignStart}>{backLabel}</Button> : null}<Alert tone="error">{t('mergeRequest.detail.accessDenied')}</Alert></Stack>
   }
 
 
@@ -1094,15 +1092,15 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
         <TabBar activeTab={activeTab} descriptionOpen={descriptionOpen} onSelectTab={setActiveTab} onStepUnresolved={stepUnresolved} onToggleDescription={() => setDescriptionOpen((open) => !open)} selectedTab={selectedTab} unresolvedCount={unresolvedCount} />
         {/* Write results stay in view under the header, wherever in a long thread the action was taken. */}
         {positionError || visibleMutationError || verificationError ? <Stack aria-live="polite" spacing={1} sx={{ pb: 1, pt: 1.5 }}>
-          {positionError ? <Alert onClose={() => setPositionError(null)} severity="warning">{positionError}</Alert> : null}
-          {visibleMutationError ? <Alert action={mutation.status === 'unknown' ? <Button kind="neutral" disabled={verifyingUnknown} onClick={() => { if (!mutation.unknownAction) void retryUnknownReceipt(); else if (verificationReady) void acknowledgeVerifiedOutcome(); else void verifyUnknownOutcome() }}>{verifyingUnknown ? t('mergeRequest.common.checking') : !mutation.unknownAction ? t('mergeRequest.unknownWrite.reloadReceipt') : verificationReady ? t('mergeRequest.unknownWrite.acknowledge') : t('mergeRequest.unknownWrite.refetch')}</Button> : undefined} onClose={mutation.status === 'unknown' ? undefined : () => setDismissedError(visibleMutationError)} severity={mutation.status === 'unknown' ? 'warning' : 'error'}>{mutation.status === 'unknown' ? verificationReady ? t('mergeRequest.unknownWrite.refetched') : t('mergeRequest.unknownWrite.locked', { action: actionLabel(mutation.unknownAction) }) : visibleMutationError.message}</Alert> : null}
-          {verificationError ? <Alert onClose={() => setVerificationError(null)} severity="error">{t('mergeRequest.unknownWrite.verifyFailed', { error: verificationError })}</Alert> : null}
+          {positionError ? <Alert onClose={() => setPositionError(null)} tone="warning">{positionError}</Alert> : null}
+          {visibleMutationError ? <Alert action={mutation.status === 'unknown' ? <Button kind="neutral" disabled={verifyingUnknown} onClick={() => { if (!mutation.unknownAction) void retryUnknownReceipt(); else if (verificationReady) void acknowledgeVerifiedOutcome(); else void verifyUnknownOutcome() }}>{verifyingUnknown ? t('mergeRequest.common.checking') : !mutation.unknownAction ? t('mergeRequest.unknownWrite.reloadReceipt') : verificationReady ? t('mergeRequest.unknownWrite.acknowledge') : t('mergeRequest.unknownWrite.refetch')}</Button> : undefined} onClose={mutation.status === 'unknown' ? undefined : () => setDismissedError(visibleMutationError)} tone={mutation.status === 'unknown' ? 'warning' : 'error'}>{mutation.status === 'unknown' ? verificationReady ? t('mergeRequest.unknownWrite.refetched') : t('mergeRequest.unknownWrite.locked', { action: actionLabel(mutation.unknownAction) }) : visibleMutationError.message}</Alert> : null}
+          {verificationError ? <Alert onClose={() => setVerificationError(null)} tone="error">{t('mergeRequest.unknownWrite.verifyFailed', { error: verificationError })}</Alert> : null}
         </Stack> : null}
       </Box>
 
       <Stack spacing={1} sx={activeTab === 'changes' ? { flex: 1, minHeight: 0, pb: 1, pt: 1, px: 2 } : { pb: 2, pt: 2, px: 2 }}>
-        {noteAwardsQuery && noteAwardsResult.error ? <Alert action={<Button kind="neutral" onClick={noteAwardsResult.refresh}>{t('mergeRequest.reactions.retry')}</Button>} severity="warning">{noteAwardsResult.data ? t('mergeRequest.reactions.refreshFailed', { error: noteAwardsResult.error.message }) : t('mergeRequest.reactions.noteLoadFailed', { error: noteAwardsResult.error.message })}</Alert> : null}
-        {noteAwardsQuery && noteAwardsResult.snapshot?.completeness === 'truncated' ? <Alert severity="info">{t('mergeRequest.reactions.truncated')}</Alert> : null}
+        {noteAwardsQuery && noteAwardsResult.error ? <Alert action={<Button kind="neutral" onClick={noteAwardsResult.refresh}>{t('mergeRequest.reactions.retry')}</Button>} tone="warning">{noteAwardsResult.data ? t('mergeRequest.reactions.refreshFailed', { error: noteAwardsResult.error.message }) : t('mergeRequest.reactions.noteLoadFailed', { error: noteAwardsResult.error.message })}</Alert> : null}
+        {noteAwardsQuery && noteAwardsResult.snapshot?.completeness === 'truncated' ? <Alert tone="info">{t('mergeRequest.reactions.truncated')}</Alert> : null}
         {/* Visited tabs stay mounted, hidden, so switching back shows them at once with their scroll, input and highlighted code.
             A tab opened for the first time shows once its saved data is read; the tab before it stays until then. */}
         {commitsResult.loaders}
@@ -1111,7 +1109,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
         <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, position: 'relative', ...(activeTab === 'changes' ? { '& > [data-screen-active="false"]': { maxHeight: '100%', overflow: 'clip' } } : {}) }}><KeepAlive activeKey={activeTab} max={memoryConstrained ? 1 : 4} revealWhenReady sx={TAB_SCREEN_SX}>
         {activeTab === 'discussion' ? <Box sx={{ width: '100%' }}><DiscussionTab settled={discussionViewSettled} placeSaved={placeSaved} openingNoteId={earliestUnreadNoteId ?? latestNoteId} openingRef={openingRef} focusNoteId={discussionViewSettled && focusNote && (focusNoteShown || focusRead === focusNote && linkedSettled) ? focusNote.noteId : undefined} detachedDiscussionId={detachedDiscussion?.id} onFocusNoteDone={onNoteFocused} projectId={resourceId} templateProjectPath={projectPath ?? undefined} iid={iid} headSha={mergeRequestHeadSha} suggestionActions={suggestionActions} renderCodeContext={renderCodeContext} onUploadAttachment={uploadAttachment} attachmentTargetKey={attachmentScope} composerKey={createComposerBufferKey(session, resourceId, iid, 'new')} replyComposer={replyComposer} currentUserId={session?.user.id ?? ''} discussions={discussions} mentionParticipants={mentionParticipants} unreadNoteIds={unreadNoteIds} onMarkRead={(notes) => workspace.markRead({ projectId: resourceId, iid }, notes)} onOpenPosition={openCommentPosition} discussionError={discussionWindow.error} older={{ error: discussionWindow.olderError?.message ?? null, hasOlder: discussionWindow.hasOlder, limitReached: discussionWindow.limitReached, loading: discussionWindow.loadingOlder, reading: discussionWindow.reading, onLoad: discussionWindow.loadOlder, onRetry: discussionWindow.retryOlder }} draftEditBufferKey={draftEditBufferKey} draftEditId={draftEditId} draftError={draftsResult.error} draftLoading={draftsResult.loading} draftNextPage={draftsResult.snapshot?.nextPage ?? null} draftPage={draftPage} draftStatuses={draftStatuses} editingNoteId={editingNoteId} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={setEditingNoteId} onPrevDraftPage={() => setDraftPage((current) => Math.max(1, current - 1))} publishingAll={publishingAll} drafts={drafts} loading={discussionWindow.loading} readingSaved={discussionWindow.readingSaved} mutationLocked={mutation.isLocked} mutationPending={mutation.isPending} onDeleteDraft={deleteDraft} onDeleteNote={deleteNote} onEditDraft={editDraft} onEditNote={editNote} onNextDraftPage={() => setDraftPage((current) => current + 1)} onPublishDraft={publishDraft} onPublishAllDrafts={publishAllDrafts} onPublishSelectedDrafts={publishSelectedDrafts} onReply={setReplyDiscussion} onResolve={resolveDiscussion} reactions={noteReactions} onAddReviewers={addReviewers} onSaveDraft={saveDraft} onSetReviewers={setReviewers} onSelectDraft={(id) => setSelectedDrafts((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onSetDraftEdit={setDraftEditId} onSubmitComment={submitComment} onCancelReply={() => setReplyDiscussion(null)} replyDiscussion={replyDiscussion} selectedDrafts={selectedDrafts} /></Box> : null}
         {activeTab === 'changes' ? <Stack spacing={1} sx={{ flex: 1, minHeight: 0 }}>
-        {drafts.length ? <Alert action={<Button kind="neutral" onClick={() => setActiveTab('discussion')}>{t('mergeRequest.drafts.publishInDiscussion')}</Button>} severity="info">{t('mergeRequest.drafts.pending', { count: drafts.length })}</Alert> : null}
+        {drafts.length ? <Alert action={<Button kind="neutral" onClick={() => setActiveTab('discussion')}>{t('mergeRequest.drafts.publishInDiscussion')}</Button>} tone="info">{t('mergeRequest.drafts.pending', { count: drafts.length })}</Alert> : null}
         <ChangesTab fileSource={session && fileSha ? { projectId: resourceId, sessionId: session.id, sha: fileSha, beforeSha: beforeFileSha, iid, projectUrl: projectUrlOf(mergeRequest.webUrl) } : undefined} threadActions={readOnlyChanges ? undefined : {
           disabled: mutation.isLocked || mutation.isPending,
           onReply: setReplyDiscussion,
@@ -1181,13 +1179,13 @@ function DiscussionTab({ settled, placeSaved, openingNoteId, openingRef, focusNo
       )}
       navigator={discussions.length ? <ThreadOutline discussions={discussions} filter={filter} olderNotLoaded={older.hasOlder} onSelect={openThread} unreadNoteIds={unreadNoteIds} /> : null}
       side={<>
-        {draftError && !drafts.length ? <Alert severity="error">{t('mergeRequest.drafts.loadFailed', { error: draftError.message })}</Alert> : null}
-        {draftError && drafts.length ? <Alert severity="warning">{t('mergeRequest.drafts.refreshFailed', { error: draftError.message })}</Alert> : null}
+        {draftError && !drafts.length ? <Alert tone="error">{t('mergeRequest.drafts.loadFailed', { error: draftError.message })}</Alert> : null}
+        {draftError && drafts.length ? <Alert tone="warning">{t('mergeRequest.drafts.refreshFailed', { error: draftError.message })}</Alert> : null}
         {(!draftLoading || drafts.length) && (!draftError || drafts.length) ? <DraftList disabled={mutationDisabled} onUploadAttachment={onUploadAttachment} draftEditBufferKey={draftEditBufferKey} draftEditId={draftEditId} mentionParticipants={mentionParticipants} drafts={drafts} nextPage={draftNextPage} page={draftPage} publishingAll={publishingAll} statuses={draftStatuses} selected={selectedDrafts} onDelete={onDeleteDraft} onEdit={onEditDraft} onNextPage={onNextDraftPage} onOpenPosition={onOpenPosition} onPrevPage={onPrevDraftPage} onPublish={onPublishDraft} onPublishAll={onPublishAllDrafts} onPublishSelected={onPublishSelectedDrafts} onSelect={onSelectDraft} onSetEdit={onSetDraftEdit} sessionId={session?.id ?? null} /> : null}
       </>}
       threads={<>
-        {discussionError && !discussions.length ? <Alert severity="error">{discussionError.message}</Alert> : null}
-        {discussionError && discussions.length ? <Alert severity="warning">{t('mergeRequest.detail.discussionRefreshFailed', { error: discussionError.message })}</Alert> : null}
+        {discussionError && !discussions.length ? <Alert tone="error">{discussionError.message}</Alert> : null}
+        {discussionError && discussions.length ? <Alert tone="warning">{t('mergeRequest.detail.discussionRefreshFailed', { error: discussionError.message })}</Alert> : null}
         {loading && !discussions.length ? <LoadingSkeleton label={t('mergeRequest.detail.discussionLoading')} readingSaved={readingSaved} variant="discussion" /> : null}
         {(!loading || discussions.length) && (!discussionError || discussions.length) ? <Box sx={threadsFade}><DiscussionList settled={settled} deferOffscreen={deferOffscreen} openingNoteId={openingNoteId} openingRef={openingRef} filter={filter} onFilterChange={setFilter} focusNoteId={focusNoteId} detachedDiscussionId={detachedDiscussionId} onFocusNoteDone={onFocusNoteDone} onUploadAttachment={uploadAttachment} projectId={projectId} iid={iid} headSha={headSha} reactions={reactions} editingNoteId={editingNoteId} mentionParticipants={mentionParticipants} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={onEditingNoteChange} older={listOlder} renderCodeContext={renderCodeContext} sessionId={session?.id ?? null} unreadNoteIds={unreadNoteIds} onMarkRead={markRead} onOpenPosition={openPosition} replyComposer={replyComposer} replyDiscussionId={replyDiscussion?.id} currentUserId={currentUserId} disabled={mutationDisabled} discussions={discussions} onDelete={deleteNote} onEdit={editNote} onReply={onReply} onResolve={resolve} suggestionActions={listSuggestionActions} /></Box> : null}
       </>}
@@ -1308,7 +1306,7 @@ export function BufferedReviewComposer({ onAddReviewers, onSetReviewers, ...prop
   const mentionedParticipants = (props.mentionParticipants ?? []).filter((user) => mentionedNames.includes(user.username.toLocaleLowerCase()))
   const onSubmitComment = (nextBody: string, thread: boolean, position?: Position) => flushBeforeSubmit(() => props.onSubmitComment(nextBody, thread, position))
   const onSaveDraft = (nextBody: string, position?: Position) => flushBeforeSubmit(() => props.onSaveDraft(nextBody, position))
-  return <Stack spacing={0.5}><ReviewComposer {...props} disabled={props.disabled || submitting} onChange={change} onDetachedAttachment={(markdown) => { appendComposerBuffer(props.bufferKey, markdown) }} onSaveDraft={onSaveDraft} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={place.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="muted">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <Typography color="textSecondary" variant="caption">{persistenceLabel}</Typography> : null}{onSetReviewers && mentionedNames.length ? <Alert action={<Row spacing={0.5}>{onAddReviewers && mentionedParticipants.length ? <Button kind="neutral" disabled={props.disabled || props.pending} onClick={() => onAddReviewers(mentionedParticipants)}>{t('mergeRequest.composer.addMentionedReviewers', { count: mentionedParticipants.length, name: `@${mentionedParticipants[0].username}` })}</Button> : null}<Button kind="neutral" onClick={onSetReviewers}>{mentionedParticipants.length ? t('mergeRequest.composer.chooseReviewers') : t('mergeRequest.composer.setReviewers')}</Button></Row>} severity="info">{t('mergeRequest.composer.noReviewers')}</Alert> : null}{error ? <Alert severity="warning">{error}</Alert> : null}{flushError ? <Alert severity="warning">{flushError}</Alert> : null}</Stack>
+  return <Stack spacing={0.5}><ReviewComposer {...props} disabled={props.disabled || submitting} onChange={change} onDetachedAttachment={(markdown) => { appendComposerBuffer(props.bufferKey, markdown) }} onSaveDraft={onSaveDraft} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={place.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="muted">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <Typography color="textSecondary" variant="caption">{persistenceLabel}</Typography> : null}{onSetReviewers && mentionedNames.length ? <Alert action={<Row spacing={0.5}>{onAddReviewers && mentionedParticipants.length ? <Button kind="neutral" disabled={props.disabled || props.pending} onClick={() => onAddReviewers(mentionedParticipants)}>{t('mergeRequest.composer.addMentionedReviewers', { count: mentionedParticipants.length, name: `@${mentionedParticipants[0].username}` })}</Button> : null}<Button kind="neutral" onClick={onSetReviewers}>{mentionedParticipants.length ? t('mergeRequest.composer.chooseReviewers') : t('mergeRequest.composer.setReviewers')}</Button></Row>} tone="info">{t('mergeRequest.composer.noReviewers')}</Alert> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</Stack>
 }
 
 
@@ -1374,17 +1372,17 @@ const HeaderRow = memo(function HeaderRow({ actionsRef, approvalChecking, approv
       {onBack ? <IconButton label={backLabel} onClick={onBack} tooltip={`${backLabel} (Esc)`}><ArrowBackRoundedIcon /></IconButton> : null}
       {/* Left: where this MR is and the icon tools for this page. Right: labelled actions. */}
       <Row spacing={0.5} sx={{ flex: '1 1 280px', minWidth: 0 }}>
-        <Box sx={{ alignItems: 'center', color: 'text.secondary', display: 'flex', fontSize: 'body2.fontSize', lineHeight: '20px', minHeight: 32, minWidth: 0, px: 1.5 }}><Tooltip title={mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })}><TextLink onClick={onOpenProject} tone="inherit" truncate>{mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })}</TextLink></Tooltip></Box>
+        <Box sx={{ alignItems: 'center', color: 'text.secondary', display: 'flex', fontSize: 'body2.fontSize', lineHeight: '20px', minHeight: 32, minWidth: 0, px: 1.5 }}><Tooltip content={mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })}><TextLink onClick={onOpenProject} tone="inherit" truncate>{mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })}</TextLink></Tooltip></Box>
         <Typography color="textSecondary" sx={{ flexShrink: 0 }} variant="body2">!{mergeRequest.iid}</Typography>
         <IconButton label={t('mergeRequest.detail.copyLink')} onClick={onCopyLink} tooltip><LinkRoundedIcon /></IconButton>
         <IconButton label={t('mergeRequest.common.openInGitLab')} onClick={onOpenInGitLab} tooltip><LaunchRoundedIcon /></IconButton>
         <IconButton label={pinned ? t('mergeRequest.common.unpin') : t('mergeRequest.common.pin')} tone={pinned ? 'primary' : undefined} onClick={onTogglePin} tooltip>{pinned ? <PushPinIcon /> : <PushPinOutlinedIcon />}</IconButton>
-        <Tooltip title={refreshing ? t('mergeRequest.common.refreshing') : t('mergeRequest.detail.refreshTooltip')}><span><IconButton label={t('mergeRequest.detail.refresh')} disabled={refreshing} onClick={onRefresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
-        {savedAt !== null ? <Tooltip title={t('mergeRequest.detail.staleTooltip')}><Typography color="textSecondary" noWrap sx={{ flexShrink: 0, pl: 0.5 }} variant="caption">{t('mergeRequest.common.savedAt', { time: savedAt })}</Typography></Tooltip> : null}
+        <Tooltip content={refreshing ? t('mergeRequest.common.refreshing') : t('mergeRequest.detail.refreshTooltip')}><span><IconButton label={t('mergeRequest.detail.refresh')} disabled={refreshing} onClick={onRefresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+        {savedAt !== null ? <Tooltip content={t('mergeRequest.detail.staleTooltip')}><Typography color="textSecondary" noWrap sx={{ flexShrink: 0, pl: 0.5 }} variant="caption">{t('mergeRequest.common.savedAt', { time: savedAt })}</Typography></Tooltip> : null}
       </Row>
       <Row spacing={1} sx={{ flexShrink: 0 }}>
-        {sessionId && notification ? <Tooltip title={notificationCount > 1 ? t('mergeRequest.detail.markOneRead', { count: notificationCount }) : t('mergeRequest.detail.markRead')}><span><MarkNotificationReadButton sessionId={sessionId} todo={notification} /></span></Tooltip> : null}
-        {mergeRequest.state !== 'opened' ? null : approvalError !== null && !approvalWriting ? <Tooltip title={t('mergeRequest.approval.loadFailed', { error: approvalError })}><span><Button disabled={retryingApprovals} onClick={onRetryApprovals} icon={<RefreshRoundedIcon />} kind="secondary">{retryingApprovals ? t('mergeRequest.approval.retrying') : t('mergeRequest.approval.retry')}</Button></span></Tooltip>
+        {sessionId && notification ? <Tooltip content={notificationCount > 1 ? t('mergeRequest.detail.markOneRead', { count: notificationCount }) : t('mergeRequest.detail.markRead')}><span><MarkNotificationReadButton sessionId={sessionId} todo={notification} /></span></Tooltip> : null}
+        {mergeRequest.state !== 'opened' ? null : approvalError !== null && !approvalWriting ? <Tooltip content={t('mergeRequest.approval.loadFailed', { error: approvalError })}><span><Button disabled={retryingApprovals} onClick={onRetryApprovals} icon={<RefreshRoundedIcon />} kind="secondary">{retryingApprovals ? t('mergeRequest.approval.retrying') : t('mergeRequest.approval.retry')}</Button></span></Tooltip>
           : <Button disabled={approvalDisabled} onClick={onToggleApproval} icon={myApproved ? <UndoRoundedIcon /> : <CheckRoundedIcon />} kind={myApproved || mergePrimary ? 'secondary' : 'primary'}>{approvalWriting === 'approve' ? t('mergeRequest.approval.approving') : approvalWriting === 'unapprove' ? t('mergeRequest.approval.revoking') : approvalChecking ? t('mergeRequest.common.checking') : myApproved ? t('mergeRequest.approval.revoke') : t('mergeRequest.approval.approve')}</Button>}
         <ConfirmScope confirm={confirm}><MergeRequestActions disabled={peopleDisabled} isReviewer={isReviewer} mergePrimary={mergePrimary} mergeRequest={mergeRequest} onOpenMerge={onOpenMerge} onRefresh={onRefreshCurrent} onRun={onRun} ref={actionsRef} /></ConfirmScope>
       </Row>
@@ -1408,11 +1406,11 @@ const TabRow = memo(function TabRow({ activeTab, descriptionOpen, onSelectTab, o
     <Bar sx={{ columnGap: 1, mt: 0.5 }}>
       <ReviewTabStrip label={t('mergeRequest.detail.tabs')} onChange={onSelectTab} value={selectedTab}>
         <Tab label={t('mergeRequest.detail.tabOverview')} value="overview" />
-        <Tab label={<Row spacing={1}><span>{t('mergeRequest.detail.tabDiscussion')}</span>{unresolvedCount > 0 ? <Chip aria-label={t('mergeRequest.detail.unresolvedCount', { count: unresolvedCount })} color="warning" label={unresolvedCount} size="small" variant="outlined" /> : null}</Row>} value="discussion" />
+        <Tab label={<Row spacing={1}><span>{t('mergeRequest.detail.tabDiscussion')}</span>{unresolvedCount > 0 ? <Tag aria-label={t('mergeRequest.detail.unresolvedCount', { count: unresolvedCount })} tone="warning" label={unresolvedCount} /> : null}</Row>} value="discussion" />
         <Tab label={t('mergeRequest.detail.tabChanges')} value="changes" />
         <Tab label={t('mergeRequest.detail.tabPipelines')} value="pipelines" />
       </ReviewTabStrip>
-      {activeTab === 'discussion' ? <Tooltip describeChild title={descriptionOpen ? t('mergeRequest.detail.hideDescription') : t('mergeRequest.detail.showDescription')}><Button aria-keyshortcuts="D" kind="neutral" pressed={descriptionOpen} className={`${place.noShrink} ${place.pushEnd}`} onClick={onToggleDescription} icon={<DescriptionOutlinedIcon />}>{t('mergeRequest.overview.description')}</Button></Tooltip> : null}
+      {activeTab === 'discussion' ? <Tooltip describes content={descriptionOpen ? t('mergeRequest.detail.hideDescription') : t('mergeRequest.detail.showDescription')}><Button aria-keyshortcuts="D" kind="neutral" pressed={descriptionOpen} className={`${place.noShrink} ${place.pushEnd}`} onClick={onToggleDescription} icon={<DescriptionOutlinedIcon />}>{t('mergeRequest.overview.description')}</Button></Tooltip> : null}
       {activeTab !== 'overview' && activeTab !== 'pipelines' && unresolvedCount > 0 ? <Box sx={{ ml: activeTab === 'discussion' ? 0 : 'auto' }}><UnresolvedThreadStepper count={unresolvedCount} onStep={onStepUnresolved} /></Box> : null}
     </Bar>
   )
@@ -1483,22 +1481,22 @@ const noAwards: AwardEmoji[] = []
 
 function ReviewTabStrip({ children, label, onChange, value }: { children: ReactNode; label: string; onChange: (tab: ReviewTab) => void; value: ReviewTab }) {
   const [shown, setShown] = useOptimistic(value)
-  return <Tabs aria-label={label} onChange={(_, next: ReviewTab) => startTransition(() => { setShown(next); onChange(next) })} sx={{ flex: '0 1 auto', minWidth: 0 }} value={shown}>{children}</Tabs>
+  return <Tabs label={label} onValueChange={(next: ReviewTab) => startTransition(() => { setShown(next); onChange(next) })} value={shown}>{children}</Tabs>
 }
 
 const MergeRequestSummary = memo(function MergeRequestSummary({ approvedBy, mergeRequest, myApproved, onCopyHeadSha, onEditPeople, onOpenMerge, peopleDisabled }: { approvedBy: GitLabUser[]; mergeRequest: MergeRequest; myApproved: boolean; onCopyHeadSha: (sha: string) => Promise<void>; onEditPeople: (field: 'assignees' | 'reviewers') => void; onOpenMerge: () => void; peopleDisabled: boolean }) {
   const t = useT()
   return <>
     <Row align="top" spacing={1} sx={{ mt: 1 }}>
-      <Tooltip enterDelay={600} title={mergeRequest.title}><Typography component="h1" sx={{ display: '-webkit-box', flex: 1, minWidth: 0, overflow: 'hidden', overflowWrap: 'anywhere', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }} variant="h1">{mergeRequest.title}</Typography></Tooltip>
+      <Tooltip delay="slow" content={mergeRequest.title}><Typography component="h1" sx={{ display: '-webkit-box', flex: 1, minWidth: 0, overflow: 'hidden', overflowWrap: 'anywhere', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }} variant="h1">{mergeRequest.title}</Typography></Tooltip>
     </Row>
     <Row sx={{ columnGap: 1.5, flexWrap: 'wrap', mt: 1, rowGap: 0.5 }}>
-      <StatusPill icon={<MergeRequestStateGlyph state={mergeRequest.state} />} label={formatMergeRequestState(mergeRequest.state)} size="small" subtle tone={mergeRequestStateTone(mergeRequest.state)} />
-      {mergeRequest.draft ? <Chip icon={<EditNoteRoundedIcon />} label={t('mergeRequest.summary.draft')} size="small" variant="outlined" /> : null}
+      <Tag icon={<MergeRequestStateGlyph state={mergeRequest.state} />} label={formatMergeRequestState(mergeRequest.state)} tone={mergeRequestStateTone(mergeRequest.state)} />
+      {mergeRequest.draft ? <Tag icon={<EditNoteRoundedIcon />} label={t('mergeRequest.summary.draft')} /> : null}
       <Typography color="textSecondary" variant="caption"><Box component="span" sx={{ color: 'text.primary' }}><GitLabUserLink user={mergeRequest.author} /></Box></Typography>
       <RelativeTime prefix={t('mergeRequest.common.updated')} value={mergeRequest.updatedAt} />
-      <Tooltip title={`${mergeRequest.sourceBranch} → ${mergeRequest.targetBranch}`}><Typography color="textSecondary" noWrap sx={{ fontFamily: 'code.fontFamily', maxWidth: '100%', minWidth: 0 }} variant="caption">{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</Typography></Tooltip>
-      {mergeRequest.headSha ? <Tooltip describeChild title={t('mergeRequest.summary.copyHeadSha')}><Chip icon={<ContentCopyRoundedIcon />} label={shortSha(mergeRequest.headSha)} onClick={() => void onCopyHeadSha(mergeRequest.headSha ?? '')} size="small" sx={{ fontFamily: 'code.fontFamily' }} variant="outlined" /></Tooltip> : null}
+      <Tooltip content={`${mergeRequest.sourceBranch} → ${mergeRequest.targetBranch}`}><Typography color="textSecondary" noWrap sx={{ fontFamily: 'code.fontFamily', maxWidth: '100%', minWidth: 0 }} variant="caption">{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</Typography></Tooltip>
+      {mergeRequest.headSha ? <Tooltip describes content={t('mergeRequest.summary.copyHeadSha')}><Tag icon={<ContentCopyRoundedIcon />} label={shortSha(mergeRequest.headSha)} mono onClick={() => void onCopyHeadSha(mergeRequest.headSha ?? '')} /></Tooltip> : null}
       {mergeRequest.pipeline ? <PipelineStatus status={mergeRequest.pipeline.status} /> : null}
       {approvedBy.length ? <StateIcon count={approvedBy.length} icon={myApproved ? <ThumbUpRoundedIcon fontSize="inherit" /> : <ThumbUpOutlinedIcon fontSize="inherit" />} label={t('mergeRequest.common.approvedBy', { count: approvedBy.length, names: formatNames(approvedBy.map((user) => user.name)) })} tone="success" /> : null}
       <MergeStatusText mergeRequest={mergeRequest} onOpen={onOpenMerge} />
@@ -1506,7 +1504,7 @@ const MergeRequestSummary = memo(function MergeRequestSummary({ approvedBy, merg
     <Row sx={{ columnGap: 1.5, flexWrap: 'wrap', mt: 0.5, rowGap: 0 }}>
       {([['assignees', 'mergeRequest.people.assigneesList'], ['reviewers', 'mergeRequest.people.reviewersList']] as const).map(([field, label]) => (
         // The label, the names and the pencil are one quiet button, so the edit action reads as part of the line.
-        <Tooltip key={field} title={field === 'assignees' ? t('mergeRequest.summary.changeAssignees') : t('mergeRequest.summary.changeReviewers')}><span><Button aria-label={t(field === 'assignees' ? 'mergeRequest.summary.editAssignees' : 'mergeRequest.summary.editReviewers', { names: mergeRequest[field]?.length ? formatNames(mergeRequest[field].map((user) => user.name)) : t('mergeRequest.common.none') })} disabled={peopleDisabled} endIcon={<EditOutlinedIcon />} onClick={() => onEditPeople(field)} kind="quiet">{t(label, { names: mergeRequest[field]?.length ? formatNames(mergeRequest[field].map((user) => user.name)) : t('mergeRequest.common.none') })}</Button></span></Tooltip>
+        <Tooltip key={field} content={field === 'assignees' ? t('mergeRequest.summary.changeAssignees') : t('mergeRequest.summary.changeReviewers')}><span><Button aria-label={t(field === 'assignees' ? 'mergeRequest.summary.editAssignees' : 'mergeRequest.summary.editReviewers', { names: mergeRequest[field]?.length ? formatNames(mergeRequest[field].map((user) => user.name)) : t('mergeRequest.common.none') })} disabled={peopleDisabled} endIcon={<EditOutlinedIcon />} onClick={() => onEditPeople(field)} kind="quiet">{t(label, { names: mergeRequest[field]?.length ? formatNames(mergeRequest[field].map((user) => user.name)) : t('mergeRequest.common.none') })}</Button></span></Tooltip>
       ))}
     </Row>
   </>

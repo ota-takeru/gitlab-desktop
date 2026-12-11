@@ -292,6 +292,7 @@
   "composer.label": "レビューコメント入力",
   "composer.commentOn": "{target} にコメント",
   "composer.addComment": "コメントを追加",
+  "composer.clearTarget": "コメント先を外す",
   "composer.body": "コメント本文",
   "composer.replyTo": "{author}に返信",
   "composer.placeholder": "Markdownでコメントを書けます",

@@ -4,15 +4,17 @@ import ForumOutlinedIcon from '../../ui/icons/ForumOutlined'
 import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import RadioButtonUncheckedRoundedIcon from '../../ui/icons/RadioButtonUncheckedRounded'
 import Box from '@mui/material/Box'
-import ListItemButton from '@mui/material/ListItemButton'
+import { navItem } from '../../ui/navItem'
+import { Pressable } from '../../ui/Pressable'
+import styles from './ThreadOutline.module.css'
 import Stack from '@mui/material/Stack'
-import Tooltip from '../../ui/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 
 import { hairline, panelFrame } from '../../components/hairline'
 import { Row } from '../../components/Row'
-import { alignTop, firstLine } from '../../components/rows'
+import { firstLine } from '../../components/rows'
 import { useT } from '../../i18n/useT'
 import type { Discussion, Note } from '../../types/gitlab'
 import { findScrollContainer } from './discussionScroll'
@@ -90,7 +92,7 @@ const GroupHeading = memo(function GroupHeading({ path }: { path: string }) {
     <Row data-outline-heading spacing={0.5} sx={{ bgcolor: 'surface.raised', minWidth: 0, position: 'sticky', pt: 1, pb: 0.25, px: 1.5, top: 0, zIndex: 1 }}>
       {path ? <InsertDriveFileOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 14 }} /> : <ForumOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 14 }} />}
       {path ? (
-        <Tooltip placement="left" title={path}>
+        <Tooltip side="left" content={path}>
           <Row spacing={0.5} sx={{ minWidth: 0 }}>
             <Typography noWrap sx={{ flexShrink: 0, fontFamily: 'code.fontFamily', fontWeight: 600, maxWidth: '100%' }} variant="caption">{path.slice(slash + 1)}</Typography>
             {/* The folder gives way first, keeping its end (the part nearest the file) in view. */}
@@ -111,14 +113,14 @@ const OutlineRow = memo(function OutlineRow({ active, onSelect, thread }: { acti
     thread.replies > 0 ? t('review.outline.replies', { count: thread.replies }) : null,
   ].filter(Boolean).join(' · ')
   return (
-    <ListItemButton
+    <Pressable
       aria-current={active ? 'location' : undefined}
+      className={`${navItem} ${styles.row}`}
       data-outline-id={thread.id}
+      data-selected={active ? 'true' : undefined}
       onClick={() => onSelect(thread.id)}
-      selected={active}
-      sx={{ ...alignTop, columnGap: 1, pl: 1.5, pr: 1, py: 0.5, position: 'relative', '&.Mui-selected::before': { bgcolor: 'primary.main', bottom: 4, content: '""', left: 0, position: 'absolute', top: 4, width: 3 } }}
     >
-      <Tooltip title={statusLabel}>
+      <Tooltip content={statusLabel}>
         <Box aria-label={statusLabel} component="span" role="img" sx={firstLine('body2')}>
           {thread.status === 'unresolved' ? <RadioButtonUncheckedRoundedIcon color="warning" sx={{ fontSize: 14 }} />
             : thread.status === 'resolved' ? <CheckCircleRoundedIcon color="success" sx={{ fontSize: 14 }} />
@@ -134,7 +136,7 @@ const OutlineRow = memo(function OutlineRow({ active, onSelect, thread }: { acti
           <Typography aria-label={t('review.outline.unread', { count: thread.unread })} component="span" role="img" sx={{ alignItems: 'center', bgcolor: 'primary.main', borderRadius: 2, color: 'primary.contrastText', display: 'inline-flex', fontWeight: 600, height: 16, justifyContent: 'center', minWidth: 16, px: 0.5 }} variant="caption">{thread.unread}</Typography>
         </Box>
       ) : null}
-    </ListItemButton>
+    </Pressable>
   )
 })
 

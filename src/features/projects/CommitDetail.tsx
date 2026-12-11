@@ -3,14 +3,14 @@ import KeyboardArrowLeftRoundedIcon from '../../ui/icons/KeyboardArrowLeftRounde
 import KeyboardArrowRightRoundedIcon from '../../ui/icons/KeyboardArrowRightRounded'
 import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { TextLink } from '../../ui/TextLink'
 import place from '../../ui/place.module.css'
 import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
-import Tooltip from '../../ui/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
@@ -96,7 +96,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
     <PaneHeader
       actions={<>
         {projectUrl ? <IconButton label={t('project.history.openInGitLab')} onClick={openInGitLab} tooltip><LaunchRoundedIcon /></IconButton> : null}
-        <Tooltip title={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={commit.loading || commit.refreshing} onClick={refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+        <Tooltip content={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={commit.loading || commit.refreshing} onClick={refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
       </>}
       navigation={navigation}
       title={commit.data?.title || t('project.history.title', { project: projectName })}
@@ -104,8 +104,8 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
       <Bar spacing={0.5}>
         <Button onClick={onBack} icon={<ArrowBackRoundedIcon />}>{t('project.history.back')}</Button>
         {newer || older ? <Row spacing={0.25} sx={{ ml: 'auto !important' }}>
-          <Tooltip title={t('project.history.newer')}><span><IconButton label={t('project.history.newer')} disabled={!newer} onClick={() => { if (newer) onSelect(newer) }}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
-          <Tooltip title={t('project.history.older')}><span><IconButton label={t('project.history.older')} disabled={!older} onClick={() => { if (older) onSelect(older) }}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
+          <Tooltip content={t('project.history.newer')}><span><IconButton label={t('project.history.newer')} disabled={!newer} onClick={() => { if (newer) onSelect(newer) }}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
+          <Tooltip content={t('project.history.older')}><span><IconButton label={t('project.history.older')} disabled={!older} onClick={() => { if (older) onSelect(older) }}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
         </Row> : null}
       </Bar>
     </PaneHeader>
@@ -119,15 +119,15 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
           <Typography color="textSecondary" variant="caption">{t('review.blame.relatedMrs')}</Typography>
           {related.data.map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => onOpenMergeRequest?.({ iid: mr.iid, projectId: mr.projectId })}>!{mr.iid} {mr.title}</TextLink>)}
         </Row> : null}
-        {openError ? <Alert severity="warning">{t('project.branches.openFailed', { message: openError })}</Alert> : null}
+        {openError ? <Alert tone="warning">{t('project.branches.openFailed', { message: openError })}</Alert> : null}
       </Stack>
       <Stack spacing={1.5} sx={{ px: paneGutter, py: 1.5 }}>
-        {diffs.snapshot?.completeness === 'truncated' ? <Alert severity="warning">{t('review.changes.truncated')}</Alert> : null}
-        {diffs.error && !diffs.data ? <Alert severity="error">{t('review.changes.diffError', { message: diffs.error.message })}</Alert> : null}
+        {diffs.snapshot?.completeness === 'truncated' ? <Alert tone="warning">{t('review.changes.truncated')}</Alert> : null}
+        {diffs.error && !diffs.data ? <Alert tone="error">{t('review.changes.diffError', { message: diffs.error.message })}</Alert> : null}
         {diffs.loading && (!diffs.data || selectionPending) ? <LoadingSkeleton label={t('review.changes.loading')} variant="changes" /> : null}
         {!diffs.loading && diffs.data && !diffList.length ? <Typography color="textSecondary" role="status" variant="body2">{t('project.history.noChanges')}</Typography> : null}
         {diffList.length && !selectionPending ? <DiffViewer allowComments={false} diffs={diffList} fileContent={file.data?.content} fileLoading={file.loading} fileSource={fileSource} key={sha} revision={sha} showMissingSelection onComment={noComment} onSelectFile={setSelectedFile} onViewChange={setView} selectedFile={selectedFile} selectedPosition={undefined} view={view} /> : null}
-        {file.error ? <Alert severity="error">{t('review.changes.fileError', { message: file.error.message })}</Alert> : null}
+        {file.error ? <Alert tone="error">{t('review.changes.fileError', { message: file.error.message })}</Alert> : null}
       </Stack>
     </Box>
   </Box>

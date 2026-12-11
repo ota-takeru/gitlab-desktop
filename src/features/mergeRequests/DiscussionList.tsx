@@ -8,14 +8,14 @@ import UnfoldMoreRoundedIcon from '../../ui/icons/UnfoldMoreRounded'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { TextLink } from '../../ui/TextLink'
-import Chip from '@mui/material/Chip'
+import { CountBadge } from '../../ui/CountBadge'
+import styles from './DiscussionList.module.css'
 import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import { keyframes } from '@mui/material/styles'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
-import Tooltip from '../../ui/Tooltip'
+import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { Fragment, memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 
@@ -388,23 +388,18 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
   return (
     <Stack ref={listRef} spacing={1.5} sx={{ overflowAnchor: 'none' }}>
       <Stack direction={{ sm: 'row', xs: 'column' }} spacing={1} sx={{ alignItems: { sm: 'center' }, flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 0.5, ...edgeRow }}>
-        <ToggleButtonGroup
-          aria-label={t('review.discussion.filter')}
+        <ToggleGroup
           disabled={paginationDisabled}
-          exclusive
-          onChange={(_, value: DiscussionFilter | null) => {
-            if (!value) return
-            updatePreservingScroll(() => setFilter(value))
-          }}
-          size="small"
+          label={t('review.discussion.filter')}
+          onValueChange={(value: DiscussionFilter) => updatePreservingScroll(() => setFilter(value))}
           value={filter}
         >
-          <ToggleButton value="all">{t('review.discussion.filter.all')}</ToggleButton>
-          <ToggleButton value="unresolved">{t('review.discussion.filter.unresolved')}</ToggleButton>
-        </ToggleButtonGroup>
+          <ToggleGroupItem value="all">{t('review.discussion.filter.all')}</ToggleGroupItem>
+          <ToggleGroupItem value="unresolved">{t('review.discussion.filter.unresolved')}</ToggleGroupItem>
+        </ToggleGroup>
         <Row spacing={0.5} sx={{ flexWrap: 'wrap' }}>
           {latestNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(latestNote)}>{t('review.discussion.latest')}</Button> : null}
-          {earliestUnreadNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(earliestUnreadNote)}>{t('review.discussion.unread')} <Chip color="primary" label={unreadNotes.length} size="small" sx={{ ml: 0.5 }} /></Button> : null}
+          {earliestUnreadNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(earliestUnreadNote)}>{t('review.discussion.unread')} <CountBadge className={styles.unreadCount} count={unreadNotes.length} label={String(unreadNotes.length)} /></Button> : null}
           {onMarkRead ? <Button disabled={disabled || unreadNotes.length === 0} onClick={() => onMarkRead(loadedCommentNotes.map(({ note }) => note))}>{t('review.discussion.markRead')}</Button> : null}
         </Row>
       </Stack>
@@ -544,7 +539,7 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
           <Row spacing={1} sx={{ flex: '1 1 auto', minWidth: 0 }}>
             {position ? <InsertDriveFileOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 16 }} /> : <ForumOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 16 }} />}
             {/* A long path gives way with an ellipsis (full path in the tooltip) rather than run under the controls. */}
-            {position && positionLabel ? <Tooltip describeChild title={positionLabel}>{onOpenPosition ? (
+            {position && positionLabel ? <Tooltip describes content={positionLabel}>{onOpenPosition ? (
               <Box component="span" sx={{ alignItems: 'center', display: 'flex', flex: '0 1 auto', fontFamily: 'code.fontFamily', fontSize: 'body2.fontSize', fontWeight: 500, lineHeight: '20px', minHeight: 32, minWidth: 0, px: 1.5 }}>
                 <TextLink
                   aria-label={t('review.discussion.goToDiff', { place: positionLabel })}
@@ -555,7 +550,7 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
               </Box>
             ) : <Typography color="textSecondary" noWrap sx={{ flex: '0 1 auto', fontFamily: 'code.fontFamily', minWidth: 0 }} variant="caption">{positionLabel}</Typography>}</Tooltip> : <Typography color="textSecondary" sx={{ flexShrink: 0 }} variant="caption">{t('review.discussion.overview')}</Typography>}
             {position && position.headSha !== headSha && headSha && sessionId && projectId ? <CommentChangeStatus headSha={headSha} iid={iid} position={position} projectId={projectId} sessionId={sessionId} /> : null}
-            {isCollapsed && firstNote ? <Tooltip describeChild title={plainExcerpt(firstNote.body, 300)}><Typography color="textSecondary" noWrap sx={{ flex: '1 1 0', minWidth: 0 }} variant="caption">— {firstNote.author.name}: {plainExcerpt(firstNote.body, 80)}</Typography></Tooltip> : null}
+            {isCollapsed && firstNote ? <Tooltip describes content={plainExcerpt(firstNote.body, 300)}><Typography color="textSecondary" noWrap sx={{ flex: '1 1 0', minWidth: 0 }} variant="caption">— {firstNote.author.name}: {plainExcerpt(firstNote.body, 80)}</Typography></Tooltip> : null}
           </Row>
           <Row spacing={1} sx={{ flexShrink: 0 }}>
             {canResolve ? <ResolveToggle disabled={disabled} onToggle={(resolve) => void onResolve(discussion, resolve).then((ok) => { if (ok) setCollapsedThreads((current) => ({ ...current, [discussion.id]: resolve })) })} resolved={resolved} /> : null}

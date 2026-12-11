@@ -1,0 +1,29 @@
+/* The places of the mock screens' navigation (MockSidebar.tsx). */
+.item {
+  min-height: 36px;
+  padding: 0 8px;
+}
+
+.item[data-selected] {
+  color: var(--primary);
+}
+
+/* The catalog entry at the foot keeps its height in the column and the muted text colour, selected too. */
+.catalog,
+.catalog[data-selected] {
+  color: var(--ink-muted);
+  flex: 0 0 auto;
+}
+
+/* Collapsed or in a narrow window, the icon alone sits in the middle. */
+.collapsed {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+@media (max-width: 1100px) {
+  .item {
+    justify-content: center;
+    padding-inline: 0;
+  }
+}

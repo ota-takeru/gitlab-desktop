@@ -1,8 +1,8 @@
 import AddReactionOutlinedIcon from '../ui/icons/AddReactionOutlined'
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
+import { ToggleChip } from '../ui/ToggleChip'
 import { IconButton } from '../ui/IconButton'
-import Tooltip from '../ui/Tooltip'
+import { Tooltip } from '../ui/Tooltip'
 import { useState } from 'react'
 
 import { useT } from '../i18n/useT'
@@ -60,39 +60,29 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
       const emoji = emojiForName(group.name, catalog)
       const names = group.users.map((user) => user.name).join(t('common.list.separator'))
       const isSending = pending?.name === group.name && !pending.accepted
-      return <Tooltip describeChild key={group.name} title={group.mine ? t('common.reactions.clickToRemove', { names }) : t('common.reactions.clickToAdd', { names })}>
-        <Chip
-          aria-busy={isSending || undefined}
+      return <Tooltip describes key={group.name} content={group.mine ? t('common.reactions.clickToRemove', { names }) : t('common.reactions.clickToAdd', { names })}>
+        <ToggleChip
           aria-label={t('common.reactions.chip', { emoji, count: group.users.length })}
-          aria-pressed={group.mine}
-          clickable
-          color={group.mine ? 'primary' : 'default'}
+          busy={isSending}
           disabled={disabled}
           label={<>
             {/* A custom emoji without a glyph stays as its `:name:` text, at text size. */}
             <Box aria-hidden component="span" sx={emoji.startsWith(':') ? { fontSize: 'body2.fontSize' } : { fontSize: 18, lineHeight: gridLine(5) }}>{emoji}</Box>
             <Box aria-hidden component="span" sx={{ fontSize: 'body2.fontSize', fontVariantNumeric: 'tabular-nums' }}>{group.users.length}</Box>
           </>}
-          onClick={() => toggle(group.name, !group.mine)}
-          size="small"
-          sx={reactionChipSx}
-          variant="outlined"
+          onPressedChange={(pressed) => toggle(group.name, pressed)}
+          pressed={group.mine}
+          reaction
         />
       </Tooltip>
     })}
-    <Tooltip title={t('common.reactions.add')}>
+    <Tooltip content={t('common.reactions.add')}>
       <span>
         <IconButton aria-haspopup="dialog" label={t('common.reactions.addTo', { label })} disabled={disabled} onClick={(event) => setAnchor(event.currentTarget)}>
           <AddReactionOutlinedIcon fontSize="small" />
         </IconButton>
       </span>
     </Tooltip>
-    <EmojiPicker anchorEl={anchor} label={label} mine={mine} onClose={() => setAnchor(null)} onPick={choose} />
+    <EmojiPicker anchor={anchor} label={label} mine={mine} onClose={() => setAnchor(null)} onPick={choose} />
   </Row>
 }
-
-/** As GitLab's reaction buttons: the emoji at control size, not the chip's 11px text, with the count beside it. */
-const reactionChipSx = {
-  height: 28,
-  '& .MuiChip-label': { alignItems: 'center', columnGap: 0.5, display: 'inline-flex', lineHeight: gridLine(5) },
-} as const

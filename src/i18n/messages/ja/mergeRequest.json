@@ -252,6 +252,7 @@
   "titleDialog.saved": "タイトルを変更しました",
   "labelsDialog.title": "ラベルを編集",
   "labelsDialog.label": "ラベル",
+  "labelsDialog.remove": "{name} を外す",
   "labelsDialog.placeholder": "ラベル名で検索",
   "labelsDialog.loadFailed": "ラベル候補を取得できませんでした",
   "labelsDialog.hint": "追加・削除したラベルだけを送るので、他の人が同時に付けたラベルは残ります。",

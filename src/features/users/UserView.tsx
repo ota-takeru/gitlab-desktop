@@ -1,9 +1,9 @@
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
+import alertPlace from '../../ui/alertPlace.module.css'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
-import Tooltip from '../../ui/Tooltip'
+import { Tab, Tabs } from '../../ui/Tabs'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo } from 'react'
 
@@ -28,12 +28,12 @@ export function UserNavigation({ onTabChange, sessionId, status, tab, user }: { 
     heading={<>
       <GitLabUserAvatar sessionId={sessionId} size={24} user={user} />
       {/* Name and username share one baseline. */}
-      <Tooltip title={`${user.name} @${user.username}`}><Row spacing={1} sx={{ flexShrink: 1, minWidth: 0 }}>
+      <Tooltip content={`${user.name} @${user.username}`}><Row spacing={1} sx={{ flexShrink: 1, minWidth: 0 }}>
         <Typography component="div" noWrap sx={{ minWidth: 0 }} variant="h1">{user.name || user.username}</Typography>
         <Typography color="textSecondary" component="div" noWrap sx={{ flexShrink: 0 }} variant="caption">@{user.username}{status ? ` · ${status}` : ''}</Typography>
       </Row></Tooltip>
     </>}
-    tabs={<Tabs aria-label={t('user.tabs.label')} onChange={(_, value: UserTab) => onTabChange(value)} scrollButtons="auto" value={tab} variant="scrollable">
+    tabs={<Tabs label={t('user.tabs.label')} onValueChange={(value: UserTab) => onTabChange(value)} value={tab} overflow="scroll">
       <Tab label={t('user.tabs.mergeRequests')} value="mrs" />
       <Tab label={t('user.tabs.projects')} value="projects" />
     </Tabs>}
@@ -60,13 +60,13 @@ export function UserView({ initialParams, onOpenMergeRequest, onOpenProject, onO
   if (!user) return <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
     <PaneHeader title={`@${username}`} />
     {result.loading ? <PaneStatus announcement={t('user.loading')}>{t('user.loading')}</PaneStatus>
-      : result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('user.retry')}</Button>} severity="error" sx={{ m: 1.5 }}>{result.error.message}</Alert>
+      : result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('user.retry')}</Button>} tone="error" className={alertPlace.margin12}>{result.error.message}</Alert>
       : result.snapshot ? <PaneEmpty description={t('user.notFound.description')} title={t('user.notFound.title')} /> : null}
   </Box>
   const status = result.stale ? t('user.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) }) : result.refreshing ? t('user.status.refreshing') : undefined
   const navigation = <UserNavigation onTabChange={onTabChange} sessionId={session?.id} status={status} tab={tab} user={user} />
   return <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
-    {result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('user.retry')}</Button>} severity="warning" sx={{ m: 1.5 }}>{t('user.refreshFailed', { message: result.error.message })}</Alert> : null}
+    {result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('user.retry')}</Button>} tone="warning" className={alertPlace.margin12}>{t('user.refreshFailed', { message: result.error.message })}</Alert> : null}
     {tab === 'projects'
       ? <ProjectView key={user.id} navigation={navigation} onOpenProject={onOpenProject} onOpenProjectId={onOpenProjectId} user={user} />
       : <MergeRequestList author={user} initialParams={initialParams} navigation={navigation} onOpenMergeRequest={onOpenMergeRequest} onSearchStateChange={onSearchStateChange} recentMrId={recentMrId} selected={selected} />}

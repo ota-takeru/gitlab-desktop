@@ -3,7 +3,7 @@ import CallSplitRoundedIcon from '../ui/icons/CallSplitRounded'
 import DoNotDisturbAltRoundedIcon from '../ui/icons/DoNotDisturbAltRounded'
 import HelpOutlineRoundedIcon from '../ui/icons/HelpOutlineRounded'
 import Box from '@mui/material/Box'
-import Tooltip from '../ui/Tooltip'
+import { Tooltip } from '../ui/Tooltip'
 
 import { useLocale } from '../i18n/useT'
 import { formatMergeRequestState } from '../lib/format'
@@ -28,7 +28,7 @@ export function MergeRequestStateIcon({ state }: { state: string }) {
   const opened = state === 'opened' || state === 'open'
   const color = opened ? 'success.main' : state === 'merged' ? 'secondary.main' : 'text.secondary'
   return (
-    <Tooltip title={label}>
+    <Tooltip content={label}>
       <Box aria-label={label} component="span" role="img" sx={{ color, display: 'inline-flex', fontSize: 16 }}><MergeRequestStateGlyph state={state} /></Box>
     </Tooltip>
   )

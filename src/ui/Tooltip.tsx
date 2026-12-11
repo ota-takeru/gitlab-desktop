@@ -1,68 +1,127 @@
-import MuiTooltip, { type TooltipProps } from '@mui/material/Tooltip'
-import { isValidElement, useCallback, useId, useLayoutEffect, useRef, type ElementType, type SyntheticEvent, type ReactElement, type Ref } from 'react'
+import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
+import { type ReactElement, type ReactNode, useEffect, useId, useState } from 'react'
 
-export type { TooltipProps }
+import { type Align, type Side } from './overlayPlace'
+import styles from './Tooltip.module.css'
 
 /*
- * MUI's Tooltip, with the same props, that does not render again when its trigger mounts or when the screen it is on is
- * hidden or shown.
- *
- * MUI's Tooltip keeps its trigger's node in state, through the trigger's ref. So each Tooltip, and its trigger, rendered
- * a second time as it mounted. And a screen KeepAlive hides stays in the page, but React detaches its refs and attaches
- * them again when it shows, so every Tooltip on the screen rendered again each time a tab or a merge request was
- * switched: 300 to 1,900 renders a switch in the render audit of 2026-12-11. Here MUI gets the node only when the pointer,
- * the focus or a touch first reaches the trigger, or when the caller opens the Tooltip, and again only when it changes.
+ * A tooltip on its child, which is rendered as the trigger (docs/base-ui-target-api.md, Tooltip): Base UI's Tooltip.
  */
-export default function Tooltip({ children, id, ...props }: TooltipProps) {
-  const ownId = useId()
-  const tooltipId = id ?? ownId
-  const trigger = (isValidElement(children) ? children : <span>{children}</span>) as ReactElement<Record<string, unknown>>
-  // The trigger's own props go to MUI, which joins its handlers and class with them, as it does with a plain trigger.
-  return <MuiTooltip id={tooltipId} {...props}><HeldTrigger {...trigger.props} opened={props.open === true} tooltipId={tooltipId} trigger={trigger} /></MuiTooltip>
+
+export interface TooltipProps {
+  /** Nothing, or an empty text, shows no tooltip. */
+  content: ReactNode
+  /** The trigger. It must take a ref. */
+  children: ReactElement
+  side?: Side
+  align?: Align
+  /** `slow` waits 600 ms, for a tooltip that only repeats a cut-off text. */
+  delay?: 'normal' | 'slow'
+  /** The content describes the trigger (`aria-describedby`) instead of naming it (`aria-label`). */
+  describes?: boolean
+  /** The distance from the trigger in px, along `side`; negative moves it closer. */
+  sideOffset?: number
+  /** Up to 640 px or 80% of the window wide, for a long path. */
+  wide?: boolean
+  /**
+   * When the page scrolls under a still pointer, the tooltip passes at once to the trigger that is now under the
+   * pointer, and does not move with its own trigger. For the rows of a long list, such as the file paths.
+   */
+  scrollHandoff?: boolean
 }
 
-type Handler = ((event: SyntheticEvent) => void) | undefined
-type HeldTriggerProps = Record<string, unknown> & {
-  onFocus?: Handler
-  onMouseOver?: Handler
-  onTouchStart?: Handler
-  opened: boolean
-  ref?: Ref<Element>
-  tooltipId: string
-  trigger: ReactElement<Record<string, unknown>>
+// The gap MUI's Tooltip kept from its trigger.
+const GAP = 14
+
+export function Tooltip({ content, children, side = 'bottom', align = 'center', delay = 'normal', describes, sideOffset = 0, wide, scrollHandoff }: TooltipProps) {
+  const handoff = useScrollHandoff(scrollHandoff === true)
+  const popupId = useId()
+  const [ownOpen, setOwnOpen] = useState(false)
+  // An empty tooltip keeps its trigger in place, so the trigger is not mounted again when the content comes back.
+  const empty = content === '' || content === null || content === undefined || content === false
+  const open = !empty && (scrollHandoff ? handoff.open : ownOpen)
+  // As MUI's Tooltip did: a text names the trigger, other content names it while shown, and `describes` describes it.
+  // The trigger's own aria-label comes first, as the props of the child win over the trigger's.
+  const nameProps = empty ? null : describes
+    ? { 'aria-describedby': open ? popupId : undefined }
+    : typeof content === 'string' ? { 'aria-label': content } : { 'aria-labelledby': open ? popupId : undefined }
+  const popupNames = [styles.popup, wide && styles.wide, scrollHandoff && handoff.scrolled && styles.instant, scrollHandoff && handoff.scrolled && !open && styles.hidden]
+  return (
+    <BaseTooltip.Root
+      disabled={empty}
+      disableHoverablePopup
+      onOpenChange={(next) => {
+        if (!scrollHandoff) setOwnOpen(next)
+        else if (next) handoff.show()
+        else handoff.hide()
+      }}
+      open={open}
+    >
+      <BaseTooltip.Trigger
+        closeDelay={0}
+        delay={delay === 'slow' ? 600 : 350}
+        render={children}
+        {...nameProps}
+        {...(scrollHandoff ? { 'data-scroll-tooltip': handoff.id } : null)}
+      />
+      <BaseTooltip.Portal>
+        <BaseTooltip.Positioner
+          align={align}
+          // A scroll hands the tooltip to the row under the pointer, so it does not follow its own row away.
+          disableAnchorTracking={scrollHandoff}
+          className={styles.positioner}
+          side={side}
+          sideOffset={GAP + sideOffset}
+        >
+          <BaseTooltip.Popup className={popupNames.filter(Boolean).join(' ')} id={popupId} role="tooltip">{content}</BaseTooltip.Popup>
+        </BaseTooltip.Positioner>
+      </BaseTooltip.Portal>
+    </BaseTooltip.Root>
+  )
 }
 
-function HeldTrigger({ onFocus, onMouseOver, onTouchStart, opened, ref: toTooltip, tooltipId, trigger, ...props }: HeldTriggerProps) {
-  const toTrigger = (trigger.props as { ref?: Ref<Element> }).ref
-  const attached = useRef<Element | null>(null)
-  const passed = useRef<Element | null>(null)
-  const pass = useCallback(() => {
-    if (!attached.current || attached.current === passed.current) return
-    passed.current = attached.current
-    setRef(toTooltip, attached.current)
-  }, [toTooltip])
-  const attach = useCallback((node: Element | null) => {
-    setRef(toTrigger, node)
-    attached.current = node
-    if (node) {
-      // A trigger drawn as a new node while MUI has the old one gives MUI the new one.
-      if (passed.current) pass()
-    } else if (passed.current && document.getElementById(tooltipId)) {
-      // A hidden screen's node stays in the page and comes back as it was, so MUI is not told. A Tooltip open on it is
-      // closed, as MUI closes it when its trigger goes, rather than left over the screen that shows instead.
-      passed.current = null
-      setRef(toTooltip, null)
-    }
-  }, [pass, toTooltip, toTrigger, tooltipId])
-  useLayoutEffect(() => {
-    if (opened) pass()
-  }, [opened, pass])
-  // The trigger drawn again with MUI's props (its own among them, see Tooltip), as cloneElement would.
-  const Trigger = trigger.type as ElementType
-  return <Trigger {...props} onFocus={(event: SyntheticEvent) => { pass(); onFocus?.(event) }} onMouseOver={(event: SyntheticEvent) => { pass(); onMouseOver?.(event) }} onTouchStart={(event: SyntheticEvent) => { pass(); onTouchStart?.(event) }} ref={attach} />
+/** Each scroll-handoff tooltip on screen, by the id its trigger carries, told by a scroll whether the pointer is now on it. */
+const triggers = new Map<string, (open: boolean) => void>()
+let pointer: { x: number; y: number } | undefined
+let shown: string | undefined
+
+const trackPointer = (event: PointerEvent) => { pointer = { x: event.clientX, y: event.clientY } }
+const forgetPointer = (event: PointerEvent) => { if (!event.relatedTarget) pointer = undefined }
+// A scroll moves the rows but sends no pointer events until it ends, so the trigger under the pointer is looked up here.
+const followPointer = () => {
+  if (!pointer) return
+  const hit = document.elementFromPoint(pointer.x, pointer.y)?.closest<HTMLElement>('[data-scroll-tooltip]')?.dataset.scrollTooltip
+  if (hit === shown) return
+  if (shown) triggers.get(shown)?.(false)
+  shown = hit && triggers.has(hit) ? hit : undefined
+  if (shown) triggers.get(shown)?.(true)
 }
 
-function setRef(ref: Ref<Element> | undefined, node: Element | null) {
-  if (typeof ref === 'function') ref(node)
-  else if (ref) ref.current = node
+function register(id: string, show: (open: boolean) => void) {
+  if (triggers.size === 0) {
+    document.addEventListener('pointermove', trackPointer, { capture: true, passive: true })
+    document.addEventListener('pointerout', forgetPointer, { capture: true, passive: true })
+    document.addEventListener('scroll', followPointer, { capture: true, passive: true })
+  }
+  triggers.set(id, show)
+  return () => {
+    triggers.delete(id)
+    if (shown === id) shown = undefined
+    if (triggers.size > 0) return
+    pointer = undefined
+    document.removeEventListener('pointermove', trackPointer, { capture: true })
+    document.removeEventListener('pointerout', forgetPointer, { capture: true })
+    document.removeEventListener('scroll', followPointer, { capture: true })
+  }
+}
+
+function useScrollHandoff(enabled: boolean) {
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  // Shown or hidden by a scroll, the tooltip comes and goes at once, keeping up with the rows passing under the pointer.
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => enabled ? register(id, (next) => { setScrolled(true); setOpen(next) }) : undefined, [enabled, id])
+  const show = () => { shown = id; setScrolled(false); setOpen(true) }
+  const hide = () => { if (shown === id) shown = undefined; setOpen(false) }
+  return { hide, id, open, scrolled, show }
 }

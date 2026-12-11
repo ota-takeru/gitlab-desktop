@@ -1,0 +1,47 @@
+/*
+ * Tag with wrap: the label wraps onto more lines, and the frame is an outline, so the taller box stays on the grid.
+ * The classes are doubled to outrank the chip look's, whichever module loads first.
+ */
+.wrap.wrap {
+  border: 0;
+  height: auto;
+  min-width: 0;
+}
+
+.wrapLabel.wrapLabel {
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.mono.mono {
+  font-family: var(--font-code);
+}
+
+/* The remove glyph after the label: 16px, faint until pointed at. */
+.removeIcon {
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  cursor: pointer;
+  flex-shrink: 0;
+  height: 16px;
+  /* edge-exempt grid-exempt: the label's padding ends under the glyph, and 3px inside the 1px frame is 4px from the edge, as MUI's Chip placed it */
+  margin: 0 3px 0 -4px;
+  width: 16px;
+}
+
+.removeIcon.neutralRemove {
+  color: color-mix(in srgb, var(--ink) 26%, transparent);
+}
+
+.removeIcon:hover {
+  color: currentColor;
+}
+
+.removeIcon.neutralRemove:hover {
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+/* A filled chip has no border, so its glyph sits 1px further in. */
+.removeIcon.filledRemove {
+  margin-inline-end: 4px;
+}

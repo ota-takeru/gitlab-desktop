@@ -9,16 +9,13 @@ import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import styles from './MockReviewPane.module.css'
-import Chip from '@mui/material/Chip'
+import { Tag, type TagTone } from '../../ui/Tag'
 import Collapse from '@mui/material/Collapse'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../../ui/Tabs'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
-
-import { StatusPill, type StatusTone } from '../StatusPill'
 import { getDiscussionCount, type MockMergeRequest } from '../../mock/fixtures'
 import { getMockCommitsForMergeRequest } from '../../mock/commits'
 import type { MockCommentOptions, MockReviewActions } from '../../mock/reviewTypes'
@@ -63,9 +60,9 @@ function stateLabel(mergeRequest: MockMergeRequest) {
   return '要レビュー'
 }
 
-function stateTone(mergeRequest: MockMergeRequest): StatusTone {
+function stateTone(mergeRequest: MockMergeRequest): TagTone {
   if (mergeRequest.state === 'merged') return 'info'
-  if (mergeRequest.state === 'closed') return 'default'
+  if (mergeRequest.state === 'closed') return 'neutral'
   if (mergeRequest.reviewState === 'approved') return 'success'
   if (mergeRequest.reviewState === 'changes-requested') return 'error'
   return 'warning'
@@ -128,7 +125,7 @@ export function MockReviewPane({
           )}
           <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>·</Typography>
           <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>!{mergeRequest.iid}</Typography>
-          <StatusPill label={stateLabel(mergeRequest)} size="small" subtle tone={stateTone(mergeRequest)} />
+          <Tag label={stateLabel(mergeRequest)} tone={stateTone(mergeRequest)} />
           <Box sx={{ flex: 1 }} />
           <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.updatedAt}</Typography>
         </Stack>
@@ -161,19 +158,18 @@ export function MockReviewPane({
             <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</Typography>
             <Typography color="textDisabled" sx={{ display: { xs: 'none', sm: 'block' }, fontSize: 'caption.fontSize' }}>·</Typography>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-              {mergeRequest.labels.map((label) => <Chip key={label} label={label} size="small" variant="outlined" sx={{ fontSize: 'caption.fontSize', height: 22 }} />)}
+              {mergeRequest.labels.map((label) => <Tag key={label} label={label} />)}
             </Stack>
           </Stack>
         </Collapse>
         <Tabs
-          aria-label="MR詳細タブ"
-          onChange={(_, value: ReviewTab) => onSelectTab(value)}
-          sx={{ minHeight: 38, mt: 1.25, '& .MuiTab-root': { minHeight: 38, minWidth: 0, mr: 2.5, px: 0, fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' } }}
+          label="MR詳細タブ"
+          onValueChange={(value: ReviewTab) => onSelectTab(value)}
           value={activeTab}
         >
-          <Tab icon={<ForumOutlinedIcon sx={{ fontSize: 16 }} />} iconPosition="start" label={`議論 ${discussionCount}`} value="discussion" />
-          <Tab icon={<AccountTreeOutlinedIcon sx={{ fontSize: 16 }} />} iconPosition="start" label={`変更 ${mergeRequest.files.length}`} value="changes" />
-          <Tab icon={<CodeOutlinedIcon sx={{ fontSize: 16 }} />} iconPosition="start" label="概要" value="overview" />
+          <Tab icon={<ForumOutlinedIcon sx={{ fontSize: 16 }} />} label={`議論 ${discussionCount}`} value="discussion" />
+          <Tab icon={<AccountTreeOutlinedIcon sx={{ fontSize: 16 }} />} label={`変更 ${mergeRequest.files.length}`} value="changes" />
+          <Tab icon={<CodeOutlinedIcon sx={{ fontSize: 16 }} />} label="概要" value="overview" />
         </Tabs>
       </Box>
 
@@ -219,7 +215,7 @@ export function MockReviewPane({
                   <Typography component="h2" sx={{ fontSize: 14, fontWeight: 700 }}>レビューの議論</Typography>
                   <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.25 }}>解決・返信の状態もこの画面で確認できます。</Typography>
                 </Box>
-                <Chip icon={<CheckCircleOutlineOutlinedIcon />} label={`解決済み ${resolvedIds.length}`} size="small" variant="outlined" sx={{ fontSize: 'caption.fontSize' }} />
+                <Tag icon={<CheckCircleOutlineOutlinedIcon />} label={`解決済み ${resolvedIds.length}`} />
               </Stack>
               <MockDiscussionList
                 currentUserHandle="@otata"
@@ -285,7 +281,7 @@ function OverviewContent({
             <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</Typography>
             <Typography color="textDisabled" sx={{ display: { xs: 'none', sm: 'block' }, fontSize: 'caption.fontSize' }}>·</Typography>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-              {mergeRequest.labels.map((label) => <Chip key={label} label={label} size="small" variant="outlined" sx={{ fontSize: 'caption.fontSize', height: 22 }} />)}
+              {mergeRequest.labels.map((label) => <Tag key={label} label={label} />)}
             </Stack>
           </Stack>
         </Paper>

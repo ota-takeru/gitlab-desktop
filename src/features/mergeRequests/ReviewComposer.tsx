@@ -2,21 +2,19 @@ import AddCommentRoundedIcon from '../../ui/icons/AddCommentRounded'
 import AttachFileRoundedIcon from '../../ui/icons/AttachFileRounded'
 import DifferenceOutlinedIcon from '../../ui/icons/DifferenceOutlined'
 import SendRoundedIcon from '../../ui/icons/SendRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
-import Chip from '@mui/material/Chip'
-import Checkbox from '@mui/material/Checkbox'
-import FormControlLabel from '@mui/material/FormControlLabel'
+import { Checkbox } from '../../ui/Checkbox'
+import place from '../../ui/place.module.css'
+import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Tooltip from '../../ui/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { frame } from '../../components/hairline'
 import { MarkdownEditor, type MarkdownEditorHandle, type MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
-import { gridLine } from '../../theme'
 import { attachmentErrorMessage, MAX_GITLAB_ATTACHMENT_BYTES } from '../../lib/attachments'
 import type { GitLabUser, Position } from '../../types/gitlab'
 import { positionLabel } from './diffLineThreads'
@@ -197,7 +195,7 @@ export function ReviewComposer({
       <Stack spacing={1}>
         {replyDiscussionId ? null : <Row spacing={0.5} sx={{ flexWrap: 'wrap', minWidth: 0, rowGap: 0.5 }}>
           <Typography sx={{ fontWeight: 600 }} variant="body2">{inlineTarget ? t('review.composer.commentOn', { target: targetLabel }) : t('review.composer.addComment')}</Typography>
-          {targetPosition && !inlineTarget ? <Chip disabled={targetControlsDisabled} label={targetLabel} onDelete={() => { if (!uploadingRef.current) onClearPosition() }} size="small" sx={composerChipSx} variant="outlined" /> : null}
+          {targetPosition && !inlineTarget ? <Tag disabled={targetControlsDisabled} label={targetLabel} onRemove={() => { if (!uploadingRef.current) onClearPosition() }} removeLabel={t('review.composer.clearTarget')} wrap /> : null}
         </Row>}
         <MarkdownEditor
           {...mentionEditorProps}
@@ -213,14 +211,14 @@ export function ReviewComposer({
           toolbarEnd={onUploadAttachment || suggestionLines !== undefined || templateProjectPath ? <>
             {templateProjectPath ? <TemplateMenu disabled={controlsDisabled} onInsert={(content) => editorRef.current?.insertBlock(content)} query={{ kind: 'commentTemplates', projectPath: templateProjectPath }} /> : null}
             {suggestionLines !== undefined ? (
-              <Tooltip title={suggestionHint}>
+              <Tooltip content={suggestionHint}>
                 <span>
                   <Button disabled={controlsDisabled || !suggestionLines} onClick={insertSuggestion} icon={<DifferenceOutlinedIcon />}>{t('review.composer.suggestion.insert')}</Button>
                 </span>
               </Tooltip>
             ) : null}
             {onUploadAttachment ? (
-            <Tooltip title={t('review.composer.attach.tooltip')}>
+            <Tooltip content={t('review.composer.attach.tooltip')}>
               <span>
                 <IconButton label={uploading ? t('review.composer.attach.uploading') : t('review.composer.attach.button')} disabled={targetControlsDisabled} fileInput={{
                   'aria-label': t('review.composer.attach.input'),
@@ -239,20 +237,20 @@ export function ReviewComposer({
           value={value}
         />
         {uploading ? <Typography aria-live="polite" color="textSecondary" variant="caption">{t('review.composer.attach.uploadingNotice')}</Typography> : null}
-        {attachmentError ? <Alert onClose={() => setAttachmentError(null)} severity="error">{attachmentError}</Alert> : null}
-        {suggestionError ? <Alert onClose={() => setSuggestionError(null)} severity="warning">{suggestionError}</Alert> : null}
+        {attachmentError ? <Alert onClose={() => setAttachmentError(null)} tone="error">{attachmentError}</Alert> : null}
+        {suggestionError ? <Alert onClose={() => setSuggestionError(null)} tone="warning">{suggestionError}</Alert> : null}
         {mentionPopup}
         <Row spacing={1} sx={{ flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 1 }}>
           <Row spacing={1} sx={{ flex: '1 1 auto', flexWrap: 'wrap', minWidth: 0, rowGap: 0.5 }}>
             {/* Line comments always start a resolvable thread. */}
-            {!replyDiscussionId && !targetPosition ? <FormControlLabel control={<Checkbox checked={thread} disabled={controlsDisabled} onChange={(event) => setThread(event.target.checked)} size="small" />} label={t('review.composer.thread')} sx={{ mr: 0 }} /> : null}
+            {!replyDiscussionId && !targetPosition ? <Checkbox checked={thread} className={place.noEndMargin} disabled={controlsDisabled} label={t('review.composer.thread')} onCheckedChange={setThread} /> : null}
             {uploading ? null : <Typography color="textSecondary" variant="caption">{t('review.composer.shortcuts')}</Typography>}
           </Row>
           <Row spacing={1} sx={{ flexShrink: 0, ml: 'auto' }}>
-            {replyDiscussionId || inlineTarget ? <Tooltip title={t('review.composer.closeTooltip')}><span><Button disabled={targetControlsDisabled} onClick={() => { if (!uploadingRef.current) close() }}>{t('review.composer.close')}</Button></span></Tooltip> : null}
+            {replyDiscussionId || inlineTarget ? <Tooltip content={t('review.composer.closeTooltip')}><span><Button disabled={targetControlsDisabled} onClick={() => { if (!uploadingRef.current) close() }}>{t('review.composer.close')}</Button></span></Tooltip> : null}
             {/* GitLab's two actions: keep it in the pending review, or publish it now. */}
-            <Tooltip title={t('review.composer.addToReviewTooltip')}><span><Button disabled={targetControlsDisabled || !value.trim()} onClick={() => void submit('draft')} icon={<AddCommentRoundedIcon />} kind="secondary">{t('review.composer.addToReview')}</Button></span></Tooltip>
-            <Tooltip title={t('review.composer.postNowTooltip')}><span><Button disabled={targetControlsDisabled || !value.trim()} onClick={() => void submit('comment')} icon={<SendRoundedIcon />} kind="secondary">
+            <Tooltip content={t('review.composer.addToReviewTooltip')}><span><Button disabled={targetControlsDisabled || !value.trim()} onClick={() => void submit('draft')} icon={<AddCommentRoundedIcon />} kind="secondary">{t('review.composer.addToReview')}</Button></span></Tooltip>
+            <Tooltip content={t('review.composer.postNowTooltip')}><span><Button disabled={targetControlsDisabled || !value.trim()} onClick={() => void submit('comment')} icon={<SendRoundedIcon />} kind="secondary">
               {uploading ? t('review.composer.attach.uploading') : pending || submitting ? t('review.composer.sending') : replyDiscussionId ? t('review.composer.reply') : t('review.composer.post')}
             </Button></span></Tooltip>
           </Row>
@@ -263,12 +261,3 @@ export function ReviewComposer({
 }
 
 const EMPTY_USERS: GitLabUser[] = []
-
-const composerChipSx = {
-  border: 0,
-  ...frame({ color: 'surface.borderStrong' }),
-  height: 'auto',
-  maxWidth: '100%',
-  minWidth: 0,
-  '& .MuiChip-label': { lineHeight: gridLine(5), overflowWrap: 'anywhere', py: 0, whiteSpace: 'normal' },
-}

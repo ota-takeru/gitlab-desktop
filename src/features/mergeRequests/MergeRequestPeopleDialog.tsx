@@ -1,15 +1,12 @@
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Autocomplete from '@mui/material/Autocomplete'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { useT } from '../../i18n/useT'
 import type { GitLabUser, UsersQuery } from '../../types/gitlab'
@@ -29,7 +26,6 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
   participants?: GitLabUser[]
 }) {
   const t = useT()
-  const titleId = useId()
   const { session } = useConnection()
   const [selected, setSelected] = useState<GitLabUser[]>(current)
   const [searchText, setSearchText] = useState('')
@@ -68,9 +64,9 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
   }
 
   return (
-    <Dialog aria-labelledby={titleId} fullWidth maxWidth="sm" onClose={saving ? undefined : onClose} open={open}>
-      <DialogTitle id={titleId}>{t('mergeRequest.people.title', { label })}</DialogTitle>
-      <DialogContent>
+    <Dialog dismissible={!saving} onOpenChange={onClose} open={open}>
+      <DialogTitle>{t('mergeRequest.people.title', { label })}</DialogTitle>
+      <DialogBody>
         <Stack spacing={1} sx={{ pt: 0.5 }}>
           <Autocomplete<GitLabUser, true, false, false>
             disabled={busy}
@@ -95,9 +91,9 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
           />
           {self && !selected.some((user) => user.id === self.id) ? <Button disabled={busy} onClick={() => setSelected((users) => [...users, self])} className={place.alignStart}>{t('mergeRequest.people.addSelf')}</Button> : null}
           <Typography color="textSecondary" variant="caption">{t('mergeRequest.people.limitNote')}</Typography>
-          {failed ? <Alert severity="error">{t('mergeRequest.people.saveFailed', { label })}</Alert> : null}
+          {failed ? <Alert tone="error">{t('mergeRequest.people.saveFailed', { label })}</Alert> : null}
         </Stack>
-      </DialogContent>
+      </DialogBody>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
         <Button disabled={busy || unchanged} onClick={() => void save()} kind="primary">{saving ? t('mergeRequest.people.saving') : t('mergeRequest.people.save')}</Button>

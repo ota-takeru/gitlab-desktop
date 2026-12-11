@@ -4,18 +4,13 @@ import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
 import LoginRoundedIcon from '../../ui/icons/LoginRounded'
 import LogoutRoundedIcon from '../../ui/icons/LogoutRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import Divider from '@mui/material/Divider'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import Radio from '@mui/material/Radio'
-import RadioGroup from '@mui/material/RadioGroup'
+import { Radio, RadioGroup } from '../../ui/Radio'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
@@ -188,7 +183,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             </Row>
             {tokenFormOpen ? <Stack component="form" noValidate onSubmit={(event) => { event.preventDefault(); void handleTokenRefresh() }} spacing={1.5}>
               <Typography color="textSecondary" variant="body2">{t('connection.token.updateDescription', { username: session.user.username })}</Typography>
-              {validation ? <Alert onClose={() => setValidation(null)} severity="warning">{validation}</Alert> : null}
+              {validation ? <Alert onClose={() => setValidation(null)} tone="warning">{validation}</Alert> : null}
               <TextField
                 autoComplete="off"
                 autoFocus
@@ -236,9 +231,9 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             </Box>
           </Row>
           {status === 'unsupported' ? (
-            <Alert severity="warning">{t('connection.connect.unsupported')}</Alert>
+            <Alert tone="warning">{t('connection.connect.unsupported')}</Alert>
           ) : null}
-          {validation ? <Alert onClose={() => setValidation(null)} severity="warning">{validation}</Alert> : null}
+          {validation ? <Alert onClose={() => setValidation(null)} tone="warning">{validation}</Alert> : null}
           {error && !glabDialogOpen ? <ConnectionError error={error.message} /> : null}
           <Stack component="form" noValidate onSubmit={(event) => { event.preventDefault(); void handleSubmit() }} spacing={1.5}>
             <Button
@@ -283,29 +278,26 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
         </Stack>
       </Box>
       <Dialog
-        aria-labelledby="glab-connections-title"
-        fullWidth
-        maxWidth="sm"
-        onClose={() => { if (!glabConnecting) setGlabDialogOpen(false) }}
+        onOpenChange={() => { if (!glabConnecting) setGlabDialogOpen(false) }}
         open={glabDialogOpen}
       >
-        <DialogTitle id="glab-connections-title">{t('connection.glab.dialogTitle')}</DialogTitle>
-        <DialogContent dividers>
+        <DialogTitle>{t('connection.glab.dialogTitle')}</DialogTitle>
+        <DialogBody dividers>
           <Stack spacing={1.5} sx={{ pt: 0.5 }}>
             <Typography color="textSecondary" variant="body2">{t('connection.glab.dialogDescription')}</Typography>
             {glabListLoading ? <Typography aria-live="polite" color="textSecondary" role="status" variant="body2">{t('connection.glab.loading')}</Typography> : null}
-            {glabNoConnections ? <Alert severity="info">{t('connection.glab.none')}</Alert> : null}
-            {glabListError ? <Alert severity="warning">{glabListError}</Alert> : null}
+            {glabNoConnections ? <Alert tone="info">{t('connection.glab.none')}</Alert> : null}
+            {glabListError ? <Alert tone="warning">{glabListError}</Alert> : null}
             {glabTargets.length > 0 ? <RadioGroup
-              aria-label={t('connection.glab.targetsLabel')}
-              onChange={(event) => setSelectedGlabTarget(event.target.value)}
+              label={t('connection.glab.targetsLabel')}
+              onValueChange={setSelectedGlabTarget}
               value={selectedGlabTarget}
             >
-              {glabTargets.map((target) => <FormControlLabel control={<Radio disabled={glabConnecting} />} key={target} label={<Typography sx={{ overflowWrap: 'anywhere' }} variant="body2">{target}</Typography>} value={target} />)}
+              {glabTargets.map((target) => <Radio disabled={glabConnecting} key={target} label={target} value={target} />)}
             </RadioGroup> : null}
             {glabConnectAttempted && error ? <ConnectionError error={error.message} /> : null}
           </Stack>
-        </DialogContent>
+        </DialogBody>
         <DialogActions>
           <Button disabled={glabConnecting} onClick={() => setGlabDialogOpen(false)}>{t('connection.cancel')}</Button>
           <Button
@@ -331,7 +323,7 @@ function ConnectionValue({ label, value }: { label: string; value: string }) {
 }
 
 function ConnectionError({ error }: { error: string }) {
-  return <Alert severity="error">{error}</Alert>
+  return <Alert tone="error">{error}</Alert>
 }
 
 function isHttpsUrl(value: string): boolean {

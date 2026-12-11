@@ -1,0 +1,14 @@
+/*
+ * ToggleChip with reaction: as GitLab's reaction buttons, the emoji at control size with the count beside it.
+ * The classes are doubled to outrank the chip look's, whichever module loads first.
+ */
+.reaction.reaction {
+  height: 28px;
+}
+
+.reactionLabel.reactionLabel {
+  align-items: center;
+  column-gap: 4px;
+  display: inline-flex;
+  line-height: 20px;
+}

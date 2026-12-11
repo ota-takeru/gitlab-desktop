@@ -5,15 +5,15 @@ import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import KeyboardArrowRightOutlinedIcon from '../../ui/icons/KeyboardArrowRightOutlined'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../../ui/Tag'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemText from '@mui/material/ListItemText'
+import { navItem } from '../../ui/navItem'
+import { Pressable } from '../../ui/Pressable'
+import styles from './MockDiffView.module.css'
 import Stack from '@mui/material/Stack'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
+import place from '../../ui/place.module.css'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
@@ -234,29 +234,25 @@ export function MockDiffView({ files, discussions, selectedPath, onSelectPath, o
           <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>{files.length}</Typography>
         </Stack>
         <Divider />
-        <List disablePadding sx={{ p: 0.6 }}>
+        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0.6, position: 'relative' }}>
           {files.map((file) => (
-            <ListItemButton
+            <Pressable
               key={file.path}
               aria-current={file.path === selectedFile.path ? 'true' : undefined}
               aria-label={`変更ファイル ${file.path}`}
+              className={`${navItem} ${styles.file}`}
+              data-selected={file.path === selectedFile.path ? 'true' : undefined}
               onClick={() => onSelectPath(file.path)}
-              selected={file.path === selectedFile.path}
-              sx={{ alignItems: 'start', px: 0.8, py: 0.8, '@media (max-width: 1100px)': { display: 'inline-flex', mr: 0.5, verticalAlign: 'top', width: 220 } }}
             >
               <InsertDriveFileOutlinedIcon sx={{ color: 'text.secondary', fontSize: 15, mr: 0.7, mt: 0.15 }} />
-              <ListItemText
-                primary={file.path.split('/').pop()}
-                secondary={`${file.additions}追加 · ${file.deletions}削除`}
-                slotProps={{
-                  primary: { sx: { fontSize: 'caption.fontSize', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
-                  secondary: { sx: { color: 'text.secondary', fontSize: 'caption.fontSize', mt: 0.2 } },
-                }}
-              />
+              <Box sx={{ flex: '1 1 auto', minWidth: 0, my: 0.75 }}>
+                <Typography component="span" sx={{ display: 'block', fontSize: 'caption.fontSize', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} variant="body1">{file.path.split('/').pop()}</Typography>
+                <Typography color="textSecondary" sx={{ color: 'text.secondary', display: 'block', fontSize: 'caption.fontSize', mt: 0.2 }} variant="body2">{`${file.additions}追加 · ${file.deletions}削除`}</Typography>
+              </Box>
               <KeyboardArrowRightOutlinedIcon sx={{ color: 'text.disabled', fontSize: 15, mt: 0.15 }} />
-            </ListItemButton>
+            </Pressable>
           ))}
-        </List>
+        </Box>
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
@@ -265,24 +261,17 @@ export function MockDiffView({ files, discussions, selectedPath, onSelectPath, o
             {selectedFile.path}
           </Typography>
           <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <Chip label={`+${selectedFile.additions}`} size="small" sx={{ bgcolor: 'diff.addedBackground', color: 'diff.addedText', fontSize: 'caption.fontSize', height: 20 }} />
-            <Chip label={`−${selectedFile.deletions}`} size="small" sx={{ bgcolor: 'diff.deletedBackground', color: 'diff.deletedText', fontSize: 'caption.fontSize', height: 20 }} />
+            <Tag label={`+${selectedFile.additions}`} tone="success" />
+            <Tag label={`−${selectedFile.deletions}`} tone="error" />
           </Stack>
           <Box sx={{ flex: '1 1 8px', minWidth: 8 }} />
           <IconButton label="このファイルにコメント" onClick={() => onAddComment?.({ path: selectedFile.path, side: 'new', sha: contentVersionLabel, scope: commentScope })} title="このファイルにコメント" tone="primary">
             <AddCommentOutlinedIcon sx={{ fontSize: 17 }} />
           </IconButton>
-          <ToggleButtonGroup
-            aria-label="ファイルの表示範囲"
-            exclusive
-            onChange={(_, nextMode: MockDiffDisplayMode | null) => { if (nextMode) onDisplayModeChange(nextMode) }}
-            size="small"
-            value={displayMode}
-            sx={{ flexShrink: 0, '& .MuiToggleButton-root': { borderColor: 'divider', fontSize: 'caption.fontSize', minHeight: 26, px: 0.85, py: 0.2, textTransform: 'none' }, '& .Mui-selected': { bgcolor: 'action.selected', color: 'primary.main' } }}
-          >
-            <ToggleButton aria-label="差分" value="diff">差分</ToggleButton>
-            <ToggleButton aria-label="ファイル全体" value="full">ファイル全体</ToggleButton>
-          </ToggleButtonGroup>
+          <ToggleGroup className={place.noShrink} dense label="ファイルの表示範囲" onValueChange={onDisplayModeChange} value={displayMode}>
+            <ToggleGroupItem value="diff">差分</ToggleGroupItem>
+            <ToggleGroupItem value="full">ファイル全体</ToggleGroupItem>
+          </ToggleGroup>
         </Stack>
         {displayMode === 'full' ? (
           <Stack direction={{ sm: 'row', xs: 'column' }} spacing={0.5} sx={{ alignItems: { sm: 'center' }, borderBottom: 1, borderColor: 'divider', flexShrink: 0, px: 1.5, py: 0.45 }}>

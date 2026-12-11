@@ -1,10 +1,10 @@
-import MuiIconButton from '@mui/material/IconButton'
-import Tooltip from './Tooltip'
+import { Button as BaseButton } from '@base-ui/react/button'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
+import styles from './IconButton.module.css'
+import { Tooltip } from './Tooltip'
 
 /*
- * A button that shows only an icon (docs/base-ui-target-api.md, IconButton). For now it is MUI's IconButton
- * inside (D4 of docs/base-ui-migration.md): this step changes the call sites, s2-actions-internals the inside.
+ * A button that shows only an icon (docs/base-ui-target-api.md, IconButton): Base UI's Button, with src/ui's Tooltip.
  */
 
 type NativeProps = Omit<ComponentPropsWithRef<'button'>, 'aria-label' | 'aria-pressed' | 'children' | 'color' | 'style' | 'type'>
@@ -19,7 +19,7 @@ export interface IconButtonProps extends NativeProps {
   tone?: 'primary'
   /** Sets `aria-pressed`, for a button that toggles. */
   pressed?: boolean
-  /** Pulls the button out by its own inset, toward that end of a field's adornment. */
+  /** Pulls the button 3 px toward that end of a field's adornment. */
   edge?: 'start' | 'end'
   /** 24 px, for a caption row or a tab; an icon that inherits the font size is 16 px. */
   compact?: boolean
@@ -30,16 +30,20 @@ export interface IconButtonProps extends NativeProps {
   fileInput?: Omit<ComponentPropsWithRef<'input'>, 'hidden' | 'type'>
 }
 
-const compactSx = { fontSize: 16, height: 24, width: 24, '--edge-inset': '4px' }
-// grid-exempt: a floating button sits over the content, placed by its caller, so its frame moves no row.
-const floatingSx = { bgcolor: 'surface.raised', border: 1, borderColor: 'divider', boxShadow: 2, '&:hover': { bgcolor: 'surface.raised' } }
-
-export function IconButton({ label, tooltip, tone, pressed, compact, floating, fileInput, children, ...props }: IconButtonProps) {
+export function IconButton({ label, tooltip, tone, pressed, edge, compact, floating, fileInput, type = 'button', className, children, ...props }: IconButtonProps) {
+  const names = [styles.root, tone === 'primary' && styles.primary, compact && styles.compact, !compact && floating && styles.floating, edge === 'start' && styles.edgeStart, edge === 'end' && styles.edgeEnd, className]
   const button = (
-    <MuiIconButton aria-label={label} aria-pressed={pressed} color={tone ?? 'default'} component={fileInput ? 'label' : 'button'} sx={compact ? compactSx : floating ? floatingSx : undefined} {...props}>
+    <BaseButton
+      aria-label={label}
+      aria-pressed={pressed}
+      className={names.filter(Boolean).join(' ')}
+      data-frameless=""
+      {...(fileInput ? { nativeButton: false, render: <label /> } : { type })}
+      {...props}
+    >
       {children}
       {fileInput ? <input hidden type="file" {...fileInput} /> : null}
-    </MuiIconButton>
+    </BaseButton>
   )
-  return tooltip === undefined ? button : <Tooltip title={tooltip === true ? label : tooltip}>{button}</Tooltip>
+  return tooltip === undefined ? button : <Tooltip content={tooltip === true ? label : tooltip}>{button}</Tooltip>
 }

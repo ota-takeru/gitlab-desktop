@@ -33,6 +33,13 @@ function fileRow(path: string): RegExp {
   return new RegExp(`^${path.replace(/[.*+?^${}()|[\]\\/]/gu, '\\$&')}(、|$)`, 'u')
 }
 
+/** A mouse resting on a tooltip's trigger: Base UI's Tooltip opens on mouseenter from a mouse, then a resting pointer. */
+function hover(trigger: Element) {
+  fireEvent.pointerEnter(trigger, { pointerType: 'mouse' })
+  fireEvent.mouseEnter(trigger)
+  fireEvent.mouseMove(trigger)
+}
+
 /** The path in the file heading. */
 const shownPath = () => document.querySelector('bdi')?.textContent
 
@@ -180,17 +187,17 @@ describe('DiffViewer', () => {
     expect(getComputedStyle(folders).whiteSpace).toBe('nowrap')
     expect(getComputedStyle(name).whiteSpace).toBe('nowrap')
     expect(Number(getComputedStyle(folders).flexShrink)).toBeGreaterThan(Number(getComputedStyle(name).flexShrink))
-    fireEvent.mouseOver(shown)
+    hover(shown.parentElement!)
     expect((await screen.findByRole('tooltip')).textContent).toBe(path)
     fireEvent.mouseLeave(shown.parentElement!)
     await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
     // The list's rows show the whole path on hover too, anywhere on the row, and no browser tooltip beside it.
     const row = screen.getByRole('button', { hidden: true, name: fileRow(path) })
     expect(row).not.toHaveAttribute('title')
-    fireEvent.mouseOver(row)
+    hover(row)
     expect((await screen.findByRole('tooltip')).textContent).toBe(path)
     // A scroll brings another row under the pointer, and the tooltip goes to it rather than following the row away.
-    const next = screen.getAllByRole('button', { hidden: true }).find((button) => button !== row && button.closest('[data-path-tooltip]') === button)!
+    const next = screen.getAllByRole('button', { hidden: true }).find((button) => button !== row && button.closest('[data-scroll-tooltip]') === button)!
     const elementFromPoint = vi.fn(() => next)
     Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: elementFromPoint })
     try {

@@ -4,15 +4,10 @@ import HistoryOutlinedIcon from '../../ui/icons/HistoryOutlined'
 import SendOutlinedIcon from '../../ui/icons/SendOutlined'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
-import Checkbox from '@mui/material/Checkbox'
-import Chip from '@mui/material/Chip'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogContentText from '@mui/material/DialogContentText'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Checkbox } from '../../ui/Checkbox'
+import { Tag } from '../../ui/Tag'
+import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import Divider from '@mui/material/Divider'
-import FormControlLabel from '@mui/material/FormControlLabel'
 import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -101,9 +96,9 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
         レビューを送信 ({pending.length})
       </Button>
 
-      <Dialog fullWidth maxWidth="sm" onClose={closeDialog} open={open}>
-        <DialogTitle sx={{ pb: 1 }}>レビューを送信 ({pending.length})</DialogTitle>
-        <DialogContent dividers>
+      <Dialog onOpenChange={closeDialog} open={open}>
+        <DialogTitle>レビューを送信 ({pending.length})</DialogTitle>
+        <DialogBody dividers>
           <Stack spacing={1.25}>
             <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>
               保留中のコメントをまとめて確認してから送信するモックです。GitLabへは送信されません。
@@ -115,7 +110,7 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
                 <Stack spacing={0.7}>
                   <Stack direction="row" spacing={0.6} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                     <Stack direction="row" spacing={0.6} sx={{ alignItems: 'center', minWidth: 0 }}>
-                      <Chip label={item.kind === 'thread' ? 'スレッド' : 'コメント'} size="small" sx={{ fontSize: 'caption.fontSize', height: 22 }} variant="outlined" />
+                      <Tag label={item.kind === 'thread' ? 'スレッド' : 'コメント'} />
                       <Typography color="textSecondary" component="code" title={target} variant="code" sx={{ fontSize: 'caption.fontSize', maxWidth: '100%', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                         {target}
                       </Typography>
@@ -141,25 +136,21 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
             })}
             <Divider />
             <TextField fullWidth label="レビュー概要（任意）" minRows={2} multiline onChange={(event) => setSummary(event.target.value)} placeholder="今回のレビューについて一言…" value={summary} />
-            <FormControlLabel
-              control={<Checkbox checked={approve} onChange={(event) => setApprove(event.target.checked)} size="small" />}
-              label="このレビューを承認として送信"
-              sx={{ '& .MuiFormControlLabel-label': { fontSize: 'body2.fontSize' }, m: 0 }}
-            />
+            <Checkbox checked={approve} label="このレビューを承認として送信" onCheckedChange={setApprove} />
           </Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 2, py: 1 }}>
+        </DialogBody>
+        <DialogActions>
           <Button compact danger onClick={() => setDiscardOpen(true)}>レビューを破棄</Button>
           <Button className={place.pushEnd} compact onClick={closeDialog}>戻る</Button>
           <Button disabled={!pending.length || Boolean(editingId)} onClick={publish} kind="primary" compact icon={<SendOutlinedIcon />}>レビューを送信シミュレーション</Button>
         </DialogActions>
       </Dialog>
 
-      <Dialog fullWidth maxWidth="xs" onClose={() => setDiscardOpen(false)} open={discardOpen}>
+      <Dialog size="xs" onOpenChange={() => setDiscardOpen(false)} open={discardOpen}>
         <DialogTitle>レビューを破棄しますか？</DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ fontSize: 'body2.fontSize' }}>保留中のコメント {pending.length}件とレビュー概要を破棄します。この操作はモック内でのみ行われます。</DialogContentText>
-        </DialogContent>
+        <DialogBody>
+          <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize' }}>保留中のコメント {pending.length}件とレビュー概要を破棄します。この操作はモック内でのみ行われます。</Typography>
+        </DialogBody>
         <DialogActions>
           <Button onClick={() => setDiscardOpen(false)}>キャンセル</Button>
           <Button kind="primary" danger onClick={discard}>破棄する</Button>

@@ -5,10 +5,12 @@ import ExpandMoreRoundedIcon from '../../ui/icons/ExpandMoreRounded'
 import FolderOutlinedIcon from '../../ui/icons/FolderOutlined'
 import MarkChatUnreadOutlinedIcon from '../../ui/icons/MarkChatUnreadOutlined'
 import Box from '@mui/material/Box'
-import ListItemButton from '@mui/material/ListItemButton'
+import { navItem } from '../../ui/navItem'
+import { Pressable } from '../../ui/Pressable'
+import styles from './DiffFileTree.module.css'
 import Typography from '@mui/material/Typography'
 import { memo, useCallback, useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { useT } from '../../i18n/useT'
 import type { Diff } from '../../types/gitlab'
@@ -57,12 +59,15 @@ export const DiffFileTree = memo(function DiffFileTree({ displayedPath, entries,
 
 const FolderRow = memo(function FolderRow({ indent, name, onToggle, open, path }: { indent: number; name: string; onToggle: (path: string) => void; open: boolean; path: string }) {
   const t = useT()
-  return <PathTooltip path={path}><ListItemButton aria-expanded={open} aria-label={t('review.fileTree.folder', { path })} onClick={() => onToggle(path)} sx={{ gap: 0.5, pl: indent, pr: 1, py: 0.25 }}>
+  return <div style={indentStyle(indent)}><PathTooltip path={path}><Pressable aria-expanded={open} aria-label={t('review.fileTree.folder', { path })} className={`${navItem} ${styles.folder}`} onClick={() => onToggle(path)}>
     <Box component="span" sx={{ alignItems: 'center', color: 'text.secondary', display: 'flex' }}>{open ? <ExpandMoreRoundedIcon fontSize="inherit" /> : <ChevronRightRoundedIcon fontSize="inherit" />}</Box>
     <FolderOutlinedIcon fontSize="inherit" sx={{ color: 'text.secondary' }} />
     <Typography color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} variant="body2">{name}</Typography>
-  </ListItemButton></PathTooltip>
+  </Pressable></PathTooltip></div>
 })
+
+/** A row's indent by its depth, in grid steps, as `--indent` on an element around the row. */
+const indentStyle = (indent: number) => ({ '--indent': `${indent * 8}px` }) as CSSProperties
 
 interface FileTreeRowProps {
   diff: Diff
@@ -79,13 +84,13 @@ interface FileTreeRowProps {
 
 const FileTreeRow = memo(function FileTreeRow({ diff, fileMark, indent, lines, name, onSelect, path, reviewed, selected, threads }: FileTreeRowProps) {
   const t = useT()
-  return <PathTooltip notes={fileRowNotes(threads, reviewed)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><ListItemButton aria-current={selected || undefined} aria-label={fileRowLabel(path, threads, reviewed, lines)} onClick={() => onSelect(path)} selected={selected} sx={{ gap: 1, pl: indent + 0.5, pr: 1, py: 0.25 }}>
+  return <div style={indentStyle(indent)}><PathTooltip notes={fileRowNotes(threads, reviewed)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-current={selected || undefined} aria-label={fileRowLabel(path, threads, reviewed, lines)} className={`${navItem} ${styles.file}`} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}>
     {fileMark(diff)}
     <Typography noWrap sx={{ flex: 1, fontWeight: selected ? 600 : 400, minWidth: 0 }} variant="body2">{name}</Typography>
     {lines ? <LineCounts {...lines} /> : null}
     <FileThreadMark count={threads} />
     {reviewed ? <DoneRoundedIcon aria-label={t('review.fileTree.reviewed')} color="success" fontSize="small" /> : null}
-  </ListItemButton></PathTooltip>
+  </Pressable></PathTooltip></div>
 }, (previous, next) => previous.diff === next.diff && previous.fileMark === next.fileMark && previous.indent === next.indent && previous.name === next.name && previous.onSelect === next.onSelect && previous.path === next.path && previous.reviewed === next.reviewed && previous.selected === next.selected && sameLineCounts(previous.lines, next.lines) && sameThreadCount(previous.threads, next.threads))
 
 /** Threads on a file; unresolved ones get their own icon, so the state does not rest on colour alone. The row's tooltip says what the mark means. */

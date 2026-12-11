@@ -252,6 +252,7 @@
   "titleDialog.saved": "Title changed",
   "labelsDialog.title": "Edit labels",
   "labelsDialog.label": "Labels",
+  "labelsDialog.remove": "Remove {name}",
   "labelsDialog.placeholder": "Search labels",
   "labelsDialog.loadFailed": "Couldn't load labels",
   "labelsDialog.hint": "Only the labels you add or remove are sent, so labels others add meanwhile stay.",

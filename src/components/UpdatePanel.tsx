@@ -8,12 +8,10 @@ import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
-import Dialog from '@mui/material/Dialog'
-import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Dialog, DialogBody, DialogTitle } from '../ui/Dialog'
 import { IconButton } from '../ui/IconButton'
 import Stack from '@mui/material/Stack'
-import Tooltip from '../ui/Tooltip'
+import { Tooltip } from '../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
@@ -29,7 +27,7 @@ import { unsentItems, type UnsentTarget } from '../lib/windowSafety'
 import { useConfirm } from './feedbackContext'
 import { RelativeTime } from './RelativeTime'
 import { firstLine } from './rows'
-import { StatusPill, type StatusTone } from './StatusPill'
+import { Tag, type TagTone } from '../ui/Tag'
 import { UpdateNavButton } from './UpdateNavButton'
 import { withItems } from './withItems'
 import { Row } from './Row'
@@ -232,6 +230,30 @@ export function UpdateSidebarButton({ autoInstallAllowed = false, collapsed, onO
   return <UpdateNavButton collapsed={collapsed} onClick={() => void install()} version={state.update.version} />
 }
 
+// The window can show more than one panel, such as the footer's and the settings'. Only the panel mounted first draws
+// the dialog of an installation: two modal dialogs opened together would each hide the other from assistive technology.
+const dialogOwners: symbol[] = []
+const dialogOwnerListeners = new Set<() => void>()
+
+function subscribeToDialogOwners(listener: () => void) {
+  dialogOwnerListeners.add(listener)
+  return () => { dialogOwnerListeners.delete(listener) }
+}
+
+function useOwnsInstallingDialog(): boolean {
+  const [owner] = useState(() => Symbol('update panel'))
+  useEffect(() => {
+    dialogOwners.push(owner)
+    dialogOwnerListeners.forEach((listener) => listener())
+    return () => {
+      dialogOwners.splice(dialogOwners.indexOf(owner), 1)
+      dialogOwnerListeners.forEach((listener) => listener())
+    }
+  }, [owner])
+  const ownsDialog = () => dialogOwners[0] === owner
+  return useSyncExternalStore(subscribeToDialogOwners, ownsDialog, ownsDialog)
+}
+
 export interface UpdatePanelProps {
   /** Whether nothing unsent holds the app back; otherwise installing asks first. */
   autoInstallAllowed?: boolean
@@ -261,26 +283,19 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
   const availableVersion = state.status === 'available' ? state.update.version : null
   const copy = getCopy(state, inTauri)
   const isBusy = state.status === 'pending' || state.status === 'installing'
-  const installingDialog = state.status === 'installing' ? (
-    <Dialog
-      aria-labelledby="app-update-installing-title"
-      open
-      sx={{
-        '& .MuiDialog-paper': {
-          boxShadow: 8,
-        },
-      }}
-    >
-      <DialogTitle id="app-update-installing-title">{t('common.update.installingTitle')}</DialogTitle>
-      <DialogContent sx={{ pt: 0 }}>
+  const ownsDialog = useOwnsInstallingDialog()
+  const installingDialog = state.status === 'installing' && ownsDialog ? (
+    <Dialog open size="fit">
+      <DialogTitle>{t('common.update.installingTitle')}</DialogTitle>
+      <DialogBody>
         <Typography color="textSecondary" variant="body2">
           {t('common.update.installingMessage')}
         </Typography>
-      </DialogContent>
+      </DialogBody>
     </Dialog>
   ) : null
   const installButton = (size: 'small' | 'medium') => (
-    <Tooltip title={t('common.update.installHint')}>
+    <Tooltip content={t('common.update.installHint')}>
       <Box component="span" sx={{ flexShrink: 0 }}>
         <Button compact={size === 'small'} disabled={isBusy} icon={size === 'medium' ? <DownloadOutlinedIcon /> : undefined} kind={size === 'small' ? 'plain' : 'primary'} onClick={() => void install()}>
           {t('common.update.restartAndUpdate')}
@@ -325,7 +340,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
       <Card component="section" aria-label={t('common.update.label')}><CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
         <Stack spacing={0.5}>
           <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
-            <StatusPill label={copy.label} tone={copy.tone} />
+            <Tag label={copy.label} tone={copy.tone} />
             <Typography aria-live="polite" sx={{ flex: 1 }} variant="caption">{copy.title}{availableVersion ? ` · v${availableVersion}` : ''}</Typography>
             {inTauri ? <Button disabled={isBusy} onClick={check}>{t('common.update.check')}</Button> : null}
             {state.status === 'available' ? installButton('small') : null}
@@ -346,7 +361,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
         <Stack sx={{ minWidth: 0 }}>
           <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
             <Typography sx={{ fontWeight: 600 }} variant="body2">{copy.title}</Typography>
-            <StatusPill label={copy.label} tone={copy.tone} />
+            <Tag label={copy.label} tone={copy.tone} />
           </Row>
           {state.status === 'available' ? <Typography sx={{ fontWeight: 600 }} variant="body2">v{state.update.version}</Typography> : null}
           {state.status === 'available' ? <Typography color={state.download === 'failed' ? 'warning' : 'textSecondary'} variant="caption">{downloadStatus(state)}</Typography> : null}
@@ -388,7 +403,7 @@ function downloadStatus(state: Extract<UpdateState, { status: 'available' }>): s
 
 function getCopy(state: UpdateState, inTauri: boolean): {
   label: string
-  tone: StatusTone
+  tone: TagTone
   title: string
   message: string
   icon: React.ReactNode
@@ -458,7 +473,7 @@ function getCopy(state: UpdateState, inTauri: boolean): {
   }
   return {
     label: translate('common.update.unconfigured.label'),
-    tone: 'default',
+    tone: 'neutral',
     title: translate('common.update.unconfigured.title'),
     message: translate('common.update.unconfigured.message'),
     icon: <ScheduleRoundedIcon color="disabled" fontSize="small" />,

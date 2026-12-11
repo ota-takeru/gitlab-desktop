@@ -1,0 +1,15 @@
+/*
+ * An entry of the diff's outline (DiffOutlineList.tsx): its lines stacked as blocks, from the top. A <button> would
+ * centre block content in its height, so the lines are a column instead.
+ */
+.entry {
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 0 4px 0 8px;
+}
+
+/* An entry inside another, such as a method in a class, sits a step further in. */
+.nested {
+  padding-left: 16px;
+}

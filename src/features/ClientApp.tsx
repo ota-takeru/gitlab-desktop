@@ -5,23 +5,23 @@ import RateReviewOutlinedIcon from '../ui/icons/RateReviewOutlined'
 import SettingsOutlinedIcon from '../ui/icons/SettingsOutlined'
 import SourceOutlinedIcon from '../ui/icons/SourceOutlined'
 import LinkRoundedIcon from '../ui/icons/LinkRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../ui/Alert'
+import place from '../ui/place.module.css'
 import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
-import Dialog from '@mui/material/Dialog'
-import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Dialog, DialogBody, DialogTitle } from '../ui/Dialog'
 import { IconButton } from '../ui/IconButton'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
+import { NavList } from '../ui/NavList'
+import { Pressable } from '../ui/Pressable'
+import { hairline as hairlineClass } from '../ui/lines'
+import { navItem } from '../ui/navItem'
+import styles from './ClientApp.module.css'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../ui/Tabs'
 import TextField from '@mui/material/TextField'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
-import Tooltip from '../ui/Tooltip'
+import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
+import { Tooltip } from '../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { focusManager, QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
@@ -597,14 +597,14 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   const projectTab = route === 'overview' || route === 'history' || route === 'branches' || route === 'code' ? route : route === 'mrs' && hubTab === null && params.projectId && params.projectName ? 'mrs' : null
   const projectBase = { projectId: params.projectId, projectName: params.projectName ?? t('project.fallbackName', { id: params.projectId }), ...(params.projectUrl ? { projectUrl: params.projectUrl } : {}) }
   const projectNavigation = projectTab ? <PaneNavigation
-    heading={<Tooltip title={params.projectName ?? ''}><Typography component="div" noWrap sx={{ flexShrink: 1, minWidth: 0 }} variant="h1">{params.projectName}</Typography></Tooltip>}
-    tabs={<Tabs aria-label={t('project.tabs.label')} onChange={(_, value: 'overview' | 'mrs' | 'history' | 'branches' | 'code') => navigate(value, {
+    heading={<Tooltip content={params.projectName ?? ''}><Typography component="div" noWrap sx={{ flexShrink: 1, minWidth: 0 }} variant="h1">{params.projectName}</Typography></Tooltip>}
+    tabs={<Tabs label={t('project.tabs.label')} onValueChange={(value: 'overview' | 'mrs' | 'history' | 'branches' | 'code') => navigate(value, {
       projectId: params.projectId,
       projectName: params.projectName,
       ...(params.projectUrl ? { projectUrl: params.projectUrl } : {}),
       // History and code read the same branch, so moving between them keeps it.
       ...((value === 'history' || value === 'code') && (route === 'history' || route === 'code') && params.ref ? { ref: params.ref } : {}),
-    })} scrollButtons={false} value={projectTab} variant="scrollable">
+    })} value={projectTab} overflow="scroll">
       {/* Choosing MR again, e.g. after a branch's MRs, returns to all the project's MRs. */}
       <Tab label={t('project.tabs.overview')} value="overview" />
       <Tab label={t('project.tabs.mergeRequests')} onClick={() => { if (projectTab === 'mrs' && Object.keys(listParams).some((key) => key !== 'projectId' && key !== 'projectName')) navigate('mrs', { projectId: params.projectId, projectName: params.projectName }) }} value="mrs" />
@@ -629,7 +629,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
         <PeekingNavigation collapsed={sidebarIsCollapsed} onPin={expandSidebar} overlays={isNarrowNav && !sidebarIsCollapsed} resizeHandle={sidebarIsCollapsed || isNarrowNav ? null : <SidebarResizeHandle onResize={setSidebarWidth} onResizingChange={setResizing} width={sidebarWidth} />} resizing={resizing} slotWidth={sidebarIsCollapsed || isNarrowNav ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} width={sidebarWidth}>
         {({ collapsed: navCollapsed, foldForNotifications, stopPeek }) => <>
           <Row sx={{ justifyContent: navCollapsed ? 'center' : 'flex-start', minHeight: 36, mb: 1 }}>
-            <Tooltip placement="right" title={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}>
+            <Tooltip side="right" content={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}>
               <IconButton
                 label={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}
                 onClick={() => { stopPeek(); toggleSidebar() }}
@@ -640,31 +640,31 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
           </Row>
           {/* Only the tabs scroll, so the places above and the settings below stay in view. */}
           <Box component="nav" aria-label={t('app.nav.label')} sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
-            <List disablePadding>
+            <NavList>
               <ClientNavItem collapsed={navCollapsed} disabled={!session} icon={<RateReviewOutlinedIcon />} label={t('app.nav.mergeRequests')} place="mergeRequests" onClick={openLastHub} selected={!selected && hubTab !== null} title={t('app.nav.mergeRequests')} />
               <ClientNavItem collapsed={navCollapsed} disabled={!session} icon={<SourceOutlinedIcon />} label={t('app.nav.projects')} place="projects" onClick={() => navigate('projects')} selected={projectsSelected} title={t('app.nav.projects')} />
-            </List>
+            </NavList>
             <MergeRequestTabs collapsed={navCollapsed} onOpen={openMergeRequestRef} selected={selected} />
           </Box>
           {/* Notifications are not a place: they open over the page, from beside the settings. */}
-          <List data-no-peek disablePadding sx={{ mt: 1 }}><NotificationNavItem collapsed={navCollapsed} navigationWidth={sidebarIsCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} onOpen={(ref, noteId) => openMergeRequestTarget(ref, { tab: 'discussion', ...(noteId ? { noteId } : {}) })} onOpenChange={foldForNotifications} /></List>
+          <NavList className={styles.notifications} data-no-peek><NotificationNavItem collapsed={navCollapsed} navigationWidth={sidebarIsCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} onOpen={(ref, noteId) => openMergeRequestTarget(ref, { tab: 'discussion', ...(noteId ? { noteId } : {}) })} onOpenChange={foldForNotifications} /></NavList>
           <AutoInstallAllowed status={status}>{(allowed) => <UpdateSidebarButton autoInstallAllowed={allowed} collapsed={navCollapsed} onOpenUnsent={openUnsent} />}</AutoInstallAllowed>
           {/* The account and the settings are one entry: theme and connection both live in the settings. */}
-          <Tooltip placement="right" title={navCollapsed ? session ? t('app.nav.settings.tooltip', { name: session.user.name, username: session.user.username }) : t('app.nav.settings.tooltipDisconnected') : ''}>
-            <ListItemButton aria-current={route === 'settings' ? 'page' : undefined} aria-label={session ? t('app.nav.settings.label', { username: session.user.username }) : t('app.nav.settings.labelDisconnected')} onClick={() => navigate('settings')} selected={route === 'settings'} sx={{ ...hairline('top'), color: 'text.secondary', flexGrow: 0, gap: 1, justifyContent: navCollapsed ? 'center' : 'initial', minHeight: 40, mt: 1, px: navCollapsed ? 0 : 1, py: 0.5, '&:hover': { color: 'text.primary' }, '&.Mui-selected': { bgcolor: 'action.selected', color: 'text.primary' } }}>
+          <Tooltip side="right" content={navCollapsed ? session ? t('app.nav.settings.tooltip', { name: session.user.name, username: session.user.username }) : t('app.nav.settings.tooltipDisconnected') : ''}>
+            <Pressable aria-current={route === 'settings' ? 'page' : undefined} aria-label={session ? t('app.nav.settings.label', { username: session.user.username }) : t('app.nav.settings.labelDisconnected')} className={[navItem, styles.settings, navCollapsed ? styles.settingsCollapsed : styles.settingsExpanded, hairlineClass('top')].join(' ')} data-selected={route === 'settings' ? 'true' : undefined} onClick={() => navigate('settings')}>
               <Box component="span" sx={{ alignItems: 'center', display: 'flex', flexShrink: 0 }}>{session ? <GitLabUserAvatar sessionId={session.id} size={24} user={session.user} /> : <SettingsOutlinedIcon sx={{ fontSize: 20, m: 0.25 }} />}</Box>
               {navCollapsed ? null : <Typography color="inherit" noWrap sx={{ flex: 1, minWidth: 0 }} variant="caption">{session ? `@${session.user.username}` : t('app.nav.disconnected')}</Typography>}
               {navCollapsed || !session ? null : <SettingsOutlinedIcon sx={{ fontSize: 18 }} />}
-            </ListItemButton>
+            </Pressable>
           </Tooltip>
         </>}
         </PeekingNavigation>
         <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0 }}>
-          {awaitingReauth ? <Alert action={<Button kind="neutral" onClick={() => setReconnectOpen(true)}>{t('app.reauth.reconnect')}</Button>} severity="warning" sx={{ borderRadius: 0, flexShrink: 0 }}>
+          {awaitingReauth ? <Alert action={<Button kind="neutral" onClick={() => setReconnectOpen(true)}>{t('app.reauth.reconnect')}</Button>} tone="warning" banner className={place.noShrink}>
             {t('app.reauth.alert')}
           </Alert> : null}
-          <Dialog aria-labelledby="gitlab-connection-title" fullWidth maxWidth="sm" onClose={() => setReconnectOpen(false)} open={reconnectOpen && !session}>
-            <DialogContent><ConnectionView /></DialogContent>
+          <Dialog aria-labelledby="gitlab-connection-title" onOpenChange={() => setReconnectOpen(false)} open={reconnectOpen && !session}>
+            <DialogBody><ConnectionView /></DialogBody>
           </Dialog>
           <KeyboardShortcutsDialog onClose={closeShortcuts} open={shortcutsOpen} />
           <OpenMergeRequestDialog open={openUrlDialog} onClose={() => setOpenUrlDialog(false)} onOpen={openMergeRequestTarget} onOpenPage={openGitLabPage} />
@@ -908,11 +908,11 @@ function SettingsView({ autoInstallAllowed, colorPreference, onColorPreferenceCh
     </Box>
     <SettingsSection description={t('settings.connection.description')} id="settings-connection" title={t('settings.connection.title')}><ConnectionView /></SettingsSection>
     <SettingsSection description={t('settings.display.description')} id="settings-display" title={t('settings.display.title')}>
-      <ToggleButtonGroup aria-label={t('settings.display.colorScheme')} exclusive onChange={(_, value: ColorPreference | null) => { if (value && value !== colorPreference) onColorPreferenceChange(value) }} size="small" value={colorPreference}>
-        <ToggleButton value="system">{t('settings.display.system')}</ToggleButton>
-        <ToggleButton value="light">{t('settings.display.light')}</ToggleButton>
-        <ToggleButton value="dark">{t('settings.display.dark')}</ToggleButton>
-      </ToggleButtonGroup>
+      <ToggleGroup label={t('settings.display.colorScheme')} onValueChange={onColorPreferenceChange} value={colorPreference}>
+        <ToggleGroupItem value="system">{t('settings.display.system')}</ToggleGroupItem>
+        <ToggleGroupItem value="light">{t('settings.display.light')}</ToggleGroupItem>
+        <ToggleGroupItem value="dark">{t('settings.display.dark')}</ToggleGroupItem>
+      </ToggleGroup>
     </SettingsSection>
     <SettingsSection description={t('settings.language.description')} id="settings-language" title={t('settings.language.title')}><LanguageSettings /></SettingsSection>
     <SettingsSection description={t('settings.workspace.description')} id="settings-workspace" title={t('settings.workspace.title')}><WorkspaceSettings /></SettingsSection>
@@ -967,7 +967,7 @@ function CacheSettings({ sessionId }: { sessionId: string | null }) {
     }
   }
   return <Stack spacing={1.5}>
-    <Dialog aria-labelledby="discard-inputs-title" open={discarding}><DialogTitle id="discard-inputs-title">{t('settings.data.discard.progressTitle')}</DialogTitle><DialogContent><Typography variant="body2">{t('settings.data.discard.progress')}</Typography></DialogContent></Dialog>
+    <Dialog size="fit" open={discarding}><DialogTitle>{t('settings.data.discard.progressTitle')}</DialogTitle><DialogBody><Typography variant="body2">{t('settings.data.discard.progress')}</Typography></DialogBody></Dialog>
     <Typography color="textSecondary" variant="body2">{t('settings.data.note')}</Typography>
     <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
       <Button disabled={!sessionId} onClick={() => void clear()} kind="secondary">{t('settings.data.clearCache')}</Button>

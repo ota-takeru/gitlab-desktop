@@ -1,0 +1,93 @@
+/*
+ * Alert (Alert.tsx) and the toasts that share its look (Toast.tsx). The values copy what MUI's Alert drew under
+ * the app's theme: MUI mixed each tone's light shade (80% of the tone and 20% white) into the background (10%
+ * of it) and the text (40% of it), toward white and black in the light theme and the other way in the dark one.
+ */
+
+.alert {
+  --tone: var(--info);
+  --tone-light: color-mix(in srgb, var(--tone) 80%, white);
+  --tone-paper: white;
+  --tone-ink: black;
+  align-items: center;
+  background-color: color-mix(in srgb, var(--tone-light) 10%, var(--tone-paper));
+  border-radius: 4px;
+  color: color-mix(in srgb, var(--tone-light) 40%, var(--tone-ink));
+  display: flex;
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-line);
+  outline: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  outline-offset: -1px;
+  padding: 0 12px;
+}
+
+:root[data-theme="dark"] .alert {
+  --tone-paper: black;
+  --tone-ink: white;
+}
+
+.alert[data-tone="success"] {
+  --tone: var(--success);
+}
+
+.alert[data-tone="warning"] {
+  --tone: var(--warning);
+}
+
+.alert[data-tone="error"] {
+  --tone: var(--error);
+}
+
+/* A bar across the full width of its container: square corners leave no gaps at its ends. */
+.banner {
+  border-radius: 0;
+}
+
+/* A toast floats over lists and diffs, so it has its own opaque surface. */
+.floating {
+  background-color: var(--raised);
+  box-shadow: var(--shadow-toast);
+}
+
+/* A milestone toast is filled with its tone's colour. */
+.filled {
+  background-color: var(--tone);
+  color: var(--on-main);
+  font-weight: 500;
+  outline-color: var(--tone);
+}
+
+.icon {
+  align-items: center;
+  color: var(--tone);
+  display: flex;
+  margin-right: 12px;
+  opacity: 0.9;
+  padding: 8px 0;
+}
+
+.filled .icon {
+  color: inherit;
+}
+
+/* The tone's icon, or one the caller gives, at 18px whatever its own font size. */
+.icon svg {
+  height: 18px;
+  width: 18px;
+}
+
+.message {
+  min-width: 0;
+  overflow: auto;
+  padding: 8px 0;
+}
+
+.action {
+  /* row-exempt: a button 4px below the top stays level with the first line when the message wraps. */
+  align-items: flex-start;
+  display: flex;
+  margin-left: auto;
+  /* edge-exempt: the action's button reaches 8px into the alert's end padding, as MUI's Alert placed it. */
+  margin-right: -8px;
+  padding: 4px 0 0 16px;
+}

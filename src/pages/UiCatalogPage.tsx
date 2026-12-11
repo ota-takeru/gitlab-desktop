@@ -13,9 +13,10 @@ import SettingsOutlinedIcon from '../ui/icons/SettingsOutlined'
 import SourceOutlinedIcon from '../ui/icons/SourceOutlined'
 import ThumbUpOutlinedIcon from '../ui/icons/ThumbUpOutlined'
 import ThumbUpRoundedIcon from '../ui/icons/ThumbUpRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../ui/Alert'
 import Autocomplete from '@mui/material/Autocomplete'
-import Chip from '@mui/material/Chip'
+import { CountBadge } from '../ui/CountBadge'
+import { Tag } from '../ui/Tag'
 import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import Card from '@mui/material/Card'
@@ -24,8 +25,7 @@ import Divider from '@mui/material/Divider'
 import { IconButton } from '../ui/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../ui/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
@@ -35,7 +35,7 @@ import { ClientNavItem } from '../components/ClientNavItem'
 import { ConditionSearchField } from '../components/ConditionSearchField'
 import { useConfirm, useNotify } from '../components/feedbackContext'
 import { AppErrorFallback } from '../components/AppErrorBoundary'
-import { LabelChip } from '../components/LabelChip'
+import { labelSwatch } from '../components/LabelSwatch'
 import { ListRow } from '../components/ListRow'
 import { MergeRequestStateGlyph, MergeRequestStateIcon } from '../components/MergeRequestStateIcon'
 import { Kbd, PaneEmpty, PaneHeader, PaneNavigation, PaneStatus } from '../components/Pane'
@@ -48,7 +48,6 @@ import { ResolveToggle } from '../components/ResolveToggle'
 import { SettingsSection } from '../components/SettingsSection'
 import { StateIcon } from '../components/StateIcon'
 import { StatusBar } from '../components/StatusBar'
-import { StatusPill } from '../components/StatusPill'
 import { NotificationBellIcon, NotificationCount } from '../components/NotificationBellIcon'
 import { UpdateNavButton } from '../components/UpdateNavButton'
 import { UserAvatar } from '../components/UserAvatar'
@@ -90,8 +89,6 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
   // s0-combobox: the prototype has no tokens yet (D6), so the catalog hands it the theme's colours as custom
   // properties on the document, where its portalled popups also see them. Stage 1 replaces this with the tokens.
   useEffect(() => {
-    const { MuiTooltip } = theme.components ?? {}
-    const tooltip = (MuiTooltip?.styleOverrides?.tooltip ?? {}) as { backgroundColor?: string; color?: string }
     const colors: Record<string, string | undefined> = {
       '--ink': theme.palette.text.primary,
       '--ink-muted': theme.palette.text.secondary,
@@ -106,8 +103,6 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
       '--primary-hover': alpha(theme.palette.primary.main, 0.04),
       '--hover': theme.palette.action.hover,
       '--shadow': theme.shadows[8],
-      '--tooltip': tooltip.backgroundColor,
-      '--tooltip-ink': tooltip.color,
     }
     const root = document.documentElement.style
     for (const [name, value] of Object.entries(colors)) if (value) root.setProperty(name, value)
@@ -142,11 +137,11 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
               </Typography>
               <Divider />
               <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-                <StatusPill label="未確認" />
-                <StatusPill label="接続済み" tone="success" />
-                <StatusPill label="確認中" tone="info" />
-                <StatusPill label="未接続" />
-                <StatusPill label="エラー" tone="error" />
+                <Tag label="未確認" />
+                <Tag label="接続済み" tone="success" />
+                <Tag label="確認中" tone="info" />
+                <Tag label="未接続" />
+                <Tag label="エラー" tone="error" />
               </Stack>
             </Stack>
           </CardContent>
@@ -160,13 +155,13 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
               </Typography>
               <Divider />
               <Stack spacing={1}>
-                <Alert icon={<CheckCircleOutlineRoundedIcon fontSize="inherit" />} severity="success">
+                <Alert icon={<CheckCircleOutlineRoundedIcon fontSize="inherit" />} tone="success">
                   Rust runtime に接続できました。
                 </Alert>
-                <Alert icon={<ScheduleRoundedIcon fontSize="inherit" />} severity="info">
+                <Alert icon={<ScheduleRoundedIcon fontSize="inherit" />} tone="info">
                   接続設定を確認しています。
                 </Alert>
-                <Alert icon={<ErrorOutlineRoundedIcon fontSize="inherit" />} severity="error">
+                <Alert icon={<ErrorOutlineRoundedIcon fontSize="inherit" />} tone="error">
                   接続先を確認できませんでした。
                 </Alert>
                 <CatalogFeedbackActions />
@@ -196,8 +191,8 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
               </Button>
             </Stack>
             <Autocomplete disabled getOptionLabel={(option) => option.name} options={[{ id: '42', name: '検証ユーザー @sample' }]} renderInput={(params) => <TextField {...params} label="ユーザー候補（サンプル）" />} size="small" />
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}><Chip aria-label="未読 3" color="primary" icon={<MarkChatUnreadRoundedIcon />} label={3} size="small" /><Chip icon={<EditNoteRoundedIcon />} label="Draft" size="small" variant="outlined" /><StatusPill icon={<MergeRequestStateGlyph state="opened" />} label="Open" size="small" subtle tone="success" /></Stack>
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>{/* Label colours are GitLab data; theme colours stand in for them here. */}<LabelChip color={theme.palette.error.main} name="bug" /><LabelChip color={theme.palette.info.main} name="review" /><LabelChip name="色不明のラベル" /></Stack>
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}><CountBadge label="未読 3" icon={<MarkChatUnreadRoundedIcon />} count={3} /><Tag icon={<EditNoteRoundedIcon />} label="Draft" /><Tag icon={<MergeRequestStateGlyph state="opened" />} label="Open" tone="success" /></Stack>
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>{/* Label colours are GitLab data; theme colours stand in for them here. */}<Tag icon={labelSwatch(theme.palette.error.main)} label="bug" /><Tag icon={labelSwatch(theme.palette.info.main)} label="review" /><Tag label="色不明のラベル" /></Stack>
           </Stack>
         </CardContent>
       </Card>
@@ -233,7 +228,7 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
               </Box>
             </Box>
             <Box sx={{ bgcolor: 'surface.list', border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden' }}>
-              <PaneHeader actions={<IconButton label="更新（タブ付きサンプル）" disabled><RefreshRoundedIcon /></IconButton>} navigation={<PaneNavigation heading={<Typography component="div" noWrap variant="h1">サンプルの名前</Typography>} tabs={<Tabs aria-label="並列の一覧（サンプル）" value="first"><Tab label="一覧A" value="first" /><Tab label="一覧B" value="second" /></Tabs>} />} title="タブで切り替える一覧（サンプル）" />
+              <PaneHeader actions={<IconButton label="更新（タブ付きサンプル）" disabled><RefreshRoundedIcon /></IconButton>} navigation={<PaneNavigation heading={<Typography component="div" noWrap variant="h1">サンプルの名前</Typography>} tabs={<Tabs label="並列の一覧（サンプル）" value="first"><Tab label="一覧A" value="first" /><Tab label="一覧B" value="second" /></Tabs>} />} title="タブで切り替える一覧（サンプル）" />
               <PaneStatus>並列の一覧は名前の下のタブで切り替える</PaneStatus>
             </Box>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Kbd>J</Kbd><Kbd>K</Kbd><Typography color="textSecondary" variant="caption">キーボード操作の表示</Typography></Stack>

@@ -125,7 +125,9 @@ Individual commands:
 | `npm run design:guard` | Finds raw colors outside the theme, direct HTTP calls from the frontend and Japanese left in shipped code |
 | `npm run migration:progress` | Shows the steps of the MUI → Base UI migration and their state, measured from the code. `-- --next` lists the steps that can start. See [docs/base-ui-migration.md](docs/base-ui-migration.md) |
 | `npm run migration:check` | Fails when MUI use grows above the ceilings in the migration plan. `npm run build` runs it |
+| `npm run migration:merge-driver` | Registers the merge driver for the migration plan. Run it once per clone. In a merge, the driver takes the lower value of a ceiling that both sides lowered |
 | `npm test` | Frontend behavior tests |
+| `npm run test:changed` | ESLint on the files the branch changed since it left `origin/main`, and the frontend tests related to them. CI runs the whole suite |
 | `npm run build` | TypeScript and Vite build |
 | `npm run ui:snap` | Captures each section of the UI catalog and the real MR list, discussion and diff shown with fixed data in light and dark × 960×640 / 1280×840, and the loading, failed, empty and stale-cache states in light and dark × 1280×840, and compares them with baseline images. Locally it compares with this device's baselines (`output/ui-snap/baselines`, recorded on the first run), and in CI with `tests/visual/screenshots`. Review differences in `output/ui-snap/report` |
 | `npm run ui:snap:update` | Recaptures this device's baselines after an intended visual change. The committed baselines are updated with `npm run ui:rebaseline` |

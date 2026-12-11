@@ -1,0 +1,33 @@
+/* A place in the client's navigation (ClientNavItem.tsx): a row of a navigation list in the muted text colour. */
+.item {
+  color: var(--ink-muted);
+}
+
+.item:hover,
+.item[data-selected] {
+  color: var(--ink);
+}
+
+.expanded {
+  justify-content: normal;
+}
+
+/* Collapsed, the icon alone sits in the middle of the rail. */
+.collapsed {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.mergeRequests { --place: var(--place-merge-requests); }
+.projects { --place: var(--place-projects); }
+.notifications { --place: var(--place-notifications); }
+
+/* A place's selected row takes a tint of the place's colour. */
+.mergeRequests[data-selected],
+.projects[data-selected],
+.notifications[data-selected],
+.mergeRequests[data-selected]:hover,
+.projects[data-selected]:hover,
+.notifications[data-selected]:hover {
+  background-color: color-mix(in srgb, var(--place) 14%, transparent);
+}

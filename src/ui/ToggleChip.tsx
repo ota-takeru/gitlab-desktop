@@ -1,0 +1,34 @@
+import { Toggle } from '@base-ui/react/toggle'
+import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react'
+import { chipLook, chipStyles } from './chipLook'
+import styles from './ToggleChip.module.css'
+
+/*
+ * A chip that turns something on or off, such as a filter (docs/base-ui-target-api.md, ToggleChip): Base UI's
+ * Toggle, with the chip look.
+ */
+
+type NativeProps = Omit<ComponentPropsWithRef<'button'>, 'aria-busy' | 'aria-pressed' | 'children' | 'color' | 'onClick' | 'style' | 'type' | 'value' | 'defaultValue'>
+
+export interface ToggleChipProps extends NativeProps {
+  pressed: boolean
+  /** Called with the state the chip asks for, the opposite of pressed. */
+  onPressedChange: (pressed: boolean) => void
+  label: ReactNode
+  icon?: ReactElement
+  disabled?: boolean
+  /** The change is being sent: sets `aria-busy`. */
+  busy?: boolean
+  /** An emoji reaction: 28 px, with the emoji and its count as the label; pressed shows in the primary colour, not filled. */
+  reaction?: boolean
+}
+
+export function ToggleChip({ pressed, onPressedChange, label, icon, busy, reaction, className, ...props }: ToggleChipProps) {
+  const names = chipLook(pressed ? 'primary' : 'neutral', pressed && !reaction, true, reaction && styles.reaction, className)
+  return (
+    <Toggle aria-busy={busy || undefined} className={names} onPressedChange={onPressedChange} pressed={pressed} {...props}>
+      {icon ? <span className={chipStyles.icon}>{icon}</span> : null}
+      <span className={reaction ? `${chipStyles.label} ${styles.reactionLabel}` : chipStyles.label}>{label}</span>
+    </Toggle>
+  )
+}

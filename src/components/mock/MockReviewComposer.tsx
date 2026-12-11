@@ -8,16 +8,13 @@ import FormatQuoteOutlinedIcon from '../../ui/icons/FormatQuoteOutlined'
 import PreviewOutlinedIcon from '../../ui/icons/PreviewOutlined'
 import SendOutlinedIcon from '../../ui/icons/SendOutlined'
 import { Button } from '../../ui/Button'
-import Checkbox from '@mui/material/Checkbox'
+import { Checkbox } from '../../ui/Checkbox'
 import Divider from '@mui/material/Divider'
-import FormControlLabel from '@mui/material/FormControlLabel'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../../ui/Tabs'
 import TextField from '@mui/material/TextField'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
@@ -194,13 +191,12 @@ export function MockReviewComposer({
 
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 0.35 }}>
           <Tabs
-            aria-label="コメント編集モード"
-            onChange={(_, value: ComposerTab) => setActiveTab(value)}
-            sx={{ minHeight: 30, '& .MuiTab-root': { minHeight: 30, minWidth: 0, mr: 1.5, px: 0, fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' } }}
+            label="コメント編集モード"
+            onValueChange={(value: ComposerTab) => setActiveTab(value)}
             value={activeTab}
           >
-            <Tab icon={<CodeOutlinedIcon sx={{ fontSize: 15 }} />} iconPosition="start" label="編集" value="edit" />
-            <Tab icon={<PreviewOutlinedIcon sx={{ fontSize: 15 }} />} iconPosition="start" label="プレビュー" value="preview" />
+            <Tab icon={<CodeOutlinedIcon sx={{ fontSize: 15 }} />} label="編集" value="edit" />
+            <Tab icon={<PreviewOutlinedIcon sx={{ fontSize: 15 }} />} label="プレビュー" value="preview" />
           </Tabs>
           {activeTab === 'edit' ? (
             <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
@@ -211,16 +207,10 @@ export function MockReviewComposer({
             </Stack>
           ) : null}
           {!isReply && !isPositioned ? (
-            <ToggleButtonGroup
-              aria-label="コメント種別"
-              exclusive
-              onChange={(_, value: NewCommentKind | null) => { if (value) setNewCommentKind(value) }}
-              size="small"
-              value={newCommentKind}
-            >
-              <ToggleButton aria-label="通常コメント" value="comment" sx={{ fontSize: 'caption.fontSize', minHeight: 28, px: 0.75, py: 0.25 }}>コメント</ToggleButton>
-              <ToggleButton aria-label="解決可能なスレッド" value="thread" sx={{ fontSize: 'caption.fontSize', minHeight: 28, px: 0.75, py: 0.25 }}>スレッド</ToggleButton>
-            </ToggleButtonGroup>
+            <ToggleGroup dense label="コメント種別" onValueChange={setNewCommentKind} value={newCommentKind}>
+              <ToggleGroupItem label="通常コメント" value="comment">コメント</ToggleGroupItem>
+              <ToggleGroupItem label="解決可能なスレッド" value="thread">スレッド</ToggleGroupItem>
+            </ToggleGroup>
           ) : null}
         </Stack>
 
@@ -247,11 +237,7 @@ export function MockReviewComposer({
         )}
 
         {replyTarget && canResolveReply ? (
-          <FormControlLabel
-            control={<Checkbox checked={resolveReply} onChange={(event) => setResolveReply(event.target.checked)} size="small" />}
-            label={replyResolved ? '返信と同時に再開' : '返信と同時に解決'}
-            sx={{ '& .MuiFormControlLabel-label': { fontSize: 'caption.fontSize' }, m: 0 }}
-          />
+          <Checkbox checked={resolveReply} label={replyResolved ? '返信と同時に再開' : '返信と同時に解決'} onCheckedChange={setResolveReply} />
         ) : null}
 
         <Divider />

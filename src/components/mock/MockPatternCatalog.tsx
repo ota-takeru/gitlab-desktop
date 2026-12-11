@@ -1,4 +1,4 @@
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import Paper from '@mui/material/Paper'
@@ -239,7 +239,7 @@ export function MockPatternCatalog() {
         onSubmit={submitCatalogComment}
         replyTarget={replyName}
       />
-      {notice ? <Alert onClose={() => setNotice('')} severity="info" sx={{ fontSize: 11 }}>{notice}</Alert> : null}
+      {notice ? <Alert onClose={() => setNotice('')} tone="info">{notice}</Alert> : null}
     </Stack>
   )
 }

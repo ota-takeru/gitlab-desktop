@@ -1,14 +1,13 @@
 import HistoryRoundedIcon from '../ui/icons/HistoryRounded'
 import SearchRoundedIcon from '../ui/icons/SearchRounded'
 import Box from '@mui/material/Box'
-import CircularProgress from '@mui/material/CircularProgress'
+import { Spinner } from '../ui/Spinner'
 import InputAdornment from '@mui/material/InputAdornment'
-import Popover from '@mui/material/Popover'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../ui/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { Popover, PopoverPopup } from '../ui/Popover'
 import { useTheme, type Theme } from '@mui/material/styles'
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
@@ -30,8 +29,9 @@ const RECENT = 'recent'
  * category tabs and a grid. The user's own reactions are marked; picking one
  * of them asks the caller to remove it. Arrow keys move through the grid.
  */
-export function EmojiPicker({ anchorEl, keepFocus = false, label, mine, onClose, onPick }: {
-  anchorEl: HTMLElement | null
+export function EmojiPicker({ anchor, keepFocus = false, label, mine, onClose, onPick }: {
+  /** The button the picker opens under; without it the picker is closed. */
+  anchor: HTMLElement | null
   /** Leaves the focus where onPick put it instead of returning it to the anchor. */
   keepFocus?: boolean
   /** What the reaction is for, for the dialog's accessible name. */
@@ -46,19 +46,14 @@ export function EmojiPicker({ anchorEl, keepFocus = false, label, mine, onClose,
   useEffect(() => {
     if (catalog) warmGlyphs(openingEmoji(catalog))
   }, [catalog])
-  return <Popover
-    anchorEl={anchorEl}
-    anchorOrigin={{ horizontal: 'left', vertical: 'bottom' }}
-    disableRestoreFocus={keepFocus}
-    onClose={onClose}
-    open={Boolean(anchorEl)}
-    slotProps={{ paper: { 'aria-label': t('common.emoji.dialog', { label }), role: 'dialog' } }}
-  >
-    {/* Mounted only while open, so the search and the tab start fresh each time. */}
-    {anchorEl ? <PickerBody mine={mine} onPick={(name) => {
-      rememberRecentReaction(name)
-      onPick(name)
-    }} /> : null}
+  return <Popover onOpenChange={(open) => { if (!open) onClose() }} open={anchor !== null}>
+    <PopoverPopup anchor={anchor} finalFocus={keepFocus ? false : undefined} label={t('common.emoji.dialog', { label })}>
+      {/* Mounted only while open, so the search and the tab start fresh each time. */}
+      {anchor ? <PickerBody mine={mine} onPick={(name) => {
+        rememberRecentReaction(name)
+        onPick(name)
+      }} /> : null}
+    </PopoverPopup>
   </Popover>
 }
 
@@ -143,27 +138,26 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
         value={query}
       />
     </Box>
-    <Tabs
-      aria-label={t('common.emoji.categories')}
-      onChange={(_, value: number | typeof RECENT) => {
+    <Box sx={{ ...hairline('bottom'), px: 1 }}><Tabs
+      fill
+      glyphs
+      label={t('common.emoji.categories')}
+      onValueChange={(value: number | typeof RECENT) => {
         setTab(value)
         setQuery('')
         setActive(0)
       }}
-      // The indicator moves on a layer of its own, so its frames do not repaint the emoji in the tabs.
-      sx={{ ...hairline('bottom'), minHeight: 36, px: 1, '& .MuiTab-root': { fontSize: 18, minHeight: 36, minWidth: 0, px: 0 }, '& .MuiTabs-indicator': { willChange: 'transform' } }}
-      value={searching ? false : tab}
-      variant="fullWidth"
+      value={searching ? null : tab}
     >
       <Tab aria-label={t('common.emoji.recent')} icon={<HistoryRoundedIcon fontSize="small" />} title={t('common.emoji.recent')} value={RECENT} />
       {EMOJI_CATEGORIES.map((name, index) => <Tab aria-label={t(name)} key={name} label={CATEGORY_ICONS[index]} title={t(name)} value={index} />)}
-    </Tabs>
+    </Tabs></Box>
     {/* Scrolled by the compositor, which moves the rows' layers instead of painting the emoji again. */}
     <Box onKeyDown={moveInGrid} ref={gridRef} sx={{ height: CELL * 7 + 16, overflowY: 'auto', px: 1.5, py: 1, scrollbarGutter: 'stable', willChange: 'scroll-position' }}>
       {!catalog ? <Stack spacing={1} sx={{ alignItems: 'center', justifyContent: 'center', height: '100%' }}>
         {failed
           ? <Typography color="error" variant="body2">{t('common.emoji.loadFailed')}</Typography>
-          : <><CircularProgress size={20} /><Typography color="textSecondary" variant="caption">{t('common.emoji.loading')}</Typography></>}
+          : <><Spinner /><Typography color="textSecondary" variant="caption">{t('common.emoji.loading')}</Typography></>}
       </Stack> : shown.length === 0 ? <Typography color="textSecondary" sx={{ pt: 2, textAlign: 'center' }} variant="body2">
         {t('common.emoji.noResults', { query: query.trim() })}
       </Typography> : <Box aria-label={searching ? t('common.emoji.results') : shownTab === RECENT ? t('common.emoji.recent') : t(EMOJI_CATEGORIES[shownTab])} role="group" sx={gridSx}>

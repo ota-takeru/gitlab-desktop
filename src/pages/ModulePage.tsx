@@ -5,7 +5,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
 import { EmptyState } from '../components/EmptyState'
-import { StatusPill } from '../components/StatusPill'
+import { Tag } from '../ui/Tag'
 
 export type ModuleKey = 'merge-requests' | 'issues' | 'pipelines'
 
@@ -64,7 +64,7 @@ export function ModulePage({ module }: { module: ModuleKey }) {
           <Typography component="h1" variant="h1">
             {details.title}
           </Typography>
-          <StatusPill label="未接続" />
+          <Tag label="未接続" />
         </Stack>
         <Typography color="textSecondary" sx={{ maxWidth: 690 }} variant="body1">
           {details.description}

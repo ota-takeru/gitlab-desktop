@@ -203,6 +203,7 @@
         "import:@mui/material/Chip@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); that no caller relies on the null the old component returned (docs/base-ui-target-api.md)",
+      "done": "2026-12-11, PR #81 (17f7209): every Chip, StatusPill and LabelChip call site outside src/ui uses the new Tag, CountBadge and ToggleChip of src/ui, which still wrap MUI's Chip; StatusPill is removed, and LabelChip became labelSwatch, a colour swatch used as Tag's icon. The codemod scripts/migration/codemods/chip.mjs rewrote 46 places, 8 places and LabelChip's 6 were rewritten by hand, each listed in the commit message and read. Props added to the target API, each with a caller: Tag's tone info and merged, Tag's wrap, ToggleChip's reaction. Two remove buttons had no name and got keys in the 10 languages (review.composer.clearTarget, mergeRequest.labelsDialog.remove). ConditionSearchField found its tags by .MuiChip-root and now finds them by Tag's data-tag; no other test selected MUI DOM or classes. The catalog section tags (src/pages/catalog/Tags.section.tsx, 4 images) was looked at in both themes: a Tag is 20px tall, a reaction ToggleChip 28px. No existing screenshot changed: ui:rebaseline rewrote 80 PNGs with the same size and 0 differing pixels, which were not committed. Changes no screenshot shows, allowed by D5: the remove icon of the comment target is CancelRounded instead of Cancel; the dev-only mock screens lost the Chip height of 22px and the diff colours; StatusPill's aria-label that repeated its visible text is gone. No caller relies on a null value.",
       "screens": true
     },
     {
@@ -225,6 +226,7 @@
         "import:@mui/material/FormControlLabel@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); that no caller relies on the null the old component returned (docs/base-ui-target-api.md)",
+      "done": "2026-12-11, PR #79 (0e1eaa0): every ToggleButton, ToggleButtonGroup, Checkbox, Switch, Radio, RadioGroup and FormControlLabel call site outside src/ui (14 files, 3 of them dev-only mocks) uses the new ToggleGroup, ToggleGroupItem, Toggle, Checkbox, Switch, RadioGroup and Radio of src/ui, which still wrap MUI; rewritten by hand, listed in the commit message. Props added to the target API, each with a caller: ToggleGroup's dense (8px side padding, for the three groups whose items had px 1), Switch's compact (the muted caption-size labels above the project list), aria-label on Checkbox and Switch (given to the input), and Toggle, a toggle button outside a group (the diff toolbar's ignore whitespace and wrap lines). place.module.css gained noEndMargin and hiddenInPlace, listed in docs/ui-design.md. ToggleGroupItem has no tooltip prop yet, as adding it would raise the MUI Tooltip count over its ceiling (D8); callers keep their Tooltip, and s2-actions-internals adds the prop. All nine callers of ToggleButtonGroup threw away the null of a second press, so ToggleGroup ignores it and no caller relies on it. No test selected MUI DOM or classes. The catalog section toggles (4 images) was looked at in both themes; ui:rebaseline's 81 other rebuilt images differed only in scattered antialiasing on sections the PR does not touch and were not committed. The dev-only mocks got the nearest props and lost their own sizes, which no screenshot shows (D5).",
       "screens": true
     },
     {
@@ -242,6 +244,7 @@
         "import:@mui/material/ButtonBase@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); that no caller relies on the null the old component returned (docs/base-ui-target-api.md)",
+      "done": "2026-12-11, PR #78 (f6d7c51): the four Buttons (the local cell, the whole MR, the commit cell, the menu before a rebase) and the two ButtonBases (the arrow that widens the range, the version tag) of MergeRequestChangesTab.tsx are Pressables, with the look in MergeRequestChangesTab.module.css, states in data attributes, pressed kept as aria-pressed, and moving values as CSS variables set on an outer element, as Pressable takes no style. The CSS holds the values that were drawn, not the sx values the theme's size small overrode. Hand rewrite, no codemod; no catalog section, as no src/ui component was added. Compared with main in Edge at 1280x840 in both themes, at rest and with the pointer on each control: the computed styles of the commit column match, but the span around the local icon is 16px tall instead of 20px with the icon in the same place, and the screenshots match but for tooltip timing and the cursor. The ui:rebaseline images differed only in noise of at most 29 levels (client-mr-changes) and a band in two dark screens this file does not draw, so that commit was dropped. The menu before a rebase does not appear in the fixtures and was not compared. The icon's -2px margin, which MUI's Button set, is kept as edge-exempt until s2-actions-internals. No caller relies on a null value.",
       "screens": true
     },
     {
@@ -261,6 +264,7 @@
         "import:@mui/material/CardActionArea@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); that no caller relies on the null the old component returned (docs/base-ui-target-api.md)",
+      "done": "2026-12-11, PRs #74 (df6727c, IconButton), #75 (c8cc94d, Button and ButtonLink), #76 (54f50cf, TextLink and Pressable) and #77 (df1c851, the remaining Button call sites): every call site of IconButton, Link and CardActionArea outside src/ui, and of Button outside src/ui and the changes tab, uses src/ui; the one import left is the theme's declare module in src/theme.ts, which s2-actions-internals removes. The codemods scripts/migration/codemods/icon-button.mjs and button.mjs printed their rewritten and hand-rewritten lists in the commit messages, and the hand rewrites were read one by one. Catalog sections catalog-icon-button, catalog-button and catalog-links were added by ui:rebaseline and looked at in both themes; tests select by role and name, not MUI classes. No existing screenshot changed: in each PR the rebuilt images differed from the committed ones by at most 2 pixels (client-settings, sidebar), and those commits were dropped. The rebuilds caught three regressions CI's comparison had passed, all fixed before merging: the tab icons grew to 18px, the discussion tab's explanation button moved left, and in #77 the rewrite had copied sx values the theme's two-class .MuiButton-sizeSmall and .MuiButton-colorPrimary rules overrode (height, padding, size, colour), so the boxes around the new links take the values that were in effect. Decisions: Button gains tone ('muted' | 'success') for ResolveToggle and the discard of a draft (target API); Pressable takes its look from the caller's className, an exception to D2 written in the target API; MUI's styles go first in the head (StyledEngineProvider injectFirst), so a CSS Modules class wins over a MUI default of the same specificity; placement uses src/ui/place.module.css. No caller relies on a null value.",
       "screens": true
     },
     {
@@ -289,12 +293,14 @@
         "import:@mui/material/CardActionArea": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI; whether ResolveToggle looks like a Tag, decided within D5",
+      "done": "2026-12-11, PR #92: the action components of src/ui import nothing from MUI's Button, IconButton, ButtonBase, Link, Chip, ToggleButton, ToggleButtonGroup, Checkbox, Switch, Radio, RadioGroup, FormControlLabel or CardActionArea. Button, IconButton and Pressable wrap Base UI's Button; ToggleChip and ToggleGroupItem wrap Base UI's Toggle, ToggleGroup its ToggleGroup; Checkbox, Switch and Radio wrap Base UI's Checkbox, Switch and Radio (with RadioGroup), each rendered as a native button inside the label, so the hidden input stays outside the label and toBeDisabled still holds. ButtonLink is the app's own <a> with Button's look, because Base UI's Button gives a non-button element the role button; TextLink, Tag and CountBadge are the app's own elements, and a pressable or removable Tag renders Base UI's Button as a div, with Backspace and Delete calling onRemove and the remove mark a glyph inside it, as MUI's Chip had it, not a nested button. Looks are CSS Modules (buttonLook, chipLook, choice and one per component) on the tokens; src/tokens.ts gained shadowRaised and shadowThumb, MUI's shadows 2 and 1. src/theme.ts lost the declare module of @mui/material/Button and the dense and quiet button variants; edgeRow now finds controls by data-frameless (and MUI's tabs). Positions and sizes were compared as computed styles in every catalog section, both themes, before and after: all equal. IconButton's edge pulls 3px, as MUI's small edge IconButton drew. Switch compact keeps the label in ink at caption size, as drawn. The -2px edge-exempt icon margins in the commit strip stay: Button's start and end icons still sit -2px out, so their comments now cite src/ui's Button. A review of the screenshots found that the modules' margin: 0 beat a caller's place.pushEnd and moved the MR description toggle left; the margin reset now sits in :where(), so a caller's className wins. Screenshots (D5), ui:rebaseline commit 'Rebuild the changed screenshots on the CI runner', 27 images kept, measured as pixels over threshold 40: button (255-392, bbox 331,63-430,138), controls (185-302) and review (3339-3531): disabled secondary and plain buttons (Save, Cancel, Add to review, Post comment) now show the disabled colours; the MUI theme's colorPrimary override had drawn them as enabled, and D5 keeps the app's rule that a disabled control looks disabled. icon-button (118-186) and mr-tabs (37-46): tone='primary' and a pinned tab's pin are now primary; the theme's root colour had covered MUI's colorPrimary, and the API says tone primary. tags-dark (64), client-mr-changes-dark (42), client-mr-discussion-dark (422-809) and client-stale-dark (809): a neutral chip's icon is --ink-muted instead of MUI's grey, an MUI-only detail; the two discussion images also take the current dark link colour, which the older baselines had not caught up with (seen in s2-lists-internals too). Restored: sidebar (5 pixels), client-settings (1-2) and toggles-light (2), rendering jitter, and every image without a pixel over the threshold. Tests changed for Base UI: ReactionBar.test.tsx checks toBeDisabled instead of aria-disabled, as a reaction is now a native button. ResolveToggle stays a secondary Button with the success or muted tone, not a Tag: it is a button that toggles, and a Tag look would hide that it can be pressed; D5 leaves this to the app. Target API: ToggleGroupItem's tooltip prop waits for src/ui's Tooltip from s2-overlays-calls, which has not merged; IconButton keeps MUI's Tooltip until then. Pressable gained focusableWhenDisabled.",
       "screens": true
     },
     {
       "id": "s2-feedback-calls",
       "stage": "2",
       "title": "Rewrite the call sites of feedback (alerts, snackbar, progress) to src/ui",
+      "codemod": "scripts/migration/codemods/feedback.mjs",
       "after": [
         "s1-ui-setup",
         "s1-tokens",
@@ -307,6 +313,7 @@
         "import:@mui/material/CircularProgress@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "done": "2026-12-11, PR #86: every call site of Alert, Snackbar and CircularProgress outside src/ui uses src/ui's Alert, ToastProvider/ToastViewport/useToastManager and Spinner, which still wrap MUI. The codemod scripts/migration/codemods/feedback.mjs rewrote 88 places; Feedback.tsx (Snackbar to the toast parts, keeping FeedbackProvider and useFeedback) and 4 alerts of the dev-only mock screens were rewritten by hand. Both lists are in the commit message and were read. In the mock screens the smaller text (11 and 12 px) and thinner padding of those 4 alerts are dropped; the mock screens are not in the installer or the screenshots, so D5 allows it. Prop added to the target API, with its caller: Alert's banner (square corners) for the reconnect bar in ClientApp.tsx, because a className may not change the look (s0-confirm (a)). className on the rewritten alerts only places them (margins, flex: 1, flex-shrink: 0, from src/ui/alertPlace.module.css and place.module.css). The close button of Alert and the toast is now named from common.ui.close instead of MUI's locale; MergeRequestDetail.test.tsx selected MUI's English \"Close\" and now uses the app's message. No other test selected MUI's DOM or classes of these components. Catalog sections alert and spinner added; their 8 images were looked at (tones, action, close, no icon, banner; 16 and 20 px). No existing screenshot changed: in ui:rebaseline runs 48720945821 and 48722137476 every other image differed by at most 2 pixels above the threshold (client-settings, sidebar), and those were not taken.",
       "screens": true
     },
     {
@@ -322,7 +329,8 @@
         "import:@mui/material/CircularProgress": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "screens": true
+      "screens": true,
+      "done": "2026-12-11, PR #93: Alert, Spinner, ToastProvider/ToastViewport and useToastManager in src/ui import nothing from MUI. Alert and Spinner are plain elements with their own CSS Modules (Alert.module.css, Spinner.module.css); the toasts use Base UI's Toast (Provider with limit 1, Portal, Viewport, Root, Description) with Alert's look and Toast.module.css for the placement. Call sites did not change; FeedbackProvider and useFeedback kept their API. Values copied from what MUI drew under the theme, compared as computed styles in the catalog in Edge before and after, light and dark, 1280 and 500 px wide: every box, padding, margin, radius, outline, shadow, font size and line, icon size, the close button (src/ui IconButton, the same 32 px MUI IconButton with the theme's ink-muted colour and hover), the toast's place (8 px from the edges, 24 px above the bottom and centred from 600 px), its fade (160 ms in, 120 ms out) and the milestone fill came out the same. The tone colours are color-mix of the tone tokens in the proportions MUI's lighten and darken used (its light shade, then 10% of it for the background and 40% for the text, toward white or black by theme); they differ from MUI's by at most 1 in 255 because CSS rounds where MUI truncated. The tone icons keep MUI's own glyphs in src/ui/feedbackIcons.tsx (D7): MUI's success glyph is not among the generated Material Icons. Behaviour checked in the browser: one toast at a time, Escape anywhere closes it as MUI's Snackbar did, the action closes it, and it closes by itself after its timeout. D5: the toast is Base UI's non-modal dialog (tabindex 0) inside the \"通知\" region, which announces it politely, in place of MUI's role=\"alert\"; the region stays in the DOM while empty and takes no pointer outside the toast. These came only from MUI. Test changed for Base UI: Feedback.test.tsx finds the toast as a dialog described by its message inside the \"通知\" region instead of role=\"alert\", and still checks the milestone and ordinary kinds and the milestone mark. Screenshots: no screenshot changed. ui:rebaseline run 48730749367 rebuilt images that differed from the committed ones by at most 2 pixels above the threshold of 40 (client-settings, sidebar) and by none elsewhere, so the commit it made was dropped. No prop was added to the target API."
     },
     {
       "id": "s2-overlays-calls",
@@ -340,7 +348,6 @@
         "import:@mui/material/Popper@!src/ui": 0,
         "import:@mui/material/Menu@!src/ui": 0,
         "import:@mui/material/MenuList@!src/ui": 0,
-        "import:@mui/material/MenuItem@!src/ui": 0,
         "import:@mui/material/Dialog@!src/ui": 0,
         "import:@mui/material/DialogTitle@!src/ui": 0,
         "import:@mui/material/DialogContent@!src/ui": 0,
@@ -348,6 +355,8 @@
         "import:@mui/material/DialogActions@!src/ui": 0,
         "pattern:anchorEl@!src/ui": 0
       },
+      "codemod": "scripts/migration/codemods/overlays.mjs",
+      "done": "2026-12-11, PR #90: every call site outside src/ui of Tooltip, Popover, Popper, Menu, MenuList, MenuItem with onClick and the Dialog parts uses the new src/ui Tooltip, Popover and PopoverPopup, the Menu parts and the Dialog parts, with MUI inside; src/ui/IconButton.tsx keeps its own Tooltip. The codemod scripts/migration/codemods/overlays.mjs rewrote 153 places and listed 45 for hand rewriting (both lists in the commit message), and the hand rewrites were read one by one. Catalog section catalog-overlays (Tooltip, Menu, Popover, Dialog and an open non-modal Menu) was added by ui:rebaseline and its four images looked at in both themes. Tests select by role, name and the data-scroll-tooltip attribute, not MUI classes. No existing screenshot changed: the rebuilt images differed from the committed ones by at most 5 pixels over the threshold (sidebar, client-settings), except client-mr-discussion-dark and client-stale-dark at 1280x840 and client-mr-discussion-dark at 960x640, where the file link of a thread is drawn in --primary instead of --primary-strong. That comes from main's TextLink rewrite (#77), which landed after main's last baseline, not from this step, so those images were restored too. D5 decisions: the state, visibility and access editors of list conditions are menus with a label instead of popovers with a MenuList, so they take a menu's frame and shadow and their tests find role menu; the installing-update dialog takes the default dialog shadow instead of shadow 8 (no screenshot shows it); the mock review dialog's actions keep MUI's padding; the tooltip of the handles that widen the commit range opens after 350 ms instead of 300 ms; menu triggers gain aria-expanded and aria-controls; the search field's chip menu takes its frame from the panelFrame class of src/ui/lines. Target API additions (s0-confirm (g)): Tooltip sideOffset, wide and scrollHandoff; PopoverPopup anchor as an Element and label making it a dialog; Menu modal, MenuPopup sideOffset, width, label, id, initialFocus, finalFocus and heading (the title above the items of a non-modal menu, as main's MenuGroupLabel is a ListSubheader inside the list), MenuItem selected and danger and an optional onClick; Dialog onOpenChange optional, size 'fit' and aria-labelledby. The props of the target API that no call site uses yet (PopoverTrigger, PopoverPopup width, Tooltip disabled, open and onOpenChange) are left to s2-overlays-internals. Plan change: the MenuItem metric moved to s2-inputs-calls, as the six MenuItems left are options of a select.",
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
       "screens": true
     },
@@ -364,7 +373,6 @@
         "import:@mui/material/Popper": 0,
         "import:@mui/material/Menu": 0,
         "import:@mui/material/MenuList": 0,
-        "import:@mui/material/MenuItem": 0,
         "import:@mui/material/Dialog": 0,
         "import:@mui/material/DialogTitle": 0,
         "import:@mui/material/DialogContent": 0,
@@ -372,6 +380,7 @@
         "import:@mui/material/DialogActions": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "done": "2026-12-11, PR #96: src/ui/Tooltip, Popover, Menu and Dialog wrap Base UI's Tooltip, Popover, Menu and Dialog, each with a CSS Module (Tooltip/Popover/Menu/Dialog.module.css), and overlayPlace has no MUI; no MUI Tooltip, Popover, Popper, Menu, MenuList or Dialog* import remains, and the call sites kept their API. Their computed styles were compared before and after on a dev server (the catalog's overlays in both themes, the search field's non-modal menu): place, size, padding, type, colours, frames, radii and shadows matched; the tokens gained shadowPopover (MUI shadow 8), shadowDialog (shadow 24) and backdrop, and the fades keep MUI's timings. Kept: focus trap and focus return (Dialog and Popover give it back to what had it on open), Escape and outside click close, arrow keys and skipped disabled items in menus, the tooltip delay (350 ms, 600 slow), role, aria-label, aria-describedby and aria-labelledby. Differences D5 allows, details that came only from MUI: a menu opened by pointer focuses its popup instead of the selected or first item (ArrowDown goes to the first); menus without a side open below their trigger at its start instead of over it; menu items are div role=menuitem instead of li; a tooltip closes when its trigger is pressed and tooltips are not grouped; moving the focus from the search field's menu back to the field closes the menu; a menu item that opens something, such as a dialog, leaves the focus there. Only one update panel draws the installing dialog, as two Base UI modal dialogs opened together hide each other from assistive technology. The diff viewer's Escape checks also see Base UI overlays through data-modal-overlay. The theme lost the MuiTooltip and MuiDialog* overrides; MuiMenu, MuiMenuItem and MuiPopover stay for MUI's Select. ui:rebaseline on ea55aa1 (commit 8618fc6, dropped): no image differs by more than 2 pixels above the threshold 40 (client-settings, sidebar, toggles light), so all keep their earlier versions; the run's one failure was the known user.visual duplicate tab. Target API: ToggleGroupItem tooltip added (the diff viewer's four Tooltips around items use it); PopoverTrigger, PopoverPopup width and Tooltip disabled/open/onOpenChange not built, as no call site needs them. Plan: the overall @mui/material/MenuItem metric moved to s2-inputs-internals, as the six MenuItems left are options of MUI Selects. Tests: DiffViewer hovers a tooltip's trigger with pointer and mouse events as Base UI listens; MergeRequestList reads the conditions menu's width from --anchor-width.",
       "screens": true
     },
     {
@@ -393,6 +402,7 @@
         "import:@mui/material/ListSubheader@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "done": "2026-12-11, PR #87: every call site of List, ListItem, ListItemButton, ListItemIcon, ListItemText and ListSubheader outside src/ui uses src/ui. New in src/ui, drawn by MUI inside (D4 step 1): NavList, the class navItem from src/ui/navItem.ts that gives a Pressable the look ListItemButton and the theme drew (radius, 32px height, padding, hover, focus, selected, selected hover, disabled, forced colors), MenuGroupLabel and MenuItemText. Hand rewrite, no codemod; the commit message lists the files, and each was checked against the drawn values, not the sx values the theme's two-class rules overrode. Catalog section catalog-nav-list added; its four ui:rebaseline images were looked at in both themes. Tests select by role and name; one test now checks toBeDisabled() because the MR list row is a native button. No existing screenshot changed: the rebuilt images differed only by the refresh icon's edge in sidebar (5 pixels), client-settings (2 pixels), and the position link's colour in client-mr-discussion-dark and client-stale-dark, whose baselines are older than the link colour main draws now (main draws rgb(122,167,238) without this change); that commit kept only the nav-list images. Before the rebuild, computed styles were compared with the code before the change in Edge at 1280x840 by matching element boxes: the client sidebar, the discussion and changes tabs, the pipelines tab, the catalog in both themes and the mock's sidebar, diff list and search results matched, but for a 0.02px width of the mock's tab indicator. Decisions (target API): rows of NavList are Pressables with navItem and there is no item component, because each list row has content of its own; navItem is also used outside a NavList (the settings row, the diff file list); a caller imports navItem before its own CSS module so its class wins; MenuGroupLabel also heads the group in a Select's list while Select is on MUI, and SelectGroupLabel takes that over on Base UI; MenuItemText takes primary, secondary and truncate. New token --selected-hover for the hover of a selected row, which the theme drew. NavList drops MUI's subheader prop and with it isolation: isolate, which changed nothing drawn as no tab section sets a z-index. DiffFileTree's indent moved to a wrapper div outside the path tooltip, as Pressable takes no style. The Typography ceiling rose from 84 to 86, as ListItemText drew a Typography itself.",
       "screens": true
     },
     {
@@ -411,12 +421,14 @@
         "import:@mui/material/ListSubheader": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "done": "2026-12-11, PR #91: NavList, MenuGroupLabel and MenuItemText in src/ui draw plain elements with their own CSS Modules (NavList.module.css, MenuGroupLabel.module.css, MenuItemText.module.css) and import nothing from MUI; navItem was already a CSS module. No Base UI part was needed: none of the three has behaviour of its own. Call sites did not change. Values copied from what MUI drew, compared as computed styles in the catalog in Edge before and after: NavList is a ul with no list style, margin or padding and position relative; MenuGroupLabel is an li, sticky at top 0 with z-index 1 on --surface, --ink-muted, 13px, weight 500, 48px line, 16px side padding, and still passes every prop to the element, as MUI's Select gives its children the props of an option; MenuItemText is a div (flex 1 1 auto, min-width 0) holding a block span at body1 size and line and a p at body2 size and line in --ink-muted, cut with an ellipsis when truncate is set; letter spacing and font stayed normal and inherited as before. Screenshots (D5): only nav-list changed, in both themes and both sizes, 24px shorter: MenuItemText has no margin, because every real use sits in a MenuItem, whose rule cleared ListItemText's margin; the catalog sample sits in a plain li, so it loses the 6px above and below each of its two text rows that MUI's ListItemText drew outside a menu. That margin only came from MUI, and real menus draw the same as before. ui:rebaseline commit 'Rebuild the nav-list screenshots on the CI runner' kept only the four nav-list images; the others it rebuilt differed by rendering jitter (sidebar 5 pixels, client-settings 1-2 pixels) or by the link colour of the older client-mr-discussion-dark and client-stale-dark baselines, as in s2-lists-calls, and were restored. Tests: none changed, as no test selected the MUI classes of these components. Target API: no prop added.",
       "screens": true
     },
     {
       "id": "s2-navigation-calls",
       "stage": "2",
       "title": "Rewrite the call sites of navigation (tabs, breadcrumbs) to src/ui",
+      "codemod": "scripts/migration/codemods/navigation.mjs",
       "after": [
         "s1-ui-setup",
         "s1-tokens",
@@ -429,6 +441,7 @@
         "import:@mui/material/Breadcrumbs@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); where the project-only parts went (docs/base-ui-target-api.md)",
+      "done": "2026-12-11, PR #88: every call site of Tabs, Tab and Breadcrumbs outside src/ui uses src/ui/Tabs and src/ui/Breadcrumbs, which wrap MUI for now. Codemod list reviewed (commit 17dee87): 26 places rewritten, 11 by hand. EmojiPicker: its tab look became the new Tabs prop glyphs, with fill; the hairline and padding moved to a Box around it, and its false value became null (target API: glyphs, a null value, a Tab with only an icon). MergeRequestDetail: flex 0 1 auto and minWidth 0 dropped, being the flex default and implied by the root's overflow hidden. CodeBrowser: body2 inside Breadcrumbs, minWidth 0 as place.shrinkable. The six dev-only mock screens, which have no screenshots, lost their own tab heights, sizes and the timeline's widths and line. UserView's scrollButtons auto became overflow scroll without buttons; its two tabs never overflowed. Project-only parts: Breadcrumbs stayed in src/ui and names its expand button from common.ui.showPath. Catalog sections Tabs and Breadcrumbs added (cd8f797); their images were looked at: 40px tabs, the indicator under the selected tab, the 36px glyph tabs, the folded path. Icon sizes in tabs were measured on them: 24px by default, 20px for the picker's small icon. No test selected MUI's DOM or classes for these components. No existing screen changed (D5). CI's comparison on 17a29d6 failed only on the missing new images. On 0bd5466 the four style-helpers images failed: the new sections before it start it at a fraction of a pixel, so its capture is one row taller, a row of the page's background above the card, with the same content when the bottoms are aligned. They were rebuilt (1d70ade and the commit after it), which D5 allows as no change to the look. Of the other images ui:rebaseline rebuilt, client-settings and sidebar differ by 2 pixels or less above the threshold 40 and the rest by none, so they keep their earlier versions. edgeRow still finds .MuiTabs-root, which MUI renders inside the wrapper, so the tab edges stay where they were. Checks that timed out once and passed when run again: the grid check waiting for the MR list (keyboard shortcuts dialog at 125%), and the user links test at dark-1280x840, which found the leaving and the coming user screens' tabs at once.",
       "screens": true
     },
     {
@@ -444,6 +457,7 @@
         "import:@mui/material/Breadcrumbs": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI; the parts of the target API built or dropped, with the reason",
+      "done": "2026-12-11, PR #94: src/ui/Tabs is Base UI's Tabs (Root, List, Tab, Indicator) and src/ui/Breadcrumbs an own nav with an ol, each with a CSS Module (Tabs.module.css, Breadcrumbs.module.css); no MUI Tabs, Tab or Breadcrumbs import remains, and the call sites did not change. Their computed styles were compared before and after on a dev server (the catalog in both themes, the project code screen, the MR detail): tab boxes, padding, type, colours, icon sizes (24px, 20px for the picker's small icon) and the indicator's place and size matched; edgeRow (components/edges) now finds the tabs by data-frameless with --edge-inset 12px in place of .MuiTabs-root, and the project tabs kept their place. Arrow keys move the focus without selecting (Enter selects), activateOnFocus selects on focus, and the tabs keep role tablist and tab, aria-label and aria-selected. Differences D5 allows, all details that came only from MUI: the indicator's radius is 4px (the guard allows no 2px; on a 2px bar both draw as 1px), it moves by left and width instead of MUI's all, and it does not move under reduced motion; MUI's ripple-free ButtonBase is a plain button; the fold button of Breadcrumbs takes its greys from the nearest tokens (light: hover and disabled-background; dark: border-strong and input-border, ink) with a 4px radius, which changed only the four breadcrumbs-* images (8 pixels above the threshold 40, in the button, dark only). ui:rebaseline on 34d8eb0 (commit after it): breadcrumbs-* kept; the other rebuilt images differ by 2 pixels or less (client-settings, sidebar, toggles light) or none, so they keep their earlier versions. No tabs image changed. Target API: scroll buttons dropped (no call site showed them); overflow scroll brings the selected tab into view, as MUI did. No prop added. Tests: no unit test changed. tests/visual/user.visual.ts finds the returning user screen's tab on the active screen only: on 34d8eb0 two user screens showed at once during the fade (also seen once in s2-navigation-calls). The fold button's icon MoreHoriz was generated by icons:generate. Locally, App.test (catalog heading) and useDiffTokens time out on this machine with and without the change.",
       "screens": true
     },
     {
@@ -462,7 +476,8 @@
         "import:@mui/material/InputBase@!src/ui": 0,
         "import:@mui/material/InputAdornment@!src/ui": 0,
         "import:@mui/material/Select@!src/ui": 0,
-        "import:@mui/material/Autocomplete@!src/ui": 0
+        "import:@mui/material/Autocomplete@!src/ui": 0,
+        "import:@mui/material/MenuItem@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
       "screens": true
@@ -479,7 +494,8 @@
         "import:@mui/material/InputBase": 0,
         "import:@mui/material/InputAdornment": 0,
         "import:@mui/material/Select": 0,
-        "import:@mui/material/Autocomplete": 0
+        "import:@mui/material/Autocomplete": 0,
+        "import:@mui/material/MenuItem": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI; the search field built from Menu and Input (or React Aria), the choice for the five Autocompletes with its reason, and src/ui/prototype removed",
       "screens": true
@@ -874,67 +890,67 @@
   "ceilings": {
     "import:@mui/icons-material/": 0,
     "import:@mui/material": 1,
-    "import:@mui/material/Alert": 31,
+    "import:@mui/material/Alert": 0,
     "import:@mui/material/Autocomplete": 4,
     "import:@mui/material/Avatar": 5,
     "import:@mui/material/Box": 88,
-    "import:@mui/material/Breadcrumbs": 1,
-    "import:@mui/material/Button": 3,
-    "import:@mui/material/ButtonBase": 1,
+    "import:@mui/material/Breadcrumbs": 0,
+    "import:@mui/material/Button": 0,
+    "import:@mui/material/ButtonBase": 0,
     "import:@mui/material/Card": 5,
     "import:@mui/material/CardActionArea": 0,
     "import:@mui/material/CardContent": 5,
-    "import:@mui/material/Checkbox": 6,
-    "import:@mui/material/Chip": 19,
-    "import:@mui/material/CircularProgress": 1,
+    "import:@mui/material/Checkbox": 0,
+    "import:@mui/material/Chip": 0,
+    "import:@mui/material/CircularProgress": 0,
     "import:@mui/material/Collapse": 2,
     "import:@mui/material/CssBaseline": 0,
-    "import:@mui/material/Dialog": 12,
-    "import:@mui/material/DialogActions": 10,
-    "import:@mui/material/DialogContent": 12,
-    "import:@mui/material/DialogContentText": 4,
-    "import:@mui/material/DialogTitle": 12,
+    "import:@mui/material/Dialog": 0,
+    "import:@mui/material/DialogActions": 0,
+    "import:@mui/material/DialogContent": 0,
+    "import:@mui/material/DialogContentText": 0,
+    "import:@mui/material/DialogTitle": 0,
     "import:@mui/material/Divider": 14,
     "import:@mui/material/Fade": 1,
-    "import:@mui/material/FormControlLabel": 7,
-    "import:@mui/material/IconButton": 1,
+    "import:@mui/material/FormControlLabel": 0,
+    "import:@mui/material/IconButton": 0,
     "import:@mui/material/InputAdornment": 8,
     "import:@mui/material/InputBase": 2,
-    "import:@mui/material/Link": 1,
-    "import:@mui/material/List": 10,
-    "import:@mui/material/ListItem": 1,
-    "import:@mui/material/ListItemButton": 12,
-    "import:@mui/material/ListItemIcon": 2,
-    "import:@mui/material/ListItemText": 9,
-    "import:@mui/material/ListSubheader": 2,
-    "import:@mui/material/Menu": 3,
-    "import:@mui/material/MenuItem": 12,
-    "import:@mui/material/MenuList": 3,
-    "import:@mui/material/Paper": 15,
-    "import:@mui/material/Popover": 6,
-    "import:@mui/material/Popper": 2,
-    "import:@mui/material/Radio": 1,
-    "import:@mui/material/RadioGroup": 1,
+    "import:@mui/material/Link": 0,
+    "import:@mui/material/List": 0,
+    "import:@mui/material/ListItem": 0,
+    "import:@mui/material/ListItemButton": 0,
+    "import:@mui/material/ListItemIcon": 0,
+    "import:@mui/material/ListItemText": 0,
+    "import:@mui/material/ListSubheader": 0,
+    "import:@mui/material/Menu": 0,
+    "import:@mui/material/MenuItem": 6,
+    "import:@mui/material/MenuList": 0,
+    "import:@mui/material/Paper": 14,
+    "import:@mui/material/Popover": 0,
+    "import:@mui/material/Popper": 0,
+    "import:@mui/material/Radio": 0,
+    "import:@mui/material/RadioGroup": 0,
     "import:@mui/material/Select": 2,
-    "import:@mui/material/Snackbar": 1,
+    "import:@mui/material/Snackbar": 0,
     "import:@mui/material/Stack": 52,
-    "import:@mui/material/Switch": 1,
-    "import:@mui/material/Tab": 11,
-    "import:@mui/material/Tabs": 11,
+    "import:@mui/material/Switch": 0,
+    "import:@mui/material/Tab": 0,
+    "import:@mui/material/Tabs": 0,
     "import:@mui/material/TextField": 26,
-    "import:@mui/material/ToggleButton": 7,
-    "import:@mui/material/ToggleButtonGroup": 7,
-    "import:@mui/material/Tooltip": 37,
-    "import:@mui/material/Typography": 84,
+    "import:@mui/material/ToggleButton": 0,
+    "import:@mui/material/ToggleButtonGroup": 0,
+    "import:@mui/material/Tooltip": 0,
+    "import:@mui/material/Typography": 85,
     "import:@mui/material/locale": 1,
     "import:@mui/material/utils": 1,
-    "import:@mui/material/styles": 55,
+    "import:@mui/material/styles": 54,
     "import:@mui/material/useMediaQuery": 0,
-    "pattern:anchorEl": 31,
-    "pattern:muiClass": 79,
+    "pattern:anchorEl": 0,
+    "pattern:muiClass": 48,
     "pattern:muiShapedProp": 3,
-    "pattern:slotProps": 48,
-    "pattern:sx": 1234,
+    "pattern:slotProps": 25,
+    "pattern:sx": 1160,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
   }

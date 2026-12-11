@@ -1,0 +1,6 @@
+/* The popover with a blame line's commit: as wide as the window allows, up to 440px. */
+.details {
+  max-width: 440px;
+  padding: 12px;
+  width: min(440px, calc(100vw - 24px));
+}

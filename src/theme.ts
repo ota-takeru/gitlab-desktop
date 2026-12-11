@@ -1,7 +1,7 @@
 import Fade from '@mui/material/Fade'
 import { alpha, createTheme, type PaletteMode } from '@mui/material/styles'
 
-import { frame, hairline, panelFrame } from './components/hairline'
+import { frame, panelFrame } from './components/hairline'
 import type { Locale } from './i18n/locales'
 import { type AvatarTone, boldWeight, codeFontFamily, derivedTokens, type DiffPalette, fontFamily, grid, gridLine, type PlacePalette, type SyntaxPalette, syntaxTokens, tokens, typeStyle } from './tokens'
 
@@ -90,17 +90,6 @@ declare module '@mui/material/InputBase' {
 declare module '@mui/material/TextField' {
   interface TextFieldPropsSizeOverrides {
     /** 28px, for fields in a toolbar. */
-    dense: true
-  }
-}
-
-declare module '@mui/material/Button' {
-  interface ButtonPropsVariantOverrides {
-    /** Secondary text that is also an action (a label, names and a trailing pencil): no box, it darkens on hover. */
-    quiet: true
-  }
-  interface ButtonPropsSizeOverrides {
-    /** 24px, caption-sized, for bars and toggles that sit inside a row of caption text. */
     dense: true
   }
 }
@@ -222,28 +211,12 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
             // MUI's 1.75 line makes a 32.75px button, half a pixel off the 32px icon buttons beside it.
             lineHeight: gridLine(5),
             '&.MuiButton-sizeSmall': { minHeight: 32, padding: '4px 12px', fontSize: '0.8125rem', lineHeight: gridLine(5) },
-            variants: [
-              {
-                props: { size: 'dense' },
-                style: { '&&': { fontSize: '0.75rem', minHeight: 24, padding: '0 8px', '--edge-inset': '8px' }, '& .MuiButton-startIcon': { marginLeft: -2, marginRight: 4, '& > *:nth-of-type(1)': { fontSize: 14 } }, '& .MuiButton-endIcon': { marginLeft: 4, marginRight: -2, '& > *:nth-of-type(1)': { fontSize: 14 } } },
-              },
-              {
-                props: { variant: 'quiet' },
-                style: {
-                  '&&': { color: palette.inkMuted, fontSize: '0.75rem', fontWeight: 400, minHeight: 24, minWidth: 0, padding: 0, textAlign: 'left', whiteSpace: 'normal', '--edge-inset': '0px' },
-                  '&:hover': { backgroundColor: 'transparent', color: palette.ink },
-                  '& .MuiButton-endIcon': { color: palette.inkMuted, marginLeft: 4, marginRight: 0, opacity: 0.6, '& > *:nth-of-type(1)': { fontSize: 14 } },
-                  '&:hover .MuiButton-endIcon': { color: palette.ink, opacity: 1 },
-                },
-              },
-            ],
           },
           // The ring sits apart from the fill in the text colour, so it shows even when the fill is the focus colour.
           // Disabled fills keep MUI's disabled colours, so a primary button never looks pressable while disabled.
           contained: { '&:focus-visible': { outlineColor: palette.ink, outlineOffset: 2 }, [forcedColors]: { '&:focus-visible': { outlineColor: 'Highlight' } }, '&.MuiButton-colorPrimary:not(.Mui-disabled)': { backgroundColor: palette.primaryFill, color: derived.onFill, '&:hover': { backgroundColor: palette.primaryFillHover } } },
           outlined: { '&.MuiButton-colorPrimary': { borderColor: palette.borderStrong, color: palette.ink, '&:hover': { borderColor: palette.borderStrong, backgroundColor: alpha(palette.ink, 0.05) } } },
-          // A frameless button's padding, which edgeRow() takes back at the start or end of a row (components/edges).
-          text: { '--edge-inset': '12px', '&.MuiButton-colorPrimary': { color: mode === 'dark' ? palette.primaryStrong : palette.primary } },
+          text: { '&.MuiButton-colorPrimary': { color: mode === 'dark' ? palette.primaryStrong : palette.primary } },
           startIcon: { marginRight: 8, '& > *:nth-of-type(1)': { fontSize: 16 } },
         },
       },
@@ -253,7 +226,7 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
           root: { borderRadius: 4, color: palette.inkMuted, '&:hover': { backgroundColor: alpha(palette.ink, 0.07), color: palette.ink } },
           // Default and small icons are set to 18px, so the button stays 32px; an icon with fontSize="inherit" follows the button's own
           // font size, so `<IconButton sx={{ fontSize: 14 }}><Icon fontSize="inherit" /></IconButton>` gives a 14px icon.
-          sizeSmall: { fontSize: 18, padding: 7, '--edge-inset': '7px', '& .MuiSvgIcon-fontSizeMedium, & .MuiSvgIcon-fontSizeSmall': { fontSize: 18 } },
+          sizeSmall: { fontSize: 18, padding: 7,'& .MuiSvgIcon-fontSizeMedium, & .MuiSvgIcon-fontSizeSmall': { fontSize: 18 } },
         },
       },
       // MUI scales icon sizes by the 13px body size (13/14), which makes 18.57, 22.29 and 32.5px icons
@@ -266,12 +239,6 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
         styleOverrides: {
           root: { border: 0, height: 0, position: 'relative', '&::after': { borderColor: palette.border, borderStyle: 'solid', borderWidth: '1px 0 0', content: '""', left: 0, pointerEvents: 'none', position: 'absolute', right: 0, top: 0 } },
           vertical: { height: 'auto', width: 0, '&::after': { borderWidth: '0 0 0 1px', bottom: 0, right: 'auto' } },
-        },
-      },
-      MuiTooltip: {
-        defaultProps: { disableInteractive: true, enterDelay: 350, slots: { transition: Fade } },
-        styleOverrides: {
-          tooltip: { backgroundColor: palette.tooltip, ...frame({ color: palette.borderStrong }), color: derived.tooltipInk, fontSize: '0.75rem', fontWeight: 400, lineHeight: gridLine(4), padding: '4px 8px' },
         },
       },
       MuiCard: {
@@ -321,7 +288,7 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
             padding: '4px 8px',
             '&.Mui-selected': {
               backgroundColor: selected,
-              '&:hover': { backgroundColor: mode === 'dark' ? alpha(palette.ink, 0.12) : alpha(palette.primary, 0.14) },
+              '&:hover': { backgroundColor: derived.selectedHover },
             },
             [forcedColors]: { '&.Mui-selected': selectedOutline },
           },
@@ -414,18 +381,6 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
       },
       MuiMenuItem: {
         styleOverrides: { root: { fontSize: '0.8125rem', minHeight: 32, [forcedColors]: { '&.Mui-selected': selectedOutline } } },
-      },
-      MuiDialog: {
-        styleOverrides: { paper: { backgroundColor: palette.surface, borderRadius: 8, ...frame({ color: palette.border }) } },
-      },
-      MuiDialogTitle: {
-        styleOverrides: { root: { fontSize: '0.9375rem', fontWeight: 600, padding: '16px 24px 8px', '&:has(+ .MuiDialogContent-dividers)': hairline('bottom', { color: palette.border }) } },
-      },
-      MuiDialogContent: {
-        styleOverrides: { dividers: { border: 0 } },
-      },
-      MuiDialogActions: {
-        styleOverrides: { root: { '.MuiDialogContent-dividers + &': hairline('top', { color: palette.border }) } },
       },
       MuiAlert: {
         styleOverrides: {

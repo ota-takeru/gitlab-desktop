@@ -8,13 +8,9 @@ import UndoOutlinedIcon from '../../ui/icons/UndoOutlined'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../../ui/Tag'
 import Collapse from '@mui/material/Collapse'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogContentText from '@mui/material/DialogContentText'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
@@ -159,7 +155,7 @@ function DiscussionCard({
             </IconButton>
           ) : null}
           {isThread ? (
-            isResolved ? <Chip icon={<CheckCircleOutlineOutlinedIcon />} label="解決済み" size="small" color="success" sx={{ fontSize: 'caption.fontSize', height: 22 }} /> : <Chip label="未解決" size="small" color="warning" sx={{ fontSize: 'caption.fontSize', height: 22 }} />
+            isResolved ? <Tag icon={<CheckCircleOutlineOutlinedIcon />} label="解決済み" tone="success" filled /> : <Tag label="未解決" tone="warning" filled />
           ) : null}
           <IconButton label={expanded ? '議論を折りたたむ' : '議論を展開する'} onClick={() => setExpanded((current) => !current)}>
             <ExpandMoreOutlinedIcon sx={{ fontSize: 17, transform: expanded ? 'rotate(180deg)' : undefined, transition: 'transform 120ms ease' }} />
@@ -243,14 +239,14 @@ function DiscussionCard({
           </Stack>
         </Collapse>
       </Stack>
-      <Dialog aria-labelledby={`${discussion.id}-delete-title`} onClose={() => setDeleteTarget(undefined)} open={Boolean(deleteTarget)}>
-        <DialogTitle id={`${discussion.id}-delete-title`}>コメントを削除しますか？</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
+      <Dialog size="fit" onOpenChange={() => setDeleteTarget(undefined)} open={Boolean(deleteTarget)}>
+        <DialogTitle>コメントを削除しますか？</DialogTitle>
+        <DialogBody>
+          <Typography color="textSecondary">
             このコメントを削除します。この操作はモック内でのみ反映されます。
             {deleteTarget === 'root' && discussion.replies.length > 0 ? ' 既存の返信は残ります。' : ''}
-          </DialogContentText>
-        </DialogContent>
+          </Typography>
+        </DialogBody>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(undefined)}>キャンセル</Button>
           <Button kind="primary" danger onClick={confirmDelete}>削除を確定</Button>

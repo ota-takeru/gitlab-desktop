@@ -11,7 +11,7 @@ import LinkRoundedIcon from '../ui/icons/LinkRounded'
 import StrikethroughSRoundedIcon from '../ui/icons/StrikethroughSRounded'
 import TitleRoundedIcon from '../ui/icons/TitleRounded'
 import { IconButton } from '../ui/IconButton'
-import Tooltip from '../ui/Tooltip'
+import { Tooltip } from '../ui/Tooltip'
 import type { ReactNode } from 'react'
 
 import type { MessageKey } from '../i18n/i18n'
@@ -39,7 +39,7 @@ export function MarkdownToolbar({ disabled = false, onEmoji, onFormat }: { disab
   return (
     <Row aria-label={t('common.markdownToolbar.label')} role="toolbar" sx={{ columnGap: 0.25, flexWrap: 'wrap', rowGap: 0.5 }}>
       {tools.map((tool) => (
-        <Tooltip key={tool.format} title={tool.shortcut ? t('common.markdownToolbar.withShortcut', { label: t(tool.label), shortcut: tool.shortcut }) : t(tool.label)}>
+        <Tooltip key={tool.format} content={tool.shortcut ? t('common.markdownToolbar.withShortcut', { label: t(tool.label), shortcut: tool.shortcut }) : t(tool.label)}>
           <span>
             <IconButton
               label={t('common.markdownToolbar.insert', { label: t(tool.label) })}
@@ -51,7 +51,7 @@ export function MarkdownToolbar({ disabled = false, onEmoji, onFormat }: { disab
           </span>
         </Tooltip>
       ))}
-      {onEmoji ? <Tooltip title={t('common.markdownToolbar.emoji')}>
+      {onEmoji ? <Tooltip content={t('common.markdownToolbar.emoji')}>
         <span>
           <IconButton
             aria-haspopup="dialog"

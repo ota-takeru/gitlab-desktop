@@ -8,23 +8,22 @@ import HistoryOutlinedIcon from '../ui/icons/HistoryOutlined'
 import SearchOutlinedIcon from '../ui/icons/SearchOutlined'
 import TextSnippetOutlinedIcon from '../ui/icons/TextSnippetOutlined'
 import Avatar from '@mui/material/Avatar'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import place from '../ui/place.module.css'
 import Card from '@mui/material/Card'
+import { navItem } from '../ui/navItem'
 import { Pressable } from '../ui/Pressable'
 import overview from './OverviewPage.module.css'
 import CardContent from '@mui/material/CardContent'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../ui/Tag'
 import { IconButton } from '../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemText from '@mui/material/ListItemText'
+import styles from './MockApp.module.css'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../ui/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useMemo, useState } from 'react'
@@ -34,7 +33,6 @@ import { MockMrList, type MrFilter } from '../components/mock/MockMrList'
 import { MockProjectPage, type ProjectMrFilter } from '../components/mock/MockProjectPage'
 import { MockReviewPane, type ReviewTab } from '../components/mock/MockReviewPane'
 import { MockPatternCatalog } from '../components/mock/MockPatternCatalog'
-import { StatusPill } from '../components/StatusPill'
 import type { MockCommentOptions, MockCommentPosition, MockPendingComment, MockReviewActions } from '../mock/reviewTypes'
 import {
   CURRENT_USER_HANDLE,
@@ -438,7 +436,7 @@ export function MockApp({ mode, onModeChange, onBackToFoundation }: MockAppProps
                 resolvedIds={resolvedIds}
                 selectedFile={selectedFile}
               />
-              {notice ? <Alert onClose={() => setNotice(undefined)} severity="info" sx={{ borderRadius: 0, bottom: 36, boxShadow: 2, fontSize: 'caption.fontSize', left: '50%', position: 'absolute', transform: 'translateX(-50%)', zIndex: 4 }} onClick={() => setNotice(undefined)}>{notice}</Alert> : null}
+              {notice ? <Box sx={{ bottom: 36, boxShadow: 2, left: '50%', position: 'absolute', transform: 'translateX(-50%)', zIndex: 4 }}><Alert banner onClose={() => setNotice(undefined)} tone="info" onClick={() => setNotice(undefined)}>{notice}</Alert></Box> : null}
             </Box>
             </Box>
           </Box>
@@ -501,7 +499,7 @@ function ProjectsView({ favoriteOverrides, onOpenProject, onToggleFavorite, proj
           <TextField onChange={(event) => setProjectQuery(event.target.value)} placeholder="プロジェクトを検索" value={projectQuery} slotProps={{ htmlInput: { 'aria-label': 'プロジェクトを検索' }, input: { startAdornment: <InputAdornment position="start"><SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 18 }} /></InputAdornment> } }} sx={{ minWidth: 280, '& .MuiInputBase-root': { fontSize: 'body2.fontSize' } }} />
         </Stack>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Chip label={`${projects.length} projects`} size="small" variant="outlined" />
+          <Tag label={`${projects.length} projects`} />
           <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>保存済みの表示例 · 実通信なし</Typography>
         </Stack>
         <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))', xs: '1fr' } }}>
@@ -522,7 +520,7 @@ function ProjectsView({ favoriteOverrides, onOpenProject, onToggleFavorite, proj
                       </Stack>
                       <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize', lineHeight: 1.65 }}>{project.description}</Typography>
                       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                        <Chip label={`${openMrCount}件のオープンMR`} color="primary" size="small" variant="outlined" sx={{ fontSize: 'caption.fontSize' }} />
+                        <Tag label={`${openMrCount}件のオープンMR`} tone="primary" />
                         <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>{project.activity}</Typography>
                         <Box sx={{ flex: 1 }} />
                         <Typography color="primary" sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' }}>プロジェクトを開く →</Typography>
@@ -561,7 +559,7 @@ function HistoricalSearchView({ historicalFilter, historicalQuery, onFilterChang
           <Stack spacing={1.25}>
             <TextField fullWidth onChange={(event) => onQueryChange(event.target.value)} placeholder="例: キャッシュ、接続、検索…" value={historicalQuery} slotProps={{ htmlInput: { 'aria-label': '過去のMRをタイトル・説明で検索' }, input: { startAdornment: <InputAdornment position="start"><SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 19 }} /></InputAdornment> } }} />
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-              <Tabs aria-label="過去MRの状態" onChange={(_, value: HistoricalFilter) => onFilterChange(value)} sx={{ minHeight: 32, '& .MuiTab-root': { minHeight: 32, minWidth: 0, px: 1, fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' } }} value={historicalFilter}>
+              <Tabs label="過去MRの状態" onValueChange={(value: HistoricalFilter) => onFilterChange(value)} value={historicalFilter}>
                 {tabs.map(({ key, label }) => <Tab key={key} label={label} value={key} />)}
               </Tabs>
               <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{results.length}件 · 保存済みの表示例</Typography>
@@ -570,13 +568,13 @@ function HistoricalSearchView({ historicalFilter, historicalQuery, onFilterChang
         </Paper>
         <Stack spacing={0.75}>
           {results.map((mergeRequest) => (
-            <ListItemButton key={mergeRequest.id} onClick={() => onOpenMr(mergeRequest.id)} sx={{ alignItems: 'start', bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 1, px: 1.5, py: 1.1 }}>
-              <ListItemText
-                primary={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>{mergeRequest.title}</Typography><Chip label={mergeRequest.state} size="small" variant="outlined" sx={{ fontSize: 'caption.fontSize', height: 21 }} /></Stack>}
-                secondary={<Typography color="textSecondary" sx={{ display: 'block', fontSize: 'caption.fontSize', lineHeight: 1.6, mt: 0.35 }}>{mergeRequest.projectPath} · !{mergeRequest.iid} · {mergeRequest.description}</Typography>}
-              />
+            <Pressable className={`${navItem} ${styles.result}`} key={mergeRequest.id} onClick={() => onOpenMr(mergeRequest.id)}>
+              <Box sx={{ flex: '1 1 auto', minWidth: 0, my: 0.75 }}>
+                <Typography component="span" sx={{ display: 'block' }} variant="body1"><Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>{mergeRequest.title}</Typography><Tag label={mergeRequest.state} /></Stack></Typography>
+                <Typography color="textSecondary" sx={{ display: 'block', fontSize: 'caption.fontSize', lineHeight: 1.6, mt: 0.35 }}>{mergeRequest.projectPath} · !{mergeRequest.iid} · {mergeRequest.description}</Typography>
+              </Box>
               <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', ml: 2, mt: 0.25 }}><TextSnippetOutlinedIcon sx={{ color: 'text.disabled', fontSize: 15 }} /><Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.files.length}</Typography><HistoryOutlinedIcon sx={{ color: 'text.disabled', fontSize: 15 }} /><Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.updatedAt}</Typography></Stack>
-            </ListItemButton>
+            </Pressable>
           ))}
           {results.length === 0 ? <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 4, textAlign: 'center' }}><FilterAltOutlinedIcon sx={{ color: 'text.disabled', fontSize: 26 }} /><Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold', mt: 1 }}>検索結果がありません</Typography><Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.5 }}>タイトル・説明・状態を変えて試してください。</Typography></Paper> : null}
         </Stack>
@@ -602,14 +600,14 @@ function MockCatalogView({ onBackToReview }: { onBackToReview: () => void }) {
             <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>状態ラベル</Typography>
             <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.35 }}>一覧と詳細で同じ意味を使います。</Typography>
             <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 1.25 }}>
-              <StatusPill tone="warning" label="要レビュー" subtle /><StatusPill tone="error" label="要修正" subtle /><StatusPill tone="success" label="承認済み" subtle /><StatusPill tone="info" label="Merged" subtle />
+              <Tag tone="warning" label="要レビュー" /><Tag tone="error" label="要修正" /><Tag tone="success" label="承認済み" /><Tag tone="info" label="Merged" />
             </Stack>
           </Paper>
           <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>
             <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>フィードバック</Typography>
             <Stack spacing={0.8} sx={{ mt: 1.25 }}>
-              <Alert severity="info" sx={{ fontSize: 'caption.fontSize', py: 0.1 }}>保存済みの表示例を先に表示しています。</Alert>
-              <Alert severity="success" sx={{ fontSize: 'caption.fontSize', py: 0.1 }}>シミュレーション操作が完了しました。</Alert>
+              <Alert tone="info">保存済みの表示例を先に表示しています。</Alert>
+              <Alert tone="success">シミュレーション操作が完了しました。</Alert>
             </Stack>
           </Paper>
           <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>

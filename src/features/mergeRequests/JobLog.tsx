@@ -1,11 +1,11 @@
 import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
-import Tooltip from '../../ui/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo, useState } from 'react'
 
@@ -77,13 +77,13 @@ export function JobLog({ job, onOpenUrl, projectId, sessionId }: { job: Pipeline
         <PipelineStatus prefix="" status={job.status} />
         <Box sx={{ flex: 1 }} />
         {result.refreshing ? <Typography color="textSecondary" role="status" variant="caption">{t('mergeRequest.common.refreshing')}</Typography> : null}
-        <Tooltip title={t('mergeRequest.jobLog.refresh')}><span><IconButton label={t('mergeRequest.jobLog.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+        <Tooltip content={t('mergeRequest.jobLog.refresh')}><span><IconButton label={t('mergeRequest.jobLog.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
         {job.webUrl ? <IconButton label={t('mergeRequest.jobLog.openJob')} onClick={() => onOpenUrl(job.webUrl)} tooltip><LaunchRoundedIcon /></IconButton> : null}
       </Row>
       {active ? <Typography color="textSecondary" variant="caption">{autoRefresh ? t('mergeRequest.jobLog.autoRefreshOn') : t('mergeRequest.jobLog.autoRefreshOff')}</Typography> : null}
-      {result.error && !result.data ? <Alert action={openButton} severity="error">{t('mergeRequest.jobLog.loadFailed', { error: result.error.message })}</Alert> : null}
-      {result.error && result.data ? <Alert severity="warning">{t('mergeRequest.jobLog.refreshFailed', { error: result.error.message })}</Alert> : null}
-      {result.data?.headOmitted ? <Alert action={openButton} severity="info">{t('mergeRequest.jobLog.headOmitted')}</Alert> : null}
+      {result.error && !result.data ? <Alert action={openButton} tone="error">{t('mergeRequest.jobLog.loadFailed', { error: result.error.message })}</Alert> : null}
+      {result.error && result.data ? <Alert tone="warning">{t('mergeRequest.jobLog.refreshFailed', { error: result.error.message })}</Alert> : null}
+      {result.data?.headOmitted ? <Alert action={openButton} tone="info">{t('mergeRequest.jobLog.headOmitted')}</Alert> : null}
       {result.loading ? <Typography color="textSecondary" role="status" variant="body2">{t('mergeRequest.jobLog.loading')}</Typography> : null}
       {result.data && lines.length === 0 ? <Typography color="textSecondary" variant="body2">{active ? t('mergeRequest.jobLog.emptyActive') : t('mergeRequest.jobLog.empty')}</Typography> : null}
       {lines.length > LOG_PAGE_LINES ? (

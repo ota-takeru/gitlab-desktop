@@ -1,0 +1,15 @@
+/* The popover's sample content. */
+.popover {
+  padding: 12px;
+  width: 240px;
+}
+
+/* Room for the menu that stays open under its anchor, so it covers no other sample. */
+.openMenu {
+  min-height: 168px;
+  width: 240px;
+}
+
+.menuAnchor {
+  width: 240px;
+}

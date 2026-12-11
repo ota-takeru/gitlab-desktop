@@ -4,12 +4,13 @@ import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import LinkRoundedIcon from '../../ui/icons/LinkRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import Box from '@mui/material/Box'
-import Breadcrumbs from '@mui/material/Breadcrumbs'
+import { Breadcrumbs } from '../../ui/Breadcrumbs'
+import place from '../../ui/place.module.css'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { IconButton } from '../../ui/IconButton'
 import { TextLink } from '../../ui/TextLink'
-import Tooltip from '../../ui/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo, useState, type ReactNode } from 'react'
 
@@ -87,13 +88,13 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   return (
     <Box component="section" sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
       <PaneHeader
-        actions={<>{onShowHistory && (file || path) ? <Button onClick={() => onShowHistory(file?.path ?? path)}>{t(file ? 'project.history.ofFile' : 'project.history.ofFolder')}</Button> : null}{canBlame ? <Button kind="secondary" pressed={blameOpen} onClick={() => setBlameOpen((value) => !value)}>{t('review.diff.blame')}</Button> : null}<Tooltip title={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={shown.loading || shown.refreshing} onClick={shown.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip></>}
+        actions={<>{onShowHistory && (file || path) ? <Button onClick={() => onShowHistory(file?.path ?? path)}>{t(file ? 'project.history.ofFile' : 'project.history.ofFolder')}</Button> : null}{canBlame ? <Button kind="secondary" pressed={blameOpen} onClick={() => setBlameOpen((value) => !value)}>{t('review.diff.blame')}</Button> : null}<Tooltip content={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={shown.loading || shown.refreshing} onClick={shown.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip></>}
         navigation={navigation}
         title={t('project.code.title', { project: projectName })}
       >
         <Row spacing={1} sx={{ minWidth: 0 }}>
           <BranchSelect branches={branches.data} onChange={(next) => onNavigate({ path: '', ...(next ? { ref: next } : {}) })} value={ref} />
-          <Breadcrumbs aria-label={t('project.code.location')} maxItems={6} sx={{ minWidth: 0, typography: 'body2' }}>
+          <Breadcrumbs label={t('project.code.location')} className={place.shrinkable} maxItems={6}>
             {segments.length || file ? <TextLink onClick={() => openFolder('')}>{projectName}</TextLink> : <Typography color="textPrimary" variant="body2">{projectName}</Typography>}
             {segments.map((segment, index) => {
               const folder = segments.slice(0, index + 1).join('/')
