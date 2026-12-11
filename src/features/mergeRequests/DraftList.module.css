@@ -1,0 +1,76 @@
+/* The pending review (DraftList.tsx): the comments kept to publish together. */
+.panel {
+  background-color: var(--raised);
+  border-radius: 4px;
+  color: var(--ink);
+  padding: 12px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.publishAll {
+  margin-left: auto;
+}
+
+.draft {
+  align-items: stretch;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 8px 0;
+  position: relative;
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+}
+
+.draftRow {
+  min-width: 0;
+}
+
+.draftText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.excerptLine {
+  display: block;
+}
+
+/* The place of a line comment, a link to it in the diff. */
+.place {
+  align-items: center;
+  display: flex;
+  font-family: var(--font-code);
+  font-size: var(--text-body2-size);
+  line-height: 20px;
+  max-width: 100%;
+  min-height: 32px;
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.actions {
+  flex-shrink: 0;
+}
+
+.pushRest {
+  margin-right: auto;
+}
+
+.endRow {
+  justify-content: flex-end;
+}
+
+/* The editor of a pending comment. */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 8px;
+}

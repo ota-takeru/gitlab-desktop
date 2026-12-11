@@ -5,23 +5,16 @@ import ForumOutlinedIcon from '../../ui/icons/ForumOutlined'
 import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import ReplyRoundedIcon from '../../ui/icons/ReplyRounded'
 import UnfoldMoreRoundedIcon from '../../ui/icons/UnfoldMoreRounded'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { TextLink } from '../../ui/TextLink'
 import { CountBadge } from '../../ui/CountBadge'
 import styles from './DiscussionList.module.css'
 import { IconButton } from '../../ui/IconButton'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
-import { keyframes } from '@mui/material/styles'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { Fragment, memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useConfirm } from '../../components/feedbackContext'
-import { edgeRow } from '../../components/edges'
-import { hairline, panelFrame } from '../../components/hairline'
 import { MarkdownEditor, type MarkdownEditorHandle } from '../../components/MarkdownEditor'
 import { ReactionBar } from '../../components/ReactionBar'
 import { RelativeTime } from '../../components/RelativeTime'
@@ -31,7 +24,6 @@ import { useAutoUpdateSafety } from '../shared/autoUpdateSafetyContext'
 import { useStableCallback } from '../shared/useStableCallback'
 import { GitLabUserAvatar } from '../shared/GitLabUserAvatar'
 import { GitLabUserLink } from '../../components/GitLabUserLink'
-import { firstLine } from '../../components/rows'
 import { DeferredThread } from './DeferredThread'
 import { anchorAt, captureAnchor, findNote, findScrollContainer, restoreAnchor, scrollToNearest, type ScrollAnchor } from './discussionScroll'
 import { createThreadRevealQueue } from './threadRevealQueue'
@@ -44,12 +36,13 @@ import { appendComposerBuffer, seedComposerBuffer, useComposerBuffer } from './u
 import { useMentionSuggestions } from './useMentionSuggestions'
 import { useT } from '../../i18n/useT'
 import { Bar, Row } from '../../components/Row'
+import { hairline, panelFrame } from '../../ui/lines'
+import { edgeRow, firstLine } from '../../ui/rows'
+import text from './text.module.css'
 
 const NOTES_PER_PAGE = 50
 /** Replies kept in view at the end of a long thread while the ones before them are folded. */
 const LATEST_REPLIES_SHOWN = 3
-/** Thread width from which a line comment's code sits beside its comments. */
-const THREAD_WITH_CODE_WIDE = '@container (min-width: 960px)'
 
 export type DiscussionFilter = 'all' | 'unresolved'
 
@@ -371,17 +364,17 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
   // The older pages are loaded where they belong: above the threads read, or below a thread read on its own.
   const detachedShown = visibleDiscussions.some(({ discussion }) => discussion.id === detachedDiscussionId)
   const olderRow = older && (older.hasOlder || older.loading || older.limitReached || older.error) ? (
-    <Row spacing={1} sx={{ justifyContent: 'center', minHeight: 32 }}>
-      {older.loading ? <Typography color="textSecondary" role="status" variant="caption">{t('review.discussion.older.loading')}</Typography>
-        : older.error ? <><Typography color="error" variant="caption">{t('review.discussion.older.error', { message: older.error })}</Typography><Button onClick={older.onRetry}>{t('review.discussion.older.retry')}</Button></>
+    <Row className={styles.olderRow} spacing={1}>
+      {older.loading ? <span className={`${text.caption} ${text.muted}`} role="status">{t('review.discussion.older.loading')}</span>
+        : older.error ? <><span className={`${text.caption} ${text.error}`}>{t('review.discussion.older.error', { message: older.error })}</span><Button onClick={older.onRetry}>{t('review.discussion.older.retry')}</Button></>
           : older.hasOlder ? <Button onClick={() => { const host = findScrollContainer(listRef.current); if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
-            : <Typography color="textSecondary" variant="caption">{t('review.discussion.older.limit')}</Typography>}
+            : <span className={`${text.caption} ${text.muted}`}>{t('review.discussion.older.limit')}</span>}
     </Row>
   ) : null
 
   return (
-    <Stack ref={listRef} spacing={1.5} sx={{ overflowAnchor: 'none' }}>
-      <Stack direction={{ sm: 'row', xs: 'column' }} spacing={1} sx={{ alignItems: { sm: 'center' }, flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 0.5, ...edgeRow }}>
+    <div className={styles.list} ref={listRef}>
+      <div className={`${edgeRow} ${styles.toolbar}`}>
         <ToggleGroup
           disabled={paginationDisabled}
           label={t('review.discussion.filter')}
@@ -391,12 +384,12 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
           <ToggleGroupItem value="all">{t('review.discussion.filter.all')}</ToggleGroupItem>
           <ToggleGroupItem value="unresolved">{t('review.discussion.filter.unresolved')}</ToggleGroupItem>
         </ToggleGroup>
-        <Row spacing={0.5} sx={{ flexWrap: 'wrap' }}>
+        <Row className={styles.wrap} spacing={0.5}>
           {latestNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(latestNote)}>{t('review.discussion.latest')}</Button> : null}
           {earliestUnreadNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(earliestUnreadNote)}>{t('review.discussion.unread')} <CountBadge className={styles.unreadCount} count={unreadNotes.length} label={String(unreadNotes.length)} /></Button> : null}
           {onMarkRead ? <Button disabled={disabled || unreadNotes.length === 0} onClick={() => onMarkRead(loadedCommentNotes.map(({ note }) => note))}>{t('review.discussion.markRead')}</Button> : null}
         </Row>
-      </Stack>
+      </div>
       {detachedShown ? null : olderRow}
       {visibleDiscussions.map(({ discussion, notes }) => {
         const canResolve = notes.some((note) => note.resolvable)
@@ -426,27 +419,27 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
         const thread = (
           // A thread skipped out of view keeps the height it was last laid out at; one added since takes an estimate
           // until shown, and the anchor above keeps the thread being read still when that changes.
-          <Box component="article" key={discussion.id} data-discussion-id={discussion.id} sx={{ scrollMarginTop: 'calc(var(--detail-header-height, 0px) + 8px)', bgcolor: 'surface.raised', ...panelFrame({ color: resolved ? 'divider' : 'surface.borderStrong' }), borderRadius: 1, containIntrinsicSize: 'auto 240px', minWidth: 0, overflow: 'clip', '[data-skip-offscreen="true"] > &': { contentVisibility: 'auto' } }}>
+          <article className={`${panelFrame(resolved ? {} : { tone: 'strong' })} ${styles.thread}`} key={discussion.id} data-discussion-id={discussion.id}>
             <DeferredThread estimatedHeight={isCollapsed ? THREAD_HEADER_HEIGHT : THREAD_HEADER_HEIGHT + noteRows.length * ESTIMATED_NOTE_HEIGHT} firstNoteId={isCollapsed ? undefined : firstNote?.id} queue={revealQueue} wait={waitingThreads.has(discussion.id) && !needed}>
             {isThreadCollapsible(notes) ? (
-              <Bar spacing={1} sx={{ ...(isCollapsed ? {} : hairline('bottom')), justifyContent: 'space-between', minHeight: 36, px: 1.5, py: 0.5 }}>
-                <Row spacing={1} sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                  {position ? <InsertDriveFileOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 16 }} /> : <ForumOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 16 }} />}
+              <Bar className={isCollapsed ? styles.threadHeader : `${hairline('bottom')} ${styles.threadHeader}`} spacing={1}>
+                <Row className={styles.threadTitle} spacing={1}>
+                  {position ? <InsertDriveFileOutlinedIcon className={styles.threadIcon} fontSize="inherit" /> : <ForumOutlinedIcon className={styles.threadIcon} fontSize="inherit" />}
                   {/* A long path gives way with an ellipsis (full path in the tooltip) rather than run under the controls. */}
                   {position && positionLabel ? <Tooltip describes content={positionLabel}>{onOpenPosition ? (
-                    <Box component="span" sx={{ alignItems: 'center', display: 'flex', flex: '0 1 auto', fontFamily: 'code.fontFamily', fontSize: 'body2.fontSize', fontWeight: 500, lineHeight: '20px', minHeight: 32, minWidth: 0, px: 1.5 }}>
+                    <span className={styles.positionLink}>
                       <TextLink
                         aria-label={t('review.discussion.goToDiff', { place: positionLabel })}
                         disabled={disabled || Boolean(editing || replyDiscussionId)}
                         onClick={() => onOpenPosition(position)}
                         truncate
                       >{positionLabel}</TextLink>
-                    </Box>
-                  ) : <Typography color="textSecondary" noWrap sx={{ flex: '0 1 auto', fontFamily: 'code.fontFamily', minWidth: 0 }} variant="caption">{positionLabel}</Typography>}</Tooltip> : <Typography color="textSecondary" sx={{ flexShrink: 0 }} variant="caption">{t('review.discussion.overview')}</Typography>}
+                    </span>
+                  ) : <span className={`${text.caption} ${text.code} ${text.muted} ${text.truncate} ${styles.positionLabel}`}>{positionLabel}</span>}</Tooltip> : <span className={`${text.caption} ${text.muted} ${styles.noShrink}`}>{t('review.discussion.overview')}</span>}
                   {position && position.headSha !== headSha && headSha && sessionId && projectId ? <CommentChangeStatus headSha={headSha} iid={iid} position={position} projectId={projectId} sessionId={sessionId} /> : null}
-                  {isCollapsed && firstNote ? <Tooltip describes content={plainExcerpt(firstNote.body, 300)}><Typography color="textSecondary" noWrap sx={{ flex: '1 1 0', minWidth: 0 }} variant="caption">— {firstNote.author.name}: {plainExcerpt(firstNote.body, 80)}</Typography></Tooltip> : null}
+                  {isCollapsed && firstNote ? <Tooltip describes content={plainExcerpt(firstNote.body, 300)}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.excerpt}`}>— {firstNote.author.name}: {plainExcerpt(firstNote.body, 80)}</span></Tooltip> : null}
                 </Row>
-                <Row spacing={1} sx={{ flexShrink: 0 }}>
+                <Row className={styles.noShrink} spacing={1}>
                   {canResolve ? <ResolveToggle disabled={disabled} onToggle={(resolve) => void onResolve(discussion, resolve).then((ok) => { if (ok) setCollapsedThreads((current) => ({ ...current, [discussion.id]: resolve })) })} resolved={resolved} /> : null}
                   <Button
                     aria-expanded={!isCollapsed}
@@ -456,26 +449,25 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
                 </Row>
               </Bar>
             ) : null}
-            {!isCollapsed ? <Box sx={{ containerType: 'inline-size' }}><Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', [THREAD_WITH_CODE_WIDE]: codeContext ? { gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' } : {} }}>
+            {!isCollapsed ? <div className={styles.threadBody}><div className={codeContext ? `${styles.threadGrid} ${styles.withCode}` : styles.threadGrid}>
             {/* Narrow threads put the code above the comments; wide ones keep the comments where
                 every thread starts and the code on their right, kept in view while reading. */}
-            {codeContext ? <Box sx={{ ...hairline('bottom'), minWidth: 0, [THREAD_WITH_CODE_WIDE]: { alignSelf: 'start', '&::after': { borderWidth: '0 0 0 1px' }, gridColumn: 2, gridRow: 1, position: 'sticky', top: 'calc(var(--detail-header-height, 0px) + 8px)' } }}>{codeContext}</Box> : null}
-            <Box component="ol" sx={{ listStyle: 'none', m: 0, minWidth: 0, p: 0, [THREAD_WITH_CODE_WIDE]: { gridColumn: 1, gridRow: 1 } }}>
-              {noteRows.map((row, index) => 'hidden' in row ? (
-                <Box component="li" key={`fold-${row.hidden[0].id}`} sx={{ ...hairline('top', { position: false }), px: 1, py: 0.5 }}>
+            {codeContext ? <div className={`${hairline('bottom', { position: false })} ${styles.code}`}>{codeContext}</div> : null}
+            <ol className={styles.notes}>
+              {noteRows.map((row) => 'hidden' in row ? (
+                <li className={`${hairline('top', { position: false })} ${styles.fold}`} key={`fold-${row.hidden[0].id}`}>
                   <Button
                     // The first reply shown takes the focus the button had.
                     onClick={() => updatePreservingScroll(() => { setExpandedReplies((current) => ({ ...current, [discussion.id]: true })); setPendingJumpNoteId(row.hidden[0].id) })}
                     icon={<UnfoldMoreRoundedIcon />}
                   >{t('review.discussion.hiddenReplies', { count: row.hidden.length })}</Button>
-                </Box>
+                </li>
               ) : <NoteItem
                 awards={reactions?.awardsByNote.get(row.note.id)}
                 editedAt={reactions?.editedAtByNote ? reactions.editedAtByNote.get(row.note.id) ?? null : row.note.updatedAt !== row.note.createdAt ? row.note.updatedAt : null}
                 confirm={confirm}
                 currentUserId={currentUserId}
                 disabled={disabled}
-                divided={index > 0}
                 editBufferKey={editing === row.note.id ? noteEditBufferKey?.(row.note) ?? JSON.stringify({ noteEdit: row.note.id }) : null}
                 flash={flash?.noteId === row.note.id}
                 key={row.note.id}
@@ -491,43 +483,42 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
                 suggestionActions={noteSuggestionActions}
                 unread={unreadIds.has(row.note.id)}
               />)}
-            </Box>
-            </Box></Box> : null}
+            </ol>
+            </div></div> : null}
             {/* A folded thread shows only its header; replying starts from the open thread. */}
-            {!isCollapsed ? <Row spacing={1} sx={{ bgcolor: 'action.hover', ...hairline('top'), flexWrap: 'wrap', justifyContent: 'space-between', px: 1, py: 0.5, rowGap: 0.5 }}>
-              {replying ? <Box sx={{ flex: '1 1 100%', minWidth: 0 }}>{replyComposer}</Box> : (
+            {!isCollapsed ? <Row className={`${hairline('top')} ${styles.replyBar}`} spacing={1}>
+              {replying ? <div className={styles.replyComposer}>{replyComposer}</div> : (
                 <Button disabled={disabled} onClick={() => onReply(discussion)} icon={<ReplyRoundedIcon />}>{t('review.discussion.reply')}</Button>
               )}
               {notePageCount > 1 ? (
-                <Row spacing={0.25} sx={{ flexShrink: 0, ml: 'auto' }}>
+                <Row className={styles.notePager} spacing={0.25}>
                   <Button aria-label={t('review.discussion.previousComments', { thread: threadLabel })} disabled={disabled || paginationDisabled || notePage <= 1} onClick={() => updatePreservingScroll(() => setNotePages((current) => ({ ...current, [discussion.id]: notePage - 1 })))}>{t('review.diff.page.previous')}</Button>
-                  <Typography color="textSecondary" variant="caption">{t('review.discussion.commentRange', { start: noteRangeStart(notePage, NOTES_PER_PAGE), end: noteRangeEnd(notePage, NOTES_PER_PAGE, notes.length), total: notes.length })}</Typography>
+                  <span className={`${text.caption} ${text.muted}`}>{t('review.discussion.commentRange', { start: noteRangeStart(notePage, NOTES_PER_PAGE), end: noteRangeEnd(notePage, NOTES_PER_PAGE, notes.length), total: notes.length })}</span>
                   <Button aria-label={t('review.discussion.nextComments', { thread: threadLabel })} disabled={disabled || paginationDisabled || notePage >= notePageCount} onClick={() => updatePreservingScroll(() => setNotePages((current) => ({ ...current, [discussion.id]: notePage + 1 })))}>{t('review.diff.page.next')}</Button>
                 </Row>
               ) : null}
             </Row> : null}
             </DeferredThread>
-          </Box>
+          </article>
         )
         return discussion.id === detachedDiscussionId && olderRow ? <Fragment key={discussion.id}>{thread}{olderRow}</Fragment> : thread
       })}
-      {commentDiscussions.length === 0 ? <Paper sx={{ p: 3, textAlign: 'center' }} variant="outlined"><Typography color="textSecondary" variant="body2">{t('review.discussion.empty')}</Typography></Paper> : null}
-      {commentDiscussions.length > 0 && filteredDiscussions.length === 0 ? <Paper sx={{ p: 3, textAlign: 'center' }} variant="outlined"><Typography color="textSecondary" variant="body2">{t('review.discussion.noMatch')}</Typography></Paper> : null}
-    </Stack>
+      {commentDiscussions.length === 0 ? <div className={`${panelFrame()} ${styles.empty}`}><p className={`${text.body2} ${text.muted}`}>{t('review.discussion.empty')}</p></div> : null}
+      {commentDiscussions.length > 0 && filteredDiscussions.length === 0 ? <div className={`${panelFrame()} ${styles.empty}`}><p className={`${text.body2} ${text.muted}`}>{t('review.discussion.noMatch')}</p></div> : null}
+    </div>
   )
 }
 
 const noAwards: readonly AwardEmoji[] = []
 
+/** How long a comment a jump landed on stays lit; the fade in DiscussionList.module.css (.flash) runs as long. */
 const FLASH_MS = 2000
-const flashFade = keyframes`from { opacity: 0.2; } to { opacity: 0; }`
 
 interface NoteItemProps {
   awards?: readonly AwardEmoji[]
   confirm: ReturnType<typeof useConfirm>
   currentUserId: string
   disabled: boolean
-  divided: boolean
   /** When the body was last edited; null if it never was. */
   editedAt?: string | null
   /** Where the edit's text is kept while this comment is being edited; null otherwise. */
@@ -548,11 +539,11 @@ interface NoteItemProps {
 }
 
 /** One comment. Memoized: a change to another comment (its reactions, its edit) does not render this one again. */
-const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabled, divided, editBufferKey, editedAt, flash, mentionParticipants, note, onDelete, onEdit, onToggleReaction, onUploadAttachment, reactionsDisabled, sessionId, setEditing, suggestionActions, unread }: NoteItemProps) {
+const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabled, editBufferKey, editedAt, flash, mentionParticipants, note, onDelete, onEdit, onToggleReaction, onUploadAttachment, reactionsDisabled, sessionId, setEditing, suggestionActions, unread }: NoteItemProps) {
   const t = useT()
   const own = note.author.id === currentUserId
   const editing = editBufferKey !== null
-  const itemRef = useRef<HTMLElement | null>(null)
+  const itemRef = useRef<HTMLLIElement | null>(null)
   const editButtonRef = useRef<HTMLButtonElement | null>(null)
   // A saved edit shows at once; GitLab's copy takes over when a refetch brings a changed body.
   const [savedEdit, setSavedEdit] = useState<{ base: string; body: string } | null>(null)
@@ -571,42 +562,27 @@ const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabl
     if (returnFocus) (editButtonRef.current && !editButtonRef.current.disabled ? editButtonRef.current : itemRef.current)?.focus({ preventScroll: true })
   }
   return (
-    <Box
-      component="li"
+    <li
+      className={[styles.note, unread && styles.unreadNote, flash && styles.flash].filter(Boolean).join(' ')}
       data-flash={flash || undefined}
       data-note-id={note.id}
       ref={itemRef}
       tabIndex={-1}
-      sx={{
-        ...(divided ? hairline('top', { position: false }) : {}),
-        display: 'grid',
-        columnGap: 1.5,
-        gridTemplateColumns: '28px minmax(0, 1fr)',
-        minWidth: 0,
-        position: 'relative',
-        px: 2,
-        py: 1.5,
-        '&:focus': { outline: 'none' },
-        '&:focus-visible': { boxShadow: (theme) => `inset 0 0 0 2px ${theme.palette.primary.main}` },
-        '&:hover .note-actions, &:focus-within .note-actions': { opacity: 1 },
-        '&::before': unread ? { bgcolor: 'primary.main', bottom: 0, content: '""', left: 0, position: 'absolute', top: 0, width: 3 } : undefined,
-        '&::after': flash ? { animation: `${flashFade} ${FLASH_MS}ms ease-out forwards`, bgcolor: 'primary.main', content: '""', inset: 0, pointerEvents: 'none', position: 'absolute', '@media (prefers-reduced-motion: reduce)': { animation: 'none', opacity: 0.12 } } : undefined,
-      }}
     >
-      <Box sx={firstLine(6)}><GitLabUserAvatar sessionId={sessionId} user={note.author} /></Box>
-      <Box sx={{ minWidth: 0 }}>
-        <Bar spacing={1} sx={{ minHeight: 24, minWidth: 0 }}>
-          <Row spacing={1} sx={{ flex: 1, flexWrap: 'wrap', minWidth: 0, rowGap: 0 }}>
-            <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }} variant="body2"><GitLabUserLink user={note.author} /></Typography>
-            <Typography color="textSecondary" sx={{ overflowWrap: 'anywhere' }} variant="caption">@{note.author.username}</Typography>
-            {own ? <Typography color="textSecondary" variant="caption">{t('review.note.own')}</Typography> : null}
+      <div className={firstLine(6)}><GitLabUserAvatar sessionId={sessionId} user={note.author} /></div>
+      <div className={styles.noteMain}>
+        <Bar className={styles.noteHeader} spacing={1}>
+          <Row className={styles.noteMeta} spacing={1}>
+            <p className={`${text.body2} ${text.bold} ${text.breakAnywhere}`}><GitLabUserLink user={note.author} /></p>
+            <span className={`${text.caption} ${text.muted} ${text.breakAnywhere}`}>@{note.author.username}</span>
+            {own ? <span className={`${text.caption} ${text.muted}`}>{t('review.note.own')}</span> : null}
             <RelativeTime value={note.createdAt} />
             {/* GitLab keeps created_at on an edit, so the edit's own time is shown beside it. */}
             {editedAt ? <RelativeTime prefix={t('review.note.edited')} value={editedAt} /> : null}
-            {unread ? <Typography color="primary" sx={{ fontWeight: 600 }} variant="caption">{t('review.note.unread')}</Typography> : null}
+            {unread ? <span className={`${text.caption} ${text.primary} ${text.bold}`}>{t('review.note.unread')}</span> : null}
           </Row>
           {own && !note.system ? (
-            <Row className="note-actions" sx={{ flexShrink: 0, opacity: editing ? 1 : 0, transition: 'opacity 100ms', '@media (hover: none)': { opacity: 1 } }}>
+            <Row className={editing ? `${styles.noteActions} ${styles.shown}` : styles.noteActions}>
               <IconButton label={t('review.note.edit', { author: note.author.name, excerpt: plainExcerpt(shown.body, 30) })} disabled={disabled} onClick={() => setEditing(note.id)} ref={editButtonRef} tooltip={t('review.note.editTooltip')}><EditOutlinedIcon /></IconButton>
               <IconButton label={t('review.note.delete', { author: note.author.name, excerpt: plainExcerpt(note.body, 30) })} disabled={disabled} onClick={() => void confirm({ cancelLabel: t('review.drafts.delete.cancel'), confirmLabel: t('review.drafts.delete.confirm'), destructive: true, message: plainExcerpt(note.body, 120), title: t('review.note.delete.title') }).then((ok) => { if (ok) void onDelete(note) })} tooltip={t('review.note.deleteTooltip')}><DeleteOutlineRoundedIcon /></IconButton>
             </Row>
@@ -614,10 +590,10 @@ const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabl
         </Bar>
         {editing ? (
           <NoteEditor bufferKey={editBufferKey} disabled={disabled} mentionParticipants={mentionParticipants} note={shown} onClose={closeEditor} onSave={saveEdit} onUploadAttachment={onUploadAttachment} sessionId={sessionId ?? null} />
-        ) : <Box sx={{ color: 'text.primary', mt: 0.5, '& :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6)': { maxWidth: 760 } }}><NoteBody actions={suggestionActions} note={shown} size="body1" /></Box>}
-        {!editing && onToggleReaction ? <Box sx={{ mt: 1 }}><ReactionBar awards={awards ?? noAwards} currentUserId={currentUserId} disabled={reactionsDisabled} label={t('review.note.reactions', { author: note.author.name })} onToggle={(name, add) => onToggleReaction(note, name, add)} /></Box> : null}
-      </Box>
-    </Box>
+        ) : <div className={styles.noteBody}><NoteBody actions={suggestionActions} note={shown} size="body1" /></div>}
+        {!editing && onToggleReaction ? <div className={styles.reactions}><ReactionBar awards={awards ?? noAwards} currentUserId={currentUserId} disabled={reactionsDisabled} label={t('review.note.reactions', { author: note.author.name })} onToggle={(name, add) => onToggleReaction(note, name, add)} /></div> : null}
+      </div>
+    </li>
   )
 })
 
@@ -666,7 +642,7 @@ function NoteEditor({ bufferKey, disabled, mentionParticipants, note, onClose, o
     }
   }
   return (
-    <Stack data-composer="" ref={mentionContainerRef} spacing={1} sx={{ mt: 1 }}>
+    <div className={styles.editor} data-composer="" ref={mentionContainerRef}>
       <MarkdownEditor
         {...mentionEditorProps}
         autoFocus
@@ -685,12 +661,12 @@ function NoteEditor({ bufferKey, disabled, mentionParticipants, note, onClose, o
       />
       {mentionPopup}
       {attachmentStatus}
-      <Row spacing={1} sx={{ justifyContent: 'flex-end' }}>
-        <Typography color="textSecondary" sx={{ mr: 'auto' }} variant="caption">{t('review.editor.hint')}</Typography>
+      <Row className={styles.editorActions} spacing={1}>
+        <span className={`${text.caption} ${text.muted} ${styles.hint}`}>{t('review.editor.hint')}</span>
         <Button disabled={saving} onClick={() => void cancel()}>{t('review.editor.cancel')}</Button>
         <Button disabled={!body.trim() || disabled || saving || uploading} onClick={() => void save()} kind="primary">{saving ? t('review.editor.saving') : t('review.editor.save')}</Button>
       </Row>
-    </Stack>
+    </div>
   )
 }
 

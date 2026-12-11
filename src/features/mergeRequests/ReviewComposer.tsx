@@ -8,16 +8,16 @@ import { Checkbox } from '../../ui/Checkbox'
 import place from '../../ui/place.module.css'
 import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { MarkdownEditor, type MarkdownEditorHandle, type MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
 import { attachmentErrorMessage, MAX_GITLAB_ATTACHMENT_BYTES } from '../../lib/attachments'
 import type { GitLabUser, Position } from '../../types/gitlab'
+import { panelFrame } from '../../ui/lines'
 import { positionLabel } from './diffLineThreads'
+import styles from './ReviewComposer.module.css'
+import text from './text.module.css'
 import { MAX_SUGGESTION_LINES_ABOVE, suggestionBlock } from './suggestions'
 import { TemplateMenu } from './TemplateMenu'
 import { useMentionSuggestions } from './useMentionSuggestions'
@@ -191,10 +191,10 @@ export function ReviewComposer({
   }
   return (
     // A reply opens in place of the thread's reply field, so it has no frame or heading of its own.
-    <Paper component="section" ref={mentionContainerRef} aria-label={t('review.composer.label')} data-composer="" sx={replyDiscussionId ? { bgcolor: 'transparent', p: 0, '&::after': { content: 'none' } } : { p: 1.5 }} variant="outlined">
-      <Stack spacing={1}>
-        {replyDiscussionId ? null : <Row spacing={0.5} sx={{ flexWrap: 'wrap', minWidth: 0, rowGap: 0.5 }}>
-          <Typography sx={{ fontWeight: 600 }} variant="body2">{inlineTarget ? t('review.composer.commentOn', { target: targetLabel }) : t('review.composer.addComment')}</Typography>
+    <section aria-label={t('review.composer.label')} className={replyDiscussionId ? styles.reply : `${panelFrame()} ${styles.composer}`} data-composer="" ref={mentionContainerRef}>
+      <div className={styles.body}>
+        {replyDiscussionId ? null : <Row className={styles.heading} spacing={0.5}>
+          <p className={`${text.body2} ${text.bold}`}>{inlineTarget ? t('review.composer.commentOn', { target: targetLabel }) : t('review.composer.addComment')}</p>
           {targetPosition && !inlineTarget ? <Tag disabled={targetControlsDisabled} label={targetLabel} onRemove={() => { if (!uploadingRef.current) onClearPosition() }} removeLabel={t('review.composer.clearTarget')} wrap /> : null}
         </Row>}
         <MarkdownEditor
@@ -236,17 +236,17 @@ export function ReviewComposer({
           </> : null}
           value={value}
         />
-        {uploading ? <Typography aria-live="polite" color="textSecondary" variant="caption">{t('review.composer.attach.uploadingNotice')}</Typography> : null}
+        {uploading ? <span aria-live="polite" className={`${text.caption} ${text.muted}`}>{t('review.composer.attach.uploadingNotice')}</span> : null}
         {attachmentError ? <Alert onClose={() => setAttachmentError(null)} tone="error">{attachmentError}</Alert> : null}
         {suggestionError ? <Alert onClose={() => setSuggestionError(null)} tone="warning">{suggestionError}</Alert> : null}
         {mentionPopup}
-        <Row spacing={1} sx={{ flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 1 }}>
-          <Row spacing={1} sx={{ flex: '1 1 auto', flexWrap: 'wrap', minWidth: 0, rowGap: 0.5 }}>
+        <Row className={styles.footer} spacing={1}>
+          <Row className={styles.options} spacing={1}>
             {/* Line comments always start a resolvable thread. */}
             {!replyDiscussionId && !targetPosition ? <Checkbox checked={thread} className={place.noEndMargin} disabled={controlsDisabled} label={t('review.composer.thread')} onCheckedChange={setThread} /> : null}
-            {uploading ? null : <Typography color="textSecondary" variant="caption">{t('review.composer.shortcuts')}</Typography>}
+            {uploading ? null : <span className={`${text.caption} ${text.muted}`}>{t('review.composer.shortcuts')}</span>}
           </Row>
-          <Row spacing={1} sx={{ flexShrink: 0, ml: 'auto' }}>
+          <Row className={styles.actions} spacing={1}>
             {replyDiscussionId || inlineTarget ? <Tooltip content={t('review.composer.closeTooltip')}><span><Button disabled={targetControlsDisabled} onClick={() => { if (!uploadingRef.current) close() }}>{t('review.composer.close')}</Button></span></Tooltip> : null}
             {/* GitLab's two actions: keep it in the pending review, or publish it now. */}
             <Tooltip content={t('review.composer.addToReviewTooltip')}><span><Button disabled={targetControlsDisabled || !value.trim()} onClick={() => void submit('draft')} icon={<AddCommentRoundedIcon />} kind="secondary">{t('review.composer.addToReview')}</Button></span></Tooltip>
@@ -255,8 +255,8 @@ export function ReviewComposer({
             </Button></span></Tooltip>
           </Row>
         </Row>
-      </Stack>
-    </Paper>
+      </div>
+    </section>
   )
 }
 
