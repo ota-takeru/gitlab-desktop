@@ -24,8 +24,7 @@ import styles from './NotificationPanel.module.css'
 import { IconButton } from '../../ui/IconButton'
 import Popover, { type PopoverVirtualElement } from '@mui/material/Popover'
 import Stack from '@mui/material/Stack'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useQueryClient } from '@tanstack/react-query'
@@ -298,10 +297,10 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
   return <>
     <Row spacing={1} sx={{ ...hairline('bottom'), flexShrink: 0, pl: 1.5, pr: 0.5, py: 0.5 }}>
       <Typography component="h2" variant="h2">{t('mrList.notifications.title')}</Typography>
-      <ToggleButtonGroup aria-label={t('mrList.notifications.show')} disabled={marking !== null} exclusive onChange={(_, next: 'unread' | 'read' | null) => { if (next) showRead(next === 'read') }} size="small" value={read ? 'read' : 'unread'}>
-        <ToggleButton sx={{ px: 1, py: 0.25 }} value="unread">{t('mrList.notifications.unread')}</ToggleButton>
-        <ToggleButton sx={{ px: 1, py: 0.25 }} value="read">{t('mrList.notifications.read')}</ToggleButton>
-      </ToggleButtonGroup>
+      <ToggleGroup dense disabled={marking !== null} label={t('mrList.notifications.show')} onValueChange={(next) => showRead(next === 'read')} value={read ? 'read' : 'unread'}>
+        <ToggleGroupItem value="unread">{t('mrList.notifications.unread')}</ToggleGroupItem>
+        <ToggleGroupItem value="read">{t('mrList.notifications.read')}</ToggleGroupItem>
+      </ToggleGroup>
       <Typography aria-live="polite" color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} variant="caption">
         {shown ? <>{t(nextPage !== null ? 'mrList.notifications.countMore' : 'mrList.notifications.count', { count: entries.length })}{result.stale ? ` · ${t('mrList.notifications.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) })}` : result.refreshing ? ` · ${t('mrList.notifications.refreshing')}` : ''}</> : result.loading ? t('mrList.notifications.loading') : null}
       </Typography>

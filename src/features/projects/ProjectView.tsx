@@ -8,11 +8,10 @@ import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import Chip from '@mui/material/Chip'
-import FormControlLabel from '@mui/material/FormControlLabel'
 import { IconButton } from '../../ui/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
-import Switch from '@mui/material/Switch'
+import { Switch } from '../../ui/Switch'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -158,8 +157,8 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
             value={searchInput}
           />
           <Row spacing={2} sx={{ flexWrap: 'wrap', mt: 1, rowGap: 0.5 }}>
-            {!user ? <FormControlLabel control={<Switch checked={membershipOnly} disabled={byContributor} onChange={(event) => setConditions({ membershipOnly: event.target.checked, page: 1 })} slotProps={{ input: { 'aria-label': t('project.list.membershipOnlyLabel') } }} />} label={t('project.list.membershipOnly')} slotProps={{ typography: { color: 'text.secondary', variant: 'caption' } }} /> : null}
-            <FormControlLabel control={<Switch checked={includeArchived} disabled={byContributor} onChange={(event) => setConditions({ includeArchived: event.target.checked, page: 1 })} slotProps={{ input: { 'aria-label': t('project.list.includeArchivedLabel') } }} />} label={t('project.list.archived')} slotProps={{ typography: { color: 'text.secondary', variant: 'caption' } }} />
+            {!user ? <Switch aria-label={t('project.list.membershipOnlyLabel')} checked={membershipOnly} compact disabled={byContributor} label={t('project.list.membershipOnly')} onCheckedChange={(checked) => setConditions({ membershipOnly: checked, page: 1 })} /> : null}
+            <Switch aria-label={t('project.list.includeArchivedLabel')} checked={includeArchived} compact disabled={byContributor} label={t('project.list.archived')} onCheckedChange={(checked) => setConditions({ includeArchived: checked, page: 1 })} />
             {conditionsChanged ? <MuiButton onClick={clearConditions} sx={{ color: 'text.secondary', minHeight: 24, ml: user ? 'auto !important' : undefined, px: 1 }}>{t('project.list.clearConditions')}</MuiButton> : null}
             {/* The order is not a condition, so it stays a pull-down beside the switches. */}
             {!user ? <Row sx={{ gap: 0.5, ml: 'auto !important' }}>

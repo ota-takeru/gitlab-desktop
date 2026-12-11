@@ -13,8 +13,7 @@ import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import { keyframes } from '@mui/material/styles'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { Fragment, memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -381,20 +380,15 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
   return (
     <Stack ref={listRef} spacing={1.5} sx={{ overflowAnchor: 'none' }}>
       <Stack direction={{ sm: 'row', xs: 'column' }} spacing={1} sx={{ alignItems: { sm: 'center' }, flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 0.5, ...edgeRow }}>
-        <ToggleButtonGroup
-          aria-label={t('review.discussion.filter')}
+        <ToggleGroup
           disabled={paginationDisabled}
-          exclusive
-          onChange={(_, value: DiscussionFilter | null) => {
-            if (!value) return
-            updatePreservingScroll(() => setFilter(value))
-          }}
-          size="small"
+          label={t('review.discussion.filter')}
+          onValueChange={(value: DiscussionFilter) => updatePreservingScroll(() => setFilter(value))}
           value={filter}
         >
-          <ToggleButton value="all">{t('review.discussion.filter.all')}</ToggleButton>
-          <ToggleButton value="unresolved">{t('review.discussion.filter.unresolved')}</ToggleButton>
-        </ToggleButtonGroup>
+          <ToggleGroupItem value="all">{t('review.discussion.filter.all')}</ToggleGroupItem>
+          <ToggleGroupItem value="unresolved">{t('review.discussion.filter.unresolved')}</ToggleGroupItem>
+        </ToggleGroup>
         <Row spacing={0.5} sx={{ flexWrap: 'wrap' }}>
           {latestNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(latestNote)}>{t('review.discussion.latest')}</Button> : null}
           {earliestUnreadNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(earliestUnreadNote)}>{t('review.discussion.unread')} <Chip color="primary" label={unreadNotes.length} size="small" sx={{ ml: 0.5 }} /></Button> : null}

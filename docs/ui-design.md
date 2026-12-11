@@ -32,7 +32,13 @@ Screens outside `src/ui` keep MUI and `sx`, and follow the table above, until a 
   - `src/ui/rows.ts`: `firstLine()` and `edgeRow`
   - `src/ui/pane.ts`: `paneResults()`, `delayedReveal`, `fadeIn` and `contentFadeIn`
   - `src/ui/markdownBody.ts`: `markdownBody()`
-- A caller places a `src/ui` component in its flex parent by passing a class from `src/ui/place.module.css` as `className`. The file has four classes: `alignStart` stands for `alignSelf: 'flex-start'`, `alignEnd` for `alignSelf: 'flex-end'`, `noShrink` for `flexShrink: 0` and `pushEnd` for `ml: 'auto'`. A caller may combine them. Other placements have no class here.
+- A caller places a `src/ui` component in its flex parent by passing a class from `src/ui/place.module.css` as `className`. A caller may combine the classes. Other placements have no class here. The file has six classes, each standing for an `sx` value:
+  - `alignStart`: `alignSelf: 'flex-start'`
+  - `alignEnd`: `alignSelf: 'flex-end'`
+  - `noShrink`: `flexShrink: 0`
+  - `pushEnd`: `ml: 'auto'`
+  - `noEndMargin`: `mr: 0`
+  - `hiddenInPlace`: `visibility: 'hidden'`. It hides an item but keeps its place, so the items after it do not move.
 - A caller gives the colour of a line from `hairline()`, `frame()` or `panelFrame()` as a tone of the tokens, such as `{ tone: 'strong' }`, not as a colour value.
 - The UI catalog's section "Style helpers (CSS Modules)" shows each of the style helpers above but `fadeIn` and `contentFadeIn`. A screenshot cannot show their fades, so the section leaves them out.
 - `edgeRow` finds a frameless control by its `data-frameless` attribute. It pulls that control out by the control's own `--edge-inset`. So every frameless control in `src/ui` carries `data-frameless` and declares `--edge-inset`. The text button, the icon button and the tabs are such controls.

@@ -54,7 +54,7 @@ import { UpdateNavButton } from '../components/UpdateNavButton'
 import { UserAvatar } from '../components/UserAvatar'
 import { ConditionSearchCombobox } from '../ui/prototype/ConditionSearchCombobox'
 import { StyleHelperSamples } from './StyleHelperSamples'
-import { ButtonSamples, IconButtonSamples, LinkSamples } from './ActionSamples'
+import { ButtonSamples, IconButtonSamples, LinkSamples, ToggleSamples } from './ActionSamples'
 import { DiscussionLayout } from '../features/mergeRequests/DiscussionLayout'
 import { DiscussionList } from '../features/mergeRequests/DiscussionList'
 import { ThreadOutline } from '../features/mergeRequests/ThreadOutline'
@@ -311,6 +311,15 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
           <Stack spacing={2}>
             <Typography component="h2" variant="h2">IconButton</Typography>
             <IconButtonSamples />
+          </Stack>
+        </CardContent>
+      </Card>
+
+      <Card component="section" id="catalog-toggles">
+        <CardContent>
+          <Stack spacing={2}>
+            <Typography component="h2" variant="h2">ToggleGroup, Checkbox, Switch and RadioGroup</Typography>
+            <ToggleSamples />
           </Stack>
         </CardContent>
       </Card>

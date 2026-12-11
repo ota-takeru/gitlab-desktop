@@ -13,9 +13,7 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import Divider from '@mui/material/Divider'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import Radio from '@mui/material/Radio'
-import RadioGroup from '@mui/material/RadioGroup'
+import { Radio, RadioGroup } from '../../ui/Radio'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
@@ -297,11 +295,11 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             {glabNoConnections ? <Alert severity="info">{t('connection.glab.none')}</Alert> : null}
             {glabListError ? <Alert severity="warning">{glabListError}</Alert> : null}
             {glabTargets.length > 0 ? <RadioGroup
-              aria-label={t('connection.glab.targetsLabel')}
-              onChange={(event) => setSelectedGlabTarget(event.target.value)}
+              label={t('connection.glab.targetsLabel')}
+              onValueChange={setSelectedGlabTarget}
               value={selectedGlabTarget}
             >
-              {glabTargets.map((target) => <FormControlLabel control={<Radio disabled={glabConnecting} />} key={target} label={<Typography sx={{ overflowWrap: 'anywhere' }} variant="body2">{target}</Typography>} value={target} />)}
+              {glabTargets.map((target) => <Radio disabled={glabConnecting} key={target} label={target} value={target} />)}
             </RadioGroup> : null}
             {glabConnectAttempted && error ? <ConnectionError error={error.message} /> : null}
           </Stack>
