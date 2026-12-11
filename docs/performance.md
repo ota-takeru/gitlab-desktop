@@ -303,7 +303,7 @@ To check that a component no longer renders for nothing, but may still render fo
 
 ### The render budget
 
-`src/features/renderBudget.test.tsx` stops a change from making the screens render more unnoticed. It runs the steps of the `npm run perf` scenario on the fixture client in jsdom. It runs them from `load` to `switchMrAgain`, the scrolling steps included. It counts the renders of each step. It compares two of the counts with the values kept in `src/features/renderBudget.json`:
+`src/features/renderBudget.test.tsx` stops a change from making the screens render more unnoticed. It runs the steps of the `npm run perf` scenario on the fixture client in jsdom. It runs them from `load` to `switchMrAgain`, including the scrolling steps. It counts the renders of each step. It compares two of the counts with the values kept in `src/features/renderBudget.json`:
 
 - `rendered`: renders of components already on the screen, needed or not. Mounts are not counted.
 - `wasted`: renders with the cause `identity` or `parent` (see "Why a component rendered").
@@ -371,7 +371,7 @@ The file does not keep where it was recorded. CI runs on ubuntu-24.04 with cover
 
 These limits matter when the test passes, and when `npm run perf` disagrees with it.
 
-- jsdom lays nothing out and has no `IntersectionObserver`. `src/test/fakeIntersectionObserver.ts` stands in for it with a made-up layout, so the scrolling steps run. But what is in view differs from a browser, so lists that draw only the rows on view may render other rows than in a browser.
+- jsdom lays nothing out and has no `IntersectionObserver`. `src/test/fakeIntersectionObserver.ts` stands in for `IntersectionObserver` with a made-up layout. So the scrolling steps run. But what is in view differs from what is in view in a browser. So lists that draw only the rows on view may render other rows than in a browser. `scrollDiscussion` also scrolls down from the top of the discussion, while `npm run perf` scrolls up from near its end.
 - It covers only the screens of the scenario: the MR list, an MR's tabs and switching between MRs.
 - It counts renders only. It does not measure their time, and does not count the renders React threw away. A change in mounts does not fail it.
 - It renders the fixture data in React's development build. `npm run perf` renders larger data in a production build, or in React's profiling build with `--render-audit`. The test does not see renders that only the larger data or those builds cause.
