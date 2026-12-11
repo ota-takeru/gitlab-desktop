@@ -5,14 +5,16 @@ import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
+import { NavList } from '../../ui/NavList'
+import { navItem } from '../../ui/navItem'
+import { Pressable } from '../../ui/Pressable'
+import styles from './MergeRequestTabs.module.css'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { startTransition } from 'react'
 
 import { MergeRequestStateIcon } from '../../components/MergeRequestStateIcon'
-import { alignTop, firstLine } from '../../components/rows'
+import { firstLine } from '../../components/rows'
 import { useReorder } from '../../components/useReorder'
 import { useT } from '../../i18n/useT'
 import { gridLine } from '../../theme'
@@ -63,7 +65,7 @@ export type Reorder = ReturnType<typeof useReorder>
 function TabSection({ children, items, label, onMove, subheader }: { children: (reorder: Reorder) => React.ReactNode; items: MrRef[]; label: string; onMove: (ref: MrRef, toIndex: number) => void; subheader: React.ReactNode }) {
   const keys = items.map(mrRefKey)
   const reorder = useReorder({ axis: 'y', keys, onMove: (key, toIndex) => { const ref = items.find((item) => mrRefKey(item) === key); if (ref) onMove(ref, toIndex) } })
-  return <List aria-label={label} disablePadding {...reorder.containerProps} subheader={subheader}>{children(reorder)}</List>
+  return <NavList label={label} {...reorder.containerProps}>{subheader}{children(reorder)}</NavList>
 }
 
 function SectionHeading({ action, children }: { action?: React.ReactNode; children: React.ReactNode }) {
@@ -84,7 +86,6 @@ export function MergeRequestTab({ collapsed, meta, mrRef, onClose, onOpen, onTog
   // Expanded, the name is the text on screen with the full project path after it.
   const shownName = project ? `${name} ${project} !${mrRef.iid}` : name
   const expandedName = meta?.projectPath && meta.projectPath !== project ? t('mergeRequest.tabs.nameWithPath', { name: shownName, path: meta.projectPath }) : shownName
-  const selectedSx = { '&.Mui-selected': { bgcolor: 'action.selected', color: 'text.primary' } }
   const key = mrRefKey(mrRef)
   // The whole row, with its buttons, moves while dragged.
   const { style, ...item } = reorder.itemProps(key)
@@ -93,20 +94,20 @@ export function MergeRequestTab({ collapsed, meta, mrRef, onClose, onOpen, onTog
   return <Box component="li" style={collapsed ? undefined : style} sx={{ bgcolor: dragging ? 'surface.raised' : undefined, borderRadius: 1, boxShadow: dragging ? 4 : 'none', listStyle: 'none', position: 'relative', '&:hover .tab-actions, &:focus-within .tab-actions': { opacity: 1 } }}>
     <Tooltip enterDelay={collapsed ? undefined : 600} placement="right" title={fullName}>
       {collapsed
-        ? <ListItemButton aria-current={selected ? 'page' : undefined} aria-label={pinned ? t('mergeRequest.tabs.pinnedName', { name: fullName }) : fullName} component="div" onClick={onOpen} selected={selected} sx={{ color: selected ? 'text.primary' : 'text.secondary', flexDirection: 'column', minHeight: 36, position: 'relative', px: 0, py: 0, ...selectedSx }}>
+        ? <Pressable aria-current={selected ? 'page' : undefined} aria-label={pinned ? t('mergeRequest.tabs.pinnedName', { name: fullName }) : fullName} className={`${navItem} ${styles.collapsedTab}`} data-selected={selected ? 'true' : undefined} onClick={onOpen}>
           {/* Pinned tabs keep a pin mark, so they read apart from open ones when only the number fits. */}
           {pinned ? <PushPinIcon aria-hidden sx={{ color: 'primary.main', fontSize: 14, position: 'absolute', right: 0, top: 0 }} /> : null}
           {/* The state tells merged and open MRs apart even when only the number fits. */}
           {meta ? <MergeRequestStateIcon state={meta.state} /> : null}
           <Typography sx={{ fontFamily: 'code.fontFamily', fontWeight: selected ? 600 : 500, letterSpacing: 0, lineHeight: gridLine(5), maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }} variant="overline">{mrRef.iid}</Typography>
-        </ListItemButton>
-        : <ListItemButton aria-current={selected ? 'page' : undefined} aria-description={t('mergeRequest.tabs.reorderHint')} aria-label={expandedName} component="div" onClick={onOpen} selected={selected} {...item} sx={{ ...alignTop, cursor: reorder.draggingKey ? 'grabbing' : undefined, color: selected ? 'text.primary' : 'text.secondary', gap: 1, minHeight: 32, pl: 1, pr: 0.5, py: 0.5, '&:hover': { color: 'text.primary' }, ...selectedSx }}>
+        </Pressable>
+        : <Pressable aria-current={selected ? 'page' : undefined} aria-description={t('mergeRequest.tabs.reorderHint')} aria-label={expandedName} className={[navItem, styles.tab, reorder.draggingKey ? styles.grabbing : ''].join(' ')} data-selected={selected ? 'true' : undefined} onClick={onOpen} {...item}>
           <Box sx={firstLine('body2')}>{meta ? <MergeRequestStateIcon state={meta.state} /> : <Box sx={{ width: 16 }} />}</Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography sx={{ display: '-webkit-box', fontSize: 'body2.fontSize', fontWeight: selected ? 600 : 500, lineHeight: gridLine(5), overflow: 'hidden', overflowWrap: 'anywhere', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }}>{name}</Typography>
             {project ? <Typography color="textSecondary" noWrap sx={{ pr: onClose ? 6 : 3 }} variant="caption">{project} !{mrRef.iid}</Typography> : null}
           </Box>
-        </ListItemButton>}
+        </Pressable>}
     </Tooltip>
     {collapsed ? null : <Row className="tab-actions" data-no-reorder sx={{ bottom: 1, opacity: selected || pinned ? 1 : 0, position: 'absolute', right: 2, transition: 'opacity 100ms', '@media (hover: none)': { opacity: 1 }, '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }}>
       <IconButton label={pinned ? t('mergeRequest.tabs.unpinTab', { iid: mrRef.iid }) : t('mergeRequest.tabs.pinTab', { iid: mrRef.iid })} tone={pinned ? 'primary' : undefined} onClick={onTogglePin} compact tooltip={pinned ? t('mergeRequest.common.unpin') : t('mergeRequest.common.pin')}>{pinned ? <PushPinIcon fontSize="inherit" sx={{ fontSize: 14 }} /> : <PushPinOutlinedIcon fontSize="inherit" sx={{ fontSize: 14 }} />}</IconButton>

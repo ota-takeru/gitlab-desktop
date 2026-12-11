@@ -1,0 +1,28 @@
+/* The notifications sit a step below the MR tabs. */
+.notifications {
+  margin-top: 8px;
+}
+
+/* The account and settings entry at the foot of the navigation: a row of a navigation list in the muted text colour. */
+.settings {
+  color: var(--ink-muted);
+  flex-grow: 0;
+  gap: 8px;
+  margin-top: 8px;
+  min-height: 40px;
+}
+
+.settings:hover,
+.settings[data-selected] {
+  color: var(--ink);
+}
+
+.settingsExpanded {
+  justify-content: normal;
+}
+
+/* Collapsed, the avatar alone sits in the middle of the rail. */
+.settingsCollapsed {
+  justify-content: center;
+  padding-inline: 0;
+}

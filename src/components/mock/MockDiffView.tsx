@@ -8,9 +8,9 @@ import { Button } from '../../ui/Button'
 import { Tag } from '../../ui/Tag'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemText from '@mui/material/ListItemText'
+import { navItem } from '../../ui/navItem'
+import { Pressable } from '../../ui/Pressable'
+import styles from './MockDiffView.module.css'
 import Stack from '@mui/material/Stack'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import place from '../../ui/place.module.css'
@@ -234,29 +234,25 @@ export function MockDiffView({ files, discussions, selectedPath, onSelectPath, o
           <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>{files.length}</Typography>
         </Stack>
         <Divider />
-        <List disablePadding sx={{ p: 0.6 }}>
+        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0.6, position: 'relative' }}>
           {files.map((file) => (
-            <ListItemButton
+            <Pressable
               key={file.path}
               aria-current={file.path === selectedFile.path ? 'true' : undefined}
               aria-label={`変更ファイル ${file.path}`}
+              className={`${navItem} ${styles.file}`}
+              data-selected={file.path === selectedFile.path ? 'true' : undefined}
               onClick={() => onSelectPath(file.path)}
-              selected={file.path === selectedFile.path}
-              sx={{ alignItems: 'start', px: 0.8, py: 0.8, '@media (max-width: 1100px)': { display: 'inline-flex', mr: 0.5, verticalAlign: 'top', width: 220 } }}
             >
               <InsertDriveFileOutlinedIcon sx={{ color: 'text.secondary', fontSize: 15, mr: 0.7, mt: 0.15 }} />
-              <ListItemText
-                primary={file.path.split('/').pop()}
-                secondary={`${file.additions}追加 · ${file.deletions}削除`}
-                slotProps={{
-                  primary: { sx: { fontSize: 'caption.fontSize', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
-                  secondary: { sx: { color: 'text.secondary', fontSize: 'caption.fontSize', mt: 0.2 } },
-                }}
-              />
+              <Box sx={{ flex: '1 1 auto', minWidth: 0, my: 0.75 }}>
+                <Typography component="span" sx={{ display: 'block', fontSize: 'caption.fontSize', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} variant="body1">{file.path.split('/').pop()}</Typography>
+                <Typography color="textSecondary" sx={{ color: 'text.secondary', display: 'block', fontSize: 'caption.fontSize', mt: 0.2 }} variant="body2">{`${file.additions}追加 · ${file.deletions}削除`}</Typography>
+              </Box>
               <KeyboardArrowRightOutlinedIcon sx={{ color: 'text.disabled', fontSize: 15, mt: 0.15 }} />
-            </ListItemButton>
+            </Pressable>
           ))}
-        </List>
+        </Box>
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>

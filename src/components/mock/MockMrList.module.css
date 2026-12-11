@@ -1,0 +1,17 @@
+/*
+ * An MR of the mock screens' list (MockMrList.tsx): its lines stacked as blocks, from the top. A <button> would
+ * centre block content in its height, so the lines are a column instead.
+ */
+.item {
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: flex-start;
+  margin-bottom: 3.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  padding: 8px;
+}
+
+/* Selected keeps one tint under the pointer too. */
+.item[data-selected],
+.item[data-selected]:hover {
+  background-color: var(--selected);
+}

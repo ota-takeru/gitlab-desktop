@@ -4,7 +4,7 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
 import { IconButton } from '../../ui/IconButton'
-import ListSubheader from '@mui/material/ListSubheader'
+import { MenuGroupLabel } from '../../ui/MenuGroupLabel'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
@@ -174,7 +174,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   const scopeSelect = scopeOffered ? <PillSelect<string> inputProps={{ 'aria-label': t('review.local.scope.label') }} onChange={(event) => { const next = event.target.value; setScope(next === 'all' || next === 'uncommitted' ? next : { commit: next }) }} renderValue={(value) => value === 'all' ? t('review.local.scope.all') : value === 'uncommitted' ? t('review.local.scope.uncommitted') : `${shortSha(value)} ${listedCommits.find((commit) => commit.sha === value)?.title ?? ''}`} size="small" sx={{ flexShrink: 0, maxWidth: 320 }} value={scopeKey}>
     <MenuItem value="all">{t('review.local.scope.all')}</MenuItem>
     <MenuItem value="uncommitted">{t('review.local.scope.uncommitted')}</MenuItem>
-    {listedCommits.length ? <ListSubheader>{t('review.local.scope.commits')}</ListSubheader> : null}
+    {listedCommits.length ? <MenuGroupLabel>{t('review.local.scope.commits')}</MenuGroupLabel> : null}
     {listedCommits.map((commit) => <MenuItem key={commit.sha} value={commit.sha}><Box component="span" sx={{ ...codeSx, mr: 1 }}>{shortSha(commit.sha)}</Box>{commit.title}</MenuItem>)}
     {/* A commit chosen before it left the branch stays named, so the field does not go blank. */}
     {typeof scope === 'object' && !listedCommits.some((commit) => commit.sha === scope.commit) ? <MenuItem value={scope.commit}><Box component="span" sx={codeSx}>{shortSha(scope.commit)}</Box></MenuItem> : null}
