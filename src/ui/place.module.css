@@ -20,8 +20,8 @@
 }
 
 /*
- * Takes away the margin at the end of the item. The class is doubled to outrank the end margin of MUI's
- * FormControlLabel, which has the same weight and comes later; s2-actions-internals drops the doubling.
+ * Takes away the margin at the end of the item. The class was doubled to outrank the end margin of MUI's
+ * FormControlLabel, which had the same weight and came later.
  */
 .noEndMargin.noEndMargin {
   margin-inline-end: 0;

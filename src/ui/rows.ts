@@ -13,8 +13,8 @@ import styles from './rows.module.css'
  *   text variant of the first line ('body1'), or gives grid steps for a first line set by controls.
  * - Panels or columns of different heights side by side also start at the top with `align="top"`.
  * - A row whose cells must fill its height (diff lines, layout panes) says `align="stretch"`.
- * `npm run design:guard` rejects a row Stack or flex Box written by hand, baseline alignment and top
- * alignment written by hand.
+ * In CSS Modules, `npm run design:guard` rejects a flex row that leaves its alignment unsaid, baseline alignment
+ * and top alignment without a `row-exempt` mark.
  */
 
 /** A first line given as grid steps, for one set by controls. */

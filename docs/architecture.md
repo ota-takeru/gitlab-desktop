@@ -33,7 +33,7 @@ The normal connection path does not depend on installing or running glab, on its
 
 ```mermaid
 flowchart TB
-  subgraph UI[React / TypeScript / MUI]
+  subgraph UI[React / TypeScript / Base UI]
     View[Screens, shared components, routing]
     Query[Query adapter: display state and update triggers]
     Bridge[Typed IPC wrapper]
@@ -58,10 +58,10 @@ flowchart TB
 
 | Owner | Responsibility | Not its responsibility |
 | --- | --- | --- |
-| View / MUI | Display, input, selection, focus, layout | Interpreting API responses, SQL, credential management |
+| View / Base UI | Display, input, selection, focus, layout | Interpreting API responses, SQL, credential management |
 | Query adapter | Loading/reloading/failure state, in-memory display data, updates while a screen is shown | HTTP retries, persistent cache, tokens |
 | IPC Commands | Input validation, matching session and request IDs, DTO conversion | Building GitLab URLs, complex business logic |
-| Application services | Normalizing search conditions, the steps of connecting, viewing and posting, updating the cache | Depending on MUI or the Tauri Window |
+| Application services | Normalizing search conditions, the steps of connecting, viewing and posting, updating the cache | Depending on Base UI or the Tauri Window |
 | GitLab adapter | HTTP, response conversion, paging, feature differences, retries, size limits | UI state, direct DB access |
 | Repositories / OS adapters | SQLite, the credential store, launching the external browser | Branching per screen |
 
@@ -71,7 +71,7 @@ API response types, in-app types and IPC types are kept separate. A huge GitLab 
 
 | Technology | Decision | Reason and constraints |
 | --- | --- | --- |
-| Tauri 2 / Rust / React / TypeScript / MUI | Keep | Uses the existing base. WebView rendering remains |
+| Tauri 2 / Rust / React / TypeScript / Base UI | Keep | Uses the existing base. WebView rendering remains |
 | Local routes | v0.1 uses browser hash routes | Keeps the search conditions and the return from a list to a detail. Consider a router library when routes grow. No SSR |
 | TanStack Query | Adopt in v0.1 | IPC calls become the queryFn, which reduces hand-written async state management |
 | reqwest + Tokio | Adopt in v0.1 | Concentrates HTTP in Rust. TLS and proxy are checked together in the target environment |
@@ -345,7 +345,7 @@ The minimum supported GitLab version is decided after checking the target server
 
 Not only the theme but also the structure of components and screens is fixed. Concrete rules are collected in [UI design](ui-design.md).
 
-Build in the order design tokens → MUI defaults → app shared components → feature screens. A new screen is fitted to the existing list, detail and settings patterns. A feature does not invent its own colors, row heights or empty states. A change to a shared pattern updates the UI catalog and representative screenshots together.
+Build in the order design tokens → `src/ui` primitives → app shared components → feature screens. A new screen is fitted to the existing list, detail and settings patterns. A feature does not invent its own colors, row heights or empty states. A change to a shared pattern updates the UI catalog and representative screenshots together.
 
 The current theme is an initial sample, and the current pink color and card layout are not fixed as the product design. Information density and operation feel are decided with the first project and MR lists, and the standard at that point is fixed.
 
@@ -364,7 +364,7 @@ src/
     settings/
   shared/
     ui/                # AppShell, PageHeader, DataList, AsyncState, etc.
-    theme/             # tokens, MUI defaults, typography
+    theme/             # tokens, typography
     ipc/               # The only invoke entry, command wrappers
     query/             # Cache hydrate, keys, update policy
     contracts/         # Types generated from Rust
@@ -379,7 +379,7 @@ src-tauri/src/
   runtime/             # session, cancel, limit, diagnostics
 ```
 
-The current `src/theme.ts` and `src/components` are moved in small steps when the number of their users grows. At the time of the move, the allowed paths of AGENTS.md and the design guard are also updated. Empty directories and empty traits for unimplemented features are not generated in bulk beforehand.
+The current `src/tokens.ts`, `src/ui` and `src/components` are moved in small steps when the number of their users grows. At the time of the move, the allowed paths of AGENTS.md and the design guard are also updated. Empty directories and empty traits for unimplemented features are not generated in bulk beforehand.
 
 ## 14. Performance goals and verification
 

@@ -133,7 +133,7 @@ export function alpha(hex: string, opacity: number) {
   return `rgba(${r}, ${g}, ${b}, ${opacity})`
 }
 
-/** Colours derived from the tokens, used by both the MUI theme and the CSS. */
+/** Colours derived from the tokens, used by the CSS. */
 export function derivedTokens(mode: Mode) {
   const palette = tokens[mode]
   const dark = mode === 'dark'

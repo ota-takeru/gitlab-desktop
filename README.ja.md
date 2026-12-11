@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-Windows向けの個人用GitLab APIクライアントです。Tauri 2 / Rust / React / TypeScript / MUIを使用し、GitLab.comとSelf-ManagedへRustから直接接続します。通常の接続・通信はglabやGitLabサイトの埋め込みに依存しません。
+Windows向けの個人用GitLab APIクライアントです。Tauri 2 / Rust / React / TypeScript / Base UIを使用し、GitLab.comとSelf-ManagedへRustから直接接続します。通常の接続・通信はglabやGitLabサイトの埋め込みに依存しません。
 
 ソースと配布物: [GitHub](https://github.com/ota-takeru/gitlab-desktop) / [Releases](https://github.com/ota-takeru/gitlab-desktop/releases)。
 
@@ -153,7 +153,7 @@ mainへpushすると、検査後にActionsがタグ・インストーラー・�
 
 `docs/` の設計ドキュメントと `AGENTS.md` は英語で書いています。
 
-- `src/`: UI、MUIテーマ、共通部品、型付きIPCラッパー。
+- `src/`: UI、デザイントークン、共通部品、型付きIPCラッパー。
 - `src-tauri/`: Rustコマンド、ウィンドウ設定、CSPと最小権限。
 - `AGENTS.md`: AIによる実装でも守るUIと責務のルール。
 - [全体設計](docs/architecture.md): Self-Managed、プロジェクト/過去MR検索、MRレビューを中心としたアーキテクチャと開発順序。
@@ -162,4 +162,4 @@ mainへpushすると、検査後にActionsがタグ・インストーラー・�
 - [検証結果](docs/validation.md): 初期ビルド、テスト、Windows実機での疎通確認。
 - [src/ui の目標の API](docs/base-ui-target-api.md): Base UI への移行で `src/ui` が提供する部品、props、役割の名前。
 
-MUIの描画はWebView2上です。実際の速度向上は、必要なAPIだけの取得・ページング・キャッシュ・一覧やdiffの描画制御で検証します。現在の土台だけではGitLab Webに対する速度改善は測れません。
+UIの描画はWebView2上です。実際の速度向上は、必要なAPIだけの取得・ページング・キャッシュ・一覧やdiffの描画制御で検証します。現在の土台だけではGitLab Webに対する速度改善は測れません。

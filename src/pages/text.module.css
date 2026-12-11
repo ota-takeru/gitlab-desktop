@@ -1,5 +1,5 @@
 /*
- * The text of the development pages, as MUI's Typography drew it with the theme's variants (src/theme.ts typography):
+ * The text of the development pages, as MUI's Typography drew it with the variants of the MUI theme:
  * the size, weight, line and letter spacing of the variant.
  */
 :where(.text) {
