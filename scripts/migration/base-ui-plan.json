@@ -577,6 +577,7 @@
         "pattern:muiClass@src/pages": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "done": "2026-12-11, branch migration/s3-pages: src/pages has no MUI import, sx, slotProps or .Mui class. Box, Stack, Typography, Card, CardContent, Paper, Divider and Avatar became plain elements with the pages' CSS Modules: text.module.css (the theme's Typography variants as MUI drew them), surfaces.module.css (cards, CardContent's 24px under the last child, panels, the divider; frames from src/ui/lines panelFrame) and one module per page. The computed styles and boxes of every element matched the MUI version in both themes at 1280 and 960 (all catalog sections, overview, module page, fixture note, mock screens); the catalog sections' local element screenshots were pixel-identical apart from the animated spinners. Screenshots: no image changed. CI's comparison passed on the first run, and ui:rebaseline run 48794867004 (commit 0886a25, not kept) rebuilt 85 PNGs that differed from the committed ones by at most 2 pixels over 40 levels (sidebar, client-settings, toggles-light; the rest none), so the commit was dropped. D5 differences: the overview's icon tile corner is 8px instead of 6px, as the CSS guard allows 4px, 8px or 50% and the development-only overview has no screenshot. Decisions: the text is plain elements with Typography's element (caption and overline stay spans, subtitle1 an h6), not text roles, as the step was given; UiCatalogPage takes mode from DevelopmentApp, and the label swatches and the prototype's four extra colours come from src/tokens.ts. Outside the step: scripts/design-guard.mjs skips the type rules for the development screens' CSS (typographyExempt), as it does for their sx, so the mock screens keep their own type. No prop was added to the target API.",
       "screens": true
     },
     {
@@ -627,7 +628,8 @@
         "pattern:muiClass@src/features/projects": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "screens": true
+      "screens": true,
+      "done": "2026-12-11, branch migration/s3-projects (PR #101): src/features/projects has no MUI import, sx, slotProps or MUI class left (19 imports and 74 sx removed by hand, no codemod). Box, Stack and Typography became plain elements (Typography keeps its element: p for body1/body2, span for caption, the given component otherwise) with the directory's CSS Modules: text.module.css copies the sizes and weights of the theme's body1, body2, subtitle1 and caption, and layout.module.css holds the screen column, the list reset, the pager and the row marks; the sx helpers became src/ui's hairline, panelFrame, paneResults and delayedReveal; Row and Bar take className, so edgeRow and the data-frameless rows keep their places. Before the push, the computed styles of every text element and line (font size, weight, family, line height, colour, padding, margin, position, rectangle) on the project list, shortcuts, the contributor, activity and topic editors, the overview wide and narrow, branches, a code folder and file, history, a commit and a person's projects matched the previous code in both themes, and local screenshots of those screens showed no pixel difference. The screenshot comparison passed with the old baselines; ui:rebaseline run 48787102577 changed no screen of this step (its only differences were 1 to 2 pixels in client-settings, sidebar and toggles-light, render noise), so its commit was not kept. Decisions: the row marks (icons) are sized by width and height instead of font-size, as the design guard takes no raw font-size in CSS and the icons draw at 1em square (this came after the local comparison, which had them at font-size 16px; the CI screenshots of the list, branches and a person's projects show the marks unchanged); CommitDetail.test.tsx no longer wraps the view in MUI's ThemeProvider, as the view reads nothing from the theme. No target API prop was added and no src/ui file changed."
     },
     {
       "id": "s3-features",
@@ -896,13 +898,13 @@
     "import:@mui/material/Alert": 0,
     "import:@mui/material/Autocomplete": 1,
     "import:@mui/material/Avatar": 1,
-    "import:@mui/material/Box": 78,
+    "import:@mui/material/Box": 76,
     "import:@mui/material/Breadcrumbs": 0,
     "import:@mui/material/Button": 0,
     "import:@mui/material/ButtonBase": 0,
-    "import:@mui/material/Card": 5,
+    "import:@mui/material/Card": 2,
     "import:@mui/material/CardActionArea": 0,
-    "import:@mui/material/CardContent": 5,
+    "import:@mui/material/CardContent": 2,
     "import:@mui/material/Checkbox": 0,
     "import:@mui/material/Chip": 0,
     "import:@mui/material/CircularProgress": 0,
@@ -944,7 +946,7 @@
     "import:@mui/material/ToggleButton": 0,
     "import:@mui/material/ToggleButtonGroup": 0,
     "import:@mui/material/Tooltip": 0,
-    "import:@mui/material/Typography": 73,
+    "import:@mui/material/Typography": 72,
     "import:@mui/material/locale": 1,
     "import:@mui/material/utils": 1,
     "import:@mui/material/styles": 48,

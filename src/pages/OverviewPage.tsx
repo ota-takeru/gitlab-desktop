@@ -2,14 +2,12 @@ import ArrowForwardRoundedIcon from '../ui/icons/ArrowForwardRounded'
 import MergeTypeOutlinedIcon from '../ui/icons/MergeTypeOutlined'
 import ReportProblemOutlinedIcon from '../ui/icons/ReportProblemOutlined'
 import TimelineOutlinedIcon from '../ui/icons/TimelineOutlined'
-import Box from '@mui/material/Box'
 import { ButtonLink } from '../ui/ButtonLink'
-import Card from '@mui/material/Card'
 import { Pressable } from '../ui/Pressable'
+import { text } from './text'
+import surfaces from './surfaces.module.css'
 import styles from './OverviewPage.module.css'
-import CardContent from '@mui/material/CardContent'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
+import { panelFrame } from '../ui/lines'
 
 import { HealthPanel } from '../components/HealthPanel'
 import { Tag } from '../ui/Tag'
@@ -42,85 +40,68 @@ const modules = [
 
 export function OverviewPage({ onPageChange }: OverviewPageProps) {
   return (
-    <Stack spacing={3.5} sx={{ maxWidth: 1120, mx: 'auto' }}>
-      <Stack spacing={1}>
-        <Typography color="primary" sx={{ fontWeight: 800 }} variant="overline">
+    <div className={surfaces.page}>
+      <div className={surfaces.heading}>
+        <span className={`${text('overline', 'primary')} ${styles.eyebrow}`}>
           Workspace overview
-        </Typography>
-        <Typography component="h1" variant="h1">
+        </span>
+        <h1 className={text('h1')}>
           自分の GitLab 作業を、軽く始める
-        </Typography>
-        <Typography color="textSecondary" sx={{ maxWidth: 690 }} variant="body1">
+        </h1>
+        <p className={`${text('body1', 'muted')} ${surfaces.lead}`}>
           ここは個人向けクライアントの基礎画面です。まず実行環境を確かめ、接続レイヤーを追加したあとに各モジュールを育てていきます。
-        </Typography>
-        <Box>
+        </p>
+        <div>
           <ButtonLink href="#mock" endIcon={<ArrowForwardRoundedIcon />} kind="secondary">
             UIモックを開く
           </ButtonLink>
-          <Typography color="textSecondary" sx={{ mt: 0.75 }} variant="caption">
+          <span className={`${text('caption', 'muted')} ${styles.mockNote}`}>
             サンプルデータで画面と操作を確認できます。GitLabには接続しません。
-          </Typography>
-        </Box>
-      </Stack>
+          </span>
+        </div>
+      </div>
 
       <HealthPanel />
 
-      <Stack spacing={1.5}>
-        <Stack direction="row" sx={{ alignItems: 'end', justifyContent: 'space-between' }}>
-          <Box>
-            <Typography component="h2" variant="h2">
+      <div className={styles.modules}>
+        <div className={styles.modulesHeader}>
+          <div>
+            <h2 className={text('h2')}>
               Workspace modules
-            </Typography>
-            <Typography color="textSecondary" variant="body2">
+            </h2>
+            <p className={text('body2', 'muted')}>
               いずれも GitLab 接続後にデータを表示する領域です。
-            </Typography>
-          </Box>
+            </p>
+          </div>
           <Tag label="未接続" />
-        </Stack>
-        <Box
-          sx={{
-            display: 'grid',
-            gap: 1.5,
-            gridTemplateColumns: { md: 'repeat(3, 1fr)', xs: '1fr' },
-          }}
-        >
+        </div>
+        <div className={styles.grid}>
           {modules.map(({ description, icon: Icon, key, title }) => (
-            <Card key={key}>
+            <div className={`${surfaces.card} ${panelFrame()}`} key={key}>
               <Pressable className={styles.open} onClick={() => onPageChange(key)}>
-                <CardContent sx={{ p: 2.25 }}>
-                  <Stack spacing={2}>
-                    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Box
-                        sx={{
-                          alignItems: 'center',
-                          bgcolor: 'action.hover',
-                          borderRadius: 1.5,
-                          color: 'primary.main',
-                          display: 'flex',
-                          height: 36,
-                          justifyContent: 'center',
-                          width: 36,
-                        }}
-                      >
+                <div className={styles.content}>
+                  <div className={styles.cardBody}>
+                    <div className={styles.cardTop}>
+                      <div className={styles.tile}>
                         <Icon fontSize="small" />
-                      </Box>
+                      </div>
                       <ArrowForwardRoundedIcon color="disabled" fontSize="small" />
-                    </Stack>
-                    <Stack spacing={0.5}>
-                      <Typography sx={{ fontWeight: 700 }} variant="h3">
+                    </div>
+                    <div className={styles.cardText}>
+                      <h3 className={`${text('h3')} ${styles.cardTitle}`}>
                         {title}
-                      </Typography>
-                      <Typography color="textSecondary" variant="body2">
+                      </h3>
+                      <p className={text('body2', 'muted')}>
                         {description}
-                      </Typography>
-                    </Stack>
-                  </Stack>
-                </CardContent>
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </Pressable>
-            </Card>
+            </div>
           ))}
-        </Box>
-      </Stack>
-    </Stack>
+        </div>
+      </div>
+    </div>
   )
 }

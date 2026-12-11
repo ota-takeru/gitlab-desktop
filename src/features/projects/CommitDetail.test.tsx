@@ -1,9 +1,7 @@
-import { ThemeProvider } from '@mui/material/styles'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import { CommitDetail } from './CommitDetail'
 
 const { queryMock, diffMock } = vi.hoisted(() => ({ queryMock: vi.fn(), diffMock: vi.fn() }))
@@ -23,7 +21,7 @@ beforeEach(() => {
 
 it('keeps the chosen file while another commit reads its pages, and says when that commit does not change it', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const view = (sha: string) => <QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><CommitDetail onBack={vi.fn()} onSelect={vi.fn()} projectId="7" projectName="app" sessionId="session-1" sha={sha} /></ThemeProvider></QueryClientProvider>
+  const view = (sha: string) => <QueryClientProvider client={client}><CommitDetail onBack={vi.fn()} onSelect={vi.fn()} projectId="7" projectName="app" sessionId="session-1" sha={sha} /></QueryClientProvider>
   diffMock.mockReturnValue(result([file('docs/a.txt', 'a in the first'), file('docs/b.txt', 'b in the first')]))
   const { rerender } = render(view('a'.repeat(40)))
   expect(await screen.findByText('a in the first')).toBeInTheDocument()

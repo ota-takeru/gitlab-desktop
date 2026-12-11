@@ -9,20 +9,19 @@ import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import SearchRoundedIcon from '../../ui/icons/SearchRounded'
 import { Alert } from '../../ui/Alert'
 import alertPlace from '../../ui/alertPlace.module.css'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { IconButton } from '../../ui/IconButton'
 import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { hairline } from '../../components/hairline'
+import { hairline } from '../../ui/lines'
+import { paneResults } from '../../ui/pane'
+import place from '../../ui/place.module.css'
 import { ListRow } from '../../components/ListRow'
 import { moveListRowFocus } from '../../components/listRowFocus'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
-import { paneResultsSx } from '../../components/paneSx'
 import { Pager } from '../../components/Pager'
 import { RelativeTime } from '../../components/RelativeTime'
 import { StateIcon } from '../../components/StateIcon'
@@ -36,6 +35,8 @@ import { useFocusSearchShortcut } from '../shared/useFocusSearchShortcut'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { useRememberedListState } from './listState'
 import { Row } from '../../components/Row'
+import layout from './layout.module.css'
+import text from './text.module.css'
 
 /**
  * Branches of one project, recently updated first. A row shows the MRs whose
@@ -71,26 +72,26 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
   const freshness = result.stale ? ` · ${t('project.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) })}` : result.refreshing ? ` · ${t('project.status.refreshing')}` : ''
   const clearSearch = () => setConditions({ page: 1, search: '', searchInput: '' })
   return (
-    <Box component="section" sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
+    <section className={layout.screen}>
       <PaneHeader
         actions={<Tooltip content={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>}
         navigation={navigation}
         subtitle={t('project.branches.subtitle')}
         title={t('project.branches.title', { project: projectName })}
       >
-        <Box component="form" onSubmit={(event) => { event.preventDefault(); setConditions({ page: 1, search: searchInput.trim() }) }}>
-          <Input fill ref={searchInputRef} onChange={(event) => setConditions({ searchInput: event.target.value })} placeholder={t('project.branches.searchPlaceholder')} aria-label={t('project.branches.searchLabel')} leading={<SearchRoundedIcon sx={{ color: 'text.secondary', fontSize: 18 }} />} trailing={<IconButton label={t('project.search.submit')} edge="end" type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton>} value={searchInput} />
-        </Box>
+        <form onSubmit={(event) => { event.preventDefault(); setConditions({ page: 1, search: searchInput.trim() }) }}>
+          <Input fill ref={searchInputRef} onChange={(event) => setConditions({ searchInput: event.target.value })} placeholder={t('project.branches.searchPlaceholder')} aria-label={t('project.branches.searchLabel')} leading={<SearchRoundedIcon className={layout.searchIcon} />} trailing={<IconButton label={t('project.search.submit')} edge="end" type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton>} value={searchInput} />
+        </form>
       </PaneHeader>
       <PaneStatus announcement={result.data && !result.previous ? t('project.branches.announcement', { count: result.data.length, page }) : null}>{result.data && !result.previous ? <>{t('project.status.fetched', { count: result.data.length })}{page > 1 || result.snapshot?.nextPage != null ? ` · ${t('project.status.page', { page })}` : ''}{freshness}</> : result.loading || result.previous ? t('project.branches.loading') : null}</PaneStatus>
-      <Box aria-busy={result.previous} sx={paneResultsSx(result.previous)}>
+      <div aria-busy={result.previous} className={paneResults(result.previous)}>
         <ProjectFetchAlerts error={result.error} failed={result.error?.message ?? ''} hasData={Boolean(result.data)} onRetry={result.refresh} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })} />
         {openError ? <Alert onClose={() => setOpenError(null)} tone="error" className={alertPlace.margin12}>{t('project.branches.openFailed', { message: openError })}</Alert> : null}
         {result.data && result.data.length === 0 ? <PaneEmpty description={search ? t('project.branches.appliedSearch', { search }) : t('project.branches.empty.description')} icon={<AltRouteRoundedIcon fontSize="inherit" />} title={search ? t('project.branches.noMatch.title') : t('project.branches.empty.title')}>{search ? <Button onClick={clearSearch} kind="secondary">{t('project.branches.clearSearch')}</Button> : null}</PaneEmpty> : null}
-        {result.data?.length ? <Box aria-label={t('project.branches.label')} component="ul" onKeyDown={moveListRowFocus} sx={{ m: 0, p: 0 }}>{result.data.map((branch) => <BranchRow branch={branch} key={branch.name} onOpenInGitLab={openInGitLab} onShowHistory={onShowHistory} onShowMergeRequests={onShowMergeRequests} />)}</Box> : null}
-      </Box>
-      {result.data && (page > 1 || result.snapshot?.nextPage != null) ? <Box sx={{ ...hairline('top'), px: 1, py: 0.5 }}><Pager disabled={result.refreshing} hasNext={result.snapshot?.nextPage != null} hasPrevious={page > 1} onNext={() => setConditions({ page: result.snapshot!.nextPage! })} onPrevious={() => setConditions({ page: Math.max(1, page - 1) })} page={page} /></Box> : null}
-    </Box>
+        {result.data?.length ? <ul aria-label={t('project.branches.label')} className={layout.list} onKeyDown={moveListRowFocus}>{result.data.map((branch) => <BranchRow branch={branch} key={branch.name} onOpenInGitLab={openInGitLab} onShowHistory={onShowHistory} onShowMergeRequests={onShowMergeRequests} />)}</ul> : null}
+      </div>
+      {result.data && (page > 1 || result.snapshot?.nextPage != null) ? <div className={`${hairline('top')} ${layout.pager}`}><Pager disabled={result.refreshing} hasNext={result.snapshot?.nextPage != null} hasPrevious={page > 1} onNext={() => setConditions({ page: result.snapshot!.nextPage! })} onPrevious={() => setConditions({ page: Math.max(1, page - 1) })} page={page} /></div> : null}
+    </section>
   )
 }
 
@@ -100,17 +101,17 @@ function BranchRow({ branch, onOpenInGitLab, onShowHistory, onShowMergeRequests 
     {onShowHistory ? <IconButton label={t('project.branches.showHistoryNamed', { branch: branch.name })} onClick={() => onShowHistory(branch.name)} tooltip={t('project.branches.showHistory')}><HistoryRoundedIcon /></IconButton> : null}
     {branch.webUrl ? <IconButton label={t('project.branches.openNamedInGitLab', { branch: branch.name })} onClick={() => void onOpenInGitLab(branch.webUrl)} tooltip={t('project.branches.openInGitLab')}><LaunchRoundedIcon /></IconButton> : null}
   </>
-  return <ListRow actions={actions} ariaLabel={t('project.branches.showMergeRequests', { branch: branch.name })} leading={<AltRouteRoundedIcon sx={{ color: 'text.secondary', fontSize: 16 }} />} onOpen={() => onShowMergeRequests(branch.name)}>
-    <Row spacing={1} sx={{ minWidth: 0 }}>
+  return <ListRow actions={actions} ariaLabel={t('project.branches.showMergeRequests', { branch: branch.name })} leading={<AltRouteRoundedIcon className={layout.rowIcon} />} onOpen={() => onShowMergeRequests(branch.name)}>
+    <Row className={place.shrinkable} spacing={1}>
       {/* The name takes only its own width, so its marks and time follow it instead of the row's far edge. */}
-      <Tooltip delay="slow" content={branch.name}><Typography noWrap sx={{ flexShrink: 1, fontFamily: 'code.fontFamily', fontWeight: 600, minWidth: 0 }} variant="body2">{branch.name}</Typography></Tooltip>
+      <Tooltip delay="slow" content={branch.name}><p className={`${text.body2} ${text.code} ${text.bold} ${text.truncate} ${place.shrinkable}`}>{branch.name}</p></Tooltip>
       {branch.default ? <StateIcon icon={<HomeRoundedIcon fontSize="inherit" />} label={t('project.branches.default')} tone="info" /> : null}
       {branch.protected ? <StateIcon icon={<LockRoundedIcon fontSize="inherit" />} label={t('project.branches.protected')} tone="warning" /> : null}
       {branch.merged ? <StateIcon icon={<CallMergeRoundedIcon fontSize="inherit" />} label={t('project.branches.merged')} tone="secondary" /> : null}
       {branch.commit?.committedDate ? <RelativeTime value={branch.commit.committedDate} /> : null}
     </Row>
-    {branch.commit ? <Typography color="textSecondary" component="div" noWrap title={`${branch.commit.shortId} ${branch.commit.title}${branch.commit.authorName ? ` · ${branch.commit.authorName}` : ''}`} variant="caption">
-      <Box component="span" sx={{ fontFamily: 'code.fontFamily', verticalAlign: 'top' }}>{branch.commit.shortId}</Box> {branch.commit.title}{branch.commit.authorName ? ` · ${branch.commit.authorName}` : ''}
-    </Typography> : null}
+    {branch.commit ? <div className={`${text.caption} ${text.muted} ${text.truncate}`} title={`${branch.commit.shortId} ${branch.commit.title}${branch.commit.authorName ? ` · ${branch.commit.authorName}` : ''}`}>
+      <span className={text.sha}>{branch.commit.shortId}</span> {branch.commit.title}{branch.commit.authorName ? ` · ${branch.commit.authorName}` : ''}
+    </div> : null}
   </ListRow>
 }
