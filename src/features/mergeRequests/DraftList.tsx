@@ -2,8 +2,8 @@ import DeleteOutlineRoundedIcon from '../../ui/icons/DeleteOutlineRounded'
 import EditOutlinedIcon from '../../ui/icons/EditOutlined'
 import PublishRoundedIcon from '../../ui/icons/PublishRounded'
 import Box from '@mui/material/Box'
-import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
+import { TextLink } from '../../ui/TextLink'
 import Checkbox from '@mui/material/Checkbox'
 import Chip from '@mui/material/Chip'
 import { IconButton } from '../../ui/IconButton'
@@ -57,7 +57,7 @@ export function DraftList({ disabled, drafts, draftEditBufferKey, draftEditId, m
             const place = draft.position ? `${draft.position.newPath}:${draft.position.newLine ?? draft.position.oldLine ?? 'file'}` : null
             const position = draft.position
             const secondary = status === 'unknown' ? t('review.drafts.status.unknown') : status === 'success' ? t('review.drafts.status.success') : status === 'error' ? t('review.drafts.status.error')
-              : position && place ? <Tooltip title={place}><MuiButton aria-label={t('review.drafts.goToDiff', { place })} disabled={disabled} onClick={() => onOpenPosition(position)} size="small" sx={{ fontFamily: 'code.fontFamily', fontSize: 'caption.fontSize', fontWeight: 400, justifyContent: 'flex-start', maxWidth: '100%', minHeight: 24, minWidth: 0, px: 0.5 }}><Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('review.drafts.lineComment', { place })}</Box></MuiButton></Tooltip>
+              : position && place ? <Box sx={{ alignItems: 'center', display: 'flex', fontFamily: 'code.fontFamily', fontSize: 'caption.fontSize', maxWidth: '100%', minHeight: 24, minWidth: 0, px: 0.5 }}><Tooltip title={place}><TextLink aria-label={t('review.drafts.goToDiff', { place })} disabled={disabled} onClick={() => onOpenPosition(position)} truncate>{t('review.drafts.lineComment', { place })}</TextLink></Tooltip></Box>
                 : draft.discussionId ? t('review.drafts.reply') : t('review.drafts.newComment')
             return <ListItem key={draft.id} disableGutters sx={{ alignItems: 'stretch', flexDirection: 'column' }}>
               <Row sx={{ minWidth: 0 }}>

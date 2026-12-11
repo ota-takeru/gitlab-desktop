@@ -10,8 +10,8 @@ import TextSnippetOutlinedIcon from '../ui/icons/TextSnippetOutlined'
 import Avatar from '@mui/material/Avatar'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import MuiButton from '@mui/material/Button'
 import { Button } from '../ui/Button'
+import place from '../ui/place.module.css'
 import Card from '@mui/material/Card'
 import { Pressable } from '../ui/Pressable'
 import overview from './OverviewPage.module.css'
@@ -477,9 +477,9 @@ function ProjectScopeBar({ onBack, project }: { onBack: () => void; project?: (t
   if (!project) return null
   return (
     <Box sx={{ alignItems: 'center', bgcolor: 'background.default', borderBottom: 1, borderColor: 'divider', display: 'flex', flexShrink: 0, minHeight: 40, minWidth: 0, px: 1 }}>
-      <MuiButton aria-label={`${project.name} に戻る`} onClick={onBack} size="small" startIcon={<ArrowBackRoundedIcon />} sx={{ flexShrink: 0, fontSize: 'caption.fontSize', minWidth: 0, px: 0.5, textTransform: 'none' }}>
+      <Button aria-label={`${project.name} に戻る`} className={place.noShrink} compact icon={<ArrowBackRoundedIcon />} onClick={onBack}>
         {project.name} に戻る
-      </MuiButton>
+      </Button>
       <Typography color="textSecondary" noWrap sx={{ fontSize: 'caption.fontSize', ml: 0.75, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
         · {project.path}
       </Typography>

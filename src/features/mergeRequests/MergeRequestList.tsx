@@ -14,10 +14,11 @@ import VisibilityOffOutlinedIcon from '../../ui/icons/VisibilityOffOutlined'
 import VisibilityOutlinedIcon from '../../ui/icons/VisibilityOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
+import { Pressable } from '../../ui/Pressable'
 import place from '../../ui/place.module.css'
+import styles from './MergeRequestList.module.css'
 import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import Dialog from '@mui/material/Dialog'
@@ -359,7 +360,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             {queueSwitches.length ? <Row aria-label={t('mrList.queue.group')} role="group" sx={{ gap: 0.5, mr: 0.5 }}>
               {queueSwitches.map(({ active, label, patch }) => <Chip aria-pressed={active} color={active ? 'primary' : 'default'} key={label} label={label} onClick={() => applyConditions(patch)} size="small" variant={active ? 'filled' : 'outlined'} />)}
             </Row> : null}
-            {conditionsChanged ? <MuiButton onClick={resetConditions} sx={{ color: 'text.secondary', minHeight: 24, px: 1 }}>{t('mrList.search.clear')}</MuiButton> : null}
+            {conditionsChanged ? <Button compact onClick={resetConditions} tone="muted">{t('mrList.search.clear')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the field. */}
             <Row sx={{ gap: 0.5, ml: 'auto' }}>
               <PillSelect aria-label={t('mrList.order.aria')} displayEmpty onChange={(event) => applyConditions({ orderBy: event.target.value as OrderBy })} value={draft.orderBy}>
@@ -404,9 +405,9 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
                   {savedSearches.map((saved) => (
                     <Stack key={saved.id} spacing={1} sx={{ p: 1 }}>
                       <Row spacing={0.5}>
-                        <MuiButton onClick={() => { applySavedSearch(saved); setSavedSearchesOpen(false) }} sx={{ flex: 1, justifyContent: 'flex-start', minWidth: 0, overflowWrap: 'anywhere', textAlign: 'left', whiteSpace: 'normal' }}>
+                        <Pressable className={styles.savedSearch} onClick={() => { applySavedSearch(saved); setSavedSearchesOpen(false) }}>
                           {saved.label}
-                        </MuiButton>
+                        </Pressable>
                         <IconButton label={t('mrList.saved.deleteAria', { name: saved.label })} onClick={() => deleteSavedSearch(saved.id)} tooltip={t('mrList.saved.delete')}><DeleteOutlineRoundedIcon /></IconButton>
                       </Row>
                       <Row spacing={1}>

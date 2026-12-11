@@ -2,8 +2,8 @@ import DeleteOutlineOutlinedIcon from '../../ui/icons/DeleteOutlineOutlined'
 import EditOutlinedIcon from '../../ui/icons/EditOutlined'
 import HistoryOutlinedIcon from '../../ui/icons/HistoryOutlined'
 import SendOutlinedIcon from '../../ui/icons/SendOutlined'
-import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
+import place from '../../ui/place.module.css'
 import Checkbox from '@mui/material/Checkbox'
 import Chip from '@mui/material/Chip'
 import Dialog from '@mui/material/Dialog'
@@ -149,8 +149,8 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 2, py: 1 }}>
-          <MuiButton color="error" onClick={() => setDiscardOpen(true)} size="small" sx={{ fontSize: 'caption.fontSize', mr: 'auto' }}>レビューを破棄</MuiButton>
-          <Button onClick={closeDialog} compact>戻る</Button>
+          <Button compact danger onClick={() => setDiscardOpen(true)}>レビューを破棄</Button>
+          <Button className={place.pushEnd} compact onClick={closeDialog}>戻る</Button>
           <Button disabled={!pending.length || Boolean(editingId)} onClick={publish} kind="primary" compact icon={<SendOutlinedIcon />}>レビューを送信シミュレーション</Button>
         </DialogActions>
       </Dialog>

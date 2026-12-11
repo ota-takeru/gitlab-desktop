@@ -5,7 +5,6 @@ import ErrorOutlineRoundedIcon from '../ui/icons/ErrorOutlineRounded'
 import ScheduleRoundedIcon from '../ui/icons/ScheduleRounded'
 import WarningAmberRoundedIcon from '../ui/icons/WarningAmberRounded'
 import Box from '@mui/material/Box'
-import MuiButton from '@mui/material/Button'
 import { Button } from '../ui/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
@@ -283,9 +282,9 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
   const installButton = (size: 'small' | 'medium') => (
     <Tooltip title={t('common.update.installHint')}>
       <Box component="span" sx={{ flexShrink: 0 }}>
-        <MuiButton disabled={isBusy} onClick={() => void install()} size={size === 'small' ? 'dense' : 'medium'} startIcon={size === 'medium' ? <DownloadOutlinedIcon /> : undefined} variant={size === 'small' ? 'text' : 'contained'}>
+        <Button compact={size === 'small'} disabled={isBusy} icon={size === 'medium' ? <DownloadOutlinedIcon /> : undefined} kind={size === 'small' ? 'plain' : 'primary'} onClick={() => void install()}>
           {t('common.update.restartAndUpdate')}
-        </MuiButton>
+        </Button>
       </Box>
     </Tooltip>
   )
