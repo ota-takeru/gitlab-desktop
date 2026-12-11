@@ -24,7 +24,7 @@ const NOT_SHIPPED = [
   /^\.github\//u,
   /^(?:vitest|playwright)\.config\.ts$/u,
   /^eslint\.config\.(?:js|mjs|ts)$/u,
-  /^scripts\/(?:pr-land|ui-check|ui-rebaseline)\.mjs$/u,
+  /^scripts\/(?:pr-land|test-changed|ui-check|ui-rebaseline)\.mjs$/u,
   /^scripts\/perf\//u,
 ]
 
@@ -68,10 +68,22 @@ function git(args) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 }
 
-/** The push's base commit, or the parent commit when GitHub reports none (a new branch). */
-function pushBase() {
-  const before = process.env.PUSH_BEFORE?.trim()
+/**
+ * The commit the push is compared with: the last release tag, so a push whose run was superseded before it published
+ * is released by the next run. Without a tag, the push's base commit, or the parent commit when GitHub reports none.
+ */
+export function releaseBase({ lastTag, pushBefore }) {
+  if (lastTag) return lastTag
+  const before = pushBefore?.trim()
   return before && !/^0+$/.test(before) ? before : 'HEAD^'
+}
+
+function lastReleaseTag() {
+  try {
+    return git(['describe', '--tags', '--abbrev=0', '--match', 'v*', 'HEAD']).trim()
+  } catch {
+    return ''
+  }
 }
 
 function versionAt(commit) {
@@ -102,7 +114,7 @@ function output(name, value) {
 
 function main() {
   const event = process.env.GITHUB_EVENT_NAME ?? 'local'
-  const base = pushBase()
+  const base = releaseBase({ lastTag: lastReleaseTag(), pushBefore: process.env.PUSH_BEFORE })
   const decision = decideRelease({
     changedPaths: changedPathsSince(base),
     event,

@@ -3,3 +3,4 @@
 *.rs text eol=lf
 *.toml text eol=lf
 *.png binary
+scripts/migration/base-ui-plan.json merge=migration-plan

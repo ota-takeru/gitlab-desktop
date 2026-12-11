@@ -133,7 +133,7 @@ Stage 4 removes what MUI and Emotion leave in the repository. The plan file name
 An agent carries out everything below, from taking a step of the plan to the merge. It does not stop for the owner.
 
 1. `npm run migration:progress -- --next` lists the steps that can start now ("Tracking progress" shows its output).
-2. Take one step. Up to three sessions may run the migration at the same time. Each session takes a step that `--next` listed and that no other session has taken. It works in its own worktree, on one step at a time. "Steps in parallel" below gives the rules for sessions that run at the same time.
+2. Take one step. Several sessions may run the migration at the same time. Each session works in its own worktree, on one step at a time. Each session takes a step that `--next` listed and that no other session has taken. "Steps in parallel" below gives the rules for sessions that run at the same time, including which steps not to take together.
 
    Before taking a step, look for a branch `migration/<step id>` or an open pull request from it. If the branch or the pull request exists, run `git worktree list` and look for a worktree on that branch. If a worktree is on the branch, another session is working on the step. Take a different step. If no worktree is on the branch, continue on that branch. If neither the branch nor the pull request exists, create the branch `migration/<step id>` from `main`, with one worktree for it.
 
@@ -142,29 +142,41 @@ An agent carries out everything below, from taking a step of the plan to the mer
    Search this document and [Target API of src/ui](base-ui-target-api.md) for the step's id, and do the work they give the step.
 
    A step that uses a codemod finds it in its `codemod` field. Each call-site step of stage 2 has one codemod for its group. The six steps of stage 3 share one codemod, which the first of them writes. No step has the field yet. The step that writes a codemod puts it in `scripts/migration/codemods/` and adds the `codemod` field to its step. Adding the field changes the plan file, so the commit message gives the reason. Run the codemod with `node`. It prints the places it rewrote and the places left to rewrite by hand. Rewrite those by hand.
-3. Run the gates locally: `npm run lint`, `npm run test:coverage`, `npm run test:release`, `npm run build` (which runs `design:guard` and `migration:check`) and `npm run ui:check`. In `ui:check`, the grid, text-centre and a11y checks must pass. A failing screenshot comparison does not stop the step, because fonts render differently locally and the CI job decides (D5).
+3. Run the quick checks locally: `npm run test:changed`, `npm run test:release` and `npm run build` (which runs `design:guard` and `migration:check`). `test:changed` runs ESLint on the files the branch changed and the Vitest tests related to them.
+
+   In step 6, CI runs the whole suite with coverage and the Playwright checks of `ui:check`. They run in `ci.yml` and in the two jobs of `ui-preview.yml`. Do not run them locally. When they run beside other sessions, they run so slowly that tests time out. CI decides the result anyway.
 4. Check that the step's counts reach its targets. For a step with `evidence`, write its `done` now, or in step 6 if the step has `"screens": true`.
 5. Run `npm run migration:progress -- --ratchet`, then `npm run migration:check -- --strict`, and commit the code and the plan file together.
 6. Merge after CI:
-   1. Push, open the pull request, and wait for CI: the checks of `ci.yml` and the job "Screenshot comparison and accessibility".
+   1. Push, open the pull request, and wait for CI: the checks of `ci.yml` and the job "Screenshot comparison and accessibility". When a check other than the screenshot comparison fails, read its log, fix the step, and push again. Step 6, item 6 covers a failure that the step cannot fix.
    2. When the screenshot comparison fails or the step added catalog sections, run `npm run ui:rebaseline`. This applies whether or not the step has `"screens": true`. It rebuilds the screenshot baselines (the PNGs in `tests/visual/screenshots`) on the CI runner, then commits and lists the changed ones. It pushes nothing.
    3. Compare each listed PNG that had an earlier version with that version (`git show HEAD~1:tests/visual/screenshots/<name>`), and check the difference against D5. Open each new PNG, of an added catalog section, and check it against the values that D5 keeps exact. Read the step's diff for what the checks miss: the places in the codemod's list (D5), whether `className` is used only for layout (`s0-confirm` (a)), and the props that D2 forbids.
    4. For a step with `"screens": true`, write `done` now. Push.
-   5. Merge `main` into the branch. Run step 5 again, which runs `--ratchet` and `--strict` and commits. Then push. Wait for CI on the last pushed head. When every check passes, merge with `gh pr merge <number> --merge --match-head-commit <head sha>`. The merge can publish a release (D9). Then remove the step's worktree with `git worktree remove`. Do not use `npm run pr:land`. When only the screenshot comparison fails, it rebuilds the baselines and merges. That skips the D5 check and the `done` of this step.
-   6. When CI fails or a difference goes beyond D5, do not merge. Push `done` with the reason, and leave the pull request open with the reason in its description too. After fixing the step or changing the plan file, go through the steps again from step 3. If the session stops here without fixing the step, it removes the step's worktree with `git worktree remove`. Another session can then take the step.
+   5. Merge `main` into the branch. Resolve conflicts as "Steps in parallel" says. Run step 5 again, which runs `--ratchet` and `--strict` and commits. Then push. Wait for CI on the last pushed head. When every check passes, merge with `gh pr merge <number> --merge --match-head-commit <head sha>`. The merge can publish a release (D9). Then remove the step's worktree with `git worktree remove`. Do not use `npm run pr:land`. When only the screenshot comparison fails, it rebuilds the baselines and merges. That skips the D5 check and the `done` of this step.
+   6. When CI fails in a way the step cannot fix, or a difference goes beyond D5, do not merge. Push `done` with the reason, and leave the pull request open with the reason in its description too. After fixing the step or changing the plan file, go through the steps again from step 3. If the session stops here without fixing the step, it removes the step's worktree with `git worktree remove`. Another session can then take the step.
 
 The agent records what it decides in two places:
 - The step's `done`: what its `evidence` asks, and what the agent decided in the step:
   - the screenshot differences and other judgments that D5 allows, and why
   - the choice in `s0-confirm` (b), (e) or (g), and a prop added to the target API
   - why the agent did not merge, also written in the pull request's description
-- The commit message: the codemod's printed list, a failed local screenshot comparison, and a change to the plan file itself with its reason. Such a change adds or splits a step, or raises a ceiling.
+- The commit message: the codemod's printed list, and a change to the plan file itself with its reason. Such a change adds or splits a step, or raises a ceiling.
 
 ### Steps in parallel
 
 When more than one session runs steps at the same time, each session follows these rules, so that their branches do not conflict:
 - Add a catalog section as a file of its own, `src/pages/catalog/<Name>.section.tsx`. The file exports `id`, `title`, `order` and the component `Samples`. `id` is the part of the section's id after `catalog-`. It also names the section's screenshots. Among the sections in these files, a section with a lower `order` comes first. To add a section, do not edit `src/pages/UiCatalogPage.tsx`. The page collects these files itself.
-- Step 6, item 5 merges `main` into the branch and runs step 5 again. If the ceilings in the plan file conflict in that merge, resolve each with the higher value, then run `--ratchet`. `--ratchet` lowers the ceilings to the current counts and never raises them. If you resolved a conflict with the lower value, a ceiling could stay below its count.
+- Do not take a step that changes a file of `src/ui` that a step in progress changes.
+  - Only the step that changes a component's file changes the component's row in [Target API of src/ui](base-ui-target-api.md).
+  - A step of stage 2 changes the components its title names. These components are rows of the section "Components" in the target API.
+  - A step of stage 1 changes `src/ui` when its title names `src/ui`. It also changes `src/ui` when this document or the target API assigns a part of `src/ui` to its id.
+  - A step of stage 3 changes `src/ui` only when it adds a prop to the target API. Before adding one, check that no step in progress changes that component.
+  - To see the files that a step in progress has changed, find its worktree with `git worktree list`. Then run `node scripts/test-changed.mjs --list` in that worktree. The list includes uncommitted changes.
+  - When a step needs a change to a component that a step in progress changes, take a different step, or wait for that step's merge.
+- Put a new CSS class in a CSS Module of its own, next to the component that uses it. Do not add it to the end of a shared module such as `src/ui/place.module.css`. Two steps that add to the end of one file conflict.
+- Run `npm run migration:merge-driver` once in the clone. Every worktree of the clone shares the setting. It registers the merge driver that `.gitattributes` names for the plan file. In a merge, the driver takes the lower value of a ceiling that both sides lowered. It merges the rest of the file line by line. Step 6, item 5 then runs `--ratchet`, which lowers the ceilings to the counts of the merged code.
+- A branch made from `main` before the driver reached `main` has no `.gitattributes` line for the driver. Its first merge of `main` therefore conflicts in the plan file, as merges did before the driver existed. Resolve that conflict by hand: take the lower value of each ceiling that both sides lowered.
+- When step 6, item 5 merges a file that another step also rewrote, the import lines at the top usually conflict. Keep the `src/ui` imports of both sides, and drop each MUI import that either side removed. Then run `npm run test:changed` and `npm run build` again before pushing.
 - From the commit that `ui:rebaseline` makes, keep only the images of the step's own catalog sections and of the screens the step changes. Take the other images out of the commit by restoring their earlier versions. The other images differ in their bytes only because rendering differs by a pixel or two between runs.
 
 ## Tracking progress
