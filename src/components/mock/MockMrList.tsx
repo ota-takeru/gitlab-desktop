@@ -7,7 +7,6 @@ import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
-import InputAdornment from '@mui/material/InputAdornment'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
@@ -15,7 +14,7 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
-import TextField from '@mui/material/TextField'
+import { Input } from '../../ui/Input'
 import Typography from '@mui/material/Typography'
 
 import { StatusPill, type StatusTone } from '../StatusPill'
@@ -102,23 +101,7 @@ export function MockMrList({
               <FilterListOutlinedIcon sx={{ fontSize: 18 }} />
             </IconButton>
         </Stack>
-        <TextField
-          fullWidth
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="タイトル・説明を検索"
-          value={query}
-          slotProps={{
-            htmlInput: { 'aria-label': 'タイトル・説明を検索' },
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 17 }} />
-                </InputAdornment>
-              ),
-            },
-          }}
-          sx={{ '& .MuiInputBase-root': { fontSize: 'body2.fontSize', minHeight: 36 } }}
-        />
+        <Input fill onChange={(event) => onQueryChange(event.target.value)} placeholder="タイトル・説明を検索" value={query} aria-label="タイトル・説明を検索" leading={<SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 17 }} />} />
         <Tabs
           aria-label="Merge requestの状態"
           onChange={(_, value: MrFilter) => onFilterChange(value)}

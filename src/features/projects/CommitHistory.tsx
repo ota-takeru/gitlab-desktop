@@ -6,8 +6,7 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { IconButton } from '../../ui/IconButton'
-import InputAdornment from '@mui/material/InputAdornment'
-import TextField from '@mui/material/TextField'
+import { Input } from '../../ui/Input'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { lazy, Suspense, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -138,17 +137,7 @@ function PathFilter({ inputRef, onApply, path }: { inputRef: React.RefObject<HTM
   const t = useT()
   const [draft, setDraft] = useState(path ?? '')
   return <Box component="form" onSubmit={(event) => { event.preventDefault(); onApply(draft.trim().replace(/^\/+|\/+$/gu, '')) }} sx={{ flex: 1, minWidth: 0 }}>
-    <TextField
-      fullWidth
-      inputRef={inputRef}
-      onChange={(event) => setDraft(event.target.value)}
-      placeholder={t('project.history.pathPlaceholder')}
-      slotProps={{
-        htmlInput: { 'aria-label': t('project.history.pathLabel') },
-        input: { endAdornment: <InputAdornment position="end"><IconButton label={t('project.search.submit')} edge="end" type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton></InputAdornment> },
-      }}
-      value={draft}
-    />
+    <Input fill ref={inputRef} onChange={(event) => setDraft(event.target.value)} placeholder={t('project.history.pathPlaceholder')} aria-label={t('project.history.pathLabel')} trailing={<IconButton label={t('project.search.submit')} edge="end" type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton>} value={draft} />
   </Box>
 }
 

@@ -21,12 +21,11 @@ import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
 import Popover from '@mui/material/Popover'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
+import { Input } from '../../ui/Input'
 import { Toggle, ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import place from '../../ui/place.module.css'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import InputAdornment from '@mui/material/InputAdornment'
 import { memo, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { hairline, panelFrame } from '../../components/hairline'
@@ -491,14 +490,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     try { globalThis.localStorage?.setItem(TREE_HIDDEN_KEY, String(treeShown)) } catch { /* The choice still applies until the viewer is reopened. */ }
   }
   // Beside the tree the field only filters it, so it needs no buttons to step through matches.
-  const fileSearchField = (inTree: boolean) => <TextField
-              fullWidth
-              onChange={(event) => setFileSearch(event.target.value)}
-              placeholder={inTree ? t('review.fileTree.filter') : t('review.fileTree.search')}
-              size="dense"
-              value={fileSearch}
-              slotProps={{ htmlInput: { 'aria-label': t('review.fileTree.search') }, input: { endAdornment: inTree ? undefined : <InputAdornment position="end"><Typography aria-live="polite" color="textSecondary" sx={{ minWidth: 48, textAlign: 'center' }} variant="caption">{fileSearch.trim() ? `${displayedFileMatchIndex >= 0 ? displayedFileMatchIndex + 1 : 0}/${fileSearchMatches.length}` : ''}</Typography><Tooltip title={t('review.fileTree.previousMatch')}><span><IconButton label={t('review.fileTree.previousMatch')} disabled={!fileSearch.trim() || fileSearchMatches.length === 0} onClick={() => navigateFileSearch(-1)}><KeyboardArrowUpRoundedIcon /></IconButton></span></Tooltip><Tooltip title={t('review.fileTree.nextMatch')}><span><IconButton label={t('review.fileTree.nextMatch')} disabled={!fileSearch.trim() || fileSearchMatches.length === 0} onClick={() => navigateFileSearch(1)}><KeyboardArrowDownRoundedIcon /></IconButton></span></Tooltip></InputAdornment> } }}
-            />
+  const fileSearchField = (inTree: boolean) => <Input fill onChange={(event) => setFileSearch(event.target.value)} placeholder={inTree ? t('review.fileTree.filter') : t('review.fileTree.search')} size="dense" value={fileSearch} aria-label={t('review.fileTree.search')} trailing={inTree ? undefined : <><Typography aria-live="polite" color="textSecondary" sx={{ minWidth: 48, textAlign: 'center' }} variant="caption">{fileSearch.trim() ? `${displayedFileMatchIndex >= 0 ? displayedFileMatchIndex + 1 : 0}/${fileSearchMatches.length}` : ''}</Typography><Tooltip title={t('review.fileTree.previousMatch')}><span><IconButton label={t('review.fileTree.previousMatch')} disabled={!fileSearch.trim() || fileSearchMatches.length === 0} onClick={() => navigateFileSearch(-1)}><KeyboardArrowUpRoundedIcon /></IconButton></span></Tooltip><Tooltip title={t('review.fileTree.nextMatch')}><span><IconButton label={t('review.fileTree.nextMatch')} disabled={!fileSearch.trim() || fileSearchMatches.length === 0} onClick={() => navigateFileSearch(1)}><KeyboardArrowDownRoundedIcon /></IconButton></span></Tooltip></>} />
 
   // The table of contents takes 220px plus the 12px gap beside the diff, and shows beside it only when the code keeps a readable width.
   // Otherwise the same list opens from the button in the file heading.
@@ -849,14 +841,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
           </Row>
            {/* One dense row: the search fields take the height of a toolbar, not of a form. */}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ ...hairline('bottom'), flexShrink: 0, px: 1, py: 0.5 }}>
-            <Tooltip describeChild placement="bottom-start" title={t('review.diff.search.hint')}><TextField
-              fullWidth
-              onChange={(event) => { setDiffSearch(event.target.value); setActiveSearch(null) }}
-              placeholder={t('review.diff.search.placeholder')}
-              size="dense"
-              value={diffSearch}
-              slotProps={{ htmlInput: { 'aria-label': t('review.diff.search.placeholder') }, input: { endAdornment: <InputAdornment position="end"><Typography aria-live="polite" color="textSecondary" sx={{ minWidth: 48, textAlign: 'center' }} variant="caption">{searchQuery.trim() ? `${activeSearchResultIndex >= 0 ? activeSearchResultIndex + 1 : 0}/${searchMatches.length}` : ''}</Typography><Tooltip title={t('review.diff.search.previousTooltip')}><span><IconButton label={t('review.diff.search.previous')} disabled={searchMatches.length === 0} onClick={() => navigateSearch(-1)}><KeyboardArrowUpRoundedIcon /></IconButton></span></Tooltip><Tooltip title={t('review.diff.search.nextTooltip')}><span><IconButton label={t('review.diff.search.next')} disabled={searchMatches.length === 0} onClick={() => navigateSearch(1)}><KeyboardArrowDownRoundedIcon /></IconButton></span></Tooltip></InputAdornment> } }}
-            /></Tooltip>
+            <Tooltip describeChild placement="bottom-start" title={t('review.diff.search.hint')}><Input fill onChange={(event) => { setDiffSearch(event.target.value); setActiveSearch(null) }} placeholder={t('review.diff.search.placeholder')} size="dense" value={diffSearch} aria-label={t('review.diff.search.placeholder')} trailing={<><Typography aria-live="polite" color="textSecondary" sx={{ minWidth: 48, textAlign: 'center' }} variant="caption">{searchQuery.trim() ? `${activeSearchResultIndex >= 0 ? activeSearchResultIndex + 1 : 0}/${searchMatches.length}` : ''}</Typography><Tooltip title={t('review.diff.search.previousTooltip')}><span><IconButton label={t('review.diff.search.previous')} disabled={searchMatches.length === 0} onClick={() => navigateSearch(-1)}><KeyboardArrowUpRoundedIcon /></IconButton></span></Tooltip><Tooltip title={t('review.diff.search.nextTooltip')}><span><IconButton label={t('review.diff.search.next')} disabled={searchMatches.length === 0} onClick={() => navigateSearch(1)}><KeyboardArrowDownRoundedIcon /></IconButton></span></Tooltip></>} /></Tooltip>
             {treeShown ? null : fileSearchField(false)}
           </Stack>
           {/* Only the code scrolls, so the file's header and search stay above it; with the ruler beside it as its scrollbar,

@@ -15,7 +15,8 @@ import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
+import { Field } from '../../ui/Field'
+import { TextArea } from '../../ui/TextArea'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
@@ -127,7 +128,7 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
                   {item.resolution ? <Typography color={item.resolution === 'resolved' ? 'success' : 'warning'} sx={{ fontSize: 'caption.fontSize' }}>{item.resolution === 'resolved' ? '投稿時に解決' : '投稿時に再開'}</Typography> : null}
                   {editingId === item.id ? (
                     <Stack spacing={0.6}>
-                      <TextField autoFocus fullWidth label="コメントを編集" minRows={2} multiline onChange={(event) => setEditingBody(event.target.value)} value={editingBody} />
+                      <Field label="コメントを編集"><TextArea autoFocus fill minRows={2} onChange={(event) => setEditingBody(event.target.value)} value={editingBody} /></Field>
                       <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
                         <Button onClick={() => setEditingId(undefined)} compact>キャンセル</Button>
                         <Button disabled={!editingBody.trim()} onClick={saveEdit} kind="secondary" compact>保存</Button>
@@ -139,7 +140,7 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
               )
             })}
             <Divider />
-            <TextField fullWidth label="レビュー概要（任意）" minRows={2} multiline onChange={(event) => setSummary(event.target.value)} placeholder="今回のレビューについて一言…" value={summary} />
+            <Field label="レビュー概要（任意）"><TextArea fill minRows={2} onChange={(event) => setSummary(event.target.value)} placeholder="今回のレビューについて一言…" value={summary} /></Field>
             <Checkbox checked={approve} label="このレビューを承認として送信" onCheckedChange={setApprove} />
           </Stack>
         </DialogContent>

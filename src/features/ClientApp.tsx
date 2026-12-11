@@ -14,12 +14,13 @@ import DialogTitle from '@mui/material/DialogTitle'
 import { IconButton } from '../ui/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
-import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
-import TextField from '@mui/material/TextField'
+import { Field } from '../ui/Field'
+import { Select, SelectItem } from '../ui/Select'
 import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
+import styles from './ClientApp.module.css'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { focusManager, QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
@@ -930,10 +931,10 @@ function SettingsView({ autoInstallAllowed, colorPreference, onColorPreferenceCh
 function LanguageSettings() {
   const t = useT()
   const preference = useLocalePreference()
-  return <TextField label={t('settings.language.label')} onChange={(event) => { void setLocalePreference(event.target.value as LocalePreference) }} select size="small" sx={{ minWidth: 240 }} value={preference}>
-    <MenuItem value="system">{t('settings.language.system', { language: localeNames[systemLocale()] })}</MenuItem>
-    {supportedLocales.map((option) => <MenuItem key={option} lang={option} value={option}>{localeNames[option]}</MenuItem>)}
-  </TextField>
+  return <Field label={t('settings.language.label')}><Select<LocalePreference> className={styles.language} onValueChange={(next) => { void setLocalePreference(next) }} value={preference}>
+    <SelectItem value="system">{t('settings.language.system', { language: localeNames[systemLocale()] })}</SelectItem>
+    {supportedLocales.map((option) => <SelectItem key={option} lang={option} value={option}>{localeNames[option]}</SelectItem>)}
+  </Select></Field>
 }
 
 function CacheSettings({ sessionId }: { sessionId: string | null }) {

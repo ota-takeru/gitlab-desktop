@@ -7,9 +7,9 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import place from '../../ui/place.module.css'
+import { Select, SelectItem } from '../../ui/Select'
 import Chip from '@mui/material/Chip'
 import { IconButton } from '../../ui/IconButton'
-import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import { Switch } from '../../ui/Switch'
 import Tooltip from '@mui/material/Tooltip'
@@ -24,7 +24,6 @@ import { moveListRowFocus } from '../../components/listRowFocus'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { paneGutter, paneResultsSx } from '../../components/paneSx'
 import { Pager } from '../../components/Pager'
-import { PillSelect } from '../../components/PillSelect'
 import { RelativeTime } from '../../components/RelativeTime'
 import { StateIcon } from '../../components/StateIcon'
 import { translate } from '../../i18n/i18n'
@@ -162,13 +161,13 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
             {conditionsChanged ? <Button className={user ? place.pushEnd : undefined} onClick={clearConditions}>{t('project.list.clearConditions')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the switches. */}
             {!user ? <Row sx={{ gap: 0.5, ml: 'auto !important' }}>
-              <PillSelect aria-label={t('project.order.aria')} onChange={(event) => applyFilters({ orderBy: event.target.value as ProjectFilterValues['orderBy'] })} value={filters.orderBy}>
-                {(Object.keys(ORDER_NAMES) as ProjectFilterValues['orderBy'][]).map((orderBy) => <MenuItem key={orderBy} value={orderBy}>{t(ORDER_NAMES[orderBy])}</MenuItem>)}
-              </PillSelect>
-              <PillSelect aria-label={t('project.order.directionAria')} onChange={(event) => applyFilters({ sort: event.target.value as ProjectFilterValues['sort'] })} value={filters.sort}>
-                <MenuItem value="desc">{t('project.order.desc')}</MenuItem>
-                <MenuItem value="asc">{t('project.order.asc')}</MenuItem>
-              </PillSelect>
+              <Select<ProjectFilterValues['orderBy']> appearance="pill" label={t('project.order.aria')} onValueChange={(orderBy) => applyFilters({ orderBy })} value={filters.orderBy}>
+                {(Object.keys(ORDER_NAMES) as ProjectFilterValues['orderBy'][]).map((orderBy) => <SelectItem key={orderBy} value={orderBy}>{t(ORDER_NAMES[orderBy])}</SelectItem>)}
+              </Select>
+              <Select<ProjectFilterValues['sort']> appearance="pill" label={t('project.order.directionAria')} onValueChange={(sort) => applyFilters({ sort })} value={filters.sort}>
+                <SelectItem value="desc">{t('project.order.desc')}</SelectItem>
+                <SelectItem value="asc">{t('project.order.asc')}</SelectItem>
+              </Select>
             </Row> : null}
           </Row>
           {!user ? <ProjectConditionEditor anchorEl={editing?.anchor ?? null} currentUser={session.user} kind={editing?.kind ?? null} onApply={applyFilters} onClose={() => setEditing(null)} values={filters} /> : null}

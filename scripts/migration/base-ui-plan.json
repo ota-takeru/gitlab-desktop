@@ -459,6 +459,7 @@
         "s1-checks-off-mui",
         "s0-combobox"
       ],
+      "codemod": "scripts/migration/codemods/text-field.mjs",
       "metrics": {
         "import:@mui/material/TextField@!src/ui": 0,
         "import:@mui/material/InputBase@!src/ui": 0,

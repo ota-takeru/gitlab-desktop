@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import InputBase from '@mui/material/InputBase'
+import { TextArea } from '../ui/TextArea'
 import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
 import place from '../ui/place.module.css'
 import Typography from '@mui/material/Typography'
@@ -16,7 +16,6 @@ import { shownOffsetOfSource, sourceOffsetOfShown } from '../lib/markdownPositio
 import { MentionHighlight, setMentionStatuses } from '../lib/mentionHighlight'
 import { findMentionRanges, type MentionStatuses } from '../lib/mentionRanges'
 import { applyRichFormat, canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, richTextBefore, shownText } from '../lib/richMarkdown'
-import { gridLine } from '../theme'
 import { hairline, panelFrame } from './hairline'
 import { useT } from '../i18n/useT'
 import { findScrollContainer } from '../features/mergeRequests/discussionScroll'
@@ -511,19 +510,19 @@ function SourceInput({ activeDescendantId, autoFocus, controlsId, disabled = fal
 
   return (
     <Box sx={{ position: 'relative' }}>
-      <InputBase
+      <TextArea
+        appearance="bare"
         disabled={disabled}
-        fullWidth
-        // InputBase calls this without an event when it is disabled while focused.
+        fill
+        // TextArea calls this without an event when it is disabled while focused.
         onBlur={(event?: ReactFocusEvent) => { if (!event || leftForElsewhere(event.nativeEvent, controlsId)) onMentionQueryChange?.(null) }}
-        inputProps={{
-          'aria-activedescendant': activeDescendantId ?? undefined, 'aria-controls': controlsId ?? undefined, 'aria-label': label,
-          onCompositionEnd: () => { composingRef.current = false },
-          onCompositionStart: () => { composingRef.current = true },
-        }}
-        inputRef={inputRef}
+        aria-activedescendant={activeDescendantId ?? undefined}
+        aria-controls={controlsId ?? undefined}
+        aria-label={label}
+        onCompositionEnd={() => { composingRef.current = false }}
+        onCompositionStart={() => { composingRef.current = true }}
+        ref={inputRef}
         minRows={2}
-        multiline
         onChange={(event) => {
           updateValue(event.target.value)
           reportMention()
@@ -543,7 +542,6 @@ function SourceInput({ activeDescendantId, autoFocus, controlsId, disabled = fal
           onPasteImage(image)
         }}
         placeholder={placeholder}
-        sx={{ fontFamily: 'code.fontFamily', fontSize: 'body2.fontSize', lineHeight: gridLine(5), px: 1, py: 1 }}
         value={value}
       />
       <MentionBackdrop statuses={mentionStatuses} textareaRef={inputRef} value={value} />

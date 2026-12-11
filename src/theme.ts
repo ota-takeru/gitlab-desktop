@@ -80,20 +80,6 @@ declare module '@mui/material/Typography' {
   }
 }
 
-declare module '@mui/material/InputBase' {
-  interface InputBasePropsSizeOverrides {
-    /** 28px, for fields in a toolbar. */
-    dense: true
-  }
-}
-
-declare module '@mui/material/TextField' {
-  interface TextFieldPropsSizeOverrides {
-    /** 28px, for fields in a toolbar. */
-    dense: true
-  }
-}
-
 declare module '@mui/material/Button' {
   interface ButtonPropsVariantOverrides {
     /** Secondary text that is also an action (a label, names and a trailing pencil): no box, it darkens on hover. */

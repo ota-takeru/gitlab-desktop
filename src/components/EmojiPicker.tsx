@@ -2,12 +2,11 @@ import HistoryRoundedIcon from '../ui/icons/HistoryRounded'
 import SearchRoundedIcon from '../ui/icons/SearchRounded'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
-import InputAdornment from '@mui/material/InputAdornment'
 import Popover from '@mui/material/Popover'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
-import TextField from '@mui/material/TextField'
+import { Input } from '../ui/Input'
 import Typography from '@mui/material/Typography'
 import { useTheme, type Theme } from '@mui/material/styles'
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
@@ -122,23 +121,10 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
 
   return <Stack sx={{ width: COLUMNS * CELL + 40 }}>
     <Box sx={{ pt: 1.5, px: 1.5 }}>
-      <TextField
-        autoFocus
-        fullWidth
-        inputRef={searchRef}
-        onChange={(event) => {
+      <Input autoFocus fill ref={searchRef} onChange={(event) => {
           setQuery(event.target.value)
           setActive(0)
-        }}
-        onKeyDown={leaveSearch}
-        placeholder={t('common.emoji.searchPlaceholder')}
-        size="small"
-        slotProps={{
-          htmlInput: { 'aria-label': t('common.emoji.search') },
-          input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon fontSize="small" /></InputAdornment> },
-        }}
-        value={query}
-      />
+        }} onKeyDown={leaveSearch} placeholder={t('common.emoji.searchPlaceholder')} aria-label={t('common.emoji.search')} leading={<SearchRoundedIcon fontSize="small" />} value={query} />
     </Box>
     <Tabs
       aria-label={t('common.emoji.categories')}

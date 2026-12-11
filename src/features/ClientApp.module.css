@@ -1,0 +1,4 @@
+/* The language setting, wide enough for the longest language name. */
+.language {
+  min-width: 240px;
+}

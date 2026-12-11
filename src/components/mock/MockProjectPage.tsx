@@ -11,13 +11,12 @@ import place from '../../ui/place.module.css'
 import { TextLink } from '../../ui/TextLink'
 import Chip from '@mui/material/Chip'
 import { IconButton } from '../../ui/IconButton'
-import InputAdornment from '@mui/material/InputAdornment'
 import List from '@mui/material/List'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
-import TextField from '@mui/material/TextField'
+import { Input } from '../../ui/Input'
 import Typography from '@mui/material/Typography'
 import { useMemo } from 'react'
 
@@ -132,16 +131,7 @@ export function MockProjectPage({
                 <Typography component="h2" sx={{ fontSize: 14, fontWeight: 'fontWeightBold' }}>Merge requests</Typography>
                 <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.25 }}>このプロジェクトの変更を、現在と過去の両方から確認できます。</Typography>
               </Box>
-              <TextField
-                onChange={(event) => onQueryChange(event.target.value)}
-                placeholder="タイトル・説明を検索"
-                value={query}
-                slotProps={{
-                  htmlInput: { 'aria-label': `${project.name}のMRをタイトル・説明で検索` },
-                  input: { startAdornment: <InputAdornment position="start"><SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 17 }} /></InputAdornment> },
-                }}
-                sx={{ minWidth: { sm: 260 }, '& .MuiInputBase-root': { fontSize: 'body2.fontSize', minHeight: 36 } }}
-              />
+              <Input onChange={(event) => onQueryChange(event.target.value)} placeholder="タイトル・説明を検索" value={query} aria-label={`${project.name}のMRをタイトル・説明で検索`} leading={<SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 17 }} />} />
             </Stack>
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
               <Tabs

@@ -4,7 +4,6 @@ import ExpandMoreRoundedIcon from '../../ui/icons/ExpandMoreRounded'
 import InfoOutlinedIcon from '../../ui/icons/InfoOutlined'
 import WarningAmberRoundedIcon from '../../ui/icons/WarningAmberRounded'
 import Alert from '@mui/material/Alert'
-import Autocomplete from '@mui/material/Autocomplete'
 import { Button } from '../../ui/Button'
 import { Pressable } from '../../ui/Pressable'
 import styles from './MergeRequestActions.module.css'
@@ -17,7 +16,9 @@ import ListItemText from '@mui/material/ListItemText'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
+import { Combobox } from '../../ui/Combobox'
+import { Field } from '../../ui/Field'
+import { Input } from '../../ui/Input'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { memo, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
@@ -241,7 +242,7 @@ function TitleDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: bo
       <DialogTitle id={titleId}>{t('mergeRequest.titleDialog.title')}</DialogTitle>
       <DialogContent>
         <Stack spacing={1} sx={{ pt: 0.5 }}>
-          <TextField autoFocus disabled={busy} label={t('mergeRequest.titleDialog.label')} onChange={(event) => setTitle(event.target.value.replace(/[\r\n]+/gu, ' '))} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void save() } }} size="small" slotProps={{ htmlInput: { maxLength: 255 } }} value={title} />
+          <Field label={t('mergeRequest.titleDialog.label')}><Input autoFocus disabled={busy} onChange={(event) => setTitle(event.target.value.replace(/[\r\n]+/gu, ' '))} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void save() } }} maxLength={255} value={title} /></Field>
           <Typography color="textSecondary" variant="caption">{t('mergeRequest.titleDialog.draftHint')}</Typography>
           {mergeRequest.title !== expected ? <Alert severity="warning">{t('mergeRequest.titleDialog.changed')}</Alert> : null}
         </Stack>
@@ -297,29 +298,28 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
       <DialogTitle id={titleId}>{t('mergeRequest.labelsDialog.title')}</DialogTitle>
       <DialogContent>
         <Stack spacing={1} sx={{ pt: 0.5 }}>
-          <Autocomplete<string, true, false, false>
-            disabled={busy}
-            filterOptions={(available) => available}
-            filterSelectedOptions
-            loading={result.loading || result.refreshing}
-            loadingText={t('mergeRequest.common.searching')}
-            multiple
-            noOptionsText={result.error ? t('mergeRequest.labelsDialog.loadFailed') : t('mergeRequest.common.noOptions')}
-            onChange={(_, labels) => setSelected(labels)}
-            onInputChange={(_, value, reason) => { if (reason === 'input' || reason === 'clear') setSearchText(value) }}
-            options={options}
-            renderInput={(params) => <TextField {...params} autoFocus label={t('mergeRequest.labelsDialog.label')} placeholder={t('mergeRequest.labelsDialog.placeholder')} size="small" />}
-            renderOption={(optionProps, name) => {
-              const { key, ...rest } = optionProps
-              const label = known.get(name)
-              return <li key={key} {...rest}><Stack sx={{ minWidth: 0 }}><LabelChip color={label?.color} name={name} />{label?.description ? <Typography color="textSecondary" variant="caption">{label.description}</Typography> : null}</Stack></li>
-            }}
-            renderValue={(values, getItemProps) => values.map((name, index) => {
-              const { key, ...itemProps } = getItemProps({ index })
-              return <LabelChip key={key} {...itemProps} color={known.get(name)?.color} name={name} />
-            })}
-            value={selected}
-          />
+          <Field label={t('mergeRequest.labelsDialog.label')}>
+            <Combobox<string>
+              autoFocus
+              disabled={busy}
+              emptyText={result.error ? t('mergeRequest.labelsDialog.loadFailed') : t('mergeRequest.common.noOptions')}
+              hideSelected
+              items={options}
+              loading={result.loading || result.refreshing}
+              loadingText={t('mergeRequest.common.searching')}
+              multiple
+              onInputValueChange={(value) => setSearchText(value)}
+              onValueChange={(labels) => setSelected(labels)}
+              placeholder={t('mergeRequest.labelsDialog.placeholder')}
+              renderChip={(name, { key, ...chipProps }) => <LabelChip key={key} {...chipProps} color={known.get(name)?.color} name={name} />}
+              renderItem={(name) => {
+                const label = known.get(name)
+                return <Stack sx={{ minWidth: 0 }}><LabelChip color={label?.color} name={name} />{label?.description ? <Typography color="textSecondary" variant="caption">{label.description}</Typography> : null}</Stack>
+              }}
+              serverFiltered
+              value={selected}
+            />
+          </Field>
           <Typography color="textSecondary" variant="caption">{t('mergeRequest.labelsDialog.hint')}</Typography>
         </Stack>
       </DialogContent>
@@ -361,25 +361,25 @@ function MilestoneDialog({ disabled, mergeRequest, onClose, onSave }: { disabled
       <DialogTitle id={titleId}>{t('mergeRequest.milestoneDialog.title')}</DialogTitle>
       <DialogContent>
         <Stack spacing={1} sx={{ pt: 0.5 }}>
-          <Autocomplete<Milestone, false, false, false>
-            disabled={busy}
-            filterOptions={(available) => available}
-            getOptionKey={(milestone) => milestone.id}
-            getOptionLabel={(milestone) => milestone.title}
-            isOptionEqualToValue={(option, value) => option.id === value.id}
-            loading={result.loading || result.refreshing}
-            loadingText={t('mergeRequest.common.searching')}
-            noOptionsText={result.error ? t('mergeRequest.milestoneDialog.loadFailed') : t('mergeRequest.common.noOptions')}
-            onChange={(_, milestone) => setSelected(milestone)}
-            onInputChange={(_, value, reason) => { if (reason === 'input' || reason === 'clear') setSearchText(value) }}
-            options={options}
-            renderInput={(params) => <TextField {...params} autoFocus label={t('mergeRequest.milestoneDialog.label')} placeholder={t('mergeRequest.common.none')} size="small" />}
-            renderOption={(optionProps, milestone) => {
-              const { key, ...rest } = optionProps
-              return <li key={key} {...rest}><Stack sx={{ minWidth: 0 }}><Typography variant="body2">{milestone.title}</Typography>{milestone.dueDate ? <Typography color="textSecondary" variant="caption">{t('mergeRequest.milestoneDialog.due', { date: milestone.dueDate })}</Typography> : null}</Stack></li>
-            }}
-            value={selected}
-          />
+          <Field label={t('mergeRequest.milestoneDialog.label')}>
+            <Combobox<Milestone>
+              autoFocus
+              disabled={busy}
+              emptyText={result.error ? t('mergeRequest.milestoneDialog.loadFailed') : t('mergeRequest.common.noOptions')}
+              isItemEqualToValue={(option, value) => option.id === value.id}
+              itemKey={(milestone) => milestone.id}
+              itemToString={(milestone) => milestone.title}
+              items={options}
+              loading={result.loading || result.refreshing}
+              loadingText={t('mergeRequest.common.searching')}
+              onInputValueChange={(value) => setSearchText(value)}
+              onValueChange={(milestone) => setSelected(milestone)}
+              placeholder={t('mergeRequest.common.none')}
+              renderItem={(milestone) => <Stack sx={{ minWidth: 0 }}><Typography variant="body2">{milestone.title}</Typography>{milestone.dueDate ? <Typography color="textSecondary" variant="caption">{t('mergeRequest.milestoneDialog.due', { date: milestone.dueDate })}</Typography> : null}</Stack>}
+              serverFiltered
+              value={selected}
+            />
+          </Field>
           <Typography color="textSecondary" variant="caption">{t('mergeRequest.milestoneDialog.hint')}</Typography>
         </Stack>
       </DialogContent>

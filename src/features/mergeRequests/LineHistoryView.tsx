@@ -3,8 +3,10 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { TextLink } from '../../ui/TextLink'
 import place from '../../ui/place.module.css'
+import styles from './LineHistoryView.module.css'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
+import { Field } from '../../ui/Field'
+import { Input } from '../../ui/Input'
 import Typography from '@mui/material/Typography'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -156,8 +158,8 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
         setSelected(base.keep)
         history.follow(cursor, base.keep)
       }}>
-        <TextField label={t('review.history.rangeStart')} onChange={(event) => setRangeDraft((draft) => ({ ...draft, start: event.target.value }))} size="small" sx={{ width: 96 }} value={rangeDraft.start} slotProps={{ htmlInput: { inputMode: 'numeric', ref: startFieldRef } }} />
-        <TextField label={t('review.history.rangeEnd')} onChange={(event) => setRangeDraft((draft) => ({ ...draft, end: event.target.value }))} size="small" sx={{ width: 96 }} value={rangeDraft.end} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
+        <Field label={t('review.history.rangeStart')}><Input className={styles.rangeField} inputMode="numeric" onChange={(event) => setRangeDraft((draft) => ({ ...draft, start: event.target.value }))} ref={startFieldRef} value={rangeDraft.start} /></Field>
+        <Field label={t('review.history.rangeEnd')}><Input className={styles.rangeField} inputMode="numeric" onChange={(event) => setRangeDraft((draft) => ({ ...draft, end: event.target.value }))} value={rangeDraft.end} /></Field>
         <Button disabled={!draftValid} kind="secondary" type="submit">{t('review.history.restart')}</Button>
         {fromStart ? null : <Button onClick={() => editRangeFrom(start, 0)}>{t('review.history.base.reset')}</Button>}
       </Row>

@@ -1,0 +1,4 @@
+/* The two fields of the range of lines, each wide enough for a line number. */
+.rangeField {
+  width: 96px;
+}

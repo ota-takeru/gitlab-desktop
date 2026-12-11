@@ -14,7 +14,6 @@ import SourceOutlinedIcon from '../ui/icons/SourceOutlined'
 import ThumbUpOutlinedIcon from '../ui/icons/ThumbUpOutlined'
 import ThumbUpRoundedIcon from '../ui/icons/ThumbUpRounded'
 import Alert from '@mui/material/Alert'
-import Autocomplete from '@mui/material/Autocomplete'
 import Chip from '@mui/material/Chip'
 import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
@@ -22,11 +21,14 @@ import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../ui/IconButton'
-import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
-import TextField from '@mui/material/TextField'
+import { Combobox } from '../ui/Combobox'
+import { Field } from '../ui/Field'
+import { Input } from '../ui/Input'
+import { Select, SelectItem } from '../ui/Select'
+import styles from './UiCatalogPage.module.css'
 import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
 import { type ComponentType, useEffect, useRef, useState } from 'react'
@@ -40,7 +42,6 @@ import { ListRow } from '../components/ListRow'
 import { MergeRequestStateGlyph, MergeRequestStateIcon } from '../components/MergeRequestStateIcon'
 import { Kbd, PaneEmpty, PaneHeader, PaneNavigation, PaneStatus } from '../components/Pane'
 import { Pager } from '../components/Pager'
-import { PillSelect } from '../components/PillSelect'
 import { PipelineStatus } from '../components/PipelineStatus'
 import { RelativeTime } from '../components/RelativeTime'
 import { ReactionBar } from '../components/ReactionBar'
@@ -187,7 +188,7 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
             </Typography>
             <Divider />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-              <TextField disabled label="GitLab URL" placeholder="接続後に設定" sx={{ flex: 1 }} />
+              <Field label="GitLab URL"><Input className={styles.grow} disabled placeholder="接続後に設定" /></Field>
               <Button disabled kind="primary">
                 保存
               </Button>
@@ -195,7 +196,7 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
                 キャンセル
               </Button>
             </Stack>
-            <Autocomplete disabled getOptionLabel={(option) => option.name} options={[{ id: '42', name: '検証ユーザー @sample' }]} renderInput={(params) => <TextField {...params} label="ユーザー候補（サンプル）" />} size="small" />
+            <Field label="ユーザー候補（サンプル）"><Combobox disabled itemToString={(option) => option.name} items={[{ id: '42', name: '検証ユーザー @sample' }]} onValueChange={() => undefined} value={null} /></Field>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}><Chip aria-label="未読 3" color="primary" icon={<MarkChatUnreadRoundedIcon />} label={3} size="small" /><Chip icon={<EditNoteRoundedIcon />} label="Draft" size="small" variant="outlined" /><StatusPill icon={<MergeRequestStateGlyph state="opened" />} label="Open" size="small" subtle tone="success" /></Stack>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>{/* Label colours are GitLab data; theme colours stand in for them here. */}<LabelChip color={theme.palette.error.main} name="bug" /><LabelChip color={theme.palette.info.main} name="review" /><LabelChip name="色不明のラベル" /></Stack>
           </Stack>
@@ -361,12 +362,12 @@ function SearchFieldSamples() {
             value={prototypeWord}
           />
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <PillSelect aria-label="並び順" onChange={(event) => setOrder(event.target.value)} value={order}>
-              <MenuItem value="updated_at">更新日</MenuItem>
-              <MenuItem value="created_at">作成日</MenuItem>
-            </PillSelect>
-            <TextField placeholder="size small" />
-            <TextField placeholder="size dense" size="dense" />
+            <Select appearance="pill" label="並び順" onValueChange={setOrder} value={order}>
+              <SelectItem value="updated_at">更新日</SelectItem>
+              <SelectItem value="created_at">作成日</SelectItem>
+            </Select>
+            <Input placeholder="size small" />
+            <Input placeholder="size dense" size="dense" />
           </Stack>
         </Stack>
       </CardContent>

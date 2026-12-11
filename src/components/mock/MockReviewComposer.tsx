@@ -14,7 +14,8 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
-import TextField from '@mui/material/TextField'
+import { Field } from '../../ui/Field'
+import { TextArea } from '../../ui/TextArea'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
@@ -83,7 +84,7 @@ export function MockReviewComposer({
   const [activeTab, setActiveTab] = useState<ComposerTab>('edit')
   const [newCommentKind, setNewCommentKind] = useState<NewCommentKind>('comment')
   const [resolveReply, setResolveReply] = useState(false)
-  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const isReply = Boolean(replyTarget)
   const isPositioned = Boolean(position)
@@ -122,7 +123,7 @@ export function MockReviewComposer({
     setSaved(false)
   }
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (!draft.trim() || !event.ctrlKey || event.key !== 'Enter') return
     event.preventDefault()
     if (event.shiftKey) {
@@ -217,21 +218,7 @@ export function MockReviewComposer({
         </Stack>
 
         {activeTab === 'edit' ? (
-          <TextField
-              autoFocus={Boolean(replyTarget || position)}
-              fullWidth
-              inputRef={inputRef}
-              label="レビューコメント"
-              minRows={2}
-              maxRows={5}
-              multiline
-              onChange={(event) => updateDraft(event.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={replyTarget ? 'この議論への返信を書く…' : position ? 'この行についてコメントを書く…' : '変更についてコメントを書く…'}
-              slotProps={{ htmlInput: { 'aria-label': 'レビューコメント' } }}
-              value={draft}
-              sx={{ '& .MuiInputBase-root': { fontSize: 'body2.fontSize', lineHeight: 1.6, p: 1 } }}
-          />
+          <Field label="レビューコメント"><TextArea autoFocus={Boolean(replyTarget || position)} fill ref={inputRef} minRows={2} maxRows={5} onChange={(event) => updateDraft(event.target.value)} onKeyDown={handleKeyDown} placeholder={replyTarget ? 'この議論への返信を書く…' : position ? 'この行についてコメントを書く…' : '変更についてコメントを書く…'} aria-label="レビューコメント" value={draft} /></Field>
         ) : (
           <Paper variant="outlined" sx={{ bgcolor: 'background.default', maxHeight: 120, minHeight: 76, overflow: 'auto', p: 1 }}>
             {draft.trim() ? <MockMarkdown body={draft} /> : <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize' }}>プレビューする内容がありません。</Typography>}
