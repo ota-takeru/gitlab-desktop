@@ -230,6 +230,30 @@ export function UpdateSidebarButton({ autoInstallAllowed = false, collapsed, onO
   return <UpdateNavButton collapsed={collapsed} onClick={() => void install()} version={state.update.version} />
 }
 
+// The window can show more than one panel, such as the footer's and the settings'. Only the panel mounted first draws
+// the dialog of an installation: two modal dialogs opened together would each hide the other from assistive technology.
+const dialogOwners: symbol[] = []
+const dialogOwnerListeners = new Set<() => void>()
+
+function subscribeToDialogOwners(listener: () => void) {
+  dialogOwnerListeners.add(listener)
+  return () => { dialogOwnerListeners.delete(listener) }
+}
+
+function useOwnsInstallingDialog(): boolean {
+  const [owner] = useState(() => Symbol('update panel'))
+  useEffect(() => {
+    dialogOwners.push(owner)
+    dialogOwnerListeners.forEach((listener) => listener())
+    return () => {
+      dialogOwners.splice(dialogOwners.indexOf(owner), 1)
+      dialogOwnerListeners.forEach((listener) => listener())
+    }
+  }, [owner])
+  const ownsDialog = () => dialogOwners[0] === owner
+  return useSyncExternalStore(subscribeToDialogOwners, ownsDialog, ownsDialog)
+}
+
 export interface UpdatePanelProps {
   /** Whether nothing unsent holds the app back; otherwise installing asks first. */
   autoInstallAllowed?: boolean
@@ -259,7 +283,8 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
   const availableVersion = state.status === 'available' ? state.update.version : null
   const copy = getCopy(state, inTauri)
   const isBusy = state.status === 'pending' || state.status === 'installing'
-  const installingDialog = state.status === 'installing' ? (
+  const ownsDialog = useOwnsInstallingDialog()
+  const installingDialog = state.status === 'installing' && ownsDialog ? (
     <Dialog open size="fit">
       <DialogTitle>{t('common.update.installingTitle')}</DialogTitle>
       <DialogBody>

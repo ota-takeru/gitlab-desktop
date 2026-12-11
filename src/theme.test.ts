@@ -51,9 +51,9 @@ describe('layout grid', () => {
   it('draws the frames of content-sized surfaces over their edge, so they add no height', () => {
     const { components } = createAppTheme('light')
     // These have a border in MUI's own styles, so the override has to remove it, not just leave it out.
-    const ownBorder = [components?.MuiPaper?.styleOverrides?.outlined, components?.MuiAlert?.styleOverrides?.root, components?.MuiDialogContent?.styleOverrides?.dividers, components?.MuiDivider?.styleOverrides?.root] as Record<string, unknown>[]
+    const ownBorder = [components?.MuiPaper?.styleOverrides?.outlined, components?.MuiAlert?.styleOverrides?.root, components?.MuiDivider?.styleOverrides?.root] as Record<string, unknown>[]
     for (const style of ownBorder) expect(style.border).toBe(0)
-    const framed = [components?.MuiCard?.styleOverrides?.root, components?.MuiMenu?.styleOverrides?.paper, components?.MuiDialog?.styleOverrides?.paper] as Record<string, unknown>[]
+    const framed = [components?.MuiCard?.styleOverrides?.root, components?.MuiMenu?.styleOverrides?.paper] as Record<string, unknown>[]
     for (const style of framed) expect(style.border ?? 0).toBe(0)
   })
 })

@@ -1,15 +1,15 @@
-import MuiTooltip, { type TooltipProps as MuiTooltipProps } from '@mui/material/Tooltip'
+import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import { type ReactElement, type ReactNode, useEffect, useId, useState } from 'react'
 
 import { type Align, type Side } from './overlayPlace'
+import styles from './Tooltip.module.css'
 
 /*
- * A tooltip on its child, which is rendered as the trigger (docs/base-ui-target-api.md, Tooltip). For now it is
- * MUI's Tooltip inside (D4 of docs/base-ui-migration.md): s2-overlays-calls changes the call sites,
- * s2-overlays-internals the inside.
+ * A tooltip on its child, which is rendered as the trigger (docs/base-ui-target-api.md, Tooltip): Base UI's Tooltip.
  */
 
 export interface TooltipProps {
+  /** Nothing, or an empty text, shows no tooltip. */
   content: ReactNode
   /** The trigger. It must take a ref. */
   children: ReactElement
@@ -30,31 +30,53 @@ export interface TooltipProps {
   scrollHandoff?: boolean
 }
 
-const PLACEMENT = { center: '', end: '-end', start: '-start' } as const
+// The gap MUI's Tooltip kept from its trigger.
+const GAP = 14
 
-export function Tooltip({ content, children, side = 'bottom', align = 'center', delay = 'normal', describes, sideOffset, wide, scrollHandoff }: TooltipProps) {
+export function Tooltip({ content, children, side = 'bottom', align = 'center', delay = 'normal', describes, sideOffset = 0, wide, scrollHandoff }: TooltipProps) {
   const handoff = useScrollHandoff(scrollHandoff === true)
-  const slotProps: MuiTooltipProps['slotProps'] = {}
-  if (sideOffset !== undefined) slotProps.popper = { modifiers: [{ name: 'offset', options: { offset: [0, sideOffset] } }] }
-  if (wide) slotProps.tooltip = { sx: { maxWidth: 'min(640px, 80vw)' } }
-  if (scrollHandoff) {
-    // Popper's own scroll listener would move the tooltip with its row; a scroll hands it to the row under the pointer instead.
-    slotProps.popper = { popperOptions: { modifiers: [{ name: 'eventListeners', options: { scroll: false } }] } }
-    // Closing, the tooltip is placed once more by its row, already scrolled away, so it is hidden in that same render.
-    if (handoff.scrolled && !handoff.open) slotProps.popper.sx = { visibility: 'hidden' }
-    if (handoff.scrolled) slotProps.transition = { timeout: 0 }
-  }
+  const popupId = useId()
+  const [ownOpen, setOwnOpen] = useState(false)
+  // An empty tooltip keeps its trigger in place, so the trigger is not mounted again when the content comes back.
+  const empty = content === '' || content === null || content === undefined || content === false
+  const open = !empty && (scrollHandoff ? handoff.open : ownOpen)
+  // As MUI's Tooltip did: a text names the trigger, other content names it while shown, and `describes` describes it.
+  // The trigger's own aria-label comes first, as the props of the child win over the trigger's.
+  const nameProps = empty ? null : describes
+    ? { 'aria-describedby': open ? popupId : undefined }
+    : typeof content === 'string' ? { 'aria-label': content } : { 'aria-labelledby': open ? popupId : undefined }
+  const popupNames = [styles.popup, wide && styles.wide, scrollHandoff && handoff.scrolled && styles.instant, scrollHandoff && handoff.scrolled && !open && styles.hidden]
   return (
-    <MuiTooltip
-      describeChild={describes}
-      enterDelay={delay === 'slow' ? 600 : undefined}
-      placement={`${side}${PLACEMENT[align]}`}
-      slotProps={slotProps}
-      title={content}
-      {...(scrollHandoff ? { 'data-scroll-tooltip': handoff.id, onClose: handoff.hide, onOpen: handoff.show, open: handoff.open } : null)}
+    <BaseTooltip.Root
+      disabled={empty}
+      disableHoverablePopup
+      onOpenChange={(next) => {
+        if (!scrollHandoff) setOwnOpen(next)
+        else if (next) handoff.show()
+        else handoff.hide()
+      }}
+      open={open}
     >
-      {children}
-    </MuiTooltip>
+      <BaseTooltip.Trigger
+        closeDelay={0}
+        delay={delay === 'slow' ? 600 : 350}
+        render={children}
+        {...nameProps}
+        {...(scrollHandoff ? { 'data-scroll-tooltip': handoff.id } : null)}
+      />
+      <BaseTooltip.Portal>
+        <BaseTooltip.Positioner
+          align={align}
+          // A scroll hands the tooltip to the row under the pointer, so it does not follow its own row away.
+          disableAnchorTracking={scrollHandoff}
+          className={styles.positioner}
+          side={side}
+          sideOffset={GAP + sideOffset}
+        >
+          <BaseTooltip.Popup className={popupNames.filter(Boolean).join(' ')} id={popupId} role="tooltip">{content}</BaseTooltip.Popup>
+        </BaseTooltip.Positioner>
+      </BaseTooltip.Portal>
+    </BaseTooltip.Root>
   )
 }
 

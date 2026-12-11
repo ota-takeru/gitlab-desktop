@@ -1,12 +1,12 @@
-import MuiDialog from '@mui/material/Dialog'
-import MuiDialogActions from '@mui/material/DialogActions'
-import MuiDialogContent from '@mui/material/DialogContent'
-import MuiDialogTitle from '@mui/material/DialogTitle'
-import type { ReactNode } from 'react'
+import { Dialog as BaseDialog } from '@base-ui/react/dialog'
+import { type ReactNode, useRef } from 'react'
+
+import { frame } from './lines'
+import styles from './Dialog.module.css'
+import { popupFocus, useOpener } from './overlayPlace'
 
 /*
- * A modal dialog and its parts (docs/base-ui-target-api.md, Dialog). For now it is MUI's Dialog inside (D4 of
- * docs/base-ui-migration.md): s2-overlays-calls changes the call sites, s2-overlays-internals the inside.
+ * A modal dialog and its parts (docs/base-ui-target-api.md, Dialog): Base UI's Dialog.
  */
 
 export interface DialogProps {
@@ -22,23 +22,35 @@ export interface DialogProps {
   children: ReactNode
 }
 
-// Without aria-labelledby, MUI's Dialog gives its DialogTitle an id and names the dialog by it.
+// Base UI's Dialog names the dialog by its DialogTitle; aria-labelledby, when given, takes its place. A prop given
+// as undefined would still replace Base UI's own, so it is left out instead.
+// data-modal-overlay tells the app's own Escape handlers that a modal popup is open and closes first.
 export function Dialog({ open, onOpenChange, size = 'sm', dismissible = true, 'aria-labelledby': labelledBy, children }: DialogProps) {
+  const popupRef = useRef<HTMLDivElement>(null)
+  const canDismiss = onOpenChange !== undefined && dismissible
+  const opener = useOpener(open)
   return (
-    <MuiDialog aria-labelledby={labelledBy} fullWidth={size !== 'fit'} maxWidth={size === 'fit' ? 'sm' : size} onClose={onOpenChange && dismissible ? () => onOpenChange(false) : undefined} open={open}>
-      {children}
-    </MuiDialog>
+    <BaseDialog.Root disablePointerDismissal={!canDismiss} onOpenChange={(next) => { if (!next && canDismiss) onOpenChange(false) }} open={open}>
+      <BaseDialog.Portal>
+        <BaseDialog.Backdrop className={styles.backdrop} />
+        <BaseDialog.Viewport className={styles.viewport}>
+          <BaseDialog.Popup className={`${styles.popup} ${styles[size]} ${frame()}`} data-modal-overlay="" finalFocus={opener} initialFocus={() => popupFocus(popupRef.current)} ref={popupRef} {...(labelledBy ? { 'aria-labelledby': labelledBy } : null)}>
+            {children}
+          </BaseDialog.Popup>
+        </BaseDialog.Viewport>
+      </BaseDialog.Portal>
+    </BaseDialog.Root>
   )
 }
 
 export function DialogTitle({ children }: { children: ReactNode }) {
-  return <MuiDialogTitle>{children}</MuiDialogTitle>
+  return <BaseDialog.Title className={styles.title}>{children}</BaseDialog.Title>
 }
 
 export function DialogBody({ dividers, children }: { dividers?: boolean; children: ReactNode }) {
-  return <MuiDialogContent dividers={dividers}>{children}</MuiDialogContent>
+  return <div className={dividers ? `${styles.body} ${styles.dividers}` : styles.body}>{children}</div>
 }
 
 export function DialogActions({ children }: { children: ReactNode }) {
-  return <MuiDialogActions>{children}</MuiDialogActions>
+  return <div className={styles.actions}>{children}</div>
 }
