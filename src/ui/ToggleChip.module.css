@@ -1,0 +1,11 @@
+/* ToggleChip with reaction: as GitLab's reaction buttons, the emoji at control size with the count beside it. */
+.reaction {
+  height: 28px;
+}
+
+.reactionLabel {
+  align-items: center;
+  column-gap: 4px;
+  display: inline-flex;
+  line-height: 20px;
+}

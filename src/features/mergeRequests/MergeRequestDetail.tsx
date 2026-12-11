@@ -17,7 +17,7 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
 import { TextLink } from '../../ui/TextLink'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
@@ -41,7 +41,6 @@ import { ReactionBar } from '../../components/ReactionBar'
 import { applyOwnReaction } from '../../lib/awardEmoji'
 import { RelativeTime } from '../../components/RelativeTime'
 import { StateIcon } from '../../components/StateIcon'
-import { StatusPill } from '../../components/StatusPill'
 import { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import { isEditableTarget, isInsideMenu } from '../../lib/eventTargets'
@@ -1105,7 +1104,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
         <Bar sx={{ columnGap: 1, mt: 0.5 }}>
           <ReviewTabStrip label={t('mergeRequest.detail.tabs')} onChange={setActiveTab} value={selectedTab}>
             <Tab label={t('mergeRequest.detail.tabOverview')} value="overview" />
-            <Tab label={<Row spacing={1}><span>{t('mergeRequest.detail.tabDiscussion')}</span>{unresolvedCount > 0 ? <Chip aria-label={t('mergeRequest.detail.unresolvedCount', { count: unresolvedCount })} color="warning" label={unresolvedCount} size="small" variant="outlined" /> : null}</Row>} value="discussion" />
+            <Tab label={<Row spacing={1}><span>{t('mergeRequest.detail.tabDiscussion')}</span>{unresolvedCount > 0 ? <Tag aria-label={t('mergeRequest.detail.unresolvedCount', { count: unresolvedCount })} tone="warning" label={unresolvedCount} /> : null}</Row>} value="discussion" />
             <Tab label={t('mergeRequest.detail.tabChanges')} value="changes" />
             <Tab label={t('mergeRequest.detail.tabPipelines')} value="pipelines" />
           </ReviewTabStrip>
@@ -1345,12 +1344,12 @@ const MergeRequestSummary = memo(function MergeRequestSummary({ approvedBy, merg
       <Tooltip delay="slow" content={mergeRequest.title}><Typography component="h1" sx={{ display: '-webkit-box', flex: 1, minWidth: 0, overflow: 'hidden', overflowWrap: 'anywhere', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }} variant="h1">{mergeRequest.title}</Typography></Tooltip>
     </Row>
     <Row sx={{ columnGap: 1.5, flexWrap: 'wrap', mt: 1, rowGap: 0.5 }}>
-      <StatusPill icon={<MergeRequestStateGlyph state={mergeRequest.state} />} label={formatMergeRequestState(mergeRequest.state)} size="small" subtle tone={mergeRequestStateTone(mergeRequest.state)} />
-      {mergeRequest.draft ? <Chip icon={<EditNoteRoundedIcon />} label={t('mergeRequest.summary.draft')} size="small" variant="outlined" /> : null}
+      <Tag icon={<MergeRequestStateGlyph state={mergeRequest.state} />} label={formatMergeRequestState(mergeRequest.state)} tone={mergeRequestStateTone(mergeRequest.state)} />
+      {mergeRequest.draft ? <Tag icon={<EditNoteRoundedIcon />} label={t('mergeRequest.summary.draft')} /> : null}
       <Typography color="textSecondary" variant="caption"><Box component="span" sx={{ color: 'text.primary' }}><GitLabUserLink user={mergeRequest.author} /></Box></Typography>
       <RelativeTime prefix={t('mergeRequest.common.updated')} value={mergeRequest.updatedAt} />
       <Tooltip content={`${mergeRequest.sourceBranch} → ${mergeRequest.targetBranch}`}><Typography color="textSecondary" noWrap sx={{ fontFamily: 'code.fontFamily', maxWidth: '100%', minWidth: 0 }} variant="caption">{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</Typography></Tooltip>
-      {mergeRequest.headSha ? <Tooltip describes content={t('mergeRequest.summary.copyHeadSha')}><Chip icon={<ContentCopyRoundedIcon />} label={shortSha(mergeRequest.headSha)} onClick={() => void onCopyHeadSha(mergeRequest.headSha ?? '')} size="small" sx={{ fontFamily: 'code.fontFamily' }} variant="outlined" /></Tooltip> : null}
+      {mergeRequest.headSha ? <Tooltip describes content={t('mergeRequest.summary.copyHeadSha')}><Tag icon={<ContentCopyRoundedIcon />} label={shortSha(mergeRequest.headSha)} mono onClick={() => void onCopyHeadSha(mergeRequest.headSha ?? '')} /></Tooltip> : null}
       {mergeRequest.pipeline ? <PipelineStatus status={mergeRequest.pipeline.status} /> : null}
       {approvedBy.length ? <StateIcon count={approvedBy.length} icon={myApproved ? <ThumbUpRoundedIcon fontSize="inherit" /> : <ThumbUpOutlinedIcon fontSize="inherit" />} label={t('mergeRequest.common.approvedBy', { count: approvedBy.length, names: formatNames(approvedBy.map((user) => user.name)) })} tone="success" /> : null}
       <MergeStatusText mergeRequest={mergeRequest} onOpen={onOpenMerge} />

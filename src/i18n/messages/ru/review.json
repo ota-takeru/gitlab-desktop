@@ -292,6 +292,7 @@
   "composer.label": "Комментарий ревью",
   "composer.commentOn": "Комментарий: {target}",
   "composer.addComment": "Добавить комментарий",
+  "composer.clearTarget": "Убрать цель комментария",
   "composer.body": "Комментарий",
   "composer.replyTo": "Ответ: {author}",
   "composer.placeholder": "Напишите комментарий в Markdown",

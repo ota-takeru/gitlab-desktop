@@ -252,6 +252,7 @@
   "titleDialog.saved": "已變更標題",
   "labelsDialog.title": "編輯標籤",
   "labelsDialog.label": "標籤",
+  "labelsDialog.remove": "移除 {name}",
   "labelsDialog.placeholder": "搜尋標籤",
   "labelsDialog.loadFailed": "無法載入標籤",
   "labelsDialog.hint": "只會傳送您新增或移除的標籤，因此其他人在此期間新增的標籤會保留。",

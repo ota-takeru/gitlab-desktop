@@ -27,7 +27,7 @@ import { unsentItems, type UnsentTarget } from '../lib/windowSafety'
 import { useConfirm } from './feedbackContext'
 import { RelativeTime } from './RelativeTime'
 import { firstLine } from './rows'
-import { StatusPill, type StatusTone } from './StatusPill'
+import { Tag, type TagTone } from '../ui/Tag'
 import { UpdateNavButton } from './UpdateNavButton'
 import { withItems } from './withItems'
 import { Row } from './Row'
@@ -315,7 +315,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
       <Card component="section" aria-label={t('common.update.label')}><CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
         <Stack spacing={0.5}>
           <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
-            <StatusPill label={copy.label} tone={copy.tone} />
+            <Tag label={copy.label} tone={copy.tone} />
             <Typography aria-live="polite" sx={{ flex: 1 }} variant="caption">{copy.title}{availableVersion ? ` · v${availableVersion}` : ''}</Typography>
             {inTauri ? <Button disabled={isBusy} onClick={check}>{t('common.update.check')}</Button> : null}
             {state.status === 'available' ? installButton('small') : null}
@@ -336,7 +336,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
         <Stack sx={{ minWidth: 0 }}>
           <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
             <Typography sx={{ fontWeight: 600 }} variant="body2">{copy.title}</Typography>
-            <StatusPill label={copy.label} tone={copy.tone} />
+            <Tag label={copy.label} tone={copy.tone} />
           </Row>
           {state.status === 'available' ? <Typography sx={{ fontWeight: 600 }} variant="body2">v{state.update.version}</Typography> : null}
           {state.status === 'available' ? <Typography color={state.download === 'failed' ? 'warning' : 'textSecondary'} variant="caption">{downloadStatus(state)}</Typography> : null}
@@ -378,7 +378,7 @@ function downloadStatus(state: Extract<UpdateState, { status: 'available' }>): s
 
 function getCopy(state: UpdateState, inTauri: boolean): {
   label: string
-  tone: StatusTone
+  tone: TagTone
   title: string
   message: string
   icon: React.ReactNode
@@ -448,7 +448,7 @@ function getCopy(state: UpdateState, inTauri: boolean): {
   }
   return {
     label: translate('common.update.unconfigured.label'),
-    tone: 'default',
+    tone: 'neutral',
     title: translate('common.update.unconfigured.title'),
     message: translate('common.update.unconfigured.message'),
     icon: <ScheduleRoundedIcon color="disabled" fontSize="small" />,

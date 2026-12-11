@@ -292,6 +292,7 @@
   "composer.label": "리뷰 댓글",
   "composer.commentOn": "{target}에 댓글 작성",
   "composer.addComment": "댓글 추가",
+  "composer.clearTarget": "댓글 대상 제거",
   "composer.body": "댓글",
   "composer.replyTo": "{author}에게 답글",
   "composer.placeholder": "Markdown으로 댓글 작성",

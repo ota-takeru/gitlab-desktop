@@ -8,7 +8,7 @@ import UndoOutlinedIcon from '../../ui/icons/UndoOutlined'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../../ui/Tag'
 import Collapse from '@mui/material/Collapse'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import Divider from '@mui/material/Divider'
@@ -155,7 +155,7 @@ function DiscussionCard({
             </IconButton>
           ) : null}
           {isThread ? (
-            isResolved ? <Chip icon={<CheckCircleOutlineOutlinedIcon />} label="解決済み" size="small" color="success" sx={{ fontSize: 'caption.fontSize', height: 22 }} /> : <Chip label="未解決" size="small" color="warning" sx={{ fontSize: 'caption.fontSize', height: 22 }} />
+            isResolved ? <Tag icon={<CheckCircleOutlineOutlinedIcon />} label="解決済み" tone="success" filled /> : <Tag label="未解決" tone="warning" filled />
           ) : null}
           <IconButton label={expanded ? '議論を折りたたむ' : '議論を展開する'} onClick={() => setExpanded((current) => !current)}>
             <ExpandMoreOutlinedIcon sx={{ fontSize: 17, transform: expanded ? 'rotate(180deg)' : undefined, transition: 'transform 120ms ease' }} />
