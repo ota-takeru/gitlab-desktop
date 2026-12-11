@@ -1,0 +1,48 @@
+/* A tooltip, as MUI's Tooltip drew it under the app's theme: dark, framed, in the caption size. */
+.positioner {
+  /* MUI's tooltip layer, over menus, popovers and dialogs. */
+  z-index: 1500;
+}
+
+.popup {
+  background-color: var(--tooltip);
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--tooltip-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  line-height: 16px;
+  max-width: 300px;
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
+  overflow-wrap: break-word;
+  padding: 4px 8px;
+  transition: opacity 100ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+}
+
+/* For a long path. */
+.wide {
+  max-width: min(640px, 80vw);
+}
+
+/* Handed on by a scroll: the tooltip comes and goes at once. */
+.instant {
+  transition: none;
+}
+
+/* Closed by a scroll, the tooltip would be placed once more by its row, already scrolled away. */
+.hidden {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup {
+    transition: none;
+  }
+}

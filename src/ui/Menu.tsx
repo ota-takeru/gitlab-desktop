@@ -1,40 +1,25 @@
-import MuiMenu from '@mui/material/Menu'
-import MuiMenuItem from '@mui/material/MenuItem'
-import MenuList from '@mui/material/MenuList'
-import Paper from '@mui/material/Paper'
-import Popper from '@mui/material/Popper'
-import Typography from '@mui/material/Typography'
+import { Menu as BaseMenu } from '@base-ui/react/menu'
 import {
-  cloneElement, createContext, type FocusEvent, type MouseEvent, type ReactElement, type ReactNode, type RefObject,
-  useContext, useEffect, useId, useRef, useState,
+  createContext, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type RefObject, useContext, useEffect, useRef,
 } from 'react'
 
-import { panelFrame } from './lines'
-import { type Align, type Anchor, anchorElement, origins, type Side, sideMargin } from './overlayPlace'
+import { frame, panelFrame } from './lines'
+import styles from './Menu.module.css'
+import { type Align, type Anchor, type Side } from './overlayPlace'
 
 /*
- * A menu of actions, opened by its trigger or by its caller (docs/base-ui-target-api.md, Menu). For now it is
- * MUI's Menu inside, or MUI's Popper with a MenuList for a menu that is not modal (D4 of
- * docs/base-ui-migration.md): s2-overlays-calls changes the call sites, s2-overlays-internals the inside.
+ * A menu of actions, opened by its trigger or by its caller (docs/base-ui-target-api.md, Menu): Base UI's Menu.
  */
 
 interface MenuState {
-  open: boolean
-  setOpen: (open: boolean) => void
-  complete: (open: boolean) => void
   modal: boolean
-  popupId: string
-  trigger: HTMLElement | null
-  setTrigger: (element: HTMLElement | null) => void
+  /** Why the menu last closed, in Base UI's terms, such as 'escape-key' or 'item-press'. */
+  closeReason: RefObject<string | undefined>
+  /** What had the focus when the menu opened, such as its trigger. */
+  opener: RefObject<HTMLElement | null>
 }
 
-const MenuContext = createContext<MenuState | null>(null)
-
-function useMenu(part: string) {
-  const menu = useContext(MenuContext)
-  if (!menu) throw new Error(`${part} must be inside a Menu`)
-  return menu
-}
+const MenuContext = createContext<MenuState>({ closeReason: { current: undefined }, modal: true, opener: { current: null } })
 
 export interface MenuProps {
   /** Without it the menu opens and closes by its trigger. */
@@ -44,43 +29,42 @@ export interface MenuProps {
   onOpenChangeComplete?: (open: boolean) => void
   /**
    * `false` leaves the rest of the page usable while the menu is open, for a menu opened from a text field that
-   * keeps the focus. The menu then closes when the focus leaves it and the anchor.
+   * keeps the focus. The menu then closes when the focus leaves it, or on a press outside it.
    */
   modal?: boolean
   children: ReactNode
 }
 
 export function Menu({ open, onOpenChange, onOpenChangeComplete, modal = true, children }: MenuProps) {
-  const [ownOpen, setOwnOpen] = useState(false)
-  const [trigger, setTrigger] = useState<HTMLElement | null>(null)
-  const popupId = useId()
-  const setOpen = (next: boolean) => {
-    if (open === undefined) setOwnOpen(next)
-    onOpenChange?.(next)
-  }
-  const complete = (next: boolean) => onOpenChangeComplete?.(next)
-  return <MenuContext.Provider value={{ complete, modal, open: open ?? ownOpen, popupId, setOpen, setTrigger, trigger }}>{children}</MenuContext.Provider>
+  const closeReason = useRef<string | undefined>(undefined)
+  const opener = useRef<HTMLElement | null>(null)
+  return (
+    <MenuContext value={{ closeReason, modal, opener }}>
+      <BaseMenu.Root
+        modal={modal}
+        onOpenChange={(next, details) => {
+          if (!next) closeReason.current = details.reason
+          else opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+          onOpenChange?.(next)
+        }}
+        onOpenChangeComplete={onOpenChangeComplete}
+        open={open}
+      >
+        {children}
+      </BaseMenu.Root>
+    </MenuContext>
+  )
 }
 
-/** Renders its child as the menu's trigger. The child must take a ref and onClick; a ref of its own is replaced. */
-export function MenuTrigger({ children }: { children: ReactElement<{ onClick?: (event: MouseEvent<HTMLElement>) => void }> }) {
-  const { open, popupId, setOpen, setTrigger } = useMenu('MenuTrigger')
-  return cloneElement(children, {
-    'aria-controls': open ? popupId : undefined,
-    'aria-expanded': open ? 'true' : undefined,
-    'aria-haspopup': 'menu',
-    onClick: (event: MouseEvent<HTMLElement>) => {
-      children.props.onClick?.(event)
-      setOpen(!open)
-    },
-    ref: setTrigger,
-  } as object)
+/** Renders its child as the menu's trigger. The child must take a ref and onClick, and render a button. */
+export function MenuTrigger({ children }: { children: ReactElement }) {
+  return <BaseMenu.Trigger render={children} />
 }
 
 export interface MenuPopupProps {
   /** What the popup is placed against, when it is not the trigger. */
   anchor?: Anchor | null
-  /** Without it the popup covers its trigger, as MUI's Menu does; s2-overlays-internals gives it Base UI's default. */
+  /** Below the anchor by default. */
   side?: Side
   align?: Align
   /** The distance from the anchor in px, along `side`. */
@@ -91,9 +75,9 @@ export interface MenuPopupProps {
   width?: 'anchor'
   /** The menu's name, when it has no trigger to name it. */
   label?: string
-  /** The popup's id, for a caller that points at it with aria-controls itself. */
+  /** The menu's id, for a caller that points at it with aria-controls itself. */
   id?: string
-  /** Moves the focus to the first item on open. A menu opened by its trigger does so already. */
+  /** Moves the focus to the first item on open. A menu opened by its trigger does so on the keyboard already. */
   initialFocus?: boolean
   /** Where the focus goes when Escape closes the menu, when it has no trigger to return to. */
   finalFocus?: RefObject<HTMLElement | null>
@@ -104,75 +88,64 @@ export interface MenuPopupProps {
   children: ReactNode
 }
 
-export function MenuPopup({ anchor, side, align = 'start', sideOffset, maxHeight, width, label, id, initialFocus, finalFocus, heading, className, children }: MenuPopupProps) {
-  const { complete, modal, open, popupId: ownId, setOpen, trigger } = useMenu('MenuPopup')
-  const popupId = id ?? ownId
-  const anchorEl = anchor === undefined ? trigger : anchorElement(anchor)
-  const anchorWidth = useAnchorWidth(width === 'anchor' && open && anchorEl instanceof HTMLElement ? anchorEl : null)
+export function MenuPopup({ anchor, side = 'bottom', align = 'start', sideOffset, maxHeight, width, label, id, initialFocus, finalFocus, heading, className, children }: MenuPopupProps) {
+  const { closeReason, modal, opener } = useContext(MenuContext)
   const popupRef = useRef<HTMLDivElement>(null)
-  if (!modal) {
-    const placement = side === undefined ? 'bottom-start' : align === 'center' ? side : `${side}-${align}` as const
-    // The menu closes when the focus leaves both the menu and its anchor.
-    const closeOnBlur = (event: FocusEvent) => {
-      const next = event.relatedTarget as Node | null
-      if (next && (popupRef.current?.contains(next) || (anchorEl instanceof Element && anchorEl.contains(next)))) return
-      setOpen(false)
-    }
-    return (
-      <Popper anchorEl={anchorEl} open={open && anchorEl !== null} placement={placement} sx={{ maxWidth: 'calc(100vw - 16px)', width: anchorWidth, zIndex: 'modal' }}>
-        <Paper className={[panelFrame(), className].filter(Boolean).join(' ')} ref={popupRef} sx={{ boxShadow: 8, maxHeight, mt: 0.5, py: 0.5 }}>
-          {heading ? <Typography color="textSecondary" sx={{ display: 'block', px: 1.5 }} variant="overline">{heading}</Typography> : null}
-          <MenuList
-            aria-label={label}
-            autoFocusItem={initialFocus}
-            dense
-            id={popupId}
-            onBlur={closeOnBlur}
-            onKeyDown={(event) => {
-              if (event.key !== 'Escape') return
-              setOpen(false)
-              finalFocus?.current?.focus()
-            }}
-          >
-            {children}
-          </MenuList>
-        </Paper>
-      </Popper>
-    )
-  }
+  // A menu that leaves the page usable sits 4 px off its anchor, as the list under a field did.
+  const offset = sideOffset ?? (modal ? 0 : 4)
+  const names = [styles.popup, modal ? `${styles.modal} ${frame()}` : `${styles.passive} ${panelFrame()}`, width === 'anchor' && styles.anchorWidth, className]
+  // Base UI's Menu takes the focus on open. A menu opened from a field leaves it in the field, unless the keyboard
+  // opened it, which moves the focus to the first item. The prop is Base UI's own, though not in its types.
+  const firstItem = () => popupRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([data-disabled])')
+  const focus = modal ? null : { initialFocus: initialFocus ? () => firstItem() ?? true : false }
+  // The keyboard may ask for the items while the menu is already open from a click, which left the focus in the field.
+  useEffect(() => { if (!modal && initialFocus) firstItem()?.focus() }, [initialFocus, modal])
+  // A menu that leaves the page usable is a list on a panel, with room for a heading above the list.
+  const items = modal ? children : <BaseMenu.List aria-label={label} className={styles.list} {...(id ? { id } : null)}>{children}</BaseMenu.List>
   return (
-    <MuiMenu
-      anchorEl={anchorEl}
-      autoFocus={initialFocus}
-      id={popupId}
-      onClose={() => setOpen(false)}
-      open={open && anchorEl !== null}
-      slotProps={{
-        list: { 'aria-label': label },
-        paper: { className, sx: { maxHeight, width: anchorWidth, ...(sideOffset ? sideMargin(side ?? 'bottom', sideOffset) : null) } },
-        transition: { onEntered: () => complete(true), onExited: () => complete(false) },
-      }}
-      {...(side === undefined ? null : origins(side, align))}
-    >
-      {children}
-    </MuiMenu>
+    <BaseMenu.Portal>
+      <BaseMenu.Positioner
+        align={align}
+        anchor={anchor ?? undefined}
+        className={styles.positioner}
+        // MUI's Menu kept 16 px from the window's edges.
+        collisionPadding={16}
+        side={side}
+        sideOffset={offset}
+      >
+        <BaseMenu.Popup
+          className={names.filter(Boolean).join(' ')}
+          // Tells the app's own Escape handlers that a modal popup is open and closes first.
+          data-modal-overlay={modal ? '' : undefined}
+          finalFocus={() => {
+            // A menu opened from a field gives the focus back only on Escape.
+            if (finalFocus) return closeReason.current === 'escape-key' ? finalFocus.current : false
+            if (closeReason.current !== 'item-press') return true
+            // A chosen item may open something that takes the focus once the menu is gone, such as a dialog with a
+            // field; the menu has gone at once when there is no animation. The opener takes the focus back only if
+            // nothing else took it.
+            const back = opener.current
+            requestAnimationFrame(() => {
+              if (back?.isConnected && (document.activeElement === null || document.activeElement === document.body)) back.focus()
+            })
+            return false
+          }}
+          ref={popupRef}
+          style={maxHeight === undefined ? undefined : { '--menu-max-height': `${maxHeight}px` } as CSSProperties}
+          // A prop given as undefined would replace Base UI's own id, so the name and id are left out unless given.
+          {...(modal ? { 'aria-label': label, ...(id ? { id } : null) } : null)}
+          {...focus}
+        >
+          {heading ? <div className={styles.heading}>{heading}</div> : null}
+          {items}
+        </BaseMenu.Popup>
+      </BaseMenu.Positioner>
+    </BaseMenu.Portal>
   )
 }
 
-function useAnchorWidth(anchor: HTMLElement | null) {
-  const [, setResized] = useState(0)
-  useEffect(() => {
-    // The popup stays as wide as the anchor when the anchor is resized while the popup is open.
-    if (!anchor || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => setResized((count) => count + 1))
-    observer.observe(anchor)
-    return () => observer.disconnect()
-  }, [anchor])
-  return anchor?.clientWidth
-}
-
 export interface MenuItemProps {
-  onClick?: (event: MouseEvent<HTMLLIElement>) => void
+  onClick?: (event: MouseEvent<HTMLElement>) => void
   disabled?: boolean
   /** `false` keeps the menu open after the item is chosen. */
   closeOnClick?: boolean
@@ -184,23 +157,17 @@ export interface MenuItemProps {
   children: ReactNode
 }
 
-const dangerSx = { color: 'error.main' }
-
 export function MenuItem({ onClick, disabled, closeOnClick = true, selected, danger, lang, children }: MenuItemProps) {
-  const { setOpen } = useMenu('MenuItem')
   return (
-    <MuiMenuItem
+    <BaseMenu.Item
+      className={danger ? `${styles.item} ${styles.danger}` : styles.item}
+      closeOnClick={closeOnClick}
+      data-selected={selected ? '' : undefined}
       disabled={disabled}
       lang={lang}
-      onClick={(event) => {
-        onClick?.(event)
-        if (closeOnClick) setOpen(false)
-      }}
-      selected={selected}
-      sx={danger ? dangerSx : undefined}
+      onClick={onClick}
     >
       {children}
-    </MuiMenuItem>
+    </BaseMenu.Item>
   )
 }
-

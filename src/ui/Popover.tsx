@@ -1,21 +1,21 @@
-import MuiPopover from '@mui/material/Popover'
-import Popper, { type PopperProps } from '@mui/material/Popper'
-import { createContext, type ReactNode, type Ref, useContext, useEffect, useRef } from 'react'
+import { Popover as BasePopover } from '@base-ui/react/popover'
+import { createContext, type ReactNode, useContext, useLayoutEffect, useRef, useState } from 'react'
 
-import { type Align, type Anchor, anchorElement, origins, type Side, sideMargin } from './overlayPlace'
+import { type Align, type Anchor, popupFocus, type Side, useOpener } from './overlayPlace'
+import styles from './Popover.module.css'
 
 /*
- * A popup that holds content of its own, placed against an anchor (docs/base-ui-target-api.md, Popover). For now
- * it is MUI's Popover inside, or MUI's Popper for a popup that takes no focus (D4 of docs/base-ui-migration.md):
- * s2-overlays-calls changes the call sites, s2-overlays-internals the inside.
+ * A popup that holds content of its own, placed against an anchor (docs/base-ui-target-api.md, Popover): Base UI's
+ * Popover.
  */
 
 interface PopoverState {
-  open: boolean
-  setOpen: (open: boolean) => void
+  /** Tells the Popover that its popup takes no focus, so the page stays usable and only the caller closes it. */
+  setPassive: (passive: boolean) => void
+  opener: () => HTMLElement | true
 }
 
-const PopoverContext = createContext<PopoverState>({ open: false, setOpen: () => undefined })
+const PopoverContext = createContext<PopoverState>({ opener: () => true, setPassive: () => undefined })
 
 export interface PopoverProps {
   open: boolean
@@ -24,7 +24,20 @@ export interface PopoverProps {
 }
 
 export function Popover({ open, onOpenChange, children }: PopoverProps) {
-  return <PopoverContext.Provider value={{ open, setOpen: onOpenChange }}>{children}</PopoverContext.Provider>
+  const [passive, setPassive] = useState(false)
+  const opener = useOpener(open)
+  return (
+    <PopoverContext value={{ opener, setPassive }}>
+      <BasePopover.Root
+        modal={!passive}
+        // A popup that takes no focus, such as the candidates under the caret, is closed by its caller alone.
+        onOpenChange={(next) => { if (!passive) onOpenChange(next) }}
+        open={open}
+      >
+        {children}
+      </BasePopover.Root>
+    </PopoverContext>
+  )
 }
 
 export interface PopoverPopupProps {
@@ -48,34 +61,39 @@ export interface PopoverPopupProps {
   children: ReactNode
 }
 
-type PopperInstance = PopperProps['popperRef'] extends Ref<infer Instance> | undefined ? Instance : never
-
-export function PopoverPopup({ anchor, side = 'bottom', align = 'start', sideOffset, initialFocus, finalFocus, label, className, children }: PopoverPopupProps) {
-  const { open, setOpen } = useContext(PopoverContext)
-  const popperRef = useRef<PopperInstance | null>(null)
-  // A box such as the caret moves with the content, so the popup is placed again whenever it renders.
-  useEffect(() => { popperRef.current?.update() })
-  const anchorEl = anchorElement(anchor)
-  const role = label === undefined ? undefined : 'dialog'
-  if (initialFocus === false) {
-    const placement = align === 'center' ? side : `${side}-${align}` as const
-    // Popper takes a virtual element as it is; only Popover needs it dressed as an element.
-    return (
-      <Popper anchorEl={anchor && !('current' in anchor) && !(anchor instanceof Element) ? anchor : anchorEl} aria-label={label} className={className} modifiers={sideOffset ? [{ name: 'offset', options: { offset: [0, sideOffset] } }] : undefined} open={open} placement={placement} popperRef={popperRef} role={role} sx={{ zIndex: 'modal' }}>
-        {children}
-      </Popper>
-    )
-  }
+export function PopoverPopup({ anchor, side = 'bottom', align = 'start', sideOffset = 0, initialFocus, finalFocus, label, className, children }: PopoverPopupProps) {
+  const { opener, setPassive } = useContext(PopoverContext)
+  const passive = initialFocus === false
+  useLayoutEffect(() => setPassive(passive), [passive, setPassive])
+  const popupRef = useRef<HTMLDivElement>(null)
   return (
-    <MuiPopover
-      anchorEl={anchorEl}
-      disableRestoreFocus={finalFocus === false}
-      onClose={() => setOpen(false)}
-      open={open && anchorEl !== null}
-      slotProps={{ paper: { 'aria-label': label, className, role, sx: sideOffset ? sideMargin(side, sideOffset) : undefined } }}
-      {...origins(side, align)}
-    >
-      {children}
-    </MuiPopover>
+    <BasePopover.Portal>
+      <BasePopover.Positioner
+        align={align}
+        anchor={anchor}
+        className={styles.positioner}
+        // MUI's Popover kept 16 px from the window's edges.
+        collisionPadding={16}
+        side={side}
+        sideOffset={sideOffset}
+      >
+        <BasePopover.Popup
+          aria-label={label}
+          // A popup that takes no focus is a bare box, as MUI's Popper was: its content draws its own surface.
+          className={[!passive && styles.popup, className].filter(Boolean).join(' ') || undefined}
+          // Tells the app's own Escape handlers that a modal popup is open and closes first.
+          data-modal-overlay={passive ? undefined : ''}
+          finalFocus={passive ? false : finalFocus ?? opener}
+          initialFocus={passive ? false : () => popupFocus(popupRef.current)}
+          ref={popupRef}
+          // Without a name the popup is a plain box, not a dialog.
+          role={label === undefined ? undefined : 'dialog'}
+        >
+          {children}
+          {/* Base UI keeps the focus inside a modal popover only when it has a close part. The Escape key closes it. */}
+          {passive ? null : <BasePopover.Close hidden nativeButton={false} render={<span />} />}
+        </BasePopover.Popup>
+      </BasePopover.Positioner>
+    </BasePopover.Portal>
   )
 }
