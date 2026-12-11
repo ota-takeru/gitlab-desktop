@@ -774,7 +774,8 @@
         "s4-docs",
         "s4-perf"
       ],
-      "evidence": "Written on the branch before the merge: the minor version set with npm run version:bump -- minor, and its commit"
+      "evidence": "Written on the branch before the merge: the minor version set with npm run version:bump -- minor, and its commit",
+      "done": "2026-12-12, branch migration/s4-release from 44805c2 (main at v0.36.46): npm run version:bump -- minor set 0.36.46 -> 0.37.0 in package.json, package-lock.json, src-tauri/Cargo.toml, Cargo.lock and tauri.conf.json, committed as 139aa7b. The release notes are the commit subjects (scripts/release-notes.mjs; the repository keeps no CHANGELOG), so 139aa7b names the changes users see: the screens look the same, pressing a Select's label opens it (s2-inputs-internals), and toasts are a non-modal dialog in the polite \"通知\" region instead of role=\"alert\" (s2-feedback-internals). release-main.mjs compares with the last tag v0.36.46; a changed version is published as it is (v0.37.0, no automatic patch bump), and an existing tag stops the release instead of overwriting it. No other file changed."
     }
   ],
   "baseline": {
