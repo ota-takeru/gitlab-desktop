@@ -905,13 +905,17 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
         </Box> : null}
       </Row>
       <Popover onOpenChange={setTreeOpened} open={treePopoverOpen}>
-        <PopoverPopup anchor={treeButtonRef} className={styles.treePopup} label={t('review.fileTree.title')}>
-          {treePopoverOpen ? fileTreeContents(selectFileInPopover, true) : null}
+        <PopoverPopup anchor={treeButtonRef}>
+          <nav aria-label={t('review.fileTree.title')} className={styles.treePopup}>
+            {treePopoverOpen ? fileTreeContents(selectFileInPopover, true) : null}
+          </nav>
         </PopoverPopup>
       </Popover>
       <Popover onOpenChange={setOutlineOpened} open={outlinePopoverOpen}>
-        <PopoverPopup align="end" anchor={outlineButtonRef} className={styles.outlinePopup} label={t('review.diff.outline.title')}>
-          <DiffOutlineList locate={locateOutlineEntry} onSelect={selectOutlineEntry} outline={outline} />
+        <PopoverPopup align="end" anchor={outlineButtonRef}>
+          <nav aria-label={t('review.diff.outline.title')} className={styles.outlinePopup}>
+            <DiffOutlineList locate={locateOutlineEntry} onSelect={selectOutlineEntry} outline={outline} />
+          </nav>
         </PopoverPopup>
       </Popover>
     </Box>
