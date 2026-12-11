@@ -23,7 +23,8 @@ import Typography from '@mui/material/Typography'
 import { memo, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 
 import { useConfirm, useNotify } from '../../components/feedbackContext'
-import { LabelChip } from '../../components/LabelChip'
+import { labelSwatch } from '../../components/LabelSwatch'
+import { Tag } from '../../ui/Tag'
 import { StateIcon } from '../../components/StateIcon'
 import { useT } from '../../i18n/useT'
 import { shortSha } from '../../lib/format'
@@ -312,11 +313,11 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
             renderOption={(optionProps, name) => {
               const { key, ...rest } = optionProps
               const label = known.get(name)
-              return <li key={key} {...rest}><Stack sx={{ minWidth: 0 }}><LabelChip color={label?.color} name={name} />{label?.description ? <Typography color="textSecondary" variant="caption">{label.description}</Typography> : null}</Stack></li>
+              return <li key={key} {...rest}><Stack sx={{ minWidth: 0 }}><Tag icon={labelSwatch(label?.color)} label={name} />{label?.description ? <Typography color="textSecondary" variant="caption">{label.description}</Typography> : null}</Stack></li>
             }}
             renderValue={(values, getItemProps) => values.map((name, index) => {
-              const { key, ...itemProps } = getItemProps({ index })
-              return <LabelChip key={key} {...itemProps} color={known.get(name)?.color} name={name} />
+              const { key, onDelete, ...itemProps } = getItemProps({ index })
+              return <Tag key={key} {...itemProps} icon={labelSwatch(known.get(name)?.color)} label={name} onRemove={onDelete} removeLabel={t('mergeRequest.labelsDialog.remove', { name })} />
             })}
             value={selected}
           />

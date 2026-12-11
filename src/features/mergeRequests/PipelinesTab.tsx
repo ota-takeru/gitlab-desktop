@@ -6,7 +6,7 @@ import DoNotDisturbAltRoundedIcon from '../../ui/icons/DoNotDisturbAltRounded'
 import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
@@ -194,8 +194,8 @@ function JobRow({ disabled, job, onCancel, onOpenUrl, onPlay, onRetry, onSelect,
     <>
       <PipelineStatus prefix="" status={job.status} />
       <Typography noWrap sx={{ flex: 1, fontFamily: 'code.fontFamily', minWidth: 0 }} variant="body2">{job.name}</Typography>
-      {job.allowFailure && job.status === 'failed' ? <Chip label={t('mergeRequest.jobs.allowFailure')} size="small" variant="outlined" /> : null}
-      {bridge ? <Chip label={t('mergeRequest.jobs.downstream')} size="small" variant="outlined" /> : null}
+      {job.allowFailure && job.status === 'failed' ? <Tag label={t('mergeRequest.jobs.allowFailure')} /> : null}
+      {bridge ? <Tag label={t('mergeRequest.jobs.downstream')} /> : null}
       {duration ? <Typography color="textSecondary" sx={{ flexShrink: 0 }} variant="caption">{duration}</Typography> : null}
     </>
   )

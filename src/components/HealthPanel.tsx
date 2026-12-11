@@ -16,34 +16,34 @@ import { useT } from '../i18n/useT'
 import { getRuntimeInfo, isTauri } from '../lib/runtime'
 import type { RuntimeHealthState } from '../types/runtime'
 import { firstLine } from './rows'
-import { StatusPill, type StatusTone } from './StatusPill'
+import { Tag, type TagTone } from '../ui/Tag'
 import { Row } from './Row'
 
 function statusCopy(state: RuntimeHealthState, inTauri: boolean) {
   if (state.status === 'pending') {
     return {
       label: translate('common.health.pending.label'),
-      tone: 'info' as StatusTone,
+      tone: 'info' as TagTone,
       message: translate('common.health.pending.message'),
     }
   }
   if (state.status === 'success') {
     return {
       label: translate('common.health.success.label'),
-      tone: 'success' as StatusTone,
+      tone: 'success' as TagTone,
       message: translate('common.health.success.message'),
     }
   }
   if (state.status === 'error') {
     return {
       label: translate('common.health.error.label'),
-      tone: 'error' as StatusTone,
+      tone: 'error' as TagTone,
       message: state.message ?? translate('common.health.error.message'),
     }
   }
   return {
     label: inTauri ? translate('common.health.idle.label') : translate('common.health.browserPreview'),
-    tone: inTauri ? ('default' as StatusTone) : ('warning' as StatusTone),
+    tone: inTauri ? ('neutral' as TagTone) : ('warning' as TagTone),
     message: inTauri
       ? translate('common.health.idle.message')
       : translate('common.health.idle.previewMessage'),
@@ -98,7 +98,7 @@ export function HealthPanel() {
                 </Typography>
               </Stack>
             </Row>
-            <StatusPill label={inTauri ? t('common.health.tauriDesktop') : t('common.health.browserPreview')} tone={inTauri ? 'info' : 'warning'} />
+            <Tag label={inTauri ? t('common.health.tauriDesktop') : t('common.health.browserPreview')} tone={inTauri ? 'info' : 'warning'} />
           </Stack>
 
           <Divider />
@@ -130,7 +130,7 @@ export function HealthPanel() {
                   <Typography sx={{ fontWeight: 700 }} variant="body2">
                     Rust runtime
                   </Typography>
-                  <StatusPill label={copy.label} tone={copy.tone} />
+                  <Tag label={copy.label} tone={copy.tone} />
                 </Row>
                 <Typography color="textSecondary" variant="caption">
                   {copy.message}

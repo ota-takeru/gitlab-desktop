@@ -252,6 +252,7 @@
   "titleDialog.saved": "标题已更改",
   "labelsDialog.title": "编辑标签",
   "labelsDialog.label": "标签",
+  "labelsDialog.remove": "移除 {name}",
   "labelsDialog.placeholder": "搜索标签",
   "labelsDialog.loadFailed": "无法加载标签",
   "labelsDialog.hint": "只发送你添加或移除的标签，因此其他人在此期间添加的标签会保留。",

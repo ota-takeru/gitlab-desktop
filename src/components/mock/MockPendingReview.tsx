@@ -5,7 +5,7 @@ import SendOutlinedIcon from '../../ui/icons/SendOutlined'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
 import { Checkbox } from '../../ui/Checkbox'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../../ui/Tag'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
@@ -114,7 +114,7 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
                 <Stack spacing={0.7}>
                   <Stack direction="row" spacing={0.6} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                     <Stack direction="row" spacing={0.6} sx={{ alignItems: 'center', minWidth: 0 }}>
-                      <Chip label={item.kind === 'thread' ? 'スレッド' : 'コメント'} size="small" sx={{ fontSize: 'caption.fontSize', height: 22 }} variant="outlined" />
+                      <Tag label={item.kind === 'thread' ? 'スレッド' : 'コメント'} />
                       <Typography color="textSecondary" component="code" title={target} variant="code" sx={{ fontSize: 'caption.fontSize', maxWidth: '100%', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                         {target}
                       </Typography>

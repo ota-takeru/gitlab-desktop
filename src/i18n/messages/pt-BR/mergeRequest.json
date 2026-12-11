@@ -252,6 +252,7 @@
   "titleDialog.saved": "Título alterado",
   "labelsDialog.title": "Editar rótulos",
   "labelsDialog.label": "Rótulos",
+  "labelsDialog.remove": "Remover {name}",
   "labelsDialog.placeholder": "Pesquisar rótulos",
   "labelsDialog.loadFailed": "Não foi possível carregar os rótulos",
   "labelsDialog.hint": "Apenas os rótulos que você adiciona ou remove são enviados, então os rótulos que outras pessoas adicionarem nesse meio-tempo permanecem.",
