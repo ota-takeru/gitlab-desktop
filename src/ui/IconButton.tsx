@@ -20,7 +20,7 @@ export interface IconButtonProps extends NativeProps {
   tone?: 'primary'
   /** Sets `aria-pressed`, for a button that toggles. */
   pressed?: boolean
-  /** Pulls the button out by its own inset, toward that end of a field's adornment. */
+  /** Pulls the button 3 px toward that end of a field's adornment. */
   edge?: 'start' | 'end'
   /** 24 px, for a caption row or a tab; an icon that inherits the font size is 16 px. */
   compact?: boolean

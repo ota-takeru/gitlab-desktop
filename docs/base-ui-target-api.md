@@ -22,8 +22,8 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | # | `src/ui` component | Replaces | Built on | Props |
 |---|---|---|---|---|
 | 1 | `Button` | Button without `href` | Base UI `Button` | `kind?` (see "Buttons", default `plain`), `danger?`, `compact?`, `pressed?`, `tone?: 'muted' \| 'success'`, `icon?` (was `startIcon`), `endIcon?`, `type?: 'button' \| 'submit'`, `form?`, `disabled?`, `onClick?`, `autoFocus?`, `children` |
-| 2 | `ButtonLink` | Button with `href` | Own: an `<a>` with the look of `Button` | `href`, `kind?`, `icon?`, `endIcon?`, `external?` (adds `target="_blank" rel="noopener noreferrer"`), `children` |
-| 3 | `IconButton` | IconButton | Base UI `Button` | `label` (required, becomes `aria-label`), `children` (the icon), `tooltip?: ReactNode \| true`, `tone?: 'primary'`, `pressed?`, `edge?: 'start' \| 'end'` (pulls the button 3 px toward that end of a field's adornment, as MUI's `edge` did on its small IconButton), `compact?` (24 px), `floating?`, `fileInput?`, `type?`, `disabled?`, `onClick?`, `onMouseDown?`. Declares `--edge-inset` for `edgeRow`, whether or not `edge` is set |
+| 2 | `ButtonLink` | Button with `href` | Own: an `<a>` with the look of `Button` | `href`, `kind?` (not `quiet`), `icon?`, `endIcon?`, `external?` (adds `target="_blank" rel="noopener noreferrer"`), `children` |
+| 3 | `IconButton` | IconButton | Base UI `Button` | `label` (required, becomes `aria-label`), `children` (the icon), `tooltip?: ReactNode \| true`, `tone?: 'primary'`, `pressed?`, `edge?: 'start' \| 'end'` (pulls the button 3 px toward that end of a field's adornment), `compact?` (24 px), `floating?`, `fileInput?`, `type?`, `disabled?`, `onClick?`, `onMouseDown?`. Declares `--edge-inset` for `edgeRow`, whether or not `edge` is set |
 | 4 | `TextLink` | Link with `component="button"`, Link with `href` inside text | Own: an `<a>` when `href` is given, otherwise a `<button>` that looks like a text link | `onClick?`, `href?`, `external?`, `title?`, `tone?: 'inherit'`, `truncate?`, `children`. Underlined on hover |
 | 5 | `Pressable` | ButtonBase, CardActionArea | Base UI `Button` | `onClick`, `disabled?`, `focusableWhenDisabled?`, pointer and key events, `children`. A pressable area with no look. `ListRow` and the rows with the class `navItem` are built on it |
 | 6 | `Tag` | Static Chip, `LabelChip`, `StatusPill` | Own | `label`, `icon?`, `tone?: 'neutral' \| 'primary' \| 'success' \| 'warning' \| 'error' \| 'info' \| 'merged'`, `filled?`, `mono?`, `wrap?`, `onClick?`, `onRemove?`, `removeLabel?` (required with `onRemove`), `disabled?` |
@@ -57,7 +57,7 @@ Notes on the components:
 - `IconButton`: `tooltip={true}` shows the label as the tooltip. The prop replaces the 35 Tooltips that wrap an IconButton.
 - `IconButton` `compact`: for a caption row or a tab. With `compact`, an icon that inherits the font size is 16 px.
 - `IconButton` `floating`: raised over the content beneath it, with a frame and a shadow. It cannot be combined with `compact`.
-- `ButtonLink`: Base UI's `Button` gives an element it renders in place of a `<button>` the role `button`. A link keeps the role `link`, so `ButtonLink` is the app's own `<a>`.
+- `ButtonLink`: When Base UI's `Button` renders an element other than a `<button>`, it gives that element the role `button`. A link has to keep the role `link`. So `ButtonLink` is the app's own `<a>`.
 - `TextLink` `href`: with `href`, `TextLink` renders an `<a>`. Use it for a link inside text, such as a user's name. `ButtonLink` is for a link that looks like a button.
 - `TextLink` `truncate`: keeps the text on one line and cuts it with an ellipsis. It works as `truncate` on the text components does.
 - `Tag` `tone`: `info` is for a state that is in progress or only informs, such as an update being checked. `merged` is for a merged MR. It shows the same purple as GitLab.
