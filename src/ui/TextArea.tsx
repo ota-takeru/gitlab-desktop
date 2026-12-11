@@ -25,7 +25,7 @@ export interface TextAreaProps extends NativeProps {
   appearance?: 'field' | 'bare'
   /** Takes the width of its container. */
   fill?: boolean
-  /** Also called without an event when the text area is disabled while it has the focus. */
+  /** With `appearance="bare"`, also called without an event when the text area is disabled while it has the focus. */
   onBlur?: (event?: FocusEvent) => void
   onFocus?: (event: FocusEvent) => void
 }

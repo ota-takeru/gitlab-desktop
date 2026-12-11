@@ -10,7 +10,7 @@ Every component follows these rules:
 - It declares none of the props that D2 of the migration plan forbids.
 - It passes native attributes (`aria-*`, `data-*`, `id`, `title`, event handlers) to the element it renders.
 - It takes `ref` as a prop (React 19).
-- It takes `className` for layout only: the outer margins, the width, and the placement inside a flex or grid container (`s0-confirm` (a)). `Pressable` is the exception, as its note below says.
+- It takes `className` for layout only: the outer margins, the width, and the placement inside a flex or grid container (`s0-confirm` (a)). `Pressable` is the exception, as its note below says. `fill` of `Input` and `TextArea` is another, also in its note.
 - Its default size is the theme's: buttons and inputs are 32 px. Buttons are 24 px with `compact`, and inputs and Select are 28 px with `size="dense"`. MUI's `size="small"` equals the default, so the call-site codemods drop it.
 
 Base UI's portals need `isolation: isolate` on the root element. `s1-global-css` puts it there in the global CSS it adds.
@@ -74,13 +74,18 @@ Notes on the components:
 - `Tooltip`: Base UI names nothing, so the component sets `aria-label` on the trigger, or `aria-describedby` with `describes`.
 - `Dialog`: the manual `aria-labelledby` and `id` go away. Whether Base UI links the title by itself was not checked. In the actions, cancel is `plain`, confirm is `primary`, and a destructive confirm is `primary` with `danger`.
 - `Tabs`: Base UI has no scroll buttons. `s2-navigation-internals` builds them or drops them, within D5 of the migration plan.
+- `Input` `value`: without it, the input keeps its own text, and it takes no `defaultValue`. Only the samples of the UI catalog (`src/pages/UiCatalogPage.tsx`) and the mock screens leave it out.
+- `Input` `fill` and `TextArea` `fill`: an exception to the rule above that `className` sets the width. `fill` makes the control take the width of its container (was `fullWidth`), and any other width still comes from `className`. 23 call sites in 18 files fill their container, and a class in each file's CSS Module would repeat the same rule.
+- `Input` `tags?: ReactNode`: content after `leading` and before the text. The field then wraps onto more rows, and the text keeps at least 160 px. Only `ConditionSearchField` uses it, for its applied conditions. When `s2-inputs-internals` builds that field (`s0-confirm` (b)), it keeps `tags` or removes it.
+- `Input` `onChange` and `TextArea` `onChange`: receive the native change event. With both `onChange` and `onValueChange`, both are called.
 - `TextArea`: whether WebView2 supports `field-sizing: content` was not checked. If it does not, the component measures the height.
-- `Input` `value`: without it, the input keeps its own text. Only the UI catalog and the mock screens leave it out.
-- `Input` `fill`, `TextArea` `fill`: the control takes the width of its container (was `fullWidth`). About 30 call sites fill their container. A class in a CSS Module of each of their files would repeat the same rule in about 15 modules.
-- `Input` `tags`: content after `leading` and before the text. The field then wraps onto more rows, and the text keeps at least 160 px. It holds the applied conditions of `ConditionSearchField` until `s2-inputs-internals` builds that field (`s0-confirm` (b)).
-- `TextArea` `appearance="bare"`: no frame, in the code font with 8 px around the text. It is the text area of `MarkdownEditor`, whose editor draws the frame. `onBlur` is also called without an event when the text area is disabled while it has the focus, as MUI's `InputBase` does. `MarkdownEditor` relies on that call.
-- `Select` `label`: the name of a pull-down that is not in a `Field` with a visible label, as its `aria-label`. `SelectItem` `mono` shows the item in the code font, such as a branch name. The pull-down itself does not take `mono`: in `BranchSelect` the code font of the shown value was overridden by `typography: 'body2'`, so the shown value has always been drawn in the body font.
-- `Combobox` `renderChip`: draws a chosen item of a multiple Combobox, such as a label as `LabelChip`. `onInputValueChange` is called only when the user types or clears the text, which is all its callers listened to. `placeholder` and `autoFocus` go to the input.
+- `TextArea` `onBlur?: (event?: FocusEvent) => void`: with `appearance="bare"`, it is also called without an event when the text area is disabled while it has the focus, as MUI's `InputBase` does outside a form control. `MarkdownEditor` relies on that call.
+- `TextArea` `appearance="bare"`: no frame, in the code font with 8 px around the text. It is the text area of `MarkdownEditor`, whose editor draws the frame.
+- `Select` `label`: the name of a pull-down that is not in a `Field` with a visible label, as its `aria-label`.
+- `SelectItem` `mono`: shows the item in the code font, such as a branch name. `Select` itself takes no `mono`: the shown value stays in the body font, as `BranchSelect` shows it now.
+- `Combobox` `renderChip?: (item, chipProps) => ReactNode`: draws a chosen item of a multiple Combobox, such as a label as a `Tag` with its colour swatch. `chipProps` carries `onDelete`, which removes the item, and the key and attributes the chip needs. Without `renderChip`, the Combobox draws a chip with the item's text.
+- `Combobox` `onInputValueChange?: (value, reason: 'input' | 'clear') => void`: called only when the user types or clears the text. It is not called when an item is chosen or when `value` changes, and its callers did not listen to those.
+- `Combobox` `placeholder` and `autoFocus`: go to the input.
 - `Combobox`: the label, error and description go on the outer `Field`. `s2-inputs-internals` chooses between the two foundations (`s0-confirm` (e)). `loadingText` and `emptyText` default to the app's messages (see "Texts from the app's messages").
 - `Breadcrumbs`: the expand button's name comes from the app's messages. Its only use is in `CodeBrowser`, so `s2-navigation-calls` may put it into `src/features/projects` instead.
 

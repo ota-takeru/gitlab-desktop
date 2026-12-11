@@ -111,10 +111,13 @@ describe('MergeRequestList search filters', () => {
     })
     try {
       render(<MergeRequestList initialParams={{ state: 'opened' }} onOpenMergeRequest={vi.fn()} />)
-      // The menu takes the width of the field's outer box (the input's box, then the field around it).
-      const anchor = screen.getByRole('combobox', { name: /で検索$/u }).parentElement!.parentElement!
+      // The menu takes the width of the box around the field. Every box from the input up to the form reports the
+      // width, so the test does not depend on how many elements the field nests.
+      const input = screen.getByRole('combobox', { name: /で検索$/u })
       let width = 320
-      Object.defineProperty(anchor, 'clientWidth', { configurable: true, get: () => width })
+      for (let box: HTMLElement | null = input; box && box.tagName !== 'FORM'; box = box.parentElement) {
+        Object.defineProperty(box, 'clientWidth', { configurable: true, get: () => width })
+      }
       openSearchOptions()
       // The layer around the menu is the one that is kept within the window.
       let popper = screen.getByRole('menu')
@@ -123,7 +126,7 @@ describe('MergeRequestList search filters', () => {
       expect(getComputedStyle(popper).maxWidth).toBe(`${window.innerWidth - 16}px`)
 
       width = 480
-      const observer = observers.find((item) => item.observed.includes(anchor))!
+      const observer = observers.find((item) => item.observed.some((target) => target.contains(input)))!
       act(() => observer.callback())
       expect(getComputedStyle(popper).width).toBe('480px')
     } finally {
