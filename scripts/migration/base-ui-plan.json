@@ -190,9 +190,9 @@
       "screens": true
     },
     {
-      "id": "s2-actions-calls",
+      "id": "s2-actions-calls-chip",
       "stage": "2",
-      "title": "Rewrite the call sites of actions (buttons, links, chips, toggles, checkboxes, card action areas) to src/ui",
+      "title": "Rewrite the call sites of Chip to src/ui",
       "after": [
         "s1-ui-setup",
         "s1-tokens",
@@ -200,18 +200,64 @@
         "s1-checks-off-mui"
       ],
       "metrics": {
-        "import:@mui/material/Button@!src/ui": 0,
-        "import:@mui/material/IconButton@!src/ui": 0,
-        "import:@mui/material/ButtonBase@!src/ui": 0,
-        "import:@mui/material/Link@!src/ui": 0,
-        "import:@mui/material/Chip@!src/ui": 0,
+        "import:@mui/material/Chip@!src/ui": 0
+      },
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); that no caller relies on the null the old component returned (docs/base-ui-target-api.md)",
+      "screens": true
+    },
+    {
+      "id": "s2-actions-calls-toggles",
+      "stage": "2",
+      "title": "Rewrite the call sites of toggles, checkboxes, switches and radios to src/ui",
+      "after": [
+        "s1-ui-setup",
+        "s1-tokens",
+        "s1-docs",
+        "s1-checks-off-mui"
+      ],
+      "metrics": {
         "import:@mui/material/ToggleButton@!src/ui": 0,
         "import:@mui/material/ToggleButtonGroup@!src/ui": 0,
         "import:@mui/material/Checkbox@!src/ui": 0,
         "import:@mui/material/Switch@!src/ui": 0,
         "import:@mui/material/Radio@!src/ui": 0,
         "import:@mui/material/RadioGroup@!src/ui": 0,
-        "import:@mui/material/FormControlLabel@!src/ui": 0,
+        "import:@mui/material/FormControlLabel@!src/ui": 0
+      },
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); that no caller relies on the null the old component returned (docs/base-ui-target-api.md)",
+      "screens": true
+    },
+    {
+      "id": "s2-actions-calls-changes-tab",
+      "stage": "2",
+      "title": "Rewrite the Button and ButtonBase call sites of src/features/mergeRequests/MergeRequestChangesTab.tsx to src/ui",
+      "after": [
+        "s1-ui-setup",
+        "s1-tokens",
+        "s1-docs",
+        "s1-checks-off-mui"
+      ],
+      "metrics": {
+        "import:@mui/material/Button@src/features/mergeRequests/MergeRequestChangesTab.tsx": 0,
+        "import:@mui/material/ButtonBase@!src/ui": 0
+      },
+      "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); that no caller relies on the null the old component returned (docs/base-ui-target-api.md)",
+      "screens": true
+    },
+    {
+      "id": "s2-actions-calls-button-rest",
+      "stage": "2",
+      "title": "Rewrite the remaining call sites of Button, IconButton, Link and CardActionArea to src/ui, except those in the changes tab",
+      "after": [
+        "s1-ui-setup",
+        "s1-tokens",
+        "s1-docs",
+        "s1-checks-off-mui"
+      ],
+      "metrics": {
+        "import:@mui/material/Button@!src/ui": 1,
+        "import:@mui/material/IconButton@!src/ui": 0,
+        "import:@mui/material/Link@!src/ui": 0,
         "import:@mui/material/CardActionArea@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5); that no caller relies on the null the old component returned (docs/base-ui-target-api.md)",
@@ -222,7 +268,10 @@
       "stage": "2",
       "title": "Build actions (buttons, links, chips, toggles, checkboxes, card action areas) on Base UI and CSS Modules",
       "after": [
-        "s2-actions-calls"
+        "s2-actions-calls-chip",
+        "s2-actions-calls-toggles",
+        "s2-actions-calls-changes-tab",
+        "s2-actions-calls-button-rest"
       ],
       "metrics": {
         "import:@mui/material/Button": 0,
@@ -440,7 +489,10 @@
       "stage": "3",
       "title": "Convert src/components/mock",
       "after": [
-        "s2-actions-calls",
+        "s2-actions-calls-chip",
+        "s2-actions-calls-toggles",
+        "s2-actions-calls-changes-tab",
+        "s2-actions-calls-button-rest",
         "s2-feedback-calls",
         "s2-overlays-calls",
         "s2-lists-calls",
@@ -462,7 +514,10 @@
       "stage": "3",
       "title": "Convert the rest of src/components",
       "after": [
-        "s2-actions-calls",
+        "s2-actions-calls-chip",
+        "s2-actions-calls-toggles",
+        "s2-actions-calls-changes-tab",
+        "s2-actions-calls-button-rest",
         "s2-feedback-calls",
         "s2-overlays-calls",
         "s2-lists-calls",
@@ -485,7 +540,10 @@
       "stage": "3",
       "title": "Convert src/pages",
       "after": [
-        "s2-actions-calls",
+        "s2-actions-calls-chip",
+        "s2-actions-calls-toggles",
+        "s2-actions-calls-changes-tab",
+        "s2-actions-calls-button-rest",
         "s2-feedback-calls",
         "s2-overlays-calls",
         "s2-lists-calls",
@@ -507,7 +565,10 @@
       "stage": "3",
       "title": "Convert src/features/mergeRequests",
       "after": [
-        "s2-actions-calls",
+        "s2-actions-calls-chip",
+        "s2-actions-calls-toggles",
+        "s2-actions-calls-changes-tab",
+        "s2-actions-calls-button-rest",
         "s2-feedback-calls",
         "s2-overlays-calls",
         "s2-lists-calls",
@@ -529,7 +590,10 @@
       "stage": "3",
       "title": "Convert src/features/projects",
       "after": [
-        "s2-actions-calls",
+        "s2-actions-calls-chip",
+        "s2-actions-calls-toggles",
+        "s2-actions-calls-changes-tab",
+        "s2-actions-calls-button-rest",
         "s2-feedback-calls",
         "s2-overlays-calls",
         "s2-lists-calls",
@@ -551,7 +615,10 @@
       "stage": "3",
       "title": "Convert the rest of src/features",
       "after": [
-        "s2-actions-calls",
+        "s2-actions-calls-chip",
+        "s2-actions-calls-toggles",
+        "s2-actions-calls-changes-tab",
+        "s2-actions-calls-button-rest",
         "s2-feedback-calls",
         "s2-overlays-calls",
         "s2-lists-calls",
@@ -801,7 +868,8 @@
     "dep:@emotion/react": 1,
     "dep:@emotion/styled": 1,
     "pattern:muiShapedProp@src/ui": 0,
-    "import:@mui/material/CardActionArea@!src/ui": 2
+    "import:@mui/material/CardActionArea@!src/ui": 2,
+    "import:@mui/material/Button@src/features/mergeRequests/MergeRequestChangesTab.tsx": 1
   },
   "ceilings": {
     "import:@mui/icons-material/": 0,

@@ -170,22 +170,24 @@ A step in the plan file has these fields besides `id`, `stage` and `title`:
 - `done`: a string the agent adds to a step that has `evidence`, on the step's branch before the merge. So it needs no commit to `main` and no release of its own. For example, `done` of `s0-perf` gives the commit and options measured and where the result is recorded.
 - `screens`: `true` when the step can change the app's screens: `s1-global-css`, `s1-icons`, `s1-style-helpers`, every step of stages 2 and 3, and `s4-theme`. A step that changes only sections of the UI catalog has no `screens`. `s0-combobox` is such a step. Its screenshot baselines are still rebuilt in step 6 of "How a step is done".
 
-Every step of stages 2 and 3 has both `metrics` and `evidence`, as `s2-actions-calls` does (its metrics shortened to two):
+Every step of stages 2 and 3 has both `metrics` and `evidence`, as `s2-actions-calls-button-rest` does (its metrics shortened to two):
 
 ```json
 {
-  "id": "s2-actions-calls",
+  "id": "s2-actions-calls-button-rest",
   "stage": "2",
-  "title": "Rewrite the call sites of actions (buttons, links, chips, toggles, checkboxes, card action areas) to src/ui",
+  "title": "Rewrite the remaining call sites of Button, IconButton, Link and CardActionArea to src/ui, except those in the changes tab",
   "after": ["s1-ui-setup", "s1-tokens", "s1-docs", "s1-checks-off-mui"],
   "metrics": {
-    "import:@mui/material/Button@!src/ui": 0,
+    "import:@mui/material/Button@!src/ui": 1,
     "import:@mui/material/CardActionArea@!src/ui": 0
   },
   "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
   "screens": true
 }
 ```
+
+The target of `Button` is 1, not 0: the one import left is in `src/features/mergeRequests/MergeRequestChangesTab.tsx`, and `s2-actions-calls-changes-tab` rewrites it.
 
 `--next` prints the steps that can start now, each with what its evidence must record. After stage 0, the output begins like this:
 
