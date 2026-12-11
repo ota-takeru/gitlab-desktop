@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 
 import type { MockCommit } from '../../mock/commits'
@@ -53,7 +53,7 @@ function TimelineLabel({
       <Typography color={selected ? 'textPrimary' : 'textSecondary'} noWrap sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', lineHeight: 1.2 }}>
         {secondary}
       </Typography>
-      <Tooltip placement="bottom-start" title={commit?.message ?? subject}>
+      <Tooltip side="bottom" align="start" content={commit?.message ?? subject}>
         <Typography color={selected ? 'textPrimary' : 'textSecondary'} noWrap sx={{ fontSize: 'caption.fontSize', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {subject}
         </Typography>

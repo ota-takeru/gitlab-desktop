@@ -14,7 +14,7 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import { keyframes } from '@mui/material/styles'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { Fragment, memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
@@ -431,7 +431,7 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
                 <Row spacing={1} sx={{ flex: '1 1 auto', minWidth: 0 }}>
                   {position ? <InsertDriveFileOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 16 }} /> : <ForumOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 16 }} />}
                   {/* A long path gives way with an ellipsis (full path in the tooltip) rather than run under the controls. */}
-                  {position && positionLabel ? <Tooltip describeChild title={positionLabel}>{onOpenPosition ? (
+                  {position && positionLabel ? <Tooltip describes content={positionLabel}>{onOpenPosition ? (
                     <Box component="span" sx={{ alignItems: 'center', display: 'flex', flex: '0 1 auto', fontFamily: 'code.fontFamily', fontSize: 'body2.fontSize', fontWeight: 500, lineHeight: '20px', minHeight: 32, minWidth: 0, px: 1.5 }}>
                       <TextLink
                         aria-label={t('review.discussion.goToDiff', { place: positionLabel })}
@@ -442,7 +442,7 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
                     </Box>
                   ) : <Typography color="textSecondary" noWrap sx={{ flex: '0 1 auto', fontFamily: 'code.fontFamily', minWidth: 0 }} variant="caption">{positionLabel}</Typography>}</Tooltip> : <Typography color="textSecondary" sx={{ flexShrink: 0 }} variant="caption">{t('review.discussion.overview')}</Typography>}
                   {position && position.headSha !== headSha && headSha && sessionId && projectId ? <CommentChangeStatus headSha={headSha} iid={iid} position={position} projectId={projectId} sessionId={sessionId} /> : null}
-                  {isCollapsed && firstNote ? <Tooltip describeChild title={plainExcerpt(firstNote.body, 300)}><Typography color="textSecondary" noWrap sx={{ flex: '1 1 0', minWidth: 0 }} variant="caption">— {firstNote.author.name}: {plainExcerpt(firstNote.body, 80)}</Typography></Tooltip> : null}
+                  {isCollapsed && firstNote ? <Tooltip describes content={plainExcerpt(firstNote.body, 300)}><Typography color="textSecondary" noWrap sx={{ flex: '1 1 0', minWidth: 0 }} variant="caption">— {firstNote.author.name}: {plainExcerpt(firstNote.body, 80)}</Typography></Tooltip> : null}
                 </Row>
                 <Row spacing={1} sx={{ flexShrink: 0 }}>
                   {canResolve ? <ResolveToggle disabled={disabled} onToggle={(resolve) => void onResolve(discussion, resolve).then((ok) => { if (ok) setCollapsedThreads((current) => ({ ...current, [discussion.id]: resolve })) })} resolved={resolved} /> : null}

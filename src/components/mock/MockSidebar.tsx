@@ -14,7 +14,7 @@ import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 import Stack from '@mui/material/Stack'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 
 export type MockSection = 'review' | 'projects' | 'search' | 'catalog'
 
@@ -81,7 +81,7 @@ export function MockSidebar({
         <Box component="nav" aria-label="モック画面のナビゲーション" sx={{ mt: 0.75 }}>
           <List disablePadding>
             {navigation.map(({ caption, icon: Icon, key, label }) => (
-              <Tooltip key={key} placement="right" title={label} disableHoverListener={false}>
+              <Tooltip key={key} side="right" content={label}>
                 <ListItemButton
                   aria-current={section === key ? 'page' : undefined}
                   aria-label={`${label} ${caption}`}
@@ -114,7 +114,7 @@ export function MockSidebar({
         </Box>
 
         <Box sx={{ flex: 1 }} />
-        <Tooltip placement="right" title="UIカタログ">
+        <Tooltip side="right" content="UIカタログ">
           <ListItemButton
             aria-current={section === 'catalog' ? 'page' : undefined}
             aria-label="UIカタログ 共通パターン"

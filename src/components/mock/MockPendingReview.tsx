@@ -6,11 +6,7 @@ import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
 import { Checkbox } from '../../ui/Checkbox'
 import Chip from '@mui/material/Chip'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogContentText from '@mui/material/DialogContentText'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
@@ -100,9 +96,9 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
         レビューを送信 ({pending.length})
       </Button>
 
-      <Dialog fullWidth maxWidth="sm" onClose={closeDialog} open={open}>
-        <DialogTitle sx={{ pb: 1 }}>レビューを送信 ({pending.length})</DialogTitle>
-        <DialogContent dividers>
+      <Dialog onOpenChange={closeDialog} open={open}>
+        <DialogTitle>レビューを送信 ({pending.length})</DialogTitle>
+        <DialogBody dividers>
           <Stack spacing={1.25}>
             <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>
               保留中のコメントをまとめて確認してから送信するモックです。GitLabへは送信されません。
@@ -142,19 +138,19 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
             <TextField fullWidth label="レビュー概要（任意）" minRows={2} multiline onChange={(event) => setSummary(event.target.value)} placeholder="今回のレビューについて一言…" value={summary} />
             <Checkbox checked={approve} label="このレビューを承認として送信" onCheckedChange={setApprove} />
           </Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 2, py: 1 }}>
+        </DialogBody>
+        <DialogActions>
           <Button compact danger onClick={() => setDiscardOpen(true)}>レビューを破棄</Button>
           <Button className={place.pushEnd} compact onClick={closeDialog}>戻る</Button>
           <Button disabled={!pending.length || Boolean(editingId)} onClick={publish} kind="primary" compact icon={<SendOutlinedIcon />}>レビューを送信シミュレーション</Button>
         </DialogActions>
       </Dialog>
 
-      <Dialog fullWidth maxWidth="xs" onClose={() => setDiscardOpen(false)} open={discardOpen}>
+      <Dialog size="xs" onOpenChange={() => setDiscardOpen(false)} open={discardOpen}>
         <DialogTitle>レビューを破棄しますか？</DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ fontSize: 'body2.fontSize' }}>保留中のコメント {pending.length}件とレビュー概要を破棄します。この操作はモック内でのみ行われます。</DialogContentText>
-        </DialogContent>
+        <DialogBody>
+          <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize' }}>保留中のコメント {pending.length}件とレビュー概要を破棄します。この操作はモック内でのみ行われます。</Typography>
+        </DialogBody>
         <DialogActions>
           <Button onClick={() => setDiscardOpen(false)}>キャンセル</Button>
           <Button kind="primary" danger onClick={discard}>破棄する</Button>

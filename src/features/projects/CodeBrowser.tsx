@@ -9,7 +9,7 @@ import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { IconButton } from '../../ui/IconButton'
 import { TextLink } from '../../ui/TextLink'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo, useState, type ReactNode } from 'react'
 
@@ -87,7 +87,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   return (
     <Box component="section" sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
       <PaneHeader
-        actions={<>{onShowHistory && (file || path) ? <Button onClick={() => onShowHistory(file?.path ?? path)}>{t(file ? 'project.history.ofFile' : 'project.history.ofFolder')}</Button> : null}{canBlame ? <Button kind="secondary" pressed={blameOpen} onClick={() => setBlameOpen((value) => !value)}>{t('review.diff.blame')}</Button> : null}<Tooltip title={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={shown.loading || shown.refreshing} onClick={shown.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip></>}
+        actions={<>{onShowHistory && (file || path) ? <Button onClick={() => onShowHistory(file?.path ?? path)}>{t(file ? 'project.history.ofFile' : 'project.history.ofFolder')}</Button> : null}{canBlame ? <Button kind="secondary" pressed={blameOpen} onClick={() => setBlameOpen((value) => !value)}>{t('review.diff.blame')}</Button> : null}<Tooltip content={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={shown.loading || shown.refreshing} onClick={shown.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip></>}
         navigation={navigation}
         title={t('project.code.title', { project: projectName })}
       >

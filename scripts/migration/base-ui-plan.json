@@ -342,7 +342,6 @@
         "import:@mui/material/Popper@!src/ui": 0,
         "import:@mui/material/Menu@!src/ui": 0,
         "import:@mui/material/MenuList@!src/ui": 0,
-        "import:@mui/material/MenuItem@!src/ui": 0,
         "import:@mui/material/Dialog@!src/ui": 0,
         "import:@mui/material/DialogTitle@!src/ui": 0,
         "import:@mui/material/DialogContent@!src/ui": 0,
@@ -350,6 +349,7 @@
         "import:@mui/material/DialogActions@!src/ui": 0,
         "pattern:anchorEl@!src/ui": 0
       },
+      "codemod": "scripts/migration/codemods/overlays.mjs",
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
       "screens": true
     },
@@ -464,7 +464,8 @@
         "import:@mui/material/InputBase@!src/ui": 0,
         "import:@mui/material/InputAdornment@!src/ui": 0,
         "import:@mui/material/Select@!src/ui": 0,
-        "import:@mui/material/Autocomplete@!src/ui": 0
+        "import:@mui/material/Autocomplete@!src/ui": 0,
+        "import:@mui/material/MenuItem@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
       "screens": true

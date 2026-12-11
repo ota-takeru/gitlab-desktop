@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../ui/Tooltip'
 import { alpha } from '@mui/material/styles'
 import type { MouseEvent, ReactNode } from 'react'
 
@@ -18,7 +18,7 @@ import { useT } from '../i18n/useT'
 export function ClientNavItem({ collapsed, disabled = false, expanded, icon, label, onClick, place, selected, title, trailing }: { collapsed: boolean; disabled?: boolean; expanded?: boolean; icon: ReactNode; label: string; onClick: (event: MouseEvent<HTMLElement>) => void; place?: keyof PlacePalette; selected: boolean; title: string; trailing?: ReactNode }) {
   const t = useT()
   // A disabled button gets no pointer events, so the tooltip listens on a wrapper, which is also the item of the navigation list.
-  return <Tooltip placement="right" title={disabled ? t('common.nav.requiresConnection') : collapsed || title !== label ? title : ''}>
+  return <Tooltip side="right" content={disabled ? t('common.nav.requiresConnection') : collapsed || title !== label ? title : ''}>
     <Box component="li" sx={{ display: 'block', listStyle: 'none' }}>
     <ListItemButton aria-current={selected && expanded === undefined ? 'page' : undefined} aria-expanded={expanded} aria-haspopup={expanded === undefined ? undefined : 'dialog'} aria-label={title} disabled={disabled} onClick={onClick} selected={selected} sx={{ color: selected ? 'text.primary' : 'text.secondary', justifyContent: collapsed ? 'center' : 'initial', minHeight: 32, px: collapsed ? 0 : 1, py: 0.5, '&:hover': { color: 'text.primary' }, '&.Mui-selected': { bgcolor: 'action.selected', color: 'text.primary' }, '&.Mui-selected .MuiListItemIcon-root': { color: 'primary.main' }, ...(place ? { '& .MuiListItemIcon-root, &.Mui-selected .MuiListItemIcon-root': { color: `place.${place}` }, '&.Mui-selected, &.Mui-selected:hover': { bgcolor: (theme) => theme.palette.place ? alpha(theme.palette.place[place], 0.14) : theme.palette.action.selected } } : {}) }}>
       <ListItemIcon sx={{ justifyContent: collapsed ? 'center' : 'flex-start', minWidth: collapsed ? 0 : 30, '& .MuiSvgIcon-root': { fontSize: 18 } }}>{icon}</ListItemIcon>

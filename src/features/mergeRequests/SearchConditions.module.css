@@ -1,0 +1,11 @@
+/* A condition's editor under its tag. */
+.editor {
+  padding: 12px;
+  width: 360px;
+}
+
+/* The menu of states under the state tag. */
+.choices {
+  padding: 4px;
+  width: 200px;
+}

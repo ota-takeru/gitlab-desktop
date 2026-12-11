@@ -7,7 +7,7 @@ import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { startTransition } from 'react'
 
@@ -91,7 +91,7 @@ export function MergeRequestTab({ collapsed, meta, mrRef, onClose, onOpen, onTog
   const dragging = !collapsed && reorder.draggingKey === key
   // Collapsed and expanded (and so a peek at the folded sidebar) keep one element tree, so the focused tab stays focused.
   return <Box component="li" style={collapsed ? undefined : style} sx={{ bgcolor: dragging ? 'surface.raised' : undefined, borderRadius: 1, boxShadow: dragging ? 4 : 'none', listStyle: 'none', position: 'relative', '&:hover .tab-actions, &:focus-within .tab-actions': { opacity: 1 } }}>
-    <Tooltip enterDelay={collapsed ? undefined : 600} placement="right" title={fullName}>
+    <Tooltip delay={collapsed ? 'normal' : 'slow'} side="right" content={fullName}>
       {collapsed
         ? <ListItemButton aria-current={selected ? 'page' : undefined} aria-label={pinned ? t('mergeRequest.tabs.pinnedName', { name: fullName }) : fullName} component="div" onClick={onOpen} selected={selected} sx={{ color: selected ? 'text.primary' : 'text.secondary', flexDirection: 'column', minHeight: 36, position: 'relative', px: 0, py: 0, ...selectedSx }}>
           {/* Pinned tabs keep a pin mark, so they read apart from open ones when only the number fits. */}

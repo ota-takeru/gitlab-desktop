@@ -8,7 +8,7 @@ import ListSubheader from '@mui/material/ListSubheader'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -182,13 +182,13 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   // With diffs, this line is the diff's summary line, which stays in view while the files scroll.
   const lead = <>
     {scopeSelect}
-    <Tooltip title={readPath}><Typography color="textSecondary" noWrap sx={{ flex: '0 1 auto', minWidth: 48 }} variant="caption"><Box component="span" sx={codeSx}>{readPath}</Box></Typography></Tooltip>
-    <Tooltip title={factsText}><Typography color="textSecondary" noWrap sx={{ flex: '0 1 auto', minWidth: 0 }} variant="caption">{facts.map((fact, index) => <span key={index}>{index ? ' · ' : ''}{fact}</span>)}</Typography></Tooltip>
+    <Tooltip content={readPath}><Typography color="textSecondary" noWrap sx={{ flex: '0 1 auto', minWidth: 48 }} variant="caption"><Box component="span" sx={codeSx}>{readPath}</Box></Typography></Tooltip>
+    <Tooltip content={factsText}><Typography color="textSecondary" noWrap sx={{ flex: '0 1 auto', minWidth: 0 }} variant="caption">{facts.map((fact, index) => <span key={index}>{index ? ' · ' : ''}{fact}</span>)}</Typography></Tooltip>
   </>
   const end = <>
         {data?.updatedAt ? <Box sx={{ flexShrink: 0 }}><RelativeTime prefix={t('review.local.updatedAt')} value={new Date(data.updatedAt).toISOString()} /></Box> : null}
         {changes.isFetching && data ? <Typography color="textSecondary" role="status" sx={{ flexShrink: 0 }} variant="caption">{t('review.local.reloading')}</Typography> : changes.dataUpdatedAt && data ? <Box sx={{ flexShrink: 0 }}><RelativeTime prefix={t('review.local.readAt')} value={new Date(changes.dataUpdatedAt).toISOString()} /></Box> : null}
-        <Tooltip title={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} label={t('review.local.reload')} onClick={reload} ref={focusOnMount('linked')}><RefreshRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
+        <Tooltip content={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} label={t('review.local.reload')} onClick={reload} ref={focusOnMount('linked')}><RefreshRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
         <Button disabled={unlinking} onClick={() => void unlink()} className={place.noShrink}>{t('review.local.unlink')}</Button>
   </>
   return (
@@ -327,7 +327,7 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
       <Typography variant="body2">{t('review.local.scan.description')}</Typography>
       <Typography color="textSecondary" variant="caption">{t('review.local.scan.readOnly')}</Typography>
       {saved.map((folder) => <Row key={folder} spacing={1} sx={{ minWidth: 0 }}>
-        <Tooltip title={folder}><Typography noWrap sx={{ ...codeSx, flex: '0 1 auto', minWidth: 0 }} variant="caption">{folder}</Typography></Tooltip>
+        <Tooltip content={folder}><Typography noWrap sx={{ ...codeSx, flex: '0 1 auto', minWidth: 0 }} variant="caption">{folder}</Typography></Tooltip>
         <Button aria-label={t('review.local.scan.removeLabel', { folder })} disabled={saving} onClick={() => void save(saved.filter((known) => known !== folder))} className={place.noShrink}>{t('review.local.scan.remove')}</Button>
       </Row>)}
       <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>

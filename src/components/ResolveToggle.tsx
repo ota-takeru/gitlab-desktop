@@ -2,7 +2,7 @@ import CheckCircleRoundedIcon from '../ui/icons/CheckCircleRounded'
 import RadioButtonUncheckedRoundedIcon from '../ui/icons/RadioButtonUncheckedRounded'
 import { Button } from '../ui/Button'
 import place from '../ui/place.module.css'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../ui/Tooltip'
 
 import { useT } from '../i18n/useT'
 
@@ -15,7 +15,7 @@ export function ResolveToggle({ dense = false, disabled = false, onToggle, pendi
   const t = useT()
   const action = resolved ? t('common.resolve.unresolve') : t('common.resolve.resolve')
   const state = pending ? t('common.resolve.updating') : resolved ? t('common.resolve.resolved') : t('common.resolve.unresolved')
-  return <Tooltip describeChild title={resolved ? t('common.resolve.unresolve') : t('common.resolve.markResolved')}>
+  return <Tooltip describes content={resolved ? t('common.resolve.unresolve') : t('common.resolve.markResolved')}>
     <span>
       <Button
         aria-busy={pending || undefined}

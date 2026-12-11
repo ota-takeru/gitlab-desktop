@@ -10,11 +10,7 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogContentText from '@mui/material/DialogContentText'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
@@ -243,14 +239,14 @@ function DiscussionCard({
           </Stack>
         </Collapse>
       </Stack>
-      <Dialog aria-labelledby={`${discussion.id}-delete-title`} onClose={() => setDeleteTarget(undefined)} open={Boolean(deleteTarget)}>
-        <DialogTitle id={`${discussion.id}-delete-title`}>コメントを削除しますか？</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
+      <Dialog size="fit" onOpenChange={() => setDeleteTarget(undefined)} open={Boolean(deleteTarget)}>
+        <DialogTitle>コメントを削除しますか？</DialogTitle>
+        <DialogBody>
+          <Typography color="textSecondary">
             このコメントを削除します。この操作はモック内でのみ反映されます。
             {deleteTarget === 'root' && discussion.replies.length > 0 ? ' 既存の返信は残ります。' : ''}
-          </DialogContentText>
-        </DialogContent>
+          </Typography>
+        </DialogBody>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(undefined)}>キャンセル</Button>
           <Button kind="primary" danger onClick={confirmDelete}>削除を確定</Button>

@@ -2,14 +2,14 @@ import ArticleOutlinedIcon from '../../ui/icons/ArticleOutlined'
 import { Button } from '../../ui/Button'
 import ListItemText from '@mui/material/ListItemText'
 import ListSubheader from '@mui/material/ListSubheader'
-import Menu from '@mui/material/Menu'
-import MenuItem from '@mui/material/MenuItem'
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { useT } from '../../i18n/useT'
 import type { CommentTemplatesQuery, DescriptionTemplatesQuery, TextTemplate } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
+import styles from './TemplateMenu.module.css'
 
 const SCOPES: TextTemplate['scope'][] = ['project', 'group', 'user']
 
@@ -21,8 +21,6 @@ export function TemplateMenu({ disabled = false, onInsert, query }: {
 }) {
   const t = useT()
   const { session } = useConnection()
-  const menuId = useId()
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [opened, setOpened] = useState(false)
   const chosenRef = useRef<string | null>(null)
   const templates = useGitLabQuery(session?.id ?? null, opened ? query : null)
@@ -32,7 +30,6 @@ export function TemplateMenu({ disabled = false, onInsert, query }: {
   // Inserted once the menu has closed: its focus trap gives the focus back to this button as it closes, taking it from a Markdown input.
   const choose = (template: TextTemplate) => {
     chosenRef.current = template.content
-    setAnchor(null)
   }
   const insertChosen = () => {
     const content = chosenRef.current
@@ -44,17 +41,13 @@ export function TemplateMenu({ disabled = false, onInsert, query }: {
     : templates.loading && !templates.data ? t('review.template.loading')
       : items.length === 0 ? t('review.template.empty') : null
 
-  return <>
-    <Button
-      aria-controls={anchor ? menuId : undefined}
-      aria-haspopup="menu"
-      disabled={disabled}
-      onClick={(event) => { setOpened(true); setAnchor(event.currentTarget) }}
-      icon={<ArticleOutlinedIcon />}
-    >
-      {t('review.template.button')}
-    </Button>
-    <Menu anchorEl={anchor} id={menuId} onClose={() => setAnchor(null)} open={Boolean(anchor)} slotProps={{ paper: { sx: { maxHeight: 360, maxWidth: 360 } }, transition: { onExited: insertChosen } }}>
+  return <Menu onOpenChange={(open) => { if (open) setOpened(true) }} onOpenChangeComplete={(open) => { if (!open) insertChosen() }}>
+    <MenuTrigger>
+      <Button disabled={disabled} icon={<ArticleOutlinedIcon />}>
+        {t('review.template.button')}
+      </Button>
+    </MenuTrigger>
+    <MenuPopup className={styles.popup} maxHeight={360}>
       {status ? <MenuItem disabled>{status}</MenuItem> : null}
       {grouped
         ? SCOPES.flatMap((scope) => {
@@ -66,8 +59,8 @@ export function TemplateMenu({ disabled = false, onInsert, query }: {
         })
         : items.map((template) => <TemplateItem key={template.id} onClick={() => choose(template)} template={template} />)}
       {templates.snapshot?.completeness === 'truncated' ? <MenuItem disabled>{t('review.template.truncated')}</MenuItem> : null}
-    </Menu>
-  </>
+    </MenuPopup>
+  </Menu>
 }
 
 function TemplateItem({ onClick, template }: { onClick: () => void; template: TextTemplate }) {

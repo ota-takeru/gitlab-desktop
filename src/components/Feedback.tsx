@@ -2,11 +2,7 @@ import CheckCircleRoundedIcon from '../ui/icons/CheckCircleRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogContentText from '@mui/material/DialogContentText'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Dialog, DialogActions, DialogBody, DialogTitle } from '../ui/Dialog'
 import Snackbar from '@mui/material/Snackbar'
 import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 
@@ -47,9 +43,9 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   return (
     <FeedbackContext.Provider value={value}>
       {children}
-      <Dialog aria-labelledby="confirm-dialog-title" maxWidth="xs" onClose={() => settle('cancel')} open={pending !== null} fullWidth>
-        <DialogTitle id="confirm-dialog-title">{pending?.title}</DialogTitle>
-        {pending?.message ? <DialogContent><DialogContentText component="div" variant="body2"><ConfirmMessage cancel={() => settle('cancel')} message={pending.message} /></DialogContentText></DialogContent> : null}
+      <Dialog size="xs" onOpenChange={() => settle('cancel')} open={pending !== null}>
+        <DialogTitle>{pending?.title}</DialogTitle>
+        {pending?.message ? <DialogBody><Box sx={{ color: 'text.secondary', typography: 'body2' }}><ConfirmMessage cancel={() => settle('cancel')} message={pending.message} /></Box></DialogBody> : null}
         <DialogActions>
           <Button autoFocus onClick={() => settle('cancel')}>{pending?.cancelLabel ?? t('common.feedback.cancel')}</Button>
           {/* The alternative gives something up, so it reads as a warning beside the main action. */}

@@ -11,7 +11,7 @@ import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import Stack from '@mui/material/Stack'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -107,7 +107,7 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
           {list.refreshing ? t('mergeRequest.common.refreshing') : list.stale ? t('mergeRequest.common.savedAt', { time: formatFetchedAt(list.snapshot?.fetchedAt) }) : ''}
         </Typography>
         <Box sx={{ flex: 1 }} />
-        <Tooltip title={t('mergeRequest.pipelines.refreshTooltip')}><span><IconButton label={t('mergeRequest.pipelines.refresh')} disabled={list.loading} onClick={refreshAll}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+        <Tooltip content={t('mergeRequest.pipelines.refreshTooltip')}><span><IconButton label={t('mergeRequest.pipelines.refresh')} disabled={list.loading} onClick={refreshAll}><RefreshRoundedIcon /></IconButton></span></Tooltip>
       </Bar>
       {list.error && !pipelines.length ? <Alert severity="error">{t('mergeRequest.pipelines.loadFailed', { error: list.error.message })}</Alert> : null}
       {list.error && pipelines.length ? <Alert severity="warning">{t('mergeRequest.pipelines.refreshFailed', { error: list.error.message })}</Alert> : null}
@@ -144,8 +144,8 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
                 {pipeline.webUrl ? <IconButton label={t('mergeRequest.pipelines.openInGitLab')} onClick={() => onOpenUrl(pipeline.webUrl)} tooltip><LaunchRoundedIcon /></IconButton> : null}
               </Bar>
               <Row sx={{ columnGap: 1.5, flexWrap: 'wrap', rowGap: 0.5 }}>
-                <Tooltip title={pipeline.ref}><Typography color="textSecondary" noWrap sx={{ fontFamily: 'code.fontFamily', maxWidth: '100%', minWidth: 0 }} variant="caption">{pipeline.ref}</Typography></Tooltip>
-                <Tooltip title={pipeline.sha}><Typography color="textSecondary" sx={{ fontFamily: 'code.fontFamily' }} variant="caption">{shortSha(pipeline.sha)}</Typography></Tooltip>
+                <Tooltip content={pipeline.ref}><Typography color="textSecondary" noWrap sx={{ fontFamily: 'code.fontFamily', maxWidth: '100%', minWidth: 0 }} variant="caption">{pipeline.ref}</Typography></Tooltip>
+                <Tooltip content={pipeline.sha}><Typography color="textSecondary" sx={{ fontFamily: 'code.fontFamily' }} variant="caption">{shortSha(pipeline.sha)}</Typography></Tooltip>
                 {pipeline.createdAt ? <RelativeTime prefix={t('mergeRequest.common.created')} value={pipeline.createdAt} /> : null}
                 {formatDuration(pipeline.duration) ? <Typography color="textSecondary" variant="caption">{t('mergeRequest.pipelines.duration', { duration: formatDuration(pipeline.duration) ?? '' })}</Typography> : null}
               </Row>
@@ -209,9 +209,9 @@ function JobRow({ disabled, job, onCancel, onOpenUrl, onPlay, onRetry, onSelect,
           <PipelineStatus prefix={t('mergeRequest.jobs.downstreamPrefix')} status={job.downstreamPipeline.status} />
           {job.downstreamPipeline.webUrl ? <IconButton label={t('mergeRequest.jobs.openDownstreamOf', { name: job.name })} onClick={() => onOpenUrl(job.downstreamPipeline!.webUrl)} tooltip={t('mergeRequest.jobs.openDownstream')}><LaunchRoundedIcon fontSize="small" /></IconButton> : null}
         </> : null}
-        {canPlayJob(job) ? <Tooltip title={t('mergeRequest.jobs.play')}><span><IconButton label={t('mergeRequest.jobs.playJob', { name: job.name })} disabled={disabled} onClick={onPlay}><PlayArrowRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
-        {canRetryJob(job) ? <Tooltip title={t('mergeRequest.jobs.retry')}><span><IconButton label={t('mergeRequest.jobs.retryJob', { name: job.name })} disabled={disabled} onClick={onRetry}><ReplayRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
-        {canCancel(job.status) ? <Tooltip title={t('mergeRequest.jobs.cancel')}><span><IconButton label={t('mergeRequest.jobs.cancelJob', { name: job.name })} disabled={disabled} onClick={onCancel}><DoNotDisturbAltRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
+        {canPlayJob(job) ? <Tooltip content={t('mergeRequest.jobs.play')}><span><IconButton label={t('mergeRequest.jobs.playJob', { name: job.name })} disabled={disabled} onClick={onPlay}><PlayArrowRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
+        {canRetryJob(job) ? <Tooltip content={t('mergeRequest.jobs.retry')}><span><IconButton label={t('mergeRequest.jobs.retryJob', { name: job.name })} disabled={disabled} onClick={onRetry}><ReplayRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
+        {canCancel(job.status) ? <Tooltip content={t('mergeRequest.jobs.cancel')}><span><IconButton label={t('mergeRequest.jobs.cancelJob', { name: job.name })} disabled={disabled} onClick={onCancel}><DoNotDisturbAltRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
       </Row>
     </Bar>
   )

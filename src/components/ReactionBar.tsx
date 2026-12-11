@@ -2,7 +2,7 @@ import AddReactionOutlinedIcon from '../ui/icons/AddReactionOutlined'
 import Box from '@mui/material/Box'
 import Chip from '@mui/material/Chip'
 import { IconButton } from '../ui/IconButton'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../ui/Tooltip'
 import { useState } from 'react'
 
 import { useT } from '../i18n/useT'
@@ -60,7 +60,7 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
       const emoji = emojiForName(group.name, catalog)
       const names = group.users.map((user) => user.name).join(t('common.list.separator'))
       const isSending = pending?.name === group.name && !pending.accepted
-      return <Tooltip describeChild key={group.name} title={group.mine ? t('common.reactions.clickToRemove', { names }) : t('common.reactions.clickToAdd', { names })}>
+      return <Tooltip describes key={group.name} content={group.mine ? t('common.reactions.clickToRemove', { names }) : t('common.reactions.clickToAdd', { names })}>
         <Chip
           aria-busy={isSending || undefined}
           aria-label={t('common.reactions.chip', { emoji, count: group.users.length })}
@@ -80,14 +80,14 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
         />
       </Tooltip>
     })}
-    <Tooltip title={t('common.reactions.add')}>
+    <Tooltip content={t('common.reactions.add')}>
       <span>
         <IconButton aria-haspopup="dialog" label={t('common.reactions.addTo', { label })} disabled={disabled} onClick={(event) => setAnchor(event.currentTarget)}>
           <AddReactionOutlinedIcon fontSize="small" />
         </IconButton>
       </span>
     </Tooltip>
-    <EmojiPicker anchorEl={anchor} label={label} mine={mine} onClose={() => setAnchor(null)} onPick={choose} />
+    <EmojiPicker anchor={anchor} label={label} mine={mine} onClose={() => setAnchor(null)} onPick={choose} />
   </Row>
 }
 
