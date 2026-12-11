@@ -1,8 +1,5 @@
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
-import MenuItem from '@mui/material/MenuItem'
-import MenuList from '@mui/material/MenuList'
-import Popover from '@mui/material/Popover'
 import Stack from '@mui/material/Stack'
 import { Field } from '../../ui/Field'
 import { Input } from '../../ui/Input'
@@ -13,6 +10,9 @@ import type { MergeRequestState } from '../../types/gitlab'
 import { CONDITION_NAMES, STATE_NAMES, type ConditionKind } from './conditionNames'
 import { GroupSearchPicker, ProjectSearchPicker, UserSearchPicker } from './SearchPickers'
 import { Row } from '../../components/Row'
+import { Menu, MenuItem, MenuPopup } from '../../ui/Menu'
+import { Popover, PopoverPopup } from '../../ui/Popover'
+import styles from './SearchConditions.module.css'
 
 export interface ConditionValues {
   state: MergeRequestState
@@ -29,14 +29,16 @@ export interface ConditionValues {
 }
 
 /**
- * Edits one condition in a popover under the tag or the add button. A choice
- * from a list applies at once; typed values apply with Enter or 「適用」.
+ * Edits one condition in a popover under the tag or the add button, or picks the
+ * state from a menu there. A choice from a list applies at once; typed values
+ * apply with Enter or 「適用」.
  * `label` names the chosen person, project or group for its tag. The editor
  * renders inside the list's search form in the React tree, so its own forms
  * stop their submit from also submitting the search text.
  */
-export function ConditionEditor({ anchorEl, currentUserId, groupPath, kind, nameOf, onApply, onClose, values }: {
-  anchorEl: HTMLElement | null
+export function ConditionEditor({ anchor, currentUserId, groupPath, kind, nameOf, onApply, onClose, values }: {
+  /** The tag or the field the editor opens under; without it the editor is closed. */
+  anchor: HTMLElement | null
   currentUserId: string
   /** The full path of the selected group, when known. */
   groupPath?: string
@@ -52,14 +54,19 @@ export function ConditionEditor({ anchorEl, currentUserId, groupPath, kind, name
     onApply(patch, label)
     onClose()
   }
-  return <Popover
-    anchorEl={anchorEl}
-    anchorOrigin={{ horizontal: 'left', vertical: 'bottom' }}
-    onClose={onClose}
-    open={Boolean(anchorEl && kind)}
-    slotProps={{ paper: { 'aria-label': kind ? t('mrList.editor.dialog', { condition: t(CONDITION_NAMES[kind]) }) : undefined, role: 'dialog', sx: { mt: 0.5, p: kind === 'state' ? 0.5 : 1.5, width: kind === 'state' ? 200 : 360 } } }}
-  >
-    {kind ? <EditorBody apply={apply} currentUserId={currentUserId} groupPath={groupPath} kind={kind} nameOf={nameOf} values={values} /> : null}
+  const label = kind ? t('mrList.editor.dialog', { condition: t(CONDITION_NAMES[kind]) }) : undefined
+  const openChange = (open: boolean) => { if (!open) onClose() }
+  if (kind === 'state') {
+    return <Menu onOpenChange={openChange} open={anchor !== null}>
+      <MenuPopup anchor={anchor} className={styles.choices} label={label} side="bottom" sideOffset={4}>
+        {(['opened', 'merged', 'closed', 'all'] as const).map((state) => <MenuItem key={state} onClick={() => apply({ state })} selected={values.state === state}>{t(STATE_NAMES[state])}</MenuItem>)}
+      </MenuPopup>
+    </Menu>
+  }
+  return <Popover onOpenChange={openChange} open={Boolean(anchor && kind)}>
+    <PopoverPopup anchor={anchor} className={styles.editor} label={label} sideOffset={4}>
+      {kind ? <EditorBody apply={apply} currentUserId={currentUserId} groupPath={groupPath} kind={kind} nameOf={nameOf} values={values} /> : null}
+    </PopoverPopup>
   </Popover>
 }
 
@@ -67,16 +74,11 @@ function EditorBody({ apply, currentUserId, groupPath, kind, nameOf, values }: {
   apply: (patch: Partial<ConditionValues>, label?: string) => void
   currentUserId: string
   groupPath?: string
-  kind: ConditionKind
+  kind: Exclude<ConditionKind, 'state'>
   nameOf?: (kind: 'reviewer' | 'assignee' | 'author' | 'project', id: string) => string | undefined
   values: ConditionValues
 }) {
   const t = useT()
-  if (kind === 'state') {
-    return <MenuList autoFocusItem dense>
-      {(['opened', 'merged', 'closed', 'all'] as const).map((state) => <MenuItem key={state} onClick={() => apply({ state })} selected={values.state === state}>{t(STATE_NAMES[state])}</MenuItem>)}
-    </MenuList>
-  }
   if (kind === 'reviewer' || kind === 'assignee' || kind === 'author') {
     const field = kind === 'author' ? 'authorId' : kind
     const self = kind === 'author' ? currentUserId : 'self'

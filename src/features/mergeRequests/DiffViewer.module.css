@@ -1,0 +1,16 @@
+/* The file tree and the table of contents, opened over the diff where they do not fit beside it. */
+.treePopup,
+.outlinePopup {
+  display: flex;
+  flex-direction: column;
+}
+
+.treePopup {
+  max-height: 70vh;
+  width: 360px;
+}
+
+.outlinePopup {
+  max-height: 60vh;
+  width: 320px;
+}

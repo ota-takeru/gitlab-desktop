@@ -4,7 +4,7 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
@@ -62,7 +62,7 @@ export function MergeRequestPreview({ approval, closeAt, mergeRequest, onClose, 
       {/* Keyboard and screen reader users close with Esc or the header's button; this one only saves pointer travel. */}
       {closeSpot ? <Box sx={{ alignItems: 'center', display: 'flex', left: closeSpot.left, position: 'absolute', top: closeSpot.top, zIndex: 1 }}><IconButton aria-hidden floating label={t('mergeRequest.preview.close')} onClick={onClose} tabIndex={-1} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton></Box> : null}
       <Row ref={headerRef} spacing={0.5} sx={{ ...hairline('bottom'), flexShrink: 0, pl: 1.5, pr: 0.5, py: 0.5 }}>
-        <Tooltip title={`${mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })} !${mergeRequest.iid}`}><Typography color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} variant="caption">{mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })} !{mergeRequest.iid}</Typography></Tooltip>
+        <Tooltip content={`${mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })} !${mergeRequest.iid}`}><Typography color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} variant="caption">{mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })} !{mergeRequest.iid}</Typography></Tooltip>
         <Button onClick={onOpen} kind="primary" icon={<OpenInFullRoundedIcon />}>{t('mergeRequest.preview.open')}</Button>
         <IconButton label={t('mergeRequest.preview.close')} onClick={onClose} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton>
       </Row>

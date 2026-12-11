@@ -152,7 +152,7 @@ describe('ProjectView', () => {
 
     fireEvent.click(search)
     fireEvent.click(within(screen.getByRole('menu', { name: '追加できる条件' })).getByRole('menuitem', { name: '公開範囲' }))
-    fireEvent.click(within(screen.getByRole('dialog', { name: '公開範囲の条件' })).getByRole('menuitem', { name: '内部' }))
+    fireEvent.click(within(screen.getByRole('menu', { name: '公開範囲の条件' })).getByRole('menuitem', { name: '内部' }))
     fireEvent.click(search)
     fireEvent.click(screen.getByRole('menuitem', { name: 'トピック' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクトのトピック' }), { target: { value: 'rust, desktop' } })

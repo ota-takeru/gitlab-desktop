@@ -1,8 +1,5 @@
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
-import MenuItem from '@mui/material/MenuItem'
-import MenuList from '@mui/material/MenuList'
-import Popover from '@mui/material/Popover'
 import Stack from '@mui/material/Stack'
 import { Field } from '../../ui/Field'
 import { Input } from '../../ui/Input'
@@ -10,18 +7,22 @@ import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
 import { Row } from '../../components/Row'
+import { Menu, MenuItem, MenuPopup } from '../../ui/Menu'
+import { Popover, PopoverPopup } from '../../ui/Popover'
+import styles from './ProjectConditions.module.css'
 import { useT } from '../../i18n/useT'
 import type { GitLabUser } from '../../types/gitlab'
 import { GroupSearchPicker, UserSearchPicker } from '../mergeRequests/SearchPickers'
 import { ACCESS_NAMES, CONDITION_NAMES, contributorPatch, isSwitchCondition, type ProjectConditionKind, type ProjectFilterValues, VISIBILITY_NAMES } from './projectFilters'
 
 /**
- * Edits one condition in a popover under its tag or the search field, as the MR
- * list's does. The editor renders inside the list's search form in the React
+ * Edits one condition in a popover under its tag or the search field, or picks
+ * the visibility or access level from a menu there, as the MR list's does. The editor renders inside the list's search form in the React
  * tree, so its own forms stop their submit from also submitting the search text.
  */
-export function ProjectConditionEditor({ anchorEl, currentUser, kind, onApply, onClose, values }: {
-  anchorEl: HTMLElement | null
+export function ProjectConditionEditor({ anchor, currentUser, kind, onApply, onClose, values }: {
+  /** The tag or the field the editor opens under; without it the editor is closed. */
+  anchor: HTMLElement | null
   currentUser: GitLabUser
   kind: ProjectConditionKind | null
   onApply: (patch: Partial<ProjectFilterValues>) => void
@@ -33,19 +34,25 @@ export function ProjectConditionEditor({ anchorEl, currentUser, kind, onApply, o
     onApply(patch)
     onClose()
   }
-  const menu = kind === 'visibility' || kind === 'access'
-  return <Popover
-    anchorEl={anchorEl}
-    anchorOrigin={{ horizontal: 'left', vertical: 'bottom' }}
-    onClose={onClose}
-    open={Boolean(anchorEl && kind)}
-    slotProps={{ paper: { 'aria-label': kind ? t('project.editor.dialog', { condition: t(CONDITION_NAMES[kind]) }) : undefined, role: 'dialog', sx: { mt: 0.5, p: menu ? 0.5 : 1.5, width: menu ? 220 : 360 } } }}
-  >
-    {kind ? <EditorBody apply={apply} currentUser={currentUser} kind={kind} values={values} /> : null}
+  const label = kind ? t('project.editor.dialog', { condition: t(CONDITION_NAMES[kind]) }) : undefined
+  const openChange = (open: boolean) => { if (!open) onClose() }
+  if (kind === 'visibility' || kind === 'access') {
+    return <Menu onOpenChange={openChange} open={anchor !== null}>
+      <MenuPopup anchor={anchor} className={styles.choices} label={label} side="bottom" sideOffset={4}>
+        {kind === 'visibility'
+          ? (['public', 'internal', 'private'] as const).map((visibility) => <MenuItem key={visibility} onClick={() => apply({ visibility })} selected={values.visibility === visibility}>{t(VISIBILITY_NAMES[visibility])}</MenuItem>)
+          : ['20', '30', '40', '50'].map((level) => <MenuItem key={level} onClick={() => apply({ minAccessLevel: level })} selected={values.minAccessLevel === level}>{t(ACCESS_NAMES[level])}</MenuItem>)}
+      </MenuPopup>
+    </Menu>
+  }
+  return <Popover onOpenChange={openChange} open={Boolean(anchor && kind)}>
+    <PopoverPopup anchor={anchor} className={styles.editor} label={label} sideOffset={4}>
+      {kind ? <EditorBody apply={apply} currentUser={currentUser} kind={kind} values={values} /> : null}
+    </PopoverPopup>
   </Popover>
 }
 
-function EditorBody({ apply, currentUser, kind, values }: { apply: (patch: Partial<ProjectFilterValues>) => void; currentUser: GitLabUser; kind: ProjectConditionKind; values: ProjectFilterValues }) {
+function EditorBody({ apply, currentUser, kind, values }: { apply: (patch: Partial<ProjectFilterValues>) => void; currentUser: GitLabUser; kind: Exclude<ProjectConditionKind, 'visibility' | 'access'>; values: ProjectFilterValues }) {
   const t = useT()
   if (kind === 'contributor') {
     const self = values.contributorId === currentUser.id
@@ -61,16 +68,6 @@ function EditorBody({ apply, currentUser, kind, values }: { apply: (patch: Parti
       <Button onClick={() => apply(contributorPatch(currentUser.id, currentUser.name))} kind={self ? 'primary' : 'secondary'} className={place.alignStart}>{t('project.editor.self')}</Button>
       <Typography color="textSecondary" variant="caption">{t('project.editor.contributorHelper')}</Typography>
     </Stack>
-  }
-  if (kind === 'visibility') {
-    return <MenuList autoFocusItem dense>
-      {(['public', 'internal', 'private'] as const).map((visibility) => <MenuItem key={visibility} onClick={() => apply({ visibility })} selected={values.visibility === visibility}>{t(VISIBILITY_NAMES[visibility])}</MenuItem>)}
-    </MenuList>
-  }
-  if (kind === 'access') {
-    return <MenuList autoFocusItem dense>
-      {['20', '30', '40', '50'].map((level) => <MenuItem key={level} onClick={() => apply({ minAccessLevel: level })} selected={values.minAccessLevel === level}>{t(ACCESS_NAMES[level])}</MenuItem>)}
-    </MenuList>
   }
   if (kind === 'group') {
     // Neither filter is available in a group's list.

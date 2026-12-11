@@ -12,7 +12,7 @@ import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
 import { Switch } from '../../ui/Switch'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
@@ -140,7 +140,7 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
 
   return (
     <Box component="section" sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
-      <PaneHeader actions={<Tooltip title={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>} navigation={navigation} title={t('project.list.title')}>
+      <PaneHeader actions={<Tooltip content={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>} navigation={navigation} title={t('project.list.title')}>
         <Box component="form" onSubmit={(event) => { event.preventDefault(); setConditions({ page: 1, search: searchInput.trim() }) }}>
           <ConditionSearchField
             appliedLabel={t('project.search.applied')}
@@ -170,7 +170,7 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
               </Select>
             </Row> : null}
           </Row>
-          {!user ? <ProjectConditionEditor anchorEl={editing?.anchor ?? null} currentUser={session.user} kind={editing?.kind ?? null} onApply={applyFilters} onClose={() => setEditing(null)} values={filters} /> : null}
+          {!user ? <ProjectConditionEditor anchor={editing?.anchor ?? null} currentUser={session.user} kind={editing?.kind ?? null} onApply={applyFilters} onClose={() => setEditing(null)} values={filters} /> : null}
         </Box>
       </PaneHeader>
 
@@ -194,11 +194,11 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
                 onOpen={() => openProject(project)}
               >
                 <Row spacing={1} sx={{ minWidth: 0 }}>
-                  <Tooltip enterDelay={600} title={project.name}><Typography noWrap sx={{ fontWeight: 600, minWidth: 0 }} variant="body2">{project.name}</Typography></Tooltip>
+                  <Tooltip delay="slow" content={project.name}><Typography noWrap sx={{ fontWeight: 600, minWidth: 0 }} variant="body2">{project.name}</Typography></Tooltip>
                   {project.archived ? <StateIcon icon={<Inventory2OutlinedIcon fontSize="inherit" />} label={t('project.list.archived')} /> : null}
                   {project.lastActivityAt ? <RelativeTime prefix={t('project.list.activity')} value={project.lastActivityAt} /> : null}
                 </Row>
-                <Tooltip enterDelay={600} title={project.pathWithNamespace}><Typography color="textSecondary" component="div" noWrap variant="caption">{project.pathWithNamespace}</Typography></Tooltip>
+                <Tooltip delay="slow" content={project.pathWithNamespace}><Typography color="textSecondary" component="div" noWrap variant="caption">{project.pathWithNamespace}</Typography></Tooltip>
                 {project.description ? <Typography color="textSecondary" component="div" noWrap title={project.description} variant="caption">{project.description}</Typography> : null}
               </ListRow>
             )
@@ -223,7 +223,7 @@ function ShortcutGroup({ icon, ids, label, labelOf, onOpen }: { icon?: React.Rea
     const project = labelOf(id)
     // A shortcut saved before names were kept shows its id until the project is listed again.
     if (!project) return <Tag key={`${label}:${id}`} label={t('project.fallbackName', { id })} onClick={() => onOpen(id)} />
-    return <Tooltip key={`${label}:${id}`} title={project.pathWithNamespace}><Tag aria-label={t('project.shortcuts.chip', { name: project.name, path: project.pathWithNamespace })} label={project.name} onClick={() => onOpen(id)} /></Tooltip>
+    return <Tooltip key={`${label}:${id}`} content={project.pathWithNamespace}><Tag aria-label={t('project.shortcuts.chip', { name: project.name, path: project.pathWithNamespace })} label={project.name} onClick={() => onOpen(id)} /></Tooltip>
   })}</Row></Row>
 }
 

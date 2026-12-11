@@ -7,7 +7,7 @@ import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { IconButton } from '../../ui/IconButton'
 import { Input } from '../../ui/Input'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { lazy, Suspense, useMemo, useRef, useState, type ReactNode } from 'react'
 
@@ -105,7 +105,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
     /></Suspense> : null}
     <Box sx={{ display: sha ? 'none' : 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
       <PaneHeader
-        actions={<Tooltip title={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>}
+        actions={<Tooltip content={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>}
         navigation={navigation}
         title={t('project.history.title', { project: projectName })}
       >
@@ -145,7 +145,7 @@ export function CommitRow({ commit, onOpen }: { commit: Commit; onOpen: () => vo
   const t = useT()
   return <ListRow leading={<CommitRoundedIcon sx={{ color: 'text.secondary', fontSize: 16 }} />} onOpen={onOpen}>
     <Row spacing={1} sx={{ minWidth: 0 }}>
-      <Tooltip enterDelay={600} title={commit.title}><Typography noWrap sx={{ flexShrink: 1, fontWeight: 600, minWidth: 0 }} variant="body2">{commit.title || t('review.blame.noMessage')}</Typography></Tooltip>
+      <Tooltip delay="slow" content={commit.title}><Typography noWrap sx={{ flexShrink: 1, fontWeight: 600, minWidth: 0 }} variant="body2">{commit.title || t('review.blame.noMessage')}</Typography></Tooltip>
       <RelativeTime value={commitTime(commit)} />
     </Row>
     <Typography color="textSecondary" component="div" noWrap variant="caption"><Box component="span" sx={{ fontFamily: 'code.fontFamily', verticalAlign: 'top' }}>{shortSha(commit.id)}</Box> · {commit.authorName || t('review.blame.unknownAuthor')}</Typography>

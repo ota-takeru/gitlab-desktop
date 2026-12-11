@@ -22,11 +22,12 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Pressable } from '../../ui/Pressable'
 import styles from './NotificationPanel.module.css'
+import { Popover, PopoverPopup } from '../../ui/Popover'
+import type { VirtualElement } from '../../ui/overlayPlace'
 import { IconButton } from '../../ui/IconButton'
-import Popover, { type PopoverVirtualElement } from '@mui/material/Popover'
 import Stack from '@mui/material/Stack'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from 'react'
@@ -94,13 +95,12 @@ export function NotificationNavItem({ collapsed, navigationWidth, onOpen, onOpen
   const { session } = useConnection()
   const [button, setButton] = useState<HTMLElement | null>(null)
   // Measured whenever the stack is placed, also after the window is resized, so it follows the button.
-  const anchor = useMemo((): PopoverVirtualElement | null => button ? {
+  const anchor = useMemo((): VirtualElement | null => button ? {
     getBoundingClientRect: () => {
       const left = (button.closest('aside')?.getBoundingClientRect().left ?? 0) + navigationWidth
       const bottom = button.getBoundingClientRect().bottom
       return new DOMRect(left, bottom, 0, 0)
     },
-    nodeType: Node.ELEMENT_NODE,
   } : null, [button, navigationWidth])
   const openAt = (next: HTMLElement) => {
     setButton(next)
@@ -122,15 +122,10 @@ export function NotificationNavItem({ collapsed, navigationWidth, onOpen, onOpen
   const title = count || more ? t(more ? 'mrList.notifications.navTitleMore' : 'mrList.notifications.navTitle', { count }) : t('mrList.notifications.title')
   return <>
     <ClientNavItem collapsed={collapsed} disabled={!session} expanded={Boolean(button)} place="notifications" icon={<NotificationBellIcon count={count} more={more} withCount={collapsed} />} label={t('mrList.notifications.title')} onClick={(event) => openAt(event.currentTarget)} selected={Boolean(button)} title={title} trailing={<NotificationCount count={count} more={more} />} />
-    <Popover
-      anchorEl={anchor}
-      anchorOrigin={{ horizontal: 'left', vertical: 'top' }}
-      onClose={close}
-      open={Boolean(anchor && session)}
-      slotProps={{ paper: { 'aria-label': t('mrList.notifications.title'), role: 'dialog', sx: { display: 'flex', flexDirection: 'column', maxHeight: 'min(560px, calc(100vh - 32px))', ml: 1, width: 380 } } }}
-      transformOrigin={{ horizontal: 'left', vertical: 'bottom' }}
-    >
-      {session ? <NotificationStack onOpen={(ref, noteId) => { close(); onOpen(ref, noteId) }} sessionId={session.id} /> : null}
+    <Popover onOpenChange={(open) => { if (!open) close() }} open={Boolean(anchor && session)}>
+      <PopoverPopup anchor={anchor} className={styles.panel} label={t('mrList.notifications.title')} side="top">
+        {session ? <NotificationStack onOpen={(ref, noteId) => { close(); onOpen(ref, noteId) }} sessionId={session.id} /> : null}
+      </PopoverPopup>
     </Popover>
   </>
 }
@@ -306,7 +301,7 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
         {shown ? <>{t(nextPage !== null ? 'mrList.notifications.countMore' : 'mrList.notifications.count', { count: entries.length })}{result.stale ? ` · ${t('mrList.notifications.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) })}` : result.refreshing ? ` · ${t('mrList.notifications.refreshing')}` : ''}</> : result.loading ? t('mrList.notifications.loading') : null}
       </Typography>
       {read ? null : <Button disabled={!shown || !entries.length || marking !== null} onClick={() => void markAllRead()}>{marking ? marking.total === null ? t('mrList.notifications.checking') : t('mrList.notifications.marking', { done: marking.done, total: marking.total }) : t('mrList.notifications.markAll')}</Button>}
-      <Tooltip title={t('mrList.notifications.refresh')}><span><IconButton label={t('mrList.notifications.refreshAria')} disabled={result.loading || result.refreshing} onClick={() => { setMorePages(0); result.refresh() }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+      <Tooltip content={t('mrList.notifications.refresh')}><span><IconButton label={t('mrList.notifications.refreshAria')} disabled={result.loading || result.refreshing} onClick={() => { setMorePages(0); result.refresh() }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
     </Row>
     <Box ref={scrollRef} sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
       {result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} tone={result.data ? 'warning' : 'error'} className={alertPlace.margin8}>{result.data ? t('mrList.notifications.staleError', { error: result.error.message }) : result.error.message}</Alert> : null}

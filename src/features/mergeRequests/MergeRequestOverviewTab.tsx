@@ -6,7 +6,7 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useRef } from 'react'
 import { useConfirm } from '../../components/feedbackContext'
@@ -42,7 +42,7 @@ export function OverviewTab({ approvedBy, approvalsError, approvalsLoading, desc
     [t('mergeRequest.overview.reviewers'), mergeRequest.reviewers?.length ? <Stack component="span" key="reviewers" sx={{ alignItems: 'flex-start' }}>{mergeRequest.reviewers.map((user) => (
       <Row component="span" key={user.id}>
         <span>{user.name}</span>
-        {canRerequest && user.id !== session?.user.id ? <Tooltip title={t('mergeRequest.overview.rerequestReview')}><span><IconButton label={t('mergeRequest.overview.rerequestReviewFrom', { name: user.name })} disabled={editDisabled} onClick={() => onRerequestReview(user)} className={styles.inline}><ReplayRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
+        {canRerequest && user.id !== session?.user.id ? <Tooltip content={t('mergeRequest.overview.rerequestReview')}><span><IconButton label={t('mergeRequest.overview.rerequestReviewFrom', { name: user.name })} disabled={editDisabled} onClick={() => onRerequestReview(user)} className={styles.inline}><ReplayRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
       </Row>
     ))}</Stack> : t('mergeRequest.common.none')],
     [t('mergeRequest.overview.approvals'), approvalsLoading ? t('mergeRequest.overview.approvalsLoading') : approvalsError ? t('mergeRequest.overview.approvalsUnavailable', { error: approvalsError.message }) : approvedBy.length ? t('mergeRequest.common.approvedBy', { count: approvedBy.length, names: formatNames(approvedBy.map((user) => user.name)) }) : t('mergeRequest.overview.notApproved')],

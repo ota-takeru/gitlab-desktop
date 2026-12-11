@@ -16,7 +16,8 @@ const detailTitle = 'MR一覧の検索結果をSQLiteキャッシュから再利
 async function open(page: Page, url: string) {
   await page.clock.setFixedTime(fixedNow)
   await page.goto(url)
-  await expect(page.getByText('画面を読み込み中…')).toHaveCount(0)
+  // The first visit to a screen waits for the dev server to transform its modules, which can take longer than the default 5 s.
+  await expect(page.getByText('画面を読み込み中…')).toHaveCount(0, { timeout: 20_000 })
 }
 
 for (const theme of themes) {
@@ -30,7 +31,7 @@ for (const theme of themes) {
       test('UI catalog sections', async ({ page }) => {
         await open(page, `/#foundation/catalog?theme=${theme}`)
         const sections = page.locator('[id^="catalog-"]')
-        await expect(sections.first()).toBeVisible({ timeout: 30_000 })
+        await expect(sections.first()).toBeVisible({ timeout: 20_000 })
         // A section taller than the window is captured scrolled, where a sticky bar would cover its neighbours' text in a different place per run.
         const ids = await sections.evaluateAll((elements) => elements.map((element) => {
           element.querySelectorAll<HTMLElement>('*').forEach((inner) => { if (getComputedStyle(inner).position === 'sticky') inner.style.position = 'static' })
