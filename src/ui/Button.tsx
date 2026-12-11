@@ -1,10 +1,10 @@
-import MuiButton from '@mui/material/Button'
+import { Button as BaseButton } from '@base-ui/react/button'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
-import { muiLook, type ButtonKind } from './buttonLook'
+import { buttonContent, buttonLook, type ButtonKind } from './buttonLook'
 
 /*
- * A button with a text label (docs/base-ui-target-api.md, Button and "Buttons"). For now it is MUI's Button
- * inside (D4 of docs/base-ui-migration.md): this step changes the call sites, s2-actions-internals the inside.
+ * A button with a text label (docs/base-ui-target-api.md, Button and "Buttons"): Base UI's Button, with the look
+ * of buttonLook.module.css.
  */
 
 type NativeProps = Omit<ComponentPropsWithRef<'button'>, 'aria-pressed' | 'children' | 'color' | 'style' | 'type'>
@@ -28,13 +28,11 @@ export interface ButtonProps extends NativeProps {
   children: ReactNode
 }
 
-const mutedSx = { borderColor: 'surface.borderStrong', color: 'text.secondary' } as const
-
-export function Button({ kind = 'plain', danger, compact, pressed, tone, icon, endIcon, children, ...props }: ButtonProps) {
-  const look = muiLook(kind, danger, pressed)
+export function Button({ kind = 'plain', danger, compact, pressed, tone, icon, endIcon, type = 'button', className, children, ...props }: ButtonProps) {
+  const look = buttonLook(kind, { danger, compact, pressed, tone })
   return (
-    <MuiButton aria-pressed={pressed} endIcon={endIcon} size={compact ? 'dense' : 'small'} startIcon={icon} {...look} color={tone === 'success' ? 'success' : tone === 'muted' ? 'inherit' : look.color} sx={tone === 'muted' ? mutedSx : undefined} {...props}>
-      {children}
-    </MuiButton>
+    <BaseButton aria-pressed={pressed} className={className ? `${look.className} ${className}` : look.className} data-frameless={look.frameless ? '' : undefined} type={type} {...props}>
+      {buttonContent(icon, children, endIcon)}
+    </BaseButton>
   )
 }

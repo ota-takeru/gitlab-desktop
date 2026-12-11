@@ -1,4 +1,4 @@
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../ui/Tooltip'
 import Typography, { type TypographyProps } from '@mui/material/Typography'
 
 import { useLocale } from '../i18n/useT'
@@ -18,7 +18,7 @@ export function RelativeTime({ value, prefix, color = 'textSecondary', variant =
   useLocale()
   const absolute = formatAbsoluteTime(value)
   return (
-    <Tooltip title={absolute}>
+    <Tooltip content={absolute}>
       <Typography color={color} component="time" dateTime={value} sx={{ whiteSpace: 'nowrap' }} variant={variant}>
         {prefix ? `${prefix} ` : ''}{formatRelativeTime(value)}
       </Typography>

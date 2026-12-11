@@ -8,19 +8,15 @@ import Autocomplete from '@mui/material/Autocomplete'
 import { Button } from '../../ui/Button'
 import { Pressable } from '../../ui/Pressable'
 import styles from './MergeRequestActions.module.css'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
+import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import Divider from '@mui/material/Divider'
 import { MenuItemText } from '../../ui/MenuItemText'
-import Menu from '@mui/material/Menu'
-import MenuItem from '@mui/material/MenuItem'
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
-import { memo, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
+import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 
 import { useConfirm, useNotify } from '../../components/feedbackContext'
 import { labelSwatch } from '../../components/LabelSwatch'
@@ -84,8 +80,6 @@ export const MergeRequestActions = memo(function MergeRequestActions({ disabled,
   const t = useT()
   const confirm = useConfirm()
   const notify = useNotify()
-  const menuId = useId()
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [editor, setEditor] = useState<Editor>(null)
   const [working, setWorking] = useState(false)
   const opened = mergeRequest.state === 'opened'
@@ -127,7 +121,6 @@ export const MergeRequestActions = memo(function MergeRequestActions({ disabled,
       setWorking(false)
     }
   }
-  const choose = (next: () => void) => { setMenuAnchor(null); next() }
 
   const setState = async (stateEvent: 'close' | 'reopen') => {
     const closing = stateEvent === 'close'
@@ -190,19 +183,21 @@ export const MergeRequestActions = memo(function MergeRequestActions({ disabled,
   return (
     <>
       {opened && isReviewer ? <Button disabled={busy || !mergeRequest.projectPath} onClick={() => void requestChanges()} kind="secondary">{t('mergeRequest.menu.requestChanges')}</Button> : null}
-      {nextStep ? <Tooltip describeChild title={opened ? readiness.summary : ''}><span>{nextStep}</span></Tooltip> : null}
-      <Button aria-controls={menuAnchor ? menuId : undefined} aria-expanded={menuAnchor ? 'true' : undefined} aria-haspopup="menu" kind="neutral" disabled={busy} endIcon={<ExpandMoreRoundedIcon />} onClick={(event) => setMenuAnchor(event.currentTarget)}>{t('mergeRequest.menu.more')}</Button>
-      <Menu anchorEl={menuAnchor} anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }} id={menuId} onClose={() => setMenuAnchor(null)} open={Boolean(menuAnchor)} transformOrigin={{ horizontal: 'right', vertical: 'top' }}>
-        {canRebase(mergeRequest) && !needsRebase ? [
-          <MenuItem key="rebase" onClick={() => choose(() => void rebase())}><MenuItemText primary={t('mergeRequest.menu.rebase')} secondary={mergeRequest.divergedCommitsCount ? t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount }) : undefined} /></MenuItem>,
-          <Divider key="divider-edit" />,
-        ] : null}
-        <MenuItem onClick={() => choose(() => setEditor('title'))}>{t('mergeRequest.menu.editTitle')}</MenuItem>
-        {opened ? <MenuItem onClick={() => choose(() => void toggleDraft())}>{mergeRequest.draft ? t('mergeRequest.draft.markReady') : t('mergeRequest.draft.markDraft')}</MenuItem> : null}
-        <MenuItem onClick={() => choose(() => setEditor('labels'))}>{t('mergeRequest.menu.editLabels')}</MenuItem>
-        <MenuItem onClick={() => choose(() => setEditor('milestone'))}>{t('mergeRequest.menu.changeMilestone')}</MenuItem>
-        {opened ? <Divider /> : null}
-        {opened ? <MenuItem onClick={() => choose(() => void setState('close'))} sx={{ color: 'error.main' }}>{t('mergeRequest.menu.close')}</MenuItem> : null}
+      {nextStep ? <Tooltip describes content={opened ? readiness.summary : ''}><span>{nextStep}</span></Tooltip> : null}
+      <Menu>
+        <MenuTrigger><Button kind="neutral" disabled={busy} endIcon={<ExpandMoreRoundedIcon />}>{t('mergeRequest.menu.more')}</Button></MenuTrigger>
+        <MenuPopup align="end" side="bottom">
+          {canRebase(mergeRequest) && !needsRebase ? [
+            <MenuItem key="rebase" onClick={() => void rebase()}><MenuItemText primary={t('mergeRequest.menu.rebase')} secondary={mergeRequest.divergedCommitsCount ? t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount }) : undefined} /></MenuItem>,
+            <Divider key="divider-edit" />,
+          ] : null}
+          <MenuItem onClick={() => setEditor('title')}>{t('mergeRequest.menu.editTitle')}</MenuItem>
+          {opened ? <MenuItem onClick={() => void toggleDraft()}>{mergeRequest.draft ? t('mergeRequest.draft.markReady') : t('mergeRequest.draft.markDraft')}</MenuItem> : null}
+          <MenuItem onClick={() => setEditor('labels')}>{t('mergeRequest.menu.editLabels')}</MenuItem>
+          <MenuItem onClick={() => setEditor('milestone')}>{t('mergeRequest.menu.changeMilestone')}</MenuItem>
+          {opened ? <Divider /> : null}
+          {opened ? <MenuItem danger onClick={() => void setState('close')}>{t('mergeRequest.menu.close')}</MenuItem> : null}
+        </MenuPopup>
       </Menu>
       {editor === 'title' ? <TitleDialog disabled={busy} mergeRequest={mergeRequest} onClose={() => setEditor(null)} onSave={(title, expectedTitle) => run({ ...target, expectedTitle, kind: 'setTitle', title }, t('mergeRequest.titleDialog.saved'))} /> : null}
       {editor === 'labels' ? <LabelsDialog disabled={busy} mergeRequest={mergeRequest} onClose={() => setEditor(null)} onSave={(addLabels, removeLabels) => run({ ...target, addLabels, kind: 'setLabels', removeLabels }, t('mergeRequest.labelsDialog.saved'))} /> : null}
@@ -222,7 +217,6 @@ export function MergeStatusText({ mergeRequest, onOpen }: { mergeRequest: MergeR
 
 function TitleDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: boolean; mergeRequest: MergeRequest; onClose: () => void; onSave: (title: string, expectedTitle: string) => Promise<boolean> }) {
   const t = useT()
-  const titleId = useId()
   const [expected] = useState(mergeRequest.title)
   const [title, setTitle] = useState(mergeRequest.title)
   const [saving, setSaving] = useState(false)
@@ -238,15 +232,15 @@ function TitleDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: bo
     }
   }
   return (
-    <Dialog aria-labelledby={titleId} fullWidth maxWidth="sm" onClose={saving ? undefined : onClose} open>
-      <DialogTitle id={titleId}>{t('mergeRequest.titleDialog.title')}</DialogTitle>
-      <DialogContent>
+    <Dialog dismissible={!saving} onOpenChange={onClose} open>
+      <DialogTitle>{t('mergeRequest.titleDialog.title')}</DialogTitle>
+      <DialogBody>
         <Stack spacing={1} sx={{ pt: 0.5 }}>
           <TextField autoFocus disabled={busy} label={t('mergeRequest.titleDialog.label')} onChange={(event) => setTitle(event.target.value.replace(/[\r\n]+/gu, ' '))} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void save() } }} size="small" slotProps={{ htmlInput: { maxLength: 255 } }} value={title} />
           <Typography color="textSecondary" variant="caption">{t('mergeRequest.titleDialog.draftHint')}</Typography>
           {mergeRequest.title !== expected ? <Alert tone="warning">{t('mergeRequest.titleDialog.changed')}</Alert> : null}
         </Stack>
-      </DialogContent>
+      </DialogBody>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
         <Button disabled={busy || !trimmed || trimmed === expected} onClick={() => void save()} kind="primary">{saving ? t('mergeRequest.common.saving') : t('mergeRequest.common.save')}</Button>
@@ -266,7 +260,6 @@ function useDebounced(value: string): string {
 
 function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: boolean; mergeRequest: MergeRequest; onClose: () => void; onSave: (add: string[], remove: string[]) => Promise<boolean> }) {
   const t = useT()
-  const titleId = useId()
   const { session } = useConnection()
   // Only what the user changes from this starting point is sent.
   const [initial] = useState(() => mergeRequest.labels ?? [])
@@ -294,9 +287,9 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
     }
   }
   return (
-    <Dialog aria-labelledby={titleId} fullWidth maxWidth="sm" onClose={saving ? undefined : onClose} open>
-      <DialogTitle id={titleId}>{t('mergeRequest.labelsDialog.title')}</DialogTitle>
-      <DialogContent>
+    <Dialog dismissible={!saving} onOpenChange={onClose} open>
+      <DialogTitle>{t('mergeRequest.labelsDialog.title')}</DialogTitle>
+      <DialogBody>
         <Stack spacing={1} sx={{ pt: 0.5 }}>
           <Autocomplete<string, true, false, false>
             disabled={busy}
@@ -323,7 +316,7 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
           />
           <Typography color="textSecondary" variant="caption">{t('mergeRequest.labelsDialog.hint')}</Typography>
         </Stack>
-      </DialogContent>
+      </DialogBody>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
         <Button disabled={busy || (!add.length && !remove.length)} onClick={() => void save()} kind="primary">{saving ? t('mergeRequest.common.saving') : t('mergeRequest.common.save')}</Button>
@@ -334,7 +327,6 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
 
 function MilestoneDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: boolean; mergeRequest: MergeRequest; onClose: () => void; onSave: (milestoneId: string | null, expectedMilestoneId: string | null) => Promise<boolean> }) {
   const t = useT()
-  const titleId = useId()
   const { session } = useConnection()
   const [initial] = useState<Milestone | null>(mergeRequest.milestone ?? null)
   const [selected, setSelected] = useState<Milestone | null>(initial)
@@ -358,9 +350,9 @@ function MilestoneDialog({ disabled, mergeRequest, onClose, onSave }: { disabled
     }
   }
   return (
-    <Dialog aria-labelledby={titleId} fullWidth maxWidth="sm" onClose={saving ? undefined : onClose} open>
-      <DialogTitle id={titleId}>{t('mergeRequest.milestoneDialog.title')}</DialogTitle>
-      <DialogContent>
+    <Dialog dismissible={!saving} onOpenChange={onClose} open>
+      <DialogTitle>{t('mergeRequest.milestoneDialog.title')}</DialogTitle>
+      <DialogBody>
         <Stack spacing={1} sx={{ pt: 0.5 }}>
           <Autocomplete<Milestone, false, false, false>
             disabled={busy}
@@ -383,7 +375,7 @@ function MilestoneDialog({ disabled, mergeRequest, onClose, onSave }: { disabled
           />
           <Typography color="textSecondary" variant="caption">{t('mergeRequest.milestoneDialog.hint')}</Typography>
         </Stack>
-      </DialogContent>
+      </DialogBody>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
         <Button disabled={busy || unchanged} onClick={() => void save()} kind="primary">{saving ? t('mergeRequest.common.saving') : selected ? t('mergeRequest.common.save') : t('mergeRequest.milestoneDialog.remove')}</Button>

@@ -94,17 +94,6 @@ declare module '@mui/material/TextField' {
   }
 }
 
-declare module '@mui/material/Button' {
-  interface ButtonPropsVariantOverrides {
-    /** Secondary text that is also an action (a label, names and a trailing pencil): no box, it darkens on hover. */
-    quiet: true
-  }
-  interface ButtonPropsSizeOverrides {
-    /** 24px, caption-sized, for bars and toggles that sit inside a row of caption text. */
-    dense: true
-  }
-}
-
 const forcedColors = '@media (forced-colors: active)'
 const selectedOutline = { outline: '2px solid Highlight', outlineOffset: -2 }
 
@@ -222,21 +211,6 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
             // MUI's 1.75 line makes a 32.75px button, half a pixel off the 32px icon buttons beside it.
             lineHeight: gridLine(5),
             '&.MuiButton-sizeSmall': { minHeight: 32, padding: '4px 12px', fontSize: '0.8125rem', lineHeight: gridLine(5) },
-            variants: [
-              {
-                props: { size: 'dense' },
-                style: { '&&': { fontSize: '0.75rem', minHeight: 24, padding: '0 8px', '--edge-inset': '8px' }, '& .MuiButton-startIcon': { marginLeft: -2, marginRight: 4, '& > *:nth-of-type(1)': { fontSize: 14 } }, '& .MuiButton-endIcon': { marginLeft: 4, marginRight: -2, '& > *:nth-of-type(1)': { fontSize: 14 } } },
-              },
-              {
-                props: { variant: 'quiet' },
-                style: {
-                  '&&': { color: palette.inkMuted, fontSize: '0.75rem', fontWeight: 400, minHeight: 24, minWidth: 0, padding: 0, textAlign: 'left', whiteSpace: 'normal', '--edge-inset': '0px' },
-                  '&:hover': { backgroundColor: 'transparent', color: palette.ink },
-                  '& .MuiButton-endIcon': { color: palette.inkMuted, marginLeft: 4, marginRight: 0, opacity: 0.6, '& > *:nth-of-type(1)': { fontSize: 14 } },
-                  '&:hover .MuiButton-endIcon': { color: palette.ink, opacity: 1 },
-                },
-              },
-            ],
           },
           // The ring sits apart from the fill in the text colour, so it shows even when the fill is the focus colour.
           // Disabled fills keep MUI's disabled colours, so a primary button never looks pressable while disabled.

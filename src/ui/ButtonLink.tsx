@@ -1,10 +1,9 @@
-import MuiButton from '@mui/material/Button'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
-import { muiLook, type ButtonKind } from './buttonLook'
+import { buttonContent, buttonLook, type ButtonKind } from './buttonLook'
 
 /*
- * A link that looks like a button (docs/base-ui-target-api.md, ButtonLink). For now it is MUI's Button with an
- * href inside (D4 of docs/base-ui-migration.md): this step changes the call sites, s2-actions-internals the inside.
+ * A link that looks like a button (docs/base-ui-target-api.md, ButtonLink). It is a plain <a> with the look of
+ * buttonLook.module.css: Base UI's Button would give the <a> role="button", and this is a link.
  */
 
 type NativeProps = Omit<ComponentPropsWithRef<'a'>, 'children' | 'color' | 'href' | 'rel' | 'style' | 'target'>
@@ -21,10 +20,11 @@ export interface ButtonLinkProps extends NativeProps {
   children: ReactNode
 }
 
-export function ButtonLink({ kind = 'plain', icon, endIcon, external, children, ...props }: ButtonLinkProps) {
+export function ButtonLink({ kind = 'plain', icon, endIcon, external, className, children, ...props }: ButtonLinkProps) {
+  const look = buttonLook(kind, {})
   return (
-    <MuiButton endIcon={endIcon} startIcon={icon} {...muiLook(kind, false, false)} {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})} {...props}>
-      {children}
-    </MuiButton>
+    <a className={className ? `${look.className} ${className}` : look.className} data-frameless={look.frameless ? '' : undefined} {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})} {...props}>
+      {buttonContent(icon, children, endIcon)}
+    </a>
   )
 }

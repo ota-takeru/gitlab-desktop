@@ -1,0 +1,33 @@
+/* RadioGroup: its radios one under another. A radio's dot grows in when it is chosen. */
+.group {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+}
+
+.icons {
+  align-items: center;
+  display: flex;
+  height: 18px;
+  position: relative;
+  width: 18px;
+}
+
+.dot {
+  left: 0;
+  position: absolute;
+  top: 0;
+  transform: scale(0);
+  transition: transform 80ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+[data-checked] > .icons > .dot {
+  transform: scale(1);
+}
+
+/* A choice may be a long value, such as a host name, so the label breaks anywhere. */
+.text.text {
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-line);
+  overflow-wrap: anywhere;
+}
