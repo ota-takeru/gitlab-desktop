@@ -741,7 +741,8 @@
         "s4-deps",
         "s0-inline-styles"
       ],
-      "evidence": "The reason in AGENTS.md (Mermaid inserts <style> while drawing); what else stopped needing it (TipTap with injectCSS: false, Base UI with CSPProvider disableStyleElements); csp and devCsp unchanged"
+      "evidence": "The reason in AGENTS.md (Mermaid inserts <style> while drawing); what else stopped needing it (TipTap with injectCSS: false, Base UI with CSPProvider disableStyleElements); csp and devCsp unchanged",
+      "done": "2026-12-12, branch migration/s4-csp-docs: AGENTS.md, \"Boundaries and security\", says style-src 'unsafe-inline' stays in csp and devCsp for Mermaid, which inserts a <style> and style attributes while drawing (a nonce or a hash cannot cover them; without it Mermaid measures its text without the theme's font), and that Emotion, which also needed it, went with MUI. TipTap's injectCSS: false and Base UI's CSPProvider disableStyleElements are not set in the code (src has no injectCSS or CSPProvider; tiptap still injects its <style>, and Base UI 1.9.0's Select still writes one), so AGENTS.md says that they can stop needing it but are not set to yet, and that KaTeX needs it only for \\fcolorbox and \\pmb. src-tauri/tauri.conf.json (csp, devCsp) is unchanged."
     },
     {
       "id": "s4-docs",
