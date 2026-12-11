@@ -1,5 +1,3 @@
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useState } from 'react'
 
 import { translate } from '../../i18n/i18n'
@@ -9,6 +7,8 @@ import { Combobox } from '../../ui/Combobox'
 import { Field } from '../../ui/Field'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
+import styles from './SearchPickers.module.css'
+import text from './text.module.css'
 
 interface SearchPickerProps {
   ariaLabel: string
@@ -159,10 +159,10 @@ function CandidatePicker({ ariaLabel, autoFocus, fallback, label, loading, noOpt
         onOpenChange={(open) => (open ? onOpen?.() : onClose?.())}
         onValueChange={(option) => onChange(option?.id ?? '', option?.name ?? '')}
         renderItem={(option) => (
-          <Stack sx={{ minWidth: 0 }}>
-            <Typography variant="body2">{option.name}</Typography>
-            <Typography color="textSecondary" variant="caption" sx={{ overflowWrap: 'anywhere' }}>{option.detail}</Typography>
-          </Stack>
+          <div className={styles.option}>
+            <p className={text.body2}>{option.name}</p>
+            <span className={`${text.caption} ${text.muted} ${text.breakAnywhere}`}>{option.detail}</span>
+          </div>
         )}
         serverFiltered
         value={selected}

@@ -17,3 +17,155 @@
 .savedSearch:hover {
   background-color: var(--hover);
 }
+
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.filters {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.queues {
+  gap: 4px;
+  margin-right: 4px;
+}
+
+.order {
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* The saved searches dialog: saving the current conditions, then the saved ones. */
+.savedSections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.savedHeading {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.savedList {
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.saved {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+}
+
+/* A line between saved searches, drawn over the edge so the rows stay on the grid. */
+.savedDivider {
+  align-self: stretch;
+  border: 0;
+  flex-shrink: 0;
+  height: 0;
+  margin: 0;
+}
+
+/* The results beside the preview, which hides none of them. */
+.resultsArea {
+  align-items: stretch;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.fromFirstPage {
+  padding: 4px 8px;
+}
+
+/* The end of the results: more rows loading, a button to load them, or that all are shown. */
+.more {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 16px;
+}
+
+.sectionHeading {
+  content-visibility: visible;
+}
+
+.sectionHeadingText {
+  background-color: var(--nav);
+  display: block;
+  padding: 4px 16px;
+}
+
+.approvalsError {
+  padding: 8px 16px;
+}
+
+/* Rows far from the viewport skip layout and paint, so a list grown by scrolling stays as quick to scroll and resize as one page. */
+.rows {
+  margin: 0;
+  padding: 0;
+}
+
+.rows > li {
+  contain-intrinsic-size: auto 80px;
+  content-visibility: auto;
+}
+
+/* The time follows the MR's name instead of sitting at the far edge of a wide row. */
+.rowHeading {
+  min-width: 0;
+}
+
+.rowReference {
+  min-width: 0;
+}
+
+/* The row's last line keeps room for its buttons (preview, CI, pin), so they never cover a label. */
+.rowMeta {
+  column-gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  min-width: 0;
+  padding-right: 96px;
+  row-gap: 4px;
+}
+
+.approvalPending {
+  background-color: var(--hover);
+  border-radius: 4px;
+  flex-shrink: 0;
+  height: 10px;
+  width: 24px;
+}
+
+.loadingRows {
+  padding: 12px;
+}
+
+.loadingStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.loadingRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* A grey bar standing in for a line of a row; its width and height come from the caller. */
+.loadingBar {
+  background-color: var(--hover);
+  border-radius: 4px;
+}

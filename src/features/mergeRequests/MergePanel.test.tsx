@@ -1,8 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import type { MergeRequest } from '../../types/gitlab'
 
 const mocks = vi.hoisted(() => ({ project: { squashOption: 'default_off' } as { squashOption?: string } }))
@@ -39,7 +37,7 @@ function renderPanel(mergeRequest: Partial<MergeRequest> = {}, props: Partial<Me
     onMerge: vi.fn(async () => true),
     onResolve: vi.fn(),
   }
-  render(<ThemeProvider theme={createAppTheme('light')}><MergePanel canApprove disabled={false} focusRequested={false} mergeRequest={{ ...base, ...mergeRequest }} {...handlers} {...props} /></ThemeProvider>)
+  render(<MergePanel canApprove disabled={false} focusRequested={false} mergeRequest={{ ...base, ...mergeRequest }} {...handlers} {...props} />)
   return handlers
 }
 

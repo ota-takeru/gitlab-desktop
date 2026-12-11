@@ -2,3 +2,26 @@
 .readiness {
   border-radius: 4px;
 }
+
+/* A line between groups of the menu, drawn over the edge so the items stay on the grid. */
+.menuLine {
+  border: 0;
+  flex-shrink: 0;
+  height: 0;
+  margin: 0;
+}
+
+/* The fields and notes of an edit dialog, one under another. */
+.dialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* An option of a dialog's list: the name over its note. */
+.option {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}

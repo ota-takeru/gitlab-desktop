@@ -1,0 +1,26 @@
+/* The merge panel above the overview (MergePanel.tsx). */
+.panel {
+  border-radius: 4px;
+  margin-bottom: 16px;
+  max-width: 1200px;
+  outline: none;
+  padding: 12px;
+  /* Scrolled to, it stops below the sticky header. */
+  scroll-margin-top: calc(var(--detail-header-height, 0px) + 16px);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.options {
+  column-gap: 16px;
+  flex-wrap: wrap;
+}
+
+.actions {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}

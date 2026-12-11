@@ -1,0 +1,57 @@
+/* The preview beside the MR list (MergeRequestPreview.tsx). */
+.preview {
+  background-color: var(--surface);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-height: 0;
+  position: relative;
+  width: min(520px, 50%);
+}
+
+/* The close button under the pointer that opened the preview; its place comes from the caller. */
+.closeSpot {
+  align-items: center;
+  display: flex;
+  position: absolute;
+  z-index: 1;
+}
+
+.header {
+  flex-shrink: 0;
+  padding: 4px 4px 4px 12px;
+}
+
+.reference {
+  flex: 1;
+  min-width: 0;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+
+.meta {
+  column-gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  row-gap: 4px;
+}
+
+.branches {
+  margin-top: 8px;
+}
+
+.labels {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.description {
+  margin-top: 12px;
+  padding-top: 12px;
+}

@@ -13,7 +13,6 @@ import ThumbUpRoundedIcon from '../../ui/icons/ThumbUpRounded'
 import VisibilityOffOutlinedIcon from '../../ui/icons/VisibilityOffOutlined'
 import VisibilityOutlinedIcon from '../../ui/icons/VisibilityOutlined'
 import { Alert } from '../../ui/Alert'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { Pressable } from '../../ui/Pressable'
@@ -24,25 +23,20 @@ import styles from './MergeRequestList.module.css'
 import { CountBadge } from '../../ui/CountBadge'
 import { Tag } from '../../ui/Tag'
 import { ToggleChip } from '../../ui/ToggleChip'
-import Divider from '@mui/material/Divider'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import { IconButton } from '../../ui/IconButton'
-import Stack from '@mui/material/Stack'
 import { Field } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
 
 import { ConditionSearchField } from '../../components/ConditionSearchField'
-import { hairline, panelFrame } from '../../components/hairline'
 import { ListRow } from '../../components/ListRow'
 import { MergeRequestStateIcon } from '../../components/MergeRequestStateIcon'
 import { moveListRowFocus } from '../../components/listRowFocus'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
-import { delayedRevealSx, paneGutter, paneResultsSx } from '../../components/paneSx'
 import { PipelineStatus } from '../../components/PipelineStatus'
 import { RelativeTime } from '../../components/RelativeTime'
 import { StateIcon } from '../../components/StateIcon'
@@ -63,6 +57,9 @@ import { CONDITION_KINDS, CONDITION_NAMES, STATE_NAMES, type ConditionKind } fro
 import { ConditionEditor } from './SearchConditions'
 import { type AppliedSearch, buildQuery, canonicalLabels, cleanOptional, defaultSearchLabel, makeInitialState, type OrderBy, parseLabels, sameSavedSearch, type SearchDraft, serializeSearch, type SortDirection, toDateInputValue, validateDraft, validOrderBy, validSort } from './mergeRequestSearch'
 import { Row } from '../../components/Row'
+import { hairline, panelFrame } from '../../ui/lines'
+import { delayedReveal, paneResults } from '../../ui/pane'
+import text from './text.module.css'
 
 type StoredSearch = SavedMergeRequestSearch & { orderBy?: OrderBy; sort?: SortDirection }
 
@@ -330,7 +327,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   }
 
   return (
-    <Box component="section" sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
+    <section className={styles.list}>
       <PaneHeader
         actions={<>
           {actions}
@@ -340,7 +337,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
         navigation={navigation}
         title={title}
       >
-        <Box component="form" onSubmit={(event) => { event.preventDefault(); applyDraft() }}>
+        <form onSubmit={(event) => { event.preventDefault(); applyDraft() }}>
           <ConditionSearchField
             appliedLabel={t('mrList.search.applied')}
             inputRef={searchInputRef}
@@ -356,13 +353,13 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             })}
             value={draft.search}
           />
-          <Row sx={{ flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
-            {queueSwitches.length ? <Row aria-label={t('mrList.queue.group')} role="group" sx={{ gap: 0.5, mr: 0.5 }}>
+          <Row className={styles.filters}>
+            {queueSwitches.length ? <Row aria-label={t('mrList.queue.group')} className={styles.queues} role="group">
               {queueSwitches.map(({ active, label, patch }) => <ToggleChip key={label} label={label} onPressedChange={() => applyConditions(patch)} pressed={active} />)}
             </Row> : null}
             {conditionsChanged ? <Button onClick={resetConditions}>{t('mrList.search.clear')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the field. */}
-            <Row sx={{ gap: 0.5, ml: 'auto' }}>
+            <Row className={styles.order}>
               <Select<OrderBy> appearance="pill" label={t('mrList.order.aria')} onValueChange={(orderBy) => applyConditions({ orderBy })} value={draft.orderBy}>
                 <SelectItem value="updated_at">{t('mrList.order.updated')}</SelectItem>
                 <SelectItem value="created_at">{t('mrList.order.created')}</SelectItem>
@@ -384,26 +381,27 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             values={applied ?? draft}
           />
           {filterError ? <Alert tone="error" className={alertPlace.marginTop8}>{filterError}</Alert> : null}
-        </Box>
+        </form>
       </PaneHeader>
 
       <Dialog onOpenChange={() => setSavedSearchesOpen(false)} open={savedSearchesOpen}>
         <DialogTitle>{t('mrList.saved.title')}</DialogTitle>
         <DialogBody>
-          <Stack spacing={2}>
-            <Box>
-              <Typography color="textSecondary" sx={{ display: 'block', mb: 1 }} variant="overline">{t('mrList.saved.saveCurrent')}</Typography>
+          <div className={styles.savedSections}>
+            <div>
+              <span className={`${text.overline} ${text.muted} ${styles.savedHeading}`}>{t('mrList.saved.saveCurrent')}</span>
               <Row spacing={1}>
                 <Field label={t('mrList.saved.nameOptional')}><Input fill onChange={(event) => setSaveLabel(event.target.value)} value={saveLabel} /></Field>
                 <Button onClick={() => { if (saveSearch()) setSavedSearchesOpen(false) }} icon={<SaveRoundedIcon />} type="button" kind="primary">{t('mrList.saved.save')}</Button>
               </Row>
-            </Box>
-            <Box>
-              <Typography color="textSecondary" sx={{ display: 'block', mb: 1 }} variant="overline">{t('mrList.saved.listHeading', { count: savedSearches.length })}</Typography>
-              {savedSearches.length === 0 ? <Typography color="textSecondary" variant="body2">{t('mrList.saved.empty')}</Typography> : (
-                <Stack divider={<Divider flexItem />} sx={{ ...panelFrame(), borderRadius: 1 }}>
-                  {savedSearches.map((saved) => (
-                    <Stack key={saved.id} spacing={1} sx={{ p: 1 }}>
+            </div>
+            <div>
+              <span className={`${text.overline} ${text.muted} ${styles.savedHeading}`}>{t('mrList.saved.listHeading', { count: savedSearches.length })}</span>
+              {savedSearches.length === 0 ? <p className={`${text.body2} ${text.muted}`}>{t('mrList.saved.empty')}</p> : (
+                <div className={`${panelFrame()} ${styles.savedList}`}>
+                  {savedSearches.map((saved, index) => <Fragment key={saved.id}>
+                    {index ? <hr className={`${hairline('top')} ${styles.savedDivider}`} /> : null}
+                    <div className={styles.saved}>
                       <Row spacing={0.5}>
                         <Pressable className={styles.savedSearch} onClick={() => { applySavedSearch(saved); setSavedSearchesOpen(false) }}>
                           {saved.label}
@@ -414,27 +412,27 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
                         <Field label={t('mrList.saved.name')}><Input fill onChange={(event) => setRenameLabels((current) => ({ ...current, [saved.id]: event.target.value }))} value={renameLabels[saved.id] ?? saved.label} /></Field>
                         <Button disabled={!cleanOptional(renameLabels[saved.id]) || (renameLabels[saved.id] ?? saved.label).trim() === saved.label} onClick={() => renameSavedSearch(saved)} icon={<EditOutlinedIcon />} className={place.noShrink}>{t('mrList.saved.rename')}</Button>
                       </Row>
-                    </Stack>
-                  ))}
-                </Stack>
+                    </div>
+                  </Fragment>)}
+                </div>
               )}
-            </Box>
-          </Stack>
+            </div>
+          </div>
         </DialogBody>
         <DialogActions><Button onClick={() => setSavedSearchesOpen(false)}>{t('mrList.saved.close')}</Button></DialogActions>
       </Dialog>
 
       <PaneStatus announcement={result.data && !result.previous ? page > 1 ? t('mrList.status.announceFromPage', { count: rows.length, page }) : t('mrList.status.announce', { count: rows.length }) : null}>{result.data && !result.previous ? <>{page > 1 ? t('mrList.status.loadedFromPage', { count: rows.length, page }) : t('mrList.status.loaded', { count: rows.length })}{freshness ? ` · ${freshness}` : ''}</> : result.loading || result.previous ? t('mrList.status.loading') : result.error ? t('mrList.status.failed') : null}</PaneStatus>
       {/* The preview sits beside the results, so it hides none of them. */}
-      <Box sx={{ alignItems: 'stretch', display: 'flex', flex: 1, minHeight: 0 }}>
-      <Box aria-busy={result.previous} ref={resultsRef} sx={paneResultsSx(result.previous)}>
+      <div className={styles.resultsArea}>
+      <div aria-busy={result.previous} className={paneResults(result.previous)} ref={resultsRef}>
         {result.error && !result.data ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} tone="error" className={alertPlace.margin12}>{result.error.message}</Alert> : null}
         {result.error && result.data ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} tone="warning" className={alertPlace.margin12}>{t('mrList.results.staleError', { error: result.error.message })}</Alert> : null}
         {pipelineOpenError ? <Alert onClose={() => setPipelineOpenError(null)} tone="error" className={alertPlace.margin12}>{t('mrList.results.pipelineError', { error: pipelineOpenError })}</Alert> : null}
         {result.loading && !result.data ? <LoadingRows /> : null}
         {!result.loading && !result.data && !result.error && !filterError ? <PaneEmpty description={t('mrList.empty.description', { target: searchTarget })} title={t('mrList.empty.title')} /> : null}
         {result.data && result.data.length === 0 ? <PaneEmpty description={<>{t('mrList.empty.appliedConditions', { conditions: chips.length ? chips.map((chip) => chip.label).join(' · ') : t('mrList.empty.noConditions') })}<br />{searchTarget}</>} title={t('mrList.empty.noMatchTitle')}>{conditionsChanged ? <Button onClick={resetConditions} kind="secondary">{t('mrList.search.clear')}</Button> : null}</PaneEmpty> : null}
-        {page > 1 && rows.length ? <Box sx={{ ...hairline('bottom'), px: 1, py: 0.5 }}><Button onClick={() => updatePage(1)}>{t('mrList.results.fromFirstPage')}</Button></Box> : null}
+        {page > 1 && rows.length ? <div className={`${hairline('bottom')} ${styles.fromFirstPage}`}><Button onClick={() => updatePage(1)}>{t('mrList.results.fromFirstPage')}</Button></div> : null}
         {rows.length ? <MergeRequestResults currentUserId={session.user.id} grouping={personalQueue === 'waiting' ? 'mine' : personalQueue ? 'any' : null} pages={pages} onFocusRow={(next) => setPreview((current) => current ? next : current)} onOpenMergeRequest={openMergeRequest} onOpenPipeline={openPipeline} onPreview={(next) => setPreview((current) => current?.mergeRequest.id === next.mergeRequest.id ? null : next)} orderBy={applied?.orderBy ?? 'updated_at'} personalWorkspace={personalWorkspace} previewing={preview?.mergeRequest ?? null} recentMrId={recentMrId} selected={selected ?? null} sessionId={session.id} showProject={!projectName} /> : null}
         {rows.length && (morePages > 0 || hasNext) ? <MoreRows
           capped={hasNext && loaded.length >= MAX_LOADED_PAGES}
@@ -446,10 +444,10 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
           rootRef={resultsRef}
         /> : null}
         {query ? Array.from({ length: morePages }, (_, index) => <MergeRequestPageLoader entry={pageEntry(page + index + 1)} key={pageEntry(page + index + 1)} onChange={reportPage} page={page + index + 1} query={query} refreshes={refreshes} sessionId={session.id} />) : null}
-      </Box>
+      </div>
       {preview ? <MergeRequestPreview approval={preview.approval} closeAt={preview.closeAt} mergeRequest={preview.mergeRequest} onClose={closePreview} onOpen={() => openMergeRequest(preview.mergeRequest)} /> : null}
-      </Box>
-    </Box>
+      </div>
+    </section>
   )
 }
 
@@ -497,13 +495,13 @@ function MoreRows({ capped, count, error, loading, onLoad, onRetry, rootRef }: {
     return () => observer.disconnect()
   }, [onLoad, rootRef])
   return (
-    <Box ref={sentinelRef} sx={{ alignItems: 'center', display: 'flex', justifyContent: 'center', minHeight: 48, px: paneGutter, py: 1 }}>
+    <div className={styles.more} ref={sentinelRef}>
       {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.results.retry')}</Button>} tone="error" className={alertPlace.grow}>{t('mrList.more.error', { error: error.message })}</Alert>
-        : loading ? <Typography color="textSecondary" role="status" variant="caption">{t('mrList.more.loading')}</Typography>
-          : capped ? <Typography color="textSecondary" variant="caption">{t('mrList.more.capped', { count })}</Typography>
+        : loading ? <span className={`${text.caption} ${text.muted}`} role="status">{t('mrList.more.loading')}</span>
+          : capped ? <span className={`${text.caption} ${text.muted}`}>{t('mrList.more.capped', { count })}</span>
             : onLoad ? <Button onClick={onLoad}>{t('mrList.more.load')}</Button>
-              : <Typography color="textSecondary" variant="caption">{t('mrList.more.all')}</Typography>}
-    </Box>
+              : <span className={`${text.caption} ${text.muted}`}>{t('mrList.more.all')}</span>}
+    </div>
   )
 }
 
@@ -685,16 +683,16 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
       sections[approval ? done ? 1 : 0 : approvalPending(mergeRequest) ? 2 : 3][1].push(mergeRequest)
     }
     items = sections.filter(([label, rows]) => rows.length > 0 || label === waitingLabel || label === doneLabel).flatMap(([label, rows]) => [
-      <Box component="li" key={`section:${label}`} sx={{ contentVisibility: 'visible' }}>
-        <Typography color="textSecondary" component="h2" sx={{ bgcolor: 'surface.nav', ...hairline('bottom'), display: 'block', px: paneGutter, py: 0.5 }} variant="overline">{t('mrList.sections.heading', { count: rows.length, label })}</Typography>
-      </Box>,
+      <li className={styles.sectionHeading} key={`section:${label}`}>
+        <h2 className={`${text.overline} ${text.muted} ${hairline('bottom')} ${styles.sectionHeadingText}`}>{t('mrList.sections.heading', { count: rows.length, label })}</h2>
+      </li>,
       ...rows.map(row),
     ])
   }
   return <>
     {loaders}
-    {approvalsError && !grouped ? <Typography color="textSecondary" component="div" sx={{ px: paneGutter, py: 1 }} variant="caption">{t('mrList.results.approvalsError', { error: approvalsError.message })}</Typography> : null}
-    <Box aria-label={t('mrList.results.aria')} component="ul" onKeyDown={moveListRowFocus} onPointerLeave={() => { hoveredRow.current = undefined; prefetchSoon(undefined) }} onPointerOver={prefetchHovered} role="list" sx={rowListSx}>{items}</Box>
+    {approvalsError && !grouped ? <div className={`${text.caption} ${text.muted} ${styles.approvalsError}`}>{t('mrList.results.approvalsError', { error: approvalsError.message })}</div> : null}
+    <ul aria-label={t('mrList.results.aria')} className={styles.rows} onKeyDown={moveListRowFocus} onPointerLeave={() => { hoveredRow.current = undefined; prefetchSoon(undefined) }} onPointerOver={prefetchHovered} role="list">{items}</ul>
   </>
 }
 
@@ -741,15 +739,6 @@ function MergeRequestApprovalsLoader({ itemsKey, onChange, sessionId }: { itemsK
   return null
 }
 
-/**
- * Rows far from the viewport skip layout and paint, so a list grown by
- * scrolling stays as quick to scroll and resize as one page.
- */
-const rowListSx = { m: 0, p: 0, '& > li': { containIntrinsicSize: 'auto 80px', contentVisibility: 'auto' } } as const
-
-/** Room on a row's last line for its buttons (preview, CI, pin), so they never cover a label. */
-const ROW_ACTIONS_SPACE = 12
-
 /** Labels shown on a row before the rest fold into 「+N」. */
 const ROW_LABELS = 3
 
@@ -787,24 +776,24 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
       onOpen={() => handlers.open(mergeRequest)}
       onPreview={() => handlers.preview(mergeRequest)}
       previewing={previewing}
-      // The last line keeps ROW_ACTIONS_SPACE for the buttons itself.
+      // The last line keeps room for the buttons itself (rowMeta in MergeRequestList.module.css).
       reserveActionsSpace={false}
       selected={selected}
     >
       {/* The time follows the MR's name instead of sitting at the far edge of a wide row. */}
-      <Row spacing={1} sx={{ minWidth: 0 }}>
-        <Tooltip content={`${showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!${mergeRequest.iid}`}><Typography color="textSecondary" noWrap sx={{ minWidth: 0 }} variant="caption">{showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!{mergeRequest.iid}</Typography></Tooltip>
-        <Typography aria-hidden color="textSecondary" variant="caption">·</Typography>
+      <Row className={styles.rowHeading} spacing={1}>
+        <Tooltip content={`${showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!${mergeRequest.iid}`}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.rowReference}`}>{showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!{mergeRequest.iid}</span></Tooltip>
+        <span aria-hidden className={`${text.caption} ${text.muted}`}>·</span>
         <RelativeTime prefix={byCreation ? t('mrList.row.created') : t('mrList.row.updated')} value={byCreation && createdAt ? createdAt : mergeRequest.updatedAt} />
       </Row>
-      <Typography sx={{ display: '-webkit-box', overflow: 'hidden', overflowWrap: 'anywhere', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }} variant="subtitle1">{listTitle(mergeRequest)}</Typography>
-      <Row sx={{ columnGap: 1, flexWrap: 'wrap', minWidth: 0, mt: 0.5, pr: ROW_ACTIONS_SPACE, rowGap: 0.5 }}>
+      <h6 className={`${text.subtitle1} ${text.clamp2}`}>{listTitle(mergeRequest)}</h6>
+      <Row className={styles.rowMeta}>
         {/* States first, as icons with counts; their names are in the tooltips. */}
         {mergeRequest.draft ? <StateIcon icon={<EditNoteRoundedIcon fontSize="inherit" />} label={t('mrList.row.draft')} /> : null}
         {pipeline ? <PipelineStatus compact status={pipeline.status} /> : null}
         <ApprovalStatus approval={approval} pending={approvalPending} state={mergeRequest.state} />
         {hasUnread ? <Tooltip content={t('mrList.row.unread', { count: unread })}><CountBadge label={t('mrList.row.unreadAria', { count: unread })} icon={<MarkChatUnreadRoundedIcon />} count={unread} /></Tooltip> : null}
-        <Typography sx={{ fontWeight: 500 }} variant="caption">{mergeRequest.author.name}</Typography>
+        <span className={`${text.caption} ${text.medium}`}>{mergeRequest.author.name}</span>
         {labels.slice(0, ROW_LABELS).map((label) => <Tag key={label} label={label} />)}
         {hiddenLabels.length ? <Tooltip content={hiddenLabels.join(', ')}><Tag aria-label={t('mrList.row.moreLabels', { count: hiddenLabels.length, labels: hiddenLabels.join(', ') })} label={`+${hiddenLabels.length}`} /></Tooltip> : null}
       </Row>
@@ -815,7 +804,7 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
 /** Approval beside the state: who approved, or that an open MR has none yet. A placeholder while loading; nothing when unknown. */
 function ApprovalStatus({ approval, pending, state }: { approval: RowApproval | null; pending: boolean; state: string }) {
   const t = useT()
-  if (!approval && pending) return <Box aria-label={t('mrList.approval.pending')} role="img" sx={{ bgcolor: 'action.hover', borderRadius: 1, flexShrink: 0, height: 10, width: 24 }} />
+  if (!approval && pending) return <div aria-label={t('mrList.approval.pending')} className={styles.approvalPending} role="img" />
   if (!approval) return null
   if (approval.count === 0) {
     if (state !== 'opened') return null
@@ -828,5 +817,6 @@ function ApprovalStatus({ approval, pending, state }: { approval: RowApproval | 
 
 function LoadingRows() {
   const t = useT()
-  return <Box aria-label={t('mrList.results.loading')} role="status" sx={{ ...delayedRevealSx, p: 1.5 }}><Stack spacing={1.5}>{[0, 1, 2, 3].map((index) => <Stack key={index} spacing={0.5}><Box sx={{ bgcolor: 'action.hover', borderRadius: 1, height: 12, width: '40%' }} /><Box sx={{ bgcolor: 'action.hover', borderRadius: 1, height: 16, width: '90%' }} /><Box sx={{ bgcolor: 'action.hover', borderRadius: 1, height: 12, width: '60%' }} /></Stack>)}</Stack></Box>
+  const bar = (width: string, height: number) => <div className={styles.loadingBar} style={{ height, width }} />
+  return <div aria-label={t('mrList.results.loading')} className={`${delayedReveal} ${styles.loadingRows}`} role="status"><div className={styles.loadingStack}>{[0, 1, 2, 3].map((index) => <div className={styles.loadingRow} key={index}>{bar('40%', 12)}{bar('90%', 16)}{bar('60%', 12)}</div>)}</div></div>
 }
