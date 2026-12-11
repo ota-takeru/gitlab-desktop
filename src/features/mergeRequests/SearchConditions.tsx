@@ -1,7 +1,8 @@
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
+import { Field } from '../../ui/Field'
+import { Input } from '../../ui/Input'
 import { useState } from 'react'
 
 import { useT } from '../../i18n/useT'
@@ -115,7 +116,7 @@ function TextEditor({ apply, kind, values }: { apply: (patch: Partial<ConditionV
   const { field, helper } = TEXT_FIELDS[kind]
   const [value, setValue] = useState(values[field])
   return <Row component="form" align="top" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ [field]: value.trim() }) }} spacing={1}>
-    <TextField autoFocus fullWidth helperText={t(helper)} label={t(CONDITION_NAMES[kind])} onChange={(event) => setValue(event.target.value)} slotProps={{ htmlInput: { 'aria-label': t('mrList.editor.field', { condition: t(CONDITION_NAMES[kind]) }) } }} value={value} />
+    <Field description={t(helper)} label={t(CONDITION_NAMES[kind])}><Input autoFocus fill onChange={(event) => setValue(event.target.value)} aria-label={t('mrList.editor.field', { condition: t(CONDITION_NAMES[kind]) })} value={value} /></Field>
     <Button disabled={!value.trim()} type="submit" kind="primary">{t('mrList.editor.apply')}</Button>
   </Row>
 }
@@ -126,8 +127,8 @@ function UpdatedEditor({ apply, values }: { apply: (patch: Partial<ConditionValu
   const [before, setBefore] = useState(values.updatedBefore.slice(0, 10))
   return <Stack component="form" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ updatedAfter: after, updatedBefore: before }) }} spacing={1}>
     <Row spacing={1}>
-      <TextField autoFocus label={t('mrList.editor.updatedFrom')} onChange={(event) => setAfter(event.target.value)} slotProps={{ htmlInput: { 'aria-label': t('mrList.editor.updatedFromAria') }, inputLabel: { shrink: true } }} type="date" value={after} />
-      <TextField label={t('mrList.editor.updatedTo')} onChange={(event) => setBefore(event.target.value)} slotProps={{ htmlInput: { 'aria-label': t('mrList.editor.updatedToAria') }, inputLabel: { shrink: true } }} type="date" value={before} />
+      <Field label={t('mrList.editor.updatedFrom')}><Input autoFocus onChange={(event) => setAfter(event.target.value)} aria-label={t('mrList.editor.updatedFromAria')} type="date" value={after} /></Field>
+      <Field label={t('mrList.editor.updatedTo')}><Input onChange={(event) => setBefore(event.target.value)} aria-label={t('mrList.editor.updatedToAria')} type="date" value={before} /></Field>
     </Row>
     <Button disabled={!after && !before} kind="primary" className={place.alignEnd} type="submit">{t('mrList.editor.apply')}</Button>
   </Stack>

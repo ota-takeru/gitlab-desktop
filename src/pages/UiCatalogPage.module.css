@@ -1,0 +1,4 @@
+/* The URL field of the Controls section takes the room the buttons beside it leave. */
+.grow {
+  flex: 1;
+}

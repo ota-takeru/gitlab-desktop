@@ -1,0 +1,14 @@
+/* The rows of the Fields section, one above the other. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* A frame around the bare text area, as the Markdown editor draws one. */
+.bare {
+  border-radius: 4px;
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+  width: 240px;
+}

@@ -3,8 +3,7 @@ import SearchRoundedIcon from '../ui/icons/SearchRounded'
 import Box from '@mui/material/Box'
 import { Tag } from '../ui/Tag'
 import { IconButton } from '../ui/IconButton'
-import InputAdornment from '@mui/material/InputAdornment'
-import TextField from '@mui/material/TextField'
+import { Input } from '../ui/Input'
 import { useRef, useState } from 'react'
 import type { FocusEvent, KeyboardEvent, MouseEvent, RefObject } from 'react'
 
@@ -60,49 +59,40 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
     setOpened(null)
   }
   return <>
-    <TextField
-      fullWidth
-      inputRef={inputRef}
-      onChange={(event) => {
-        setOpened(null)
-        onChange(event.target.value)
-      }}
-      placeholder={placeholder}
-      ref={fieldRef}
-      slotProps={{
-        htmlInput: menu ? {
-          // A text field that opens the conditions menu; as a combobox its open state may be announced.
-          role: 'combobox',
-          'aria-controls': opened ? menu.id : undefined,
-          'aria-expanded': Boolean(opened),
-          'aria-haspopup': 'menu',
-          'aria-label': label,
-          readOnly,
-          onBlur: closeOnBlur,
-          onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
-            if (event.key === 'ArrowDown') {
-              event.preventDefault()
-              open(true)
-            } else if (event.key === 'Escape') setOpened(null)
-          },
-        } : { 'aria-label': label },
-        input: {
-          // Clicking the field, but not a tag in it, lists the conditions that can be added.
-          onClick: menu ? (event) => { if (!(event.target as Element).closest('[data-tag], button')) open(false) } : undefined,
-          startAdornment: <>
-            <InputAdornment position="start"><SearchRoundedIcon sx={{ color: 'text.secondary', fontSize: 18 }} /></InputAdornment>
-            {tags.length ? <Box aria-label={appliedLabel} role="group" sx={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 0.5, maxWidth: '100%', mr: 0.5, py: 0.5 }}>
+    {/* Clicking the field, but not a tag in it, lists the conditions that can be added. */}
+    <div onClick={menu ? (event) => { if (!(event.target as Element).closest('[data-tag], button')) open(false) } : undefined} ref={fieldRef}>
+      <Input
+        fill
+        ref={inputRef}
+        onChange={(event) => {
+          setOpened(null)
+          onChange(event.target.value)
+        }}
+        placeholder={placeholder}
+        // A text field that opens the conditions menu; as a combobox its open state may be announced.
+        role={menu ? 'combobox' : undefined}
+        aria-controls={menu && opened ? menu.id : undefined}
+        aria-expanded={menu ? Boolean(opened) : undefined}
+        aria-haspopup={menu ? 'menu' : undefined}
+        aria-label={label}
+        readOnly={menu ? readOnly : undefined}
+        onBlur={menu ? closeOnBlur : undefined}
+        onKeyDown={menu ? (event: KeyboardEvent<HTMLInputElement>) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault()
+            open(true)
+          } else if (event.key === 'Escape') setOpened(null)
+        } : undefined}
+        leading={<SearchRoundedIcon sx={{ color: 'text.secondary', fontSize: 18 }} />}
+        tags={tags.length ? <Box aria-label={appliedLabel} role="group" sx={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 0.5, maxWidth: '100%', mr: 0.5, py: 0.5 }}>
               {tags.map((tag) => tag.onRemove
                 ? <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} onRemove={tag.onRemove} removeLabel={tag.removeLabel ?? ''} tone="primary" />
                 : <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} />)}
             </Box> : null}
-          </>,
-          endAdornment: <InputAdornment position="end"><IconButton label={submitLabel} edge="end" type="submit" tooltip={submitTooltip}><KeyboardReturnRoundedIcon /></IconButton></InputAdornment>,
-          sx: { flexWrap: 'wrap', '& .MuiInputBase-input': { flex: 1, minWidth: 160, width: 'auto' } },
-        },
-      }}
-      value={value}
-    />
+        trailing={<IconButton label={submitLabel} edge="end" type="submit" tooltip={submitTooltip}><KeyboardReturnRoundedIcon /></IconButton>}
+        value={value}
+      />
+    </div>
     {menu ? <Menu modal={false} onOpenChange={(next) => { if (!next) setOpened(null) }} open={Boolean(opened)}>
       <MenuPopup anchor={fieldRef} finalFocus={inputRef} heading={menu.title} id={menu.id} initialFocus={opened?.keyboard} label={menu.label} width="anchor">
         {menu.options.map(({ kind, label: optionLabel }) => <MenuItem key={kind} onClick={() => {

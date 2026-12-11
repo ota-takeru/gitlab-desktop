@@ -10,7 +10,7 @@ Status: design proposal for the product UI. The existing theme and screens are a
 | The size or line height of a kind of text | `typeScale` and `typeLines` in `src/tokens.ts` |
 | Button height or padding | `src/ui/buttonLook.module.css`, with `compact` and `kind="quiet"` as the other sizes. At their default sizes, buttons, single-line fields and toggles are all 32px, so check them together. A compact button is 24px and a dense field 28px |
 | Field height or padding | `MuiOutlinedInput` in `src/theme.ts`, with `size="dense"` for toolbars. Screens do not reach into `.MuiInputBase-*` to re-size a field |
-| A list's search field or order pull-down | `components/ConditionSearchField` and `components/PillSelect` |
+| A list's search field or order pull-down | `components/ConditionSearchField`, and `appearance="pill"` of `Select` in `src/ui/Select.tsx` |
 | A line or frame | `hairline()`, `frame()` or `panelFrame()` from `components/hairline`, not `border` |
 | How a row aligns | `Row`, `Bar` and `firstLine` from `components/Row` and `components/rows` |
 | How a control meets a row's edge | `Bar` from `components/Row`, or `edgeRow` from `components/edges` on another row. A control in `src/ui` declares its `--edge-inset` in its CSS Module. For MUI's tabs, `src/theme.ts` declares it |

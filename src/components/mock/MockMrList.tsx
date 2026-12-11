@@ -7,7 +7,6 @@ import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
-import InputAdornment from '@mui/material/InputAdornment'
 import { NavList } from '../../ui/NavList'
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
@@ -15,7 +14,7 @@ import styles from './MockMrList.module.css'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import { Tab, Tabs } from '../../ui/Tabs'
-import TextField from '@mui/material/TextField'
+import { Input } from '../../ui/Input'
 import Typography from '@mui/material/Typography'
 
 import { Tag, type TagTone } from '../../ui/Tag'
@@ -102,23 +101,7 @@ export function MockMrList({
               <FilterListOutlinedIcon sx={{ fontSize: 18 }} />
             </IconButton>
         </Stack>
-        <TextField
-          fullWidth
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="タイトル・説明を検索"
-          value={query}
-          slotProps={{
-            htmlInput: { 'aria-label': 'タイトル・説明を検索' },
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 17 }} />
-                </InputAdornment>
-              ),
-            },
-          }}
-          sx={{ '& .MuiInputBase-root': { fontSize: 'body2.fontSize', minHeight: 36 } }}
-        />
+        <Input fill onChange={(event) => onQueryChange(event.target.value)} placeholder="タイトル・説明を検索" value={query} aria-label="タイトル・説明を検索" leading={<SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 17 }} />} />
         <Tabs
           label="Merge requestの状態"
           onValueChange={(value: MrFilter) => onFilterChange(value)}

@@ -80,20 +80,6 @@ declare module '@mui/material/Typography' {
   }
 }
 
-declare module '@mui/material/InputBase' {
-  interface InputBasePropsSizeOverrides {
-    /** 28px, for fields in a toolbar. */
-    dense: true
-  }
-}
-
-declare module '@mui/material/TextField' {
-  interface TextFieldPropsSizeOverrides {
-    /** 28px, for fields in a toolbar. */
-    dense: true
-  }
-}
-
 const forcedColors = '@media (forced-colors: active)'
 const selectedOutline = { outline: '2px solid Highlight', outlineOffset: -2 }
 

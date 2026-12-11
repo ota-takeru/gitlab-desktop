@@ -112,10 +112,15 @@ describe('MergeRequestList search filters', () => {
     })
     try {
       render(<MergeRequestList initialParams={{ state: 'opened' }} onOpenMergeRequest={vi.fn()} />)
-      // The menu takes the width of the field's outer box (the input's box, then the field around it).
-      const anchor = screen.getByRole('combobox', { name: /で検索$/u }).parentElement!.parentElement!
+      // The menu takes the width of the box around the field. Every box from the input up to the form reports the
+      // width, so the test does not depend on how many elements the field nests.
+      const input = screen.getByRole('combobox', { name: /で検索$/u })
       let width = 320
-      vi.spyOn(anchor, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, width, 32))
+      const boxes: HTMLElement[] = []
+      for (let box: HTMLElement | null = input; box && box.tagName !== 'FORM'; box = box.parentElement) {
+        boxes.push(box)
+        vi.spyOn(box, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, width, 32))
+      }
       openSearchOptions()
       // Base UI's positioner hands the anchor's width to the popup as --anchor-width, and the popup stays within the window.
       const popup = screen.getByRole('menu').parentElement!
@@ -125,7 +130,9 @@ describe('MergeRequestList search filters', () => {
       await waitFor(() => expect(positioner.style.getPropertyValue('--anchor-width')).toBe('320px'))
 
       width = 480
-      act(() => { for (const observer of observers.filter((item) => item.observed.includes(anchor))) observer.callback([{ target: anchor }]) })
+      act(() => {
+        for (const observer of observers) for (const target of observer.observed.filter((item) => boxes.includes(item as HTMLElement))) observer.callback([{ target }])
+      })
       await waitFor(() => expect(positioner.style.getPropertyValue('--anchor-width')).toBe('480px'))
     } finally {
       vi.unstubAllGlobals()

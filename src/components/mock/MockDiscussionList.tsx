@@ -15,7 +15,8 @@ import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
+import { Field } from '../../ui/Field'
+import { TextArea } from '../../ui/TextArea'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
@@ -285,19 +286,7 @@ function NoteEditor({
 }) {
   return (
     <Stack spacing={0.75}>
-      <TextField
-        autoFocus
-        error={error}
-        fullWidth
-        helperText={error ? 'コメントを入力してください' : undefined}
-        label={label}
-        multiline
-        minRows={2}
-        onChange={(event) => onChange(event.target.value)}
-        slotProps={{ htmlInput: { 'aria-label': label } }}
-        value={value}
-        sx={{ '& .MuiInputBase-root': { fontSize: 'body2.fontSize', lineHeight: 1.6, p: 1 } }}
-      />
+      <Field error={error} description={error ? 'コメントを入力してください' : undefined} label={label}><TextArea autoFocus fill minRows={2} onChange={(event) => onChange(event.target.value)} aria-label={label} value={value} /></Field>
       <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
         <Button aria-label="編集をキャンセル" onClick={onCancel} compact>キャンセル</Button>
         <Button aria-label="編集を保存" disabled={!value.trim()} onClick={onSave} kind="primary" compact>保存</Button>

@@ -13,8 +13,7 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { IconButton } from '../../ui/IconButton'
-import InputAdornment from '@mui/material/InputAdornment'
-import TextField from '@mui/material/TextField'
+import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
@@ -80,20 +79,7 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
         title={t('project.branches.title', { project: projectName })}
       >
         <Box component="form" onSubmit={(event) => { event.preventDefault(); setConditions({ page: 1, search: searchInput.trim() }) }}>
-          <TextField
-            fullWidth
-            inputRef={searchInputRef}
-            onChange={(event) => setConditions({ searchInput: event.target.value })}
-            placeholder={t('project.branches.searchPlaceholder')}
-            slotProps={{
-              htmlInput: { 'aria-label': t('project.branches.searchLabel') },
-              input: {
-                startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ color: 'text.secondary', fontSize: 18 }} /></InputAdornment>,
-                endAdornment: <InputAdornment position="end"><IconButton label={t('project.search.submit')} edge="end" type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton></InputAdornment>,
-              },
-            }}
-            value={searchInput}
-          />
+          <Input fill ref={searchInputRef} onChange={(event) => setConditions({ searchInput: event.target.value })} placeholder={t('project.branches.searchPlaceholder')} aria-label={t('project.branches.searchLabel')} leading={<SearchRoundedIcon sx={{ color: 'text.secondary', fontSize: 18 }} />} trailing={<IconButton label={t('project.search.submit')} edge="end" type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton>} value={searchInput} />
         </Box>
       </PaneHeader>
       <PaneStatus announcement={result.data && !result.previous ? t('project.branches.announcement', { count: result.data.length, page }) : null}>{result.data && !result.previous ? <>{t('project.status.fetched', { count: result.data.length })}{page > 1 || result.snapshot?.nextPage != null ? ` · ${t('project.status.page', { page })}` : ''}{freshness}</> : result.loading || result.previous ? t('project.branches.loading') : null}</PaneStatus>

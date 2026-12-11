@@ -3,17 +3,17 @@ import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
+import { Select, SelectItem } from '../../ui/Select'
+import styles from './LocalChanges.module.css'
 import { IconButton } from '../../ui/IconButton'
 import { MenuGroupLabel } from '../../ui/MenuGroupLabel'
-import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
+import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { PillSelect } from '../../components/PillSelect'
 import { RelativeTime } from '../../components/RelativeTime'
 import { delayedRevealSx } from '../../components/paneSx'
 import { shortSha } from '../../lib/format'
@@ -171,14 +171,14 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   // Local commits are offered alone only while the clone is on the MR's branch and has the MR head.
   const scopeKey = scope === 'all' ? 'all' : scope === 'uncommitted' ? 'uncommitted' : scope.commit
   const scopeOffered = !fromSha && (scope !== 'all' || Boolean(data?.containsMrHead && !otherBranch && listedCommits.length))
-  const scopeSelect = scopeOffered ? <PillSelect<string> inputProps={{ 'aria-label': t('review.local.scope.label') }} onChange={(event) => { const next = event.target.value; setScope(next === 'all' || next === 'uncommitted' ? next : { commit: next }) }} renderValue={(value) => value === 'all' ? t('review.local.scope.all') : value === 'uncommitted' ? t('review.local.scope.uncommitted') : `${shortSha(value)} ${listedCommits.find((commit) => commit.sha === value)?.title ?? ''}`} size="small" sx={{ flexShrink: 0, maxWidth: 320 }} value={scopeKey}>
-    <MenuItem value="all">{t('review.local.scope.all')}</MenuItem>
-    <MenuItem value="uncommitted">{t('review.local.scope.uncommitted')}</MenuItem>
+  const scopeSelect = scopeOffered ? <Select<string> appearance="pill" className={`${place.noShrink} ${styles.scope}`} label={t('review.local.scope.label')} onValueChange={(next) => { setScope(next === 'all' || next === 'uncommitted' ? next : { commit: next }) }} renderValue={(value) => value === 'all' ? t('review.local.scope.all') : value === 'uncommitted' ? t('review.local.scope.uncommitted') : `${shortSha(value)} ${listedCommits.find((commit) => commit.sha === value)?.title ?? ''}`} value={scopeKey}>
+    <SelectItem value="all">{t('review.local.scope.all')}</SelectItem>
+    <SelectItem value="uncommitted">{t('review.local.scope.uncommitted')}</SelectItem>
     {listedCommits.length ? <MenuGroupLabel>{t('review.local.scope.commits')}</MenuGroupLabel> : null}
-    {listedCommits.map((commit) => <MenuItem key={commit.sha} value={commit.sha}><Box component="span" sx={{ ...codeSx, mr: 1 }}>{shortSha(commit.sha)}</Box>{commit.title}</MenuItem>)}
+    {listedCommits.map((commit) => <SelectItem key={commit.sha} value={commit.sha}><Box component="span" sx={{ ...codeSx, mr: 1 }}>{shortSha(commit.sha)}</Box>{commit.title}</SelectItem>)}
     {/* A commit chosen before it left the branch stays named, so the field does not go blank. */}
-    {typeof scope === 'object' && !listedCommits.some((commit) => commit.sha === scope.commit) ? <MenuItem value={scope.commit}><Box component="span" sx={codeSx}>{shortSha(scope.commit)}</Box></MenuItem> : null}
-  </PillSelect> : null
+    {typeof scope === 'object' && !listedCommits.some((commit) => commit.sha === scope.commit) ? <SelectItem value={scope.commit}><Box component="span" sx={codeSx}>{shortSha(scope.commit)}</Box></SelectItem> : null}
+  </Select> : null
   // With diffs, this line is the diff's summary line, which stays in view while the files scroll.
   const lead = <>
     {scopeSelect}
@@ -244,7 +244,7 @@ function LinkRepository({ fieldRef, onLinked, projectId, projectPath, search, se
       <Typography color="textSecondary" variant="caption">{t('review.local.link.readOnly', { project: projectPath ?? t('review.local.link.thisProject') })}</Typography>
       {projectPath ? null : <Alert tone="warning">{t('review.local.link.noProjectPath')}</Alert>}
       <Row align="top" spacing={1}>
-        <TextField disabled={linking || !projectPath} fullWidth onChange={(event) => setPath(event.target.value)} inputRef={fieldRef} placeholder={'C:\\path\\to\\repository'} size="small" slotProps={{ htmlInput: { 'aria-label': t('review.local.link.folder'), spellCheck: false } }} value={path} />
+        <Input disabled={linking || !projectPath} fill onChange={(event) => setPath(event.target.value)} ref={fieldRef} placeholder={'C:\\path\\to\\repository'} aria-label={t('review.local.link.folder')} spellCheck={false} value={path} />
         <Button disabled={linking || !projectPath} onClick={() => void pick()} kind="secondary" className={place.noShrink}>{t('review.local.link.pick')}</Button>
         <Button disabled={linking || !projectPath || !path.trim()} kind="primary" className={place.noShrink} type="submit">{linking ? t('review.local.link.checking') : t('review.local.link.submit')}</Button>
       </Row>

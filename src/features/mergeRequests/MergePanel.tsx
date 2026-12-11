@@ -3,7 +3,8 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
+import { Field } from '../../ui/Field'
+import { TextArea } from '../../ui/TextArea'
 import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -111,7 +112,7 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
               : squashOption === 'never' ? t('mergeRequest.mergeDialog.squashNever')
                 : squashFixed ? t('mergeRequest.mergeDialog.squashRequested')
                   : project.error ? t('mergeRequest.mergeDialog.squashUnknown') : t('mergeRequest.mergeDialog.squashHint')}</Typography>
-          {editMessage ? <TextField disabled={busy} label={t('mergeRequest.mergeDialog.message')} minRows={2} multiline onChange={(event) => setMessage(event.target.value)} placeholder={t('mergeRequest.mergeDialog.messagePlaceholder')} size="small" value={message} /> : null}
+          {editMessage ? <Field label={t('mergeRequest.mergeDialog.message')}><TextArea disabled={busy} minRows={2} onChange={(event) => setMessage(event.target.value)} placeholder={t('mergeRequest.mergeDialog.messagePlaceholder')} value={message} /></Field> : null}
           <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
             {readiness.canAutoMerge ? <>
               <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(true)} kind="primary">{t('mergeRequest.mergeDialog.submitAuto')}</Button>

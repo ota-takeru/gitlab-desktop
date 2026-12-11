@@ -19,12 +19,12 @@ import overview from './OverviewPage.module.css'
 import CardContent from '@mui/material/CardContent'
 import { Tag } from '../ui/Tag'
 import { IconButton } from '../ui/IconButton'
-import InputAdornment from '@mui/material/InputAdornment'
 import styles from './MockApp.module.css'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import { Tab, Tabs } from '../ui/Tabs'
-import TextField from '@mui/material/TextField'
+import { Field } from '../ui/Field'
+import { Input } from '../ui/Input'
 import Typography from '@mui/material/Typography'
 import { useMemo, useState } from 'react'
 
@@ -496,7 +496,7 @@ function ProjectsView({ favoriteOverrides, onOpenProject, onToggleFavorite, proj
             <Typography component="h1" sx={{ fontSize: 24, fontWeight: 'fontWeightBold', letterSpacing: '-0.03em', mt: 0.5 }}>プロジェクトを選ぶ</Typography>
             <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize', mt: 0.5 }}>お気に入りと最近の活動から、レビュー対象を切り替えます。</Typography>
           </Box>
-          <TextField onChange={(event) => setProjectQuery(event.target.value)} placeholder="プロジェクトを検索" value={projectQuery} slotProps={{ htmlInput: { 'aria-label': 'プロジェクトを検索' }, input: { startAdornment: <InputAdornment position="start"><SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 18 }} /></InputAdornment> } }} sx={{ minWidth: 280, '& .MuiInputBase-root': { fontSize: 'body2.fontSize' } }} />
+          <Input onChange={(event) => setProjectQuery(event.target.value)} placeholder="プロジェクトを検索" value={projectQuery} aria-label="プロジェクトを検索" leading={<SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 18 }} />} />
         </Stack>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <Tag label={`${projects.length} projects`} />
@@ -557,7 +557,7 @@ function HistoricalSearchView({ historicalFilter, historicalQuery, onFilterChang
         </Box>
         <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.5 }}>
           <Stack spacing={1.25}>
-            <TextField fullWidth onChange={(event) => onQueryChange(event.target.value)} placeholder="例: キャッシュ、接続、検索…" value={historicalQuery} slotProps={{ htmlInput: { 'aria-label': '過去のMRをタイトル・説明で検索' }, input: { startAdornment: <InputAdornment position="start"><SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 19 }} /></InputAdornment> } }} />
+            <Input fill onChange={(event) => onQueryChange(event.target.value)} placeholder="例: キャッシュ、接続、検索…" value={historicalQuery} aria-label="過去のMRをタイトル・説明で検索" leading={<SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 19 }} />} />
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
               <Tabs label="過去MRの状態" onValueChange={(value: HistoricalFilter) => onFilterChange(value)} value={historicalFilter}>
                 {tabs.map(({ key, label }) => <Tab key={key} label={label} value={key} />)}
@@ -613,7 +613,7 @@ function MockCatalogView({ onBackToReview }: { onBackToReview: () => void }) {
           <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>
             <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>入力の状態</Typography>
             <Stack spacing={0.8} sx={{ mt: 1.25 }}>
-              <TextField disabled label="未接続" placeholder="GitLab接続後に利用" size="small" />
+              <Field label="未接続"><Input disabled placeholder="GitLab接続後に利用" /></Field>
               <Button disabled icon={<AddOutlinedIcon />} kind="primary">コメントを投稿</Button>
             </Stack>
           </Paper>

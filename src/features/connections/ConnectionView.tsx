@@ -12,7 +12,8 @@ import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import Divider from '@mui/material/Divider'
 import { Radio, RadioGroup } from '../../ui/Radio'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
+import { Field } from '../../ui/Field'
+import { Input } from '../../ui/Input'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
@@ -184,16 +185,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             {tokenFormOpen ? <Stack component="form" noValidate onSubmit={(event) => { event.preventDefault(); void handleTokenRefresh() }} spacing={1.5}>
               <Typography color="textSecondary" variant="body2">{t('connection.token.updateDescription', { username: session.user.username })}</Typography>
               {validation ? <Alert onClose={() => setValidation(null)} tone="warning">{validation}</Alert> : null}
-              <TextField
-                autoComplete="off"
-                autoFocus
-                fullWidth
-                helperText={t('connection.token.scopeHint')}
-                label={t('connection.token.newLabel')}
-                onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }}
-                type="password"
-                value={token}
-              />
+              <Field description={t('connection.token.scopeHint')} label={t('connection.token.newLabel')}><Input autoComplete="off" autoFocus fill onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /></Field>
               {tokenPageLink(session.instanceUrl)}
               <Row spacing={1} sx={{ justifyContent: 'flex-end' }}>
                 <Button disabled={status === 'checking'} onClick={() => { setToken(''); setPatUnsafe(false); setValidation(null); setTokenFormOpen(false) }}>{t('connection.cancel')}</Button>
@@ -247,22 +239,8 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             <Typography color="textSecondary" variant="caption">{t('connection.glab.hint')}</Typography>
             <Divider />
             <Typography sx={{ fontWeight: 600 }} variant="body2">{t('connection.connect.withToken')}</Typography>
-            <TextField
-              fullWidth
-              helperText={t('connection.connect.urlHint')}
-              label={t('connection.connect.urlLabel')}
-              onChange={(event) => setUrl(event.target.value)}
-              value={url}
-            />
-            <TextField
-              fullWidth
-              autoComplete="off"
-              helperText={t('connection.token.scopeHint')}
-              label={t('connection.token.label')}
-              onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }}
-              type="password"
-              value={token}
-            />
+            <Field description={t('connection.connect.urlHint')} label={t('connection.connect.urlLabel')}><Input fill onChange={(event) => setUrl(event.target.value)} value={url} /></Field>
+            <Field description={t('connection.token.scopeHint')} label={t('connection.token.label')}><Input fill autoComplete="off" onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /></Field>
             {tokenPageLink(url)}
             <Typography color="textSecondary" variant="caption">{t('connection.connect.storage')}</Typography>
             <Stack direction={{ xs: 'column-reverse', sm: 'row' }} spacing={1} sx={{ justifyContent: 'flex-end' }}>

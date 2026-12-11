@@ -2,7 +2,8 @@ import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
+import { Field } from '../../ui/Field'
+import { TextArea } from '../../ui/TextArea'
 import Typography from '@mui/material/Typography'
 import { useMemo, useState } from 'react'
 
@@ -113,7 +114,7 @@ export function ApplySuggestionDialog({ count, headSha, onApply, onClose }: { co
     <DialogBody>
       <Stack spacing={2}>
         <Typography color="textSecondary" variant="body2">{t(count > 1 ? 'review.suggestion.dialog.descriptionBatch' : 'review.suggestion.dialog.description', { sha: shortSha(headSha) })}</Typography>
-        <TextField disabled={applying} label={t('review.suggestion.dialog.message')} minRows={2} multiline onChange={(event) => setMessage(event.target.value)} placeholder={t('review.suggestion.dialog.messagePlaceholder')} size="small" value={message} />
+        <Field label={t('review.suggestion.dialog.message')}><TextArea disabled={applying} minRows={2} onChange={(event) => setMessage(event.target.value)} placeholder={t('review.suggestion.dialog.messagePlaceholder')} value={message} /></Field>
       </Stack>
     </DialogBody>
     <DialogActions>

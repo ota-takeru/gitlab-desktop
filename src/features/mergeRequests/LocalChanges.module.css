@@ -1,0 +1,4 @@
+/* The scope of the local changes: wide enough for a short SHA and the start of a commit title. */
+.scope {
+  max-width: 320px;
+}
