@@ -1,0 +1,12 @@
+/* A card of the overview that opens its page: the whole card. */
+.open {
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  text-align: inherit;
+  width: 100%;
+}
+
+.open:hover {
+  background-color: var(--hover);
+}

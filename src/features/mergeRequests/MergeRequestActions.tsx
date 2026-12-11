@@ -6,7 +6,8 @@ import WarningAmberRoundedIcon from '../../ui/icons/WarningAmberRounded'
 import Alert from '@mui/material/Alert'
 import Autocomplete from '@mui/material/Autocomplete'
 import { Button } from '../../ui/Button'
-import ButtonBase from '@mui/material/ButtonBase'
+import { Pressable } from '../../ui/Pressable'
+import styles from './MergeRequestActions.module.css'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
@@ -215,7 +216,7 @@ export function MergeStatusText({ mergeRequest, onOpen }: { mergeRequest: MergeR
   const readiness = mergeReadiness(mergeRequest)
   const icon = readiness.tone === 'success' ? <CheckCircleOutlineRoundedIcon fontSize="inherit" /> : readiness.tone === 'warning' ? <WarningAmberRoundedIcon fontSize="inherit" /> : <InfoOutlinedIcon fontSize="inherit" />
   // The icon tells mergeable, blocked and waiting apart at a glance; the reason is the tooltip, and the panel says what to do.
-  return <ButtonBase aria-label={readiness.summary} onClick={onOpen} sx={{ borderRadius: 1 }}><StateIcon icon={icon} label={readiness.summary} tone={readiness.tone === 'success' ? 'success' : readiness.tone === 'warning' ? 'warning' : 'neutral'} /></ButtonBase>
+  return <Pressable aria-label={readiness.summary} className={styles.readiness} onClick={onOpen}><StateIcon icon={icon} label={readiness.summary} tone={readiness.tone === 'success' ? 'success' : readiness.tone === 'warning' ? 'warning' : 'neutral'} /></Pressable>
 }
 
 function TitleDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: boolean; mergeRequest: MergeRequest; onClose: () => void; onSave: (title: string, expectedTitle: string) => Promise<boolean> }) {

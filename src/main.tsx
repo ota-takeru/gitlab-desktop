@@ -4,7 +4,7 @@ import './lib/renderAuditDev'
 import { localeReady } from './i18n/boot'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ThemeProvider } from '@mui/material/styles'
+import { StyledEngineProvider, ThemeProvider } from '@mui/material/styles'
 
 import App from './App'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
@@ -40,11 +40,17 @@ void localeReady.then(() => createRoot(rootElement, {
   onUncaughtError: ignoreReactError,
 }).render(
   <StrictMode>
-    {/* The root error screen sits outside App's theme, so it reads the saved appearance itself. */}
-    <ThemeProvider theme={createAppTheme(resolveColorMode(readColorPreference()), currentLocale())}>
-      <AppErrorBoundary>
-        <App />
-      </AppErrorBoundary>
-    </ThemeProvider>
+    {/*
+      MUI's styles go first in the head, so a CSS module's class outranks MUI's own styles of the same weight, such as
+      ButtonBase's margin: 0, while the src/ui components still have MUI inside (D4 of docs/base-ui-migration.md).
+    */}
+    <StyledEngineProvider injectFirst>
+      {/* The root error screen sits outside App's theme, so it reads the saved appearance itself. */}
+      <ThemeProvider theme={createAppTheme(resolveColorMode(readColorPreference()), currentLocale())}>
+        <AppErrorBoundary>
+          <App />
+        </AppErrorBoundary>
+      </ThemeProvider>
+    </StyledEngineProvider>
   </StrictMode>,
 ))

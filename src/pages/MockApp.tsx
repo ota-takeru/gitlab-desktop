@@ -13,7 +13,8 @@ import Box from '@mui/material/Box'
 import MuiButton from '@mui/material/Button'
 import { Button } from '../ui/Button'
 import Card from '@mui/material/Card'
-import CardActionArea from '@mui/material/CardActionArea'
+import { Pressable } from '../ui/Pressable'
+import overview from './OverviewPage.module.css'
 import CardContent from '@mui/material/CardContent'
 import Chip from '@mui/material/Chip'
 import { IconButton } from '../ui/IconButton'
@@ -509,7 +510,7 @@ function ProjectsView({ favoriteOverrides, onOpenProject, onToggleFavorite, proj
             const openMrCount = mockMergeRequests.filter((mergeRequest) => mergeRequest.projectId === project.id && mergeRequest.state === 'open').length
             return (
               <Card component="article" key={project.id} sx={{ position: 'relative' }} variant="outlined">
-                <CardActionArea onClick={() => onOpenProject(project.id)} sx={{ height: '100%' }}>
+                <Pressable className={overview.open} onClick={() => onOpenProject(project.id)}>
                   <CardContent sx={{ p: 2 }}>
                     <Stack spacing={1.3}>
                       <Stack direction="row" sx={{ alignItems: 'start' }}>
@@ -528,7 +529,7 @@ function ProjectsView({ favoriteOverrides, onOpenProject, onToggleFavorite, proj
                       </Stack>
                     </Stack>
                   </CardContent>
-                </CardActionArea>
+                </Pressable>
                 <Box sx={{ position: 'absolute', right: 9, top: 9, zIndex: 1 }}><IconButton label={favorite ? `${project.name}をお気に入りから外す` : `${project.name}をお気に入りに追加`} onClick={() => onToggleFavorite(project.id)} tooltip={favorite ? 'お気に入りを外す' : 'お気に入りに追加'}>
                     {favorite ? <FavoriteOutlinedIcon color="warning" sx={{ fontSize: 18 }} /> : <FavoriteBorderOutlinedIcon sx={{ fontSize: 18 }} />}
                   </IconButton></Box>

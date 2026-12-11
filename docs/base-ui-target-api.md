@@ -22,9 +22,9 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | # | `src/ui` component | Replaces | Built on | Props |
 |---|---|---|---|---|
 | 1 | `Button` | Button without `href` | Base UI `Button` | `kind?` (see "Buttons", default `plain`), `danger?`, `compact?`, `pressed?`, `icon?` (was `startIcon`), `endIcon?`, `type?: 'button' \| 'submit'`, `form?`, `disabled?`, `onClick?`, `autoFocus?`, `children` |
-| 2 | `ButtonLink` | Button with `href`, Link with `href` | Base UI `Button` with `render={<a/>}` and `nativeButton={false}` | `href`, `kind?`, `icon?`, `external?` (adds `target="_blank" rel="noopener noreferrer"`), `children` |
+| 2 | `ButtonLink` | Button with `href` | Base UI `Button` with `render={<a/>}` and `nativeButton={false}` | `href`, `kind?`, `icon?`, `external?` (adds `target="_blank" rel="noopener noreferrer"`), `children` |
 | 3 | `IconButton` | IconButton | Base UI `Button` | `label` (required, becomes `aria-label`), `children` (the icon), `tooltip?: ReactNode \| true`, `tone?: 'primary'`, `pressed?`, `edge?: 'start' \| 'end'` (pulls the button out by its own inset, toward that end of a field's adornment, as MUI's `edge` does), `compact?` (24 px), `floating?`, `fileInput?`, `type?`, `disabled?`, `onClick?`, `onMouseDown?`. Declares `--edge-inset` for `edgeRow`, whether or not `edge` is set |
-| 4 | `TextLink` | Link with `component="button"` | Own: a `<button>` that looks like a text link | `onClick`, `title?`, `tone?: 'inherit'`, `children`. Underlined on hover |
+| 4 | `TextLink` | Link with `component="button"`, Link with `href` inside text | Own: a `<button>` that looks like a text link, or an `<a>` with `href` | `onClick?`, `href?`, `external?`, `title?`, `tone?: 'inherit'`, `noWrap?`, `children`. Underlined on hover |
 | 5 | `Pressable` | ButtonBase, CardActionArea | Base UI `Button` | `onClick`, `disabled?`, `focusableWhenDisabled?`, pointer and key events, `children`. A pressable area with no look. `ListRow` is built on it |
 | 6 | `Tag` | Static Chip, `LabelChip`, `StatusPill` | Own | `label`, `icon?`, `tone?: 'neutral' \| 'primary' \| 'success' \| 'warning' \| 'error'`, `filled?`, `mono?`, `onClick?`, `onRemove?`, `removeLabel?` (required with `onRemove`), `disabled?` |
 | 7 | `CountBadge` | Chip with `color="primary"` showing a count | Own | `count`, `label` (becomes `aria-label`), `icon?` |
@@ -56,6 +56,9 @@ Notes on the components:
 - `IconButton`: `tooltip={true}` shows the label as the tooltip. The prop replaces the 35 Tooltips that wrap an IconButton.
 - `IconButton` `compact`: for a caption row or a tab. With `compact`, an icon that inherits the font size is 16 px.
 - `IconButton` `floating`: raised over the content beneath it, with a frame and a shadow. It cannot be combined with `compact`.
+- `TextLink` `href`: a link inside text, such as a user's name, is an `<a>`. `ButtonLink` is for a link that looks like a button.
+- `TextLink` `noWrap`: keeps the text on one line, cut with an ellipsis.
+- `Pressable`: it has no look of its own, so its `className` gives the area's look (padding, hover, frame) as well as its layout. The rule that `className` is for layout only applies to the components that have a look.
 - `IconButton` `fileInput`: the props of a hidden file input; the button then opens the file picker. With `fileInput`, the button renders as a `<label>` through `render={<label/>}` and `nativeButton={false}`. It then takes no `type`.
 - `ToggleGroup`: one value only, as every current use is `exclusive`. The component ignores MUI's `null` on a second click. `s2-actions-calls` checks that no caller relies on that `null`.
 - `Alert`: `live` defaults to `assertive`, as MUI's `role="alert"` does. The one Alert with `role="status"` becomes `polite`.

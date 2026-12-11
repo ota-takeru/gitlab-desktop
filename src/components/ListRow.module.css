@@ -1,0 +1,36 @@
+/* The open button of a list row (ListRow.tsx): the whole row, with the row's padding and its hover and states. */
+.open {
+  align-items: flex-start; /* row-exempt: the leading mark sits on the first line, in a box as tall as that line */
+  background-color: transparent;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-start;
+  padding: 8px 16px;
+  text-align: left;
+  transition: background-color 100ms;
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open {
+    transition: none;
+  }
+}
+
+.open:hover,
+.previewing {
+  background-color: var(--hover);
+}
+
+.selected,
+.selected:hover {
+  background-color: var(--selected);
+}
+
+.open:focus-visible {
+  outline-offset: -2px;
+}
+
+.open:disabled {
+  opacity: 0.6;
+}

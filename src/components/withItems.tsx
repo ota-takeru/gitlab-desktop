@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import Link from '@mui/material/Link'
+import { TextLink } from '../ui/TextLink'
 import Typography from '@mui/material/Typography'
 
 import { translate } from '../i18n/i18n'
@@ -16,7 +16,7 @@ export function withItems(message: string | undefined, items: CloseItem[] | unde
     <Box aria-label={translate('common.closeProtection.unsentScreens')} component="ul" sx={{ m: 0, mt: 1, pl: 2.5 }}>
       {items.map(({ detail, name, target }) => <Box component="li" key={name}>
         {onOpen && target
-          ? <Link component="button" noWrap onClick={() => onOpen(target)} sx={{ display: 'block', maxWidth: '100%', textAlign: 'left' }} title={name} type="button" underline="hover" variant="body2">{name}</Link>
+          ? <Typography component="div" variant="body2"><TextLink noWrap onClick={() => onOpen(target)} title={name}>{name}</TextLink></Typography>
           : <Typography noWrap title={name} variant="body2">{name}</Typography>}
         {detail ? <Typography color="textSecondary" component="div" variant="caption">{detail}</Typography> : null}
       </Box>)}

@@ -5,7 +5,8 @@ import TimelineOutlinedIcon from '../ui/icons/TimelineOutlined'
 import Box from '@mui/material/Box'
 import { ButtonLink } from '../ui/ButtonLink'
 import Card from '@mui/material/Card'
-import CardActionArea from '@mui/material/CardActionArea'
+import { Pressable } from '../ui/Pressable'
+import styles from './OverviewPage.module.css'
 import CardContent from '@mui/material/CardContent'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -85,7 +86,7 @@ export function OverviewPage({ onPageChange }: OverviewPageProps) {
         >
           {modules.map(({ description, icon: Icon, key, title }) => (
             <Card key={key}>
-              <CardActionArea onClick={() => onPageChange(key)} sx={{ height: '100%' }}>
+              <Pressable className={styles.open} onClick={() => onPageChange(key)}>
                 <CardContent sx={{ p: 2.25 }}>
                   <Stack spacing={2}>
                     <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
@@ -115,7 +116,7 @@ export function OverviewPage({ onPageChange }: OverviewPageProps) {
                     </Stack>
                   </Stack>
                 </CardContent>
-              </CardActionArea>
+              </Pressable>
             </Card>
           ))}
         </Box>

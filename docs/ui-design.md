@@ -36,6 +36,7 @@ Screens outside `src/ui` keep MUI and `sx`, and follow the table above, until a 
 - A caller gives the colour of a line from `hairline()`, `frame()` or `panelFrame()` as a tone of the tokens, such as `{ tone: 'strong' }`, not as a colour value.
 - The UI catalog's section "Style helpers (CSS Modules)" shows each of the style helpers above but `fadeIn` and `contentFadeIn`. A screenshot cannot show their fades, so the section leaves them out.
 - `edgeRow` finds a frameless control by its `data-frameless` attribute. It pulls that control out by the control's own `--edge-inset`. So every frameless control in `src/ui` carries `data-frameless` and declares `--edge-inset`. The text button, the icon button and the tabs are such controls.
+- MUI's styles are injected first in the head (`StyledEngineProvider injectFirst` in `src/main.tsx`). So a module's class outranks MUI's own styles of the same weight, such as the `margin: 0` of MUI's ButtonBase.
 - A component's selectors stay inside its own module. A module does not reach into MUI's classes (`.Mui…`) or into another component's classes.
 - A caller's `className` sets only what [Target API of src/ui](base-ui-target-api.md) allows. Colours, text, sizes and lines stay in the component.
 - `npm run design:guard` rejects raw colours in every file, CSS included. It also checks CSS against the rules in `scripts/design-guard-css.mjs`. These are the same rules as for `sx`. They cover type, radii, spacing, line heights, heights, borders, negative side margins, icon sizes and row alignment.

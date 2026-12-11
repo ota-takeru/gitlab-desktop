@@ -1,9 +1,9 @@
 import Box from '@mui/material/Box'
-import ButtonBase from '@mui/material/ButtonBase'
 import type { ReactNode } from 'react'
-import { hairline } from './hairline'
-import { paneGutter } from './paneSx'
-import { alignTop, firstLine } from './rows'
+import { hairline } from '../ui/lines'
+import { Pressable } from '../ui/Pressable'
+import styles from './ListRow.module.css'
+import { firstLine } from './rows'
 import { Row } from './Row'
 
 interface ListRowProps {
@@ -37,6 +37,8 @@ interface ListRowProps {
  * One row of a list pane. The whole row opens the item; trailing actions sit
  * outside the open button so they never trigger navigation.
  */
+const rowLine = hairline('bottom', { position: false })
+
 export function ListRow({ selected = false, disabled = false, onOpen, children, actions, stickyActions, onPreview, onFocus, previewing = false, leading, ariaLabel, mrId, reserveActionsSpace = true }: ListRowProps) {
   const reserve = reserveActionsSpace && Boolean(actions || stickyActions)
   return (
@@ -54,7 +56,7 @@ export function ListRow({ selected = false, disabled = false, onOpen, children, 
         '&::after': previewing ? { border: 1, borderColor: 'text.secondary', borderRadius: 1, borderStyle: 'dashed', content: '""', inset: 2, pointerEvents: 'none', position: 'absolute' } : undefined,
       }}
     >
-      <ButtonBase
+      <Pressable
         aria-current={selected ? 'true' : undefined}
         aria-label={ariaLabel}
         data-list-row="true"
@@ -67,27 +69,11 @@ export function ListRow({ selected = false, disabled = false, onOpen, children, 
         // A button opens on the release of Space, so both halves of the key press are taken.
         onKeyDown={onPreview ? (event) => { if (event.key === ' ') { event.preventDefault(); onPreview() } } : undefined}
         onKeyUp={onPreview ? (event) => { if (event.key === ' ') event.preventDefault() } : undefined}
-        sx={{
-          ...alignTop,
-          bgcolor: selected ? 'surface.selected' : previewing ? 'action.hover' : 'transparent',
-          ...hairline('bottom', { position: false }),
-          display: 'flex',
-          gap: 1,
-          justifyContent: 'flex-start',
-          px: paneGutter,
-          py: 1,
-          textAlign: 'left',
-          transition: 'background-color 100ms',
-          width: '100%',
-          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-          '&:hover': { bgcolor: selected ? 'surface.selected' : 'action.hover' },
-          '&:focus-visible': { outlineOffset: -2 },
-          '&.Mui-disabled': { opacity: 0.6 },
-        }}
+        className={[styles.open, rowLine, selected ? styles.selected : previewing ? styles.previewing : ''].join(' ')}
       >
         {leading ? <Box sx={firstLine('caption')}>{leading}</Box> : null}
         <Box sx={{ flex: 1, minWidth: 0, pr: reserve ? ACTIONS_SPACE : 0 }}>{children}</Box>
-      </ButtonBase>
+      </Pressable>
       {actions || stickyActions ? (
         <Row className="list-row-actions" sx={{ border: 1, borderColor: 'transparent', borderRadius: 1, bottom: 6, position: 'absolute', right: 8 }}>
           {/* Hidden by width rather than display, so keyboard focus can still reach them. */}
