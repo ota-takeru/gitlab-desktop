@@ -1,0 +1,34 @@
+/* The switches, the clear button and the order under the search field; they wrap when narrow. */
+.switches {
+  flex-wrap: wrap;
+  margin-top: 8px;
+  row-gap: 4px;
+}
+
+.order {
+  gap: 4px;
+}
+
+/* Favourite and recent projects above the list. */
+.shortcuts {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 8px;
+  padding-block: 8px;
+}
+
+/* A group's label sits on the first row of its chips. */
+.groupLabel {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  min-height: 24px;
+  min-width: 32px;
+}
+
+.chips {
+  flex-wrap: wrap;
+  gap: 4px;
+}

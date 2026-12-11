@@ -3,7 +3,6 @@ import FolderOutlinedIcon from '../../ui/icons/FolderOutlined'
 import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import LinkRoundedIcon from '../../ui/icons/LinkRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
-import Box from '@mui/material/Box'
 import { Breadcrumbs } from '../../ui/Breadcrumbs'
 import place from '../../ui/place.module.css'
 import { Button } from '../../ui/Button'
@@ -11,15 +10,14 @@ import { ButtonLink } from '../../ui/ButtonLink'
 import { IconButton } from '../../ui/IconButton'
 import { TextLink } from '../../ui/TextLink'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { useMemo, useState, type ReactNode } from 'react'
 
-import { hairline } from '../../components/hairline'
+import { hairline } from '../../ui/lines'
+import { paneResults } from '../../ui/pane'
 import { ListRow } from '../../components/ListRow'
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { moveListRowFocus } from '../../components/listRowFocus'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
-import { paneResultsSx } from '../../components/paneSx'
 import { Pager } from '../../components/Pager'
 import { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
@@ -35,6 +33,9 @@ import { FullFileView } from '../mergeRequests/FullFileView'
 import { ProjectFetchAlerts } from './ProjectFetchAlerts'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { Row } from '../../components/Row'
+import styles from './CodeBrowser.module.css'
+import layout from './layout.module.css'
+import text from './text.module.css'
 
 /** Where the code browser is: a branch (none for the default one), a folder, and the file open in it. */
 export interface CodeLocation {
@@ -86,23 +87,23 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   const canBlame = Boolean(file && blameSha && blob.data)
 
   return (
-    <Box component="section" sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
+    <section className={layout.screen}>
       <PaneHeader
         actions={<>{onShowHistory && (file || path) ? <Button onClick={() => onShowHistory(file?.path ?? path)}>{t(file ? 'project.history.ofFile' : 'project.history.ofFolder')}</Button> : null}{canBlame ? <Button kind="secondary" pressed={blameOpen} onClick={() => setBlameOpen((value) => !value)}>{t('review.diff.blame')}</Button> : null}<Tooltip content={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={shown.loading || shown.refreshing} onClick={shown.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip></>}
         navigation={navigation}
         title={t('project.code.title', { project: projectName })}
       >
-        <Row spacing={1} sx={{ minWidth: 0 }}>
+        <Row className={place.shrinkable} spacing={1}>
           <BranchSelect branches={branches.data} onChange={(next) => onNavigate({ path: '', ...(next ? { ref: next } : {}) })} value={ref} />
           <Breadcrumbs label={t('project.code.location')} className={place.shrinkable} maxItems={6}>
-            {segments.length || file ? <TextLink onClick={() => openFolder('')}>{projectName}</TextLink> : <Typography color="textPrimary" variant="body2">{projectName}</Typography>}
+            {segments.length || file ? <TextLink onClick={() => openFolder('')}>{projectName}</TextLink> : <p className={`${text.body2} ${text.ink}`}>{projectName}</p>}
             {segments.map((segment, index) => {
               const folder = segments.slice(0, index + 1).join('/')
               return index < segments.length - 1 || file
                 ? <TextLink key={folder} onClick={() => openFolder(folder)}>{segment}</TextLink>
-                : <Typography color="textPrimary" key={folder} variant="body2">{segment}</Typography>
+                : <p className={`${text.body2} ${text.ink}`} key={folder}>{segment}</p>
             })}
-            {file ? <Typography color="textPrimary" sx={{ fontFamily: 'code.fontFamily' }} variant="body2">{file.path.split('/').at(-1)}</Typography> : null}
+            {file ? <p className={`${text.body2} ${text.ink} ${text.code}`}>{file.path.split('/').at(-1)}</p> : null}
           </Breadcrumbs>
         </Row>
       </PaneHeader>
@@ -111,13 +112,13 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
           ? <>{file.path}{freshness}</>
           : tree.data && !tree.previous ? <>{t('project.code.count', { count: entries.length })}{page > 1 || tree.snapshot?.nextPage != null ? ` · ${t('project.status.page', { page })}` : ''}{freshness}</> : tree.loading || tree.previous ? t('project.code.loading') : null}
       </PaneStatus>
-      <Box aria-busy={!file && tree.previous} sx={paneResultsSx(!file && tree.previous)}>
+      <div aria-busy={!file && tree.previous} className={paneResults(!file && tree.previous)}>
         <ProjectFetchAlerts error={shown.error} failed={shown.error ? errorMessage(shown.error, Boolean(file), path) : ''} hasData={Boolean(shown.data)} onRetry={shown.refresh} refreshFailed={t('project.code.refreshFailed', { message: shown.error?.message ?? '' })} />
         {file
           ? shown.error && !shown.data ? null : <>
             {historyStart ? <LineHistoryView closeLabel={t('review.history.closeFile')} key={JSON.stringify(historyStart)} onClose={() => setHistory(null)} onRestart={(start) => setHistory({ fileKey, start })} projectId={projectId} projectUrl={projectUrl} sessionId={session.id} start={historyStart} /> : null}
             {/* The file stays mounted under the history, so closing it keeps its place. */}
-            <Box sx={historyStart ? { display: 'none' } : undefined}>
+            <div className={historyStart ? styles.hidden : undefined}>
               <MarkdownLinkProvider instanceUrl={session.instanceUrl} projectUrl={projectUrl} repository={markdownRepository} sessionId={session.id}>
                 {canBlame && blameSha
                   ? <BlameProvider enabled={blameOpen} key={`${blameSha}:${file.path}`} newPath={file.path} oldPath={file.path} onHistory={(start) => setHistory({ fileKey, start })} projectId={projectId} projectUrl={projectUrl} sessionId={session.id} sha={blameSha}>
@@ -125,29 +126,29 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
                   </BlameProvider>
                   : <FullFileView key={`${file.path}:${file.sha}`} content={blob.data?.content} language={languageForPath(file.path)} loading={blob.loading} path={file.path} />}
               </MarkdownLinkProvider>
-            </Box>
+            </div>
           </>
           : <>
             {tree.data && entries.length === 0 && !path ? <PaneEmpty description={t('project.code.empty.description')} icon={<FolderOutlinedIcon fontSize="inherit" />} title={t('project.code.empty.title')} /> : null}
-            {tree.data && (entries.length || path) ? <Box aria-label={t('project.code.label')} component="ul" onKeyDown={moveListRowFocus} sx={{ m: 0, p: 0 }}>
-              {path ? <ListRow ariaLabel={t('project.code.parentFolder')} leading={<ArrowUpwardRoundedIcon sx={{ color: 'text.secondary', fontSize: 16 }} />} onOpen={() => openFolder(segments.slice(0, -1).join('/'))}><Typography variant="body2">..</Typography></ListRow> : null}
+            {tree.data && (entries.length || path) ? <ul aria-label={t('project.code.label')} className={layout.list} onKeyDown={moveListRowFocus}>
+              {path ? <ListRow ariaLabel={t('project.code.parentFolder')} leading={<ArrowUpwardRoundedIcon className={layout.rowIcon} />} onOpen={() => openFolder(segments.slice(0, -1).join('/'))}><p className={text.body2}>..</p></ListRow> : null}
               {entries.map((entry) => <TreeRow entry={entry} key={entry.path} onOpenFile={() => onNavigate({ file: { path: entry.path, sha: entry.id }, path, ref })} onOpenFolder={() => openFolder(entry.path)} />)}
-            </Box> : null}
+            </ul> : null}
           </>}
-      </Box>
-      {!file && tree.data && (page > 1 || tree.snapshot?.nextPage != null) ? <Box sx={{ ...hairline('top'), px: 1, py: 0.5 }}><Pager disabled={tree.refreshing} hasNext={tree.snapshot?.nextPage != null} hasPrevious={page > 1} onNext={() => setPaging({ folderKey, page: tree.snapshot!.nextPage! })} onPrevious={() => setPaging({ folderKey, page: Math.max(1, page - 1) })} page={page} /></Box> : null}
-    </Box>
+      </div>
+      {!file && tree.data && (page > 1 || tree.snapshot?.nextPage != null) ? <div className={`${hairline('top')} ${layout.pager}`}><Pager disabled={tree.refreshing} hasNext={tree.snapshot?.nextPage != null} hasPrevious={page > 1} onNext={() => setPaging({ folderKey, page: tree.snapshot!.nextPage! })} onPrevious={() => setPaging({ folderKey, page: Math.max(1, page - 1) })} page={page} /></div> : null}
+    </section>
   )
 }
 
 function TreeRow({ entry, onOpenFile, onOpenFolder }: { entry: TreeEntry; onOpenFile: () => void; onOpenFolder: () => void }) {
   const t = useT()
-  const icon = entry.type === 'tree' ? <FolderOutlinedIcon sx={{ color: 'place.projects', fontSize: 16 }} /> : entry.type === 'commit' ? <LinkRoundedIcon sx={{ color: 'text.secondary', fontSize: 16 }} /> : <InsertDriveFileOutlinedIcon sx={{ color: 'text.secondary', fontSize: 16 }} />
+  const icon = entry.type === 'tree' ? <FolderOutlinedIcon className={`${layout.rowIcon} ${layout.placeIcon}`} /> : entry.type === 'commit' ? <LinkRoundedIcon className={layout.rowIcon} /> : <InsertDriveFileOutlinedIcon className={layout.rowIcon} />
   // A submodule points at another repository, so it has nothing to open here.
   return <ListRow disabled={entry.type === 'commit'} leading={icon} onOpen={entry.type === 'tree' ? onOpenFolder : onOpenFile}>
-    <Row spacing={1} sx={{ minWidth: 0 }}>
-      <Typography noWrap sx={{ fontFamily: 'code.fontFamily', minWidth: 0 }} variant="body2">{entry.name}</Typography>
-      {entry.type === 'commit' ? <Typography color="textSecondary" variant="caption">{t('project.code.submodule')}</Typography> : null}
+    <Row className={place.shrinkable} spacing={1}>
+      <p className={`${text.body2} ${text.code} ${text.truncate} ${place.shrinkable}`}>{entry.name}</p>
+      {entry.type === 'commit' ? <span className={`${text.caption} ${text.muted}`}>{t('project.code.submodule')}</span> : null}
     </Row>
   </ListRow>
 }
