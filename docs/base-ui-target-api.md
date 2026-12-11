@@ -133,7 +133,7 @@ Three props combine with `kind`:
 - `compact` replaces `size="dense"`. It makes the button 24 px, for buttons in a caption row.
 - `pressed` replaces `aria-pressed` and the switch between `contained` and `outlined`. It sets `aria-pressed` and shows the button pressed.
 
-`tone` keeps two looks that no kind gives: `muted` puts the label in the muted text colour (the buttons that clear the search conditions, the discard of a draft), and `success` shows `ResolveToggle`'s resolved state. `color="success"` on `ResolveToggle` and `color="primary"` on one button are expected to become `pressed`. `ResolveToggle` means "resolved", so it may look like a `Tag` (which replaces `StatusPill`) instead. `s2-actions-internals` decides this, within D5 of the migration plan.
+`tone` keeps two looks that no kind gives: `muted` puts the label and the frame in the muted colours (the discard of a draft, `ResolveToggle` while unresolved), and `success` shows `ResolveToggle`'s resolved state. `color="success"` on `ResolveToggle` and `color="primary"` on one button are expected to become `pressed`. `ResolveToggle` means "resolved", so it may look like a `Tag` (which replaces `StatusPill`) instead. `s2-actions-internals` decides this, within D5 of the migration plan.
 
 ## Texts from the app's messages
 

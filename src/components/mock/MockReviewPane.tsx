@@ -139,7 +139,7 @@ export function MockReviewPane({
           <Avatar sx={{ bgcolor: 'action.hover', color: 'primary.main', fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', height: 23, width: 23 }}>{mergeRequest.author.initials}</Avatar>
           <Typography sx={{ fontSize: 'caption.fontSize', fontWeight: 600 }}>{mergeRequest.author.name}</Typography>
           <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.author.handle}</Typography>
-          <Button aria-expanded={showMetadata} aria-label="MRの付帯情報を表示" compact onClick={() => setShowMetadata((current) => !current)} tone="muted">
+          <Button aria-expanded={showMetadata} aria-label="MRの付帯情報を表示" onClick={() => setShowMetadata((current) => !current)}>
             {showMetadata ? '詳細を隠す' : '詳細'}
           </Button>
           <Box sx={{ flex: 1 }} />

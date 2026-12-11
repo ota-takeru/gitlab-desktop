@@ -28,12 +28,12 @@ export interface ButtonProps extends NativeProps {
   children: ReactNode
 }
 
-const mutedSx = { color: 'text.secondary' } as const
+const mutedSx = { borderColor: 'surface.borderStrong', color: 'text.secondary' } as const
 
 export function Button({ kind = 'plain', danger, compact, pressed, tone, icon, endIcon, children, ...props }: ButtonProps) {
   const look = muiLook(kind, danger, pressed)
   return (
-    <MuiButton aria-pressed={pressed} endIcon={endIcon} size={compact ? 'dense' : 'small'} startIcon={icon} {...look} color={tone === 'success' ? 'success' : look.color} sx={tone === 'muted' ? mutedSx : undefined} {...props}>
+    <MuiButton aria-pressed={pressed} endIcon={endIcon} size={compact ? 'dense' : 'small'} startIcon={icon} {...look} color={tone === 'success' ? 'success' : tone === 'muted' ? 'inherit' : look.color} sx={tone === 'muted' ? mutedSx : undefined} {...props}>
       {children}
     </MuiButton>
   )
