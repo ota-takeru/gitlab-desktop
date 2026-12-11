@@ -1,0 +1,225 @@
+/* The comparison row of the changes tab. */
+
+/* A box on the row: a commit, the working tree or the whole MR. */
+.box {
+  --box-reach: 4px;
+  border-radius: 4px;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body2-size);
+  font-weight: 400;
+  line-height: 20px;
+  min-height: 32px;
+  min-width: 0;
+  padding: 4px 12px;
+  position: relative;
+  transition: color 140ms var(--box-delay, 0ms);
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.box[data-in-band] {
+  color: var(--ink);
+}
+
+.box[data-hover="none"] {
+  cursor: default;
+}
+
+/* Drawn in the shape of a piece of the range: the box and its reach past it on each side. */
+.box::before {
+  border-radius: 4px;
+  bottom: 0;
+  content: "";
+  left: calc(-1 * var(--box-reach));
+  outline: 1px solid transparent;
+  outline-offset: -3px;
+  pointer-events: none;
+  position: absolute;
+  right: calc(-1 * var(--box-reach));
+  top: 0;
+  transition: background-color 120ms, outline-color 120ms;
+  z-index: -1;
+}
+
+/* It stays tinted (or outlined) while the pointer is on one of its buttons. */
+.box[data-hover="tint"]:hover,
+.box[data-hover="tint"][data-hovered] {
+  color: var(--ink);
+}
+
+.box[data-hover="tint"]:hover::before,
+.box[data-hover="tint"][data-hovered]::before {
+  background-color: var(--hover);
+}
+
+.box[data-hover="outline"]:hover::before,
+.box[data-hover="outline"][data-hovered]::before {
+  outline-color: var(--primary);
+}
+
+.commit {
+  justify-content: flex-start;
+  max-width: 200px;
+}
+
+.local {
+  align-self: center;
+}
+
+.whole {
+  --box-reach: 0px;
+}
+
+.whole[aria-pressed="true"] {
+  background-color: var(--selected);
+  color: var(--primary);
+}
+
+.whole:hover {
+  color: var(--ink);
+}
+
+/* The icons beside a label, where MUI's Button put them: 2px past the padding on the outer side. */
+.startIcon {
+  align-items: center;
+  display: inherit;
+  margin-left: -2px; /* edge-exempt: MUI Button's place for a start icon, kept until s2-actions-internals */
+  margin-right: 8px;
+}
+
+.startIcon > :first-child {
+  height: 16px;
+  width: 16px;
+}
+
+.endIcon {
+  align-items: center;
+  display: inherit;
+  margin-left: 8px;
+  margin-right: -2px; /* edge-exempt: MUI Button's place for an end icon, kept until s2-actions-internals */
+}
+
+.endIcon > :first-child {
+  height: 18px;
+  width: 18px;
+}
+
+/* The menu of the versions pushed before a rebase. */
+.rebased {
+  border-radius: 4px;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-body2-size);
+  font-weight: 500;
+  line-height: 20px;
+  min-height: 32px;
+  min-width: 64px;
+  padding: 4px 12px;
+  transition: background-color 120ms, color 120ms;
+  white-space: nowrap;
+}
+
+.rebased[aria-pressed="true"] {
+  color: var(--primary);
+}
+
+.rebased:hover {
+  background-color: var(--hover);
+  color: var(--ink);
+}
+
+/* A version's mark, under the right end of the commit it marks (the last commit of that push), so it reads as that box's own mark. */
+.tag {
+  border-radius: 4px;
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  line-height: 16px;
+  padding: 0 4px;
+  position: absolute;
+  right: 4px;
+  top: 100%;
+  transition: color 120ms;
+  white-space: nowrap;
+}
+
+.tag:hover,
+.tag:focus-visible {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+/* Gives a grow button its place through CSS variables, with no box of its own. */
+.place {
+  display: contents;
+}
+
+/*
+ * A button beside the range or a box that takes the range to one end. No fill of its own under the pointer: the
+ * range leaning towards it and the outline say enough, and a filled square on the tinted range would read as a third
+ * surface. The lighter blue stands out from the tinted range in the dark theme too.
+ */
+.grow {
+  border-radius: 4px;
+  color: var(--ink-muted);
+  height: var(--grow-height);
+  left: var(--grow-left);
+  position: absolute;
+  top: var(--grow-top);
+  transition: left 160ms cubic-bezier(0.2, 0, 0, 1), background-color 120ms, color 120ms, transform 120ms cubic-bezier(0.2, 0, 0, 1);
+  width: 20px;
+  z-index: 3;
+}
+
+.grow[data-on] {
+  color: var(--primary-fill);
+}
+
+:root[data-theme="dark"] .grow[data-on] {
+  color: var(--primary-strong);
+}
+
+.grow[data-pressed] {
+  transform: scale(0.9);
+}
+
+/*
+ * The button takes the full height of the row, and its hit area reaches a little past the range's edge and over the
+ * start of the box's text, so it is easy to take without the arrow looking any bigger. The box under it is already in
+ * the range, so a click there loses little.
+ */
+.grow::before {
+  bottom: 0;
+  content: "";
+  left: -6px;
+  position: absolute;
+  right: -8px;
+  top: 0;
+}
+
+.grow[data-range-grow="end"]::before {
+  left: -8px;
+  right: -6px;
+}
+
+.grow svg {
+  height: 16px;
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+  width: 16px;
+}
+
+.grow[data-on][data-range-grow="start"] svg {
+  transform: translateX(-2px);
+}
+
+.grow[data-on][data-range-grow="end"] svg {
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grow,
+  .grow svg {
+    transition: none;
+  }
+}
