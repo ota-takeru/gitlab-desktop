@@ -17,14 +17,14 @@ export interface TextLinkProps extends NativeProps {
   /** Takes the colour of the text around it. */
   tone?: 'inherit'
   /** Keeps the text on one line, cut with an ellipsis. */
-  noWrap?: boolean
+  truncate?: boolean
   children: ReactNode
 }
 
-const noWrapSx = { display: 'block', maxWidth: '100%', textAlign: 'start' } as const
+const truncateSx = { display: 'block', maxWidth: '100%', textAlign: 'start' } as const
 
-export function TextLink({ href, external, tone, noWrap, children, ...props }: TextLinkProps) {
-  const shared = { color: tone ?? 'primary', noWrap, sx: noWrap ? noWrapSx : undefined, underline: 'hover' } as const
+export function TextLink({ href, external, tone, truncate, children, ...props }: TextLinkProps) {
+  const shared = { color: tone ?? 'primary', noWrap: truncate, sx: truncate ? truncateSx : undefined, underline: 'hover' } as const
   if (href !== undefined) {
     const anchorProps = props as ComponentPropsWithRef<'a'>
     return <MuiLink href={href} {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})} {...shared} {...anchorProps}>{children}</MuiLink>
