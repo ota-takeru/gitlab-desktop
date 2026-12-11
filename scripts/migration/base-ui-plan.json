@@ -939,7 +939,7 @@
     "pattern:muiClass": 73,
     "pattern:muiShapedProp": 3,
     "pattern:slotProps": 47,
-    "pattern:sx": 1201,
+    "pattern:sx": 1186,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
   }
