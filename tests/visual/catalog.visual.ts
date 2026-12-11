@@ -58,7 +58,7 @@ for (const theme of themes) {
         await expect.poll(async () => {
           const [tabs, thread] = await Promise.all([page.getByRole('tablist').first().boundingBox(), openedThread.boundingBox()])
           // TEMP diagnostics for PR #89
-          console.log('DIAG', suffix, JSON.stringify({ tabs, thread, lists: await page.getByRole('tablist').count(), threads: await openedThread.count(), scroll: await page.evaluate(() => Array.from(document.querySelectorAll('*')).filter((e) => e.scrollTop > 0).map((e) => `${e.tagName}.${String(e.className).slice(0, 40)}:${e.scrollTop}/${e.scrollHeight}/${e.clientHeight}`)), vp: page.viewportSize() }))
+          console.log('DIAG', suffix, JSON.stringify({ tabs, thread, lists: await page.getByRole('tablist').count(), threads: await openedThread.count(), scroll: await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => e.scrollTop > 0).map((e) => `${e.tagName}.${String(e.className).slice(0, 40)}:${e.scrollTop}/${e.scrollHeight}/${e.clientHeight}`)), vp: page.viewportSize() }))
           return Boolean(tabs && thread && thread.y >= tabs.y + tabs.height)
         }).toBe(true)
         await expect.soft(page).toHaveScreenshot(`client-mr-discussion-${suffix}.png`)
