@@ -1,0 +1,64 @@
+/* Spinner (Spinner.tsx): the ring and the two motions of MUI's indeterminate CircularProgress. */
+
+.spinner {
+  animation: spinner-turn 1.4s linear infinite;
+  color: var(--primary);
+  display: inline-block;
+}
+
+.size16 {
+  height: 16px;
+  width: 16px;
+}
+
+.size20 {
+  height: 20px;
+  width: 20px;
+}
+
+.ring {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.arc {
+  animation: spinner-dash 1.4s ease-in-out infinite;
+  stroke: currentColor;
+  stroke-dasharray: 80px, 200px;
+  stroke-dashoffset: 0;
+}
+
+@keyframes spinner-turn {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spinner-dash {
+  0% {
+    stroke-dasharray: 1px, 200px;
+    stroke-dashoffset: 0;
+  }
+
+  50% {
+    stroke-dasharray: 100px, 200px;
+    stroke-dashoffset: -15px;
+  }
+
+  100% {
+    stroke-dasharray: 1px, 200px;
+    stroke-dashoffset: -126px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .arc {
+    animation: none;
+  }
+}

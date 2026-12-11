@@ -1,7 +1,8 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { Toast } from '@base-ui/react/toast'
+import { useMemo, type ReactNode } from 'react'
 import type { AlertTone } from './Alert'
 
-/* The toasts' state, shared by the parts in Toast.tsx and the callers that add toasts. */
+/* Adding and closing toasts, for the callers inside a ToastProvider (Toast.tsx); Base UI's Toast holds them. */
 
 export interface ToastOptions {
   message: ReactNode
@@ -22,20 +23,17 @@ export interface ToastManager {
   close: () => void
 }
 
-export interface ToastState {
-  toast: (ToastOptions & { key: number }) | null
-  manager: ToastManager
-}
-
-export const ToastContext = createContext<ToastState | null>(null)
-
-export function useToastState(): ToastState {
-  const state = useContext(ToastContext)
-  if (!state) throw new Error('Toasts need a ToastProvider around them.')
-  return state
-}
+/** What a toast keeps besides its message, tone and timeout. */
+export type ToastData = Pick<ToastOptions, 'action' | 'icon' | 'milestone'>
 
 export function useToastManager(): ToastManager {
-  return useToastState().manager
+  // Base UI's add and close keep their identity, so the manager does too.
+  const { add, close } = Toast.useToastManager<ToastData>()
+  return useMemo(() => ({
+    add: ({ message, tone, timeout, action, icon, milestone }: ToastOptions) => {
+      close()
+      add({ data: { action, icon, milestone }, description: message, timeout, type: tone ?? 'info' })
+    },
+    close: () => close(),
+  }), [add, close])
 }
-

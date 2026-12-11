@@ -1,24 +1,19 @@
-import MuiAlert from '@mui/material/Alert'
-import Snackbar from '@mui/material/Snackbar'
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { useT } from '../i18n/useT'
+import { Toast, type ToastObject } from '@base-ui/react/toast'
+import { useEffect, type ReactNode } from 'react'
+import alert from './Alert.module.css'
+import { AlertParts, type AlertTone } from './Alert'
 import { Button } from './Button'
-import { ToastContext, useToastState, type ToastOptions, type ToastState } from './toastContext'
+import styles from './Toast.module.css'
+import { useToastManager, type ToastData } from './toastContext'
 
 /*
  * Toasts: notices that float at the bottom of the window and close by themselves (docs/base-ui-target-api.md,
  * ToastViewport). ToastProvider holds them, useToastManager (toastContext.ts) adds them, and ToastViewport shows
- * them, as Base UI's Toast parts do. For now it is MUI's Snackbar inside, showing one toast at a time (D4 of
- * docs/base-ui-migration.md): s2-feedback-internals moves it to Base UI's Toast.
+ * them, one at a time, with Base UI's Toast parts and the look of Alert.
  */
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toast, setToast] = useState<ToastState['toast']>(null)
-  const add = useCallback((options: ToastOptions) => setToast({ ...options, key: Date.now() }), [])
-  const close = useCallback(() => setToast(null), [])
-  const manager = useMemo(() => ({ add, close }), [add, close])
-  const value = useMemo(() => ({ manager, toast }), [manager, toast])
-  return <ToastContext.Provider value={value}>{children}</ToastContext.Provider>
+  return <Toast.Provider limit={1}>{children}</Toast.Provider>
 }
 
 export interface ToastViewportProps {
@@ -27,21 +22,37 @@ export interface ToastViewportProps {
 }
 
 export function ToastViewport({ label }: ToastViewportProps) {
-  const { manager, toast } = useToastState()
-  const t = useT()
+  const { toasts } = Toast.useToastManager<ToastData>()
+  const { close } = useToastManager()
+  const shown = toasts.some((toast) => toast.transitionStatus !== 'ending')
+  // Escape closes the toast wherever the focus is, as MUI's Snackbar did, unless something else took the key.
+  useEffect(() => {
+    if (!shown) return undefined
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented) close() }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [close, shown])
   return (
-    <Snackbar aria-label={label} anchorOrigin={{ horizontal: 'center', vertical: 'bottom' }} autoHideDuration={toast?.timeout} key={toast?.key} onClose={(_, reason) => { if (reason !== 'clickaway') manager.close() }} open={toast !== null} role="region">
-      <MuiAlert
-        action={toast?.action ? <Button kind="neutral" onClick={() => { toast.action?.onClick(); manager.close() }}>{toast.action.label}</Button> : undefined}
-        closeText={t('common.ui.close')}
-        data-kind={toast?.milestone ? 'milestone' : 'ordinary'}
-        icon={toast?.icon}
-        onClose={manager.close}
-        severity={toast?.tone ?? 'info'}
-        variant={toast?.milestone ? 'filled' : 'outlined'}
-      >
-        {toast?.message}
-      </MuiAlert>
-    </Snackbar>
+    <Toast.Portal>
+      <Toast.Viewport aria-label={label} className={styles.viewport}>
+        {toasts.map((toast) => <ToastItem key={toast.id} close={close} toast={toast} />)}
+      </Toast.Viewport>
+    </Toast.Portal>
+  )
+}
+
+function ToastItem({ toast, close }: { toast: ToastObject<ToastData>; close: () => void }) {
+  const tone = (toast.type ?? 'info') as AlertTone
+  const { action, icon, milestone } = toast.data ?? {}
+  return (
+    <Toast.Root className={[alert.alert, alert.floating, milestone && alert.filled, styles.toast].filter(Boolean).join(' ')} data-kind={milestone ? 'milestone' : 'ordinary'} data-tone={tone} swipeDirection={[]} toast={toast}>
+      <AlertParts
+        action={action ? <Button kind="neutral" onClick={() => { action.onClick(); close() }}>{action.label}</Button> : undefined}
+        icon={icon}
+        message={<Toast.Description className={alert.message} render={<div />} />}
+        onClose={close}
+        tone={tone}
+      />
+    </Toast.Root>
   )
 }
