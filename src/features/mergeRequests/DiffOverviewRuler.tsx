@@ -84,7 +84,8 @@ function useShownLines(scroller: React.RefObject<HTMLElement | null>, total: num
       setShown((last) => last.start === next.start && last.end === next.end ? last : next)
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure) }
-    measure()
+    // In the next frame, not here: the rows just committed would be laid out ahead of the frame.
+    schedule()
     view.addEventListener('scroll', schedule, { passive: true })
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule)
     observer?.observe(view)

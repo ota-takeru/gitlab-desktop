@@ -512,4 +512,59 @@ Not checked:
 - The discussion. It mounts every thread and was not changed. Opening it added about 7,000 DOM nodes on both targets. Showing a kept Discussion tab still runs the effects of every thread again.
 - Why `switchMr` was faster in both earlier runs but not in the run above. In the earlier 1× run, the settled of `switchMr` was 0.50 (5/0/5), its cond1 0.51 (5/0/5) and its layout 1.76 (1/4/5). In the same run, the settled of `switchMrAgain` was 0.66 (4/1/5) and its cond1 0.58 (4/1/5). In the 4× run, the settled of `switchMr` was 0.58 (3/0/3). Those runs did not empty pieces 2 at a time. Whether that caused the difference was not checked.
 - Scrolling at the speed of a reader. `scrollDiff` scrolls much faster, as given in the steps of [Measuring screen performance](performance.md).
-- Making the steps of coloring the diff smaller. The change did not touch the coloring. Each step colors 50,000 characters. In the trace of `changes` with the change, each step took 60–90 ms, but tracing slowed them. The steps run the same way before and after the change.
+- Making the steps of coloring the diff smaller. The change did not touch the coloring. Each step colors 50,000 characters. In the trace of `changes` with the change, each step took 60–90 ms, but tracing slowed them. The steps run the same way before and after the change. See "Coloring the diff in a worker" below.
+
+## Coloring the diff in a worker
+
+Added 2026-12-11. Before this change, when the Changes tab opened, its first render colored the top 50,000 characters on each side of the first file. That coloring took 273 ms before the first rows showed. It was measured on a trace of e412a88 on 2026-12-11, with the default data and the CPU at 1×. The rest of the file was then colored on the page in tasks of about 35 to 150 ms. A click or a key press during the coloring waited for the task.
+
+The diff is now colored in a Web Worker, as described in the "**Diff.**" paragraph of [the UI design](ui-design.md), from the sentence that begins "Where a Web Worker can run". The page asks for the next coloring run while it puts the colors of the run that just came back into the rows. The worker starts when the review screen loads, so that it has loaded highlight.js before the first diff needs it.
+
+Two smaller changes came with it:
+
+- The diff measures the width of a character once for each font. Before, each time the Changes tab showed again or the view changed size, the diff added a probe to the rows. The rows were then laid out again.
+- The overview ruler measures the lines on screen in the next frame after it mounts, not during the commit.
+
+Two targets were measured on 2026-12-11 with the default data. One is the base e412a88, the code just before the change. The other is the same code with this change, before it was committed. The command was `npm run perf -- --target e412a88 --target worktree --runs 5 --high-priority`. It ran once with `--cpu 4`, while the PC was 9–18% busy, and once with `--cpu 1`, while the PC was 9–26% busy. The ratio is the median of the per-round ratios, as in [the performance guide](performance.md). It can differ from the ratio of the two medians shown. "5/0" means lower on this change in 5 rounds and higher in none.
+
+The numbers below moved in the same direction in all 5 rounds, by more than 10%. They were taken from the settled times, the conditions, long tasks, dropped frames and main thread CPU.
+
+| Step | Number | CPU | e412a88 | This change | Ratio |
+| --- | --- | --- | --- | --- | --- |
+| `changes` | settled | 4× | 3,821 ms | 2,943 ms | 0.76 (5/0) |
+| `changes` | long tasks, total | 4× | 2,985 ms | 1,735 ms | 0.60 (5/0) |
+| `changes` | main thread CPU | 4× | 1,021 ms | 823 ms | 0.78 (5/0) |
+| `changes` | dropped frames | 4× | 81.8% | 67.5% | 0.83 (5/0) |
+| `switchOtherMr` | long tasks, total | 4× | 553 ms | 407 ms | 0.83 (5/0) |
+| `changes` | cond1 | 1× | 315 ms | 264 ms | 0.79 (5/0) |
+| `changes` | long tasks, total | 1× | 284 ms | 182 ms | 0.64 (5/0) |
+| `changes` | dropped frames | 1× | 57.9% | 38.1% | 0.69 (5/0) |
+| `returnChanges` | long tasks, total | 1× | 206 ms | 118 ms | 0.57 (5/0) |
+| `backToList` | main thread CPU | 1× | 569 ms | 116 ms | 0.33 (5/0) |
+| `backToList` | cond0 | 1× | 125 ms | 94.7 ms | 0.85 (5/0) |
+| `openOtherMr` | cond0 | 1× | 161 ms | 141 ms | 0.89 (5/0) |
+
+In one of the two runs or both, the numbers below were worse on this change in all 5 rounds, by more than 10%. This table looks at every number in the report, not only the kinds chosen for the table above.
+
+| Step | Number | CPU | e412a88 | This change | Ratio |
+| --- | --- | --- | --- | --- | --- |
+| `changes` | cond2 | 4× | 1,561 ms | 2,943 ms | 1.86 (0/5) |
+| `changes` | cond2 | 1× | 315 ms | 601 ms | 1.79 (0/5) |
+| `changes` | layout | 1× | 135 ms | 333 ms | 2.54 (0/5) |
+| `changes` | renderer CPU | 1× | 1,639 ms | 2,050 ms | 1.27 (0/5) |
+| `returnDiscussion` | settled | 4× | 2,247 ms | 3,139 ms | 1.29 (0/5) |
+| `returnDiscussion` | long tasks, total | 4× | 1,185 ms | 1,927 ms | 1.31 (0/5) |
+| `returnDiscussion` | main thread CPU | 4× | 662 ms | 862 ms | 1.26 (0/5) |
+| `returnDiscussion` | main thread busy | 4× | 2,763 ms | 3,688 ms | 1.29 (0/5) |
+| `returnDiscussion` | renderer CPU | 4× | 3,526 ms | 4,961 ms | 1.16 (0/5) |
+
+What is known about them:
+
+- `changes` cond2 is later because the rendered rows below the first 10,000 characters wait for the first coloring run to come back from the worker. Before this change, the first render colored them. With the default data, the rows on screen at 1280×840 fall in the first 10,000 characters. On both e412a88 and this change, the first render colors them. Rows on screen can fall below the first 10,000 characters with longer lines, in side-by-side, or in a taller window. Those rows show plain until the first coloring run comes back. Those cases were not measured.
+- `changes` layout is higher because the emoji picker lays out its glyphs while the page is idle. With the coloring moved to the worker, the page becomes idle earlier. In a traced 4× round, this change ran 9 layouts in `changes`, all in idle callbacks. Each laid out 2 objects, the picker's hidden box, and together they took 163 ms. e412a88 ran none of these layouts in `changes`. It ran 8 of them in `scrollDiff`, which took 127 ms. At 1×, `backToList` layout fell from 377 ms to 18 ms. This fall also lowered the main thread CPU of `backToList` in the first table. The cause of this fall was not shown. In the traced 4× round, both targets ran the picker's layouts during `backToList`, 12 on e412a88 and 13 on this change. No 1× round was traced.
+- `changes` renderer CPU counts every thread of the page's process, the worker included. The worker loads highlight.js a second time and colors the file there.
+- In this 4× run, `returnDiscussion` counts as a difference by the rule. It was not seen in the other runs. In a 4× run of the code before the overview ruler change, with the PC 10–20% busy, `returnDiscussion` settled split between the rounds. It also split in a 4× run of this code with the PC 27–62% busy. In the 1× run above, it was 0.93 (5/0). In a traced 4× round of this code, `returnDiscussion` took 833 ms of main thread CPU against 1,446 ms on e412a88. No cause was found. The rule gives a run with `--runs 10` as the next step, and that run was not made.
+
+At 1×, `changes` settled was 0.95 and split between the rounds (3/2). An earlier 1× run of this change was made before the overview ruler change. In that run, `changes` settled was 1.05. It was higher in all 5 rounds, but by less than 10%.
+
+Not checked: whether input waits less during the coloring. The runs above count long tasks and dropped frames, not the delay of a click or key press. Also not checked: the time until a long file is colored on the real WebView2, and how long the top of a long file shows its partial colors there. The worker's memory was not measured. The JS heap in the report counts the page alone. At the end of the 1× run, it was 66.0 MB on e412a88 and 66.6 MB on this change.

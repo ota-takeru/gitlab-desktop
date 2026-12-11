@@ -415,6 +415,9 @@ const measuredColumns = new Map<string, number>()
  * How many characters fit on a line of the code cells matching `selector` inside `ref`, measured once rows are
  * laid out and again when the view is resized; 0 until known.
  */
+/** The width of one character of each code font measured, by its font properties. */
+const characterWidths = new Map<string, number>()
+
 function useCodeColumns(ref: React.RefObject<HTMLDivElement | null>, selector: string, layoutKey: string): number {
   const [columns, setColumns] = useState(() => measuredColumns.get(layoutKey) ?? 0)
   useLayoutEffect(() => {
@@ -423,13 +426,20 @@ function useCodeColumns(ref: React.RefObject<HTMLDivElement | null>, selector: s
     const measure = () => {
       const cell = root.querySelector<HTMLElement>(selector)
       if (!cell) return
-      // The probe takes the code font from the view around it.
-      const probe = document.createElement('span')
-      probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre'
-      probe.textContent = '0'.repeat(100)
-      root.appendChild(probe)
-      const characterWidth = probe.getBoundingClientRect().width / 100
-      probe.remove()
+      // The probe takes the code font from the view around it. Adding it lays the rows out again, so it is
+      // measured once per font, not each time the view shows again or changes size.
+      const font = getComputedStyle(root)
+      const fontKey = `${font.fontStyle} ${font.fontWeight} ${font.fontSize} ${font.fontFamily} ${font.letterSpacing}`
+      let characterWidth = characterWidths.get(fontKey)
+      if (characterWidth === undefined) {
+        const probe = document.createElement('span')
+        probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre'
+        probe.textContent = '0'.repeat(100)
+        root.appendChild(probe)
+        characterWidth = probe.getBoundingClientRect().width / 100
+        probe.remove()
+        if (characterWidth > 0) characterWidths.set(fontKey, characterWidth)
+      }
       const style = getComputedStyle(cell)
       const width = cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
       if (!(characterWidth > 0) || !(width > 0)) return
