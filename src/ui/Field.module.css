@@ -9,14 +9,14 @@
 .root {
   display: inline-flex;
   flex-direction: column;
-  min-width: 0;
   position: relative;
   vertical-align: top;
 }
 
-/* In :where(), so that the caller's className for the margins wins. */
+/* In :where(), so that the caller's className for the margins and the width wins. */
 :where(.root) {
   margin: 0;
+  min-width: 0;
 }
 
 /* A block that takes its container's width, as MUI's Autocomplete was around its field. */
