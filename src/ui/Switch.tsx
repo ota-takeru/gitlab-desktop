@@ -1,11 +1,11 @@
-import FormControlLabel from '@mui/material/FormControlLabel'
-import MuiSwitch from '@mui/material/Switch'
+import { Switch as BaseSwitch } from '@base-ui/react/switch'
 import type { ComponentPropsWithRef } from 'react'
+import styles from './Switch.module.css'
+import choice from './choice.module.css'
 
 /*
- * A switch, with its label when one is given (docs/base-ui-target-api.md, Switch). For now it is MUI's Switch
- * in a FormControlLabel inside (D4 of docs/base-ui-migration.md): this step changes the call sites,
- * s2-actions-internals the inside.
+ * A switch, with its label when one is given (docs/base-ui-target-api.md, Switch): Base UI's Switch as a native
+ * <button>, inside a <label> that names it.
  */
 
 type NativeProps = Omit<ComponentPropsWithRef<'span'>, 'aria-checked' | 'children' | 'color' | 'defaultChecked' | 'onChange' | 'ref' | 'style'>
@@ -16,13 +16,29 @@ export interface SwitchProps extends NativeProps {
   /** The visible label. Without it, give `aria-label`. */
   label?: string
   disabled?: boolean
-  /** A muted caption-sized label, for a switch among the conditions of a list. */
+  /** A caption-sized label, for a switch among the conditions of a list. */
   compact?: boolean
 }
 
-const compactLabel = { typography: { color: 'text.secondary', variant: 'caption' } } as const
-
-export function Switch({ checked, onCheckedChange, label, disabled, compact, className, 'aria-label': ariaLabel, ...props }: SwitchProps) {
-  const control = <MuiSwitch checked={checked} className={label === undefined ? className : undefined} disabled={disabled} onChange={(_, next) => onCheckedChange(next)} slotProps={ariaLabel === undefined ? undefined : { input: { 'aria-label': ariaLabel } }} {...props} />
-  return label === undefined ? control : <FormControlLabel className={className} control={control} label={label} slotProps={compact ? compactLabel : undefined} />
+export function Switch({ checked, onCheckedChange, label, disabled, compact, className, ...props }: SwitchProps) {
+  return (
+    <BaseSwitch.Root
+      checked={checked}
+      className={label === undefined && className ? `${styles.root} ${className}` : styles.root}
+      disabled={disabled}
+      nativeButton
+      onCheckedChange={(next) => onCheckedChange(next)}
+      // A <label> around the native button names it; Base UI puts its hidden input outside the label.
+      render={label === undefined ? <button type="button" /> : (buttonProps) => (
+        <label className={[choice.label, disabled && choice.labelDisabled, className].filter(Boolean).join(' ')}>
+          <button type="button" {...buttonProps} />
+          <span className={compact ? `${choice.text} ${styles.compactText}` : choice.text}>{label}</span>
+        </label>
+      )}
+      {...(props as ComponentPropsWithRef<typeof BaseSwitch.Root>)}
+    >
+      <span aria-hidden className={styles.track} />
+      <BaseSwitch.Thumb className={styles.thumb} />
+    </BaseSwitch.Root>
+  )
 }

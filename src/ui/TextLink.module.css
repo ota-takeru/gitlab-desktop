@@ -1,0 +1,58 @@
+/* TextLink: text in the primary colour, underlined on hover. As a <button>, it keeps the type of the text around it. */
+.root {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.root:hover {
+  text-decoration: underline;
+}
+
+.root:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.button {
+  appearance: none;
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  position: relative;
+  text-align: inherit;
+  user-select: none;
+  vertical-align: middle;
+}
+
+/* In :where() so a margin the caller's className sets, such as place.pushEnd, wins whichever module loads last. */
+:where(.button) {
+  margin: 0;
+}
+
+.button:disabled {
+  color: var(--disabled);
+  cursor: default;
+  pointer-events: none;
+}
+
+.inherit {
+  color: inherit;
+}
+
+.truncate {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .root:focus-visible {
+    outline-color: Highlight;
+  }
+}

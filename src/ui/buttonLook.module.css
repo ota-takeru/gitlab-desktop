@@ -1,0 +1,236 @@
+/*
+ * The look of Button and ButtonLink (docs/base-ui-target-api.md, "Buttons"). The values are those the MUI theme drew
+ * before s2-actions-internals: 32px buttons with 12px at the sides, 24px with compact, and quiet text at 24px.
+ */
+.root {
+  align-items: center;
+  appearance: none;
+  background-color: transparent;
+  border: 0;
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  font-family: var(--font-sans);
+  font-size: var(--text-base-size);
+  font-weight: 500;
+  justify-content: center;
+  line-height: 20px;
+  min-height: 32px;
+  min-width: 64px;
+  padding: 4px 12px;
+  position: relative;
+  text-decoration: none;
+  transition: background-color 120ms cubic-bezier(0, 0, 0.2, 1), border-color 120ms cubic-bezier(0, 0, 0.2, 1), color 120ms cubic-bezier(0, 0, 0.2, 1);
+  user-select: none;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* In :where() so a margin the caller's className sets, such as place.pushEnd, wins whichever module loads last. */
+:where(.root) {
+  margin: 0;
+}
+
+.root:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.root:disabled,
+.root[aria-disabled='true'] {
+  color: var(--disabled);
+  cursor: default;
+  pointer-events: none;
+}
+
+/* primary: filled. The ring sits apart from the fill in the text colour, so it shows even on the focus colour. */
+.filled {
+  background-color: var(--primary-fill);
+  color: var(--on-fill);
+}
+
+.filled:hover {
+  background-color: var(--primary-fill-hover);
+}
+
+.filled:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: 2px;
+}
+
+.filled.danger {
+  background-color: var(--error);
+  color: var(--on-main);
+}
+
+.filled.danger:hover {
+  background-color: color-mix(in srgb, var(--error) 85%, var(--ink));
+}
+
+.filled:disabled,
+.filled[aria-disabled='true'] {
+  background-color: var(--disabled-background);
+  color: var(--disabled);
+}
+
+/* secondary: a frame. The border sits inside the 32px min-height, so it moves no row. */
+.framed {
+  /* grid-exempt: the 1px frame sits inside the button's 32px min-height */
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+}
+
+.framed:hover {
+  background-color: var(--hover);
+}
+
+.framed.danger {
+  border-color: color-mix(in srgb, var(--error) 50%, transparent);
+  color: var(--error);
+}
+
+.framed.danger:hover {
+  background-color: color-mix(in srgb, var(--error) 4%, transparent);
+  border-color: var(--error);
+}
+
+.framed.muted {
+  color: var(--ink-muted);
+}
+
+.framed.success {
+  border-color: color-mix(in srgb, var(--success) 50%, transparent);
+  color: var(--success);
+}
+
+.framed.success:hover {
+  background-color: color-mix(in srgb, var(--success) 4%, transparent);
+  border-color: var(--success);
+}
+
+.framed:disabled,
+.framed[aria-disabled='true'] {
+  border-color: var(--disabled-background);
+  color: var(--disabled);
+}
+
+/* plain and neutral: no frame. The 12px padding is what edgeRow takes back at a row's ends (ui/rows). */
+.frameless {
+  --edge-inset: 12px;
+}
+
+.plain {
+  color: var(--primary);
+}
+
+:global(:root[data-theme='dark']) .plain:not(.danger) {
+  color: var(--primary-strong);
+}
+
+.plain:hover {
+  background-color: color-mix(in srgb, var(--primary) 4%, transparent);
+}
+
+.plain.danger {
+  color: var(--error);
+}
+
+.plain.danger:hover {
+  background-color: color-mix(in srgb, var(--error) 4%, transparent);
+}
+
+.neutral:hover {
+  background-color: var(--hover);
+}
+
+.frameless:disabled,
+.frameless[aria-disabled='true'] {
+  color: var(--disabled);
+}
+
+.compact.compact {
+  --edge-inset: 8px;
+  font-size: var(--text-caption-size);
+  min-height: 24px;
+  padding: 0 8px;
+}
+
+/* quiet: secondary text that is also an action, with a pencil after it. */
+.quiet.quiet {
+  --edge-inset: 0px;
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  min-height: 24px;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.quiet:hover {
+  color: var(--ink);
+}
+
+.startIcon,
+.endIcon {
+  align-items: center;
+  display: inherit;
+}
+
+.startIcon {
+  margin-inline-end: 8px;
+  /* edge-exempt: MUI's small button pulled its icon 2px into the padding, and the label stays where it was */
+  margin-inline-start: -2px;
+}
+
+.endIcon {
+  /* edge-exempt: as the start icon, 2px into the padding */
+  margin-inline-end: -2px;
+  margin-inline-start: 8px;
+}
+
+.startIcon > svg {
+  height: 16px;
+  width: 16px;
+}
+
+.endIcon > svg {
+  height: 18px;
+  width: 18px;
+}
+
+.compact .startIcon {
+  margin-inline-end: 4px;
+}
+
+.compact .endIcon {
+  margin-inline-start: 4px;
+}
+
+.compact .startIcon > svg,
+.compact .endIcon > svg,
+.quiet .endIcon > svg {
+  height: 14px;
+  width: 14px;
+}
+
+.quiet .endIcon {
+  color: var(--ink-muted);
+  margin-inline-end: 0;
+  margin-inline-start: 4px;
+  opacity: 0.6;
+}
+
+.quiet:hover .endIcon {
+  color: var(--ink);
+  opacity: 1;
+}
+
+@media (forced-colors: active) {
+  .root:focus-visible {
+    outline-color: Highlight;
+  }
+}

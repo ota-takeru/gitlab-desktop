@@ -1,9 +1,9 @@
-import MuiLink from '@mui/material/Link'
 import type { ComponentPropsWithRef, MouseEventHandler, ReactNode } from 'react'
+import styles from './TextLink.module.css'
 
 /*
  * Text that looks like a link (docs/base-ui-target-api.md, TextLink): a <button> with onClick, or an <a> with href.
- * Underlined on hover. For now it is MUI's Link inside (D4 of docs/base-ui-migration.md).
+ * Underlined on hover.
  */
 
 type NativeProps = Omit<ComponentPropsWithRef<'button'>, 'children' | 'color' | 'onClick' | 'style' | 'type'>
@@ -21,13 +21,11 @@ export interface TextLinkProps extends NativeProps {
   children: ReactNode
 }
 
-const truncateSx = { display: 'block', maxWidth: '100%', textAlign: 'start' } as const
-
-export function TextLink({ href, external, tone, truncate, children, ...props }: TextLinkProps) {
-  const shared = { color: tone ?? 'primary', noWrap: truncate, sx: truncate ? truncateSx : undefined, underline: 'hover' } as const
+export function TextLink({ href, external, tone, truncate, className, children, ...props }: TextLinkProps) {
+  const names = (element: string | false) => [styles.root, element, tone === 'inherit' && styles.inherit, truncate && styles.truncate, className].filter(Boolean).join(' ')
   if (href !== undefined) {
     const anchorProps = props as ComponentPropsWithRef<'a'>
-    return <MuiLink href={href} {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})} {...shared} {...anchorProps}>{children}</MuiLink>
+    return <a className={names(false)} href={href} {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})} {...anchorProps}>{children}</a>
   }
-  return <MuiLink component="button" type="button" {...shared} {...props}>{children}</MuiLink>
+  return <button className={names(styles.button)} type="button" {...props}>{children}</button>
 }
