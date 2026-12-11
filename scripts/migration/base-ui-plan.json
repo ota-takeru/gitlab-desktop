@@ -941,7 +941,7 @@
     "pattern:anchorEl": 31,
     "pattern:muiClass": 63,
     "pattern:muiShapedProp": 3,
-    "pattern:slotProps": 37,
+    "pattern:slotProps": 36,
     "pattern:sx": 1179,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
