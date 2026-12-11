@@ -142,7 +142,7 @@ function busyPct(start, end) {
 
 const firstFileRows = data.diffLines + Math.ceil(data.diffLines / 5)
 const inpage = fs.readFileSync(path.join(here, 'inpage.js'), 'utf8')
-const perfConfig = { mr: MR, changesTab: CHANGES_TAB, firstFile: 'src/gen/file0.ts', firstFileRows, autoRefresh }
+const perfConfig = { mr: MR, changesTab: CHANGES_TAB, firstFile: 'src/gen/file0.ts', firstFileRows, autoRefresh, noGlyphWarmup: process.env.PERF_NO_GLYPH_WARMUP === '1' }
 // Installed before the app loads, so the audit sees react-dom start; it records from then on for the load step.
 // Paths name the app's components, not the libraries'. mui-components.json keeps the names @mui/material
 // 9.5.0 exported, which the audit left out while the app used MUI, so the paths stay comparable with the

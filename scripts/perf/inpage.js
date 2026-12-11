@@ -31,6 +31,14 @@
 
   const config = () => window.__perfConfig ?? {}
 
+  // diag: with PERF_NO_GLYPH_WARMUP, the emoji picker's glyph warm-up box (EmojiPicker.tsx warmGlyphs) is taken out
+  // of the page as soon as it is added, so its forced layouts in idle callbacks measure a detached box and cost nothing.
+  if (config().noGlyphWarmup) {
+    const onBody = new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && n.style?.contain === 'strict' && n.getAttribute('aria-hidden') === 'true') { n.remove(); window.__warmupRemoved = (window.__warmupRemoved ?? 0) + 1 } })
+    const watchBody = () => { if (!document.body) return false; onBody.observe(document.body, { childList: true }); return true }
+    if (!watchBody()) { const onRoot = new MutationObserver(() => { if (watchBody()) onRoot.disconnect() }); onRoot.observe(document.documentElement, { childList: true }) }
+  }
+
   // With autoRefresh false, the stored personal workspace reads as if 自動更新 were switched off
   // in the settings, so open reviews are not read again every 60 s while a step is measured.
   // __autoRefreshOff counts the reads it changed: 0 means the build stores the setting elsewhere.
