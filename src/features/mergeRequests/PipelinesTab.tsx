@@ -30,6 +30,7 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { JobLog } from './JobLog'
 import { canCancel, canPlayJob, canRetryJob, canRetryPipeline, formatDuration, groupByStage, isActiveStatus, PIPELINE_REFRESH_MS } from './pipelineState'
 import { Bar, Row } from '../../components/Row'
+import { withCleanup } from '../../lib/withCleanup'
 
 export interface PipelinesTabProps {
   sessionId: string | null
@@ -90,11 +91,11 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
     if (disabled || busy) return
     if (question && !await confirm(question)) return
     setBusy(key)
-    try {
+    return await withCleanup(async () => {
       if (await onRunAction(action)) refreshAll()
-    } finally {
+    }, () => {
       setBusy(null)
-    }
+    })
   }
   const jobAction = (kind: JobAction['kind'], job: PipelineJob): JobAction => ({ iid, jobId: job.id, kind, pipelineProjectId, projectId })
   const pipelineAction = (kind: PipelineAction['kind'], target: Pipeline): PipelineAction => ({ iid, kind, pipelineId: target.id, pipelineProjectId, projectId })

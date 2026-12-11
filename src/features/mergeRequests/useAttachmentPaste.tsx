@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { MarkdownEditorHandle } from '../../components/MarkdownEditor'
 import { useT } from '../../i18n/useT'
 import { attachmentErrorMessage, MAX_GITLAB_ATTACHMENT_BYTES } from '../../lib/attachments'
+import { withCleanup } from '../../lib/withCleanup'
 
 /**
  * Uploads an image pasted into an editor and puts its Markdown at the caret, as
@@ -26,17 +27,17 @@ export function useAttachmentPaste(editorRef: RefObject<MarkdownEditorHandle | n
     uploadingRef.current = true
     setUploading(true)
     setError(null)
-    try {
+    return await withCleanup(async () => {
       const snippet = (await onUpload(file))?.trim()
       if (!snippet) return
       if (mountedRef.current && editorRef.current) editorRef.current.insertBlock(snippet)
       else onDetached?.(snippet)
-    } catch (caught) {
-      if (mountedRef.current) setError(attachmentErrorMessage(caught))
-    } finally {
+    }, () => {
       uploadingRef.current = false
       if (mountedRef.current) setUploading(false)
-    }
+    }).catch((caught: unknown) => {
+      if (mountedRef.current) setError(attachmentErrorMessage(caught))
+    })
   }
   const status = <>
     {uploading ? <Typography aria-live="polite" color="textSecondary" variant="caption">{t('review.composer.attach.uploading')}</Typography> : null}

@@ -24,6 +24,7 @@ import { useAutoUpdateSafety } from '../shared/autoUpdateSafetyContext'
 import { useConnection } from './connectionContext'
 import { normalizeInstanceInput, readLastInstanceUrl, sameInstance } from './lastInstance'
 import { Row } from '../../components/Row'
+import { withCleanup } from '../../lib/withCleanup'
 
 export function ConnectionView({ compact = false }: { compact?: boolean }) {
   const { connect, connectFromGlab, disconnect, error, reauthRequired, refreshToken, restore, restoreFailed, session, status } = useConnection()
@@ -56,16 +57,16 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
     }
     setValidation(null)
     const input: ConnectGitLabInput = { token: token.trim(), url: normalizedUrl }
-    try {
+    return await withCleanup(async () => {
       // The expired account's own instance reconnects in place, keeping its unsent input.
       if (reauthRequired && sameInstance(normalizedUrl, reauthRequired.instanceUrl)) await refreshToken(input.token)
       else await connect(input)
-    } finally {
+    }, () => {
       // The PAT is only a transient form value. Clear it regardless of the
       // result so failures cannot leave a secret in the DOM longer than needed.
       setToken('')
       setPatUnsafe(false)
-    }
+    })
   }
 
   const handleOpenGlabDialog = async () => {
@@ -77,18 +78,20 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
     setGlabNoConnections(false)
     setGlabConnectAttempted(false)
     setGlabListLoading(true)
-    try {
-      const savedUrls = await listGlabConnections()
-      const safeTargets = Array.from(new Set(savedUrls.filter(isSafeGlabUrl)))
-      setGlabTargets(safeTargets)
-      if (safeTargets.length === 1) setSelectedGlabTarget(safeTargets[0])
-      if (savedUrls.length === 0) setGlabNoConnections(true)
-      else if (safeTargets.length === 0) setGlabListError(t('connection.glab.noHttps'))
-    } catch {
-      setGlabListError(t('connection.glab.readFailed'))
-    } finally {
+    return await withCleanup(async () => {
+      try {
+        const savedUrls = await listGlabConnections()
+        const safeTargets = Array.from(new Set(savedUrls.filter(isSafeGlabUrl)))
+        setGlabTargets(safeTargets)
+        if (safeTargets.length === 1) setSelectedGlabTarget(safeTargets[0])
+        if (savedUrls.length === 0) setGlabNoConnections(true)
+        else if (safeTargets.length === 0) setGlabListError(t('connection.glab.noHttps'))
+      } catch {
+        setGlabListError(t('connection.glab.readFailed'))
+      }
+    }, () => {
       setGlabListLoading(false)
-    }
+    })
   }
 
   const handleGlabConnect = async () => {
@@ -99,16 +102,16 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
     setValidation(null)
     setGlabConnectAttempted(true)
     setGlabConnecting(true)
-    try {
+    return await withCleanup(async () => {
       const connected = await connectFromGlab(selectedGlabTarget)
       if (connected) setGlabDialogOpen(false)
-    } finally {
+    }, () => {
       // Keep the manual PAT transient even when the glab lookup fails. This
       // also removes the unsafe-update guard if the user entered a PAT first.
       setToken('')
       setPatUnsafe(false)
       setGlabConnecting(false)
-    }
+    })
   }
 
   const handleDisconnect = async () => {
@@ -127,12 +130,12 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
       return
     }
     setValidation(null)
-    try {
+    return await withCleanup(async () => {
       if (await refreshToken(token.trim())) setTokenFormOpen(false)
-    } finally {
+    }, () => {
       setToken('')
       setPatUnsafe(false)
-    }
+    })
   }
 
   // GitLab's own page for a new token, also before connecting. Rust validates

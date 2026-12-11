@@ -67,6 +67,7 @@ const largeData = {
 // The fixture client is in development builds only.
 const fixtureInProduction = {
   name: 'perf-fixture-in-production',
+  enforce: 'pre',
   transform(code, id) {
     if (!/src[\\/]App\.tsx$/.test(id)) return
     const from = 'const FixtureApp = import.meta.env.DEV ?'
@@ -77,12 +78,15 @@ const fixtureInProduction = {
 
 const loaded = await loadConfigFromFile({ command: 'build', mode: 'production' }, path.join(root, 'vite.config.ts'), root)
 
-export default mergeConfig(loaded.config, {
+const merged = mergeConfig(loaded.config, {
   root,
   // React's production build, without minifying, so a CPU profile names the functions.
   build: { outDir: path.resolve(process.env.PERF_OUT ?? path.join(root, 'output/perf/dist')), emptyOutDir: true, minify: false },
-  plugins: [largeData, fixtureInProduction],
   // With PERF_PROFILING, React's production build that times each component's render (--render-audit).
   ...(process.env.PERF_PROFILING ? { resolve: { alias: [{ find: /^react-dom\/client$/, replacement: 'react-dom/profiling' }] } } : {}),
   logLevel: 'warn',
 })
+
+// First, before the app's own plugins: React Compiler (a `pre` Babel plugin) prints the code again, and the
+// rewrites look for the source as it is written.
+export default { ...merged, plugins: [largeData, fixtureInProduction, ...merged.plugins] }

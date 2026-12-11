@@ -44,6 +44,7 @@ import { appendComposerBuffer, seedComposerBuffer, useComposerBuffer } from './u
 import { useMentionSuggestions } from './useMentionSuggestions'
 import { useT } from '../../i18n/useT'
 import { Bar, Row } from '../../components/Row'
+import { withCleanup } from '../../lib/withCleanup'
 
 const NOTES_PER_PAGE = 50
 /** Replies kept in view at the end of a long thread while the ones before them are folded. */
@@ -754,16 +755,18 @@ function NoteEditor({ bufferKey, disabled, mentionParticipants, note, onClose, o
     const trimmed = body.trim()
     if (!trimmed || disabled || saving || uploading) return
     setSaving(true)
-    try {
-      if (await onSave(trimmed)) {
-        change('')
-        onClose()
+    return await withCleanup(async () => {
+      try {
+        if (await onSave(trimmed)) {
+          change('')
+          onClose()
+        }
+      } catch {
+        // The text stays in the editor; the detail view reports the failure.
       }
-    } catch {
-      // The text stays in the editor; the detail view reports the failure.
-    } finally {
+    }, () => {
       setSaving(false)
-    }
+    })
   }
   return (
     <Stack data-composer="" ref={mentionContainerRef} spacing={1} sx={{ mt: 1 }}>

@@ -31,27 +31,19 @@ export function OpenMergeRequestDialog({ open, onClose, onOpen, onOpenPage }: { 
   const submit = async () => {
     if (!session || pending) return
     setPending(true); setError('')
-    try {
-      const page = onOpenPage && !/\/-\/merge_requests\/\d/u.test(url) ? parseGitLabPageUrl(url, session.instanceUrl) : null
-      if (page) {
-        const location = await resolveGitLabPage(session.id, page, () => active.current)
-        if (!active.current) return
-        if (!location) throw new Error(t('mergeRequest.openDialog.pageNotFound'))
-        onOpenPage?.(location); onClose(); setUrl('')
-        return
-      }
-      const parsed = parseMergeRequestUrl(url, session.instanceUrl)
-      const result = await queryGitLab({ sessionId: session.id, mode: 'network', query: { kind: 'project', path: parsed.path } })
-      if (!result?.data.id) throw new Error(t('mergeRequest.openDialog.projectFailed'))
-      if (active.current) {
-        const target = mergeRequestTarget(parsed)
-        const ref = { projectId: result.data.id, iid: parsed.iid }
-        if (target) onOpen(ref, target)
-        else onOpen(ref)
-        onClose(); setUrl('')
-      }
-    } catch (caught) { if (active.current) setError(caught instanceof Error ? caught.message : t('mergeRequest.openDialog.openFailed')) }
-    finally { if (active.current) setPending(false) }
+    const messages = { pageNotFound: t('mergeRequest.openDialog.pageNotFound'), projectFailed: t('mergeRequest.openDialog.projectFailed') }
+    const outcome = await resolveOpenUrl(url, session, Boolean(onOpenPage), () => active.current, messages).then((found) => ({ found }), (caught: unknown) => ({ caught }))
+    if (active.current) setPending(false)
+    if ('caught' in outcome) {
+      if (active.current) setError(outcome.caught instanceof Error ? outcome.caught.message : t('mergeRequest.openDialog.openFailed'))
+      return
+    }
+    const { found } = outcome
+    if (!found || !active.current) return
+    if (found.kind === 'page') onOpenPage?.(found.location)
+    else if (found.target) onOpen(found.ref, found.target)
+    else onOpen(found.ref)
+    onClose(); setUrl('')
   }
   return <Dialog open={open} dismissible={!pending} onOpenChange={onClose}>
     <DialogTitle>{onOpenPage ? t('mergeRequest.openDialog.titlePage') : t('mergeRequest.openDialog.title')}</DialogTitle>
@@ -61,4 +53,21 @@ export function OpenMergeRequestDialog({ open, onClose, onOpen, onOpenPage }: { 
     </Stack></DialogBody>
     <DialogActions><Button disabled={pending} onClick={onClose}>{t('mergeRequest.common.close')}</Button><Button disabled={!session || !url.trim() || pending} form="open-mr-form" type="submit" kind="primary">{pending ? t('mergeRequest.common.checking') : t('mergeRequest.openDialog.submit')}</Button></DialogActions>
   </Dialog>
+}
+
+type OpenUrlTarget = { kind: 'page'; location: GitLabPageLocation } | { kind: 'mergeRequest'; ref: MrRef; target: MergeRequestTarget | null }
+
+/** What a pasted URL opens; null once the dialog no longer waits for it. Throws, with a message to show, when it opens nothing. */
+async function resolveOpenUrl(url: string, session: { id: string; instanceUrl: string }, withPages: boolean, isActive: () => boolean, messages: { pageNotFound: string; projectFailed: string }): Promise<OpenUrlTarget | null> {
+  const page = withPages && !/\/-\/merge_requests\/\d/u.test(url) ? parseGitLabPageUrl(url, session.instanceUrl) : null
+  if (page) {
+    const location = await resolveGitLabPage(session.id, page, isActive)
+    if (!isActive()) return null
+    if (!location) throw new Error(messages.pageNotFound)
+    return { kind: 'page', location }
+  }
+  const parsed = parseMergeRequestUrl(url, session.instanceUrl)
+  const result = await queryGitLab({ sessionId: session.id, mode: 'network', query: { kind: 'project', path: parsed.path } })
+  if (!result?.data.id) throw new Error(messages.projectFailed)
+  return { kind: 'mergeRequest', ref: { projectId: result.data.id, iid: parsed.iid }, target: mergeRequestTarget(parsed) }
 }

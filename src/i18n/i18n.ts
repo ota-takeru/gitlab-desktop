@@ -75,6 +75,21 @@ export function hasMessage(key: string): key is MessageKey {
 }
 
 /** The message in the current language; the key itself only before a language has loaded. */
+const translators = new Map<Locale, typeof translate>()
+
+/**
+ * translate, as one function per language: a component compiled by React Compiler keeps what it rendered
+ * with the same function, so a new language has to come with a new one.
+ */
+export function translatorFor(locale: Locale): typeof translate {
+  let translator = translators.get(locale)
+  if (!translator) {
+    translator = (key, values) => translate(key, values)
+    translators.set(locale, translator)
+  }
+  return translator
+}
+
 export function translate(key: MessageKey, values?: MessageValues): string {
   let formatter = formatters.get(key)
   if (!formatter) {

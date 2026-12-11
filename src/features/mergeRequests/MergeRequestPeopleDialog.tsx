@@ -13,6 +13,7 @@ import type { GitLabUser, UsersQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { matchesMention } from './matchesMention'
+import { withCleanup } from '../../lib/withCleanup'
 
 /** Picks the full list of assignees or reviewers for a merge request. */
 export function MergeRequestPeopleDialog({ current, disabled, label, onClose, onSave, open, participants = EMPTY_USERS }: {
@@ -55,12 +56,12 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
     if (busy || unchanged) return
     setSaving(true)
     setFailed(false)
-    try {
+    return await withCleanup(async () => {
       if (await onSave(selected)) onClose()
       else setFailed(true)
-    } finally {
+    }, () => {
       setSaving(false)
-    }
+    })
   }
 
   return (

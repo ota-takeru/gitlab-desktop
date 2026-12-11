@@ -324,7 +324,10 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
     if (name) {
       const id = kind === 'group' ? patch.groupId : kind === 'project' ? patch.projectId : kind === 'author' ? patch.authorId : kind === 'reviewer' ? patch.reviewer : patch.assignee
       if (kind === 'group' && id) setGroupPaths((current) => ({ ...current, [id]: name }))
-      else if (id) setConditionNames((current) => ({ ...current, [`${kind}:${id}`]: name }))
+      else if (id) {
+        const key = `${kind}:${id}`
+        setConditionNames((current) => ({ ...current, [key]: name }))
+      }
     }
     applyConditions(patch)
   }
@@ -616,7 +619,7 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
     const approvals = approvalPages[itemsKey]
     for (const item of approvals?.data ?? []) approvedBy.set(`${item.projectPath}!${item.iid}`, item.approvedBy)
     if (!approvals?.data && (!approvals || approvals.loading)) for (const key of itemsKey.split(' ')) pendingRows.add(key)
-    if (!approvals?.data && approvals?.error) approvalsError ??= approvals.error
+    if (!approvals?.data && approvals?.error && !approvalsError) approvalsError = approvals.error
   }
   const approvalOf = (mergeRequest: MergeRequest): RowApproval | null => {
     const users = approvedBy.get(`${mergeRequest.projectPath}!${mergeRequest.iid}`)

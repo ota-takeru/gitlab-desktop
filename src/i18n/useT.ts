@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-import { currentLocale, currentLocalePreference, subscribeToLocale, translate } from './i18n'
+import { currentLocale, currentLocalePreference, subscribeToLocale, translatorFor, type translate } from './i18n'
 import type { Locale, LocalePreference } from './locales'
 
 export function useLocale(): Locale {
@@ -11,8 +11,7 @@ export function useLocalePreference(): LocalePreference {
   return useSyncExternalStore(subscribeToLocale, currentLocalePreference, currentLocalePreference)
 }
 
-/** The translate function; the component re-renders when the language changes. */
+/** The translate function of the language shown; a new language gives a new function, and renders the component again. */
 export function useT(): typeof translate {
-  useLocale()
-  return translate
+  return translatorFor(useLocale())
 }

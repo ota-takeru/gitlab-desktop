@@ -2,10 +2,16 @@ import { defineConfig } from 'vitest/config'
 import babel from '@rolldown/plugin-babel'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 
+function appCompilerPreset() {
+  const preset = reactCompilerPreset()
+  preset.rolldown = { ...preset.rolldown, filter: { ...preset.rolldown?.filter, id: { exclude: /\.test\.tsx?$/ } } }
+  return preset
+}
+
 export default defineConfig({
-  // React Compiler memoizes each component's values and elements, so a parent rendering again does not render
-  // children whose props did not change. Tests run the same compiled components as the app.
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+  // The app's components run compiled by React Compiler, as in the app (see vite.config.ts). The tests' own
+  // components are not: some render wastefully on purpose, to test the render audit.
+  plugins: [react(), babel({ presets: [appCompilerPreset()] })],
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
     maxWorkers: 2,

@@ -16,6 +16,7 @@ import type { GitLabCommandError, GitLabSession } from '../../types/gitlab'
 import { clearPreferences } from '../shared/preferences'
 import { readLastInstanceUrl, writeLastInstanceUrl } from './lastInstance'
 import { ConnectionContext, type ConnectionContextValue, type ConnectionStatus, type ReauthAccount } from './connectionContext'
+import { withCleanup } from '../../lib/withCleanup'
 
 export type { ConnectionStatus, ReauthAccount } from './connectionContext'
 
@@ -64,36 +65,10 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     const operation = ++operationRef.current
     setStatus('checking')
     setError(null)
-    try {
-      const restored = await restoreGitLabSession()
-      if (operation !== operationRef.current) return null
-      const validSession = restored && isSessionShape(restored) ? restored : null
-      if (validSession) {
-        adoptSession(validSession)
-        // The saved answers show while GitLab confirms the account; Rust ends the session
-        // and removes them if it is refused.
-        void verifyGitLabSession(validSession.id).catch((caught: unknown) => {
-          if (operation !== operationRef.current) return
-          const nextError = normalizeGitLabError(caught)
-          if (nextError.code === 'AUTH_REQUIRED') {
-            requireReauthentication(validSession)
-            return
-          }
-          operationRef.current += 1
-          setSession(null)
-          setError(nextError)
-          setRestoreFailed(true)
-          setStatus('error')
-        })
-      } else {
-        setSession(null)
-        setRestoreFailed(false)
-        setStatus('disconnected')
-      }
-      return validSession
-    } catch (caught) {
-      if (operation !== operationRef.current) return null
-      const nextError = normalizeGitLabError(caught)
+    const outcome = await restoreGitLabSession().then((restored) => ({ restored }), (caught: unknown) => ({ caught }))
+    if (operation !== operationRef.current) return null
+    if ('caught' in outcome) {
+      const nextError = normalizeGitLabError(outcome.caught)
       setSession(null)
       setError(nextError)
       setRestoreFailed(true)
@@ -103,6 +78,31 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
       setStatus(nextError.code === 'AUTH_REQUIRED' ? 'disconnected' : 'error')
       return null
     }
+    const restored = outcome.restored
+    const validSession = restored && isSessionShape(restored) ? restored : null
+    if (validSession) {
+      adoptSession(validSession)
+      // The saved answers show while GitLab confirms the account; Rust ends the session
+      // and removes them if it is refused.
+      void verifyGitLabSession(validSession.id).catch((caught: unknown) => {
+        if (operation !== operationRef.current) return
+        const nextError = normalizeGitLabError(caught)
+        if (nextError.code === 'AUTH_REQUIRED') {
+          requireReauthentication(validSession)
+          return
+        }
+        operationRef.current += 1
+        setSession(null)
+        setError(nextError)
+        setRestoreFailed(true)
+        setStatus('error')
+      })
+    } else {
+      setSession(null)
+      setRestoreFailed(false)
+      setStatus('disconnected')
+    }
+    return validSession
   }, [adoptSession, requireReauthentication])
 
   useEffect(() => {
@@ -136,20 +136,20 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     const operation = ++operationRef.current
     setStatus('checking')
     setError(null)
-    try {
-      const nextSession = await attempt()
-      if (operation !== operationRef.current) return null
-      if (!isSessionShape(nextSession)) throw new Error(translate('connection.errors.invalidSession'))
-      adoptSession(nextSession)
-      return nextSession
-    } catch (caught) {
-      if (operation !== operationRef.current) return null
-      const nextError = normalizeGitLabError(caught)
-      setSession(previousSession)
-      setError(nextError)
-      setStatus(previousSession ? 'connected' : nextError.code === 'AUTH_REQUIRED' || nextError.code === 'BUSY' ? 'disconnected' : 'error')
-      return null
+    const outcome = await attempt().then(
+      (nextSession): { session: GitLabSession } | { caught: unknown } => isSessionShape(nextSession) ? { session: nextSession } : { caught: new Error(translate('connection.errors.invalidSession')) },
+      (caught: unknown) => ({ caught }),
+    )
+    if (operation !== operationRef.current) return null
+    if ('session' in outcome) {
+      adoptSession(outcome.session)
+      return outcome.session
     }
+    const nextError = normalizeGitLabError(outcome.caught)
+    setSession(previousSession)
+    setError(nextError)
+    setStatus(previousSession ? 'connected' : nextError.code === 'AUTH_REQUIRED' || nextError.code === 'BUSY' ? 'disconnected' : 'error')
+    return null
   }, [adoptSession, session])
 
   const connect = useCallback((input: ConnectGitLabInput) => connectWith(() => connectGitLab(input)), [connectWith])
@@ -169,36 +169,38 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     let logoutAccepted = false
     setStatus('checking')
     setError(null)
-    try {
-      await disconnectGitLab(current.id)
-      logoutAccepted = true
-      if (operation !== operationRef.current) return
-      setReauthRequired(null)
-      clearPreferences(scope)
-      setSession(null)
-      setStatus('disconnected')
-    } catch (caught) {
-      if (operation !== operationRef.current) return
-      const nextError = normalizeGitLabError(caught)
-      if (nextError.code === 'BUSY') {
+    return await withCleanup(async () => {
+      try {
+        await disconnectGitLab(current.id)
+        logoutAccepted = true
+        if (operation !== operationRef.current) return
+        setReauthRequired(null)
+        clearPreferences(scope)
+        setSession(null)
+        setStatus('disconnected')
+      } catch (caught) {
+        if (operation !== operationRef.current) return
+        const nextError = normalizeGitLabError(caught)
+        if (nextError.code === 'BUSY') {
+          setError(nextError)
+          setStatus('connected')
+          return
+        }
+        logoutAccepted = true
+        setReauthRequired(null)
+        clearPreferences(scope)
+        setSession(null)
         setError(nextError)
-        setStatus('connected')
-        return
+        setStatus('error')
       }
-      logoutAccepted = true
-      setReauthRequired(null)
-      clearPreferences(scope)
-      setSession(null)
-      setError(nextError)
-      setStatus('error')
-    } finally {
+    }, () => {
       // Native refuses logout before touching private data while a write is
       // in flight; that refusal must retain the current input and session.
       if (logoutAccepted && operation === operationRef.current) {
         lastKnownAccountRef.current = null
         globalThis.dispatchEvent(new Event('gitlab-explicit-logout'))
       }
-    }
+    })
   }, [session])
 
   const value = useMemo<ConnectionContextValue>(() => ({
