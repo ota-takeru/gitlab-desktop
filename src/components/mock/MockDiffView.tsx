@@ -3,22 +3,19 @@ import CheckCircleOutlineOutlinedIcon from '../../ui/icons/CheckCircleOutlineOut
 import CommentOutlinedIcon from '../../ui/icons/CommentOutlined'
 import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import KeyboardArrowRightOutlinedIcon from '../../ui/icons/KeyboardArrowRightOutlined'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Tag } from '../../ui/Tag'
-import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
 import styles from './MockDiffView.module.css'
-import Stack from '@mui/material/Stack'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import place from '../../ui/place.module.css'
-import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
 import type { MockChangedFile, MockDiscussion, MockDiffLine } from '../../mock/fixtures'
 import type { MockCommentPosition } from '../../mock/reviewTypes'
+import { hairline } from '../../ui/lines'
 
 export type MockDiffDisplayMode = 'diff' | 'full'
 
@@ -56,22 +53,16 @@ function lineHasDiscussion(line: MockDiffLine, filePath: string, discussions: Mo
   return allowLegacyFallback && discussions.some((discussion) => !discussion.position && discussion.file === filePath && discussion.line === lineNumber)
 }
 
-function lineBackground(kind: MockDiffLine['kind']) {
-  if (kind === 'addition') return 'diff.addedBackground'
-  if (kind === 'deletion') return 'diff.deletedBackground'
-  return 'transparent'
-}
-
 function FileReviewFooter({ viewed, onToggleViewed }: { viewed: boolean; onToggleViewed: () => void }) {
   return (
-    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', borderTop: 1, borderColor: 'divider', mx: 1, mt: 1.5, pt: 1 }}>
-      <CheckCircleOutlineOutlinedIcon sx={{ color: viewed ? 'success.main' : 'text.disabled', fontSize: 14 }} />
-      <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{viewed ? 'このファイルを確認済みにしました' : '確認したファイルを記録できます'}</Typography>
-      <Box sx={{ flex: 1 }} />
+    <div className={styles.stack1}>
+      <CheckCircleOutlineOutlinedIcon className={styles.viewedMark} data-viewed={viewed ? 'true' : undefined} />
+      <p className={styles.text1}>{viewed ? 'このファイルを確認済みにしました' : '確認したファイルを記録できます'}</p>
+      <div className={styles.box1} />
       <Button aria-label={viewed ? 'ファイルの確認済みを解除' : 'ファイルを確認済みにする'} onClick={onToggleViewed} compact>
         {viewed ? '解除' : '確認済み'}
       </Button>
-    </Stack>
+    </div>
   )
 }
 
@@ -84,7 +75,7 @@ function lineCommentPosition(file: MockChangedFile, line: MockDiffLine, sha: str
 
 function AddLineCommentButton({ line, onAddComment, sideLabel }: { line: number; onAddComment: () => void; sideLabel: string }) {
   return (
-    <Box className="line-comment-action" sx={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', '&:focus-within': { opacity: 1 } }}>
+    <div className={`line-comment-action ${styles.box2}`}>
     <IconButton
       label={`${sideLabel}${line}行目にコメント`}
       compact
@@ -92,36 +83,25 @@ function AddLineCommentButton({ line, onAddComment, sideLabel }: { line: number;
       title={`${sideLabel}${line}行目にコメント`}
       tone="primary"
     >
-      <CommentOutlinedIcon fontSize="inherit" sx={{ fontSize: 14 }} />
+      <CommentOutlinedIcon fontSize="inherit" className={styles.icon1} />
     </IconButton>
-    </Box>
+    </div>
   )
 }
 
 function DiffLines({ file, discussions, onOpenDiscussion, showDiscussionMarkers, onAddComment, commentSha, commentScope }: { file: MockChangedFile; discussions: MockDiscussion[]; onOpenDiscussion: () => void; showDiscussionMarkers: boolean; onAddComment?: (position: MockCommentPosition) => void; commentSha: string; commentScope: MockCommentPosition['scope'] }) {
   return (
-    <Box sx={{ minWidth: 'max-content' }}>
+    <div className={styles.box3}>
       {file.lines.map((line, index) => {
         const hasDiscussion = showDiscussionMarkers && lineHasDiscussion(line, file.path, discussions, commentSha, commentScope, commentScope === 'overall')
         const commentPosition = lineCommentPosition(file, line, commentSha, commentScope)
         const commentLine = commentPosition?.line
         return (
-          <Box
-            key={`${file.path}-${index}`}
-            sx={{
-              alignItems: 'stretch',
-              bgcolor: lineBackground(line.kind),
-              display: 'grid',
-              gridTemplateColumns: '38px 38px minmax(0, 1fr) 24px',
-              minHeight: 25,
-              '&:hover': { bgcolor: line.kind === 'context' ? 'action.hover' : lineBackground(line.kind) },
-              '&:hover .line-comment-action': { opacity: 1 },
-            }}
-          >
-            <Box component="span" sx={{ minWidth: 0, position: 'relative', '& .line-comment-action': { opacity: 0 }, '&:focus-within .line-comment-action': { opacity: 1 } }}>
-              <Typography color="textDisabled" sx={{ display: 'block', fontSize: 'caption.fontSize', p: '3px 7px', textAlign: 'right', userSelect: 'none' }} variant="code">
+          <div key={`${file.path}-${index}`} className={styles.diffLine} data-kind={line.kind}>
+            <span className={styles.box4}>
+              <span className={styles.text2}>
                 {line.oldLine ?? ''}
-              </Typography>
+              </span>
               {onAddComment && commentPosition?.side === 'old' && commentLine !== undefined ? (
                 <AddLineCommentButton
                   line={commentLine}
@@ -129,11 +109,11 @@ function DiffLines({ file, discussions, onOpenDiscussion, showDiscussionMarkers,
                   sideLabel="旧"
                 />
               ) : null}
-            </Box>
-            <Box component="span" sx={{ borderRight: 1, borderColor: 'divider', minWidth: 0, position: 'relative', '& .line-comment-action': { opacity: 0 }, '&:focus-within .line-comment-action': { opacity: 1 } }}>
-              <Typography color="textDisabled" sx={{ display: 'block', fontSize: 'caption.fontSize', p: '3px 7px', textAlign: 'right', userSelect: 'none' }} variant="code">
+            </span>
+            <span className={styles.box5}>
+              <span className={styles.text2}>
                 {line.newLine ?? ''}
-              </Typography>
+              </span>
               {onAddComment && commentPosition?.side === 'new' && commentLine !== undefined ? (
                 <AddLineCommentButton
                   line={commentLine}
@@ -141,13 +121,13 @@ function DiffLines({ file, discussions, onOpenDiscussion, showDiscussionMarkers,
                   sideLabel="新"
                 />
               ) : null}
-            </Box>
-            <Box component="span" sx={{ minWidth: 0, position: 'relative' }}>
-              <Typography component="code" variant="code" sx={{ color: line.kind === 'deletion' ? 'diff.deletedText' : line.kind === 'addition' ? 'diff.addedText' : 'text.primary', overflow: 'visible', px: 1, py: '3px', whiteSpace: 'pre' }}>
+            </span>
+            <span className={styles.box6}>
+              <code className={styles.diffCode} data-kind={line.kind}>
                 {line.kind === 'addition' ? '+' : line.kind === 'deletion' ? '−' : ' '}{line.code || ' '}
-              </Typography>
-            </Box>
-            <Box sx={{ alignItems: 'center', display: 'flex', justifyContent: 'center' }}>
+              </code>
+            </span>
+            <div className={styles.box7}>
               {hasDiscussion ? (
                 <IconButton
                   compact
@@ -155,45 +135,45 @@ function DiffLines({ file, discussions, onOpenDiscussion, showDiscussionMarkers,
                   onClick={onOpenDiscussion}
                   tone="primary"
                 >
-                  <AddCommentOutlinedIcon fontSize="inherit" sx={{ fontSize: 14 }} />
+                  <AddCommentOutlinedIcon fontSize="inherit" className={styles.icon1} />
                 </IconButton>
               ) : null}
-            </Box>
-          </Box>
+            </div>
+          </div>
         )
       })}
-    </Box>
+    </div>
   )
 }
 
 function FullFileContent({ file, onAddComment, commentSha, commentScope }: { file: MockChangedFile; onAddComment?: (position: MockCommentPosition) => void; commentSha: string; commentScope: MockCommentPosition['scope'] }) {
   if (file.fullContent === undefined) {
     return (
-      <Stack spacing={0.5} sx={{ alignItems: 'flex-start', p: 2 }}>
-        <Typography component="h4" sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>ファイル全体の内容は未取得です</Typography>
-        <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>差分表示は利用できます。全体表示用の内容を取得すると、ここに変更後のファイルを表示します。</Typography>
-      </Stack>
+      <div className={styles.stack2}>
+        <h4 className={styles.text3}>ファイル全体の内容は未取得です</h4>
+        <p className={styles.text1}>差分表示は利用できます。全体表示用の内容を取得すると、ここに変更後のファイルを表示します。</p>
+      </div>
     )
   }
 
   if (file.fullContent.length === 0) {
     return (
-      <Stack spacing={0.5} sx={{ alignItems: 'flex-start', p: 2 }}>
-        <Typography component="h4" sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>このファイルは空です</Typography>
-        <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>変更後のファイルに表示する行はありません。</Typography>
-      </Stack>
+      <div className={styles.stack2}>
+        <h4 className={styles.text3}>このファイルは空です</h4>
+        <p className={styles.text1}>変更後のファイルに表示する行はありません。</p>
+      </div>
     )
   }
 
   const lines = file.fullContent.split(/\r?\n/)
   return (
-    <Box sx={{ minWidth: 'max-content' }}>
+    <div className={styles.box3}>
       {lines.map((line, index) => (
-        <Box key={`${file.path}-full-${index}`} sx={{ display: 'grid', gridTemplateColumns: '52px minmax(0, 1fr)', minHeight: 25, '&:hover': { bgcolor: 'action.hover' }, '&:hover .line-comment-action': { opacity: 1 } }}>
-          <Box component="span" sx={{ borderRight: 1, borderColor: 'divider', minWidth: 0, position: 'relative', '& .line-comment-action': { opacity: 0 }, '&:focus-within .line-comment-action': { opacity: 1 } }}>
-            <Typography color="textDisabled" sx={{ display: 'block', fontSize: 'code.fontSize', p: '3px 10px', textAlign: 'right', userSelect: 'none' }} variant="code">
+        <div key={`${file.path}-full-${index}`} className={styles.box8}>
+          <span className={styles.box5}>
+            <span className={styles.text4}>
               {index + 1}
-            </Typography>
+            </span>
             {onAddComment ? (
               <AddLineCommentButton
                 line={index + 1}
@@ -201,15 +181,15 @@ function FullFileContent({ file, onAddComment, commentSha, commentScope }: { fil
                 sideLabel="新"
               />
             ) : null}
-          </Box>
-          <Box component="span" sx={{ minWidth: 0, position: 'relative' }}>
-            <Typography component="code" variant="code" sx={{ color: 'text.primary', px: 1, py: '3px', whiteSpace: 'pre' }}>
+          </span>
+          <span className={styles.box6}>
+            <code className={styles.text5}>
               {line || ' '}
-            </Typography>
-          </Box>
-        </Box>
+            </code>
+          </span>
+        </div>
       ))}
-    </Box>
+    </div>
   )
 }
 
@@ -225,16 +205,16 @@ export function MockDiffView({ files, discussions, selectedPath, onSelectPath, o
       : `${selectedFile.fullContent.split(/\r?\n/).length}行`
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: '160px minmax(0, 1fr)', minHeight: 0, flex: 1, '@media (max-width: 1100px)': { gridTemplateColumns: '1fr' } }}>
-      <Box sx={{ borderRight: 1, borderColor: 'divider', minHeight: 0, overflowY: 'auto', '@media (max-width: 1100px)': { borderBottom: 1, borderRight: 0, borderColor: 'divider', maxHeight: 116, overflowX: 'auto', overflowY: 'hidden' } }}>
-        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 1.25, py: 1 }}>
-          <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+    <div className={styles.box9}>
+      <div className={styles.box10}>
+        <div className={styles.stack3}>
+          <p className={styles.text6}>
             変更ファイル
-          </Typography>
-          <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>{files.length}</Typography>
-        </Stack>
-        <Divider />
-        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0.6, position: 'relative' }}>
+          </p>
+          <p className={styles.text7}>{files.length}</p>
+        </div>
+        <hr className={`${hairline('top')} ${styles.divider1}`} />
+        <ul className={styles.box11}>
           {files.map((file) => (
             <Pressable
               key={file.path}
@@ -244,54 +224,54 @@ export function MockDiffView({ files, discussions, selectedPath, onSelectPath, o
               data-selected={file.path === selectedFile.path ? 'true' : undefined}
               onClick={() => onSelectPath(file.path)}
             >
-              <InsertDriveFileOutlinedIcon sx={{ color: 'text.secondary', fontSize: 15, mr: 0.7, mt: 0.15 }} />
-              <Box sx={{ flex: '1 1 auto', minWidth: 0, my: 0.75 }}>
-                <Typography component="span" sx={{ display: 'block', fontSize: 'caption.fontSize', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} variant="body1">{file.path.split('/').pop()}</Typography>
-                <Typography color="textSecondary" sx={{ color: 'text.secondary', display: 'block', fontSize: 'caption.fontSize', mt: 0.2 }} variant="body2">{`${file.additions}追加 · ${file.deletions}削除`}</Typography>
-              </Box>
-              <KeyboardArrowRightOutlinedIcon sx={{ color: 'text.disabled', fontSize: 15, mt: 0.15 }} />
+              <InsertDriveFileOutlinedIcon className={styles.icon2} />
+              <div className={styles.box12}>
+                <span className={styles.text8}>{file.path.split('/').pop()}</span>
+                <p className={styles.text9}>{`${file.additions}追加 · ${file.deletions}削除`}</p>
+              </div>
+              <KeyboardArrowRightOutlinedIcon className={styles.icon3} />
             </Pressable>
           ))}
-        </Box>
-      </Box>
+        </ul>
+      </div>
 
-      <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
-        <Stack direction={{ sm: 'row', xs: 'column' }} spacing={0.75} sx={{ alignItems: { sm: 'center' }, borderBottom: 1, borderColor: 'divider', flexWrap: { sm: 'wrap' }, minHeight: 42, px: 1.5, py: 0.65 }}>
-          <Typography component="h3" sx={{ flex: { sm: '1 1 220px' }, fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', minWidth: 0, overflowWrap: 'anywhere' }} variant="code">
+      <div className={styles.box13}>
+        <div className={styles.stack4}>
+          <h3 className={styles.text10}>
             {selectedFile.path}
-          </Typography>
-          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          </h3>
+          <div className={styles.stack5}>
             <Tag label={`+${selectedFile.additions}`} tone="success" />
             <Tag label={`−${selectedFile.deletions}`} tone="error" />
-          </Stack>
-          <Box sx={{ flex: '1 1 8px', minWidth: 8 }} />
+          </div>
+          <div className={styles.box14} />
           <IconButton label="このファイルにコメント" onClick={() => onAddComment?.({ path: selectedFile.path, side: 'new', sha: contentVersionLabel, scope: commentScope })} title="このファイルにコメント" tone="primary">
-            <AddCommentOutlinedIcon sx={{ fontSize: 17 }} />
+            <AddCommentOutlinedIcon className={styles.icon4} />
           </IconButton>
           <ToggleGroup className={place.noShrink} dense label="ファイルの表示範囲" onValueChange={onDisplayModeChange} value={displayMode}>
             <ToggleGroupItem value="diff">差分</ToggleGroupItem>
             <ToggleGroupItem value="full">ファイル全体</ToggleGroupItem>
           </ToggleGroup>
-        </Stack>
+        </div>
         {displayMode === 'full' ? (
-          <Stack direction={{ sm: 'row', xs: 'column' }} spacing={0.5} sx={{ alignItems: { sm: 'center' }, borderBottom: 1, borderColor: 'divider', flexShrink: 0, px: 1.5, py: 0.45 }}>
-            <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', whiteSpace: 'nowrap' }}>変更後 · {contentVersionLabel} · {fullContentSummary}</Typography>
-            <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>{showDiscussionMarkers ? '行コメントは差分で表示' : '行コメントはMR全体の差分で表示'}</Typography>
-          </Stack>
+          <div className={styles.stack6}>
+            <p className={styles.text11}>変更後 · {contentVersionLabel} · {fullContentSummary}</p>
+            <p className={styles.text7}>{showDiscussionMarkers ? '行コメントは差分で表示' : '行コメントはMR全体の差分で表示'}</p>
+          </div>
         ) : (
-          <Typography color="textDisabled" sx={{ borderBottom: 1, borderColor: 'divider', flexShrink: 0, fontSize: 'caption.fontSize', px: 1.5, py: 0.4 }}>
+          <p className={styles.text12}>
             {showDiscussionMarkers ? '差分の抜粋（サンプル）' : 'コミット差分 · 行コメントはMR全体で表示'}
-          </Typography>
+          </p>
         )}
-        <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', py: 0.75 }}>
+        <div className={styles.box15}>
           {displayMode === 'full' ? (
             <FullFileContent commentScope={commentScope} commentSha={contentVersionLabel} file={selectedFile} onAddComment={onAddComment} />
           ) : (
             <DiffLines commentScope={commentScope} commentSha={contentVersionLabel} discussions={discussions} file={selectedFile} onAddComment={onAddComment} onOpenDiscussion={onOpenDiscussion} showDiscussionMarkers={showDiscussionMarkers} />
           )}
           <FileReviewFooter onToggleViewed={() => setViewedPaths((current) => viewed ? current.filter((path) => path !== selectedFile.path) : [...current, selectedFile.path])} viewed={viewed} />
-        </Box>
-      </Box>
-    </Box>
+        </div>
+      </div>
+    </div>
   )
 }

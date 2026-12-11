@@ -1,9 +1,5 @@
 import { Alert } from '../../ui/Alert'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
 import { MockProjectPage, type ProjectMrFilter } from './MockProjectPage'
@@ -15,6 +11,8 @@ import { mockMergeRequests, mockProjects, type MockDiscussion } from '../../mock
 import { getMockCommitsForMergeRequest } from '../../mock/commits'
 import type { MockCommentOptions, MockCommentPosition, MockPendingComment, MockReviewActions } from '../../mock/reviewTypes'
 import { appendImmediateComment, appendImmediateReply, canEditReviewNote, cloneDiscussions, clonePosition, createReviewId, publishPendingComments, removeDiscussionOrTombstone, removePendingReplies } from '../../mock/reviewState'
+import styles from './MockPatternCatalog.module.css'
+import { panelFrame } from '../../ui/lines'
 
 export function MockPatternCatalog() {
   const mergeRequest = mockMergeRequests[0]
@@ -142,14 +140,14 @@ export function MockPatternCatalog() {
   }
 
   return (
-    <Stack spacing={1.5}>
-      <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
-        <Box>
-          <Typography component="h2" sx={{ fontSize: 16, fontWeight: 700 }}>レビューの共有パターン</Typography>
-          <Typography color="textSecondary" variant="caption">同じ実コンポーネントで、プロジェクト画面・変更範囲・議論の密度を確認します。</Typography>
-        </Box>
-        <Typography color="textDisabled" variant="caption">UIモック · 実通信なし</Typography>
-      </Stack>
+    <div className={styles.stack1}>
+      <div className={styles.stack2}>
+        <div>
+          <h2 className={styles.text1}>レビューの共有パターン</h2>
+          <span className={styles.text2}>同じ実コンポーネントで、プロジェクト画面・変更範囲・議論の密度を確認します。</span>
+        </div>
+        <span className={styles.text3}>UIモック · 実通信なし</span>
+      </div>
 
       <MockProjectPage
         favorite={favorite}
@@ -164,22 +162,22 @@ export function MockPatternCatalog() {
         query={projectQuery}
       />
 
-      <Paper component="section" variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.25 }}>
-        <Stack direction={{ sm: 'row', xs: 'column' }} spacing={0.75} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
-          <Box>
-            <Typography component="h2" sx={{ fontSize: 'body2.fontSize', fontWeight: 700 }}>コミットタイムライン</Typography>
-            <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.2 }}>MR全体を先頭に、古いコミットから順に表示します。選択した版の差分とファイル全体を切り替えられます。</Typography>
-          </Box>
+      <section className={`${panelFrame()} ${styles.paper1}`}>
+        <div className={styles.stack3}>
+          <div>
+            <h2 className={styles.text4}>コミットタイムライン</h2>
+            <p className={styles.text5}>MR全体を先頭に、古いコミットから順に表示します。選択した版の差分とファイル全体を切り替えられます。</p>
+          </div>
           <Button onClick={() => setNotice('この画面の変更範囲を操作できます。')} kind="secondary" compact>操作例</Button>
-        </Stack>
-        <Paper component="section" variant="outlined" sx={{ bgcolor: 'background.default', mt: 1, overflow: 'hidden', px: 0.5 }}>
-          <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', px: 1, pt: 0.65 }}>コミットが多い場合の表示例 · UI確認用</Typography>
+        </div>
+        <section className={`${panelFrame()} ${styles.paper2}`}>
+          <p className={styles.text6}>コミットが多い場合の表示例 · UI確認用</p>
           <MockCommitTimeline commits={timelinePreviewCommits} onChange={setTimelinePreviewValue} value={timelinePreviewValue} />
-          <Typography color="textSecondary" sx={{ borderTop: 1, borderColor: 'divider', fontSize: 'caption.fontSize', px: 1, py: 0.55 }}>
+          <p className={styles.text7}>
             {timelinePreviewValue === 'overall' ? 'MR全体 · すべての変更ファイル' : '親コミット → 選択コミット · UI確認用'}
-          </Typography>
-        </Paper>
-        <Box sx={{ border: 1, borderColor: 'divider', display: 'flex', height: 500, minHeight: 0, mt: 1, overflow: 'hidden' }}>
+          </p>
+        </section>
+        <div className={styles.box1}>
           <MockReviewPane
             activeTab={activeTab}
             approved={false}
@@ -214,8 +212,8 @@ export function MockPatternCatalog() {
             resolvedIds={resolvedIds}
             selectedFile={selectedPath}
           />
-        </Box>
-      </Paper>
+        </div>
+      </section>
 
       <MockDiscussionList
         discussions={catalogDiscussions}
@@ -240,6 +238,6 @@ export function MockPatternCatalog() {
         replyTarget={replyName}
       />
       {notice ? <Alert onClose={() => setNotice('')} tone="info">{notice}</Alert> : null}
-    </Stack>
+    </div>
   )
 }

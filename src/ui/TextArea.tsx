@@ -1,13 +1,14 @@
-import InputBase from '@mui/material/InputBase'
-import TextField from '@mui/material/TextField'
-import type { ChangeEvent, ComponentPropsWithRef, FocusEvent } from 'react'
-import { gridLine } from '../tokens'
-import { useFieldProps } from './fieldParts'
+import { Field as BaseField } from '@base-ui/react/field'
+import { useEffect, useLayoutEffect, useRef, type ChangeEvent, type ComponentPropsWithRef, type FocusEvent, type MouseEvent, type Ref } from 'react'
+import fieldStyles from './Field.module.css'
+import { useFieldState } from './fieldParts'
+import { FieldOutline, FieldShell } from './FieldShell'
+import styles from './TextArea.module.css'
 
 /*
- * A text area that grows with its text (docs/base-ui-target-api.md, TextArea). Inside a Field it shows the
- * Field's label, description and error. For now it is MUI's TextField or InputBase inside (D4 of
- * docs/base-ui-migration.md): this step changes the call sites, s2-inputs-internals the inside.
+ * A text area that grows with its text (docs/base-ui-target-api.md, TextArea): Base UI's Field.Control rendering a
+ * <textarea>, in the app's field frame (src/ui/FieldShell.tsx) or bare. Inside a Field it shows the Field's label,
+ * description and error. Its height follows its text between `minRows` and `maxRows`, as MUI's TextareaAutosize did.
  */
 
 type NativeProps = Omit<ComponentPropsWithRef<'textarea'>, 'children' | 'color' | 'defaultValue' | 'onBlur' | 'onChange' | 'onFocus' | 'rows' | 'style' | 'value'>
@@ -30,33 +31,87 @@ export interface TextAreaProps extends NativeProps {
   onFocus?: (event: FocusEvent) => void
 }
 
-const bareSx = { fontFamily: 'code.fontFamily', fontSize: 'body2.fontSize', lineHeight: gridLine(5), px: 1, py: 1 } as const
+/** The text's line height in px (Field.module.css and TextArea.module.css). */
+const line = 20
 
-export function TextArea({ value, onValueChange, onChange, minRows, maxRows, appearance = 'field', fill, className, ref, disabled, placeholder, autoFocus, onBlur, onFocus, ...props }: TextAreaProps) {
-  const field = useFieldProps(disabled)
-  const change = (event: ChangeEvent<HTMLTextAreaElement>) => {
-    onChange?.(event)
-    onValueChange?.(event.target.value)
-  }
-  if (appearance === 'bare') {
-    return <InputBase autoFocus={autoFocus} className={className} disabled={field.textField.disabled} fullWidth={fill} inputProps={{ 'aria-label': field.ariaLabel, ...props }} inputRef={ref} maxRows={maxRows} minRows={minRows} multiline onBlur={onBlur} onChange={change} onFocus={onFocus} placeholder={placeholder} sx={bareSx} value={value} />
-  }
-  return (
-    <TextField
-      {...field.textField}
-      autoFocus={autoFocus}
-      className={className}
-      fullWidth={fill}
-      inputRef={ref}
-      maxRows={maxRows}
-      minRows={minRows}
-      multiline
-      onBlur={onBlur}
-      onChange={change}
-      onFocus={onFocus}
-      placeholder={placeholder}
-      slotProps={{ htmlInput: { 'aria-label': field.ariaLabel, ...props } }}
+/** Sets the text area's height to its text, between minRows and maxRows lines, as MUI's TextareaAutosize did. */
+function useAutoHeight(value: string, minRows = 1, maxRows?: number) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const area = ref.current
+    if (!area) return
+    const fit = () => {
+      area.style.height = '0px'
+      const content = area.scrollHeight
+      const height = Math.min(Math.max(content, minRows * line), maxRows === undefined ? Infinity : maxRows * line)
+      area.style.height = `${height}px`
+      area.style.overflowY = maxRows !== undefined && content > height ? 'auto' : 'hidden'
+    }
+    fit()
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(fit)
+    observer?.observe(area)
+    return () => observer?.disconnect()
+  }, [value, minRows, maxRows])
+  return ref
+}
+
+const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ')
+
+function setRef<T>(ref: Ref<T> | undefined, value: T | null) {
+  if (typeof ref === 'function') ref(value)
+  else if (ref) ref.current = value
+}
+
+export function TextArea({ value, onValueChange, onChange, minRows, maxRows, appearance = 'field', fill, className, ref, disabled, onBlur, onFocus, ...props }: TextAreaProps) {
+  const field = useFieldState(disabled)
+  const areaRef = useAutoHeight(value, minRows, maxRows)
+  const focused = useRef(false)
+  // MUI's InputBase called onBlur when a bare text area was disabled while it had the focus; MarkdownEditor relies on it.
+  useEffect(() => {
+    if (appearance === 'bare' && field.disabled && focused.current) {
+      focused.current = false
+      onBlur?.()
+    }
+  })
+  // A name given to the control wins over the Field's label, as it did on MUI's input; Base UI would point at the label.
+  const controlProps = props['aria-label'] ? { ...props, 'aria-labelledby': undefined } : props
+  const area = (
+    <BaseField.Control
+      aria-label={field.ariaLabel}
+      // Field.Control is typed for an <input>; the <textarea> it renders takes these.
+      {...(controlProps as BaseField.Control.Props)}
+      className={appearance === 'bare' ? styles.bareArea : join(fieldStyles.control, styles.area)}
+      onBlur={(event: FocusEvent) => {
+        focused.current = false
+        onBlur?.(event)
+      }}
+      onChange={(event: ChangeEvent<HTMLInputElement>) => {
+        onChange?.(event as unknown as ChangeEvent<HTMLTextAreaElement>)
+        onValueChange?.(event.target.value)
+      }}
+      onFocus={(event: FocusEvent) => {
+        focused.current = true
+        onFocus?.(event)
+      }}
+      ref={(element: HTMLTextAreaElement | null) => {
+        areaRef.current = element
+        setRef(ref, element)
+      }}
+      render={<textarea rows={minRows ?? 1} />}
       value={value}
     />
+  )
+  // A press on the frame around the text puts the focus in the text, as MUI's InputBase did.
+  const focusArea = (event: MouseEvent<HTMLDivElement>) => { if (event.target === event.currentTarget) event.currentTarget.querySelector('textarea')?.focus() }
+  if (appearance === 'bare') {
+    return <BaseField.Root className={join(styles.bare, fill && styles.fill, className)} data-field="" disabled={field.disabled} onClick={focusArea}>{area}</BaseField.Root>
+  }
+  return (
+    <FieldShell className={className} field={field} fill={fill} shrink={value !== ''}>
+      <div className={join(fieldStyles.frame, styles.frame)} data-field="" onClick={focusArea}>
+        {area}
+        <FieldOutline field={field} />
+      </div>
+    </FieldShell>
   )
 }

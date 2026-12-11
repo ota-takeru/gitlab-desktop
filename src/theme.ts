@@ -313,60 +313,8 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
           },
         },
       },
-      MuiTextField: {
-        defaultProps: {
-          size: 'small',
-        },
-      },
-      MuiFormControl: {
-        defaultProps: { size: 'small' },
-      },
-      MuiSelect: {
-        defaultProps: { size: 'small' },
-      },
-      // Every field marks its box with the app's own data-field, which the grid audit and tests find it by (D5).
-      MuiInputBase: { defaultProps: { ...({ 'data-field': '' } as object) } },
-      MuiOutlinedInput: {
-        styleOverrides: {
-          root: {
-            backgroundColor: palette.raised,
-            fontSize: '0.8125rem',
-            lineHeight: gridLine(5),
-            '& .MuiOutlinedInput-notchedOutline': { borderColor: palette.inputBorder },
-            '&:hover:not(.Mui-focused, .Mui-error, .Mui-disabled) .MuiOutlinedInput-notchedOutline': { borderColor: palette.inkMuted },
-            '&.MuiInputBase-sizeSmall .MuiSelect-select': { height: 20, lineHeight: '20px', minHeight: 0 },
-            '&.MuiInputBase-multiline.MuiInputBase-sizeSmall': { paddingBottom: 6, paddingTop: 6 },
-          },
-          // A small field or select is 32px, the height of the buttons beside it, and a dense one is 28px, for
-          // toolbars. MUI marks the size only on the root, so it is read from the owner state.
-          input: ({ ownerState }) => {
-            const inset = ownerState.multiline ? undefined : ownerState.size === 'small' ? 6 : ownerState.size === 'dense' ? 4 : undefined
-            return inset === undefined ? {} : { height: 20, lineHeight: '20px', paddingBottom: inset, paddingTop: inset }
-          },
-        },
-      },
-      MuiInputLabel: {
-        styleOverrides: { root: { fontSize: '0.8125rem', lineHeight: gridLine(5) } },
-      },
-      // MUI's own 2.5px around an autocomplete's text made a 37px field; the root's 6px alone keeps it 32px.
-      MuiAutocomplete: {
-        defaultProps: { size: 'small' },
-        styleOverrides: { inputRoot: { '&.MuiInputBase-sizeSmall .MuiAutocomplete-input': { paddingBottom: 0, paddingTop: 0 } } },
-      },
-      // Menus and popovers otherwise take a height-based "auto" time, which grows with long menus.
-      // Overlays fade in place; MUI's default also scales them from their anchor.
-      MuiPopover: {
-        defaultProps: { slots: { transition: Fade }, transitionDuration: { enter: 160, exit: 100 } },
-      },
-      MuiMenu: {
-        defaultProps: { slots: { transition: Fade }, transitionDuration: { enter: 160, exit: 100 } },
-        styleOverrides: { paper: { ...frame({ color: palette.border }), boxShadow: derived.shadowPopup } },
-      },
       MuiSnackbar: {
         defaultProps: { slots: { transition: Fade } },
-      },
-      MuiMenuItem: {
-        styleOverrides: { root: { fontSize: '0.8125rem', minHeight: 32, [forcedColors]: { '&.Mui-selected': selectedOutline } } },
       },
       MuiAlert: {
         styleOverrides: {

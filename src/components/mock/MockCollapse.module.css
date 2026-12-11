@@ -1,0 +1,33 @@
+/*
+ * Folding content of the mock screens (MockCollapse.tsx). The row grows from 0fr to 1fr, so the content's own
+ * height is animated without measuring it; folded, it is hidden, as MUI's Collapse hid it.
+ */
+.collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 160ms cubic-bezier(0, 0, 0.2, 1), visibility 160ms;
+  visibility: hidden;
+}
+
+.collapse[data-open] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+
+/* Open, the content may overflow again (a focus ring at its edge), once the row has grown. */
+.inner {
+  min-height: 0;
+  overflow: hidden;
+  transition: overflow 0s allow-discrete;
+}
+
+.collapse[data-open] > .inner {
+  overflow: visible;
+  transition-delay: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapse {
+    transition: none;
+  }
+}

@@ -274,7 +274,7 @@ The prototype is `src/ui/prototype/ConditionSearchCombobox.tsx`, with its CSS Mo
 
 The prototype's 20 tests and the 3 tests of `ConditionSearchField` pass. The section is taller now, so the catalog's `search-field` screenshots change in both themes. Their screenshot baselines are rebuilt in step 6 of "How a step is done".
 
-`s2-inputs-internals` removes `src/ui/prototype` once the real search field is built.
+`s3-prototype` removes `src/ui/prototype` and its catalog sample. `s2-inputs-internals` built the real search field, but could not change `src/pages`, which `s3-pages` was rewriting at the same time.
 
 Sizes, measured in the browser at 125% in CSS px:
 
