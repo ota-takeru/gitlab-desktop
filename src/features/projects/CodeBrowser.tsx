@@ -4,7 +4,8 @@ import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import LinkRoundedIcon from '../../ui/icons/LinkRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import Box from '@mui/material/Box'
-import Breadcrumbs from '@mui/material/Breadcrumbs'
+import { Breadcrumbs } from '../../ui/Breadcrumbs'
+import place from '../../ui/place.module.css'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { IconButton } from '../../ui/IconButton'
@@ -93,7 +94,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
       >
         <Row spacing={1} sx={{ minWidth: 0 }}>
           <BranchSelect branches={branches.data} onChange={(next) => onNavigate({ path: '', ...(next ? { ref: next } : {}) })} value={ref} />
-          <Breadcrumbs aria-label={t('project.code.location')} maxItems={6} sx={{ minWidth: 0, typography: 'body2' }}>
+          <Breadcrumbs label={t('project.code.location')} className={place.shrinkable} maxItems={6}>
             {segments.length || file ? <TextLink onClick={() => openFolder('')}>{projectName}</TextLink> : <Typography color="textPrimary" variant="body2">{projectName}</Typography>}
             {segments.map((segment, index) => {
               const folder = segments.slice(0, index + 1).join('/')

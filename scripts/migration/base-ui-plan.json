@@ -417,6 +417,7 @@
       "id": "s2-navigation-calls",
       "stage": "2",
       "title": "Rewrite the call sites of navigation (tabs, breadcrumbs) to src/ui",
+      "codemod": "scripts/migration/codemods/navigation.mjs",
       "after": [
         "s1-ui-setup",
         "s1-tokens",
@@ -918,8 +919,8 @@
     "import:@mui/material/Snackbar": 1,
     "import:@mui/material/Stack": 52,
     "import:@mui/material/Switch": 1,
-    "import:@mui/material/Tab": 11,
-    "import:@mui/material/Tabs": 11,
+    "import:@mui/material/Tab": 1,
+    "import:@mui/material/Tabs": 1,
     "import:@mui/material/TextField": 26,
     "import:@mui/material/ToggleButton": 7,
     "import:@mui/material/ToggleButtonGroup": 7,
@@ -930,10 +931,10 @@
     "import:@mui/material/styles": 55,
     "import:@mui/material/useMediaQuery": 0,
     "pattern:anchorEl": 31,
-    "pattern:muiClass": 79,
+    "pattern:muiClass": 72,
     "pattern:muiShapedProp": 3,
     "pattern:slotProps": 48,
-    "pattern:sx": 1234,
+    "pattern:sx": 1226,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
   }

@@ -15,8 +15,7 @@ import InputAdornment from '@mui/material/InputAdornment'
 import List from '@mui/material/List'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../../ui/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useMemo } from 'react'
@@ -145,12 +144,10 @@ export function MockProjectPage({
             </Stack>
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
               <Tabs
-                aria-label={`${project.name}のMerge request状態`}
-                onChange={(_, value: ProjectMrFilter) => onFilterChange(value)}
-                scrollButtons={false}
-                sx={{ minHeight: 31, '& .MuiTab-root': { minHeight: 31, minWidth: 0, px: 0.8, fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' } }}
+                label={`${project.name}のMerge request状態`}
+                onValueChange={(value: ProjectMrFilter) => onFilterChange(value)}
                 value={filter}
-                variant="scrollable"
+                overflow="scroll"
               >
                 {filterTabs.map(({ key, label }) => <Tab key={key} label={`${label} ${countForFilter(mergeRequests, key)}`} value={key} />)}
               </Tabs>

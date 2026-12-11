@@ -20,8 +20,7 @@ import { TextLink } from '../../ui/TextLink'
 import Chip from '@mui/material/Chip'
 import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../../ui/Tabs'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useOptimistic, useRef, useState, type ReactNode } from 'react'
@@ -1335,7 +1334,7 @@ const noUsers: GitLabUser[] = []
  */
 function ReviewTabStrip({ children, label, onChange, value }: { children: ReactNode; label: string; onChange: (tab: ReviewTab) => void; value: ReviewTab }) {
   const [shown, setShown] = useOptimistic(value)
-  return <Tabs aria-label={label} onChange={(_, next: ReviewTab) => startTransition(() => { setShown(next); onChange(next) })} sx={{ flex: '0 1 auto', minWidth: 0 }} value={shown}>{children}</Tabs>
+  return <Tabs label={label} onValueChange={(next: ReviewTab) => startTransition(() => { setShown(next); onChange(next) })} value={shown}>{children}</Tabs>
 }
 
 const MergeRequestSummary = memo(function MergeRequestSummary({ approvedBy, mergeRequest, myApproved, onCopyHeadSha, onEditPeople, onOpenMerge, peopleDisabled }: { approvedBy: GitLabUser[]; mergeRequest: MergeRequest; myApproved: boolean; onCopyHeadSha: (sha: string) => Promise<void>; onEditPeople: (field: 'assignees' | 'reviewers') => void; onOpenMerge: () => void; peopleDisabled: boolean }) {

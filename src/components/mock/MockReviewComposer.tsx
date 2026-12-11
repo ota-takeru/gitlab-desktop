@@ -13,8 +13,7 @@ import Divider from '@mui/material/Divider'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../../ui/Tabs'
 import TextField from '@mui/material/TextField'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
@@ -194,13 +193,12 @@ export function MockReviewComposer({
 
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 0.35 }}>
           <Tabs
-            aria-label="コメント編集モード"
-            onChange={(_, value: ComposerTab) => setActiveTab(value)}
-            sx={{ minHeight: 30, '& .MuiTab-root': { minHeight: 30, minWidth: 0, mr: 1.5, px: 0, fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' } }}
+            label="コメント編集モード"
+            onValueChange={(value: ComposerTab) => setActiveTab(value)}
             value={activeTab}
           >
-            <Tab icon={<CodeOutlinedIcon sx={{ fontSize: 15 }} />} iconPosition="start" label="編集" value="edit" />
-            <Tab icon={<PreviewOutlinedIcon sx={{ fontSize: 15 }} />} iconPosition="start" label="プレビュー" value="preview" />
+            <Tab icon={<CodeOutlinedIcon sx={{ fontSize: 15 }} />} label="編集" value="edit" />
+            <Tab icon={<PreviewOutlinedIcon sx={{ fontSize: 15 }} />} label="プレビュー" value="preview" />
           </Tabs>
           {activeTab === 'edit' ? (
             <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
