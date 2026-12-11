@@ -1,7 +1,5 @@
-import { ThemeProvider } from '@mui/material/styles'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createAppTheme } from '../../theme'
 import type { Diff, FileQuery } from '../../types/gitlab'
 import { DiffViewer } from './DiffViewer'
 import { parseDiff } from './diffParser'
@@ -20,7 +18,7 @@ const omitted: Diff = { collapsed: false, deletedFile: false, diff: '', newFile:
 const source = { projectId: '42', sessionId: 's', sha: 'head', beforeSha: 'base' }
 
 function renderViewer(diff: Diff, fileSource: { projectId: string; sessionId: string; sha: string; beforeSha?: string } = source) {
-  return render(<ThemeProvider theme={createAppTheme('dark')}><DiffViewer diffs={[diff]} fileSource={fileSource} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile={diff.newPath} selectedPosition={undefined} view="diff" /></ThemeProvider>)
+  return render(<DiffViewer diffs={[diff]} fileSource={fileSource} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile={diff.newPath} selectedPosition={undefined} view="diff" />)
 }
 
 describe('diffFromFiles', () => {
@@ -103,7 +101,7 @@ describe('a file whose diff GitLab left out', () => {
   })
 
   it('keeps only the message without a source to read', () => {
-    render(<ThemeProvider theme={createAppTheme('dark')}><DiffViewer diffs={[omitted]} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile={omitted.newPath} selectedPosition={undefined} view="diff" /></ThemeProvider>)
+    render(<DiffViewer diffs={[omitted]} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile={omitted.newPath} selectedPosition={undefined} view="diff" />)
     expect(screen.getByText('この差分は大きすぎるため省略されています。')).toBeInTheDocument()
   })
 })

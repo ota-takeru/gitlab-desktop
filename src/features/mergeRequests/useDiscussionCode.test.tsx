@@ -1,10 +1,8 @@
-import { ThemeProvider } from '@mui/material/styles'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
 import { ScreenReadinessContext } from '../../components/screenReadinessContext'
-import { createAppTheme } from '../../theme'
 import type { Diff, DiffsQuery, Discussion, GitLabSnapshot, Position } from '../../types/gitlab'
 import { diffExcerpt } from './diffExcerpt'
 import { useDiscussionCode } from './useDiscussionCode'
@@ -58,7 +56,7 @@ function discussionAt(where: Position): Discussion {
 }
 
 function renderWith(client: QueryClient, discussions: Discussion[], headSha = head) {
-  return render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('light')}><Harness discussions={discussions} headSha={headSha} /></ThemeProvider></QueryClientProvider>)
+  return render(<QueryClientProvider client={client}><Harness discussions={discussions} headSha={headSha} /></QueryClientProvider>)
 }
 
 it('shows a current comment in the diff already read for the changes tab', () => {
@@ -87,7 +85,7 @@ it('holds a waiting screen only while the saved diff is being read or has not re
   const hold = vi.fn(() => release)
   const discussions = [discussionAt(position({ newLine: 4 }))]
   const client = new QueryClient()
-  const tree = () => <QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('light')}><ScreenReadinessContext.Provider value={hold}><Harness discussions={discussions} headSha={head} /></ScreenReadinessContext.Provider></ThemeProvider></QueryClientProvider>
+  const tree = () => <QueryClientProvider client={client}><ScreenReadinessContext.Provider value={hold}><Harness discussions={discussions} headSha={head} /></ScreenReadinessContext.Provider></QueryClientProvider>
   const reading = (answer: object) => queryMock.mockImplementation((_session: string, query: { kind?: string } | null) => query?.kind === 'diffs' ? answer : result(null))
 
   reading({ ...result(null), checkingSavedData: true })
@@ -136,7 +134,7 @@ it('follows diff pages added later without updating itself while another compone
       useQuery({ queryFn: () => new Promise<never>(() => undefined), queryKey: ['gitlab', 's1', JSON.stringify(query)] })
       return null
     }
-    const tree = (extra: string[]) => <QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('light')}><Harness discussions={discussions} headSha={head} /><Harness discussions={discussions} headSha={head} />{extra.map((name) => <AddsQuery key={name} name={name} />)}</ThemeProvider></QueryClientProvider>
+    const tree = (extra: string[]) => <QueryClientProvider client={client}><Harness discussions={discussions} headSha={head} /><Harness discussions={discussions} headSha={head} />{extra.map((name) => <AddsQuery key={name} name={name} />)}</QueryClientProvider>
     const view = render(tree([]))
     view.rerender(tree(['2', '3']))
     await act(async () => { await Promise.resolve() })
