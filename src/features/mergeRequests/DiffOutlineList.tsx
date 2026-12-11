@@ -1,5 +1,7 @@
 import Box from '@mui/material/Box'
-import ListItemButton from '@mui/material/ListItemButton'
+import { navItem } from '../../ui/navItem'
+import { Pressable } from '../../ui/Pressable'
+import styles from './DiffOutlineList.module.css'
 import Typography from '@mui/material/Typography'
 import { memo, useEffect, useRef, useState } from 'react'
 
@@ -75,14 +77,14 @@ export const DiffOutlineList = memo(function DiffOutlineList({ locate, onSelect,
   return <Box ref={listRef} sx={{ minHeight: 0, overflowY: 'auto', p: 0.5 }}>
     {outline.entries.map((entry, index) => {
       const current = index === active
-      return <ListItemButton aria-current={current ? 'location' : undefined} aria-label={t('review.diff.outline.entry', { label: entry.label, line: String(entry.line) })} key={`${entry.kind}:${entry.lineIndex}`} onClick={() => { chosen.current = index; setActive(index); onSelect(entry) }} selected={current} sx={{ display: 'block', pl: entry.nested ? 2 : 1, pr: 0.5, py: 0 }} title={entry.label}>
+      return <Pressable aria-current={current ? 'location' : undefined} aria-label={t('review.diff.outline.entry', { label: entry.label, line: String(entry.line) })} className={[navItem, styles.entry, entry.nested ? styles.nested : ''].join(' ')} data-selected={current ? 'true' : undefined} key={`${entry.kind}:${entry.lineIndex}`} onClick={() => { chosen.current = index; setActive(index); onSelect(entry) }} title={entry.label}>
         {entry.kind === 'hunk' ? <Row spacing={1}><Typography color="textSecondary" sx={{ fontFamily: 'code.fontFamily' }} variant="caption">{entry.line}</Typography>{entry.counts ? <LineCounts {...entry.counts} /> : null}</Row> : null}
         <Row align="top" spacing={0.5} sx={{ minWidth: 0 }}>
           {entry.kind === 'definition' ? <Typography aria-hidden color="textSecondary" component="span" sx={{ flexShrink: 0, fontFamily: 'code.fontFamily', minWidth: 32, textAlign: 'right' }} variant="caption"><Box component="span" sx={{ color: LINE_COLOR[entry.lineKind] }}>{LINE_MARK[entry.lineKind]}</Box>{entry.line}</Typography> : null}
           {/* Two lines tell most entries apart; the title has the rest. */}
           <Typography component="span" sx={{ display: '-webkit-box', fontFamily: 'code.fontFamily', fontWeight: entry.kind === 'hunk' ? 600 : 400, minWidth: 0, overflow: 'hidden', overflowWrap: 'anywhere', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }} variant="caption">{entry.label}</Typography>
         </Row>
-      </ListItemButton>
+      </Pressable>
     })}
     {outline.omitted ? <Typography color="textSecondary" component="div" role="note" sx={{ px: 1 }} variant="caption">{t('review.diff.outline.omitted', { count: outline.omitted })}</Typography> : null}
   </Box>

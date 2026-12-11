@@ -1,7 +1,7 @@
 import ArticleOutlinedIcon from '../../ui/icons/ArticleOutlined'
 import { Button } from '../../ui/Button'
-import ListItemText from '@mui/material/ListItemText'
-import ListSubheader from '@mui/material/ListSubheader'
+import { MenuGroupLabel } from '../../ui/MenuGroupLabel'
+import { MenuItemText } from '../../ui/MenuItemText'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import { useId, useRef, useState } from 'react'
@@ -60,7 +60,7 @@ export function TemplateMenu({ disabled = false, onInsert, query }: {
         ? SCOPES.flatMap((scope) => {
           const inScope = items.filter((template) => template.scope === scope)
           return inScope.length ? [
-            <ListSubheader key={scope}>{t(`review.template.scope.${scope}`)}</ListSubheader>,
+            <MenuGroupLabel key={scope}>{t(`review.template.scope.${scope}`)}</MenuGroupLabel>,
             ...inScope.map((template) => <TemplateItem key={template.id} onClick={() => choose(template)} template={template} />),
           ] : []
         })
@@ -72,6 +72,6 @@ export function TemplateMenu({ disabled = false, onInsert, query }: {
 
 function TemplateItem({ onClick, template }: { onClick: () => void; template: TextTemplate }) {
   return <MenuItem onClick={onClick}>
-    <ListItemText primary={template.name} secondary={template.content.split('\n').find((line) => line.trim()) ?? ''} slotProps={{ secondary: { noWrap: true } }} />
+    <MenuItemText primary={template.name} secondary={template.content.split('\n').find((line) => line.trim()) ?? ''} truncate />
   </MenuItem>
 }
