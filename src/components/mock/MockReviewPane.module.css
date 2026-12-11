@@ -1,0 +1,11 @@
+/* The way back to the list shows only when the list beside the pane is hidden. */
+.narrowOnly {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .narrowOnly {
+    align-items: center;
+    display: inline-flex;
+  }
+}

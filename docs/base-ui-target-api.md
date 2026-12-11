@@ -21,7 +21,7 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 
 | # | `src/ui` component | Replaces | Built on | Props |
 |---|---|---|---|---|
-| 1 | `Button` | Button without `href` | Base UI `Button` | `kind?` (see "Buttons", default `plain`), `danger?`, `compact?`, `pressed?`, `icon?` (was `startIcon`), `endIcon?`, `type?: 'button' \| 'submit'`, `form?`, `disabled?`, `onClick?`, `autoFocus?`, `children` |
+| 1 | `Button` | Button without `href` | Base UI `Button` | `kind?` (see "Buttons", default `plain`), `danger?`, `compact?`, `pressed?`, `tone?: 'muted' \| 'success'`, `icon?` (was `startIcon`), `endIcon?`, `type?: 'button' \| 'submit'`, `form?`, `disabled?`, `onClick?`, `autoFocus?`, `children` |
 | 2 | `ButtonLink` | Button with `href` | Base UI `Button` with `render={<a/>}` and `nativeButton={false}` | `href`, `kind?`, `icon?`, `endIcon?`, `external?` (adds `target="_blank" rel="noopener noreferrer"`), `children` |
 | 3 | `IconButton` | IconButton | Base UI `Button` | `label` (required, becomes `aria-label`), `children` (the icon), `tooltip?: ReactNode \| true`, `tone?: 'primary'`, `pressed?`, `edge?: 'start' \| 'end'` (pulls the button out by its own inset, toward that end of a field's adornment, as MUI's `edge` does), `compact?` (24 px), `floating?`, `fileInput?`, `type?`, `disabled?`, `onClick?`, `onMouseDown?`. Declares `--edge-inset` for `edgeRow`, whether or not `edge` is set |
 | 4 | `TextLink` | Link with `component="button"`, Link with `href` inside text | Own: an `<a>` when `href` is given, otherwise a `<button>` that looks like a text link | `onClick?`, `href?`, `external?`, `title?`, `tone?: 'inherit'`, `truncate?`, `children`. Underlined on hover |
@@ -133,7 +133,7 @@ Three props combine with `kind`:
 - `compact` replaces `size="dense"`. It makes the button 24 px, for buttons in a caption row.
 - `pressed` replaces `aria-pressed` and the switch between `contained` and `outlined`. It sets `aria-pressed` and shows the button pressed.
 
-`color="success"` on `ResolveToggle` and `color="primary"` on one button are expected to become `pressed`. `ResolveToggle` means "resolved", so it may look like a `Tag` (which replaces `StatusPill`) instead. `s2-actions-internals` decides this, within D5 of the migration plan.
+`tone` keeps two looks that no kind gives: `muted` puts the label and the frame in the muted colours (the discard of a draft, `ResolveToggle` while unresolved), and `success` shows `ResolveToggle`'s resolved state. `color="success"` on `ResolveToggle` and `color="primary"` on one button are expected to become `pressed`. `ResolveToggle` means "resolved", so it may look like a `Tag` (which replaces `StatusPill`) instead. `s2-actions-internals` decides this, within D5 of the migration plan.
 
 ## Texts from the app's messages
 

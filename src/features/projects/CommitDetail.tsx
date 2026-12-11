@@ -5,8 +5,9 @@ import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
+import { TextLink } from '../../ui/TextLink'
+import place from '../../ui/place.module.css'
 import { IconButton } from '../../ui/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
@@ -116,7 +117,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
         {commit.data ? <Typography color="textSecondary" variant="caption"><Box component="span" sx={{ fontFamily: 'code.fontFamily', verticalAlign: 'top' }}>{shortSha(sha)}</Box> · {commit.data.authorName || t('review.blame.unknownAuthor')} · {formatAbsoluteTime(commit.data.committedAt ?? commit.data.createdAt)}</Typography> : null}
         {related.data?.length ? <Row spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
           <Typography color="textSecondary" variant="caption">{t('review.blame.relatedMrs')}</Typography>
-          {related.data.map((mr) => <MuiButton key={`${mr.projectId}:${mr.iid}`} onClick={() => onOpenMergeRequest?.({ iid: mr.iid, projectId: mr.projectId })} size="small" sx={{ justifyContent: 'flex-start', textAlign: 'left' }}>!{mr.iid} {mr.title}</MuiButton>)}
+          {related.data.map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => onOpenMergeRequest?.({ iid: mr.iid, projectId: mr.projectId })}>!{mr.iid} {mr.title}</TextLink>)}
         </Row> : null}
         {openError ? <Alert severity="warning">{t('project.branches.openFailed', { message: openError })}</Alert> : null}
       </Stack>

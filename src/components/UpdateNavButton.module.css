@@ -1,0 +1,12 @@
+/* The update button fills the width of the navigation rail. */
+.wide {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+/* In the collapsed rail it shows only its icon. */
+.iconOnly {
+  min-width: 0;
+  padding-inline: 0;
+  width: 100%;
+}

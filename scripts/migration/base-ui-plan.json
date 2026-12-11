@@ -878,7 +878,7 @@
     "import:@mui/material/Avatar": 5,
     "import:@mui/material/Box": 88,
     "import:@mui/material/Breadcrumbs": 1,
-    "import:@mui/material/Button": 22,
+    "import:@mui/material/Button": 4,
     "import:@mui/material/ButtonBase": 2,
     "import:@mui/material/Card": 5,
     "import:@mui/material/CardActionArea": 0,
@@ -933,7 +933,7 @@
     "pattern:muiClass": 79,
     "pattern:muiShapedProp": 3,
     "pattern:slotProps": 48,
-    "pattern:sx": 1262,
+    "pattern:sx": 1240,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
   }
