@@ -64,7 +64,8 @@ it('shows less common emoji others gave once the full list has loaded', async ()
 it('disables every control while writes are stopped', () => {
   render(<ReactionBar awards={awards} currentUserId="42" disabled label="このMR" onToggle={vi.fn()} />)
   expect(screen.getByRole('button', { name: 'このMRにリアクションを追加' })).toBeDisabled()
-  expect(screen.getByRole('button', { name: '👍 2人' })).toHaveAttribute('aria-disabled', 'true')
+  // A reaction is Base UI's Toggle, a native button, so it is disabled with the disabled attribute, not aria-disabled.
+  expect(screen.getByRole('button', { name: '👍 2人' })).toBeDisabled()
 })
 
 it('shows a reaction being sent at once and drops it when GitLab refuses', async () => {

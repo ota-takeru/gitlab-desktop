@@ -1,0 +1,88 @@
+/*
+ * ToggleGroup, its items, and Toggle on its own: 32px, as the buttons in the toolbars they share. The inset bar marks
+ * the choice by shape as well as by colour. The values are those the MUI theme drew for ToggleButton.
+ */
+.group {
+  align-items: center;
+  border-radius: 4px;
+  display: inline-flex;
+}
+
+.item {
+  align-items: center;
+  appearance: none;
+  background-color: transparent;
+  /* grid-exempt: the 1px frame sits inside the item's 32px min-height */
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+  justify-content: center;
+  line-height: 20px;
+  margin: 0;
+  min-height: 32px;
+  padding: 4px 12px;
+  transition: background-color 120ms cubic-bezier(0, 0, 0.2, 1);
+  user-select: none;
+  vertical-align: middle;
+}
+
+.item:hover {
+  background-color: var(--hover);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.item[data-pressed] {
+  background-color: color-mix(in srgb, var(--ink) 10%, transparent);
+  box-shadow: inset 0 -2px 0 var(--primary);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.item:disabled {
+  border-color: var(--disabled-background);
+  cursor: default;
+  pointer-events: none;
+}
+
+.item:disabled:not([data-pressed]) {
+  color: var(--disabled);
+}
+
+.dense {
+  padding-inline: 8px;
+}
+
+/* In a group the items share their frames: each after the first overlaps the one before by its border. */
+.group > .item:not(:first-child) {
+  border-bottom-left-radius: 0;
+  border-left-color: transparent;
+  border-top-left-radius: 0;
+  /* edge-exempt: the item overlaps the frame of the item before it */
+  margin-left: -1px;
+}
+
+.group > .item:not(:last-child) {
+  border-bottom-right-radius: 0;
+  border-top-right-radius: 0;
+}
+
+@media (forced-colors: active) {
+  .item[data-pressed] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .item:focus-visible {
+    outline-color: Highlight;
+  }
+}

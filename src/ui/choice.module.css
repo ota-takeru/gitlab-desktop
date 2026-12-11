@@ -1,0 +1,80 @@
+/*
+ * The parts Checkbox, Switch and Radio share: the label around the control, and the 32px square of a checkbox or a
+ * radio with its 18px glyph. The label pulls the control back by 8px, so the glyph sits on the column's edge and the
+ * label text starts 24px in, as the MUI theme placed it.
+ */
+.label {
+  align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+  margin-inline-end: 16px;
+  /* edge-exempt: the control's 7px padding is pulled back, so its glyph meets the column's edge */
+  margin-inline-start: -8px;
+  vertical-align: middle;
+}
+
+.labelDisabled {
+  cursor: default;
+}
+
+.text {
+  color: var(--ink);
+  font-size: var(--text-body1-size);
+  line-height: var(--text-body1-line);
+}
+
+.labelDisabled .text {
+  color: var(--ink-disabled);
+}
+
+.box {
+  align-items: center;
+  appearance: none;
+  background-color: transparent;
+  border: 0;
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 32px;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  vertical-align: middle;
+  width: 32px;
+}
+
+.box:hover {
+  background-color: color-mix(in srgb, var(--primary) 4%, transparent);
+}
+
+.box[data-checked] {
+  color: var(--primary);
+}
+
+.box[data-disabled] {
+  background-color: transparent;
+  color: var(--disabled);
+  cursor: default;
+}
+
+.box:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.icon {
+  display: block;
+  fill: currentColor;
+  height: 18px;
+  width: 18px;
+}
+
+@media (forced-colors: active) {
+  .box:focus-visible {
+    outline-color: Highlight;
+  }
+}

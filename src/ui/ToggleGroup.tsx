@@ -1,11 +1,11 @@
-import MuiToggleButton from '@mui/material/ToggleButton'
-import MuiToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import { Toggle as BaseToggle } from '@base-ui/react/toggle'
+import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group'
 import { createContext, useContext, type ComponentPropsWithRef, type ReactNode } from 'react'
+import styles from './ToggleGroup.module.css'
 
 /*
- * A group of toggle buttons with one value (docs/base-ui-target-api.md, ToggleGroup and ToggleGroupItem). For
- * now it is MUI's ToggleButtonGroup inside (D4 of docs/base-ui-migration.md): this step changes the call sites,
- * s2-actions-internals the inside.
+ * A group of toggle buttons with one value (docs/base-ui-target-api.md, ToggleGroup and ToggleGroupItem), and a
+ * toggle button on its own with the same look (Toggle): Base UI's ToggleGroup and Toggle.
  */
 
 const DenseContext = createContext(false)
@@ -24,18 +24,24 @@ export interface ToggleGroupProps<T extends string> extends GroupNativeProps {
   children: ReactNode
 }
 
-export function ToggleGroup<T extends string>({ value, onValueChange, label, dense = false, children, ...props }: ToggleGroupProps<T>) {
-  // The context stays outside: MUI's group marks its first and last child, so the items are its children.
+export function ToggleGroup<T extends string>({ value, onValueChange, label, dense = false, className, children, ...props }: ToggleGroupProps<T>) {
   return (
     <DenseContext value={dense}>
-      <MuiToggleButtonGroup aria-label={label} exclusive onChange={(_, next: T | null) => { if (next !== null) onValueChange(next) }} size="small" value={value} {...props}>
+      <BaseToggleGroup<T>
+        aria-label={label}
+        className={className ? `${styles.group} ${className}` : styles.group}
+        // Base UI empties the value when the chosen item is pressed again; the group keeps one value instead.
+        onValueChange={(next) => { if (next[0] !== undefined) onValueChange(next[0]) }}
+        value={[value]}
+        {...props}
+      >
         {children}
-      </MuiToggleButtonGroup>
+      </BaseToggleGroup>
     </DenseContext>
   )
 }
 
-type ItemNativeProps = Omit<ComponentPropsWithRef<'button'>, 'aria-label' | 'aria-pressed' | 'children' | 'color' | 'onChange' | 'onClick' | 'style' | 'type' | 'value'>
+type ItemNativeProps = Omit<ComponentPropsWithRef<'button'>, 'aria-label' | 'aria-pressed' | 'children' | 'color' | 'defaultValue' | 'onChange' | 'onClick' | 'style' | 'type' | 'value'>
 
 export interface ToggleGroupItemProps extends ItemNativeProps {
   value: string
@@ -44,18 +50,16 @@ export interface ToggleGroupItemProps extends ItemNativeProps {
   children: ReactNode
 }
 
-// The items keep their 32 px min-height, so the callers' former smaller block padding changed nothing.
-const denseSx = { px: 1 }
-
-// The tooltip prop of the target API comes with s2-actions-internals: here it would add an import of MUI's
-// Tooltip, so the callers keep their Tooltip around the item until then.
-export function ToggleGroupItem({ label, children, ...props }: ToggleGroupItemProps) {
+// The tooltip prop of the target API waits for src/ui's own Tooltip (s2-overlays-calls): here it would add an import
+// of MUI's Tooltip, so the callers keep their Tooltip around the item until then.
+export function ToggleGroupItem({ label, className, children, ...props }: ToggleGroupItemProps) {
   const dense = useContext(DenseContext)
+  const names = [styles.item, dense && styles.dense, className].filter(Boolean).join(' ')
   // The label comes after the props, over the aria-label that a Tooltip around the item gives it.
-  return <MuiToggleButton sx={dense ? denseSx : undefined} {...props} aria-label={label ?? (props as { 'aria-label'?: string })['aria-label']}>{children}</MuiToggleButton>
+  return <BaseToggle className={names} {...props} aria-label={label ?? (props as { 'aria-label'?: string })['aria-label']}>{children}</BaseToggle>
 }
 
-type ToggleNativeProps = Omit<ComponentPropsWithRef<'button'>, 'aria-label' | 'aria-pressed' | 'children' | 'color' | 'onChange' | 'onClick' | 'style' | 'type' | 'value'>
+type ToggleNativeProps = Omit<ComponentPropsWithRef<'button'>, 'aria-label' | 'aria-pressed' | 'children' | 'color' | 'defaultValue' | 'onChange' | 'onClick' | 'style' | 'type' | 'value'>
 
 export interface ToggleProps extends ToggleNativeProps {
   pressed: boolean
@@ -66,6 +70,6 @@ export interface ToggleProps extends ToggleNativeProps {
 }
 
 /** A toggle button on its own, with the look of an item of a ToggleGroup. */
-export function Toggle({ pressed, onPressedChange, label, children, ...props }: ToggleProps) {
-  return <MuiToggleButton aria-label={label} onChange={() => onPressedChange(!pressed)} selected={pressed} size="small" value="on" {...props}>{children}</MuiToggleButton>
+export function Toggle({ pressed, onPressedChange, label, className, children, ...props }: ToggleProps) {
+  return <BaseToggle aria-label={label} className={className ? `${styles.item} ${className}` : styles.item} onPressedChange={onPressedChange} pressed={pressed} {...props}>{children}</BaseToggle>
 }
