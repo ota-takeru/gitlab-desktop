@@ -7,34 +7,31 @@ import SourceOutlinedIcon from '../ui/icons/SourceOutlined'
 import LinkRoundedIcon from '../ui/icons/LinkRounded'
 import { Alert } from '../ui/Alert'
 import place from '../ui/place.module.css'
-import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import { Dialog, DialogBody, DialogTitle } from '../ui/Dialog'
 import { IconButton } from '../ui/IconButton'
 import { NavList } from '../ui/NavList'
 import { Pressable } from '../ui/Pressable'
-import { hairline as hairlineClass } from '../ui/lines'
+import { hairline } from '../ui/lines'
 import { navItem } from '../ui/navItem'
+import { delayedReveal } from '../ui/pane'
 import styles from './ClientApp.module.css'
-import Stack from '@mui/material/Stack'
+import text from './mergeRequests/text.module.css'
 import { Tab, Tabs } from '../ui/Tabs'
 import { Field } from '../ui/Field'
 import { Select, SelectItem } from '../ui/Select'
 import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
 import { Tooltip } from '../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { focusManager, QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 
 import { AppErrorBoundary } from '../components/AppErrorBoundary'
-import { hairline } from '../components/hairline'
 import { ClientNavItem } from '../components/ClientNavItem'
 import { useConfirm } from '../components/feedbackContext'
 import { PaneEmpty, PaneNavigation } from '../components/Pane'
 import { KeepAlive } from '../components/KeepAlive'
 import { useScreenReadiness } from '../components/screenReadinessContext'
 import { MarkdownLinkProvider } from '../components/MarkdownLinks'
-import { delayedRevealSx } from '../components/paneSx'
 import { SettingsSection } from '../components/SettingsSection'
 import { StatusBar } from '../components/StatusBar'
 import { UpdatePanel, UpdateSidebarButton } from '../components/UpdatePanel'
@@ -241,14 +238,14 @@ function SessionWorkspaceContents({ colorPreference, onColorPreferenceChange, se
   const workspace = usePersonalWorkspace(session, (data) => String(data.settings.autoRefresh))
   // The updater stays mounted across authentication resets so its install guard
   // and result remain active for the lifetime of the app.
-  return <Box sx={{ bgcolor: 'background.default', display: 'flex', flexDirection: 'column', height: '100vh' }}>
+  return <div className={styles.app}>
     <WindowCloseProtection />
     {/* Unsent text and pending writes hold back app updates, not data refresh: typed text lives in its own buffers. */}
     <QueryRefreshPolicy value={workspace.settings.autoRefresh}>
       <WorkspaceMonitor key={sessionKey} />
       <ClientWorkspace colorPreference={colorPreference} onColorPreferenceChange={onColorPreferenceChange} sessionKey={sessionKey} status={status} />
     </QueryRefreshPolicy>
-  </Box>
+  </div>
 }
 
 function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey, status }: ColorPreferenceProps & { sessionKey: string; status: string }) {
@@ -597,7 +594,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   const projectTab = route === 'overview' || route === 'history' || route === 'branches' || route === 'code' ? route : route === 'mrs' && hubTab === null && params.projectId && params.projectName ? 'mrs' : null
   const projectBase = { projectId: params.projectId, projectName: params.projectName ?? t('project.fallbackName', { id: params.projectId }), ...(params.projectUrl ? { projectUrl: params.projectUrl } : {}) }
   const projectNavigation = projectTab ? <PaneNavigation
-    heading={<Tooltip content={params.projectName ?? ''}><Typography component="div" noWrap sx={{ flexShrink: 1, minWidth: 0 }} variant="h1">{params.projectName}</Typography></Tooltip>}
+    heading={<Tooltip content={params.projectName ?? ''}><div className={`${text.h1} ${text.truncate} ${styles.projectName}`}>{params.projectName}</div></Tooltip>}
     tabs={<Tabs label={t('project.tabs.label')} onValueChange={(value: 'overview' | 'mrs' | 'history' | 'branches' | 'code') => navigate(value, {
       projectId: params.projectId,
       projectName: params.projectName,
@@ -623,8 +620,8 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   return (
     <MemoryPressure value={memoryConstrained}>
     <MarkdownLinkProvider instanceUrl={session?.instanceUrl} open={openMarkdownLink}>
-    <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
-      <Box sx={{ alignItems: 'stretch', display: 'flex', flex: 1, minHeight: 0 }}>
+    <div className={styles.workspace}>
+      <div className={styles.columns}>
         {/* In a narrow window an expanded navigation lies over the page, like the peek, instead of taking its width. */}
         <PeekingNavigation collapsed={sidebarIsCollapsed} onPin={expandSidebar} overlays={isNarrowNav && !sidebarIsCollapsed} resizeHandle={sidebarIsCollapsed || isNarrowNav ? null : <SidebarResizeHandle onResize={setSidebarWidth} onResizingChange={setResizing} width={sidebarWidth} />} resizing={resizing} slotWidth={sidebarIsCollapsed || isNarrowNav ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} width={sidebarWidth}>
         {({ collapsed: navCollapsed, foldForNotifications, stopPeek }) => <>
@@ -639,27 +636,27 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
             </Tooltip>
           </Row>
           {/* Only the tabs scroll, so the places above and the settings below stay in view. */}
-          <Box component="nav" aria-label={t('app.nav.label')} sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
+          <nav aria-label={t('app.nav.label')} className={styles.nav}>
             <NavList>
               <ClientNavItem collapsed={navCollapsed} disabled={!session} icon={<RateReviewOutlinedIcon />} label={t('app.nav.mergeRequests')} place="mergeRequests" onClick={openLastHub} selected={!selected && hubTab !== null} title={t('app.nav.mergeRequests')} />
               <ClientNavItem collapsed={navCollapsed} disabled={!session} icon={<SourceOutlinedIcon />} label={t('app.nav.projects')} place="projects" onClick={() => navigate('projects')} selected={projectsSelected} title={t('app.nav.projects')} />
             </NavList>
             <MergeRequestTabs collapsed={navCollapsed} onOpen={openMergeRequestRef} selected={selected} />
-          </Box>
+          </nav>
           {/* Notifications are not a place: they open over the page, from beside the settings. */}
           <NavList className={styles.notifications} data-no-peek><NotificationNavItem collapsed={navCollapsed} navigationWidth={sidebarIsCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} onOpen={(ref, noteId) => openMergeRequestTarget(ref, { tab: 'discussion', ...(noteId ? { noteId } : {}) })} onOpenChange={foldForNotifications} /></NavList>
           <AutoInstallAllowed status={status}>{(allowed) => <UpdateSidebarButton autoInstallAllowed={allowed} collapsed={navCollapsed} onOpenUnsent={openUnsent} />}</AutoInstallAllowed>
           {/* The account and the settings are one entry: theme and connection both live in the settings. */}
           <Tooltip side="right" content={navCollapsed ? session ? t('app.nav.settings.tooltip', { name: session.user.name, username: session.user.username }) : t('app.nav.settings.tooltipDisconnected') : ''}>
-            <Pressable aria-current={route === 'settings' ? 'page' : undefined} aria-label={session ? t('app.nav.settings.label', { username: session.user.username }) : t('app.nav.settings.labelDisconnected')} className={[navItem, styles.settings, navCollapsed ? styles.settingsCollapsed : styles.settingsExpanded, hairlineClass('top')].join(' ')} data-selected={route === 'settings' ? 'true' : undefined} onClick={() => navigate('settings')}>
-              <Box component="span" sx={{ alignItems: 'center', display: 'flex', flexShrink: 0 }}>{session ? <GitLabUserAvatar sessionId={session.id} size={24} user={session.user} /> : <SettingsOutlinedIcon sx={{ fontSize: 20, m: 0.25 }} />}</Box>
-              {navCollapsed ? null : <Typography color="inherit" noWrap sx={{ flex: 1, minWidth: 0 }} variant="caption">{session ? `@${session.user.username}` : t('app.nav.disconnected')}</Typography>}
-              {navCollapsed || !session ? null : <SettingsOutlinedIcon sx={{ fontSize: 18 }} />}
+            <Pressable aria-current={route === 'settings' ? 'page' : undefined} aria-label={session ? t('app.nav.settings.label', { username: session.user.username }) : t('app.nav.settings.labelDisconnected')} className={[navItem, styles.settings, navCollapsed ? styles.settingsCollapsed : styles.settingsExpanded, hairline('top')].join(' ')} data-selected={route === 'settings' ? 'true' : undefined} onClick={() => navigate('settings')}>
+              <span className={session ? styles.account : `${styles.account} ${styles.iconOnly}`}>{session ? <GitLabUserAvatar sessionId={session.id} size={24} user={session.user} /> : <SettingsOutlinedIcon />}</span>
+              {navCollapsed ? null : <span className={`${text.caption} ${text.truncate} ${styles.accountName}`}>{session ? `@${session.user.username}` : t('app.nav.disconnected')}</span>}
+              {navCollapsed || !session ? null : <SettingsOutlinedIcon />}
             </Pressable>
           </Tooltip>
         </>}
         </PeekingNavigation>
-        <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0 }}>
+        <div className={styles.page}>
           {awaitingReauth ? <Alert action={<Button kind="neutral" onClick={() => setReconnectOpen(true)}>{t('app.reauth.reconnect')}</Button>} tone="warning" banner className={place.noShrink}>
             {t('app.reauth.alert')}
           </Alert> : null}
@@ -668,22 +665,22 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
           </Dialog>
           <KeyboardShortcutsDialog onClose={closeShortcuts} open={shortcutsOpen} />
           <OpenMergeRequestDialog open={openUrlDialog} onClose={() => setOpenUrlDialog(false)} onOpen={openMergeRequestTarget} onOpenPage={openGitLabPage} />
-          <Box key={sessionKey} sx={{ alignItems: 'stretch', display: 'flex', flex: 1, minHeight: 0, position: 'relative' }}>
+          <div className={styles.panes} key={sessionKey}>
             {/* The same pane as the restored screen, so nothing moves when it arrives. */}
-            {waitingForSessionRestore ? <Box aria-label={t('app.pane.list')} component="section" sx={{ bgcolor: 'surface.list', flex: 1, minWidth: 0 }}><RestoreSessionPanel /></Box> : null}
+            {waitingForSessionRestore ? <section aria-label={t('app.pane.list')} className={styles.listPane}><RestoreSessionPanel /></section> : null}
             {!waitingForSessionRestore && route === 'settings' ? (
-              <Box component="main" sx={{ flex: 1, overflow: 'auto' }}>
-                <Box sx={{ maxWidth: 880, mx: 'auto', px: { md: 3, xs: 2 }, py: 3.5 }}><AutoInstallAllowed status={status}>{(allowed) => <SettingsView autoInstallAllowed={allowed} colorPreference={colorPreference} onColorPreferenceChange={onColorPreferenceChange} onOpenUnsent={openUnsent} onShowShortcuts={() => setShortcutsOpen(true)} />}</AutoInstallAllowed></Box>
-              </Box>
+              <main className={styles.settingsPane}>
+                <div className={styles.settingsPage}><AutoInstallAllowed status={status}>{(allowed) => <SettingsView autoInstallAllowed={allowed} colorPreference={colorPreference} onColorPreferenceChange={onColorPreferenceChange} onOpenUnsent={openUnsent} onShowShortcuts={() => setShortcutsOpen(true)} />}</AutoInstallAllowed></div>
+              </main>
             ) : null}
-            {!waitingForSessionRestore && route !== 'settings' && awaitingReauth ? <Box aria-label={t('app.pane.list')} component="section" sx={{ bgcolor: 'surface.list', flex: 1, minWidth: 0 }}>
+            {!waitingForSessionRestore && route !== 'settings' && awaitingReauth ? <section aria-label={t('app.pane.list')} className={styles.listPane}>
               <PaneEmpty description={t('app.reauth.description')} title={t('app.reauth.title')} />
-            </Box> : null}
+            </section> : null}
             {!waitingForSessionRestore && !awaitingReauth ? <>
               {/* A list or one MR fills the width; the list stays mounted under an open MR so its input, scroll and J/K order survive.
                   Recently visited lists and MRs also stay mounted, hidden, so going back to one shows it at once.
                   Under an MR about to show, the list leaves the flow: the MR comes into the flow a commit before the list hides, and must not lay out narrow beside it. */}
-              <Box aria-label={t('app.pane.list')} component="section" data-list-pane="true" sx={{ bgcolor: 'surface.list', display: (selected && !mrRevealPending) || route === 'settings' ? 'none' : 'flex', flex: 1, flexDirection: 'column', minHeight: 0, minWidth: 0, position: 'relative', ...(selected && mrRevealPending && { inset: 0, isolation: 'isolate', position: 'absolute' }) }}>
+              <section aria-label={t('app.pane.list')} className={[styles.lists, ((selected && !mrRevealPending) || route === 'settings') && styles.listsHidden, selected && mrRevealPending && styles.listsUnder].filter(Boolean).join(' ')} data-list-pane="true">
                 {/* Under an open MR the list follows only which MR is open (for J/K) and the refresh policy.
                     A list shown for the first time shows once its saved data is read; the list before it stays until then. */}
                 <KeepAlive activeKey={route === 'settings' ? null : listScreenKey} arrivalBackground="surface.list" max={memoryConstrained ? 1 : 6} className={styles.listScreen} revealWhenReady renderKey={selected ? `${params.mr}:${refreshAllowed}` : undefined}>
@@ -695,11 +692,11 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
                 {route === 'mrs' ? <MergeRequestList actions={hubActions} key={`${session?.instanceUrl ?? 'anonymous'}:${session?.user.id ?? 'anonymous'}:${listMount.key}`} initialParams={listParams} navigation={projectNavigation} onOpenMergeRequest={openMergeRequest} onSearchStateChange={updateMergeRequestLocation} projectId={params.projectId} projectName={params.projectName} recentMrId={recentMrId} selected={selected} /> : null}
                 {route === 'history' ? <CommitHistory key={params.projectId} location={historyLocation(params)} navigation={projectNavigation} onNavigate={(next) => navigate('history', { ...projectBase, ...historyParams(next) })} onOpenMergeRequest={openMergeRequestRef} projectId={params.projectId} projectName={projectBase.projectName} projectUrl={params.projectUrl} /> : null}
                 {route === 'branches' ? <BranchList key={params.projectId} navigation={projectNavigation} onShowHistory={(ref) => navigate('history', { ...projectBase, ref })} onShowMergeRequests={(branch) => navigate('mrs', { projectId: params.projectId, projectName: params.projectName ?? t('project.fallbackName', { id: params.projectId }), sourceBranch: branch, state: 'all' })} projectId={params.projectId} projectName={params.projectName ?? t('project.fallbackName', { id: params.projectId })} /> : null}
-                {route === 'code' ? <Suspense fallback={<Typography color="textSecondary" role="status" sx={{ ...delayedRevealSx, p: 2 }} variant="body2">{t('app.loading')}</Typography>}><CodeBrowser key={params.projectId} location={codeLocation(params)} navigation={projectNavigation} onNavigate={(next) => navigate('code', codeParams(params, next))} onShowHistory={(path) => navigate('history', { ...projectBase, ...historyParams({ path, ref: params.ref }) })} projectId={params.projectId} projectUrl={params.projectUrl} projectName={params.projectName ?? t('project.fallbackName', { id: params.projectId })} /></Suspense> : null}
+                {route === 'code' ? <Suspense fallback={<p className={`${text.body2} ${text.muted} ${delayedReveal} ${styles.codeLoading}`} role="status">{t('app.loading')}</p>}><CodeBrowser key={params.projectId} location={codeLocation(params)} navigation={projectNavigation} onNavigate={(next) => navigate('code', codeParams(params, next))} onShowHistory={(path) => navigate('history', { ...projectBase, ...historyParams({ path, ref: params.ref }) })} projectId={params.projectId} projectUrl={params.projectUrl} projectName={params.projectName ?? t('project.fallbackName', { id: params.projectId })} /></Suspense> : null}
                 </AppErrorBoundary>
                 </QueryRefreshPolicy>
                 </KeepAlive>
-              </Box>
+              </section>
               {/* An MR opened for the first time shows once its saved data is read; the list or the MR before it stays until then. */}
               <KeepAlive activeKey={selected && route !== 'settings' ? mrRefKey(selected) : null} component="main" keep={memoryConstrained ? undefined : openTabKeys} max={memoryConstrained ? 1 : 5} className={styles.mrScreen} onRevealPendingChange={setMrRevealPending} revealWhenReady>
               {/* An MR with a sidebar tab keeps its data while hidden, so switching back shows it at once. */}
@@ -719,15 +716,15 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
                 </AppErrorBoundary></QueryRetention></QueryRefreshPolicy> : null}
               </KeepAlive>
             </> : null}
-          </Box>
-        </Box>
-      </Box>
+          </div>
+        </div>
+      </div>
       {/* Update notices live in the bar, in a slot of fixed height, so the page never shifts. */}
       <ConnectionStatusBar awaitingReauth={awaitingReauth} trailing={<>
         <AutoInstallAllowed status={status}>{(allowed) => <UpdatePanel autoInstallAllowed={allowed} notificationOnly onOpenUnsent={openUnsent} />}</AutoInstallAllowed>
         <AppVersionLabel />
       </>} />
-    </Box>
+    </div>
     </MarkdownLinkProvider>
     </MemoryPressure>
   )
@@ -792,12 +789,12 @@ function PeekingNavigation({ children, collapsed, onPin, overlays, resizeHandle,
   const navCollapsed = collapsed && !peeking
   const lies = peeking || overlays
   return (
-    <Box onClick={pin} onMouseLeave={leave} onMouseOver={follow} sx={{ flexShrink: 0, position: 'relative', transition: resizing ? 'none' : 'width 120ms', width: slotWidth, zIndex: lies ? 'drawer' : 'auto', '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }}>
-      <Box component="aside" sx={{ bgcolor: 'surface.nav', ...hairline('right', { position: false }), bottom: 0, boxShadow: lies ? 8 : 'none', display: 'flex', flexDirection: 'column', left: 0, overflow: 'hidden', position: 'absolute', px: 1, py: 1, top: 0, transition: resizing ? 'none' : 'width 120ms', width: navCollapsed ? SIDEBAR_COLLAPSED_WIDTH : width, '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }}>
+    <div className={[styles.navSlot, lies && styles.lying, resizing && styles.resizing].filter(Boolean).join(' ')} onClick={pin} onMouseLeave={leave} onMouseOver={follow} style={{ width: slotWidth }}>
+      <aside className={`${styles.navPanel} ${hairline('right', { position: false })}`} style={{ width: navCollapsed ? SIDEBAR_COLLAPSED_WIDTH : width }}>
         {children({ collapsed: navCollapsed, foldForNotifications, stopPeek })}
-      </Box>
+      </aside>
       {resizeHandle}
-    </Box>
+    </div>
   )
 }
 
@@ -812,7 +809,7 @@ function SidebarResizeHandle({ onResize, onResizingChange, width }: { onResize: 
     onResize(clamped)
     save(clamped)
   }
-  return <Box
+  return <div
     aria-label={t('app.sidebar.width')}
     aria-orientation="vertical"
     aria-valuemax={SIDEBAR_WIDTH.max}
@@ -856,8 +853,8 @@ function SidebarResizeHandle({ onResize, onResizingChange, width }: { onResize: 
       window.addEventListener('pointerup', end)
       window.addEventListener('pointercancel', end)
     }}
+    className={styles.resizeHandle}
     role="separator"
-    sx={{ bottom: 0, cursor: 'col-resize', position: 'absolute', right: -3, top: 0, width: 6, zIndex: 1, '&:hover, &:focus-visible': { bgcolor: 'primary.main', opacity: 0.4 } }}
     tabIndex={0}
     title={t('app.sidebar.resizeHint')}
   />
@@ -895,17 +892,17 @@ function AppVersionLabel() {
     return () => { active = false }
   }, [])
   if (!version) return null
-  return <Typography aria-label={t('app.version', { version })} color="textSecondary" noWrap sx={{ flexShrink: 0 }} variant="caption">v{version}</Typography>
+  return <span aria-label={t('app.version', { version })} className={`${text.caption} ${text.muted} ${text.truncate} ${place.noShrink}`}>v{version}</span>
 }
 
 function SettingsView({ autoInstallAllowed, colorPreference, onColorPreferenceChange, onOpenUnsent, onShowShortcuts }: ColorPreferenceProps & { autoInstallAllowed: boolean; onOpenUnsent: (target: UnsentTarget) => void; onShowShortcuts: () => void }) {
   const { session } = useConnection()
   const t = useT()
-  return <Box>
-    <Box sx={{ pb: 2.5 }}>
-      <Typography component="h1" variant="h1">{t('settings.title')}</Typography>
-      <Typography color="textSecondary" sx={{ mt: 0.5 }} variant="body2">{t('settings.description')}</Typography>
-    </Box>
+  return <div>
+    <div className={styles.settingsHeader}>
+      <h1 className={text.h1}>{t('settings.title')}</h1>
+      <p className={`${text.body2} ${text.muted} ${styles.settingsDescription}`}>{t('settings.description')}</p>
+    </div>
     <SettingsSection description={t('settings.connection.description')} id="settings-connection" title={t('settings.connection.title')}><ConnectionView /></SettingsSection>
     <SettingsSection description={t('settings.display.description')} id="settings-display" title={t('settings.display.title')}>
       <ToggleGroup label={t('settings.display.colorScheme')} onValueChange={onColorPreferenceChange} value={colorPreference}>
@@ -916,16 +913,16 @@ function SettingsView({ autoInstallAllowed, colorPreference, onColorPreferenceCh
     </SettingsSection>
     <SettingsSection description={t('settings.language.description')} id="settings-language" title={t('settings.language.title')}><LanguageSettings /></SettingsSection>
     <SettingsSection description={t('settings.workspace.description')} id="settings-workspace" title={t('settings.workspace.title')}><WorkspaceSettings /></SettingsSection>
-    {session ? <SettingsSection description={t('settings.local.description')} id="settings-local" title={t('settings.local.title')}><Suspense fallback={<Typography color="textSecondary" role="status" sx={delayedRevealSx} variant="body2">{t('app.loading')}</Typography>}><ScanFolders sessionId={session.id} userId={session.user.id} /></Suspense></SettingsSection> : null}
+    {session ? <SettingsSection description={t('settings.local.description')} id="settings-local" title={t('settings.local.title')}><Suspense fallback={<p className={`${text.body2} ${text.muted} ${delayedReveal}`} role="status">{t('app.loading')}</p>}><ScanFolders sessionId={session.id} userId={session.user.id} /></Suspense></SettingsSection> : null}
     <SettingsSection description={t('settings.update.description')} id="settings-update" title={t('settings.update.title')}><UpdatePanel autoInstallAllowed={autoInstallAllowed} onOpenUnsent={onOpenUnsent} /></SettingsSection>
     <SettingsSection description={t('settings.shortcuts.description')} id="settings-shortcuts" title={t('settings.shortcuts.title')}>
-      <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
-        <Typography color="textSecondary" variant="body2">{t('settings.shortcuts.hint')}</Typography>
+      <div className={styles.shortcuts}>
+        <p className={`${text.body2} ${text.muted}`}>{t('settings.shortcuts.hint')}</p>
         <Button onClick={onShowShortcuts} kind="secondary">{t('settings.shortcuts.show')}</Button>
-      </Stack>
+      </div>
     </SettingsSection>
     <SettingsSection description={t('settings.data.description')} id="settings-data" title={t('settings.data.title')}><CacheSettings sessionId={session?.id ?? null} /></SettingsSection>
-  </Box>
+  </div>
 }
 
 function LanguageSettings() {
@@ -966,15 +963,15 @@ function CacheSettings({ sessionId }: { sessionId: string | null }) {
       setDiscarding(false)
     }
   }
-  return <Stack spacing={1.5}>
-    <Dialog size="fit" open={discarding}><DialogTitle>{t('settings.data.discard.progressTitle')}</DialogTitle><DialogBody><Typography variant="body2">{t('settings.data.discard.progress')}</Typography></DialogBody></Dialog>
-    <Typography color="textSecondary" variant="body2">{t('settings.data.note')}</Typography>
+  return <div className={styles.data}>
+    <Dialog size="fit" open={discarding}><DialogTitle>{t('settings.data.discard.progressTitle')}</DialogTitle><DialogBody><p className={text.body2}>{t('settings.data.discard.progress')}</p></DialogBody></Dialog>
+    <p className={`${text.body2} ${text.muted}`}>{t('settings.data.note')}</p>
     <Row className={styles.dataActions} gap={8}>
       <Button disabled={!sessionId} onClick={() => void clear()} kind="secondary">{t('settings.data.clearCache')}</Button>
       <Button kind="secondary" danger disabled={discarding} onClick={() => void discardInputs()}>{t('settings.data.discard.button')}</Button>
     </Row>
-    {status ? <Typography color="textSecondary" role="status" variant="caption">{status}</Typography> : null}
-  </Stack>
+    {status ? <span className={`${text.caption} ${text.muted}`} role="status">{status}</span> : null}
+  </div>
 }
 
 /** Memoized with stable props: showing a kept MR again only reconnects it instead of rendering the whole review again. */
@@ -1037,17 +1034,16 @@ function MergeRequestSkeleton() {
   // its header does not give way to this placeholder for a moment once the saved data turns out to lack the MR.
   const holdScreen = useScreenReadiness()
   useEffect(() => holdScreen?.(), [holdScreen])
-  const bar = (width: number | string, height = 12) => <Box sx={{ bgcolor: 'action.hover', borderRadius: 1, height, width }} />
-  return <Box aria-live="polite" role="status" sx={{ ...delayedRevealSx, ...hairline('bottom'), px: { md: 3, xs: 2 }, pb: 1.5, pt: 1.5 }}>
+  return <div aria-live="polite" className={`${delayedReveal} ${hairline('bottom')} ${styles.skeleton}`} role="status">
     <Row className={styles.loadingRow} gap={8}>
-      <Typography color="textSecondary" variant="caption">{t('app.mergeRequest.loading')}</Typography>
+      <span className={`${text.caption} ${text.muted}`}>{t('app.mergeRequest.loading')}</span>
     </Row>
-    <Stack spacing={1.5} sx={{ mt: 1 }}>
-      {bar('60%', 20)}
-      {bar('45%')}
-      {bar('30%')}
-    </Stack>
-  </Box>
+    <div className={styles.skeletonBars}>
+      <div className={`${styles.bar} ${styles.titleBar}`} />
+      <div className={`${styles.bar} ${styles.lineBar}`} />
+      <div className={`${styles.bar} ${styles.shortLineBar}`} />
+    </div>
+  </div>
 }
 
 /**
@@ -1060,7 +1056,7 @@ function AutoInstallAllowed({ children, status }: { children: (allowed: boolean)
 
 function RestoreSessionPanel() {
   const t = useT()
-  return <Box aria-live="polite" role="status"><PaneEmpty title={t('app.restoring')} /></Box>
+  return <div aria-live="polite" role="status"><PaneEmpty title={t('app.restoring')} /></div>
 }
 
 function subscribeToClientLocation(onChange: () => void) {

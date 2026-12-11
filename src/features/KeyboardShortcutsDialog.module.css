@@ -1,0 +1,28 @@
+/* The shortcut list of KeyboardShortcutsDialog.tsx: one group per section, keys beside what they do. */
+.group + .group {
+  margin-top: 16px;
+}
+
+.groupTitle {
+  margin-bottom: 8px;
+}
+
+.list {
+  column-gap: 16px;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  margin: 0;
+  row-gap: 8px;
+}
+
+/* The keys of one shortcut, wrapping when there are several. */
+.keys {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.label {
+  align-self: center;
+}

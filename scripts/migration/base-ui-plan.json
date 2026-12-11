@@ -672,7 +672,8 @@
         "pattern:muiClass@src/features": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "screens": true
+      "screens": true,
+      "done": "2026-12-12, branch migration/s3-features (PR #112): src/features has no MUI import, sx, slotProps or MUI class left. The last files were ClientApp, KeyboardShortcutsDialog, ConnectionView, WorkspaceSettings and UserView (16 imports and 51 sx removed by hand, no codemod). Box, Stack, Typography and Divider became plain elements with each file's CSS Module (new: KeyboardShortcutsDialog.module.css, WorkspaceSettings.module.css; ClientApp, ConnectionView and UserView extended their own). Typography keeps its element (p for body1/body2, span for caption and overline, the given component otherwise), and text takes the existing classes of src/features/mergeRequests/text.module.css; a weight of 600 is its bold class. The sx helpers became src/ui's hairline, firstLine and delayedReveal; Divider became an hr with hairline('top'); Stack spacing became gap, since the theme made every Stack use gap, so the child margins (the -4px and 8px around the workspace hints) applied and were kept; the md and sm breakpoints became media queries at 900px and 600px. ClientApp.test and GitLabUserAvatar.test no longer wrap in the MUI ThemeProvider, with their assertions unchanged. Computed styles of every element were compared on a dev server before and after, in both themes at 1280: projects, settings (also at 800 and 600 wide and with the navigation folded), the shortcuts dialog, a user (ready, loading, error), code, an MR, the MR placeholder (fixture loading), the disconnected settings (no fixture) and the catalog. All matched except the catalog's spinning icons, whose boxes depend on the moment of the rotation. The disconnected settings icon's 2px around it moved from the icon's margin to its span's padding (the CSS design guard allows 2px only as padding in a centred row); the boxes are the same. The navigation lying over the page (narrow window, expanded) was checked after the change: z-index 1200, shadow --shadow-popover (MUI's shadow 8), and the resize handle's hover colour --primary at 0.4. The screenshot comparison passed with the old baselines; ui:rebaseline run 48846471212 changed no screen of this step (its only differences over the threshold were 1 to 2 pixels in client-settings, sidebar and toggles-light, render noise), so its commit was not kept. No screenshot difference needed D5. No prop was added to the target API, and nothing outside src/features changed."
     },
     {
       "id": "s4-theme",
@@ -915,7 +916,7 @@
     "import:@mui/material/Alert": 0,
     "import:@mui/material/Autocomplete": 0,
     "import:@mui/material/Avatar": 0,
-    "import:@mui/material/Box": 6,
+    "import:@mui/material/Box": 1,
     "import:@mui/material/Breadcrumbs": 0,
     "import:@mui/material/Button": 0,
     "import:@mui/material/ButtonBase": 0,
@@ -932,7 +933,7 @@
     "import:@mui/material/DialogContent": 0,
     "import:@mui/material/DialogContentText": 0,
     "import:@mui/material/DialogTitle": 0,
-    "import:@mui/material/Divider": 1,
+    "import:@mui/material/Divider": 0,
     "import:@mui/material/Fade": 1,
     "import:@mui/material/FormControlLabel": 0,
     "import:@mui/material/IconButton": 0,
@@ -955,7 +956,7 @@
     "import:@mui/material/RadioGroup": 0,
     "import:@mui/material/Select": 0,
     "import:@mui/material/Snackbar": 0,
-    "import:@mui/material/Stack": 3,
+    "import:@mui/material/Stack": 0,
     "import:@mui/material/Switch": 0,
     "import:@mui/material/Tab": 0,
     "import:@mui/material/Tabs": 0,
@@ -963,16 +964,16 @@
     "import:@mui/material/ToggleButton": 0,
     "import:@mui/material/ToggleButtonGroup": 0,
     "import:@mui/material/Tooltip": 0,
-    "import:@mui/material/Typography": 7,
+    "import:@mui/material/Typography": 2,
     "import:@mui/material/locale": 1,
     "import:@mui/material/utils": 1,
-    "import:@mui/material/styles": 8,
+    "import:@mui/material/styles": 6,
     "import:@mui/material/useMediaQuery": 0,
     "pattern:anchorEl": 0,
     "pattern:muiClass": 24,
     "pattern:muiShapedProp": 1,
     "pattern:slotProps": 0,
-    "pattern:sx": 53,
+    "pattern:sx": 2,
     "pattern:sxType": 0,
     "pattern:muiShapedProp@src/ui": 0
   }
