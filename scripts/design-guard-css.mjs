@@ -1,6 +1,6 @@
-// The design guard's rules for CSS (the CSS Modules of src/ui). They check in CSS what the sx-based rules of
-// design-guard.mjs check in sx: type, radii, spacing, line heights, heights, borders, negative side margins,
-// icon sizes and row alignment. Raw colours are checked by design-guard.mjs for every file.
+// The design guard's rules for CSS (the CSS Modules under src): type, radii, spacing, line heights, heights,
+// borders, negative side margins, icon sizes and row alignment. Raw colours are checked by design-guard.mjs
+// for every file.
 // A declaration is left alone when its line or the line before has the mark the rule names, with its reason:
 // `grid-exempt` (grid and border rules), `edge-exempt` (negative side margins), `row-exempt` (row alignment).
 
@@ -124,9 +124,9 @@ export function cssViolations(source, relativePath, { typography = true } = {}) 
         report(index, `${property} ${value}; a border adds to the box and moves the rows after it off the grid, so draw a divider on a pseudo-element (as hairline()) or a frame as an inset outline (as frame())`)
       }
 
-      if (property === 'align-items' && value === 'baseline') report(index, 'baseline alignment; centre the row (align-items: center), see components/rows')
+      if (property === 'align-items' && value === 'baseline') report(index, 'baseline alignment; centre the row (align-items: center), see ui/rows')
       if (property === 'align-items' && /^(?:flex-)?start$/u.test(value) && !column && !marked(index, 'row-exempt')) {
-        report(index, 'top alignment in a row; a mark beside content that wraps sits on its first line (components/rows), so say so with a row-exempt mark and its reason')
+        report(index, 'top alignment in a row; a mark beside content that wraps sits on its first line (ui/rows), so say so with a row-exempt mark and its reason')
       }
       if (property === 'display' && /^(?:inline-)?flex$/u.test(value) && !column && !get('align-items') && !marked(index, 'row-exempt')) {
         report(index, `a flex box that leaves its alignment unsaid; say align-items (a row centres)`)

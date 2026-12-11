@@ -110,8 +110,8 @@
     clickMr: (id) => document.querySelector(`[data-list-row="true"][data-mr-id="${id}"]`).click(),
     // Back from the open MR to the list, with the MR's back button: the first labelled button of its header.
     back: () => activeMain().querySelector('header button[aria-label]').click(),
-    // The MR's tab in the sidebar, by its iid.
-    sidebarTab: (iid) => [...document.querySelectorAll('.MuiListItemButton-root[aria-label]')].find((el) => new RegExp(`!${iid}([^0-9]|$)`).test(el.getAttribute('aria-label'))).click(),
+    // The MR's tab in the sidebar, by its iid: the labelled button that is a direct child of its list item (its pin and close buttons sit deeper).
+    sidebarTab: (iid) => [...document.querySelectorAll('nav li > [aria-label]')].find((el) => new RegExp(`!${iid}([^0-9]|$)`).test(el.getAttribute('aria-label'))).click(),
     tab: (index) => activeMain().querySelectorAll('[role=tab]')[index].click(),
     // Scrolls the active tab's scroller down by `px` every `interval` ms, `steps` times, as a wheel does.
     scroll: ({ steps, px, interval }) => {
