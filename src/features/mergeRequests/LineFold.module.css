@@ -1,0 +1,78 @@
+/*
+ * The fold toggle and the summary of folded lines (LineFold.tsx), styled from the view around the rows. The
+ * toggle sits at --fold-right in a gutter that is `position: relative`; the view sets it.
+ */
+.folds :global(.line-fold) {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: flex;
+  height: 20px;
+  justify-content: center;
+  opacity: 0;
+  padding: 0;
+  position: absolute;
+  right: var(--fold-right, 0px);
+  top: 0;
+  width: 16px;
+}
+
+.folds :global(.line-fold svg) {
+  height: 14px;
+  transition: transform 80ms cubic-bezier(0, 0, 0.2, 1);
+  width: 14px;
+}
+
+.folds :global(.line-fold[data-folded="true"]) {
+  color: var(--primary);
+  opacity: 1;
+}
+
+.folds :global(.line-fold[data-folded="true"] svg) {
+  transform: rotate(-90deg);
+}
+
+.folds :global(.line-fold:hover) {
+  background-color: var(--hover);
+}
+
+.folds :global(.line-fold:focus-visible) {
+  opacity: 1;
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+}
+
+/* Like an editor, the toggles show while the pointer is over the code. */
+.folds:hover :global(.line-fold) {
+  opacity: 1;
+}
+
+.folds :global(.line-fold-summary) {
+  background-color: var(--selected);
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink-muted);
+  cursor: pointer;
+  font: inherit;
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  line-height: 16px;
+  margin-left: 8px;
+  /* grid-exempt: a tag inside a line of code; its sides do not meet other edges. */
+  padding: 0 6px;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.folds :global(.line-fold-summary:hover) {
+  background-color: var(--focus);
+  color: var(--ink);
+}
+
+.folds :global(.line-fold-summary:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}

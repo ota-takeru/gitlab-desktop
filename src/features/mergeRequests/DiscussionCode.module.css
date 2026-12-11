@@ -1,4 +1,9 @@
 /* The code a line comment refers to (DiscussionCode.tsx), as the diff viewer shows it. */
+/* The excerpt, without a figure's default margins. */
+.figure {
+  margin: 0;
+}
+
 /* The diff viewer's code: its type, 20px rows and 44px line-number columns. */
 .line {
   color: var(--diff-text);

@@ -1,22 +1,23 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { Fragment, memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { hairline } from '../../components/hairline'
 import { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import type { SyntaxToken } from '../../lib/syntaxHighlight'
 import type { Position } from '../../types/gitlab'
 import { BlameCell } from './BlamePanel'
-import { blameCellStyles } from './blameLines'
+import blameStyles from './blameLines.module.css'
 import { DiffGap, type GapExpansion } from './DiffGap'
 import { diffGaps, type DiffGapInfo } from './diffGaps'
 import { DiffScrollbar } from './DiffScrollbar'
 import { lineHasThreads } from './diffLineThreads'
 import type { ParsedLine } from './diffParser'
-import { diffBaseStyles, matchesPosition, positionLineId, quietBand, renderCode } from './diffShared'
+import { matchesPosition, positionLineId, renderCode } from './diffShared'
+import shared from './diffShared.module.css'
+import styles from './DiffRows.module.css'
 import { LineThreads, type ThreadView } from './DiffThreads'
-import { foldStyles, foldSummary, foldToggle } from './LineFold'
+import { foldSummary, foldToggle } from './LineFold'
+import foldStyles from './LineFold.module.css'
+import text from './text.module.css'
 import { NO_FOLDS, type LineFolds } from './lineFolds'
 
 /** Choosing the lines of a comment with the 「+」 buttons, by absolute line index. */
@@ -66,35 +67,8 @@ export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, ch
   // thousands of rows, and per-row styled components dominate render time.
   return (
     <>
-    <Box ref={scrollRef} sx={[(theme) => ({ ...diffBaseStyles(theme),
-      // Long code lines wrap, so the page stays the only scroll.
-      '& .diff-rows': { minWidth: 0 },
-      ...chunkStyles,
-      ...blameCellStyles(theme),
-      ...foldStyles(theme, '25px'),
-      '& .diff-row': { '--row-bg': theme.palette.background.paper, alignItems: 'stretch', backgroundColor: 'var(--row-bg)', color: theme.palette.diff?.text, display: 'flex', minHeight: 20 },
-      '& .diff-row[data-kind="add"]': { '--row-bg': theme.palette.diff?.addedBackground, color: theme.palette.diff?.addedText },
-      '& .diff-row[data-kind="remove"]': { '--row-bg': theme.palette.diff?.deletedBackground, color: theme.palette.diff?.deletedText },
-      '& .diff-row[data-selected="true"]': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: -2 },
-      '& .diff-row[data-search-active="true"]': { outline: `2px solid ${theme.palette.secondary.main}`, outlineOffset: -2 },
-      '& mark': { backgroundColor: theme.palette.diff?.searchMatchBackground, color: theme.palette.diff?.searchMatchText },
-      '& .diff-gutter': { alignItems: 'stretch', backgroundColor: 'var(--row-bg)', display: 'flex', flexShrink: 0, paddingRight: '42px', position: 'relative' },
-      // Lines chosen for a multi-line comment: a bar and a tint on the gutter, keeping the add/remove colour of the code.
-      '& .diff-row[data-range="true"] .diff-gutter': { backgroundColor: theme.palette.action.selected, boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}` },
-      '& .diff-number': { color: theme.palette.text.secondary, padding: '0 6px', textAlign: 'right', userSelect: 'none', width: 44 },
-      '& .diff-row:hover .diff-action, & .diff-row:focus-within .diff-action, & .diff-row[data-selected="true"] .diff-action': { opacity: 1 },
-      '& .diff-code': { color: theme.palette.diff?.text, flex: 1, minWidth: 0, overflowWrap: 'anywhere', paddingRight: '24px', whiteSpace: 'pre-wrap' },
-      '& .diff-row[data-kind="add"] .diff-prefix': { color: theme.palette.diff?.addedText },
-      '& .diff-row[data-kind="remove"] .diff-prefix': { color: theme.palette.diff?.deletedText },
-    }), !wrap && ((theme) => ({
-      ...unwrappedStyles,
-      '& .diff-rows': { width: 'max-content' },
-      // The line numbers stay in view over the code scrolling beneath them, so the tint of chosen lines must not let it show through.
-      '& .diff-gutter': { left: 0, position: 'sticky', zIndex: 1 },
-      '& .diff-row[data-range="true"] .diff-gutter': { backgroundColor: 'var(--row-bg)', boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}, inset 0 0 0 100px ${theme.palette.action.selected}` },
-      '& .diff-code': { flex: '1 0 auto', overflowWrap: 'normal', whiteSpace: 'pre' },
-    }))]}>
-      {lines.length === 0 ? <Typography color="textSecondary" sx={{ fontFamily: 'fontFamily', p: 2 }} variant="body2">{t('review.diff.empty')}</Typography> : null}
+    <div className={wrap ? unifiedView : unifiedUnwrappedView} ref={scrollRef}>
+      {lines.length === 0 ? <p className={emptyText}>{t('review.diff.empty')}</p> : null}
       <div className="diff-rows" onMouseOver={allowComments ? dragOver(selection) : undefined} ref={rowsRef} style={wrap ? undefined : { minWidth: `max(100%, calc(${longest}ch + ${(blameEnabled ? 106 : 0) + UNIFIED_GUTTER_WIDTH}px))` }}>
         {pieces.map((piece, pieceIndex) => {
           const end = piece.start + piece.lines.length - 1
@@ -122,7 +96,7 @@ export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, ch
           /> : null}</div>
         })}
       </div>
-    </Box>
+    </div>
     {wrap ? null : <DiffScrollbar content={`${longest}:${blameEnabled}`} target={scrollRef} />}
     </>
   )
@@ -180,27 +154,18 @@ const GAP_HEIGHT = 24
 
 const NO_MATCHES: ReadonlySet<number> = new Set()
 
-/**
- * With long lines kept on one line, the view scrolls sideways by itself, with `DiffScrollbar` for its bar.
- * A thread under a line stays as wide as the view and in place, so its text is not spread over the width of the longest line.
- */
-const unwrappedStyles = {
-  // The view is the scroll a comment editor's toolbar sticks in now, so the page's sticky rows above must not push it down.
-  '--composer-sticky-top': '0px',
-  containerType: 'inline-size',
-  overflowX: 'auto',
-  scrollbarWidth: 'none',
-  '& .diff-threads': { boxSizing: 'border-box', left: 0, position: 'sticky', width: '100cqw' },
-}
-
 /** The two line numbers, the comment button and the space after the code in a unified row. */
 const UNIFIED_GUTTER_WIDTH = 154
 
 /**
- * A rendered piece off screen, near the view but out of it, also skips its layout and paint (each row's sticky
- * line numbers would otherwise be layers to update). One with threads never does: their editors and menus are not clipped.
+ * The classes of a view. With long lines kept on one line, the view scrolls sideways by itself, with
+ * `DiffScrollbar` for its bar (`unwrapped` in DiffRows.module.css).
  */
-const chunkStyles = { '& .diff-chunk:not([data-threads]):not([data-empty])': { contentVisibility: 'auto' } }
+const viewBase = `${shared.view} ${shared.syntax} ${blameStyles.blame} ${foldStyles.folds}`
+const unifiedView = `${viewBase} ${styles.unified}`
+const unifiedUnwrappedView = `${unifiedView} ${styles.unwrapped}`
+const splitView = (blame: boolean, unwrapped: boolean) => [viewBase, styles.split, blame && styles.withBlame, unwrapped && styles.unwrapped].filter(Boolean).join(' ')
+const emptyText = `${text.body2} ${text.muted} ${styles.empty}`
 
 const NO_ROWS: readonly number[] = []
 
@@ -555,37 +520,8 @@ export function SplitDiff({ activeSearchMatch, allowComments, blameEnabled, chos
   const inRow = (row: SplitRow, index: number) => row.leftIndex === index || row.rightIndex === index
   return (
     <>
-    <Box ref={scrollRef} sx={[(theme) => ({ ...diffBaseStyles(theme),
-      '& .split-row': { display: 'grid', gridTemplateColumns: blameEnabled ? '106px 88px minmax(0, 1fr) 106px 88px minmax(0, 1fr)' : '88px minmax(0, 1fr) 88px minmax(0, 1fr)', minHeight: 20 },
-      ...blameCellStyles(theme),
-      ...foldStyles(theme, '25px'),
-      '& .split-row .blame-cell': { width: 106 },
-      '& .split-row .blame-author': { display: 'none' },
-      '& .split-row[data-selected="true"]': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: -2 },
-      '& .split-row[data-search-active="true"]': { outline: `2px solid ${theme.palette.secondary.main}`, outlineOffset: -2 },
-      '& mark': { backgroundColor: theme.palette.diff?.searchMatchBackground, color: theme.palette.diff?.searchMatchText },
-      // As in the unified view: room for a 5-digit number, then the 16px of the fold toggle and the 26px of the comment button.
-      '& .split-number': { backgroundColor: theme.palette.background.paper, color: theme.palette.text.secondary, padding: '0 42px 0 6px', position: 'relative', textAlign: 'right', userSelect: 'none' },
-      '& .split-number[data-side="new"]': hairline('left', { color: theme.palette.divider, position: false }),
-      '& .split-code': { backgroundColor: theme.palette.background.paper, color: theme.palette.diff?.text, overflowWrap: 'anywhere', padding: '0 10px 0 6px', whiteSpace: 'pre-wrap' },
-      '& [data-kind="remove"]': { backgroundColor: theme.palette.diff?.deletedBackground },
-      '& .split-number[data-kind="remove"]': { color: theme.palette.diff?.deletedText },
-      '& [data-kind="add"]': { backgroundColor: theme.palette.diff?.addedBackground },
-      '& .split-number[data-kind="add"]': { color: theme.palette.diff?.addedText },
-      '& [data-kind="empty"]': { backgroundColor: quietBand(theme) },
-      '& .split-row:hover .diff-action, & .split-row:focus-within .diff-action, & .split-row[data-selected="true"] .diff-action': { opacity: 1 },
-      '& .split-number[data-range="true"]': { boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}` },
-      '& .diff-gap > span': { position: 'static' },
-      ...chunkStyles,
-    }), sideWidths ? {
-      ...unwrappedStyles,
-      '& .split-row': { gridTemplateColumns: `${blameEnabled ? '106px ' : ''}88px minmax(${sideWidths.left}ch, 1fr) ${blameEnabled ? '106px ' : ''}88px minmax(${sideWidths.right}ch, 1fr)` },
-      '& .split-code': { overflowWrap: 'normal', whiteSpace: 'pre' },
-      // Opened unchanged lines are not in the width of the sides, so a long one wraps rather than being cut off.
-      '& [data-testid="diff-opened-line"] .split-code': { overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' },
-      '& .diff-chunk': { minWidth: `calc(${sideWidths.left + sideWidths.right}ch + ${blameEnabled ? 388 : 176}px)` },
-    } : false]} onMouseOver={allowComments ? dragOver(selection) : undefined}>
-      {rows.length === 0 ? <Typography color="textSecondary" sx={{ fontFamily: 'fontFamily', p: 2 }} variant="body2">{t('review.diff.empty')}</Typography> : null}
+    <div className={splitView(blameEnabled, Boolean(sideWidths))} onMouseOver={allowComments ? dragOver(selection) : undefined} ref={scrollRef} style={sideWidths ? { '--left-width': `${sideWidths.left}ch`, '--right-width': `${sideWidths.right}ch` } as React.CSSProperties : undefined}>
+      {rows.length === 0 ? <p className={emptyText}>{t('review.diff.empty')}</p> : null}
       <div className="diff-rows" ref={rowsRef}>
       {pieces.map((piece, pieceIndex) => {
         const indices = piece.flatMap((row) => [row.leftIndex, row.rightIndex]).filter((index): index is number => index !== undefined)
@@ -614,7 +550,7 @@ export function SplitDiff({ activeSearchMatch, allowComments, blameEnabled, chos
         /> : null}</div>
       })}
       </div>
-    </Box>
+    </div>
     {sideWidths ? <DiffScrollbar content={`${sideWidths.left}:${sideWidths.right}:${blameEnabled}`} target={scrollRef} /> : null}
     </>
   )

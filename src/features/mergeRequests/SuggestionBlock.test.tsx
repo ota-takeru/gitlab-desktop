@@ -1,8 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { describe, expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import type { Note, Suggestion } from '../../types/gitlab'
 import { NoteBody, type SuggestionActions } from './SuggestionBlock'
 
@@ -13,7 +11,7 @@ const body = '二つ提案します\n\n```suggestion\nnew 1\n```\n\n```suggestio
 function renderBody(note: Pick<Note, 'author' | 'body' | 'suggestions'>, actions: Partial<SuggestionActions> = {}) {
   const onApply = vi.fn(async () => true)
   const onOpenInGitLab = vi.fn()
-  render(<ThemeProvider theme={createAppTheme('light')}><NoteBody actions={{ currentUserId: '42', disabled: false, headSha: 'a'.repeat(40), onApply, onOpenInGitLab, ...actions }} note={note} /></ThemeProvider>)
+  render(<NoteBody actions={{ currentUserId: '42', disabled: false, headSha: 'a'.repeat(40), onApply, onOpenInGitLab, ...actions }} note={note} />)
   return { onApply, onOpenInGitLab }
 }
 

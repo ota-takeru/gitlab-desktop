@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box'
 import { useEffect, useMemo, type ReactNode } from 'react'
 
 import { useScreenReadiness } from '../../components/screenReadinessContext'
@@ -6,13 +5,17 @@ import { delayedReveal } from '../../ui/pane'
 import { highlightLines, languageForPath } from '../../lib/syntaxHighlight'
 import type { Diff, FileQuery, Position } from '../../types/gitlab'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
-import { renderCode, syntaxStyles } from './diffShared'
+import { renderCode } from './diffShared'
+import shared from './diffShared.module.css'
 import { splitFileLines, type ParsedLine } from './diffParser'
 import { diffExcerpt, excerptTokens, LINES_AFTER, LINES_BEFORE } from './diffExcerpt'
 import { useFadeAfterLoading } from './useFadeAfterLoading'
 import { useT } from '../../i18n/useT'
 import styles from './DiscussionCode.module.css'
 import text from './text.module.css'
+
+/** The excerpt's figure, with the diff viewer's token colours. */
+const figureClass = `${styles.figure} ${shared.syntax}`
 
 export interface CurrentDiffs {
   find: (path: string) => Diff | undefined
@@ -41,8 +44,7 @@ const LINES_BEFORE_HIGHLIGHT = 200
 function DiffExcerpt({ language, lines, target }: { language: string | null; lines: ParsedLine[]; target: number }) {
   const t = useT()
   const tokens = useMemo(() => excerptTokens(lines, language), [language, lines])
-  // The token colours come from diffShared's syntaxStyles, a theme function shared with the diff viewer, so this Box and its sx stay until that does.
-  return <Box aria-label={t('review.code.diffLabel')} component="figure" role="group" sx={(theme) => ({ m: 0, ...syntaxStyles(theme) })}>
+  return <figure aria-label={t('review.code.diffLabel')} className={figureClass} role="group">
     {lines.map((line, index) => (
       <div
         className={`${styles.line} ${styles.diffLine}`}
@@ -56,7 +58,7 @@ function DiffExcerpt({ language, lines, target }: { language: string | null; lin
         <span className={styles.diffCode}>{renderCode(tokens[index], '')}</span>
       </div>
     ))}
-  </Box>
+  </figure>
 }
 
 function FileExcerpt({ outdated, position, projectId, sessionId }: { outdated: boolean; position: Position; projectId: string; sessionId: string }) {
@@ -84,7 +86,7 @@ function FileExcerpt({ outdated, position, projectId, sessionId }: { outdated: b
   if (line < 1 || line > lines.length) return <CodeMessage>{t('review.code.lineMissing')}</CodeMessage>
   return <div className={fade}>
     {outdated ? <div className={`${text.caption} ${text.muted} ${styles.outdated}`}>{t('review.code.outdated', { sha: sha.slice(0, 8) })}</div> : null}
-    <Box aria-label={t('review.code.label')} component="figure" role="group" sx={(theme) => ({ m: 0, ...syntaxStyles(theme) })}>
+    <figure aria-label={t('review.code.label')} className={figureClass} role="group">
       {lines.slice(start - 1, end).map((content, index) => {
         const number = start + index
         return <div
@@ -96,7 +98,7 @@ function FileExcerpt({ outdated, position, projectId, sessionId }: { outdated: b
           <span className={styles.fileCode}>{renderCode(tokens[index] ?? [{ text: content }], '')}</span>
         </div>
       })}
-    </Box>
+    </figure>
   </div>
 }
 

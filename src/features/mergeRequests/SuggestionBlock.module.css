@@ -1,0 +1,86 @@
+/* A comment body with suggested changes (SuggestionBlock.tsx). */
+.segments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.block {
+  border-radius: 4px;
+  margin: 0;
+  overflow: hidden;
+}
+
+.header {
+  background-color: var(--list);
+  flex-wrap: wrap;
+  min-height: 32px;
+  padding: 0 8px;
+  row-gap: 4px;
+}
+
+.title {
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  letter-spacing: var(--text-caption-spacing);
+  line-height: var(--text-caption-line);
+  margin: 0;
+}
+
+.scope {
+  flex: 1;
+}
+
+/* The lines replaced and proposed, coloured like the diff. */
+.lines {
+  font-family: var(--font-code);
+  font-size: var(--text-code-size);
+  line-height: 20px;
+  padding: 4px 0;
+}
+
+.line {
+  align-items: stretch;
+  display: flex;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.line[data-kind="remove"] {
+  background-color: var(--diff-deleted-background);
+  color: var(--diff-deleted-text);
+}
+
+.line[data-kind="add"] {
+  background-color: var(--diff-added-background);
+  color: var(--diff-added-text);
+}
+
+.prefix {
+  flex-shrink: 0;
+  text-align: center;
+  user-select: none;
+  width: 24px;
+}
+
+.removes {
+  padding: 0 8px;
+}
+
+.hint {
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  letter-spacing: var(--text-caption-spacing);
+  line-height: 20px;
+  margin: 0;
+  padding: 0 8px;
+}
+
+.dialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

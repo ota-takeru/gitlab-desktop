@@ -1,7 +1,9 @@
-import Box from '@mui/material/Box'
-import { changeMarkerStyles, type ChangeMarkerKind } from './changeMarkerStyles'
+import styles from './ChangeMarker.module.css'
 
+export type ChangeMarkerKind = 'add' | 'remove'
+
+/** A compact UI badge for changed lines, styled apart from rendered Markdown so it is not read as document text. */
 export function ChangeMarker({ firstLine, kind, lastLine, title }: { firstLine: number; kind: ChangeMarkerKind; lastLine: number; title: string }) {
   const range = firstLine === lastLine ? `L${firstLine}` : `L${firstLine}–${lastLine}`
-  return <Box aria-hidden component="span" sx={(theme) => changeMarkerStyles(theme, kind)} title={title}><span>{kind === 'remove' ? '−' : '+'}</span><span>{range}</span></Box>
+  return <span aria-hidden className={`${styles.marker} ${styles[kind]}`} title={title}><span>{kind === 'remove' ? '−' : '+'}</span><span>{range}</span></span>
 }
