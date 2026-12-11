@@ -1,28 +1,24 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ThemeProvider } from '@mui/material/styles'
 
-import { createAppTheme } from '../../theme'
 import type { MockChangedFile, MockDiscussion } from '../../mock/fixtures'
 import type { MockCommentPosition } from '../../mock/reviewTypes'
 import { MockDiffView, type MockDiffDisplayMode } from './MockDiffView'
 
 function renderView(file: MockChangedFile, displayMode: MockDiffDisplayMode = 'full', contentVersionLabel = 'b7c2e81', onAddComment?: (position: MockCommentPosition) => void, commentScope: 'overall' | 'commit' = 'overall', discussions: MockDiscussion[] = []) {
   return render(
-    <ThemeProvider theme={createAppTheme('dark')}>
-      <MockDiffView
-        displayMode={displayMode}
-        files={[file]}
-        discussions={discussions}
-        onDisplayModeChange={vi.fn()}
-        onOpenDiscussion={vi.fn()}
-        onSelectPath={vi.fn()}
-        selectedPath={file.path}
-        contentVersionLabel={contentVersionLabel}
-        commentScope={commentScope}
-        onAddComment={onAddComment}
-      />
-    </ThemeProvider>,
+    <MockDiffView
+      displayMode={displayMode}
+      files={[file]}
+      discussions={discussions}
+      onDisplayModeChange={vi.fn()}
+      onOpenDiscussion={vi.fn()}
+      onSelectPath={vi.fn()}
+      selectedPath={file.path}
+      contentVersionLabel={contentVersionLabel}
+      commentScope={commentScope}
+      onAddComment={onAddComment}
+    />
   )
 }
 
@@ -72,17 +68,15 @@ describe('MockDiffView', () => {
     const onDisplayModeChange = vi.fn()
     const file = fileWith([{ kind: 'context', oldLine: 1, newLine: 1, code: 'const value = 1' }], 'const value = 1')
     render(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <MockDiffView
-          displayMode="full"
-          files={[file]}
-          discussions={[]}
-          onDisplayModeChange={onDisplayModeChange}
-          onOpenDiscussion={vi.fn()}
-          onSelectPath={vi.fn()}
-          selectedPath={file.path}
-        />
-      </ThemeProvider>,
+      <MockDiffView
+        displayMode="full"
+        files={[file]}
+        discussions={[]}
+        onDisplayModeChange={onDisplayModeChange}
+        onOpenDiscussion={vi.fn()}
+        onSelectPath={vi.fn()}
+        selectedPath={file.path}
+      />
     )
 
     fireEvent.click(screen.getByRole('button', { name: '差分' }))

@@ -9,3 +9,354 @@
     display: inline-flex;
   }
 }
+
+.box1 {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.box2 {
+  background-color: var(--surface);
+  border-bottom: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  border-color: var(--border);
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-top: 12px;
+}
+@media (min-width: 900px) {
+  .box2 {
+    padding-left: 18px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+    padding-right: 18px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  }
+}
+
+.stack1 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  gap: 8px;
+}
+
+.text1 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+}
+
+.text2 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  color: var(--ink-disabled);
+  font-size: var(--text-caption-size);
+}
+
+.box3 {
+  flex: 1;
+}
+
+.text3 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: var(--text-bold-weight);
+  letter-spacing: -0.025em;
+  line-height: 1.35; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  max-width: 780px;
+}
+@media (min-width: 900px) {
+  .text3 {
+    font-size: 20px;
+  }
+}
+
+.stack2 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-top: 8px;
+  gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.avatar1 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--font-sans);
+  line-height: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  user-select: none;
+  background-color: var(--hover);
+  color: var(--primary);
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-bold-weight);
+  height: 23px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  width: 23px;
+}
+
+.text4 {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: var(--text-body1-line);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+}
+
+.stack3 {
+  display: flex;
+  flex-direction: column;
+  margin-top: 7.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+@media (min-width: 600px) {
+  .stack3 {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.text5 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  color: var(--ink-disabled);
+  display: none;
+  font-size: var(--text-caption-size);
+}
+@media (min-width: 600px) {
+  .text5 {
+    display: block;
+  }
+}
+
+.stack4 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.icon1 {
+  font-size: 16px;
+}
+
+.box4 {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.box5 {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.stack5 {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  border-color: var(--border);
+  flex-shrink: 0;
+  padding-left: 8px;
+  padding-right: 8px;
+  padding-top: 2.4px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  gap: 2.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+@media (min-width: 900px) {
+  .stack5 {
+    padding-left: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+    padding-right: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  }
+}
+
+.text6 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  overflow-wrap: anywhere;
+}
+
+.box6 {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+@media (min-width: 900px) {
+  .box6 {
+    padding: 18px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  }
+}
+
+.stack6 {
+  display: flex;
+  flex-direction: column;
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+  gap: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.stack7 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.text7 {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: var(--text-body1-line);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.text8 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  margin-top: 2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.box7 {
+  border-top: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  border-color: var(--border);
+  padding: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  padding-top: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+@media (min-width: 900px) {
+  .box7 {
+    padding: 18px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  }
+}
+
+.box8 {
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.stack8 {
+  display: flex;
+  flex-direction: column;
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+  gap: 12px;
+}
+
+.paper1 {
+  color: var(--ink);
+  border-radius: 4px;
+  background-color: var(--surface);
+  padding: 12px;
+}
+
+.text9 {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: var(--text-body1-line);
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-bold-weight);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.text10 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--text-body2-size);
+  line-height: 1.75; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  margin-top: 4.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  white-space: pre-wrap;
+}
+
+.paper2 {
+  color: var(--ink);
+  border-radius: 4px;
+  background-color: var(--surface);
+  padding: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.stack9 {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  row-gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  gap: 8px;
+}
+@media (min-width: 600px) {
+  .stack9 {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.stack10 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-left: 2px;
+  padding-right: 2px;
+  row-gap: 4px;
+  gap: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.box9 {
+  flex: 1;
+  min-width: 12px;
+}
+
+/* The overview's summary line: checks in green or the warning colour, open threads in the primary colour. */
+.summary {
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  margin: 0;
+}
+
+.checks {
+  color: var(--warning);
+  font-weight: 700;
+}
+
+.checks[data-passed] {
+  color: var(--success);
+}
+
+.open {
+  color: var(--ink-muted);
+}
+
+.open[data-open] {
+  color: var(--primary);
+  font-weight: 700;
+}
