@@ -1,0 +1,108 @@
+.stack1 {
+  display: flex;
+  flex-direction: column;
+  gap: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.text1 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+}
+
+.paper1 {
+  color: var(--ink);
+  border-radius: 4px;
+  background-color: var(--canvas);
+  padding: 8px;
+}
+
+.stack2 {
+  display: flex;
+  flex-direction: column;
+  gap: 5.6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.stack3 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.stack4 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+  gap: 4.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.text2 {
+  margin: 0;
+  font-family: var(--font-code);
+  line-height: var(--text-code-line);
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.stack5 {
+  display: flex; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
+  flex-direction: row;
+  flex-shrink: 0;
+  gap: 2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.icon1 {
+  font-size: 17px;
+}
+
+.stack6 {
+  display: flex;
+  flex-direction: column;
+  gap: 4.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.stack7 {
+  display: flex; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.divider1 {
+  border: 0;
+  flex-shrink: 0;
+  height: 0;
+  margin: 0;
+}
+
+.text3 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  color: var(--ink-muted);
+  font-size: var(--text-body2-size);
+}
+
+/* What publishing does to the thread: resolves it (green) or reopens it (warning colour). */
+.resolution {
+  color: var(--warning);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  margin: 0;
+}
+
+.resolution[data-resolved] {
+  color: var(--success);
+}

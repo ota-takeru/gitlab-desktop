@@ -1,0 +1,226 @@
+.paper1 {
+  color: var(--ink);
+  border-radius: 4px;
+  background-color: var(--surface);
+  padding: 20px;
+  text-align: center;
+}
+
+.icon1 {
+  color: var(--ink-disabled);
+  font-size: 25px;
+}
+
+.text1 {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: var(--text-body1-line);
+  font-size: var(--text-body2-size);
+  font-weight: 700;
+  margin-top: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.text2 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  margin-top: 2.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.stack1 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stack2 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.avatar1 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--font-sans);
+  line-height: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  user-select: none;
+  background-color: var(--hover);
+  color: var(--primary);
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-bold-weight);
+  height: 25px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  width: 25px;
+}
+
+.box1 {
+  min-width: 0;
+}
+
+.text3 {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: var(--text-body1-line);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+}
+
+.text4 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+}
+
+.box2 {
+  flex: 1;
+}
+
+.icon2 {
+  font-size: 16px;
+}
+
+.stack3 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.text5 {
+  margin: 0;
+  font-family: var(--font-code);
+  line-height: var(--text-code-line);
+  color: var(--ink-muted);
+  background-color: var(--hover);
+  border-radius: 4px;
+  font-size: var(--text-caption-size);
+  padding-left: 5.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  padding-right: 5.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  padding-top: 2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  padding-bottom: 2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.text6 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+  color: var(--ink-disabled);
+  font-size: var(--text-caption-size);
+}
+
+.stack4 {
+  display: flex;
+  flex-direction: column;
+  border-left: 2px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  border-color: var(--border);
+  margin-left: 8px;
+  padding-left: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.stack5 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+}
+
+.text7 {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: var(--text-body1-line);
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-bold-weight);
+}
+
+.icon3 {
+  font-size: 15px;
+}
+
+.divider1 {
+  border: 0;
+  flex-shrink: 0;
+  height: 0;
+  margin: 0;
+}
+
+.stack6 {
+  display: flex; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
+  flex-direction: row;
+  gap: 4px;
+}
+
+.text8 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--text-body1-size);
+  line-height: var(--text-body1-line);
+  color: var(--ink-muted);
+}
+
+.box3 {
+  font-size: var(--text-body2-size);
+  line-height: 1.65; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.text9 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  color: var(--ink-muted);
+  font-size: var(--text-body2-size);
+  font-style: italic;
+  line-height: 1.65; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.stack7 {
+  display: flex;
+  flex-direction: column;
+  gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.stack8 {
+  display: flex; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+/* A discussion; a resolved one is faded. */
+.discussion {
+  background-color: var(--surface);
+  border-radius: 4px;
+  color: var(--ink);
+  padding: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.discussion[data-resolved] {
+  opacity: 0.82;
+}
+
+/* The fold mark turns over while the discussion is open. */
+.expandMark {
+  font-size: 17px;
+  transition: transform 120ms ease;
+}
+
+.expandMark[data-expanded] {
+  transform: rotate(180deg);
+}

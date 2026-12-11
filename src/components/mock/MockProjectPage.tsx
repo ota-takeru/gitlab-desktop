@@ -4,22 +4,19 @@ import FavoriteBorderOutlinedIcon from '../../ui/icons/FavoriteBorderOutlined'
 import FavoriteOutlinedIcon from '../../ui/icons/FavoriteOutlined'
 import SearchOutlinedIcon from '../../ui/icons/SearchOutlined'
 import TextSnippetOutlinedIcon from '../../ui/icons/TextSnippetOutlined'
-import Avatar from '@mui/material/Avatar'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
 import { TextLink } from '../../ui/TextLink'
 import { Tag, type TagTone } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
 import { Tab, Tabs } from '../../ui/Tabs'
 import { Input } from '../../ui/Input'
-import Typography from '@mui/material/Typography'
 import { useMemo } from 'react'
 
 import { EmptyState } from '../EmptyState'
 import { getDiscussionCount, type MockMergeRequest, type MockProject } from '../../mock/fixtures'
+import styles from './MockProjectPage.module.css'
+import { panelFrame } from '../../ui/lines'
 
 export type ProjectMrFilter = 'all' | 'open' | 'merged' | 'closed'
 
@@ -89,48 +86,48 @@ export function MockProjectPage({
   const closedCount = countForFilter(mergeRequests, 'closed')
 
   return (
-    <Box component="main" sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: { xs: 1.5, md: 2.5 } }}>
-      <Stack spacing={1.75} sx={{ maxWidth: 1040, mx: 'auto' }}>
-        <Stack spacing={1.25}>
+    <main className={styles.box1}>
+      <div className={styles.stack1}>
+        <div className={styles.stack2}>
           <Button aria-label="プロジェクト一覧へ戻る" className={place.alignStart} compact icon={<ArrowBackRoundedIcon />} onClick={onBackToProjects}>
             プロジェクト一覧
           </Button>
-          <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
-            <Avatar sx={{ bgcolor: 'action.selected', color: 'primary.main', fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold', height: 38, width: 38 }}>
+          <div className={styles.stack3}>
+            <div className={styles.avatar1}>
               {project.name.slice(0, 1)}
-            </Avatar>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-                <Typography component="h1" noWrap sx={{ fontSize: { xs: 20, md: 23 }, fontWeight: 'fontWeightBold', letterSpacing: '-0.03em' }}>
+            </div>
+            <div className={styles.box2}>
+              <div className={styles.stack4}>
+                <h1 className={styles.text1}>
                   {project.name}
-                </Typography>
+                </h1>
                 <IconButton label={favorite ? `${project.name}をお気に入りから外す` : `${project.name}をお気に入りに追加`} onClick={onToggleFavorite} tooltip={favorite ? 'お気に入りを外す' : 'お気に入りに追加'}>
-                    {favorite ? <FavoriteOutlinedIcon color="warning" sx={{ fontSize: 18 }} /> : <FavoriteBorderOutlinedIcon sx={{ fontSize: 18 }} />}
+                    {favorite ? <FavoriteOutlinedIcon color="warning" className={styles.icon1} /> : <FavoriteBorderOutlinedIcon className={styles.icon1} />}
                   </IconButton>
-              </Stack>
-              <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.2 }}>{project.path}</Typography>
-              <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize', lineHeight: 1.65, mt: 0.65, maxWidth: 720 }}>{project.description}</Typography>
-            </Box>
-          </Stack>
-          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', pl: { xs: 0, md: 6.25 } }}>
+              </div>
+              <p className={styles.text2}>{project.path}</p>
+              <p className={styles.text3}>{project.description}</p>
+            </div>
+          </div>
+          <div className={styles.stack5}>
             <Tag label={`${mergeRequests.length} MR`} />
             <Tag label={`${openCount} open`} tone="primary" />
-            <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergedCount} merged · {closedCount} closed</Typography>
-            <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>·</Typography>
-            <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{project.activity}</Typography>
-          </Stack>
-        </Stack>
+            <p className={styles.text4}>{mergedCount} merged · {closedCount} closed</p>
+            <p className={styles.text5}>·</p>
+            <p className={styles.text4}>{project.activity}</p>
+          </div>
+        </div>
 
-        <Paper component="section" aria-label={`${project.name}のMerge requests`} variant="outlined" sx={{ bgcolor: 'background.paper', p: { xs: 1.25, md: 1.5 } }}>
-          <Stack spacing={1.15}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
-              <Box>
-                <Typography component="h2" sx={{ fontSize: 14, fontWeight: 'fontWeightBold' }}>Merge requests</Typography>
-                <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.25 }}>このプロジェクトの変更を、現在と過去の両方から確認できます。</Typography>
-              </Box>
-              <Input onChange={(event) => onQueryChange(event.target.value)} placeholder="タイトル・説明を検索" value={query} aria-label={`${project.name}のMRをタイトル・説明で検索`} leading={<SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 17 }} />} />
-            </Stack>
-            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
+        <section className={`${panelFrame()} ${styles.paper1}`} aria-label={`${project.name}のMerge requests`}>
+          <div className={styles.stack6}>
+            <div className={styles.stack7}>
+              <div>
+                <h2 className={styles.text6}>Merge requests</h2>
+                <p className={styles.text7}>このプロジェクトの変更を、現在と過去の両方から確認できます。</p>
+              </div>
+              <Input onChange={(event) => onQueryChange(event.target.value)} placeholder="タイトル・説明を検索" value={query} aria-label={`${project.name}のMRをタイトル・説明で検索`} leading={<SearchOutlinedIcon className={styles.icon2} />} />
+            </div>
+            <div className={styles.stack8}>
               <Tabs
                 label={`${project.name}のMerge request状態`}
                 onValueChange={(value: ProjectMrFilter) => onFilterChange(value)}
@@ -139,60 +136,60 @@ export function MockProjectPage({
               >
                 {filterTabs.map(({ key, label }) => <Tab key={key} label={`${label} ${countForFilter(mergeRequests, key)}`} value={key} />)}
               </Tabs>
-              <Typography color="textSecondary" sx={{ flexShrink: 0, fontSize: 'caption.fontSize', ml: 1 }}>{results.length}件</Typography>
-            </Stack>
-          </Stack>
-        </Paper>
+              <p className={styles.text8}>{results.length}件</p>
+            </div>
+          </div>
+        </section>
 
         {results.length > 0 ? (
-          <Box aria-label={`${project.name}のMerge request一覧`} component="ul" sx={{ display: 'grid', gap: 0.75, listStyle: 'none', m: 0, p: 0, position: 'relative' }}>
+          <ul aria-label={`${project.name}のMerge request一覧`} className={styles.box3}>
             {results.map((mergeRequest) => (
-              <Paper component="article" key={mergeRequest.id} variant="outlined" sx={{ bgcolor: 'background.paper' }}>
-                <Stack spacing={0.7} sx={{ p: { xs: 1.25, md: 1.5 } }}>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-                        <Typography color="textSecondary" sx={{ flexShrink: 0, fontSize: 'caption.fontSize' }}>!{mergeRequest.iid}</Typography>
+              <article className={`${panelFrame()} ${styles.paper2}`} key={mergeRequest.id}>
+                <div className={styles.stack9}>
+                  <div className={styles.stack10}>
+                    <div className={styles.box2}>
+                      <div className={styles.stack4}>
+                        <p className={styles.text9}>!{mergeRequest.iid}</p>
                         <Tag label={projectStateLabel(mergeRequest)} tone={projectStateTone(mergeRequest)} />
-                      </Stack>
+                      </div>
                       <TextLink aria-label={`!${mergeRequest.iid} ${mergeRequest.title}を開く`} onClick={() => onOpenMr(mergeRequest.id)} truncate>
                         {mergeRequest.title}
                       </TextLink>
-                    </Box>
+                    </div>
                     <Button aria-label={`MR !${mergeRequest.iid}を開く`} className={place.noShrink} compact kind="secondary" onClick={() => onOpenMr(mergeRequest.id)}>
                       開く
                     </Button>
-                  </Stack>
-                  <Typography color="textSecondary" sx={{ display: '-webkit-box', fontSize: 'body2.fontSize', lineHeight: 1.55, overflow: 'hidden', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }}>
+                  </div>
+                  <p className={styles.text10}>
                     {mergeRequest.description}
-                  </Typography>
-                  <Stack direction="row" spacing={1.1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                    <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.author.name}</Typography>
-                    <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>·</Typography>
-                    <Stack direction="row" spacing={0.35} sx={{ alignItems: 'center' }}>
-                      <TextSnippetOutlinedIcon sx={{ color: 'text.disabled', fontSize: 15 }} />
-                      <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.files.length} files</Typography>
-                    </Stack>
-                    <Stack direction="row" spacing={0.35} sx={{ alignItems: 'center' }}>
-                      <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{getDiscussionCount(mergeRequest)} comments</Typography>
-                    </Stack>
-                    <Box sx={{ flex: 1 }} />
-                    <Stack direction="row" spacing={0.35} sx={{ alignItems: 'center' }}>
-                      <AccessTimeOutlinedIcon sx={{ color: 'text.disabled', fontSize: 15 }} />
-                      <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.updatedAt}</Typography>
-                    </Stack>
-                  </Stack>
-                </Stack>
-              </Paper>
+                  </p>
+                  <div className={styles.stack11}>
+                    <p className={styles.text4}>{mergeRequest.author.name}</p>
+                    <p className={styles.text5}>·</p>
+                    <div className={styles.stack12}>
+                      <TextSnippetOutlinedIcon className={styles.icon3} />
+                      <p className={styles.text4}>{mergeRequest.files.length} files</p>
+                    </div>
+                    <div className={styles.stack12}>
+                      <p className={styles.text4}>{getDiscussionCount(mergeRequest)} comments</p>
+                    </div>
+                    <div className={styles.box4} />
+                    <div className={styles.stack12}>
+                      <AccessTimeOutlinedIcon className={styles.icon3} />
+                      <p className={styles.text4}>{mergeRequest.updatedAt}</p>
+                    </div>
+                  </div>
+                </div>
+              </article>
             ))}
-          </Box>
+          </ul>
         ) : (
           <EmptyState
             description={query.trim() ? '検索語か状態を変えて、このプロジェクトのMRを探してください。' : filter === 'open' ? '現在オープンのMRはありません。過去のMRは「すべて」または「Merged」から確認できます。' : 'この条件に一致するMRはありません。'}
             title={query.trim() ? '一致するMRがありません' : `${filter === 'open' ? 'オープン' : filter === 'merged' ? 'Merged' : filter === 'closed' ? 'Closed' : '表示対象'}のMRがありません`}
           />
         )}
-      </Stack>
-    </Box>
+      </div>
+    </main>
   )
 }

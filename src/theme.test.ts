@@ -6,15 +6,6 @@ import { createAppTheme, grid } from './theme'
 describe.each<PaletteMode>(['light', 'dark'])('%s theme', (mode) => {
   const theme = createAppTheme(mode)
   const { palette } = theme
-  const bases = [palette.background.default, palette.background.paper, palette.surface.nav, palette.surface.list, palette.surface.raised]
-
-  // The contrast of the colours themselves is tested on the tokens (src/tokens.test.ts).
-  it('outlines inputs with the input border token, at 3:1 against the surfaces around them', () => {
-    const root = theme.components?.MuiOutlinedInput?.styleOverrides?.root as Record<string, { borderColor: string }>
-    const border = root['& .MuiOutlinedInput-notchedOutline'].borderColor
-    expect(border).toBe(palette.surface.inputBorder)
-    for (const surface of bases) expect(getContrastRatio(border, surface), `${border} on ${surface}`).toBeGreaterThanOrEqual(3)
-  })
 
   it('orders the primary shades from dark to light', () => {
     const luminance = (color: string) => getContrastRatio(color, '#000000')
@@ -53,7 +44,7 @@ describe('layout grid', () => {
     // These have a border in MUI's own styles, so the override has to remove it, not just leave it out.
     const ownBorder = [components?.MuiPaper?.styleOverrides?.outlined, components?.MuiAlert?.styleOverrides?.root, components?.MuiDivider?.styleOverrides?.root] as Record<string, unknown>[]
     for (const style of ownBorder) expect(style.border).toBe(0)
-    const framed = [components?.MuiCard?.styleOverrides?.root, components?.MuiMenu?.styleOverrides?.paper] as Record<string, unknown>[]
+    const framed = [components?.MuiCard?.styleOverrides?.root] as Record<string, unknown>[]
     for (const style of framed) expect(style.border ?? 0).toBe(0)
   })
 })

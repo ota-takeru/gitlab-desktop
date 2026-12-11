@@ -1,8 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ThemeProvider } from '@mui/material/styles'
 
-import { createAppTheme } from '../../theme'
 import { mockMergeRequests } from '../../mock/fixtures'
 import { getMockCommitsForMergeRequest } from '../../mock/commits'
 import { MockReviewPane } from './MockReviewPane'
@@ -11,28 +9,26 @@ function renderPane(activeTab: 'overview' | 'changes' | 'discussion' = 'discussi
   const mergeRequest = mockMergeRequests[0]
   const onSelectTab = vi.fn()
   const view = render(
-    <ThemeProvider theme={createAppTheme('dark')}>
-      <MockReviewPane
-        activeTab={activeTab}
-        approved={false}
-        draft=""
-        mergeRequest={mergeRequest}
-        onApproveToggle={vi.fn()}
-        onBackToList={vi.fn()}
-        onCancelReply={vi.fn()}
-        onChangeDraft={vi.fn()}
-        onOpenDiscussion={vi.fn()}
-        onReply={vi.fn()}
-        onSaveDraft={vi.fn()}
-        onSelectFile={vi.fn()}
-        onSelectTab={onSelectTab}
-        onSubmitComment={vi.fn()}
-        onToggleResolved={vi.fn()}
-        replyTarget={undefined}
-        resolvedIds={[]}
-        selectedFile={mergeRequest.files[0].path}
-      />
-    </ThemeProvider>,
+    <MockReviewPane
+      activeTab={activeTab}
+      approved={false}
+      draft=""
+      mergeRequest={mergeRequest}
+      onApproveToggle={vi.fn()}
+      onBackToList={vi.fn()}
+      onCancelReply={vi.fn()}
+      onChangeDraft={vi.fn()}
+      onOpenDiscussion={vi.fn()}
+      onReply={vi.fn()}
+      onSaveDraft={vi.fn()}
+      onSelectFile={vi.fn()}
+      onSelectTab={onSelectTab}
+      onSubmitComment={vi.fn()}
+      onToggleResolved={vi.fn()}
+      replyTarget={undefined}
+      resolvedIds={[]}
+      selectedFile={mergeRequest.files[0].path}
+    />
   )
   return { ...view, onSelectTab }
 }
@@ -94,28 +90,26 @@ describe('MockReviewPane', () => {
   it('focuses the composer when a discussion reply is selected', () => {
     const mergeRequest = mockMergeRequests[0]
     render(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <MockReviewPane
-          activeTab="discussion"
-          approved={false}
-          draft=""
-          mergeRequest={mergeRequest}
-          onApproveToggle={vi.fn()}
-          onBackToList={vi.fn()}
-          onCancelReply={vi.fn()}
-          onChangeDraft={vi.fn()}
-          onOpenDiscussion={vi.fn()}
-          onReply={vi.fn()}
-          onSaveDraft={vi.fn()}
-          onSelectFile={vi.fn()}
-          onSelectTab={vi.fn()}
-          onSubmitComment={vi.fn()}
-          onToggleResolved={vi.fn()}
-          replyTarget={mergeRequest.discussions[0].author.name}
-          resolvedIds={[]}
-          selectedFile={mergeRequest.files[0].path}
-        />
-      </ThemeProvider>,
+      <MockReviewPane
+        activeTab="discussion"
+        approved={false}
+        draft=""
+        mergeRequest={mergeRequest}
+        onApproveToggle={vi.fn()}
+        onBackToList={vi.fn()}
+        onCancelReply={vi.fn()}
+        onChangeDraft={vi.fn()}
+        onOpenDiscussion={vi.fn()}
+        onReply={vi.fn()}
+        onSaveDraft={vi.fn()}
+        onSelectFile={vi.fn()}
+        onSelectTab={vi.fn()}
+        onSubmitComment={vi.fn()}
+        onToggleResolved={vi.fn()}
+        replyTarget={mergeRequest.discussions[0].author.name}
+        resolvedIds={[]}
+        selectedFile={mergeRequest.files[0].path}
+      />
     )
 
     expect(screen.getByRole('textbox', { name: 'レビューコメント' })).toHaveFocus()
