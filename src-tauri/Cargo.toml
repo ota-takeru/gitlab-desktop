@@ -1,6 +1,6 @@
 [package]
 name = "gitlab-desktop"
-version = "0.36.12"
+version = "0.36.13"
 description = "Personal GitLab desktop client"
 edition = "2021"
 rust-version = "1.98"
