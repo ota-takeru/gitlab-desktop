@@ -1,9 +1,8 @@
-import ListItemText from '@mui/material/ListItemText'
 import type { ReactNode } from 'react'
+import styles from './MenuItemText.module.css'
 
 /*
- * The text of a menu item with a second, muted line under it (docs/base-ui-target-api.md, Menu). For now it is
- * MUI's ListItemText inside (D4 of docs/base-ui-migration.md).
+ * The text of a menu item with a second, muted line under it (docs/base-ui-target-api.md, Menu).
  */
 
 export interface MenuItemTextProps {
@@ -15,5 +14,8 @@ export interface MenuItemTextProps {
 }
 
 export function MenuItemText({ primary, secondary, truncate }: MenuItemTextProps) {
-  return <ListItemText primary={primary} secondary={secondary} slotProps={truncate ? { secondary: { noWrap: true } } : undefined} />
+  return <div className={styles.text}>
+    <span className={styles.primary}>{primary}</span>
+    {secondary != null ? <p className={truncate ? `${styles.secondary} ${styles.truncate}` : styles.secondary}>{secondary}</p> : null}
+  </div>
 }

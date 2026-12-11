@@ -1,9 +1,9 @@
-import List from '@mui/material/List'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
+import styles from './NavList.module.css'
 
 /*
- * A list of navigation rows with no padding (docs/base-ui-target-api.md, NavList). For now it is MUI's List
- * inside (D4 of docs/base-ui-migration.md). Its rows are Pressables given the look of navItem.ts.
+ * A list of navigation rows with no padding (docs/base-ui-target-api.md, NavList). Its rows are Pressables given
+ * the look of navItem.ts.
  */
 
 type NativeProps = Omit<ComponentPropsWithRef<'ul'>, 'color' | 'style'>
@@ -14,6 +14,6 @@ export interface NavListProps extends NativeProps {
   children: ReactNode
 }
 
-export function NavList({ children, label, ...props }: NavListProps) {
-  return <List aria-label={label} disablePadding {...props}>{children}</List>
+export function NavList({ children, className, label, ...props }: NavListProps) {
+  return <ul aria-label={label} className={className ? `${styles.list} ${className}` : styles.list} {...props}>{children}</ul>
 }
