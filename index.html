@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Canvas colours of src/theme.ts, shown before the app mounts so a dark start does not flash white. -->
+    <!-- Canvas colours of src/tokens.ts, shown before the app mounts so a dark start does not flash white. -->
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a1c20" />
-    <!-- No inline style or script elements here: Tauri would hash them into the CSP and block the styles Emotion injects. -->
+    <!-- No inline style or script elements here: Tauri would hash them into the CSP and block the styles that Mermaid, tiptap and KaTeX write at run time. -->
     <link rel="stylesheet" href="/boot.css" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <title>GitLab Desktop</title>
