@@ -1,11 +1,12 @@
-import MuiTab from '@mui/material/Tab'
-import MuiTabs from '@mui/material/Tabs'
-import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react'
+import { Tabs as BaseTabs } from '@base-ui/react/tabs'
+import { useLayoutEffect, useRef, type ComponentPropsWithRef, type ReactElement, type ReactNode } from 'react'
+
+import styles from './Tabs.module.css'
 
 /*
- * Tabs that switch between parallel views (docs/base-ui-target-api.md, Tabs). For now they are MUI's Tabs and
- * Tab inside (D4 of docs/base-ui-migration.md): s2-navigation-calls changes the call sites,
- * s2-navigation-internals the inside.
+ * Tabs that switch between parallel views (docs/base-ui-target-api.md, Tabs): Base UI's Tabs with the look
+ * MUI's Tabs and Tab had under the app's theme. The root carries data-frameless and --edge-inset, so edgeRow
+ * pulls the first tab's label to the edge line, as it does a text button's.
  */
 
 type TabValue = string | number
@@ -29,27 +30,35 @@ export interface TabsProps<V extends TabValue> extends NativeTabsProps {
   children: ReactNode
 }
 
-// The indicator moves on a layer of its own, so its frames do not repaint the glyphs in the tabs.
-const glyphsSx = { minHeight: 36, '& .MuiTab-root': { fontSize: 18, minHeight: 36, minWidth: 0, px: 0 }, '& .MuiTabs-indicator': { willChange: 'transform' } }
-
-export function Tabs<V extends TabValue>({ value, onValueChange, label, overflow, fill, activateOnFocus, glyphs, children, ...props }: TabsProps<V>) {
+export function Tabs<V extends TabValue>({ value, onValueChange, label, overflow, fill, activateOnFocus, glyphs, className, children, ...props }: TabsProps<V>) {
+  const list = useRef<HTMLDivElement>(null)
+  // Scrolling tabs bring the selected one into view, when it is chosen from elsewhere too (as MUI's did).
+  useLayoutEffect(() => {
+    const element = list.current
+    const tab = overflow === 'scroll' ? element?.querySelector<HTMLElement>('[aria-selected="true"]') : null
+    if (!element || !tab) return
+    const start = tab.offsetLeft
+    const end = start + tab.offsetWidth
+    if (start < element.scrollLeft) element.scrollLeft = start
+    else if (end > element.scrollLeft + element.clientWidth) element.scrollLeft = end - element.clientWidth
+  }, [overflow, value])
   return (
-    <MuiTabs
-      aria-label={label}
-      onChange={(_, next: V) => onValueChange?.(next)}
-      scrollButtons={overflow === 'scroll' ? false : undefined}
-      selectionFollowsFocus={activateOnFocus}
-      sx={glyphs ? glyphsSx : undefined}
-      value={value ?? false}
-      variant={overflow === 'scroll' ? 'scrollable' : fill ? 'fullWidth' : 'standard'}
+    <BaseTabs.Root
+      className={[styles.root, glyphs ? styles.glyphs : '', fill ? styles.fill : '', className ?? ''].filter(Boolean).join(' ')}
+      data-frameless
+      onValueChange={(next: V) => onValueChange?.(next)}
+      value={value}
       {...props}
     >
-      {children}
-    </MuiTabs>
+      <BaseTabs.List activateOnFocus={activateOnFocus} aria-label={label} className={overflow === 'scroll' ? `${styles.list} ${styles.scroll}` : styles.list} ref={list}>
+        {children}
+        <BaseTabs.Indicator className={styles.indicator} />
+      </BaseTabs.List>
+    </BaseTabs.Root>
   )
 }
 
-type NativeTabProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'color' | 'style' | 'type' | 'value'>
+type NativeTabProps = Omit<ComponentPropsWithRef<'button'>, 'children' | 'color' | 'style' | 'type' | 'value'>
 
 export interface TabProps extends NativeTabProps {
   value: TabValue
@@ -59,7 +68,12 @@ export interface TabProps extends NativeTabProps {
   icon?: ReactElement
 }
 
-export function Tab({ label, icon, ...props }: TabProps) {
-  // MUI's Tabs gives each child the props of its selection, which reach MUI's Tab through the rest.
-  return <MuiTab icon={icon} iconPosition="start" label={label} {...props} />
+export function Tab({ label, icon, className, ...props }: TabProps) {
+  const labelled = icon !== undefined && label !== undefined && label !== null
+  return (
+    <BaseTabs.Tab className={[styles.tab, labelled ? styles.labelled : '', className ?? ''].filter(Boolean).join(' ')} {...props}>
+      {icon}
+      {label}
+    </BaseTabs.Tab>
+  )
 }
