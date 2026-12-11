@@ -1,9 +1,9 @@
 import { Alert } from '../../ui/Alert'
-import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { MarkdownEditorHandle } from '../../components/MarkdownEditor'
 import { useT } from '../../i18n/useT'
 import { attachmentErrorMessage, MAX_GITLAB_ATTACHMENT_BYTES } from '../../lib/attachments'
+import text from './text.module.css'
 
 /**
  * Uploads an image pasted into an editor and puts its Markdown at the caret, as
@@ -39,7 +39,7 @@ export function useAttachmentPaste(editorRef: RefObject<MarkdownEditorHandle | n
     }
   }
   const status = <>
-    {uploading ? <Typography aria-live="polite" color="textSecondary" variant="caption">{t('review.composer.attach.uploading')}</Typography> : null}
+    {uploading ? <span aria-live="polite" className={`${text.caption} ${text.muted}`}>{t('review.composer.attach.uploading')}</span> : null}
     {error ? <Alert onClose={() => setError(null)} tone="error">{error}</Alert> : null}
   </>
   return { onPasteImage: onUpload ? (file: File) => { void upload(file) } : undefined, status, uploading }

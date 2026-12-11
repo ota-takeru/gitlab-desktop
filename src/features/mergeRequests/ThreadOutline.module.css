@@ -15,3 +15,98 @@
   top: 4px;
   width: 3px;
 }
+
+/* The outline itself: a raised panel beside the threads. */
+.outline {
+  background-color: var(--raised);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.header {
+  padding: 4px 12px;
+}
+
+.summary {
+  margin-left: auto;
+}
+
+.empty {
+  padding: 8px 12px;
+}
+
+.list {
+  max-height: min(60vh, 640px);
+  overflow-y: auto;
+  padding-bottom: 4px;
+}
+
+.olderNotLoaded {
+  padding: 4px 12px;
+}
+
+/* A file's heading, kept at the top of the list while its threads scroll under it. */
+.groupHeading {
+  align-items: center; /* as Row centres it; the 2px under the heading is a nudge in a row that does not wrap */
+  background-color: var(--raised);
+  min-width: 0;
+  padding: 8px 12px 2px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.groupIcon {
+  color: var(--ink-muted);
+  flex-shrink: 0;
+  height: 14px;
+  width: 14px;
+}
+
+.path {
+  min-width: 0;
+}
+
+.fileName {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+/* The folder gives way first, keeping its end (the part nearest the file) in view. */
+.folder {
+  direction: rtl;
+  min-width: 0;
+  text-align: left;
+}
+
+.statusIcon {
+  height: 14px;
+  width: 14px;
+}
+
+.statusIcon.comment {
+  color: var(--ink-muted);
+}
+
+.excerpt {
+  flex: 1;
+  min-width: 0;
+}
+
+.unread {
+  align-items: center;
+  background-color: var(--primary);
+  border-radius: 8px;
+  color: var(--on-main);
+  display: inline-flex;
+  height: 16px;
+  justify-content: center;
+  min-width: 16px;
+  padding: 0 4px;
+}
+
+.ink {
+  color: var(--ink);
+}
