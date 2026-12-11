@@ -154,6 +154,10 @@ export function derivedTokens(mode: Mode) {
     selection: alpha(palette.primary, 0.3),
     shadowPopup: `0 8px 24px ${alpha('#000000', dark ? 0.45 : 0.12)}`,
     shadowToast: `0 8px 24px ${alpha('#000000', dark ? 0.45 : 0.16)}`,
+    /** A control raised over the content beneath it, such as a floating icon button. */
+    shadowRaised: `0 3px 1px -2px ${alpha('#000000', 0.2)}, 0 2px 2px 0 ${alpha('#000000', 0.14)}, 0 1px 5px 0 ${alpha('#000000', 0.12)}`,
+    /** The thumb of a switch. */
+    shadowThumb: `0 2px 1px -1px ${alpha('#000000', 0.2)}, 0 1px 1px 0 ${alpha('#000000', 0.14)}, 0 1px 3px 0 ${alpha('#000000', 0.12)}`,
   }
 }
 

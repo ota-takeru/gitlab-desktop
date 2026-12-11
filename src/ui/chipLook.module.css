@@ -1,0 +1,119 @@
+/*
+ * The look of Tag, CountBadge and ToggleChip: a 20px label with 8px at the sides, outlined or filled with a tone.
+ * The values are those the MUI theme drew for its small Chip before s2-actions-internals.
+ */
+.root {
+  align-items: center;
+  appearance: none;
+  background-color: transparent;
+  border: 0;
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--ink);
+  cursor: default;
+  display: inline-flex;
+  font-family: var(--font-sans);
+  font-size: var(--text-overline-size);
+  font-weight: 500;
+  height: 20px;
+  justify-content: center;
+  line-height: 16px;
+  margin: 0;
+  max-width: 100%;
+  padding: 0;
+  text-decoration: none;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.label {
+  line-height: 16px;
+  overflow: hidden;
+  padding-inline: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The shape of a state before the label, at 14px; a neutral chip's icon recedes as its label does. */
+.icon {
+  align-items: center;
+  color: inherit;
+  display: inline-flex;
+  flex-shrink: 0;
+  /* edge-exempt: the label's padding starts under the icon, as MUI's Chip placed it */
+  margin-inline: 4px -4px;
+}
+
+.icon > svg {
+  height: 14px;
+  width: 14px;
+}
+
+/* Outlined chips frame the label; the 1px border sits inside the fixed 20px height. */
+.outlined {
+  /* grid-exempt: the frame sits inside the chip's fixed 20px height */
+  border: 1px solid var(--border-strong);
+}
+
+.outlined.neutral {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.outlined.neutral .icon,
+.filled.neutral .icon {
+  color: var(--ink-muted);
+}
+
+.outlined.primary { color: var(--primary); }
+.outlined.success { color: var(--success); }
+.outlined.warning { color: var(--warning); }
+.outlined.error { color: var(--error); }
+.outlined.info { color: var(--info); }
+.outlined.merged { color: var(--accent); }
+
+.filled.neutral {
+  background-color: var(--selected);
+}
+
+.filled.primary {
+  background-color: var(--primary-fill);
+  color: var(--on-fill);
+}
+
+.filled.success { background-color: var(--success); color: var(--on-main); }
+.filled.warning { background-color: var(--warning); color: var(--on-main); }
+.filled.error { background-color: var(--error); color: var(--on-main); }
+.filled.info { background-color: var(--info); color: var(--on-main); }
+.filled.merged { background-color: var(--accent); color: var(--on-main); }
+
+/* A pressable chip. */
+.pressable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.pressable.outlined:hover {
+  background-color: var(--hover);
+}
+
+.pressable.filled.primary:hover {
+  background-color: var(--primary-fill-hover);
+}
+
+.pressable:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.root:disabled,
+.root[aria-disabled='true'] {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .pressable:focus-visible {
+    outline-color: Highlight;
+  }
+}

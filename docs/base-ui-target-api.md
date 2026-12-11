@@ -17,13 +17,13 @@ Base UI's portals need `isolation: isolate` on the root element. `s1-global-css`
 
 ## Components
 
-A set of parts that work together, such as the Dialog parts, counts as one component. Of the 31 components, 21 wrap Base UI and 10 are the app's own.
+A set of parts that work together, such as the Dialog parts, counts as one component. Of the 31 components, 20 wrap Base UI and 11 are the app's own.
 
 | # | `src/ui` component | Replaces | Built on | Props |
 |---|---|---|---|---|
 | 1 | `Button` | Button without `href` | Base UI `Button` | `kind?` (see "Buttons", default `plain`), `danger?`, `compact?`, `pressed?`, `tone?: 'muted' \| 'success'`, `icon?` (was `startIcon`), `endIcon?`, `type?: 'button' \| 'submit'`, `form?`, `disabled?`, `onClick?`, `autoFocus?`, `children` |
-| 2 | `ButtonLink` | Button with `href` | Base UI `Button` with `render={<a/>}` and `nativeButton={false}` | `href`, `kind?`, `icon?`, `endIcon?`, `external?` (adds `target="_blank" rel="noopener noreferrer"`), `children` |
-| 3 | `IconButton` | IconButton | Base UI `Button` | `label` (required, becomes `aria-label`), `children` (the icon), `tooltip?: ReactNode \| true`, `tone?: 'primary'`, `pressed?`, `edge?: 'start' \| 'end'` (pulls the button out by its own inset, toward that end of a field's adornment, as MUI's `edge` does), `compact?` (24 px), `floating?`, `fileInput?`, `type?`, `disabled?`, `onClick?`, `onMouseDown?`. Declares `--edge-inset` for `edgeRow`, whether or not `edge` is set |
+| 2 | `ButtonLink` | Button with `href` | Own: an `<a>` with the look of `Button` | `href`, `kind?`, `icon?`, `endIcon?`, `external?` (adds `target="_blank" rel="noopener noreferrer"`), `children` |
+| 3 | `IconButton` | IconButton | Base UI `Button` | `label` (required, becomes `aria-label`), `children` (the icon), `tooltip?: ReactNode \| true`, `tone?: 'primary'`, `pressed?`, `edge?: 'start' \| 'end'` (pulls the button 3 px toward that end of a field's adornment, as MUI's `edge` did on its small IconButton), `compact?` (24 px), `floating?`, `fileInput?`, `type?`, `disabled?`, `onClick?`, `onMouseDown?`. Declares `--edge-inset` for `edgeRow`, whether or not `edge` is set |
 | 4 | `TextLink` | Link with `component="button"`, Link with `href` inside text | Own: an `<a>` when `href` is given, otherwise a `<button>` that looks like a text link | `onClick?`, `href?`, `external?`, `title?`, `tone?: 'inherit'`, `truncate?`, `children`. Underlined on hover |
 | 5 | `Pressable` | ButtonBase, CardActionArea | Base UI `Button` | `onClick`, `disabled?`, `focusableWhenDisabled?`, pointer and key events, `children`. A pressable area with no look. `ListRow` is built on it |
 | 6 | `Tag` | Static Chip, `LabelChip`, `StatusPill` | Own | `label`, `icon?`, `tone?: 'neutral' \| 'primary' \| 'success' \| 'warning' \| 'error' \| 'info' \| 'merged'`, `filled?`, `mono?`, `wrap?`, `onClick?`, `onRemove?`, `removeLabel?` (required with `onRemove`), `disabled?` |
@@ -32,7 +32,7 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | 9 | `ToggleGroup` | ToggleButtonGroup | Base UI `ToggleGroup` | `value`, `onValueChange`, `label` (becomes `aria-label`), `disabled?`, `dense?` (8 px at the sides of each item instead of 12 px), `children` |
 | 10 | `ToggleGroupItem` | ToggleButton in a group | Base UI `Toggle` | `value`, `label?` (becomes `aria-label`), `tooltip?`, `children` |
 | 11 | `Checkbox` | Checkbox in FormControlLabel | Base UI `Checkbox` | `checked`, `onCheckedChange`, `label?`, `disabled?` |
-| 12 | `Switch` | Switch in FormControlLabel | Base UI `Switch` | `checked`, `onCheckedChange`, `label?`, `disabled?`, `compact?` (shows the label muted, at caption size) |
+| 12 | `Switch` | Switch in FormControlLabel | Base UI `Switch` | `checked`, `onCheckedChange`, `label?`, `disabled?`, `compact?` (shows the label at caption size) |
 | 13 | `RadioGroup`, `Radio` | RadioGroup, Radio in FormControlLabel | Base UI `RadioGroup`, `Radio` | RadioGroup: `value`, `onValueChange`, `label`. Radio: `value`, `label`, `disabled?` |
 | 14 | `Alert` | Alert | Own | `tone: 'info' \| 'success' \| 'warning' \| 'error'`, `action?`, `onClose?` (the close button's name comes from the app's messages), `icon?: ReactNode \| false`, `live?: 'assertive' \| 'polite'`, `children` |
 | 15 | `ToastViewport` | Snackbar in `Feedback.tsx` | Base UI `Toast` | `label` (required, from the app's messages) |
@@ -57,6 +57,7 @@ Notes on the components:
 - `IconButton`: `tooltip={true}` shows the label as the tooltip. The prop replaces the 35 Tooltips that wrap an IconButton.
 - `IconButton` `compact`: for a caption row or a tab. With `compact`, an icon that inherits the font size is 16 px.
 - `IconButton` `floating`: raised over the content beneath it, with a frame and a shadow. It cannot be combined with `compact`.
+- `ButtonLink`: Base UI's `Button` gives an element it renders in place of a `<button>` the role `button`. A link keeps the role `link`, so `ButtonLink` is the app's own `<a>`.
 - `TextLink` `href`: with `href`, `TextLink` renders an `<a>`. Use it for a link inside text, such as a user's name. `ButtonLink` is for a link that looks like a button.
 - `TextLink` `truncate`: keeps the text on one line and cuts it with an ellipsis. It works as `truncate` on the text components does.
 - `Tag` `tone`: `info` is for a state that is in progress or only informs, such as an update being checked. `merged` is for a merged MR. It shows the same purple as GitLab.

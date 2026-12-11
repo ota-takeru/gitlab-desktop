@@ -81,11 +81,11 @@
   color: var(--ink);
 }
 
-/* The icons beside a label, where MUI's Button put them: 2px past the padding on the outer side. */
+/* The icons beside a label, where src/ui's Button puts them (ui/buttonLook.module.css): 2px past the padding on the outer side. */
 .startIcon {
   align-items: center;
   display: inherit;
-  margin-left: -2px; /* edge-exempt: MUI Button's place for a start icon, kept until s2-actions-internals */
+  margin-left: -2px; /* edge-exempt: the place of a start icon in src/ui's Button, so these items match the buttons */
   margin-right: 8px;
 }
 
@@ -98,7 +98,7 @@
   align-items: center;
   display: inherit;
   margin-left: 8px;
-  margin-right: -2px; /* edge-exempt: MUI Button's place for an end icon, kept until s2-actions-internals */
+  margin-right: -2px; /* edge-exempt: the place of an end icon in src/ui's Button, so these items match the buttons */
 }
 
 .endIcon > :first-child {

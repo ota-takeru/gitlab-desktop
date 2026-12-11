@@ -1,12 +1,12 @@
-import FormControlLabel from '@mui/material/FormControlLabel'
-import MuiRadio from '@mui/material/Radio'
-import MuiRadioGroup from '@mui/material/RadioGroup'
+import { Radio as BaseRadio } from '@base-ui/react/radio'
+import { RadioGroup as BaseRadioGroup } from '@base-ui/react/radio-group'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
+import choice from './choice.module.css'
+import styles from './Radio.module.css'
 
 /*
- * A group of radio buttons (docs/base-ui-target-api.md, RadioGroup and Radio). For now it is MUI's RadioGroup,
- * and Radio in a FormControlLabel, inside (D4 of docs/base-ui-migration.md): this step changes the call sites,
- * s2-actions-internals the inside.
+ * A group of radio buttons (docs/base-ui-target-api.md, RadioGroup and Radio): Base UI's RadioGroup, and Radio as a
+ * native <button> inside a <label> that names it. The glyphs are Material's radio button glyphs, as MUI drew them.
  */
 
 type GroupNativeProps = Omit<ComponentPropsWithRef<'div'>, 'aria-label' | 'children' | 'defaultValue' | 'onChange' | 'style'>
@@ -19,8 +19,12 @@ export interface RadioGroupProps extends GroupNativeProps {
   children: ReactNode
 }
 
-export function RadioGroup({ value, onValueChange, label, children, ...props }: RadioGroupProps) {
-  return <MuiRadioGroup aria-label={label} onChange={(event) => onValueChange(event.target.value)} value={value} {...props}>{children}</MuiRadioGroup>
+export function RadioGroup({ value, onValueChange, label, className, children, ...props }: RadioGroupProps) {
+  return (
+    <BaseRadioGroup aria-label={label} className={className ? `${styles.group} ${className}` : styles.group} onValueChange={(next) => onValueChange(next as string)} value={value} {...props}>
+      {children}
+    </BaseRadioGroup>
+  )
 }
 
 type RadioNativeProps = Omit<ComponentPropsWithRef<'label'>, 'children' | 'color' | 'onChange' | 'style'>
@@ -31,9 +35,28 @@ export interface RadioProps extends RadioNativeProps {
   disabled?: boolean
 }
 
-// A choice may be a long value, such as a host name, so the label breaks anywhere.
-const labelSlot = { typography: { sx: { overflowWrap: 'anywhere' }, variant: 'body2' } } as const
+const ringPath = 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z'
+const dotPath = 'M8.465 8.465C9.37 7.56 10.62 7 12 7C14.76 7 17 9.24 17 12C17 13.38 16.44 14.63 15.535 15.535C14.63 16.44 13.38 17 12 17C9.24 17 7 14.76 7 12C7 10.62 7.56 9.37 8.465 8.465Z'
 
-export function Radio({ value, label, disabled, ...props }: RadioProps) {
-  return <FormControlLabel control={<MuiRadio disabled={disabled} />} label={label} slotProps={labelSlot} value={value} {...props} />
+export function Radio({ value, label, disabled, className, ...props }: RadioProps) {
+  return (
+    <BaseRadio.Root
+      className={choice.box}
+      disabled={disabled}
+      nativeButton
+      // A <label> around the native button names it; Base UI puts its hidden input outside the label.
+      render={(buttonProps) => (
+        <label className={[choice.label, disabled && choice.labelDisabled, className].filter(Boolean).join(' ')} {...props}>
+          <button type="button" {...buttonProps} />
+          <span className={`${choice.text} ${styles.text}`}>{label}</span>
+        </label>
+      )}
+      value={value}
+    >
+      <span aria-hidden className={styles.icons}>
+        <svg className={choice.icon} focusable="false" viewBox="0 0 24 24"><path d={ringPath} /></svg>
+        <svg className={`${choice.icon} ${styles.dot}`} focusable="false" viewBox="0 0 24 24"><path d={dotPath} /></svg>
+      </span>
+    </BaseRadio.Root>
+  )
 }

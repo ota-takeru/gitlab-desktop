@@ -1,10 +1,11 @@
-import MuiIconButton from '@mui/material/IconButton'
+import { Button as BaseButton } from '@base-ui/react/button'
 import Tooltip from '@mui/material/Tooltip'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
+import styles from './IconButton.module.css'
 
 /*
- * A button that shows only an icon (docs/base-ui-target-api.md, IconButton). For now it is MUI's IconButton
- * inside (D4 of docs/base-ui-migration.md): this step changes the call sites, s2-actions-internals the inside.
+ * A button that shows only an icon (docs/base-ui-target-api.md, IconButton): Base UI's Button. Its tooltip is still
+ * MUI's Tooltip, until s2-overlays-internals gives src/ui its own.
  */
 
 type NativeProps = Omit<ComponentPropsWithRef<'button'>, 'aria-label' | 'aria-pressed' | 'children' | 'color' | 'style' | 'type'>
@@ -30,16 +31,20 @@ export interface IconButtonProps extends NativeProps {
   fileInput?: Omit<ComponentPropsWithRef<'input'>, 'hidden' | 'type'>
 }
 
-const compactSx = { fontSize: 16, height: 24, width: 24, '--edge-inset': '4px' }
-// grid-exempt: a floating button sits over the content, placed by its caller, so its frame moves no row.
-const floatingSx = { bgcolor: 'surface.raised', border: 1, borderColor: 'divider', boxShadow: 2, '&:hover': { bgcolor: 'surface.raised' } }
-
-export function IconButton({ label, tooltip, tone, pressed, compact, floating, fileInput, children, ...props }: IconButtonProps) {
+export function IconButton({ label, tooltip, tone, pressed, edge, compact, floating, fileInput, type = 'button', className, children, ...props }: IconButtonProps) {
+  const names = [styles.root, tone === 'primary' && styles.primary, compact && styles.compact, !compact && floating && styles.floating, edge === 'start' && styles.edgeStart, edge === 'end' && styles.edgeEnd, className]
   const button = (
-    <MuiIconButton aria-label={label} aria-pressed={pressed} color={tone ?? 'default'} component={fileInput ? 'label' : 'button'} sx={compact ? compactSx : floating ? floatingSx : undefined} {...props}>
+    <BaseButton
+      aria-label={label}
+      aria-pressed={pressed}
+      className={names.filter(Boolean).join(' ')}
+      data-frameless=""
+      {...(fileInput ? { nativeButton: false, render: <label /> } : { type })}
+      {...props}
+    >
       {children}
       {fileInput ? <input hidden type="file" {...fileInput} /> : null}
-    </MuiIconButton>
+    </BaseButton>
   )
   return tooltip === undefined ? button : <Tooltip title={tooltip === true ? label : tooltip}>{button}</Tooltip>
 }
