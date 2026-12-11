@@ -15,7 +15,7 @@ import { ButtonLink } from '../../ui/ButtonLink'
 import { IconButton } from '../../ui/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import TextField from '@mui/material/TextField'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 
@@ -74,7 +74,7 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
   return (
     <Box component="section" sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
       <PaneHeader
-        actions={<Tooltip title={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>}
+        actions={<Tooltip content={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>}
         navigation={navigation}
         subtitle={t('project.branches.subtitle')}
         title={t('project.branches.title', { project: projectName })}
@@ -117,7 +117,7 @@ function BranchRow({ branch, onOpenInGitLab, onShowHistory, onShowMergeRequests 
   return <ListRow actions={actions} ariaLabel={t('project.branches.showMergeRequests', { branch: branch.name })} leading={<AltRouteRoundedIcon sx={{ color: 'text.secondary', fontSize: 16 }} />} onOpen={() => onShowMergeRequests(branch.name)}>
     <Row spacing={1} sx={{ minWidth: 0 }}>
       {/* The name takes only its own width, so its marks and time follow it instead of the row's far edge. */}
-      <Tooltip enterDelay={600} title={branch.name}><Typography noWrap sx={{ flexShrink: 1, fontFamily: 'code.fontFamily', fontWeight: 600, minWidth: 0 }} variant="body2">{branch.name}</Typography></Tooltip>
+      <Tooltip delay="slow" content={branch.name}><Typography noWrap sx={{ flexShrink: 1, fontFamily: 'code.fontFamily', fontWeight: 600, minWidth: 0 }} variant="body2">{branch.name}</Typography></Tooltip>
       {branch.default ? <StateIcon icon={<HomeRoundedIcon fontSize="inherit" />} label={t('project.branches.default')} tone="info" /> : null}
       {branch.protected ? <StateIcon icon={<LockRoundedIcon fontSize="inherit" />} label={t('project.branches.protected')} tone="warning" /> : null}
       {branch.merged ? <StateIcon icon={<CallMergeRoundedIcon fontSize="inherit" />} label={t('project.branches.merged')} tone="secondary" /> : null}

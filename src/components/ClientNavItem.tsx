@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import type { MouseEvent, ReactNode } from 'react'
 
@@ -18,7 +18,7 @@ import styles from './ClientNavItem.module.css'
 export function ClientNavItem({ collapsed, disabled = false, expanded, icon, label, onClick, place, selected, title, trailing }: { collapsed: boolean; disabled?: boolean; expanded?: boolean; icon: ReactNode; label: string; onClick: (event: MouseEvent<HTMLElement>) => void; place?: keyof PlacePalette; selected: boolean; title: string; trailing?: ReactNode }) {
   const t = useT()
   // A disabled button gets no pointer events, so the tooltip listens on a wrapper, which is also the item of the navigation list.
-  return <Tooltip placement="right" title={disabled ? t('common.nav.requiresConnection') : collapsed || title !== label ? title : ''}>
+  return <Tooltip side="right" content={disabled ? t('common.nav.requiresConnection') : collapsed || title !== label ? title : ''}>
     <Box component="li" sx={{ display: 'block', listStyle: 'none' }}>
     <Pressable aria-current={selected && expanded === undefined ? 'page' : undefined} aria-expanded={expanded} aria-haspopup={expanded === undefined ? undefined : 'dialog'} aria-label={title} className={[navItem, styles.item, collapsed ? styles.collapsed : styles.expanded, place ? styles[place] : ''].join(' ')} data-selected={selected ? 'true' : undefined} disabled={disabled} onClick={onClick}>
       <Box sx={{ color: place ? `place.${place}` : selected ? 'primary.main' : 'inherit', display: 'inline-flex', flexShrink: 0, justifyContent: collapsed ? 'center' : 'flex-start', minWidth: collapsed ? 0 : 30, '& .MuiSvgIcon-root': { fontSize: 18 } }}>{icon}</Box>

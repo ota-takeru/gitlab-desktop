@@ -15,3 +15,12 @@
 .open:focus-visible {
   outline-offset: -2px;
 }
+
+/* The notification panel, opened beside the navigation and rising from the bell's row. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  margin-left: 8px;
+  max-height: min(560px, calc(100vh - 32px));
+  width: 380px;
+}

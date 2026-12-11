@@ -158,7 +158,7 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
           onEmoji={setEmojiAnchor}
           onFormat={applyFormat}
         />
-        <EmojiPicker anchorEl={emojiAnchor} keepFocus label={label} mine={NO_EMOJI} onClose={() => setEmojiAnchor(null)} onPick={insertEmoji} />
+        <EmojiPicker anchor={emojiAnchor} keepFocus label={label} mine={NO_EMOJI} onClose={() => setEmojiAnchor(null)} onPick={insertEmoji} />
         {toolbarEnd}
         <ToggleGroup
           className={place.pushEnd}

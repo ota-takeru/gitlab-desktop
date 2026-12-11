@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo } from 'react'
 
@@ -57,13 +57,13 @@ export function CommentChangeStatus({ headSha, iid, position, projectId, session
   }
   const loading = before.loading || after.loading || lookingForMove
   return <Box sx={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-    <Tooltip title={t('review.codeStatus.outdatedHint')}>
+    <Tooltip content={t('review.codeStatus.outdatedHint')}>
       <Typography color="textSecondary" variant="caption">{t('review.codeStatus.outdated')}</Typography>
     </Tooltip>
     {!comparable ? <Typography color="textSecondary" variant="caption">{t('review.codeStatus.notTrackable')}</Typography> : null}
     {comparable && loading && !result && !failed ? <Typography color="textSecondary" role="status" variant="caption">{t('review.codeStatus.checking')}</Typography> : null}
-    {comparable && failed ? <Tooltip title={failed.message}><Typography color="textSecondary" variant="caption">{t('review.codeStatus.loadFailed')}</Typography></Tooltip> : null}
-    {result ? <Tooltip title={result.explanation}><Typography color={result.state === 'changed' ? 'warning' : 'textSecondary'} variant="caption">
+    {comparable && failed ? <Tooltip content={failed.message}><Typography color="textSecondary" variant="caption">{t('review.codeStatus.loadFailed')}</Typography></Tooltip> : null}
+    {result ? <Tooltip content={result.explanation}><Typography color={result.state === 'changed' ? 'warning' : 'textSecondary'} variant="caption">
       {result.state === 'unchanged' ? t('review.codeStatus.unchanged') : result.state === 'changed' ? t('review.codeStatus.changed') : t('review.codeStatus.unknown')}
     </Typography></Tooltip> : null}
   </Box>

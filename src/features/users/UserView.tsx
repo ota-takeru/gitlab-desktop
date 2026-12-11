@@ -3,7 +3,7 @@ import alertPlace from '../../ui/alertPlace.module.css'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Tab, Tabs } from '../../ui/Tabs'
-import Tooltip from '@mui/material/Tooltip'
+import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo } from 'react'
 
@@ -28,7 +28,7 @@ export function UserNavigation({ onTabChange, sessionId, status, tab, user }: { 
     heading={<>
       <GitLabUserAvatar sessionId={sessionId} size={24} user={user} />
       {/* Name and username share one baseline. */}
-      <Tooltip title={`${user.name} @${user.username}`}><Row spacing={1} sx={{ flexShrink: 1, minWidth: 0 }}>
+      <Tooltip content={`${user.name} @${user.username}`}><Row spacing={1} sx={{ flexShrink: 1, minWidth: 0 }}>
         <Typography component="div" noWrap sx={{ minWidth: 0 }} variant="h1">{user.name || user.username}</Typography>
         <Typography color="textSecondary" component="div" noWrap sx={{ flexShrink: 0 }} variant="caption">@{user.username}{status ? ` · ${status}` : ''}</Typography>
       </Row></Tooltip>

@@ -481,7 +481,7 @@ describe('MergeRequestList search filters', () => {
     fireEvent.mouseDown(screen.getByRole('combobox', { name: '並び順の方向' }))
     fireEvent.click(screen.getByRole('option', { name: '古い順' }))
     addCondition('状態')
-    fireEvent.click(within(screen.getByRole('dialog', { name: '状態の条件' })).getByRole('menuitem', { name: 'Merged' }))
+    fireEvent.click(within(screen.getByRole('menu', { name: '状態の条件' })).getByRole('menuitem', { name: 'Merged' }))
     expect(conditionTags()).toEqual(['状態: Merged'])
 
     expect(latestHookMrsQuery()).toMatchObject({ orderBy: 'created_at', search: '', sort: 'asc', state: 'merged' })
