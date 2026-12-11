@@ -4,8 +4,6 @@ import { Combobox } from '../../ui/Combobox'
 import { Field } from '../../ui/Field'
 import place from '../../ui/place.module.css'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useState } from 'react'
 
 import { useT } from '../../i18n/useT'
@@ -13,6 +11,8 @@ import type { GitLabUser, UsersQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { matchesMention } from './matchesMention'
+import styles from './MergeRequestPeopleDialog.module.css'
+import text from './text.module.css'
 
 /** Picks the full list of assignees or reviewers for a merge request. */
 export function MergeRequestPeopleDialog({ current, disabled, label, onClose, onSave, open, participants = EMPTY_USERS }: {
@@ -67,7 +67,7 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
     <Dialog dismissible={!saving} onOpenChange={onClose} open={open}>
       <DialogTitle>{t('mergeRequest.people.title', { label })}</DialogTitle>
       <DialogBody>
-        <Stack spacing={1} sx={{ pt: 0.5 }}>
+        <div className={styles.body}>
           <Field label={label}>
             <Combobox<GitLabUser>
               autoFocus
@@ -84,15 +84,15 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
               onInputValueChange={(value) => setSearchText(value)}
               onValueChange={(users) => setSelected(users)}
               placeholder={t('mergeRequest.people.placeholder')}
-              renderItem={(user) => <Stack sx={{ minWidth: 0 }}><Typography variant="body2">{user.name}</Typography><Typography color="textSecondary" variant="caption">@{user.username}</Typography></Stack>}
+              renderItem={(user) => <div className={styles.person}><p className={text.body2}>{user.name}</p><span className={`${text.caption} ${text.muted}`}>@{user.username}</span></div>}
               serverFiltered
               value={selected}
             />
           </Field>
           {self && !selected.some((user) => user.id === self.id) ? <Button disabled={busy} onClick={() => setSelected((users) => [...users, self])} className={place.alignStart}>{t('mergeRequest.people.addSelf')}</Button> : null}
-          <Typography color="textSecondary" variant="caption">{t('mergeRequest.people.limitNote')}</Typography>
+          <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.people.limitNote')}</span>
           {failed ? <Alert tone="error">{t('mergeRequest.people.saveFailed', { label })}</Alert> : null}
-        </Stack>
+        </div>
       </DialogBody>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>

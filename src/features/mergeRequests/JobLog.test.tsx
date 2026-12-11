@@ -1,8 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import type { JobTrace, PipelineJob } from '../../types/gitlab'
 import { JobLog } from './JobLog'
 
@@ -14,7 +12,7 @@ vi.mock('../shared/useGitLabQuery', () => ({
 
 const job: PipelineJob = { allowFailure: false, createdAt: null, downstreamPipeline: null, duration: null, failureReason: null, finishedAt: null, id: '902', kind: 'job', name: 'unit', stage: 'test', startedAt: null, status: 'running', webUrl: 'https://gitlab.example/g/p/-/jobs/902' }
 const trace = (length: number): JobTrace => ({ headOmitted: false, lines: Array.from({ length }, (_, index) => [{ text: `line ${index + 1}` }]) })
-const view = () => <ThemeProvider theme={createAppTheme('light')}><JobLog job={job} onOpenUrl={vi.fn()} projectId="7" sessionId="session" /></ThemeProvider>
+const view = () => <JobLog job={job} onOpenUrl={vi.fn()} projectId="7" sessionId="session" />
 
 it('keeps an older page on the same lines while the log grows, and follows the end on the latest page', () => {
   mocks.trace = trace(1200)
