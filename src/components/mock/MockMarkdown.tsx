@@ -10,7 +10,7 @@ import { frontMatterAsCode, remarkGitLabMarkdown } from '../../lib/markdownGitLa
 import { remarkGitLabReferences, resolveMarkdownUrl, type MarkdownLinkBase } from '../../lib/markdownLinks'
 import { useMarkdownLinks } from '../markdownLinksContext'
 import { rehypeReviewDiff } from '../../lib/markdownReview'
-import { grid } from '../../theme'
+import { grid } from '../../tokens'
 import type { FullFileDiffAnnotations } from '../../features/mergeRequests/fullFileAnnotations'
 import { useGitLabImage } from '../../features/shared/useGitLabImage'
 import { mermaidSource } from '../../lib/mermaidDiagram'

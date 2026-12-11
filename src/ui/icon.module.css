@@ -1,0 +1,63 @@
+/*
+ * The generated icons of src/ui/icons, as MUI's SvgIcon drew them with the app's theme: a 1em square in the current
+ * colour, 24px by default and 20px small (--icon-glyph-size, a name of its own: a caller's `font-size: var(--icon-size)`
+ * on the icon reads its parent's value). All of it is in :where(), so a caller's class or a parent's `svg` rule sizes
+ * and colours an icon, as they did over MUI's styles.
+ */
+:where(.icon) {
+  display: inline-block;
+  fill: currentColor;
+  flex-shrink: 0;
+  height: 1em;
+  transition: fill 100ms cubic-bezier(0, 0, 0.2, 1);
+  user-select: none;
+  width: 1em;
+}
+
+:where(.medium) {
+  --icon-glyph-size: 24px;
+  font-size: var(--icon-glyph-size);
+}
+
+:where(.small) {
+  --icon-glyph-size: 20px;
+  font-size: var(--icon-glyph-size);
+}
+
+:where(.inherit) {
+  font-size: inherit;
+}
+
+:where(.primary) {
+  color: var(--primary);
+}
+
+:where(.secondary) {
+  color: var(--accent);
+}
+
+:where(.success) {
+  color: var(--success);
+}
+
+:where(.warning) {
+  color: var(--warning);
+}
+
+:where(.error) {
+  color: var(--error);
+}
+
+:where(.info) {
+  color: var(--info);
+}
+
+:where(.disabled) {
+  color: var(--disabled);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.icon) {
+    transition: none;
+  }
+}

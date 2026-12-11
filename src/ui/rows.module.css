@@ -1,5 +1,5 @@
 /*
- * Row alignment and edges, the CSS Modules side of components/rows.ts and components/edges.ts.
+ * Row alignment and edges; rows.ts gives the classes and the rule.
  */
 
 /* A box as tall as the first line of the content beside it, centring the mark it wraps on that line. */

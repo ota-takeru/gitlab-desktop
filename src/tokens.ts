@@ -1,6 +1,6 @@
 /**
  * The design tokens: colours, type and the grid, defined once (D6 of docs/base-ui-migration.md).
- * The MUI theme (src/theme.ts) reads them, and `npm run tokens:css` writes them as CSS custom properties to
+ * `npm run tokens:css` writes them as CSS custom properties to
  * src/ui/tokens.css, where `data-theme="light"` or `"dark"` on the root element picks the mode.
  * This module imports nothing at run time, so Node can load it for the generator.
  */
@@ -86,7 +86,7 @@ export const gridLine = (steps: number) => `${steps * grid}px`
 /** The unread mark drawn over the taskbar button (lib/appBadge); the taskbar follows neither the app's light nor dark theme. */
 export const appBadgeColors = { fill: '#e01e5a', text: '#ffffff' } as const
 
-/** The line height of each text variant, in grid steps, so a mark can be sized to a variant's first line (components/rows). */
+/** The line height of each text variant, in grid steps, so a mark can be sized to a variant's first line (ui/rows). */
 export const typeLines = { body1: 6, body2: 5, caption: 5, code: 5, h1: 6, h2: 5, h3: 5, iconCount: 4, markdownHeading: 7, markdownSection: 6, markdownTitle: 9, overline: 4, subtitle1: 6, subtitle2: 5 } as const
 
 // GitHub-like token colours, readable on both the plain and the added/removed diff backgrounds.
@@ -219,9 +219,6 @@ export const typeScale: Record<keyof typeof typeLines, TypeRole> = {
   markdownHeading: { fontSize: '1.25rem', fontWeight: 600 },
   markdownSection: { fontSize: '1.0625rem', fontWeight: 600 },
 }
-
-/** A text role as MUI typography: its size, weight and spacing, and its line height on the grid. */
-export const typeStyle = (role: keyof typeof typeLines) => ({ ...typeScale[role], lineHeight: gridLine(typeLines[role]) })
 
 /** The base text of the page: body2's size on a five-step line. */
 export const baseText = { fontSize: '0.8125rem', lineHeight: gridLine(5) } as const

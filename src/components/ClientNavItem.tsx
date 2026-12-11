@@ -1,7 +1,7 @@
 import { Tooltip } from '../ui/Tooltip'
 import type { MouseEvent, ReactNode } from 'react'
 
-import type { PlacePalette } from '../theme'
+import type { PlacePalette } from '../tokens'
 import { useT } from '../i18n/useT'
 import { navItem } from '../ui/navItem'
 import { Pressable } from '../ui/Pressable'

@@ -117,7 +117,7 @@ export function cssViolations(source, relativePath, { typography = true } = {}) 
 
       if (/^margin(?:-left|-right|-inline(?:-start|-end)?)?$/u.test(property) && !marked(index, 'edge-exempt')) {
         const horizontal = property === 'margin' ? [tokens[1] ?? tokens[0], tokens[3] ?? tokens[1] ?? tokens[0]] : tokens
-        if (horizontal.some((token) => token.startsWith('-'))) report(index, `${property} ${value} pulls a control by hand; give its row the edge rule of components/edges (the control declares --edge-inset)`)
+        if (horizontal.some((token) => token.startsWith('-'))) report(index, `${property} ${value} pulls a control by hand; give its row edgeRow from ui/rows (the control declares --edge-inset)`)
       }
 
       if (/^border(?:-(?:top|bottom|left|right|block|inline)(?:-(?:start|end))?)?(?:-width)?$/u.test(property) && /^(?:[1-9]|0?\.\d*[1-9]|thin|medium|thick)/u.test(value) && !outOfFlow && !marked(index, 'grid-exempt')) {
