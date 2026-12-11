@@ -1,12 +1,12 @@
-import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../ui/Dialog'
-import Typography from '@mui/material/Typography'
 import { Fragment, memo } from 'react'
 
 import { Kbd } from '../components/Pane'
 import type { MessageKey } from '../i18n/i18n'
 import { useT } from '../i18n/useT'
+import text from './mergeRequests/text.module.css'
+import styles from './KeyboardShortcutsDialog.module.css'
 
 const shortcutGroups: Array<{ title: MessageKey; items: Array<{ keys: string[][]; label: MessageKey }> }> = [
   {
@@ -50,29 +50,29 @@ export const KeyboardShortcutsDialog = memo(function KeyboardShortcutsDialog({ o
       <DialogTitle>{t('shortcuts.title')}</DialogTitle>
       <DialogBody dividers>
         {shortcutGroups.map((group) => (
-          <Box component="section" key={group.title} sx={{ '& + &': { mt: 2 } }}>
-            <Typography color="textSecondary" component="h3" sx={{ mb: 1 }} variant="overline">{t(group.title)}</Typography>
-            <Box component="dl" sx={{ columnGap: 2, display: 'grid', gridTemplateColumns: 'max-content 1fr', m: 0, rowGap: 1 }}>
+          <section className={styles.group} key={group.title}>
+            <h3 className={`${text.overline} ${text.muted} ${styles.groupTitle}`}>{t(group.title)}</h3>
+            <dl className={styles.list}>
               {group.items.map((item) => (
                 <Fragment key={item.label}>
-                  <Box component="dt" sx={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                  <dt className={styles.keys}>
                     {item.keys.map((combination, index) => (
                       <Fragment key={combination.join('+')}>
-                        {index > 0 ? <Typography color="textSecondary" component="span" variant="caption">/</Typography> : null}
+                        {index > 0 ? <span className={`${text.caption} ${text.muted}`}>/</span> : null}
                         {combination.map((key, keyIndex) => (
                           <Fragment key={key}>
-                            {keyIndex > 0 ? <Typography color="textSecondary" component="span" variant="caption">+</Typography> : null}
+                            {keyIndex > 0 ? <span className={`${text.caption} ${text.muted}`}>+</span> : null}
                             <Kbd>{key}</Kbd>
                           </Fragment>
                         ))}
                       </Fragment>
                     ))}
-                  </Box>
-                  <Typography component="dd" sx={{ alignSelf: 'center', m: 0 }} variant="body2">{t(item.label)}</Typography>
+                  </dt>
+                  <dd className={`${text.body2} ${styles.label}`}>{t(item.label)}</dd>
                 </Fragment>
               ))}
-            </Box>
-          </Box>
+            </dl>
+          </section>
         ))}
       </DialogBody>
       <DialogActions>

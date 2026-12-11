@@ -11,3 +11,74 @@
 .formActions {
   justify-content: flex-end;
 }
+
+.instanceText {
+  min-width: 0;
+}
+
+/* The compact view keeps 16px of room around it. */
+.compact {
+  padding: 16px;
+}
+
+/* The view's blocks, one under another. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* A divider that takes no room: its line is drawn over the edge. */
+.divider {
+  border: 0;
+  flex-shrink: 0;
+  height: 0;
+  margin: 0;
+}
+
+/* The connected user, name and version: in a column, beside each other from the md width. */
+.values {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .values {
+    flex-direction: row;
+  }
+}
+
+.value {
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+}
+
+/* The submit buttons: stacked with the main one on top in a narrow pane, at the end of a row from the sm width. */
+.submitActions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+@media (min-width: 600px) {
+  .submitActions {
+    flex-direction: row;
+  }
+}
+
+/* The glab connections in their dialog. */
+.glabTargets {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
