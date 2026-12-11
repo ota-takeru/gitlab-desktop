@@ -1,7 +1,7 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import MuiButton from '@mui/material/Button'
 import { Button } from '../../ui/Button'
+import { TextLink } from '../../ui/TextLink'
 import place from '../../ui/place.module.css'
 import Divider from '@mui/material/Divider'
 import Popover from '@mui/material/Popover'
@@ -186,7 +186,7 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
           {related.loading && !related.data ? <Typography variant="caption">{t('review.blame.loading')}</Typography> : null}
           {related.error ? <Alert severity="warning">{t('review.blame.relatedError', { message: related.error.message })}</Alert> : null}
           {related.data?.length === 0 ? <Typography color="textSecondary" variant="caption">{t('review.blame.noRelated')}</Typography> : null}
-          {(related.data ?? []).map((mr) => <MuiButton key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)} size="small" sx={{ alignSelf: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>!{mr.iid} {mr.title}</MuiButton>)}
+          {(related.data ?? []).map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)}>!{mr.iid} {mr.title}</TextLink>)}
           {openError ? <Alert severity="warning">{openError}</Alert> : null}
         </Stack>
       </Box> : null}

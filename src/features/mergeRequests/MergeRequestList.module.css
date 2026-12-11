@@ -1,0 +1,19 @@
+/* A saved search that applies itself: a text button whose label wraps. */
+.savedSearch {
+  border-radius: 4px;
+  color: var(--primary);
+  flex: 1;
+  font-size: var(--text-base-size);
+  font-weight: 500;
+  justify-content: flex-start;
+  line-height: var(--text-base-line);
+  min-height: 32px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 4px 12px;
+  text-align: left;
+}
+
+.savedSearch:hover {
+  background-color: var(--hover);
+}
