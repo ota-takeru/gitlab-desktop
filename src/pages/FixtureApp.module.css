@@ -1,0 +1,10 @@
+/* The note in the window's corner that the screens show fixture data, on the layer of MUI's snackbars (1400). */
+.badge {
+  background-color: var(--surface);
+  bottom: 0;
+  padding: 2px 8px; /* grid-exempt: fixed in the corner, it moves no rows; the development-only note keeps its size */
+  pointer-events: none;
+  position: fixed;
+  right: 0;
+  z-index: 1400;
+}
