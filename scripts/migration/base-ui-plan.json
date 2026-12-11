@@ -418,6 +418,7 @@
         "import:@mui/material/ListSubheader": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "done": "2026-12-11, PR #91: NavList, MenuGroupLabel and MenuItemText in src/ui draw plain elements with their own CSS Modules (NavList.module.css, MenuGroupLabel.module.css, MenuItemText.module.css) and import nothing from MUI; navItem was already a CSS module. No Base UI part was needed: none of the three has behaviour of its own. Call sites did not change. Values copied from what MUI drew, compared as computed styles in the catalog in Edge before and after: NavList is a ul with no list style, margin or padding and position relative; MenuGroupLabel is an li, sticky at top 0 with z-index 1 on --surface, --ink-muted, 13px, weight 500, 48px line, 16px side padding, and still passes every prop to the element, as MUI's Select gives its children the props of an option; MenuItemText is a div (flex 1 1 auto, min-width 0) holding a block span at body1 size and line and a p at body2 size and line in --ink-muted, cut with an ellipsis when truncate is set; letter spacing and font stayed normal and inherited as before. Screenshots (D5): only nav-list changed, in both themes and both sizes, 24px shorter: MenuItemText has no margin, because every real use sits in a MenuItem, whose rule cleared ListItemText's margin; the catalog sample sits in a plain li, so it loses the 6px above and below each of its two text rows that MUI's ListItemText drew outside a menu. That margin only came from MUI, and real menus draw the same as before. ui:rebaseline commit 'Rebuild the nav-list screenshots on the CI runner' kept only the four nav-list images; the others it rebuilt differed by rendering jitter (sidebar 5 pixels, client-settings 1-2 pixels) or by the link colour of the older client-mr-discussion-dark and client-stale-dark baselines, as in s2-lists-calls, and were restored. Tests: none changed, as no test selected the MUI classes of these components. Target API: no prop added.",
       "screens": true
     },
     {
@@ -908,12 +909,12 @@
     "import:@mui/material/InputAdornment": 8,
     "import:@mui/material/InputBase": 2,
     "import:@mui/material/Link": 1,
-    "import:@mui/material/List": 1,
+    "import:@mui/material/List": 0,
     "import:@mui/material/ListItem": 0,
     "import:@mui/material/ListItemButton": 0,
     "import:@mui/material/ListItemIcon": 0,
-    "import:@mui/material/ListItemText": 1,
-    "import:@mui/material/ListSubheader": 1,
+    "import:@mui/material/ListItemText": 0,
+    "import:@mui/material/ListSubheader": 0,
     "import:@mui/material/Menu": 3,
     "import:@mui/material/MenuItem": 12,
     "import:@mui/material/MenuList": 3,
@@ -940,7 +941,7 @@
     "pattern:anchorEl": 31,
     "pattern:muiClass": 70,
     "pattern:muiShapedProp": 3,
-    "pattern:slotProps": 41,
+    "pattern:slotProps": 40,
     "pattern:sx": 1182,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
