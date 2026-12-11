@@ -270,11 +270,11 @@ So the stage 3 codemod needs the table from theme keys to token custom propertie
 
 The Base UI Combobox reproduces the sizes of the search field, but not all of its behaviour, so the field is built as described at the end of this check.
 
-The prototype is `src/ui/prototype/ConditionSearchCombobox.tsx`, with its CSS Module and tests. The UI catalog shows it under the current field in the "Search field" section. The catalog passes the MUI theme's colors to the prototype as CSS custom properties. This is done in the first `useEffect` of `UiCatalogPage` in `src/pages/UiCatalogPage.tsx`, marked `s0-combobox`. So the design guard passes, and both themes match the MUI field.
+The prototype was `src/ui/prototype/ConditionSearchCombobox.tsx`, with its CSS Module and tests. The UI catalog showed it under the current field in the "Search field" section. The catalog passed the MUI theme's colors to the prototype as CSS custom properties, in the first `useEffect` of `UiCatalogPage` in `src/pages/UiCatalogPage.tsx`, marked `s0-combobox`. So the design guard passed, and both themes matched the MUI field.
 
-The prototype's 20 tests and the 3 tests of `ConditionSearchField` pass. The section is taller now, so the catalog's `search-field` screenshots change in both themes. Their screenshot baselines are rebuilt in step 6 of "How a step is done".
+The prototype's 20 tests and the 3 tests of `ConditionSearchField` passed. The sample made the section taller, so the catalog's `search-field` screenshots changed in both themes, and changed back when `s3-prototype` removed it.
 
-`s3-prototype` removes `src/ui/prototype` and its catalog sample. `s2-inputs-internals` built the real search field, but could not change `src/pages`, which `s3-pages` was rewriting at the same time.
+`s3-prototype` removed `src/ui/prototype`, its catalog sample and those colors. `s2-inputs-internals` had built the real search field, but could not change `src/pages`, which `s3-pages` was rewriting at the same time.
 
 Sizes, measured in the browser at 125% in CSS px:
 
