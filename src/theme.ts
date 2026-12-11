@@ -202,8 +202,7 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
           // Disabled fills keep MUI's disabled colours, so a primary button never looks pressable while disabled.
           contained: { '&:focus-visible': { outlineColor: palette.ink, outlineOffset: 2 }, [forcedColors]: { '&:focus-visible': { outlineColor: 'Highlight' } }, '&.MuiButton-colorPrimary:not(.Mui-disabled)': { backgroundColor: palette.primaryFill, color: derived.onFill, '&:hover': { backgroundColor: palette.primaryFillHover } } },
           outlined: { '&.MuiButton-colorPrimary': { borderColor: palette.borderStrong, color: palette.ink, '&:hover': { borderColor: palette.borderStrong, backgroundColor: alpha(palette.ink, 0.05) } } },
-          // A frameless button's padding, which edgeRow() takes back at the start or end of a row (components/edges).
-          text: { '--edge-inset': '12px', '&.MuiButton-colorPrimary': { color: mode === 'dark' ? palette.primaryStrong : palette.primary } },
+          text: { '&.MuiButton-colorPrimary': { color: mode === 'dark' ? palette.primaryStrong : palette.primary } },
           startIcon: { marginRight: 8, '& > *:nth-of-type(1)': { fontSize: 16 } },
         },
       },
@@ -213,7 +212,7 @@ export function createAppTheme(mode: PaletteMode, locale: Locale = 'ja') {
           root: { borderRadius: 4, color: palette.inkMuted, '&:hover': { backgroundColor: alpha(palette.ink, 0.07), color: palette.ink } },
           // Default and small icons are set to 18px, so the button stays 32px; an icon with fontSize="inherit" follows the button's own
           // font size, so `<IconButton sx={{ fontSize: 14 }}><Icon fontSize="inherit" /></IconButton>` gives a 14px icon.
-          sizeSmall: { fontSize: 18, padding: 7, '--edge-inset': '7px', '& .MuiSvgIcon-fontSizeMedium, & .MuiSvgIcon-fontSizeSmall': { fontSize: 18 } },
+          sizeSmall: { fontSize: 18, padding: 7,'& .MuiSvgIcon-fontSizeMedium, & .MuiSvgIcon-fontSizeSmall': { fontSize: 18 } },
         },
       },
       // MUI scales icon sizes by the 13px body size (13/14), which makes 18.57, 22.29 and 32.5px icons
