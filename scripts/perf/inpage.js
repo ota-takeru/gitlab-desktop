@@ -36,7 +36,7 @@
   if (config().noGlyphWarmup) {
     const onBody = new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && n.style?.contain === 'strict' && n.getAttribute('aria-hidden') === 'true') { n.remove(); window.__warmupRemoved = (window.__warmupRemoved ?? 0) + 1 } })
     const watchBody = () => { if (!document.body) return false; onBody.observe(document.body, { childList: true }); return true }
-    if (!watchBody()) { const onRoot = new MutationObserver(() => { if (watchBody()) onRoot.disconnect() }); onRoot.observe(document.documentElement, { childList: true }) }
+    if (!watchBody()) { const onRoot = new MutationObserver(() => { if (watchBody()) onRoot.disconnect() }); onRoot.observe(document, { childList: true, subtree: true }) }
   }
 
   // With autoRefresh false, the stored personal workspace reads as if 自動更新 were switched off
