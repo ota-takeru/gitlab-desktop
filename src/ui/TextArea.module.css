@@ -1,0 +1,64 @@
+/*
+ * TextArea: in the field frame, MUI's multiline outlined field with 6px above and below the text; bare, MUI's
+ * InputBase in the code font with 8px around the text, inside an editor that draws its own frame.
+ */
+.frame {
+  /* grid-exempt: MUI's 14px between the frame and the text */
+  padding: 6px 14px;
+}
+
+/* The script sets the height to the text's lines (TextArea.tsx). */
+.frame > .area {
+  height: auto;
+  padding: 0;
+  resize: none;
+}
+
+.bare {
+  align-items: center;
+  box-sizing: border-box;
+  color: var(--ink);
+  cursor: text;
+  display: inline-flex;
+  font-family: var(--font-code);
+  font-size: var(--text-body2-size);
+  line-height: 20px;
+  padding: 8px;
+  position: relative;
+}
+
+.fill {
+  width: 100%;
+}
+
+.bareArea {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-sizing: content-box;
+  color: currentColor;
+  display: block;
+  font: inherit;
+  line-height: inherit;
+  margin: 0;
+  min-width: 0;
+  outline: 0;
+  padding: 0;
+  resize: none;
+  width: 100%;
+}
+
+.bareArea::placeholder {
+  color: currentColor;
+  opacity: 0.42;
+}
+
+:global(:root[data-theme="dark"]) .bareArea::placeholder {
+  opacity: 0.5;
+}
+
+.bareArea:disabled {
+  -webkit-text-fill-color: currentColor;
+  color: var(--ink-disabled);
+}

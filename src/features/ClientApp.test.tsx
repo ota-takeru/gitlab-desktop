@@ -568,7 +568,10 @@ it('switches the settings page to the chosen language', async () => {
 
   expect(await screen.findByRole('heading', { name: '設定' })).toBeInTheDocument()
   fireEvent.mouseDown(screen.getByRole('combobox', { name: '言語' }))
-  fireEvent.click(screen.getByRole('option', { name: 'English' }))
+  // Base UI's Select takes a mouse click only when the press started on the option.
+  const option = await screen.findByRole('option', { name: 'English' })
+  fireEvent.pointerDown(option)
+  fireEvent.click(option)
 
   expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Match system' })).toBeInTheDocument()

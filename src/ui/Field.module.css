@@ -1,0 +1,282 @@
+/*
+ * A field as MUI's outlined TextField drew it under the app's theme: a 32px frame (28px dense) on the raised surface
+ * with a 1px line, the label on the line once the field has a value or the focus, and the description or error under
+ * it. Input, TextArea, Select and Combobox share it (src/ui/FieldShell.tsx). Base UI's Field.Root marks its root with
+ * data-focused and data-disabled.
+ */
+
+/* The root, as MUI's FormControl: a column that is as wide as its frame unless the caller's className sets a width. */
+.root {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+  vertical-align: top;
+}
+
+/* In :where(), so that the caller's className for the margins wins. */
+:where(.root) {
+  margin: 0;
+}
+
+/* A block that takes its container's width, as MUI's Autocomplete was around its field. */
+.block {
+  display: flex;
+  flex-direction: column;
+}
+
+.fill {
+  width: 100%;
+}
+
+/* The label: inside the frame while the field is empty, then 0.75 of its size on the frame's line. */
+.label {
+  color: var(--ink-muted);
+  display: block;
+  font-size: var(--text-base-size);
+  left: 0;
+  line-height: var(--text-base-line);
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  padding: 0;
+  pointer-events: none;
+  position: absolute;
+  text-overflow: ellipsis;
+  top: 0;
+  transform: translate(14px, 9px) scale(1);
+  transform-origin: top left;
+  transition: color 200ms cubic-bezier(0, 0, 0.2, 1), transform 200ms cubic-bezier(0, 0, 0.2, 1), max-width 200ms cubic-bezier(0, 0, 0.2, 1);
+  user-select: none;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.shrink > .label,
+.root[data-focused] > .label {
+  max-width: calc(133% - 32px);
+  pointer-events: auto;
+  transform: translate(14px, -9px) scale(0.75);
+}
+
+.root[data-focused] > .label {
+  color: var(--primary);
+}
+
+.error > .label {
+  color: var(--error);
+}
+
+.root[data-disabled] > .label {
+  color: var(--ink-disabled);
+}
+
+/* The frame, as MUI's InputBase root: the control and its adornments in a row. */
+.frame {
+  align-items: center;
+  background-color: var(--raised);
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--ink);
+  cursor: text;
+  display: inline-flex;
+  font-family: var(--font-sans);
+  font-size: var(--text-base-size);
+  font-weight: 400;
+  line-height: var(--text-base-line);
+  position: relative;
+}
+
+.fill > .frame {
+  width: 100%;
+}
+
+.root[data-disabled] > .frame {
+  color: var(--ink-disabled);
+  cursor: default;
+}
+
+/* The frame's line. It sits 5px above the frame, so that its top line runs through the middle of the legend. */
+.outline {
+  border: 1px solid var(--input-border);
+  border-radius: inherit;
+  bottom: 0;
+  left: 0;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 8px;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  text-align: left;
+  top: -5px;
+}
+
+.root:not([data-focused], [data-disabled], .error) > .frame:hover > .outline {
+  border-color: var(--ink-muted);
+}
+
+.root[data-focused] > .frame > .outline {
+  border-color: var(--primary);
+  /* grid-exempt: the line is placed absolutely over the frame, so its width moves nothing */
+  border-width: 2px;
+}
+
+.error > .frame > .outline,
+.error[data-focused] > .frame > .outline {
+  border-color: var(--error);
+}
+
+.root[data-disabled] > .frame > .outline {
+  border-color: var(--disabled);
+}
+
+/*
+ * The gap in the line for the label: an invisible copy of the label at its size on the line, 0.75 of the field's
+ * type, with 5px on each side. It is closed while the label sits inside the frame.
+ */
+.legend {
+  --legend-size: calc(var(--text-base-size) * 0.75);
+
+  display: block;
+  float: unset;
+  font-size: var(--legend-size);
+  height: 11px;
+  max-width: 0.01px;
+  overflow: hidden;
+  padding: 0;
+  transition: max-width 50ms cubic-bezier(0, 0, 0.2, 1);
+  visibility: hidden;
+  white-space: nowrap;
+  width: auto;
+}
+
+.legend > span {
+  display: inline-block;
+  opacity: 0;
+  /* grid-exempt: MUI's 5px between the line's gap and the label on each side */
+  padding-left: 5px;
+  /* grid-exempt: as above */
+  padding-right: 5px;
+  visibility: visible;
+}
+
+.shrink > .frame > .outline > .legend,
+.root[data-focused] > .frame > .outline > .legend {
+  max-width: 100%;
+  transition: max-width 100ms cubic-bezier(0, 0, 0.2, 1) 50ms;
+}
+
+/* The description or the error under the frame. */
+.helper {
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  letter-spacing: var(--text-caption-spacing);
+  line-height: var(--text-caption-line);
+  /* grid-exempt: 14px at the sides lines the text up with the field's text, as MUI's helper text */
+  margin: 4px 14px 0;
+  text-align: left;
+}
+
+.error > .helper {
+  color: var(--error);
+}
+
+.root[data-disabled] > .helper {
+  color: var(--ink-disabled);
+}
+
+/* A one-line text control, as MUI's input: 20px of text with 6px above and below makes the 32px frame. */
+.control {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-sizing: content-box;
+  color: currentColor;
+  display: block;
+  font: inherit;
+  height: 20px;
+  line-height: 20px;
+  margin: 0;
+  min-width: 0;
+  outline: 0;
+  /* grid-exempt: MUI's 14px between the frame and the text */
+  padding: 6px 14px;
+  width: 100%;
+}
+
+.control::placeholder {
+  color: currentColor;
+  opacity: 0.42;
+}
+
+:global(:root[data-theme="dark"]) .control::placeholder {
+  opacity: 0.5;
+}
+
+/* While the label is inside the frame, it stands for the placeholder. */
+.labelled:not(.shrink, [data-focused]) .control::placeholder {
+  opacity: 0;
+}
+
+.control:disabled {
+  -webkit-text-fill-color: currentColor;
+  color: var(--ink-disabled);
+}
+
+.dense > .control {
+  padding-bottom: 4px;
+  padding-top: 4px;
+}
+
+/* An adornment before or after the text, as MUI's InputAdornment: its height does not count. */
+.adornment {
+  align-items: center;
+  color: var(--ink-muted);
+  display: flex;
+  height: 0;
+  white-space: nowrap;
+}
+
+.leading {
+  /* grid-exempt: MUI's 14px between the frame and the leading adornment */
+  padding-left: 14px;
+}
+
+.leading > .control {
+  padding-left: 0;
+}
+
+:global(:root[data-theme="dark"]) .adornment {
+  /* MUI's action colour, white in the dark theme. */
+  color: var(--ink);
+}
+
+.start {
+  margin-right: 8px;
+}
+
+.trailing {
+  /* grid-exempt: MUI's 14px between the trailing adornment and the frame */
+  padding-right: 14px;
+}
+
+.trailing > .control {
+  padding-right: 0;
+}
+
+.end {
+  margin-left: 8px;
+}
+
+/* With tags the frame wraps, and the text keeps at least 160px. */
+.tagged {
+  flex-wrap: wrap;
+}
+
+.tagged > .control {
+  flex: 1;
+  min-width: 160px;
+  width: auto;
+}

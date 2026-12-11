@@ -224,7 +224,7 @@ describe('MergeRequestActions', () => {
     const { onRun } = renderActions(base)
     openMenuItem('マイルストーンを変更…')
     const dialog = screen.getByRole('dialog', { name: 'マイルストーンを変更' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Clear' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'クリア' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'マイルストーンを外す' }))
     await waitFor(() => expect(onRun).toHaveBeenCalledWith({ expectedMilestoneId: '4', iid: '3', kind: 'setMilestone', milestoneId: null, projectId: '7' }))
   })

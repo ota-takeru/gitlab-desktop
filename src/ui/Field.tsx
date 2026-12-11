@@ -3,9 +3,9 @@ import { FieldContext } from './fieldParts'
 
 /*
  * The label, description and error of one control (docs/base-ui-target-api.md, Field). Its child is an Input,
- * TextArea, Select or Combobox. For now the control inside is MUI's TextField, which draws the label in its frame
- * (D4 of docs/base-ui-migration.md), so Field renders nothing of its own and hands these parts to the control.
- * s2-inputs-internals builds it on Base UI's Field.
+ * TextArea, Select or Combobox. Field renders nothing of its own and hands these parts to the control, which draws
+ * them around its frame inside Base UI's Field.Root (FieldShell in src/ui/FieldShell.tsx), as MUI's TextField drew
+ * the label on the frame's line.
  */
 
 export interface FieldProps {
