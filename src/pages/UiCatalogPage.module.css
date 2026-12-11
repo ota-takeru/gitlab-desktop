@@ -2,3 +2,164 @@
 .grow {
   flex: 1;
 }
+
+/* Two cards side by side from 900px. */
+.pair {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 900px) {
+  .pair {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Rows and columns of samples, as the Stacks they were: a row's items keep the row's height. */
+.wrapRow {
+  align-items: normal;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.column8 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The URL field and its buttons: stacked on a narrow window, in a row from 600px. */
+.fieldRow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (min-width: 600px) {
+  .fieldRow {
+    align-items: normal;
+    flex-direction: row;
+  }
+}
+
+.row4,
+.row6,
+.row8,
+.row12 {
+  align-items: center;
+  display: flex;
+}
+
+.row4 { gap: 4px; }
+.row6 { gap: 6px; } /* grid-exempt: the catalog keeps the spacing its samples were drawn with */
+.row8 { gap: 8px; }
+.row12 { gap: 12px; }
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+.marks {
+  align-items: center;
+  column-gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.states {
+  align-items: center;
+  column-gap: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+/* A sample list pane: the list colour in a framed box. */
+.listFrame {
+  background-color: var(--list);
+  border: 1px solid var(--border); /* grid-exempt: the catalog keeps the frame its samples were drawn with */
+  border-radius: 4px;
+}
+
+.clip {
+  overflow: hidden;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+}
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.note {
+  max-width: 760px;
+}
+
+/* Sample sidebars side by side, each as tall as its items. */
+.navSamples {
+  align-items: flex-start; /* row-exempt: the two sidebars differ in height and start at the top */
+  display: flex;
+  gap: 16px;
+}
+
+.navFrame {
+  background-color: var(--nav);
+  border: 1px solid var(--border); /* grid-exempt: the catalog keeps the frame its samples were drawn with */
+  border-radius: 4px;
+  padding: 8px;
+}
+
+.navWide {
+  width: 208px;
+}
+
+.navNarrow {
+  width: 52px;
+}
+
+.tabList {
+  margin: 0;
+}
+
+/* The account and settings row at the foot of a sample sidebar. */
+.account,
+.settings {
+  align-items: center;
+  border: 0 solid var(--border);
+  border-top-width: 1px; /* grid-exempt: the catalog keeps the line its samples were drawn with */
+  color: var(--ink-muted);
+  display: flex;
+  margin-top: 8px;
+  min-height: 40px;
+}
+
+.account {
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.settings {
+  flex-direction: column;
+  justify-content: center;
+}
+
+.accountName {
+  flex: 1;
+  min-width: 0;
+}
+
+.icon18 {
+  font-size: 18px;
+}
+
+.icon20 {
+  font-size: 20px;
+}

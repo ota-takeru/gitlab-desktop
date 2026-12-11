@@ -10,3 +10,74 @@
 .open:hover {
   background-color: var(--hover);
 }
+
+.eyebrow {
+  font-weight: 800;
+}
+
+/* Under the button, an inline note: its top margin does not move the line, as Typography's span did not. */
+.mockNote {
+  margin-top: 6px; /* grid-exempt: on an inline box it moves nothing */
+}
+
+.modules {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modulesHeader {
+  align-items: end; /* row-exempt: the tag sits on the line of the text's last row */
+  display: flex;
+  justify-content: space-between;
+}
+
+.grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* CardContent with 18px around, and 24px under it as the only child. */
+.content {
+  padding: 18px 18px 24px; /* grid-exempt: the development-only overview keeps the card it was drawn with */
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cardTop {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.tile {
+  align-items: center;
+  background-color: var(--hover);
+  border-radius: 8px;
+  color: var(--primary);
+  display: flex;
+  height: 36px;
+  justify-content: center;
+  width: 36px;
+}
+
+.cardText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cardTitle {
+  font-weight: 700;
+}

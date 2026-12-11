@@ -1,0 +1,24 @@
+/* The icon and the eyebrow above a module page's heading. */
+.eyebrow {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.eyebrowText {
+  font-weight: 800;
+}
+
+/* The heading and its tag: stacked on a narrow window, side by side from 600px. */
+.titleRow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (min-width: 600px) {
+  .titleRow {
+    align-items: center;
+    flex-direction: row;
+  }
+}

@@ -1,16 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ThemeProvider } from '@mui/material/styles'
 
-import { createAppTheme } from '../theme'
 import { MockApp } from './MockApp'
 
 function renderMock() {
-  return render(
-    <ThemeProvider theme={createAppTheme('dark')}>
-      <MockApp mode="dark" onBackToFoundation={vi.fn()} onModeChange={vi.fn()} />
-    </ThemeProvider>,
-  )
+  return render(<MockApp mode="dark" onBackToFoundation={vi.fn()} onModeChange={vi.fn()} />)
 }
 
 describe('review workspace UI mock', () => {

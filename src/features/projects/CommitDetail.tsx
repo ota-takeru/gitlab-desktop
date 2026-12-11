@@ -4,19 +4,16 @@ import KeyboardArrowRightRoundedIcon from '../../ui/icons/KeyboardArrowRightRoun
 import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import { Alert } from '../../ui/Alert'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { TextLink } from '../../ui/TextLink'
 import place from '../../ui/place.module.css'
 import { IconButton } from '../../ui/IconButton'
-import Stack from '@mui/material/Stack'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
-import { hairline } from '../../components/hairline'
+import { hairline } from '../../ui/lines'
+import { paneResults } from '../../ui/pane'
 import { PaneHeader } from '../../components/Pane'
-import { paneGutter, paneResultsSx } from '../../components/paneSx'
 import { Bar, Row } from '../../components/Row'
 import { useT } from '../../i18n/useT'
 import { isEditableTarget, isInsideControlGroup } from '../../lib/eventTargets'
@@ -28,7 +25,10 @@ import { LoadingSkeleton } from '../mergeRequests/LoadingPanel'
 import { useAllDiffPages } from '../mergeRequests/useAllDiffPages'
 import type { MrRef } from '../shared/personalWorkspace'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
+import styles from './CommitDetail.module.css'
+import layout from './layout.module.css'
 import { ProjectFetchAlerts } from './ProjectFetchAlerts'
+import text from './text.module.css'
 
 const noComment = () => undefined
 
@@ -92,7 +92,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
   }
   const refresh = () => { commit.refresh(); diffs.refresh(); related.refresh() }
 
-  return <Box onKeyDown={onKeyDown} ref={rootRef} sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, outline: 'none' }} tabIndex={-1}>
+  return <div className={`${layout.screen} ${styles.root}`} onKeyDown={onKeyDown} ref={rootRef} tabIndex={-1}>
     <PaneHeader
       actions={<>
         {projectUrl ? <IconButton label={t('project.history.openInGitLab')} onClick={openInGitLab} tooltip><LaunchRoundedIcon /></IconButton> : null}
@@ -103,32 +103,32 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
     >
       <Bar spacing={0.5}>
         <Button onClick={onBack} icon={<ArrowBackRoundedIcon />}>{t('project.history.back')}</Button>
-        {newer || older ? <Row spacing={0.25} sx={{ ml: 'auto !important' }}>
+        {newer || older ? <Row className={place.pushEnd} spacing={0.25}>
           <Tooltip content={t('project.history.newer')}><span><IconButton label={t('project.history.newer')} disabled={!newer} onClick={() => { if (newer) onSelect(newer) }}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
           <Tooltip content={t('project.history.older')}><span><IconButton label={t('project.history.older')} disabled={!older} onClick={() => { if (older) onSelect(older) }}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
         </Row> : null}
       </Bar>
     </PaneHeader>
-    <Box ref={scrollRef} sx={paneResultsSx(false)}>
+    <div className={paneResults(false)} ref={scrollRef}>
       <ProjectFetchAlerts error={commit.error} failed={commit.error?.message ?? ''} hasData={Boolean(commit.data)} onRetry={commit.refresh} refreshFailed={t('project.status.refreshFailed', { message: commit.error?.message ?? '' })} />
-      <Stack spacing={1} sx={{ ...hairline('bottom'), px: paneGutter, py: 1.5 }}>
-        <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }} variant="body1">{commit.data ? commit.data.title || t('review.blame.noMessage') : commit.loading ? t('project.history.loading') : shortSha(sha)}</Typography>
-        {body ? <Typography color="textSecondary" sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }} variant="body2">{body}</Typography> : null}
-        {commit.data ? <Typography color="textSecondary" variant="caption"><Box component="span" sx={{ fontFamily: 'code.fontFamily', verticalAlign: 'top' }}>{shortSha(sha)}</Box> · {commit.data.authorName || t('review.blame.unknownAuthor')} · {formatAbsoluteTime(commit.data.committedAt ?? commit.data.createdAt)}</Typography> : null}
-        {related.data?.length ? <Row spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
-          <Typography color="textSecondary" variant="caption">{t('review.blame.relatedMrs')}</Typography>
+      <div className={`${hairline('bottom')} ${layout.gutter} ${styles.message}`}>
+        <p className={`${text.body1} ${text.bold} ${text.wrapAnywhere}`}>{commit.data ? commit.data.title || t('review.blame.noMessage') : commit.loading ? t('project.history.loading') : shortSha(sha)}</p>
+        {body ? <p className={`${text.body2} ${text.muted} ${text.wrapAnywhere} ${styles.body}`}>{body}</p> : null}
+        {commit.data ? <span className={`${text.caption} ${text.muted}`}><span className={text.sha}>{shortSha(sha)}</span> · {commit.data.authorName || t('review.blame.unknownAuthor')} · {formatAbsoluteTime(commit.data.committedAt ?? commit.data.createdAt)}</span> : null}
+        {related.data?.length ? <Row className={styles.related} spacing={0.5}>
+          <span className={`${text.caption} ${text.muted}`}>{t('review.blame.relatedMrs')}</span>
           {related.data.map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => onOpenMergeRequest?.({ iid: mr.iid, projectId: mr.projectId })}>!{mr.iid} {mr.title}</TextLink>)}
         </Row> : null}
         {openError ? <Alert tone="warning">{t('project.branches.openFailed', { message: openError })}</Alert> : null}
-      </Stack>
-      <Stack spacing={1.5} sx={{ px: paneGutter, py: 1.5 }}>
+      </div>
+      <div className={`${layout.gutter} ${styles.changes}`}>
         {diffs.snapshot?.completeness === 'truncated' ? <Alert tone="warning">{t('review.changes.truncated')}</Alert> : null}
         {diffs.error && !diffs.data ? <Alert tone="error">{t('review.changes.diffError', { message: diffs.error.message })}</Alert> : null}
         {diffs.loading && (!diffs.data || selectionPending) ? <LoadingSkeleton label={t('review.changes.loading')} variant="changes" /> : null}
-        {!diffs.loading && diffs.data && !diffList.length ? <Typography color="textSecondary" role="status" variant="body2">{t('project.history.noChanges')}</Typography> : null}
+        {!diffs.loading && diffs.data && !diffList.length ? <p className={`${text.body2} ${text.muted}`} role="status">{t('project.history.noChanges')}</p> : null}
         {diffList.length && !selectionPending ? <DiffViewer allowComments={false} diffs={diffList} fileContent={file.data?.content} fileLoading={file.loading} fileSource={fileSource} key={sha} revision={sha} showMissingSelection onComment={noComment} onSelectFile={setSelectedFile} onViewChange={setView} selectedFile={selectedFile} selectedPosition={undefined} view={view} /> : null}
         {file.error ? <Alert tone="error">{t('review.changes.fileError', { message: file.error.message })}</Alert> : null}
-      </Stack>
-    </Box>
-  </Box>
+      </div>
+    </div>
+  </div>
 }

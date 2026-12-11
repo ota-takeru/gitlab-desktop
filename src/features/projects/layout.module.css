@@ -1,0 +1,42 @@
+/*
+ * The frame shared by the project screens: a screen fills its pane as a column, its lists have no indent, and
+ * the pager sits under a line at the foot.
+ */
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:where(.list) {
+  margin: 0;
+  padding: 0;
+}
+
+.pager {
+  padding: 4px 8px;
+}
+
+/* Left and right padding of every pane (16px), so a list and what it opens start on the same edge. */
+.gutter {
+  padding-inline: 16px;
+}
+
+/* The mark at the start of a list row, and the search field's leading mark. Sized by its box, as the icons draw at 1em square. */
+.rowIcon {
+  color: var(--ink-muted);
+  height: 16px;
+  width: 16px;
+}
+
+/* A folder or project mark takes the colour of the projects place. */
+.placeIcon {
+  color: var(--place-projects);
+}
+
+.searchIcon {
+  color: var(--ink-muted);
+  height: 18px;
+  width: 18px;
+}
