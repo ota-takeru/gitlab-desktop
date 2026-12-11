@@ -16,7 +16,8 @@ const detailTitle = 'MR一覧の検索結果をSQLiteキャッシュから再利
 async function open(page: Page, url: string) {
   await page.clock.setFixedTime(fixedNow)
   await page.goto(url)
-  await expect(page.getByText('画面を読み込み中…')).toHaveCount(0)
+  // The first visit to a screen waits for the dev server to transform its modules, which can take longer than the default 5 s.
+  await expect(page.getByText('画面を読み込み中…')).toHaveCount(0, { timeout: 20_000 })
 }
 
 for (const theme of themes) {
