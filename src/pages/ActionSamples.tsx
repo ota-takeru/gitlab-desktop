@@ -5,6 +5,8 @@ import ArrowForwardRoundedIcon from '../ui/icons/ArrowForwardRounded'
 import { Button } from '../ui/Button'
 import { ButtonLink } from '../ui/ButtonLink'
 import { IconButton } from '../ui/IconButton'
+import { Pressable } from '../ui/Pressable'
+import { TextLink } from '../ui/TextLink'
 import styles from './ActionSamples.module.css'
 
 /** The states of the src/ui actions (s2-actions-calls), so their screenshots catch a change. */
@@ -60,6 +62,26 @@ export function ButtonSamples() {
         <Button kind="quiet">担当者: 未設定</Button>
         <ButtonLink endIcon={<ArrowForwardRoundedIcon />} href="#catalog" kind="secondary">開く</ButtonLink>
         <ButtonLink href="#catalog" kind="primary">設定を開く</ButtonLink>
+      </div>
+    </div>
+  )
+}
+
+/** TextLink as a button and as a link, and a Pressable with the look its caller gives it. */
+export function LinkSamples() {
+  return (
+    <div>
+      <div className={styles.row}>
+        <span className={styles.label}>TextLink</span>
+        <TextLink onClick={() => undefined}>desktop-client</TextLink>
+        <span>担当: <TextLink href="#catalog" tone="inherit">高橋 明里</TextLink></span>
+        <TextLink external href="https://example.com/">外部のリンク</TextLink>
+        <span className={styles.narrow}><TextLink truncate onClick={() => undefined}>src/features/mergeRequests/MergeRequestDetail.tsx</TextLink></span>
+      </div>
+      <div className={styles.row}>
+        <span className={styles.label}>Pressable</span>
+        <Pressable className={styles.pressableCard} onClick={() => undefined}>MR 一覧を開く</Pressable>
+        <Pressable className={styles.pressableCard} disabled onClick={() => undefined}>押せない</Pressable>
       </div>
     </div>
   )

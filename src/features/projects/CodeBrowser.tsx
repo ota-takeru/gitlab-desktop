@@ -8,7 +8,7 @@ import Breadcrumbs from '@mui/material/Breadcrumbs'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { IconButton } from '../../ui/IconButton'
-import Link from '@mui/material/Link'
+import { TextLink } from '../../ui/TextLink'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -94,11 +94,11 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
         <Row spacing={1} sx={{ minWidth: 0 }}>
           <BranchSelect branches={branches.data} onChange={(next) => onNavigate({ path: '', ...(next ? { ref: next } : {}) })} value={ref} />
           <Breadcrumbs aria-label={t('project.code.location')} maxItems={6} sx={{ minWidth: 0, typography: 'body2' }}>
-            {segments.length || file ? <Link component="button" onClick={() => openFolder('')} type="button" underline="hover">{projectName}</Link> : <Typography color="textPrimary" variant="body2">{projectName}</Typography>}
+            {segments.length || file ? <TextLink onClick={() => openFolder('')}>{projectName}</TextLink> : <Typography color="textPrimary" variant="body2">{projectName}</Typography>}
             {segments.map((segment, index) => {
               const folder = segments.slice(0, index + 1).join('/')
               return index < segments.length - 1 || file
-                ? <Link component="button" key={folder} onClick={() => openFolder(folder)} type="button" underline="hover">{segment}</Link>
+                ? <TextLink key={folder} onClick={() => openFolder(folder)}>{segment}</TextLink>
                 : <Typography color="textPrimary" key={folder} variant="body2">{segment}</Typography>
             })}
             {file ? <Typography color="textPrimary" sx={{ fontFamily: 'code.fontFamily' }} variant="body2">{file.path.split('/').at(-1)}</Typography> : null}

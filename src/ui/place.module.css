@@ -14,10 +14,7 @@
   flex-shrink: 0;
 }
 
-/*
- * Pushes the item and those after it to the end of the row. The class is doubled to outrank the margin: 0 of
- * MUI's ButtonBase, which has the same weight and comes later; s2-actions-internals drops the doubling.
- */
-.pushEnd.pushEnd {
+/* Pushes the item and those after it to the end of the row. */
+.pushEnd {
   margin-inline-start: auto;
 }

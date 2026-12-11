@@ -1,0 +1,17 @@
+/* The open button of a notification card: the card's padding, with its hover. */
+.open {
+  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px;
+  text-align: left;
+  width: 100%;
+}
+
+.open:hover {
+  background-color: var(--hover);
+}
+
+.open:focus-visible {
+  outline-offset: -2px;
+}

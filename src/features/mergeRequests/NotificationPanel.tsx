@@ -19,7 +19,8 @@ import WarningAmberRoundedIcon from '../../ui/icons/WarningAmberRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import ButtonBase from '@mui/material/ButtonBase'
+import { Pressable } from '../../ui/Pressable'
+import styles from './NotificationPanel.module.css'
 import { IconButton } from '../../ui/IconButton'
 import Popover, { type PopoverVirtualElement } from '@mui/material/Popover'
 import Stack from '@mui/material/Stack'
@@ -375,7 +376,7 @@ function NotificationCard({ disabled, group, onOpen }: { disabled: boolean; grou
   return <Box component="li" sx={{ listStyle: 'none', pb: behind * 0.5, position: 'relative' }}>
     {Array.from({ length: behind }, (_, index) => <Box aria-hidden key={index} sx={{ bgcolor: 'surface.raised', ...frame(), borderRadius: 2, bottom: (behind - 1 - index) * 4, left: (index + 1) * 6, position: 'absolute', right: (index + 1) * 6, top: 8 }} />)}
     <Box sx={{ bgcolor: 'surface.raised', ...panelFrame(), borderRadius: 2, overflow: 'hidden' }}>
-      <ButtonBase data-list-row="true" disabled={disabled} onClick={onOpen} sx={{ alignItems: 'stretch', display: 'flex', flexDirection: 'column', pb: 1, px: 1.5, pt: 1, textAlign: 'left', width: '100%', '&:hover': { bgcolor: 'action.hover' }, '&:focus-visible': { outlineOffset: -2 } }}>
+      <Pressable className={styles.open} data-list-row="true" disabled={disabled} onClick={onOpen}>
         <Row spacing={0.5} sx={{ minWidth: 0 }}>
           <StateIcon icon={todo ? actionIcons[todo.actionName] ?? <NotificationsNoneRoundedIcon fontSize="inherit" /> : activityIcons[activity.kind]} label={label} tone={(todo ? actionTones[todo.actionName] : activityTones[activity.kind]) ?? 'info'} />
           <Typography aria-hidden sx={{ fontWeight: 600 }} variant="caption">{label}</Typography>
@@ -389,7 +390,7 @@ function NotificationCard({ disabled, group, onOpen }: { disabled: boolean; grou
         {quote ? <Typography color="textSecondary" sx={{ display: '-webkit-box', overflow: 'hidden', overflowWrap: 'anywhere', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }} variant="caption">{item.author.name}: {quote}</Typography>
           : <Typography color="textSecondary" noWrap variant="caption">{item.author.name}</Typography>}
         {others.length ? <Typography color="primary" sx={{ fontWeight: 600 }} variant="caption">{t('mrList.notifications.others', { count: others.length })}</Typography> : null}
-      </ButtonBase>
+      </Pressable>
     </Box>
   </Box>
 }
