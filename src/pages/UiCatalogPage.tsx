@@ -13,7 +13,7 @@ import SettingsOutlinedIcon from '../ui/icons/SettingsOutlined'
 import SourceOutlinedIcon from '../ui/icons/SourceOutlined'
 import ThumbUpOutlinedIcon from '../ui/icons/ThumbUpOutlined'
 import ThumbUpRoundedIcon from '../ui/icons/ThumbUpRounded'
-import Alert from '@mui/material/Alert'
+import { Alert } from '../ui/Alert'
 import Autocomplete from '@mui/material/Autocomplete'
 import { CountBadge } from '../ui/CountBadge'
 import { Tag } from '../ui/Tag'
@@ -159,13 +159,13 @@ export function UiCatalogPage({ section }: { section?: string } = {}) {
               </Typography>
               <Divider />
               <Stack spacing={1}>
-                <Alert icon={<CheckCircleOutlineRoundedIcon fontSize="inherit" />} severity="success">
+                <Alert icon={<CheckCircleOutlineRoundedIcon fontSize="inherit" />} tone="success">
                   Rust runtime に接続できました。
                 </Alert>
-                <Alert icon={<ScheduleRoundedIcon fontSize="inherit" />} severity="info">
+                <Alert icon={<ScheduleRoundedIcon fontSize="inherit" />} tone="info">
                   接続設定を確認しています。
                 </Alert>
-                <Alert icon={<ErrorOutlineRoundedIcon fontSize="inherit" />} severity="error">
+                <Alert icon={<ErrorOutlineRoundedIcon fontSize="inherit" />} tone="error">
                   接続先を確認できませんでした。
                 </Alert>
                 <CatalogFeedbackActions />

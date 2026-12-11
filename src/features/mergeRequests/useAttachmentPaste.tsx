@@ -1,4 +1,4 @@
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { MarkdownEditorHandle } from '../../components/MarkdownEditor'
@@ -40,7 +40,7 @@ export function useAttachmentPaste(editorRef: RefObject<MarkdownEditorHandle | n
   }
   const status = <>
     {uploading ? <Typography aria-live="polite" color="textSecondary" variant="caption">{t('review.composer.attach.uploading')}</Typography> : null}
-    {error ? <Alert onClose={() => setError(null)} severity="error">{error}</Alert> : null}
+    {error ? <Alert onClose={() => setError(null)} tone="error">{error}</Alert> : null}
   </>
   return { onPasteImage: onUpload ? (file: File) => { void upload(file) } : undefined, status, uploading }
 }

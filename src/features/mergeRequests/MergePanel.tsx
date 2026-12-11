@@ -1,4 +1,4 @@
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
@@ -95,7 +95,7 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
   return (
     <Box aria-label={t('mergeRequest.mergePanel.title')} component="section" ref={rootRef} sx={{ ...panelFrame(), borderRadius: 1, maxWidth: 1200, mb: 2, outline: 'none', p: 1.5, scrollMarginTop: 'calc(var(--detail-header-height, 0px) + 16px)' }} tabIndex={-1}>
       <Stack spacing={1}>
-        <Alert action={statusAction} severity={readiness.tone}>{readiness.summary}</Alert>
+        <Alert action={statusAction} tone={readiness.tone}>{readiness.summary}</Alert>
         {showBehind ? <Row spacing={1}>
           <Typography color="textSecondary" variant="body2">{t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount ?? 0 })}</Typography>
           <Button disabled={busy} onClick={() => onResolve('rebase')}>{t('mergeRequest.menu.rebase')}</Button>

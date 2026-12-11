@@ -1,4 +1,4 @@
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Autocomplete from '@mui/material/Autocomplete'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
@@ -95,7 +95,7 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
           />
           {self && !selected.some((user) => user.id === self.id) ? <Button disabled={busy} onClick={() => setSelected((users) => [...users, self])} className={place.alignStart}>{t('mergeRequest.people.addSelf')}</Button> : null}
           <Typography color="textSecondary" variant="caption">{t('mergeRequest.people.limitNote')}</Typography>
-          {failed ? <Alert severity="error">{t('mergeRequest.people.saveFailed', { label })}</Alert> : null}
+          {failed ? <Alert tone="error">{t('mergeRequest.people.saveFailed', { label })}</Alert> : null}
         </Stack>
       </DialogContent>
       <DialogActions>

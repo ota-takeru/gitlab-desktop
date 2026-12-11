@@ -34,8 +34,8 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | 11 | `Checkbox` | Checkbox in FormControlLabel | Base UI `Checkbox` | `checked`, `onCheckedChange`, `label?`, `disabled?` |
 | 12 | `Switch` | Switch in FormControlLabel | Base UI `Switch` | `checked`, `onCheckedChange`, `label?`, `disabled?`, `compact?` (shows the label muted, at caption size) |
 | 13 | `RadioGroup`, `Radio` | RadioGroup, Radio in FormControlLabel | Base UI `RadioGroup`, `Radio` | RadioGroup: `value`, `onValueChange`, `label`. Radio: `value`, `label`, `disabled?` |
-| 14 | `Alert` | Alert | Own | `tone: 'info' \| 'success' \| 'warning' \| 'error'`, `action?`, `onClose?` (the close button's name comes from the app's messages), `icon?: ReactNode \| false`, `live?: 'assertive' \| 'polite'`, `children` |
-| 15 | `ToastViewport` | Snackbar in `Feedback.tsx` | Base UI `Toast` | `label` (required, from the app's messages) |
+| 14 | `Alert` | Alert | Own | `tone: 'info' \| 'success' \| 'warning' \| 'error'`, `action?`, `onClose?` (the close button's name comes from the app's messages), `icon?: ReactNode \| false`, `live?: 'assertive' \| 'polite'`, `banner?` (square corners, for a bar across the window), `children` |
+| 15 | `ToastViewport` | Snackbar in `Feedback.tsx` | Base UI `Toast` | `label` (required, from the app's messages). Used inside `ToastProvider`, together with `useToastManager` |
 | 16 | `Spinner` | CircularProgress | Own | `size?: 16 \| 20`, `label?` |
 | 17 | `Tooltip` | Tooltip | Base UI `Tooltip` | `content` (was `title`), `children` (rendered as the trigger), `side?: 'top' \| 'bottom' \| 'left' \| 'right'`, `align?: 'start' \| 'center' \| 'end'`, `delay?: 'normal' \| 'slow'` (600 ms is `slow`), `describes?` (was `describeChild`), `disabled?`, `open?`, `onOpenChange?` |
 | 18 | `Popover`, `PopoverTrigger`, `PopoverPopup` | Popover | Base UI `Popover` | Popover: `open?`, `onOpenChange?`. Trigger: renders its child. Popup: `side?`, `align?`, `sideOffset?`, `anchor?: RefObject<Element> \| VirtualElement`, `initialFocus?`, `finalFocus?`, `label?`, `width?: 'anchor'`, `children` |
@@ -73,7 +73,9 @@ Notes on the components:
 - `Toggle`: a toggle button on its own, such as the diff toolbar's buttons for ignoring whitespace and for wrapping lines. `Toggle` looks like a `ToggleGroup` item. `ToggleChip` looks like a chip instead.
 - `Checkbox` and `Switch`: when the control has no visible label, or its visible label is shorter than the control's name, the caller passes the name as `aria-label`. The switches above the project list do this.
 - `Alert`: `live` defaults to `assertive`, as MUI's `role="alert"` does. The one Alert with `role="status"` becomes `polite`.
+- `Alert` `banner`: for the bar at the top of the window that asks to reconnect to GitLab. That bar spans the window, so rounded corners would leave gaps at its ends. `s0-confirm` (a) rules out a `className` that changes the look. Without the prop, such a `className` would be the only way to square the corners.
 - `ToastViewport`: `src/ui` also wraps `Toast.useToastManager`. `FeedbackProvider` and `useFeedback` keep their API. Their 4,000 and 8,000 ms go to `add({ timeout })`.
+- `ToastProvider`, `useToastManager`: `ToastProvider` holds the toasts. `useToastManager` returns `add` and `close`. `add` takes `message`, `tone?`, `timeout`, `action?`, `icon?` and `milestone?`. `action` has `label` and `onClick`, and pressing the action closes the toast. A toast with `milestone` is filled with the tone's colour.
 - `Tooltip`: Base UI names nothing, so the component sets `aria-label` on the trigger, or `aria-describedby` with `describes`.
 - `Dialog`: the manual `aria-labelledby` and `id` go away. Whether Base UI links the title by itself was not checked. In the actions, cancel is `plain`, confirm is `primary`, and a destructive confirm is `primary` with `danger`.
 - `Tabs`: Base UI has no scroll buttons. `s2-navigation-internals` builds them or drops them, within D5 of the migration plan. A `value` of `null` selects no tab. A `Tab` may leave out `label` when it has an `icon`.

@@ -1,4 +1,4 @@
-import Alert from '@mui/material/Alert'
+import { Alert } from '../../ui/Alert'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { lazy, Suspense, useMemo } from 'react'
@@ -30,8 +30,8 @@ export function ProjectReadmePreview({ project, sessionId, instanceUrl }: { proj
   return <Box aria-label={t('project.readme.label', { project: project.name })} component="section" sx={{ px: 1 }}>
     <Typography component="h2" sx={{ fontWeight: 600, mb: 1 }} variant="subtitle1">{readme ? readme.name : t('project.overview.readme')}</Typography>
     {tree.loading || readme && blob.loading ? <Typography color="textSecondary" variant="body2">{t('project.readme.loading')}</Typography> : null}
-    {tree.error ? <Alert severity="warning">{t('project.readme.listFailed', { message: tree.error.message })}</Alert> : null}
-    {readme && blob.error ? <Alert severity="warning">{t('project.readme.loadFailed', { message: blob.error.message })}</Alert> : null}
+    {tree.error ? <Alert tone="warning">{t('project.readme.listFailed', { message: tree.error.message })}</Alert> : null}
+    {readme && blob.error ? <Alert tone="warning">{t('project.readme.loadFailed', { message: blob.error.message })}</Alert> : null}
     {tree.data && !readme ? <Typography color="textSecondary" variant="body2">{tree.snapshot?.nextPage ? t('project.readme.notInFirstPage') : t('project.readme.none')}</Typography> : null}
     {blob.data && markdown ? <MarkdownLinkProvider instanceUrl={instanceUrl} projectUrl={project.webUrl} repository={repository} sessionId={sessionId}><Box sx={{ pl: 3 }}><MockMarkdown body={blob.data.content} size="body1" /></Box></MarkdownLinkProvider> : null}
     {blob.data && !markdown ? <Suspense fallback={null}><FullFileView content={blob.data.content} language="text" loading={false} /></Suspense> : null}
