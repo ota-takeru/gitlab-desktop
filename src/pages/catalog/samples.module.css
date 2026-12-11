@@ -1,0 +1,14 @@
+/* Layout shared by the UI catalog's sections in this folder: a row of samples behind a label. */
+.row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.label {
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  width: 96px;
+}
