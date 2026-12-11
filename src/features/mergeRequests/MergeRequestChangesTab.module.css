@@ -223,3 +223,187 @@
     transition: none;
   }
 }
+
+/* The tab takes the screen's height, so the commit row stays above the diff, whose code scrolls by itself. */
+.tab {
+  --diff-panel-height: 0px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.commitRow {
+  flex-shrink: 0;
+  padding: 4px 0;
+}
+
+/* The diff shown, with its notices above it. */
+.shown {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.diffs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The comparison row and the line that says what is shown under it. */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.scrollLine {
+  min-width: 0;
+}
+
+.scroller {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}
+
+/* The row of boxes; with version marks under the boxes, room for them below. */
+.row {
+  min-height: 32px;
+  min-width: max-content;
+  padding: 4px 16px;
+  position: relative;
+  touch-action: pan-x;
+  user-select: none;
+}
+
+.row.withTags {
+  padding-bottom: 20px;
+}
+
+.loading {
+  padding: 0 8px;
+}
+
+/* A cell around a box. The versions before a rebase and the older commits sit above the tinted range. */
+.cell,
+.aboveBand {
+  align-self: center;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.aboveBand {
+  z-index: 2;
+}
+
+.moreEnd {
+  align-self: center;
+  flex-shrink: 0;
+  padding: 0 8px;
+}
+
+.commitTitle {
+  min-width: 0;
+}
+
+/* The working tree, apart from the commits: it is not on GitLab. The line is drawn by hairline('left'); the class is
+   doubled to outrank the margins that the row (a Stack) resets on its items. */
+.localDivider.localDivider {
+  align-self: stretch;
+  flex-shrink: 0;
+  margin: 12px 0;
+  width: 0;
+}
+
+/* One tinted piece of the range per commit, placed by its style. */
+.piece {
+  background-color: var(--selected);
+  border-radius: 4px;
+  pointer-events: none;
+  position: absolute;
+  transition: left 160ms cubic-bezier(0.2, 0, 0, 1), width 160ms cubic-bezier(0.2, 0, 0, 1);
+  z-index: 1;
+}
+
+.piece.still {
+  transition: none;
+}
+
+/* The outline of the range a grow button would give, running out from the range towards the end it reaches. */
+.aimed {
+  border-radius: 4px;
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+}
+
+.growRight {
+  animation: grow-right 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.growLeft {
+  animation: grow-left 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes grow-right {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes grow-left {
+  from { clip-path: inset(0 0 0 100%); }
+  to { clip-path: inset(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece {
+    transition: none;
+  }
+
+  .growRight,
+  .growLeft {
+    animation: none;
+  }
+}
+
+.statusLine {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+/* What is shown, in the main text colour. */
+.showing {
+  color: var(--ink);
+  vertical-align: top;
+}
+
+.selectedTitle {
+  color: var(--ink);
+  margin-left: 8px;
+}
+
+/* A short mark that the view takes no comments; its tip has the whole note. */
+.readOnly {
+  align-items: center;
+  cursor: help;
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* Read by screen readers only. */
+.visuallyHidden {
+  clip: rect(0 0 0 0);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

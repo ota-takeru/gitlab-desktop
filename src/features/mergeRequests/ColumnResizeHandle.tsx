@@ -1,4 +1,4 @@
-import Box from '@mui/material/Box'
+import styles from './ColumnResizeHandle.module.css'
 
 /** Pixels per arrow key press. */
 const KEY_STEP = 16
@@ -39,5 +39,5 @@ export function ColumnResizeHandle({ column, defaultWidth, hint, label, max, min
     onCommit(clamp(next))
   }
   // In the gap beside the column, with a line in its middle when pointed at or focused.
-  return <Box aria-label={label} aria-orientation="vertical" aria-valuemax={max} aria-valuemin={min} aria-valuenow={width} onDoubleClick={() => onCommit(clamp(defaultWidth))} onKeyDown={resizeWithKey} onPointerDown={startDrag} role="separator" tabIndex={0} title={hint} sx={{ bottom: 0, cursor: 'col-resize', outline: 'none', position: 'absolute', right: -12, top: 0, touchAction: 'none', width: 12, '&::after': { bgcolor: 'transparent', bottom: 0, content: '""', left: 5, position: 'absolute', top: 0, width: 2 }, '&:hover::after, &:focus-visible::after': { bgcolor: 'primary.main' } }} />
+  return <div aria-label={label} aria-orientation="vertical" aria-valuemax={max} aria-valuemin={min} aria-valuenow={width} onDoubleClick={() => onCommit(clamp(defaultWidth))} onKeyDown={resizeWithKey} onPointerDown={startDrag} role="separator" tabIndex={0} title={hint} className={styles.handle} />
 }

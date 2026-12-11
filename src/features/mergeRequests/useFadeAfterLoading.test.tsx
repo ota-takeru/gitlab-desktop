@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { contentFadeIn } from '../../ui/pane'
 import { useFadeAfterLoading } from './useFadeAfterLoading'
 
 beforeEach(() => { vi.useFakeTimers() })
@@ -14,5 +15,5 @@ it('fades content in only after a placeholder that stayed long enough to be seen
   rerender({ placeholder: true })
   act(() => { vi.advanceTimersByTime(100) })
   rerender({ placeholder: false })
-  expect(result.current).toHaveProperty('animation')
+  expect(result.current).toBe(contentFadeIn)
 })
