@@ -31,3 +31,8 @@
 .hiddenInPlace {
   visibility: hidden;
 }
+
+/* Lets the item shrink below its content's width, so its own text can be cut. */
+.shrinkable {
+  min-width: 0;
+}

@@ -5,8 +5,7 @@ import { Spinner } from '../ui/Spinner'
 import InputAdornment from '@mui/material/InputAdornment'
 import Popover from '@mui/material/Popover'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../ui/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useTheme, type Theme } from '@mui/material/styles'
@@ -140,21 +139,20 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
         value={query}
       />
     </Box>
-    <Tabs
-      aria-label={t('common.emoji.categories')}
-      onChange={(_, value: number | typeof RECENT) => {
+    <Box sx={{ ...hairline('bottom'), px: 1 }}><Tabs
+      fill
+      glyphs
+      label={t('common.emoji.categories')}
+      onValueChange={(value: number | typeof RECENT) => {
         setTab(value)
         setQuery('')
         setActive(0)
       }}
-      // The indicator moves on a layer of its own, so its frames do not repaint the emoji in the tabs.
-      sx={{ ...hairline('bottom'), minHeight: 36, px: 1, '& .MuiTab-root': { fontSize: 18, minHeight: 36, minWidth: 0, px: 0 }, '& .MuiTabs-indicator': { willChange: 'transform' } }}
-      value={searching ? false : tab}
-      variant="fullWidth"
+      value={searching ? null : tab}
     >
       <Tab aria-label={t('common.emoji.recent')} icon={<HistoryRoundedIcon fontSize="small" />} title={t('common.emoji.recent')} value={RECENT} />
       {EMOJI_CATEGORIES.map((name, index) => <Tab aria-label={t(name)} key={name} label={CATEGORY_ICONS[index]} title={t(name)} value={index} />)}
-    </Tabs>
+    </Tabs></Box>
     {/* Scrolled by the compositor, which moves the rows' layers instead of painting the emoji again. */}
     <Box onKeyDown={moveInGrid} ref={gridRef} sx={{ height: CELL * 7 + 16, overflowY: 'auto', px: 1.5, py: 1, scrollbarGutter: 'stable', willChange: 'scroll-position' }}>
       {!catalog ? <Stack spacing={1} sx={{ alignItems: 'center', justifyContent: 'center', height: '100%' }}>
