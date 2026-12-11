@@ -18,12 +18,16 @@
   height: 20px;
   justify-content: center;
   line-height: 16px;
-  margin: 0;
   max-width: 100%;
   padding: 0;
   text-decoration: none;
   vertical-align: middle;
   white-space: nowrap;
+}
+
+/* In :where() so a margin the caller's className sets, such as place.pushEnd, wins whichever module loads last. */
+:where(.root) {
+  margin: 0;
 }
 
 .label {

@@ -20,12 +20,16 @@
   border-radius: 0;
   cursor: pointer;
   font: inherit;
-  margin: 0;
   padding: 0;
   position: relative;
   text-align: inherit;
   user-select: none;
   vertical-align: middle;
+}
+
+/* In :where() so a margin the caller's className sets, such as place.pushEnd, wins whichever module loads last. */
+:where(.button) {
+  margin: 0;
 }
 
 .button:disabled {
