@@ -1,0 +1,28 @@
+import { Pressable } from '../../ui/Pressable'
+import { TextLink } from '../../ui/TextLink'
+import shared from './samples.module.css'
+import styles from './Links.section.module.css'
+
+export const id = 'links'
+export const title = 'TextLink and Pressable'
+export const order = 10
+
+/** TextLink as a button and as a link, and a Pressable with the look its caller gives it. */
+export function Samples() {
+  return (
+    <div>
+      <div className={shared.row}>
+        <span className={shared.label}>TextLink</span>
+        <TextLink onClick={() => undefined}>desktop-client</TextLink>
+        <span>担当: <TextLink href="#catalog" tone="inherit">高橋 明里</TextLink></span>
+        <TextLink external href="https://example.com/">外部のリンク</TextLink>
+        <span className={styles.narrow}><TextLink truncate onClick={() => undefined}>src/features/mergeRequests/MergeRequestDetail.tsx</TextLink></span>
+      </div>
+      <div className={shared.row}>
+        <span className={shared.label}>Pressable</span>
+        <Pressable className={styles.pressableCard} onClick={() => undefined}>MR 一覧を開く</Pressable>
+        <Pressable className={styles.pressableCard} disabled onClick={() => undefined}>押せない</Pressable>
+      </div>
+    </div>
+  )
+}
