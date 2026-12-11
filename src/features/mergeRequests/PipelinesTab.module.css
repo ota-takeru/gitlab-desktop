@@ -11,3 +11,97 @@
   gap: 8px;
   padding: 2px 8px;
 }
+
+/* The overview's reading width, so on a wide window a job's duration and actions stay near its name. */
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 1200px;
+}
+
+.header {
+  min-height: 32px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* The list of pipelines beside the selected one on a wide window; under it on a narrow one. */
+.columns {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 1200px) {
+  .columns {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pipelineLine {
+  max-width: 100%;
+}
+
+.pipelineRef {
+  max-width: 100%;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.detailHeader {
+  column-gap: 12px;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.detailMeta {
+  column-gap: 12px;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.detailRef {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.jobRow {
+  gap: 4px;
+  list-style: none;
+}
+
+.jobName {
+  flex: 1;
+  min-width: 0;
+}
+
+.jobDuration {
+  flex-shrink: 0;
+}
+
+/* A downstream job, which shows no log: as tall as a job that does. */
+.bridge {
+  flex: 1;
+  min-height: 32px;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.jobActions {
+  flex-shrink: 0;
+}

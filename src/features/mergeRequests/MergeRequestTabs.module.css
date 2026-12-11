@@ -28,3 +28,135 @@
 .grabbing {
   cursor: grabbing;
 }
+
+/* edge-exempt: the scroll area reaches 8px past the column and pads it back, so the tabs' focus rings are not clipped. */
+.scrollArea {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin: 0 -8px; /* edge-exempt: see above */
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 8px;
+}
+
+/* Collapsed, a line takes the place of a section's heading. It is drawn over the edge, so the tabs stay on the grid. */
+.sectionLine {
+  border: 0;
+  flex-shrink: 0;
+  height: 0;
+  margin: 8px 0;
+}
+
+.sectionHeading {
+  justify-content: space-between;
+  min-height: 24px;
+  padding: 12px 0 0 8px;
+}
+
+.empty {
+  display: block;
+  padding: 4px 8px;
+}
+
+.tabItem {
+  border-radius: 4px;
+  list-style: none;
+  position: relative;
+}
+
+/* While dragged, the tab rises over the others. */
+.tabItem.dragging {
+  background-color: var(--raised);
+  box-shadow: var(--shadow-raised);
+}
+
+/* Pinned tabs keep a pin mark, so they read apart from open ones when only the number fits. */
+.pinMark {
+  color: var(--primary);
+  height: 14px;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 14px;
+}
+
+/* The number of a collapsed tab, in the code font at the size of the small headings. */
+.number {
+  font-family: var(--font-code);
+  font-size: var(--text-overline-size);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 20px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+
+.name {
+  font-family: var(--font-sans);
+  font-size: var(--text-body2-size);
+  font-weight: 500;
+  line-height: var(--text-body2-line);
+}
+
+:where(.name) {
+  margin: 0;
+}
+
+.number.selected,
+.name.selected {
+  font-weight: var(--text-bold-weight);
+}
+
+.noState {
+  width: 16px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The project line leaves room for the buttons over its end. */
+.project {
+  padding-right: 24px;
+}
+
+.project.closable {
+  padding-right: 48px;
+}
+
+/* Pin and close, over the end of the tab: shown on hover and focus, and always on the selected or a pinned tab. */
+.actions {
+  bottom: 1px; /* grid-exempt: the 24px buttons sit 1px above the tab's bottom edge */
+  opacity: 0;
+  position: absolute;
+  right: 2px;
+  transition: opacity 100ms;
+}
+
+.actions.shown,
+.tabItem:hover .actions,
+.tabItem:focus-within .actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actions {
+    transition: none;
+  }
+}
+
+.actionIcon {
+  height: 14px;
+  width: 14px;
+}

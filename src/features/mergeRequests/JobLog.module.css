@@ -1,0 +1,64 @@
+/* A job's log (JobLog.tsx). */
+.lines {
+  background-color: var(--raised);
+  border-radius: 4px;
+  font-family: var(--font-code);
+  font-size: var(--text-caption-size);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  padding: 8px 12px;
+  white-space: pre-wrap;
+}
+
+:where(.lines) {
+  margin: 0;
+}
+
+.lines:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.line {
+  display: block;
+  min-height: 20px;
+}
+
+/* The colours of the job's output, as the tokens' colours, so both themes keep them readable. */
+.blue { color: var(--info); }
+.cyan { color: var(--primary); }
+.gray { color: var(--ink-muted); }
+.green { color: var(--success); }
+.magenta { color: var(--accent); }
+.red { color: var(--error); }
+.yellow { color: var(--warning); }
+
+.bold {
+  font-weight: var(--text-bold-weight);
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.header {
+  min-height: 32px;
+}
+
+.name {
+  min-width: 0;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.pages {
+  flex-wrap: wrap;
+}
+
+.range {
+  margin-right: auto;
+}
