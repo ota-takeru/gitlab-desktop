@@ -1,8 +1,7 @@
-import CancelRoundedIcon from '../ui/icons/CancelRounded'
 import KeyboardReturnRoundedIcon from '../ui/icons/KeyboardReturnRounded'
 import SearchRoundedIcon from '../ui/icons/SearchRounded'
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../ui/Tag'
 import { IconButton } from '../ui/IconButton'
 import { Input } from '../ui/Input'
 import MenuItem from '@mui/material/MenuItem'
@@ -75,7 +74,7 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
   }
   return <>
     {/* Clicking the field, but not a tag in it, lists the conditions that can be added. */}
-    <div onClick={menu ? (event) => { if (!(event.target as Element).closest('.MuiChip-root, button')) open(false) } : undefined} ref={fieldRef}>
+    <div onClick={menu ? (event) => { if (!(event.target as Element).closest('[data-tag], button')) open(false) } : undefined} ref={fieldRef}>
       <Input
         fill
         ref={inputRef}
@@ -100,7 +99,9 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
         } : undefined}
         leading={<SearchRoundedIcon sx={{ color: 'text.secondary', fontSize: 18 }} />}
         tags={tags.length ? <Box aria-label={appliedLabel} role="group" sx={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 0.5, maxWidth: '100%', mr: 0.5, py: 0.5 }}>
-              {tags.map((tag) => <Chip color={tag.onRemove ? 'primary' : 'default'} deleteIcon={tag.onRemove ? <CancelRoundedIcon aria-label={tag.removeLabel} /> : undefined} key={tag.key} label={tag.label} onClick={tag.onOpen} onDelete={tag.onRemove} size="small" sx={{ fontFamily: tag.code ? 'code.fontFamily' : undefined, maxWidth: '100%' }} variant="outlined" />)}
+              {tags.map((tag) => tag.onRemove
+                ? <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} onRemove={tag.onRemove} removeLabel={tag.removeLabel ?? ''} tone="primary" />
+                : <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} />)}
             </Box> : null}
         trailing={<IconButton label={submitLabel} edge="end" type="submit" tooltip={submitTooltip}><KeyboardReturnRoundedIcon /></IconButton>}
         value={value}

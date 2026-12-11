@@ -35,7 +35,8 @@ jobs:
       release_version: ${{ steps.release_decision.outputs.release_version }}
     env:
       RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
-      # The pushed range decides whether the version changed and whether only documentation changed.
+      # The changes since the last release tag decide whether the version changed and whether only documentation
+      # changed; the push's base is used only when no tag exists.
       PUSH_BEFORE: ${{ github.event.before }}
     steps:
       - name: Select the commit to release
@@ -191,30 +192,46 @@ jobs:
           }
 
       - name: Create the immutable version tag for a main push
+        id: tag
         if: github.event_name == 'push' && github.ref_name == 'main'
         shell: pwsh
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          # The verified version commit goes to main first; a push made meanwhile rejects it and stops the release.
+          # The verified version commit goes to main first; a push made meanwhile rejects it.
           # Pushes with GITHUB_TOKEN do not start workflows, so this commit does not trigger another release.
           if ('${{ needs.decide.outputs.auto_bump }}' -eq 'true') {
             git push origin HEAD:refs/heads/main
-            if ($LASTEXITCODE -ne 0) { exit 1 }
+            if ($LASTEXITCODE -ne 0) {
+              # A newer push to main has its own run, which compares with the last release tag and so releases
+              # this push's changes too. Anything else that rejects the push stops the release.
+              git fetch origin main
+              git merge-base --is-ancestor '${{ needs.decide.outputs.ref }}' origin/main
+              $contained = $LASTEXITCODE -eq 0
+              if ($contained -and (git rev-parse origin/main) -ne '${{ needs.decide.outputs.ref }}') {
+                Write-Output "::notice::main moved on while this release was built; the run of the newer push releases these changes too."
+                "superseded=true" >> $env:GITHUB_OUTPUT
+                exit 0
+              }
+              exit 1
+            }
           }
           git tag '${{ needs.decide.outputs.release_tag }}'
           git push origin 'refs/tags/${{ needs.decide.outputs.release_tag }}'
 
       - name: Validate version and release tag
+        if: steps.tag.outputs.superseded != 'true'
         run: node scripts/release-guard.mjs
 
       - name: Download the release assets
+        if: steps.tag.outputs.superseded != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-assets
           path: release-assets
 
       - name: Publish the GitHub Release
+        if: steps.tag.outputs.superseded != 'true'
         shell: pwsh
         run: |
           $assets = (Get-ChildItem release-assets -File).FullName

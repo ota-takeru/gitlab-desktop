@@ -17,7 +17,7 @@ import Tabs from '@mui/material/Tabs'
 import { Input } from '../../ui/Input'
 import Typography from '@mui/material/Typography'
 
-import { StatusPill, type StatusTone } from '../StatusPill'
+import { Tag, type TagTone } from '../../ui/Tag'
 import { getDiscussionCount, type MockMergeRequest } from '../../mock/fixtures'
 
 export type MrFilter = 'all' | 'open' | 'merged' | 'closed' | 'needs-review'
@@ -48,9 +48,9 @@ function stateLabel(mergeRequest: MockMergeRequest) {
   return '要レビュー'
 }
 
-function stateTone(mergeRequest: MockMergeRequest): StatusTone {
+function stateTone(mergeRequest: MockMergeRequest): TagTone {
   if (mergeRequest.state === 'merged') return 'info'
-  if (mergeRequest.state === 'closed') return 'default'
+  if (mergeRequest.state === 'closed') return 'neutral'
   if (mergeRequest.reviewState === 'approved') return 'success'
   if (mergeRequest.reviewState === 'changes-requested') return 'error'
   return 'warning'
@@ -143,7 +143,7 @@ export function MockMrList({
                       <Typography color="textSecondary" noWrap sx={{ fontSize: 'caption.fontSize', maxWidth: 180 }}>
                         {mergeRequest.projectPath} · !{mergeRequest.iid}
                       </Typography>
-                      <StatusPill label={stateLabel(mergeRequest)} size="small" subtle tone={stateTone(mergeRequest)} />
+                      <Tag label={stateLabel(mergeRequest)} tone={stateTone(mergeRequest)} />
                     </Stack>
                     <ListItemText
                       primary={mergeRequest.title}

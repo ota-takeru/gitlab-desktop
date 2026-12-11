@@ -252,6 +252,7 @@
   "titleDialog.saved": "제목을 변경했습니다",
   "labelsDialog.title": "라벨 편집",
   "labelsDialog.label": "라벨",
+  "labelsDialog.remove": "{name} 제거",
   "labelsDialog.placeholder": "라벨 검색",
   "labelsDialog.loadFailed": "라벨을 불러올 수 없습니다",
   "labelsDialog.hint": "추가하거나 제거한 라벨만 보내므로 그동안 다른 사람이 추가한 라벨은 유지됩니다.",

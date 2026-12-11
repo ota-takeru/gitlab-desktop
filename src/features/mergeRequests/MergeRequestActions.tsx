@@ -24,7 +24,8 @@ import Typography from '@mui/material/Typography'
 import { memo, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 
 import { useConfirm, useNotify } from '../../components/feedbackContext'
-import { LabelChip } from '../../components/LabelChip'
+import { labelSwatch } from '../../components/LabelSwatch'
+import { Tag } from '../../ui/Tag'
 import { StateIcon } from '../../components/StateIcon'
 import { useT } from '../../i18n/useT'
 import { shortSha } from '../../lib/format'
@@ -311,10 +312,10 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
               onInputValueChange={(value) => setSearchText(value)}
               onValueChange={(labels) => setSelected(labels)}
               placeholder={t('mergeRequest.labelsDialog.placeholder')}
-              renderChip={(name, { key, ...chipProps }) => <LabelChip key={key} {...chipProps} color={known.get(name)?.color} name={name} />}
+              renderChip={(name, { key, onDelete, ...chipProps }) => <Tag key={key} {...chipProps} icon={labelSwatch(known.get(name)?.color)} label={name} onRemove={onDelete} removeLabel={t('mergeRequest.labelsDialog.remove', { name })} />}
               renderItem={(name) => {
                 const label = known.get(name)
-                return <Stack sx={{ minWidth: 0 }}><LabelChip color={label?.color} name={name} />{label?.description ? <Typography color="textSecondary" variant="caption">{label.description}</Typography> : null}</Stack>
+                return <Stack sx={{ minWidth: 0 }}><Tag icon={labelSwatch(label?.color)} label={name} />{label?.description ? <Typography color="textSecondary" variant="caption">{label.description}</Typography> : null}</Stack>
               }}
               serverFiltered
               value={selected}

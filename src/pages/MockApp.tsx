@@ -16,7 +16,7 @@ import Card from '@mui/material/Card'
 import { Pressable } from '../ui/Pressable'
 import overview from './OverviewPage.module.css'
 import CardContent from '@mui/material/CardContent'
-import Chip from '@mui/material/Chip'
+import { Tag } from '../ui/Tag'
 import { IconButton } from '../ui/IconButton'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
@@ -34,7 +34,6 @@ import { MockMrList, type MrFilter } from '../components/mock/MockMrList'
 import { MockProjectPage, type ProjectMrFilter } from '../components/mock/MockProjectPage'
 import { MockReviewPane, type ReviewTab } from '../components/mock/MockReviewPane'
 import { MockPatternCatalog } from '../components/mock/MockPatternCatalog'
-import { StatusPill } from '../components/StatusPill'
 import type { MockCommentOptions, MockCommentPosition, MockPendingComment, MockReviewActions } from '../mock/reviewTypes'
 import {
   CURRENT_USER_HANDLE,
@@ -501,7 +500,7 @@ function ProjectsView({ favoriteOverrides, onOpenProject, onToggleFavorite, proj
           <Input onChange={(event) => setProjectQuery(event.target.value)} placeholder="プロジェクトを検索" value={projectQuery} aria-label="プロジェクトを検索" leading={<SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 18 }} />} />
         </Stack>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Chip label={`${projects.length} projects`} size="small" variant="outlined" />
+          <Tag label={`${projects.length} projects`} />
           <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>保存済みの表示例 · 実通信なし</Typography>
         </Stack>
         <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))', xs: '1fr' } }}>
@@ -522,7 +521,7 @@ function ProjectsView({ favoriteOverrides, onOpenProject, onToggleFavorite, proj
                       </Stack>
                       <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize', lineHeight: 1.65 }}>{project.description}</Typography>
                       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                        <Chip label={`${openMrCount}件のオープンMR`} color="primary" size="small" variant="outlined" sx={{ fontSize: 'caption.fontSize' }} />
+                        <Tag label={`${openMrCount}件のオープンMR`} tone="primary" />
                         <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>{project.activity}</Typography>
                         <Box sx={{ flex: 1 }} />
                         <Typography color="primary" sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' }}>プロジェクトを開く →</Typography>
@@ -572,7 +571,7 @@ function HistoricalSearchView({ historicalFilter, historicalQuery, onFilterChang
           {results.map((mergeRequest) => (
             <ListItemButton key={mergeRequest.id} onClick={() => onOpenMr(mergeRequest.id)} sx={{ alignItems: 'start', bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 1, px: 1.5, py: 1.1 }}>
               <ListItemText
-                primary={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>{mergeRequest.title}</Typography><Chip label={mergeRequest.state} size="small" variant="outlined" sx={{ fontSize: 'caption.fontSize', height: 21 }} /></Stack>}
+                primary={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>{mergeRequest.title}</Typography><Tag label={mergeRequest.state} /></Stack>}
                 secondary={<Typography color="textSecondary" sx={{ display: 'block', fontSize: 'caption.fontSize', lineHeight: 1.6, mt: 0.35 }}>{mergeRequest.projectPath} · !{mergeRequest.iid} · {mergeRequest.description}</Typography>}
               />
               <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', ml: 2, mt: 0.25 }}><TextSnippetOutlinedIcon sx={{ color: 'text.disabled', fontSize: 15 }} /><Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.files.length}</Typography><HistoryOutlinedIcon sx={{ color: 'text.disabled', fontSize: 15 }} /><Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.updatedAt}</Typography></Stack>
@@ -602,7 +601,7 @@ function MockCatalogView({ onBackToReview }: { onBackToReview: () => void }) {
             <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>状態ラベル</Typography>
             <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.35 }}>一覧と詳細で同じ意味を使います。</Typography>
             <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 1.25 }}>
-              <StatusPill tone="warning" label="要レビュー" subtle /><StatusPill tone="error" label="要修正" subtle /><StatusPill tone="success" label="承認済み" subtle /><StatusPill tone="info" label="Merged" subtle />
+              <Tag tone="warning" label="要レビュー" /><Tag tone="error" label="要修正" /><Tag tone="success" label="承認済み" /><Tag tone="info" label="Merged" />
             </Stack>
           </Paper>
           <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>
