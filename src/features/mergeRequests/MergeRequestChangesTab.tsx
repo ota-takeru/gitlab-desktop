@@ -5,23 +5,18 @@ import HistoryRoundedIcon from '../../ui/icons/HistoryRounded'
 import LaptopRoundedIcon from '../../ui/icons/LaptopRounded'
 import VisibilityOutlinedIcon from '../../ui/icons/VisibilityOutlined'
 import { Alert } from '../../ui/Alert'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
 import { Pressable } from '../../ui/Pressable'
-import Stack from '@mui/material/Stack'
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
-import { keyframes } from '@mui/material/styles'
 import { type CSSProperties, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { frame } from '../../components/hairline'
+import { frame, hairline } from '../../ui/lines'
 import { dateTimeFormat, formatAbsoluteTime, shortSha } from '../../lib/format'
 import type { Commit, Diff, Discussion, Draft, MrVersion, Position } from '../../types/gitlab'
 import type { ThreadActions } from './DiffThreads'
 import { DiffViewer } from './DiffViewer'
-import { DiffMaximizeContext, MAXIMIZED_SX } from './diffMaximize'
+import { DiffMaximizeContext, maximizedView } from './diffMaximize'
 import { DiffShownPlacesContext, DiffViewPrefsContext, type ShownPlace, useDiffViewPrefsState } from './diffViewPrefs'
 import type { LocalScope } from '../../lib/localRepository'
 import { isInsideControlGroup } from '../../lib/eventTargets'
@@ -35,6 +30,7 @@ import { useT } from '../../i18n/useT'
 import { useStableCallback } from '../shared/useStableCallback'
 import { Row } from '../../components/Row'
 import styles from './MergeRequestChangesTab.module.css'
+import text from './text.module.css'
 
 /** The MR's versions, and the range the changes tab compares, if it shows one. */
 export interface VersionChoice {
@@ -74,7 +70,7 @@ export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, p
   useEffect(() => {
     if (!maximized) return
     const close = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || rootRef.current?.querySelector('[data-diff-viewer]') || isInsideControlGroup(event.target) || document.querySelector('.MuiModal-root:not(.MuiModal-hidden), [data-modal-overlay]')) return
+      if (event.key !== 'Escape' || event.defaultPrevented || rootRef.current?.querySelector('[data-diff-viewer]') || isInsideControlGroup(event.target) || document.querySelector('[data-modal-overlay]')) return
       event.preventDefault()
       event.stopPropagation()
       setMaximized(false)
@@ -84,27 +80,27 @@ export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, p
   }, [maximized])
   return (
     <DiffMaximizeContext.Provider value={maximize}><DiffViewPrefsContext.Provider value={viewPrefs}><DiffShownPlacesContext.Provider value={shownPlaces}>
-    <Stack data-diff-maximized={maximized ? 'true' : undefined} ref={rootRef} spacing={1.5} sx={{ '--diff-panel-height': '0px', flex: 1, minHeight: 0, ...(maximized ? MAXIMIZED_SX : {}) }}>
+    <div className={maximized ? `${styles.tab} ${maximizedView}` : styles.tab} data-diff-maximized={maximized ? 'true' : undefined} ref={rootRef}>
       {commitsError && !commits.length ? <Alert tone="error">{t('review.changes.commitsError', { message: commitsError.message })}</Alert> : null}
       {commitsError && commits.length ? <Alert tone="warning">{t('review.changes.commitsStale', { message: commitsError.message })}</Alert> : null}
       {/* The tab takes the screen's height, so the commit row stays above the diff, whose code scrolls by itself. */}
-      {commitRow ? <Box sx={{ flexShrink: 0, py: 0.5 }}>
+      {commitRow ? <div className={styles.commitRow}>
         {maximized ? <Button aria-expanded={commitsOpen} onClick={() => setCommitsOpen((open) => !open)} icon={commitsOpen ? <ExpandMoreRoundedIcon /> : <ChevronRightRoundedIcon />}>{commitsOpen ? t('review.changes.hideCommits') : t('review.changes.showCommits')}</Button> : null}
         {timelineShown ? <CommitTimeline baseSha={compareBaseSha} commits={commits} local={local} headSha={discussionHeadSha} loading={commitsLoading} more={moreCommits} onSelect={onSelectCommit} selected={selectedCommit} versions={versions} /> : null}
-      </Box> : null}
-      <Stack spacing={1} sx={{ flex: 1, minHeight: 0 }}>
+      </div> : null}
+      <div className={styles.shown}>
       {showingLocal ? local?.content : <>
       {changesTruncated ? <Alert tone="warning">{t('review.changes.truncated')}</Alert> : null}
       {changesMissing ? <Alert tone="warning">{t('review.changes.filesMissing', { shown: diffs.length, total: changesMissing })}</Alert> : null}
       {changesError && !diffs.length ? <Alert tone="error">{t('review.changes.diffError', { message: changesError.message })}</Alert> : null}
       {changesError && diffs.length ? <Alert tone="warning">{t('review.changes.diffStale', { message: changesError.message })}</Alert> : null}
       {changesLoading && !diffs.length ? <LoadingSkeleton label={t('review.changes.loading')} variant="changes" /> : null}
-      {!changesLoading && !changesError && compareFrom && !diffs.length ? <Typography color="textSecondary" role="status" variant="body2">{t('review.changes.noChangesInRange')}</Typography> : null}
-      {(!changesLoading || diffs.length) && (!changesError || diffs.length) ? <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, ...diffsFade }}><DiffViewer threadActions={threadActions} pendingDrafts={pendingDrafts} lineComposer={lineComposer} discussionHeadSha={discussionHeadSha} discussions={discussions} discussionsIncomplete={discussionsIncomplete} onOpenDiscussion={onOpenDiscussion} reviewContext={!changesLoading && !changesError ? reviewContext : undefined} key={revision} revision={revision} showMissingSelection allowComments={allowComments} diffs={diffs} fileContent={fileResult.data?.content} fileLoading={fileResult.loading} fileSource={fileSource} onComment={onComment} onSelectFile={onSelectFile} onViewChange={onViewChange} selectedFile={selectedFile} selectedPosition={selectedPosition} suggestionActions={suggestionActions} view={fileView} /></Box> : null}
+      {!changesLoading && !changesError && compareFrom && !diffs.length ? <p className={`${text.body2} ${text.muted}`} role="status">{t('review.changes.noChangesInRange')}</p> : null}
+      {(!changesLoading || diffs.length) && (!changesError || diffs.length) ? <div className={diffsFade ? `${styles.diffs} ${diffsFade}` : styles.diffs}><DiffViewer threadActions={threadActions} pendingDrafts={pendingDrafts} lineComposer={lineComposer} discussionHeadSha={discussionHeadSha} discussions={discussions} discussionsIncomplete={discussionsIncomplete} onOpenDiscussion={onOpenDiscussion} reviewContext={!changesLoading && !changesError ? reviewContext : undefined} key={revision} revision={revision} showMissingSelection allowComments={allowComments} diffs={diffs} fileContent={fileResult.data?.content} fileLoading={fileResult.loading} fileSource={fileSource} onComment={onComment} onSelectFile={onSelectFile} onViewChange={onViewChange} selectedFile={selectedFile} selectedPosition={selectedPosition} suggestionActions={suggestionActions} view={fileView} /></div> : null}
       {fileResult.error ? <Alert tone="error">{t('review.changes.fileError', { message: fileResult.error.message })}</Alert> : null}
       </>}
-      </Stack>
-    </Stack>
+      </div>
+    </div>
     </DiffShownPlacesContext.Provider></DiffViewPrefsContext.Provider></DiffMaximizeContext.Provider>
   )
 }
@@ -121,7 +117,7 @@ function MoreCommitsEnd({ more, rootRef }: { more: MoreCommits; rootRef: React.R
     observer.observe(sentinel)
     return () => observer.disconnect()
   }, [auto, onLoad, rootRef])
-  return <Box ref={sentinelRef} sx={{ alignSelf: 'center', flexShrink: 0, px: 1 }}>{more.loading ? <Typography color="textSecondary" role="status" variant="caption">{t('review.changes.loadingCommits')}</Typography> : <Button onClick={onLoad}>{t('review.changes.nextCommits')}</Button>}</Box>
+  return <div className={styles.moreEnd} ref={sentinelRef}>{more.loading ? <span className={`${text.caption} ${text.muted}`} role="status">{t('review.changes.loadingCommits')}</span> : <Button onClick={onLoad}>{t('review.changes.nextCommits')}</Button>}</div>
 }
 
 /** The linked local clone as a comparison target, with the view that shows it. */
@@ -159,10 +155,6 @@ const GROW_REACH = 4
 const BOX_INSET = 12
 const GROW_PULL = 6
 const GROW_PULL_PRESSED = 10
-const GROW_EASE = 'cubic-bezier(0.2, 0, 0, 1)'
-// The outline of the range a button would give runs out from the range towards the end it reaches.
-const growRight = keyframes`from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) }`
-const growLeft = keyframes`from { clip-path: inset(0 0 0 100%) } to { clip-path: inset(0) }`
 
 // A box has no frame of its own: the tinted pieces behind the range say what is chosen. Under the pointer, a box
 // outside the range is tinted; a box inside a range of several commits is outlined as the piece a click would leave
@@ -533,11 +525,11 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
     const inBand = index >= start && index <= end
     const wanted = aimed !== null && !inBand && index >= aimed[0] && index <= aimed[1]
     const delay = wanted && aimFrom ? Math.max(0, (activeAim?.side === 'end' ? index - aimFrom[1] : aimFrom[0] - index) - 1) * 35 : 0
-    if (at.kind === 'rebased') return <Box key="rebased" ref={cellRef(index)} sx={{ alignSelf: 'center', flexShrink: 0, position: 'relative', zIndex: 2 }}><RebasedVersions active={rebased.some((version) => version.headCommitSha === versions.compareFrom)} items={rebased} more={versions.more} numberOf={(version) => versions.more ? null : versions.items.length - versions.items.indexOf(version)} onPick={(sha) => versions.onSelect(sha, null)} /></Box>
-    if (at.kind === 'more') return more ? <Box data-cell-index={index} key="more" ref={cellRef(index)} sx={{ alignSelf: 'center', flexShrink: 0, position: 'relative', zIndex: 2 }}><MoreCommitsEnd more={more} rootRef={scrollerRef} /></Box> : null
+    if (at.kind === 'rebased') return <div className={styles.aboveBand} key="rebased" ref={cellRef(index)}><RebasedVersions active={rebased.some((version) => version.headCommitSha === versions.compareFrom)} items={rebased} more={versions.more} numberOf={(version) => versions.more ? null : versions.items.length - versions.items.indexOf(version)} onPick={(sha) => versions.onSelect(sha, null)} /></div>
+    if (at.kind === 'more') return more ? <div className={styles.aboveBand} data-cell-index={index} key="more" ref={cellRef(index)}><MoreCommitsEnd more={more} rootRef={scrollerRef} /></div> : null
     if (at.kind === 'local') return local ? [
       // Apart from the commits: the working tree is not on GitLab.
-      <Divider flexItem key="local-divider" orientation="vertical" sx={{ my: 1.5 }} />,
+      <div aria-orientation="vertical" className={`${hairline('left')} ${styles.localDivider}`} key="local-divider" role="separator" />,
       range && index === range[0] && growStart ? growButton('start') : null,
       index === hovered && hoverStart ? growButton('start', 'hover') : null,
       <Tooltip describes key="local" content={t('review.changes.localHint')}><Pressable aria-pressed={showingLocal} className={`${styles.box} ${styles.local}`} data-cell-index={index} data-commit-item data-hovered={index === hovered || undefined} onMouseEnter={() => setHoverCell(index)} onClick={(event) => { if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} {...box(inBand, inBand ? (end > start ? 'outline' : 'none') : 'tint')} tabIndex={index === tabStop ? 0 : -1}><span className={styles.startIcon}><LaptopRoundedIcon fontSize="small" /></span>{t('review.changes.local')}{local.badge}</Pressable></Tooltip>,
@@ -575,46 +567,43 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
   const selectedTitle = selected ? commits.find((commit) => commit.id === selected)?.title : undefined
   const readOnlyNote = selected ? t('review.changes.commitNote') : showingLocal ? t(local?.scope === 'uncommitted' ? 'review.changes.localUncommittedNote' : typeof local?.scope === 'object' ? 'review.changes.localCommitNote' : local?.from ? 'review.changes.localRangeNote' : 'review.changes.localNote') : versions.compareFrom ? t('review.changes.rangeNote') : null
   const hasTags = ordered.some((commit) => commit.id !== head && versionLabel(commit.id))
-  return <Stack spacing={0.5}>
-    <Row spacing={0.5} sx={{ minWidth: 0 }}>
-      <Box aria-label={t('review.changes.compareTarget')} onKeyDown={moveFocus} ref={scrollerRef} role="toolbar" sx={{ flex: 1, minWidth: 0, overflowX: 'auto', overflowY: 'hidden', overscrollBehaviorX: 'contain' }}>
-        <Row onLostPointerCapture={() => endGesture(true)} onMouseLeave={() => setHoverCell(-1)} onPointerCancel={() => endGesture(false)} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => endGesture(true)} ref={rowRef} spacing={ROW_GAP / 8} sx={{ minHeight: 32, minWidth: 'max-content', pb: hasTags ? 2.5 : 0.5, position: 'relative', pt: 0.5, px: 2, touchAction: 'pan-x', userSelect: 'none' }}>
+  return <div className={styles.timeline}>
+    <Row className={styles.scrollLine} spacing={0.5}>
+      <div aria-label={t('review.changes.compareTarget')} className={styles.scroller} onKeyDown={moveFocus} ref={scrollerRef} role="toolbar">
+        <Row onLostPointerCapture={() => endGesture(true)} onMouseLeave={() => setHoverCell(-1)} onPointerCancel={() => endGesture(false)} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => endGesture(true)} className={hasTags ? `${styles.row} ${styles.withTags}` : styles.row} ref={rowRef} spacing={ROW_GAP / 8}>
           {/* One tinted piece per commit, 2px apart, each with the same corners, so even the whole MR reads as separate commits. */}
-          {shownBand && range ? pieces(shownBand).map((piece) => <Box aria-hidden key={piece.key} sx={{ bgcolor: 'surface.selected', borderRadius: 1, height: shownBand.height, left: piece.left, pointerEvents: 'none', position: 'absolute', top: shownBand.top, transition: preview ? 'none' : `left 160ms ${GROW_EASE}, width 160ms ${GROW_EASE}`, width: piece.width, zIndex: 1, '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }} />) : null}
-          {aimedBand ? <Box aria-hidden key={activeAim?.side} sx={{ animation: `${activeAim?.side === 'start' ? growLeft : growRight} 240ms ${GROW_EASE}`, borderRadius: 1, height: aimedBand.height, left: aimedBand.left, pointerEvents: 'none', position: 'absolute', top: aimedBand.top, width: aimedBand.width, zIndex: 1, ...frame({ color: 'primary.main' }), '@media (prefers-reduced-motion: reduce)': { animation: 'none', transition: 'none' } }} /> : null}
-          {loading && !ordered.length ? <Typography color="textSecondary" sx={{ px: 1 }} variant="caption">{t('review.changes.loadingCommits')}</Typography> : cells.map((_, index) => cell(index))}
+          {shownBand && range ? pieces(shownBand).map((piece) => <div aria-hidden className={preview ? `${styles.piece} ${styles.still}` : styles.piece} key={piece.key} style={{ height: shownBand.height, left: piece.left, top: shownBand.top, width: piece.width }} />) : null}
+          {aimedBand ? <div aria-hidden className={`${styles.aimed} ${activeAim?.side === 'start' ? styles.growLeft : styles.growRight} ${frame({ tone: 'primary' })}`} key={activeAim?.side} style={{ height: aimedBand.height, left: aimedBand.left, top: aimedBand.top, width: aimedBand.width }} /> : null}
+          {loading && !ordered.length ? <span className={`${text.caption} ${text.muted} ${styles.loading}`}>{t('review.changes.loadingCommits')}</span> : cells.map((_, index) => cell(index))}
         </Row>
-      </Box>
+      </div>
       {scrollable ? <Tooltip content={t('review.changes.scrollLeftTooltip')}><span><IconButton label={t('review.changes.scrollLeft')} disabled={!overflow.left} onClick={() => scrollBy(-1)}><ChevronLeftRoundedIcon /></IconButton></span></Tooltip> : null}
       {scrollable ? <Tooltip content={t('review.changes.scrollRightTooltip')}><span><IconButton label={t('review.changes.scrollRight')} disabled={!overflow.right} onClick={() => scrollBy(1)}><ChevronRightRoundedIcon /></IconButton></span></Tooltip> : null}
     </Row>
-    <Row spacing={1.5} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
+    <Row className={styles.statusLine} spacing={1.5}>
       <Pressable aria-pressed={whole} className={`${styles.box} ${styles.whole}`} onClick={() => { setAnchorSha(null); onSelect(null) }} {...box(false)}>{t('review.changes.wholeMr')}</Pressable>
-      <Typography color="textSecondary" variant="caption">
-        {selected ? t('review.changes.showingCommit') : t('review.changes.showing')} <Box component="span" sx={{ color: 'text.primary', fontFamily: 'code.fontFamily', verticalAlign: 'top' }}>{selected ? shortSha(selected) : status}</Box>
+      <span className={`${text.caption} ${text.muted}`}>
+        {selected ? t('review.changes.showingCommit') : t('review.changes.showing')} <span className={`${text.code} ${styles.showing}`}>{selected ? shortSha(selected) : status}</span>
         {/* The row shortens a long title; the commit shown has it in full here. */}
-        {selectedTitle ? <Box component="span" sx={{ color: 'text.primary', ml: 1 }}>{selectedTitle}</Box> : null}
-      </Typography>
+        {selectedTitle ? <span className={styles.selectedTitle}>{selectedTitle}</span> : null}
+      </span>
       {/* A view other than the whole MR cannot take comments: a short mark says so, and its tip (or a screen reader) has the whole note. */}
-      {readOnlyNote ? <Tooltip describes content={readOnlyNote}><Typography color="textSecondary" component="span" role="note" sx={{ alignItems: 'center', cursor: 'help', display: 'inline-flex', gap: 0.5 }} tabIndex={0} variant="caption"><VisibilityOutlinedIcon aria-hidden fontSize="small" />{t('review.changes.readOnly')}<Box component="span" sx={visuallyHiddenSx}>{readOnlyNote}</Box></Typography></Tooltip> : null}
-      {versions.error && !versions.items.length ? <Typography color="error" variant="caption">{t('review.versions.error', { message: versions.error.message })}</Typography> : null}
+      {readOnlyNote ? <Tooltip describes content={readOnlyNote}><span className={`${text.caption} ${text.muted} ${styles.readOnly}`} role="note" tabIndex={0}><VisibilityOutlinedIcon aria-hidden fontSize="small" />{t('review.changes.readOnly')}<span className={styles.visuallyHidden}>{readOnlyNote}</span></span></Tooltip> : null}
+      {versions.error && !versions.items.length ? <span className={`${text.caption} ${text.error}`}>{t('review.versions.error', { message: versions.error.message })}</span> : null}
     </Row>
-  </Stack>
+  </div>
 }
-
-/** Read by screen readers only. */
-const visuallyHiddenSx = { clip: 'rect(0 0 0 0)', height: '1px', overflow: 'hidden', position: 'absolute', whiteSpace: 'nowrap', width: '1px' } as const
 
 /** One commit on the row; it renders again only when its own state changes, so a long row stays quick under the pointer. */
 const CommitCell = memo(function CommitCell({ commit, delay, hover, hovered, inBand, index, marked, onHover, onPick, onRegister, onTag, tabbable, tag }: { commit: Commit; delay: number; hover: 'tint' | 'outline' | 'none'; hovered: boolean; inBand: boolean; index: number; marked: boolean; onHover: (index: number) => void; onPick: (commit: Commit, element: HTMLElement) => void; onRegister: (index: number, element: HTMLElement | null) => void; onTag: (index: number) => void; tabbable: boolean; tag?: string }) {
   const t = useT()
   const cellRef = useCallback((element: HTMLElement | null) => onRegister(index, element), [index, onRegister])
   const time = commit.committedAt || commit.createdAt
-  return <Box style={{ '--box-delay': `${delay}ms` } as CSSProperties} sx={{ alignSelf: 'center', flexShrink: 0, position: 'relative' }}>
+  return <div className={styles.cell} style={{ '--box-delay': `${delay}ms` } as CSSProperties}>
     {/* Above the row like the arrows' tips, and a little late, so passing over the row does not cover the tabs above. */}
-    <Tooltip describes delay="slow" side="top" content={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time)}`}><Pressable aria-pressed={inBand} className={`${styles.box} ${styles.commit}`} data-cell-index={index} data-commit-item data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} {...box(marked, hover)} tabIndex={tabbable ? 0 : -1}><Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{commit.title}</Box></Pressable></Tooltip>
+    <Tooltip describes delay="slow" side="top" content={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time)}`}><Pressable aria-pressed={inBand} className={`${styles.box} ${styles.commit}`} data-cell-index={index} data-commit-item data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} {...box(marked, hover)} tabIndex={tabbable ? 0 : -1}><span className={`${text.truncate} ${styles.commitTitle}`}>{commit.title}</span></Pressable></Tooltip>
     {tag ? <Tooltip content={t('review.changes.versionFrom', { version: tag })}><Pressable className={styles.tag} data-version-tag onClick={() => onTag(index)}>{tag}</Pressable></Tooltip> : null}
-  </Box>
+  </div>
 })
 
 /** Versions whose head is not on the row (pushed before a rebase), as a start for the range. */

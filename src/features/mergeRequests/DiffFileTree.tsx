@@ -4,11 +4,10 @@ import DoneRoundedIcon from '../../ui/icons/DoneRounded'
 import ExpandMoreRoundedIcon from '../../ui/icons/ExpandMoreRounded'
 import FolderOutlinedIcon from '../../ui/icons/FolderOutlined'
 import MarkChatUnreadOutlinedIcon from '../../ui/icons/MarkChatUnreadOutlined'
-import Box from '@mui/material/Box'
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
 import styles from './DiffFileTree.module.css'
-import Typography from '@mui/material/Typography'
+import text from './text.module.css'
 import { memo, useCallback, useMemo, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 
@@ -60,9 +59,9 @@ export const DiffFileTree = memo(function DiffFileTree({ displayedPath, entries,
 const FolderRow = memo(function FolderRow({ indent, name, onToggle, open, path }: { indent: number; name: string; onToggle: (path: string) => void; open: boolean; path: string }) {
   const t = useT()
   return <div style={indentStyle(indent)}><PathTooltip path={path}><Pressable aria-expanded={open} aria-label={t('review.fileTree.folder', { path })} className={`${navItem} ${styles.folder}`} onClick={() => onToggle(path)}>
-    <Box component="span" sx={{ alignItems: 'center', color: 'text.secondary', display: 'flex' }}>{open ? <ExpandMoreRoundedIcon fontSize="inherit" /> : <ChevronRightRoundedIcon fontSize="inherit" />}</Box>
-    <FolderOutlinedIcon fontSize="inherit" sx={{ color: 'text.secondary' }} />
-    <Typography color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} variant="body2">{name}</Typography>
+    <span className={styles.chevron}>{open ? <ExpandMoreRoundedIcon fontSize="inherit" /> : <ChevronRightRoundedIcon fontSize="inherit" />}</span>
+    <FolderOutlinedIcon className={text.muted} fontSize="inherit" />
+    <span className={`${text.body2} ${text.muted} ${text.truncate} ${styles.name}`}>{name}</span>
   </Pressable></PathTooltip></div>
 })
 
@@ -86,7 +85,7 @@ const FileTreeRow = memo(function FileTreeRow({ diff, fileMark, indent, lines, n
   const t = useT()
   return <div style={indentStyle(indent)}><PathTooltip notes={fileRowNotes(threads, reviewed)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-current={selected || undefined} aria-label={fileRowLabel(path, threads, reviewed, lines)} className={`${navItem} ${styles.file}`} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}>
     {fileMark(diff)}
-    <Typography noWrap sx={{ flex: 1, fontWeight: selected ? 600 : 400, minWidth: 0 }} variant="body2">{name}</Typography>
+    <span className={`${text.body2} ${text.truncate} ${styles.name}${selected ? ` ${text.bold}` : ''}`}>{name}</span>
     {lines ? <LineCounts {...lines} /> : null}
     <FileThreadMark count={threads} />
     {reviewed ? <DoneRoundedIcon aria-label={t('review.fileTree.reviewed')} color="success" fontSize="small" /> : null}
@@ -96,9 +95,9 @@ const FileTreeRow = memo(function FileTreeRow({ diff, fileMark, indent, lines, n
 /** Threads on a file; unresolved ones get their own icon, so the state does not rest on colour alone. The row's tooltip says what the mark means. */
 export function FileThreadMark({ count }: { count?: FileThreadCount }) {
   if (!count?.total) return null
-  return <Box aria-label={threadLabel(count)} component="span" data-unresolved={count.unresolved > 0 ? 'true' : undefined} role="img" sx={{ alignItems: 'center', color: count.unresolved ? 'warning.main' : 'text.secondary', display: 'inline-flex', flexShrink: 0, gap: 0.25, typography: 'caption' }}>
+  return <span aria-label={threadLabel(count)} className={`${text.caption} ${count.unresolved ? text.warning : text.muted} ${styles.threadMark}`} data-unresolved={count.unresolved > 0 ? 'true' : undefined} role="img">
     {count.unresolved ? <MarkChatUnreadOutlinedIcon fontSize="inherit" /> : <ChatBubbleOutlineRoundedIcon fontSize="inherit" />}
     {/* The number is drawn from `data-count`; the label above says it, so a row's name is not given a stray digit. */}
-    <Box component="span" data-count={count.unresolved || count.total} sx={{ '&::before': { content: 'attr(data-count)' } }} />
-  </Box>
+    <span className={styles.count} data-count={count.unresolved || count.total} />
+  </span>
 }

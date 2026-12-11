@@ -1,13 +1,12 @@
 import { Alert } from '../../ui/Alert'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { TextLink } from '../../ui/TextLink'
+import { hairline } from '../../ui/lines'
 import place from '../../ui/place.module.css'
 import styles from './LineHistoryView.module.css'
-import Stack from '@mui/material/Stack'
+import text from './text.module.css'
 import { Field } from '../../ui/Field'
 import { Input } from '../../ui/Input'
-import Typography from '@mui/material/Typography'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useT } from '../../i18n/useT'
@@ -15,7 +14,6 @@ import { formatAbsoluteTime, shortSha } from '../../lib/format'
 import { useMarkdownLinks } from '../../components/markdownLinksContext'
 import { commitUrl, normalizeGitLabError, openGitLabUrl, queryGitLab } from '../../lib/gitlab'
 import type { BlameQuery, CommitDiffQuery, CommitMergeRequestsQuery, GitLabQuery, GitLabQueryData } from '../../types/gitlab'
-import { hairline } from '../../components/hairline'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import type { ParsedLine } from './diffParser'
 import { historyStep, isFollowedLine, MAX_HISTORY_LINES, type HistoryCursor, type HistoryFetchers, type HistoryStep, type HistoryStop } from './lineHistory'
@@ -139,14 +137,14 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
     startFieldRef.current?.select()
   }
 
-  return <Box aria-label={t('review.history.label', { path: start.path })} role="region" sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-    <Row spacing={1} useFlexGap sx={{ ...hairline('bottom'), flexWrap: 'wrap', px: 1.5, py: 1 }}>
-      <Stack sx={{ minWidth: 0, mr: 'auto' }}>
-        <Typography sx={{ fontWeight: 600 }} variant="body2">{t('review.history.title', { start: String(start.range.start), end: String(start.range.end) })}</Typography>
-        <Typography color={fromStart ? 'textSecondary' : 'primary'} sx={{ overflowWrap: 'anywhere' }} variant="caption">
+  return <div aria-label={t('review.history.label', { path: start.path })} className={styles.view} role="region">
+    <Row className={`${hairline('bottom')} ${styles.header}`} spacing={1} useFlexGap>
+      <div className={styles.heading}>
+        <p className={styles.strong}>{t('review.history.title', { start: String(start.range.start), end: String(start.range.end) })}</p>
+        <span className={`${text.caption} ${fromStart ? text.muted : text.primary} ${text.breakAnywhere}`}>
           {fromStart ? t('review.history.base.start', { path: start.path }) : t('review.history.base.commit', { path: base.cursor.path, sha: shortSha(base.cursor.sha) })}
-        </Typography>
-      </Stack>
+        </span>
+      </div>
       <Row component="form" spacing={1} onSubmit={(event) => {
         event.preventDefault()
         if (!draftValid) return
@@ -165,45 +163,46 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
       </Row>
       <Button onClick={onClose} kind="secondary">{closeLabel ?? t('review.history.close')}</Button>
     </Row>
-    <Stack direction={{ xs: 'column', md: 'row' }} sx={{ minHeight: 0 }}>
-      <Box ref={listRef} aria-label={t('review.history.steps')} role="list" sx={{ ...hairline('right'), flexShrink: 0, width: { xs: '100%', md: 280 } }}>
+    <div className={styles.body}>
+      <div aria-label={t('review.history.steps')} className={`${hairline('right')} ${styles.steps}`} ref={listRef} role="list">
         {history.steps.map((item, index) => {
           const moved = index > 0 && (item.range.start !== history.steps[index - 1].before?.start || item.range.end !== history.steps[index - 1].before?.end)
           const changedRange = index === 0 ? item.range.start !== start.range.start || item.range.end !== start.range.end : moved
-          return <Box key={`${item.commit.commitId}:${index}`} role="listitem">
-            <Box
+          return <div key={`${item.commit.commitId}:${index}`} role="listitem">
+            <button
               aria-current={index === selectedIndex ? 'true' : undefined}
-              component="button"
+              className={stepClass}
               data-step={index}
               onClick={() => setSelected(index)}
               onKeyDown={(event: React.KeyboardEvent) => moveSelection(event, index)}
-              sx={{ bgcolor: index === selectedIndex ? 'action.selected' : 'transparent', border: 0, ...hairline('bottom'), color: 'text.primary', cursor: 'pointer', display: 'block', font: 'inherit', px: 1.5, py: 1, textAlign: 'left', width: '100%', '&:hover': { bgcolor: 'action.hover' } }}
               type="button"
             >
-              <Typography noWrap sx={{ fontWeight: 600 }} variant="body2">{item.commit.title || t('review.blame.noMessage')}</Typography>
-              <Typography color="textSecondary" component="div" noWrap variant="caption"><Box component="span" sx={{ fontFamily: 'code.fontFamily' }}>{shortSha(item.commit.commitId)}</Box> · {item.commit.authorName || t('review.blame.unknownAuthor')} · {item.commit.committedAt ? formatAbsoluteTime(item.commit.committedAt) : t('review.blame.unknownTime')}</Typography>
-              {changedRange ? <Typography color="primary" component="div" variant="caption">{t('review.history.rangeAt', { start: String(item.range.start), end: String(item.range.end) })}</Typography> : null}
-            </Box>
-          </Box>
+              <p className={`${styles.strong} ${text.truncate}`}>{item.commit.title || t('review.blame.noMessage')}</p>
+              <div className={`${text.caption} ${text.muted} ${text.truncate}`}><span className={text.code}>{shortSha(item.commit.commitId)}</span> · {item.commit.authorName || t('review.blame.unknownAuthor')} · {item.commit.committedAt ? formatAbsoluteTime(item.commit.committedAt) : t('review.blame.unknownTime')}</div>
+              {changedRange ? <div className={`${text.caption} ${text.primary}`}>{t('review.history.rangeAt', { start: String(item.range.start), end: String(item.range.end) })}</div> : null}
+            </button>
+          </div>
         })}
-        <Stack spacing={1} sx={{ px: 1.5, py: 1 }}>
-          {history.loading ? <Typography color="textSecondary" role="status" variant="caption">{t('review.history.loading')}</Typography> : null}
+        <div className={styles.stepsEnd}>
+          {history.loading ? <span className={`${text.caption} ${text.muted}`} role="status">{t('review.history.loading')}</span> : null}
           {history.error ? <Alert action={<Button kind="neutral" onClick={history.retry}>{t('review.history.retry')}</Button>} tone="warning">{t('review.history.error', { message: history.error })}</Alert> : null}
-          {history.stop ? <Typography color="textSecondary" role="status" variant="caption">{t(`review.history.stop.${history.stop}`)}</Typography> : null}
+          {history.stop ? <span className={`${text.caption} ${text.muted}`} role="status">{t(`review.history.stop.${history.stop}`)}</span> : null}
           {history.stop === 'tooWide' && history.pending ? <Button onClick={() => editRangeFrom(history.pending!, history.steps.length)} kind="secondary" className={place.alignStart}>{t('review.history.narrow', { start: String(history.pending.range.start), end: String(history.pending.range.end) })}</Button> : null}
           {history.canLoadMore && history.steps.length ? <Button onClick={() => {
             // The first step asked for is shown as soon as it arrives.
             setSelected(history.steps.length)
             history.loadMore()
           }} kind="secondary" className={place.alignStart}>{t('review.history.older')}</Button> : null}
-        </Stack>
-      </Box>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
+        </div>
+      </div>
+      <div className={styles.detail}>
         {step ? <StepDetail onEditRange={() => editRangeFrom({ path: step.path, range: step.range, sha: step.commit.commitId }, selectedIndex)} projectId={projectId} projectUrl={projectUrl} sessionId={sessionId} step={step} /> : null}
-      </Box>
-    </Stack>
-  </Box>
+      </div>
+    </div>
+  </div>
 }
+
+const stepClass = `${hairline('bottom')} ${styles.step}`
 
 function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { onEditRange: () => void; projectId: string; projectUrl?: string; sessionId: string; step: HistoryStep }) {
   const t = useT()
@@ -216,50 +215,35 @@ function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { o
     setOpenError(null)
     void openGitLabUrl(sessionId, url).catch((error: unknown) => setOpenError(error instanceof Error ? error.message : t('review.blame.openError')))
   }
-  return <Stack spacing={1} sx={{ p: 1.5 }}>
-    <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }} variant="body2">{step.commit.title || t('review.blame.noMessage')}</Typography>
-    <Typography color="textSecondary" variant="caption"><Box component="span" sx={{ fontFamily: 'code.fontFamily' }}>{shortSha(step.commit.commitId)}</Box> · {step.commit.authorName || t('review.blame.unknownAuthor')} · {step.commit.committedAt ? formatAbsoluteTime(step.commit.committedAt) : t('review.blame.unknownTime')}</Typography>
-    <Typography color="textSecondary" sx={{ fontFamily: 'code.fontFamily', overflowWrap: 'anywhere' }} variant="caption">{t('review.history.where', { path: step.path, start: String(step.range.start), end: String(step.range.end) })}</Typography>
-    <Row spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+  return <div className={styles.stepDetail}>
+    <p className={`${styles.strong} ${text.breakAnywhere}`}>{step.commit.title || t('review.blame.noMessage')}</p>
+    <span className={`${text.caption} ${text.muted}`}><span className={text.code}>{shortSha(step.commit.commitId)}</span> · {step.commit.authorName || t('review.blame.unknownAuthor')} · {step.commit.committedAt ? formatAbsoluteTime(step.commit.committedAt) : t('review.blame.unknownTime')}</span>
+    <span className={`${text.caption} ${text.muted} ${text.code} ${text.breakAnywhere}`}>{t('review.history.where', { path: step.path, start: String(step.range.start), end: String(step.range.end) })}</span>
+    <Row className={styles.actions} spacing={1} useFlexGap>
       {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, step.commit.commitId); if (openInApp) openInApp(url); else open(url) }} kind="secondary">{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
       <Button onClick={onEditRange}>{t('review.history.editRange')}</Button>
     </Row>
-    {related.data?.length ? <Stack sx={{ alignItems: 'flex-start' }}>
-      <Typography color="textSecondary" variant="caption">{t('review.blame.relatedMrs')}</Typography>
+    {related.data?.length ? <div className={styles.related}>
+      <span className={`${text.caption} ${text.muted}`}>{t('review.blame.relatedMrs')}</span>
       {related.data.map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)}>!{mr.iid} {mr.title}</TextLink>)}
-    </Stack> : null}
+    </div> : null}
     {openError ? <Alert tone="warning">{openError}</Alert> : null}
-    {step.segments.length ? null : <Typography color="textSecondary" variant="body2">{t('review.history.noSegments')}</Typography>}
+    {step.segments.length ? null : <p className={`${text.body2} ${text.muted}`}>{t('review.history.noSegments')}</p>}
     {step.segments.map((segment, index) => <StepSegment key={index} lines={segment} step={step} />)}
-  </Stack>
+  </div>
 }
 
 /** One hunk part in the diff viewer's code style; the followed lines carry the accent bar. */
 function StepSegment({ lines, step }: { lines: ParsedLine[]; step: HistoryStep }) {
   const t = useT()
-  return <Box aria-label={t('review.history.change')} component="figure" role="group" sx={{ borderRadius: 1, m: 0, overflow: 'hidden', ...hairline(['top', 'right', 'bottom', 'left']) }}>
-    {lines.map((line, index) => <Box
-      data-followed={isFollowedLine(line, step) ? 'true' : undefined}
-      data-kind={line.kind}
-      key={`${line.oldLine ?? ''}:${line.newLine ?? ''}:${index}`}
-      sx={(theme) => ({
-        color: 'text.primary',
-        display: 'grid',
-        fontFamily: 'code.fontFamily',
-        fontSize: 'code.fontSize',
-        gridTemplateColumns: '44px 44px 16px minmax(0, 1fr)',
-        lineHeight: '20px',
-        overflowWrap: 'anywhere',
-        whiteSpace: 'pre-wrap',
-        '&[data-kind="add"]': { bgcolor: theme.palette.diff?.addedBackground, '& .history-prefix': { color: theme.palette.diff?.addedText } },
-        '&[data-kind="remove"]': { bgcolor: theme.palette.diff?.deletedBackground, '& .history-prefix': { color: theme.palette.diff?.deletedText } },
-        '&[data-followed="true"]': { boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}` },
-      })}
-    >
-      <Box component="span" sx={{ color: 'text.secondary', px: 0.5, textAlign: 'right', userSelect: 'none' }}>{line.oldLine ?? ''}</Box>
-      <Box component="span" sx={{ color: 'text.secondary', px: 0.5, textAlign: 'right', userSelect: 'none' }}>{line.newLine ?? ''}</Box>
-      <Box aria-hidden className="history-prefix" component="span">{line.prefix}</Box>
-      <Box component="span" sx={{ pr: 1 }}>{line.text}</Box>
-    </Box>)}
-  </Box>
+  return <figure aria-label={t('review.history.change')} className={segmentClass} role="group">
+    {lines.map((line, index) => <div className={styles.segmentLine} data-followed={isFollowedLine(line, step) ? 'true' : undefined} data-kind={line.kind} key={`${line.oldLine ?? ''}:${line.newLine ?? ''}:${index}`}>
+      <span className={styles.lineNumber}>{line.oldLine ?? ''}</span>
+      <span className={styles.lineNumber}>{line.newLine ?? ''}</span>
+      <span aria-hidden className={styles.prefix}>{line.prefix}</span>
+      <span className={styles.lineText}>{line.text}</span>
+    </div>)}
+  </figure>
 }
+
+const segmentClass = `${hairline(['top', 'right', 'bottom', 'left'])} ${styles.segment}`

@@ -1,25 +1,25 @@
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Typography from '@mui/material/Typography'
-import { type Theme } from '@mui/material/styles'
+import { hairline } from '../../ui/lines'
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { hairline } from '../../components/hairline'
 import { MockMarkdown } from '../../components/mock/MockMarkdown'
-import { Row } from '../../components/Row'
 import { useT } from '../../i18n/useT'
 import { isHtmlFilePath } from '../../lib/htmlFiles'
 import { isMarkdownFilePath } from '../../lib/markdownFiles'
 import { highlightLines } from '../../lib/syntaxHighlight'
 import { BlameCell } from './BlamePanel'
-import { blameCellStyles } from './blameLines'
+import blameStyles from './blameLines.module.css'
 import { ChangeMarker } from './ChangeMarker'
+import markerStyles from './ChangeMarker.module.css'
 import { DiffScrollbar } from './DiffScrollbar'
-import { changeMarkerStyles } from './changeMarkerStyles'
 import { PageControls } from './DiffPageControls'
 import { splitFileLines, type ParsedLine } from './diffParser'
-import { FILE_PAGE_SIZE, firstVisibleFileLine, renderCode, scrollNearestBy, syntaxStyles } from './diffShared'
-import { foldStyles, foldSummary, foldToggle } from './LineFold'
+import { FILE_PAGE_SIZE, firstVisibleFileLine, renderCode, scrollNearestBy } from './diffShared'
+import shared from './diffShared.module.css'
+import styles from './FullFileView.module.css'
+import { foldSummary, foldToggle } from './LineFold'
+import foldStyles from './LineFold.module.css'
+import text from './text.module.css'
 import { foldRanges, useLineFolds } from './lineFolds'
 import { annotateFullFile, filePageStart, type FullFileDiffAnnotations, type RemovedFileLines } from './fullFileAnnotations'
 
@@ -29,15 +29,13 @@ const NO_FILE_ANNOTATIONS: FullFileDiffAnnotations = { addedLines: new Set(), co
 function RemovedFullFileLines({ blameEnabled = false, item }: { blameEnabled?: boolean; item: RemovedFileLines }) {
   const t = useT()
   const label = item.oldStart === item.oldEnd ? String(item.oldStart) : t('review.lineRange', { start: String(item.oldStart), end: String(item.oldEnd) })
-  const deletion = <Box aria-label={t('review.fullFile.removedLines', { lines: label })} data-file-anchor={item.anchorLine} data-testid="file-deletion" sx={(theme) => ({
-    bgcolor: theme.palette.diff?.deletedBackground, ...hairline('left', { color: 'error.main', width: 3 }), flex: 1, minWidth: 0, my: 0.5, px: 1.5, py: 0.5,
-  })}>
+  const deletion = <div aria-label={t('review.fullFile.removedLines', { lines: label })} className={deletionClass} data-file-anchor={item.anchorLine} data-testid="file-deletion">
     <ChangeMarker firstLine={item.oldStart} kind="remove" lastLine={item.oldEnd} title={t('review.fullFile.removedTitle', { lines: label })} />
-    <Typography component="pre" sx={{ fontFamily: 'code.fontFamily', fontSize: 'code.fontSize', m: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{item.text}</Typography>
-  </Box>
+    <pre className={styles.removedCode}>{item.text}</pre>
+  </div>
   // Keep the blame and line-number gutters continuous so removed code lines up with the file's code column.
   return blameEnabled
-    ? <Row align="stretch"><span className="blame-cell" /><Box sx={{ ...hairline('right'), flex: `0 0 ${LINE_NUMBER_WIDTH}px` }} />{deletion}</Row>
+    ? <div className={styles.removedRow}><span className="blame-cell" /><div className={numberRoomClass} />{deletion}</div>
     : deletion
 }
 
@@ -46,30 +44,15 @@ function RemovedFullFileLines({ blameEnabled = false, item }: { blameEnabled?: b
  * The frame also keeps the app's CSP, so remote images, stylesheets and scripts are not loaded.
  */
 function HtmlPreview({ content, title }: { content: string; title: string }) {
-  return <Box component="iframe" sandbox="" srcDoc={content} title={title} sx={{ bgcolor: 'common.white', border: 0, display: 'block', height: '70vh', width: '100%' }} />
+  return <iframe className={styles.html} sandbox="" srcDoc={content} title={title} />
 }
 
-/**
- * Long lines kept on one line: the rows take the width of the longest one and scroll sideways, with the line
- * numbers and Blame staying in view, and removed lines staying as wide as the view. The bar at the bottom edge scrolls them.
- */
-const unwrappedFileStyles = {
-  containerType: 'inline-size',
-  overflowX: 'auto',
-  scrollbarWidth: 'none',
-  '& .file-rows': { minWidth: '100%', width: 'max-content' },
-  '& .file-code': { flex: '1 0 auto', overflowWrap: 'normal', whiteSpace: 'pre' },
-  '& .blame-cell': { left: 0, position: 'sticky', zIndex: 1 },
-  // Beside Blame, the numbers stay just right of it.
-  '& .file-number': { bgcolor: 'background.paper', left: 'var(--file-number-left, 0px)', position: 'sticky', zIndex: 1 },
-  '& [data-testid="file-deletion"]': { boxSizing: 'border-box', left: 0, position: 'sticky', width: '100cqw' },
-} as const
-
-/** The width of a Blame cell, which the line numbers stay beside while the code scrolls sideways. */
-const BLAME_CELL_WIDTH = 132
-
+const deletionClass = `${hairline('left', { tone: 'error', width: 3 })} ${styles.deletion}`
+const numberRoomClass = `${hairline('right')} ${styles.numberRoom}`
 /** The line number, then the fold toggle. */
-const LINE_NUMBER_WIDTH = 68
+const numberClass = `${hairline('right')} file-number ${styles.number}`
+const codeClass = `file-code ${styles.code}`
+const messageClass = `${text.body2} ${text.muted} ${styles.message}`
 
 export function FullFileView({ blameEnabled = false, content, diffLines, language, loading, onShowSourceChange, path, showSource: chosenSource, targetLine, targetTop, wrap = true }: { blameEnabled?: boolean; /** Whether a Markdown or HTML file shows its source, when the choice is held by the caller. */ showSource?: boolean; onShowSourceChange?: (source: boolean) => void; content?: string | null; diffLines?: ParsedLine[]; language: string | null; loading: boolean; path?: string | null; targetLine?: number; /** Where on screen `targetLine` is put, as it was in the view switched from; centred without it. */ targetTop?: number; /** Long lines wrap; otherwise the code scrolls sideways under the line numbers, as in the diff. */ wrap?: boolean }) {
   const t = useT()
@@ -152,43 +135,34 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
     setShowSource(!showSource)
   }
 
-  if (loading) return <Typography color="textSecondary" sx={{ p: 2 }} variant="body2">{t('review.fullFile.loading')}</Typography>
-  if (content === null || content === undefined) return <Typography color="textSecondary" sx={{ p: 2 }} variant="body2">{t('review.fullFile.notLoaded')}</Typography>
+  if (loading) return <p className={messageClass}>{t('review.fullFile.loading')}</p>
+  if (content === null || content === undefined) return <p className={messageClass}>{t('review.fullFile.notLoaded')}</p>
 
-  return <Box ref={rootRef} sx={blameEnabled ? (theme: Theme) => blameCellStyles(theme) : undefined}>
-    {renderable ? <Box sx={{ ...hairline('bottom'), px: 1, py: 0.5 }}>
+  return <div className={blameEnabled ? blameStyles.blame : undefined} ref={rootRef}>
+    {renderable ? <div className={`${hairline('bottom')} ${styles.toolbar}`}>
       <Button aria-label={html ? (showSource ? t('review.fullFile.renderHtml') : t('review.fullFile.showHtmlSource')) : showSource ? t('review.fullFile.renderMarkdown') : t('review.fullFile.showMarkdownSource')} onClick={toggleSource} kind="secondary">{showSource ? t(html ? 'review.fullFile.html' : 'review.fullFile.markdown') : t('review.fullFile.source')}</Button>
-    </Box> : null}
-    {annotations && !annotations.consistent ? <Typography color="warning.main" role="status" sx={{ px: 1.5, py: 1 }} variant="caption">{t('review.fullFile.inconsistent')}</Typography> : null}
-    {!content ? <Typography color="textSecondary" sx={{ p: 2 }} variant="body2">{t('review.fullFile.empty')}</Typography>
+    </div> : null}
+    {annotations && !annotations.consistent ? <span className={`${text.caption} ${text.warning} ${styles.notice}`} role="status">{t('review.fullFile.inconsistent')}</span> : null}
+    {!content ? <p className={messageClass}>{t('review.fullFile.empty')}</p>
       : html && !showSource ? <HtmlPreview content={content} title={t('review.fullFile.htmlPreview')} />
-      : markdown && !showSource ? <Box aria-label={t('review.fullFile.markdownPreview')} sx={(theme) => ({
-          minWidth: 0, pl: 4, pr: 2, py: 1.5,
-          '& [data-review-change="add"]': { backgroundColor: theme.palette.diff?.addedBackground, boxShadow: `inset 3px 0 0 ${theme.palette.success.main}`, borderRadius: 1, px: 0.5 },
-          '& [data-review-deleted="true"]': { backgroundColor: theme.palette.diff?.deletedBackground, ...hairline('left', { color: 'error.main', width: 3 }), my: 1, px: 1.5, py: 1 },
-          '& [data-review-marker="remove"]': changeMarkerStyles(theme, 'remove'),
-          '& [data-review-deleted="true"] pre': { fontFamily: 'code.fontFamily', fontSize: 'code.fontSize', mb: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' },
-        })}><MockMarkdown body={content} renderBlame={blameEnabled ? (line) => <BlameCell line={line} side="new" /> : undefined} review={changeMarkers ?? NO_FILE_ANNOTATIONS} size="body1" /></Box>
+      : markdown && !showSource ? <div aria-label={t('review.fullFile.markdownPreview')} className={`${styles.markdown} ${markerStyles.reviewMarkers}`}><MockMarkdown body={content} renderBlame={blameEnabled ? (line) => <BlameCell line={line} side="new" /> : undefined} review={changeMarkers ?? NO_FILE_ANNOTATIONS} size="body1" /></div>
         : <>
           <PageControls offset={offset} pageSize={FILE_PAGE_SIZE} total={lines.length} onNext={nextPage} onPrevious={previousPage} />
-          <Box data-testid="file-lines" ref={linesRef} sx={(theme) => ({ ...syntaxStyles(theme), ...foldStyles(theme, '2px'), py: 0.5, ...(wrap ? {} : { ...unwrappedFileStyles, '--file-number-left': `${blameEnabled ? BLAME_CELL_WIDTH : 0}px`, '& [data-change="add"] .file-number': { backgroundImage: `linear-gradient(${theme.palette.diff?.addedBackground}, ${theme.palette.diff?.addedBackground})` } }) })}><Box className="file-rows">{visibleLines.map((line, index) => {
+          <div className={[shared.syntax, foldStyles.folds, styles.lines, !wrap && styles.unwrapped, !wrap && blameEnabled && styles.besideBlame].filter(Boolean).join(' ')} data-testid="file-lines" ref={linesRef}><div className="file-rows">{visibleLines.map((line, index) => {
             const fileLine = offset + index + 1
             if (folds.hidden.has(fileLine - 1)) return null
             const additions = changeMarkers?.addedLines.has(fileLine)
             return <Fragment key={fileLine}>
               {(changeMarkers?.removedByAnchor.get(fileLine) ?? []).map((item, removedIndex) => <RemovedFullFileLines blameEnabled={blameEnabled} item={item} key={`${item.oldStart}:${removedIndex}`} />)}
-              <Row data-change={additions ? 'add' : undefined} data-file-line={fileLine} data-testid="file-line" align="stretch" sx={(theme) => ({
-                backgroundColor: additions ? theme.palette.diff?.addedBackground : undefined,
-                boxShadow: additions ? `inset 3px 0 0 ${theme.palette.success.main}` : undefined, minHeight: 20,
-              })}>{blameEnabled ? <BlameCell line={fileLine} side="new" /> : null}<Typography className="file-number" color="textSecondary" sx={{ ...hairline('right'), flex: `0 0 ${LINE_NUMBER_WIDTH}px`, pl: 1, position: 'relative', pr: '20px', textAlign: 'right', userSelect: 'none' }} variant="code">{fileLine}{foldToggle(fileLine - 1, folds)}</Typography><Typography className="file-code" component="span" sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', px: 1, whiteSpace: 'pre-wrap' }} variant="code">{renderCode(visibleTokens[index] ?? [{ text: line }], '')}{foldSummary(fileLine - 1, folds)}</Typography></Row>
+              <div className={styles.line} data-change={additions ? 'add' : undefined} data-file-line={fileLine} data-testid="file-line">{blameEnabled ? <BlameCell line={fileLine} side="new" /> : null}<span className={numberClass}>{fileLine}{foldToggle(fileLine - 1, folds)}</span><span className={codeClass}>{renderCode(visibleTokens[index] ?? [{ text: line }], '')}{foldSummary(fileLine - 1, folds)}</span></div>
             </Fragment>
           })}
           {offset + visibleLines.length >= lines.length ? (changeMarkers?.removedByAnchor.get(lines.length + 1) ?? []).map((item, index) => <RemovedFullFileLines blameEnabled={blameEnabled} item={item} key={`last:${item.oldStart}:${index}`} />) : null}
-          </Box></Box>
+          </div></div>
           {wrap ? null : <DiffScrollbar content={`${offset}:${contentKey.length}:${blameEnabled}`} target={linesRef} />}
           <PageControls offset={offset} pageSize={FILE_PAGE_SIZE} total={lines.length} onNext={() => turnPageFromBottom(nextPage)} onPrevious={() => turnPageFromBottom(previousPage)} />
         </>}
-  </Box>
+  </div>
 }
 
 /** The whole-file line, or the rendered block holding it, closest to `line`. */

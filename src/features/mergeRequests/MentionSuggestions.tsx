@@ -1,6 +1,3 @@
-import Box from '@mui/material/Box'
-import Paper from '@mui/material/Paper'
-import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useState } from 'react'
 
 import type { GitLabUser, UsersQuery } from '../../types/gitlab'
@@ -8,6 +5,8 @@ import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { useT } from '../../i18n/useT'
 import { matchesMention } from './matchesMention'
+import styles from './MentionSuggestions.module.css'
+import text from './text.module.css'
 
 export function MentionSuggestions({ id, onSelect, onUsersChange, optionId, participants, search, selectedIndex }: { id: string; onSelect: (user: GitLabUser) => void; onUsersChange: (users: GitLabUser[]) => void; optionId: (index: number) => string; participants: GitLabUser[]; search: string; selectedIndex: number }) {
   const t = useT()
@@ -40,25 +39,24 @@ export function MentionSuggestions({ id, onSelect, onUsersChange, optionId, part
   const searching = searchesServer && (!searched || result.loading)
   if (!users.length && !searchesServer) return null
   return (
-    <Paper elevation={4} sx={{ maxHeight: 240, maxWidth: 360, minWidth: 240, overflowY: 'auto', p: 0.5 }}>
-      {!users.length && searching ? <Typography color="textSecondary" role="status" sx={{ display: 'block', p: 1 }} variant="caption">{t('review.mention.searching')}</Typography> : null}
-      {!users.length && !searching ? <Typography color="textSecondary" role="status" sx={{ display: 'block', p: 1 }} variant="caption">{t('review.mention.none')}</Typography> : null}
+    <div className={styles.list}>
+      {!users.length && searching ? <span className={`${text.caption} ${text.muted} ${styles.message}`} role="status">{t('review.mention.searching')}</span> : null}
+      {!users.length && !searching ? <span className={`${text.caption} ${text.muted} ${styles.message}`} role="status">{t('review.mention.none')}</span> : null}
       {/* The editor keeps the focus; ↑/↓ move aria-activedescendant through these options. */}
-      <Box aria-label={t('review.mention.label')} component="ul" id={id} role="listbox" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+      <ul aria-label={t('review.mention.label')} className={styles.options} id={id} role="listbox">
         {users.map((user, index) => (
-          <Box
+          <li
             aria-selected={index === selectedIndex}
-            component="li"
+            className={styles.option}
             id={optionId(index)}
             key={user.id}
             onClick={() => onSelect(user)}
             onMouseDown={(event) => event.preventDefault()}
             role="option"
-            sx={{ bgcolor: index === selectedIndex ? 'action.selected' : 'transparent', borderRadius: 1, cursor: 'pointer', px: 1, py: 0.5, '&:hover': { bgcolor: 'action.hover' } }}
-          ><Typography component="span" variant="body2">{user.name}</Typography><Typography color="textSecondary" component="span" sx={{ ml: 1 }} variant="caption">@{user.username}</Typography></Box>
+          ><span className={text.body2}>{user.name}</span><span className={`${text.caption} ${text.muted} ${styles.username}`}>@{user.username}</span></li>
         ))}
-      </Box>
-    </Paper>
+      </ul>
+    </div>
   )
 }
 

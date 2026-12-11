@@ -1,0 +1,73 @@
+/* The code a line comment refers to (DiscussionCode.tsx), as the diff viewer shows it. */
+/* The excerpt, without a figure's default margins. */
+.figure {
+  margin: 0;
+}
+
+/* The diff viewer's code: its type, 20px rows and 44px line-number columns. */
+.line {
+  color: var(--diff-text);
+  display: grid;
+  font-family: var(--font-code);
+  font-size: var(--text-code-size);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.diffLine {
+  grid-template-columns: 44px 44px 16px minmax(0, 1fr);
+}
+
+/* Only the background and the +/− mark take the diff colour, as in the diff viewer. */
+.diffLine[data-kind="add"] {
+  background-color: var(--diff-added-background);
+}
+
+.diffLine[data-kind="add"] .prefix {
+  color: var(--diff-added-text);
+}
+
+.diffLine[data-kind="remove"] {
+  background-color: var(--diff-deleted-background);
+}
+
+.diffLine[data-kind="remove"] .prefix {
+  color: var(--diff-deleted-text);
+}
+
+.diffLine[data-target="true"] {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.fileLine {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+
+.fileLine[data-target="true"] {
+  background-color: var(--selected);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.number {
+  color: var(--ink-muted);
+  padding: 0 4px;
+  text-align: right;
+  user-select: none;
+}
+
+.diffCode {
+  padding-right: 8px;
+}
+
+.fileCode {
+  padding: 0 8px;
+}
+
+.outdated {
+  padding: 4px 8px;
+}
+
+.message {
+  padding: 8px 12px;
+}

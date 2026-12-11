@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box'
 import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { ThreadRevealQueue } from './threadRevealQueue'
@@ -30,7 +29,7 @@ export function DeferredThread({ children, estimatedHeight, firstNoteId, queue, 
     focusIn.current = null
   }, [shown])
   if (shown) return children
-  return <Box
+  return <div
     aria-busy
     data-note-id={firstNoteId}
     onFocus={(event) => {

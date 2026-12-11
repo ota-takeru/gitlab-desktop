@@ -1,0 +1,92 @@
+/* What the diff shows under its lines (DiffThreads.tsx): line comment threads, pending comments and an editor. */
+.threads {
+  background-color: var(--list);
+  font-family: var(--font-sans);
+  line-height: 20px;
+  padding: 8px 12px;
+  white-space: normal;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 900px;
+}
+
+/* An unpublished comment of the pending review: a dashed frame in the warning colour. */
+.draft {
+  background-color: var(--raised);
+  border-radius: 4px;
+  outline: 1px dashed var(--warning);
+  outline-offset: -1px;
+  padding: 8px 12px;
+}
+
+.thread {
+  background-color: var(--raised);
+  border-radius: 4px;
+  /* `clip` rather than `hidden`, so the reply editor's toolbar can stick while it scrolls. */
+  overflow: clip;
+  scroll-margin-top: calc(var(--detail-header-height, 0px) + var(--diff-file-header-height, 0px) + 8px);
+}
+
+.thread:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.note {
+  column-gap: 12px;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  padding: 8px 12px;
+}
+
+.avatar {
+  margin-top: 4px;
+}
+
+.noteBody {
+  min-width: 0;
+}
+
+.noteHeading {
+  flex-wrap: wrap;
+  min-height: 24px;
+  min-width: 0;
+  padding-top: 4px;
+  row-gap: 0;
+}
+
+.author {
+  font-family: var(--font-sans);
+  font-size: var(--text-body2-size);
+  font-weight: 600;
+  line-height: var(--text-body2-line);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  color: var(--ink);
+  margin-top: 4px;
+}
+
+.reactions {
+  margin-top: 8px;
+}
+
+.bar {
+  align-items: center;
+  background-color: var(--hover);
+  padding: 2px 8px;
+}
+
+.summary {
+  flex: 1;
+  min-width: 0;
+}
+
+.reply {
+  padding: 8px;
+}

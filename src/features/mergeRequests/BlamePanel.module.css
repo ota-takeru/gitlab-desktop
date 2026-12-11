@@ -4,3 +4,38 @@
   padding: 12px;
   width: min(440px, calc(100vw - 24px));
 }
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The commit and its author, as the subtitle2 role drew them, in bold. */
+.commit {
+  font-family: var(--font-sans);
+  font-size: var(--text-base-size);
+  font-weight: 700;
+  line-height: var(--text-subtitle2-line);
+  margin: 0;
+}
+
+/* The ways to follow the line's history, under their heading. */
+.follow {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/*
+ * The line before the related merge requests, drawn by ui/lines' hairline. An hr clips its overflow by default,
+ * which would hide the line drawn below its zero height.
+ */
+.divider {
+  border: 0;
+  flex-shrink: 0;
+  height: 0;
+  margin: 0;
+  overflow: visible;
+}

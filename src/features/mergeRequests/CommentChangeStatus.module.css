@@ -1,0 +1,7 @@
+/* Whether a line comment's code changed since (CommentChangeStatus.tsx). */
+.status {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}

@@ -217,10 +217,9 @@ function visit(directory) {
         violations.push(`${relativePath}:${lineOf(source, match.index)}: raw color ${match[0]}`)
       }
       if (entry.endsWith('.css')) {
-        // CSS has its own rules in place of the sx-based ones below. The prototype copies MUI's type values to
-        // compare with MUI until s2-inputs-internals replaces it, so its type is left alone, as development screens are.
+        // CSS has its own rules in place of the sx-based ones below.
         // The development screens' own CSS Modules keep their type, as their sx did.
-        violations.push(...cssViolations(source, relativePath, { typography: !relativePath.startsWith(join('src', 'ui', 'prototype')) && !typographyExempt(relativePath) }))
+        violations.push(...cssViolations(source, relativePath, { typography: !typographyExempt(relativePath) }))
       } else if (!typographyExempt(relativePath)) {
         for (const match of source.matchAll(typographyPattern)) {
           violations.push(`${relativePath}:${lineOf(source, match.index)}: raw ${match[0]}; use a theme typography variant (variant="caption", fontSize: 'body2.fontSize', fontFamily: 'code.fontFamily') or an icon fontSize prop`)

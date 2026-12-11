@@ -1,15 +1,9 @@
-import Box from '@mui/material/Box'
-import { alpha, type Theme } from '@mui/material/styles'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 
-import { hairline } from '../../components/hairline'
+import { hairline } from '../../ui/lines'
 import type { ParsedLine } from './diffParser'
 import { rulerMarks } from './diffOverviewMarks'
-
-/** The thinnest mark, so a single line in a long file is still seen. */
-const MIN_MARK_PX = 2
-/** The shortest thumb, so it can be grabbed in a long file. */
-const MIN_THUMB_PX = 16
+import styles from './DiffOverviewRuler.module.css'
 
 /** The part of the file on screen, in lines: `[first, end)` of `total`. */
 interface Shown { end: number; start: number }
@@ -56,19 +50,12 @@ export const DiffOverviewRuler = memo(function DiffOverviewRuler({ activeSearchM
     target.addEventListener('pointerup', end)
     target.addEventListener('pointercancel', end)
   }
-  return <Box aria-hidden data-testid="diff-overview-ruler" onPointerDown={startDrag} sx={(theme) => ({
-    bgcolor: 'surface.list', ...hairline('left', { position: false }), cursor: 'pointer', flex: '0 0 16px', position: 'relative', touchAction: 'none', userSelect: 'none',
-    '& [data-mark]': { left: 2, minHeight: MIN_MARK_PX, pointerEvents: 'none', position: 'absolute', right: 2 },
-    ...markStyles(theme),
-  })}>
-    <Box ref={trackRef} sx={{ inset: '2px 0', position: 'absolute' }}>
+  return <div aria-hidden className={`${styles.ruler} ${hairline('left', { position: false })}`} data-testid="diff-overview-ruler" onPointerDown={startDrag}>
+    <div className={styles.track} ref={trackRef}>
       {marks.map((mark) => <span data-mark={mark.kind} key={`${mark.kind}:${mark.start}`} style={{ height: `${(mark.count / total) * 100}%`, top: `${(mark.start / total) * 100}%` }} />)}
-      <Box data-ruler-thumb data-testid="diff-overview-thumb" style={{ height: `${((shown.end - shown.start) / total) * 100}%`, top: `${(shown.start / total) * 100}%` }} sx={(theme) => ({
-        bgcolor: alpha(theme.palette.text.primary, 0.16), border: 1, borderColor: 'text.secondary', borderRadius: 1, boxSizing: 'border-box', cursor: 'grab', left: 0, minHeight: MIN_THUMB_PX, position: 'absolute', right: 0,
-        '&:active': { bgcolor: alpha(theme.palette.text.primary, 0.28), cursor: 'grabbing' },
-      })} />
-    </Box>
-  </Box>
+      <div className={styles.thumb} data-ruler-thumb data-testid="diff-overview-thumb" style={{ height: `${((shown.end - shown.start) / total) * 100}%`, top: `${(shown.start / total) * 100}%` }} />
+    </div>
+  </div>
 })
 
 /** The lines on screen in `scroller`, followed as it scrolls, resizes and its rows change. */
@@ -189,15 +176,4 @@ function scrollLineToTop(view: HTMLElement, line: number) {
     found = row
   }
   view.scrollTop += (found ?? piece).getBoundingClientRect().top - viewTop
-}
-
-function markStyles(theme: Theme) {
-  return {
-    '& [data-mark="add"]': { bgcolor: theme.palette.success.main, opacity: 0.7 },
-    '& [data-mark="remove"]': { bgcolor: theme.palette.error.main, opacity: 0.7 },
-    // Comments and matches take the right half, so they read beside the change marks under them.
-    '& [data-mark="thread"]': { bgcolor: theme.palette.primary.main, left: '50%' },
-    '& [data-mark="search"]': { bgcolor: theme.palette.secondary.main, left: '50%', opacity: 0.6 },
-    '& [data-mark="active"]': { bgcolor: theme.palette.secondary.main, left: 0 },
-  }
 }

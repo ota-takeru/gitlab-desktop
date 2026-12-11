@@ -1,20 +1,18 @@
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
-import Stack from '@mui/material/Stack'
 import { Field } from '../../ui/Field'
+import { hairline, panelFrame } from '../../ui/lines'
 import { TextArea } from '../../ui/TextArea'
-import Typography from '@mui/material/Typography'
 import { useMemo, useState } from 'react'
 
-import { hairline, panelFrame } from '../../components/hairline'
 import { MockMarkdown } from '../../components/mock/MockMarkdown'
-import { gridLine } from '../../theme'
 import { shortSha } from '../../lib/format'
 import type { Note, Suggestion } from '../../types/gitlab'
 import { contentLines, hasSuggestionBlock, splitSuggestions } from './suggestions'
 import { useT } from '../../i18n/useT'
 import { Row } from '../../components/Row'
+import styles from './SuggestionBlock.module.css'
+import text from './text.module.css'
 
 /** Applying the suggestions shown in comments. */
 export interface SuggestionActions {
@@ -40,14 +38,14 @@ export function NoteBody({ actions, note, size = 'body1' }: { actions?: Suggesti
   // A suggestion is for someone else to apply, so its author gets no apply button.
   const own = Boolean(note.author && actions?.currentUserId === note.author.id)
   const appliable = (suggestions ?? []).filter((suggestion) => suggestion.appliable && !suggestion.applied)
-  return <Stack spacing={1}>
+  return <div className={styles.segments}>
     {segments.map((segment, index) => {
       if (segment.kind === 'markdown') return <MockMarkdown body={segment.text} key={index} size={size} />
       const suggestion = suggestions?.[segments.slice(0, index).filter((item) => item.kind === 'suggestion').length]
       return <SuggestionBlock actions={own ? undefined : actions} above={segment.above} below={segment.below} key={index} lines={segment.lines} suggestion={suggestion} unidentified={!suggestions} />
     })}
-    {actions && !own && appliable.length > 1 ? <Box><ApplyButton actions={actions} count={appliable.length} suggestionIds={appliable.map((suggestion) => suggestion.id)} /></Box> : null}
-  </Stack>
+    {actions && !own && appliable.length > 1 ? <div><ApplyButton actions={actions} count={appliable.length} suggestionIds={appliable.map((suggestion) => suggestion.id)} /></div> : null}
+  </div>
 }
 
 /**
@@ -58,31 +56,22 @@ export function SuggestionBlock({ actions, above, below, lines, suggestion, unid
   const t = useT()
   const removed = suggestion ? contentLines(suggestion.fromContent) : null
   const scope = above || below ? t('review.suggestion.scopeRange', { above, below }) : t('review.suggestion.scope')
-  return <Box aria-label={t('review.suggestion.title')} component="figure" sx={{ ...panelFrame(), borderRadius: 1, m: 0, overflow: 'hidden' }}>
-    <Row spacing={1} sx={{ bgcolor: 'surface.list', ...hairline('bottom'), flexWrap: 'wrap', minHeight: 32, px: 1, rowGap: 0.5 }}>
-      <Typography component="figcaption" sx={{ fontWeight: 600 }} variant="caption">{t('review.suggestion.title')}</Typography>
-      <Typography color="textSecondary" sx={{ flex: 1 }} variant="caption">{scope}</Typography>
-      {suggestion?.applied ? <Typography color="success" variant="caption">{t('review.suggestion.applied')}</Typography>
-        : suggestion && !suggestion.appliable ? <Typography color="textSecondary" variant="caption">{t('review.suggestion.notAppliable')}</Typography>
+  return <figure aria-label={t('review.suggestion.title')} className={blockClass}>
+    <Row className={headerClass} spacing={1}>
+      <figcaption className={styles.title}>{t('review.suggestion.title')}</figcaption>
+      <span className={`${text.caption} ${text.muted} ${styles.scope}`}>{scope}</span>
+      {suggestion?.applied ? <span className={`${text.caption} ${text.success}`}>{t('review.suggestion.applied')}</span>
+        : suggestion && !suggestion.appliable ? <span className={`${text.caption} ${text.muted}`}>{t('review.suggestion.notAppliable')}</span>
           : suggestion && actions ? <ApplyButton actions={actions} count={1} suggestionIds={[suggestion.id]} />
             : unidentified && actions?.onOpenInGitLab ? <Button onClick={actions.onOpenInGitLab}>{t('review.suggestion.applyInGitLab')}</Button> : null}
     </Row>
-    <Box sx={(theme) => ({
-      fontFamily: theme.typography.code?.fontFamily ?? 'monospace',
-      fontSize: theme.typography.code?.fontSize ?? '0.8125rem',
-      lineHeight: '20px',
-      py: 0.5,
-      '& .suggestion-line': { alignItems: 'stretch', display: 'flex', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
-      '& .suggestion-line[data-kind="remove"]': { backgroundColor: theme.palette.diff?.deletedBackground, color: theme.palette.diff?.deletedText },
-      '& .suggestion-line[data-kind="add"]': { backgroundColor: theme.palette.diff?.addedBackground, color: theme.palette.diff?.addedText },
-      '& .suggestion-prefix': { flexShrink: 0, textAlign: 'center', userSelect: 'none', width: 24 },
-    })}>
-      {removed?.map((line, index) => <div className="suggestion-line" data-kind="remove" key={`r${index}`}><span aria-hidden className="suggestion-prefix">−</span><span>{line}</span></div>)}
-      {lines.map((line, index) => <div className="suggestion-line" data-kind="add" key={`a${index}`}><span aria-hidden className="suggestion-prefix">+</span><span>{line}</span></div>)}
-      {lines.length === 0 ? <Typography color="textSecondary" sx={{ px: 1 }} variant="caption">{t('review.suggestion.removesLines')}</Typography> : null}
-    </Box>
-    {removed ? null : <Typography color="textSecondary" component="p" sx={{ ...hairline('top'), lineHeight: gridLine(5), m: 0, px: 1 }} variant="caption">{t('review.suggestion.originalHint')}</Typography>}
-  </Box>
+    <div className={styles.lines}>
+      {removed?.map((line, index) => <div className={styles.line} data-kind="remove" key={`r${index}`}><span aria-hidden className={styles.prefix}>−</span><span>{line}</span></div>)}
+      {lines.map((line, index) => <div className={styles.line} data-kind="add" key={`a${index}`}><span aria-hidden className={styles.prefix}>+</span><span>{line}</span></div>)}
+      {lines.length === 0 ? <span className={`${text.caption} ${text.muted} ${styles.removes}`}>{t('review.suggestion.removesLines')}</span> : null}
+    </div>
+    {removed ? null : <p className={`${hairline('top')} ${styles.hint}`}>{t('review.suggestion.originalHint')}</p>}
+  </figure>
 }
 
 function ApplyButton({ actions, count, suggestionIds }: { actions: SuggestionActions; count: number; suggestionIds: string[] }) {
@@ -112,10 +101,10 @@ export function ApplySuggestionDialog({ count, headSha, onApply, onClose }: { co
   return <Dialog onOpenChange={() => { if (!applying) onClose() }} open>
     <DialogTitle>{count > 1 ? t('review.suggestion.dialog.titleBatch', { count }) : t('review.suggestion.dialog.title')}</DialogTitle>
     <DialogBody>
-      <Stack spacing={2}>
-        <Typography color="textSecondary" variant="body2">{t(count > 1 ? 'review.suggestion.dialog.descriptionBatch' : 'review.suggestion.dialog.description', { sha: shortSha(headSha) })}</Typography>
+      <div className={styles.dialogBody}>
+        <p className={`${text.body2} ${text.muted}`}>{t(count > 1 ? 'review.suggestion.dialog.descriptionBatch' : 'review.suggestion.dialog.description', { sha: shortSha(headSha) })}</p>
         <Field label={t('review.suggestion.dialog.message')}><TextArea disabled={applying} minRows={2} onChange={(event) => setMessage(event.target.value)} placeholder={t('review.suggestion.dialog.messagePlaceholder')} value={message} /></Field>
-      </Stack>
+      </div>
     </DialogBody>
     <DialogActions>
       <Button autoFocus disabled={applying} onClick={onClose}>{t('review.suggestion.dialog.cancel')}</Button>
@@ -123,3 +112,6 @@ export function ApplySuggestionDialog({ count, headSha, onApply, onClose }: { co
     </DialogActions>
   </Dialog>
 }
+
+const blockClass = `${panelFrame()} ${styles.block}`
+const headerClass = `${hairline('bottom')} ${styles.header}`

@@ -27,7 +27,7 @@ import { text } from './text'
 import surfaces from './surfaces.module.css'
 import styles from './UiCatalogPage.module.css'
 import { panelFrame } from '../ui/lines'
-import { alpha, tokens, type Mode } from '../tokens'
+import { tokens, type Mode } from '../tokens'
 import { type ComponentType, type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { ClientNavItem } from '../components/ClientNavItem'
@@ -49,7 +49,6 @@ import { StatusBar } from '../components/StatusBar'
 import { NotificationBellIcon, NotificationCount } from '../components/NotificationBellIcon'
 import { UpdateNavButton } from '../components/UpdateNavButton'
 import { UserAvatar } from '../components/UserAvatar'
-import { ConditionSearchCombobox } from '../ui/prototype/ConditionSearchCombobox'
 import { StyleHelperSamples } from './StyleHelperSamples'
 import { DiscussionLayout } from '../features/mergeRequests/DiscussionLayout'
 import { DiscussionList } from '../features/mergeRequests/DiscussionList'
@@ -96,21 +95,6 @@ const divider = surfaces.divider
 
 /** `section` is the suffix of a `catalog-*` id, e.g. `#foundation/catalog?section=review`. */
 export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string }) {
-  // s0-combobox: the prototype uses four colours that tokens.css lacks, so the catalog sets them as custom
-  // properties on the document, where its portalled popups also see them.
-  useEffect(() => {
-    const palette = tokens[mode]
-    // As MUI's alpha() of the theme's colours wrote them; MUI's shadows[8] is the popover shadow.
-    const colors: Record<string, string> = {
-      '--ink-pressed': alpha(palette.ink, 0.07),
-      '--primary-focus': alpha(palette.primary, 0.7),
-      '--primary-hover': alpha(palette.primary, 0.04),
-      '--shadow': 'var(--shadow-popover)',
-    }
-    const root = document.documentElement.style
-    for (const [name, value] of Object.entries(colors)) root.setProperty(name, value)
-    return () => { for (const name of Object.keys(colors)) root.removeProperty(name) }
-  }, [mode])
   useEffect(() => {
     if (section) document.getElementById(`catalog-${section}`)?.scrollIntoView()
   }, [section])
@@ -288,8 +272,6 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
 function SearchFieldSamples() {
   const inputRef = useRef<HTMLInputElement>(null)
   const [word, setWord] = useState('')
-  const prototypeInputRef = useRef<HTMLInputElement>(null)
-  const [prototypeWord, setPrototypeWord] = useState('')
   const [order, setOrder] = useState('updated_at')
   return (
     <CatalogCard id="catalog-search-field">
@@ -305,20 +287,6 @@ function SearchFieldSamples() {
         submitTooltip="Enter で検索"
         tags={[{ key: 'project', label: 'sample/project' }, { key: 'author', label: '作成者: 検証ユーザー', onRemove: () => undefined, removeLabel: '作成者を外す' }]}
         value={word}
-      />
-      {/* s0-combobox: the same field on Base UI's Combobox, to compare with the one above. */}
-      <span className={text('caption', 'muted')}>試作（Base UI Combobox）</span>
-      <ConditionSearchCombobox
-        appliedLabel="適用中の条件（試作）"
-        inputRef={prototypeInputRef}
-        label="検索（試作）"
-        menu={{ id: 'catalog-search-options-prototype', label: '条件（試作）', onChoose: () => undefined, options: [{ kind: 'author', label: '作成者' }, { kind: 'label', label: 'ラベル' }], title: '条件を追加' }}
-        onChange={setPrototypeWord}
-        placeholder="検索"
-        submitLabel="検索する"
-        submitTooltip="Enter で検索"
-        tags={[{ key: 'project', label: 'sample/project' }, { key: 'author', label: '作成者: 検証ユーザー', onRemove: () => undefined, removeLabel: '作成者を外す' }]}
-        value={prototypeWord}
       />
       <div className={styles.row8}>
         <Select appearance="pill" label="並び順" onValueChange={setOrder} value={order}>

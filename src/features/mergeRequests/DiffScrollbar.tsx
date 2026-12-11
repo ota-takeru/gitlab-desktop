@@ -1,8 +1,9 @@
-import Box from '@mui/material/Box'
 import { useLayoutEffect, useRef } from 'react'
 
-import { hairline } from '../../components/hairline'
-import { gridLine } from '../../theme'
+import { hairline } from '../../ui/lines'
+import styles from './DiffScrollbar.module.css'
+
+const barLine = hairline('top', { position: false })
 
 /**
  * The sideways scrollbar of a diff with long lines kept on one line. The diff's own bar is under its last
@@ -37,7 +38,7 @@ export function DiffScrollbar({ content, target }: { content: unknown; target: R
       observer?.disconnect()
     }
   }, [content, target])
-  return <Box aria-hidden data-testid="diff-scrollbar" ref={barRef} sx={{ bgcolor: 'background.paper', ...hairline('top'), bottom: 0, flexShrink: 0, height: gridLine(3), overflowX: 'scroll', overflowY: 'hidden', position: 'sticky', zIndex: 2 }}>
-    <div ref={widthRef} style={{ height: 1 }} />
-  </Box>
+  return <div aria-hidden className={`${barLine} ${styles.bar}`} data-testid="diff-scrollbar" ref={barRef}>
+    <div className={styles.width} ref={widthRef} />
+  </div>
 }

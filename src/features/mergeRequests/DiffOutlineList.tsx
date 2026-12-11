@@ -1,8 +1,7 @@
-import Box from '@mui/material/Box'
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
 import styles from './DiffOutlineList.module.css'
-import Typography from '@mui/material/Typography'
+import text from './text.module.css'
 import { memo, useEffect, useRef, useState } from 'react'
 
 import { Row } from '../../components/Row'
@@ -17,7 +16,7 @@ const MAX_LOCATE_RETRIES = 30
 const READER_MOVES = ['wheel', 'pointerdown', 'keydown'] as const
 
 const LINE_MARK ={ add: '+', remove: '−', context: '' } as const
-const LINE_COLOR = { add: 'success.main', remove: 'error.main', context: 'text.secondary' } as const
+const LINE_COLOR = { add: text.success, remove: text.error, context: text.muted } as const
 
 /**
  * The table of contents of a file's diff. It follows the page by asking `locate` for the entry at the
@@ -74,18 +73,18 @@ export const DiffOutlineList = memo(function DiffOutlineList({ locate, onSelect,
     const top = item.getBoundingClientRect().top - list.getBoundingClientRect().top
     if (top < 0 || top + item.offsetHeight > list.clientHeight) list.scrollTop += top - list.clientHeight / 2
   }, [active])
-  return <Box ref={listRef} sx={{ minHeight: 0, overflowY: 'auto', p: 0.5 }}>
+  return <div className={styles.list} ref={listRef}>
     {outline.entries.map((entry, index) => {
       const current = index === active
       return <Pressable aria-current={current ? 'location' : undefined} aria-label={t('review.diff.outline.entry', { label: entry.label, line: String(entry.line) })} className={[navItem, styles.entry, entry.nested ? styles.nested : ''].join(' ')} data-selected={current ? 'true' : undefined} key={`${entry.kind}:${entry.lineIndex}`} onClick={() => { chosen.current = index; setActive(index); onSelect(entry) }} title={entry.label}>
-        {entry.kind === 'hunk' ? <Row spacing={1}><Typography color="textSecondary" sx={{ fontFamily: 'code.fontFamily' }} variant="caption">{entry.line}</Typography>{entry.counts ? <LineCounts {...entry.counts} /> : null}</Row> : null}
-        <Row align="top" spacing={0.5} sx={{ minWidth: 0 }}>
-          {entry.kind === 'definition' ? <Typography aria-hidden color="textSecondary" component="span" sx={{ flexShrink: 0, fontFamily: 'code.fontFamily', minWidth: 32, textAlign: 'right' }} variant="caption"><Box component="span" sx={{ color: LINE_COLOR[entry.lineKind] }}>{LINE_MARK[entry.lineKind]}</Box>{entry.line}</Typography> : null}
+        {entry.kind === 'hunk' ? <Row spacing={1}><span className={`${text.caption} ${text.muted} ${text.code}`}>{entry.line}</span>{entry.counts ? <LineCounts {...entry.counts} /> : null}</Row> : null}
+        <Row align="top" className={styles.line} spacing={0.5}>
+          {entry.kind === 'definition' ? <span aria-hidden className={`${text.caption} ${text.muted} ${text.code} ${styles.lineNumber}`}><span className={LINE_COLOR[entry.lineKind]}>{LINE_MARK[entry.lineKind]}</span>{entry.line}</span> : null}
           {/* Two lines tell most entries apart; the title has the rest. */}
-          <Typography component="span" sx={{ display: '-webkit-box', fontFamily: 'code.fontFamily', fontWeight: entry.kind === 'hunk' ? 600 : 400, minWidth: 0, overflow: 'hidden', overflowWrap: 'anywhere', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }} variant="caption">{entry.label}</Typography>
+          <span className={`${text.caption} ${text.code} ${text.clamp2} ${styles.label}${entry.kind === 'hunk' ? ` ${text.bold}` : ''}`}>{entry.label}</span>
         </Row>
       </Pressable>
     })}
-    {outline.omitted ? <Typography color="textSecondary" component="div" role="note" sx={{ px: 1 }} variant="caption">{t('review.diff.outline.omitted', { count: outline.omitted })}</Typography> : null}
-  </Box>
+    {outline.omitted ? <div className={`${text.caption} ${text.muted} ${styles.omitted}`} role="note">{t('review.diff.outline.omitted', { count: outline.omitted })}</div> : null}
+  </div>
 })
