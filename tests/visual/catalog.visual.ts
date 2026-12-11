@@ -55,7 +55,11 @@ for (const theme of themes) {
               const tt = th.getBoundingClientRect().top
               const above = Array.from(host.querySelectorAll('article')).filter((e) => e.getBoundingClientRect().top < tt && !th.contains(e)).map((e) => Math.round(e.getBoundingClientRect().height)).join(',')
               const list = host.querySelector('[data-skip-offscreen]') ? 'skip' : ''
-              const st = `scroll=${host.scrollTop} thread=${Math.round(tt)} above=${above} ${list}`
+              const arts = Array.from(host.querySelectorAll('article')).filter((e) => e.getBoundingClientRect().top < tt && !th.contains(e))
+              const prev = arts.at(-1)
+              const hdr = host.querySelector<HTMLElement>('[data-sticky-header="true"]')
+              const ct = hdr ? Math.max(hdr.getBoundingClientRect().bottom, host.getBoundingClientRect().top + hdr.offsetHeight) : 0
+              const st = `scroll=${host.scrollTop} thread=${tt} above=${above} ${list} prevBottom=${prev ? prev.getBoundingClientRect().bottom : '-'} contentTop=${ct} hdrBottom=${hdr?.getBoundingClientRect().bottom} hostTop=${host.getBoundingClientRect().top}`
               if (st !== last) { last = st; w.__log.push(`${Math.round(performance.now() - t0)} ${st}`) }
             }
             requestAnimationFrame(tick)
