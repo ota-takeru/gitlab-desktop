@@ -133,7 +133,9 @@ Stage 4 removes what MUI and Emotion leave in the repository. The plan file name
 An agent carries out everything below, from taking a step of the plan to the merge. It does not stop for the owner.
 
 1. `npm run migration:progress -- --next` lists the steps that can start now ("Tracking progress" shows its output).
-2. Take one step. Only one session runs the migration, and it runs one step at a time. Before taking a step, look for a branch `migration/<step id>` or an open pull request from it, and continue there if one exists. Otherwise create the branch `migration/<step id>` from `main`, with one worktree for it.
+2. Take one step. Up to three sessions may run the migration at the same time. Each session takes a step that `--next` listed and that no other session has taken. It works in its own worktree, on one step at a time. "Steps in parallel" below gives the rules for sessions that run at the same time.
+
+   Before taking a step, look for a branch `migration/<step id>` or an open pull request from it. If the branch or the pull request exists, run `git worktree list` and look for a worktree on that branch. If a worktree is on the branch, another session is working on the step. Take a different step. If no worktree is on the branch, continue on that branch. If neither the branch nor the pull request exists, create the branch `migration/<step id>` from `main`, with one worktree for it.
 
    A branch holds one step in stages 1, 2 and 4, and one directory in stage 3. Stage 0 goes in one pull request from the current branch `feat/base-ui-migration`, together with the commits that wrote the versions of this plan.
 
@@ -148,8 +150,8 @@ An agent carries out everything below, from taking a step of the plan to the mer
    2. When the screenshot comparison fails or the step added catalog sections, run `npm run ui:rebaseline`. This applies whether or not the step has `"screens": true`. It rebuilds the screenshot baselines (the PNGs in `tests/visual/screenshots`) on the CI runner, then commits and lists the changed ones. It pushes nothing.
    3. Compare each listed PNG that had an earlier version with that version (`git show HEAD~1:tests/visual/screenshots/<name>`), and check the difference against D5. Open each new PNG, of an added catalog section, and check it against the values that D5 keeps exact. Read the step's diff for what the checks miss: the places in the codemod's list (D5), whether `className` is used only for layout (`s0-confirm` (a)), and the props that D2 forbids.
    4. For a step with `"screens": true`, write `done` now. Push.
-   5. Wait for CI on the last pushed head. When every check passes, merge with `gh pr merge <number> --merge --match-head-commit <head sha>`. The merge can publish a release (D9). Do not use `npm run pr:land`. When only the screenshot comparison fails, it rebuilds the baselines and merges. That skips the D5 check and the `done` of this step.
-   6. When CI fails or a difference goes beyond D5, do not merge. Push `done` with the reason, and leave the pull request open with the reason in its description too. After fixing the step or changing the plan file, go through the steps again from step 3.
+   5. Merge `main` into the branch. Run step 5 again, which runs `--ratchet` and `--strict` and commits. Then push. Wait for CI on the last pushed head. When every check passes, merge with `gh pr merge <number> --merge --match-head-commit <head sha>`. The merge can publish a release (D9). Then remove the step's worktree with `git worktree remove`. Do not use `npm run pr:land`. When only the screenshot comparison fails, it rebuilds the baselines and merges. That skips the D5 check and the `done` of this step.
+   6. When CI fails or a difference goes beyond D5, do not merge. Push `done` with the reason, and leave the pull request open with the reason in its description too. After fixing the step or changing the plan file, go through the steps again from step 3. If the session stops here without fixing the step, it removes the step's worktree with `git worktree remove`. Another session can then take the step.
 
 The agent records what it decides in two places:
 - The step's `done`: what its `evidence` asks, and what the agent decided in the step:
@@ -157,6 +159,13 @@ The agent records what it decides in two places:
   - the choice in `s0-confirm` (b), (e) or (g), and a prop added to the target API
   - why the agent did not merge, also written in the pull request's description
 - The commit message: the codemod's printed list, a failed local screenshot comparison, and a change to the plan file itself with its reason. Such a change adds or splits a step, or raises a ceiling.
+
+### Steps in parallel
+
+When more than one session runs steps at the same time, each session follows these rules, so that their branches do not conflict:
+- Add a catalog section as a file of its own, `src/pages/catalog/<Name>.section.tsx`. The file exports `id`, `title`, `order` and the component `Samples`. `id` is the part of the section's id after `catalog-`. It also names the section's screenshots. Among the sections in these files, a section with a lower `order` comes first. To add a section, do not edit `src/pages/UiCatalogPage.tsx`. The page collects these files itself.
+- Step 6, item 5 merges `main` into the branch and runs step 5 again. If the ceilings in the plan file conflict in that merge, resolve each with the higher value, then run `--ratchet`. `--ratchet` lowers the ceilings to the current counts and never raises them. If you resolved a conflict with the lower value, a ceiling could stay below its count.
+- From the commit that `ui:rebaseline` makes, keep only the images of the step's own catalog sections and of the screens the step changes. Take the other images out of the commit by restoring their earlier versions. The other images differ in their bytes only because rendering differs by a pixel or two between runs.
 
 ## Tracking progress
 
