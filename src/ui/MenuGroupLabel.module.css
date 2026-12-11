@@ -1,0 +1,14 @@
+/* The small heading of a group in a menu, as MUI's ListSubheader drew it: it stays at the top while the list scrolls. */
+.label {
+  background-color: var(--surface);
+  box-sizing: border-box;
+  color: var(--ink-muted);
+  font-size: var(--text-body2-size);
+  font-weight: 500;
+  line-height: 48px;
+  list-style: none;
+  padding: 0 16px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}

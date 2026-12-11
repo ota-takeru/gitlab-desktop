@@ -1,0 +1,28 @@
+/*
+ * The text of a menu item, as MUI's ListItemText drew it inside a MenuItem: no margin, body1 over a muted body2.
+ */
+.text {
+  flex: 1 1 auto;
+  margin: 0;
+  min-width: 0;
+}
+
+.primary {
+  display: block;
+  font-size: var(--text-body1-size);
+  line-height: var(--text-body1-line);
+}
+
+.secondary {
+  color: var(--ink-muted);
+  display: block;
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-line);
+  margin: 0;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
