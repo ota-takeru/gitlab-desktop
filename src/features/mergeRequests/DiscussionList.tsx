@@ -235,11 +235,12 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
   }, [revealQueue, settled])
 
   // Threads mounting and code arriving around where the discussion opens would otherwise push it out of view,
-  // as what is kept still is the thread at the top edge.
+  // as what is kept still is the thread at the top edge. This holds in a short discussion too: until the first
+  // scroll event is handled nothing is kept still, and code arriving in that time would move the opening comment.
   const holdOpening = useEffectEvent(() => {
     const host = findScrollContainer(listRef.current)
     const opening = openingRef?.current
-    if (!host || !opening || !waitingThreads.size) return
+    if (!host || !opening) return
     const anchor = anchorAt(host, opening)
     if (!anchor) return
     holdingOpeningRef.current = true
