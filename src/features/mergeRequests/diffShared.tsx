@@ -1,4 +1,3 @@
-import type { Theme } from '@mui/material/styles'
 import { Fragment } from 'react'
 
 import type { SyntaxToken } from '../../lib/syntaxHighlight'
@@ -14,23 +13,6 @@ export const FILE_PAGE_SIZE = 1000
  */
 export function LineCounts({ added, className, label, removed, style }: DiffLineCounts & { className?: string; label?: string; style?: React.CSSProperties }) {
   return <span aria-hidden={label ? undefined : true} aria-label={label} className={className ? `${styles.counts} ${className}` : styles.counts} role={label ? 'img' : undefined} style={style}><span className={styles.added} data-count={`+${added}`} /> <span className={styles.removed} data-count={`−${removed}`} /></span>
-}
-
-/** Colours for highlight.js token classes, as sx, for DiscussionCode until it moves to the `syntax` class of diffShared.module.css. */
-export function syntaxStyles(theme: Theme) {
-  const syntax = theme.palette.syntax
-  if (!syntax) return {}
-  return {
-    '& .hljs-keyword, & .hljs-doctag, & .hljs-template-tag, & .hljs-selector-tag': { color: syntax.keyword },
-    '& .hljs-string, & .hljs-regexp, & .hljs-char': { color: syntax.string },
-    '& .hljs-comment, & .hljs-quote': { color: syntax.comment, fontStyle: 'italic' },
-    '& .hljs-number, & .hljs-literal, & .hljs-symbol, & .hljs-bullet, & .hljs-meta, & .hljs-link': { color: syntax.number },
-    '& .hljs-title, & .hljs-section': { color: syntax.title },
-    '& .hljs-type, & .hljs-built_in': { color: syntax.type },
-    '& .hljs-attr, & .hljs-attribute, & .hljs-property, & .hljs-selector-attr, & .hljs-selector-class, & .hljs-selector-id': { color: syntax.attribute },
-    '& .hljs-name, & .hljs-tag, & .hljs-selector-pseudo': { color: syntax.tag },
-    '& .hljs-variable, & .hljs-template-variable': { color: syntax.variable },
-  }
 }
 
 /**
