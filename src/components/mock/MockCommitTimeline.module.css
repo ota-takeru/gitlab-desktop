@@ -1,0 +1,57 @@
+/* The mock screens' commit timeline (MockCommitTimeline.tsx). */
+.timeline {
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* A stop of the timeline: its dot, then the commit's sha and date, then its subject. */
+.label {
+  display: grid;
+  grid-template-rows: 17px 15px 17px;
+  min-width: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.dotLine {
+  align-items: center;
+  display: flex;
+  min-height: 17px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.dot {
+  background-color: var(--surface);
+  border: 2px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  border-color: var(--border);
+  border-radius: 50%;
+  flex-shrink: 0;
+  height: 12px;
+  position: relative;
+  width: 12px;
+  z-index: 1;
+}
+
+.dot[data-selected] {
+  background-color: var(--primary);
+  border-color: var(--primary);
+}
+
+.line {
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  line-height: 1.2; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.secondary {
+  font-weight: var(--text-bold-weight);
+}
+
+.label[data-selected] .line {
+  color: var(--ink);
+}

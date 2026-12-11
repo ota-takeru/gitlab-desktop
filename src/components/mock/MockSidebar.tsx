@@ -7,15 +7,12 @@ import HistoryOutlinedIcon from '../../ui/icons/HistoryOutlined'
 import LightModeOutlinedIcon from '../../ui/icons/LightModeOutlined'
 import RateReviewOutlinedIcon from '../../ui/icons/RateReviewOutlined'
 import SearchOutlinedIcon from '../../ui/icons/SearchOutlined'
-import Box from '@mui/material/Box'
 import { IconButton } from '../../ui/IconButton'
 import { NavList } from '../../ui/NavList'
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
 import styles from './MockSidebar.module.css'
-import Stack from '@mui/material/Stack'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 
 export type MockSection = 'review' | 'projects' | 'search' | 'catalog'
 
@@ -45,41 +42,18 @@ export function MockSidebar({
   onToggleCollapsed,
 }: MockSidebarProps) {
   return (
-    <Box
-      component="aside"
-      sx={{
-        bgcolor: 'background.paper',
-        borderRight: 1,
-        borderColor: 'divider',
-        display: 'flex',
-        flexDirection: 'column',
-        flexShrink: 0,
-        overflow: 'hidden',
-        width: collapsed ? 48 : 152,
-        '@media (max-width: 1100px)': { width: 48 },
-      }}
-    >
-      <Stack sx={{ minHeight: 0, p: 1, flex: 1 }}>
-        <Stack
-          direction="row"
-          sx={{
-            alignItems: 'center',
-            justifyContent: collapsed ? 'center' : 'flex-start',
-            minHeight: 36,
-            px: 0.5,
-            py: 0.25,
-            '@media (max-width: 1100px)': { display: 'none' },
-          }}
-        >
+    <aside className={styles.sidebar} data-collapsed={collapsed ? 'true' : undefined}>
+      <div className={styles.stack1}>
+        <div className={styles.toggleRow}>
           <IconButton
               label={collapsed ? 'ナビゲーションを展開' : 'ナビゲーションを折りたたむ'}
               onClick={onToggleCollapsed}
              tooltip>
-              {collapsed ? <ChevronRightOutlinedIcon sx={{ fontSize: 18 }} /> : <ChevronLeftOutlinedIcon sx={{ fontSize: 18 }} />}
+              {collapsed ? <ChevronRightOutlinedIcon className={styles.icon1} /> : <ChevronLeftOutlinedIcon className={styles.icon1} />}
             </IconButton>
-        </Stack>
+        </div>
 
-        <Box component="nav" aria-label="モック画面のナビゲーション" sx={{ mt: 0.75 }}>
+        <nav className={styles.box1} aria-label="モック画面のナビゲーション">
           <NavList>
             {navigation.map(({ caption, icon: Icon, key, label }) => (
               <Tooltip key={key} side="right" content={label}>
@@ -90,19 +64,19 @@ export function MockSidebar({
                   data-selected={section === key ? 'true' : undefined}
                   onClick={() => onSectionChange(key)}
                 >
-                  <Box sx={{ color: 'inherit', display: 'inline-flex', flexShrink: 0, minWidth: 30, '@media (max-width: 1100px)': { minWidth: 0 }, ...(collapsed ? { minWidth: 0 } : {}) }}>
-                    <Icon sx={{ fontSize: 19 }} />
-                  </Box>
-                  <Box sx={{ flex: '1 1 auto', m: 0, minWidth: 0, ...(collapsed ? { display: 'none' } : {}), '@media (max-width: 1100px)': { display: 'none' } }}>
-                    <Typography component="span" sx={{ display: 'block', fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }} variant="body1">{label}</Typography>
-                  </Box>
+                  <span className={styles.itemIcon}>
+                    <Icon className={styles.icon2} />
+                  </span>
+                  <span className={styles.itemLabel}>
+                    <span className={styles.text1}>{label}</span>
+                  </span>
                 </Pressable>
               </Tooltip>
             ))}
           </NavList>
-        </Box>
+        </nav>
 
-        <Box sx={{ flex: 1 }} />
+        <div className={styles.box2} />
         <Tooltip side="right" content="UIカタログ">
           <Pressable
             aria-current={section === 'catalog' ? 'page' : undefined}
@@ -111,37 +85,29 @@ export function MockSidebar({
             data-selected={section === 'catalog' ? 'true' : undefined}
             onClick={() => onSectionChange('catalog')}
           >
-            <Box sx={{ color: 'inherit', display: 'inline-flex', flexShrink: 0, minWidth: 30, '@media (max-width: 1100px)': { minWidth: 0 }, ...(collapsed ? { minWidth: 0 } : {}) }}>
-              <BookmarkBorderOutlinedIcon sx={{ fontSize: 18 }} />
-            </Box>
-            <Box sx={{ flex: '1 1 auto', m: 0, minWidth: 0, ...(collapsed ? { display: 'none' } : {}), '@media (max-width: 1100px)': { display: 'none' } }}>
-              <Typography component="span" sx={{ display: 'block', fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' }} variant="body1">UIカタログ</Typography>
-            </Box>
+            <span className={styles.itemIcon}>
+              <BookmarkBorderOutlinedIcon className={styles.icon1} />
+            </span>
+            <span className={styles.itemLabel}>
+              <span className={styles.text2}>UIカタログ</span>
+            </span>
           </Pressable>
         </Tooltip>
-      </Stack>
+      </div>
 
-      <Stack spacing={0.5} sx={{ borderTop: 1, borderColor: 'divider', p: 0.5 }}>
-        <Stack
-          direction="row"
-          sx={{
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            ...(collapsed ? { flexDirection: 'column' } : {}),
-            '@media (max-width: 1100px)': { flexDirection: 'column', justifyContent: 'center' },
-          }}
-        >
+      <div className={styles.stack2}>
+        <div className={styles.footerRow}>
           <IconButton label="基盤画面へ戻る" onClick={onBackToFoundation} tooltip>
-              <HistoryOutlinedIcon sx={{ fontSize: 17 }} />
+              <HistoryOutlinedIcon className={styles.icon3} />
             </IconButton>
           <IconButton
               label={mode === 'dark' ? 'ライトモードに切り替え' : 'ダークモードに切り替え'}
               onClick={onModeChange}
              tooltip={mode === 'dark' ? 'ライトモード' : 'ダークモード'}>
-              {mode === 'dark' ? <LightModeOutlinedIcon sx={{ fontSize: 17 }} /> : <DarkModeOutlinedIcon sx={{ fontSize: 17 }} />}
+              {mode === 'dark' ? <LightModeOutlinedIcon className={styles.icon3} /> : <DarkModeOutlinedIcon className={styles.icon3} />}
             </IconButton>
-        </Stack>
-      </Stack>
-    </Box>
+        </div>
+      </div>
+    </aside>
   )
 }

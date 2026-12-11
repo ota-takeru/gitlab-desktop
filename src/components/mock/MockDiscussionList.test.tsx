@@ -1,9 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ThemeProvider } from '@mui/material/styles'
 
 import type { MockDiscussion } from '../../mock/fixtures'
-import { createAppTheme } from '../../theme'
 import { MockDiscussionList } from './MockDiscussionList'
 
 const user = { name: '自分', handle: '@otata', initials: 'OT' }
@@ -25,16 +23,14 @@ function discussion(overrides: Partial<MockDiscussion> = {}): MockDiscussion {
 
 function renderList(items: MockDiscussion[], options: { onEditNote?: (discussionId: string, body: string, replyId?: string) => void; onDeleteNote?: (discussionId: string, replyId?: string) => void } = {}) {
   return render(
-    <ThemeProvider theme={createAppTheme('dark')}>
-      <MockDiscussionList
-        discussions={items}
-        onDeleteNote={options.onDeleteNote}
-        onEditNote={options.onEditNote}
-        onReply={vi.fn()}
-        onToggleResolved={vi.fn()}
-        resolvedIds={[]}
-      />
-    </ThemeProvider>,
+    <MockDiscussionList
+      discussions={items}
+      onDeleteNote={options.onDeleteNote}
+      onEditNote={options.onEditNote}
+      onReply={vi.fn()}
+      onToggleResolved={vi.fn()}
+      resolvedIds={[]}
+    />
   )
 }
 
@@ -95,14 +91,12 @@ describe('MockDiscussionList note controls', () => {
   it('shows ordinary comments without thread resolution controls while retaining reply', () => {
     const onReply = vi.fn()
     render(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <MockDiscussionList
-          discussions={[discussion({ kind: 'comment', state: 'resolved' })]}
-          onReply={onReply}
-          onToggleResolved={vi.fn()}
-          resolvedIds={[]}
-        />
-      </ThemeProvider>,
+      <MockDiscussionList
+        discussions={[discussion({ kind: 'comment', state: 'resolved' })]}
+        onReply={onReply}
+        onToggleResolved={vi.fn()}
+        resolvedIds={[]}
+      />
     )
 
     expect(screen.queryByText('解決済み')).not.toBeInTheDocument()

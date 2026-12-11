@@ -27,3 +27,147 @@
     padding-inline: 0;
   }
 }
+
+.stack1 {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px;
+  flex: 1;
+}
+
+.icon1 {
+  font-size: 18px;
+}
+
+.box1 {
+  margin-top: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+}
+
+.icon2 {
+  font-size: 19px;
+}
+
+.text1 {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: var(--text-body1-line);
+  display: block;
+  font-size: var(--text-body2-size);
+  font-weight: var(--text-bold-weight);
+}
+
+.box2 {
+  flex: 1;
+}
+
+.text2 {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: var(--text-body1-line);
+  display: block;
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-bold-weight);
+}
+
+.stack2 {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  border-color: var(--border);
+  padding: 4px;
+  gap: 4px;
+}
+
+.icon3 {
+  font-size: 17px;
+}
+
+/* The sidebar: 152px, or 48px collapsed or in a narrow window. */
+.sidebar {
+  background-color: var(--surface);
+  border-right: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
+  border-color: var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+  width: 152px;
+}
+
+.sidebar[data-collapsed] {
+  width: 48px;
+}
+
+/* The collapse button's row, hidden in a narrow window. */
+.toggleRow {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  min-height: 36px;
+  padding: 2px 4px;
+}
+
+.sidebar[data-collapsed] .toggleRow {
+  justify-content: center;
+}
+
+/* A place's icon and label; collapsed or narrow, the icon alone. */
+.itemIcon {
+  align-items: center;
+  color: inherit;
+  display: inline-flex;
+  flex-shrink: 0;
+  min-width: 30px;
+}
+
+.itemLabel {
+  display: block;
+  flex: 1 1 auto;
+  margin: 0;
+  min-width: 0;
+}
+
+.sidebar[data-collapsed] .itemIcon {
+  min-width: 0;
+}
+
+.sidebar[data-collapsed] .itemLabel {
+  display: none;
+}
+
+/* The buttons at the foot: in a row, or stacked when collapsed or narrow. */
+.footerRow {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.sidebar[data-collapsed] .footerRow {
+  flex-direction: column;
+}
+
+@media (max-width: 1100px) {
+  .sidebar {
+    width: 48px;
+  }
+
+  .toggleRow {
+    display: none;
+  }
+
+  .itemIcon {
+    min-width: 0;
+  }
+
+  .itemLabel {
+    display: none;
+  }
+
+  .footerRow {
+    flex-direction: column;
+    justify-content: center;
+  }
+}

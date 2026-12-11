@@ -1,6 +1,4 @@
-import Box from '@mui/material/Box'
 import { TextLink } from '../../ui/TextLink'
-import Typography from '@mui/material/Typography'
 import { memo, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -11,15 +9,15 @@ import { emojiForName, useEmojiCatalog, type EmojiCatalog } from '../../lib/awar
 import { frontMatterAsCode, remarkGitLabMarkdown } from '../../lib/markdownGitLab'
 import { remarkGitLabReferences, resolveMarkdownUrl, type MarkdownLinkBase } from '../../lib/markdownLinks'
 import { useMarkdownLinks } from '../markdownLinksContext'
-import { markdownBodySx } from '../markdownBodySx'
 import { rehypeReviewDiff } from '../../lib/markdownReview'
 import { grid } from '../../theme'
 import type { FullFileDiffAnnotations } from '../../features/mergeRequests/fullFileAnnotations'
 import { useGitLabImage } from '../../features/shared/useGitLabImage'
-import { alignTop } from '../rows'
 import { mermaidSource } from '../../lib/mermaidDiagram'
 import { MarkdownMermaid } from './MarkdownMermaid'
 import { parsedBodies } from './parsedMarkdown'
+import { markdownBody } from '../../ui/markdownBody'
+import styles from './MockMarkdown.module.css'
 
 interface MarkdownNode { type: string; value?: string; children?: MarkdownNode[] }
 
@@ -65,7 +63,8 @@ function scrollToFragment(from: Element, fragment: string) {
 /** Math, typeset as MathML (as GitLab's page typesets it), with its source kept for reading and copying. */
 function MarkdownMath({ display, source }: { display: boolean; source: string }) {
   const html = katex.renderToString(source, { displayMode: display, output: 'mathml', throwOnError: false })
-  return <Box component={display ? 'div' : 'span'} data-math-display={display ? 'true' : 'false'} data-math-source={source} dangerouslySetInnerHTML={{ __html: html }} sx={display ? { my: 1, overflowX: 'auto' } : undefined} />
+  const Element = display ? 'div' : 'span'
+  return <Element className={display ? styles.displayMath : undefined} data-math-display={display ? 'true' : 'false'} data-math-source={source} dangerouslySetInnerHTML={{ __html: html }} />
 }
 
 /** Uploads are read by Rust; WebView never follows an arbitrary image URL. */
@@ -74,7 +73,7 @@ function MarkdownImage({ alt, src }: { alt?: string; src?: string }) {
   const { data, ready } = useGitLabImage(sessionId, src)
   const t = useT()
   if (data) return <GridImage alt={alt ?? ''} src={data} />
-  return <Typography component="span" color="textSecondary" variant="caption">{t(sessionId && src && !ready ? 'common.richMarkdown.imageLoading' : 'common.richMarkdown.imageUnavailable', { alt: alt || t('common.richMarkdown.noAlt') })}</Typography>
+  return <span className={styles.imageNote}>{t(sessionId && src && !ready ? 'common.richMarkdown.imageLoading' : 'common.richMarkdown.imageUnavailable', { alt: alt || t('common.richMarkdown.noAlt') })}</span>
 }
 
 function GridImage({ alt, src }: { alt: string; src: string }) {
@@ -90,7 +89,7 @@ function GridImage({ alt, src }: { alt: string; src: string }) {
     observer.observe(image)
     return () => observer.disconnect()
   }, [])
-  return <Box component="img" alt={alt} loading="lazy" ref={ref} src={src} sx={{ display: 'block', height: 'auto', maxHeight: 480, maxWidth: '100%', mb: `${rest}px`, objectFit: 'contain' }} />
+  return <img className={styles.image} alt={alt} loading="lazy" ref={ref} src={src} style={{ marginBottom: rest }} />
 }
 
 /** Up to this many characters a table cell keeps one line, so an ID or a date is not split to make room for a sentence. */
@@ -107,7 +106,7 @@ const components: Components = {
   img: ({ alt, src }) => <MarkdownImage alt={alt} src={src} />,
   code: ({ children, node }) => node?.properties?.dataMath === 'inline'
     ? <MarkdownMath display={false} source={String(children)} />
-    : <Typography component="code" variant="code" sx={{ fontSize: 'inherit', whiteSpace: 'pre-wrap' }}>{children}</Typography>,
+    : <code className={styles.code}>{children}</code>,
   pre: ({ node, ...props }) => {
     const math = mathSource(node)
     if (math !== null) return <MarkdownMath display source={math} />
@@ -168,10 +167,10 @@ function parseMarkdown(body: string, catalog: EmojiCatalog | null, base: Markdow
       const value = node?.properties?.['data-review-blame-line']
       const line = typeof value === 'string' ? Number(value) : NaN
       if (!Number.isSafeInteger(line) || line < 1) return <div>{children}</div>
-      return <Box component="div" data-review-blame-line={line} sx={{ ...alignTop, display: 'grid', gap: 1, gridTemplateColumns: 'minmax(110px, 132px) minmax(0, 1fr)', minWidth: 0 }}>
-        <Box className="markdown-blame-cell" sx={{ minWidth: 0 }}>{renderBlame(line)}</Box>
-        <Box sx={{ minWidth: 0 }}>{children}</Box>
-      </Box>
+      return <div className={styles.blameLine} data-review-blame-line={line}>
+        <div className={`markdown-blame-cell ${styles.blameCell}`}>{renderBlame(line)}</div>
+        <div className={styles.blameCell}>{children}</div>
+      </div>
     },
   } : components
   const parsed = Markdown({ children: frontMatterAsCode(body), components: markdownComponents, rehypePlugins: annotations ? [rehypeReviewDiff(annotations, Boolean(renderBlame))] : [], remarkPlugins, remarkRehypeOptions, skipHtml: true, urlTransform })
@@ -184,5 +183,5 @@ function parseMarkdown(body: string, catalog: EmojiCatalog | null, base: Markdow
 export const MockMarkdown = memo(function MockMarkdown({ body, renderBlame, review, size = 'body2' }: { body: string; renderBlame?: (line: number) => ReactNode; review?: FullFileDiffAnnotations; size?: 'body1' | 'body2' }) {
   const { catalog } = useEmojiCatalog()
   const { instanceUrl, projectUrl, repository } = useMarkdownLinks()
-  return <Box data-markdown-root sx={markdownBodySx(size)}>{parseMarkdown(body, catalog, { instanceUrl, projectUrl, repository }, review, renderBlame)}</Box>
+  return <div className={markdownBody(size)} data-markdown-root>{parseMarkdown(body, catalog, { instanceUrl, projectUrl, repository }, review, renderBlame)}</div>
 })

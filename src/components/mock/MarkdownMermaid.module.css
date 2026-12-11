@@ -1,0 +1,31 @@
+/* A Mermaid diagram in Markdown (MarkdownMermaid.tsx). Its bottom margin, set inline, fills the image's height up to the grid. */
+.diagram {
+  margin-top: 8px;
+  overflow-x: auto;
+}
+
+/* A wide diagram keeps its full size and scrolls. */
+.image {
+  display: block;
+  max-width: none;
+}
+
+/* The note shown when a diagram cannot be drawn. */
+.unavailable {
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  letter-spacing: var(--text-caption-spacing);
+  line-height: var(--text-caption-line);
+  margin: 0;
+}
+
+/* The diagram's source, shown until the diagram is ready. */
+.source {
+  font-family: var(--font-code);
+  font-size: inherit;
+  line-height: var(--text-code-line);
+  margin: 0;
+  white-space: pre-wrap;
+}
