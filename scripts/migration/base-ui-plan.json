@@ -328,7 +328,8 @@
         "import:@mui/material/CircularProgress": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
-      "screens": true
+      "screens": true,
+      "done": "2026-12-11, PR #93: Alert, Spinner, ToastProvider/ToastViewport and useToastManager in src/ui import nothing from MUI. Alert and Spinner are plain elements with their own CSS Modules (Alert.module.css, Spinner.module.css); the toasts use Base UI's Toast (Provider with limit 1, Portal, Viewport, Root, Description) with Alert's look and Toast.module.css for the placement. Call sites did not change; FeedbackProvider and useFeedback kept their API. Values copied from what MUI drew under the theme, compared as computed styles in the catalog in Edge before and after, light and dark, 1280 and 500 px wide: every box, padding, margin, radius, outline, shadow, font size and line, icon size, the close button (src/ui IconButton, the same 32 px MUI IconButton with the theme's ink-muted colour and hover), the toast's place (8 px from the edges, 24 px above the bottom and centred from 600 px), its fade (160 ms in, 120 ms out) and the milestone fill came out the same. The tone colours are color-mix of the tone tokens in the proportions MUI's lighten and darken used (its light shade, then 10% of it for the background and 40% for the text, toward white or black by theme); they differ from MUI's by at most 1 in 255 because CSS rounds where MUI truncated. The tone icons keep MUI's own glyphs in src/ui/feedbackIcons.tsx (D7): MUI's success glyph is not among the generated Material Icons. Behaviour checked in the browser: one toast at a time, Escape anywhere closes it as MUI's Snackbar did, the action closes it, and it closes by itself after its timeout. D5: the toast is Base UI's non-modal dialog (tabindex 0) inside the \"通知\" region, which announces it politely, in place of MUI's role=\"alert\"; the region stays in the DOM while empty and takes no pointer outside the toast. These came only from MUI. Test changed for Base UI: Feedback.test.tsx finds the toast as a dialog described by its message inside the \"通知\" region instead of role=\"alert\", and still checks the milestone and ordinary kinds and the milestone mark. Screenshots: no screenshot changed. ui:rebaseline run 48730749367 rebuilt images that differed from the committed ones by at most 2 pixels above the threshold of 40 (client-settings, sidebar) and by none elsewhere, so the commit it made was dropped. No prop was added to the target API."
     },
     {
       "id": "s2-overlays-calls",
@@ -884,7 +885,7 @@
   "ceilings": {
     "import:@mui/icons-material/": 0,
     "import:@mui/material": 1,
-    "import:@mui/material/Alert": 2,
+    "import:@mui/material/Alert": 0,
     "import:@mui/material/Autocomplete": 1,
     "import:@mui/material/Avatar": 5,
     "import:@mui/material/Box": 88,
@@ -896,7 +897,7 @@
     "import:@mui/material/CardContent": 5,
     "import:@mui/material/Checkbox": 1,
     "import:@mui/material/Chip": 3,
-    "import:@mui/material/CircularProgress": 1,
+    "import:@mui/material/CircularProgress": 0,
     "import:@mui/material/Collapse": 2,
     "import:@mui/material/CssBaseline": 0,
     "import:@mui/material/Dialog": 12,
@@ -926,7 +927,7 @@
     "import:@mui/material/Radio": 1,
     "import:@mui/material/RadioGroup": 1,
     "import:@mui/material/Select": 1,
-    "import:@mui/material/Snackbar": 1,
+    "import:@mui/material/Snackbar": 0,
     "import:@mui/material/Stack": 52,
     "import:@mui/material/Switch": 1,
     "import:@mui/material/Tab": 11,
