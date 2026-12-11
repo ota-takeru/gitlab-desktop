@@ -141,8 +141,8 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   const [fileAnchor, setFileAnchor] = useState<{ path: string; line: number; top?: number } | null>(null)
   /** The line to show after returning to the diff, and where it was on screen when measured. */
   const restoreDiffAnchor = useRef<{ path: string; line: number; top?: number } | null>(null)
-  // Rows that must be on screen with the first render: the line shown, the search hit, the chosen lines.
-  const [wholePageKey, setWholePageKey] = useState<string | null>(null)
+  /** The diff a line kept from the whole file is shown in, and that line, rendered so it can be found. */
+  const [wholeFileLine, setWholeFileLine] = useState<{ diffKey: string; line: number } | null>(null)
   /** Where a file chosen again was left, put back once its rows are rendered. */
   const [placeToRestore, setPlaceToRestore] = useState<{ path: string; line: number; top: number } | null>(null)
   const restoredPlace = useRef<object | null>(null)
@@ -740,7 +740,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
       const top = viewTop()
       const visible = fileTopRef.current ? firstVisibleFileLine(fileTopRef.current, top) : null
       restoreDiffAnchor.current = visible ? { path: displayedPath, ...visible } : fileAnchor?.path === displayedPath ? { path: displayedPath, line: fileAnchor.line } : null
-      if (restoreDiffAnchor.current) setWholePageKey(diffKey)
+      if (restoreDiffAnchor.current) setWholeFileLine({ diffKey, line: restoreDiffAnchor.current.line })
     }
     onViewChange(next)
   }
@@ -748,8 +748,8 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   useLayoutEffect(() => {
     const place = placeToRestore !== restoredPlace.current ? placeToRestore : null
     const wanted = restoreDiffAnchor.current ?? place
-    // A line kept from the whole file waits for all rows to be rendered; a place put back renders down to its row (`placeRow`).
-    if (view !== 'diff' || !wanted || wanted.path !== displayedPath || (wanted === restoreDiffAnchor.current && wholePageKey !== diffKey)) return
+    // A line kept from the whole file waits for its rows to be rendered (`keepRows`), as does a place put back (`placeRow`).
+    if (view !== 'diff' || !wanted || wanted.path !== displayedPath || (wanted === restoreDiffAnchor.current && wholeFileLine?.diffKey !== diffKey)) return
     const candidates = Array.from(fileTopRef.current?.querySelectorAll<HTMLElement>('[data-file-anchor]') ?? [])
     const target = candidates.reduce<HTMLElement | null>((best, node) => {
       const distance = Math.abs(Number(node.dataset.fileAnchor) - wanted.line)
@@ -760,7 +760,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
     else target?.scrollIntoView?.({ behavior: 'auto', block: 'center' })
     restoreDiffAnchor.current = null
     restoredPlace.current = placeToRestore
-  }, [diffKey, displayedPath, layout, placeToRestore, renderedMarkdownDiff, view, wholePageKey])
+  }, [diffKey, displayedPath, layout, placeToRestore, renderedMarkdownDiff, view, wholeFileLine])
 
   useLayoutEffect(() => {
     if (historyStart || !historyScroll.current) return
@@ -781,14 +781,21 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   const rulerShown = view === 'diff' && !historyStart && !renderedMarkdownDiff && parsed.status === 'valid' && displayLines.length > 0
   const rulerLines = useMemo(() => rulerShown ? new Set(displayLines.flatMap((line, index) => lineHasThreads(line, threadPlaces) ? [index] : [])) : null, [displayLines, rulerShown, threadPlaces])
   const folds = useLineFolds(lineFoldRanges, diffKey, [selectedLineIndex, currentSearchMatch, chosenRange?.[0] ?? -1, chosenRange?.[1] ?? -1, shownOutlineTarget?.lineIndex ?? -1], lineHoldsThreads)
-  const firstRows = wholePageKey === diffKey ? displayLines.length : Math.max(selectedLineIndex, currentSearchMatch, chosenRange?.[1] ?? -1, shownOutlineTarget?.lineIndex ?? -1, placeRow) + 1
+  // Rows that must be in the page, whether or not they are near the view: the line shown, the search hit, the chosen lines,
+  // an outline entry or a ruler line gone to, a place put back and a line kept from the whole file.
+  const wholeFileRow = wholeFileLine?.diffKey === diffKey ? lineIndexAtOrAfter(displayLines, wholeFileLine.line) : -1
+  const chosenFirst = chosenRange?.[0] ?? -1
+  const chosenLast = chosenRange?.[1] ?? -1
+  const outlineRow = shownOutlineTarget?.lineIndex ?? -1
+  const keepRows = useMemo(() => [selectedLineIndex, currentSearchMatch, chosenFirst, chosenLast, outlineRow, placeRow, wholeFileRow].filter((index) => index >= 0),
+    [chosenFirst, chosenLast, currentSearchMatch, outlineRow, placeRow, selectedLineIndex, wholeFileRow])
   const diffContent = renderedMarkdownDiff
     ? <MarkdownLinkProvider repository={markdownRepository} sessionId={sourceSessionId}>{markdownNeedsFile && gapQuery && sourceSessionId && !selectedDiff?.deletedFile
       ? <FetchedMarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} query={gapQuery} sessionId={sourceSessionId} source={markdownSource} />
       : <MarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} source={markdownSource} />}</MarkdownLinkProvider>
     : layout === 'split'
-    ? <SplitDiff key={displayedPath ?? ''} activeSearchMatch={currentSearchMatch} allowComments={commentsEnabled} blameEnabled={blameOpen && canBlame} chosenRange={chosenRange} firstRows={firstRows} folds={folds} lines={displayLines} selection={rowSelection} scrollRef={diffScrollRef} searchMatchIndices={pageSearchMatches} searchTerm={searchQuery.trim()} selectedPosition={selectedPosition} startIndex={0} threadView={threadView} tokens={rowTokens} gapExpansion={gapExpansion} wrap={wrapLines} />
-    : <UnifiedDiff key={displayedPath ?? ''} activeSearchMatch={currentSearchMatch} allowComments={commentsEnabled} blameEnabled={blameOpen && canBlame} chosenRange={chosenRange} firstRows={firstRows} folds={folds} lines={displayLines} selection={rowSelection} scrollRef={diffScrollRef} searchMatchIndices={pageSearchMatches} searchTerm={searchQuery.trim()} selectedPosition={selectedPosition} startIndex={0} threadView={threadView} tokens={rowTokens} gapExpansion={gapExpansion} wrap={wrapLines} />
+    ? <SplitDiff key={displayedPath ?? ''} activeSearchMatch={currentSearchMatch} allowComments={commentsEnabled} blameEnabled={blameOpen && canBlame} chosenRange={chosenRange} keepRows={keepRows} folds={folds} lines={displayLines} selection={rowSelection} scrollRef={diffScrollRef} searchMatchIndices={pageSearchMatches} searchTerm={searchQuery.trim()} selectedPosition={selectedPosition} startIndex={0} threadView={threadView} tokens={rowTokens} gapExpansion={gapExpansion} wrap={wrapLines} />
+    : <UnifiedDiff key={displayedPath ?? ''} activeSearchMatch={currentSearchMatch} allowComments={commentsEnabled} blameEnabled={blameOpen && canBlame} chosenRange={chosenRange} keepRows={keepRows} folds={folds} lines={displayLines} selection={rowSelection} scrollRef={diffScrollRef} searchMatchIndices={pageSearchMatches} searchTerm={searchQuery.trim()} selectedPosition={selectedPosition} startIndex={0} threadView={threadView} tokens={rowTokens} gapExpansion={gapExpansion} wrap={wrapLines} />
 
   const summaryCounts = <>
     <Typography color="textSecondary" variant="caption">{t('review.diff.summary.files', { count: diffs.length })}</Typography>

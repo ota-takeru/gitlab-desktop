@@ -437,6 +437,138 @@ Not checked:
 - Which of the three changes gives how much of the difference. The steps also do not measure coloring after a return: `returnChanges` has no cond2.
 - Renders of the MR screen while the Changes tab is on view, such as those 自動更新 (auto refresh) brings every 60 s and when the window gets focus. `npm run perf` switches 自動更新 off. Before this change, such renders rendered every row too, so they may gain as well.
 
+## Rendering only the diff rows near the view
+
+Added 2026-12-10. After v0.36.0, switching tabs and MRs was slow, and so was showing a screen kept from before.
+
+The cause was the size of the Changes tab. It rendered every row of the diff, about 178,000 DOM nodes for the default data. It kept those nodes while the tab was hidden. Each time a kept screen was shown or hidden, the browser recalculated the style of all those nodes. Traces of v0.36.0 were taken on 2026-12-10 with `--trace` at CPU 1×. In the steps that switch tabs and MRs, this style recalculation (`UpdateLayoutTree`) took 200–330 ms per switch.
+
+The diff now renders only the pieces of 50 rows near the view. A piece starts rendering within 1,000 px of the view. Once the view has stayed still for 400 ms, the diff empties the pieces more than 2,500 px from the view. It empties them 2 at a time, while the browser is idle. An empty piece keeps the height its rows took, so the page keeps its length.
+
+Some pieces always render. The "Diff" paragraph of [UI design](ui-design.md) lists them, in the sentence that begins "Some pieces always render". For a line inside an empty piece, the marks beside the scrollbar work out its place from the height of the piece.
+
+Measured on 2026-12-10 with `npm run perf -- --target HEAD --target worktree --runs 5 --cpu 1 --high-priority`. The data was the default: a 3,000-line first file shown as 3,600 rows, 40 more files and 60 threads. HEAD was 57e6c48 (v0.36.0 and the docs commits after it). The target was the same code with this change, before it was committed. The PC was 37–65% busy (median 44%), because other work could not be stopped. No run failed.
+
+Before 22 steps, the speed check took over 1.5 times its median for that step. Among the steps compared below, these were:
+
+- `changes`, `discussion` and `scrollDiff`: none.
+- `changesAgain` and `backToList`: only on the change's side, in 2 rounds of `changesAgain` and 1 round of `backToList`. A slow speed check on that side makes the change look slower, not faster.
+- `returnChanges`: on 57e6c48's side, in 3 rounds. In the other 2 rounds too, the change took less time: 867 ms where 57e6c48 took 4,644 ms, and 664 ms where it took 901 ms.
+- `switchOtherMr`, `switchMr` and `switchMrAgain`: on both sides.
+- `openMr`: on the change's side, in 1 round. This makes the change look slower, not faster.
+
+Rows that show a difference by the rule in [Measuring screen performance](performance.md):
+
+| Step | Number | 57e6c48 | With the change | Ratio (lower/higher/pairs) |
+| --- | --- | --- | --- | --- |
+| `discussion` | settled | 7,040 ms | 5,195 ms | 0.61 (5/0/5) |
+| `returnChanges` | settled | 4,632 ms | 2,387 ms | 0.74 (5/0/5) |
+| `changesAgain` | settled | 4,879 ms | 2,059 ms | 0.38 (5/0/5) |
+| `backToList` | settled | 2,384 ms | 704 ms | 0.32 (5/0/5) |
+| `switchOtherMr` | longest frame | 382 ms | 301 ms | 0.51 (5/0/5) |
+| `end` | DOM nodes | 186,679 | 19,515 | 0.10 (5/0/5) |
+| `end` | JS heap | 145 MB | 67.2 MB | 0.46 (5/0/5) |
+
+The run above measured the code before two later changes. With the first, every scroll in the page restarts the 0.4 s wait. With the second, a piece that holds the focus or part of a text selection is not emptied. The code with these changes was measured on 2026-12-10 with `npm run perf -- --target HEAD --target worktree --runs 3 --cpu 1 --high-priority`. The PC was 24–45% busy, with a median of 37.5%. No run failed. Among the settled times and the `end` rows, these were lower with the change in all 3 rounds (3/0/3): the settled of `discussion` 0.43, `returnChanges` 0.48, `switchOtherMr` 0.31 and `switchMrAgain` 0.72, and at `end` the DOM nodes 0.10 and the JS heap 0.45 (148 MB and 66 MB). Of all the rows, these were higher with the change in all 3 rounds (0/3/3): the script of `scrollDiff` 13.30 and its longest frame 1.03, the cond0 of `changes` 1.09 and its dropped frames 1.13, and the layout of `openOtherMr` 1.18 and of `switchMr` 3.24. The frame p95 and the main thread CPU of `scrollDiff` did not go the same way in every round. Each was lower with the change in 1 round and higher in 2 (1/2/3), and their ratios were 3.25 and 1.81. In the first 2 rounds of `scrollDiff`, the speed check was about 150 ms on the change's side, and 25 ms and 22 ms on HEAD's side. So the page was not equally fast on both sides. In the third round, the speed check was about 150 ms on both sides, and the change was faster. Frame p95 was 94 ms with the change and 374 ms on HEAD. Main thread CPU was 1,382 ms with the change and 3,281 ms on HEAD. Three rounds are too few for the rule in [Measuring screen performance](performance.md), so no row of this run is claimed as a difference.
+
+Two earlier runs measured the change before pieces were emptied 2 at a time. Nothing else differed.
+
+- A run of 5 rounds at 1× (PC 35–59% busy). When a row in this section went the other way in this run, the row also gives this run's value. The row does the same when it is a difference in one run but not in the other. For `switchMr` and `switchMrAgain`, the values are under "Not checked".
+- A run with `--cpu 4 --runs 3` (PC 28–41% busy). `backToList` was shorter in all 3 rounds, at 0.10 (3/0/3). `switchMr` was also shorter in all 3 rounds; its values are under "Not checked". Before some of its steps, the speed check was 1.5 to 22.6 times its median. Before 5 of them, it was 9.9 times or more. So its other rows are not used.
+
+Rows that are not a difference in the run above, but went the same way in the earlier 1× run:
+
+| Step | Number | Run above | Earlier 1× run |
+| --- | --- | --- | --- |
+| `changes` | settled | 0.56 (4/1/5) | 0.51 (5/0/5) |
+| `changes` | main thread CPU | 0.61 (4/1/5) | 0.55 (5/0/5) |
+| `returnChanges` | longest frame | 0.53 (4/1/5) | 0.50 (4/1/5) |
+| `scrollDiff` | main thread CPU | 1.30 (1/4/5) | 1.15 (0/5/5) |
+
+What can be said:
+
+- Returning to the Changes tab, going to it once more and going back to the MR list were shorter in every round. With the change, these steps took about a third to three quarters of the time they took on 57e6c48. In the earlier 1× run, returning to the Changes tab was shorter in 4 of 5 rounds, 0.43 (4/1/5).
+- Opening the Discussion tab was shorter in every round. In the earlier 1× run, it was shorter in 3 of 5 rounds, 0.75 (3/2/5).
+- The longest frame of `switchOtherMr` was shorter in every round. In the earlier 1× run, it was shorter in 3 of 5 rounds, 0.42 (3/2/5).
+- The settled of `changes` is not used here as the time to open the Changes tab. With the change, it waits for the coloring of the rendered rows only, not of all 3,600 rows. So the two settled times do not measure the same work. For reference, it was shorter in 4 of 5 rounds in the run above, and in all 5 rounds in the earlier 1× run.
+- From `changes` on, the page with the change held 0.06 to 0.21 times as many DOM nodes as on 57e6c48. At `end`, it held 0.10 times as many, and about half the JavaScript heap.
+- Scrolling the diff took more main thread CPU in 4 of 5 rounds in the run above, and in all 5 rounds in the earlier 1× run. Rows are made as they come into view, while 57e6c48 made them all when the Changes tab opened. Opening the tab and scrolling together took 9.3 s of main thread CPU with the change and 11.2 s on 57e6c48.
+- The frame p95 of the scroll went different ways in the two runs: 0.83 (3/2/5) in the run above, and 1.34 (1/4/5) in the earlier 1× run. The longest frame did not differ.
+- `switchMr` and `switchMrAgain`: settled and the conditions did not differ in the run above. Their pairs split. Style recalculation was lower in every round: 0.21 (5/0/5) for `switchMr` and 0.56 (5/0/5) for `switchMrAgain`. Layout of `switchMr` was higher in every round, 1.52 (0/5/5).
+- `openMr` was slower in all 5 rounds: settled 1.11 (0/5/5), so by the rule in [Measuring screen performance](performance.md) it is a difference. The medians differ by 2% (2,708 ms and 2,769 ms). The change's speed check was also higher in all 5 rounds, 2.75 (0/5/5). A slower page during the change's steps makes the change look slower, not faster. In the earlier 1× run the ratio was 1.07 (1/4/5), which is not a difference.
+- The only part of this change that runs when an MR opens is the emoji picker's background layout. In the `openMr` traces, the change spent about 140 ms more in React rendering than 57e6c48. The reason was not found.
+- cond1 of `changes`, when the first rows show, was 1.14 (1/4/5) in the run above and 1.04 (2/3/5) in the earlier 1× run. No difference is claimed.
+
+Other changes that came with it:
+
+- The rows of a piece are wrapped in one element, so emptying a piece removes one node from the page rather than every row.
+- Pieces coming into view are rendered in a transition, so making their rows does not hold up the frames of a scroll.
+- The emoji picker lays its glyphs out in the background only after the reader has not scrolled, typed or clicked for 1 s. The box it measures them in has `contain: strict`.
+- `npm run perf` got the steps from `returnDiscussion` to `switchMrAgain`, and the options `--trace`, `--high-priority` and `--no-switch`. Its report got the main thread CPU and renderer CPU numbers. `scripts/perf/trace-summary.mjs` was added to summarize traces. See [Measuring screen performance](performance.md).
+
+Not checked:
+
+- WebView2 and a real GitLab connection. The runs were in headless Edge with web accessibility on, on a busy PC.
+- The discussion. It mounts every thread and was not changed. Opening it added about 7,000 DOM nodes on both targets. Showing a kept Discussion tab still runs the effects of every thread again.
+- Why `switchMr` was faster in both earlier runs but not in the run above. In the earlier 1× run, the settled of `switchMr` was 0.50 (5/0/5), its cond1 0.51 (5/0/5) and its layout 1.76 (1/4/5). In the same run, the settled of `switchMrAgain` was 0.66 (4/1/5) and its cond1 0.58 (4/1/5). In the 4× run, the settled of `switchMr` was 0.58 (3/0/3). Those runs did not empty pieces 2 at a time. Whether that caused the difference was not checked.
+- Scrolling at the speed of a reader. `scrollDiff` scrolls much faster, as given in the steps of [Measuring screen performance](performance.md).
+- Making the steps of coloring the diff smaller. The change did not touch the coloring. Each step colors 50,000 characters. In the trace of `changes` with the change, each step took 60–90 ms, but tracing slowed them. The steps run the same way before and after the change. See "Coloring the diff in a worker" below.
+
+## Coloring the diff in a worker
+
+Added 2026-12-11. Before this change, when the Changes tab opened, its first render colored the top 50,000 characters on each side of the first file. That coloring took 273 ms before the first rows showed. It was measured on a trace of e412a88 on 2026-12-11, with the default data and the CPU at 1×. The rest of the file was then colored on the page in tasks of about 35 to 150 ms. A click or a key press during the coloring waited for the task.
+
+The diff is now colored in a Web Worker, as described in the "**Diff.**" paragraph of [the UI design](ui-design.md), from the sentence that begins "Where a Web Worker can run". The page asks for the next coloring run while it puts the colors of the run that just came back into the rows. The worker starts when the review screen loads, so that it has loaded highlight.js before the first diff needs it.
+
+Two smaller changes came with it:
+
+- The diff measures the width of a character once for each font. Before, each time the Changes tab showed again or the view changed size, the diff added a probe to the rows. The rows were then laid out again.
+- The overview ruler measures the lines on screen in the next frame after it mounts, not during the commit.
+
+Two targets were measured on 2026-12-11 with the default data. One is the base e412a88, the code just before the change. The other is the same code with this change, before it was committed. The command was `npm run perf -- --target e412a88 --target worktree --runs 5 --high-priority`. It ran once with `--cpu 4`, while the PC was 9–18% busy, and once with `--cpu 1`, while the PC was 9–26% busy. The ratio is the median of the per-round ratios, as in [the performance guide](performance.md). It can differ from the ratio of the two medians shown. "5/0" means lower on this change in 5 rounds and higher in none.
+
+The numbers below moved in the same direction in all 5 rounds, by more than 10%. They were taken from the settled times, the conditions, long tasks, dropped frames and main thread CPU.
+
+| Step | Number | CPU | e412a88 | This change | Ratio |
+| --- | --- | --- | --- | --- | --- |
+| `changes` | settled | 4× | 3,821 ms | 2,943 ms | 0.76 (5/0) |
+| `changes` | long tasks, total | 4× | 2,985 ms | 1,735 ms | 0.60 (5/0) |
+| `changes` | main thread CPU | 4× | 1,021 ms | 823 ms | 0.78 (5/0) |
+| `changes` | dropped frames | 4× | 81.8% | 67.5% | 0.83 (5/0) |
+| `switchOtherMr` | long tasks, total | 4× | 553 ms | 407 ms | 0.83 (5/0) |
+| `changes` | cond1 | 1× | 315 ms | 264 ms | 0.79 (5/0) |
+| `changes` | long tasks, total | 1× | 284 ms | 182 ms | 0.64 (5/0) |
+| `changes` | dropped frames | 1× | 57.9% | 38.1% | 0.69 (5/0) |
+| `returnChanges` | long tasks, total | 1× | 206 ms | 118 ms | 0.57 (5/0) |
+| `backToList` | main thread CPU | 1× | 569 ms | 116 ms | 0.33 (5/0) |
+| `backToList` | cond0 | 1× | 125 ms | 94.7 ms | 0.85 (5/0) |
+| `openOtherMr` | cond0 | 1× | 161 ms | 141 ms | 0.89 (5/0) |
+
+In one of the two runs or both, the numbers below were worse on this change in all 5 rounds, by more than 10%. This table looks at every number in the report, not only the kinds chosen for the table above.
+
+| Step | Number | CPU | e412a88 | This change | Ratio |
+| --- | --- | --- | --- | --- | --- |
+| `changes` | cond2 | 4× | 1,561 ms | 2,943 ms | 1.86 (0/5) |
+| `changes` | cond2 | 1× | 315 ms | 601 ms | 1.79 (0/5) |
+| `changes` | layout | 1× | 135 ms | 333 ms | 2.54 (0/5) |
+| `changes` | renderer CPU | 1× | 1,639 ms | 2,050 ms | 1.27 (0/5) |
+| `returnDiscussion` | settled | 4× | 2,247 ms | 3,139 ms | 1.29 (0/5) |
+| `returnDiscussion` | long tasks, total | 4× | 1,185 ms | 1,927 ms | 1.31 (0/5) |
+| `returnDiscussion` | main thread CPU | 4× | 662 ms | 862 ms | 1.26 (0/5) |
+| `returnDiscussion` | main thread busy | 4× | 2,763 ms | 3,688 ms | 1.29 (0/5) |
+| `returnDiscussion` | renderer CPU | 4× | 3,526 ms | 4,961 ms | 1.16 (0/5) |
+
+What is known about them:
+
+- `changes` cond2 is later because the rendered rows below the first 10,000 characters wait for the first coloring run to come back from the worker. Before this change, the first render colored them. With the default data, the rows on screen at 1280×840 fall in the first 10,000 characters. On both e412a88 and this change, the first render colors them. Rows on screen can fall below the first 10,000 characters with longer lines, in side-by-side, or in a taller window. Those rows show plain until the first coloring run comes back. Those cases were not measured.
+- `changes` layout is higher because the emoji picker lays out its glyphs while the page is idle. With the coloring moved to the worker, the page becomes idle earlier. In a traced 4× round, this change ran 9 layouts in `changes`, all in idle callbacks. Each laid out 2 objects, the picker's hidden box, and together they took 163 ms. e412a88 ran none of these layouts in `changes`. It ran 8 of them in `scrollDiff`, which took 127 ms. At 1×, `backToList` layout fell from 377 ms to 18 ms. This fall also lowered the main thread CPU of `backToList` in the first table. The cause of this fall was not shown. In the traced 4× round, both targets ran the picker's layouts during `backToList`, 12 on e412a88 and 13 on this change. No 1× round was traced.
+- `changes` renderer CPU counts every thread of the page's process, the worker included. The worker loads highlight.js a second time and colors the file there.
+- In this 4× run, `returnDiscussion` counts as a difference by the rule. It was not seen in the other runs. In a 4× run of the code before the overview ruler change, with the PC 10–20% busy, `returnDiscussion` settled split between the rounds. It also split in a 4× run of this code with the PC 27–62% busy. In the 1× run above, it was 0.93 (5/0). In a traced 4× round of this code, `returnDiscussion` took 833 ms of main thread CPU against 1,446 ms on e412a88. No cause was found. The rule gives a run with `--runs 10` as the next step, and that run was not made.
+
+At 1×, `changes` settled was 0.95 and split between the rounds (3/2). An earlier 1× run of this change was made before the overview ruler change. In that run, `changes` settled was 1.05. It was higher in all 5 rounds, but by less than 10%.
+
+Not checked: whether input waits less during the coloring. The runs above count long tasks and dropped frames, not the delay of a click or key press. Also not checked: the time until a long file is colored on the real WebView2, and how long the top of a long file shows its partial colors there. The worker's memory was not measured. The JS heap in the report counts the page alone. At the end of the 1× run, it was 66.0 MB on e412a88 and 66.6 MB on this change.
+
 ## Screen performance at the start of the Base UI migration
 
 Added 2026-12-10. These numbers record the screens before the [migration from MUI to Base UI](base-ui-migration.md) (step `s0-perf`), so that the same measurement can be repeated after it.
