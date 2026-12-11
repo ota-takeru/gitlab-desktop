@@ -4,7 +4,7 @@ import PublishRoundedIcon from '../../ui/icons/PublishRounded'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { TextLink } from '../../ui/TextLink'
-import Checkbox from '@mui/material/Checkbox'
+import { Checkbox } from '../../ui/Checkbox'
 import Chip from '@mui/material/Chip'
 import { IconButton } from '../../ui/IconButton'
 import List from '@mui/material/List'
@@ -61,7 +61,7 @@ export function DraftList({ disabled, drafts, draftEditBufferKey, draftEditId, m
                 : draft.discussionId ? t('review.drafts.reply') : t('review.drafts.newComment')
             return <ListItem key={draft.id} disableGutters sx={{ alignItems: 'stretch', flexDirection: 'column' }}>
               <Row sx={{ minWidth: 0 }}>
-                <Checkbox checked={selected.includes(draft.id)} disabled={disabled} slotProps={{ input: { 'aria-label': t('review.drafts.select', { name }) } }} onChange={() => onSelect(draft.id)} size="small" />
+                <Checkbox aria-label={t('review.drafts.select', { name })} checked={selected.includes(draft.id)} disabled={disabled} onCheckedChange={() => onSelect(draft.id)} />
                 <ListItemText primary={<Tooltip title={draft.body}><Typography noWrap variant="body2">{excerpt || t('review.drafts.noBody')}</Typography></Tooltip>} secondary={secondary} slotProps={{ secondary: { component: 'div', noWrap: true } }} sx={{ minWidth: 0, my: 0 }} />
                 <Row spacing={0.25} sx={{ flexShrink: 0 }}>
                   <Tooltip title={t('review.drafts.editTooltip')}><span><IconButton label={t('review.drafts.edit', { name })} disabled={disabled || editing || status === 'pending' || status === 'unknown' || status === 'success'} onClick={() => onSetEdit(draft.id)} ref={(element) => { if (element) editButtons.current.set(draft.id, element); else editButtons.current.delete(draft.id) }}><EditOutlinedIcon fontSize="small" /></IconButton></span></Tooltip>

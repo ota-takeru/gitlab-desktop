@@ -18,3 +18,16 @@
 .pushEnd {
   margin-inline-start: auto;
 }
+
+/*
+ * Takes away the margin at the end of the item. The class is doubled to outrank the end margin of MUI's
+ * FormControlLabel, which has the same weight and comes later; s2-actions-internals drops the doubling.
+ */
+.noEndMargin.noEndMargin {
+  margin-inline-end: 0;
+}
+
+/* Hides the item but keeps its place, so the items after it do not move. */
+.hiddenInPlace {
+  visibility: hidden;
+}
