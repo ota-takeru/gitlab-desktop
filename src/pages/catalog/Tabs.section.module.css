@@ -1,0 +1,13 @@
+/* Boxes that give the samples the widths of the places that use them. */
+.bar {
+  width: 360px;
+}
+
+.narrow {
+  width: 200px;
+}
+
+.picker {
+  padding: 0 8px;
+  width: 320px;
+}

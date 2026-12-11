@@ -13,8 +13,7 @@ import { Pressable } from '../../ui/Pressable'
 import styles from './MockMrList.module.css'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
+import { Tab, Tabs } from '../../ui/Tabs'
 import { Input } from '../../ui/Input'
 import Typography from '@mui/material/Typography'
 
@@ -104,12 +103,10 @@ export function MockMrList({
         </Stack>
         <Input fill onChange={(event) => onQueryChange(event.target.value)} placeholder="タイトル・説明を検索" value={query} aria-label="タイトル・説明を検索" leading={<SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 17 }} />} />
         <Tabs
-          aria-label="Merge requestの状態"
-          onChange={(_, value: MrFilter) => onFilterChange(value)}
-          scrollButtons={false}
-          sx={{ minHeight: 29, '& .MuiTab-root': { minHeight: 29, minWidth: 0, px: 0.65, fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' } }}
+          label="Merge requestの状態"
+          onValueChange={(value: MrFilter) => onFilterChange(value)}
           value={filter}
-          variant="scrollable"
+          overflow="scroll"
         >
           {filterTabs.map(({ key, label }) => (
             <Tab key={key} label={`${label} ${filterCount(allMergeRequests, key)}`} value={key} />
