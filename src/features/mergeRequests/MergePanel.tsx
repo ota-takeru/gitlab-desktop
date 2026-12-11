@@ -1,8 +1,7 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
-import Checkbox from '@mui/material/Checkbox'
-import FormControlLabel from '@mui/material/FormControlLabel'
+import { Checkbox } from '../../ui/Checkbox'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
@@ -103,9 +102,9 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
         </Row> : null}
         {showOptions ? <>
           <Row sx={{ columnGap: 2, flexWrap: 'wrap' }}>
-            <FormControlLabel control={<Checkbox checked={removeSourceBranch} disabled={busy} onChange={(event) => setRemoveSourceBranch(event.target.checked)} size="small" />} label={t('mergeRequest.mergeDialog.removeSourceBranch')} />
-            <FormControlLabel control={<Checkbox checked={squash} disabled={busy || squashFixed || squashPending} onChange={(event) => setSquashChoice(event.target.checked)} size="small" />} label={t('mergeRequest.mergeDialog.squash')} />
-            <FormControlLabel control={<Checkbox checked={editMessage} disabled={busy} onChange={(event) => setEditMessage(event.target.checked)} size="small" />} label={t('mergeRequest.mergePanel.editMessage')} />
+            <Checkbox checked={removeSourceBranch} disabled={busy} label={t('mergeRequest.mergeDialog.removeSourceBranch')} onCheckedChange={setRemoveSourceBranch} />
+            <Checkbox checked={squash} disabled={busy || squashFixed || squashPending} label={t('mergeRequest.mergeDialog.squash')} onCheckedChange={setSquashChoice} />
+            <Checkbox checked={editMessage} disabled={busy} label={t('mergeRequest.mergePanel.editMessage')} onCheckedChange={setEditMessage} />
           </Row>
           <Typography color="textSecondary" variant="caption">{squashPending ? t('mergeRequest.mergeDialog.squashChecking')
             : squashOption === 'always' ? t('mergeRequest.mergeDialog.squashAlways')

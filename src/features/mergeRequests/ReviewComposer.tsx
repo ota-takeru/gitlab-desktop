@@ -4,9 +4,9 @@ import DifferenceOutlinedIcon from '../../ui/icons/DifferenceOutlined'
 import SendRoundedIcon from '../../ui/icons/SendRounded'
 import Alert from '@mui/material/Alert'
 import { Button } from '../../ui/Button'
+import { Checkbox } from '../../ui/Checkbox'
+import place from '../../ui/place.module.css'
 import { Tag } from '../../ui/Tag'
-import Checkbox from '@mui/material/Checkbox'
-import FormControlLabel from '@mui/material/FormControlLabel'
 import { IconButton } from '../../ui/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -243,7 +243,7 @@ export function ReviewComposer({
         <Row spacing={1} sx={{ flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 1 }}>
           <Row spacing={1} sx={{ flex: '1 1 auto', flexWrap: 'wrap', minWidth: 0, rowGap: 0.5 }}>
             {/* Line comments always start a resolvable thread. */}
-            {!replyDiscussionId && !targetPosition ? <FormControlLabel control={<Checkbox checked={thread} disabled={controlsDisabled} onChange={(event) => setThread(event.target.checked)} size="small" />} label={t('review.composer.thread')} sx={{ mr: 0 }} /> : null}
+            {!replyDiscussionId && !targetPosition ? <Checkbox checked={thread} className={place.noEndMargin} disabled={controlsDisabled} label={t('review.composer.thread')} onCheckedChange={setThread} /> : null}
             {uploading ? null : <Typography color="textSecondary" variant="caption">{t('review.composer.shortcuts')}</Typography>}
           </Row>
           <Row spacing={1} sx={{ flexShrink: 0, ml: 'auto' }}>
