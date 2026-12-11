@@ -1,15 +1,14 @@
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
-import Stack from '@mui/material/Stack'
 import { Field } from '../../ui/Field'
 import { Input } from '../../ui/Input'
-import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
 import { Row } from '../../components/Row'
 import { Menu, MenuItem, MenuPopup } from '../../ui/Menu'
 import { Popover, PopoverPopup } from '../../ui/Popover'
 import styles from './ProjectConditions.module.css'
+import text from './text.module.css'
 import { useT } from '../../i18n/useT'
 import type { GitLabUser } from '../../types/gitlab'
 import { GroupSearchPicker, UserSearchPicker } from '../mergeRequests/SearchPickers'
@@ -56,7 +55,7 @@ function EditorBody({ apply, currentUser, kind, values }: { apply: (patch: Parti
   const t = useT()
   if (kind === 'contributor') {
     const self = values.contributorId === currentUser.id
-    return <Stack spacing={1}>
+    return <div className={styles.stack}>
       <UserSearchPicker
         ariaLabel={t('project.editor.field', { condition: t(CONDITION_NAMES.contributor) })}
         autoFocus
@@ -66,8 +65,8 @@ function EditorBody({ apply, currentUser, kind, values }: { apply: (patch: Parti
         value={self ? '' : values.contributorId}
       />
       <Button onClick={() => apply(contributorPatch(currentUser.id, currentUser.name))} kind={self ? 'primary' : 'secondary'} className={place.alignStart}>{t('project.editor.self')}</Button>
-      <Typography color="textSecondary" variant="caption">{t('project.editor.contributorHelper')}</Typography>
-    </Stack>
+      <span className={`${text.caption} ${text.muted}`}>{t('project.editor.contributorHelper')}</span>
+    </div>
   }
   if (kind === 'group') {
     // Neither filter is available in a group's list.
@@ -92,11 +91,11 @@ function ActivityEditor({ apply, values }: { apply: (patch: Partial<ProjectFilte
   const [after, setAfter] = useState(values.activityAfter)
   const [before, setBefore] = useState(values.activityBefore)
   const reversed = Boolean(after && before && after > before)
-  return <Stack component="form" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ activityAfter: after, activityBefore: before }) }} spacing={1}>
+  return <form className={styles.stack} onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ activityAfter: after, activityBefore: before }) }}>
     <Row spacing={1}>
       <Field label={t('project.editor.activityFrom')}><Input autoFocus onChange={(event) => setAfter(event.target.value)} aria-label={t('project.editor.activityFromAria')} type="date" value={after} /></Field>
       <Field error={reversed} label={t('project.editor.activityTo')}><Input onChange={(event) => setBefore(event.target.value)} aria-label={t('project.editor.activityToAria')} type="date" value={before} /></Field>
     </Row>
     <Button disabled={(!after && !before) || reversed} kind="primary" className={place.alignEnd} type="submit">{t('project.editor.apply')}</Button>
-  </Stack>
+  </form>
 }
