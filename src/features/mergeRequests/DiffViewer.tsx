@@ -659,7 +659,7 @@ export function DiffViewer({ allowComments = true, allowFileView = true, diffs, 
   useEffect(() => {
     if (!maximized) return
     const close = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || isInsideControlGroup(event.target) || document.querySelector('.MuiModal-root:not(.MuiModal-hidden), [data-modal-overlay]')) return
+      if (event.key !== 'Escape' || event.defaultPrevented || isInsideControlGroup(event.target) || document.querySelector('[data-modal-overlay]')) return
       // A line choice being extended from its button ends first.
       if (choosingLines && event.target instanceof Element && event.target.closest('[data-line-action]')) return
       event.preventDefault()

@@ -70,7 +70,7 @@ export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, p
   useEffect(() => {
     if (!maximized) return
     const close = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || rootRef.current?.querySelector('[data-diff-viewer]') || isInsideControlGroup(event.target) || document.querySelector('.MuiModal-root:not(.MuiModal-hidden), [data-modal-overlay]')) return
+      if (event.key !== 'Escape' || event.defaultPrevented || rootRef.current?.querySelector('[data-diff-viewer]') || isInsideControlGroup(event.target) || document.querySelector('[data-modal-overlay]')) return
       event.preventDefault()
       event.stopPropagation()
       setMaximized(false)
