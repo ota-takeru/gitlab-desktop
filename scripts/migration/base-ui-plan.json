@@ -380,6 +380,7 @@
         "import:@mui/material/DialogActions": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI",
+      "done": "2026-12-11, PR #96: src/ui/Tooltip, Popover, Menu and Dialog wrap Base UI's Tooltip, Popover, Menu and Dialog, each with a CSS Module (Tooltip/Popover/Menu/Dialog.module.css), and overlayPlace has no MUI; no MUI Tooltip, Popover, Popper, Menu, MenuList or Dialog* import remains, and the call sites kept their API. Their computed styles were compared before and after on a dev server (the catalog's overlays in both themes, the search field's non-modal menu): place, size, padding, type, colours, frames, radii and shadows matched; the tokens gained shadowPopover (MUI shadow 8), shadowDialog (shadow 24) and backdrop, and the fades keep MUI's timings. Kept: focus trap and focus return (Dialog and Popover give it back to what had it on open), Escape and outside click close, arrow keys and skipped disabled items in menus, the tooltip delay (350 ms, 600 slow), role, aria-label, aria-describedby and aria-labelledby. Differences D5 allows, details that came only from MUI: a menu opened by pointer focuses its popup instead of the selected or first item (ArrowDown goes to the first); menus without a side open below their trigger at its start instead of over it; menu items are div role=menuitem instead of li; a tooltip closes when its trigger is pressed and tooltips are not grouped; moving the focus from the search field's menu back to the field closes the menu; a menu item that opens something, such as a dialog, leaves the focus there. Only one update panel draws the installing dialog, as two Base UI modal dialogs opened together hide each other from assistive technology. The diff viewer's Escape checks also see Base UI overlays through data-modal-overlay. The theme lost the MuiTooltip and MuiDialog* overrides; MuiMenu, MuiMenuItem and MuiPopover stay for MUI's Select. ui:rebaseline on ea55aa1 (commit 8618fc6, dropped): no image differs by more than 2 pixels above the threshold 40 (client-settings, sidebar, toggles light), so all keep their earlier versions; the run's one failure was the known user.visual duplicate tab. Target API: ToggleGroupItem tooltip added (the diff viewer's four Tooltips around items use it); PopoverTrigger, PopoverPopup width and Tooltip disabled/open/onOpenChange not built, as no call site needs them. Plan: the overall @mui/material/MenuItem metric moved to s2-inputs-internals, as the six MenuItems left are options of MUI Selects. Tests: DiffViewer hovers a tooltip's trigger with pointer and mouse events as Base UI listens; MergeRequestList reads the conditions menu's width from --anchor-width.",
       "screens": true
     },
     {
@@ -946,10 +947,10 @@
     "import:@mui/material/styles": 54,
     "import:@mui/material/useMediaQuery": 0,
     "pattern:anchorEl": 0,
-    "pattern:muiClass": 51,
+    "pattern:muiClass": 48,
     "pattern:muiShapedProp": 3,
     "pattern:slotProps": 25,
-    "pattern:sx": 1162,
+    "pattern:sx": 1160,
     "pattern:sxType": 6,
     "pattern:muiShapedProp@src/ui": 0
   }
