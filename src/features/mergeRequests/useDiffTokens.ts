@@ -173,7 +173,7 @@ export function useDiffTokens(lines: ParsedLine[], language: string | null, enab
         if (state.ahead?.index !== index) state.ahead = { index, tokens: highlightOffThread(first.later[index].map(({ end, start, texts }) => texts.slice(start, end)), first.language) }
         return state.ahead.tokens
       }
-      state.job ??= (async () => {
+      if (!state.job) state.job = (async () => {
         while (state.next < first.later.length) {
           if (!state.show) {
             state.job = null

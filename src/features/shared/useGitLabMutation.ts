@@ -432,8 +432,9 @@ export function useGitLabMutation(
         publish(current, IDLE_SNAPSHOT)
         return true
       }
+      const acknowledgement = { iid: current.resource?.iid ?? '', projectId: current.resource?.projectId ?? '', receiptId: receipt.id, sessionId: current.sessionId ?? '' }
       try {
-        await acknowledgePendingOperation({ iid: current.resource?.iid ?? '', projectId: current.resource?.projectId ?? '', receiptId: receipt.id, sessionId: current.sessionId ?? '' })
+        await acknowledgePendingOperation(acknowledgement)
       } catch (caught) {
         if (isActive(current)) publish(current, { action: current.snapshot.action ?? receipt.action, error: normalizeGitLabError(caught), status: 'unknown' })
         return false

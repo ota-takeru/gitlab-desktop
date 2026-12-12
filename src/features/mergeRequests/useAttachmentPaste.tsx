@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { MarkdownEditorHandle } from '../../components/MarkdownEditor'
 import { useT } from '../../i18n/useT'
 import { attachmentErrorMessage, MAX_GITLAB_ATTACHMENT_BYTES } from '../../lib/attachments'
+import { withCleanup } from '../../lib/withCleanup'
 import text from './text.module.css'
 
 /**
@@ -26,17 +27,17 @@ export function useAttachmentPaste(editorRef: RefObject<MarkdownEditorHandle | n
     uploadingRef.current = true
     setUploading(true)
     setError(null)
-    try {
+    return await withCleanup(async () => {
       const snippet = (await onUpload(file))?.trim()
       if (!snippet) return
       if (mountedRef.current && editorRef.current) editorRef.current.insertBlock(snippet)
       else onDetached?.(snippet)
-    } catch (caught) {
-      if (mountedRef.current) setError(attachmentErrorMessage(caught))
-    } finally {
+    }, () => {
       uploadingRef.current = false
       if (mountedRef.current) setUploading(false)
-    }
+    }).catch((caught: unknown) => {
+      if (mountedRef.current) setError(attachmentErrorMessage(caught))
+    })
   }
   const status = <>
     {uploading ? <span aria-live="polite" className={`${text.caption} ${text.muted}`}>{t('review.composer.attach.uploading')}</span> : null}

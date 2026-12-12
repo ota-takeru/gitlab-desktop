@@ -1,4 +1,4 @@
-import { useCallback, useContext, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useCallback, useContext, useId, useLayoutEffect, useState, type ReactNode, type RefObject } from 'react'
 
 import type { MarkdownEditorHandle, MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
 import type { MentionStatuses } from '../../lib/mentionRanges'
@@ -30,13 +30,9 @@ export function useMentionSuggestions({ disabled = false, editorRef, enabled, pa
   const [candidates, setCandidates] = useState<GitLabUser[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const listId = useId()
-  const containerRef = useRef<HTMLElement | null>(null)
-  const setContainer = useCallback((element: HTMLElement | null) => { containerRef.current = element }, [])
   // The candidates follow the `@` being typed; the container's scroll parents move them too.
-  const anchor = useMemo(() => ({
-    getBoundingClientRect: () => editorRef.current?.mentionAnchorRect() ?? new DOMRect(),
-    get contextElement() { return containerRef.current ?? undefined },
-  }), [editorRef])
+  const [{ anchor, follow, setContainer }] = useState(createMentionAnchor)
+  useLayoutEffect(() => follow(() => editorRef.current?.mentionAnchorRect()), [editorRef, follow])
   const shown = enabled && query !== null
   // Editors outside a connection, as in tests of the lists alone, look nothing up.
   const sessionId = useContext(ConnectionContext)?.session?.id ?? null
@@ -110,3 +106,20 @@ function mentionOptionId(listId: string, index: number): string {
 }
 
 const EMPTY_USERS: GitLabUser[] = []
+
+/**
+ * Where the candidates show: at the `@` being typed, read each time the popup places itself,
+ * with the editor's container for its scroll parents. Kept outside React, as the popup reads it.
+ */
+function createMentionAnchor() {
+  let container: HTMLElement | null = null
+  let caretRect: () => DOMRect | null | undefined = () => null
+  return {
+    follow: (read: typeof caretRect) => { caretRect = read },
+    anchor: {
+      getBoundingClientRect: () => caretRect() ?? new DOMRect(),
+      get contextElement() { return container ?? undefined },
+    },
+    setContainer: (element: HTMLElement | null) => { container = element },
+  }
+}

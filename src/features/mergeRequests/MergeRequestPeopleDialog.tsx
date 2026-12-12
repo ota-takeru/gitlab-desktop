@@ -11,6 +11,7 @@ import type { GitLabUser, UsersQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { matchesMention } from './matchesMention'
+import { withCleanup } from '../../lib/withCleanup'
 import styles from './MergeRequestPeopleDialog.module.css'
 import text from './text.module.css'
 
@@ -55,12 +56,12 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
     if (busy || unchanged) return
     setSaving(true)
     setFailed(false)
-    try {
+    return await withCleanup(async () => {
       if (await onSave(selected)) onClose()
       else setFailed(true)
-    } finally {
+    }, () => {
       setSaving(false)
-    }
+    })
   }
 
   return (

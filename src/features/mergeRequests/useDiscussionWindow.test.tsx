@@ -1,4 +1,5 @@
 import { act, render, waitFor } from '@testing-library/react'
+import { useLayoutEffect } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ScreenReadinessContext } from '../../components/screenReadinessContext'
@@ -11,10 +12,20 @@ const mocks = vi.hoisted(() => ({
   requested: [] as number[],
   refreshIntervals: {} as Record<number, number | false | undefined>,
   refreshes: [] as number[],
+  /** The mocked reads, told when a test has changed the pages, as the query cache tells its observers. */
+  readers: new Set<() => void>(),
+  /** One snapshot per page as set, as the cache keeps one until the page changes. */
+  snapshots: new WeakMap<object, object>(),
 }))
 
-vi.mock('../shared/useGitLabQuery', () => ({
-  useGitLabQuery: (_sessionId: string | null, query: { kind: string; page: number } | null, options?: { refreshIntervalMs?: number | false }) => {
+vi.mock('../shared/useGitLabQuery', async () => {
+  const { useEffect, useReducer } = await import('react')
+  return { useGitLabQuery: (_sessionId: string | null, query: { kind: string; page: number } | null, options?: { refreshIntervalMs?: number | false }) => {
+    const [, readAgain] = useReducer((count: number) => count + 1, 0)
+    useEffect(() => {
+      mocks.readers.add(readAgain)
+      return () => { mocks.readers.delete(readAgain) }
+    }, [])
     const page = query?.page ?? 0
     mocks.refreshIntervals[page] = options?.refreshIntervalMs
     if (!mocks.requested.includes(page)) mocks.requested.push(page)
@@ -25,11 +36,15 @@ vi.mock('../shared/useGitLabQuery', () => ({
       loading: !entry && !mocks.errors[page],
       refreshing: false,
       refresh: () => mocks.refreshes.push(page),
-      snapshot: entry ? { completeness: 'complete', data: entry.data, fetchedAt: page, nextPage: entry.nextPage, source: 'network', totalPages: entry.totalPages } : null,
+      snapshot: entry ? snapshotOf(entry, page) : null,
       stale: false,
     }
-  },
-}))
+  } }
+  function snapshotOf(entry: { data: unknown[]; nextPage: number | null; totalPages?: number }, page: number) {
+    if (!mocks.snapshots.has(entry)) mocks.snapshots.set(entry, { completeness: 'complete', data: entry.data, fetchedAt: page, nextPage: entry.nextPage, source: 'network', totalPages: entry.totalPages })
+    return mocks.snapshots.get(entry)
+  }
+})
 
 function threads(prefix: string, count: number): Discussion[] {
   return Array.from({ length: count }, (_, index) => ({ id: `${prefix}-${index + 1}`, individualNote: false, notes: [] }))
@@ -46,6 +61,8 @@ function pagesWithoutCount(last: number): typeof mocks.pages {
 function Harness({ onWindow }: { onWindow: (window: DiscussionWindow) => void }) {
   const window = useDiscussionWindow('session', '42', '7', true)
   onWindow(window)
+  // A test renders the harness again after changing the pages; the reads then follow, as from the cache.
+  useLayoutEffect(() => { for (const readAgain of mocks.readers) readAgain() })
   return <>{window.observers}</>
 }
 

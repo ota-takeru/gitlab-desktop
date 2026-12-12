@@ -28,6 +28,7 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { hairline } from '../../ui/lines'
 import text from './text.module.css'
 import { canRebase, mergeReadiness, titleWithDraft } from './mergeActions'
+import { withCleanup } from '../../lib/withCleanup'
 
 /** After a rebase is accepted, the MR is read again this often while GitLab works on it. */
 const REBASE_POLL_MS = 5_000
@@ -113,13 +114,13 @@ export const MergeRequestActions = memo(function MergeRequestActions({ disabled,
 
   const run = async (action: GitLabAction, success: string, celebrate = false) => {
     setWorking(true)
-    try {
+    return await withCleanup(async () => {
       const ok = await onRun(action)
       if (ok) notify({ celebrate, message: success, severity: 'success' })
       return ok
-    } finally {
+    }, () => {
       setWorking(false)
-    }
+    })
   }
 
   const setState = async (stateEvent: 'close' | 'reopen') => {
@@ -225,11 +226,11 @@ function TitleDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: bo
   const save = async () => {
     if (busy || !trimmed || trimmed === expected) return
     setSaving(true)
-    try {
+    return await withCleanup(async () => {
       if (await onSave(trimmed, expected)) onClose()
-    } finally {
+    }, () => {
       setSaving(false)
-    }
+    })
   }
   return (
     <Dialog dismissible={!saving} onOpenChange={onClose} open>
@@ -280,11 +281,11 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
   const save = async () => {
     if (busy || (!add.length && !remove.length)) return
     setSaving(true)
-    try {
+    return await withCleanup(async () => {
       if (await onSave(add, remove)) onClose()
-    } finally {
+    }, () => {
       setSaving(false)
-    }
+    })
   }
   return (
     <Dialog dismissible={!saving} onOpenChange={onClose} open>
@@ -342,11 +343,11 @@ function MilestoneDialog({ disabled, mergeRequest, onClose, onSave }: { disabled
   const save = async () => {
     if (busy || unchanged) return
     setSaving(true)
-    try {
+    return await withCleanup(async () => {
       if (await onSave(selected?.id ?? null, initial?.id ?? null)) onClose()
-    } finally {
+    }, () => {
       setSaving(false)
-    }
+    })
   }
   return (
     <Dialog dismissible={!saving} onOpenChange={onClose} open>
