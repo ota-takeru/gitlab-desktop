@@ -11,15 +11,17 @@ import { suggestionId } from '../ui/suggestionIds'
 import styles from './ConditionSearchField.module.css'
 
 /** An applied condition, shown as a tag in the field: the tag opens its editor, ✕ removes it. */
-export interface ConditionTag {
+export type ConditionTag = {
   key: string
   label: string
   code?: boolean
   onOpen?: (event: MouseEvent<HTMLElement>) => void
-  /** Without it the tag is fixed, such as the list's own project, and neutral in colour. */
-  onRemove?: () => void
-  removeLabel?: string
-}
+} & (
+  /** A fixed tag, such as the list's own project, neutral in colour. */
+  | { onRemove?: undefined; removeLabel?: string }
+  /** The name of the ✕ button, which has no text of its own. */
+  | { onRemove: () => void; removeLabel: string }
+)
 
 /** Conditions that can be added, listed under the field when it is clicked or on Down or Up. */
 interface ConditionMenu<Kind extends string> {
@@ -100,7 +102,7 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
         leading={<SearchRoundedIcon className={styles.icon1} />}
         tags={tags.length ? <div aria-label={appliedLabel} role="group" className={styles.box1}>
               {tags.map((tag) => tag.onRemove
-                ? <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} onRemove={tag.onRemove} removeLabel={tag.removeLabel ?? ''} tone="primary" />
+                ? <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} onRemove={tag.onRemove} removeLabel={tag.removeLabel} tone="primary" />
                 : <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} />)}
             </div> : null}
         trailing={<IconButton label={submitLabel} edge="end" type="submit" tooltip={submitTooltip}><KeyboardReturnRoundedIcon /></IconButton>}
