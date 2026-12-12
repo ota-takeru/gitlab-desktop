@@ -189,14 +189,21 @@
   color: var(--diff-deleted-text);
 }
 
+/*
+ * A divider like the app's other dividers (ui/lines' hairline). An hr clips its overflow by default, which would
+ * hide the line drawn below its zero height. flow-root keeps the block formatting context that the clipping made, so
+ * the hr's margins still do not collapse through it and the space around it stays as it was.
+ */
 .markdown hr {
   border: 0;
+  display: flow-root;
   height: 0;
   margin-block: var(--md-major-top);
+  overflow: visible;
   position: relative;
 }
 
-.markdown hr::after { border-color: var(--border-strong); border-top-width: 1px; }
+.markdown hr::after { border-top-width: 1px; }
 
 .markdown h1,
 .markdown h2,
