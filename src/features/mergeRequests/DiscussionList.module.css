@@ -205,10 +205,12 @@
   width: 3px;
 }
 
-/* Lit for a moment (FLASH_MS in DiscussionList.tsx) after a jump landed on the comment. */
+/*
+ * Lit for a moment (FLASH_MS in DiscussionList.tsx) after a jump landed on the comment. The light shares ::after
+ * with the line above the comment (ui/lines' hairline), so it fades its background rather than the whole ::after.
+ */
 .flash::after {
   animation: flash-fade 2000ms ease-out forwards;
-  background-color: var(--primary);
   content: "";
   inset: 0;
   pointer-events: none;
@@ -216,14 +218,14 @@
 }
 
 @keyframes flash-fade {
-  from { opacity: 0.2; }
-  to { opacity: 0; }
+  from { background-color: color-mix(in srgb, var(--primary) 20%, transparent); }
+  to { background-color: transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .flash::after {
     animation: none;
-    opacity: 0.12;
+    background-color: color-mix(in srgb, var(--primary) 12%, transparent);
   }
 }
 
