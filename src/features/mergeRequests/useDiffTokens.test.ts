@@ -1,6 +1,6 @@
-import { render, renderHook, waitFor } from '@testing-library/react'
+import { act, render, renderHook } from '@testing-library/react'
 import { Activity, createElement } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ParsedLine } from './diffParser'
 import type { SyntaxToken } from '../../lib/syntaxHighlight'
@@ -21,20 +21,26 @@ function line(kind: ParsedLine['kind'], text: string): ParsedLine {
 }
 
 describe('useDiffTokens', () => {
+  // Without a worker, the steps after the first render run on timers, one after another. The tests run those
+  // timers instead of waiting a second for them, which a busy machine does not finish colouring a long file in.
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
   it('colours a short file with the first render', () => {
     const lines = contextLines(10)
     const { result } = renderHook(() => useDiffTokens(lines, 'typescript', true))
     expect(result.current.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' })
   })
 
-  it('shows the end of a long file as plain text until it has been coloured', async () => {
+  it('shows the end of a long file as plain text until it has been coloured', () => {
     const lines = contextLines(5000)
     const { result } = renderHook(() => useDiffTokens(lines, 'typescript', true))
 
     expect(result.current[0][0]).toEqual({ className: 'hljs-keyword', text: 'const' })
     expect(result.current.at(-1)).toEqual([{ text: lines.at(-1)?.text }])
 
-    await waitFor(() => expect(result.current.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' }))
+    act(() => { vi.runAllTimers() })
+    expect(result.current.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' })
     expect(result.current.map((line) => line.map((token) => token.text).join(''))).toEqual(lines.map((line) => line.text))
   })
 
@@ -59,17 +65,19 @@ describe('useDiffTokens', () => {
     expect(result.current.map((tokens) => tokens.map((token) => token.text).join(''))).toEqual(lines.map((item) => item.text))
   })
 
-  it('colours removed lines far apart in one long file', async () => {
+  it('colours removed lines far apart in one long file', () => {
     const lines = [...contextLines(3000), line('remove', 'const first = 1'), ...contextLines(3000), line('remove', 'const last = 2')]
     const { result } = renderHook(() => useDiffTokens(lines, 'typescript', true))
     expect(result.current[3000][0]).toEqual({ className: 'hljs-keyword', text: 'const' })
-    await waitFor(() => expect(result.current.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' }))
+    act(() => { vi.runAllTimers() })
+    expect(result.current.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' })
   })
 
-  it('uses the finished tokens of the same key again, until they are cleared', async () => {
+  it('uses the finished tokens of the same key again, until they are cleared', () => {
     const lines = contextLines(5000)
     const first = renderHook(() => useDiffTokens(lines, 'typescript', true, 'file-a'))
-    await waitFor(() => expect(first.result.current.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' }))
+    act(() => { vi.runAllTimers() })
+    expect(first.result.current.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' })
     first.unmount()
 
     // A rebuilt view parses the diff again, so the lines are new objects with the same text.
@@ -82,7 +90,7 @@ describe('useDiffTokens', () => {
     expect(renderHook(() => useDiffTokens(contextLines(5000), 'typescript', true, 'file-a')).result.current.at(-1)).toEqual([{ text: lines.at(-1)?.text }])
   })
 
-  it('goes on from where it was when a hidden screen shows again', async () => {
+  it('goes on from where it was when a hidden screen shows again', () => {
     const lines = contextLines(20000)
     let shown: SyntaxToken[][] = []
     const Viewer = () => { shown = useDiffTokens(lines, 'typescript', true); return null }
@@ -91,16 +99,21 @@ describe('useDiffTokens', () => {
     // Uninterrupted, for the number of steps the file takes.
     highlighted.calls = 0
     const whole = render(view('visible'))
-    await waitFor(() => expect(shown.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' }))
+    act(() => { vi.runAllTimers() })
+    expect(shown.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' })
     const steps = highlighted.calls
     whole.unmount()
 
     highlighted.calls = 0
     const { rerender } = render(view('visible'))
-    await waitFor(() => expect(highlighted.calls).toBeGreaterThan(2))
+    // Two steps after the first render, then hidden while the rest wait.
+    act(() => { vi.advanceTimersToNextTimer().advanceTimersToNextTimer() })
+    expect(highlighted.calls).toBeGreaterThan(2)
+    expect(highlighted.calls).toBeLessThan(steps)
     rerender(view('hidden'))
     rerender(view('visible'))
-    await waitFor(() => expect(shown.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' }))
+    act(() => { vi.runAllTimers() })
+    expect(shown.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' })
     expect(highlighted.calls).toBe(steps)
   })
 })
