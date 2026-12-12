@@ -82,7 +82,7 @@ In the Changes tab, a scroll moves the scrollable element that contains the firs
 The actions stand in for a reader's input in two ways:
 
 - Each scroll follows a wheel event on the scrolled element. Until the reader scrolls with a wheel, touch, pointer or key, the Discussion tab keeps the comment it opened at in view and moves the view back to it while threads mount.
-- Each click follows a `pointerdown` event sent to `window` only, so no control reacts to it. Idle work that waits for the reader to stop pauses after it, as after a reader's click. Until 2026-12-12, the emoji picker's glyph warm-up (`warmGlyphs` in `src/components/EmojiPicker.tsx`) laid out a hidden element while the page was idle and paused for 1 s after a wheel, scroll, `pointerdown` or `keydown` on `window`. It now measures the glyphs on a canvas, which lays nothing out, and does not pause.
+- Each click follows a `pointerdown` event sent to `window` only, so no control reacts to it. The emoji picker loads its glyphs ahead of time while the page is idle, by measuring them on a canvas (`warmGlyphs` in `src/components/EmojiPicker.tsx`). It pauses for 1 s after a wheel, scroll, `pointerdown` or `keydown` on `window`. A reader's click pauses it, so a click step does too.
 
 Runs made before this change, pull request #122, sent neither event, and `scrollDiscussion` scrolled up from the top of the discussion, so it did not move. These include runs 1 to 3 of "Screen performance after the Base UI migration" in [validation.md](validation.md). Do not compare their `scrollDiscussion`, or the main thread busy, script, layout and style of their click steps, with later runs. Why is in "Why layout rose, and the scenario fixed" in validation.md.
 

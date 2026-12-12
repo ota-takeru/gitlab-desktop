@@ -171,18 +171,29 @@ function warmGlyphs(catalog: EmojiCatalog) {
   warming = true
   const byCategory = EMOJI_CATEGORIES.map((_, category) => catalog.choices.filter((choice) => choice.category === category))
   const queue = [...byCategory.flatMap((choices) => choices.slice(0, FIRST_CELLS)), ...byCategory.flatMap((choices) => choices.slice(FIRST_CELLS))].map((choice) => choice.emoji)
-  // Measuring an emoji on a canvas loads its glyph as laying it out does, but lays nothing on the page out. So a step
-  // does not do the page's pending layout ahead of the frame, and need not wait for the reader to stop scrolling or typing.
+  // Measuring an emoji on a canvas loads its glyph as laying it out does, but lays nothing on the page out, so a step
+  // never does the page's pending layout ahead of the frame.
   const context = new OffscreenCanvas(1, 1).getContext('2d')
   if (!context) return
+  // Loading one glyph can still take a few milliseconds, more on a slow PC, so none is loaded while the reader scrolls or types.
+  let lastActivity = 0
+  const active = () => { lastActivity = performance.now() }
+  const activity = ['scroll', 'wheel', 'pointerdown', 'keydown'] as const
+  for (const type of activity) window.addEventListener(type, active, { capture: true, passive: true })
   let next = 0
   const step = (deadline: IdleDeadline) => {
+    const quietFor = performance.now() - lastActivity
+    if (quietFor < WARM_QUIET_MS) { setTimeout(() => requestIdleCallback(step), WARM_QUIET_MS - quietFor); return }
     if (next === 0) context.font = `20px ${getComputedStyle(document.body).fontFamily}`
     while (next < queue.length && deadline.timeRemaining() > 4) context.measureText(queue[next++])
-    if (next < queue.length) requestIdleCallback(step)
+    if (next < queue.length) { requestIdleCallback(step); return }
+    for (const type of activity) window.removeEventListener(type, active, { capture: true })
   }
   requestIdleCallback(step)
 }
+
+/** How long the reader has not scrolled or typed before the emoji glyphs are loaded, in milliseconds. */
+const WARM_QUIET_MS = 1000
 
 /**
  * The grid's buttons, apart from the picker so that hovering, which changes

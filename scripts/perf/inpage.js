@@ -107,8 +107,7 @@
   }
 
   // A click as a reader's: the pointer goes down first. Only window hears it, so no control reacts to it, but idle work
-  // that waits for the reader to stop pauses as it does for a real click. The emoji glyph warm-up in EmojiPicker.tsx
-  // paused so before 2026-12-12.
+  // that waits for the reader to stop (the emoji glyph warm-up in EmojiPicker.tsx) pauses as it does for a real click.
   const press = (el) => {
     window.dispatchEvent(new PointerEvent('pointerdown'))
     el.click()
