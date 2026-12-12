@@ -17,7 +17,10 @@ export interface TooltipProps {
   align?: Align
   /** `slow` waits 600 ms, for a tooltip that only repeats a cut-off text. */
   delay?: 'normal' | 'slow'
-  /** The content describes the trigger (`aria-describedby`) instead of naming it (`aria-label`). */
+  /**
+   * The content describes the trigger (`aria-describedby`) while shown, for content that adds to the trigger's name.
+   * Without it the tooltip is for the eye only: the trigger names itself, by its text or its own `aria-label`.
+   */
   describes?: boolean
   /** The distance from the trigger in px, along `side`; negative moves it closer. */
   sideOffset?: number
@@ -40,11 +43,8 @@ export function Tooltip({ content, children, side = 'bottom', align = 'center', 
   // An empty tooltip keeps its trigger in place, so the trigger is not mounted again when the content comes back.
   const empty = content === '' || content === null || content === undefined || content === false
   const open = !empty && (scrollHandoff ? handoff.open : ownOpen)
-  // As MUI's Tooltip did: a text names the trigger, other content names it while shown, and `describes` describes it.
-  // The trigger's own aria-label comes first, as the props of the child win over the trigger's.
-  const nameProps = empty ? null : describes
-    ? { 'aria-describedby': open ? popupId : undefined }
-    : typeof content === 'string' ? { 'aria-label': content } : { 'aria-labelledby': open ? popupId : undefined }
+  // The tooltip never names its trigger, which has a name of its own whether the tooltip is shown or not.
+  const describeProps = describes && open ? { 'aria-describedby': popupId } : null
   const popupNames = [styles.popup, wide && styles.wide, scrollHandoff && handoff.scrolled && styles.instant, scrollHandoff && handoff.scrolled && !open && styles.hidden]
   return (
     <BaseTooltip.Root
@@ -61,7 +61,7 @@ export function Tooltip({ content, children, side = 'bottom', align = 'center', 
         closeDelay={0}
         delay={delay === 'slow' ? 600 : 350}
         render={children}
-        {...nameProps}
+        {...describeProps}
         {...(scrollHandoff ? { 'data-scroll-tooltip': handoff.id } : null)}
       />
       <BaseTooltip.Portal>

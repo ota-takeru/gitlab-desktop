@@ -91,7 +91,7 @@ function openSearchOptions() {
 /** Opens the editor of one condition from the search field's options. */
 function addCondition(name: string) {
   openSearchOptions()
-  fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name }))
+  fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name }))
 }
 
 /**
@@ -115,7 +115,7 @@ describe('MergeRequestList search filters', () => {
   })
   afterEach(() => { vi.useRealTimers() })
 
-  it('keeps the conditions menu as wide as the search field, within the window', async () => {
+  it('keeps the conditions list as wide as the search field, within the window', async () => {
     const observers: Array<{ callback: (entries: Array<{ target: Element }>) => void; observed: Element[] }> = []
     vi.stubGlobal('ResizeObserver', class {
       observed: Element[] = []
@@ -126,7 +126,7 @@ describe('MergeRequestList search filters', () => {
     })
     try {
       render(<MergeRequestList initialParams={{ state: 'opened' }} onOpenMergeRequest={vi.fn()} />)
-      // The menu takes the width of the box around the field. Every box from the input up to the form reports the
+      // The list takes the width of the box around the field. Every box from the input up to the form reports the
       // width, so the test does not depend on how many elements the field nests.
       const input = screen.getByRole('combobox', { name: /で検索$/u })
       let width = 320
@@ -137,7 +137,7 @@ describe('MergeRequestList search filters', () => {
       }
       openSearchOptions()
       // Base UI's positioner hands the anchor's width to the popup as --anchor-width, and the popup stays within the window.
-      const popup = screen.getByRole('menu').parentElement!
+      const popup = screen.getByRole('listbox').parentElement!
       const positioner = popup.parentElement!
       expect(getComputedStyle(popup).width).toBe('var(--anchor-width)')
       expect(getComputedStyle(popup).maxWidth).toBe(`${window.innerWidth - 16}px`)
@@ -186,7 +186,7 @@ describe('MergeRequestList search filters', () => {
     expect(own('担当')).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('button', { name: /保存済み検索を管理/u })).toBeInTheDocument()
     openSearchOptions()
-    expect(within(screen.getByRole('menu')).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['状態', 'レビュアー', '担当者', '作者', 'ラベル', 'ソースブランチ', 'ターゲットブランチ', '更新日', 'プロジェクト', 'グループ'])
+    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((item) => item.textContent)).toEqual(['状態', 'レビュアー', '担当者', '作者', 'ラベル', 'ソースブランチ', 'ターゲットブランチ', '更新日', 'プロジェクト', 'グループ'])
 
     // From every MR a chip also narrows to open ones, as the queues did; a second press removes it.
     view.unmount()
@@ -218,10 +218,10 @@ describe('MergeRequestList search filters', () => {
     expect(screen.queryByLabelText('作者の絞り込みを解除')).not.toBeInTheDocument()
 
     openSearchOptions()
-    expect(within(screen.getByRole('menu')).queryByRole('menuitem', { name: '作者' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('listbox')).queryByRole('option', { name: '作者' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByText('作者: Target User'))
     expect(screen.queryByRole('dialog', { name: '作者の条件' })).not.toBeInTheDocument()
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('combobox', { name: /で検索$/u }), { key: 'Escape' })
 
     fireEvent.click(screen.getByRole('button', { name: /保存済み検索を管理/u }))
     fireEvent.click(screen.getByRole('button', { name: 'Other author search' }))
@@ -242,9 +242,9 @@ describe('MergeRequestList search filters', () => {
     expect(latestHookMrsQuery()).toMatchObject({ projectId: '9', sourceBranch: 'feature/search' })
     // The project's own list keeps its project, so neither scope can be added.
     openSearchOptions()
-    expect(within(screen.getByRole('menu')).queryByRole('menuitem', { name: 'プロジェクト' })).not.toBeInTheDocument()
-    expect(within(screen.getByRole('menu')).queryByRole('menuitem', { name: 'グループ' })).not.toBeInTheDocument()
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    expect(within(screen.getByRole('listbox')).queryByRole('option', { name: 'プロジェクト' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('listbox')).queryByRole('option', { name: 'グループ' })).not.toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('combobox', { name: /で検索$/u }), { key: 'Escape' })
 
     fireEvent.click(screen.getByLabelText('ブランチの絞り込みを解除'))
     expect(screen.queryByText('ブランチ: feature/search')).not.toBeInTheDocument()
@@ -262,21 +262,21 @@ describe('MergeRequestList search filters', () => {
     expect(conditionTags()).toEqual(['状態: Merged', 'ラベル: bug'])
     expect(field).toHaveValue('cache')
 
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     fireEvent.click(field)
     expect(field).toHaveAttribute('aria-expanded', 'true')
-    expect(within(screen.getByRole('menu', { name: '検索条件' })).getAllByRole('menuitem')).toHaveLength(10)
+    expect(within(screen.getByRole('listbox', { name: '検索条件' })).getAllByRole('option')).toHaveLength(10)
     // Typing hides the options; the arrow key lists them again and Escape closes them.
     fireEvent.change(field, { target: { value: 'cache v2' } })
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     fireEvent.keyDown(field, { key: 'ArrowDown' })
-    expect(screen.getByRole('menu')).toBeInTheDocument()
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('combobox', { name: /で検索$/u }), { key: 'Escape' })
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
 
     // Clicking a tag edits that condition instead of listing the options.
     fireEvent.click(screen.getByText('ラベル: bug'))
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'ラベルの条件' })).toBeInTheDocument()
   })
 

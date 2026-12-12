@@ -58,13 +58,13 @@ export function CommentChangeStatus({ headSha, iid, position, projectId, session
   const muted = `${text.caption} ${text.muted}`
   const loading = before.loading || after.loading || lookingForMove
   return <div className={styles.status}>
-    <Tooltip content={t('review.codeStatus.outdatedHint')}>
+    <Tooltip content={t('review.codeStatus.outdatedHint')} describes>
       <span className={muted}>{t('review.codeStatus.outdated')}</span>
     </Tooltip>
     {!comparable ? <span className={muted}>{t('review.codeStatus.notTrackable')}</span> : null}
     {comparable && loading && !result && !failed ? <span className={muted} role="status">{t('review.codeStatus.checking')}</span> : null}
-    {comparable && failed ? <Tooltip content={failed.message}><span className={muted}>{t('review.codeStatus.loadFailed')}</span></Tooltip> : null}
-    {result ? <Tooltip content={result.explanation}><span className={`${text.caption} ${result.state === 'changed' ? text.warning : text.muted}`}>
+    {comparable && failed ? <Tooltip content={failed.message} describes><span className={muted}>{t('review.codeStatus.loadFailed')}</span></Tooltip> : null}
+    {result ? <Tooltip content={result.explanation} describes><span className={`${text.caption} ${result.state === 'changed' ? text.warning : text.muted}`}>
       {result.state === 'unchanged' ? t('review.codeStatus.unchanged') : result.state === 'changed' ? t('review.codeStatus.changed') : t('review.codeStatus.unknown')}
     </span></Tooltip> : null}
   </div>

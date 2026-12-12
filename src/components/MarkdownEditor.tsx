@@ -18,7 +18,6 @@ import { useT } from '../i18n/useT'
 import { findScrollContainer } from '../features/mergeRequests/discussionScroll'
 import { insertTextareaText, useMarkdownFormatting } from '../features/shared/useMarkdownFormatting'
 import { emojiForName } from '../lib/awardEmoji'
-import { EmojiPicker } from './EmojiPicker'
 import { MarkdownToolbar } from './MarkdownToolbar'
 import { markdownBody } from '../ui/markdownBody'
 import { Row } from './Row'
@@ -95,7 +94,6 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
   // After a mode switch the other input takes the same selection, in its own offsets: source offsets in the
   // Markdown input, offsets in the shown text in the rich editor.
   const [switchedCaret, setSwitchedCaret] = useState<SwitchedSelection | null>(null)
-  const [emojiAnchor, setEmojiAnchor] = useState<HTMLElement | null>(null)
 
   const changeMode = (next: MarkdownEditorMode) => {
     if (next === 'rich' && !canEditAsRichText(value)) {
@@ -139,7 +137,6 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
 
   // The emoji goes in as text at the caret, as GitLab's own picker puts it in a comment.
   const insertEmoji = (name: string) => {
-    setEmojiAnchor(null)
     const emoji = emojiForName(name)
     const rich = mode === 'rich' ? richRef.current : null
     if (rich) rich.chain().focus().insertContent(emoji).run()
@@ -152,10 +149,9 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
       <Row className={`${hairline('bottom', { position: false })} ${styles.toolbar}`} ref={toolbarRef}>
         <MarkdownToolbar
           disabled={disabled}
-          onEmoji={setEmojiAnchor}
+          emoji={{ label, onPick: insertEmoji }}
           onFormat={applyFormat}
         />
-        <EmojiPicker anchor={emojiAnchor} keepFocus label={label} mine={NO_EMOJI} onClose={() => setEmojiAnchor(null)} onPick={insertEmoji} />
         {toolbarEnd}
         <ToggleGroup
           className={place.pushEnd}
@@ -191,9 +187,6 @@ interface InputProps extends Omit<MarkdownEditorProps, 'ref' | 'toolbarEnd'> {
 interface SwitchedSelection { anchor: number; head: number }
 
 const COMPOSITION_SETTLE_MS = 50
-/** The editor gives no reactions, so the picker marks none as given. */
-const NO_EMOJI: ReadonlySet<string> = new Set()
-
 function RichInput({ activeDescendantId, autoFocus, controlsId, disabled = false, editorRef, handleRef, initialCaret, label, mentionStatuses, onChange, onKeyDown, onMentionQueryChange, onPasteImage, onUnsupported, placeholder, restoreKey, value }: InputProps & { editorRef: { current: Editor | null }; onUnsupported: () => void }) {
   const lastValueRef = useRef(value)
   const [mountCaret] = useState(initialCaret)

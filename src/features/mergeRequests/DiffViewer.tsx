@@ -1217,7 +1217,7 @@ const FileToolbar = memo(function FileToolbar({ allowFileView, blameOpen, canBla
       {/* The rendered Markdown preview has no code rows to wrap. */}
       <Tooltip describes content={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><Toggle className={wrapHidden ? `${place.noShrink} ${place.hiddenInPlace}` : place.noShrink} label={t('review.diff.wrap.toggle')} onPressedChange={onToggleWrapLines} pressed={wrapLines}><WrapTextRoundedIcon fontSize="small" /></Toggle></Tooltip>
       {/* The whole file has one column, so the layout stays in view but cannot be changed there. */}
-      <Tooltip content={view === 'diff' ? '' : t('review.diff.layoutFileHint')}><ToggleGroup className={place.noShrink} disabled={view !== 'diff'} label={t('review.diff.layout')} onValueChange={onChangeLayout} value={layout}>
+      <Tooltip content={view === 'diff' ? '' : t('review.diff.layoutFileHint')} describes><ToggleGroup className={place.noShrink} disabled={view !== 'diff'} label={t('review.diff.layout')} onValueChange={onChangeLayout} value={layout}>
         <ToggleGroupItem label={t('review.diff.unified')} tooltip={view === 'diff' ? t('review.diff.unifiedTooltip') : ''} value="unified"><ViewStreamOutlinedIcon fontSize="small" /></ToggleGroupItem>
         <ToggleGroupItem label={t('review.diff.split')} tooltip={view === 'diff' ? t('review.diff.splitTooltip') : ''} value="split"><VerticalSplitOutlinedIcon fontSize="small" /></ToggleGroupItem>
       </ToggleGroup></Tooltip>

@@ -151,14 +151,14 @@ describe('ProjectView', () => {
     const search = screen.getByRole('combobox', { name: 'プロジェクトを検索' })
 
     fireEvent.click(search)
-    fireEvent.click(within(screen.getByRole('menu', { name: '追加できる条件' })).getByRole('menuitem', { name: '公開範囲' }))
+    fireEvent.click(within(screen.getByRole('listbox', { name: '追加できる条件' })).getByRole('option', { name: '公開範囲' }))
     fireEvent.click(within(screen.getByRole('menu', { name: '公開範囲の条件' })).getByRole('menuitem', { name: '内部' }))
     fireEvent.click(search)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'トピック' }))
+    fireEvent.click(screen.getByRole('option', { name: 'トピック' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクトのトピック' }), { target: { value: 'rust, desktop' } })
     fireEvent.click(screen.getByRole('button', { name: '適用' }))
     fireEvent.click(search)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'スター済み' }))
+    fireEvent.click(screen.getByRole('option', { name: 'スター済み' }))
 
     expect(queryMock).toHaveBeenLastCalledWith('session-projects', expect.objectContaining({ kind: 'projects', starred: true, topics: ['rust', 'desktop'], visibility: 'internal' }), { keepPrevious: true })
     const tags = screen.getByRole('group', { name: '適用中の条件' })
@@ -175,7 +175,7 @@ describe('ProjectView', () => {
     const search = screen.getByRole('combobox', { name: 'プロジェクトを検索' })
 
     fireEvent.click(search)
-    fireEvent.click(screen.getByRole('menuitem', { name: '自分のプロジェクト' }))
+    fireEvent.click(screen.getByRole('option', { name: '自分のプロジェクト' }))
 
     expect(queryMock).toHaveBeenLastCalledWith('session-projects', expect.objectContaining({ kind: 'projects', owned: true }), { keepPrevious: true })
     expect(within(screen.getByRole('group', { name: '適用中の条件' })).getByText('自分のプロジェクト')).toBeInTheDocument()
@@ -190,10 +190,10 @@ describe('ProjectView', () => {
     fireEvent.change(search, { target: { value: 'platform' } })
     fireEvent.submit(screen.getByRole('button', { name: '検索' }).closest('form') as HTMLFormElement)
     fireEvent.click(search)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'スター済み' }))
+    fireEvent.click(screen.getByRole('option', { name: 'スター済み' }))
 
     fireEvent.click(search)
-    fireEvent.click(screen.getByRole('menuitem', { name: '関わったユーザー' }))
+    fireEvent.click(screen.getByRole('option', { name: '関わったユーザー' }))
     fireEvent.click(within(screen.getByRole('dialog', { name: '関わったユーザーの条件' })).getByRole('button', { name: '自分' }))
 
     const query = queryMock.mock.lastCall?.[1]
@@ -205,7 +205,7 @@ describe('ProjectView', () => {
     expect(screen.getByRole('switch', { name: '参加中のプロジェクトだけ' })).toBeDisabled()
     expect(screen.getByRole('switch', { name: 'アーカイブ済みを含める' })).toBeDisabled()
     fireEvent.click(search)
-    expect(screen.queryByRole('menu', { name: '追加できる条件' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('listbox', { name: '追加できる条件' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByLabelText('関わったユーザーの条件を外す'))
     expect(queryMock.mock.lastCall?.[1]).not.toHaveProperty('contributorId')

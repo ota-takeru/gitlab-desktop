@@ -368,8 +368,8 @@ function CatalogFrameParts() {
           <div className={`${styles.navFrame} ${styles.navWide}`}>
             <ClientNavItem collapsed={false} icon={<RateReviewOutlinedIcon />} label="MR一覧" onClick={() => undefined} selected title="MR一覧" />
             <ClientNavItem collapsed={false} disabled icon={<SourceOutlinedIcon />} label="プロジェクト" onClick={() => undefined} selected={false} title="プロジェクト" />
-            <ClientNavItem collapsed={false} expanded={false} icon={<NotificationBellIcon count={3} withCount={false} />} label="通知" onClick={() => undefined} selected={false} title="通知 3件" trailing={<NotificationCount count={3} />} />
-            <ClientNavItem collapsed={false} expanded icon={<NotificationBellIcon count={0} />} label="通知" onClick={() => undefined} selected title="通知" />
+            <ClientNavItem collapsed={false} icon={<NotificationBellIcon count={3} withCount={false} />} label="通知" onClick={() => undefined} selected={false} title="通知 3件" trailing={<NotificationCount count={3} />} />
+            <ClientNavItem collapsed={false} icon={<NotificationBellIcon count={0} />} label="通知" onClick={() => undefined} selected title="通知" />
             <UpdateNavButton collapsed={false} onClick={() => undefined} version="0.8.0" />
             <div className={styles.account}>
               <UserAvatar id="a" name="Reviewer" size={24} />
@@ -380,8 +380,8 @@ function CatalogFrameParts() {
           <div className={`${styles.navFrame} ${styles.navNarrow}`}>
             <ClientNavItem collapsed icon={<RateReviewOutlinedIcon />} label="MR一覧" onClick={() => undefined} selected title="MR一覧" />
             <ClientNavItem collapsed icon={<SourceOutlinedIcon />} label="プロジェクト" onClick={() => undefined} selected={false} title="プロジェクト" />
-            <ClientNavItem collapsed expanded={false} icon={<NotificationBellIcon count={12} />} label="通知" onClick={() => undefined} selected={false} title="通知 12件" />
-            <ClientNavItem collapsed expanded={false} icon={<NotificationBellIcon count={4} more />} label="通知" onClick={() => undefined} selected={false} title="通知 4件以上" />
+            <ClientNavItem collapsed icon={<NotificationBellIcon count={12} />} label="通知" onClick={() => undefined} selected={false} title="通知 12件" />
+            <ClientNavItem collapsed icon={<NotificationBellIcon count={4} more />} label="通知" onClick={() => undefined} selected={false} title="通知 4件以上" />
             <UpdateNavButton collapsed onClick={() => undefined} version="0.8.0" />
             <div className={styles.settings}>
               <SettingsOutlinedIcon className={styles.icon20} />

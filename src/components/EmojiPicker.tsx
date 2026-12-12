@@ -3,8 +3,8 @@ import SearchRoundedIcon from '../ui/icons/SearchRounded'
 import { Spinner } from '../ui/Spinner'
 import { Tab, Tabs } from '../ui/Tabs'
 import { Input } from '../ui/Input'
-import { Popover, PopoverPopup } from '../ui/Popover'
-import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Popover, PopoverPopup, PopoverTrigger } from '../ui/Popover'
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 
 import { useT } from '../i18n/useT'
 import { hairline } from '../ui/lines'
@@ -28,28 +28,31 @@ const RECENT = 'recent'
  * category tabs and a grid. The user's own reactions are marked; picking one
  * of them asks the caller to remove it. Arrow keys move through the grid.
  */
-export function EmojiPicker({ anchor, keepFocus = false, label, mine, onClose, onPick }: {
-  /** The button the picker opens under; without it the picker is closed. */
-  anchor: HTMLElement | null
-  /** Leaves the focus where onPick put it instead of returning it to the anchor. */
+export function EmojiPicker({ children, keepFocus = false, label, mine, onPick }: {
+  /** The button that opens the picker under itself. It must take a ref and onClick, and render a button. */
+  children: ReactElement
+  /** Leaves the focus where onPick put it instead of returning it to the button. */
   keepFocus?: boolean
   /** What the reaction is for, for the dialog's accessible name. */
   label: string
   /** The names the user has already given. */
   mine: ReadonlySet<string>
-  onClose: () => void
+  /** Called with the chosen emoji as the picker closes. */
   onPick: (name: string) => void
 }) {
   const t = useT()
+  const [open, setOpen] = useState(false)
   const { catalog } = useEmojiCatalog()
   useEffect(() => {
     if (catalog) warmGlyphs(openingEmoji(catalog))
   }, [catalog])
-  return <Popover onOpenChange={(open) => { if (!open) onClose() }} open={anchor !== null}>
-    <PopoverPopup anchor={anchor} finalFocus={keepFocus ? false : undefined} label={t('common.emoji.dialog', { label })}>
+  return <Popover onOpenChange={setOpen} open={open} returnFocus={!keepFocus}>
+    <PopoverTrigger>{children}</PopoverTrigger>
+    <PopoverPopup label={t('common.emoji.dialog', { label })}>
       {/* Mounted only while open, so the search and the tab start fresh each time. */}
-      {anchor ? <PickerBody mine={mine} onPick={(name) => {
+      {open ? <PickerBody mine={mine} onPick={(name) => {
         rememberRecentReaction(name)
+        setOpen(false)
         onPick(name)
       }} /> : null}
     </PopoverPopup>
