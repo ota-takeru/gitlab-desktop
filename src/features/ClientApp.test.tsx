@@ -18,7 +18,9 @@ function expectOwnMrs(shown: 'レビュー依頼' | '担当' | '作成' | null) 
   for (const name of ['レビュー依頼', '担当', '作成']) expect(ownMrs().getByRole('button', { name })).toHaveAttribute('aria-pressed', String(name === shown))
 }
 
-const { connection, gitlabQueryMock, invokeMock } = vi.hoisted(() => ({
+const { accountReset, connection, gitlabQueryMock, invokeMock } = vi.hoisted(() => ({
+  /** What ClientApp gives the connection to run on a logout or an account replacement. */
+  accountReset: { current: undefined as (() => void) | undefined },
   connection: {
     session: null as GitLabSession | null,
     status: 'idle',
@@ -32,10 +34,17 @@ const { connection, gitlabQueryMock, invokeMock } = vi.hoisted(() => ({
 }))
 
 vi.mock('./connections/ConnectionProvider', () => ({
-  ConnectionProvider: ({ children }: { children: ReactNode }) => children,
+  ConnectionProvider: ({ children, onAccountReset }: { children: ReactNode; onAccountReset?: () => void }) => {
+    accountReset.current = onAccountReset
+    return children
+  },
 }))
 vi.mock('./connections/connectionContext', async (importOriginal) => ({ ...await importOriginal<object>(), useConnection: () => connection }))
-vi.mock('./shared/useGitLabQuery', () => ({ prefetchGitLabQuery: vi.fn(), useGitLabQuery: gitlabQueryMock }))
+vi.mock('./shared/useGitLabQuery', async () => {
+  const { fakeGitLabQueries } = await import('../test/fakeGitLabQueries')
+  const actual = await vi.importActual<typeof import('./shared/useGitLabQuery')>('./shared/useGitLabQuery')
+  return { gitLabQueryKey: actual.gitLabQueryKey, heldGitLabRead: actual.heldGitLabRead, prefetchGitLabQuery: vi.fn(), useGitLabQueries: fakeGitLabQueries(gitlabQueryMock), useGitLabQuery: gitlabQueryMock }
+})
 vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock, isTauri: () => true }))
 vi.mock('../lib/localRepository', async () => ({ ...await vi.importActual<typeof import('../lib/localRepository')>('../lib/localRepository'), getLocalScanFolders: async () => [] }))
 
@@ -680,7 +689,7 @@ it('keeps places in the navigation, the reader\'s own MRs in chips, and opening 
   expect(screen.getByRole('dialog', { name: 'GitLabのURLから開く' })).toBeInTheDocument()
 })
 
-it('clears in-memory composer buffers after an explicit logout event', () => {
+it('clears in-memory composer buffers after an explicit logout', () => {
   clearComposerBufferStore()
   const probe = render(<AutoUpdateSafetyProvider><ComposerProbe /></AutoUpdateSafetyProvider>)
   fireEvent.change(screen.getByRole('textbox', { name: 'retained body' }), { target: { value: '明示切断前の本文' } })
@@ -692,7 +701,7 @@ it('clears in-memory composer buffers after an explicit logout event', () => {
   })
   render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
-  act(() => globalThis.dispatchEvent(new Event('gitlab-explicit-logout')))
+  act(() => accountReset.current?.())
 
   expect(screen.getByRole('textbox', { name: 'retained body' })).toHaveValue('')
   fireEvent.change(screen.getByRole('textbox', { name: 'retained body' }), { target: { value: '新しい本文' } })
@@ -701,7 +710,7 @@ it('clears in-memory composer buffers after an explicit logout event', () => {
   clearComposerBufferStore()
 })
 
-it('clears in-memory composer buffers after an account replacement event', () => {
+it('clears in-memory composer buffers after an account replacement', () => {
   clearComposerBufferStore()
   const probe = render(<AutoUpdateSafetyProvider><ComposerProbe /></AutoUpdateSafetyProvider>)
   fireEvent.change(screen.getByRole('textbox', { name: 'retained body' }), { target: { value: '別アカウントへ切り替える本文' } })
@@ -713,7 +722,7 @@ it('clears in-memory composer buffers after an account replacement event', () =>
   })
   render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
-  act(() => globalThis.dispatchEvent(new Event('gitlab-account-replaced')))
+  act(() => accountReset.current?.())
 
   expect(screen.getByRole('textbox', { name: 'retained body' })).toHaveValue('')
   probe.unmount()

@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ queryGitLab: vi.fn() }))
+const mocks = vi.hoisted(() => ({ account: { generation: 0 }, queryGitLab: vi.fn() }))
 
 vi.mock('../connections/connectionContext', () => ({
+  // The connected account; replacing it ends the checks handed out before.
+  useAccountWatch: () => () => { const generation = mocks.account.generation; return () => mocks.account.generation === generation },
   useConnection: () => ({ session: {
     id: 'session-1',
     instanceUrl: 'https://gitlab.com',
@@ -41,7 +43,7 @@ describe('OpenMergeRequestDialog account lifecycle', () => {
 
     enterValidUrl()
     await waitFor(() => expect(mocks.queryGitLab).toHaveBeenCalledTimes(1))
-    act(() => globalThis.dispatchEvent(new Event('gitlab-account-replaced')))
+    mocks.account.generation += 1
     await act(async () => lookup.resolve({ data: { id: '7' } }))
 
     expect(onOpen).not.toHaveBeenCalled()

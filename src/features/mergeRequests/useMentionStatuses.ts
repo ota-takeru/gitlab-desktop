@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useQueries } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { queryGitLab } from '../../lib/gitlab'
 import { findMentionRanges, type MentionStatus, type MentionStatuses } from '../../lib/mentionRanges'
 import type { GitLabUser } from '../../types/gitlab'
 
-/** Usernames GitLab answered for, lower-case, by session; each answer replaces the session's map. */
-const lookedUp = new Map<string, MentionStatuses>()
-const pending = new Set<string>()
-const listeners = new Set<() => void>()
+/** How long an answer is kept once no text being written names the user. */
+const LOOKUP_RETENTION_MS = 60 * 60_000
 
 /**
  * Whether each `@username` in `text` names a GitLab user. Known people count at once; others
@@ -15,7 +14,6 @@ const listeners = new Set<() => void>()
  */
 export function useMentionStatuses(sessionId: string | null, text: string, known: GitLabUser[]): MentionStatuses | undefined {
   const [debouncedText, setDebouncedText] = useState(text)
-  const looked = useSyncExternalStore(subscribe, useCallback(() => (sessionId ? lookedUp.get(sessionId) : undefined) ?? NO_STATUSES, [sessionId]))
   const knownNames = useMemo(() => new Set(known.map((user) => user.username.toLowerCase())), [known])
 
   useEffect(() => {
@@ -23,45 +21,40 @@ export function useMentionStatuses(sessionId: string | null, text: string, known
     return () => globalThis.clearTimeout(timer)
   }, [text])
 
-  useEffect(() => {
-    if (!sessionId) return
-    for (const { username } of findMentionRanges(debouncedText)) {
-      const name = username.toLowerCase()
-      const key = `${sessionId}\n${name}`
-      if (knownNames.has(name) || lookedUp.get(sessionId)?.has(name) || pending.has(key)) continue
-      pending.add(key)
-      queryGitLab({ mode: 'network', query: { kind: 'user', username }, sessionId })
-        .then((result) => {
-          lookedUp.set(sessionId, new Map(lookedUp.get(sessionId)).set(name, result?.data ? 'resolved' : 'unresolved'))
-          for (const listener of listeners) listener()
-        })
-        // Unknown until a later edit asks again, rather than shown as a mistake.
-        .catch(() => undefined)
-        .finally(() => { pending.delete(key) })
-    }
-  }, [debouncedText, knownNames, sessionId])
+  // Names being typed show an answer already held at once; they are asked for once typing pauses.
+  const asked = useMemo(() => usernames(debouncedText), [debouncedText])
+  const names = useMemo(() => [...new Map([...asked, ...usernames(text)])].filter(([name]) => !knownNames.has(name)), [asked, knownNames, text])
+  const answersByName = useCallback((results: Array<{ data: MentionStatus | undefined }>) => Object.fromEntries(results.flatMap((result, index) => result.data ? [[names[index][0], result.data]] : [])) as Record<string, MentionStatus>, [names])
+  const looked = useQueries({
+    combine: answersByName,
+    queries: names.map(([name, username]) => ({
+      enabled: Boolean(sessionId) && asked.has(name),
+      gcTime: LOOKUP_RETENTION_MS,
+      // An unanswered lookup is unknown, rather than shown as a mistake, and is asked again when written again.
+      queryFn: async (): Promise<MentionStatus> => (await queryGitLab({ mode: 'network', query: { kind: 'user', username }, sessionId: sessionId! }))?.data ? 'resolved' : 'unresolved',
+      queryKey: ['gitlab', sessionId ?? '', 'mention', name],
+      retry: false,
+      staleTime: Infinity,
+    })),
+  })
 
   return useMemo(() => {
     if (!sessionId) return undefined
     const statuses = new Map<string, MentionStatus>()
     for (const { username } of findMentionRanges(text)) {
       const name = username.toLowerCase()
-      const status = knownNames.has(name) ? 'resolved' : looked.get(name)
+      const status = knownNames.has(name) ? 'resolved' : looked[name]
       if (status) statuses.set(name, status)
     }
     return statuses
   }, [knownNames, looked, sessionId, text])
 }
 
-export function clearMentionLookups() {
-  lookedUp.clear()
-  pending.clear()
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-  return () => { listeners.delete(listener) }
+/** The mentioned usernames by their lower-case form, each as first written. */
+function usernames(text: string): Map<string, string> {
+  const found = new Map<string, string>()
+  for (const { username } of findMentionRanges(text)) if (!found.has(username.toLowerCase())) found.set(username.toLowerCase(), username)
+  return found
 }
 
 const LOOKUP_DELAY_MS = 350
-const NO_STATUSES: MentionStatuses = new Map()

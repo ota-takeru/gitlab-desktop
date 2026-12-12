@@ -15,7 +15,7 @@ import { reauthenticateGitLab } from '../../lib/session'
 import type { GitLabCommandError, GitLabSession } from '../../types/gitlab'
 import { clearPreferences } from '../shared/preferences'
 import { readLastInstanceUrl, writeLastInstanceUrl } from './lastInstance'
-import { ConnectionContext, type ConnectionContextValue, type ConnectionStatus, type ReauthAccount } from './connectionContext'
+import { AccountWatchContext, ConnectionContext, type ConnectionContextValue, type ConnectionStatus, type ReauthAccount, type WatchAccount } from './connectionContext'
 import { withCleanup } from '../../lib/withCleanup'
 
 export type { ConnectionStatus, ReauthAccount } from './connectionContext'
@@ -25,7 +25,12 @@ interface AccountIdentity {
   userId: string
 }
 
-export function ConnectionProvider({ children }: { children: ReactNode }) {
+/**
+ * The GitLab connection. `onAccountReset` runs at once when the user logs out or another account
+ * replaces the connected one, to let go of what was kept for that account; operations started for it
+ * learn of it through useAccountWatch.
+ */
+export function ConnectionProvider({ children, onAccountReset }: { children: ReactNode; onAccountReset?: () => void }) {
   const [session, setSession] = useState<GitLabSession | null>(null)
   const [status, setStatus] = useState<ConnectionStatus>(() => (isTauri() ? 'checking' : 'unsupported'))
   const [error, setError] = useState<GitLabCommandError | null>(null)
@@ -33,12 +38,23 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
   const [restoreFailed, setRestoreFailed] = useState(false)
   const operationRef = useRef(0)
   const lastKnownAccountRef = useRef<AccountIdentity | null>(null)
+  const accountGenerationRef = useRef(0)
+  const onAccountResetRef = useRef(onAccountReset)
+  useEffect(() => { onAccountResetRef.current = onAccountReset }, [onAccountReset])
+  const resetAccount = useCallback(() => {
+    accountGenerationRef.current += 1
+    onAccountResetRef.current?.()
+  }, [])
+  const watchAccount = useCallback<WatchAccount>(() => {
+    const generation = accountGenerationRef.current
+    return () => accountGenerationRef.current === generation
+  }, [])
 
   const adoptSession = useCallback((nextSession: GitLabSession) => {
     const nextAccount = getAccountIdentity(nextSession)
     const previousAccount = lastKnownAccountRef.current
     if (previousAccount && !sameAccount(previousAccount, nextAccount)) {
-      globalThis.dispatchEvent(new Event('gitlab-account-replaced'))
+      resetAccount()
     }
     lastKnownAccountRef.current = nextAccount
     writeLastInstanceUrl(nextSession.instanceUrl)
@@ -46,7 +62,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     setRestoreFailed(false)
     setSession(nextSession)
     setStatus('connected')
-  }, [])
+  }, [resetAccount])
 
   const requireReauthentication = useCallback((expired: GitLabSession) => {
     clearPreferences({ instanceUrl: expired.instanceUrl, userId: expired.user.id })
@@ -198,10 +214,10 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
       // in flight; that refusal must retain the current input and session.
       if (logoutAccepted && operation === operationRef.current) {
         lastKnownAccountRef.current = null
-        globalThis.dispatchEvent(new Event('gitlab-explicit-logout'))
+        resetAccount()
       }
     })
-  }, [session])
+  }, [resetAccount, session])
 
   const value = useMemo<ConnectionContextValue>(() => ({
     connect,
@@ -216,7 +232,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     status,
   }), [connect, connectFromGlab, disconnect, error, reauthRequired, refreshToken, restore, restoreFailed, session, status])
 
-  return <ConnectionContext.Provider value={value}>{children}</ConnectionContext.Provider>
+  return <ConnectionContext.Provider value={value}><AccountWatchContext.Provider value={watchAccount}>{children}</AccountWatchContext.Provider></ConnectionContext.Provider>
 }
 
 function isSessionShape(value: GitLabSession | null): value is GitLabSession {

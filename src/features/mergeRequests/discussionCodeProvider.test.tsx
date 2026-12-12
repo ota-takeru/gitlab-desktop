@@ -64,7 +64,7 @@ it('shows a current comment in the diff already read for the changes tab', () =>
   const client = new QueryClient()
   const page: DiffsQuery = { headSha: head, iid: '3', kind: 'diffs', page: 1, projectId: '7' }
   const snapshot: GitLabSnapshot<Diff[]> = { completeness: 'complete', data: [diff], fetchedAt: 1, nextPage: null, source: 'network' }
-  client.setQueryData(['gitlab', 's1', JSON.stringify(page)], { error: null, snapshot })
+  client.setQueryData(['gitlab', 's1', page], { error: null, snapshot })
   renderWith(client, [discussionAt(position({ newLine: 4 }))])
 
   expect(screen.getByRole('group', { name: 'コメント対象の差分' })).toHaveTextContent('inserted')
@@ -132,7 +132,7 @@ it('follows diff pages added later without updating itself while another compone
     // A component that adds a diff page query while rendering, as the changes tab does.
     function AddsQuery({ name }: { name: string }) {
       const query: DiffsQuery = { headSha: head, iid: '3', kind: 'diffs', page: Number(name), projectId: '7' }
-      useQuery({ queryFn: () => new Promise<never>(() => undefined), queryKey: ['gitlab', 's1', JSON.stringify(query)] })
+      useQuery({ queryFn: () => new Promise<never>(() => undefined), queryKey: ['gitlab', 's1', query] })
       return null
     }
     const tree = (extra: string[]) => <QueryClientProvider client={client}><Harness discussions={discussions} headSha={head} /><Harness discussions={discussions} headSha={head} />{extra.map((name) => <AddsQuery key={name} name={name} />)}</QueryClientProvider>
@@ -144,7 +144,7 @@ it('follows diff pages added later without updating itself while another compone
     // A diff page read later still reaches both consumers.
     const page: DiffsQuery = { headSha: head, iid: '3', kind: 'diffs', page: 1, projectId: '7' }
     const snapshot: GitLabSnapshot<Diff[]> = { completeness: 'complete', data: [diff], fetchedAt: 1, nextPage: null, source: 'network' }
-    await act(async () => { client.setQueryData(['gitlab', 's1', JSON.stringify(page)], { error: null, snapshot }) })
+    await act(async () => { client.setQueryData(['gitlab', 's1', page], { error: null, snapshot }) })
     expect(screen.getAllByRole('group', { name: 'コメント対象の差分' })).toHaveLength(2)
   } finally {
     errors.mockRestore()
@@ -166,7 +166,7 @@ it('shows a diff page that arrives in the excerpts without rendering the threads
 
   const page: DiffsQuery = { headSha: head, iid: '3', kind: 'diffs', page: 1, projectId: '7' }
   const snapshot: GitLabSnapshot<Diff[]> = { completeness: 'complete', data: [diff], fetchedAt: 1, nextPage: null, source: 'network' }
-  await act(async () => { client.setQueryData(['gitlab', 's1', JSON.stringify(page)], { error: null, snapshot }) })
+  await act(async () => { client.setQueryData(['gitlab', 's1', page], { error: null, snapshot }) })
 
   expect(screen.getByRole('group', { name: 'コメント対象の差分' })).toHaveTextContent('inserted')
   expect(threadRendered).toHaveBeenCalledTimes(rendersBefore)

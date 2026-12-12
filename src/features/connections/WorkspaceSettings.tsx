@@ -5,7 +5,7 @@ import { useT } from '../../i18n/useT'
 import { enableDesktopNotifications } from '../../lib/notifications'
 import { usePersonalWorkspace, type WorkspaceSettings as Settings } from '../shared/personalWorkspace'
 import text from '../mergeRequests/text.module.css'
-import { useConnection } from './connectionContext'
+import { useAccountWatch, useConnection } from './connectionContext'
 import styles from './WorkspaceSettings.module.css'
 
 export function WorkspaceSettings() {
@@ -14,24 +14,19 @@ export function WorkspaceSettings() {
   const workspace = usePersonalWorkspace(session)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const watchAccount = useAccountWatch()
   const active = useRef(true)
   useEffect(() => {
     active.current = true
-    const invalidate = () => { active.current = false }
-    globalThis.addEventListener('gitlab-explicit-logout', invalidate)
-    globalThis.addEventListener('gitlab-account-replaced', invalidate)
-    return () => {
-      active.current = false
-      globalThis.removeEventListener('gitlab-explicit-logout', invalidate)
-      globalThis.removeEventListener('gitlab-account-replaced', invalidate)
-    }
+    return () => { active.current = false }
   }, [])
   const toggleNotification = async (key: 'notifyComments' | 'notifyTodos', checked: boolean) => {
     if (!checked) { workspace.setSettings({ [key]: false }); return }
+    const sameAccount = watchAccount()
     setBusy(true); setError('')
     const allowed = await enableDesktopNotifications().catch(() => null).finally(() => setBusy(false))
     if (allowed === null) { setError(t('settings.workspace.enableFailed')); return }
-    if (!active.current) return
+    if (!active.current || !sameAccount()) return
     if (allowed) workspace.setSettings({ [key]: true } as Partial<Settings>)
     else setError(t('settings.workspace.permissionDenied'))
   }

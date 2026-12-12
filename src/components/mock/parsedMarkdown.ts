@@ -4,5 +4,3 @@ import type { ReactElement } from 'react'
 export const parsedBodies = new Map<string, ReactElement>()
 /** Empties the parsed bodies: on logout, on account replacement and when memory runs short. */
 export function clearParsedMarkdown() { parsedBodies.clear() }
-globalThis.addEventListener?.('gitlab-explicit-logout', clearParsedMarkdown)
-globalThis.addEventListener?.('gitlab-account-replaced', clearParsedMarkdown)

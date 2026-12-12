@@ -5,11 +5,14 @@ import type { GitLabSession } from '../../types/gitlab'
 import { WorkspaceSettings } from './WorkspaceSettings'
 
 const mocks = vi.hoisted(() => ({
+  account: { generation: 0 },
   enableDesktopNotifications: vi.fn(),
   setSettings: vi.fn(),
 }))
 
 vi.mock('./connectionContext', () => ({
+  // The connected account; replacing it ends the checks handed out before.
+  useAccountWatch: () => () => { const generation = mocks.account.generation; return () => mocks.account.generation === generation },
   useConnection: () => ({ session: {
     id: 'session-1',
     instanceUrl: 'https://gitlab.com',
@@ -49,7 +52,7 @@ describe('WorkspaceSettings account lifecycle', () => {
     fireEvent.click(screen.getByLabelText('自分のMRの新しい更新をデスクトップ通知'))
     expect(mocks.enableDesktopNotifications).toHaveBeenCalledTimes(1)
 
-    act(() => globalThis.dispatchEvent(new Event('gitlab-account-replaced')))
+    mocks.account.generation += 1
     await act(async () => permission.resolve(true))
 
     expect(mocks.setSettings).not.toHaveBeenCalled()

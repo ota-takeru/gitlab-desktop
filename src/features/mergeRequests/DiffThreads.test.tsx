@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+
+import { renderWithQueries as render } from '../../test/renderWithQueries'
 
 import type { Discussion, GitLabUser } from '../../types/gitlab'
 import type { ParsedLine } from './diffParser'

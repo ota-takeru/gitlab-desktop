@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+
+import { renderWithQueries as render } from '../../test/renderWithQueries'
 import { MarkdownLinkProvider } from '../MarkdownLinks'
-import { finishedMermaidDiagram, renderMermaidDiagram } from '../../lib/mermaidDiagram'
+import { clearMermaidDiagrams, finishedMermaidDiagram, renderMermaidDiagram } from '../../lib/mermaidDiagram'
 import { resolveMarkdownUrl } from '../../lib/markdownLinks'
 import { MockMarkdown } from './MockMarkdown'
 import { clearParsedMarkdown } from './parsedMarkdown'
@@ -14,7 +16,7 @@ vi.mock('../../lib/markdownLinks', async (importOriginal) => {
 })
 
 describe('local Markdown preview', () => {
-  it('parses a body again only after logout, account replacement or an explicit clear', () => {
+  it('parses a body again only after an explicit clear (a logout, an account replacement, a memory shortage)', () => {
     const body = '[参照](https://gitlab.example/cache-check)'
     const parses = () => vi.mocked(resolveMarkdownUrl).mock.calls.filter(([url]) => url === 'https://gitlab.example/cache-check').length
     render(<MockMarkdown body={body} />).unmount()
@@ -22,28 +24,17 @@ describe('local Markdown preview', () => {
     expect(first).toBeGreaterThan(0)
     render(<MockMarkdown body={body} />).unmount()
     expect(parses()).toBe(first)
-    globalThis.dispatchEvent(new Event('gitlab-explicit-logout'))
-    render(<MockMarkdown body={body} />).unmount()
-    expect(parses()).toBe(first * 2)
-    globalThis.dispatchEvent(new Event('gitlab-account-replaced'))
-    render(<MockMarkdown body={body} />).unmount()
-    expect(parses()).toBe(first * 3)
     clearParsedMarkdown()
     render(<MockMarkdown body={body} />).unmount()
-    expect(parses()).toBe(first * 4)
+    expect(parses()).toBe(first * 2)
   })
 
-  it('forgets drawn diagrams after logout or account replacement', async () => {
-    for (const event of ['gitlab-explicit-logout', 'gitlab-account-replaced']) {
-      mermaidRender.mockResolvedValueOnce({ svg: '<svg/>' })
-      await renderMermaidDiagram(`graph TD
-  ${event}`, false)
-      expect(finishedMermaidDiagram(`graph TD
-  ${event}`, false)).toBeTruthy()
-      globalThis.dispatchEvent(new Event(event))
-      expect(finishedMermaidDiagram(`graph TD
-  ${event}`, false)).toBeUndefined()
-    }
+  it('forgets drawn diagrams when cleared', async () => {
+    mermaidRender.mockResolvedValueOnce({ svg: '<svg/>' })
+    await renderMermaidDiagram('graph TD\n  cleared', false)
+    expect(finishedMermaidDiagram('graph TD\n  cleared', false)).toBeTruthy()
+    clearMermaidDiagrams()
+    expect(finishedMermaidDiagram('graph TD\n  cleared', false)).toBeUndefined()
   })
 
   it('draws a mermaid block as an image, keeping its source lines for a reviewed file', async () => {

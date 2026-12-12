@@ -1,5 +1,6 @@
-import { act, render, waitFor } from '@testing-library/react'
-import { useLayoutEffect } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render as renderView, waitFor } from '@testing-library/react'
+import type { ReactElement, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ScreenReadinessContext } from '../../components/screenReadinessContext'
@@ -12,37 +13,54 @@ const mocks = vi.hoisted(() => ({
   requested: [] as number[],
   refreshIntervals: {} as Record<number, number | false | undefined>,
   refreshes: [] as number[],
-  /** The mocked reads, told when a test has changed the pages, as the query cache tells its observers. */
-  readers: new Set<() => void>(),
-  /** One snapshot per page as set, as the cache keeps one until the page changes. */
-  snapshots: new WeakMap<object, object>(),
+  /** Refreshes not answered yet: each ends when its page next changes. */
+  waiting: [] as Array<{ page: number; resolve: () => void }>,
 }))
 
+// Each page answers what `mocks` holds for it when the window renders, and is kept in the query cache
+// as the real hook keeps it.
 vi.mock('../shared/useGitLabQuery', async () => {
+  const { useQueryClient } = await import('@tanstack/react-query')
   const { useEffect, useReducer } = await import('react')
-  return { useGitLabQuery: (_sessionId: string | null, query: { kind: string; page: number } | null, options?: { refreshIntervalMs?: number | false }) => {
-    const [, readAgain] = useReducer((count: number) => count + 1, 0)
-    useEffect(() => {
-      mocks.readers.add(readAgain)
-      return () => { mocks.readers.delete(readAgain) }
-    }, [])
-    const page = query?.page ?? 0
-    mocks.refreshIntervals[page] = options?.refreshIntervalMs
-    if (!mocks.requested.includes(page)) mocks.requested.push(page)
-    const entry = mocks.pages[page]
-    return {
-      data: entry?.data ?? null,
-      error: mocks.errors[page] ?? null,
-      loading: !entry && !mocks.errors[page],
-      refreshing: false,
-      refresh: () => mocks.refreshes.push(page),
-      snapshot: entry ? snapshotOf(entry, page) : null,
-      stale: false,
-    }
-  } }
-  function snapshotOf(entry: { data: unknown[]; nextPage: number | null; totalPages?: number }, page: number) {
-    if (!mocks.snapshots.has(entry)) mocks.snapshots.set(entry, { completeness: 'complete', data: entry.data, fetchedAt: page, nextPage: entry.nextPage, source: 'network', totalPages: entry.totalPages })
-    return mocks.snapshots.get(entry)
+  const actual = await vi.importActual<typeof import('../shared/useGitLabQuery')>('../shared/useGitLabQuery')
+  return {
+    heldGitLabRead: actual.heldGitLabRead,
+    useGitLabQueries: <R,>(sessionId: string, reads: Array<{ query: { page: number }; refreshIntervalMs?: number | false }>, combine: (states: never[]) => R): R => {
+      const client = useQueryClient()
+      const [, renderAgain] = useReducer((count: number) => count + 1, 0)
+      const states = reads.map(({ query, refreshIntervalMs }) => {
+        const page = query.page
+        mocks.refreshIntervals[page] = refreshIntervalMs
+        if (!mocks.requested.includes(page)) mocks.requested.push(page)
+        const entry = mocks.pages[page]
+        return {
+          checkingSavedData: false,
+          data: entry?.data ?? null,
+          error: mocks.errors[page] ?? null,
+          loading: !entry && !mocks.errors[page],
+          refresh: () => { mocks.refreshes.push(page); return new Promise<void>((resolve) => { mocks.waiting.push({ page, resolve }) }) },
+          refreshing: false,
+          snapshot: entry ? { completeness: 'complete', data: entry.data, fetchedAt: page, nextPage: entry.nextPage, source: 'network', totalPages: entry.totalPages } : null,
+          stale: false,
+        }
+      })
+      useEffect(() => {
+        let changed = false
+        reads.forEach(({ query }, index) => {
+          const { error, snapshot } = states[index]
+          const key = ['gitlab', sessionId, query]
+          const answer = snapshot || error ? { error, snapshot } : null
+          if (JSON.stringify(client.getQueryData(key) ?? null) === JSON.stringify(answer)) return
+          if (answer) client.setQueryData(key, answer)
+          else client.removeQueries({ exact: true, queryKey: key })
+          for (const refresh of mocks.waiting.filter((waiting) => waiting.page === query.page)) refresh.resolve()
+          mocks.waiting = mocks.waiting.filter((waiting) => waiting.page !== query.page)
+          changed = true
+        })
+        if (changed) renderAgain()
+      })
+      return combine(states as never[])
+    },
   }
 })
 
@@ -61,9 +79,13 @@ function pagesWithoutCount(last: number): typeof mocks.pages {
 function Harness({ onWindow }: { onWindow: (window: DiscussionWindow) => void }) {
   const window = useDiscussionWindow('session', '42', '7', true)
   onWindow(window)
-  // A test renders the harness again after changing the pages; the reads then follow, as from the cache.
-  useLayoutEffect(() => { for (const readAgain of mocks.readers) readAgain() })
-  return <>{window.observers}</>
+  return null
+}
+
+/** Renders with a query cache of its own, kept across rerenders. */
+function render(ui: ReactElement) {
+  const client = new QueryClient()
+  return renderView(ui, { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> })
 }
 
 function renderWindow() {
@@ -106,6 +128,7 @@ describe('useDiscussionWindow', () => {
     mocks.requested = []
     mocks.refreshIntervals = {}
     mocks.refreshes = []
+    mocks.waiting = []
   })
 
   it('shows the newest page first and prepends older pages on request', async () => {

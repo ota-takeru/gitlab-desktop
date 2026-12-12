@@ -186,7 +186,7 @@ describe('WorkspaceMonitor', () => {
     setMergeRequests([mr(120)])
     const first = note('note-1', '9', '2026-10-01T09:00:00Z')
     setResult(noteQuery('120'), [first])
-    const page = (sessionId: string, iid: string, number: number) => ['gitlab', sessionId, JSON.stringify({ iid, kind: 'discussions', page: number, projectId: '7' })]
+    const page = (sessionId: string, iid: string, number: number) => ['gitlab', sessionId, { iid, kind: 'discussions', page: number, projectId: '7' }]
     const saved = (nextPage: number | null) => ({ error: null, snapshot: { completeness: 'page', data: [], fetchedAt: 1, nextPage, source: 'network' } })
     const older = page('session-1', '120', 1)
     const last = page('session-1', '120', 2)

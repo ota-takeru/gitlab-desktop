@@ -85,7 +85,7 @@ function WatchedActivity({ mergeRequest, notify }: { mergeRequest: MergeRequest;
     // A comment by someone else added or edited: the MR's newest threads, open or kept, are read
     // again, so it is on screen without reloading. Older pages follow on their own refresh.
     const comments = result.data.filter((note) => !note.system && note.author.id !== session.user.id).map((note) => `${note.id}@${note.updatedAt ?? note.createdAt}`).join(' ')
-    if (othersComments.current !== null && othersComments.current !== comments) void queryClient.invalidateQueries({ predicate: (query) => isLastDiscussionsPageOf(query, session.id, mergeRequest) })
+    if (othersComments.current !== null && othersComments.current !== comments) void queryClient.invalidateQueries({ predicate: isLastDiscussionsPage, queryKey: ['gitlab', session.id, { iid: mergeRequest.iid, kind: 'discussions', projectId: mergeRequest.projectId }] })
     othersComments.current = comments
     if (previous.current) {
       const known = previous.current
@@ -104,11 +104,8 @@ function WatchedActivity({ mergeRequest, notify }: { mergeRequest: MergeRequest;
   return null
 }
 
-/** A discussions page of the MR that has no page after it: where GitLab puts new threads. */
-function isLastDiscussionsPageOf(query: { queryKey: readonly unknown[]; state: { data: unknown } }, sessionId: string, mergeRequest: MergeRequest): boolean {
-  const key = query.queryKey
-  if (key[0] !== 'gitlab' || key[1] !== sessionId || typeof key[2] !== 'string' || !key[2].includes('"kind":"discussions"')) return false
-  const read = JSON.parse(key[2]) as { projectId?: unknown; iid?: unknown }
+/** A discussions page that has no page after it: where GitLab puts new threads. */
+function isLastDiscussionsPage(query: { state: { data: unknown } }): boolean {
   const snapshot = (query.state.data as { snapshot?: { nextPage: number | null } | null } | undefined)?.snapshot
-  return read.projectId === mergeRequest.projectId && read.iid === mergeRequest.iid && Boolean(snapshot) && !snapshot?.nextPage
+  return Boolean(snapshot) && !snapshot?.nextPage
 }

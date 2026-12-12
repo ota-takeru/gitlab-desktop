@@ -87,7 +87,7 @@ it('opens the MR of a notification, marks it read against that MR, and closes th
   queryMock.mockReturnValue(result(todos, { snapshot }))
   runDetailedMock.mockResolvedValue({ error: null, ok: true, status: 'success' })
   const client = new QueryClient()
-  const key = ['gitlab', 'session-1', JSON.stringify({ kind: 'todos', page: 1 })]
+  const key = ['gitlab', 'session-1', { kind: 'todos', page: 1 }]
   client.setQueryData(key, { error: null, snapshot })
   const onOpen = vi.fn()
   renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={onOpen} />, client)

@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { useEffect, useState } from 'react'
 import { describe, expect, it } from 'vitest'
+
+import { renderWithQueries as render } from '../../test/renderWithQueries'
 
 import { ReviewComposer } from '../mergeRequests/ReviewComposer'
 import { AutoUpdateSafetyProvider } from './AutoUpdateSafety'

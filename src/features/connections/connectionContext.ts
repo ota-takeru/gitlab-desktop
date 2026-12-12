@@ -29,6 +29,18 @@ export interface ConnectionContextValue {
 
 export const ConnectionContext = createContext<ConnectionContextValue | null>(null)
 
+/**
+ * Called as an operation for the connected account starts, it returns a check that stays true
+ * until the user logs out or the account is replaced by another one, so a late answer is dropped.
+ */
+export type WatchAccount = () => () => boolean
+
+export const AccountWatchContext = createContext<WatchAccount>(() => () => true)
+
+export function useAccountWatch(): WatchAccount {
+  return useContext(AccountWatchContext)
+}
+
 export function useConnection(): ConnectionContextValue {
   const value = useContext(ConnectionContext)
   if (!value) throw new Error('useConnection must be used within ConnectionProvider')

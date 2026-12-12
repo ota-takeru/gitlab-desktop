@@ -7,7 +7,7 @@ import { parseMergeRequestUrl, type MergeRequestUrl } from '../../lib/mergeReque
 import { isTauri } from '../../lib/runtime'
 import type { GitLabUser } from '../../types/gitlab'
 import type { ReviewTab } from '../mergeRequests/MergeRequestDetail'
-import { useConnection } from '../connections/connectionContext'
+import { useAccountWatch, useConnection } from '../connections/connectionContext'
 import { resolveGitLabPage, type GitLabPageLocation } from './gitlabPageLocation'
 import type { MrRef } from './personalWorkspace'
 
@@ -73,6 +73,7 @@ function profileTarget(url: string, instanceUrl: string): ProfileTarget | null {
  */
 export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: MergeRequestTarget) => void, onOpenUser: (user: GitLabUser) => void, onOpenPage?: (location: GitLabPageLocation) => void): ((url: string) => void) | undefined {
   const { session } = useConnection()
+  const watchAccount = useAccountWatch()
   const notify = useNotify()
   const openMergeRequestRef = useRef(onOpenMergeRequest)
   const openUserRef = useRef(onOpenUser)
@@ -92,15 +93,11 @@ export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: Me
   }, [instanceUrl, sessionId])
   useLayoutEffect(() => {
     const invalidate = () => { operationRef.current += 1 }
-    globalThis.addEventListener('gitlab-explicit-logout', invalidate)
-    globalThis.addEventListener('gitlab-account-replaced', invalidate)
     globalThis.addEventListener('gitlab-client-location-change', invalidate)
     globalThis.addEventListener('popstate', invalidate)
     globalThis.addEventListener('hashchange', invalidate)
     return () => {
       operationRef.current += 1
-      globalThis.removeEventListener('gitlab-explicit-logout', invalidate)
-      globalThis.removeEventListener('gitlab-account-replaced', invalidate)
       globalThis.removeEventListener('gitlab-client-location-change', invalidate)
       globalThis.removeEventListener('popstate', invalidate)
       globalThis.removeEventListener('hashchange', invalidate)
@@ -109,7 +106,8 @@ export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: Me
   const open = useCallback(async (url: string) => {
     if (!sessionId || !instanceUrl) return
     const operation = ++operationRef.current
-    const isCurrent = () => operationRef.current === operation && currentSessionRef.current === sessionId
+    const sameAccount = watchAccount()
+    const isCurrent = () => operationRef.current === operation && currentSessionRef.current === sessionId && sameAccount()
     await followLink(url, sessionId, instanceUrl, isCurrent, {
       openMergeRequest: (ref, target) => target ? openMergeRequestRef.current(ref, target) : openMergeRequestRef.current(ref),
       openPage: () => openPageRef.current,
@@ -117,7 +115,7 @@ export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: Me
     }).catch((caught: unknown) => {
       if (isCurrent()) notify({ message: translate('common.link.openFailed', { message: normalizeGitLabError(caught).message }), severity: 'error' })
     })
-  }, [instanceUrl, notify, sessionId])
+  }, [instanceUrl, notify, sessionId, watchAccount])
   const openLink = useCallback((url: string) => { void open(url) }, [open])
   return isTauri() && sessionId ? openLink : undefined
 }

@@ -119,7 +119,9 @@ vi.mock('../../lib/attachments', async () => ({
 
 vi.mock('../shared/useGitLabQuery', async () => {
   const { useCallback, useEffect, useState } = await import('react')
-  return {
+  const { fakeGitLabQueries } = await import('../../test/fakeGitLabQueries')
+  const actual = await vi.importActual<typeof import('../shared/useGitLabQuery')>('../shared/useGitLabQuery')
+  const mocked = {
   applyConfirmedGitLabChange: detailMocks.applyConfirmedMock,
   useGitLabQuery: (_sessionId: string | null, query: { kind: string; page?: number; search?: string } | null) => {
     // A refresh reads the query again, as the real hook does, so its snapshot gets a new time.
@@ -149,7 +151,8 @@ vi.mock('../shared/useGitLabQuery', async () => {
     else if (query?.kind === 'versionCompare') data = [detailMocks.diff]
     else if (query?.kind === 'commitDiff' && detailMocks.commitDiffPages) data = detailMocks.commitDiffPages[query.page ?? 1] ?? []
     const refresh = useCallback(() => { if (query) { detailMocks.refreshKinds.push(query.kind); if (!detailMocks.holdRefresh) setFetchedAt((current) => current + 1) } }, [query])
-    if (query?.kind === 'commitDiff' && detailMocks.heldCommitDiffPage === (query.page ?? 1)) return { data: null, error: null, loading: true, refreshing: false, refresh, snapshot: null, stale: false }
+    // A commit's changes without prepared pages stay unread, as a held page does.
+    if (query?.kind === 'commitDiff' && (!detailMocks.commitDiffPages || detailMocks.heldCommitDiffPage === (query.page ?? 1))) return { data: null, error: null, loading: true, refreshing: false, refresh, snapshot: null, stale: false }
     const pages: Record<number, unknown> | undefined = query?.kind === 'diffs' ? detailMocks.diffPages ?? undefined : query?.kind === 'commits' ? detailMocks.commitPages : query?.kind === 'commitDiff' ? detailMocks.commitDiffPages ?? undefined : undefined
     return {
       data,
@@ -162,6 +165,7 @@ vi.mock('../shared/useGitLabQuery', async () => {
     }
   },
   }
+  return { ...mocked, gitLabQueryKey: actual.gitLabQueryKey, heldGitLabRead: actual.heldGitLabRead, useGitLabQueries: fakeGitLabQueries(mocked.useGitLabQuery) }
 })
 
 vi.mock('../shared/useGitLabMutation', () => ({
@@ -193,6 +197,7 @@ vi.mock('./useComposerBuffer', async () => {
   return { ...actual, flushComposerBuffers: detailMocks.flushComposerBuffersMock, useComposerBuffer: detailMocks.useComposerBufferMock }
 })
 
+import { renderWithQueries } from '../../test/renderWithQueries'
 import { BufferedReviewComposer, MergeRequestDetail } from './MergeRequestDetail'
 
 describe('BufferedReviewComposer', () => {
@@ -218,7 +223,7 @@ describe('BufferedReviewComposer', () => {
   it('keeps the body and avoids a mutation when flushing the buffer fails', async () => {
     detailMocks.flushComposerBuffersMock.mockResolvedValue(false)
     const onSubmitComment = vi.fn(async () => true)
-    render(<BufferedReviewComposer bufferKey="composer-key" onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSubmitComment={onSubmitComment} />)
+    renderWithQueries(<BufferedReviewComposer bufferKey="composer-key" onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSubmitComment={onSubmitComment} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'コメントを投稿' }))
     await waitFor(() => expect(detailMocks.flushComposerBuffersMock).toHaveBeenCalledTimes(1))
@@ -230,7 +235,7 @@ describe('BufferedReviewComposer', () => {
 
   it('suggests setting reviewers once someone is mentioned while the MR has none', () => {
     const onSetReviewers = vi.fn()
-    const { rerender } = render(<BufferedReviewComposer bufferKey="composer-key" onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSetReviewers={onSetReviewers} onSubmitComment={async () => true} />)
+    const { rerender } = renderWithQueries(<BufferedReviewComposer bufferKey="composer-key" onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSetReviewers={onSetReviewers} onSubmitComment={async () => true} />)
     expect(screen.queryByRole('button', { name: 'レビュアーを設定' })).not.toBeInTheDocument()
 
     detailMocks.useComposerBufferMock.mockReturnValue({ body: '確認お願いします @ota', change: vi.fn(), discard: vi.fn(), error: null, persistenceStatus: 'saved' })
@@ -262,7 +267,7 @@ describe('BufferedReviewComposer', () => {
   it('reads the MR again from GitLab when it opens, even when its data was just read', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
     const reads: string[] = []
-    const keyOf = (projectId: string, iid: string) => ['gitlab', detailMocks.session.id, JSON.stringify({ kind: 'discussions', projectId, iid, page: 1 })]
+    const keyOf = (projectId: string, iid: string) => ['gitlab', detailMocks.session.id, { kind: 'discussions', projectId, iid, page: 1 }]
     const Reader = ({ projectId, iid }: { projectId: string; iid: string }) => {
       useQuery({ queryKey: keyOf(projectId, iid), queryFn: async () => { reads.push(`${projectId}:${iid}`); return reads.length } })
       return null
@@ -1441,7 +1446,7 @@ describe('reactions and To-Dos', () => {
     const other = { ...todo, id: '502', iid: '121' }
     // Being asked to review is not a notification, so it offers nothing.
     const requested = { ...todo, actionName: 'review_requested', id: '503' }
-    client.setQueryData(['gitlab', 'session-42', JSON.stringify({ kind: 'todos', page: 1 })], { error: null, snapshot: { completeness: 'complete', data: [other, requested, todo], fetchedAt: 1, nextPage: null, source: 'network' } })
+    client.setQueryData(['gitlab', 'session-42', { kind: 'todos', page: 1 }], { error: null, snapshot: { completeness: 'complete', data: [other, requested, todo], fetchedAt: 1, nextPage: null, source: 'network' } })
     renderDetail('discussion', client)
 
     fireEvent.click(await screen.findByRole('button', { name: '通知を既読にする' }))
@@ -1469,7 +1474,7 @@ describe('reactions and To-Dos', () => {
       render(<QueryClientProvider client={client}><main><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab="discussion" /></main></QueryClientProvider>)
       return client
     }
-    const todosKey = ['gitlab', 'session-42', JSON.stringify({ kind: 'todos', page: 1 })]
+    const todosKey = ['gitlab', 'session-42', { kind: 'todos', page: 1 }]
     const mention = { actionName: 'mentioned', author: colleague, body: '', createdAt: '2026-10-09T00:00:00.000Z', id: '601', iid: '120', projectId: '7', projectName: 'Project', title: 'Read-only integration sample', webUrl: 'https://gitlab.com/group/project/-/merge_requests/120#note_1001' }
 
     it('reads a To-Do that comes for a comment shown, with the comment', async () => {

@@ -1,42 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 
 import { getGitLabAvatar } from '../../lib/gitlab'
 
-const AVATAR_CACHE_LIMIT = 500
-// Avatar images are per session and stay in memory only. Rust keeps the same
-// bound and refuses anything that is not an image hosted by the instance.
-const cache = new Map<string, Promise<string | null>>()
-
-function clearAvatarCache() {
-  cache.clear()
-}
-
-globalThis.addEventListener?.('gitlab-explicit-logout', clearAvatarCache)
-globalThis.addEventListener?.('gitlab-account-replaced', clearAvatarCache)
-
-function loadAvatar(sessionId: string, url: string): Promise<string | null> {
-  const key = `${sessionId}\n${url}`
-  const cached = cache.get(key)
-  if (cached) return cached
-  if (cache.size >= AVATAR_CACHE_LIMIT) cache.clear()
-  const pending = getGitLabAvatar(sessionId, url).catch(() => {
-    // Failures are not cached so a later render can retry.
-    cache.delete(key)
-    return null
-  })
-  cache.set(key, pending)
-  return pending
-}
+/**
+ * How long an avatar no one shows stays in memory. Rust refuses anything that is not an image
+ * hosted by the instance, and the avatars go with the session's other reads.
+ */
+const AVATAR_RETENTION_MS = 30 * 60_000
 
 /** Resolves a GitLab avatar to a `data:` URL; null while loading or when unavailable. */
 export function useGitLabAvatar(sessionId: string | null | undefined, url: string | null | undefined): string | null {
-  const key = sessionId && url ? `${sessionId}\n${url}` : null
-  const [loaded, setLoaded] = useState<{ key: string; src: string | null } | null>(null)
-  useEffect(() => {
-    if (!sessionId || !url || !key) return
-    let active = true
-    void loadAvatar(sessionId, url).then((src) => { if (active) setLoaded({ key, src }) })
-    return () => { active = false }
-  }, [key, sessionId, url])
-  return loaded && loaded.key === key ? loaded.src : null
+  const avatar = useQuery({
+    enabled: Boolean(sessionId && url),
+    gcTime: AVATAR_RETENTION_MS,
+    // A failure is kept only while shown: the avatar is asked for again when it is shown again.
+    queryFn: () => getGitLabAvatar(sessionId!, url!),
+    queryKey: ['gitlab', sessionId ?? '', 'avatar', url ?? ''],
+    staleTime: Infinity,
+  })
+  return avatar.data ?? null
 }

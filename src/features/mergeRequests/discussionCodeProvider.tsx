@@ -5,7 +5,7 @@ import type { Diff, DiffsQuery, Discussion, GitLabSnapshot, Position } from '../
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { DiscussionCodeContext, type DiscussionCodeState } from './discussionCodeContext'
 import { hasLine } from './renderDiscussionCode'
-import { useQueryCacheSubscription } from './useDiscussionPages'
+import { useQueryCacheSubscription } from '../shared/useQueryCacheSubscription'
 import { useStoreValue } from '../shared/useStoreInTransition'
 
 /** Diff pages read to find commented files; GitLab returns 30 files per page. */
@@ -65,26 +65,20 @@ type LoadedDiffPages = Record<number, { data: Diff[]; nextPage: number | null }>
 /** Diff pages of this MR head already in the query cache, by page number. */
 function useLoadedDiffPages(sessionId: string | null, projectId: string, iid: string, headSha: string | undefined): LoadedDiffPages {
   const client = useQueryClient()
-  const matches = useCallback((queryKey: readonly unknown[]) => isDiffPageKey(queryKey, sessionId, projectId, iid, headSha), [headSha, iid, projectId, sessionId])
-  const getVersion = useCallback(() => client.getQueryCache().findAll({ predicate: (query) => matches(query.queryKey) }).map((query) => `${query.queryHash}:${query.state.dataUpdateCount}`).join('|'), [client, matches])
+  const getVersion = useCallback(() => client.getQueryCache().findAll({ queryKey: diffPagesKey(sessionId, projectId, iid, headSha) }).map((query) => `${query.queryHash}:${query.state.dataUpdateCount}`).join('|'), [client, headSha, iid, projectId, sessionId])
   return useStoreValue(useQueryCacheSubscription(), getVersion, () => readLoadedDiffPages(client, sessionId, projectId, iid, headSha))
 }
 
 /** The same pages read once, without following later changes. */
 function readLoadedDiffPages(client: QueryClient, sessionId: string | null, projectId: string, iid: string, headSha: string | undefined): LoadedDiffPages {
   const pages: LoadedDiffPages = {}
-  for (const [queryKey, result] of client.getQueriesData<{ snapshot: GitLabSnapshot<Diff[]> | null }>({ predicate: (query) => isDiffPageKey(query.queryKey, sessionId, projectId, iid, headSha) })) {
-    if (result?.snapshot) pages[(JSON.parse(queryKey[2] as string) as DiffsQuery).page] = { data: result.snapshot.data, nextPage: result.snapshot.nextPage }
+  for (const [queryKey, result] of client.getQueriesData<{ snapshot: GitLabSnapshot<Diff[]> | null }>({ queryKey: diffPagesKey(sessionId, projectId, iid, headSha) })) {
+    if (result?.snapshot) pages[(queryKey[2] as DiffsQuery).page] = { data: result.snapshot.data, nextPage: result.snapshot.nextPage }
   }
   return pages
 }
 
-function isDiffPageKey(queryKey: readonly unknown[], sessionId: string | null, projectId: string, iid: string, headSha: string | undefined): boolean {
-  if (queryKey[0] !== 'gitlab' || queryKey[1] !== sessionId || typeof queryKey[2] !== 'string') return false
-  try {
-    const query = JSON.parse(queryKey[2]) as Partial<DiffsQuery>
-    return query.kind === 'diffs' && query.projectId === projectId && query.iid === iid && query.headSha === headSha
-  } catch {
-    return false
-  }
+/** Finds every diff page read of the MR head (a key without a head finds none). */
+function diffPagesKey(sessionId: string | null, projectId: string, iid: string, headSha: string | undefined) {
+  return ['gitlab', sessionId, { headSha: headSha ?? null, iid, kind: 'diffs', projectId }]
 }
