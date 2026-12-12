@@ -57,7 +57,7 @@ function visit(directory) {
 visit(sourceRoot)
 
 // Tauri hashes inline <style>/<script> of index.html into the CSP; a hash disables 'unsafe-inline',
-// which blocks the styles that Mermaid, tiptap and KaTeX write at run time.
+// which blocks the styles that Mermaid and KaTeX write at run time.
 const indexHtml = readFileSync(join(projectRoot, 'index.html'), 'utf8')
 for (const match of indexHtml.matchAll(/<style\b|<script\b(?![^>]*\bsrc=)/giu)) {
   violations.push(`index.html:${lineOf(indexHtml, match.index)}: inline ${match[0]}; load it from a file instead`)

@@ -23,6 +23,7 @@ import { MarkdownToolbar } from './MarkdownToolbar'
 import { markdownBody } from '../ui/markdownBody'
 import { Row } from './Row'
 import styles from './MarkdownEditor.module.css'
+import './proseMirror.css'
 
 export type MarkdownEditorMode = 'rich' | 'source'
 export const MARKDOWN_EDITOR_MODE_KEY = 'gitlab-desktop.markdownEditorMode'
@@ -273,6 +274,8 @@ function RichInput({ activeDescendantId, autoFocus, controlsId, disabled = false
     editable: !disabled,
     editorProps,
     extensions,
+    // Its base CSS comes from proseMirror.css, so the editor writes no <style> of its own (CSP).
+    injectCSS: false,
     onBlur: ({ event }) => { if (leftForElsewhere(event, controlsId)) callbacksRef.current.onMentionQueryChange?.(null) },
     onCreate: ({ editor: current }) => {
       const saved = selectionRef.current
