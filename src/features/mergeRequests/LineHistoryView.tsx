@@ -5,7 +5,7 @@ import { hairline } from '../../ui/lines'
 import place from '../../ui/place.module.css'
 import styles from './LineHistoryView.module.css'
 import text from './text.module.css'
-import { Field } from '../../ui/Field'
+import { Field, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -156,8 +156,8 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
         setSelected(base.keep)
         history.follow(cursor, base.keep)
       }}>
-        <Field label={t('review.history.rangeStart')}><Input className={styles.rangeField} inputMode="numeric" onChange={(event) => setRangeDraft((draft) => ({ ...draft, start: event.target.value }))} ref={startFieldRef} value={rangeDraft.start} /></Field>
-        <Field label={t('review.history.rangeEnd')}><Input className={styles.rangeField} inputMode="numeric" onChange={(event) => setRangeDraft((draft) => ({ ...draft, end: event.target.value }))} value={rangeDraft.end} /></Field>
+        <Field className={styles.rangeField}><FieldLabel>{t('review.history.rangeStart')}</FieldLabel><Input inputMode="numeric" onChange={(event) => setRangeDraft((draft) => ({ ...draft, start: event.target.value }))} ref={startFieldRef} value={rangeDraft.start} /></Field>
+        <Field className={styles.rangeField}><FieldLabel>{t('review.history.rangeEnd')}</FieldLabel><Input inputMode="numeric" onChange={(event) => setRangeDraft((draft) => ({ ...draft, end: event.target.value }))} value={rangeDraft.end} /></Field>
         <Button disabled={!draftValid} kind="secondary" type="submit">{t('review.history.restart')}</Button>
         {fromStart ? null : <Button onClick={() => editRangeFrom(start, 0)}>{t('review.history.base.reset')}</Button>}
       </Row>

@@ -18,7 +18,7 @@ import { delayedReveal } from '../ui/pane'
 import styles from './ClientApp.module.css'
 import text from './mergeRequests/text.module.css'
 import { Tab, Tabs } from '../ui/Tabs'
-import { Field } from '../ui/Field'
+import { Field, FieldLabel } from '../ui/Field'
 import { Select, SelectItem } from '../ui/Select'
 import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
 import { Tooltip } from '../ui/Tooltip'
@@ -934,7 +934,7 @@ function SettingsView({ autoInstallAllowed, colorPreference, onColorPreferenceCh
 function LanguageSettings() {
   const t = useT()
   const preference = useLocalePreference()
-  return <Field label={t('settings.language.label')}><Select<LocalePreference> className={styles.language} onValueChange={(next) => { void setLocalePreference(next) }} value={preference}>
+  return <Field className={styles.language}><FieldLabel>{t('settings.language.label')}</FieldLabel><Select<LocalePreference> onValueChange={(next) => { void setLocalePreference(next) }} value={preference}>
     <SelectItem value="system">{t('settings.language.system', { language: localeNames[systemLocale()] })}</SelectItem>
     {supportedLocales.map((option) => <SelectItem key={option} lang={option} value={option}>{localeNames[option]}</SelectItem>)}
   </Select></Field>

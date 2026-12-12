@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Combobox } from '../../ui/Combobox'
-import { Field } from '../../ui/Field'
+import { Field, FieldLabel } from '../../ui/Field'
 import { Select, SelectItem } from '../../ui/Select'
 import shared from './samples.module.css'
 import styles from './Selects.section.module.css'
@@ -27,7 +27,7 @@ export function Samples() {
     <div className={styles.rows}>
       <div className={shared.row}>
         <span className={shared.label}>Select</span>
-        <Field label="表示言語"><Select className={styles.select} onValueChange={setLanguage} value={language}>
+        <Field className={styles.select}><FieldLabel>表示言語</FieldLabel><Select onValueChange={setLanguage} value={language}>
           <SelectItem value="ja">日本語</SelectItem>
           <SelectItem value="en">English</SelectItem>
         </Select></Field>
@@ -50,9 +50,9 @@ export function Samples() {
       </div>
       <div className={shared.row}>
         <span className={shared.label}>Combobox</span>
-        <Field label="担当者"><Combobox<Person> className={styles.combobox} isItemEqualToValue={(item, value) => item.id === value.id} itemToString={(person) => person.name} items={people} onValueChange={setAssignee} value={assignee} /></Field>
-        <Field label="レビュアー"><Combobox<Person> className={styles.combobox} isItemEqualToValue={(item, value) => item.id === value.id} itemToString={(person) => person.name} items={people} multiple onValueChange={setReviewers} value={reviewers} /></Field>
-        <Field label="無効"><Combobox<Person> className={styles.combobox} disabled itemToString={(person) => person.name} items={people} onValueChange={() => undefined} placeholder="接続後に選べます" value={null} /></Field>
+        <Field className={styles.combobox}><FieldLabel>担当者</FieldLabel><Combobox<Person> isItemEqualToValue={(item, value) => item.id === value.id} itemToString={(person) => person.name} items={people} onValueChange={setAssignee} value={assignee} /></Field>
+        <Field className={styles.combobox}><FieldLabel>レビュアー</FieldLabel><Combobox<Person> isItemEqualToValue={(item, value) => item.id === value.id} itemToString={(person) => person.name} items={people} multiple onValueChange={setReviewers} value={reviewers} /></Field>
+        <Field className={styles.combobox}><FieldLabel>無効</FieldLabel><Combobox<Person> disabled itemToString={(person) => person.name} items={people} onValueChange={() => undefined} placeholder="接続後に選べます" value={null} /></Field>
       </div>
     </div>
   )

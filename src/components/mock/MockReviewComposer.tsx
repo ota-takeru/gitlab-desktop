@@ -10,7 +10,7 @@ import SendOutlinedIcon from '../../ui/icons/SendOutlined'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { Tab, Tabs } from '../../ui/Tabs'
-import { Field } from '../../ui/Field'
+import { Field, FieldLabel } from '../../ui/Field'
 import { TextArea } from '../../ui/TextArea'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
@@ -214,7 +214,7 @@ export function MockReviewComposer({
         </div>
 
         {activeTab === 'edit' ? (
-          <Field label="レビューコメント"><TextArea autoFocus={Boolean(replyTarget || position)} fill ref={inputRef} minRows={2} maxRows={5} onChange={(event) => updateDraft(event.target.value)} onKeyDown={handleKeyDown} placeholder={replyTarget ? 'この議論への返信を書く…' : position ? 'この行についてコメントを書く…' : '変更についてコメントを書く…'} aria-label="レビューコメント" value={draft} /></Field>
+          <Field><FieldLabel>レビューコメント</FieldLabel><TextArea autoFocus={Boolean(replyTarget || position)} fill ref={inputRef} minRows={2} maxRows={5} onChange={(event) => updateDraft(event.target.value)} onKeyDown={handleKeyDown} placeholder={replyTarget ? 'この議論への返信を書く…' : position ? 'この行についてコメントを書く…' : '変更についてコメントを書く…'} value={draft} /></Field>
         ) : (
           <div className={`${panelFrame()} ${styles.paper2}`}>
             {draft.trim() ? <MockMarkdown body={draft} /> : <p className={styles.text5}>プレビューする内容がありません。</p>}

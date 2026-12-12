@@ -220,6 +220,7 @@
   "ui.clear": "Очистить",
   "ui.openOptions": "Открыть варианты",
   "ui.closeOptions": "Закрыть варианты",
+  "ui.removeItem": "Удалить {name}",
   "ui.showPath": "Показать путь",
   "ui.loading": "Загрузка…",
   "ui.noOptions": "Нет вариантов",

@@ -1,8 +1,9 @@
 /*
  * A field as MUI's outlined TextField drew it under the app's theme: a 32px frame (28px dense) on the raised surface
  * with a 1px line, the label on the line once the field has a value or the focus, and the description or error under
- * it. Input, TextArea, Select and Combobox share it (src/ui/FieldShell.tsx). Base UI's Field.Root marks its root with
- * data-focused and data-disabled.
+ * it. Field and its parts (src/ui/Field.tsx) and the frames of Input, TextArea, Select and Combobox share it. Base UI's
+ * Field.Root marks the root with data-filled, data-focused, data-invalid and data-disabled; .pinned keeps the label
+ * on the line for a control that always shows something before its text.
  */
 
 /* The root, as MUI's FormControl: a column that is as wide as its frame unless the caller's className sets a width. */
@@ -51,7 +52,8 @@
   z-index: 1;
 }
 
-.shrink > .label,
+.pinned > .label,
+.root[data-filled] > .label,
 .root[data-focused] > .label {
   max-width: calc(133% - 32px);
   pointer-events: auto;
@@ -62,12 +64,22 @@
   color: var(--primary);
 }
 
-.error > .label {
+.root[data-invalid]:not([data-focused], [data-disabled]) > .label {
   color: var(--error);
 }
 
 .root[data-disabled] > .label {
   color: var(--ink-disabled);
+}
+
+/* A label read by assistive technology only (FieldLabel visuallyHidden). */
+.hiddenLabel {
+  clip: rect(0 0 0 0);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
 /* The frame, as MUI's InputBase root: the control and its adornments in a row. */
@@ -112,7 +124,7 @@
   top: -5px;
 }
 
-.root:not([data-focused], [data-disabled], .error) > .frame:hover > .outline {
+.root:not([data-focused], [data-disabled], [data-invalid]) > .frame:hover > .outline {
   border-color: var(--ink-muted);
 }
 
@@ -122,8 +134,7 @@
   border-width: 2px;
 }
 
-.error > .frame > .outline,
-.error[data-focused] > .frame > .outline {
+.root[data-invalid] > .frame > .outline {
   border-color: var(--error);
 }
 
@@ -161,7 +172,8 @@
   visibility: visible;
 }
 
-.shrink > .frame > .outline > .legend,
+.pinned > .frame > .outline > .legend,
+.root[data-filled] > .frame > .outline > .legend,
 .root[data-focused] > .frame > .outline > .legend {
   max-width: 100%;
   transition: max-width 100ms cubic-bezier(0, 0, 0.2, 1) 50ms;
@@ -178,7 +190,7 @@
   text-align: left;
 }
 
-.error > .helper {
+.root[data-invalid] > .helper {
   color: var(--error);
 }
 
@@ -216,7 +228,7 @@
 }
 
 /* While the label is inside the frame, it stands for the placeholder. */
-.labelled:not(.shrink, [data-focused]) .control::placeholder {
+.labelled:not(.pinned, [data-filled], [data-focused]) .control::placeholder {
   opacity: 0;
 }
 

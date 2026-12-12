@@ -1,8 +1,9 @@
 import { Select as BaseSelect } from '@base-ui/react/select'
 import { Children, isValidElement, type ComponentPropsWithRef, type ReactElement, type ReactNode } from 'react'
+import { InField } from './Field'
 import fieldStyles from './Field.module.css'
-import { useFieldState } from './fieldParts'
-import { FieldOutline, FieldShell } from './FieldShell'
+import { useField } from './fieldParts'
+import { FieldOutline } from './FieldOutline'
 import ArrowDropDownIcon from './icons/ArrowDropDown'
 import { frame } from './lines'
 import menuStyles from './Menu.module.css'
@@ -10,8 +11,9 @@ import styles from './Select.module.css'
 
 /*
  * A pull-down that chooses one of its items (docs/base-ui-target-api.md, Select and SelectItem): Base UI's Select,
- * its trigger in the app's field frame (src/ui/FieldShell.tsx) and its list drawn as the app's menus are
- * (Menu.module.css), as MUI's Select opened a Menu. Inside a Field it shows the Field's label, description and error.
+ * its trigger in the app's field frame and its list drawn as the app's menus are (Menu.module.css), as MUI's Select
+ * opened a Menu. Inside a Field (src/ui/Field.tsx) its FieldLabel names it, and its className goes on the frame;
+ * outside one, `label` names it, and its className goes on the Field of its own.
  */
 
 export interface SelectProps<Value extends string> {
@@ -44,17 +46,18 @@ function itemLabel(children: ReactNode, value: string): ReactNode {
 }
 
 export function Select<Value extends string>({ value, onValueChange, renderValue, appearance = 'field', size, label, disabled, className, children }: SelectProps<Value>) {
-  const field = useFieldState(disabled)
-  const names = join(fieldStyles.frame, appearance === 'pill' && styles.pill, size === 'dense' && styles.dense)
+  const field = useField()
+  const off = Boolean(disabled ?? field?.disabled)
+  const names = join(fieldStyles.frame, appearance === 'pill' && styles.pill, size === 'dense' && styles.dense, field ? className : undefined)
   return (
-    <FieldShell className={className} field={field} shrink={value !== ''}>
-      <BaseSelect.Root<Value> onValueChange={(next) => { if (next !== null) onValueChange(next) }} value={value}>
+    <InField className={className}>
+      <BaseSelect.Root<Value> disabled={off} onValueChange={(next) => { if (next !== null) onValueChange(next) }} value={value}>
         <div className={names} data-field="">
-          <BaseSelect.Trigger aria-label={label ?? field.ariaLabel} className={styles.trigger} {...(label ? { 'aria-labelledby': undefined } : null)}>
+          <BaseSelect.Trigger aria-label={label} className={styles.trigger}>
             <BaseSelect.Value>{(current: Value) => renderValue ? renderValue(current) : itemLabel(children, current)}</BaseSelect.Value>
             <ArrowDropDownIcon aria-hidden className={styles.icon} />
           </BaseSelect.Trigger>
-          <FieldOutline field={field} />
+          <FieldOutline disabled={off} />
         </div>
         <BaseSelect.Portal>
           <BaseSelect.Positioner
@@ -72,7 +75,7 @@ export function Select<Value extends string>({ value, onValueChange, renderValue
           </BaseSelect.Positioner>
         </BaseSelect.Portal>
       </BaseSelect.Root>
-    </FieldShell>
+    </InField>
   )
 }
 

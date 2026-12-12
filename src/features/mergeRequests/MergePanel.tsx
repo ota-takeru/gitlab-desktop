@@ -1,7 +1,7 @@
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
-import { Field } from '../../ui/Field'
+import { Field, FieldLabel } from '../../ui/Field'
 import { TextArea } from '../../ui/TextArea'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -112,7 +112,7 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
               : squashOption === 'never' ? t('mergeRequest.mergeDialog.squashNever')
                 : squashFixed ? t('mergeRequest.mergeDialog.squashRequested')
                   : project.error ? t('mergeRequest.mergeDialog.squashUnknown') : t('mergeRequest.mergeDialog.squashHint')}</span>
-          {editMessage ? <Field label={t('mergeRequest.mergeDialog.message')}><TextArea disabled={busy} minRows={2} onChange={(event) => setMessage(event.target.value)} placeholder={t('mergeRequest.mergeDialog.messagePlaceholder')} value={message} /></Field> : null}
+          {editMessage ? <Field><FieldLabel>{t('mergeRequest.mergeDialog.message')}</FieldLabel><TextArea disabled={busy} minRows={2} onChange={(event) => setMessage(event.target.value)} placeholder={t('mergeRequest.mergeDialog.messagePlaceholder')} value={message} /></Field> : null}
           <Row className={styles.actions} gap={8}>
             {readiness.canAutoMerge ? <>
               <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(true)} kind="primary">{t('mergeRequest.mergeDialog.submitAuto')}</Button>

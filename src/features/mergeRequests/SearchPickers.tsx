@@ -4,7 +4,7 @@ import { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import type { GitLabGroup, GitLabUser, GroupsQuery, Project, ProjectQuery, UsersQuery } from '../../types/gitlab'
 import { Combobox } from '../../ui/Combobox'
-import { Field } from '../../ui/Field'
+import { Field, FieldError, FieldLabel } from '../../ui/Field'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import styles from './SearchPickers.module.css'
@@ -144,9 +144,8 @@ function CandidatePicker({ ariaLabel, autoFocus, fallback, label, loading, noOpt
   const pickerOptions = selected && !options.some((option) => option.id === selected.id) ? [selected, ...options] : options
 
   return (
-    <Field error={queryError ?? false} label={label}>
+    <Field invalid={Boolean(queryError)}><FieldLabel accessibleName={ariaLabel}>{label}</FieldLabel>
       <Combobox<PickerOption>
-        aria-label={ariaLabel}
         autoFocus={autoFocus}
         autoHighlight
         emptyText={noOptionsText}
@@ -167,6 +166,7 @@ function CandidatePicker({ ariaLabel, autoFocus, fallback, label, loading, noOpt
         serverFiltered
         value={selected}
       />
+      <FieldError>{queryError}</FieldError>
     </Field>
   )
 }

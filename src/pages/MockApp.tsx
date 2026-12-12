@@ -20,7 +20,7 @@ import styles from './MockApp.module.css'
 import overview from './OverviewPage.module.css'
 import { panelFrame } from '../ui/lines'
 import { Tab, Tabs } from '../ui/Tabs'
-import { Field } from '../ui/Field'
+import { Field, FieldLabel } from '../ui/Field'
 import { Input } from '../ui/Input'
 import { useMemo, useState } from 'react'
 
@@ -604,7 +604,7 @@ function MockCatalogView({ onBackToReview }: { onBackToReview: () => void }) {
           <div className={`${surfaces.panel} ${panelFrame()} ${styles.pad14}`}>
             <p className={`${text('body1')} ${styles.small13} ${styles.bold}`}>入力の状態</p>
             <div className={styles.samples}>
-              <Field label="未接続"><Input disabled placeholder="GitLab接続後に利用" /></Field>
+              <Field><FieldLabel>未接続</FieldLabel><Input disabled placeholder="GitLab接続後に利用" /></Field>
               <Button disabled icon={<AddOutlinedIcon />} kind="primary">コメントを投稿</Button>
             </div>
           </div>

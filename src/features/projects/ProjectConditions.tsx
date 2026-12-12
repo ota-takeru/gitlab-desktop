@@ -1,6 +1,6 @@
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
-import { Field } from '../../ui/Field'
+import { Field, FieldDescription, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { useState } from 'react'
 
@@ -81,7 +81,7 @@ function TextEditor({ apply, field, values }: { apply: (patch: Partial<ProjectFi
   const t = useT()
   const [value, setValue] = useState(values[field])
   return <Row as="form" align="top" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ [field]: value.trim() }) }} gap={8}>
-    <Field description={t(field === 'topics' ? 'project.editor.topicsHelper' : 'project.editor.languageHelper')} label={t(CONDITION_NAMES[field])}><Input autoFocus fill onChange={(event) => setValue(event.target.value)} aria-label={t('project.editor.field', { condition: t(CONDITION_NAMES[field]) })} value={value} /></Field>
+    <Field><FieldLabel accessibleName={t('project.editor.field', { condition: t(CONDITION_NAMES[field]) })}>{t(CONDITION_NAMES[field])}</FieldLabel><Input autoFocus fill onChange={(event) => setValue(event.target.value)} value={value} /><FieldDescription>{t(field === 'topics' ? 'project.editor.topicsHelper' : 'project.editor.languageHelper')}</FieldDescription></Field>
     <Button disabled={!value.trim()} type="submit" kind="primary">{t('project.editor.apply')}</Button>
   </Row>
 }
@@ -93,8 +93,8 @@ function ActivityEditor({ apply, values }: { apply: (patch: Partial<ProjectFilte
   const reversed = Boolean(after && before && after > before)
   return <form className={styles.stack} onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ activityAfter: after, activityBefore: before }) }}>
     <Row gap={8}>
-      <Field label={t('project.editor.activityFrom')}><Input autoFocus onChange={(event) => setAfter(event.target.value)} aria-label={t('project.editor.activityFromAria')} type="date" value={after} /></Field>
-      <Field error={reversed} label={t('project.editor.activityTo')}><Input onChange={(event) => setBefore(event.target.value)} aria-label={t('project.editor.activityToAria')} type="date" value={before} /></Field>
+      <Field><FieldLabel accessibleName={t('project.editor.activityFromAria')}>{t('project.editor.activityFrom')}</FieldLabel><Input autoFocus onChange={(event) => setAfter(event.target.value)} type="date" value={after} /></Field>
+      <Field invalid={reversed}><FieldLabel accessibleName={t('project.editor.activityToAria')}>{t('project.editor.activityTo')}</FieldLabel><Input onChange={(event) => setBefore(event.target.value)} type="date" value={before} /></Field>
     </Row>
     <Button disabled={(!after && !before) || reversed} kind="primary" className={place.alignEnd} type="submit">{t('project.editor.apply')}</Button>
   </form>

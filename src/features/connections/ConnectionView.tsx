@@ -9,7 +9,7 @@ import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import { Radio, RadioGroup } from '../../ui/Radio'
-import { Field } from '../../ui/Field'
+import { Field, FieldDescription, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { useState } from 'react'
 
@@ -187,7 +187,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             {tokenFormOpen ? <form className={styles.form} noValidate onSubmit={(event) => { event.preventDefault(); void handleTokenRefresh() }}>
               <p className={`${text.body2} ${text.muted}`}>{t('connection.token.updateDescription', { username: session.user.username })}</p>
               {validation ? <Alert onClose={() => setValidation(null)} tone="warning">{validation}</Alert> : null}
-              <Field description={t('connection.token.scopeHint')} label={t('connection.token.newLabel')}><Input autoComplete="off" autoFocus fill onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /></Field>
+              <Field><FieldLabel>{t('connection.token.newLabel')}</FieldLabel><Input autoComplete="off" autoFocus fill onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /><FieldDescription>{t('connection.token.scopeHint')}</FieldDescription></Field>
               {tokenPageLink(session.instanceUrl)}
               <Row className={styles.formActions} gap={8}>
                 <Button disabled={status === 'checking'} onClick={() => { setToken(''); setPatUnsafe(false); setValidation(null); setTokenFormOpen(false) }}>{t('connection.cancel')}</Button>
@@ -241,8 +241,8 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             <span className={`${text.caption} ${text.muted}`}>{t('connection.glab.hint')}</span>
             <hr className={`${hairline('top')} ${styles.divider}`} />
             <p className={`${text.body2} ${text.bold}`}>{t('connection.connect.withToken')}</p>
-            <Field description={t('connection.connect.urlHint')} label={t('connection.connect.urlLabel')}><Input fill onChange={(event) => setUrl(event.target.value)} value={url} /></Field>
-            <Field description={t('connection.token.scopeHint')} label={t('connection.token.label')}><Input fill autoComplete="off" onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /></Field>
+            <Field><FieldLabel>{t('connection.connect.urlLabel')}</FieldLabel><Input fill onChange={(event) => setUrl(event.target.value)} value={url} /><FieldDescription>{t('connection.connect.urlHint')}</FieldDescription></Field>
+            <Field><FieldLabel>{t('connection.token.label')}</FieldLabel><Input fill autoComplete="off" onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /><FieldDescription>{t('connection.token.scopeHint')}</FieldDescription></Field>
             {tokenPageLink(url)}
             <span className={`${text.caption} ${text.muted}`}>{t('connection.connect.storage')}</span>
             <div className={styles.submitActions}>

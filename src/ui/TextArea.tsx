@@ -1,14 +1,16 @@
 import { Field as BaseField } from '@base-ui/react/field'
 import { useEffect, useLayoutEffect, useRef, type ChangeEvent, type ComponentPropsWithRef, type FocusEvent, type MouseEvent, type Ref } from 'react'
+import { InField } from './Field'
 import fieldStyles from './Field.module.css'
-import { useFieldState } from './fieldParts'
-import { FieldOutline, FieldShell } from './FieldShell'
+import { useField } from './fieldParts'
+import { FieldOutline } from './FieldOutline'
 import styles from './TextArea.module.css'
 
 /*
  * A text area that grows with its text (docs/base-ui-target-api.md, TextArea): Base UI's Field.Control rendering a
- * <textarea>, in the app's field frame (src/ui/FieldShell.tsx) or bare. Inside a Field it shows the Field's label,
- * description and error. Its height follows its text between `minRows` and `maxRows`, as MUI's TextareaAutosize did.
+ * <textarea>, in the app's field frame inside a Field (src/ui/Field.tsx), whose FieldLabel names it, or bare. Its
+ * className goes on the frame inside a Field, and on the Field of its own outside one. Its height follows its text
+ * between `minRows` and `maxRows`, as MUI's TextareaAutosize did.
  */
 
 type NativeProps = Omit<ComponentPropsWithRef<'textarea'>, 'children' | 'color' | 'defaultValue' | 'onBlur' | 'onChange' | 'onFocus' | 'rows' | 'style' | 'value'>
@@ -63,24 +65,23 @@ function setRef<T>(ref: Ref<T> | undefined, value: T | null) {
 }
 
 export function TextArea({ value, onValueChange, onChange, minRows, maxRows, appearance = 'field', fill, className, ref, disabled, onBlur, onFocus, ...props }: TextAreaProps) {
-  const field = useFieldState(disabled)
+  const field = useField()
+  const off = Boolean(disabled ?? field?.disabled)
   const areaRef = useAutoHeight(value, minRows, maxRows)
   const focused = useRef(false)
   // MUI's InputBase called onBlur when a bare text area was disabled while it had the focus; MarkdownEditor relies on it.
   useEffect(() => {
-    if (appearance === 'bare' && field.disabled && focused.current) {
+    if (appearance === 'bare' && off && focused.current) {
       focused.current = false
       onBlur?.()
     }
   })
-  // A name given to the control wins over the Field's label, as it did on MUI's input; Base UI would point at the label.
-  const controlProps = props['aria-label'] ? { ...props, 'aria-labelledby': undefined } : props
   const area = (
     <BaseField.Control
-      aria-label={field.ariaLabel}
       // Field.Control is typed for an <input>; the <textarea> it renders takes these.
-      {...(controlProps as BaseField.Control.Props)}
+      {...(props as BaseField.Control.Props)}
       className={appearance === 'bare' ? styles.bareArea : join(fieldStyles.control, styles.area)}
+      disabled={off}
       onBlur={(event: FocusEvent) => {
         focused.current = false
         onBlur?.(event)
@@ -104,14 +105,14 @@ export function TextArea({ value, onValueChange, onChange, minRows, maxRows, app
   // A press on the frame around the text puts the focus in the text, as MUI's InputBase did.
   const focusArea = (event: MouseEvent<HTMLDivElement>) => { if (event.target === event.currentTarget) event.currentTarget.querySelector('textarea')?.focus() }
   if (appearance === 'bare') {
-    return <BaseField.Root className={join(styles.bare, fill && styles.fill, className)} data-field="" disabled={field.disabled} onClick={focusArea}>{area}</BaseField.Root>
+    return <BaseField.Root className={join(styles.bare, fill && styles.fill, className)} data-field="" disabled={off} onClick={focusArea}>{area}</BaseField.Root>
   }
   return (
-    <FieldShell className={className} field={field} fill={fill} shrink={value !== ''}>
-      <div className={join(fieldStyles.frame, styles.frame)} data-field="" onClick={focusArea}>
+    <InField className={className}>
+      <div className={join(fieldStyles.frame, styles.frame, field ? className : undefined)} data-field="" onClick={focusArea}>
         {area}
-        <FieldOutline field={field} />
+        <FieldOutline disabled={off} fill={fill} />
       </div>
-    </FieldShell>
+    </InField>
   )
 }
