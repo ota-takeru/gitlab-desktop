@@ -7,10 +7,8 @@ const pkg = (names: string) => new RegExp(`node_modules[\\\\/](?:${names})[\\\\/
 
 export default defineConfig({
   // React Compiler memoizes each component's values and elements, so a parent rendering again does not render
-  // children whose props did not change. Tests run the same compiled components as the app (vitest.config.ts).
-  // Only builds are compiled: the dev server transforms each module as it is asked for, and Babel there made the
-  // first screen take minutes, past the wait of the screenshot checks.
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] }).then((plugin) => ({ ...plugin, apply: 'build' as const }))],
+  // children whose props did not change. Tests run the same compiled components as the app.
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   clearScreen: false,
   server: {
     host: 'localhost',
