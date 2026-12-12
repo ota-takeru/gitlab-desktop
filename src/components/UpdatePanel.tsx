@@ -8,7 +8,8 @@ import { Button } from '../ui/Button'
 import { Dialog, DialogBody, DialogTitle } from '../ui/Dialog'
 import { IconButton } from '../ui/IconButton'
 import { Tooltip } from '../ui/Tooltip'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { focusManager, useIsMutating, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { translate } from '../i18n/i18n'
 import { useT } from '../i18n/useT'
@@ -38,18 +39,12 @@ const CHECK_ERROR_DISMISSED_KEY = 'gitlab-desktop:update-check-error-dismissed-a
 
 type UpdateState =
   | { status: 'pending' }
-  // The signed package downloads in the background; installing stays the user's action.
   | { status: 'available'; update: AppUpdate; download: 'pending' | 'ready' | 'failed'; downloadError?: string }
   | { status: 'current' }
   | { status: 'unconfigured' }
   | { status: 'error'; message: string; source: 'check' | 'install' }
   | { status: 'installing' }
   | { status: 'installed' }
-
-interface UpdateSnapshot {
-  state: UpdateState
-  lastCheckedAt: number | null
-}
 
 /** Tauri rejects with plain `{ code, message }` objects, not Error instances. */
 function errorMessage(error: unknown, fallback: string) {
@@ -59,129 +54,107 @@ function errorMessage(error: unknown, fallback: string) {
   return typeof message === 'string' && message ? message : fallback
 }
 
-// One updater state for the whole window: the footer and the settings show the
-// same check, and a second mounted panel never starts a second check or install.
-const listeners = new Set<() => void>()
-let snapshot: UpdateSnapshot = initialSnapshot()
-let subscribers = 0
-let generation = 0
-let busy = false
-let downloading = false
-let initialCheck: ReturnType<typeof globalThis.setTimeout> | undefined
-let periodicCheck: ReturnType<typeof globalThis.setInterval> | undefined
+// One updater for the whole window: every panel reads the same check, so the footer and the settings
+// never check twice, and the download and the install run one at a time in one mutation scope.
+const CHECK_KEY = ['updater', 'check'] as const
+const OPERATION_KEY = ['updater', 'operation'] as const
+const DOWNLOAD_KEY = [...OPERATION_KEY, 'download'] as const
+const INSTALL_KEY = [...OPERATION_KEY, 'install'] as const
+const OPERATION_SCOPE = { id: 'updater' }
 
-function initialSnapshot(): UpdateSnapshot {
-  return { lastCheckedAt: null, state: { status: isTauri() ? 'pending' : 'unconfigured' } }
+/** A check's result; the background download of its version records here how it ended. */
+type CheckedUpdate = AppUpdate & { downloadError?: string }
+
+/** When a check last finished, failed ones included. */
+function lastChecked({ dataUpdatedAt, errorUpdatedAt }: { dataUpdatedAt: number; errorUpdatedAt: number }): number | null {
+  return Math.max(dataUpdatedAt, errorUpdatedAt) || null
 }
 
-function publish(next: Partial<UpdateSnapshot>) {
-  snapshot = { ...snapshot, ...next }
-  listeners.forEach((listener) => listener())
-}
+function useUpdater() {
+  const client = useQueryClient()
+  const inTauri = isTauri()
+  // Rust runs one updater operation at a time: no check starts while a download or an install runs.
+  const operating = useIsMutating({ mutationKey: OPERATION_KEY }) > 0
+  const check = useQuery({
+    queryKey: CHECK_KEY,
+    queryFn: (): Promise<CheckedUpdate> => checkAppUpdate(),
+    // The first check waits until the window is visible; without this the status would stay 「確認中」.
+    enabled: (query) => inTauri && !operating && (lastChecked(query.state) !== null || focusManager.isFocused()),
+    // Counted from the last check, so the timers of every mounted panel fall due together and share one check.
+    // A hidden window skips it and checks when it comes back.
+    refetchInterval: (query) => {
+      const at = lastChecked(query.state)
+      return at === null ? UPDATE_CHECK_INTERVAL_MS : Math.max(UPDATE_CHECK_INTERVAL_MS - (Date.now() - at), 1)
+    },
+    // Coming back to the window also finds a release published meanwhile, without waiting for the interval.
+    refetchOnWindowFocus: (query) => {
+      const at = lastChecked(query.state)
+      return at === null || Date.now() - at >= RETURN_CHECK_AFTER_MS ? 'always' : false
+    },
+    refetchOnReconnect: false,
+    retry: false,
+    // A panel mounted later reads the result instead of checking again.
+    retryOnMount: false,
+    staleTime: Infinity,
+  })
+  const { mutate: download } = useMutation({
+    mutationKey: DOWNLOAD_KEY,
+    scope: OPERATION_SCOPE,
+    mutationFn: () => downloadAppUpdate(),
+    // The check keeps its time: a download is not a check.
+    onSettled: (_result, error) => client.setQueryData<CheckedUpdate>(CHECK_KEY, (found) => found && (error
+      ? { ...found, downloadError: errorMessage(error, translate('common.update.downloadFailed')) }
+      : { ...found, downloaded: true, downloadError: undefined }), { updatedAt: client.getQueryState(CHECK_KEY)?.dataUpdatedAt }),
+  })
+  const { mutate: install } = useMutation({
+    mutationKey: INSTALL_KEY,
+    scope: OPERATION_SCOPE,
+    mutationFn: async () => {
+      // A found update stays installable while it is checked again; that check finishes first.
+      await client.getQueryCache().find({ queryKey: CHECK_KEY })?.promise?.catch(() => undefined)
+      if (!await flushComposerBuffers()) {
+        throw new Error(translate('common.update.saveDraftsFailed'))
+      }
+      await installAppUpdate()
+    },
+  })
+  const lastInstall = useMutationState({ filters: { mutationKey: INSTALL_KEY }, select: (mutation) => mutation.state }).at(-1)
 
-function resetUpdater() {
-  generation += 1
-  busy = false
-  downloading = false
-  snapshot = initialSnapshot()
-}
+  // The signed package downloads in the background after each check that finds it missing; installing stays the user's action.
+  // Every panel sees the result, and the first one starts the only download.
+  const found = check.data
+  const downloadMissing = Boolean(found?.configured && found.version && !found.downloaded && found.downloadError === undefined)
+  useEffect(() => {
+    if (downloadMissing && !client.isMutating({ mutationKey: OPERATION_KEY })) download()
+  }, [client, download, downloadMissing, found])
 
-function subscribeToUpdates(listener: () => void) {
-  listeners.add(listener)
-  subscribers += 1
-  if (subscribers === 1) {
-    resetUpdater()
-    if (isTauri()) {
-      initialCheck = globalThis.setTimeout(() => void checkForUpdate(), 0)
-      periodicCheck = globalThis.setInterval(() => void checkForUpdate(), UPDATE_CHECK_INTERVAL_MS)
-      document.addEventListener('visibilitychange', checkOnReturn)
-      globalThis.addEventListener('focus', checkOnReturn)
+  const lastCheckedAt = lastChecked(check)
+  const { error, fetchStatus, status } = check
+  const state = useMemo((): UpdateState => {
+    if (!inTauri) return { status: 'unconfigured' }
+    if (lastInstall?.status === 'pending') return { status: 'installing' }
+    if (lastInstall?.status === 'success') return { status: 'installed' }
+    // A check that finished after a failed install shows its own result.
+    if (lastInstall?.status === 'error' && fetchStatus === 'idle' && (lastCheckedAt ?? 0) <= lastInstall.submittedAt) {
+      return { message: errorMessage(lastInstall.error, translate('common.update.installFailed')), source: 'install', status: 'error' }
     }
-  }
-  return () => {
-    listeners.delete(listener)
-    subscribers -= 1
-    if (subscribers === 0) {
-      globalThis.clearTimeout(initialCheck)
-      globalThis.clearInterval(periodicCheck)
-      document.removeEventListener('visibilitychange', checkOnReturn)
-      globalThis.removeEventListener('focus', checkOnReturn)
-      resetUpdater()
+    // A found update stays offered while it is checked again, so its install button does not blink,
+    // and a failed re-check does not take it back.
+    if (found?.configured && found.version) {
+      return { download: found.downloaded ? 'ready' : found.downloadError === undefined ? 'pending' : 'failed', downloadError: found.downloadError, status: 'available', update: found }
     }
-  }
-}
+    if (fetchStatus === 'fetching' || status === 'pending') return { status: 'pending' }
+    if (status === 'error') return { message: errorMessage(error, translate('common.update.checkFailed')), source: 'check', status: 'error' }
+    return found?.configured ? { status: 'current' } : { status: 'unconfigured' }
+  }, [error, fetchStatus, found, inTauri, lastCheckedAt, lastInstall, status])
 
-function getUpdateSnapshot() { return snapshot }
-
-/**
- * The first check is skipped while the window is hidden; without this the status would stay 「確認中」.
- * Coming back to the window also finds a release published meanwhile, without waiting for the interval.
- */
-function checkOnReturn() {
-  if (snapshot.lastCheckedAt === null ? snapshot.state.status === 'pending' : Date.now() - snapshot.lastCheckedAt >= RETURN_CHECK_AFTER_MS) void checkForUpdate()
-}
-
-async function checkForUpdate() {
-  // Rust runs one updater operation at a time; a running download is not interrupted.
-  if (!isTauri() || document.visibilityState !== 'visible' || busy || downloading) return
-  busy = true
-  const current = generation
-  let download = false
-  // A found update stays offered while it is checked again, so its install button does not blink.
-  const found = snapshot.state.status === 'available' ? snapshot.state : null
-  if (snapshot.state.status !== 'installing' && !found) publish({ state: { status: 'pending' } })
-  try {
-    const result = await checkAppUpdate()
-    if (current !== generation) return
-    download = Boolean(result.configured && result.version && !result.downloaded)
-    publish({
-      lastCheckedAt: Date.now(),
-      state: !result.configured ? { status: 'unconfigured' } : result.version ? { download: result.downloaded ? 'ready' : 'pending', status: 'available', update: result } : { status: 'current' },
-    })
-  } catch (error) {
-    if (current !== generation) return
-    // A failed re-check does not take back an update that was already found.
-    publish({ lastCheckedAt: Date.now(), state: found ?? { message: errorMessage(error, translate('common.update.checkFailed')), source: 'check', status: 'error' } })
-  } finally {
-    if (current === generation) busy = false
-  }
-  if (download) void downloadUpdate()
-}
-
-/** Downloads and verifies the found update in the background; it never installs. */
-async function downloadUpdate() {
-  if (downloading) return
-  downloading = true
-  const current = generation
-  let failure: string | null = null
-  try {
-    await downloadAppUpdate()
-  } catch (error) {
-    failure = errorMessage(error, translate('common.update.downloadFailed'))
-  }
-  if (current !== generation) return
-  downloading = false
-  // An install the user started meanwhile owns the state.
-  if (snapshot.state.status !== 'available') return
-  publish({ state: failure ? { ...snapshot.state, download: 'failed', downloadError: failure } : { ...snapshot.state, download: 'ready', downloadError: undefined } })
-}
-
-/** Only ever called from the user's click: the app never restarts by itself. */
-async function installUpdate() {
-  if (busy) return
-  busy = true
-  const current = generation
-  publish({ state: { status: 'installing' } })
-  try {
-    if (!await flushComposerBuffers()) {
-      throw new Error(translate('common.update.saveDraftsFailed'))
-    }
-    await installAppUpdate()
-    if (current === generation) publish({ state: { status: 'installed' } })
-  } catch (error) {
-    if (current === generation) publish({ state: { message: errorMessage(error, translate('common.update.installFailed')), source: 'install', status: 'error' } })
-  } finally {
-    if (current === generation) busy = false
+  return {
+    /** Checks now, joining a check already running. */
+    check: () => { if (!client.isMutating({ mutationKey: OPERATION_KEY })) void check.refetch({ cancelRefetch: false }) },
+    /** Only ever called from the user's click: the app never restarts by itself. */
+    install: () => { if (!client.isMutating({ mutationKey: INSTALL_KEY })) install() },
+    lastCheckedAt,
+    state,
   }
 }
 
@@ -202,7 +175,7 @@ function rememberCheckErrorDismissed() {
  * The install click: at once, or after naming the screens with unsent input, edits or unconfirmed operations
  * and asking, so an update is never out of reach while something is held back.
  */
-function useInstall(autoInstallAllowed: boolean, onOpenUnsent?: (target: UnsentTarget) => void) {
+function useInstall(installUpdate: () => void, autoInstallAllowed: boolean, onOpenUnsent?: (target: UnsentTarget) => void) {
   const t = useT()
   const confirm = useConfirm()
   return async () => {
@@ -212,7 +185,7 @@ function useInstall(autoInstallAllowed: boolean, onOpenUnsent?: (target: UnsentT
       message: (cancel) => withItems(t('common.update.unsentMessage'), unsentItems(), onOpenUnsent && ((target) => { cancel(); onOpenUnsent(target) })),
       title: t('common.closeProtection.unsentTitle'),
     })) return
-    await installUpdate()
+    installUpdate()
   }
 }
 
@@ -221,8 +194,9 @@ function useInstall(autoInstallAllowed: boolean, onOpenUnsent?: (target: UnsentT
  * The always-mounted footer panel owns the installing dialog.
  */
 export function UpdateSidebarButton({ autoInstallAllowed = false, collapsed, onOpenUnsent }: { autoInstallAllowed?: boolean; collapsed: boolean; onOpenUnsent?: (target: UnsentTarget) => void }) {
-  const { state } = useSyncExternalStore(subscribeToUpdates, getUpdateSnapshot, getUpdateSnapshot)
-  const install = useInstall(autoInstallAllowed, onOpenUnsent)
+  const updater = useUpdater()
+  const { state } = updater
+  const install = useInstall(updater.install, autoInstallAllowed, onOpenUnsent)
   if (state.status !== 'available' || !state.update.version) return null
   return <UpdateNavButton collapsed={collapsed} onClick={() => void install()} version={state.update.version} />
 }
@@ -264,7 +238,8 @@ export interface UpdatePanelProps {
 export function UpdatePanel({ autoInstallAllowed = false, compact = false, notificationOnly = false, onOpenUnsent }: UpdatePanelProps) {
   const t = useT()
   const inTauri = isTauri()
-  const { lastCheckedAt, state } = useSyncExternalStore(subscribeToUpdates, getUpdateSnapshot, getUpdateSnapshot)
+  const updater = useUpdater()
+  const { lastCheckedAt, state } = updater
   const [dismissedError, setDismissedError] = useState<UpdateState | null>(null)
   const [currentVersion, setCurrentVersion] = useState<string | null>(null)
   const showsVersion = inTauri && !compact && !notificationOnly
@@ -275,8 +250,8 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
     return () => { active = false }
   }, [showsVersion])
 
-  const check = () => void checkForUpdate()
-  const install = useInstall(autoInstallAllowed, onOpenUnsent)
+  const check = updater.check
+  const install = useInstall(updater.install, autoInstallAllowed, onOpenUnsent)
   const availableVersion = state.status === 'available' ? state.update.version : null
   const copy = getCopy(state, inTauri)
   const isBusy = state.status === 'pending' || state.status === 'installing'
