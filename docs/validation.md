@@ -823,3 +823,86 @@ What cannot:
 - How much of the remaining layout comes from fonts. In a separate check, App Sans SC, TC and KR, the Chinese and Korean fonts, loaded within 3 s of opening the Discussion tab in 7 of 8 openings: both of `e869d65`, all 4 of `18f53f1`, and 1 of the 2 of `022b42b`. Their faces in `public/boot.css` give no `unicode-range`, so a character that the faces before them lack makes the browser load them. As this happened with the warm-up off too, it can come from the page as well as from the warm-up. Whether such a load lays the page out again was not measured.
 
 What would settle these: `npm run perf` with the defaults (`--cpu 4`) and `--runs 10`, on a quiet PC, with `e869d65`, `022b42b` and `18f53f1`. If `returnDiscussion` of `18f53f1` is then lower than `e869d65` by the rule, the change fixes the row. If no build differs, the row rises only on a busy PC, and the quiet rounds above point that way. Whether one call of the new warm-up delays a reader's frames needs its own check, such as the long tasks of idle callbacks while the Discussion tab is open.
+
+### The emoji warm-up, measured again
+
+Added 2026-12-13, from runs on 2026-12-12 and 2026-12-13. This section measures the three things that the section above left open. In short:
+
+- `returnDiscussion`: on main, turning the warm-up off makes no step differ by the rule. So the warm-up no longer raises this row, and nothing more is needed for it. It is still not settled whether `18f53f1` lowered it against `e869d65`, because by the rule the difference is still a split.
+- Input: with the emoji picker open, the warm-up delayed a key press by 23 ms at most. Each of its long idle callbacks is one `measureText` call. Measuring fewer emoji per callback would not shorten them. The app was left as it is. Key presses were not measured while the MR and its Discussion tab opened, before step 3 below. The first emoji takes 80–128 ms in that time.
+- The Chinese and Korean fonts: opening the Discussion tab no longer loads them. Pull request #129 made two changes that could each have done this. It gave each font a `unicode-range`, which changes no font choice. It also made closed pickers warm 8 emoji instead of about 1,600. With the warm-up on, they still load once the picker is open.
+
+At the start of this work, other work on this PC, which could not be stopped, kept it 88–91% busy. During the runs below it was 7–36% busy. Each round took one measurement per target. Of these 64 measurements, 60 were at 20% busy or less. A quiet PC did not make the steps steady, though. Page load runs the same code in all three builds of run C below. Even so, its main thread busy ranged from 2.2 s to 21.4 s across rounds.
+
+#### Going back to the Discussion tab
+
+Run C compared the three builds of the section above with `--runs 10 --high-priority`. The other options were left at their defaults, so the CPU was slowed 4×. Page load did not time out this time. The build with the warm-up off is `8aed8c7`. It is `e869d65` with `warmGlyphs` returning at its first line, the same change as in `022b42b`. It was not pushed. Ratios are against `e869d65`.
+
+The table gives the `layout` of the same five steps as the table above.
+
+| Step | `e869d65` | `8aed8c7` (warm-up off) | `18f53f1` (the change) |
+| --- | --- | --- | --- |
+| `scrollDiscussion` | 128 ms | 174 ms, 1.39 (4/6/10) | 151 ms, 1.17 (4/6/10) |
+| `returnChanges` | 451 ms | 177 ms, 0.39 (8/2/10) | 168 ms, 0.35 (8/2/10) |
+| `returnDiscussion` | 442 ms | 140 ms, 0.35 (9/1/10) | 122 ms, 0.41 (8/2/10) |
+| `changesAgain` | 582 ms | 172 ms, 0.50 (9/1/10) | 163 ms, 0.33 (8/2/10) |
+| `backToList` | 142 ms | 98.5 ms, 0.61 (9/1/10) | 112 ms, 0.61 (7/3/10) |
+
+The PC was 8–36% busy (median 13.5%). Only the last two rounds went above 20%.
+
+These rows differed by the rule on at least one build. Every difference was lower than `e869d65`. The other cells are given for comparison.
+
+| Step | Number | `8aed8c7` (warm-up off) | `18f53f1` (the change) |
+| --- | --- | --- | --- |
+| `openOtherMr` | layout | 0.23 (10/0/10) | 0.19 (9/1/10) |
+| `switchOtherMr` | layout | 0.04 (10/0/10) | 0.06 (10/0/10) |
+| `switchOtherMr` | main thread busy | 0.55 (10/0/10) | 1.36 (4/6/10) |
+| `switchOtherMr` | main thread CPU | 0.60 (10/0/10) | 1.25 (4/6/10) |
+| `switchMrAgain` | layout | 0.57 (10/0/10) | 0.63 (9/1/10) |
+
+What can be said:
+
+- The old warm-up raised the layout of switching MRs as well. With it off, layout was lower in every pair of `openOtherMr`, `switchOtherMr` and `switchMrAgain`. With the change, `switchOtherMr` was lower in every pair too.
+- No row of any step was higher on `18f53f1` than on `e869d65` by the rule. Some were higher in the median only. Main thread busy was 1.74 (2/8/10) for page load. It was 1.14 (3/7/10) for `switchMr`, 1.36 (4/6/10) for `switchOtherMr` and 1.53 (3/7/10) for `switchMrAgain`. The higher page load cannot come from the change. `18f53f1` changes only `EmojiPicker.tsx`, and no emoji picker is mounted before an MR opens. So on this PC, a split as uneven as 2/8 can come from noise alone.
+
+What cannot:
+
+- Whether `18f53f1` lowered `returnDiscussion`. Its layout was lower in 8 of 10 pairs. By the rule in performance.md, that is still reported as a split. The two higher pairs were 1,831 ms in round 0, at 13% busy, and 5,867 ms in round 9, at 36%. So the higher pairs also happen on a quiet PC. Over the 8 rounds at 20% busy or less, the ratio was 0.41 (7/1/8), still a split.
+
+`18f53f1` is no longer what main runs, though. Its closed pickers warmed every tab's emoji, about 1,600. Since pull request #129, a closed picker warms only the recent tab, 8 emoji in the fixture. So main was measured as well.
+
+Run D compared main at `eeda10c` with `19e87f9`. `19e87f9` is `eeda10c` with the same one-line change, and it was not pushed. The options were those of run C. The PC was 9–19% busy (median 12%). No row of any step differed by the rule. For `returnDiscussion`, layout was 130 ms on main and 116 ms with the warm-up off, 1.01 (5/5/10).
+
+#### Input while the warm-up runs
+
+A separate script measured how long a key press waited before its first listener ran. Before the app loaded, it added a `keydown` listener on `window` in the capture phase. The listener took the time from the event's `timeStamp` to the moment it ran. It also wrapped `requestIdleCallback`, to time each callback against the `timeRemaining()` it started with. It wrapped `measureText` of `OffscreenCanvasRenderingContext2D` too, to time each call. The script was not kept. These steps, with the wrapping above, are enough to remake it:
+
+1. It opened the fixture build of `18290fd` that `npm run perf` makes, with the default data sizes. It ran in headless Edge with the CPU slowed 4×. `18290fd` was main then, and its warm-up is the same as in `eeda10c`.
+2. It opened MR 101-42 and its Discussion tab.
+3. It pressed Shift every 1.1–1.6 s for 12 s. A key press pauses the warm-up for 1 s, so the gaps let it run between presses.
+4. It opened the emoji picker of a comment, which makes the warm-up measure every tab's emoji. After 1 s, it pressed Shift the same way for 30 s.
+
+There were 9 rounds with the warm-up and 5 with it off, at 7–16% busy. For the rounds with the warm-up off, the script removed `OffscreenCanvas` from the page. Without `OffscreenCanvas`, `warmGlyphs` returns at once.
+
+- The closed pickers measured their 8 emoji before step 3, while steps 1 and 2 ran; the script did not record in which step. In the 12 s of step 3, the warm-up did not run.
+- In step 4, the warm-up ran 4,681 idle callbacks. 753 of them ran past their deadline, 25 by more than 16 ms, and 7 by more than 45 ms. The 7 were in 5 of the 9 rounds. In 30 s it measured 248–1,182 of about 1,600 emoji, so it had not finished.
+- In each callback that ran past its deadline, only one `measureText` call ran past it. The loop measures only while more than 4 ms remain, and it stops after the call that runs past. In the 4 rounds that logged every call over 16 ms, the slow calls in step 4 were single emoji taking 17–139 ms. So measuring fewer emoji per callback would not shorten them.
+- The first emoji of all, 👍, took 80–128 ms in each of the same 4 rounds. It was measured before step 3, when no keys were pressed. Loading the emoji font for the first emoji may be the cause; this was not checked.
+- In step 4, 81 key presses arrived while a warm-up callback ran. They waited a median of 4.3 ms, and at most 22.7 ms. Over all key presses in step 4 with the warm-up, the wait was a median of 2.1 ms and at most 83.9 ms. Without the warm-up, it was a median of 0.8 ms and at most 50.7 ms. The longest waits did not fall in warm-up callbacks. What made the other waits longer with the warm-up was not checked.
+
+What cannot be said: how long a key press waits if it arrives while 👍 is measured. It would wait for the rest of that call, up to the 80–128 ms above, but no key was pressed then. Nor how a reader who types without a pause of 1 s fares, as the warm-up then stays paused. Nor can the wait be said for the first 1 s after the picker opened, when the warm-up measured 2–93 emoji. The same holds for the rest of the warm-up after the 30 s.
+
+#### The Chinese and Korean fonts
+
+Pull request #129 gave each App Sans face in `public/boot.css` a `unicode-range`. `python scripts/build-fonts.py --ranges` makes the ranges from the characters each committed font has. It prints the same ranges as `public/boot.css` for all four fonts. So each range lists the characters its font has, with gaps of up to 64 code points joined.
+
+The range changes no font choice, and so no glyph shape. Of the four App Sans fonts, the one for the locale still comes first in the stack in `src/ui/tokens.css`. For Japanese, that is App Sans JP. The browser still passes over a font for a character the font lacks. The range only lets the browser pass over it without downloading the font first. A character in a joined gap still makes the browser download the font, find no glyph, and go on, as before.
+
+No screen changes, so D5 of [the Base UI migration](base-ui-migration.md) has nothing to check.
+
+In the input check above, App Sans SC, TC and KR loaded when the picker opened, and not before:
+
+- With the warm-up off, they did not load in any of the 5 rounds, picker included. The picker's recent tab needs none of them.
+- With the warm-up on, they loaded in all 9 rounds, 24–48 s after the page opened. The script did not record when the picker opened. But before it opened, the warm-up had measured only the closed pickers' 8 emoji. In the 4 rounds that logged every call over 16 ms, the fonts began to load 18–20 s after those 8 emoji. That gap is longer than the 12 s of step 3 between them. So the warm-up made them load as it measured the emoji of the other tabs, which include characters in their ranges.
+
+So opening the Discussion tab no longer loads them, where it did in 7 of 8 openings above. Pull request #129 made two changes that could each explain this: the `unicode-range`, and the closed pickers warming 8 emoji instead of about 1,600. Which of them did it was not separated. With the warm-up off, they loaded in 1 of 2 openings above and in 0 of 5 here. For what the page itself loaded, this points to the `unicode-range`, but these counts are small. Whether their loading after the picker opens lays the page out again was not measured.
