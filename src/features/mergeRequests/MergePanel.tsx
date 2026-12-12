@@ -15,6 +15,7 @@ import styles from './MergePanel.module.css'
 import text from './text.module.css'
 import { canRebase, mergeReadiness, mergeResolution, type MergeResolution } from './mergeActions'
 import type { MergeOptions } from './MergeRequestActions'
+import { withCleanup } from '../../lib/withCleanup'
 
 export interface MergePanelProps {
   /** Writes are locked or one is in flight. */
@@ -69,11 +70,11 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
     const sha = mergeRequest.headSha
     if (busy || !sha) return
     setSending(true)
-    try {
+    return await withCleanup(async () => {
       await onMerge({ autoMerge, removeSourceBranch, sha, squash, ...(editMessage && message.trim() ? { mergeCommitMessage: message } : {}) })
-    } finally {
+    }, () => {
       setSending(false)
-    }
+    })
   }
 
   const resolutionLabel: Record<MergeResolution, string> = {

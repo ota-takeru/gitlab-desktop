@@ -16,6 +16,7 @@ import { dateTimeFormat, formatAbsoluteTime, shortSha } from '../../lib/format'
 import type { Commit, Diff, Discussion, Draft, MrVersion, Position } from '../../types/gitlab'
 import type { ThreadActions } from './DiffThreads'
 import { DiffViewer } from './DiffViewer'
+import { useHeldSuggestionActions, useHeldThreadActions } from './useHeldProps'
 import { DiffMaximizeContext, maximizedView } from './diffMaximize'
 import { DiffShownPlacesContext, DiffViewPrefsContext, type ShownPlace, useDiffViewPrefsState } from './diffViewPrefs'
 import type { LocalScope } from '../../lib/localRepository'
@@ -51,6 +52,17 @@ export interface VersionChoice {
 export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, pendingDrafts, lineComposer, discussions, discussionHeadSha, discussionsIncomplete, onOpenDiscussion, reviewContext, allowComments, changesError, changesLoading, changesMissing, changesTruncated, commits, commitsError, commitsLoading, diffs, fileResult, fileView, moreCommits, onComment, onSelectCommit, onSelectFile, onViewChange, selectedCommit, selectedFile, selectedPosition, suggestionActions, versions }: { compareBaseSha?: string; local?: LocalChoice; fileSource?: { sessionId: string; projectId: string; sha: string; beforeSha?: string; iid?: string; projectUrl?: string }; reviewContext?: ReviewedFileContext; allowComments: boolean; changesError: Error | null; changesLoading: boolean; /** GitLab's list leaves out files of the MR: its count of them, when it does. */ changesMissing?: string | null; changesTruncated: boolean; commits: Commit[]; commitsError: Error | null; commitsLoading: boolean; diffs: Diff[]; fileResult: { data: { content: string } | null; loading: boolean; error: Error | null }; fileView: 'diff' | 'file'; moreCommits: MoreCommits | null; onComment: (position: Position) => void; onSelectCommit: (sha: string | null) => void; onSelectFile: (path: string) => void; onViewChange: (view: 'diff' | 'file') => void; selectedCommit: string | null; selectedFile: string | null; selectedPosition?: Position; discussions?: Discussion[]; discussionHeadSha?: string; discussionsIncomplete: boolean; onOpenDiscussion: (discussionId: string) => void; lineComposer?: { position: Position; node: React.ReactNode }; pendingDrafts?: Draft[]; threadActions?: ThreadActions; suggestionActions?: SuggestionActions; versions: VersionChoice }) {
   const t = useT()
   const compareFrom = versions.compareFrom
+  // Held, so the memoized diff renders only when what it shows changes, not each time MergeRequestDetail renders.
+  const diffThreadActions = useHeldThreadActions(threadActions)
+  const diffSuggestionActions = useHeldSuggestionActions(suggestionActions)
+  const openDiscussion = useStableCallback(onOpenDiscussion)
+  const comment = useStableCallback(onComment)
+  const { instanceUrl, mergeRequestIid, projectId: reviewProjectId, revision: reviewRevision, userId } = reviewContext ?? {}
+  const diffReviewContext = useMemo(() => instanceUrl !== undefined && mergeRequestIid !== undefined && reviewProjectId !== undefined && reviewRevision !== undefined && userId !== undefined
+    ? { instanceUrl, mergeRequestIid, projectId: reviewProjectId, revision: reviewRevision, userId }
+    : undefined, [instanceUrl, mergeRequestIid, reviewProjectId, reviewRevision, userId])
+  const { beforeSha, iid: sourceIid, projectId: sourceProjectId, projectUrl, sessionId: sourceSessionId, sha } = fileSource ?? {}
+  const diffFileSource = useMemo(() => sourceSessionId && sourceProjectId && sha ? { beforeSha, iid: sourceIid, projectId: sourceProjectId, projectUrl, sessionId: sourceSessionId, sha } : undefined, [beforeSha, projectUrl, sha, sourceIid, sourceProjectId, sourceSessionId])
   const showingLocal = Boolean(local?.active)
   const showTimeline = !commitsError || commits.length > 0
   // Which diff is shown: a new one is drawn for each, and a file's place is kept for each.
@@ -96,7 +108,7 @@ export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, p
       {changesError && diffs.length ? <Alert tone="warning">{t('review.changes.diffStale', { message: changesError.message })}</Alert> : null}
       {changesLoading && !diffs.length ? <LoadingSkeleton label={t('review.changes.loading')} variant="changes" /> : null}
       {!changesLoading && !changesError && compareFrom && !diffs.length ? <p className={`${text.body2} ${text.muted}`} role="status">{t('review.changes.noChangesInRange')}</p> : null}
-      {(!changesLoading || diffs.length) && (!changesError || diffs.length) ? <div className={diffsFade ? `${styles.diffs} ${diffsFade}` : styles.diffs}><DiffViewer threadActions={threadActions} pendingDrafts={pendingDrafts} lineComposer={lineComposer} discussionHeadSha={discussionHeadSha} discussions={discussions} discussionsIncomplete={discussionsIncomplete} onOpenDiscussion={onOpenDiscussion} reviewContext={!changesLoading && !changesError ? reviewContext : undefined} key={revision} revision={revision} showMissingSelection allowComments={allowComments} diffs={diffs} fileContent={fileResult.data?.content} fileLoading={fileResult.loading} fileSource={fileSource} onComment={onComment} onSelectFile={onSelectFile} onViewChange={onViewChange} selectedFile={selectedFile} selectedPosition={selectedPosition} suggestionActions={suggestionActions} view={fileView} /></div> : null}
+      {(!changesLoading || diffs.length) && (!changesError || diffs.length) ? <div className={diffsFade ? `${styles.diffs} ${diffsFade}` : styles.diffs}><DiffViewer threadActions={diffThreadActions} pendingDrafts={pendingDrafts} lineComposer={lineComposer} discussionHeadSha={discussionHeadSha} discussions={discussions} discussionsIncomplete={discussionsIncomplete} onOpenDiscussion={openDiscussion} reviewContext={!changesLoading && !changesError ? diffReviewContext : undefined} key={revision} revision={revision} showMissingSelection allowComments={allowComments} diffs={diffs} fileContent={fileResult.data?.content} fileLoading={fileResult.loading} fileSource={diffFileSource} onComment={comment} onSelectFile={onSelectFile} onViewChange={onViewChange} selectedFile={selectedFile} selectedPosition={selectedPosition} suggestionActions={diffSuggestionActions} view={fileView} /></div> : null}
       {fileResult.error ? <Alert tone="error">{t('review.changes.fileError', { message: fileResult.error.message })}</Alert> : null}
       </>}
       </div>

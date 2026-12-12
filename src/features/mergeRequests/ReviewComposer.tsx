@@ -23,6 +23,7 @@ import { TemplateMenu } from './TemplateMenu'
 import { useMentionSuggestions } from './useMentionSuggestions'
 import { useT } from '../../i18n/useT'
 import { Row } from '../../components/Row'
+import { withCleanup } from '../../lib/withCleanup'
 
 interface ReviewComposerProps {
   attachmentTargetKey?: string
@@ -121,15 +122,15 @@ export function ReviewComposer({
     if (!trimmed || pending || disabled || submittingRef.current || uploadingRef.current) return
     submittingRef.current = true
     setSubmitting(true)
-    try {
+    return await withCleanup(async () => {
       const success = submitKind === 'draft'
         ? await onSaveDraft(trimmed, targetPosition)
         : await onSubmitComment(trimmed, thread || Boolean(replyDiscussionId), targetPosition)
       if (success) updateValue('')
-    } finally {
+    }, () => {
       submittingRef.current = false
       setSubmitting(false)
-    }
+    })
   }
   const controlsDisabled = disabled || (pending && !uploading) || submitting
   const targetControlsDisabled = controlsDisabled || uploading
@@ -147,7 +148,7 @@ export function ReviewComposer({
     uploadingRef.current = true
     setUploading(true)
     setAttachmentError(null)
-    try {
+    return await withCleanup(async () => {
       const snippet = (await onUploadAttachment(file))?.trim()
       if (!snippet) return
       if (!mountedRef.current || targetKeyRef.current !== targetKey) {
@@ -157,12 +158,12 @@ export function ReviewComposer({
       }
 
       editorRef.current?.insertBlock(snippet)
-    } catch (caught) {
-      if (mountedRef.current && targetKeyRef.current === targetKey) setAttachmentError(attachmentErrorMessage(caught))
-    } finally {
+    }, () => {
       uploadingRef.current = false
       if (mountedRef.current) setUploading(false)
-    }
+    }).catch((caught: unknown) => {
+      if (mountedRef.current && targetKeyRef.current === targetKey) setAttachmentError(attachmentErrorMessage(caught))
+    })
   }
 
   const handleKeyDown = (event: MarkdownEditorKeyEvent) => {

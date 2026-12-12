@@ -1,9 +1,9 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useContext, useEffect, useMemo, type ReactNode } from 'react'
 
 import { useScreenReadiness } from '../../components/screenReadinessContext'
 import { delayedReveal } from '../../ui/pane'
 import { highlightLines, languageForPath } from '../../lib/syntaxHighlight'
-import type { Diff, FileQuery, Position } from '../../types/gitlab'
+import type { FileQuery, Position } from '../../types/gitlab'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { renderCode } from './diffShared'
 import shared from './diffShared.module.css'
@@ -11,31 +11,28 @@ import { splitFileLines, type ParsedLine } from './diffParser'
 import { diffExcerpt, excerptTokens, LINES_AFTER, LINES_BEFORE } from './diffExcerpt'
 import { useFadeAfterLoading } from './useFadeAfterLoading'
 import { useT } from '../../i18n/useT'
+import { DiscussionCodeContext } from './discussionCodeContext'
 import styles from './DiscussionCode.module.css'
 import text from './text.module.css'
 
 /** The excerpt's figure, with the diff viewer's token colours. */
 const figureClass = `${styles.figure} ${shared.syntax}`
 
-export interface CurrentDiffs {
-  find: (path: string) => Diff | undefined
-  /** True until every commented file is found or no further page can help. */
-  searching: boolean
-  /** Searching a page that comes from the saved data, not yet from the network. */
-  readingSaved: boolean
-}
 
 /**
  * The code a line comment refers to: its lines in the current diff, or the
  * file as it was at the commented commit when the diff cannot show them.
  */
-export function DiscussionCode({ current, position, projectId, sessionId }: { current: CurrentDiffs | null; position: Position; projectId: string; sessionId: string }) {
+export function DiscussionCode({ position }: { position: Position }) {
+  const state = useContext(DiscussionCodeContext)
+  const current = state && position.headSha === state.headSha ? state : null
   const diff = current?.find(position.newPath || position.oldPath)
   const excerpt = useMemo(() => diff && !diff.tooLarge ? diffExcerpt(diff, position) : null, [diff, position])
   const fade = useFadeAfterLoading(!excerpt && Boolean(current?.searching && !current.readingSaved))
+  if (!state) return null
   if (excerpt) return <div className={fade}><DiffExcerpt language={languageForPath(position.newPath || position.oldPath)} lines={excerpt.lines} target={excerpt.target} /></div>
   if (current?.searching) return <CodeLoading readingSaved={current.readingSaved} />
-  return <FileExcerpt outdated={!current} position={position} projectId={projectId} sessionId={sessionId} />
+  return <FileExcerpt outdated={!current} position={position} projectId={state.projectId} sessionId={state.sessionId} />
 }
 
 /** Lines read above a file excerpt only to colour it. */

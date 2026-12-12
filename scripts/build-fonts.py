@@ -14,6 +14,7 @@ License 1.1 with the Reserved Font Name 'Source', so the modified copies are nam
 public/fonts/LICENSE-app-sans.txt carries the licence.
 
 Usage: python scripts/build-fonts.py [directory with NotoSans{JP,SC,TC,KR}-VF.ttf]
+       python scripts/build-fonts.py --ranges   (prints the unicode-range of the committed fonts for public/boot.css)
 The sources are the variable fonts of github.com/google/fonts (ofl/notosans{jp,sc,tc,kr}/NotoSans*[wght].ttf),
 saved under those names. Needs fontTools and brotli (python -m pip install fonttools brotli). The output is
 committed, so a build does not need them.
@@ -30,7 +31,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'output' / 'fontsrc'
+SOURCES = Path(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1] != '--ranges' else ROOT / 'output' / 'fontsrc'
 LATIN_CENTRE = (1434 + 1024) / 4 / 2048  # Segoe UI: (cap height + x-height) / 4, in em
 
 
@@ -158,9 +159,26 @@ def build(key, locale, characters):
     print(f'{output.name}: moved {shift} units, {output.stat().st_size / 1024 / 1024:.2f} MB, {len(font.getGlyphOrder())} glyphs')
 
 
+def unicode_range(font):
+    """The code points the font has glyphs for, as a CSS unicode-range. Runs closer than 64 code points join,
+    which keeps the list short; a character in such a gap loads the font, finds no glyph and falls through as before."""
+    runs = []
+    for code in sorted(font.getBestCmap()):
+        if runs and code - runs[-1][1] <= 64:
+            runs[-1][1] = code
+        else:
+            runs.append([code, code])
+    return ', '.join(f'U+{a:X}-{b:X}' if a != b else f'U+{a:X}' for a, b in runs)
+
+
 def main():
+    if sys.argv[1:] == ['--ranges']:
+        for key in LANGUAGES:
+            print(f'app-sans-{key}: {unicode_range(TTFont(ROOT / "public" / "fonts" / f"app-sans-{key}.woff2"))}')
+        return
     for key, (locale, characters) in LANGUAGES.items():
         build(key, locale, characters)
+    print('Copy the unicode-range of each font into public/boot.css: python scripts/build-fonts.py --ranges')
 
 
 if __name__ == '__main__':

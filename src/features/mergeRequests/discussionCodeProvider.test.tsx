@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
+import { memo } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
 import { ScreenReadinessContext } from '../../components/screenReadinessContext'
 import type { Diff, DiffsQuery, Discussion, GitLabSnapshot, Position } from '../../types/gitlab'
 import { diffExcerpt } from './diffExcerpt'
-import { useDiscussionCode } from './useDiscussionCode'
+import { DiscussionCodeProvider } from './discussionCodeProvider'
+import { renderDiscussionCode } from './renderDiscussionCode'
 
 const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }))
 vi.mock('../shared/useGitLabQuery', () => ({ useGitLabQuery: queryMock }))
@@ -47,8 +49,7 @@ it('takes the commented line and its neighbours from the same hunk only', () => 
 })
 
 function Harness({ discussions, headSha }: { discussions: Discussion[]; headSha: string }) {
-  const render = useDiscussionCode({ discussions, enabled: true, headSha, iid: '3', projectId: '7', sessionId: 's1' })
-  return <>{discussions.map((discussion) => <div key={discussion.id}>{render?.(discussion.notes[0].position!)}</div>)}</>
+  return <DiscussionCodeProvider discussions={discussions} headSha={headSha} iid="3" projectId="7" sessionId="s1">{discussions.map((discussion) => <div key={discussion.id}>{renderDiscussionCode(discussion.notes[0].position!)}</div>)}</DiscussionCodeProvider>
 }
 
 function discussionAt(where: Position): Discussion {
@@ -148,4 +149,25 @@ it('follows diff pages added later without updating itself while another compone
   } finally {
     errors.mockRestore()
   }
+})
+
+it('shows a diff page that arrives in the excerpts without rendering the threads again', async () => {
+  const client = new QueryClient()
+  const discussions = [discussionAt(position({ newLine: 4 }))]
+  const threadRendered = vi.fn()
+  // Memoized, as the threads are: it gets the same renderer each time and nothing else that changes.
+  const Thread = memo(function Thread({ renderCode }: { renderCode: typeof renderDiscussionCode }) {
+    threadRendered()
+    return <div>{renderCode(discussions[0].notes[0].position!)}</div>
+  })
+  render(<QueryClientProvider client={client}><DiscussionCodeProvider discussions={discussions} headSha={head} iid="3" projectId="7" sessionId="s1"><Thread renderCode={renderDiscussionCode} /></DiscussionCodeProvider></QueryClientProvider>)
+  expect(screen.getByRole('status')).toHaveTextContent('コードを読み込み中…')
+  const rendersBefore = threadRendered.mock.calls.length
+
+  const page: DiffsQuery = { headSha: head, iid: '3', kind: 'diffs', page: 1, projectId: '7' }
+  const snapshot: GitLabSnapshot<Diff[]> = { completeness: 'complete', data: [diff], fetchedAt: 1, nextPage: null, source: 'network' }
+  await act(async () => { client.setQueryData(['gitlab', 's1', JSON.stringify(page)], { error: null, snapshot }) })
+
+  expect(screen.getByRole('group', { name: 'コメント対象の差分' })).toHaveTextContent('inserted')
+  expect(threadRendered).toHaveBeenCalledTimes(rendersBefore)
 })

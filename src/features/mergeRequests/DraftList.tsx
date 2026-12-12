@@ -18,6 +18,7 @@ import { appendComposerBuffer, seedComposerBuffer, useComposerBuffer } from './u
 import { useMentionSuggestions } from './useMentionSuggestions'
 import { useT } from '../../i18n/useT'
 import { Row } from '../../components/Row'
+import { withCleanup } from '../../lib/withCleanup'
 import { panelFrame } from '../../ui/lines'
 import styles from './DraftList.module.css'
 import text from './text.module.css'
@@ -119,14 +120,14 @@ function DraftEditor({ bufferKey, disabled, draft, mentionParticipants, onClose,
     const trimmed = body.trim()
     if (disabled || saving || uploading || !changed || !trimmed) return
     setSaving(true)
-    try {
+    return await withCleanup(async () => {
       if (await onSave(trimmed)) {
         change('')
         closeEditor()
       }
-    } finally {
+    }, () => {
       setSaving(false)
-    }
+    })
   }
   const handleKeyDown = (event: MarkdownEditorKeyEvent) => {
     if (handleMentionKeyDown(event)) return true

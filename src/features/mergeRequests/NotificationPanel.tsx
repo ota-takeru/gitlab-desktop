@@ -50,6 +50,7 @@ import { mentionsUser, todoNoteId, type ActivityKind, type MergeRequestActivity 
 import { useLoadedActivity } from './activityStore'
 import { forgetDoneTodos, isNotificationTodo, markNotificationRead } from './todoCache'
 import { Row } from '../../components/Row'
+import { withCleanup } from '../../lib/withCleanup'
 import { frame, hairline, panelFrame } from '../../ui/lines'
 import text from './text.module.css'
 
@@ -254,27 +255,21 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
     const events = activity.length
     markActivityRead(workspace, activity)
     setMarking({ done: 0, total: null })
-    const targets: GitLabTodo[] = []
-    try {
-      let next: number | null = 1
-      for (let walked = 0; next !== null && walked < MAX_PAGES; walked += 1) {
-        const pageQuery: TodosQuery = todosQuery(next, false)
-        const snapshot = await queryGitLab({ mode: 'network', query: pageQuery, sessionId })
-        targets.push(...(snapshot?.data ?? []).filter(isNotificationTodo))
-        next = snapshot?.nextPage ?? null
-      }
-    } catch (caught) {
+    const walked = await readNotificationTodos(sessionId).then((targets) => ({ targets }), (caught: unknown) => ({ caught }))
+    if ('caught' in walked) {
       setMarking(null)
-      notify({ message: t('mrList.notifications.loadFailed', { error: normalizeGitLabError(caught).message }), severity: 'error' })
+      notify({ message: t('mrList.notifications.loadFailed', { error: normalizeGitLabError(walked.caught).message }), severity: 'error' })
       return
     }
+    const { targets } = walked
     const read: string[] = []
     let failed = 0
     let cursor = 0
     setMarking({ done: 0, total: targets.length })
     const worker = async () => {
       while (cursor < targets.length) {
-        const todo = targets[cursor++]
+        const todo = targets[cursor]
+        cursor += 1
         if (await markNotificationRead(null, sessionId, todo, false)) read.push(todo.id)
         else failed += 1
         setMarking({ done: read.length + failed, total: targets.length })
@@ -397,9 +392,22 @@ export function MarkNotificationReadButton({ sessionId, todo }: { sessionId: str
   const [sending, setSending] = useState(false)
   const markRead = async () => {
     setSending(true)
-    try {
+    return await withCleanup(async () => {
       if (await markNotificationRead(notify, sessionId, todo, true)) forgetDoneTodos(queryClient, sessionId, [todo.id])
-    } finally { setSending(false) }
+    }, () => { setSending(false) })
   }
   return <Button disabled={mutation.isLocked || sending} onClick={() => void markRead()} icon={<DoneRoundedIcon />} kind="secondary">{sending ? t('mrList.notifications.markingOne') : t('mrList.notifications.markOne')}</Button>
+}
+
+/** Every To-Do shown as a notification, page after page up to MAX_PAGES. */
+async function readNotificationTodos(sessionId: string): Promise<GitLabTodo[]> {
+  const targets: GitLabTodo[] = []
+  let next: number | null = 1
+  for (let walked = 0; next !== null && walked < MAX_PAGES; walked += 1) {
+    const pageQuery: TodosQuery = todosQuery(next, false)
+    const snapshot = await queryGitLab({ mode: 'network', query: pageQuery, sessionId })
+    targets.push(...(snapshot?.data ?? []).filter(isNotificationTodo))
+    next = snapshot?.nextPage ?? null
+  }
+  return targets
 }

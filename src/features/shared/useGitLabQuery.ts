@@ -108,7 +108,7 @@ export function useGitLabQuery<Q extends GitLabQuery>(
     queryKey,
     // Another page or filter of the same list keeps the rows on screen, marked as
     // updating, instead of blanking them; only within one session.
-    placeholderData: options.keepPrevious ? (previous, previousQuery) => previousQuery?.queryKey[1] === (sessionId ?? '') ? keepPreviousData(previous) : undefined : undefined,
+    placeholderData: options.keepPrevious ? keepWithinSession(sessionId) : undefined,
   })
 
   // Every hook without a query shares one disabled key, so nothing stored there belongs to the caller.
@@ -167,6 +167,8 @@ export function useGitLabQuery<Q extends GitLabQuery>(
  * No suspense or error boundary: this app's queries use neither.
  */
 function useTransitionQuery<T, E>(options: UseQueryOptions<T, E, T, QueryKey>): QueryObserverResult<T, E> {
+  // Reads the observer's current result on every render, which React Compiler would take for a pure call and keep.
+  'use no memo'
   const client = useQueryClient()
   const defaultedOptions = client.defaultQueryOptions(options)
   // The result is computed in the fetching state before subscribing or updating options.
@@ -293,4 +295,9 @@ function throwIfAborted(signal: AbortSignal): void {
 
 function isAccessDenied(error: GitLabCommandError | null | undefined): boolean {
   return error?.code === 'AUTH_REQUIRED' || error?.code === 'FORBIDDEN' || error?.code === 'NOT_FOUND'
+}
+
+/** Placeholder data that keeps the previous rows only when they belong to the same session. */
+function keepWithinSession<T>(sessionId: string | null) {
+  return (previous: T | undefined, previousQuery: { queryKey: QueryKey } | undefined) => previousQuery?.queryKey[1] === (sessionId ?? '') ? keepPreviousData(previous) : undefined
 }

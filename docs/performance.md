@@ -308,6 +308,81 @@ To check that a component no longer renders for nothing, but may still render fo
 
 `summary.discarded.count` gives the number of renders React threw away. The test environment lacks `console.timeStamp` and `performance.measure`. React needs them to mark the renders it throws away. So `src/test/renderAudit.setup.ts` puts empty ones in place before React loads.
 
+### The render budget
+
+`src/features/renderBudget.test.tsx` stops a change from making the screens render more unnoticed. It runs the steps of the `npm run perf` scenario on the fixture client in jsdom. It runs them from `load` to `switchMrAgain`, including the scrolling steps. It counts the renders of each step. It compares two of the counts with the values kept in `src/features/renderBudget.json`:
+
+- `rendered`: renders of components already on the screen, needed or not. Mounts are not counted.
+- `wasted`: renders with the cause `identity` or `parent` (see "Why a component rendered").
+
+The file also keeps `mounts`, which the test does not compare.
+
+`npm test`, `npm run test:watch`, `npm run check`, and `npm run test:coverage` all include the test. CI runs `npm run test:coverage`. It is left out only when you name test files on the command line and this one is not among them. Run alone, it takes about 25 seconds.
+
+#### When it fails
+
+`rendered` and `wasted` may each differ from the file, in either direction. The allowed difference is 8% or 20 renders, whichever is larger. This covers the few renders most steps move from run to run. It also covers `openMr`, which moves by about 6%. In some runs, `openMr` renders the Overview tab once more.
+
+When `rendered` or `wasted` of a step goes past that range, the message names the step and which of the two went past. It shows the value in the file and the value in this run. It says `more` or `fewer`. For `more`, read "When it fails with more renders" below. For `fewer`, read "When it fails with fewer renders".
+
+It also lists the components whose renders moved most, such as `IconButton 72 → 96`. The file keeps renders per component only for this list. It keeps them only for components with 10 renders or more. So when only components under 10 renders moved, the message lists none.
+
+Two other messages come from a change to the steps of the scenario. Record the numbers again for both (see "Recording the numbers"):
+
+- `<step>: not in renderBudget.json`: a step was added or renamed.
+- `<step>: in renderBudget.json but no longer measured`: a step was removed or renamed.
+
+Three failures come before any comparison. The recording run fails the same way, so recording the numbers does not clear them. The three are:
+
+- `Nothing to click: the screen differs from what the scenario expects.`: the element a step clicks is missing.
+- `step <step>: the screen did not get ready`: in 20 seconds, the screen did not show what the step waits for. Either the change altered the screen, or the machine ran slowly. The machine runs slowly, for example, when other tests run alongside. Run the test again alone first. If the same step fails again, take it that the screen changed, and change the step.
+- The whole test times out after 300 seconds. After each step, the test waits until 500 ms pass without a commit. Most often, the commits of a step did not stop, for example because an effect changes state on every render. It can also happen when the machine runs slowly. Run the test again alone first. If it times out again, look for a step whose commits do not stop.
+
+The steps, with what each clicks and waits for, are in `renderBudget.test.tsx`. When the change alters the screen so that a step no longer works, change the step there to match.
+
+#### When it fails with more renders
+
+1. See which number went past. When `wasted` did, the new renders are ones React could skip. This test is there to stop such renders. Fix their cause. Record them only when you judge they are not worth fixing, and write why in the pull request's description. When only `rendered` did, check that the change is meant to make the step render more, for example because it puts more on the screen.
+2. Find the components. Run `npm run perf -- --render-audit`. It runs the whole scenario, and its report has a part for each step (see "Reading the report"). In the step's part, look for the components the message lists (see "Finding wasted renders").
+
+   The report keeps only the components with the most wasted or needed time. So a listed component may be missing from the report, or the message may list none. Then look elsewhere in the step's part, as the next sentences describe. When `wasted` went past, read **Where they started** from the top. When only `rendered` did, read the components with the most needed time (see "Slow needed renders and renders thrown away"). Compare which components render, not how many times (see "What the test cannot see").
+3. Fix the renders that are not needed. If the new renders are needed, record the numbers. The change to `renderBudget.json` then shows in the pull request for the reviewer. In the pull request's description, write which components of which step render more, and why.
+
+#### When it fails with fewer renders
+
+Fewer renders may mean that something is no longer shown. So first check that the components that render less should still be on the screen. Then record the numbers. The test fails here so that the file keeps the gain, and a later change cannot take it back unnoticed.
+
+#### Recording the numbers
+
+With `RENDER_BUDGET_UPDATE` set, the test compares nothing. It writes the numbers of the run to `renderBudget.json` instead. Any value that is not empty turns recording on, even `0`. The test writes the file at its path from the repository's root. So run it from the root.
+
+In PowerShell:
+
+```powershell
+$env:RENDER_BUDGET_UPDATE = '1'; npx vitest run src/features/renderBudget.test.tsx; Remove-Item Env:RENDER_BUDGET_UPDATE
+```
+
+In bash:
+
+```bash
+RENDER_BUDGET_UPDATE=1 npx vitest run src/features/renderBudget.test.tsx
+```
+
+The file takes the numbers of that one run for every step. So the steps that did not fail change too, by as much as they move from run to run (see "When it fails").
+
+Run the test again without the variable. This checks that another run stays within the allowed difference from the recorded numbers. Commit `renderBudget.json` with the change.
+
+The file does not keep where it was recorded. CI runs on ubuntu-24.04 with coverage. No one has checked whether it counts the same numbers as a run on Windows. When the test fails only in CI just after numbers were recorded on Windows, suspect this difference.
+
+#### What the test cannot see
+
+These limits matter when the test passes, and when `npm run perf` disagrees with it.
+
+- jsdom lays nothing out and has no `IntersectionObserver`. `src/test/fakeIntersectionObserver.ts` stands in for `IntersectionObserver` with a made-up layout. So the scrolling steps run. But what is in view differs from what is in view in a browser. So lists that draw only the rows on view may render other rows than in a browser. `scrollDiscussion` also scrolls down from the top of the discussion, while `npm run perf` scrolls up from near its end.
+- It covers only the screens of the scenario: the MR list, an MR's tabs and switching between MRs.
+- It counts renders only. It does not measure their time, and does not count the renders React threw away. A change in mounts does not fail it.
+- It renders the fixture data in React's development build. `npm run perf` renders larger data in a production build, or in React's profiling build with `--render-audit`. The test does not see renders that only the larger data or those builds cause.
+
 ## Tracing a step
 
 To see where a step spends its time, run with `--trace`. It saves a Chromium trace of each step, with CPU samples, in `<out>/traces/<target>-<round>-<step>.json`. Rounds are counted from 0. Summarize one or more traces:
