@@ -10,7 +10,7 @@ Every component follows these rules:
 - It declares none of the props that D2 of the migration plan forbids.
 - It passes native attributes (`aria-*`, `data-*`, `id`, `title`, event handlers) to the element it renders.
 - It takes `ref` as a prop (React 19).
-- It takes `className` for layout only: the outer margins, the width, and the placement inside a flex or grid container (`s0-confirm` (a)). `Pressable` is the exception, as its note below says.
+- It takes `className` for layout only: the outer margins, the width, and the placement inside a flex or grid container (`s0-confirm` (a)). `Pressable` is the exception, as its note below says. `fill` of `Input` and `TextArea` is another exception, as the note on `fill` below says.
 - Its default size is the theme's: buttons and inputs are 32 px. Buttons are 24 px with `compact`, and inputs and Select are 28 px with `size="dense"`. MUI's `size="small"` equals the default, so the call-site codemods drop it.
 
 Base UI's portals need `isolation: isolate` on the root element. `s1-global-css` puts it there in the global CSS it adds.
@@ -44,10 +44,10 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | 21 | `NavList` | List, ListItem, and the rows made of ListItemButton, ListItemText and ListItemIcon | Own: `<ul>`, with `Pressable` rows | NavList: `label?`. The list has no padding. Rows: see the note on `NavList` |
 | 22 | `Tabs`, `Tab` | Tabs, Tab | Base UI `Tabs` | Tabs: `value`, `onValueChange`, `label`, `overflow?: 'scroll'`, `fill?`, `activateOnFocus?`, `glyphs?`. Tab: `value`, `label`, `icon?` (always before the label), `title?` |
 | 23 | `Field` | The label, `helperText` and `error` of TextField | Base UI `Field` | `label?`, `labelHidden?` (the label becomes `aria-label`), `description?`, `error?: ReactNode \| boolean`, `disabled?`, `children` (an Input, TextArea, Select or Combobox) |
-| 24 | `Input` | The input of TextField, InputAdornment | Base UI `Input` | `value`, `onValueChange?` or `onChange?`, `placeholder?`, `type?: 'text' \| 'password' \| 'date' \| 'search'`, `size?: 'dense'`, `leading?`, `trailing?`, `autoFocus?`, `autoComplete?`, `readOnly?`, `disabled?`, `onKeyDown?`. `ref` replaces `inputRef` |
-| 25 | `TextArea` | TextField with `multiline`, InputBase | Own: `Field.Control` rendering a `<textarea>` | `value`, `onValueChange`, `minRows?`, `maxRows?`, `placeholder?`, `disabled?`, `onKeyDown?` |
+| 24 | `Input` | The input of TextField, InputAdornment | Base UI `Input` | `value?`, `onValueChange?` or `onChange?`, `placeholder?`, `type?: 'text' \| 'password' \| 'date' \| 'search'`, `size?: 'dense'`, `leading?`, `trailing?`, `tags?`, `fill?`, `autoFocus?`, `autoComplete?`, `readOnly?`, `disabled?`, `onKeyDown?`. `ref` replaces `inputRef` |
+| 25 | `TextArea` | TextField with `multiline`, InputBase | Own: `Field.Control` rendering a `<textarea>` | `value`, `onValueChange?` or `onChange?`, `minRows?`, `maxRows?`, `placeholder?`, `appearance?: 'field' \| 'bare'`, `fill?`, `disabled?`, `onKeyDown?`. `ref` replaces `inputRef` |
 | 26 | `Select`, `SelectItem`, `SelectGroupLabel` | Select, PillSelect, TextField with `select`, MenuItem with `value` | Base UI `Select` | Select: `value`, `onValueChange`, `items?`, `placeholder?`, `renderValue?`, `appearance?: 'field' \| 'pill'`, `size?: 'dense'`, `label?`, `disabled?`. Item: `value`, `mono?`, `children`. GroupLabel: the small heading of a group in the list |
-| 27 | `Combobox` | Autocomplete | Base UI `Combobox`, or React Aria's `useComboBox` | `items`, `value`, `onValueChange`, `multiple?`, `inputValue?`, `onInputValueChange?`, `itemToString` (was `getOptionLabel`), `isItemEqualToValue?`, `itemKey?`, `renderItem?`, `serverFiltered?` (Base UI `filter={null}`), `hideSelected?`, `loading?`, `loadingText?`, `emptyText?`, `onOpenChange?`, `autoHighlight?`, `disabled?`, `clearLabel?` |
+| 27 | `Combobox` | Autocomplete | Base UI `Combobox` | `items`, `value`, `onValueChange`, `multiple?`, `inputValue?`, `onInputValueChange?`, `itemToString` (was `getOptionLabel`), `isItemEqualToValue?`, `itemKey?`, `renderItem?`, `serverFiltered?` (Base UI `filter={null}`), `hideSelected?`, `renderChip?`, `loading?`, `loadingText?`, `emptyText?`, `onOpenChange?`, `autoHighlight?`, `placeholder?`, `autoFocus?`, `disabled?`, `clearLabel?` |
 | 28 | `Breadcrumbs` | Breadcrumbs | Own | `label`, `maxItems?`, `children` |
 | 29 | Text components | Typography | Own | One component for each role in "Text roles". Each takes `as?` (`h1` to `h4`, `p`, `div`, `span`, `dt`, `dd`, `time`), `tone?: 'muted' \| 'disabled' \| 'primary' \| 'warning' \| 'error' \| 'success' \| 'inherit'` (was `color`; `textSecondary` is `muted`), `truncate?` (was `noWrap`), `id?`, `role?` |
 | 30 | `VisuallyHidden` | Hidden labels written with `sx` | Own | `children` |
@@ -66,7 +66,7 @@ Notes on the components:
 - `Pressable` has no look of its own. So its `className` gives the area's look, such as padding, hover and frame, as well as its layout. The layout-only rule for `className` applies only to the components that have a look. The colours in `Pressable`'s class come from the token properties, as in every module.
 - `NavList`: each list row in the app has content of its own, such as a tab's state icon with two lines, a pipeline's three lines, or a file's counts and marks. A single item component with `primary`, `secondary` and one fixed look fits none of these rows. So each row that can be pressed is a `Pressable` with the class `navItem` from `src/ui/navItem.ts`, as `ListRow` is a `Pressable`. There is no item component. A row gets `data-selected` when it is selected. A row that cannot be pressed, and a heading, is a plain `<li>`. The caller writes a row's text with the text components, where ListItemText wrote it before.
 - `navItem`: the look of a row in a navigation, inside a `NavList` or outside one, such as the settings row under the places. The caller puts its own class after `navItem` in `className`. That class changes the parts its row needs to differ, such as the padding. The caller imports `navItem` before its own CSS module. The two classes have the same specificity, so the class loaded later wins.
-- `MenuGroupLabel` in a Select: the app uses ListSubheader in two places. One heads a group in a menu, and one heads a group in a Select's list. Both are `MenuGroupLabel` while `Select` is built on MUI. When `Select` moves to Base UI, the one in a Select becomes `SelectGroupLabel`.
+- `MenuGroupLabel` in a Select: the app uses ListSubheader in two places. One heads a group in a menu, and one heads a group in a Select's list. Both are `MenuGroupLabel`. `Select` draws its list as a `<ul>` of `<li>` items, so `MenuGroupLabel`, an `<li>`, still heads a group in it. `SelectGroupLabel` is not built yet: its only call site, in `LocalChanges`, was outside the files `s2-inputs-internals` could change.
 - `IconButton` `fileInput`: the props of a hidden file input; the button then opens the file picker. With `fileInput`, the button renders as a `<label>` through `render={<label/>}` and `nativeButton={false}`. It then takes no `type`.
 - `ToggleGroup`: one value only, as every current use is `exclusive`. The component ignores MUI's `null` on a second click. No caller relies on that `null`.
 - `ToggleGroupItem` `tooltip`: shows src/ui's `Tooltip` on the item, and the `label` stays the item's name. An empty tooltip shows nothing. `s2-overlays-internals` added the prop when src/ui had its own `Tooltip`, in place of the four Tooltips around items in the diff viewer.
@@ -90,12 +90,23 @@ Notes on the components:
 - `DialogActions`: cancel is `plain`, confirm is `primary`, and a destructive confirm is `primary` with `danger`.
 - `Dialog` `size="fit"`: the dialog is as wide as the content, up to `sm`. It is for a short notice, such as the one shown while an update installs.
 - `Dialog` without `onOpenChange`: the dialog cannot be dismissed.
-- `Dialog`: MUI's DialogContentText is not kept. Where it was used, the text is now in the muted colour. For now, that text is Typography or Box with `textSecondary`. Stage 3 converts that text to a text role.
+- `Dialog`: MUI's DialogContentText is not kept. Where it was used, the text is now in the muted colour. Until stage 3, that text was Typography or Box with `textSecondary`. Stage 3 converted that text to a text role.
 - `Tabs`: Base UI has no scroll buttons. `s2-navigation-internals` dropped them: no call site showed them, and `overflow="scroll"` scrolls the tabs with no buttons, bringing the selected tab into view. A `value` of `null` selects no tab. A `Tab` may leave out `label` when it has an `icon`.
 - `Tabs` `glyphs`: tabs that each show a single emoji or a single icon. They are 36 px tall with no side padding. An emoji is 18 px. An icon takes the size that its own `fontSize` prop sets. The icon on the picker's recent tab has a `fontSize` of `small`, which is 20 px.
 - `Tabs` in the emoji picker: the picker uses `glyphs` together with `fill`. It names each tab with `aria-label`. Its recent tab shows only an icon, with no `label`. While the picker shows search results, it sets `value` to `null`. No tab is then selected.
-- `TextArea`: whether WebView2 supports `field-sizing: content` was not checked. If it does not, the component measures the height.
-- `Combobox`: the label, error and description go on the outer `Field`. `s2-inputs-internals` chooses between the two foundations (`s0-confirm` (e)). `loadingText` and `emptyText` default to the app's messages (see "Texts from the app's messages").
+- `Input` `value`: without it, the input keeps its own text. `Input` takes no `defaultValue`. Only the samples of the UI catalog (`src/pages/UiCatalogPage.tsx`) and the mock screens leave it out.
+- `Input` `fill` and `TextArea` `fill`: an exception to the rule above that `className` sets the width. `fill` makes the control take the width of its container (was `fullWidth`). Any other width still comes from `className`. It is a prop because 23 call sites in 18 files fill their container. A class in each file's CSS Module would repeat the same rule.
+- `Input` `tags?: ReactNode`: content after `leading` and before the text. With `tags`, the field wraps onto more rows. The typed text keeps a width of at least 160 px. Only `ConditionSearchField` uses it, for its applied conditions. `s2-inputs-internals` kept it: the field is built from a Base UI `Menu` and this `Input` (`s0-confirm` (b)).
+- `Input` `onChange` and `TextArea` `onChange`: receive the native change event. With both `onChange` and `onValueChange`, both are called.
+- `TextArea`: the component measures the height of its text, as MUI's `TextareaAutosize` did. `field-sizing: content` was not used, because it also sizes the width to the text when the container gives none.
+- `TextArea` `onBlur?: (event?: FocusEvent) => void`: with `appearance="bare"`, it is also called without an event when the text area is disabled while it has the focus. MUI's `InputBase` does the same outside a form control. `MarkdownEditor` relies on that call.
+- `TextArea` `appearance="bare"`: the text area has no frame, uses the code font, and has 8 px of padding around the text. It is the text area of `MarkdownEditor`, whose editor draws the frame.
+- `Select` `label`: becomes the pull-down's `aria-label`. It names a pull-down that is not in a `Field` with a visible label.
+- `SelectItem` `mono`: shows the item in the code font, such as a branch name. `Select` itself takes no `mono`, so the shown value stays in the body font, as `BranchSelect` shows it now.
+- `Combobox` `renderChip?: (item, chipProps) => ReactNode`: draws a chosen item of a multiple Combobox. For example, it draws a label item as a `Tag` with the label's colour swatch. `chipProps` carries the key and attributes the chip needs, and `onDelete`, which removes the item. It also carries the props of Base UI's `Combobox.Chip`, such as its ref and key handler, so the caller spreads `chipProps` onto the chip's element. Without `renderChip`, the Combobox draws a chip with the item's text.
+- `Combobox` `onInputValueChange?: (value, reason: 'input' | 'clear') => void`: called only when the user types or clears the text. It is not called when an item is chosen or when `value` changes. No current caller listened to those changes.
+- `Combobox` `placeholder` and `autoFocus`: go to the input.
+- `Combobox`: the label, error and description go on the outer `Field`. It is built on the Base UI Combobox (`s0-confirm` (e)); the reasons are in the `done` of `s2-inputs-internals`. `loadingText` and `emptyText` default to the app's messages (see "Texts from the app's messages").
 - `Breadcrumbs`: the expand button's name comes from the app's message `common.ui.showPath`. The breadcrumb text has the size of the theme's `body2`.
 
 The search field with chips (`ConditionSearchField`) is not in the table, because it is built as `s0-confirm` (b) decides.
@@ -148,7 +159,7 @@ These counts are rough. A codemod that reads the parent from the AST should deci
 
 `Button` and `ButtonLink` take one `kind`:
 
-| `kind` | MUI now | Use |
+| `kind` | MUI before | Use |
 |---|---|---|
 | `primary` | `contained` | The main action: confirm, send, save, connect, the way out of an empty state |
 | `secondary` | `outlined` with no color | An action beside the main one: retry, open settings, clear the cache |
@@ -165,8 +176,8 @@ Three props combine with `kind`:
 
 ## Texts from the app's messages
 
-Today, the MUI locale in `src/App.tsx` (`muiLocales`) gives the app the names of five buttons (Alert's close, Autocomplete's clear, open and close, and Breadcrumbs' expand) and Autocomplete's loading and no-options texts.
+Before the migration, the MUI locale in `src/App.tsx` (`muiLocales`) gave the app the names of five buttons (Alert's close, Autocomplete's clear, open and close, and Breadcrumbs' expand) and Autocomplete's loading and no-options texts.
 
 The `src/ui` components set these texts themselves from shared keys in `src/i18n/messages/*/common.json`. `s1-ui-setup` adds the keys `ui.close`, `ui.clear`, `ui.openOptions`, `ui.closeOptions`, `ui.showPath`, `ui.loading` and `ui.noOptions` to all 10 locales. It also adds `ui.notifications`. `ToastViewport` passes this label to Base UI in place of Base UI's English label.
 
-MUI's translations can serve as a reference. MUI is under the MIT license, so check what the license requires before copying them. `s4-theme` removes `muiLocales`.
+MUI's translations can serve as a reference. MUI is under the MIT license, so check what the license requires before copying them. `s4-theme` removed `muiLocales`.

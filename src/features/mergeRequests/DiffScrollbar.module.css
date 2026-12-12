@@ -1,0 +1,16 @@
+/* The sideways scrollbar kept at the bottom edge of a diff with long lines on one line (DiffScrollbar.tsx). */
+.bar {
+  background-color: var(--surface);
+  bottom: 0;
+  flex-shrink: 0;
+  height: 12px;
+  overflow-x: scroll;
+  overflow-y: hidden;
+  position: sticky;
+  z-index: 2;
+}
+
+/* As wide as the diff's rows (set from them), so the bar scrolls as far as they do. */
+.width {
+  height: 1px;
+}

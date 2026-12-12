@@ -7,16 +7,15 @@ import place from '../../ui/place.module.css'
 import { Checkbox } from '../../ui/Checkbox'
 import { Tag } from '../../ui/Tag'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
-import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
+import { Field } from '../../ui/Field'
+import { TextArea } from '../../ui/TextArea'
 import { useState } from 'react'
 
 import type { MockPendingComment } from '../../mock/reviewTypes'
 import { MockMarkdown } from './MockMarkdown'
+import styles from './MockPendingReview.module.css'
+import { hairline, panelFrame } from '../../ui/lines'
 
 export interface MockPendingReviewProps {
   pending: MockPendingComment[]
@@ -99,45 +98,45 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
       <Dialog onOpenChange={closeDialog} open={open}>
         <DialogTitle>レビューを送信 ({pending.length})</DialogTitle>
         <DialogBody dividers>
-          <Stack spacing={1.25}>
-            <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>
+          <div className={styles.stack1}>
+            <p className={styles.text1}>
               保留中のコメントをまとめて確認してから送信するモックです。GitLabへは送信されません。
-            </Typography>
+            </p>
             {pending.map((item, index) => {
               const target = targetLabel(item) ?? 'MR全体へのコメント'
               return (
-              <Paper key={item.id} variant="outlined" sx={{ bgcolor: 'background.default', p: 1 }}>
-                <Stack spacing={0.7}>
-                  <Stack direction="row" spacing={0.6} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Stack direction="row" spacing={0.6} sx={{ alignItems: 'center', minWidth: 0 }}>
+              <div key={item.id} className={`${panelFrame()} ${styles.paper1}`}>
+                <div className={styles.stack2}>
+                  <div className={styles.stack3}>
+                    <div className={styles.stack4}>
                       <Tag label={item.kind === 'thread' ? 'スレッド' : 'コメント'} />
-                      <Typography color="textSecondary" component="code" title={target} variant="code" sx={{ fontSize: 'caption.fontSize', maxWidth: '100%', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                      <code className={styles.text2} title={target}>
                         {target}
-                      </Typography>
-                    </Stack>
-                    <Stack direction="row" spacing={0.25} sx={{ flexShrink: 0 }}>
-                      <IconButton label={`未公開コメント${index + 1}（${target}）を編集`} onClick={() => startEdit(item)} title={`${target}を編集`}><EditOutlinedIcon sx={{ fontSize: 17 }} /></IconButton>
-                      <IconButton label={`未公開コメント${index + 1}（${target}）を削除`} onClick={() => deletePending(item.id)} title={`${target}を削除`}><DeleteOutlineOutlinedIcon sx={{ fontSize: 17 }} /></IconButton>
-                    </Stack>
-                  </Stack>
-                  {item.resolution ? <Typography color={item.resolution === 'resolved' ? 'success' : 'warning'} sx={{ fontSize: 'caption.fontSize' }}>{item.resolution === 'resolved' ? '投稿時に解決' : '投稿時に再開'}</Typography> : null}
+                      </code>
+                    </div>
+                    <div className={styles.stack5}>
+                      <IconButton label={`未公開コメント${index + 1}（${target}）を編集`} onClick={() => startEdit(item)} title={`${target}を編集`}><EditOutlinedIcon className={styles.icon1} /></IconButton>
+                      <IconButton label={`未公開コメント${index + 1}（${target}）を削除`} onClick={() => deletePending(item.id)} title={`${target}を削除`}><DeleteOutlineOutlinedIcon className={styles.icon1} /></IconButton>
+                    </div>
+                  </div>
+                  {item.resolution ? <p className={styles.resolution} data-resolved={item.resolution === 'resolved' ? 'true' : undefined}>{item.resolution === 'resolved' ? '投稿時に解決' : '投稿時に再開'}</p> : null}
                   {editingId === item.id ? (
-                    <Stack spacing={0.6}>
-                      <TextField autoFocus fullWidth label="コメントを編集" minRows={2} multiline onChange={(event) => setEditingBody(event.target.value)} value={editingBody} />
-                      <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
+                    <div className={styles.stack6}>
+                      <Field label="コメントを編集"><TextArea autoFocus fill minRows={2} onChange={(event) => setEditingBody(event.target.value)} value={editingBody} /></Field>
+                      <div className={styles.stack7}>
                         <Button onClick={() => setEditingId(undefined)} compact>キャンセル</Button>
                         <Button disabled={!editingBody.trim()} onClick={saveEdit} kind="secondary" compact>保存</Button>
-                      </Stack>
-                    </Stack>
+                      </div>
+                    </div>
                   ) : <MockMarkdown body={item.body} />}
-                </Stack>
-              </Paper>
+                </div>
+              </div>
               )
             })}
-            <Divider />
-            <TextField fullWidth label="レビュー概要（任意）" minRows={2} multiline onChange={(event) => setSummary(event.target.value)} placeholder="今回のレビューについて一言…" value={summary} />
+            <hr className={`${hairline('top')} ${styles.divider1}`} />
+            <Field label="レビュー概要（任意）"><TextArea fill minRows={2} onChange={(event) => setSummary(event.target.value)} placeholder="今回のレビューについて一言…" value={summary} /></Field>
             <Checkbox checked={approve} label="このレビューを承認として送信" onCheckedChange={setApprove} />
-          </Stack>
+          </div>
         </DialogBody>
         <DialogActions>
           <Button compact danger onClick={() => setDiscardOpen(true)}>レビューを破棄</Button>
@@ -149,7 +148,7 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
       <Dialog size="xs" onOpenChange={() => setDiscardOpen(false)} open={discardOpen}>
         <DialogTitle>レビューを破棄しますか？</DialogTitle>
         <DialogBody>
-          <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize' }}>保留中のコメント {pending.length}件とレビュー概要を破棄します。この操作はモック内でのみ行われます。</Typography>
+          <p className={styles.text3}>保留中のコメント {pending.length}件とレビュー概要を破棄します。この操作はモック内でのみ行われます。</p>
         </DialogBody>
         <DialogActions>
           <Button onClick={() => setDiscardOpen(false)}>キャンセル</Button>

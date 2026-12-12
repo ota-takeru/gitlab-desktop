@@ -1,14 +1,11 @@
 import CloseRoundedIcon from '../../ui/icons/CloseRounded'
 import OpenInFullRoundedIcon from '../../ui/icons/OpenInFullRounded'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { hairline } from '../../components/hairline'
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { MockMarkdown } from '../../components/mock/MockMarkdown'
 import { projectUrlOf } from '../../lib/markdownLinks'
@@ -19,6 +16,9 @@ import { formatMergeRequestState, mergeRequestStateTone } from '../../lib/format
 import type { MergeRequest } from '../../types/gitlab'
 import { formatNames } from './mergeActions'
 import { Row } from '../../components/Row'
+import { hairline } from '../../ui/lines'
+import styles from './MergeRequestPreview.module.css'
+import text from './text.module.css'
 
 /**
  * The overview of a list row without opening the MR: what the list already
@@ -58,30 +58,30 @@ export function MergeRequestPreview({ approval, closeAt, mergeRequest, onClose, 
   ].filter(Boolean)
 
   return (
-    <Box aria-label={t('mergeRequest.preview.label', { iid: mergeRequest.iid })} component="aside" ref={rootRef} sx={{ bgcolor: 'background.paper', ...hairline('left', { position: false }), display: 'flex', flexDirection: 'column', flexShrink: 0, minHeight: 0, position: 'relative', width: 'min(520px, 50%)' }}>
+    <aside aria-label={t('mergeRequest.preview.label', { iid: mergeRequest.iid })} className={`${hairline('left', { position: false })} ${styles.preview}`} ref={rootRef}>
       {/* Keyboard and screen reader users close with Esc or the header's button; this one only saves pointer travel. */}
-      {closeSpot ? <Box sx={{ alignItems: 'center', display: 'flex', left: closeSpot.left, position: 'absolute', top: closeSpot.top, zIndex: 1 }}><IconButton aria-hidden floating label={t('mergeRequest.preview.close')} onClick={onClose} tabIndex={-1} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton></Box> : null}
-      <Row ref={headerRef} spacing={0.5} sx={{ ...hairline('bottom'), flexShrink: 0, pl: 1.5, pr: 0.5, py: 0.5 }}>
-        <Tooltip content={`${mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })} !${mergeRequest.iid}`}><Typography color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} variant="caption">{mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })} !{mergeRequest.iid}</Typography></Tooltip>
+      {closeSpot ? <div className={styles.closeSpot} style={{ left: closeSpot.left, top: closeSpot.top }}><IconButton aria-hidden floating label={t('mergeRequest.preview.close')} onClick={onClose} tabIndex={-1} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton></div> : null}
+      <Row className={`${hairline('bottom')} ${styles.header}`} ref={headerRef} gap={4}>
+        <Tooltip content={`${mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })} !${mergeRequest.iid}`}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.reference}`}>{mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })} !{mergeRequest.iid}</span></Tooltip>
         <Button onClick={onOpen} kind="primary" icon={<OpenInFullRoundedIcon />}>{t('mergeRequest.preview.open')}</Button>
         <IconButton label={t('mergeRequest.preview.close')} onClick={onClose} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton>
       </Row>
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, py: 1.5 }}>
-        <Typography component="h2" sx={{ overflowWrap: 'anywhere' }} variant="h2">{mergeRequest.title}</Typography>
-        <Row sx={{ columnGap: 1, flexWrap: 'wrap', mt: 1, rowGap: 0.5 }}>
+      <div className={styles.body}>
+        <h2 className={`${text.h2} ${text.breakAnywhere}`}>{mergeRequest.title}</h2>
+        <Row className={styles.meta}>
           <Tag icon={<MergeRequestStateGlyph state={mergeRequest.state} />} label={formatMergeRequestState(mergeRequest.state)} tone={mergeRequestStateTone(mergeRequest.state)} />
-          {approval ? <Typography color="textSecondary" variant="caption">{approval}</Typography> : null}
-          <Typography sx={{ fontWeight: 500 }} variant="caption">{mergeRequest.author.name}</Typography>
+          {approval ? <span className={`${text.caption} ${text.muted}`}>{approval}</span> : null}
+          <span className={`${text.caption} ${text.medium}`}>{mergeRequest.author.name}</span>
           <RelativeTime prefix={t('mergeRequest.common.updated')} value={mergeRequest.updatedAt} />
         </Row>
-        <Typography color="textSecondary" component="div" sx={{ fontFamily: 'code.fontFamily', mt: 1, overflowWrap: 'anywhere' }} variant="caption">{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</Typography>
-        {people.length ? <Typography color="textSecondary" component="div" variant="caption">{people.join(' · ')}</Typography> : null}
-        {mergeRequest.labels?.length ? <Row sx={{ flexWrap: 'wrap', gap: 0.5, mt: 1 }}>{mergeRequest.labels.map((label) => <Tag key={label} label={label} />)}</Row> : null}
-        <Box sx={{ ...hairline('top'), mt: 1.5, pt: 1.5 }}>
+        <div className={`${text.caption} ${text.muted} ${text.code} ${text.breakAnywhere} ${styles.branches}`}>{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</div>
+        {people.length ? <div className={`${text.caption} ${text.muted}`}>{people.join(' · ')}</div> : null}
+        {mergeRequest.labels?.length ? <Row className={styles.labels}>{mergeRequest.labels.map((label) => <Tag key={label} label={label} />)}</Row> : null}
+        <div className={`${hairline('top')} ${styles.description}`}>
           <MarkdownLinkProvider projectUrl={projectUrlOf(mergeRequest.webUrl)}><MockMarkdown body={mergeRequest.description || t('mergeRequest.common.descriptionEmpty')} /></MarkdownLinkProvider>
-        </Box>
-      </Box>
-    </Box>
+        </div>
+      </div>
+    </aside>
   )
 }
 

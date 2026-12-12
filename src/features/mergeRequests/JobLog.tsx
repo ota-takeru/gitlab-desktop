@@ -1,16 +1,11 @@
 import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import { Alert } from '../../ui/Alert'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
-import Stack from '@mui/material/Stack'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { useMemo, useState } from 'react'
 
-import { frame } from '../../components/hairline'
-import { gridLine } from '../../theme'
 import { PipelineStatus } from '../../components/PipelineStatus'
 import { useT } from '../../i18n/useT'
 import type { JobTraceQuery, PipelineJob, TraceColor, TraceSpan } from '../../types/gitlab'
@@ -18,33 +13,36 @@ import { useQueryRefreshAllowed } from '../shared/QueryRefreshPolicy'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { isActiveStatus, PIPELINE_REFRESH_MS } from './pipelineState'
 import { Row } from '../../components/Row'
+import { frame } from '../../ui/lines'
+import styles from './JobLog.module.css'
+import text from './text.module.css'
 
 /** Lines drawn at once; a longer log is read page by page from its end. */
 export const LOG_PAGE_LINES = 500
 
-/** Log colours as theme colours, so both themes keep them readable. */
+/** Log colours as the tokens' colours (JobLog.module.css), so both themes keep them readable. */
 const traceColors: Record<TraceColor, string> = {
-  blue: 'info.main',
-  cyan: 'primary.main',
-  gray: 'text.secondary',
-  green: 'success.main',
-  magenta: 'secondary.main',
-  red: 'error.main',
-  yellow: 'warning.main',
+  blue: styles.blue,
+  cyan: styles.cyan,
+  gray: styles.gray,
+  green: styles.green,
+  magenta: styles.magenta,
+  red: styles.red,
+  yellow: styles.yellow,
 }
 
 /** Log lines with the colours and bold kept from the job's output; also shown in the UI catalog. */
 export function JobLogLines({ label, lines }: { label: string; lines: TraceSpan[][] }) {
   return (
-    <Box aria-label={label} component="pre" tabIndex={0} sx={{ bgcolor: 'surface.raised', ...frame(), '&:focus-visible': { outline: (theme) => `2px solid ${theme.palette.primary.main}`, outlineOffset: -2 }, borderRadius: 1, fontFamily: 'code.fontFamily', fontSize: 'caption.fontSize', lineHeight: gridLine(5), m: 0, overflowWrap: 'anywhere', px: 1.5, py: 1, whiteSpace: 'pre-wrap' }}>
+    <pre aria-label={label} className={`${frame()} ${styles.lines}`} tabIndex={0}>
       {lines.map((spans, index) => (
-        <Box component="span" key={index} sx={{ display: 'block', minHeight: gridLine(5) }}>
+        <span className={styles.line} key={index}>
           {spans.map((span, at) => span.fg || span.bold
-            ? <Box component="span" key={at} sx={{ color: span.fg ? traceColors[span.fg] : undefined, fontWeight: span.bold ? 600 : undefined }}>{span.text}</Box>
+            ? <span className={[span.fg && traceColors[span.fg], span.bold && styles.bold].filter(Boolean).join(' ')} key={at}>{span.text}</span>
             : span.text)}
-        </Box>
+        </span>
       ))}
-    </Box>
+    </pre>
   )
 }
 
@@ -70,31 +68,31 @@ export function JobLog({ job, onOpenUrl, projectId, sessionId }: { job: Pipeline
   const shown = useMemo(() => lines.slice(start, end), [end, lines, start])
   const openButton = job.webUrl ? <Button kind="neutral" onClick={() => onOpenUrl(job.webUrl)}>{t('mergeRequest.common.openInGitLab')}</Button> : undefined
   return (
-    <Stack component="section" aria-label={t('mergeRequest.jobLog.label', { name: job.name })} spacing={1}>
-      <Row spacing={1} sx={{ minHeight: 32 }}>
-        <Typography color="textSecondary" component="h3" variant="overline">{t('mergeRequest.jobLog.heading')}</Typography>
-        <Typography noWrap sx={{ fontFamily: 'code.fontFamily', minWidth: 0 }} variant="body2">{job.name}</Typography>
+    <section aria-label={t('mergeRequest.jobLog.label', { name: job.name })} className={styles.log}>
+      <Row className={styles.header} gap={8}>
+        <h3 className={`${text.overline} ${text.muted}`}>{t('mergeRequest.jobLog.heading')}</h3>
+        <p className={`${text.body2} ${text.code} ${text.truncate} ${styles.name}`}>{job.name}</p>
         <PipelineStatus prefix="" status={job.status} />
-        <Box sx={{ flex: 1 }} />
-        {result.refreshing ? <Typography color="textSecondary" role="status" variant="caption">{t('mergeRequest.common.refreshing')}</Typography> : null}
+        <div className={styles.spacer} />
+        {result.refreshing ? <span className={`${text.caption} ${text.muted}`} role="status">{t('mergeRequest.common.refreshing')}</span> : null}
         <Tooltip content={t('mergeRequest.jobLog.refresh')}><span><IconButton label={t('mergeRequest.jobLog.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
         {job.webUrl ? <IconButton label={t('mergeRequest.jobLog.openJob')} onClick={() => onOpenUrl(job.webUrl)} tooltip><LaunchRoundedIcon /></IconButton> : null}
       </Row>
-      {active ? <Typography color="textSecondary" variant="caption">{autoRefresh ? t('mergeRequest.jobLog.autoRefreshOn') : t('mergeRequest.jobLog.autoRefreshOff')}</Typography> : null}
+      {active ? <span className={`${text.caption} ${text.muted}`}>{autoRefresh ? t('mergeRequest.jobLog.autoRefreshOn') : t('mergeRequest.jobLog.autoRefreshOff')}</span> : null}
       {result.error && !result.data ? <Alert action={openButton} tone="error">{t('mergeRequest.jobLog.loadFailed', { error: result.error.message })}</Alert> : null}
       {result.error && result.data ? <Alert tone="warning">{t('mergeRequest.jobLog.refreshFailed', { error: result.error.message })}</Alert> : null}
       {result.data?.headOmitted ? <Alert action={openButton} tone="info">{t('mergeRequest.jobLog.headOmitted')}</Alert> : null}
-      {result.loading ? <Typography color="textSecondary" role="status" variant="body2">{t('mergeRequest.jobLog.loading')}</Typography> : null}
-      {result.data && lines.length === 0 ? <Typography color="textSecondary" variant="body2">{active ? t('mergeRequest.jobLog.emptyActive') : t('mergeRequest.jobLog.empty')}</Typography> : null}
+      {result.loading ? <p className={`${text.body2} ${text.muted}`} role="status">{t('mergeRequest.jobLog.loading')}</p> : null}
+      {result.data && lines.length === 0 ? <p className={`${text.body2} ${text.muted}`}>{active ? t('mergeRequest.jobLog.emptyActive') : t('mergeRequest.jobLog.empty')}</p> : null}
       {lines.length > LOG_PAGE_LINES ? (
-        <Row aria-label={t('mergeRequest.jobLog.pages')} spacing={1} sx={{ flexWrap: 'wrap' }}>
-          <Typography color="textSecondary" sx={{ mr: 'auto' }} variant="caption">{t('mergeRequest.jobLog.range', { end: String(offset + end), start: String(offset + start + 1), total: String(offset + lines.length) })}</Typography>
+        <Row aria-label={t('mergeRequest.jobLog.pages')} className={styles.pages} gap={8}>
+          <span className={`${text.caption} ${text.muted} ${styles.range}`}>{t('mergeRequest.jobLog.range', { end: String(offset + end), start: String(offset + start + 1), total: String(offset + lines.length) })}</span>
           <Button aria-label={t('mergeRequest.jobLog.previousLines', { count: LOG_PAGE_LINES })} disabled={start === 0} onClick={() => setPinnedEnd(offset + start)}>{t('mergeRequest.jobLog.previous')}</Button>
           <Button aria-label={t('mergeRequest.jobLog.nextLines', { count: LOG_PAGE_LINES })} disabled={latest} onClick={() => setPinnedEnd(end + LOG_PAGE_LINES >= lines.length ? null : offset + end + LOG_PAGE_LINES)}>{t('mergeRequest.jobLog.next')}</Button>
           <Button disabled={latest} onClick={() => setPinnedEnd(null)}>{t('mergeRequest.jobLog.last')}</Button>
         </Row>
       ) : null}
       {shown.length ? <JobLogLines label={t('mergeRequest.jobLog.body', { name: job.name })} lines={shown} /> : null}
-    </Stack>
+    </section>
   )
 }

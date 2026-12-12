@@ -1,8 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import type { JobTrace, Pipeline, PipelineJob } from '../../types/gitlab'
 import { PipelinesTab } from './PipelinesTab'
 
@@ -47,7 +45,7 @@ function job(id: string, stage: string, name: string, status: string, extra: Par
 function renderTab(props: { disabled?: boolean; onRunAction?: (action: unknown) => Promise<boolean> } = {}) {
   const onRunAction = vi.fn(props.onRunAction ?? (async () => true))
   const onOpenUrl = vi.fn()
-  render(<ThemeProvider theme={createAppTheme('light')}><PipelinesTab disabled={props.disabled ?? false} iid="9" onOpenUrl={onOpenUrl} onRunAction={onRunAction} projectId="7" sessionId="session" /></ThemeProvider>)
+  render(<PipelinesTab disabled={props.disabled ?? false} iid="9" onOpenUrl={onOpenUrl} onRunAction={onRunAction} projectId="7" sessionId="session" />)
   return { onOpenUrl, onRunAction }
 }
 

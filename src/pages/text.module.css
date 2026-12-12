@@ -1,0 +1,91 @@
+/*
+ * The text of the development pages, as MUI's Typography drew it with the variants of the MUI theme:
+ * the size, weight, line and letter spacing of the variant.
+ */
+:where(.text) {
+  margin: 0;
+}
+
+.body1 {
+  font-family: var(--font-sans);
+  font-size: var(--text-body1-size);
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: var(--text-body1-line);
+}
+
+.body2 {
+  font-family: var(--font-sans);
+  font-size: var(--text-body2-size);
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: var(--text-body2-line);
+}
+
+.caption {
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  letter-spacing: var(--text-caption-spacing);
+  line-height: var(--text-caption-line);
+}
+
+.h1 {
+  font-family: var(--font-sans);
+  font-size: var(--text-h1-size);
+  font-weight: var(--text-h1-weight);
+  letter-spacing: var(--text-h1-spacing);
+  line-height: var(--text-h1-line);
+}
+
+.h2 {
+  font-family: var(--font-sans);
+  font-size: var(--text-h2-size);
+  font-weight: var(--text-h2-weight);
+  letter-spacing: var(--text-h2-spacing);
+  line-height: var(--text-h2-line);
+}
+
+.h3 {
+  font-family: var(--font-sans);
+  font-size: var(--text-h3-size);
+  font-weight: var(--text-h3-weight);
+  letter-spacing: 0;
+  line-height: var(--text-h3-line);
+}
+
+.subtitle1 {
+  font-family: var(--font-sans);
+  font-size: var(--text-subtitle1-size);
+  font-weight: var(--text-subtitle1-weight);
+  letter-spacing: normal;
+  line-height: var(--text-subtitle1-line);
+}
+
+.overline {
+  font-family: var(--font-sans);
+  font-size: var(--text-overline-size);
+  font-weight: var(--text-overline-weight);
+  letter-spacing: var(--text-overline-spacing);
+  line-height: var(--text-overline-line);
+  text-transform: uppercase;
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.primary {
+  color: var(--primary);
+}
+
+.disabled {
+  color: var(--ink-disabled);
+}
+
+/* MUI's noWrap: one line, cut with an ellipsis. */
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -15,6 +15,6 @@ test('writes one path as an element and several as a keyed list', () => {
   assert.throws(() => iconModule('C', '<svg><circle r="1"/></svg>', 'filled/c.svg'), /only <path>/u)
 })
 
-test('the generated icons are up to date and nothing imports @mui/icons-material', () => {
+test('the generated icons are up to date', () => {
   assert.deepEqual(run({ check: true }).problems, [])
 })

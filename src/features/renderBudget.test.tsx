@@ -3,7 +3,7 @@ import { expect, it, onTestFinished, vi } from 'vitest'
 
 import App from '../App'
 import committedBudget from './renderBudget.json'
-import { exportedComponents, LIBRARY_NAMES, LIBRARY_PREFIXES, type RenderAudit, type RenderSummary } from '../lib/renderAudit'
+import { LIBRARY_NAMES, LIBRARY_PREFIXES, type RenderAudit, type RenderSummary } from '../lib/renderAudit'
 import { installFakeIntersectionObserver, type FakeIntersectionObserver } from '../test/fakeIntersectionObserver'
 
 /*
@@ -156,7 +156,7 @@ function compare(budget: Record<string, StepBudget>, steps: Record<string, StepB
 
 it('keeps the renders of each step within the render budget', async () => {
   // As in npm run perf: library components are left out of paths and origins.
-  audit().setLibrary([...exportedComponents(await import('@mui/material')), ...LIBRARY_NAMES], LIBRARY_PREFIXES)
+  audit().setLibrary(LIBRARY_NAMES, LIBRARY_PREFIXES)
   window.history.replaceState(null, '', '/?fixture=ready')
   const observers = installFakeIntersectionObserver()
   onTestFinished(() => observers.restore())

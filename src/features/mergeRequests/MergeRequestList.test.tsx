@@ -117,10 +117,15 @@ describe('MergeRequestList search filters', () => {
     })
     try {
       render(<MergeRequestList initialParams={{ state: 'opened' }} onOpenMergeRequest={vi.fn()} />)
-      // The menu takes the width of the field's outer box (the input's box, then the field around it).
-      const anchor = screen.getByRole('combobox', { name: /で検索$/u }).parentElement!.parentElement!
+      // The menu takes the width of the box around the field. Every box from the input up to the form reports the
+      // width, so the test does not depend on how many elements the field nests.
+      const input = screen.getByRole('combobox', { name: /で検索$/u })
       let width = 320
-      vi.spyOn(anchor, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, width, 32))
+      const boxes: HTMLElement[] = []
+      for (let box: HTMLElement | null = input; box && box.tagName !== 'FORM'; box = box.parentElement) {
+        boxes.push(box)
+        vi.spyOn(box, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, width, 32))
+      }
       openSearchOptions()
       // Base UI's positioner hands the anchor's width to the popup as --anchor-width, and the popup stays within the window.
       const popup = screen.getByRole('menu').parentElement!
@@ -130,7 +135,9 @@ describe('MergeRequestList search filters', () => {
       await waitFor(() => expect(positioner.style.getPropertyValue('--anchor-width')).toBe('320px'))
 
       width = 480
-      act(() => { for (const observer of observers.filter((item) => item.observed.includes(anchor))) observer.callback([{ target: anchor }]) })
+      act(() => {
+        for (const observer of observers) for (const target of observer.observed.filter((item) => boxes.includes(item as HTMLElement))) observer.callback([{ target }])
+      })
       await waitFor(() => expect(positioner.style.getPropertyValue('--anchor-width')).toBe('480px'))
     } finally {
       vi.unstubAllGlobals()
@@ -476,16 +483,21 @@ describe('MergeRequestList search filters', () => {
     expect(updated?.textContent).toMatch(/^更新 /u)
   })
 
-  it('applies the order and the state at once, leaving typed text for Enter, and preserves them in URL state', () => {
+  it('applies the order and the state at once, leaving typed text for Enter, and preserves them in URL state', async () => {
     const onSearchStateChange = vi.fn()
     render(<MergeRequestList onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
 
     fireEvent.change(screen.getByRole('combobox', { name: 'MRをタイトル・説明・MR番号で検索' }), { target: { value: 'typed' } })
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'MRの並び順' }))
-    fireEvent.click(screen.getByRole('option', { name: '作成日時' }))
+    // Base UI's Select takes a mouse click only when the press started on the option.
+    const order = await screen.findByRole('option', { name: '作成日時' })
+    fireEvent.pointerDown(order)
+    fireEvent.click(order)
     expect(latestHookMrsQuery()).toMatchObject({ orderBy: 'created_at', search: '' })
     fireEvent.mouseDown(screen.getByRole('combobox', { name: '並び順の方向' }))
-    fireEvent.click(screen.getByRole('option', { name: '古い順' }))
+    const direction = await screen.findByRole('option', { name: '古い順' })
+    fireEvent.pointerDown(direction)
+    fireEvent.click(direction)
     addCondition('状態')
     fireEvent.click(within(screen.getByRole('menu', { name: '状態の条件' })).getByRole('menuitem', { name: 'Merged' }))
     expect(conditionTags()).toEqual(['状態: Merged'])

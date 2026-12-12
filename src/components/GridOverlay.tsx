@@ -1,9 +1,7 @@
-import Box from '@mui/material/Box'
-import { alpha, useTheme } from '@mui/material/styles'
 import { useEffect, useState } from 'react'
 
 import { auditGrid, describeGridIssue, type GridIssue } from '../lib/gridAudit'
-import { grid } from '../theme'
+import styles from './GridOverlay.module.css'
 
 declare global {
   interface Window {
@@ -19,7 +17,6 @@ declare global {
  * fourth line stronger, and outlines each box the grid audit finds off the grid (the list is in the console).
  */
 export function GridOverlay() {
-  const theme = useTheme()
   const [visible, setVisible] = useState(() => new URLSearchParams(window.location.search).has('grid'))
   const [marks, setMarks] = useState<{ key: number; rect: DOMRect; label: string }[]>([])
   useEffect(() => {
@@ -58,11 +55,10 @@ export function GridOverlay() {
     }
   }, [visible])
   if (!visible) return null
-  const line = (opacity: number, step: number) => `repeating-linear-gradient(to bottom, ${alpha(theme.palette.error.main, opacity)} 0 1px, transparent 1px ${step}px)`
   return (
-    <Box aria-hidden data-grid-exempt sx={{ inset: 0, pointerEvents: 'none', position: 'fixed', zIndex: theme.zIndex.tooltip + 1 }}>
-      <Box sx={{ backgroundImage: `${line(0.35, grid * 4)}, ${line(0.14, grid)}`, inset: 0, position: 'absolute' }} />
-      {marks.map(({ key, label, rect }) => <Box key={key} sx={{ height: rect.height, left: rect.left, outline: `2px solid ${theme.palette.warning.main}`, outlineOffset: -1, position: 'absolute', top: rect.top, width: rect.width }} title={label} />)}
-    </Box>
+    <div aria-hidden className={styles.overlay} data-grid-exempt>
+      <div className={styles.lines} />
+      {marks.map(({ key, label, rect }) => <div className={styles.mark} key={key} style={{ height: rect.height, left: rect.left, top: rect.top, width: rect.width }} title={label} />)}
+    </div>
   )
 }

@@ -1,0 +1,23 @@
+/* The text while the commit's view loads. */
+.loading {
+  padding: 16px;
+}
+
+/* The list stays mounted under an open commit, so returning shows it as it was left. */
+.hidden {
+  display: none;
+}
+
+/* A day's heading stays at the top of the list while its commits scroll under it. */
+.day {
+  background-color: var(--canvas);
+  padding-block: 4px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.pathFilter {
+  flex: 1;
+  min-width: 0;
+}

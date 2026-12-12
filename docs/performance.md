@@ -52,7 +52,7 @@ Each run opens the fixture client (`?fixture=ready`) in a new browser context of
 | `changes` | Click on the Changes tab | cond0: the tab is selected; cond1: the first rows show; cond2: the first file is highlighted from its first row to its last rendered row |
 | `scrollDiff` | Scroll the diff down 900 px every 50 ms, 20 times | The last scroll is done |
 | `discussion` | Click on the Discussion tab | cond0: its content shows |
-| `scrollDiscussion` | Scroll the discussion up 900 px every 50 ms, 20 times | The last scroll is done |
+| `scrollDiscussion` | Scroll the discussion down 900 px every 50 ms, 20 times | The last scroll is done |
 | `returnChanges` | Click back to the Changes tab | cond0: the tab is selected; cond1: the first rows show |
 | `returnDiscussion` | Click back to the Discussion tab | cond0: its content shows |
 | `changesAgain` | Click back to the Changes tab once more | As `returnChanges` |
@@ -78,6 +78,13 @@ Some commits render only the rows near the view, in pieces. On those commits, co
 On older commits whose diff rows carry no `data-line-index`, the script cannot tell when the first file is highlighted. On those commits, the `changes` step does not wait for cond2. The report shows cond2 as – and gives no ratio for it. The highlighting may then go on into `scrollDiff`. When cond2 shows as – for one target, do not report the ratios of `changes` and `scrollDiff` as differences. Write that they could not be compared.
 
 In the Changes tab, a scroll moves the scrollable element that contains the first diff row. In the Discussion tab, it moves the scrollable element that contains the first article, list item or paragraph.
+
+The actions stand in for a reader's input in two ways:
+
+- Each scroll follows a wheel event on the scrolled element. Until the reader scrolls with a wheel, touch, pointer or key, the Discussion tab keeps the comment it opened at in view and moves the view back to it while threads mount.
+- Each click follows a `pointerdown` event sent to `window` only, so no control reacts to it. The emoji picker lays out its glyphs ahead of time while the page is idle (`warmGlyphs` in `src/components/EmojiPicker.tsx`). It pauses for 1 s after a wheel, scroll, `pointerdown` or `keydown` on `window`. A reader's click pauses it, so a click step does too.
+
+Runs made before this change, pull request #122, sent neither event, and `scrollDiscussion` scrolled up from the top of the discussion, so it did not move. These include runs 1 to 3 of "Screen performance after the Base UI migration" in [validation.md](validation.md). Do not compare their `scrollDiscussion`, or the main thread busy, script, layout and style of their click steps, with later runs. Why is in "Why layout rose, and the scenario fixed" in validation.md.
 
 ## Reading the report
 
@@ -150,7 +157,7 @@ The audit also finds two kinds of render time that are not wasted renders. One i
 1. In the step's part of the report, read **Where they started** from the top row. The top row is the origin with the most wasted time below it. An origin is described under "Where a chain started". Compare the wasted time with the step's main thread busy time in the same run with `--render-audit`. When the wasted time is small next to it, wasted renders are not what makes the step slow.
 2. In the table of components below it, find the components under that origin. The report does not link them to the origin. So look for the origin's name, or the components written before it, in the `where` column of each component.
 
-   `where` holds only the three nearest components above that are the app's, not MUI's (see "Where a chain started"). So when three or more of the app's components lie between a component and the origin, the component's `where` shares none of its components with the origin. For such a component, follow the components above it in the code.
+   `where` holds only the three nearest components above that are the app's, not a library's (see "Where a chain started"). So when three or more of the app's components lie between a component and the origin, the component's `where` shares none of its components with the origin. For such a component, follow the components above it in the code.
 
    Look at how their renders were wasted:
    - When their renders are under `wasted: same content`, they got new objects or functions with the same content. Pass the same ones, with `useMemo` or `useCallback` in the component that makes them. The report names these props in the column of props passed as new objects with the same content.
@@ -189,15 +196,15 @@ An origin begins with up to three of the app's components above it. Then come it
 
 A value too large to compare counts as changed, so its component rendered for `props`. There is one exception. When only such props changed, and the render of the component above was wasted, the component is not an origin. The chain then goes on through it, and its origin is the origin of the component above. For example, a box that holds 3,600 rows gets `children` too large to compare. When its parent's render was wasted, the box is not an origin.
 
-Components are named by their functions. Components with the same name count together, in one row. MUI's components show under their own names, such as `ButtonBase` or `Styled(div)`. They are often the most numerous wasted renders, and often an origin too.
+Components are named by their functions. Components with the same name count together, in one row. A library's components show under their own names, such as Base UI's parts.
 
-In an origin and in the `where` column, the components written before a name are the app's only. The components of MUI and of the libraries it uses are left out, so that the written components tell the part of the app. The audit leaves out:
+In an origin and in the `where` column, the components written before a name are the app's only. The audit leaves out the components without a name of their own, and the names that MUI's components had, so that the paths compare with the runs from before MUI was removed (s0-perf). It leaves out:
 
-- the components that `@mui/material` exports, such as `Box`, `Grid` and `Tooltip`
+- in `npm run perf` only, the names that `@mui/material` 9.5.0 exported, such as `Box`, `Grid` and `Tooltip`, kept in `scripts/perf/mui-components.json`. An app component with one of these names, such as the app's `Tooltip`, is left out too
 - the names that start with `Mui` or `Styled(`
-- the names in `LIBRARY_NAMES` in `src/lib/renderAudit.ts`. These are MUI's inner components, such as `NotchedOutline`, MUI's icons (`Component`), Emotion's `Insertion`, React Transition Group's `Transition` and `TransitionGroup`, and components without a name of their own, such as `Anonymous`.
+- the names in `LIBRARY_NAMES` in `src/lib/renderAudit.ts`. These are the names of MUI's inner components, such as `NotchedOutline`, of MUI's icons (`Component`), of Emotion's `Insertion` and of React Transition Group's `Transition` and `TransitionGroup`, and components without a name of their own, such as `Anonymous`.
 
-The audit leaves these components out in `npm run perf`. On the development server, it leaves them out once MUI has loaded, a moment after the page opens. In unit tests, origins and the `where` column keep every component. An app component is left out too when its name matches one of the rules above. When MUI is updated and a new inner component shows in an origin or in the `where` column, add its name to `LIBRARY_NAMES`.
+The audit leaves these components out in `npm run perf`. On the development server, it leaves out those of the last two rules. In unit tests, origins and the `where` column keep every component. An app component is left out too when its name matches one of the rules above.
 
 ### Slow needed renders and renders thrown away
 

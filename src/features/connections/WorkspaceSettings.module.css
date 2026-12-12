@@ -1,0 +1,16 @@
+/* The workspace settings (WorkspaceSettings.tsx): checkboxes in a column, each hint under its checkbox's label. */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hint {
+  margin-top: -4px;
+  padding-left: 24px;
+}
+
+/* A hint followed by another setting keeps a step of room before it. */
+.hintBeforeNext {
+  margin-bottom: 8px;
+}

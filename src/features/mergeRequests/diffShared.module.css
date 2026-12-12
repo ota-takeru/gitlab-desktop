@@ -1,0 +1,170 @@
+/*
+ * The code view shared by the unified and side-by-side layouts (DiffRows.tsx). Rows are plain elements with
+ * fixed class names, as a file can hold many thousands of them, so they are styled from the view around them.
+ */
+.view {
+  /* Rows without code (empty split cells, omitted lines): a tone that stays visible on the dark theme too. */
+  --quiet-band: var(--hover);
+  flex: 1;
+  font-family: var(--font-code);
+  font-size: var(--text-code-size);
+  line-height: 20px;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+:global(:root[data-theme="dark"]) .view {
+  --quiet-band: var(--list);
+}
+
+.view :global(.diff-action) {
+  align-items: center;
+  background-color: var(--primary-fill);
+  border: 0;
+  border-radius: 4px;
+  color: var(--on-fill);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: var(--text-body1-size);
+  font-weight: 700;
+  height: 16px;
+  line-height: 16px;
+  opacity: 0;
+  padding: 0;
+  position: absolute;
+  right: 3px;
+  text-align: center;
+  top: 2px;
+  width: 20px;
+}
+
+/* The visible mark stays small to fit the 20px row; the hit area around it is 26×24px. */
+.view :global(.diff-action)::before {
+  content: "";
+  inset: -4px -3px;
+  position: absolute;
+}
+
+.view :global(.diff-action:hover) {
+  background-color: var(--primary-fill-hover);
+}
+
+.view :global(.diff-action:focus-visible) {
+  opacity: 1;
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.view :global(mark) {
+  background-color: var(--diff-search-match-background);
+  color: var(--diff-search-match-text);
+}
+
+/* The row of omitted lines (DiffGap.tsx). */
+.view :global(.diff-gap) {
+  align-items: center;
+  background-color: var(--quiet-band);
+  color: var(--ink-muted);
+  column-gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  line-height: 24px;
+  padding: 0 12px;
+}
+
+.view :global(.diff-gap-toggle) {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--primary);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  gap: 4px;
+  /* edge-exempt: the link's padding is only its hit area, so its text lines up with the text beside it. */
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.view :global(.diff-gap-toggle:hover) {
+  text-decoration: underline;
+}
+
+.view :global(.diff-gap-toggle:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.view :global(.diff-gap-error) {
+  color: var(--error);
+}
+
+/* A piece off screen skips its layout and paint; one with threads never does, so their editors and menus are not clipped. */
+.view :global(.diff-chunk:not([data-threads]):not([data-empty])) {
+  content-visibility: auto;
+}
+
+/* Colours for highlight.js token classes. */
+.syntax :global(:is(.hljs-keyword, .hljs-doctag, .hljs-template-tag, .hljs-selector-tag)) {
+  color: var(--syntax-keyword);
+}
+
+.syntax :global(:is(.hljs-string, .hljs-regexp, .hljs-char)) {
+  color: var(--syntax-string);
+}
+
+.syntax :global(:is(.hljs-comment, .hljs-quote)) {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+
+.syntax :global(:is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet, .hljs-meta, .hljs-link)) {
+  color: var(--syntax-number);
+}
+
+.syntax :global(:is(.hljs-title, .hljs-section)) {
+  color: var(--syntax-title);
+}
+
+.syntax :global(:is(.hljs-type, .hljs-built_in)) {
+  color: var(--syntax-type);
+}
+
+.syntax :global(:is(.hljs-attr, .hljs-attribute, .hljs-property, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id)) {
+  color: var(--syntax-attribute);
+}
+
+.syntax :global(:is(.hljs-name, .hljs-tag, .hljs-selector-pseudo)) {
+  color: var(--syntax-tag);
+}
+
+.syntax :global(:is(.hljs-variable, .hljs-template-variable)) {
+  color: var(--syntax-variable);
+}
+
+/* Added and removed lines (LineCounts); the numbers are drawn from data-count. */
+.counts {
+  flex-shrink: 0;
+  font-family: var(--font-code);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  letter-spacing: var(--text-caption-spacing);
+  line-height: var(--text-caption-line);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.counts > [data-count]::before {
+  content: attr(data-count);
+}
+
+.added {
+  color: var(--success);
+}
+
+.removed {
+  color: var(--error);
+}

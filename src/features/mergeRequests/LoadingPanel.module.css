@@ -1,0 +1,48 @@
+/* The placeholders of LoadingPanel.tsx while threads or diffs are read from GitLab. */
+.skeleton {
+  padding: 8px 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.diffCard {
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.diffHeader {
+  padding: 8px 12px;
+}
+
+.diffLines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+/* A grey bar standing in for a line of text; its width and height come from the caller. */
+.bar {
+  background-color: var(--hover);
+  border-radius: 4px;
+}
+
+.avatar {
+  background-color: var(--hover);
+  border-radius: 50%;
+  flex-shrink: 0;
+  height: 24px;
+  width: 24px;
+}

@@ -7,25 +7,21 @@ import FolderOpenOutlinedIcon from '../ui/icons/FolderOpenOutlined'
 import HistoryOutlinedIcon from '../ui/icons/HistoryOutlined'
 import SearchOutlinedIcon from '../ui/icons/SearchOutlined'
 import TextSnippetOutlinedIcon from '../ui/icons/TextSnippetOutlined'
-import Avatar from '@mui/material/Avatar'
 import { Alert } from '../ui/Alert'
-import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
 import place from '../ui/place.module.css'
-import Card from '@mui/material/Card'
 import { navItem } from '../ui/navItem'
 import { Pressable } from '../ui/Pressable'
-import overview from './OverviewPage.module.css'
-import CardContent from '@mui/material/CardContent'
 import { Tag } from '../ui/Tag'
 import { IconButton } from '../ui/IconButton'
-import InputAdornment from '@mui/material/InputAdornment'
+import { text } from './text'
+import surfaces from './surfaces.module.css'
 import styles from './MockApp.module.css'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
+import overview from './OverviewPage.module.css'
+import { panelFrame } from '../ui/lines'
 import { Tab, Tabs } from '../ui/Tabs'
-import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
+import { Field } from '../ui/Field'
+import { Input } from '../ui/Input'
 import { useMemo, useState } from 'react'
 
 import { MockSidebar, type MockSection } from '../components/mock/MockSidebar'
@@ -386,15 +382,15 @@ export function MockApp({ mode, onModeChange, onBackToFoundation }: MockAppProps
   }
 
   return (
-    <Box sx={{ bgcolor: 'background.default', display: 'flex', height: '100vh', minHeight: 640, minWidth: 960, overflow: 'hidden' }}>
+    <div className={styles.app}>
       <MockSidebar collapsed={sidebarCollapsed} mode={mode} onBackToFoundation={onBackToFoundation} onModeChange={onModeChange} onSectionChange={handleSectionChange} onToggleCollapsed={() => setSidebarCollapsed((current) => !current)} section={section} />
-      <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0 }}>
-        <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, minWidth: 0 }}>
+      <div className={styles.column}>
+        <div className={`${styles.column} ${styles.fill}`}>
           {section === 'review' ? (
-          <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, minWidth: 0 }}>
+          <div className={`${styles.column} ${styles.fill}`}>
             {selectedProjectId ? <ProjectScopeBar onBack={() => returnToProject(selectedProjectId)} project={mockProjects.find((candidate) => candidate.id === selectedProjectId)} /> : null}
-            <Box sx={{ display: 'flex', flex: 1, minHeight: 0, minWidth: 0 }}>
-            <Box sx={{ display: 'flex', flex: '0 0 auto', flexDirection: 'column', minHeight: 0, minWidth: 0, width: selectedProjectId ? 314 : undefined, '& > [aria-label="Merge request一覧"]': { flex: 1, minHeight: 0 }, '@media (max-width: 1100px)': { display: pane === 'list' ? 'flex' : 'none', flex: 1, width: '100%' } }}>
+            <div className={styles.split}>
+            <div className={`${styles.listColumn} ${selectedProjectId ? styles.scoped : ''} ${pane === 'list' ? '' : styles.narrowHidden}`}>
               <MockMrList
                 allMergeRequests={selectedProjectId ? effectiveMergeRequests.filter((mergeRequest) => mergeRequest.projectId === selectedProjectId) : effectiveMergeRequests}
                 filter={listFilter}
@@ -405,8 +401,8 @@ export function MockApp({ mode, onModeChange, onBackToFoundation }: MockAppProps
                 query={listQuery}
                 selectedId={selectedId}
               />
-            </Box>
-            <Box sx={{ display: 'flex', flex: 1, minHeight: 0, minWidth: 0, '@media (max-width: 1100px)': { display: pane === 'detail' ? 'flex' : 'none', width: '100%' } }}>
+            </div>
+            <div className={`${styles.detailColumn} ${pane === 'detail' ? '' : styles.narrowHidden}`}>
               <MockReviewPane
                 key={selectedMr.id}
                 activeTab={activeTab}
@@ -436,10 +432,10 @@ export function MockApp({ mode, onModeChange, onBackToFoundation }: MockAppProps
                 resolvedIds={resolvedIds}
                 selectedFile={selectedFile}
               />
-              {notice ? <Box sx={{ bottom: 36, boxShadow: 2, left: '50%', position: 'absolute', transform: 'translateX(-50%)', zIndex: 4 }}><Alert banner onClose={() => setNotice(undefined)} tone="info" onClick={() => setNotice(undefined)}>{notice}</Alert></Box> : null}
-            </Box>
-            </Box>
-          </Box>
+              {notice ? <div className={styles.notice}><Alert banner onClose={() => setNotice(undefined)} tone="info" onClick={() => setNotice(undefined)}>{notice}</Alert></div> : null}
+            </div>
+            </div>
+          </div>
           ) : null}
           {section === 'projects' && projectPage ? (
           <MockProjectPage
@@ -458,85 +454,88 @@ export function MockApp({ mode, onModeChange, onBackToFoundation }: MockAppProps
           {section === 'projects' && !projectPage ? <ProjectsView favoriteOverrides={favoriteOverrides} onOpenProject={openProject} onToggleFavorite={toggleFavorite} projectQuery={projectQuery} setProjectQuery={setProjectQuery} /> : null}
           {section === 'search' ? <HistoricalSearchView historicalFilter={historicalFilter} historicalQuery={historicalQuery} onFilterChange={setHistoricalFilter} onOpenMr={openMrFromSearch} onQueryChange={setHistoricalQuery} results={historicalResults} /> : null}
           {section === 'catalog' ? <MockCatalogView onBackToReview={() => handleSectionChange('review')} /> : null}
-        </Box>
-        <Box
-          aria-label="接続ステータス"
-          component="footer"
-          sx={{ alignItems: 'center', borderTop: 1, borderColor: 'divider', display: 'flex', flexShrink: 0, height: 24, minHeight: 24, px: 1.5 }}
-        >
-          <Typography color="textSecondary" noWrap sx={{ fontSize: 'caption.fontSize', lineHeight: 1 }}>UIモック · サンプルデータ / 未接続</Typography>
-        </Box>
-      </Box>
-    </Box>
+        </div>
+        <footer aria-label="接続ステータス" className={styles.footer}>
+          <p className={`${text('body1', 'muted', 'truncate')} ${styles.footerText}`}>UIモック · サンプルデータ / 未接続</p>
+        </footer>
+      </div>
+    </div>
+  )
+}
+
+/** A view's heading: the eyebrow, the heading and the lead, in the mock screens' own type. */
+function ViewHeading({ eyebrow, lead, title }: { eyebrow: string; lead: string; title: string }) {
+  return (
+    <div>
+      <p className={`${text('body1', 'primary')} ${styles.eyebrow}`}>{eyebrow}</p>
+      <h1 className={`${text('body1')} ${styles.title}`}>{title}</h1>
+      <p className={`${text('body1', 'muted')} ${styles.small13} ${styles.below4}`}>{lead}</p>
+    </div>
   )
 }
 
 function ProjectScopeBar({ onBack, project }: { onBack: () => void; project?: (typeof mockProjects)[number] }) {
   if (!project) return null
   return (
-    <Box sx={{ alignItems: 'center', bgcolor: 'background.default', borderBottom: 1, borderColor: 'divider', display: 'flex', flexShrink: 0, minHeight: 40, minWidth: 0, px: 1 }}>
+    <div className={styles.scopeBar}>
       <Button aria-label={`${project.name} に戻る`} className={place.noShrink} compact icon={<ArrowBackRoundedIcon />} onClick={onBack}>
         {project.name} に戻る
       </Button>
-      <Typography color="textSecondary" noWrap sx={{ fontSize: 'caption.fontSize', ml: 0.75, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+      <p className={`${text('body1', 'muted', 'truncate')} ${styles.small12} ${styles.scopePath}`}>
         · {project.path}
-      </Typography>
-    </Box>
+      </p>
+    </div>
   )
 }
 
 function ProjectsView({ favoriteOverrides, onOpenProject, onToggleFavorite, projectQuery, setProjectQuery }: { favoriteOverrides: Record<string, boolean>; onOpenProject: (projectId: string) => void; onToggleFavorite: (projectId: string) => void; projectQuery: string; setProjectQuery: (query: string) => void }) {
   const projects = mockProjects.filter((project) => `${project.name} ${project.path} ${project.description}`.toLocaleLowerCase('ja-JP').includes(projectQuery.toLocaleLowerCase('ja-JP')))
   return (
-    <Box component="main" sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: { xs: 2, md: 3.5 } }}>
-      <Stack spacing={2.25} sx={{ maxWidth: 1080, mx: 'auto' }}>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ alignItems: { md: 'end' }, justifyContent: 'space-between' }}>
-          <Box>
-            <Typography color="primary" sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Projects</Typography>
-            <Typography component="h1" sx={{ fontSize: 24, fontWeight: 'fontWeightBold', letterSpacing: '-0.03em', mt: 0.5 }}>プロジェクトを選ぶ</Typography>
-            <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize', mt: 0.5 }}>お気に入りと最近の活動から、レビュー対象を切り替えます。</Typography>
-          </Box>
-          <TextField onChange={(event) => setProjectQuery(event.target.value)} placeholder="プロジェクトを検索" value={projectQuery} slotProps={{ htmlInput: { 'aria-label': 'プロジェクトを検索' }, input: { startAdornment: <InputAdornment position="start"><SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 18 }} /></InputAdornment> } }} sx={{ minWidth: 280, '& .MuiInputBase-root': { fontSize: 'body2.fontSize' } }} />
-        </Stack>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+    <main className={styles.view}>
+      <div className={`${styles.viewColumn} ${styles.projects}`}>
+        <div className={styles.viewHeader}>
+          <ViewHeading eyebrow="Projects" lead="お気に入りと最近の活動から、レビュー対象を切り替えます。" title="プロジェクトを選ぶ" />
+          <Input onChange={(event) => setProjectQuery(event.target.value)} placeholder="プロジェクトを検索" value={projectQuery} aria-label="プロジェクトを検索" leading={<SearchOutlinedIcon className={styles.searchIcon18} />} />
+        </div>
+        <div className={styles.row8}>
           <Tag label={`${projects.length} projects`} />
-          <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>保存済みの表示例 · 実通信なし</Typography>
-        </Stack>
-        <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))', xs: '1fr' } }}>
+          <p className={`${text('body1', 'muted')} ${styles.small12}`}>保存済みの表示例 · 実通信なし</p>
+        </div>
+        <div className={styles.cards}>
           {projects.map((project) => {
             const favorite = favoriteOverrides[project.id] ?? project.favorite
             const openMrCount = mockMergeRequests.filter((mergeRequest) => mergeRequest.projectId === project.id && mergeRequest.state === 'open').length
             return (
-              <Card component="article" key={project.id} sx={{ position: 'relative' }} variant="outlined">
+              <article className={`${surfaces.card} ${panelFrame()}`} key={project.id}>
                 <Pressable className={overview.open} onClick={() => onOpenProject(project.id)}>
-                  <CardContent sx={{ p: 2 }}>
-                    <Stack spacing={1.3}>
-                      <Stack direction="row" sx={{ alignItems: 'start' }}>
-                        <Avatar sx={{ bgcolor: 'action.selected', color: 'primary.main', fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold', height: 34, width: 34 }}>{project.name.slice(0, 1)}</Avatar>
-                        <Box sx={{ flex: 1, minWidth: 0, ml: 1.25 }}>
-                          <Typography sx={{ fontSize: 14, fontWeight: 'fontWeightBold' }}>{project.name}</Typography>
-                          <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.25 }}>{project.path}</Typography>
-                        </Box>
-                      </Stack>
-                      <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize', lineHeight: 1.65 }}>{project.description}</Typography>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                  <div className={surfaces.content}>
+                    <div className={styles.projectBody}>
+                      <div className={styles.projectTop}>
+                        <div className={styles.avatar}>{project.name.slice(0, 1)}</div>
+                        <div className={styles.projectName}>
+                          <p className={`${text('body1')} ${styles.name}`}>{project.name}</p>
+                          <p className={`${text('body1', 'muted')} ${styles.small12} ${styles.below2}`}>{project.path}</p>
+                        </div>
+                      </div>
+                      <p className={`${text('body1', 'muted')} ${styles.small13} ${styles.description}`}>{project.description}</p>
+                      <div className={styles.row8}>
                         <Tag label={`${openMrCount}件のオープンMR`} tone="primary" />
-                        <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>{project.activity}</Typography>
-                        <Box sx={{ flex: 1 }} />
-                        <Typography color="primary" sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' }}>プロジェクトを開く →</Typography>
-                      </Stack>
-                    </Stack>
-                  </CardContent>
+                        <p className={`${text('body1', 'disabled')} ${styles.small12}`}>{project.activity}</p>
+                        <div className={styles.spacer} />
+                        <p className={`${text('body1', 'primary')} ${styles.small12} ${styles.bold}`}>プロジェクトを開く →</p>
+                      </div>
+                    </div>
+                  </div>
                 </Pressable>
-                <Box sx={{ position: 'absolute', right: 9, top: 9, zIndex: 1 }}><IconButton label={favorite ? `${project.name}をお気に入りから外す` : `${project.name}をお気に入りに追加`} onClick={() => onToggleFavorite(project.id)} tooltip={favorite ? 'お気に入りを外す' : 'お気に入りに追加'}>
-                    {favorite ? <FavoriteOutlinedIcon color="warning" sx={{ fontSize: 18 }} /> : <FavoriteBorderOutlinedIcon sx={{ fontSize: 18 }} />}
-                  </IconButton></Box>
-              </Card>
+                <div className={styles.favorite}><IconButton label={favorite ? `${project.name}をお気に入りから外す` : `${project.name}をお気に入りに追加`} onClick={() => onToggleFavorite(project.id)} tooltip={favorite ? 'お気に入りを外す' : 'お気に入りに追加'}>
+                    {favorite ? <FavoriteOutlinedIcon className={styles.icon18} color="warning" /> : <FavoriteBorderOutlinedIcon className={styles.icon18} />}
+                  </IconButton></div>
+              </article>
             )
           })}
-        </Box>
-      </Stack>
-    </Box>
+        </div>
+      </div>
+    </main>
   )
 }
 
@@ -548,86 +547,78 @@ function HistoricalSearchView({ historicalFilter, historicalQuery, onFilterChang
     { key: 'closed', label: 'Closed' },
   ]
   return (
-    <Box component="main" sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: { xs: 2, md: 3.5 } }}>
-      <Stack spacing={2} sx={{ maxWidth: 960, mx: 'auto' }}>
-        <Box>
-          <Typography color="primary" sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', letterSpacing: '0.08em', textTransform: 'uppercase' }}>History</Typography>
-          <Typography component="h1" sx={{ fontSize: 24, fontWeight: 'fontWeightBold', letterSpacing: '-0.03em', mt: 0.5 }}>過去のMRを検索</Typography>
-          <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize', mt: 0.5 }}>タイトルと説明だけを検索対象にした、読み返しやすい履歴ビューです。</Typography>
-        </Box>
-        <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.5 }}>
-          <Stack spacing={1.25}>
-            <TextField fullWidth onChange={(event) => onQueryChange(event.target.value)} placeholder="例: キャッシュ、接続、検索…" value={historicalQuery} slotProps={{ htmlInput: { 'aria-label': '過去のMRをタイトル・説明で検索' }, input: { startAdornment: <InputAdornment position="start"><SearchOutlinedIcon sx={{ color: 'text.secondary', fontSize: 19 }} /></InputAdornment> } }} />
-            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+    <main className={styles.view}>
+      <div className={`${styles.viewColumn} ${styles.history}`}>
+        <ViewHeading eyebrow="History" lead="タイトルと説明だけを検索対象にした、読み返しやすい履歴ビューです。" title="過去のMRを検索" />
+        <div className={`${surfaces.panel} ${panelFrame()} ${styles.pad12}`}>
+          <div className={styles.searchBox}>
+            <Input fill onChange={(event) => onQueryChange(event.target.value)} placeholder="例: キャッシュ、接続、検索…" value={historicalQuery} aria-label="過去のMRをタイトル・説明で検索" leading={<SearchOutlinedIcon className={styles.searchIcon19} />} />
+            <div className={styles.between}>
               <Tabs label="過去MRの状態" onValueChange={(value: HistoricalFilter) => onFilterChange(value)} value={historicalFilter}>
                 {tabs.map(({ key, label }) => <Tab key={key} label={label} value={key} />)}
               </Tabs>
-              <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{results.length}件 · 保存済みの表示例</Typography>
-            </Stack>
-          </Stack>
-        </Paper>
-        <Stack spacing={0.75}>
+              <p className={`${text('body1', 'muted')} ${styles.small12}`}>{results.length}件 · 保存済みの表示例</p>
+            </div>
+          </div>
+        </div>
+        <div className={styles.results}>
           {results.map((mergeRequest) => (
             <Pressable className={`${navItem} ${styles.result}`} key={mergeRequest.id} onClick={() => onOpenMr(mergeRequest.id)}>
-              <Box sx={{ flex: '1 1 auto', minWidth: 0, my: 0.75 }}>
-                <Typography component="span" sx={{ display: 'block' }} variant="body1"><Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>{mergeRequest.title}</Typography><Tag label={mergeRequest.state} /></Stack></Typography>
-                <Typography color="textSecondary" sx={{ display: 'block', fontSize: 'caption.fontSize', lineHeight: 1.6, mt: 0.35 }}>{mergeRequest.projectPath} · !{mergeRequest.iid} · {mergeRequest.description}</Typography>
-              </Box>
-              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', ml: 2, mt: 0.25 }}><TextSnippetOutlinedIcon sx={{ color: 'text.disabled', fontSize: 15 }} /><Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.files.length}</Typography><HistoryOutlinedIcon sx={{ color: 'text.disabled', fontSize: 15 }} /><Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{mergeRequest.updatedAt}</Typography></Stack>
+              <div className={styles.resultText}>
+                <span className={`${text('body1')} ${styles.block}`}><div className={styles.row8}><p className={`${text('body1')} ${styles.small13} ${styles.bold}`}>{mergeRequest.title}</p><Tag label={mergeRequest.state} /></div></span>
+                <p className={`${text('body1', 'muted')} ${styles.small12} ${styles.resultDescription}`}>{mergeRequest.projectPath} · !{mergeRequest.iid} · {mergeRequest.description}</p>
+              </div>
+              <div className={styles.resultCounts}><TextSnippetOutlinedIcon className={styles.countIcon} /><p className={`${text('body1', 'muted')} ${styles.small12}`}>{mergeRequest.files.length}</p><HistoryOutlinedIcon className={styles.countIcon} /><p className={`${text('body1', 'muted')} ${styles.small12}`}>{mergeRequest.updatedAt}</p></div>
             </Pressable>
           ))}
-          {results.length === 0 ? <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 4, textAlign: 'center' }}><FilterAltOutlinedIcon sx={{ color: 'text.disabled', fontSize: 26 }} /><Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold', mt: 1 }}>検索結果がありません</Typography><Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.5 }}>タイトル・説明・状態を変えて試してください。</Typography></Paper> : null}
-        </Stack>
-      </Stack>
-    </Box>
+          {results.length === 0 ? <div className={`${surfaces.panel} ${panelFrame()} ${styles.noResults}`}><FilterAltOutlinedIcon className={styles.emptyIcon26} /><p className={`${text('body1')} ${styles.small13} ${styles.bold} ${styles.below8}`}>検索結果がありません</p><p className={`${text('body1', 'muted')} ${styles.small12} ${styles.below4}`}>タイトル・説明・状態を変えて試してください。</p></div> : null}
+        </div>
+      </div>
+    </main>
   )
 }
 
 function MockCatalogView({ onBackToReview }: { onBackToReview: () => void }) {
   return (
-    <Box component="main" sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: { xs: 2, md: 3.5 } }}>
-      <Stack spacing={2.25} sx={{ maxWidth: 1040, mx: 'auto' }}>
-        <Stack direction="row" sx={{ alignItems: 'end', justifyContent: 'space-between' }}>
-          <Box>
-            <Typography color="primary" sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Reference</Typography>
-            <Typography component="h1" sx={{ fontSize: 24, fontWeight: 'fontWeightBold', letterSpacing: '-0.03em', mt: 0.5 }}>レビューUIカタログ</Typography>
-            <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize', mt: 0.5 }}>モックで使う状態と密度を揃えるための、共有パターンの確認画面です。</Typography>
-          </Box>
+    <main className={styles.view}>
+      <div className={`${styles.viewColumn} ${styles.catalog}`}>
+        <div className={styles.catalogHeader}>
+          <ViewHeading eyebrow="Reference" lead="モックで使う状態と密度を揃えるための、共有パターンの確認画面です。" title="レビューUIカタログ" />
           <Button onClick={onBackToReview} kind="secondary" compact icon={<ArrowBackRoundedIcon />}>レビューに戻る</Button>
-        </Stack>
-        <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))', xs: '1fr' } }}>
-          <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>
-            <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>状態ラベル</Typography>
-            <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.35 }}>一覧と詳細で同じ意味を使います。</Typography>
-            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 1.25 }}>
+        </div>
+        <div className={styles.cards}>
+          <div className={`${surfaces.panel} ${panelFrame()} ${styles.pad14}`}>
+            <p className={`${text('body1')} ${styles.small13} ${styles.bold}`}>状態ラベル</p>
+            <p className={`${text('body1', 'muted')} ${styles.small12} ${styles.below3}`}>一覧と詳細で同じ意味を使います。</p>
+            <div className={styles.tags}>
               <Tag tone="warning" label="要レビュー" /><Tag tone="error" label="要修正" /><Tag tone="success" label="承認済み" /><Tag tone="info" label="Merged" />
-            </Stack>
-          </Paper>
-          <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>
-            <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>フィードバック</Typography>
-            <Stack spacing={0.8} sx={{ mt: 1.25 }}>
+            </div>
+          </div>
+          <div className={`${surfaces.panel} ${panelFrame()} ${styles.pad14}`}>
+            <p className={`${text('body1')} ${styles.small13} ${styles.bold}`}>フィードバック</p>
+            <div className={styles.samples}>
               <Alert tone="info">保存済みの表示例を先に表示しています。</Alert>
               <Alert tone="success">シミュレーション操作が完了しました。</Alert>
-            </Stack>
-          </Paper>
-          <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>
-            <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>入力の状態</Typography>
-            <Stack spacing={0.8} sx={{ mt: 1.25 }}>
-              <TextField disabled label="未接続" placeholder="GitLab接続後に利用" size="small" />
+            </div>
+          </div>
+          <div className={`${surfaces.panel} ${panelFrame()} ${styles.pad14}`}>
+            <p className={`${text('body1')} ${styles.small13} ${styles.bold}`}>入力の状態</p>
+            <div className={styles.samples}>
+              <Field label="未接続"><Input disabled placeholder="GitLab接続後に利用" /></Field>
               <Button disabled icon={<AddOutlinedIcon />} kind="primary">コメントを投稿</Button>
-            </Stack>
-          </Paper>
-          <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 1.75 }}>
-            <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold' }}>空状態</Typography>
-            <Stack sx={{ alignItems: 'center', bgcolor: 'action.hover', borderRadius: 1, mt: 1.25, p: 2, textAlign: 'center' }}>
-              <FolderOpenOutlinedIcon sx={{ color: 'text.disabled', fontSize: 25 }} />
-              <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 'fontWeightBold', mt: 0.5 }}>表示する議論がありません</Typography>
-              <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.35 }}>最初のコメントを下書きできます。</Typography>
-            </Stack>
-          </Paper>
-        </Box>
+            </div>
+          </div>
+          <div className={`${surfaces.panel} ${panelFrame()} ${styles.pad14}`}>
+            <p className={`${text('body1')} ${styles.small13} ${styles.bold}`}>空状態</p>
+            <div className={styles.empty}>
+              <FolderOpenOutlinedIcon className={styles.emptyIcon25} />
+              <p className={`${text('body1')} ${styles.small13} ${styles.bold} ${styles.below4}`}>表示する議論がありません</p>
+              <p className={`${text('body1', 'muted')} ${styles.small12} ${styles.below3}`}>最初のコメントを下書きできます。</p>
+            </div>
+          </div>
+        </div>
         <MockPatternCatalog />
-      </Stack>
-    </Box>
+      </div>
+    </main>
   )
 }

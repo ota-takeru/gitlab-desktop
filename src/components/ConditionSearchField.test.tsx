@@ -1,27 +1,23 @@
-import { ThemeProvider } from '@mui/material/styles'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../theme'
 import { ConditionSearchField, type ConditionTag } from './ConditionSearchField'
 
 function Field({ menu, tags }: { menu?: boolean; tags?: ConditionTag[] }) {
   const inputRef = useRef<HTMLInputElement>(null)
-  return <ThemeProvider theme={createAppTheme('light')}>
-    <ConditionSearchField
-      appliedLabel="applied"
-      inputRef={inputRef}
-      label="search"
-      menu={menu ? { id: 'options', label: 'conditions', onChoose, options: [{ kind: 'author', label: 'Author' }], title: 'Add' } : undefined}
-      onChange={onChange}
-      placeholder="search"
-      submitLabel="submit"
-      submitTooltip="Enter"
-      tags={tags}
-      value=""
-    />
-  </ThemeProvider>
+  return <ConditionSearchField
+    appliedLabel="applied"
+    inputRef={inputRef}
+    label="search"
+    menu={menu ? { id: 'options', label: 'conditions', onChoose, options: [{ kind: 'author', label: 'Author' }], title: 'Add' } : undefined}
+    onChange={onChange}
+    placeholder="search"
+    submitLabel="submit"
+    submitTooltip="Enter"
+    tags={tags}
+    value=""
+  />
 }
 
 const onChange = vi.fn()

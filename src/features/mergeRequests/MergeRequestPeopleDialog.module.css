@@ -1,0 +1,14 @@
+/* The dialog that changes the assignees or reviewers (MergeRequestPeopleDialog.tsx). */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* A person in the list: the name over the username. */
+.person {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}

@@ -9,3 +9,10 @@
   padding: 4px;
   width: 200px;
 }
+
+/* The fields and buttons of an editor, one under another. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

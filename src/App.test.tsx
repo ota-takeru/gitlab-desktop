@@ -1,12 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ThemeProvider } from '@mui/material/styles'
 import DevelopmentApp from './pages/DevelopmentApp'
-import { createAppTheme } from './theme'
 
 function App() {
-  return <ThemeProvider theme={createAppTheme('dark')}><DevelopmentApp mode="dark" onModeChange={() => undefined} route="foundation" /></ThemeProvider>
+  return <DevelopmentApp mode="dark" onModeChange={() => undefined} route="foundation" />
 }
 
 const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }))

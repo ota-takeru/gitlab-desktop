@@ -471,6 +471,7 @@
         "s1-checks-off-mui",
         "s0-combobox"
       ],
+      "codemod": "scripts/migration/codemods/text-field.mjs",
       "metrics": {
         "import:@mui/material/TextField@!src/ui": 0,
         "import:@mui/material/InputBase@!src/ui": 0,
@@ -480,6 +481,7 @@
         "import:@mui/material/MenuItem@!src/ui": 0
       },
       "evidence": "Written on the branch before the merge: the codemod list of rewritten and hand-rewritten places reviewed, the catalog sections added and their images looked at, tests no longer selecting MUI DOM or classes, and no existing screenshot changed (D5)",
+      "done": "2026-12-11, PR #89: every call site of TextField, InputBase, InputAdornment, Select and Autocomplete outside src/ui uses src/ui's Field, Input, TextArea, Select/SelectItem and Combobox, which still wrap MUI (D4 step 1). The codemod scripts/migration/codemods/text-field.mjs rewrote 31 places; ConditionSearchField, ClientApp's language select, the UiCatalogPage search and people picker, the DiffViewer search with a conditional trailing button, LineHistoryView's range fields, MarkdownEditor's bare text area, the Autocompletes of MergeRequestActions, MergeRequestPeopleDialog and SearchPickers, the PillSelect users and BranchSelect were rewritten by hand. Both lists are in the commit message of 140a666 and were read. In the dev-only mock screens the sx that reached into .MuiInputBase-root was dropped; they are not in the installer or the screenshots, so D5 allows it. className on the rewritten fields only places them or sets a width (own CSS Modules and place.module.css). Props added to the target API, with reasons (docs/base-ui-target-api.md): fill on Input and TextArea, an exception to s0-confirm (a) as 23 call sites in 18 files took the full width; Input's value, tags (ConditionSearchField's condition tags inside the field), onChange beside onValueChange; TextArea's appearance=\"bare\" for MarkdownEditor and its onBlur (bare only); Select's label as the aria-label outside a Field; SelectItem's mono instead of a mono on Select, because the browser showed BranchSelect's shown value in the body font and only the list items were monospace; Combobox's renderChip, placeholder and autoFocus. ConditionSearchField's menu anchor and click moved to a wrapping div, as Input takes no slotProps. The size=\"dense\" module augmentations moved from src/theme.ts to src/ui/Input.tsx, so no MUI field module is named outside src/ui. src/components/PillSelect.tsx was removed; Select's appearance=\"pill\" replaces it. MergeRequestList.test.tsx no longer climbs parentElement from the input to MUI's root; it finds the observed form by contains(). No other test selected MUI's DOM or classes of these components. Catalog sections fields and selects added; their 8 images were looked at in both themes and sizes (32 and 28 px heights, label, description, error, date, search with leading and trailing, bare text area, pill, Combobox single and multiple with chips, disabled). No existing screenshot changed: in ui:rebaseline runs 48722469341, 48724785335, 48726470706 and 48728018029 every other image differed by at most 2 pixels above the threshold (client-settings, sidebar), and those were not taken. Outside the step, tests/visual/catalog.visual.ts was made to wait longer for the first catalog section (30 s in 5b84e86, agreed with the coordinating session), because on a cold dev server the light-960x640 catalog test failed in every run of this branch; s2-overlays-calls set 20 s on main for the same reason, and the merge keeps main's 20 s. The fields and selects screenshots were rebuilt on the CI runner once more (run 48745194415): after #94 the breadcrumbs section is 117.5px tall, so both sections sit at .5px offsets and their images are 1px taller. Outside the step, DiscussionList now holds the comment a discussion opens at in a short discussion too (agreed with the coordinating session): after #94 was taken in, the 960x640 \"client MR list and detail\" catalog test failed now and then on CI (runs 48744022730, 48746822491, 48750454057 attempt 2, 48757402557) with the opened thread left 20px under the tab strip. Recording the anchor on CI (diag PR #99) showed why: after the opening position was set, nothing was kept still until the first scroll event was handled, 40 to 120 ms later, and the thread above shrinking by 20px in that time went unnoticed; the opening comment was held only when threads were left to mount later.",
       "screens": true
     },
     {
@@ -497,13 +499,27 @@
         "import:@mui/material/Autocomplete": 0,
         "import:@mui/material/MenuItem": 0
       },
-      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI; the search field built from Menu and Input (or React Aria), the choice for the five Autocompletes with its reason, and src/ui/prototype removed",
-      "screens": true
+      "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, the ui:rebaseline commit, and the tests changed for Base UI; the search field built from Menu and Input (or React Aria), the choice for the five Autocompletes with its reason",
+      "screens": true,
+      "done": "2026-12-11, PR #105: src/ui/Input, TextArea, Select and Combobox wrap Base UI's Field, Input, Select and Combobox, drawn by CSS Modules (Field, TextArea, Select, Combobox.module.css; the frame, label, line and helper text are shared through src/ui/FieldShell.tsx); no MUI TextField, InputBase, InputAdornment, Select, Autocomplete or MenuItem import remains, and the call sites kept their API. Their computed styles were compared before and after on a dev server (the catalog's fields, selects and search field in both themes, at rest, hovered, focused, filled, with an error and disabled): 32 px (dense 28 px), the notched line and its gap, the floating label's place and size, the helper text under the frame, the 2 px primary focus line, the error colour and the disabled look matched; the fields keep data-field. Kept: each label's for points at the control (the Select's button, the Combobox's input), so axe does not test a label against a disabled button (PR #98), and an aria-label given to a control stays its name; a Select opens on press, moves the focus to the chosen option, takes arrows, Enter and typeahead, and gives the focus back to its button; a Combobox filters its options (or leaves them to the server), opens as the user types, keeps its value on Escape while closed, clears its value when its text is emptied, removes the last chip with Backspace and reaches the chips with ArrowLeft; aria-expanded, aria-controls and aria-activedescendant come from Base UI. The five Autocompletes (the MR list's user, project and group picker, the label, milestone and people dialogs, and the catalog's sample) are on the Base UI Combobox rather than React Aria's useComboBox (s0-confirm (e)): it is the library the rest of src/ui uses, so no second headless library comes in for five fields, and the app's four sit in dialogs and popovers that already take the page from assistive technology, so hiding the page while the list is open changes little; the two visually hidden \"Dismiss\" buttons are accepted as s0-confirm (e) allowed. The search field is built from Base UI's Menu and this Input (ConditionSearchField, with Input's tags), unchanged here. src/ui/prototype is not removed: removing it needs src/pages/UiCatalogPage.tsx, which this step was not to change while s3-pages rewrote src/pages, so the plan gained s3-prototype for it, and the design guard, docs/ui-design.md and docs/base-ui-migration.md now name that step. Differences D5 allows, details that came only from MUI: the select arrow and the input adornments are --ink-muted in the light theme and --ink in the dark one instead of MUI's action colour; pressing a Select's label opens it, as a native label of a button; a Select draws its list a frame after the press and, as a modal popup marked data-modal-overlay, takes a mouse click on an option only when the press began on it; the Combobox's clear and open buttons are named from the app's messages (クリア) instead of MUI's English \"Clear\". The theme lost the MuiTextField, MuiFormControl, MuiInputBase, MuiOutlinedInput, MuiInputLabel, MuiSelect, MuiAutocomplete, MuiMenu, MuiMenuItem and MuiPopover overrides; theme.test lost its outlined-input border check with them (the token's contrast stays in tokens.test). ui:rebaseline on 372d276 (run 48800941038, commit 8e0090e): only selects-dark keeps its rebuilt version, as the select labels are drawn with grayscale instead of subpixel antialiasing in the same colours and places (26 pixels above the threshold 40); the other images differed by no pixel above it, by 2 at most (sidebar, toggles light), or by the language select's width (client-settings, 155 pixels), which was a bug, fixed in c7b5d7d (the field root's min-width: 0 moved into :where(), so the caller's className keeps the select's 240 px), so they all keep their earlier versions. Target API: no prop added; SelectGroupLabel not built, as its only call site, LocalChanges, was outside this step's files, and MenuGroupLabel still heads a group in the Select's list; Combobox's renderChip props also carry Base UI's Combobox.Chip props. Tests changed for Base UI: CodeBrowser, ClientApp and MergeRequestList wait for a Select's option and press it before clicking it; MergeRequestActions names the Combobox's clear button クリア."
+    },
+    {
+      "id": "s3-prototype",
+      "stage": "3",
+      "title": "Remove src/ui/prototype and its sample in the UI catalog's search field section",
+      "after": [
+        "s2-inputs-internals",
+        "s3-pages"
+      ],
+      "evidence": "Written on the branch before the merge: src/ui/prototype removed with the catalog's prototype sample and its s0-combobox colours in src/pages/UiCatalogPage.tsx, the design guard's and docs/ui-design.md's exceptions for it removed, and which screenshots changed (the search-field section) and why D5 allows it",
+      "screens": true,
+      "done": "2026-12-12, PR #108: src/ui/prototype (ConditionSearchCombobox, its CSS Module and its 20 tests) is removed, with the catalog's prototype sample in the search-field section of src/pages/UiCatalogPage.tsx and the s0-combobox effect that set --ink-pressed, --primary-focus, --primary-hover and --shadow on the document for it (nothing else reads them; alpha is no longer imported there). The design guard no longer exempts src/ui/prototype's type, and design-guard-css.test.mjs lost its test of the prototype's CSS Module; docs/ui-design.md lost the exception's sentence, and the s0-combobox record in docs/base-ui-migration.md now speaks of the prototype in the past. Screenshots: ui:rebaseline on 41bc7a5 (run 48820407285, commit 0602d0e) keeps only the four search-field images, which lost the sample's caption and field, so the section is 160 px high instead of 244, as it was before s0-combobox (against 86f872a's images: no pixel above the threshold 40 in light, 13 in dark, from the inputs' later steps). D5 allows it: the sample was a catalog-only comparison and no app rule is touched. The run failed on preview.visual.ts's project overview, which takes no baseline; the other rebuilt images differed by antialiasing only (selects light 126 pixels in the select label, sidebar 5, client-settings and toggles light 2 at most) and keep their earlier versions. Target API: no change. No change outside the step."
     },
     {
       "id": "s3-mock",
       "stage": "3",
       "title": "Convert src/components/mock",
+      "codemod": "scripts/migration/codemods/layout.mjs",
       "after": [
         "s2-actions-calls-chip",
         "s2-actions-calls-toggles",
@@ -523,6 +539,7 @@
         "pattern:muiClass@src/components/mock": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "done": "2026-12-11, PR #104: src/components/mock imports nothing from MUI and has no sx, slotProps or .Mui class. Box, Stack, Typography, Paper, Divider and Avatar are the elements MUI drew (Typography's variant tag), each with a class in the directory's CSS Modules; Paper outlined takes panelFrame(), Divider hairline('top'), the markdown body src/ui's markdownBody. Collapse became the mock's own MockCollapse (grid rows 0fr to 1fr in 160ms, hidden when shut, no transition under reduced motion), as src/ui has no collapse and the mock is development-only. MarkdownMermaid follows the theme through data-theme on the root instead of MUI's useTheme. The mock tests no longer wrap the screens in MUI's ThemeProvider; nothing they check depends on it. Codemod: scripts/migration/codemods/layout.mjs, written here for stage 3, rewrote 295 elements; sx depending on props or theme callbacks (MarkdownMermaid, MockCommitTimeline, MockDiffView, MockDiscussionList, MockMarkdown, MockMrList, MockPendingReview, MockReviewPane, MockSidebar) was done by hand. Looks: computed styles (box of every text, icon, button and rule, and their styles) were compared before and after in 15 mock states, both themes, at 1400 and 1000 wide. All positions are equal except (D5, development-only screens): the discussion header and the catalog header had align-items baseline, which the design guard takes no mark for, and now centre, so the resolved count tag sits 15px lower and the header text 1px higher, with everything below 1px higher; inline file paths' radius is 4px instead of 2px, the guard allowing only 0, 4px, 8px or 50%. Spacing and line heights kept from sx carry grid-exempt or row-exempt marks naming the development-only mock. Screenshots: ui:rebaseline (run 48799110736) changed no image beyond jitter (client-settings, toggles-light and sidebar, 1-2 pixels over threshold 40), so its commit was dropped; the mock is in no screenshot. Target API: nothing added to src/ui. Outside the step: none; the design guard's CSS type exemption for development screens came from s3-pages (#102). Local note: App.test.tsx 'opens the UI catalog' times out locally on this branch and on its base commit alike; CI passes it.",
       "screens": true
     },
     {
@@ -549,7 +566,8 @@
         "pattern:muiClass@src/components": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "screens": true
+      "screens": true,
+      "done": "2026-12-12, in two PRs: #110 (241746f) and #111 (Row and StateIcon, with the end of s3-merge-requests). src/components has no MUI import, sx or MUI class left. Box, Stack, Typography, Paper, Divider, Card and CardContent became plain elements with each file's CSS Module (the stage 3 codemod wrote the mechanical part, the rest by hand); style helpers come from src/ui (lines, rows, pane, markdownBody), and markdownBodySx.ts was deleted (MarkdownEditor was its only user). #111: Row and Bar are plain elements with Row.module.css instead of MUI's Stack, and their API no longer follows MUI: gap in px (2, 4, 8, 12, 16) replaces spacing (0.25 to 2 at 8px a step), as replaces component, useFlexGap went (the theme made every Stack use gap), and sx went; its rules are in :where(), so the caller's class wins as it did over the Stack styles emitted first (injectFirst). StateIcon is a span with StateIcon.module.css, its tones the colour tokens (secondary is --accent, as in the theme). Computed styles were compared on a dev server before and after: in #110 both themes at 1280 and 960; in #111 every element of 11 screens (projects, MR list, MR overview, discussion, changes, pipelines, settings, code, branches, a user, the catalog) in both themes at 1280, which matched except the nav header's justify-content flow-start to normal (both start-aligned) and the spinning catalog samples, whose boxes depend on the moment of the rotation. Differences D5 allows, details that came only from MUI: the MR state marker has align-items center (normal before; boxes unchanged, design guard rule); 2px gaps between items are column-gap (gap before; those rows never wrap); the nav divider's ::after inset is 0 on its zero-height hr (0 0 -1px before; the same pixel row). Outside the step: KeepAlive takes className instead of sx (its two callers in ClientApp pass classes; its inline screen states still win), and KeepAlive.test checks the fade-in class, as keyframe names are hashed in CSS Modules (#110); RelativeTime's color and variant props are narrowed to the values it draws (#110); the Row callers in ClientApp, UserView and ConnectionView (s3-features) that passed sx pass classes from their CSS Modules, as Row no longer takes sx (#111); every Row and Bar call site moved from spacing and component to gap and as (#111). components/edges.ts is no longer used by Row (ui/rows' edgeRow is), and stays for the design guard's reference until stage 4. Screenshots: ui:rebaseline after #110 changed no image (client-empty-dark differed once, CI noise, and was not kept); after #111 its CI comparison passed with the old baselines, and ui:rebaseline run 48841049408 differed only by 1 to 2 pixels above the threshold of 40 in client-settings, sidebar and toggles-light (render noise), so its commit was dropped. No target API prop was added; no src/ui file changed."
     },
     {
       "id": "s3-pages",
@@ -574,6 +592,7 @@
         "pattern:muiClass@src/pages": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
+      "done": "2026-12-11, branch migration/s3-pages: src/pages has no MUI import, sx, slotProps or .Mui class. Box, Stack, Typography, Card, CardContent, Paper, Divider and Avatar became plain elements with the pages' CSS Modules: text.module.css (the theme's Typography variants as MUI drew them), surfaces.module.css (cards, CardContent's 24px under the last child, panels, the divider; frames from src/ui/lines panelFrame) and one module per page. The computed styles and boxes of every element matched the MUI version in both themes at 1280 and 960 (all catalog sections, overview, module page, fixture note, mock screens); the catalog sections' local element screenshots were pixel-identical apart from the animated spinners. Screenshots: no image changed. CI's comparison passed on the first run, and ui:rebaseline run 48794867004 (commit 0886a25, not kept) rebuilt 85 PNGs that differed from the committed ones by at most 2 pixels over 40 levels (sidebar, client-settings, toggles-light; the rest none), so the commit was dropped. D5 differences: the overview's icon tile corner is 8px instead of 6px, as the CSS guard allows 4px, 8px or 50% and the development-only overview has no screenshot. Decisions: the text is plain elements with Typography's element (caption and overline stay spans, subtitle1 an h6), not text roles, as the step was given; UiCatalogPage takes mode from DevelopmentApp, and the label swatches and the prototype's four extra colours come from src/tokens.ts. Outside the step: scripts/design-guard.mjs skips the type rules for the development screens' CSS (typographyExempt), as it does for their sx, so the mock screens keep their own type. No prop was added to the target API.",
       "screens": true
     },
     {
@@ -599,7 +618,8 @@
         "pattern:muiClass@src/features/mergeRequests": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "screens": true
+      "screens": true,
+      "done": "2026-12-12, in five PRs: #103 (list and detail frame, ee5f6cb), #107 (discussion, 86659b1), #106 (diff frame, d6b30a2), #109 (diff content, 1254ba9) and #111 (the tests, with the rest of s3-components). src/features/mergeRequests has no MUI import, sx, slotProps or MUI class left. Each component has its own CSS Module; shared text styles are text.module.css (the sizes and weights Typography drew), lines, panes and fades come from src/ui (lines, pane, rows); diffBaseStyles, blameCellStyles, foldStyles, quietBand, syntaxStyles and changeMarkerStyles became the diffShared, blameLines, LineFold and ChangeMarker modules, and the diff rows keep their fixed global class names (diff-row and so on). useFadeAfterLoading returns a class. Each PR compared computed styles on a dev server before and after. Differences D5 allows, details that came only from MUI: the mention suggestions' shadow is --shadow-popover instead of elevation 4 (#107); in a thread the line between notes is the top line of the later note, the Blame popover's separators are hairlines, and the hr's overflow was fixed so the hairline is not drawn twice (#109). Found in #107: the line between the comments of a thread was never drawn (the flash style's '&::after': undefined overrode hairline's ::after); it was moved as it was, without a line, and the divided prop was dropped; drawing it is separate work. Screenshots: no image changed in any PR. ui:rebaseline ran after #103, #107, #106 and #109; each time the rebuilt images differed only below the threshold of 40, or by 2 pixels or less in sidebar, client-settings and toggles-light (render noise), so the commit was dropped. #111 changed no image either: its CI screenshot comparison passed with the old baselines, and ui:rebaseline run 48841049408 differed only by 1 to 2 pixels above the threshold in client-settings, sidebar and toggles-light, so its commit was dropped. #111: the 12 tests that wrapped the view in MUI's ThemeProvider (MergeRequestDetail, DiscussionList, DiffViewer and its rerender and review tests, DiffThreads, editMentions, fullFileReview, LocalChanges, omittedDiff, useDiscussionCode) render without it, as nothing they render reads the theme since s3-components; NotificationPanel.test checks that the failed CI icon is drawn in var(--error) where it compared with MUI's default error colour (createTheme). Outside the step: the Esc handling of the diff no longer looks for .MuiModal-root (#106); DiffViewer's LineCounts take style instead of sx, and DiscussionCode's figures are plain figures with the shared syntax class (#109). The fixture MR 101-37 (Markdown) never finishes loading in fixture mode, also on main. No target API prop was added."
     },
     {
       "id": "s3-projects",
@@ -624,7 +644,8 @@
         "pattern:muiClass@src/features/projects": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "screens": true
+      "screens": true,
+      "done": "2026-12-11, branch migration/s3-projects (PR #101): src/features/projects has no MUI import, sx, slotProps or MUI class left (19 imports and 74 sx removed by hand, no codemod). Box, Stack and Typography became plain elements (Typography keeps its element: p for body1/body2, span for caption, the given component otherwise) with the directory's CSS Modules: text.module.css copies the sizes and weights of the theme's body1, body2, subtitle1 and caption, and layout.module.css holds the screen column, the list reset, the pager and the row marks; the sx helpers became src/ui's hairline, panelFrame, paneResults and delayedReveal; Row and Bar take className, so edgeRow and the data-frameless rows keep their places. Before the push, the computed styles of every text element and line (font size, weight, family, line height, colour, padding, margin, position, rectangle) on the project list, shortcuts, the contributor, activity and topic editors, the overview wide and narrow, branches, a code folder and file, history, a commit and a person's projects matched the previous code in both themes, and local screenshots of those screens showed no pixel difference. The screenshot comparison passed with the old baselines; ui:rebaseline run 48787102577 changed no screen of this step (its only differences were 1 to 2 pixels in client-settings, sidebar and toggles-light, render noise), so its commit was not kept. Decisions: the row marks (icons) are sized by width and height instead of font-size, as the design guard takes no raw font-size in CSS and the icons draw at 1em square (this came after the local comparison, which had them at font-size 16px; the CI screenshots of the list, branches and a person's projects show the marks unchanged); CommitDetail.test.tsx no longer wraps the view in MUI's ThemeProvider, as the view reads nothing from the theme. No target API prop was added and no src/ui file changed."
     },
     {
       "id": "s3-features",
@@ -651,7 +672,8 @@
         "pattern:muiClass@src/features": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit",
-      "screens": true
+      "screens": true,
+      "done": "2026-12-12, branch migration/s3-features (PR #112): src/features has no MUI import, sx, slotProps or MUI class left. The last files were ClientApp, KeyboardShortcutsDialog, ConnectionView, WorkspaceSettings and UserView (16 imports and 51 sx removed by hand, no codemod). Box, Stack, Typography and Divider became plain elements with each file's CSS Module (new: KeyboardShortcutsDialog.module.css, WorkspaceSettings.module.css; ClientApp, ConnectionView and UserView extended their own). Typography keeps its element (p for body1/body2, span for caption and overline, the given component otherwise), and text takes the existing classes of src/features/mergeRequests/text.module.css; a weight of 600 is its bold class. The sx helpers became src/ui's hairline, firstLine and delayedReveal; Divider became an hr with hairline('top'); Stack spacing became gap, since the theme made every Stack use gap, so the child margins (the -4px and 8px around the workspace hints) applied and were kept; the md and sm breakpoints became media queries at 900px and 600px. ClientApp.test and GitLabUserAvatar.test no longer wrap in the MUI ThemeProvider, with their assertions unchanged. Computed styles of every element were compared on a dev server before and after, in both themes at 1280: projects, settings (also at 800 and 600 wide and with the navigation folded), the shortcuts dialog, a user (ready, loading, error), code, an MR, the MR placeholder (fixture loading), the disconnected settings (no fixture) and the catalog. All matched except the catalog's spinning icons, whose boxes depend on the moment of the rotation. The disconnected settings icon's 2px around it moved from the icon's margin to its span's padding (the CSS design guard allows 2px only as padding in a centred row); the boxes are the same. The navigation lying over the page (narrow window, expanded) was checked after the change: z-index 1200, shadow --shadow-popover (MUI's shadow 8), and the resize handle's hover colour --primary at 0.4. The screenshot comparison passed with the old baselines; ui:rebaseline run 48846471212 changed no screen of this step (its only differences over the threshold were 1 to 2 pixels in client-settings, sidebar and toggles-light, render noise), so its commit was not kept. No screenshot difference needed D5. No prop was added to the target API, and nothing outside src/features changed."
     },
     {
       "id": "s4-theme",
@@ -664,6 +686,7 @@
         "s2-lists-internals",
         "s2-navigation-internals",
         "s2-inputs-internals",
+        "s3-prototype",
         "s3-mock",
         "s3-components",
         "s3-pages",
@@ -682,7 +705,8 @@
         "pattern:sxType": 0
       },
       "evidence": "Written on the branch before the merge: which screenshots changed and why D5 allows it, and the ui:rebaseline commit, or that none changed",
-      "screens": true
+      "screens": true,
+      "done": "2026-12-12, branch migration/s4-theme (PR #113): src has no MUI or Emotion import, sx, MUI class or sx type left. App and main no longer wrap the app in ThemeProvider and StyledEngineProvider (there was no CssBaseline; src/ui/global.css already carries the page styles). App's loading notice is a div and p with App.module.css. src/ui/icons/createIcon builds the 24x24 SVG itself with src/ui/icon.module.css, all in :where() as MUI's styles lost every tie to the CSS Modules under injectFirst: 1em square, currentColor fill, 24px (20px small, inherit), the palette colours, the 100ms fill transition; it keeps fontSize, color, aria-hidden, focusable and the data-testid outside production. The render audit no longer imports @mui/material for library names. Removed src/theme.ts, src/theme.test.ts and the unused helpers components/hairline.ts, rows.ts, paneSx.ts and edges.ts (and tokens' typeStyle); importers read src/tokens. tokens.test keeps the font-order test and checks that every --text-*-line is whole grid steps; the tests that compared the token CSS with the MUI theme went with the theme. The row alignment rule comment moved to ui/rows.ts. Computed styles of every element (including fill, transition, user-select, width and height) were compared on a dev server before and after, 11 screens in both themes at 1280: no difference except the bounding boxes of the spinning icons in the catalog. Screenshots: none changed. ui:rebaseline (run 48851545240) changed only client-settings, sidebar and toggles-light by 1-2 pixels, so its commit was dropped. Outside the step: design guard drops the components/edges.ts exemption and its edge messages point at ui/rows (edges.ts was removed); comments that named the removed files were updated. No target API prop added."
     },
     {
       "id": "s4-build",
@@ -691,7 +715,8 @@
       "after": [
         "s4-theme"
       ],
-      "evidence": "The commit, and a search of the whole repository for @mui, @emotion, Emotion and Mui that finds only this migration's history: the mui chunk in vite.config.ts, the sx-based and MUI rules of scripts/design-guard.mjs with its theme.ts exception and messages, the comments in index.html and public/boot.css, and the mui group in .github/dependabot.yml"
+      "evidence": "The commit, and a search of the whole repository for @mui, @emotion, Emotion and Mui that finds only this migration's history: the mui chunk in vite.config.ts, the sx-based and MUI rules of scripts/design-guard.mjs with its theme.ts exception and messages, the comments in index.html and public/boot.css, and the mui group in .github/dependabot.yml",
+      "done": "2026-12-12, branch migration/s4-build: the build, the guard and the repository settings keep nothing for MUI or Emotion. vite.config.ts drops the mui chunk group (@mui, @emotion, @popperjs, react-transition-group; nothing in the app imported them, so the build has the same chunks). .github/dependabot.yml drops the mui group. scripts/design-guard.mjs drops every rule it read from object literals in .ts and .tsx, which were written for sx and the MUI theme: theme typography keys, borderRadius in theme units, spacing in 0.5 steps and the 0.25 row nudge, line heights, heights and vertical length strings, borders (hairline from components/hairline), negative side margins, icon fontSize, baseline and top alignment, row Stacks, alignItems on Row and Bar, flex boxes without alignment, and MuiButton/MuiIconButton size classes; with them went rowRuleFiles (components/rows.ts), the src/theme.ts and theme.test.ts token exception and the theme.ts grid branch, and the pass message names src/tokens.ts only. Kept: the CSS rules of scripts/design-guard-css.mjs, which check the same things in the CSS Modules (type, radii, spacing, line heights, heights, borders, negative side margins, icon sizes, row alignment) and are unchanged except that their header no longer compares them with the sx rules and their row messages point at ui/rows; raw colours in every file (tokens.ts, tokens.test.ts and ui/tokens.css exempt); untranslated text; direct network access; and the index.html inline <style>/<script> rule, whose reason is now the styles Mermaid, tiptap and KaTeX write at run time (s0-inline-styles). React style props in .ts and .tsx are no longer checked for the grid; they carry run-time values. index.html and public/boot.css comments name src/tokens.ts for the canvas colours and Mermaid, tiptap and KaTeX in place of Emotion. scripts/perf/run.mjs no longer imports @mui/material: scripts/perf/mui-components.json holds the 151 component names @mui/material 9.5.0 exported, the same list the audit left out of paths before, so render-audit paths stay comparable. scripts/perf/inpage.js found the sidebar MR tab by .MuiListItemButton-root, which matched nothing since the tabs left MUI; it now takes the labelled direct child of a nav list item (checked on the dev server's fixture: one match for !42). The search for @mui, @emotion, Emotion and Mui finds: package.json and package-lock.json (s4-deps), AGENTS.md, docs, and comments in src/lib/renderAudit.ts, src/ui/global.css and src/pages/surfaces.module.css (s4-docs), the migration's own tools (scripts/migration, scripts/icons-generate.mjs and its test), the comment in scripts/perf/run.mjs about mui-components.json, and 'Smileys & Emotion' in scripts/generate-emoji-data.mjs (an emoji category). No screen changes (no src change). No target API prop added."
     },
     {
       "id": "s4-deps",
@@ -716,7 +741,8 @@
         "s4-deps",
         "s0-inline-styles"
       ],
-      "evidence": "The reason in AGENTS.md (Mermaid inserts <style> while drawing); what else stopped needing it (TipTap with injectCSS: false, Base UI with CSPProvider disableStyleElements); csp and devCsp unchanged"
+      "evidence": "The reason in AGENTS.md (Mermaid inserts <style> while drawing); what else stopped needing it (TipTap with injectCSS: false, Base UI with CSPProvider disableStyleElements); csp and devCsp unchanged",
+      "done": "2026-12-12, branch migration/s4-csp-docs: AGENTS.md, \"Boundaries and security\", says style-src 'unsafe-inline' stays in csp and devCsp for Mermaid, which inserts a <style> and style attributes while drawing (a nonce or a hash cannot cover them; without it Mermaid measures its text without the theme's font), and that Emotion, which also needed it, went with MUI. TipTap's injectCSS: false and Base UI's CSPProvider disableStyleElements are not set in the code (src has no injectCSS or CSPProvider; tiptap still injects its <style>, and Base UI 1.9.0's Select still writes one), so AGENTS.md says that they can stop needing it but are not set to yet, and that KaTeX needs it only for \\fcolorbox and \\pmb. src-tauri/tauri.conf.json (csp, devCsp) is unchanged."
     },
     {
       "id": "s4-docs",
@@ -725,7 +751,8 @@
       "after": [
         "s4-deps"
       ],
-      "evidence": "The commit, and a search for MUI and Emotion in AGENTS.md, README.md, README.ja.md, docs and src that finds only this migration's history"
+      "evidence": "The commit, and a search for MUI and Emotion in AGENTS.md, README.md, README.ja.md, docs and src that finds only this migration's history",
+      "done": "2026-12-12, branch migration/s4-csp-docs, commit \"Remove the MUI wording from the documents and comments (s4-docs)\": AGENTS.md, README.md, README.ja.md, docs/ui-design.md, architecture.md, i18n.md, performance.md (the render audit's paragraphs only), base-ui-target-api.md and base-ui-migration.md no longer describe MUI, Emotion, sx or src/theme.ts as the current state; the pointers to removed sx helpers (components/hairline, rows, edges, markdownBodySx) now name src/ui/lines.ts, rows.ts and markdownBody.ts. In src, the comments that described MUI as present were rewritten (tokens.ts, eventTargets.ts, MenuGroupLabel.tsx, global.css, navItem.module.css, place.module.css, surfaces.module.css, text.module.css, rows.ts' design:guard rule), and the unused exportedComponents was removed from src/lib/renderAudit.ts. LIBRARY_NAMES and LIBRARY_PREFIXES keep their MUI-era names, with the reason in their comment: npm run perf leaves out scripts/perf/mui-components.json + LIBRARY_NAMES, and removing names would change the paths compared with s0-perf (as s4-build kept mui-components.json). A search for MUI and Emotion (rg -i '\\bmui|emotion') then finds: in AGENTS.md and the READMEs, the migration plan, migration:progress and migration:check; in docs, base-ui-migration.md and base-ui-target-api.md (the migration's history), feasibility.md (the dated study of 2026-09-30), validation.md (measurements before the migration) and performance.md (the names kept for comparison); in src, comments that record which MUI value a CSS Module or component copies (\"as MUI's ... drew it\"), and the render audit's kept names. scripts/icons-generate.mjs keeps \"An icon keeps its MUI name\", because the icons are still named that way. Two reader reviews and a rule review of the documents' changes (write-for-readers) were run; the one remaining reader note, that docs/ui-design.md's \"A line or frame\" row does not mention the borders of fixed-height controls, is about wording outside this step and was left."
     },
     {
       "id": "s4-perf",
@@ -735,7 +762,8 @@
         "s4-deps",
         "s0-perf"
       ],
-      "evidence": "Both results and where they are recorded"
+      "evidence": "Both results and where they are recorded",
+      "done": "fc48b7b (the start, build of s0-perf reused) and 03a5d73 (main after s4-deps) measured in one npm run perf on 2026-12-12 with the default options (5 runs, CPU 4x, 3000 lines, 40 files, 60 threads); the PC was 10-34% busy (another worktree's build in round 3). Every click step settled sooner on 03a5d73 (0.08-0.85; openMr 4/1/5, the rest 5/0/5); DOM nodes at the end 185,431 -> 19,566, JS heap 147 -> 60.5 MB. Higher: frame p95 of scrolling the discussion 2.75 (0/5/5), layout in 4 click steps. To separate the migration from e412a88 and 1d31525, b0fc5af (both changes, still MUI) was measured against 03a5d73 (5 runs, and 10 runs with --no-switch): Discussion tab cond0 0.65 (10/0/10), less script in most clicks, layout while scrolling the discussion 3.51 (0/10/10), opening the second MR settled 0.76 (5/0/5) in the 5-run comparison, other settled times no clear difference. switchMr, switchOtherMr and switchMrAgain passed in every run with the sidebarTab fix of s4-build; inpage.js unchanged. Recorded in docs/validation.md, \"Screen performance after the Base UI migration\""
     },
     {
       "id": "s4-release",
@@ -746,7 +774,8 @@
         "s4-docs",
         "s4-perf"
       ],
-      "evidence": "Written on the branch before the merge: the minor version set with npm run version:bump -- minor, and its commit"
+      "evidence": "Written on the branch before the merge: the minor version set with npm run version:bump -- minor, and its commit",
+      "done": "2026-12-12, branch migration/s4-release from 44805c2 (main at v0.36.46): npm run version:bump -- minor set 0.36.46 -> 0.37.0 in package.json, package-lock.json, src-tauri/Cargo.toml, Cargo.lock and tauri.conf.json, committed as 139aa7b. The release notes are the commit subjects (scripts/release-notes.mjs; the repository keeps no CHANGELOG), so 139aa7b names the changes users see: the screens look the same, pressing a Select's label opens it (s2-inputs-internals), and toasts are a non-modal dialog in the polite \"通知\" region instead of role=\"alert\" (s2-feedback-internals). release-main.mjs compares with the last tag v0.36.46; a changed version is published as it is (v0.37.0, no automatic patch bump), and an existing tag stops the release instead of overwriting it. No other file changed."
     }
   ],
   "baseline": {
@@ -889,33 +918,33 @@
   },
   "ceilings": {
     "import:@mui/icons-material/": 0,
-    "import:@mui/material": 2,
+    "import:@mui/material": 1,
     "import:@mui/material/Alert": 0,
-    "import:@mui/material/Autocomplete": 4,
-    "import:@mui/material/Avatar": 5,
-    "import:@mui/material/Box": 88,
+    "import:@mui/material/Autocomplete": 0,
+    "import:@mui/material/Avatar": 0,
+    "import:@mui/material/Box": 0,
     "import:@mui/material/Breadcrumbs": 0,
     "import:@mui/material/Button": 0,
     "import:@mui/material/ButtonBase": 0,
-    "import:@mui/material/Card": 5,
+    "import:@mui/material/Card": 0,
     "import:@mui/material/CardActionArea": 0,
-    "import:@mui/material/CardContent": 5,
+    "import:@mui/material/CardContent": 0,
     "import:@mui/material/Checkbox": 0,
     "import:@mui/material/Chip": 0,
     "import:@mui/material/CircularProgress": 0,
-    "import:@mui/material/Collapse": 2,
+    "import:@mui/material/Collapse": 0,
     "import:@mui/material/CssBaseline": 0,
     "import:@mui/material/Dialog": 0,
     "import:@mui/material/DialogActions": 0,
     "import:@mui/material/DialogContent": 0,
     "import:@mui/material/DialogContentText": 0,
     "import:@mui/material/DialogTitle": 0,
-    "import:@mui/material/Divider": 14,
-    "import:@mui/material/Fade": 1,
+    "import:@mui/material/Divider": 0,
+    "import:@mui/material/Fade": 0,
     "import:@mui/material/FormControlLabel": 0,
     "import:@mui/material/IconButton": 0,
-    "import:@mui/material/InputAdornment": 8,
-    "import:@mui/material/InputBase": 2,
+    "import:@mui/material/InputAdornment": 0,
+    "import:@mui/material/InputBase": 0,
     "import:@mui/material/Link": 0,
     "import:@mui/material/List": 0,
     "import:@mui/material/ListItem": 0,
@@ -924,34 +953,34 @@
     "import:@mui/material/ListItemText": 0,
     "import:@mui/material/ListSubheader": 0,
     "import:@mui/material/Menu": 0,
-    "import:@mui/material/MenuItem": 6,
+    "import:@mui/material/MenuItem": 0,
     "import:@mui/material/MenuList": 0,
-    "import:@mui/material/Paper": 14,
+    "import:@mui/material/Paper": 0,
     "import:@mui/material/Popover": 0,
     "import:@mui/material/Popper": 0,
     "import:@mui/material/Radio": 0,
     "import:@mui/material/RadioGroup": 0,
-    "import:@mui/material/Select": 2,
+    "import:@mui/material/Select": 0,
     "import:@mui/material/Snackbar": 0,
-    "import:@mui/material/Stack": 52,
+    "import:@mui/material/Stack": 0,
     "import:@mui/material/Switch": 0,
     "import:@mui/material/Tab": 0,
     "import:@mui/material/Tabs": 0,
-    "import:@mui/material/TextField": 26,
+    "import:@mui/material/TextField": 0,
     "import:@mui/material/ToggleButton": 0,
     "import:@mui/material/ToggleButtonGroup": 0,
     "import:@mui/material/Tooltip": 0,
-    "import:@mui/material/Typography": 85,
-    "import:@mui/material/locale": 1,
-    "import:@mui/material/utils": 1,
-    "import:@mui/material/styles": 54,
+    "import:@mui/material/Typography": 0,
+    "import:@mui/material/locale": 0,
+    "import:@mui/material/utils": 0,
+    "import:@mui/material/styles": 0,
     "import:@mui/material/useMediaQuery": 0,
     "pattern:anchorEl": 0,
-    "pattern:muiClass": 48,
-    "pattern:muiShapedProp": 3,
-    "pattern:slotProps": 25,
-    "pattern:sx": 1160,
-    "pattern:sxType": 6,
+    "pattern:muiClass": 0,
+    "pattern:muiShapedProp": 1,
+    "pattern:slotProps": 0,
+    "pattern:sx": 0,
+    "pattern:sxType": 0,
     "pattern:muiShapedProp@src/ui": 0
   }
 }

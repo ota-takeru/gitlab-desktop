@@ -1,8 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../theme'
 import { FeedbackProvider } from './Feedback'
 import { UpdatePanel, UpdateSidebarButton } from './UpdatePanel'
 
@@ -39,11 +37,7 @@ function createDeferred<T>() {
 }
 
 function renderPanel(autoInstallAllowed = false, compact = false, withBackgroundInput = false, notificationOnly = false) {
-  return render(
-    <ThemeProvider theme={createAppTheme('dark')}>
-      {withBackgroundInput ? <><input aria-label="background input" /><UpdatePanel autoInstallAllowed={autoInstallAllowed} compact={compact} notificationOnly={notificationOnly} /></> : <UpdatePanel autoInstallAllowed={autoInstallAllowed} compact={compact} notificationOnly={notificationOnly} />}
-    </ThemeProvider>,
-  )
+  return render(withBackgroundInput ? <><input aria-label="background input" /><UpdatePanel autoInstallAllowed={autoInstallAllowed} compact={compact} notificationOnly={notificationOnly} /></> : <UpdatePanel autoInstallAllowed={autoInstallAllowed} compact={compact} notificationOnly={notificationOnly} />)
 }
 
 describe('UpdatePanel', () => {
@@ -153,7 +147,7 @@ describe('UpdatePanel', () => {
 
   it('lets a compact notification recover from an initial check failure', async () => {
     invokeMock.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ configured: true, version: null, notes: null })
-    render(<ThemeProvider theme={createAppTheme('dark')}><UpdatePanel compact autoInstallAllowed /></ThemeProvider>)
+    render(<UpdatePanel compact autoInstallAllowed />)
     expect(await screen.findByText('offline')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '更新を確認' }))
     expect(await screen.findByText('最新バージョンです')).toBeInTheDocument()
@@ -170,14 +164,14 @@ describe('UpdatePanel', () => {
     expect(invokeMock).toHaveBeenCalledWith('download_app_update')
     expect(invokeMock).not.toHaveBeenCalledWith('install_app_update')
 
-    panel.rerender(<ThemeProvider theme={createAppTheme('dark')}><UpdatePanel autoInstallAllowed={false} /></ThemeProvider>)
+    panel.rerender(<UpdatePanel autoInstallAllowed={false} />)
     expect(screen.getByRole('button', { name: '再起動して更新' })).toBeEnabled()
     expect(invokeMock).not.toHaveBeenCalledWith('install_app_update')
   })
 
   it('names the screens with unsent work and installs only after the user confirms', async () => {
     invokeMock.mockResolvedValue({ configured: true, version: '0.2.0', notes: null, downloaded: true })
-    render(<ThemeProvider theme={createAppTheme('dark')}><FeedbackProvider><UpdatePanel autoInstallAllowed={false} /></FeedbackProvider></ThemeProvider>)
+    render(<FeedbackProvider><UpdatePanel autoInstallAllowed={false} /></FeedbackProvider>)
 
     fireEvent.click(await screen.findByRole('button', { name: '再起動して更新' }))
     const dialog = await screen.findByRole('dialog', { name: '未送信の内容があります' })
@@ -196,7 +190,7 @@ describe('UpdatePanel', () => {
   it('goes to a screen the confirmation names, closing it without installing', async () => {
     invokeMock.mockResolvedValue({ configured: true, version: '0.2.0', notes: null, downloaded: true })
     const onOpenUnsent = vi.fn()
-    render(<ThemeProvider theme={createAppTheme('dark')}><FeedbackProvider><UpdateSidebarButton collapsed={false} onOpenUnsent={onOpenUnsent} /></FeedbackProvider></ThemeProvider>)
+    render(<FeedbackProvider><UpdateSidebarButton collapsed={false} onOpenUnsent={onOpenUnsent} /></FeedbackProvider>)
 
     fireEvent.click(await screen.findByRole('button', { name: '再起動して v0.2.0 に更新' }))
     const dialog = await screen.findByRole('dialog', { name: '未送信の内容があります' })
@@ -270,7 +264,7 @@ describe('UpdatePanel', () => {
     invokeMock.mockImplementation((command: string) => command === 'runtime_info'
       ? Promise.resolve({ appVersion: '0.1.0', arch: 'x86_64', os: 'windows' })
       : Promise.resolve({ configured: true, version: null, notes: null }))
-    render(<ThemeProvider theme={createAppTheme('dark')}><UpdatePanel notificationOnly /><UpdatePanel /></ThemeProvider>)
+    render(<><UpdatePanel notificationOnly /><UpdatePanel /></>)
 
     expect(await screen.findByText('最新バージョンです')).toBeInTheDocument()
     expect(await screen.findByText('現在のバージョン v0.1.0')).toBeInTheDocument()
@@ -319,7 +313,7 @@ describe('UpdatePanel', () => {
 
   it('shows the sidebar button only while an update is available and installs from it', async () => {
     invokeMock.mockResolvedValue({ configured: true, version: '0.2.0', notes: null, downloaded: true })
-    render(<ThemeProvider theme={createAppTheme('dark')}><UpdatePanel notificationOnly autoInstallAllowed /><UpdateSidebarButton autoInstallAllowed collapsed={false} /></ThemeProvider>)
+    render(<><UpdatePanel notificationOnly autoInstallAllowed /><UpdateSidebarButton autoInstallAllowed collapsed={false} /></>)
 
     const button = await screen.findByRole('button', { name: '再起動して v0.2.0 に更新' })
     expect(button).toHaveTextContent('v0.2.0 に更新')
@@ -330,7 +324,7 @@ describe('UpdatePanel', () => {
 
   it('keeps the sidebar button clickable while unsent work holds the app back, asking before it installs', async () => {
     invokeMock.mockResolvedValue({ configured: true, version: '0.2.0', notes: null, downloaded: true })
-    render(<ThemeProvider theme={createAppTheme('dark')}><FeedbackProvider><UpdateSidebarButton collapsed /></FeedbackProvider></ThemeProvider>)
+    render(<FeedbackProvider><UpdateSidebarButton collapsed /></FeedbackProvider>)
 
     const button = await screen.findByRole('button', { name: '再起動して v0.2.0 に更新' })
     expect(button).toBeEnabled()
@@ -342,7 +336,7 @@ describe('UpdatePanel', () => {
 
   it('hides the sidebar button when the app is current', async () => {
     invokeMock.mockResolvedValue({ configured: true, version: null, notes: null })
-    render(<ThemeProvider theme={createAppTheme('dark')}><UpdateSidebarButton autoInstallAllowed collapsed={false} /></ThemeProvider>)
+    render(<UpdateSidebarButton autoInstallAllowed collapsed={false} />)
 
     await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('check_app_update'))
     expect(screen.queryByRole('button', { name: /に更新$/u })).not.toBeInTheDocument()
@@ -354,7 +348,7 @@ describe('UpdatePanel', () => {
     invokeMock
       .mockResolvedValueOnce({ configured: true, version: '0.2.0', notes: null, downloaded: true })
       .mockReturnValueOnce(recheck.promise)
-    render(<ThemeProvider theme={createAppTheme('dark')}><UpdateSidebarButton autoInstallAllowed collapsed={false} /></ThemeProvider>)
+    render(<UpdateSidebarButton autoInstallAllowed collapsed={false} />)
     await act(async () => { await vi.advanceTimersByTimeAsync(0) })
     expect(screen.getByRole('button', { name: '再起動して v0.2.0 に更新' })).toBeInTheDocument()
 

@@ -4,7 +4,7 @@ This document is the plan for replacing MUI with Base UI and CSS Modules: what i
 
 ## Why
 
-The app sets its own look: a 4px grid, its own palette, and rows aligned to the pixel. MUI ships behaviour, DOM structure and a Material look together. The app uses the behaviour (focus, keyboard, positioning). It spends about 300 lines of `src/theme.ts` undoing the look and the default sizes. For example, the button line height of 1.75 makes a 32.75px button. The layered input needs `ownerState` to size it. With components that have no look and are styled by the app's own CSS, nothing has to be undone. A reader then finds a final value in one CSS file instead of across MUI defaults, theme overrides and `sx`.
+The app sets its own look: a 4px grid, its own palette, and rows aligned to the pixel. MUI ships behaviour, DOM structure and a Material look together. The app used the behaviour (focus, keyboard, positioning). It spent about 300 lines of `src/theme.ts` undoing the look and the default sizes. For example, the button line height of 1.75 made a 32.75px button. The layered input needed `ownerState` to size it. With components that have no look and are styled by the app's own CSS, nothing has to be undone. A reader then finds a final value in one CSS file instead of across MUI defaults, theme overrides and `sx`.
 
 Some things do not come from MUI, so they stay hard after the migration: the 0.8px borders at 125% scaling, centring Japanese and Latin text, the grid rules, `edgeRow` and the design guard.
 
@@ -270,11 +270,11 @@ So the stage 3 codemod needs the table from theme keys to token custom propertie
 
 The Base UI Combobox reproduces the sizes of the search field, but not all of its behaviour, so the field is built as described at the end of this check.
 
-The prototype is `src/ui/prototype/ConditionSearchCombobox.tsx`, with its CSS Module and tests. The UI catalog shows it under the current field in the "Search field" section. The catalog passes the MUI theme's colors to the prototype as CSS custom properties. This is done in the first `useEffect` of `UiCatalogPage` in `src/pages/UiCatalogPage.tsx`, marked `s0-combobox`. So the design guard passes, and both themes match the MUI field.
+The prototype was `src/ui/prototype/ConditionSearchCombobox.tsx`, with its CSS Module and tests. The UI catalog showed it under the current field in the "Search field" section. The catalog passed the MUI theme's colors to the prototype as CSS custom properties, in the first `useEffect` of `UiCatalogPage` in `src/pages/UiCatalogPage.tsx`, marked `s0-combobox`. So the design guard passed, and both themes matched the MUI field.
 
-The prototype's 20 tests and the 3 tests of `ConditionSearchField` pass. The section is taller now, so the catalog's `search-field` screenshots change in both themes. Their screenshot baselines are rebuilt in step 6 of "How a step is done".
+The prototype's 20 tests and the 3 tests of `ConditionSearchField` passed. The sample made the section taller, so the catalog's `search-field` screenshots changed in both themes, and changed back when `s3-prototype` removed it.
 
-`s2-inputs-internals` removes `src/ui/prototype` once the real search field is built.
+`s3-prototype` removed `src/ui/prototype`, its catalog sample and those colors. `s2-inputs-internals` had built the real search field, but could not change `src/pages`, which `s3-pages` was rewriting at the same time.
 
 Sizes, measured in the browser at 125% in CSS px:
 
@@ -358,7 +358,7 @@ Base UI 1.9.0 has no locale provider. In its source, three components set fixed 
 | Combobox | `Dismiss`, on two invisible buttons | No | See the Combobox check |
 | Number Field | `Increase`, `Decrease` | Not checked | None. The app has no number field |
 
-The texts that MUI's locale gives the app today move to the app's messages, as "Texts from the app's messages" in the target API describes.
+The texts that MUI's locale gave the app moved to the app's messages, as "Texts from the app's messages" in the target API describes.
 
 ### The screen performance at the start (`s0-perf`)
 

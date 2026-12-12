@@ -1,8 +1,8 @@
 import { Button } from '../ui/Button'
-import Typography from '@mui/material/Typography'
 
 import { useT } from '../i18n/useT'
 import { Row } from './Row'
+import styles from './Pager.module.css'
 
 interface PagerProps {
   page: number
@@ -20,11 +20,11 @@ export function Pager({ page, hasPrevious, hasNext, onPrevious, onNext, disabled
   const t = useT()
   if (!hasPrevious && !hasNext && !summary) return null
   return (
-    <Row component="nav" aria-label={t('common.pager.label')} spacing={0.5} sx={{ justifyContent: 'flex-end', minHeight: 32 }}>
-      {summary ? <Typography color="textSecondary" sx={{ mr: 'auto' }} variant="caption">{summary}</Typography> : null}
+    <Row as="nav" aria-label={t('common.pager.label')} gap={4} className={styles.row1}>
+      {summary ? <span className={styles.text1}>{summary}</span> : null}
       {hasPrevious || hasNext ? <>
         <Button disabled={disabled || !hasPrevious} onClick={onPrevious}>{t('common.pager.previous')}</Button>
-        <Typography color="textSecondary" sx={{ minWidth: 48, textAlign: 'center' }} variant="caption">{t('common.pager.page', { page })}</Typography>
+        <span className={styles.text2}>{t('common.pager.page', { page })}</span>
         <Button disabled={disabled || !hasNext} onClick={onNext}>{t('common.pager.next')}</Button>
       </> : null}
     </Row>

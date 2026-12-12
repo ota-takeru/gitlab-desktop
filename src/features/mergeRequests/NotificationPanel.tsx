@@ -18,21 +18,17 @@ import ReplayRoundedIcon from '../../ui/icons/ReplayRounded'
 import WarningAmberRoundedIcon from '../../ui/icons/WarningAmberRounded'
 import { Alert } from '../../ui/Alert'
 import alertPlace from '../../ui/alertPlace.module.css'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Pressable } from '../../ui/Pressable'
 import styles from './NotificationPanel.module.css'
 import { Popover, PopoverPopup } from '../../ui/Popover'
 import type { VirtualElement } from '../../ui/overlayPlace'
 import { IconButton } from '../../ui/IconButton'
-import Stack from '@mui/material/Stack'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from 'react'
 import { ClientNavItem } from '../../components/ClientNavItem'
-import { frame, hairline, panelFrame } from '../../components/hairline'
 import { useNotify } from '../../components/feedbackContext'
 import { moveListRowFocus } from '../../components/listRowFocus'
 import { NotificationBellIcon, NotificationCount } from '../../components/NotificationBellIcon'
@@ -55,6 +51,8 @@ import { useLoadedActivity } from './activityStore'
 import { forgetDoneTodos, isNotificationTodo, markNotificationRead } from './todoCache'
 import { Row } from '../../components/Row'
 import { withCleanup } from '../../lib/withCleanup'
+import { frame, hairline, panelFrame } from '../../ui/lines'
+import text from './text.module.css'
 
 const actionLabels: Record<string, MessageKey> = { assigned: 'mrList.notifications.action.assigned', mentioned: 'mrList.notifications.action.mentioned', directly_addressed: 'mrList.notifications.action.directlyAddressed', approval_required: 'mrList.notifications.action.approvalRequired', marked: 'mrList.notifications.action.marked', build_failed: 'mrList.notifications.action.buildFailed', unmergeable: 'mrList.notifications.action.unmergeable', merge_train_removed: 'mrList.notifications.action.mergeTrainRemoved', review_requested: 'mrList.notifications.action.reviewRequested' }
 // What blocks the MR stands out from requests and mentions.
@@ -286,28 +284,28 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
       : { message: t('mrList.notifications.markedAll', { count: read.length + events }), severity: 'success' })
   }
   return <>
-    <Row spacing={1} sx={{ ...hairline('bottom'), flexShrink: 0, pl: 1.5, pr: 0.5, py: 0.5 }}>
-      <Typography component="h2" variant="h2">{t('mrList.notifications.title')}</Typography>
+    <Row className={`${hairline('bottom')} ${styles.header}`} gap={8}>
+      <h2 className={text.h2}>{t('mrList.notifications.title')}</h2>
       <ToggleGroup dense disabled={marking !== null} label={t('mrList.notifications.show')} onValueChange={(next) => showRead(next === 'read')} value={read ? 'read' : 'unread'}>
         <ToggleGroupItem value="unread">{t('mrList.notifications.unread')}</ToggleGroupItem>
         <ToggleGroupItem value="read">{t('mrList.notifications.read')}</ToggleGroupItem>
       </ToggleGroup>
-      <Typography aria-live="polite" color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} variant="caption">
+      <span aria-live="polite" className={`${text.caption} ${text.muted} ${text.truncate} ${styles.count}`}>
         {shown ? <>{t(nextPage !== null ? 'mrList.notifications.countMore' : 'mrList.notifications.count', { count: entries.length })}{result.stale ? ` · ${t('mrList.notifications.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) })}` : result.refreshing ? ` · ${t('mrList.notifications.refreshing')}` : ''}</> : result.loading ? t('mrList.notifications.loading') : null}
-      </Typography>
+      </span>
       {read ? null : <Button disabled={!shown || !entries.length || marking !== null} onClick={() => void markAllRead()}>{marking ? marking.total === null ? t('mrList.notifications.checking') : t('mrList.notifications.marking', { done: marking.done, total: marking.total }) : t('mrList.notifications.markAll')}</Button>}
       <Tooltip content={t('mrList.notifications.refresh')}><span><IconButton label={t('mrList.notifications.refreshAria')} disabled={result.loading || result.refreshing} onClick={() => { setMorePages(0); result.refresh() }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
     </Row>
-    <Box ref={scrollRef} sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+    <div className={styles.scroll} ref={scrollRef}>
       {result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} tone={result.data ? 'warning' : 'error'} className={alertPlace.margin8}>{result.data ? t('mrList.notifications.staleError', { error: result.error.message }) : result.error.message}</Alert> : null}
       {shown && entries.length === 0 && nextPage === null ? read
         ? <PaneEmpty description={t('mrList.notifications.emptyReadDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyReadTitle')} />
         : <PaneEmpty description={t('mrList.notifications.emptyDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyTitle')} /> : null}
-      {groups.length ? <Stack aria-label={t('mrList.notifications.title')} component="ul" onKeyDown={moveListRowFocus} spacing={1} sx={{ m: 0, p: 1 }}>
+      {groups.length ? <ul aria-label={t('mrList.notifications.title')} className={styles.cards} onKeyDown={moveListRowFocus}>
         {groups.map((group) => <NotificationCard disabled={marking !== null} group={group} key={group.key} onOpen={() => open(group)} />)}
-      </Stack> : null}
+      </ul> : null}
       {shown && (nextPage !== null || morePages > 0) ? <MoreNotifications capped={nextPage !== null && morePages + 1 >= MAX_PAGES} cappedNote={read ? '' : t('mrList.notifications.more.readForMore')} error={last?.error ?? null} loading={loadingMore} onLoad={loadMore} onRetry={() => last?.refresh()} rootRef={scrollRef} /> : null}
-    </Box>
+    </div>
     {Array.from({ length: morePages }, (_, index) => <NotificationPageLoader key={`${read}:${index + 2}`} onChange={reportPage} page={index + 2} read={read} sessionId={sessionId} />)}
   </>
 }
@@ -337,13 +335,13 @@ function MoreNotifications({ capped, cappedNote, error, loading, onLoad, onRetry
     return () => observer.disconnect()
   }, [onLoad, rootRef])
   return (
-    <Box ref={sentinelRef} sx={{ alignItems: 'center', display: 'flex', justifyContent: 'center', minHeight: 48, px: 1, pb: 1 }}>
+    <div className={styles.more} ref={sentinelRef}>
       {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.notifications.retry')}</Button>} tone="error" className={alertPlace.grow}>{t('mrList.notifications.more.error', { error: error.message })}</Alert>
-        : loading ? <Typography color="textSecondary" role="status" variant="caption">{t('mrList.notifications.more.loading')}</Typography>
-          : capped ? <Typography color="textSecondary" variant="caption">{t('mrList.notifications.more.capped', { count: MAX_PAGES * 100, note: cappedNote })}</Typography>
+        : loading ? <span className={`${text.caption} ${text.muted}`} role="status">{t('mrList.notifications.more.loading')}</span>
+          : capped ? <span className={`${text.caption} ${text.muted}`}>{t('mrList.notifications.more.capped', { count: MAX_PAGES * 100, note: cappedNote })}</span>
             : onLoad ? <Button onClick={onLoad}>{t('mrList.notifications.more.load')}</Button>
-              : <Typography color="textSecondary" variant="caption">{t('mrList.notifications.more.all')}</Typography>}
-    </Box>
+              : <span className={`${text.caption} ${text.muted}`}>{t('mrList.notifications.more.all')}</span>}
+    </div>
   )
 }
 
@@ -363,26 +361,26 @@ function NotificationCard({ disabled, group, onOpen }: { disabled: boolean; grou
   const quote = todo ? quotesComment.has(todo.actionName) && todo.body ? todo.body : null : activity.kind === 'comment' ? activity.note.body : null
   // The cards behind show as edges below this one, at most two, like a stack of paper.
   const behind = Math.min(others.length, 2)
-  return <Box component="li" sx={{ listStyle: 'none', pb: behind * 0.5, position: 'relative' }}>
-    {Array.from({ length: behind }, (_, index) => <Box aria-hidden key={index} sx={{ bgcolor: 'surface.raised', ...frame(), borderRadius: 2, bottom: (behind - 1 - index) * 4, left: (index + 1) * 6, position: 'absolute', right: (index + 1) * 6, top: 8 }} />)}
-    <Box sx={{ bgcolor: 'surface.raised', ...panelFrame(), borderRadius: 2, overflow: 'hidden' }}>
+  return <li className={styles.card} style={{ paddingBottom: behind * 4 }}>
+    {Array.from({ length: behind }, (_, index) => <div aria-hidden className={`${frame()} ${styles.behind}`} key={index} style={{ bottom: (behind - 1 - index) * 4, left: (index + 1) * 6, right: (index + 1) * 6 }} />)}
+    <div className={`${panelFrame()} ${styles.face}`}>
       <Pressable className={styles.open} data-list-row="true" disabled={disabled} onClick={onOpen}>
-        <Row spacing={0.5} sx={{ minWidth: 0 }}>
+        <Row className={styles.cardHeading} gap={4}>
           <StateIcon icon={todo ? actionIcons[todo.actionName] ?? <NotificationsNoneRoundedIcon fontSize="inherit" /> : activityIcons[activity.kind]} label={label} tone={(todo ? actionTones[todo.actionName] : activityTones[activity.kind]) ?? 'info'} />
-          <Typography aria-hidden sx={{ fontWeight: 600 }} variant="caption">{label}</Typography>
-          <Typography aria-hidden color="textSecondary" variant="caption">·</Typography>
-          <Typography color="textSecondary" noWrap sx={{ flex: 1, minWidth: 0 }} variant="caption">{todo ? todo.projectName : activity.projectLabel} !{item.iid}</Typography>
+          <span aria-hidden className={`${text.caption} ${text.bold}`}>{label}</span>
+          <span aria-hidden className={`${text.caption} ${text.muted}`}>·</span>
+          <span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.where}`}>{todo ? todo.projectName : activity.projectLabel} !{item.iid}</span>
           {/* When the newest notification arrived, not when the MR changed. */}
           <RelativeTime value={item.createdAt} />
         </Row>
-        <Typography sx={{ display: '-webkit-box', fontWeight: 600, overflow: 'hidden', overflowWrap: 'anywhere', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }} variant="body2">{item.title}</Typography>
-        {activity?.path ? <Typography color="textSecondary" noWrap sx={{ fontFamily: 'code.fontFamily' }} variant="caption">{activity.path}{activity.line ? `:${activity.line}` : ''}</Typography> : null}
-        {quote ? <Typography color="textSecondary" sx={{ display: '-webkit-box', overflow: 'hidden', overflowWrap: 'anywhere', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }} variant="caption">{item.author.name}: {quote}</Typography>
-          : <Typography color="textSecondary" noWrap variant="caption">{item.author.name}</Typography>}
-        {others.length ? <Typography color="primary" sx={{ fontWeight: 600 }} variant="caption">{t('mrList.notifications.others', { count: others.length })}</Typography> : null}
+        <p className={`${text.body2} ${text.bold} ${text.clamp2}`}>{item.title}</p>
+        {activity?.path ? <span className={`${text.caption} ${text.muted} ${text.code} ${text.truncate}`}>{activity.path}{activity.line ? `:${activity.line}` : ''}</span> : null}
+        {quote ? <span className={`${text.caption} ${text.muted} ${text.clamp2}`}>{item.author.name}: {quote}</span>
+          : <span className={`${text.caption} ${text.muted} ${text.truncate}`}>{item.author.name}</span>}
+        {others.length ? <span className={`${text.caption} ${text.primary} ${text.bold}`}>{t('mrList.notifications.others', { count: others.length })}</span> : null}
       </Pressable>
-    </Box>
-  </Box>
+    </div>
+  </li>
 }
 
 /** The MR view's button for its pending notification. */

@@ -1,9 +1,8 @@
-import Box from '@mui/material/Box'
 import { Tab, Tabs } from '../../ui/Tabs'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 
 import type { MockCommit } from '../../mock/commits'
+import styles from './MockCommitTimeline.module.css'
 
 export type MockCommitTimelineValue = 'overall' | string
 
@@ -15,20 +14,7 @@ interface MockCommitTimelineProps {
 
 function TimelineDot({ selected }: { selected: boolean }) {
   return (
-    <Box
-      aria-hidden="true"
-      sx={{
-        bgcolor: selected ? 'primary.main' : 'background.paper',
-        border: 2,
-        borderColor: selected ? 'primary.main' : 'divider',
-        borderRadius: '50%',
-        flexShrink: 0,
-        height: 12,
-        position: 'relative',
-        width: 12,
-        zIndex: 1,
-      }}
-    />
+    <div aria-hidden="true" className={styles.dot} data-selected={selected ? 'true' : undefined} />
   )
 }
 
@@ -45,19 +31,19 @@ function TimelineLabel({
   const secondary = overall ? 'MR全体' : `${commit?.sha ?? '—'} · ${commit?.date ?? ''}`
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateRows: '17px 15px 17px', minWidth: 0, textAlign: 'left', width: '100%' }}>
-      <Box sx={{ alignItems: 'center', display: 'flex', minHeight: 17 }}>
+    <div className={styles.label} data-selected={selected ? 'true' : undefined}>
+      <div className={styles.dotLine}>
         <TimelineDot selected={selected} />
-      </Box>
-      <Typography color={selected ? 'textPrimary' : 'textSecondary'} noWrap sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', lineHeight: 1.2 }}>
+      </div>
+      <p className={`${styles.line} ${styles.secondary}`}>
         {secondary}
-      </Typography>
+      </p>
       <Tooltip side="bottom" align="start" content={commit?.message ?? subject}>
-        <Typography color={selected ? 'textPrimary' : 'textSecondary'} noWrap sx={{ fontSize: 'caption.fontSize', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <p className={styles.line}>
           {subject}
-        </Typography>
+        </p>
       </Tooltip>
-    </Box>
+    </div>
   )
 }
 
@@ -67,7 +53,7 @@ function TimelineLabel({
  */
 export function MockCommitTimeline({ commits, onChange, value }: MockCommitTimelineProps) {
   return (
-    <Box aria-label="比較対象のタイムライン" sx={{ minWidth: 0, overflow: 'hidden' }}>
+    <div aria-label="比較対象のタイムライン" className={styles.timeline}>
       <Tabs
         label="比較対象のタイムライン"
         onValueChange={(nextValue: MockCommitTimelineValue) => onChange(nextValue)}
@@ -93,6 +79,6 @@ export function MockCommitTimeline({ commits, onChange, value }: MockCommitTimel
           )
         })}
       </Tabs>
-    </Box>
+    </div>
   )
 }

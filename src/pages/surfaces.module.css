@@ -1,0 +1,80 @@
+/*
+ * The cards, panels and dividers of the development pages, as MUI's Card, CardContent, Paper and Divider drew them
+ * with the MUI theme: the paper colour, 4px corners, and the frame and line drawn over the edge
+ * (panelFrame of src/ui/lines for the frame), so the rows inside and after them stay on the grid.
+ */
+.card,
+.panel {
+  background-color: var(--surface);
+  border-radius: 4px;
+  color: var(--ink);
+}
+
+.card {
+  overflow: hidden;
+}
+
+/* CardContent: 16px around, and 24px under it as the last child, which a caller's padding did not override. */
+.content {
+  padding: 16px;
+}
+
+.content:last-child {
+  padding-bottom: 24px;
+}
+
+.content20 {
+  padding: 20px;
+}
+
+.content20:last-child {
+  padding-bottom: 24px;
+}
+
+/* A divider takes no room: its line is drawn over the edge, as the MUI theme drew MUI's Divider. */
+.divider {
+  border: 0;
+  flex-shrink: 0;
+  height: 0;
+  margin: 0;
+  position: relative;
+}
+
+.divider::after {
+  border-color: var(--border);
+  border-style: solid;
+  border-width: 1px 0 0;
+  content: "";
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+/* The column of a page: a heading block, then its sections. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin-inline: auto;
+  max-width: 1120px;
+}
+
+/* The heading block of a page: an eyebrow, the heading and the lead. */
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lead {
+  max-width: 690px;
+}
+
+/* A column with 16px between its items, as the sections' Stack spacing={2}. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

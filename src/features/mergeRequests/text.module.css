@@ -1,0 +1,117 @@
+/*
+ * Text of src/features/mergeRequests, in place of Typography (stage 3 of docs/base-ui-migration.md).
+ * A size class copies what its Typography variant drew: the size, weight, spacing and line height of the text
+ * role in src/ui/tokens.css. The other classes change one thing (colour, weight, font, wrapping) and come after
+ * the sizes, so they win over them.
+ */
+:where(.caption, .body1, .body2, .overline, .subtitle1, .h1, .h2) {
+  margin: 0;
+}
+
+.caption {
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  letter-spacing: var(--text-caption-spacing);
+  line-height: var(--text-caption-line);
+}
+
+.body1 {
+  font-family: var(--font-sans);
+  font-size: var(--text-body1-size);
+  font-weight: 400;
+  line-height: var(--text-body1-line);
+}
+
+.body2 {
+  font-family: var(--font-sans);
+  font-size: var(--text-body2-size);
+  font-weight: 400;
+  line-height: var(--text-body2-line);
+}
+
+.overline {
+  font-family: var(--font-sans);
+  font-size: var(--text-overline-size);
+  font-weight: var(--text-overline-weight);
+  letter-spacing: var(--text-overline-spacing);
+  line-height: var(--text-overline-line);
+  text-transform: uppercase;
+}
+
+.subtitle1 {
+  font-family: var(--font-sans);
+  font-size: var(--text-subtitle1-size);
+  font-weight: var(--text-subtitle1-weight);
+  line-height: var(--text-subtitle1-line);
+}
+
+.h1 {
+  font-family: var(--font-sans);
+  font-size: var(--text-h1-size);
+  font-weight: var(--text-h1-weight);
+  letter-spacing: var(--text-h1-spacing);
+  line-height: var(--text-h1-line);
+}
+
+.h2 {
+  font-family: var(--font-sans);
+  font-size: var(--text-h2-size);
+  font-weight: var(--text-h2-weight);
+  letter-spacing: var(--text-h2-spacing);
+  line-height: var(--text-h2-line);
+}
+
+/* The code font, at the size of the text it is on. */
+.code {
+  font-family: var(--font-code);
+}
+
+.medium {
+  font-weight: 500;
+}
+
+.bold {
+  font-weight: var(--text-bold-weight);
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.primary {
+  color: var(--primary);
+}
+
+.error {
+  color: var(--error);
+}
+
+.warning {
+  color: var(--warning);
+}
+
+.success {
+  color: var(--success);
+}
+
+/* One line, cut with an ellipsis. */
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* At most two lines, cut with an ellipsis; a long word breaks anywhere. */
+.clamp2 {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* A long word (a branch, a path) breaks anywhere instead of overflowing. */
+.breakAnywhere {
+  overflow-wrap: anywhere;
+}

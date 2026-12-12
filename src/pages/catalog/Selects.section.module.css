@@ -1,0 +1,15 @@
+/* The rows of the Selects section, one above the other. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.select {
+  min-width: 160px;
+}
+
+/* Wide enough for two chips. */
+.combobox {
+  width: 360px;
+}

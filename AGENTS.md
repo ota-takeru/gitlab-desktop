@@ -8,7 +8,7 @@
 
 ## Product scope
 
-- A personal Windows-first GitLab API client: Tauri 2 + Rust + React + TypeScript + MUI. The UI is moving to Base UI with CSS Modules, as the [migration plan](docs/base-ui-migration.md) describes.
+- A personal Windows-first GitLab API client: Tauri 2 + Rust + React + TypeScript + Base UI. The UI moved from MUI to Base UI with CSS Modules, as the [migration plan](docs/base-ui-migration.md) describes.
 - Support GitLab.com and Self-Managed GitLab; current live validation targets GitLab.com because no internal instance is available. Project discovery and historical MR search are first-class requirements alongside MR review. Follow `docs/architecture.md` and `docs/ui-design.md`; distinguish plans from implemented functionality.
 - MR search covers titles and descriptions. The initial usable release includes comments, line comments, replies, own-comment edits/deletion, resolve/reopen, drafts and approve/unapprove where supported. Read-only delivery is an intermediate checkpoint.
 - Do not use glab for normal authentication, HTTP, login, refresh, or global configuration changes; connect directly to GitLab APIs from Rust over the internal network. The explicit user action "Connect with glab credentials" is the only exception: Rust may perform the bounded, host-matched import described in `docs/architecture.md`, then stores the verified PAT/OAuth access token in the Windows credential store and uses Rust HTTP thereafter.
@@ -19,21 +19,21 @@
 
 ## UI consistency contract
 
-- Centralize colors, typography and the grid in `src/tokens.ts`. Centralize spacing, radii and MUI component defaults in `src/theme.ts`, which reads the tokens from `src/tokens.ts`. After changing a token, run `npm run tokens:css`. Reuse `src/components` before inventing page-specific patterns.
+- Centralize colors, typography and the grid in `src/tokens.ts`. The CSS Modules of `src/ui` read the tokens from `src/ui/tokens.css`, and set spacing and radii on the 4px grid, which `npm run design:guard` checks. After changing a token, run `npm run tokens:css`. Reuse `src/components` before inventing page-specific patterns.
 - Use semantic palette values. Do not put raw colors, gradients, arbitrary fonts or decorative styles in feature files.
-- Use `sx` for layout and semantic theme references, not a parallel design system. Keep one primary action per section and consistent dense desktop spacing.
-- While the migration runs, Base UI sits next to MUI. New primitives, a component that wraps Base UI or sets a basic look, go in `src/ui` and are styled with CSS Modules as [UI design](docs/ui-design.md) describes. Composed patterns stay in `src/components`. D3 of the migration plan decides which is which. Only `src/ui` imports Base UI. Screens keep MUI until a step of the plan replaces it.
-- `npm run migration:check` runs in the build and fails when MUI imports or `sx` props go past their maximum counts (ceilings) in the plan. Do not add either past its ceiling.
+- A caller's `className` sets layout only, as the [target API](docs/base-ui-target-api.md) allows. Keep one primary action per section and consistent dense desktop spacing.
+- Primitives, a component that wraps Base UI or sets a basic look, go in `src/ui` and are styled with CSS Modules as [UI design](docs/ui-design.md) describes. Composed patterns stay in `src/components`. D3 of the migration plan decides which is which. Only `src/ui` imports Base UI.
+- `npm run migration:check` runs in the build and fails when MUI imports or `sx` props go past their maximum counts (ceilings) in the plan. The ceilings are 0 now, so do not add either.
 - Any new shared visual pattern must appear in the UI catalog. Review both themes, keyboard focus and 960×640 / 1280×840 layouts.
 - Distinguish initial loading, background refresh, empty, error and stale data when data fetching is introduced.
 - Run lint/design checks, type checking and relevant behavior tests. For visual changes, inspect the rendered page; screenshots alone do not prove behavior.
-- Do not add a second component library, paid MUI X dependency or icon font without an explicit architectural reason. Base UI replaces MUI. React Aria is used only where the migration plan builds a part with React Aria.
+- Do not add a second component library or icon font without an explicit architectural reason. Base UI replaced MUI. React Aria is used only where the migration plan builds a part with React Aria.
 
 ## Boundaries and security
 
 - Frontend calls typed wrappers in `src/lib`; GitLab HTTP and credentials belong to Rust. No credentials in localStorage, browser state persistence, logs, `.env` committed to Git, or frontend bundles.
 - Keep Tauri capabilities minimal and local. Add each custom command to the application manifest and its explicit permission; never enable arbitrary shell/filesystem/HTTP capabilities as a shortcut.
-- Keep CSP enabled. Emotion currently requires inline styles; that does not justify inline scripts in production.
+- Keep CSP enabled. `style-src 'unsafe-inline'` stays in `csp` and `devCsp` (`src-tauri/tauri.conf.json`) for Mermaid, which inserts a `<style>` and style attributes while it draws a diagram. A nonce or a hash cannot cover them: Tauri adds nonces only to the styles in the built HTML, and the style changes with each diagram. Without `'unsafe-inline'`, Mermaid measures its text without the theme's font. Emotion also needed it, and was removed with MUI. TipTap and Base UI can stop needing it, but neither is set to yet: TipTap with `injectCSS: false` and its base CSS in a static file, Base UI with `disableStyleElements` on `CSPProvider`. KaTeX needs it only for `\fcolorbox` and `\pmb`. Do not write an inline `<style>` or `<script>` in `index.html`: Tauri would hash it into the CSP, and a hash turns `'unsafe-inline'` off (`npm run design:guard` rejects it). Inline styles do not justify inline scripts in production.
 - Future authentication: least-privilege access, OS credential storage, validated instance origin, HTTPS verification and redacted errors. Never turn off certificate checks to fix a Self-Managed connection.
 - Future caches must be separated by instance and account, have bounded retention, and clear private data on logout. No unbounded parallel requests or whole-instance polling.
 

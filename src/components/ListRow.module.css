@@ -34,3 +34,84 @@
 .open:disabled {
   opacity: 0.6;
 }
+
+/* The row (ListRow.tsx): the open button, and the actions placed over its bottom right corner. */
+.row {
+  list-style: none;
+  position: relative;
+}
+
+/* Selected is a solid bar; previewed is a dashed outline, so the two differ in shape as well as colour. */
+.selectedRow::before {
+  background-color: var(--primary);
+  border-radius: 4px;
+  bottom: 6px;
+  content: "";
+  left: 0;
+  position: absolute;
+  top: 6px;
+  width: 3px;
+}
+
+.previewingRow::after {
+  border: 1px dashed var(--ink-muted);
+  border-radius: 4px;
+  content: "";
+  inset: 2px;
+  pointer-events: none;
+  position: absolute;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* One 32px action button with its border and the 8px inset, less the row's own 16px padding, plus a gap. */
+.reserve {
+  padding-right: 36px;
+}
+
+.actions {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  bottom: 6px;
+  position: absolute;
+  right: 8px;
+}
+
+/* Hidden by width rather than display, so keyboard focus can still reach them. */
+.hoverActions {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: opacity 100ms;
+}
+
+/* The previewed row keeps its buttons where they were, so the one that opened the preview closes it without moving the pointer. */
+.row:hover .actions,
+.row:focus-within .actions,
+.previewingRow .actions {
+  background-color: var(--raised);
+  border-color: var(--border);
+}
+
+.row:hover .hoverActions,
+.row:focus-within .hoverActions,
+.previewingRow .hoverActions {
+  max-width: 240px;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoverActions {
+    transition: none;
+  }
+}
+
+@media (hover: none) {
+  .hoverActions {
+    max-width: 240px;
+    opacity: 1;
+  }
+}

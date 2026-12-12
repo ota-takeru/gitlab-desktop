@@ -1,16 +1,15 @@
 import AddReactionOutlinedIcon from '../ui/icons/AddReactionOutlined'
-import Box from '@mui/material/Box'
 import { ToggleChip } from '../ui/ToggleChip'
 import { IconButton } from '../ui/IconButton'
 import { Tooltip } from '../ui/Tooltip'
 import { useState } from 'react'
 
 import { useT } from '../i18n/useT'
-import { gridLine } from '../theme'
 import { applyOwnReaction, emojiForName, groupReactions, useEmojiCatalog } from '../lib/awardEmoji'
 import type { AwardEmoji } from '../types/gitlab'
 import { EmojiPicker } from './EmojiPicker'
 import { Row } from './Row'
+import styles from './ReactionBar.module.css'
 
 interface SendingReaction {
   name: string
@@ -55,7 +54,7 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
     setAnchor(null)
     toggle(name, !mine.has(name))
   }
-  return <Row sx={{ columnGap: 0.5, flexWrap: 'wrap', rowGap: 0.5 }}>
+  return <Row className={styles.row1}>
     {groups.map((group) => {
       const emoji = emojiForName(group.name, catalog)
       const names = group.users.map((user) => user.name).join(t('common.list.separator'))
@@ -67,8 +66,8 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
           disabled={disabled}
           label={<>
             {/* A custom emoji without a glyph stays as its `:name:` text, at text size. */}
-            <Box aria-hidden component="span" sx={emoji.startsWith(':') ? { fontSize: 'body2.fontSize' } : { fontSize: 18, lineHeight: gridLine(5) }}>{emoji}</Box>
-            <Box aria-hidden component="span" sx={{ fontSize: 'body2.fontSize', fontVariantNumeric: 'tabular-nums' }}>{group.users.length}</Box>
+            <span aria-hidden className={emoji.startsWith(':') ? styles.name : styles.emoji}>{emoji}</span>
+            <span aria-hidden className={styles.box1}>{group.users.length}</span>
           </>}
           onPressedChange={(pressed) => toggle(group.name, pressed)}
           pressed={group.mine}

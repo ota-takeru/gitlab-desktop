@@ -1,9 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { useState, useSyncExternalStore } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import type { Diff, Discussion, Position } from '../../types/gitlab'
 import { DiffViewer } from './DiffViewer'
 import { setFileReviewed, type ReviewedFileContext } from './useReviewedFiles'
@@ -20,7 +18,7 @@ const change = '@@ -1 +1 @@\n-old\n+new\n'
 function Harness({ context, diffs, discussions, fileContent, fileSource }: { context?: ReviewedFileContext; diffs: Diff[]; discussions?: Discussion[]; fileContent?: string; fileSource?: { sessionId: string; projectId: string; sha: string } }) {
   const [selectedFile, setSelectedFile] = useState<string | null>(diffs[0].newPath)
   const [view, setView] = useState<'diff' | 'file'>('diff')
-  return <ThemeProvider theme={createAppTheme('light')}><DiffViewer discussionHeadSha="head" discussions={discussions} diffs={diffs} fileContent={fileContent} fileSource={fileSource} onComment={vi.fn()} onSelectFile={setSelectedFile} onViewChange={setView} reviewContext={context} selectedFile={selectedFile} selectedPosition={undefined} view={view} /></ThemeProvider>
+  return <DiffViewer discussionHeadSha="head" discussions={discussions} diffs={diffs} fileContent={fileContent} fileSource={fileSource} onComment={vi.fn()} onSelectFile={setSelectedFile} onViewChange={setView} reviewContext={context} selectedFile={selectedFile} selectedPosition={undefined} view={view} />
 }
 
 const shownPath = (container: HTMLElement) => container.querySelector('bdi')?.textContent
@@ -113,7 +111,7 @@ describe('DiffViewer review flow', () => {
     queryMock.mockReturnValue({ data: undefined, error: null, loading: false, refreshing: false, refresh: vi.fn(), snapshot: null, stale: false })
     const diff = makeDiff(change)
     const position: Position = { baseSha: 'base', headSha: 'head', newLine: 1, newPath: diff.newPath, oldPath: diff.oldPath, positionType: 'text', startSha: 'base' }
-    render(<ThemeProvider theme={createAppTheme('light')}><DiffViewer diffs={[diff]} fileSource={{ projectId: '15', sessionId: 's1', sha: 'head-sha' }} lineComposer={{ node: <textarea aria-label="composer" />, position }} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile={diff.newPath} selectedPosition={undefined} view="diff" /></ThemeProvider>)
+    render(<DiffViewer diffs={[diff]} fileSource={{ projectId: '15', sessionId: 's1', sha: 'head-sha' }} lineComposer={{ node: <textarea aria-label="composer" />, position }} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile={diff.newPath} selectedPosition={undefined} view="diff" />)
     const editor = screen.getByRole('textbox', { name: 'composer' }) as HTMLTextAreaElement
     fireEvent.change(editor, { target: { value: 'half-written' } })
 

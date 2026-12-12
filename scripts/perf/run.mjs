@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 import { metricsObject, stepMetrics } from './stats.mjs'
 import { writeReport } from './report.mjs'
-import { exportedComponents, installRenderAudit, LIBRARY_NAMES, LIBRARY_PREFIXES } from '../../src/lib/renderAudit.ts'
+import { installRenderAudit, LIBRARY_NAMES, LIBRARY_PREFIXES } from '../../src/lib/renderAudit.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repo = path.resolve(here, '../..')
@@ -144,8 +144,10 @@ const firstFileRows = data.diffLines + Math.ceil(data.diffLines / 5)
 const inpage = fs.readFileSync(path.join(here, 'inpage.js'), 'utf8')
 const perfConfig = { mr: MR, changesTab: CHANGES_TAB, firstFile: 'src/gen/file0.ts', firstFileRows, autoRefresh }
 // Installed before the app loads, so the audit sees react-dom start; it records from then on for the load step.
-// Paths name the app's components, not MUI's: the names come from this checkout's MUI.
-const library = renderAudit ? [...exportedComponents(await import('@mui/material')), ...LIBRARY_NAMES] : []
+// Paths name the app's components, not the libraries'. mui-components.json keeps the names @mui/material
+// 9.5.0 exported, which the audit left out while the app used MUI, so the paths stay comparable with the
+// runs from before MUI was removed.
+const library = renderAudit ? [...JSON.parse(fs.readFileSync(path.join(here, 'mui-components.json'), 'utf8')), ...LIBRARY_NAMES] : []
 const auditScript = renderAudit
   ? `(${installRenderAudit.toString()})(window);\nwindow.__renderAudit.setLibrary(${JSON.stringify(library)}, ${JSON.stringify(LIBRARY_PREFIXES)});\nwindow.__renderAudit.start();\n`
   : ''
@@ -244,7 +246,8 @@ async function runOnce(browser, url, label) {
     await step('changes', 'tab', CHANGES_TAB, [['tabSelected', CHANGES_TAB], ['changesShown'], ['firstFileColored']])
     await step('scrollDiff', 'scroll', { steps: 20, px: 900, interval: 50 }, [['scrollDone']])
     await step('discussion', 'tab', DISCUSSION_TAB, [['tabContent', DISCUSSION_TAB]])
-    await step('scrollDiscussion', 'scroll', { steps: 20, px: -900, interval: 50 }, [['scrollDone']])
+    // The discussion opens at its top, so it is scrolled down: scrolled up, as before 2026-12-12, it did not move.
+    await step('scrollDiscussion', 'scroll', { steps: 20, px: 900, interval: 50 }, [['scrollDone']])
     await step('returnChanges', 'tab', CHANGES_TAB, [['tabSelected', CHANGES_TAB], ['changesShown']])
     if (switchSteps) {
       // Tabs of an MR already shown, and switching between MRs kept in the sidebar.

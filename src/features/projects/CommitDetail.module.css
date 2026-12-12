@@ -1,0 +1,30 @@
+/* The commit takes the focus for its keys, without a ring around the whole pane. */
+.root {
+  outline: none;
+}
+
+/* The message, the commit's line and its MRs, one under another. */
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 12px;
+}
+
+/* The rest of the message, as it was written. */
+.body {
+  white-space: pre-wrap;
+}
+
+.related {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+/* The changes under the message. */
+.changes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-block: 12px;
+}

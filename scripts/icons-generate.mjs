@@ -1,9 +1,9 @@
 // Generates src/ui/icons/<Name>.tsx for every icon the app imports, from @material-design-icons/svg (D7 of
-// docs/base-ui-migration.md), and points the app's imports of @mui/icons-material/<Name> at them.
+// docs/base-ui-migration.md).
 // An icon keeps its MUI name. With --check it changes nothing and fails when a generated file is missing,
-// out of date or no longer imported, or when a file still imports @mui/icons-material.
+// out of date or no longer imported.
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, sep } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -36,25 +36,15 @@ function sourceFiles(dir) {
     .filter((file) => !file.startsWith(iconsDir))
 }
 
-const muiImport = /(['"])@mui\/icons-material\/(\w+)\1/gu
 const localImport = /(['"])[./]+(?:\/ui)?\/icons\/(\w+)\1/gu
 
-/** Generates the icons and rewrites the imports; with check, only reports what is out of date. */
+/** Generates the icons; with check, only reports what is out of date. */
 export function run({ check = false } = {}) {
   const problems = []
   const names = new Set()
   for (const file of sourceFiles(join(root, 'src'))) {
     const text = readFileSync(file, 'utf8')
-    for (const [, , name] of text.matchAll(muiImport)) names.add(name)
     for (const [, , name] of text.matchAll(localImport)) if (name !== shared) names.add(name)
-    const rewritten = text.replace(muiImport, (_, quote, name) => {
-      const path = relative(dirname(file), join(iconsDir, name)).split(sep).join('/')
-      return `${quote}${path.startsWith('.') ? path : `./${path}`}${quote}`
-    })
-    if (rewritten !== text) {
-      if (check) problems.push(`${relative(root, file)} still imports @mui/icons-material`)
-      else writeFileSync(file, rewritten)
-    }
   }
   const wanted = new Set([...names].map((name) => `${name}.tsx`))
   for (const name of names) {

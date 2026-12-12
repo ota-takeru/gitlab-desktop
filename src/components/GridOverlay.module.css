@@ -1,0 +1,25 @@
+/*
+ * The development grid overlay (GridOverlay.tsx): a line every 16px and a fainter one every 4px (the grid) in the
+ * error colour, and an outline in the warning colour around each element off the grid. Above MUI's tooltips (1500),
+ * where the theme put it.
+ */
+.overlay {
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+  z-index: 1501;
+}
+
+.lines {
+  background-image:
+    repeating-linear-gradient(to bottom, color-mix(in srgb, var(--error) 35%, transparent) 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(to bottom, color-mix(in srgb, var(--error) 14%, transparent) 0 1px, transparent 1px 4px);
+  inset: 0;
+  position: absolute;
+}
+
+.mark {
+  outline: 2px solid var(--warning);
+  outline-offset: -1px;
+  position: absolute;
+}

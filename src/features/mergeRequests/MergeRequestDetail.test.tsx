@@ -1,10 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import type { MergeRequest, Note } from '../../types/gitlab'
 
 const detailMocks = vi.hoisted(() => {
@@ -275,11 +273,9 @@ describe('BufferedReviewComposer', () => {
 
     render(
       <QueryClientProvider client={client}>
-        <ThemeProvider theme={createAppTheme('dark')}>
-          <Reader iid={iid} projectId={projectId} />
-          <Reader iid={`${iid}0`} projectId={projectId} />
-          <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} />
-        </ThemeProvider>
+        <Reader iid={iid} projectId={projectId} />
+        <Reader iid={`${iid}0`} projectId={projectId} />
+        <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} />
       </QueryClientProvider>,
     )
 
@@ -296,9 +292,7 @@ describe('BufferedReviewComposer', () => {
 
     render(
       <QueryClientProvider client={client}>
-        <ThemeProvider theme={createAppTheme('dark')}>
-          <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} />
-        </ThemeProvider>
+        <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} />
       </QueryClientProvider>,
     )
     fireEvent.click(screen.getByRole('tab', { name: /議論/u }))
@@ -356,9 +350,7 @@ describe('BufferedReviewComposer', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(
       <QueryClientProvider client={client}>
-        <ThemeProvider theme={createAppTheme('dark')}>
-          <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} />
-        </ThemeProvider>
+        <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} />
       </QueryClientProvider>,
     )
 
@@ -381,7 +373,7 @@ describe('BufferedReviewComposer', () => {
     })
     detailMocks.flushComposerBuffersMock.mockResolvedValue(saved)
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} /></QueryClientProvider>)
     fireEvent.click(screen.getByRole('tab', { name: /議論/u }))
     const input = await screen.findByLabelText('添付ファイルを選択')
     const file = new File(['test'], 'test.txt', { type: 'text/plain' })
@@ -400,7 +392,7 @@ describe('BufferedReviewComposer', () => {
 
   it('opens on the overview first and shows the discussion only when its tab is chosen', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} /></QueryClientProvider>)
     const tabs = screen.getAllByRole('tab')
     expect(tabs[0]).toHaveAccessibleName('概要')
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
@@ -419,9 +411,7 @@ describe('BufferedReviewComposer', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(
       <QueryClientProvider client={client}>
-        <ThemeProvider theme={createAppTheme('dark')}>
-          <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} />
-        </ThemeProvider>
+        <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} />
       </QueryClientProvider>,
     )
     fireEvent.click(screen.getByRole('tab', { name: /議論/u }))
@@ -451,7 +441,7 @@ describe('MergeRequestDetail tabs and description', () => {
       return <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={(next) => { onTabChange(next); setTab(next) }} tab={tab} />
     }
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><Harness /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><Harness /></QueryClientProvider>)
     return onTabChange
   }
 
@@ -514,7 +504,7 @@ describe('MergeRequestDetail tabs and description', () => {
     detailMocks.mergeRequest.description = '横で読む説明'
     onTestFinished(() => { detailMocks.mergeRequest.description = '' })
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><Harness /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><Harness /></QueryClientProvider>)
     const toggle = await screen.findByRole('button', { name: '説明' })
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
 
@@ -594,7 +584,7 @@ describe('line comments from the diff', () => {
     ['レビューに追加', 'saveDraft'],
   ] as const)('sends the line comment with %s and then closes the editor so the next comment is not on that line', async (button, kind) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></QueryClientProvider>)
 
     fireEvent.click(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' }))
     const editor = await screen.findByRole('region', { name: 'レビューコメント入力' })
@@ -606,7 +596,7 @@ describe('line comments from the diff', () => {
 
   it.each(['コメントを投稿', 'レビューに追加'])('sends a comment on lines chosen with Shift+click with their range (%s)', async (button) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></QueryClientProvider>)
 
     fireEvent.click(await screen.findByRole('button', { name: 'src/example.tsの1行にコメント' }))
     fireEvent.click(screen.getByRole('button', { name: 'src/example.tsの3行にコメント' }), { shiftKey: true })
@@ -637,7 +627,7 @@ describe('suggestions and versions', () => {
 
   function renderDetail(tab: 'discussion' | 'changes') {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab={tab} onTabChange={vi.fn()} /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab={tab} onTabChange={vi.fn()} /></QueryClientProvider>)
   }
 
   it('applies a suggestion by someone else on the head it was shown on, with the commit message', async () => {
@@ -754,7 +744,7 @@ describe('suggestions and versions', () => {
     localMocks.getLocalStatus.mockResolvedValue({ aheadCount: 1, branch: 'feature', changedCount: 0, containsMrHead: true, countMore: false, localHead: 'c'.repeat(40), mrHeadPresent: true, untrackedCount: 2 })
     // The detail keeps its own tab here, so the test can go from the changes to the discussion and back.
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} /></QueryClientProvider>)
     fireEvent.click(await screen.findByRole('tab', { name: '変更' }))
     const local = { name: 'ローカルの変更未コミット2 · 未push1' }
     fireEvent.click(await screen.findByRole('button', local, { timeout: 5_000 }))
@@ -842,7 +832,7 @@ describe('the chosen file when another commit is shown', () => {
   /** Chooses the MR's second file, then the second commit. */
   async function chooseFileThenCommit() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></QueryClientProvider>)
     expect(await screen.findByText('a in the MR')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '次のファイル' }))
     expect(await screen.findByText('b in the MR')).toBeInTheDocument()
@@ -895,7 +885,7 @@ describe('replying and resolving in the diff', () => {
 
   function renderChanges() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></QueryClientProvider>)
   }
 
   it('opens the reply editor inside the diff thread and sends the reply to that thread', async () => {
@@ -958,7 +948,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
 
   function renderDetail(tab: 'discussion' | 'changes' | 'overview' | 'pipelines' = 'discussion') {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab={tab} /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab={tab} /></QueryClientProvider>)
   }
 
   it('refreshes what the visible tab shows, not only the overview', async () => {
@@ -972,7 +962,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
     onTestFinished(() => { detailMocks.holdRefresh = false })
     const onNoteFocused = vi.fn()
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail focusNote={{ noteId: '1002' }} initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onNoteFocused={onNoteFocused} onTabChange={vi.fn()} tab="discussion" /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><MergeRequestDetail focusNote={{ noteId: '1002' }} initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onNoteFocused={onNoteFocused} onTabChange={vi.fn()} tab="discussion" /></QueryClientProvider>)
     await waitFor(() => expect(onNoteFocused).toHaveBeenCalled())
     expect(detailMocks.refreshKinds).toContain('discussions')
   })
@@ -986,7 +976,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
     onTestFinished(() => { detailMocks.holdRefresh = false; detailMocks.linkedDiscussion = null })
     const onNoteFocused = vi.fn()
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail focusNote={{ noteId: '501' }} initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onNoteFocused={onNoteFocused} onTabChange={vi.fn()} tab="discussion" /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><MergeRequestDetail focusNote={{ noteId: '501' }} initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onNoteFocused={onNoteFocused} onTabChange={vi.fn()} tab="discussion" /></QueryClientProvider>)
     expect(await screen.findByText('古いスレッドへの返信')).toBeInTheDocument()
     await waitFor(() => expect(onNoteFocused).toHaveBeenCalled())
     expect(detailMocks.queryCalls).toContainEqual({ iid: '120', kind: 'noteDiscussion', noteId: '501', projectId: '7' })
@@ -1151,7 +1141,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
       return <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={setTab} tab={tab} />
     }
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><Harness /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><Harness /></QueryClientProvider>)
     try {
       const editButton = await screen.findByRole('button', { name: '下書き「下書きの本文」を編集' })
       fireEvent.click(editButton)
@@ -1308,7 +1298,7 @@ describe('stepping through unresolved threads', () => {
 
   function renderDetail(tab: 'discussion' | 'changes') {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab={tab} /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab={tab} /></QueryClientProvider>)
   }
 
   it('moves to the next unresolved thread with N in the discussion tab', async () => {
@@ -1413,7 +1403,7 @@ describe('reactions and To-Dos', () => {
   })
 
   function renderDetail(tab: 'discussion' | 'overview', client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
-    render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab={tab} /></ThemeProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab={tab} /></QueryClientProvider>)
   }
 
   it('reads the shown comments\' reactions in one query and toggles the own reaction on a comment', async () => {
@@ -1476,7 +1466,7 @@ describe('reactions and To-Dos', () => {
     })
 
     function renderInMain(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
-      render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('dark')}><main><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab="discussion" /></main></ThemeProvider></QueryClientProvider>)
+      render(<QueryClientProvider client={client}><main><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab="discussion" /></main></QueryClientProvider>)
       return client
     }
     const todosKey = ['gitlab', 'session-42', JSON.stringify({ kind: 'todos', page: 1 })]

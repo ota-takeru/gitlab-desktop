@@ -1,4 +1,4 @@
-import { grid } from '../theme'
+import { grid } from '../tokens'
 
 export interface GridIssue {
   element: Element

@@ -1,21 +1,19 @@
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import { Alert } from '../../ui/Alert'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
+import { Select, SelectItem } from '../../ui/Select'
+import styles from './LocalChanges.module.css'
 import { IconButton } from '../../ui/IconButton'
 import { MenuGroupLabel } from '../../ui/MenuGroupLabel'
-import MenuItem from '@mui/material/MenuItem'
-import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
+import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
+import text from './text.module.css'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { PillSelect } from '../../components/PillSelect'
 import { RelativeTime } from '../../components/RelativeTime'
-import { delayedRevealSx } from '../../components/paneSx'
+import { delayedReveal } from '../../ui/pane'
 import { shortSha } from '../../lib/format'
 import { findLocalRepository, findOwnLocalRepositories, getLocalChanges, getLocalFile, getLocalRepository, getLocalScanFolders, getLocalStatus, linkLocalRepository, onOtherBranch, pickLocalRepositoryFolder, setLocalScanFolders, summarizeLocalStatus, unlinkLocalRepository, type LocalCommit, type LocalRepository, type LocalScope, type OwnProjectSearch } from '../../lib/localRepository'
 import { normalizeGitLabError } from '../../lib/gitlab'
@@ -25,7 +23,6 @@ import { Row } from '../../components/Row'
 import { withCleanup } from '../../lib/withCleanup'
 
 const NO_COMMENT = () => undefined
-const codeSx = { color: 'text.primary', fontFamily: 'code.fontFamily', verticalAlign: 'top' } as const
 
 /** Runs `onFocus` when the window regains focus, as after editing in another app. */
 function useWindowFocus(onFocus: () => void) {
@@ -79,7 +76,7 @@ export function LocalStatusBadge({ headSha, projectId, projectPath, sessionId, s
   if (!linked) return null
   const summary = status.data ? summarizeLocalStatus(status.data, sourceBranch) : status.error ? { label: t('review.local.unreadable'), tone: 'warning' as const } : null
   if (!summary) return null
-  return <Box component="span" sx={{ bgcolor: summary.tone === 'quiet' ? 'transparent' : 'action.selected', borderRadius: 2, color: summary.tone === 'changes' ? 'text.primary' : summary.tone === 'warning' ? 'warning.main' : 'text.secondary', fontSize: 'caption.fontSize', fontWeight: 400, ml: 1, px: summary.tone === 'quiet' ? 0 : 0.75, whiteSpace: 'nowrap' }}>{summary.label}</Box>
+  return <span className={`${styles.status} ${styles[`${summary.tone}Tone`]}`}>{summary.label}</span>
 }
 
 /**
@@ -131,7 +128,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   }
   useWindowFocus(() => { if (linked) reload() })
 
-  if (repository.isPending) return <Typography color="textSecondary" role="status" sx={{ ...delayedRevealSx, py: 2 }} variant="body2">{t('review.local.checkingLink')}</Typography>
+  if (repository.isPending) return <p className={`${text.body2} ${text.muted} ${delayedReveal} ${styles.waiting}`} role="status">{t('review.local.checkingLink')}</p>
   if (repository.error) return <Alert tone="error">{t('review.local.linkReadError', { message: normalizeGitLabError(repository.error).message })}</Alert>
   if (!linked) return <LinkRepository fieldRef={focusOnMount('unlinked')} onLinked={(next) => { focusAfter.current = 'linked'; client.setQueryData(repositoryKey, next) }} projectId={projectId} projectPath={projectPath} search={{ declined: Boolean(found.data?.declined), error: found.error ? normalizeGitLabError(found.error).message : null, notFound: found.data?.repository === null && !found.isFetching, onSearch: () => void searchNow(), searchedAt: found.dataUpdatedAt, searching: found.isFetching }} sessionId={sessionId} userId={userId} />
 
@@ -159,8 +156,8 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   const readPath = data?.repositoryPath ?? linked.path
   // Facts about the clone, on one line so the diff starts close to the comparison targets.
   const facts = data ? [
-    <>{t('review.local.branch')} <Box component="span" sx={codeSx}>{data.branch ?? t('review.local.detachedHead')}</Box></>,
-    data.localHead ? <>HEAD <Box component="span" sx={codeSx}>{shortSha(data.localHead)}</Box></> : null,
+    <>{t('review.local.branch')} <span className={`${text.code} ${styles.code}`}>{data.branch ?? t('review.local.detachedHead')}</span></>,
+    data.localHead ? <>HEAD <span className={`${text.code} ${styles.code}`}>{shortSha(data.localHead)}</span></> : null,
     data.containsMrHead && !otherBranch && data.aheadCount ? t('review.local.ahead', { count: data.aheadCount }) : null,
     data.untrackedIncluded ? t('review.local.untrackedIncluded', { count: data.untrackedIncluded }) : null,
   ].filter(Boolean) : []
@@ -174,42 +171,42 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   // Local commits are offered alone only while the clone is on the MR's branch and has the MR head.
   const scopeKey = scope === 'all' ? 'all' : scope === 'uncommitted' ? 'uncommitted' : scope.commit
   const scopeOffered = !fromSha && (scope !== 'all' || Boolean(data?.containsMrHead && !otherBranch && listedCommits.length))
-  const scopeSelect = scopeOffered ? <PillSelect<string> inputProps={{ 'aria-label': t('review.local.scope.label') }} onChange={(event) => { const next = event.target.value; setScope(next === 'all' || next === 'uncommitted' ? next : { commit: next }) }} renderValue={(value) => value === 'all' ? t('review.local.scope.all') : value === 'uncommitted' ? t('review.local.scope.uncommitted') : `${shortSha(value)} ${listedCommits.find((commit) => commit.sha === value)?.title ?? ''}`} size="small" sx={{ flexShrink: 0, maxWidth: 320 }} value={scopeKey}>
-    <MenuItem value="all">{t('review.local.scope.all')}</MenuItem>
-    <MenuItem value="uncommitted">{t('review.local.scope.uncommitted')}</MenuItem>
+  const scopeSelect = scopeOffered ? <Select<string> appearance="pill" className={`${place.noShrink} ${styles.scope}`} label={t('review.local.scope.label')} onValueChange={(next) => { setScope(next === 'all' || next === 'uncommitted' ? next : { commit: next }) }} renderValue={(value) => value === 'all' ? t('review.local.scope.all') : value === 'uncommitted' ? t('review.local.scope.uncommitted') : `${shortSha(value)} ${listedCommits.find((commit) => commit.sha === value)?.title ?? ''}`} value={scopeKey}>
+    <SelectItem value="all">{t('review.local.scope.all')}</SelectItem>
+    <SelectItem value="uncommitted">{t('review.local.scope.uncommitted')}</SelectItem>
     {listedCommits.length ? <MenuGroupLabel>{t('review.local.scope.commits')}</MenuGroupLabel> : null}
-    {listedCommits.map((commit) => <MenuItem key={commit.sha} value={commit.sha}><Box component="span" sx={{ ...codeSx, mr: 1 }}>{shortSha(commit.sha)}</Box>{commit.title}</MenuItem>)}
+    {listedCommits.map((commit) => <SelectItem key={commit.sha} value={commit.sha}><span className={`${text.code} ${styles.code} ${styles.sha}`}>{shortSha(commit.sha)}</span>{commit.title}</SelectItem>)}
     {/* A commit chosen before it left the branch stays named, so the field does not go blank. */}
-    {typeof scope === 'object' && !listedCommits.some((commit) => commit.sha === scope.commit) ? <MenuItem value={scope.commit}><Box component="span" sx={codeSx}>{shortSha(scope.commit)}</Box></MenuItem> : null}
-  </PillSelect> : null
+    {typeof scope === 'object' && !listedCommits.some((commit) => commit.sha === scope.commit) ? <SelectItem value={scope.commit}><span className={`${text.code} ${styles.code}`}>{shortSha(scope.commit)}</span></SelectItem> : null}
+  </Select> : null
   // With diffs, this line is the diff's summary line, which stays in view while the files scroll.
   const lead = <>
     {scopeSelect}
-    <Tooltip content={readPath}><Typography color="textSecondary" noWrap sx={{ flex: '0 1 auto', minWidth: 48 }} variant="caption"><Box component="span" sx={codeSx}>{readPath}</Box></Typography></Tooltip>
-    <Tooltip content={factsText}><Typography color="textSecondary" noWrap sx={{ flex: '0 1 auto', minWidth: 0 }} variant="caption">{facts.map((fact, index) => <span key={index}>{index ? ' · ' : ''}{fact}</span>)}</Typography></Tooltip>
+    <Tooltip content={readPath}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.readPath}`}><span className={`${text.code} ${styles.code}`}>{readPath}</span></span></Tooltip>
+    <Tooltip content={factsText}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.facts}`}>{facts.map((fact, index) => <span key={index}>{index ? ' · ' : ''}{fact}</span>)}</span></Tooltip>
   </>
   const end = <>
-        {data?.updatedAt ? <Box sx={{ flexShrink: 0 }}><RelativeTime prefix={t('review.local.updatedAt')} value={new Date(data.updatedAt).toISOString()} /></Box> : null}
-        {changes.isFetching && data ? <Typography color="textSecondary" role="status" sx={{ flexShrink: 0 }} variant="caption">{t('review.local.reloading')}</Typography> : changes.dataUpdatedAt && data ? <Box sx={{ flexShrink: 0 }}><RelativeTime prefix={t('review.local.readAt')} value={new Date(changes.dataUpdatedAt).toISOString()} /></Box> : null}
+        {data?.updatedAt ? <div className={place.noShrink}><RelativeTime prefix={t('review.local.updatedAt')} value={new Date(data.updatedAt).toISOString()} /></div> : null}
+        {changes.isFetching && data ? <span className={`${text.caption} ${text.muted} ${place.noShrink}`} role="status">{t('review.local.reloading')}</span> : changes.dataUpdatedAt && data ? <div className={place.noShrink}><RelativeTime prefix={t('review.local.readAt')} value={new Date(changes.dataUpdatedAt).toISOString()} /></div> : null}
         <Tooltip content={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} label={t('review.local.reload')} onClick={reload} ref={focusOnMount('linked')}><RefreshRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
         <Button disabled={unlinking} onClick={() => void unlink()} className={place.noShrink}>{t('review.local.unlink')}</Button>
   </>
   return (
-    <Stack spacing={1} sx={{ flex: 1, minHeight: 0 }}>
-      {data?.diffs.length ? null : <Row spacing={1} sx={{ minWidth: 0 }}>{lead}<Box sx={{ flex: 1 }} />{end}</Row>}
+    <div className={styles.changes}>
+      {data?.diffs.length ? null : <Row className={styles.line} gap={8}>{lead}<div className={styles.spacer} />{end}</Row>}
       {unlinkError ? <Alert tone="error">{t('review.local.unlinkError', { message: unlinkError })}</Alert> : null}
       {error && !data ? <Alert tone="error">{t('review.local.readError', { message: error.message })}</Alert> : null}
       {error && data ? <Alert tone="warning">{t('review.local.staleError', { message: error.message })}</Alert> : null}
-      {changes.isPending && !error ? <Typography color="textSecondary" role="status" sx={{ ...delayedRevealSx, py: 2 }} variant="body2">{t('review.local.loading')}</Typography> : null}
+      {changes.isPending && !error ? <p className={`${text.body2} ${text.muted} ${delayedReveal} ${styles.waiting}`} role="status">{t('review.local.loading')}</p> : null}
       {data && otherBranch ? <Alert tone="warning">{t('review.local.otherBranch', { branch: data.branch ?? '', source: sourceBranch ?? '' })}</Alert> : null}
       {data && !data.containsMrHead ? <Alert tone="warning">{t('review.local.missingMrHead', { sha: shortSha(headSha) })}</Alert> : null}
       {data?.truncated ? <Alert tone="warning">{t('review.local.truncated')}</Alert> : null}
       {data && (data.untrackedCount > data.untrackedIncluded || data.untrackedMore) ? <Alert tone="warning">{t(data.untrackedMore ? 'review.local.untrackedOmittedMore' : 'review.local.untrackedOmitted', { count: data.untrackedCount - data.untrackedIncluded })}</Alert> : null}
-      {data && !data.diffs.length && !data.truncated ? <Typography color="textSecondary" role="status" variant="body2">{t('review.local.noDiff')}</Typography> : null}
+      {data && !data.diffs.length && !data.truncated ? <p className={`${text.body2} ${text.muted}`} role="status">{t('review.local.noDiff')}</p> : null}
       {data?.diffs.length ? <DiffViewer allowComments={false} diffs={data.diffs} fileContent={readable ? file.data?.content : null} fileLoading={file.isLoading} key={`local:${fromSha ?? headSha}:${scopeKey}`} revision={`local:${fromSha ?? headSha}:${scopeKey}`} showMissingSelection onComment={NO_COMMENT} onSelectFile={onSelectFile} allowFileView={!oneCommit} onViewChange={onViewChange ?? setOwnView} selectedFile={selectedFile} selectedPosition={undefined} summaryEnd={end} summaryLead={lead} view={shownView} /> : null}
-      {shownView === 'file' && shown?.deletedFile ? <Typography color="textSecondary" role="status" variant="body2">{t('review.local.fileDeleted')}</Typography> : null}
+      {shownView === 'file' && shown?.deletedFile ? <p className={`${text.body2} ${text.muted}`} role="status">{t('review.local.fileDeleted')}</p> : null}
       {shownView === 'file' && file.error ? <Alert tone="error">{t('review.local.fileReadError', { message: normalizeGitLabError(file.error).message })}</Alert> : null}
-    </Stack>
+    </div>
   )
 }
 
@@ -244,18 +241,18 @@ function LinkRepository({ fieldRef, onLinked, projectId, projectPath, search, se
     }
   }
   return (
-    <Stack component="form" onSubmit={(event) => { event.preventDefault(); void submit() }} spacing={1}>
-      <Typography variant="body2">{t('review.local.link.description')}</Typography>
-      <Typography color="textSecondary" variant="caption">{t('review.local.link.readOnly', { project: projectPath ?? t('review.local.link.thisProject') })}</Typography>
+    <form className={styles.link} onSubmit={(event) => { event.preventDefault(); void submit() }}>
+      <p className={text.body2}>{t('review.local.link.description')}</p>
+      <span className={`${text.caption} ${text.muted}`}>{t('review.local.link.readOnly', { project: projectPath ?? t('review.local.link.thisProject') })}</span>
       {projectPath ? null : <Alert tone="warning">{t('review.local.link.noProjectPath')}</Alert>}
-      <Row align="top" spacing={1}>
-        <TextField disabled={linking || !projectPath} fullWidth onChange={(event) => setPath(event.target.value)} inputRef={fieldRef} placeholder={'C:\\path\\to\\repository'} size="small" slotProps={{ htmlInput: { 'aria-label': t('review.local.link.folder'), spellCheck: false } }} value={path} />
+      <Row align="top" gap={8}>
+        <Input disabled={linking || !projectPath} fill onChange={(event) => setPath(event.target.value)} ref={fieldRef} placeholder={'C:\\path\\to\\repository'} aria-label={t('review.local.link.folder')} spellCheck={false} value={path} />
         <Button disabled={linking || !projectPath} onClick={() => void pick()} kind="secondary" className={place.noShrink}>{t('review.local.link.pick')}</Button>
         <Button disabled={linking || !projectPath || !path.trim()} kind="primary" className={place.noShrink} type="submit">{linking ? t('review.local.link.checking') : t('review.local.link.submit')}</Button>
       </Row>
       {error ? <Alert tone="error">{error}</Alert> : null}
       <ScanFolders project={projectPath ? { path: projectPath, search } : undefined} sessionId={sessionId} userId={userId} />
-    </Stack>
+    </form>
   )
 }
 
@@ -332,44 +329,44 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
     : saved.length && search.notFound ? t('review.local.scan.notFound', { project: project.path })
     : null
   return (
-    <Stack aria-label={t('review.local.scan.label')} component="section" spacing={0.5} sx={{ pt: 1 }}>
-      <Typography variant="body2">{t('review.local.scan.description')}</Typography>
-      <Typography color="textSecondary" variant="caption">{t('review.local.scan.readOnly')}</Typography>
-      {saved.map((folder) => <Row key={folder} spacing={1} sx={{ minWidth: 0 }}>
-        <Tooltip content={folder}><Typography noWrap sx={{ ...codeSx, flex: '0 1 auto', minWidth: 0 }} variant="caption">{folder}</Typography></Tooltip>
+    <section aria-label={t('review.local.scan.label')} className={styles.scan}>
+      <p className={text.body2}>{t('review.local.scan.description')}</p>
+      <span className={`${text.caption} ${text.muted}`}>{t('review.local.scan.readOnly')}</span>
+      {saved.map((folder) => <Row className={styles.line} key={folder} gap={8}>
+        <Tooltip content={folder}><span className={`${text.caption} ${text.code} ${text.truncate} ${styles.code} ${styles.facts}`}>{folder}</span></Tooltip>
         <Button aria-label={t('review.local.scan.removeLabel', { folder })} disabled={saving} onClick={() => void save(saved.filter((known) => known !== folder))} className={place.noShrink}>{t('review.local.scan.remove')}</Button>
       </Row>)}
-      <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
+      <Row className={styles.buttons} gap={8}>
         <Button disabled={saving || folders.isPending} onClick={() => void add()} kind="secondary" className={place.noShrink}>{t('review.local.scan.add')}</Button>
         {project && search ? <Button disabled={busy || !saved.length} onClick={search.onSearch} className={place.noShrink}>{t('review.local.scan.searchProject')}</Button> : null}
         <Button disabled={busy || !saved.length} onClick={() => void searchOwn()} className={place.noShrink}>{t('review.local.scan.searchOwn')}</Button>
       </Row>
-      {projectStatus ? <Typography color="textSecondary" role="status" variant="caption">{projectStatus}{!search?.searching && search?.searchedAt ? <> <RelativeTime prefix={t('review.local.scan.searchedAt')} value={new Date(search.searchedAt).toISOString()} /></> : null}</Typography> : null}
+      {projectStatus ? <span className={`${text.caption} ${text.muted}`} role="status">{projectStatus}{!search?.searching && search?.searchedAt ? <> <RelativeTime prefix={t('review.local.scan.searchedAt')} value={new Date(search.searchedAt).toISOString()} /></> : null}</span> : null}
       {search?.error ? <Alert tone="error">{t('review.local.scan.searchError', { message: search.error })}</Alert> : null}
-      {ownSearching ? <Typography color="textSecondary" role="status" variant="caption">{t('review.local.scan.searchingOwn')}</Typography> : ownResults ? <OwnSearchResults results={ownResults} /> : null}
+      {ownSearching ? <span className={`${text.caption} ${text.muted}`} role="status">{t('review.local.scan.searchingOwn')}</span> : ownResults ? <OwnSearchResults results={ownResults} /> : null}
       {folders.error ? <Alert tone="error">{t('review.local.scan.readError', { message: normalizeGitLabError(folders.error).message })}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
-    </Stack>
+    </section>
   )
 }
 
 /** What the search for the projects of the user's own open MRs found, one line per project. */
 function OwnSearchResults({ results }: { results: OwnProjectSearch[] }) {
   const t = useT()
-  if (!results.length) return <Typography color="textSecondary" role="status" variant="caption">{t('review.local.scan.ownNone')}</Typography>
+  if (!results.length) return <span className={`${text.caption} ${text.muted}`} role="status">{t('review.local.scan.ownNone')}</span>
   const linked = results.filter((item) => item.result?.repository).length
   return (
-    <Stack aria-label={t('review.local.scan.ownResults')} component="section" spacing={0.5}>
-      <Typography color="textSecondary" role="status" variant="caption">{t('review.local.scan.ownSummary', { count: results.length, linked })}</Typography>
-      {results.map((item) => <Typography key={item.projectId} noWrap variant="caption">
-        <Box component="span" sx={codeSx}>{item.projectPath}</Box>{' — '}
-        <Box component="span" sx={{ color: item.error ? 'error.main' : item.result?.repository ? 'text.primary' : 'text.secondary' }}>
+    <section aria-label={t('review.local.scan.ownResults')} className={styles.ownResults}>
+      <span className={`${text.caption} ${text.muted}`} role="status">{t('review.local.scan.ownSummary', { count: results.length, linked })}</span>
+      {results.map((item) => <span className={`${text.caption} ${text.truncate}`} key={item.projectId}>
+        <span className={`${text.code} ${styles.code}`}>{item.projectPath}</span>{' — '}
+        <span className={item.error ? text.error : item.result?.repository ? styles.found : text.muted}>
           {item.error ? t('review.local.scan.ownError', { message: item.error })
             : item.result?.repository ? item.result.repository.path
             : item.result?.declined ? t('review.local.scan.ownDeclined')
             : t('review.local.scan.ownNotFound')}
-        </Box>
-      </Typography>)}
-    </Stack>
+        </span>
+      </span>)}
+    </section>
   )
 }

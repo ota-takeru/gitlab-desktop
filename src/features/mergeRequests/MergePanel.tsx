@@ -1,18 +1,18 @@
 import { Alert } from '../../ui/Alert'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
-import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
+import { Field } from '../../ui/Field'
+import { TextArea } from '../../ui/TextArea'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { panelFrame } from '../../components/hairline'
 import { Row } from '../../components/Row'
 import { useT } from '../../i18n/useT'
 import type { MergeRequest, ProjectLookupQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
+import { panelFrame } from '../../ui/lines'
+import styles from './MergePanel.module.css'
+import text from './text.module.css'
 import { canRebase, mergeReadiness, mergeResolution, type MergeResolution } from './mergeActions'
 import type { MergeOptions } from './MergeRequestActions'
 import { withCleanup } from '../../lib/withCleanup'
@@ -94,34 +94,34 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
       : undefined
 
   return (
-    <Box aria-label={t('mergeRequest.mergePanel.title')} component="section" ref={rootRef} sx={{ ...panelFrame(), borderRadius: 1, maxWidth: 1200, mb: 2, outline: 'none', p: 1.5, scrollMarginTop: 'calc(var(--detail-header-height, 0px) + 16px)' }} tabIndex={-1}>
-      <Stack spacing={1}>
+    <section aria-label={t('mergeRequest.mergePanel.title')} className={`${panelFrame()} ${styles.panel}`} ref={rootRef} tabIndex={-1}>
+      <div className={styles.body}>
         <Alert action={statusAction} tone={readiness.tone}>{readiness.summary}</Alert>
-        {showBehind ? <Row spacing={1}>
-          <Typography color="textSecondary" variant="body2">{t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount ?? 0 })}</Typography>
+        {showBehind ? <Row gap={8}>
+          <p className={`${text.body2} ${text.muted}`}>{t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount ?? 0 })}</p>
           <Button disabled={busy} onClick={() => onResolve('rebase')}>{t('mergeRequest.menu.rebase')}</Button>
         </Row> : null}
         {showOptions ? <>
-          <Row sx={{ columnGap: 2, flexWrap: 'wrap' }}>
+          <Row className={styles.options}>
             <Checkbox checked={removeSourceBranch} disabled={busy} label={t('mergeRequest.mergeDialog.removeSourceBranch')} onCheckedChange={setRemoveSourceBranch} />
             <Checkbox checked={squash} disabled={busy || squashFixed || squashPending} label={t('mergeRequest.mergeDialog.squash')} onCheckedChange={setSquashChoice} />
             <Checkbox checked={editMessage} disabled={busy} label={t('mergeRequest.mergePanel.editMessage')} onCheckedChange={setEditMessage} />
           </Row>
-          <Typography color="textSecondary" variant="caption">{squashPending ? t('mergeRequest.mergeDialog.squashChecking')
+          <span className={`${text.caption} ${text.muted}`}>{squashPending ? t('mergeRequest.mergeDialog.squashChecking')
             : squashOption === 'always' ? t('mergeRequest.mergeDialog.squashAlways')
               : squashOption === 'never' ? t('mergeRequest.mergeDialog.squashNever')
                 : squashFixed ? t('mergeRequest.mergeDialog.squashRequested')
-                  : project.error ? t('mergeRequest.mergeDialog.squashUnknown') : t('mergeRequest.mergeDialog.squashHint')}</Typography>
-          {editMessage ? <TextField disabled={busy} label={t('mergeRequest.mergeDialog.message')} minRows={2} multiline onChange={(event) => setMessage(event.target.value)} placeholder={t('mergeRequest.mergeDialog.messagePlaceholder')} size="small" value={message} /> : null}
-          <Row spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
+                  : project.error ? t('mergeRequest.mergeDialog.squashUnknown') : t('mergeRequest.mergeDialog.squashHint')}</span>
+          {editMessage ? <Field label={t('mergeRequest.mergeDialog.message')}><TextArea disabled={busy} minRows={2} onChange={(event) => setMessage(event.target.value)} placeholder={t('mergeRequest.mergeDialog.messagePlaceholder')} value={message} /></Field> : null}
+          <Row className={styles.actions} gap={8}>
             {readiness.canAutoMerge ? <>
               <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(true)} kind="primary">{t('mergeRequest.mergeDialog.submitAuto')}</Button>
               {readiness.canMerge ? <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(false)} kind="secondary">{t('mergeRequest.mergeDialog.now')}</Button> : null}
-              <Typography color="textSecondary" variant="caption">{t('mergeRequest.mergeDialog.auto')}</Typography>
+              <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.mergeDialog.auto')}</span>
             </> : <Button disabled={busy || !mergeRequest.headSha || !readiness.canMerge} onClick={() => void submit(false)} kind="primary">{t('mergeRequest.mergeDialog.submit')}</Button>}
           </Row>
         </> : null}
-      </Stack>
-    </Box>
+      </div>
+    </section>
   )
 }

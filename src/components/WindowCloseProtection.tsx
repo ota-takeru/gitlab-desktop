@@ -1,6 +1,5 @@
 import { Alert } from '../ui/Alert'
 import { Button } from '../ui/Button'
-import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
 
 import { useT } from '../i18n/useT'
@@ -11,6 +10,7 @@ import { useAutoUpdateAllowed, useAutoUpdateSafety, useUnsafeSources } from '../
 import { useChoose, useConfirm, useNotify } from './feedbackContext'
 import { Row } from './Row'
 import { withItems } from './withItems'
+import styles from './WindowCloseProtection.module.css'
 
 type ProtectionStatus = 'starting' | 'ready' | 'failed'
 
@@ -76,8 +76,8 @@ export function WindowCloseProtection() {
 
   if (status !== 'failed' || !isTauri()) return null
   return <Alert live="polite" tone="warning">
-    <Row spacing={1} sx={{ justifyContent: 'space-between' }}>
-      <Typography variant="body2">{t('common.closeProtection.enableFailed')}</Typography>
+    <Row gap={8} className={styles.row1}>
+      <p className={styles.text1}>{t('common.closeProtection.enableFailed')}</p>
       <Button onClick={() => { setStatus('starting'); setRetry((current) => current + 1) }} kind="secondary">{t('common.closeProtection.retry')}</Button>
     </Row>
   </Alert>

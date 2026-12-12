@@ -1,5 +1,5 @@
 /*
- * The page's global styles, in place of MUI's CssBaseline and the theme's MuiCssBaseline overrides.
+ * The page's global styles, which took the place of MUI's CssBaseline and the MUI theme's overrides of it.
  * Values come from src/ui/tokens.css; data-theme on the root element picks the mode.
  */
 html {

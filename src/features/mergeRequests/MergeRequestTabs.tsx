@@ -1,8 +1,6 @@
 import CloseRoundedIcon from '../../ui/icons/CloseRounded'
 import PushPinIcon from '../../ui/icons/PushPin'
 import PushPinOutlinedIcon from '../../ui/icons/PushPinOutlined'
-import Box from '@mui/material/Box'
-import Divider from '@mui/material/Divider'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { NavList } from '../../ui/NavList'
@@ -10,17 +8,17 @@ import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
 import styles from './MergeRequestTabs.module.css'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { startTransition } from 'react'
 
 import { MergeRequestStateIcon } from '../../components/MergeRequestStateIcon'
-import { firstLine } from '../../components/rows'
 import { useReorder } from '../../components/useReorder'
 import { useT } from '../../i18n/useT'
-import { gridLine } from '../../theme'
 import { useConnection } from '../connections/connectionContext'
 import { mrRefKey, usePersonalWorkspace, type MrRef, type TabMeta } from '../shared/personalWorkspace'
 import { Row } from '../../components/Row'
+import { hairline } from '../../ui/lines'
+import { firstLine } from '../../ui/rows'
+import text from './text.module.css'
 
 /**
  * Open and pinned MRs as tabs in the navigation, like Arc's sidebar: pinned
@@ -47,16 +45,16 @@ export function MergeRequestTabs({ collapsed, onOpen, selected }: { collapsed: b
     workspace.closeAllTabs()
   }
   const tab = (ref: MrRef, pinned: boolean, reorder: Reorder) => <MergeRequestTab collapsed={collapsed} key={mrRefKey(ref)} meta={workspace.tabs[mrRefKey(ref)]} mrRef={ref} onClose={pinned ? undefined : () => close(ref)} onOpen={() => open(ref)} onTogglePin={() => pinned ? workspace.unpinToOpen(ref) : workspace.togglePinned(ref)} pinned={pinned} reorder={reorder} selected={mrRefKey(ref) === selectedKey} />
-  // edge-exempt: the scroll area reaches 8px past the column and pads it back, so the tabs' focus rings are not clipped.
-  return <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, mx: -1, overflowX: 'hidden', overflowY: 'auto', px: 1 }}>
-    {workspace.pinned.length ? <TabSection items={workspace.pinned} label={t('mergeRequest.tabs.pinnedLabel')} onMove={workspace.moveTab} subheader={collapsed ? <Divider component="li" sx={{ my: 1 }} /> : <SectionHeading>{t('mergeRequest.tabs.pinnedHeading')}</SectionHeading>}>{(reorder) => workspace.pinned.map((ref) => tab(ref, true, reorder))}</TabSection> : null}
-    <TabSection items={workspace.open} label={t('mergeRequest.tabs.open')} onMove={workspace.moveTab} subheader={collapsed ? <Divider component="li" sx={{ my: 1 }} /> : <SectionHeading action={workspace.open.length ? <Button onClick={closeAll}><Typography color="inherit" component="span" variant="caption">{t('mergeRequest.tabs.closeAll')}</Typography></Button> : undefined}>{t('mergeRequest.tabs.open')}</SectionHeading>}>
+  const sectionLine = <li className={`${hairline('top')} ${styles.sectionLine}`} role="separator" />
+  return <div className={styles.scrollArea}>
+    {workspace.pinned.length ? <TabSection items={workspace.pinned} label={t('mergeRequest.tabs.pinnedLabel')} onMove={workspace.moveTab} subheader={collapsed ? sectionLine : <SectionHeading>{t('mergeRequest.tabs.pinnedHeading')}</SectionHeading>}>{(reorder) => workspace.pinned.map((ref) => tab(ref, true, reorder))}</TabSection> : null}
+    <TabSection items={workspace.open} label={t('mergeRequest.tabs.open')} onMove={workspace.moveTab} subheader={collapsed ? sectionLine : <SectionHeading action={workspace.open.length ? <Button onClick={closeAll}><span className={text.caption}>{t('mergeRequest.tabs.closeAll')}</span></Button> : undefined}>{t('mergeRequest.tabs.open')}</SectionHeading>}>
       {(reorder) => <>
         {workspace.open.map((ref) => tab(ref, false, reorder))}
-        {!collapsed && workspace.open.length === 0 ? <Typography color="textSecondary" component="li" sx={{ display: 'block', px: 1, py: 0.5 }} variant="caption">{t('mergeRequest.tabs.empty')}</Typography> : null}
+        {!collapsed && workspace.open.length === 0 ? <li className={`${text.caption} ${text.muted} ${styles.empty}`}>{t('mergeRequest.tabs.empty')}</li> : null}
       </>}
     </TabSection>
-  </Box>
+  </div>
 }
 
 export type Reorder = ReturnType<typeof useReorder>
@@ -69,8 +67,8 @@ function TabSection({ children, items, label, onMove, subheader }: { children: (
 }
 
 function SectionHeading({ action, children }: { action?: React.ReactNode; children: React.ReactNode }) {
-  return <Row component="li" sx={{ justifyContent: 'space-between', minHeight: 24, pl: 1, pt: 1.5 }}>
-    <Typography color="textSecondary" variant="overline">{children}</Typography>
+  return <Row className={styles.sectionHeading} as="li">
+    <span className={`${text.overline} ${text.muted}`}>{children}</span>
     {action}
   </Row>
 }
@@ -91,29 +89,29 @@ export function MergeRequestTab({ collapsed, meta, mrRef, onClose, onOpen, onTog
   const { style, ...item } = reorder.itemProps(key)
   const dragging = !collapsed && reorder.draggingKey === key
   // Collapsed and expanded (and so a peek at the folded sidebar) keep one element tree, so the focused tab stays focused.
-  return <Box component="li" style={collapsed ? undefined : style} sx={{ bgcolor: dragging ? 'surface.raised' : undefined, borderRadius: 1, boxShadow: dragging ? 4 : 'none', listStyle: 'none', position: 'relative', '&:hover .tab-actions, &:focus-within .tab-actions': { opacity: 1 } }}>
+  return <li className={dragging ? `${styles.tabItem} ${styles.dragging}` : styles.tabItem} style={collapsed ? undefined : style}>
     <Tooltip delay={collapsed ? 'normal' : 'slow'} side="right" content={fullName}>
       {collapsed
         ? <Pressable aria-current={selected ? 'page' : undefined} aria-label={pinned ? t('mergeRequest.tabs.pinnedName', { name: fullName }) : fullName} className={`${navItem} ${styles.collapsedTab}`} data-selected={selected ? 'true' : undefined} onClick={onOpen}>
           {/* Pinned tabs keep a pin mark, so they read apart from open ones when only the number fits. */}
-          {pinned ? <PushPinIcon aria-hidden sx={{ color: 'primary.main', fontSize: 14, position: 'absolute', right: 0, top: 0 }} /> : null}
+          {pinned ? <PushPinIcon aria-hidden className={styles.pinMark} /> : null}
           {/* The state tells merged and open MRs apart even when only the number fits. */}
           {meta ? <MergeRequestStateIcon state={meta.state} /> : null}
-          <Typography sx={{ fontFamily: 'code.fontFamily', fontWeight: selected ? 600 : 500, letterSpacing: 0, lineHeight: gridLine(5), maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }} variant="overline">{mrRef.iid}</Typography>
+          <span className={`${styles.number}${selected ? ` ${styles.selected}` : ''}`}>{mrRef.iid}</span>
         </Pressable>
         : <Pressable aria-current={selected ? 'page' : undefined} aria-description={t('mergeRequest.tabs.reorderHint')} aria-label={expandedName} className={[navItem, styles.tab, reorder.draggingKey ? styles.grabbing : ''].join(' ')} data-selected={selected ? 'true' : undefined} onClick={onOpen} {...item}>
-          <Box sx={firstLine('body2')}>{meta ? <MergeRequestStateIcon state={meta.state} /> : <Box sx={{ width: 16 }} />}</Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ display: '-webkit-box', fontSize: 'body2.fontSize', fontWeight: selected ? 600 : 500, lineHeight: gridLine(5), overflow: 'hidden', overflowWrap: 'anywhere', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }}>{name}</Typography>
-            {project ? <Typography color="textSecondary" noWrap sx={{ pr: onClose ? 6 : 3 }} variant="caption">{project} !{mrRef.iid}</Typography> : null}
-          </Box>
+          <div className={firstLine('body2')}>{meta ? <MergeRequestStateIcon state={meta.state} /> : <div className={styles.noState} />}</div>
+          <div className={styles.text}>
+            <p className={`${text.clamp2} ${styles.name}${selected ? ` ${styles.selected}` : ''}`}>{name}</p>
+            {project ? <span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.project}${onClose ? ` ${styles.closable}` : ''}`}>{project} !{mrRef.iid}</span> : null}
+          </div>
         </Pressable>}
     </Tooltip>
-    {collapsed ? null : <Row className="tab-actions" data-no-reorder sx={{ bottom: 1, opacity: selected || pinned ? 1 : 0, position: 'absolute', right: 2, transition: 'opacity 100ms', '@media (hover: none)': { opacity: 1 }, '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }}>
-      <IconButton label={pinned ? t('mergeRequest.tabs.unpinTab', { iid: mrRef.iid }) : t('mergeRequest.tabs.pinTab', { iid: mrRef.iid })} tone={pinned ? 'primary' : undefined} onClick={onTogglePin} compact tooltip={pinned ? t('mergeRequest.common.unpin') : t('mergeRequest.common.pin')}>{pinned ? <PushPinIcon fontSize="inherit" sx={{ fontSize: 14 }} /> : <PushPinOutlinedIcon fontSize="inherit" sx={{ fontSize: 14 }} />}</IconButton>
-      {onClose ? <IconButton label={t('mergeRequest.tabs.closeTab', { iid: mrRef.iid })} onClick={onClose} compact tooltip={t('mergeRequest.common.close')}><CloseRoundedIcon fontSize="inherit" sx={{ fontSize: 14 }} /></IconButton> : null}
+    {collapsed ? null : <Row className={selected || pinned ? `${styles.actions} ${styles.shown}` : styles.actions} data-no-reorder>
+      <IconButton label={pinned ? t('mergeRequest.tabs.unpinTab', { iid: mrRef.iid }) : t('mergeRequest.tabs.pinTab', { iid: mrRef.iid })} tone={pinned ? 'primary' : undefined} onClick={onTogglePin} compact tooltip={pinned ? t('mergeRequest.common.unpin') : t('mergeRequest.common.pin')}>{pinned ? <PushPinIcon className={styles.actionIcon} fontSize="inherit" /> : <PushPinOutlinedIcon className={styles.actionIcon} fontSize="inherit" />}</IconButton>
+      {onClose ? <IconButton label={t('mergeRequest.tabs.closeTab', { iid: mrRef.iid })} onClick={onClose} compact tooltip={t('mergeRequest.common.close')}><CloseRoundedIcon className={styles.actionIcon} fontSize="inherit" /></IconButton> : null}
     </Row>}
-  </Box>
+  </li>
 }
 
 /** Pin and close keep a small icon in a 24px target. */

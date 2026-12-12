@@ -1,15 +1,13 @@
 import { render, screen, within } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { describe, expect, it } from 'vitest'
 
-import { createAppTheme } from '../../theme'
 import { parseDiff } from './diffParser'
 import { MarkdownDiffPreview } from './MarkdownDiffPreview'
 
 function renderDiff(content: string) {
   const parsed = parseDiff(content, 'docs/README.md', 'docs/README.md')
   expect(parsed.status).toBe('valid')
-  return render(<ThemeProvider theme={createAppTheme('light')}><MarkdownDiffPreview layout="unified" lines={parsed.lines} /></ThemeProvider>)
+  return render(<MarkdownDiffPreview layout="unified" lines={parsed.lines} />)
 }
 
 describe('MarkdownDiffPreview', () => {
@@ -38,7 +36,7 @@ describe('MarkdownDiffPreview', () => {
   it('renders an edited table row as a table under its header', () => {
     const parsed = parseDiff('@@ -3,3 +3,3 @@\n | a | 1 |\n | b | 2 |\n-| c | 3 |\n+| c | 30 |\n', 'docs/README.md', 'docs/README.md')
     if (parsed.status !== 'valid') throw new Error('invalid diff')
-    render(<ThemeProvider theme={createAppTheme('light')}><MarkdownDiffPreview layout="unified" lines={parsed.lines} source={{ content: '| Name | Value |\n| --- | --- |\n| a | 1 |\n| b | 2 |\n| c | 30 |\n', diffLines: parsed.lines }} /></ThemeProvider>)
+    render(<MarkdownDiffPreview layout="unified" lines={parsed.lines} source={{ content: '| Name | Value |\n| --- | --- |\n| a | 1 |\n| b | 2 |\n| c | 30 |\n', diffLines: parsed.lines }} />)
     const newPart = screen.getByRole('region', { name: '追加 5行' })
     expect(within(newPart).getByRole('columnheader', { name: 'Name' })).toBeInTheDocument()
     expect(within(newPart).getByRole('cell', { name: '30' })).toBeInTheDocument()

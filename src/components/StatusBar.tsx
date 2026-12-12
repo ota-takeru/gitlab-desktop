@@ -1,10 +1,9 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 
 import { useT } from '../i18n/useT'
-import { hairline } from './hairline'
+import { hairline } from '../ui/lines'
 import { Row } from './Row'
+import styles from './StatusBar.module.css'
 
 export type StatusBarTone = 'connected' | 'warning' | 'disconnected'
 
@@ -17,9 +16,9 @@ export const statusBarHeight = 24
 export function StatusBar({ children, tone, trailing }: { children?: ReactNode; tone: StatusBarTone; trailing?: ReactNode }) {
   const warning = tone === 'warning'
   const t = useT()
-  return <Box aria-label={t('common.statusBar.label')} component="footer" sx={{ alignItems: 'center', bgcolor: 'surface.nav', ...hairline('top'), display: 'flex', gap: 1, height: statusBarHeight, minHeight: statusBarHeight, px: 1.5 }}>
-    {children == null ? null : <Box sx={{ bgcolor: warning ? 'warning.main' : tone === 'connected' ? 'success.main' : 'text.disabled', borderRadius: '50%', flexShrink: 0, height: 6, width: 6 }} />}
-    <Typography color={warning ? 'warning' : 'textSecondary'} noWrap role="status" sx={{ minWidth: 0 }} variant="caption">{children}</Typography>
-    {trailing ? <Row spacing={1.5} sx={{ minWidth: 0, ml: 'auto' }}>{trailing}</Row> : null}
-  </Box>
+  return <footer aria-label={t('common.statusBar.label')} className={`${hairline('top')} ${styles.bar}`}>
+    {children == null ? null : <div className={`${styles.dot} ${styles[tone]}`} />}
+    <span className={warning ? `${styles.text} ${styles.warningText}` : styles.text} role="status">{children}</span>
+    {trailing ? <Row gap={12} className={styles.row1}>{trailing}</Row> : null}
+  </footer>
 }

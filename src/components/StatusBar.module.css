@@ -1,0 +1,48 @@
+/* The client's 24px bottom bar (StatusBar.tsx; statusBarHeight). */
+.bar {
+  align-items: center;
+  background-color: var(--nav);
+  display: flex;
+  gap: 8px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 12px;
+}
+
+/* The connection's state as a dot. */
+.dot {
+  border-radius: 50%;
+  flex-shrink: 0;
+  height: 6px;
+  width: 6px;
+}
+
+.connected { background-color: var(--success); }
+.warning { background-color: var(--warning); }
+.disconnected { background-color: var(--ink-disabled); }
+
+.text {
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  letter-spacing: var(--text-caption-spacing);
+  line-height: var(--text-caption-line);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.text) {
+  margin: 0;
+}
+
+.warningText {
+  color: var(--warning);
+}
+
+.row1 {
+  min-width: 0;
+  margin-left: auto;
+}

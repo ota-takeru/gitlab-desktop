@@ -606,3 +606,162 @@ What cannot be said:
 
 - Whether the migration makes the screens faster or slower. The [migration plan](base-ui-migration.md) (`s0-perf`) says how that comparison is made.
 - How the screens perform on WebView2 or with a real GitLab connection.
+
+## Screen performance after the Base UI migration
+
+Added 2026-12-12. This is step `s4-perf` of the [migration plan](base-ui-migration.md). It compares the screens at `03a5d73`, after the migration, with the screens at `fc48b7b`, the start that `s0-perf` measured.
+
+In short: every click step settled sooner on `03a5d73` than on `fc48b7b`, most of them 2.5 to 12 times sooner. The page also held about a tenth of the DOM nodes. Most of this came before the migration's main work, from two changes made for performance.
+
+The migration itself, from `b0fc5af` to `03a5d73`, made the Discussion tab show its content sooner. Opening the second MR settled sooner in run 2. Run 3 did not measure this step. Other settled times showed no clear difference. The migration also made layout longer while scrolling the discussion and in two clicks. This step records these layout increases and does not fix them. "Why layout rose, and the scenario fixed" at the end of this section later found that these increases came from flaws in the scenario, not from the migration.
+
+### How it was measured
+
+Three runs of `npm run perf` were made on 2026-12-12. Unless noted, they used the defaults in [Measuring screen performance](performance.md): CPU slowed 4×, a first file of 3,000 lines, 40 more files and 60 threads, auto refresh off, and neither `--low-memory` nor `--high-priority`. Edge's web accessibility was on before and after every run.
+
+| Run | Targets | Rounds | PC busy | Report |
+| --- | --- | --- | --- | --- |
+| 1 | `fc48b7b`, `03a5d73` | 5 | 10–34% (median 11%) | `output/perf/s4-perf` |
+| 2 | `b0fc5af`, `03a5d73` | 5 | 9–13% (median 10%) | `output/perf/s4-perf-b0fc5af` |
+| 3 | `b0fc5af`, `03a5d73` | 10, with `--no-switch` | 9–14% (median 10%) | `output/perf/s4-perf-b0fc5af-10` |
+
+The reports are not in the repository.
+
+- Run 1 is the comparison that the migration plan asks for. It measures the start again in the same `npm run perf` as the later commit.
+- `b0fc5af` is `main` on 2026-12-11. It includes two changes for performance outside the migration, both described in sections above: "Rendering only the diff rows near the view" (`e412a88`) and "Coloring the diff in a worker" (`1d31525`). At `b0fc5af`, 162 files in `src` still import `@mui/material`. After it, `main` received only migration steps, two small fixes and a docs change. So runs 2 and 3 show the effect of the migration without those two changes.
+- Some rows of run 2 split between the rounds. The performance guide says to repeat the run with more rounds in that case, so run 3 repeats run 2 with 10 rounds. `--no-switch` leaves out the steps after `returnChanges`.
+- This checkout no longer has MUI in `node_modules`, so `fc48b7b` and `b0fc5af` cannot be built here as "How a target is built" in the performance guide describes. `fc48b7b` reused its build from `s0-perf`. `b0fc5af` was built in a temporary checkout with its own `npm ci`. Both builds used `scripts/perf/vite.perf.config.mjs`. Since `fc48b7b`, that file has changed only for `--render-audit`, which was not used.
+- No run failed. In runs 1 and 2, every step ran in every round on every target, including `switchMr`, `switchOtherMr` and `switchMrAgain`. Run 3 left out the steps after `returnChanges`. The `s0-perf` section above has no numbers for the steps after `returnChanges`, because `s0-perf` did not have those steps.
+- In round 3 of run 1, another worktree ran `npm run build`. The PC was 34% busy during the `fc48b7b` run of that round and 25% during the `03a5d73` run. Leaving round 3 out does not change the direction of any run 1 row listed under "What is higher on `03a5d73`, and where it came from" below.
+
+The tables give medians. Ratios and `lower/higher/pairs` are read as in the performance guide. "Lower" means lower on `03a5d73`.
+
+### Run 1: the start against the end
+
+Page load and clicks:
+
+| Step | Settled, `fc48b7b` | Settled, `03a5d73` | Ratio | Main thread busy, ratio | DOM nodes, `fc48b7b` → `03a5d73` |
+| --- | --- | --- | --- | --- | --- |
+| Page load | 4,465 ms | 3,062 ms | 0.67 (5/0/5) | 0.75 (5/0/5) | 628 → 638 |
+| Opening the MR from the list | 2,361 ms | 2,009 ms | 0.85 (4/1/5) | 0.82 (4/1/5) | 855 → 866 |
+| Changes tab | 7,391 ms | 3,998 ms | 0.35 (5/0/5) | 0.40 (5/0/5) | 178,242 → 7,869 |
+| Discussion tab | 8,928 ms | 3,540 ms | 0.40 (5/0/5) | 0.44 (5/0/5) | 185,237 → 33,040 |
+| Back to the Changes tab | 7,640 ms | 1,705 ms | 0.19 (5/0/5) | 0.23 (5/0/5) | 187,767 → 29,985 |
+| Back to the Discussion tab | 7,269 ms | 1,306 ms | 0.19 (5/0/5) | 0.17 (5/0/5) | 188,691 → 25,689 |
+| The Changes tab once more | 6,168 ms | 1,654 ms | 0.27 (5/0/5) | 0.33 (5/0/5) | 189,376 → 21,767 |
+| Back to the list | 2,090 ms | 640 ms | 0.28 (5/0/5) | 0.35 (5/0/5) | 189,386 → 21,802 |
+| Opening the second MR from the list | 1,492 ms | 780 ms | 0.58 (5/0/5) | 0.66 (5/0/5) | 189,656 → 22,098 |
+| `switchMr` | 6,582 ms | 1,385 ms | 0.21 (5/0/5) | 0.25 (5/0/5) | 189,965 → 22,419 |
+| `switchOtherMr` | 7,230 ms | 891 ms | 0.08 (5/0/5) | 0.12 (5/0/5) | 186,200 → 20,990 |
+| `switchMrAgain` | 4,773 ms | 1,004 ms | 0.16 (5/0/5) | 0.23 (5/0/5) | 185,875 → 19,966 |
+
+Scrolling, 20 steps of 900 px every 50 ms:
+
+| Step | Frame p95, `fc48b7b` | Frame p95, `03a5d73` | Ratio | Longest frame, ratio | Dropped frames, ratio |
+| --- | --- | --- | --- | --- | --- |
+| The diff, down | 306 ms | 362 ms | 1.28 (1/4/5) | 0.89 (4/1/5) | 1.01 (2/3/5) |
+| The discussion, up | 59.4 ms | 203 ms | 2.75 (0/5/5) | 0.99 (4/1/5) | 1.19 (0/5/5) |
+
+After a forced garbage collection at the end, the page held 185,431 DOM nodes and 147 MB of JavaScript heap on `fc48b7b`, and 19,566 nodes and 60.5 MB on `03a5d73`. Both are lower in 5 of 5 rounds.
+
+Two rows above split between the rounds, so the rule does not count them as a difference. They are opening the MR from the list, 0.85 (4/1/5), and frame p95 of scrolling the diff, 1.28 (1/4/5). They were not measured again with `--runs 10` against `fc48b7b`.
+
+### Runs 2 and 3: the migration alone
+
+Run 3 ran the steps up to `returnChanges`. In it, no step's settled time differed by the rule. In run 2, opening the second MR settled sooner, 1,148 ms → 878 ms, 0.76 (5/0/5).
+
+The table gives the rows that differ by the rule in run 3, except LoAF blocking of scrolling the discussion, which is in the list below. LoAF blocking is the report's row for the time that long animation frames blocked the page. For comparison, the table also gives two rows that do not differ by the rule, marked "split", and the JS heap of run 2:
+
+| Row | `b0fc5af` | `03a5d73` | Ratio, run 3 | Ratio, run 2 |
+| --- | --- | --- | --- | --- |
+| Discussion tab, settled (split) | 7,012 ms | 3,891 ms | 0.68 (9/1/10) | 0.87 (5/0/5) |
+| Discussion tab, cond0 | 5,913 ms | 2,693 ms | 0.65 (10/0/10) | 0.80 (5/0/5) |
+| Discussion tab, longest frame | 2,572 ms | 1,318 ms | 0.59 (10/0/10) | – |
+| Discussion tab, LoAF blocking | 3,194 ms | 1,447 ms | 0.51 (10/0/10) | – |
+| Discussion tab, `script` | 4,005 ms | 2,157 ms | 0.58 (10/0/10) | 0.63 (5/0/5) |
+| Scrolling the discussion, `layout` | 167 ms | 571 ms | 3.51 (0/10/10) | 3.35 (1/4/5) |
+| Scrolling the discussion, frame p95 (split) | 67.8 ms | 64.9 ms | 1.31 (3/7/10) | 2.32 (1/4/5) |
+| Back to the Changes tab, `layout` | 368 ms | 587 ms | 1.28 (0/10/10) | 2.01 (0/5/5) |
+| JS heap at the end (run 2) | 68.5 MB | 59 MB | – | 0.88 (5/0/5) |
+
+The values are those of run 3, except the JS heap. For frame p95, the medians are lower on `03a5d73` but the ratio is above 1, because the ratio is the median of the per-round ratios. Run 3 used `--no-switch`, so its heap at the end is not comparable with the other runs.
+
+In run 2, `script` was lower on `03a5d73` in 10 of the 11 click steps, with ratios from 0.39 to 0.68 (5/0/5).
+
+### What is higher on `03a5d73`, and where it came from
+
+These rows are higher on `03a5d73` by the rule in run 1 or run 3. "From the migration" means the row is also higher against `b0fc5af`. "Before the migration" means `b0fc5af` was already as high. Run 1 and runs 2 and 3 are not compared directly. A row is said to come before the migration when two things hold. Its ratio of `03a5d73` against `b0fc5af` is near 1 in run 2 or 3. Its ratio of `03a5d73` against `fc48b7b` is far from 1 in run 1.
+
+- `layout` while scrolling the discussion. From the migration. In run 3, it rose from 167 ms to 571 ms, 3.51 (0/10/10). LoAF blocking rose from 1.6 ms to 46.2 ms, 2.27 (0/7/10). In run 1 it split, 3.38 (1/4/5). In run 1, frame p95 of the same scrolling rose from 59.4 ms to 203 ms, 2.75 (0/5/5). Frame p99 was 1.14 and dropped frames 1.19, both (0/5/5). Against `b0fc5af` frame p95 split, 1.31 (3/7/10). First step: trace the scrolling on `b0fc5af` and on `03a5d73` (`--trace`) and see which elements the added layouts lay out.
+- `layout` of going back to the Changes tab. From the migration: 368 ms → 587 ms in run 3, 1.28 (0/10/10). In run 1 it split, 196 ms → 486 ms, 2.87 (1/4/5). First step: the same trace, of this click.
+- `layout` of going back to the list. Partly from the migration. Against `fc48b7b` in run 1, it rose from 129 ms to 488 ms, 5.21 (0/5/5). Against `b0fc5af` in run 2, it rose from 282 ms to 506 ms, 1.79 (0/5/5). First step: the same trace, of this click.
+- `style` of opening the second MR, 102 ms → 127 ms in run 1 (0/5/5). From the migration: 71.3 ms → 115 ms in run 2, 1.59 (0/5/5). The increase is under 50 ms and the step settled sooner, so it was not looked into.
+- `layout` of opening the second MR, 56 ms → 528 ms, and of `switchOtherMr`, 12.9 ms → 424 ms, both (0/5/5) in run 1. Before the migration. Against `b0fc5af` in run 2, both split, 1.06 (2/3/5) and 1.22 (1/4/5). In run 1, against `fc48b7b`, the ratios were 9.43 and 32.97. Both steps still settled sooner, so they were not looked into here.
+- `layout` of the Discussion tab, 416 ms → 516 ms in run 1 (0/5/5). Not clear whether from the migration: against `b0fc5af` it was 1.25 (0/5/5) in run 2 but split in run 3, 1.01 (4/6/10). The tab settled sooner, so it was not looked into.
+- Dropped frames of `switchMr`, 61.1% → 88.2% in run 1 (0/5/5). Before the migration: against `b0fc5af` in run 2, 1.02 (2/3/5). The step settled 5 times sooner on `03a5d73`, so the dropped-frame share is taken over fewer frames. Whether this explains the rise was not checked. The row was not looked into.
+- `script` while scrolling the diff, 92 ms → 656 ms in run 1 (0/5/5). Before the migration: against `b0fc5af` in run 3, 1.04 (5/5/10). A guess, not checked: the diff now renders rows as they come near the view, which `fc48b7b` did not do while scrolling. It was not looked into.
+
+Rows higher only in run 2, in steps that run 3 left out:
+
+- `style` of going back to the Discussion tab: 338 ms to 431 ms, 1.15 (0/5/5).
+- `style` of `switchMr`: 147 ms to 226 ms, 1.29 (0/5/5).
+- Dropped frames of `switchMrAgain`: 76.1% to 88.6%, 1.12 (0/5/5).
+
+In run 1, these steps settled 4 to 6 times sooner on `03a5d73` than on `fc48b7b`. They were not measured again with more rounds, and not looked into.
+
+What can be said:
+
+- On this PC, on this day, `03a5d73` settled sooner than `fc48b7b` in page load and in every click step. For opening the MR from the list, only 4 rounds of 5 were sooner. At the end the page held about a tenth of the DOM nodes and less JavaScript heap.
+- The migration itself made the Discussion tab show its content sooner. In most clicks, less script ran after the migration. Opening the second MR settled sooner in run 2, which was not measured again. It also lengthened the layouts that the list above marks as from the migration.
+- The fall in DOM nodes, and most of the fall in settled times, came before `b0fc5af`, where two changes outside the migration landed. Against `b0fc5af`, DOM nodes at the end were the same, 1.00 (1/4/5). No settled time differed by the rule except opening the second MR, 0.76 (5/0/5). Against `fc48b7b`, every click step settled sooner, 0.08 to 0.85.
+
+What cannot be said:
+
+- Why less script runs after the migration. A guess, not checked: Emotion computed the styles of `sx` while rendering, and CSS Modules do not.
+- Why layout is longer while scrolling the discussion. A guess, not checked: the Base UI components or the CSS Modules of the discussion's rows lay out more when rows mount. No trace was taken.
+- Why the layout of the clicks after the Changes tab rose before `b0fc5af`. A guess, not checked: "Coloring the diff in a worker" above found that the page becomes idle sooner and the emoji picker then lays out its glyphs in idle callbacks.
+- Whether frame p95 of scrolling the discussion is higher because of the migration. It was higher than on `fc48b7b` in run 1, but split between the rounds against `b0fc5af` in run 3.
+- How these numbers compare with `s0-perf`. The PC was 25% to 59% busy then, so they are not compared.
+- How the screens perform on WebView2 or with a real GitLab connection.
+
+### Why layout rose, and the scenario fixed
+
+Added 2026-12-12, after the runs above. The layout that rose in `scrollDiscussion`, `returnChanges` and `backToList` was not caused by the migrated screens. It was the emoji picker's glyph warm-up, described below, which ran while the page was idle and fell inside those steps. Two flaws in the scenario let it in. Both are fixed in `scripts/perf/inpage.js` and `scripts/perf/run.mjs`. [Measuring screen performance](performance.md) describes the scenario as it is now. The app is unchanged. After the fix, in runs 4 and 5 below, these three rows no longer rose. Only the layout of going back to the Discussion tab was still higher, and the warm-up is the likely cause.
+
+What was found, on the builds of `b0fc5af` and `03a5d73` used above:
+
+- `scrollDiscussion` did not scroll. The Discussion tab opens at its top, and the step scrolled up. In a check of one round on each build, the scrolled element was at 0 px before and after the step. So the step measured about 2 s of a page left to itself.
+- In that time the emoji picker warms its glyphs. When an emoji picker first mounts with the emoji list loaded, `warmGlyphs` in `src/components/EmojiPicker.tsx` starts. The Discussion tab mounts one for reactions and in comment editors. `warmGlyphs` keeps a hidden element on the page, called the box below. In idle callbacks, it puts the next 4 emoji in it and reads its `offsetHeight`, which forces a layout. Below, a change of the box means one such put-and-read.
+- Layout in the step followed the warm-up. In 3 rounds of each build, the box changed 0, 61 and 1 times during the step on `03a5d73`, with layout of 220, 1,225 and 171 ms. In the round with 61 changes, the step had 66 layouts, about 19 ms each with the CPU slowed 4×. On `b0fc5af` the box changed 21, 0 and 0 times, with layout of 477, 168 and 257 ms. With the box removed from the page before the step, layout was 164 ms on `b0fc5af` and 175 ms on `03a5d73`, the medians of 3 rounds. How much of the 19 ms is loading glyphs, and how much is the rest of the page still to be laid out, was not separated.
+- In the scenario, nothing paused the warm-up. It pauses after a reader's wheel, scroll, click or key, as performance.md describes. The scroll did not move, and the clicks were `element.click()`, which sends no pointer events.
+- It reached the steps more often after the migration because the page became idle sooner. The Discussion tab mounts its threads a few at a time. In one round each, 500 ms after the tab settled, 31 threads were not yet mounted on `b0fc5af` and 9 on `03a5d73`. In 7 rounds each, `scrollDiscussion` ran a median of 1.32 s of script on `b0fc5af` and 0.54 s on `03a5d73`. Whether the warm-up runs in a step depends on these timings, so the layout of the step varied from round to round.
+- A run with the old scenario showed no rise from the migration when the box was removed. For this check only, the measuring script removed the box from the page as soon as `warmGlyphs` added it. It was 5 rounds of `b0fc5af` against `03a5d73`, with the PC 9–12% busy (median 11%). `scrollDiscussion` layout was 221 ms → 265 ms, which split, 1.75 (2/3/5). `returnChanges` layout fell, 289 ms → 176 ms, 0.53 (5/0/5). `backToList` layout fell, 110 ms → 91 ms, 0.89 (5/0/5).
+
+What was changed in the scenario: `scrollDiscussion` scrolls down, each scroll follows a wheel event, and each click follows a `pointerdown` event, as performance.md describes. Without the wheel event, the Discussion tab kept moving the view back to the comment it opened at while threads mounted. It does so until the reader scrolls with a wheel, touch, pointer or key. In 6 rounds with the step scrolling down but no wheel event, the view ended between 0 px and 1,800 px, of the 18,000 px that 20 scrolls of 900 px would move.
+
+The runs after the change used the same builds and the defaults, with Edge's web accessibility on before and after:
+
+| Run | Rounds | PC busy |
+| --- | --- | --- |
+| 4 | 5 | 9–23% (median 14%) |
+| 5 | 10, with `--no-switch` | 9–17% (median 10%) |
+
+Run 5 does not measure the steps after `returnChanges`, so the last two rows below come from run 4.
+
+| Row | `b0fc5af` | `03a5d73` | Ratio | Run |
+| --- | --- | --- | --- | --- |
+| Scrolling the discussion, `layout` | 182 ms | 150 ms | 0.88 (6/4/10) | 5 |
+| Scrolling the discussion, frame p95 | 221 ms | 143 ms | 0.73 (8/2/10) | 5 |
+| Scrolling the discussion, LoAF blocking | 1,384 ms | 134 ms | 0.11 (10/0/10) | 5 |
+| Back to the Changes tab, `layout` | 449 ms | 357 ms | 0.64 (8/2/10) | 5 |
+| Back to the list, `layout` | 205 ms | 138 ms | 1.03 (2/3/5) | 4 |
+| Back to the Discussion tab, `layout` | 345 ms | 497 ms | 1.44 (0/5/5) | 4 |
+
+Before the change, the layout of scrolling the discussion was 167 ms → 571 ms, 3.51 (0/10/10), in run 3. Going back to the Changes tab was 1.28 (0/10/10) in run 3, and going back to the list 1.79 (0/5/5) in run 2. None of the three rises in runs 4 and 5. In run 4, the first two split: scrolling the discussion 171 ms → 189 ms, 1.27 (1/4/5), and going back to the Changes tab 1.03 (2/3/5). Run 5 measured them again with 10 rounds, as the table gives.
+
+Apart from the table, the rows higher by the rule in runs 4 and 5 were these. Run 4: the number of layouts and style recalculations of page load, 1.11 and 1.18 (0/4/5); the number of layouts of going back to the Discussion tab, 2.38 (0/4/5); frame p95 of the two Discussion tab clicks; frame p50 of both scrolling steps; the number of long tasks of scrolling the diff, 1.11 (0/4/5); dropped frames of the Discussion tab click, 1.10 (0/5/5); the number of frames of going back to the list, 1.25 (0/3/5); and `style` of scrolling the discussion, 1.59 (0/5/5). Run 5: frame p95 of the Discussion tab click, 2.36 (0/10/10). Performance.md reads frame times and dropped frames for the scrolling steps only. The rows of run 4 only were not measured again.
+
+What is still open:
+
+- Layout of going back to the Discussion tab is higher on `03a5d73` in run 4, 1.44 (0/5/5). The step settled sooner, 5,900 ms → 1,708 ms, 0.28 (5/0/5). The click pauses the warm-up for 1 s, but the step takes 1.7 s, so the warm-up can run again in the rest of it. A reader's click leaves the same gap, so the scenario does not close it. In the run with the box removed, this layout fell, 0.38 (5/0/5). So the warm-up is the likely cause, but the box was not counted in the new scenario. Neither the app nor the scenario was changed for this row.
+- Whether the warm-up delays a reader's frames was not measured. One idle callback of the warm-up can run past its deadline by one forced layout, about 19 ms with the CPU slowed 4×.

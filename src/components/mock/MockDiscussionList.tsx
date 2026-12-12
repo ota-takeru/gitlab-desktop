@@ -5,23 +5,20 @@ import ExpandMoreOutlinedIcon from '../../ui/icons/ExpandMoreOutlined'
 import ForumOutlinedIcon from '../../ui/icons/ForumOutlined'
 import ReplyOutlinedIcon from '../../ui/icons/ReplyOutlined'
 import UndoOutlinedIcon from '../../ui/icons/UndoOutlined'
-import Avatar from '@mui/material/Avatar'
-import Box from '@mui/material/Box'
 import { Button } from '../../ui/Button'
 import { Tag } from '../../ui/Tag'
-import Collapse from '@mui/material/Collapse'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
-import Divider from '@mui/material/Divider'
 import { IconButton } from '../../ui/IconButton'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
+import { Field } from '../../ui/Field'
+import { TextArea } from '../../ui/TextArea'
 import { useState } from 'react'
 
 import type { MockDiscussion } from '../../mock/fixtures'
 import type { MockCommentPosition } from '../../mock/reviewTypes'
+import { MockCollapse } from './MockCollapse'
 import { MockMarkdown } from './MockMarkdown'
+import styles from './MockDiscussionList.module.css'
+import { hairline, panelFrame } from '../../ui/lines'
 
 interface MockDiscussionListProps {
   discussions: MockDiscussion[]
@@ -44,16 +41,16 @@ export function MockDiscussionList({
 }: MockDiscussionListProps) {
   if (discussions.length === 0) {
     return (
-      <Paper variant="outlined" sx={{ bgcolor: 'background.paper', p: 2.5, textAlign: 'center' }}>
-        <ForumOutlinedIcon sx={{ color: 'text.disabled', fontSize: 25 }} />
-        <Typography sx={{ fontSize: 'body2.fontSize', fontWeight: 700, mt: 0.75 }}>議論はまだありません</Typography>
-        <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize', mt: 0.35 }}>最初のコメントを下書きできます。</Typography>
-      </Paper>
+      <div className={`${panelFrame()} ${styles.paper1}`}>
+        <ForumOutlinedIcon className={styles.icon1} />
+        <p className={styles.text1}>議論はまだありません</p>
+        <p className={styles.text2}>最初のコメントを下書きできます。</p>
+      </div>
     )
   }
 
   return (
-    <Stack spacing={1}>
+    <div className={styles.stack1}>
       {discussions.map((discussion) => {
         const isResolved = resolvedIds.includes(discussion.id) || discussion.state === 'resolved'
         return (
@@ -69,7 +66,7 @@ export function MockDiscussionList({
           />
         )
       })}
-    </Stack>
+    </div>
   )
 }
 
@@ -135,42 +132,42 @@ function DiscussionCard({
   }
 
   return (
-    <Paper component="article" variant="outlined" sx={{ bgcolor: 'background.paper', opacity: isResolved ? 0.82 : 1, p: 1.25 }}>
-      <Stack spacing={1}>
-        <Stack direction="row" spacing={0.85} sx={{ alignItems: 'center' }}>
-          <Avatar sx={{ bgcolor: 'action.hover', color: 'primary.main', fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold', height: 25, width: 25 }}>{discussion.author.initials}</Avatar>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ fontSize: 'caption.fontSize', fontWeight: 600 }}>{discussion.author.name}</Typography>
-            <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{discussion.author.handle} · {discussion.createdAt}{discussion.edited ? ' · 編集済み' : ''}</Typography>
-          </Box>
-          <Box sx={{ flex: 1 }} />
+    <article className={`${panelFrame()} ${styles.discussion}`} data-resolved={isResolved ? 'true' : undefined}>
+      <div className={styles.stack1}>
+        <div className={styles.stack2}>
+          <div className={styles.avatar1}>{discussion.author.initials}</div>
+          <div className={styles.box1}>
+            <p className={styles.text3}>{discussion.author.name}</p>
+            <p className={styles.text4}>{discussion.author.handle} · {discussion.createdAt}{discussion.edited ? ' · 編集済み' : ''}</p>
+          </div>
+          <div className={styles.box2} />
           {canEditRoot ? (
             <IconButton label="コメントを編集" onClick={() => beginEdit('root', discussion.body)}>
-              <EditOutlinedIcon sx={{ fontSize: 16 }} />
+              <EditOutlinedIcon className={styles.icon2} />
             </IconButton>
           ) : null}
           {canDeleteRoot ? (
             <IconButton label="コメントを削除" onClick={() => setDeleteTarget('root')}>
-              <DeleteOutlineOutlinedIcon sx={{ fontSize: 16 }} />
+              <DeleteOutlineOutlinedIcon className={styles.icon2} />
             </IconButton>
           ) : null}
           {isThread ? (
             isResolved ? <Tag icon={<CheckCircleOutlineOutlinedIcon />} label="解決済み" tone="success" filled /> : <Tag label="未解決" tone="warning" filled />
           ) : null}
           <IconButton label={expanded ? '議論を折りたたむ' : '議論を展開する'} onClick={() => setExpanded((current) => !current)}>
-            <ExpandMoreOutlinedIcon sx={{ fontSize: 17, transform: expanded ? 'rotate(180deg)' : undefined, transition: 'transform 120ms ease' }} />
+            <ExpandMoreOutlinedIcon className={styles.expandMark} data-expanded={expanded ? 'true' : undefined} />
           </IconButton>
-        </Stack>
+        </div>
         {position ? (
-          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <Typography color="textSecondary" component="code" variant="code" sx={{ bgcolor: 'action.hover', borderRadius: 0.5, fontSize: 'caption.fontSize', px: 0.65, py: 0.25 }}>
+          <div className={styles.stack3}>
+            <code className={styles.text5}>
               {position}
-            </Typography>
-            <Typography color="textDisabled" sx={{ fontSize: 'caption.fontSize' }}>行コメント</Typography>
-          </Stack>
+            </code>
+            <p className={styles.text6}>行コメント</p>
+          </div>
         ) : null}
-        <Collapse in={expanded}>
-          <Stack spacing={1}>
+        <MockCollapse open={expanded}>
+          <div className={styles.stack1}>
             {editingTarget === 'root' ? (
               <NoteEditor
                 error={editError}
@@ -186,28 +183,28 @@ function DiscussionCard({
               <NoteBody body={discussion.body} />
             )}
             {discussion.replies.length > 0 ? (
-              <Stack spacing={0.75} sx={{ borderLeft: 2, borderColor: 'divider', ml: 1, pl: 1.25 }}>
+              <div className={styles.stack4}>
                 {discussion.replies.map((reply) => {
                   const replyTarget = `reply:${reply.id}` as const
                   const canEditReply = Boolean(onEditNote) && reply.author.handle === currentUserHandle
                   const canDeleteReply = Boolean(onDeleteNote) && reply.author.handle === currentUserHandle
                   return (
-                    <Box key={reply.id}>
-                      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                        <Typography sx={{ fontSize: 'caption.fontSize', fontWeight: 'fontWeightBold' }}>{reply.author.name}</Typography>
-                        <Typography color="textSecondary" sx={{ fontSize: 'caption.fontSize' }}>{reply.author.handle} · {reply.createdAt}{reply.edited ? ' · 編集済み' : ''}</Typography>
-                        <Box sx={{ flex: 1 }} />
+                    <div key={reply.id}>
+                      <div className={styles.stack5}>
+                        <p className={styles.text7}>{reply.author.name}</p>
+                        <p className={styles.text4}>{reply.author.handle} · {reply.createdAt}{reply.edited ? ' · 編集済み' : ''}</p>
+                        <div className={styles.box2} />
                         {canEditReply ? (
                           <IconButton label="返信を編集" onClick={() => beginEdit(replyTarget, reply.body)}>
-                            <EditOutlinedIcon sx={{ fontSize: 15 }} />
+                            <EditOutlinedIcon className={styles.icon3} />
                           </IconButton>
                         ) : null}
                         {canDeleteReply ? (
                           <IconButton label="返信を削除" onClick={() => setDeleteTarget(replyTarget)}>
-                            <DeleteOutlineOutlinedIcon sx={{ fontSize: 15 }} />
+                            <DeleteOutlineOutlinedIcon className={styles.icon3} />
                           </IconButton>
                         ) : null}
-                      </Stack>
+                      </div>
                       {editingTarget === replyTarget ? (
                         <NoteEditor
                           error={editError}
@@ -220,13 +217,13 @@ function DiscussionCard({
                       ) : (
                         <NoteBody body={reply.body} />
                       )}
-                    </Box>
+                    </div>
                   )
                 })}
-              </Stack>
+              </div>
             ) : null}
-            <Divider />
-            <Stack direction="row" spacing={0.5}>
+            <hr className={`${hairline('top')} ${styles.divider1}`} />
+            <div className={styles.stack6}>
               <Button aria-label={`${discussion.author.name}の議論に返信`} onClick={() => onReply(discussion.id)} compact icon={<ReplyOutlinedIcon />}>
                 返信
               </Button>
@@ -235,37 +232,37 @@ function DiscussionCard({
                   {isResolved ? '再開' : '解決'}
                 </Button>
               ) : null}
-            </Stack>
-          </Stack>
-        </Collapse>
-      </Stack>
+            </div>
+          </div>
+        </MockCollapse>
+      </div>
       <Dialog size="fit" onOpenChange={() => setDeleteTarget(undefined)} open={Boolean(deleteTarget)}>
         <DialogTitle>コメントを削除しますか？</DialogTitle>
         <DialogBody>
-          <Typography color="textSecondary">
+          <p className={styles.text8}>
             このコメントを削除します。この操作はモック内でのみ反映されます。
             {deleteTarget === 'root' && discussion.replies.length > 0 ? ' 既存の返信は残ります。' : ''}
-          </Typography>
+          </p>
         </DialogBody>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(undefined)}>キャンセル</Button>
           <Button kind="primary" danger onClick={confirmDelete}>削除を確定</Button>
         </DialogActions>
       </Dialog>
-    </Paper>
+    </article>
   )
 }
 
 function NoteBody({ body }: { body: string }) {
   return (
-    <Box sx={{ fontSize: 'body2.fontSize', lineHeight: 1.65, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
+    <div className={styles.box3}>
       <MockMarkdown body={body} />
-    </Box>
+    </div>
   )
 }
 
 function DeletedNoteBody() {
-  return <Typography color="textSecondary" sx={{ fontSize: 'body2.fontSize', fontStyle: 'italic', lineHeight: 1.65 }}>コメントは削除されました</Typography>
+  return <p className={styles.text9}>コメントは削除されました</p>
 }
 
 function NoteEditor({
@@ -284,25 +281,13 @@ function NoteEditor({
   onSave: () => void
 }) {
   return (
-    <Stack spacing={0.75}>
-      <TextField
-        autoFocus
-        error={error}
-        fullWidth
-        helperText={error ? 'コメントを入力してください' : undefined}
-        label={label}
-        multiline
-        minRows={2}
-        onChange={(event) => onChange(event.target.value)}
-        slotProps={{ htmlInput: { 'aria-label': label } }}
-        value={value}
-        sx={{ '& .MuiInputBase-root': { fontSize: 'body2.fontSize', lineHeight: 1.6, p: 1 } }}
-      />
-      <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
+    <div className={styles.stack7}>
+      <Field error={error} description={error ? 'コメントを入力してください' : undefined} label={label}><TextArea autoFocus fill minRows={2} onChange={(event) => onChange(event.target.value)} aria-label={label} value={value} /></Field>
+      <div className={styles.stack8}>
         <Button aria-label="編集をキャンセル" onClick={onCancel} compact>キャンセル</Button>
         <Button aria-label="編集を保存" disabled={!value.trim()} onClick={onSave} kind="primary" compact>保存</Button>
-      </Stack>
-    </Stack>
+      </div>
+    </div>
   )
 }
 

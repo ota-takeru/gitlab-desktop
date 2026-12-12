@@ -1,0 +1,31 @@
+/* A user's avatar (UserAvatar.tsx): the GitLab image, or the initial on a quiet tint; the size comes from the caller. */
+.image {
+  background-color: var(--hover);
+  border-radius: 50%;
+  display: block;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.initial {
+  align-items: center;
+  border-radius: 50%;
+  display: flex;
+  flex-shrink: 0;
+  font-weight: var(--text-bold-weight);
+  justify-content: center;
+  user-select: none;
+}
+
+.initial::before {
+  content: attr(data-initial);
+}
+
+.tone1 { background-color: var(--avatar-1-background); color: var(--avatar-1-text); }
+.tone2 { background-color: var(--avatar-2-background); color: var(--avatar-2-text); }
+.tone3 { background-color: var(--avatar-3-background); color: var(--avatar-3-text); }
+.tone4 { background-color: var(--avatar-4-background); color: var(--avatar-4-text); }
+
+.overline { font-size: var(--text-overline-size); }
+.caption { font-size: var(--text-caption-size); }
+.body2 { font-size: var(--text-body2-size); }

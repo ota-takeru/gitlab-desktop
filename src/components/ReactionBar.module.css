@@ -1,0 +1,22 @@
+.row1 {
+  column-gap: 4px;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.box1 {
+  font-size: var(--text-body2-size);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A reaction's emoji, 18px on a 20px line; a custom emoji without a glyph stays as its `:name:` text, at text size. */
+.emoji {
+  --emoji-size: 18px;
+
+  font-size: var(--emoji-size);
+  line-height: 20px;
+}
+
+.name {
+  font-size: var(--text-body2-size);
+}

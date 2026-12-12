@@ -1,10 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { ThemeProvider } from '@mui/material/styles'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { useState } from 'react'
 
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
-import { createAppTheme } from '../../theme'
 import { FullFileView } from './FullFileView'
 import { BlameCell, BlameProvider } from './BlamePanel'
 
@@ -65,11 +63,9 @@ it('never attributes removed code to the new revision when its old SHA is unknow
 
 it('annotates rendered Markdown blocks with Blame and keeps the original text once', () => {
   const body = '# Introduction\n\nA **rich** paragraph.\n\n- First item\n- Second item'
-  render(<ThemeProvider theme={createAppTheme('light')}>
-    <BlameProvider newPath="docs/guide.md" oldPath="docs/guide.md" projectId="7" sessionId="session1" sha={newSha}>
-      <FullFileView blameEnabled content={body} language="markdown" loading={false} path="docs/guide.md" targetLine={3} />
-    </BlameProvider>
-  </ThemeProvider>)
+  render(<BlameProvider newPath="docs/guide.md" oldPath="docs/guide.md" projectId="7" sessionId="session1" sha={newSha}>
+    <FullFileView blameEnabled content={body} language="markdown" loading={false} path="docs/guide.md" targetLine={3} />
+  </BlameProvider>)
 
   expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', path: 'docs/guide.md', sha: newSha, startLine: 1, endLine: 80 }))
   const preview = screen.getByLabelText('Markdownプレビュー')
@@ -95,11 +91,9 @@ it('annotates rendered Markdown blocks with Blame and keeps the original text on
 
 it('blames every line shown in a long file, reading its windows a few at a time', () => {
   const content = Array.from({ length: 1250 }, (_, index) => `line ${index + 1}`).join('\n')
-  render(<ThemeProvider theme={createAppTheme('light')}>
-    <BlameProvider newPath="src/long.ts" oldPath="src/long.ts" projectId="7" sessionId="session1" sha={newSha}>
-      <FullFileView blameEnabled content={content} language="typescript" loading={false} path="src/long.ts" targetLine={1201} />
-    </BlameProvider>
-  </ThemeProvider>)
+  render(<BlameProvider newPath="src/long.ts" oldPath="src/long.ts" projectId="7" sessionId="session1" sha={newSha}>
+    <FullFileView blameEnabled content={content} language="typescript" loading={false} path="src/long.ts" targetLine={1201} />
+  </BlameProvider>)
   const first = screen.getAllByTestId('file-line')[0]
   expect(first).toHaveAttribute('data-file-line', '1001')
   // No line waits for a click: the windows of the page are all read, and every line names its commit.
@@ -113,9 +107,7 @@ it('blames every line shown in a long file, reading its windows a few at a time'
 
 it('leaves Markdown rendering and source mode free of Blame in standalone code browsing', () => {
   const body = '# Heading\n\nBody'
-  render(<ThemeProvider theme={createAppTheme('light')}>
-    <FullFileView content={body} language="markdown" loading={false} path="README.md" />
-  </ThemeProvider>)
+  render(<FullFileView content={body} language="markdown" loading={false} path="README.md" />)
   expect(screen.queryByLabelText(/行のBlame/u)).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Markdownのソースを表示' }))
   expect(screen.queryByRole('button', { name: /行のBlame/u })).not.toBeInTheDocument()
@@ -124,12 +116,10 @@ it('leaves Markdown rendering and source mode free of Blame in standalone code b
 it('keeps full-file source mode mounted while Blame is toggled on and off', () => {
   function Harness() {
     const [enabled, setEnabled] = useState(false)
-    return <ThemeProvider theme={createAppTheme('light')}>
-      <BlameProvider enabled={enabled} newPath="docs/file.md" oldPath="docs/file.md" projectId="7" sessionId="session1" sha={newSha}>
-        <button onClick={() => setEnabled((current) => !current)} type="button">Blame切替</button>
-        <FullFileView blameEnabled={enabled} content={'# Heading\n\nBody text'} language="markdown" loading={false} path="docs/file.md" />
-      </BlameProvider>
-    </ThemeProvider>
+    return <BlameProvider enabled={enabled} newPath="docs/file.md" oldPath="docs/file.md" projectId="7" sessionId="session1" sha={newSha}>
+      <button onClick={() => setEnabled((current) => !current)} type="button">Blame切替</button>
+      <FullFileView blameEnabled={enabled} content={'# Heading\n\nBody text'} language="markdown" loading={false} path="docs/file.md" />
+    </BlameProvider>
   }
   render(<Harness />)
   fireEvent.click(screen.getByRole('button', { name: 'Markdownのソースを表示' }))

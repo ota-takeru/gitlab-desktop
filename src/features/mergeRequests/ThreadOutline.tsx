@@ -3,24 +3,22 @@ import CheckCircleRoundedIcon from '../../ui/icons/CheckCircleRounded'
 import ForumOutlinedIcon from '../../ui/icons/ForumOutlined'
 import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import RadioButtonUncheckedRoundedIcon from '../../ui/icons/RadioButtonUncheckedRounded'
-import Box from '@mui/material/Box'
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
 import styles from './ThreadOutline.module.css'
-import Stack from '@mui/material/Stack'
 import { Tooltip } from '../../ui/Tooltip'
-import Typography from '@mui/material/Typography'
 import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 
-import { hairline, panelFrame } from '../../components/hairline'
 import { Row } from '../../components/Row'
-import { firstLine } from '../../components/rows'
 import { useT } from '../../i18n/useT'
+import { hairline, panelFrame } from '../../ui/lines'
+import { firstLine } from '../../ui/rows'
 import type { Discussion, Note } from '../../types/gitlab'
 import { findScrollContainer } from './discussionScroll'
 import { isUnresolvedDiscussion } from './discussionStatus'
 import { plainExcerpt } from './discussionText'
 import type { DiscussionFilter } from './DiscussionList'
+import text from './text.module.css'
 
 interface OutlineThread {
   id: string
@@ -63,23 +61,23 @@ export const ThreadOutline = memo(function ThreadOutline({ discussions, filter, 
   }, [active])
 
   return (
-    <Stack aria-label={t('review.outline.title')} component="nav" ref={navRef} sx={{ bgcolor: 'surface.raised', ...panelFrame(), borderRadius: 1, minWidth: 0 }}>
-      <Row sx={{ ...hairline('bottom'), px: 1.5, py: 0.5 }}>
-        <Typography color="textSecondary" variant="overline">{t('review.outline.title')}</Typography>
-        <Typography color="textSecondary" sx={{ ml: 'auto' }} variant="caption">{t('review.outline.summary', { total, unresolved })}</Typography>
+    <nav aria-label={t('review.outline.title')} className={`${panelFrame()} ${styles.outline}`} ref={navRef}>
+      <Row className={`${hairline('bottom')} ${styles.header}`}>
+        <span className={`${text.overline} ${text.muted}`}>{t('review.outline.title')}</span>
+        <span className={`${text.caption} ${text.muted} ${styles.summary}`}>{t('review.outline.summary', { total, unresolved })}</span>
       </Row>
-      {groups.length === 0 ? <Typography color="textSecondary" sx={{ px: 1.5, py: 1 }} variant="caption">{filter === 'unresolved' ? t('review.outline.noneUnresolved') : t('review.outline.none')}</Typography> : (
-        <Box ref={listRef} sx={{ maxHeight: 'min(60vh, 640px)', overflowY: 'auto', pb: 0.5 }}>
+      {groups.length === 0 ? <span className={`${text.caption} ${text.muted} ${styles.empty}`}>{filter === 'unresolved' ? t('review.outline.noneUnresolved') : t('review.outline.none')}</span> : (
+        <div className={styles.list} ref={listRef}>
           {groups.map((group) => (
-            <Box data-outline-group key={group.path} role="group" aria-label={group.path || t('review.outline.overview')}>
+            <div data-outline-group key={group.path} role="group" aria-label={group.path || t('review.outline.overview')}>
               <GroupHeading path={group.path} />
               {group.threads.map((thread) => <OutlineRow active={thread.id === active} key={thread.id} onSelect={onSelect} thread={thread} />)}
-            </Box>
+            </div>
           ))}
-        </Box>
+        </div>
       )}
-      {olderNotLoaded ? <Typography color="textSecondary" sx={{ ...hairline('top'), px: 1.5, py: 0.5 }} variant="caption">{t('review.outline.olderNotLoaded')}</Typography> : null}
-    </Stack>
+      {olderNotLoaded ? <span className={`${text.caption} ${text.muted} ${hairline('top')} ${styles.olderNotLoaded}`}>{t('review.outline.olderNotLoaded')}</span> : null}
+    </nav>
   )
 })
 
@@ -89,17 +87,16 @@ const GroupHeading = memo(function GroupHeading({ path }: { path: string }) {
   const t = useT()
   const slash = path.lastIndexOf('/')
   return (
-    <Row data-outline-heading spacing={0.5} sx={{ bgcolor: 'surface.raised', minWidth: 0, position: 'sticky', pt: 1, pb: 0.25, px: 1.5, top: 0, zIndex: 1 }}>
-      {path ? <InsertDriveFileOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 14 }} /> : <ForumOutlinedIcon sx={{ color: 'text.secondary', flexShrink: 0, fontSize: 14 }} />}
+    <Row className={styles.groupHeading} data-outline-heading gap={4}>
+      {path ? <InsertDriveFileOutlinedIcon className={styles.groupIcon} fontSize="inherit" /> : <ForumOutlinedIcon className={styles.groupIcon} fontSize="inherit" />}
       {path ? (
         <Tooltip side="left" content={path}>
-          <Row spacing={0.5} sx={{ minWidth: 0 }}>
-            <Typography noWrap sx={{ flexShrink: 0, fontFamily: 'code.fontFamily', fontWeight: 600, maxWidth: '100%' }} variant="caption">{path.slice(slash + 1)}</Typography>
-            {/* The folder gives way first, keeping its end (the part nearest the file) in view. */}
-            {slash > 0 ? <Typography color="textSecondary" noWrap sx={{ direction: 'rtl', fontFamily: 'code.fontFamily', minWidth: 0, textAlign: 'left' }} variant="caption"><bdi>{path.slice(0, slash)}</bdi></Typography> : null}
+          <Row className={styles.path} gap={4}>
+            <span className={`${text.caption} ${text.code} ${text.bold} ${text.truncate} ${styles.fileName}`}>{path.slice(slash + 1)}</span>
+            {slash > 0 ? <span className={`${text.caption} ${text.code} ${text.muted} ${text.truncate} ${styles.folder}`}><bdi>{path.slice(0, slash)}</bdi></span> : null}
           </Row>
         </Tooltip>
-      ) : <Typography sx={{ fontWeight: 600 }} variant="caption">{t('review.outline.overview')}</Typography>}
+      ) : <span className={`${text.caption} ${text.bold}`}>{t('review.outline.overview')}</span>}
     </Row>
   )
 })
@@ -121,20 +118,20 @@ const OutlineRow = memo(function OutlineRow({ active, onSelect, thread }: { acti
       onClick={() => onSelect(thread.id)}
     >
       <Tooltip content={statusLabel}>
-        <Box aria-label={statusLabel} component="span" role="img" sx={firstLine('body2')}>
-          {thread.status === 'unresolved' ? <RadioButtonUncheckedRoundedIcon color="warning" sx={{ fontSize: 14 }} />
-            : thread.status === 'resolved' ? <CheckCircleRoundedIcon color="success" sx={{ fontSize: 14 }} />
-              : <ChatBubbleOutlineRoundedIcon sx={{ color: 'text.secondary', fontSize: 14 }} />}
-        </Box>
+        <span aria-label={statusLabel} className={firstLine('body2')} role="img">
+          {thread.status === 'unresolved' ? <RadioButtonUncheckedRoundedIcon className={styles.statusIcon} color="warning" fontSize="inherit" />
+            : thread.status === 'resolved' ? <CheckCircleRoundedIcon className={styles.statusIcon} color="success" fontSize="inherit" />
+              : <ChatBubbleOutlineRoundedIcon className={`${styles.statusIcon} ${styles.comment}`} fontSize="inherit" />}
+        </span>
       </Tooltip>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography color={thread.status === 'resolved' ? 'textSecondary' : 'textPrimary'} noWrap variant="body2">{plainExcerpt(thread.first.body, 120)}</Typography>
-        <Typography color="textSecondary" component="div" noWrap variant="caption">{details}</Typography>
-      </Box>
+      <div className={styles.excerpt}>
+        <p className={`${text.body2} ${text.truncate} ${thread.status === 'resolved' ? text.muted : styles.ink}`}>{plainExcerpt(thread.first.body, 120)}</p>
+        <div className={`${text.caption} ${text.muted} ${text.truncate}`}>{details}</div>
+      </div>
       {thread.unread > 0 ? (
-        <Box sx={firstLine('body2')}>
-          <Typography aria-label={t('review.outline.unread', { count: thread.unread })} component="span" role="img" sx={{ alignItems: 'center', bgcolor: 'primary.main', borderRadius: 2, color: 'primary.contrastText', display: 'inline-flex', fontWeight: 600, height: 16, justifyContent: 'center', minWidth: 16, px: 0.5 }} variant="caption">{thread.unread}</Typography>
-        </Box>
+        <div className={firstLine('body2')}>
+          <span aria-label={t('review.outline.unread', { count: thread.unread })} className={`${text.caption} ${text.bold} ${styles.unread}`} role="img">{thread.unread}</span>
+        </div>
       ) : null}
     </Pressable>
   )

@@ -1,4 +1,4 @@
-/* global window, document, performance, requestAnimationFrame, setTimeout, getComputedStyle, PerformanceObserver, Storage */
+/* global window, document, performance, requestAnimationFrame, setTimeout, getComputedStyle, PerformanceObserver, Storage, PointerEvent, WheelEvent */
 // Injected before the app loads (page.addInitScript). Collects long tasks, long animation frames and
 // every animation frame, and offers conditions, actions and `__measure`, which runs one step of a
 // scenario and waits until the screen has settled. `window.__perfConfig` is set by the runner first.
@@ -106,14 +106,23 @@
     scrollDone: () => window.__scrollDone === true,
   }
 
+  // A click as a reader's: the pointer goes down first. Only window hears it, so no control reacts to it, but idle work
+  // that waits for the reader to stop (the emoji glyph warm-up in EmojiPicker.tsx) pauses as it does for a real click.
+  const press = (el) => {
+    window.dispatchEvent(new PointerEvent('pointerdown'))
+    el.click()
+  }
+
   window.__actions = {
-    clickMr: (id) => document.querySelector(`[data-list-row="true"][data-mr-id="${id}"]`).click(),
+    clickMr: (id) => press(document.querySelector(`[data-list-row="true"][data-mr-id="${id}"]`)),
     // Back from the open MR to the list, with the MR's back button: the first labelled button of its header.
-    back: () => activeMain().querySelector('header button[aria-label]').click(),
-    // The MR's tab in the sidebar, by its iid.
-    sidebarTab: (iid) => [...document.querySelectorAll('nav [aria-label]')].find((el) => new RegExp(`!${iid}([^0-9]|$)`).test(el.getAttribute('aria-label'))).click(),
-    tab: (index) => activeMain().querySelectorAll('[role=tab]')[index].click(),
-    // Scrolls the active tab's scroller down by `px` every `interval` ms, `steps` times, as a wheel does.
+    back: () => press(activeMain().querySelector('header button[aria-label]')),
+    // The MR's tab in the sidebar, by its iid: the labelled button that is a direct child of its list item (its pin and close buttons sit deeper).
+    sidebarTab: (iid) => press([...document.querySelectorAll('nav li > [aria-label]')].find((el) => new RegExp(`!${iid}([^0-9]|$)`).test(el.getAttribute('aria-label')))),
+    tab: (index) => press(activeMain().querySelectorAll('[role=tab]')[index]),
+    // Scrolls the active tab's scroller down by `px` every `interval` ms, `steps` times, as a wheel does. Each scroll
+    // follows a wheel event, so the page sees a reader scrolling: the discussion stops holding its opening position
+    // (DiscussionList.tsx), which would otherwise put the view back, and the emoji glyph warm-up pauses.
     scroll: ({ steps, px, interval }) => {
       window.__scrollDone = false
       const panel = activeTabPanel()
@@ -121,6 +130,7 @@
       const scroller = scrollerOf(start)
       let done = 0
       const step = () => {
+        scroller.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: px }))
         scroller.scrollBy(0, px)
         done += 1
         if (done < steps) setTimeout(step, interval)

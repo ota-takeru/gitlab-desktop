@@ -1,0 +1,51 @@
+/* A state shown by a 16px icon in the state's colour, with an optional count (StateIcon.tsx). */
+.state {
+  --icon-size: 16px;
+
+  align-items: center;
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: var(--icon-size);
+  column-gap: 2px;
+  white-space: nowrap;
+}
+
+.success { color: var(--success); }
+.warning { color: var(--warning); }
+.error { color: var(--error); }
+.info { color: var(--info); }
+.secondary { color: var(--accent); }
+.primary { color: var(--primary); }
+.neutral { color: var(--ink-muted); }
+
+.icon {
+  align-items: center;
+  display: inline-flex;
+}
+
+.spinning {
+  animation: state-icon-spin 1.6s linear infinite;
+}
+
+@keyframes state-icon-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinning {
+    animation: none;
+  }
+}
+
+.count {
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-bold-weight);
+  letter-spacing: var(--text-caption-spacing);
+  line-height: var(--text-caption-line);
+}
+
+:where(.count) {
+  margin: 0;
+}

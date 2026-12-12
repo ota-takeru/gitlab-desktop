@@ -1,0 +1,249 @@
+/*
+ * The rows of the unified and side-by-side layouts (DiffRows.tsx). They are plain elements with fixed class names,
+ * styled from the view around them: a file can hold many thousands of rows, and per-row styles dominate render time.
+ */
+.unified,
+.split {
+  /* The fold toggle, after the line numbers' room for 5 digits. */
+  --fold-right: 25px;
+}
+
+.empty {
+  padding: 16px;
+}
+
+/* Unified: long code lines wrap, so the page stays the only scroll. */
+.unified :global(.diff-rows) {
+  min-width: 0;
+}
+
+.unified :global(.diff-row) {
+  --row-bg: var(--surface);
+  align-items: stretch;
+  background-color: var(--row-bg);
+  color: var(--diff-text);
+  display: flex;
+  min-height: 20px;
+}
+
+.unified :global(.diff-row[data-kind="add"]) {
+  --row-bg: var(--diff-added-background);
+  color: var(--diff-added-text);
+}
+
+.unified :global(.diff-row[data-kind="remove"]) {
+  --row-bg: var(--diff-deleted-background);
+  color: var(--diff-deleted-text);
+}
+
+.unified :global(.diff-row[data-selected="true"]) {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.unified :global(.diff-row[data-search-active="true"]) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.unified :global(.diff-gutter) {
+  align-items: stretch;
+  background-color: var(--row-bg);
+  display: flex;
+  flex-shrink: 0;
+  /* grid-exempt: the room of the 16px fold toggle and the 26px comment button, which sit over it. */
+  padding-right: 42px;
+  position: relative;
+}
+
+/* Lines chosen for a multi-line comment: a bar and a tint on the gutter, keeping the add/remove colour of the code. */
+.unified :global(.diff-row[data-range="true"] .diff-gutter) {
+  background-color: var(--selected);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.unified :global(.diff-number) {
+  color: var(--ink-muted);
+  /* grid-exempt: the number column has a fixed width; its padding only keeps digits off the edges. */
+  padding: 0 6px;
+  text-align: right;
+  user-select: none;
+  width: 44px;
+}
+
+.unified :global(:is(.diff-row:hover, .diff-row:focus-within, .diff-row[data-selected="true"]) .diff-action) {
+  opacity: 1;
+}
+
+.unified :global(.diff-code) {
+  color: var(--diff-text);
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding-right: 24px;
+  white-space: pre-wrap;
+}
+
+.unified :global(.diff-row[data-kind="add"] .diff-prefix) {
+  color: var(--diff-added-text);
+}
+
+.unified :global(.diff-row[data-kind="remove"] .diff-prefix) {
+  color: var(--diff-deleted-text);
+}
+
+/*
+ * Long lines kept on one line: the view scrolls sideways by itself, with DiffScrollbar for its bar. A thread
+ * under a line stays as wide as the view and in place, so its text is not spread over the width of the longest line.
+ */
+.unwrapped {
+  /* The view is the scroll a comment editor's toolbar sticks in now, so the page's sticky rows above must not push it down. */
+  --composer-sticky-top: 0px;
+  container-type: inline-size;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.unwrapped :global(.diff-threads) {
+  box-sizing: border-box;
+  left: 0;
+  position: sticky;
+  width: 100cqw;
+}
+
+.unified.unwrapped :global(.diff-rows) {
+  width: max-content;
+}
+
+/* The line numbers stay in view over the code scrolling beneath them, so the tint of chosen lines must not let it show through. */
+.unified.unwrapped :global(.diff-gutter) {
+  left: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+.unified.unwrapped :global(.diff-row[data-range="true"] .diff-gutter) {
+  background-color: var(--row-bg);
+  box-shadow: inset 3px 0 0 var(--primary), inset 0 0 0 100px var(--selected);
+}
+
+.unified.unwrapped :global(.diff-code) {
+  flex: 1 0 auto;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+/*
+ * Side by side: each row is its own grid. Unwrapped, both sides take the width of their widest line
+ * (--left-width, --right-width, set by the view) to stay in line with the other rows.
+ */
+.split :global(.split-row) {
+  display: grid;
+  grid-template-columns: 88px minmax(var(--left-width, 0px), 1fr) 88px minmax(var(--right-width, 0px), 1fr);
+  min-height: 20px;
+}
+
+.split.withBlame :global(.split-row) {
+  grid-template-columns: 106px 88px minmax(var(--left-width, 0px), 1fr) 106px 88px minmax(var(--right-width, 0px), 1fr);
+}
+
+.split :global(.split-row .blame-cell) {
+  width: 106px;
+}
+
+.split :global(.split-row .blame-author) {
+  display: none;
+}
+
+.split :global(.split-row[data-selected="true"]) {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.split :global(.split-row[data-search-active="true"]) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* As in the unified view: room for a 5-digit number, then the 16px of the fold toggle and the 26px of the comment button. */
+.split :global(.split-number) {
+  background-color: var(--surface);
+  color: var(--ink-muted);
+  /* grid-exempt: the number column has a fixed width; its padding only keeps digits off the edges. */
+  padding: 0 42px 0 6px;
+  position: relative;
+  text-align: right;
+  user-select: none;
+}
+
+/* The line between the sides, drawn over the edge as ui/lines' hairline. */
+.split :global(.split-number[data-side="new"])::after {
+  border: 0 solid var(--border);
+  border-left-width: 1px;
+  border-radius: 0;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.split :global(.split-code) {
+  background-color: var(--surface);
+  color: var(--diff-text);
+  overflow-wrap: anywhere;
+  /* grid-exempt: the code's padding only keeps it off the line numbers and the edge. */
+  padding: 0 10px 0 6px;
+  white-space: pre-wrap;
+}
+
+/* After the cells, which they colour by the kind of line. */
+.split :global([data-kind="remove"]) {
+  background-color: var(--diff-deleted-background);
+}
+
+.split :global(.split-number[data-kind="remove"]) {
+  color: var(--diff-deleted-text);
+}
+
+.split :global([data-kind="add"]) {
+  background-color: var(--diff-added-background);
+}
+
+.split :global(.split-number[data-kind="add"]) {
+  color: var(--diff-added-text);
+}
+
+.split :global([data-kind="empty"]) {
+  background-color: var(--quiet-band);
+}
+
+.split :global(:is(.split-row:hover, .split-row:focus-within, .split-row[data-selected="true"]) .diff-action) {
+  opacity: 1;
+}
+
+.split :global(.split-number[data-range="true"]) {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.split :global(.diff-gap > span) {
+  position: static;
+}
+
+.split.unwrapped :global(.split-code) {
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+/* Opened unchanged lines are not in the width of the sides, so a long one wraps rather than being cut off. */
+.split.unwrapped :global([data-testid="diff-opened-line"] .split-code) {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.split.unwrapped :global(.diff-chunk) {
+  min-width: calc(var(--left-width) + var(--right-width) + 176px);
+}
+
+.split.unwrapped.withBlame :global(.diff-chunk) {
+  min-width: calc(var(--left-width) + var(--right-width) + 388px);
+}

@@ -1,0 +1,18 @@
+/* The development screens' loading notice, as MUI drew it: a body2 line in the muted ink, 64px above and below. */
+.loading {
+  padding-block: 64px;
+  text-align: center;
+}
+
+.loadingText {
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-body2-size);
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: var(--text-body2-line);
+}
+
+:where(.loadingText) {
+  margin: 0;
+}

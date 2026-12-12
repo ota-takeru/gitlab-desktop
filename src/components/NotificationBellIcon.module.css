@@ -1,0 +1,33 @@
+/* The notification count's tag (NotificationBellIcon.tsx): a small quiet tag, narrow enough for "9+". */
+.tag {
+  --count-icon-size: 14px;
+
+  align-items: center;
+  background-color: var(--selected);
+  border-radius: 8px;
+  display: inline-flex;
+  column-gap: 2px;
+  height: 20px;
+  justify-content: center;
+  min-width: 20px;
+  padding: 0 4px;
+}
+
+/* Written twice, so the bell stays 14px inside a navigation row or a button that sizes its icon. */
+.tag.tag svg {
+  font-size: var(--count-icon-size);
+}
+
+/* The theme's iconCount text. */
+.count {
+  font-family: var(--font-sans);
+  font-size: var(--text-icon-count-size);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--text-icon-count-weight);
+  letter-spacing: var(--text-icon-count-spacing);
+  line-height: var(--text-icon-count-line);
+}
+
+:where(.count) {
+  margin: 0;
+}

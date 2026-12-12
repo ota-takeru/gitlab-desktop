@@ -1,23 +1,22 @@
 import HistoryRoundedIcon from '../ui/icons/HistoryRounded'
 import SearchRoundedIcon from '../ui/icons/SearchRounded'
-import Box from '@mui/material/Box'
 import { Spinner } from '../ui/Spinner'
-import InputAdornment from '@mui/material/InputAdornment'
-import Stack from '@mui/material/Stack'
 import { Tab, Tabs } from '../ui/Tabs'
-import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
+import { Input } from '../ui/Input'
 import { Popover, PopoverPopup } from '../ui/Popover'
-import { useTheme, type Theme } from '@mui/material/styles'
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import { useT } from '../i18n/useT'
-import { hairline } from './hairline'
+import { hairline } from '../ui/lines'
 import { EMOJI_CATEGORIES, REACTION_CHOICES, readRecentReactions, rememberRecentReaction, searchEmoji, useEmojiCatalog, type EmojiCatalog, type EmojiChoice } from '../lib/awardEmoji'
 import { Row } from './Row'
+import styles from './EmojiPicker.module.css'
 
 const COLUMNS = 9
+/** A cell's size in pixels; EmojiPicker.module.css sizes the picker from the same value (--emoji-cell). */
 const CELL = 34
+/** How long the grid waits for the tab indicator before it draws a new tab: MUI's standard duration, which it took before. */
+const TAB_SWITCH_MS = 300
 /** The cells a tab shows before it is scrolled: the grid's seven visible rows and one more. */
 const FIRST_CELLS = COLUMNS * 8
 /** One emoji per category for its tab, in EMOJI_CATEGORIES order. */
@@ -61,16 +60,15 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
   const { catalog, failed } = useEmojiCatalog()
   const t = useT()
   const [query, setQuery] = useState('')
-  const theme = useTheme()
   const [tab, setTab] = useState<number | typeof RECENT>(RECENT)
   // The grid takes a new tab once the indicator has moved to it: drawing a tab's emoji holds the next frames,
   // and the indicator would otherwise jump instead of moving.
   const [shownTab, setShownTab] = useState(tab)
   useEffect(() => {
     if (shownTab === tab) return
-    const timer = setTimeout(() => setShownTab(tab), theme.transitions.duration.standard)
+    const timer = setTimeout(() => setShownTab(tab), TAB_SWITCH_MS)
     return () => clearTimeout(timer)
-  }, [shownTab, tab, theme])
+  }, [shownTab, tab])
   const [active, setActive] = useState(0)
   const [previewed, setPreviewed] = useState<EmojiChoice | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -118,27 +116,14 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
   }
   const preview = previewed ?? shown[active] ?? null
 
-  return <Stack sx={{ width: COLUMNS * CELL + 40 }}>
-    <Box sx={{ pt: 1.5, px: 1.5 }}>
-      <TextField
-        autoFocus
-        fullWidth
-        inputRef={searchRef}
-        onChange={(event) => {
+  return <div className={styles.picker}>
+    <div className={styles.box1}>
+      <Input autoFocus fill ref={searchRef} onChange={(event) => {
           setQuery(event.target.value)
           setActive(0)
-        }}
-        onKeyDown={leaveSearch}
-        placeholder={t('common.emoji.searchPlaceholder')}
-        size="small"
-        slotProps={{
-          htmlInput: { 'aria-label': t('common.emoji.search') },
-          input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon fontSize="small" /></InputAdornment> },
-        }}
-        value={query}
-      />
-    </Box>
-    <Box sx={{ ...hairline('bottom'), px: 1 }}><Tabs
+        }} onKeyDown={leaveSearch} placeholder={t('common.emoji.searchPlaceholder')} aria-label={t('common.emoji.search')} leading={<SearchRoundedIcon fontSize="small" />} value={query} />
+    </div>
+    <div className={`${hairline('bottom')} ${styles.tabs}`}><Tabs
       fill
       glyphs
       label={t('common.emoji.categories')}
@@ -151,30 +136,30 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
     >
       <Tab aria-label={t('common.emoji.recent')} icon={<HistoryRoundedIcon fontSize="small" />} title={t('common.emoji.recent')} value={RECENT} />
       {EMOJI_CATEGORIES.map((name, index) => <Tab aria-label={t(name)} key={name} label={CATEGORY_ICONS[index]} title={t(name)} value={index} />)}
-    </Tabs></Box>
+    </Tabs></div>
     {/* Scrolled by the compositor, which moves the rows' layers instead of painting the emoji again. */}
-    <Box onKeyDown={moveInGrid} ref={gridRef} sx={{ height: CELL * 7 + 16, overflowY: 'auto', px: 1.5, py: 1, scrollbarGutter: 'stable', willChange: 'scroll-position' }}>
-      {!catalog ? <Stack spacing={1} sx={{ alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+    <div className={styles.scroller} onKeyDown={moveInGrid} ref={gridRef}>
+      {!catalog ? <div className={styles.stack1}>
         {failed
-          ? <Typography color="error" variant="body2">{t('common.emoji.loadFailed')}</Typography>
-          : <><Spinner /><Typography color="textSecondary" variant="caption">{t('common.emoji.loading')}</Typography></>}
-      </Stack> : shown.length === 0 ? <Typography color="textSecondary" sx={{ pt: 2, textAlign: 'center' }} variant="body2">
+          ? <p className={styles.text1}>{t('common.emoji.loadFailed')}</p>
+          : <><Spinner /><span className={styles.text2}>{t('common.emoji.loading')}</span></>}
+      </div> : shown.length === 0 ? <p className={styles.text3}>
         {t('common.emoji.noResults', { query: query.trim() })}
-      </Typography> : <Box aria-label={searching ? t('common.emoji.results') : shownTab === RECENT ? t('common.emoji.recent') : t(EMOJI_CATEGORIES[shownTab])} role="group" sx={gridSx}>
+      </p> : <div aria-label={searching ? t('common.emoji.results') : shownTab === RECENT ? t('common.emoji.recent') : t(EMOJI_CATEGORIES[shownTab])} className={styles.grid} role="group">
         <EmojiCells active={active} mine={mine} onPick={onPick} setActive={setActive} setPreviewed={setPreviewed} shown={shown} />
-        <Box aria-hidden sx={hoverSx} style={hoveredAt(previewed ? shown.indexOf(previewed) : -1)} />
-      </Box>}
-    </Box>
-    <Row spacing={1} sx={{ ...hairline('top'), minHeight: 48, px: 1.5, py: 0.5 }}>
+        <div aria-hidden className={styles.hover} style={hoveredAt(previewed ? shown.indexOf(previewed) : -1)} />
+      </div>}
+    </div>
+    <Row className={`${hairline('top')} ${styles.preview}`} gap={8}>
       {preview ? <>
-        <Box aria-hidden sx={{ fontSize: 32, lineHeight: 1 }}>{preview.emoji}</Box>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography noWrap variant="body2">{mine.has(preview.name) ? t('common.emoji.previewGiven', { label: preview.label }) : preview.label}</Typography>
-          <Typography color="textSecondary" noWrap sx={{ display: 'block', fontFamily: 'code.fontFamily' }} variant="caption">:{preview.name}:</Typography>
-        </Box>
+        <div aria-hidden className={styles.box2}>{preview.emoji}</div>
+        <div className={styles.box3}>
+          <p className={styles.text4}>{mine.has(preview.name) ? t('common.emoji.previewGiven', { label: preview.label }) : preview.label}</p>
+          <span className={styles.text5}>:{preview.name}:</span>
+        </div>
       </> : null}
     </Row>
-  </Stack>
+  </div>
 }
 
 const warmed = new Set<string>()
@@ -267,49 +252,5 @@ const EmojiCells = memo(function EmojiCells({ active, mine, onPick, setActive, s
   for (let start = 0; start < shown.length; start += COLUMNS) rows.push(<div key={start}>{shown.slice(start, start + COLUMNS).map((choice, offset) => cell(choice, start + offset))}</div>)
   return rows
 })
-
-/** The rows' and cells' style, given once on the grid rather than built for each of up to hundreds of cells. */
-const gridSx = {
-  isolation: 'isolate',
-  position: 'relative',
-  // A color emoji is slow to rasterize and is not kept as a bitmap, so each row is a layer of its own: a row is
-  // rasterized once, and scrolling, hovering or a neighbouring row's focus do not paint its emoji again.
-  '& > div': { alignItems: 'center', display: 'flex', willChange: 'transform' },
-  '& > div > button': {
-    alignItems: 'center',
-    bgcolor: 'transparent',
-    border: 0,
-    borderRadius: 1,
-    color: 'text.primary',
-    cursor: 'pointer',
-    display: 'flex',
-    fontSize: 20,
-    height: CELL,
-    justifyContent: 'center',
-    p: 0,
-    width: CELL,
-    // Before the hover and focus styles, which show over a given emoji as they did per cell.
-    '&[aria-pressed="true"]': {
-      bgcolor: 'action.selected',
-      boxShadow: (theme: Theme) => `inset 0 0 0 1px ${theme.palette.primary.main}`,
-    },
-    '&:focus': { outline: 'none' },
-    '&:focus-visible': { boxShadow: (theme: Theme) => `inset 0 0 0 2px ${theme.palette.primary.main}` },
-  },
-} as const
-
-/** The hover highlight: one box behind the rows, moved to the cell under the pointer without painting the cells. */
-const hoverSx = {
-  bgcolor: 'action.hover',
-  borderRadius: 1,
-  height: CELL,
-  left: 0,
-  pointerEvents: 'none',
-  position: 'absolute',
-  top: 0,
-  width: CELL,
-  willChange: 'transform',
-  zIndex: -1,
-} as const
 
 const hoveredAt = (index: number) => index < 0 ? { opacity: 0 } : { transform: `translate(${(index % COLUMNS) * CELL}px, ${Math.floor(index / COLUMNS) * CELL}px)` }

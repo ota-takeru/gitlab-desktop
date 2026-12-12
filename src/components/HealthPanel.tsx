@@ -2,22 +2,18 @@ import CheckCircleOutlineRoundedIcon from '../ui/icons/CheckCircleOutlineRounded
 import ErrorOutlineRoundedIcon from '../ui/icons/ErrorOutlineRounded'
 import MemoryOutlinedIcon from '../ui/icons/MemoryOutlined'
 import ScheduleRoundedIcon from '../ui/icons/ScheduleRounded'
-import Box from '@mui/material/Box'
 import { Button } from '../ui/Button'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
-import Divider from '@mui/material/Divider'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
 import { translate } from '../i18n/i18n'
 import { useT } from '../i18n/useT'
 import { getRuntimeInfo, isTauri } from '../lib/runtime'
 import type { RuntimeHealthState } from '../types/runtime'
-import { firstLine } from './rows'
+import { firstLine } from '../ui/rows'
 import { Tag, type TagTone } from '../ui/Tag'
 import { Row } from './Row'
+import styles from './HealthPanel.module.css'
+import { hairline, panelFrame } from '../ui/lines'
 
 function statusCopy(state: RuntimeHealthState, inTauri: boolean) {
   if (state.status === 'pending') {
@@ -76,48 +72,32 @@ export function HealthPanel() {
   }
 
   return (
-    <Card component="section" aria-labelledby="runtime-health-title">
-      <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
-        <Stack spacing={2.5}>
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={2}
-            sx={{
-              alignItems: { sm: 'flex-start' },
-              justifyContent: 'space-between',
-            }}
+    <section aria-labelledby="runtime-health-title" className={`${panelFrame()} ${styles.card}`}>
+      <div className={styles.content}>
+        <div className={styles.stack1}>
+          <div
+            className={styles.stack2}
           >
-            <Row align="top" spacing={1.5}>
-              <Box sx={firstLine('h2')}><MemoryOutlinedIcon sx={{ color: 'primary.main' }} /></Box>
-              <Stack spacing={0.5}>
-                <Typography component="h2" id="runtime-health-title" variant="h2">
+            <Row align="top" gap={12}>
+              <div className={firstLine('h2')}><MemoryOutlinedIcon className={styles.icon1} /></div>
+              <div className={styles.stack3}>
+                <h2 className={styles.text1} id="runtime-health-title">
                   {t('common.health.title')}
-                </Typography>
-                <Typography color="textSecondary" variant="body2">
+                </h2>
+                <p className={styles.text2}>
                   {t('common.health.description')}
-                </Typography>
-              </Stack>
+                </p>
+              </div>
             </Row>
             <Tag label={inTauri ? t('common.health.tauriDesktop') : t('common.health.browserPreview')} tone={inTauri ? 'info' : 'warning'} />
-          </Stack>
+          </div>
 
-          <Divider />
+          <hr className={`${hairline('top')} ${styles.divider1}`} />
 
-          <Stack
-            direction={{ xs: 'column', md: 'row' }}
-            spacing={2}
-            sx={{
-              alignItems: { md: 'center' },
-              justifyContent: 'space-between',
-            }}
+          <div
+            className={styles.stack4}
           >
-            <Row
-              aria-atomic="true"
-              aria-live="polite"
-             
-              spacing={1}
-             
-            >
+            <Row aria-atomic="true" aria-live="polite" gap={8}>
               {state.status === 'success' ? (
                 <CheckCircleOutlineRoundedIcon color="success" fontSize="small" />
               ) : state.status === 'error' ? (
@@ -125,17 +105,17 @@ export function HealthPanel() {
               ) : (
                 <ScheduleRoundedIcon color={state.status === 'pending' ? 'info' : 'disabled'} fontSize="small" />
               )}
-              <Stack>
-                <Row spacing={1}>
-                  <Typography sx={{ fontWeight: 700 }} variant="body2">
+              <div className={styles.stack5}>
+                <Row gap={8}>
+                  <p className={styles.text3}>
                     Rust runtime
-                  </Typography>
+                  </p>
                   <Tag label={copy.label} tone={copy.tone} />
                 </Row>
-                <Typography color="textSecondary" variant="caption">
+                <span className={styles.text4}>
                   {copy.message}
-                </Typography>
-              </Stack>
+                </span>
+              </div>
             </Row>
             <Button
               disabled={state.status === 'pending'}
@@ -145,35 +125,32 @@ export function HealthPanel() {
             >
               {state.status === 'pending' ? t('common.health.checking') : t('common.health.check')}
             </Button>
-          </Stack>
+          </div>
 
           {state.info ? (
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              divider={<Divider flexItem orientation="vertical" />}
-              spacing={{ xs: 1, sm: 3 }}
-              sx={{ bgcolor: 'action.hover', borderRadius: 2, p: 1.5 }}
-            >
+            <div className={styles.values}>
               <RuntimeValue label={t('common.health.appVersion')} value={state.info.appVersion} />
+              <hr className={styles.valueDivider} />
               <RuntimeValue label={t('common.health.os')} value={state.info.os} />
+              <hr className={styles.valueDivider} />
               <RuntimeValue label={t('common.health.architecture')} value={state.info.arch} />
-            </Stack>
+            </div>
           ) : null}
-        </Stack>
-      </CardContent>
-    </Card>
+        </div>
+      </div>
+    </section>
   )
 }
 
 function RuntimeValue({ label, value }: { label: string; value: string }) {
   return (
-    <Stack sx={{ minWidth: 120 }}>
-      <Typography color="textSecondary" variant="caption">
+    <div className={styles.stack6}>
+      <span className={styles.text4}>
         {label}
-      </Typography>
-      <Typography sx={{ fontFamily: 'code.fontFamily', fontWeight: 700 }} variant="body2">
+      </span>
+      <p className={styles.text5}>
         {value}
-      </Typography>
-    </Stack>
+      </p>
+    </div>
   )
 }

@@ -1,0 +1,34 @@
+:where(.box1, .text1, .text2, .text3) {
+  margin: 0;
+}
+
+.box1 {
+  margin-top: 8px;
+  padding-left: 20px;
+}
+
+.text1 {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-line);
+}
+
+.text2 {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-line);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text3 {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  letter-spacing: var(--text-caption-spacing);
+  color: var(--ink-muted);
+}

@@ -1,6 +1,6 @@
 import { Image } from '@tauri-apps/api/image'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { appBadgeColors } from '../theme'
+import { appBadgeColors } from '../tokens'
 import { isTauri } from './runtime'
 
 /** Drawn at twice the taskbar's small-icon size, so it stays sharp on high-DPI screens. */

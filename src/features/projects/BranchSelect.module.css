@@ -1,0 +1,4 @@
+/* The branch pull-down: no wider than a long branch name. */
+.branch {
+  max-width: 240px;
+}

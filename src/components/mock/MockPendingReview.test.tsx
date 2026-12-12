@@ -1,9 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ThemeProvider } from '@mui/material/styles'
 import { useState, type ComponentProps } from 'react'
 
-import { createAppTheme } from '../../theme'
 import type { MockPendingComment } from '../../mock/reviewTypes'
 import { MockPendingReview } from './MockPendingReview'
 
@@ -35,9 +33,7 @@ function renderReview(overrides: Partial<ComponentProps<typeof MockPendingReview
   }
   return {
     ...render(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <MockPendingReview {...props} />
-      </ThemeProvider>,
+      <MockPendingReview {...props} />
     ),
     props,
   }
@@ -93,9 +89,7 @@ describe('MockPendingReview', () => {
     }
 
     render(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <ReviewWithRemoval />
-      </ThemeProvider>,
+      <ReviewWithRemoval />
     )
     fireEvent.click(screen.getByRole('button', { name: 'レビューを送信 (2)' }))
     fireEvent.click(screen.getByRole('button', { name: /未公開コメント1.*編集/ }))

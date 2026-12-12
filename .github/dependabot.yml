@@ -22,8 +22,6 @@ updates:
         patterns: ['@tiptap/*']
       tauri-js:
         patterns: ['@tauri-apps/*']
-      mui:
-        patterns: ['@mui/*', '@emotion/*']
       tooling:
         dependency-type: development
         update-types: [minor, patch]

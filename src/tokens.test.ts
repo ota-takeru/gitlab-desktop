@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createAppTheme } from './theme'
-import { alpha, derivedTokens, type Mode, syntaxTokens, tokens, tokensCss } from './tokens'
+import { alpha, derivedTokens, fontFamily, grid, type Mode, syntaxTokens, tokens, tokensCss } from './tokens'
 import committedCss from './ui/tokens.css?raw'
 
 /** The channels of #rrggbb, rgb() or rgba(), with the opacity last. */
@@ -90,39 +89,22 @@ describe('token CSS', () => {
     expect(committedCss).toBe(tokensCss())
   })
 
-  it.each<Mode>(['light', 'dark'])('shows the same colours as the MUI theme in the %s mode', (mode) => {
-    const css = cssBlock(`:root[data-theme="${mode}"]`)
-    const { palette } = createAppTheme(mode)
-    const expected: Record<string, string> = {
-      canvas: palette.background.default, surface: palette.background.paper, nav: palette.surface.nav, list: palette.surface.list, raised: palette.surface.raised,
-      ink: palette.text.primary, 'ink-body': palette.text.body, 'ink-muted': palette.text.secondary, 'ink-disabled': palette.text.disabled,
-      border: palette.divider, 'border-strong': palette.surface.borderStrong, 'input-border': palette.surface.inputBorder,
-      primary: palette.primary.main, accent: palette.secondary.main, 'on-main': palette.primary.contrastText,
-      success: palette.success.main, warning: palette.warning.main, error: palette.error.main, info: palette.info.main,
-      selected: palette.action.selected, hover: palette.action.hover, focus: palette.action.focus, disabled: palette.action.disabled, 'disabled-background': palette.action.disabledBackground,
-      'primary-fill': palette.fill.primary, 'primary-fill-hover': palette.fill.primaryHover, 'on-fill': palette.fill.primaryText,
-      'diff-text': palette.diff.text, 'diff-added-background': palette.diff.addedBackground, 'diff-deleted-background': palette.diff.deletedBackground,
-      'diff-added-text': palette.diff.addedText, 'diff-deleted-text': palette.diff.deletedText,
-      'diff-search-match-background': palette.diff.searchMatchBackground, 'diff-search-match-text': palette.diff.searchMatchText,
-      'syntax-keyword': palette.syntax.keyword, 'syntax-comment': palette.syntax.comment, 'syntax-title': palette.syntax.title,
-      'place-merge-requests': palette.place.mergeRequests, 'place-projects': palette.place.projects, 'place-notifications': palette.place.notifications,
-      'avatar-1-background': palette.avatar[0].background, 'avatar-4-text': palette.avatar[3].text,
+  it('gives every text role a line box of whole grid steps', () => {
+    const lines = Object.entries(cssBlock(':root')).filter(([name]) => /^text-[\w-]+-line$/u.test(name))
+    expect(lines.length).toBeGreaterThan(0)
+    for (const [name, value] of lines) {
+      expect(value, name).toMatch(/^\d+px$/u)
+      expect(Number.parseInt(value, 10) % grid, name).toBe(0)
     }
-    for (const [name, value] of Object.entries(expected)) expect(css[name], name).toBe(value)
   })
+})
 
-  it('shows the same type as the MUI theme', () => {
-    const css = cssBlock(':root')
-    const typography = createAppTheme('light').typography as unknown as Record<string, Record<string, string | number | undefined>>
-    expect(css['font-sans']).toBe(typography.fontFamily)
-    expect(css['font-code']).toBe(typography.code.fontFamily)
-    for (const role of ['h1', 'h2', 'h3', 'body1', 'body2', 'subtitle1', 'caption', 'overline', 'code', 'iconCount', 'markdownTitle', 'markdownHeading', 'markdownSection']) {
-      const name = role.replace(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)
-      expect(css[`text-${name}-size`], role).toBe(typography[role].fontSize)
-      expect(css[`text-${name}-line`], role).toBe(typography[role].lineHeight)
-      // MUI gives a role without a weight its regular weight; the CSS leaves that to the inherited weight.
-      if (css[`text-${name}-weight`] !== undefined) expect(css[`text-${name}-weight`], role).toBe(String(typography[role].fontWeight))
-    }
-    expect(cssBlock(':root:lang(ko)')['font-sans']).toBe(createAppTheme('light', 'ko').typography.fontFamily)
+describe('language fonts', () => {
+  it('puts the language font before the Japanese one for Chinese and Korean', () => {
+    expect(fontFamily('zh-Hans').indexOf('Microsoft YaHei UI')).toBeLessThan(fontFamily('zh-Hans').indexOf('Yu Gothic UI'))
+    expect(fontFamily('zh-Hant').indexOf('Microsoft JhengHei UI')).toBeLessThan(fontFamily('zh-Hant').indexOf('Yu Gothic UI'))
+    expect(fontFamily('ko').indexOf('Malgun Gothic')).toBeLessThan(fontFamily('ko').indexOf('Yu Gothic UI'))
+    expect(fontFamily('en')).toBe(fontFamily('ja'))
+    expect(fontFamily('ja').indexOf('Yu Gothic UI')).toBeLessThan(fontFamily('ja').indexOf('Microsoft YaHei UI'))
   })
 })

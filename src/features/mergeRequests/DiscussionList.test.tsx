@@ -1,8 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ThemeProvider } from '@mui/material/styles'
 
-import { createAppTheme } from '../../theme'
 import type { Discussion, GitLabUser, Note } from '../../types/gitlab'
 import type { Position } from '../../types/gitlab'
 import { DiscussionList, type NoteReactions, type OlderDiscussions } from './DiscussionList'
@@ -44,21 +42,19 @@ function renderList(
   } = {},
 ) {
   return render(
-    <ThemeProvider theme={createAppTheme('dark')}>
-      <DiscussionList
-        currentUserId={currentUser.id}
-        discussions={discussions}
-        onMarkRead={callbacks.onMarkRead}
-        onOpenPosition={callbacks.onOpenPosition}
-        reactions={callbacks.reactions}
-        replyDiscussionId={callbacks.replyDiscussionId}
-        unreadNoteIds={callbacks.unreadNoteIds}
-        onDelete={callbacks.onDelete ?? vi.fn().mockResolvedValue(true)}
-        onEdit={callbacks.onEdit ?? vi.fn().mockResolvedValue(true)}
-        onReply={callbacks.onReply ?? vi.fn()}
-        onResolve={callbacks.onResolve ?? vi.fn().mockResolvedValue(true)}
-      />
-    </ThemeProvider>,
+    <DiscussionList
+      currentUserId={currentUser.id}
+      discussions={discussions}
+      onMarkRead={callbacks.onMarkRead}
+      onOpenPosition={callbacks.onOpenPosition}
+      reactions={callbacks.reactions}
+      replyDiscussionId={callbacks.replyDiscussionId}
+      unreadNoteIds={callbacks.unreadNoteIds}
+      onDelete={callbacks.onDelete ?? vi.fn().mockResolvedValue(true)}
+      onEdit={callbacks.onEdit ?? vi.fn().mockResolvedValue(true)}
+      onReply={callbacks.onReply ?? vi.fn()}
+      onResolve={callbacks.onResolve ?? vi.fn().mockResolvedValue(true)}
+    />,
   )
 }
 
@@ -175,16 +171,14 @@ describe('DiscussionList note ownership and resolution', () => {
       systemNote,
     ])
     view.rerender(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <DiscussionList
-          currentUserId={currentUser.id}
-          discussions={[allResolved]}
-          onDelete={vi.fn().mockResolvedValue(true)}
-          onEdit={vi.fn().mockResolvedValue(true)}
-          onReply={vi.fn()}
-          onResolve={onResolve}
-        />
-      </ThemeProvider>,
+      <DiscussionList
+        currentUserId={currentUser.id}
+        discussions={[allResolved]}
+        onDelete={vi.fn().mockResolvedValue(true)}
+        onEdit={vi.fn().mockResolvedValue(true)}
+        onReply={vi.fn()}
+        onResolve={onResolve}
+      />,
     )
 
     expect(screen.getByRole('button', { name: /: 未解決に戻す$/u })).toBeInTheDocument()
@@ -283,7 +277,7 @@ describe('DiscussionList note ownership and resolution', () => {
     expect(screen.getByText('open-root の本文')).toBeInTheDocument()
 
     const resolvedElsewhere = createDiscussion([createNote('open-root', otherUser, { resolvable: true, resolved: true })], 'open')
-    view.rerender(<ThemeProvider theme={createAppTheme('dark')}><DiscussionList currentUserId={currentUser.id} discussions={[resolvedElsewhere]} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} /></ThemeProvider>)
+    view.rerender(<DiscussionList currentUserId={currentUser.id} discussions={[resolvedElsewhere]} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} />)
     expect(screen.queryByText('open-root の本文')).not.toBeInTheDocument()
   })
 
@@ -434,9 +428,7 @@ describe('DiscussionList note ownership and resolution', () => {
   it('offers older discussions below a thread read on its own, between it and the loaded ones', () => {
     const discussions = [createDiscussion([createNote('linked-note', otherUser)], 'linked'), createDiscussion([createNote('newest-page-note', otherUser)], 'newest')]
     render(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <DiscussionList currentUserId={currentUser.id} detachedDiscussionId="linked" discussions={discussions} older={{ error: null, hasOlder: true, limitReached: false, loading: false, onLoad: vi.fn(), onRetry: vi.fn() }} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} />
-      </ThemeProvider>,
+      <DiscussionList currentUserId={currentUser.id} detachedDiscussionId="linked" discussions={discussions} older={{ error: null, hasOlder: true, limitReached: false, loading: false, onLoad: vi.fn(), onRetry: vi.fn() }} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} />,
     )
     const [linked, newest] = screen.getAllByRole('article')
     const load = screen.getByRole('button', { name: '以前の議論を読み込む' })
@@ -450,14 +442,10 @@ describe('DiscussionList note ownership and resolution', () => {
     const onRetry = vi.fn()
     const older: OlderDiscussions = { error: null, hasOlder: true, limitReached: false, loading: false, onLoad, onRetry }
     const view = render(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <DiscussionList currentUserId={currentUser.id} discussions={discussions} older={older} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} />
-      </ThemeProvider>,
+      <DiscussionList currentUserId={currentUser.id} discussions={discussions} older={older} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} />,
     )
     const rerender = (next: typeof older) => view.rerender(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <DiscussionList currentUserId={currentUser.id} discussions={discussions} older={next} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} />
-      </ThemeProvider>,
+      <DiscussionList currentUserId={currentUser.id} discussions={discussions} older={next} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: '以前の議論を読み込む' }))
@@ -532,16 +520,14 @@ describe('DiscussionList note ownership and resolution', () => {
 
     const shrunkDiscussions = discussions.slice(0, 3)
     view.rerender(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <DiscussionList
-          currentUserId={currentUser.id}
-          discussions={shrunkDiscussions}
-          onDelete={vi.fn().mockResolvedValue(true)}
-          onEdit={vi.fn().mockResolvedValue(true)}
-          onReply={vi.fn()}
-          onResolve={vi.fn().mockResolvedValue(true)}
-        />
-      </ThemeProvider>,
+      <DiscussionList
+        currentUserId={currentUser.id}
+        discussions={shrunkDiscussions}
+        onDelete={vi.fn().mockResolvedValue(true)}
+        onEdit={vi.fn().mockResolvedValue(true)}
+        onReply={vi.fn()}
+        onResolve={vi.fn().mockResolvedValue(true)}
+      />,
     )
 
     expect(screen.getByText('discussion-1-note の本文')).toBeInTheDocument()
@@ -556,16 +542,14 @@ describe('DiscussionList note ownership and resolution', () => {
     fireEvent.click(noteNextPage)
 
     notesView.rerender(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <DiscussionList
-          currentUserId={currentUser.id}
-          discussions={[createDiscussion([manyNotes[0]])]}
-          onDelete={vi.fn().mockResolvedValue(true)}
-          onEdit={vi.fn().mockResolvedValue(true)}
-          onReply={vi.fn()}
-          onResolve={vi.fn().mockResolvedValue(true)}
-        />
-      </ThemeProvider>,
+      <DiscussionList
+        currentUserId={currentUser.id}
+        discussions={[createDiscussion([manyNotes[0]])]}
+        onDelete={vi.fn().mockResolvedValue(true)}
+        onEdit={vi.fn().mockResolvedValue(true)}
+        onReply={vi.fn()}
+        onResolve={vi.fn().mockResolvedValue(true)}
+      />,
     )
 
     expect(screen.getByText('shrinking-note-1 の本文')).toBeInTheDocument()
@@ -581,9 +565,7 @@ describe('DiscussionList code beside line comments', () => {
     const general = createDiscussion([createNote('general-note', otherUser)], 'general')
     const renderCodeContext = vi.fn((position: Position) => <div>code at {position.newLine}</div>)
     render(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <DiscussionList currentUserId={currentUser.id} discussions={[open, folded, general]} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} renderCodeContext={renderCodeContext} />
-      </ThemeProvider>,
+      <DiscussionList currentUserId={currentUser.id} discussions={[open, folded, general]} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} renderCodeContext={renderCodeContext} />,
     )
 
     expect(screen.getByText('code at 3')).toBeInTheDocument()
@@ -598,9 +580,7 @@ describe('DiscussionList code beside line comments', () => {
     const linked = createDiscussion([createNote('first', otherUser, { resolvable: true, resolved: true }), createNote('linked', otherUser, { resolvable: true, resolved: true })], 'discussion-old')
     const older: OlderDiscussions = { error: null, hasOlder: true, limitReached: false, loading: false, onLoad, onRetry: vi.fn() }
     const list = (discussions: Discussion[], next: OlderDiscussions) => (
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <DiscussionList currentUserId={currentUser.id} discussions={discussions} focusNoteId="linked" older={next} onDelete={vi.fn()} onEdit={vi.fn()} onFocusNoteDone={onFocusNoteDone} onReply={vi.fn()} onResolve={vi.fn()} />
-      </ThemeProvider>
+      <DiscussionList currentUserId={currentUser.id} discussions={discussions} focusNoteId="linked" older={next} onDelete={vi.fn()} onEdit={vi.fn()} onFocusNoteDone={onFocusNoteDone} onReply={vi.fn()} onResolve={vi.fn()} />
     )
     const view = render(list(newer, older))
     await waitFor(() => expect(onLoad).toHaveBeenCalledTimes(1))
@@ -619,9 +599,7 @@ describe('DiscussionList code beside line comments', () => {
   it('stops looking for a linked comment that is not among all the threads', async () => {
     const onFocusNoteDone = vi.fn()
     render(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <DiscussionList currentUserId={currentUser.id} discussions={[createDiscussion([createNote('other', otherUser)])]} focusNoteId="missing" older={{ error: null, hasOlder: false, limitReached: false, loading: false, onLoad: vi.fn(), onRetry: vi.fn() }} onDelete={vi.fn()} onEdit={vi.fn()} onFocusNoteDone={onFocusNoteDone} onReply={vi.fn()} onResolve={vi.fn()} />
-      </ThemeProvider>,
+      <DiscussionList currentUserId={currentUser.id} discussions={[createDiscussion([createNote('other', otherUser)])]} focusNoteId="missing" older={{ error: null, hasOlder: false, limitReached: false, loading: false, onLoad: vi.fn(), onRetry: vi.fn() }} onDelete={vi.fn()} onEdit={vi.fn()} onFocusNoteDone={onFocusNoteDone} onReply={vi.fn()} onResolve={vi.fn()} />,
     )
     await waitFor(() => expect(onFocusNoteDone).toHaveBeenCalledTimes(1))
   })
@@ -629,9 +607,7 @@ describe('DiscussionList code beside line comments', () => {
   it('waits for pages being read again before giving up on a linked comment', async () => {
     const onFocusNoteDone = vi.fn()
     const list = (discussions: ReturnType<typeof createDiscussion>[], reading: boolean) => (
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <DiscussionList currentUserId={currentUser.id} discussions={discussions} focusNoteId="fresh" older={{ error: null, hasOlder: false, limitReached: false, loading: false, reading, onLoad: vi.fn(), onRetry: vi.fn() }} onDelete={vi.fn()} onEdit={vi.fn()} onFocusNoteDone={onFocusNoteDone} onReply={vi.fn()} onResolve={vi.fn()} />
-      </ThemeProvider>
+      <DiscussionList currentUserId={currentUser.id} discussions={discussions} focusNoteId="fresh" older={{ error: null, hasOlder: false, limitReached: false, loading: false, reading, onLoad: vi.fn(), onRetry: vi.fn() }} onDelete={vi.fn()} onEdit={vi.fn()} onFocusNoteDone={onFocusNoteDone} onReply={vi.fn()} onResolve={vi.fn()} />
     )
     const cached = [createDiscussion([createNote('other', otherUser)])]
     const view = render(list(cached, true))
@@ -669,11 +645,9 @@ describe('DiscussionList code beside line comments', () => {
         createDiscussion([createNote('target', otherUser)], 'discussion-target'),
       ]
       render(
-        <ThemeProvider theme={createAppTheme('dark')}>
-          <div data-testid="host" ref={(host) => { if (host) Object.defineProperty(host, 'scrollTop', { configurable: true, get: () => scrollTop, set: (value: number) => { scrollTop = value } }) }} style={{ overflowY: 'auto' }}>
-            <DiscussionList currentUserId={currentUser.id} discussions={discussions} focusNoteId="target" onDelete={vi.fn()} onEdit={vi.fn()} onFocusNoteDone={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} />
-          </div>
-        </ThemeProvider>,
+        <div data-testid="host" ref={(host) => { if (host) Object.defineProperty(host, 'scrollTop', { configurable: true, get: () => scrollTop, set: (value: number) => { scrollTop = value } }) }} style={{ overflowY: 'auto' }}>
+          <DiscussionList currentUserId={currentUser.id} discussions={discussions} focusNoteId="target" onDelete={vi.fn()} onEdit={vi.fn()} onFocusNoteDone={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} />
+        </div>,
       )
       await waitFor(() => expect(document.activeElement).toHaveAttribute('data-note-id', 'target'))
       const landed = layout.target.top - scrollTop
@@ -691,14 +665,63 @@ describe('DiscussionList code beside line comments', () => {
     }
   })
 
+  it('keeps the comment a short discussion opened at still when code arrives before the page has scrolled', () => {
+    // Content positions; each element's top on screen is its position less the scroll.
+    const layout: Record<string, { top: number; height: number }> = {
+      'discussion-above': { top: 0, height: 300 }, above: { top: 0, height: 300 },
+      'discussion-middle': { top: 700, height: 200 }, middle: { top: 700, height: 200 },
+      'discussion-opening': { top: 1000, height: 100 }, opening: { top: 1000, height: 100 },
+    }
+    let scrollTop = 0
+    const resized: (() => void)[] = []
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { resized.push(callback) }
+      disconnect() {}
+      observe() {}
+    })
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.dataset.testid === 'host') return { bottom: 500, height: 500, left: 0, right: 0, top: 0, width: 0, x: 0, y: 0, toJSON: () => ({}) }
+      const place = layout[this.dataset.noteId ?? this.dataset.discussionId ?? '']
+      const top = place ? place.top - scrollTop : 0
+      return { bottom: top + (place?.height ?? 0), height: place?.height ?? 0, left: 0, right: 0, top, width: 0, x: 0, y: 0, toJSON: () => ({}) }
+    })
+    try {
+      const discussions = [
+        createDiscussion([createNote('above', otherUser)], 'discussion-above'),
+        createDiscussion([createNote('middle', otherUser)], 'discussion-middle'),
+        createDiscussion([createNote('opening', otherUser)], 'discussion-opening'),
+      ]
+      const openingRef: { current: HTMLElement | null } = { current: null }
+      const list = (settled: boolean) => (
+        <div data-testid="host" ref={(host) => { if (host) Object.defineProperty(host, 'scrollTop', { configurable: true, get: () => scrollTop, set: (value: number) => { scrollTop = value } }) }} style={{ overflowY: 'auto' }}>
+          <DiscussionList currentUserId={currentUser.id} discussions={discussions} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} openingNoteId="opening" openingRef={openingRef} settled={settled} />
+        </div>
+      )
+      const view = render(list(false))
+      // The detail view places the opening comment near the top and settles; no scroll event has been handled yet.
+      scrollTop = 900
+      openingRef.current = document.querySelector<HTMLElement>('[data-note-id="opening"]')
+      view.rerender(list(true))
+      const placed = layout.opening.top - scrollTop
+
+      // Code arriving in the thread above, between the top edge and the opening comment.
+      layout['discussion-middle'].height += 200
+      layout['discussion-opening'].top += 200
+      layout.opening.top += 200
+      act(() => resized.forEach((callback) => callback()))
+      expect(layout.opening.top - scrollTop).toBe(placed)
+    } finally {
+      rect.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('uploads an image pasted into an edit and puts its Markdown in the text', async () => {
     const owned = createNote('owned', currentUser, { body: '元の本文' })
     const file = new File(['image'], 'clipboard.png', { type: 'image/png' })
     const onUploadAttachment = vi.fn(async () => '![clipboard.png](/uploads/clipboard.png)')
     render(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <DiscussionList currentUserId={currentUser.id} discussions={[createDiscussion([owned])]} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} onUploadAttachment={onUploadAttachment} />
-      </ThemeProvider>,
+      <DiscussionList currentUserId={currentUser.id} discussions={[createDiscussion([owned])]} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} onUploadAttachment={onUploadAttachment} />,
     )
     fireEvent.click(screen.getByRole('button', { name: '自分のコメント「元の本文」を編集' }))
     fireEvent.paste(screen.getByRole('textbox', { name: 'コメントを編集' }), {
@@ -715,9 +738,7 @@ describe('DiscussionList code beside line comments', () => {
     ], `long-discussion-${index}`))
     const mountedNotes = () => Array.from(document.querySelectorAll<HTMLElement>('li[data-note-id]'), (note) => note.dataset.noteId)
     const renderLong = (discussions: Discussion[], props: { deferOffscreen?: boolean; focusNoteId?: string; openingNoteId?: string; settled?: boolean } = {}) => render(
-      <ThemeProvider theme={createAppTheme('dark')}>
-        <DiscussionList currentUserId={currentUser.id} deferOffscreen discussions={discussions} onDelete={vi.fn()} onEdit={vi.fn()} onFocusNoteDone={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} settled {...props} />
-      </ThemeProvider>,
+      <DiscussionList currentUserId={currentUser.id} deferOffscreen discussions={discussions} onDelete={vi.fn()} onEdit={vi.fn()} onFocusNoteDone={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} settled {...props} />,
     )
 
     beforeEach(() => {
@@ -742,9 +763,7 @@ describe('DiscussionList code beside line comments', () => {
       await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
       expect(mountedNotes()).toHaveLength(5)
       view.rerender(
-        <ThemeProvider theme={createAppTheme('dark')}>
-          <DiscussionList currentUserId={currentUser.id} deferOffscreen discussions={threads(20)} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} settled />
-        </ThemeProvider>,
+        <DiscussionList currentUserId={currentUser.id} deferOffscreen discussions={threads(20)} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} settled />,
       )
       await waitFor(() => expect(mountedNotes()).toHaveLength(20), { timeout: 15_000 })
     })

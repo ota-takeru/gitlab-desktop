@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { cssViolations } from './design-guard-css.mjs'
 
@@ -61,9 +60,4 @@ test('rejects rows that leave their alignment unsaid or align by baseline or top
 
 test('reads past comments and media queries, and keeps line numbers', () => {
   one('/* padding: 3px; */\n@media (forced-colors: active) {\n  .a { padding: 3px 0; }\n}', /:3: padding 3px 0/)
-})
-
-test('the prototype CSS Module passes', () => {
-  const path = 'src/ui/prototype/ConditionSearchCombobox.module.css'
-  assert.deepEqual(cssViolations(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'), path, { typography: false }), [])
 })

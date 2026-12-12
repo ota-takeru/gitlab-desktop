@@ -1,14 +1,14 @@
-import Autocomplete from '@mui/material/Autocomplete'
-import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useState } from 'react'
 
 import { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import type { GitLabGroup, GitLabUser, GroupsQuery, Project, ProjectQuery, UsersQuery } from '../../types/gitlab'
+import { Combobox } from '../../ui/Combobox'
+import { Field } from '../../ui/Field'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
+import styles from './SearchPickers.module.css'
+import text from './text.module.css'
 
 interface SearchPickerProps {
   ariaLabel: string
@@ -144,32 +144,30 @@ function CandidatePicker({ ariaLabel, autoFocus, fallback, label, loading, noOpt
   const pickerOptions = selected && !options.some((option) => option.id === selected.id) ? [selected, ...options] : options
 
   return (
-    <Autocomplete<PickerOption, false, false, false>
-      autoHighlight
-      getOptionLabel={getOptionLabel}
-      isOptionEqualToValue={(option, candidate) => option.id === candidate.id}
-      loading={loading}
-      loadingText={t('mrList.picker.searching')}
-      noOptionsText={noOptionsText}
-      onChange={(_, option) => onChange(option?.id ?? '', option?.name ?? '')}
-      onClose={onClose}
-      onInputChange={(_, nextValue, reason) => {
-        if (reason === 'input' || reason === 'clear') onSearchTextChange(nextValue, reason)
-      }}
-      onOpen={onOpen}
-      options={pickerOptions}
-      renderInput={(params) => <TextField {...params} autoFocus={autoFocus} error={Boolean(queryError)} helperText={queryError ?? undefined} label={label} size="small" slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'aria-label': ariaLabel } }} />}
-      renderOption={(optionProps, option) => (
-        <li {...optionProps}>
-          <Stack sx={{ minWidth: 0 }}>
-            <Typography variant="body2">{option.name}</Typography>
-            <Typography color="textSecondary" variant="caption" sx={{ overflowWrap: 'anywhere' }}>{option.detail}</Typography>
-          </Stack>
-        </li>
-      )}
-      value={selected}
-      filterOptions={(available) => available}
-    />
+    <Field error={queryError ?? false} label={label}>
+      <Combobox<PickerOption>
+        aria-label={ariaLabel}
+        autoFocus={autoFocus}
+        autoHighlight
+        emptyText={noOptionsText}
+        isItemEqualToValue={(option, candidate) => option.id === candidate.id}
+        itemToString={getOptionLabel}
+        items={pickerOptions}
+        loading={loading}
+        loadingText={t('mrList.picker.searching')}
+        onInputValueChange={onSearchTextChange}
+        onOpenChange={(open) => (open ? onOpen?.() : onClose?.())}
+        onValueChange={(option) => onChange(option?.id ?? '', option?.name ?? '')}
+        renderItem={(option) => (
+          <div className={styles.option}>
+            <p className={text.body2}>{option.name}</p>
+            <span className={`${text.caption} ${text.muted} ${text.breakAnywhere}`}>{option.detail}</span>
+          </div>
+        )}
+        serverFiltered
+        value={selected}
+      />
+    </Field>
   )
 }
 

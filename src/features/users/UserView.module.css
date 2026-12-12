@@ -1,0 +1,21 @@
+/* The user's name and username in the header (UserView.tsx), shrinking before the avatar does. */
+.name {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.fullName {
+  min-width: 0;
+}
+
+.username {
+  flex-shrink: 0;
+}
+
+/* The user's screen: a column filling the list pane. */
+.view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}

@@ -24,3 +24,64 @@
   max-height: min(560px, calc(100vh - 32px));
   width: 380px;
 }
+
+.header {
+  flex-shrink: 0;
+  padding: 4px 4px 4px 12px;
+}
+
+.count {
+  flex: 1;
+  min-width: 0;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 8px;
+}
+
+/* The end of the stack; its height stays the same while loading so the cards do not move. */
+.more {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 8px 8px;
+}
+
+/* A card, with the cards behind it as edges below (their padding and places come from the count behind). */
+.card {
+  list-style: none;
+  position: relative;
+}
+
+.behind {
+  background-color: var(--raised);
+  border-radius: 8px;
+  position: absolute;
+  top: 8px;
+}
+
+.face {
+  background-color: var(--raised);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.cardHeading {
+  min-width: 0;
+}
+
+.where {
+  flex: 1;
+  min-width: 0;
+}

@@ -1,13 +1,12 @@
 import { Alert } from '../../ui/Alert'
 import { Checkbox } from '../../ui/Checkbox'
-import Box from '@mui/material/Box'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../../i18n/useT'
 import { enableDesktopNotifications } from '../../lib/notifications'
 import { usePersonalWorkspace, type WorkspaceSettings as Settings } from '../shared/personalWorkspace'
+import text from '../mergeRequests/text.module.css'
 import { useConnection } from './connectionContext'
+import styles from './WorkspaceSettings.module.css'
 
 export function WorkspaceSettings() {
   const { session } = useConnection()
@@ -36,13 +35,13 @@ export function WorkspaceSettings() {
     if (allowed) workspace.setSettings({ [key]: true } as Partial<Settings>)
     else setError(t('settings.workspace.permissionDenied'))
   }
-  return <Box><Stack spacing={0.5}>
+  return <div><div className={styles.settings}>
     <Checkbox checked={workspace.settings.autoRefresh} disabled={!session} label={t('settings.workspace.autoRefresh')} onCheckedChange={(value) => workspace.setSettings({ autoRefresh: value })} />
-    <Typography color="textSecondary" sx={{ mb: 1, mt: -0.5, pl: 3 }} variant="caption">{t('settings.workspace.autoRefreshHint')}</Typography>
+    <span className={`${text.caption} ${text.muted} ${styles.hint} ${styles.hintBeforeNext}`}>{t('settings.workspace.autoRefreshHint')}</span>
     <Checkbox checked={workspace.settings.showActivity} disabled={!session} label={t('settings.workspace.showActivity')} onCheckedChange={(value) => workspace.setSettings({ showActivity: value })} />
     <Checkbox checked={workspace.settings.notifyComments} disabled={!session || busy} label={t('settings.workspace.notifyComments')} onCheckedChange={(value) => void toggleNotification('notifyComments', value)} />
     <Checkbox checked={workspace.settings.notifyTodos} disabled={!session || busy} label={t('settings.workspace.notifyTodos')} onCheckedChange={(value) => void toggleNotification('notifyTodos', value)} />
-    <Typography color="textSecondary" sx={{ mt: -0.5, pl: 3 }} variant="caption">{t('settings.workspace.notifyHint')}</Typography>
+    <span className={`${text.caption} ${text.muted} ${styles.hint}`}>{t('settings.workspace.notifyHint')}</span>
     {error ? <Alert tone="warning">{error}</Alert> : null}
-  </Stack></Box>
+  </div></div>
 }

@@ -1,0 +1,45 @@
+/* The new comment's editor (ReviewComposer.tsx). */
+.composer {
+  background-color: var(--surface);
+  border-radius: 4px;
+  color: var(--ink);
+  padding: 12px;
+}
+
+/* A reply opens in place of the thread's reply field, so it has no frame or heading of its own; it is placed as the framed one is. */
+.reply {
+  border-radius: 4px;
+  color: var(--ink);
+  isolation: isolate;
+  position: relative;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.heading {
+  flex-wrap: wrap;
+  min-width: 0;
+  row-gap: 4px;
+}
+
+.footer {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  row-gap: 8px;
+}
+
+.options {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+  row-gap: 4px;
+}
+
+.actions {
+  flex-shrink: 0;
+  margin-left: auto;
+}
