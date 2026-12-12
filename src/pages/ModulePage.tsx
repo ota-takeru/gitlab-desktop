@@ -4,7 +4,7 @@ import TimelineOutlinedIcon from '../ui/icons/TimelineOutlined'
 
 import { EmptyState } from '../components/EmptyState'
 import { Tag } from '../ui/Tag'
-import { text } from './text'
+import { textClass } from '../ui/textClass'
 import surfaces from './surfaces.module.css'
 import styles from './ModulePage.module.css'
 
@@ -53,17 +53,17 @@ export function ModulePage({ module }: { module: ModuleKey }) {
       <div className={surfaces.heading}>
         <div className={styles.eyebrow}>
           <Icon color="primary" fontSize="small" />
-          <span className={`${text('overline', 'primary')} ${styles.eyebrowText}`}>
+          <span className={`${textClass('groupLabel', { tone: 'primary' })} ${styles.eyebrowText}`}>
             {details.eyebrow}
           </span>
         </div>
         <div className={styles.titleRow}>
-          <h1 className={text('h1')}>
+          <h1 className={textClass('paneTitle')}>
             {details.title}
           </h1>
           <Tag label="未接続" />
         </div>
-        <p className={`${text('body1', 'muted')} ${surfaces.lead}`}>
+        <p className={`${textClass('lead', { tone: 'muted' })} ${surfaces.lead}`}>
           {details.description}
         </p>
       </div>

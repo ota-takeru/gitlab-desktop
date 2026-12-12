@@ -4,7 +4,7 @@ import type { MarkdownEditorHandle } from '../../components/MarkdownEditor'
 import { useT } from '../../i18n/useT'
 import { attachmentErrorMessage, MAX_GITLAB_ATTACHMENT_BYTES } from '../../lib/attachments'
 import { withCleanup } from '../../lib/withCleanup'
-import text from './text.module.css'
+import { StatusText } from '../../ui/Text'
 
 /**
  * Uploads an image pasted into an editor and puts its Markdown at the caret, as
@@ -40,7 +40,7 @@ export function useAttachmentPaste(editorRef: RefObject<MarkdownEditorHandle | n
     })
   }
   const status = <>
-    {uploading ? <span aria-live="polite" className={`${text.caption} ${text.muted}`}>{t('review.composer.attach.uploading')}</span> : null}
+    {uploading ? <StatusText aria-live="polite" as="span" size="sm">{t('review.composer.attach.uploading')}</StatusText> : null}
     {error ? <Alert onClose={() => setError(null)} tone="error">{error}</Alert> : null}
   </>
   return { onPasteImage: onUpload ? (file: File) => { void upload(file) } : undefined, status, uploading }

@@ -9,6 +9,7 @@ import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from '
 import { useT } from '../i18n/useT'
 import { hairline } from '../ui/lines'
 import { EMOJI_CATEGORIES, REACTION_CHOICES, readRecentReactions, rememberRecentReaction, searchEmoji, useEmojiCatalog, type EmojiCatalog, type EmojiChoice } from '../lib/awardEmoji'
+import { Body, Meta, StatusText } from '../ui/Text'
 import { Row } from './Row'
 import styles from './EmojiPicker.module.css'
 
@@ -117,7 +118,7 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
   const preview = previewed ?? shown[active] ?? null
 
   return <div className={styles.picker}>
-    <div className={styles.box1}>
+    <div className={styles.search}>
       <Input autoFocus fill ref={searchRef} onChange={(event) => {
           setQuery(event.target.value)
           setActive(0)
@@ -139,23 +140,23 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
     </Tabs></div>
     {/* Scrolled by the compositor, which moves the rows' layers instead of painting the emoji again. */}
     <div className={styles.scroller} onKeyDown={moveInGrid} ref={gridRef}>
-      {!catalog ? <div className={styles.stack1}>
+      {!catalog ? <div className={styles.status}>
         {failed
-          ? <p className={styles.text1}>{t('common.emoji.loadFailed')}</p>
-          : <><Spinner /><span className={styles.text2}>{t('common.emoji.loading')}</span></>}
-      </div> : shown.length === 0 ? <p className={styles.text3}>
+          ? <StatusText tone="error">{t('common.emoji.loadFailed')}</StatusText>
+          : <><Spinner /><StatusText as="span" size="sm">{t('common.emoji.loading')}</StatusText></>}
+      </div> : shown.length === 0 ? <StatusText className={styles.empty}>
         {t('common.emoji.noResults', { query: query.trim() })}
-      </p> : <div aria-label={searching ? t('common.emoji.results') : shownTab === RECENT ? t('common.emoji.recent') : t(EMOJI_CATEGORIES[shownTab])} className={styles.grid} role="group">
+      </StatusText> : <div aria-label={searching ? t('common.emoji.results') : shownTab === RECENT ? t('common.emoji.recent') : t(EMOJI_CATEGORIES[shownTab])} className={styles.grid} role="group">
         <EmojiCells active={active} mine={mine} onPick={onPick} setActive={setActive} setPreviewed={setPreviewed} shown={shown} />
         <div aria-hidden className={styles.hover} style={hoveredAt(previewed ? shown.indexOf(previewed) : -1)} />
       </div>}
     </div>
     <Row className={`${hairline('top')} ${styles.preview}`} gap={8}>
       {preview ? <>
-        <div aria-hidden className={styles.box2}>{preview.emoji}</div>
-        <div className={styles.box3}>
-          <p className={styles.text4}>{mine.has(preview.name) ? t('common.emoji.previewGiven', { label: preview.label }) : preview.label}</p>
-          <span className={styles.text5}>:{preview.name}:</span>
+        <div aria-hidden className={styles.previewEmoji}>{preview.emoji}</div>
+        <div className={styles.previewText}>
+          <Body truncate>{mine.has(preview.name) ? t('common.emoji.previewGiven', { label: preview.label }) : preview.label}</Body>
+          <Meta className={styles.shortcode} mono truncate>:{preview.name}:</Meta>
         </div>
       </> : null}
     </Row>

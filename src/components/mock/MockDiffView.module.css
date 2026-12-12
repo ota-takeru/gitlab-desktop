@@ -31,9 +31,9 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
 .box1 {
@@ -75,7 +75,7 @@
   line-height: var(--text-code-line);
   color: var(--ink-disabled);
   display: block;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   padding: 3px 7px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   text-align: right;
   user-select: none;
@@ -116,8 +116,8 @@
 .text3 {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
-  font-size: var(--text-body2-size);
+  line-height: var(--text-lead-line);
+  font-size: var(--text-body-size);
   font-weight: var(--text-bold-weight);
 }
 
@@ -201,9 +201,9 @@
 .text6 {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: var(--text-bold-weight);
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -213,9 +213,9 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-disabled);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
 .divider1 {
@@ -249,9 +249,9 @@
 .text8 {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   display: block;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -262,10 +262,10 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body2-line);
+  line-height: var(--text-body-line);
   color: var(--ink-muted);
   display: block;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   margin-top: 1.6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
@@ -306,7 +306,7 @@
   margin: 0;
   font-family: var(--font-code);
   line-height: var(--text-code-line);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: var(--text-bold-weight);
   min-width: 0;
   overflow-wrap: anywhere;
@@ -357,9 +357,9 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   white-space: nowrap;
 }
 
@@ -367,12 +367,12 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-disabled);
   border-bottom: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   border-color: var(--border);
   flex-shrink: 0;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   padding-left: 12px;
   padding-right: 12px;
   padding-top: 3.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */

@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { frame, hairline } from '../ui/lines'
 import { edgeRow } from '../ui/rows'
 import { Bar, Row } from './Row'
+import { Hint, ItemTitle, Lead, Meta, PaneTitle, StatusText } from '../ui/Text'
+import { textClass } from '../ui/textClass'
 import styles from './Pane.module.css'
 
 /**
@@ -13,32 +15,32 @@ import styles from './Pane.module.css'
  */
 export function PaneHeader({ title, subtitle, actions, children, navigation }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children?: ReactNode; navigation?: ReactNode }) {
   const titleRef = useFullTextTitle<HTMLHeadingElement>()
-  const actionsGroup = actions ? <Row gap={2} className={styles.row1}>{actions}</Row> : null
+  const actionsGroup = actions ? <Row gap={2} className={styles.actions}>{actions}</Row> : null
   if (navigation) return <>
     <div className={`${hairline('bottom')} ${styles.navigationHeader}`}>
-      <Bar align="top" gap={8} className={styles.bar1}>
-        <div className={styles.box1}>
-          <h1 className={`${styles.visuallyHidden} ${styles.hiddenHeading}`}>{title}</h1>
+      <Bar align="top" gap={8} className={styles.navigation}>
+        <div className={styles.titleBox}>
+          <Lead as="h1" className={styles.visuallyHidden} tone="inherit">{title}</Lead>
           {navigation}
         </div>
         {actionsGroup}
       </Bar>
     </div>
     {subtitle || children ? <div className={`${hairline('bottom')} ${styles.band}`}>
-      {subtitle ? <div className={styles.text1}>{subtitle}</div> : null}
+      {subtitle ? <Meta as="div">{subtitle}</Meta> : null}
       {children ? <div className={subtitle ? styles.belowSubtitle : undefined}>{children}</div> : null}
     </div> : null}
   </>
   return (
     <div className={`${hairline('bottom')} ${styles.header}`}>
-      <Bar gap={8} className={styles.bar2}>
-        <div className={styles.box1}>
-          <h1 className={styles.text2} ref={titleRef}>{title}</h1>
+      <Bar gap={8} className={styles.titleBar}>
+        <div className={styles.titleBox}>
+          <PaneTitle ref={titleRef} truncate>{title}</PaneTitle>
         </div>
         {actionsGroup}
       </Bar>
-      {subtitle ? <div className={styles.text1}>{subtitle}</div> : null}
-      {children ? <div className={styles.box2}>{children}</div> : null}
+      {subtitle ? <Meta as="div">{subtitle}</Meta> : null}
+      {children ? <div className={styles.content}>{children}</div> : null}
     </div>
   )
 }
@@ -49,8 +51,8 @@ export function PaneHeader({ title, subtitle, actions, children, navigation }: {
  * tab indicator lies on the header's divider.
  */
 export function PaneNavigation({ heading, tabs }: { heading: ReactNode; tabs: ReactNode }) {
-  return <div className={styles.bar1}>
-    <Row gap={12} className={styles.bar2}>{heading}</Row>
+  return <div className={styles.navigation}>
+    <Row gap={12} className={styles.titleBar}>{heading}</Row>
     <div className={`${edgeRow} ${styles.tabs}`}>{tabs}</div>
   </div>
 }
@@ -65,7 +67,7 @@ export function PaneNavigation({ heading, tabs }: { heading: ReactNode; tabs: Re
 export function PaneStatus({ announcement, children }: { announcement?: string | null; children?: ReactNode }) {
   const statusRef = useFullTextTitle<HTMLDivElement>()
   return <>
-    <div className={`${hairline('bottom')} ${styles.status}`} ref={statusRef}>{children}</div>
+    <StatusText as="div" className={`${hairline('bottom')} ${styles.status}`} ref={statusRef} size="sm" truncate>{children}</StatusText>
     {announcement === undefined ? null : <div aria-live="polite" className={styles.visuallyHidden}>{announcement ?? ''}</div>}
   </>
 }
@@ -86,10 +88,10 @@ function useFullTextTitle<T extends HTMLElement>() {
 /** Centered placeholder for an empty pane. */
 export function PaneEmpty({ icon, title, description, children }: { icon?: ReactNode; title: string; description?: ReactNode; children?: ReactNode }) {
   return (
-    <div className={styles.stack1}>
-      {icon ? <div className={styles.box3}>{icon}</div> : null}
-      <p className={styles.text3}>{title}</p>
-      {description ? <p className={styles.text4}>{description}</p> : null}
+    <div className={styles.empty}>
+      {icon ? <div className={styles.emptyIcon}>{icon}</div> : null}
+      <ItemTitle size="sm" tone="ink">{title}</ItemTitle>
+      {description ? <Hint className={styles.description} size="md">{description}</Hint> : null}
       {children}
     </div>
   )
@@ -97,5 +99,5 @@ export function PaneEmpty({ icon, title, description, children }: { icon?: React
 
 /** Keyboard key rendered inline in help text. */
 export function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className={`${frame({ tone: 'strong' })} ${styles.kbd}`}>{children}</kbd>
+  return <kbd className={`${frame({ tone: 'strong' })} ${textClass('key')} ${styles.kbd}`}>{children}</kbd>
 }

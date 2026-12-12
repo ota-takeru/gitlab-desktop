@@ -14,7 +14,7 @@ import { navItem } from '../ui/navItem'
 import { Pressable } from '../ui/Pressable'
 import { Tag } from '../ui/Tag'
 import { IconButton } from '../ui/IconButton'
-import { text } from './text'
+import { textClass } from '../ui/textClass'
 import surfaces from './surfaces.module.css'
 import styles from './MockApp.module.css'
 import overview from './OverviewPage.module.css'
@@ -456,7 +456,7 @@ export function MockApp({ mode, onModeChange, onBackToFoundation }: MockAppProps
           {section === 'catalog' ? <MockCatalogView onBackToReview={() => handleSectionChange('review')} /> : null}
         </div>
         <footer aria-label="接続ステータス" className={styles.footer}>
-          <p className={`${text('body1', 'muted', 'truncate')} ${styles.footerText}`}>UIモック · サンプルデータ / 未接続</p>
+          <p className={`${textClass('lead', { tone: 'muted', truncate: true })} ${styles.footerText}`}>UIモック · サンプルデータ / 未接続</p>
         </footer>
       </div>
     </div>
@@ -467,9 +467,9 @@ export function MockApp({ mode, onModeChange, onBackToFoundation }: MockAppProps
 function ViewHeading({ eyebrow, lead, title }: { eyebrow: string; lead: string; title: string }) {
   return (
     <div>
-      <p className={`${text('body1', 'primary')} ${styles.eyebrow}`}>{eyebrow}</p>
-      <h1 className={`${text('body1')} ${styles.title}`}>{title}</h1>
-      <p className={`${text('body1', 'muted')} ${styles.small13} ${styles.below4}`}>{lead}</p>
+      <p className={`${textClass('lead', { tone: 'primary' })} ${styles.eyebrow}`}>{eyebrow}</p>
+      <h1 className={`${textClass('lead')} ${styles.title}`}>{title}</h1>
+      <p className={`${textClass('lead', { tone: 'muted' })} ${styles.small13} ${styles.below4}`}>{lead}</p>
     </div>
   )
 }
@@ -481,7 +481,7 @@ function ProjectScopeBar({ onBack, project }: { onBack: () => void; project?: (t
       <Button aria-label={`${project.name} に戻る`} className={place.noShrink} compact icon={<ArrowBackRoundedIcon />} onClick={onBack}>
         {project.name} に戻る
       </Button>
-      <p className={`${text('body1', 'muted', 'truncate')} ${styles.small12} ${styles.scopePath}`}>
+      <p className={`${textClass('lead', { tone: 'muted', truncate: true })} ${styles.small12} ${styles.scopePath}`}>
         · {project.path}
       </p>
     </div>
@@ -499,7 +499,7 @@ function ProjectsView({ favoriteOverrides, onOpenProject, onToggleFavorite, proj
         </div>
         <div className={styles.row8}>
           <Tag label={`${projects.length} projects`} />
-          <p className={`${text('body1', 'muted')} ${styles.small12}`}>保存済みの表示例 · 実通信なし</p>
+          <p className={`${textClass('lead', { tone: 'muted' })} ${styles.small12}`}>保存済みの表示例 · 実通信なし</p>
         </div>
         <div className={styles.cards}>
           {projects.map((project) => {
@@ -513,16 +513,16 @@ function ProjectsView({ favoriteOverrides, onOpenProject, onToggleFavorite, proj
                       <div className={styles.projectTop}>
                         <div className={styles.avatar}>{project.name.slice(0, 1)}</div>
                         <div className={styles.projectName}>
-                          <p className={`${text('body1')} ${styles.name}`}>{project.name}</p>
-                          <p className={`${text('body1', 'muted')} ${styles.small12} ${styles.below2}`}>{project.path}</p>
+                          <p className={`${textClass('lead')} ${styles.name}`}>{project.name}</p>
+                          <p className={`${textClass('lead', { tone: 'muted' })} ${styles.small12} ${styles.below2}`}>{project.path}</p>
                         </div>
                       </div>
-                      <p className={`${text('body1', 'muted')} ${styles.small13} ${styles.description}`}>{project.description}</p>
+                      <p className={`${textClass('lead', { tone: 'muted' })} ${styles.small13} ${styles.description}`}>{project.description}</p>
                       <div className={styles.row8}>
                         <Tag label={`${openMrCount}件のオープンMR`} tone="primary" />
-                        <p className={`${text('body1', 'disabled')} ${styles.small12}`}>{project.activity}</p>
+                        <p className={`${textClass('lead', { tone: 'disabled' })} ${styles.small12}`}>{project.activity}</p>
                         <div className={styles.spacer} />
-                        <p className={`${text('body1', 'primary')} ${styles.small12} ${styles.bold}`}>プロジェクトを開く →</p>
+                        <p className={`${textClass('lead', { tone: 'primary' })} ${styles.small12} ${styles.bold}`}>プロジェクトを開く →</p>
                       </div>
                     </div>
                   </div>
@@ -557,7 +557,7 @@ function HistoricalSearchView({ historicalFilter, historicalQuery, onFilterChang
               <Tabs label="過去MRの状態" onValueChange={(value: HistoricalFilter) => onFilterChange(value)} value={historicalFilter}>
                 {tabs.map(({ key, label }) => <Tab key={key} label={label} value={key} />)}
               </Tabs>
-              <p className={`${text('body1', 'muted')} ${styles.small12}`}>{results.length}件 · 保存済みの表示例</p>
+              <p className={`${textClass('lead', { tone: 'muted' })} ${styles.small12}`}>{results.length}件 · 保存済みの表示例</p>
             </div>
           </div>
         </div>
@@ -565,13 +565,13 @@ function HistoricalSearchView({ historicalFilter, historicalQuery, onFilterChang
           {results.map((mergeRequest) => (
             <Pressable className={`${navItem} ${styles.result}`} key={mergeRequest.id} onClick={() => onOpenMr(mergeRequest.id)}>
               <div className={styles.resultText}>
-                <span className={`${text('body1')} ${styles.block}`}><div className={styles.row8}><p className={`${text('body1')} ${styles.small13} ${styles.bold}`}>{mergeRequest.title}</p><Tag label={mergeRequest.state} /></div></span>
-                <p className={`${text('body1', 'muted')} ${styles.small12} ${styles.resultDescription}`}>{mergeRequest.projectPath} · !{mergeRequest.iid} · {mergeRequest.description}</p>
+                <span className={`${textClass('lead')} ${styles.block}`}><div className={styles.row8}><p className={`${textClass('lead')} ${styles.small13} ${styles.bold}`}>{mergeRequest.title}</p><Tag label={mergeRequest.state} /></div></span>
+                <p className={`${textClass('lead', { tone: 'muted' })} ${styles.small12} ${styles.resultDescription}`}>{mergeRequest.projectPath} · !{mergeRequest.iid} · {mergeRequest.description}</p>
               </div>
-              <div className={styles.resultCounts}><TextSnippetOutlinedIcon className={styles.countIcon} /><p className={`${text('body1', 'muted')} ${styles.small12}`}>{mergeRequest.files.length}</p><HistoryOutlinedIcon className={styles.countIcon} /><p className={`${text('body1', 'muted')} ${styles.small12}`}>{mergeRequest.updatedAt}</p></div>
+              <div className={styles.resultCounts}><TextSnippetOutlinedIcon className={styles.countIcon} /><p className={`${textClass('lead', { tone: 'muted' })} ${styles.small12}`}>{mergeRequest.files.length}</p><HistoryOutlinedIcon className={styles.countIcon} /><p className={`${textClass('lead', { tone: 'muted' })} ${styles.small12}`}>{mergeRequest.updatedAt}</p></div>
             </Pressable>
           ))}
-          {results.length === 0 ? <div className={`${surfaces.panel} ${panelFrame()} ${styles.noResults}`}><FilterAltOutlinedIcon className={styles.emptyIcon26} /><p className={`${text('body1')} ${styles.small13} ${styles.bold} ${styles.below8}`}>検索結果がありません</p><p className={`${text('body1', 'muted')} ${styles.small12} ${styles.below4}`}>タイトル・説明・状態を変えて試してください。</p></div> : null}
+          {results.length === 0 ? <div className={`${surfaces.panel} ${panelFrame()} ${styles.noResults}`}><FilterAltOutlinedIcon className={styles.emptyIcon26} /><p className={`${textClass('lead')} ${styles.small13} ${styles.bold} ${styles.below8}`}>検索結果がありません</p><p className={`${textClass('lead', { tone: 'muted' })} ${styles.small12} ${styles.below4}`}>タイトル・説明・状態を変えて試してください。</p></div> : null}
         </div>
       </div>
     </main>
@@ -588,32 +588,32 @@ function MockCatalogView({ onBackToReview }: { onBackToReview: () => void }) {
         </div>
         <div className={styles.cards}>
           <div className={`${surfaces.panel} ${panelFrame()} ${styles.pad14}`}>
-            <p className={`${text('body1')} ${styles.small13} ${styles.bold}`}>状態ラベル</p>
-            <p className={`${text('body1', 'muted')} ${styles.small12} ${styles.below3}`}>一覧と詳細で同じ意味を使います。</p>
+            <p className={`${textClass('lead')} ${styles.small13} ${styles.bold}`}>状態ラベル</p>
+            <p className={`${textClass('lead', { tone: 'muted' })} ${styles.small12} ${styles.below3}`}>一覧と詳細で同じ意味を使います。</p>
             <div className={styles.tags}>
               <Tag tone="warning" label="要レビュー" /><Tag tone="error" label="要修正" /><Tag tone="success" label="承認済み" /><Tag tone="info" label="Merged" />
             </div>
           </div>
           <div className={`${surfaces.panel} ${panelFrame()} ${styles.pad14}`}>
-            <p className={`${text('body1')} ${styles.small13} ${styles.bold}`}>フィードバック</p>
+            <p className={`${textClass('lead')} ${styles.small13} ${styles.bold}`}>フィードバック</p>
             <div className={styles.samples}>
               <Alert tone="info">保存済みの表示例を先に表示しています。</Alert>
               <Alert tone="success">シミュレーション操作が完了しました。</Alert>
             </div>
           </div>
           <div className={`${surfaces.panel} ${panelFrame()} ${styles.pad14}`}>
-            <p className={`${text('body1')} ${styles.small13} ${styles.bold}`}>入力の状態</p>
+            <p className={`${textClass('lead')} ${styles.small13} ${styles.bold}`}>入力の状態</p>
             <div className={styles.samples}>
               <Field label="未接続"><Input disabled placeholder="GitLab接続後に利用" /></Field>
               <Button disabled icon={<AddOutlinedIcon />} kind="primary">コメントを投稿</Button>
             </div>
           </div>
           <div className={`${surfaces.panel} ${panelFrame()} ${styles.pad14}`}>
-            <p className={`${text('body1')} ${styles.small13} ${styles.bold}`}>空状態</p>
+            <p className={`${textClass('lead')} ${styles.small13} ${styles.bold}`}>空状態</p>
             <div className={styles.empty}>
               <FolderOpenOutlinedIcon className={styles.emptyIcon25} />
-              <p className={`${text('body1')} ${styles.small13} ${styles.bold} ${styles.below4}`}>表示する議論がありません</p>
-              <p className={`${text('body1', 'muted')} ${styles.small12} ${styles.below3}`}>最初のコメントを下書きできます。</p>
+              <p className={`${textClass('lead')} ${styles.small13} ${styles.bold} ${styles.below4}`}>表示する議論がありません</p>
+              <p className={`${textClass('lead', { tone: 'muted' })} ${styles.small12} ${styles.below3}`}>最初のコメントを下書きできます。</p>
             </div>
           </div>
         </div>

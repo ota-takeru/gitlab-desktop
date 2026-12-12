@@ -23,7 +23,8 @@ import { useAttachmentPaste } from './useAttachmentPaste'
 import styles from './MergeRequestOverviewTab.module.css'
 import { Row } from '../../components/Row'
 import { hairline } from '../../ui/lines'
-import text from './text.module.css'
+import { GroupLabel, TermLabel, TermValue } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 
 // Memoized; MergeRequestDetail holds its props still (HeldOverviewTab).
 export const OverviewTab = memo(function OverviewTab({ approvedBy, approvalsError, approvalsLoading, description, descriptionEdit, editDisabled, mergePanel, mergeRequest, onCancelEdit, onChangeEdit, onRerequestReview, onSaveEdit, onStartEdit, onUploadAttachment, reactions }: { approvedBy: GitLabUser[]; approvalsError: Error | null; approvalsLoading: boolean; description: string; descriptionEdit: { body: string; expected: string } | null; editDisabled: boolean; mergePanel?: React.ReactNode; mergeRequest: MergeRequest; onCancelEdit: () => void; onChangeEdit: (body: string) => void; onRerequestReview: (user: GitLabUser) => void; onSaveEdit: () => void; onStartEdit: () => void; onUploadAttachment?: (file: File) => Promise<string | null>; reactions?: React.ReactNode }) {
@@ -36,7 +37,7 @@ export const OverviewTab = memo(function OverviewTab({ approvedBy, approvalsErro
   const canRerequest = mergeRequest.state === 'opened' && Boolean(mergeRequest.projectPath)
   const rows: Array<[string, React.ReactNode]> = [
     [t('mergeRequest.overview.author'), `${mergeRequest.author.name} @${mergeRequest.author.username}`],
-    [t('mergeRequest.overview.branch'), <span className={styles.branch} key="branch">{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</span>],
+    [t('mergeRequest.overview.branch'), <span className={branchClass} key="branch">{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</span>],
     [t('mergeRequest.overview.assignees'), mergeRequest.assignees?.length ? formatNames(mergeRequest.assignees.map((user) => user.name)) : t('mergeRequest.common.none')],
     [t('mergeRequest.overview.reviewers'), mergeRequest.reviewers?.length ? <span className={styles.reviewers} key="reviewers">{mergeRequest.reviewers.map((user) => (
       <Row as="span" key={user.id}>
@@ -51,7 +52,7 @@ export const OverviewTab = memo(function OverviewTab({ approvedBy, approvalsErro
   return <>{mergePanel}<div className={styles.overview}>
     <div className={styles.main}>
       <Row className={styles.descriptionHeader}>
-        <span className={`${text.overline} ${text.muted} ${styles.heading}`}>{t('mergeRequest.overview.description')}</span>
+        <GroupLabel className={styles.heading}>{t('mergeRequest.overview.description')}</GroupLabel>
         {descriptionEdit ? null : <Button disabled={editDisabled} onClick={onStartEdit} icon={<EditOutlinedIcon />}>{t('mergeRequest.overview.editDescription')}</Button>}
       </Row>
       {descriptionEdit ? <div className={styles.editor}>
@@ -67,7 +68,7 @@ export const OverviewTab = memo(function OverviewTab({ approvedBy, approvalsErro
     </div>
     {/* Starts level with the 説明 label, which is centred on the 32px row of its edit button. */}
     <dl className={styles.details}>
-      {rows.map(([label, value]) => <div key={label}><dt className={`${text.caption} ${text.muted}`}>{label}</dt><dd className={`${text.body2} ${text.breakAnywhere}`}>{value}</dd></div>)}
+      {rows.map(([label, value]) => <div key={label}><TermLabel>{label}</TermLabel><TermValue wrap="anywhere">{value}</TermValue></div>)}
     </dl>
   </div></>
 })
@@ -107,16 +108,18 @@ export function DescriptionPanel({ description, mergeRequest, onClose, onEdit }:
   return (
     <aside aria-label={t('mergeRequest.overview.descriptionPanel')} className={`${hairline('left', { position: false })} ${styles.panel}`} style={{ bottom: statusBarHeight }}>
       <Row className={`${hairline('bottom')} ${styles.panelHeader}`} gap={4}>
-        <span className={`${text.overline} ${text.muted} ${styles.heading}`}>{t('mergeRequest.overview.description')}</span>
+        <GroupLabel className={styles.heading}>{t('mergeRequest.overview.description')}</GroupLabel>
         <Button onClick={onEdit} icon={<EditOutlinedIcon />}>{t('mergeRequest.overview.editInOverview')}</Button>
         <IconButton label={t('mergeRequest.overview.closeDescription')} onClick={onClose} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton>
       </Row>
       <div className={styles.panelBody}>
         <MockMarkdown body={description || t('mergeRequest.common.descriptionEmpty')} />
         <dl className={styles.panelDetails}>
-          {([[t('mergeRequest.overview.labels'), labels], [t('mergeRequest.overview.milestone'), milestoneText(mergeRequest)]] as const).map(([label, value]) => <div key={label}><dt className={`${text.caption} ${text.muted}`}>{label}</dt><dd className={`${text.body2} ${text.breakAnywhere}`}>{value}</dd></div>)}
+          {([[t('mergeRequest.overview.labels'), labels], [t('mergeRequest.overview.milestone'), milestoneText(mergeRequest)]] as const).map(([label, value]) => <div key={label}><TermLabel>{label}</TermLabel><TermValue wrap="anywhere">{value}</TermValue></div>)}
         </dl>
       </div>
     </aside>
   )
 }
+
+const branchClass = `${textClass('meta', { mono: true, line: 'inherit' })} ${styles.branch}`

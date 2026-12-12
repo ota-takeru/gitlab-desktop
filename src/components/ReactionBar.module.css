@@ -1,11 +1,11 @@
-.row1 {
+.reactions {
   column-gap: 4px;
   flex-wrap: wrap;
   row-gap: 4px;
 }
 
-.box1 {
-  font-size: var(--text-body2-size);
+/* The count in the body type (textClass), its digits of one width. */
+.count {
   font-variant-numeric: tabular-nums;
 }
 
@@ -15,8 +15,4 @@
 
   font-size: var(--emoji-size);
   line-height: 20px;
-}
-
-.name {
-  font-size: var(--text-body2-size);
 }

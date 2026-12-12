@@ -6,6 +6,7 @@ import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import ReplyRoundedIcon from '../../ui/icons/ReplyRounded'
 import UnfoldMoreRoundedIcon from '../../ui/icons/UnfoldMoreRounded'
 import { Button } from '../../ui/Button'
+import { Code, Hint, ItemTitle, Meta, StatusText } from '../../ui/Text'
 import { TextLink } from '../../ui/TextLink'
 import { CountBadge } from '../../ui/CountBadge'
 import styles from './DiscussionList.module.css'
@@ -39,7 +40,6 @@ import { Bar, Row } from '../../components/Row'
 import { withCleanup } from '../../lib/withCleanup'
 import { hairline, panelFrame } from '../../ui/lines'
 import { edgeRow, firstLine } from '../../ui/rows'
-import text from './text.module.css'
 
 const NOTES_PER_PAGE = 50
 /** Replies kept in view at the end of a long thread while the ones before them are folded. */
@@ -373,10 +373,10 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
   const detachedShown = visibleDiscussions.some(({ discussion }) => discussion.id === detachedDiscussionId)
   const olderRow = older && (older.hasOlder || older.loading || older.limitReached || older.error) ? (
     <Row className={styles.olderRow} gap={8}>
-      {older.loading ? <span className={`${text.caption} ${text.muted}`} role="status">{t('review.discussion.older.loading')}</span>
-        : older.error ? <><span className={`${text.caption} ${text.error}`}>{t('review.discussion.older.error', { message: older.error })}</span><Button onClick={older.onRetry}>{t('review.discussion.older.retry')}</Button></>
+      {older.loading ? <StatusText as="span" role="status" size="sm">{t('review.discussion.older.loading')}</StatusText>
+        : older.error ? <><StatusText as="span" size="sm" tone="error">{t('review.discussion.older.error', { message: older.error })}</StatusText><Button onClick={older.onRetry}>{t('review.discussion.older.retry')}</Button></>
           : older.hasOlder ? <Button onClick={() => { const host = findScrollContainer(listRef.current); if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
-            : <span className={`${text.caption} ${text.muted}`}>{t('review.discussion.older.limit')}</span>}
+            : <StatusText as="span" size="sm">{t('review.discussion.older.limit')}</StatusText>}
     </Row>
   ) : null
 
@@ -450,8 +450,8 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
         )
         return discussion.id === detachedDiscussionId && olderRow ? <Fragment key={discussion.id}>{thread}{olderRow}</Fragment> : thread
       })}
-      {commentDiscussions.length === 0 ? <div className={`${panelFrame()} ${styles.empty}`}><p className={`${text.body2} ${text.muted}`}>{t('review.discussion.empty')}</p></div> : null}
-      {commentDiscussions.length > 0 && filteredDiscussions.length === 0 ? <div className={`${panelFrame()} ${styles.empty}`}><p className={`${text.body2} ${text.muted}`}>{t('review.discussion.noMatch')}</p></div> : null}
+      {commentDiscussions.length === 0 ? <div className={`${panelFrame()} ${styles.empty}`}><StatusText>{t('review.discussion.empty')}</StatusText></div> : null}
+      {commentDiscussions.length > 0 && filteredDiscussions.length === 0 ? <div className={`${panelFrame()} ${styles.empty}`}><StatusText>{t('review.discussion.noMatch')}</StatusText></div> : null}
     </div>
   )
 })
@@ -535,17 +535,17 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
             {position ? <InsertDriveFileOutlinedIcon className={styles.threadIcon} fontSize="inherit" /> : <ForumOutlinedIcon className={styles.threadIcon} fontSize="inherit" />}
             {/* A long path gives way with an ellipsis (full path in the tooltip) rather than run under the controls. */}
             {position && positionLabel ? <Tooltip describes content={positionLabel}>{onOpenPosition ? (
-              <span className={styles.positionLink}>
+              <Code className={styles.positionLink} size="md" weight="medium">
                 <TextLink
                   aria-label={t('review.discussion.goToDiff', { place: positionLabel })}
                   disabled={disabled || paginationDisabled}
                   onClick={() => onOpenPosition(position)}
                   truncate
                 >{positionLabel}</TextLink>
-              </span>
-            ) : <span className={`${text.caption} ${text.code} ${text.muted} ${text.truncate} ${styles.positionLabel}`}>{positionLabel}</span>}</Tooltip> : <span className={`${text.caption} ${text.muted} ${styles.noShrink}`}>{t('review.discussion.overview')}</span>}
+              </Code>
+            ) : <Meta className={styles.positionLabel} mono truncate>{positionLabel}</Meta>}</Tooltip> : <Meta className={styles.noShrink}>{t('review.discussion.overview')}</Meta>}
             {position && position.headSha !== headSha && headSha && sessionId && projectId ? <CommentChangeStatus headSha={headSha} iid={iid} position={position} projectId={projectId} sessionId={sessionId} /> : null}
-            {isCollapsed && firstNote ? <Tooltip describes content={plainExcerpt(firstNote.body, 300)}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.excerpt}`}>— {firstNote.author.name}: {plainExcerpt(firstNote.body, 80)}</span></Tooltip> : null}
+            {isCollapsed && firstNote ? <Tooltip describes content={plainExcerpt(firstNote.body, 300)}><Meta className={styles.excerpt} truncate>— {firstNote.author.name}: {plainExcerpt(firstNote.body, 80)}</Meta></Tooltip> : null}
           </Row>
           <Row className={styles.noShrink} gap={8}>
             {canResolve ? <ResolveToggle disabled={disabled} onToggle={(resolve) => void onResolve(discussion, resolve).then((ok) => { if (ok) setCollapsedThreads((current) => ({ ...current, [discussion.id]: resolve })) })} resolved={resolved} /> : null}
@@ -602,7 +602,7 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
         {notePageCount > 1 ? (
           <Row className={styles.notePager} gap={2}>
             <Button aria-label={t('review.discussion.previousComments', { thread: threadLabel })} disabled={disabled || paginationDisabled || notePage <= 1} onClick={() => preserveScroll(() => setNotePages((current) => ({ ...current, [discussion.id]: notePage - 1 })))}>{t('review.diff.page.previous')}</Button>
-            <span className={`${text.caption} ${text.muted}`}>{t('review.discussion.commentRange', { start: noteRangeStart(notePage, NOTES_PER_PAGE), end: noteRangeEnd(notePage, NOTES_PER_PAGE, notes.length), total: notes.length })}</span>
+            <Meta>{t('review.discussion.commentRange', { start: noteRangeStart(notePage, NOTES_PER_PAGE), end: noteRangeEnd(notePage, NOTES_PER_PAGE, notes.length), total: notes.length })}</Meta>
             <Button aria-label={t('review.discussion.nextComments', { thread: threadLabel })} disabled={disabled || paginationDisabled || notePage >= notePageCount} onClick={() => preserveScroll(() => setNotePages((current) => ({ ...current, [discussion.id]: notePage + 1 })))}>{t('review.diff.page.next')}</Button>
           </Row>
         ) : null}
@@ -678,13 +678,13 @@ const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabl
       <div className={styles.noteMain}>
         <Bar className={styles.noteHeader} gap={8}>
           <Row className={styles.noteMeta} gap={8}>
-            <p className={`${text.body2} ${text.bold} ${text.breakAnywhere}`}><GitLabUserLink user={note.author} /></p>
-            <span className={`${text.caption} ${text.muted} ${text.breakAnywhere}`}>@{note.author.username}</span>
-            {own ? <span className={`${text.caption} ${text.muted}`}>{t('review.note.own')}</span> : null}
+            <ItemTitle size="sm" wrap="anywhere"><GitLabUserLink user={note.author} /></ItemTitle>
+            <Meta wrap="anywhere">@{note.author.username}</Meta>
+            {own ? <Meta>{t('review.note.own')}</Meta> : null}
             <RelativeTime value={note.createdAt} />
             {/* GitLab keeps created_at on an edit, so the edit's own time is shown beside it. */}
             {editedAt ? <RelativeTime prefix={t('review.note.edited')} value={editedAt} /> : null}
-            {unread ? <span className={`${text.caption} ${text.primary} ${text.bold}`}>{t('review.note.unread')}</span> : null}
+            {unread ? <Meta tone="primary" weight="bold">{t('review.note.unread')}</Meta> : null}
           </Row>
           {own && !note.system ? (
             <Row className={editing ? `${styles.noteActions} ${styles.shown}` : styles.noteActions}>
@@ -769,7 +769,7 @@ function NoteEditor({ bufferKey, disabled, mentionParticipants, note, onClose, o
       {mentionPopup}
       {attachmentStatus}
       <Row className={styles.editorActions} gap={8}>
-        <span className={`${text.caption} ${text.muted} ${styles.hint}`}>{t('review.editor.hint')}</span>
+        <Hint as="span" className={styles.hint}>{t('review.editor.hint')}</Hint>
         <Button disabled={saving} onClick={() => void cancel()}>{t('review.editor.cancel')}</Button>
         <Button disabled={!body.trim() || disabled || saving || uploading} onClick={() => void save()} kind="primary">{saving ? t('review.editor.saving') : t('review.editor.save')}</Button>
       </Row>

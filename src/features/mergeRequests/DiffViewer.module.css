@@ -228,9 +228,6 @@
 /* A file's kind as a letter, drawn from `data-kind`. */
 .kind {
   flex-shrink: 0;
-  font-family: var(--font-code);
-  font-size: var(--text-overline-size);
-  font-weight: 700;
   width: 10px;
 }
 

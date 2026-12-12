@@ -2,6 +2,7 @@ import { Tooltip } from '../ui/Tooltip'
 
 import { useLocale } from '../i18n/useT'
 import { formatAbsoluteTime, formatRelativeTime } from '../lib/format'
+import { textClass } from '../ui/textClass'
 import styles from './RelativeTime.module.css'
 
 interface RelativeTimeProps {
@@ -19,7 +20,7 @@ export function RelativeTime({ value, prefix, color = 'textSecondary', variant =
   const absolute = formatAbsoluteTime(value)
   return (
     <Tooltip content={absolute}>
-      <time className={`${styles.time} ${styles[variant]} ${styles[color]}`} dateTime={value}>
+      <time className={`${textClass(variant === 'body2' ? 'body' : 'meta', { tone: color === 'textPrimary' ? 'ink' : 'muted' })} ${styles.time}`} dateTime={value}>
         {prefix ? `${prefix} ` : ''}{formatRelativeTime(value)}
       </time>
     </Tooltip>

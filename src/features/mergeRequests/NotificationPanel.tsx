@@ -52,7 +52,7 @@ import { forgetDoneTodos, isNotificationTodo, markNotificationRead } from './tod
 import { Row } from '../../components/Row'
 import { withCleanup } from '../../lib/withCleanup'
 import { frame, hairline, panelFrame } from '../../ui/lines'
-import text from './text.module.css'
+import { ItemTitle, Meta, SectionHeading, StatusText } from '../../ui/Text'
 
 const actionLabels: Record<string, MessageKey> = { assigned: 'mrList.notifications.action.assigned', mentioned: 'mrList.notifications.action.mentioned', directly_addressed: 'mrList.notifications.action.directlyAddressed', approval_required: 'mrList.notifications.action.approvalRequired', marked: 'mrList.notifications.action.marked', build_failed: 'mrList.notifications.action.buildFailed', unmergeable: 'mrList.notifications.action.unmergeable', merge_train_removed: 'mrList.notifications.action.mergeTrainRemoved', review_requested: 'mrList.notifications.action.reviewRequested' }
 // What blocks the MR stands out from requests and mentions.
@@ -285,14 +285,14 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
   }
   return <>
     <Row className={`${hairline('bottom')} ${styles.header}`} gap={8}>
-      <h2 className={text.h2}>{t('mrList.notifications.title')}</h2>
+      <SectionHeading>{t('mrList.notifications.title')}</SectionHeading>
       <ToggleGroup dense disabled={marking !== null} label={t('mrList.notifications.show')} onValueChange={(next) => showRead(next === 'read')} value={read ? 'read' : 'unread'}>
         <ToggleGroupItem value="unread">{t('mrList.notifications.unread')}</ToggleGroupItem>
         <ToggleGroupItem value="read">{t('mrList.notifications.read')}</ToggleGroupItem>
       </ToggleGroup>
-      <span aria-live="polite" className={`${text.caption} ${text.muted} ${text.truncate} ${styles.count}`}>
+      <StatusText aria-live="polite" as="span" className={styles.count} size="sm" truncate>
         {shown ? <>{t(nextPage !== null ? 'mrList.notifications.countMore' : 'mrList.notifications.count', { count: entries.length })}{result.stale ? ` · ${t('mrList.notifications.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) })}` : result.refreshing ? ` · ${t('mrList.notifications.refreshing')}` : ''}</> : result.loading ? t('mrList.notifications.loading') : null}
-      </span>
+      </StatusText>
       {read ? null : <Button disabled={!shown || !entries.length || marking !== null} onClick={() => void markAllRead()}>{marking ? marking.total === null ? t('mrList.notifications.checking') : t('mrList.notifications.marking', { done: marking.done, total: marking.total }) : t('mrList.notifications.markAll')}</Button>}
       <Tooltip content={t('mrList.notifications.refresh')}><span><IconButton label={t('mrList.notifications.refreshAria')} disabled={result.loading || result.refreshing} onClick={() => { setMorePages(0); result.refresh() }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
     </Row>
@@ -337,10 +337,10 @@ function MoreNotifications({ capped, cappedNote, error, loading, onLoad, onRetry
   return (
     <div className={styles.more} ref={sentinelRef}>
       {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.notifications.retry')}</Button>} tone="error" className={alertPlace.grow}>{t('mrList.notifications.more.error', { error: error.message })}</Alert>
-        : loading ? <span className={`${text.caption} ${text.muted}`} role="status">{t('mrList.notifications.more.loading')}</span>
-          : capped ? <span className={`${text.caption} ${text.muted}`}>{t('mrList.notifications.more.capped', { count: MAX_PAGES * 100, note: cappedNote })}</span>
+        : loading ? <StatusText as="span" role="status" size="sm">{t('mrList.notifications.more.loading')}</StatusText>
+          : capped ? <StatusText as="span" size="sm">{t('mrList.notifications.more.capped', { count: MAX_PAGES * 100, note: cappedNote })}</StatusText>
             : onLoad ? <Button onClick={onLoad}>{t('mrList.notifications.more.load')}</Button>
-              : <span className={`${text.caption} ${text.muted}`}>{t('mrList.notifications.more.all')}</span>}
+              : <StatusText as="span" size="sm">{t('mrList.notifications.more.all')}</StatusText>}
     </div>
   )
 }
@@ -367,17 +367,17 @@ function NotificationCard({ disabled, group, onOpen }: { disabled: boolean; grou
       <Pressable className={styles.open} data-list-row="true" disabled={disabled} onClick={onOpen}>
         <Row className={styles.cardHeading} gap={4}>
           <StateIcon icon={todo ? actionIcons[todo.actionName] ?? <NotificationsNoneRoundedIcon fontSize="inherit" /> : activityIcons[activity.kind]} label={label} tone={(todo ? actionTones[todo.actionName] : activityTones[activity.kind]) ?? 'info'} />
-          <span aria-hidden className={`${text.caption} ${text.bold}`}>{label}</span>
-          <span aria-hidden className={`${text.caption} ${text.muted}`}>·</span>
-          <span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.where}`}>{todo ? todo.projectName : activity.projectLabel} !{item.iid}</span>
+          <Meta aria-hidden tone="inherit" weight="bold">{label}</Meta>
+          <Meta aria-hidden>·</Meta>
+          <Meta className={styles.where} truncate>{todo ? todo.projectName : activity.projectLabel} !{item.iid}</Meta>
           {/* When the newest notification arrived, not when the MR changed. */}
           <RelativeTime value={item.createdAt} />
         </Row>
-        <p className={`${text.body2} ${text.bold} ${text.clamp2}`}>{item.title}</p>
-        {activity?.path ? <span className={`${text.caption} ${text.muted} ${text.code} ${text.truncate}`}>{activity.path}{activity.line ? `:${activity.line}` : ''}</span> : null}
-        {quote ? <span className={`${text.caption} ${text.muted} ${text.clamp2}`}>{item.author.name}: {quote}</span>
-          : <span className={`${text.caption} ${text.muted} ${text.truncate}`}>{item.author.name}</span>}
-        {others.length ? <span className={`${text.caption} ${text.primary} ${text.bold}`}>{t('mrList.notifications.others', { count: others.length })}</span> : null}
+        <ItemTitle lines={2} size="sm">{item.title}</ItemTitle>
+        {activity?.path ? <Meta mono truncate>{activity.path}{activity.line ? `:${activity.line}` : ''}</Meta> : null}
+        {quote ? <Meta lines={2}>{item.author.name}: {quote}</Meta>
+          : <Meta truncate>{item.author.name}</Meta>}
+        {others.length ? <Meta tone="primary" weight="bold">{t('mrList.notifications.others', { count: others.length })}</Meta> : null}
       </Pressable>
     </div>
   </li>

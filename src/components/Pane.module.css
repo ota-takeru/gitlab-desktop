@@ -1,8 +1,4 @@
 /* The pane header (Pane.tsx): 16px gutters, so a list and the MR it opens start on the same edge. */
-:where(.text1, .text2, .text3, .text4) {
-  margin: 0;
-}
-
 .header {
   flex-shrink: 0;
   padding: 12px 16px 8px;
@@ -29,22 +25,9 @@
 
 /* The status strip: one caption line, its height fixed. */
 .status {
-  color: var(--ink-muted);
   flex-shrink: 0;
-  font-family: var(--font-sans);
-  font-size: var(--text-caption-size);
-  font-weight: 400;
   height: 28px;
-  letter-spacing: var(--text-caption-spacing);
-  line-height: var(--text-caption-line);
-  overflow: hidden;
   padding: 4px 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:where(.status) {
-  margin: 0;
 }
 
 /* Read by assistive technology only. */
@@ -61,14 +44,6 @@
   margin: 0;
 }
 
-/* The hidden heading keeps Typography's body1 text, as it had. */
-.hiddenHeading {
-  font-family: var(--font-sans);
-  font-size: var(--text-body1-size);
-  font-weight: 400;
-  line-height: var(--text-body1-line);
-}
-
 /* A keyboard key in help text. */
 .kbd {
   background-color: var(--raised);
@@ -76,58 +51,35 @@
   box-shadow: inset 0 -2px 0 var(--border-strong);
   color: var(--ink);
   display: inline-block;
-  font-family: var(--font-code);
-  font-size: var(--text-overline-size);
-  line-height: 16px;
   min-width: 18px;
   padding: 0 4px;
   text-align: center;
 }
 
-.row1 {
+.actions {
   flex-shrink: 0;
   min-height: 32px;
 }
 
-.bar1 {
+.navigation {
   min-width: 0;
 }
 
-.box1 {
+.titleBox {
   flex: 1;
   min-width: 0;
 }
 
-.text1 {
-  font-family: var(--font-sans);
-  font-weight: 400;
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-line);
-  letter-spacing: var(--text-caption-spacing);
-  color: var(--ink-muted);
-}
-
-.bar2 {
+.titleBar {
   min-height: 32px;
   min-width: 0;
 }
 
-.text2 {
-  font-family: var(--font-sans);
-  font-weight: var(--text-h1-weight);
-  font-size: var(--text-h1-size);
-  line-height: var(--text-h1-line);
-  letter-spacing: var(--text-h1-spacing);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.box2 {
+.content {
   margin-top: 8px;
 }
 
-.stack1 {
+.empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -142,7 +94,7 @@
   gap: 8px;
 }
 
-.box3 {
+.emptyIcon {
   --icon-size: 40px;
 
   align-items: center;
@@ -152,19 +104,6 @@
   margin-bottom: 4px;
 }
 
-.text3 {
-  font-family: var(--font-sans);
-  font-size: var(--text-body2-size);
-  line-height: var(--text-body2-line);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.text4 {
-  font-family: var(--font-sans);
-  font-weight: 400;
-  font-size: var(--text-body2-size);
-  line-height: var(--text-body2-line);
-  color: var(--ink-muted);
+.description {
   max-width: 360px;
 }

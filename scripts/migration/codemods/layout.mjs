@@ -64,12 +64,12 @@ const variant = (name, { weight = '400', spacing, family = 'var(--font-sans)', e
 const VARIANTS = {
   body1: { tag: 'p', css: variant('body1') },
   body2: { tag: 'p', css: variant('body2') },
-  caption: { tag: 'span', css: variant('caption', { spacing: 'var(--text-caption-spacing)' }) },
-  overline: { tag: 'span', css: variant('overline', { weight: 'var(--text-overline-weight)', spacing: 'var(--text-overline-spacing)', extra: [['text-transform', 'uppercase']] }) },
-  subtitle1: { tag: 'h6', css: variant('subtitle1', { weight: 'var(--text-subtitle1-weight)' }) },
-  h1: { tag: 'h1', css: variant('h1', { weight: 'var(--text-h1-weight)', spacing: 'var(--text-h1-spacing)' }) },
-  h2: { tag: 'h2', css: variant('h2', { weight: 'var(--text-h2-weight)', spacing: 'var(--text-h2-spacing)' }) },
-  h3: { tag: 'h3', css: variant('h3', { weight: 'var(--text-h3-weight)' }) },
+  caption: { tag: 'span', css: variant('caption', { spacing: 'var(--text-meta-spacing)' }) },
+  overline: { tag: 'span', css: variant('overline', { weight: 'var(--text-group-label-weight)', spacing: 'var(--text-group-label-spacing)', extra: [['text-transform', 'uppercase']] }) },
+  subtitle1: { tag: 'h6', css: variant('subtitle1', { weight: 'var(--text-item-title-weight)' }) },
+  h1: { tag: 'h1', css: variant('h1', { weight: 'var(--text-pane-title-weight)', spacing: 'var(--text-pane-title-spacing)' }) },
+  h2: { tag: 'h2', css: variant('h2', { weight: 'var(--text-section-heading-weight)', spacing: 'var(--text-section-heading-spacing)' }) },
+  h3: { tag: 'h3', css: variant('h3', { weight: 'var(--text-section-subheading-weight)' }) },
   code: { tag: 'span', css: [['font-family', 'var(--font-code)'], ['font-size', 'var(--text-code-size)'], ['line-height', 'var(--text-code-line)']] },
 }
 

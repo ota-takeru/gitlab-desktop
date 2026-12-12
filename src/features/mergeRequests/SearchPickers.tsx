@@ -8,7 +8,7 @@ import { Field } from '../../ui/Field'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import styles from './SearchPickers.module.css'
-import text from './text.module.css'
+import { Body, Meta } from '../../ui/Text'
 
 interface SearchPickerProps {
   ariaLabel: string
@@ -160,8 +160,8 @@ function CandidatePicker({ ariaLabel, autoFocus, fallback, label, loading, noOpt
         onValueChange={(option) => onChange(option?.id ?? '', option?.name ?? '')}
         renderItem={(option) => (
           <div className={styles.option}>
-            <p className={text.body2}>{option.name}</p>
-            <span className={`${text.caption} ${text.muted} ${text.breakAnywhere}`}>{option.detail}</span>
+            <Body>{option.name}</Body>
+            <Meta wrap="anywhere">{option.detail}</Meta>
           </div>
         )}
         serverFiltered

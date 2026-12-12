@@ -5,6 +5,7 @@ import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import RadioButtonUncheckedRoundedIcon from '../../ui/icons/RadioButtonUncheckedRounded'
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
+import { Body, GroupLabel, Meta, StatusText } from '../../ui/Text'
 import styles from './ThreadOutline.module.css'
 import { Tooltip } from '../../ui/Tooltip'
 import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
@@ -18,7 +19,6 @@ import { findScrollContainer } from './discussionScroll'
 import { isUnresolvedDiscussion } from './discussionStatus'
 import { plainExcerpt } from './discussionText'
 import type { DiscussionFilter } from './DiscussionList'
-import text from './text.module.css'
 
 interface OutlineThread {
   id: string
@@ -63,10 +63,10 @@ export const ThreadOutline = memo(function ThreadOutline({ discussions, filter, 
   return (
     <nav aria-label={t('review.outline.title')} className={`${panelFrame()} ${styles.outline}`} ref={navRef}>
       <Row className={`${hairline('bottom')} ${styles.header}`}>
-        <span className={`${text.overline} ${text.muted}`}>{t('review.outline.title')}</span>
-        <span className={`${text.caption} ${text.muted} ${styles.summary}`}>{t('review.outline.summary', { total, unresolved })}</span>
+        <GroupLabel>{t('review.outline.title')}</GroupLabel>
+        <Meta className={styles.summary}>{t('review.outline.summary', { total, unresolved })}</Meta>
       </Row>
-      {groups.length === 0 ? <span className={`${text.caption} ${text.muted} ${styles.empty}`}>{filter === 'unresolved' ? t('review.outline.noneUnresolved') : t('review.outline.none')}</span> : (
+      {groups.length === 0 ? <StatusText as="span" className={styles.empty} size="sm">{filter === 'unresolved' ? t('review.outline.noneUnresolved') : t('review.outline.none')}</StatusText> : (
         <div className={styles.list} ref={listRef}>
           {groups.map((group) => (
             <div data-outline-group key={group.path} role="group" aria-label={group.path || t('review.outline.overview')}>
@@ -76,7 +76,7 @@ export const ThreadOutline = memo(function ThreadOutline({ discussions, filter, 
           ))}
         </div>
       )}
-      {olderNotLoaded ? <span className={`${text.caption} ${text.muted} ${hairline('top')} ${styles.olderNotLoaded}`}>{t('review.outline.olderNotLoaded')}</span> : null}
+      {olderNotLoaded ? <StatusText as="span" className={`${hairline('top')} ${styles.olderNotLoaded}`} size="sm">{t('review.outline.olderNotLoaded')}</StatusText> : null}
     </nav>
   )
 })
@@ -92,11 +92,11 @@ const GroupHeading = memo(function GroupHeading({ path }: { path: string }) {
       {path ? (
         <Tooltip side="left" content={path}>
           <Row className={styles.path} gap={4}>
-            <span className={`${text.caption} ${text.code} ${text.bold} ${text.truncate} ${styles.fileName}`}>{path.slice(slash + 1)}</span>
-            {slash > 0 ? <span className={`${text.caption} ${text.code} ${text.muted} ${text.truncate} ${styles.folder}`}><bdi>{path.slice(0, slash)}</bdi></span> : null}
+            <Meta className={styles.fileName} mono tone="inherit" truncate weight="bold">{path.slice(slash + 1)}</Meta>
+            {slash > 0 ? <Meta className={styles.folder} mono truncate><bdi>{path.slice(0, slash)}</bdi></Meta> : null}
           </Row>
         </Tooltip>
-      ) : <span className={`${text.caption} ${text.bold}`}>{t('review.outline.overview')}</span>}
+      ) : <Meta tone="inherit" weight="bold">{t('review.outline.overview')}</Meta>}
     </Row>
   )
 })
@@ -118,19 +118,19 @@ const OutlineRow = memo(function OutlineRow({ active, onSelect, thread }: { acti
       onClick={() => onSelect(thread.id)}
     >
       <Tooltip content={statusLabel}>
-        <span aria-label={statusLabel} className={firstLine('body2')} role="img">
+        <span aria-label={statusLabel} className={firstLine('body')} role="img">
           {thread.status === 'unresolved' ? <RadioButtonUncheckedRoundedIcon className={styles.statusIcon} color="warning" fontSize="inherit" />
             : thread.status === 'resolved' ? <CheckCircleRoundedIcon className={styles.statusIcon} color="success" fontSize="inherit" />
               : <ChatBubbleOutlineRoundedIcon className={`${styles.statusIcon} ${styles.comment}`} fontSize="inherit" />}
         </span>
       </Tooltip>
       <div className={styles.excerpt}>
-        <p className={`${text.body2} ${text.truncate} ${thread.status === 'resolved' ? text.muted : styles.ink}`}>{plainExcerpt(thread.first.body, 120)}</p>
-        <div className={`${text.caption} ${text.muted} ${text.truncate}`}>{details}</div>
+        <Body tone={thread.status === 'resolved' ? 'muted' : 'ink'} truncate>{plainExcerpt(thread.first.body, 120)}</Body>
+        <Meta as="div" truncate>{details}</Meta>
       </div>
       {thread.unread > 0 ? (
-        <div className={firstLine('body2')}>
-          <span aria-label={t('review.outline.unread', { count: thread.unread })} className={`${text.caption} ${text.bold} ${styles.unread}`} role="img">{thread.unread}</span>
+        <div className={firstLine('body')}>
+          <Meta aria-label={t('review.outline.unread', { count: thread.unread })} className={styles.unread} role="img" tone="inherit" weight="bold">{thread.unread}</Meta>
         </div>
       ) : null}
     </Pressable>

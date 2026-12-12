@@ -5,7 +5,7 @@ import { Fragment, memo } from 'react'
 import { Kbd } from '../components/Pane'
 import type { MessageKey } from '../i18n/i18n'
 import { useT } from '../i18n/useT'
-import text from './mergeRequests/text.module.css'
+import { GroupLabel, Meta, TermValue } from '../ui/Text'
 import styles from './KeyboardShortcutsDialog.module.css'
 
 const shortcutGroups: Array<{ title: MessageKey; items: Array<{ keys: string[][]; label: MessageKey }> }> = [
@@ -51,24 +51,24 @@ export const KeyboardShortcutsDialog = memo(function KeyboardShortcutsDialog({ o
       <DialogBody dividers>
         {shortcutGroups.map((group) => (
           <section className={styles.group} key={group.title}>
-            <h3 className={`${text.overline} ${text.muted} ${styles.groupTitle}`}>{t(group.title)}</h3>
+            <GroupLabel as="h3" className={styles.groupTitle}>{t(group.title)}</GroupLabel>
             <dl className={styles.list}>
               {group.items.map((item) => (
                 <Fragment key={item.label}>
                   <dt className={styles.keys}>
                     {item.keys.map((combination, index) => (
                       <Fragment key={combination.join('+')}>
-                        {index > 0 ? <span className={`${text.caption} ${text.muted}`}>/</span> : null}
+                        {index > 0 ? <Meta>/</Meta> : null}
                         {combination.map((key, keyIndex) => (
                           <Fragment key={key}>
-                            {keyIndex > 0 ? <span className={`${text.caption} ${text.muted}`}>+</span> : null}
+                            {keyIndex > 0 ? <Meta>+</Meta> : null}
                             <Kbd>{key}</Kbd>
                           </Fragment>
                         ))}
                       </Fragment>
                     ))}
                   </dt>
-                  <dd className={`${text.body2} ${styles.label}`}>{t(item.label)}</dd>
+                  <TermValue className={styles.label}>{t(item.label)}</TermValue>
                 </Fragment>
               ))}
             </dl>

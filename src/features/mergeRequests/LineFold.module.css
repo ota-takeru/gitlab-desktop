@@ -56,10 +56,6 @@
   border-radius: 4px;
   color: var(--ink-muted);
   cursor: pointer;
-  font: inherit;
-  font-family: var(--font-sans);
-  font-size: var(--text-caption-size);
-  line-height: 16px;
   margin-left: 8px;
   /* grid-exempt: a tag inside a line of code; its sides do not meet other edges. */
   padding: 0 6px;

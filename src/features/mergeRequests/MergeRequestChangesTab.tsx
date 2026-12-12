@@ -31,7 +31,8 @@ import { useT } from '../../i18n/useT'
 import { useStableCallback } from '../shared/useStableCallback'
 import { Row } from '../../components/Row'
 import styles from './MergeRequestChangesTab.module.css'
-import text from './text.module.css'
+import { Code, Meta, StatusText } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 
 /** The MR's versions, and the range the changes tab compares, if it shows one. */
 export interface VersionChoice {
@@ -107,7 +108,7 @@ export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, p
       {changesError && !diffs.length ? <Alert tone="error">{t('review.changes.diffError', { message: changesError.message })}</Alert> : null}
       {changesError && diffs.length ? <Alert tone="warning">{t('review.changes.diffStale', { message: changesError.message })}</Alert> : null}
       {changesLoading && !diffs.length ? <LoadingSkeleton label={t('review.changes.loading')} variant="changes" /> : null}
-      {!changesLoading && !changesError && compareFrom && !diffs.length ? <p className={`${text.body2} ${text.muted}`} role="status">{t('review.changes.noChangesInRange')}</p> : null}
+      {!changesLoading && !changesError && compareFrom && !diffs.length ? <StatusText role="status">{t('review.changes.noChangesInRange')}</StatusText> : null}
       {(!changesLoading || diffs.length) && (!changesError || diffs.length) ? <div className={diffsFade ? `${styles.diffs} ${diffsFade}` : styles.diffs}><DiffViewer threadActions={diffThreadActions} pendingDrafts={pendingDrafts} lineComposer={lineComposer} discussionHeadSha={discussionHeadSha} discussions={discussions} discussionsIncomplete={discussionsIncomplete} onOpenDiscussion={openDiscussion} reviewContext={!changesLoading && !changesError ? diffReviewContext : undefined} key={revision} revision={revision} showMissingSelection allowComments={allowComments} diffs={diffs} fileContent={fileResult.data?.content} fileLoading={fileResult.loading} fileSource={diffFileSource} onComment={comment} onSelectFile={onSelectFile} onViewChange={onViewChange} selectedFile={selectedFile} selectedPosition={selectedPosition} suggestionActions={diffSuggestionActions} view={fileView} /></div> : null}
       {fileResult.error ? <Alert tone="error">{t('review.changes.fileError', { message: fileResult.error.message })}</Alert> : null}
       </>}
@@ -129,7 +130,7 @@ function MoreCommitsEnd({ more, rootRef }: { more: MoreCommits; rootRef: React.R
     observer.observe(sentinel)
     return () => observer.disconnect()
   }, [auto, onLoad, rootRef])
-  return <div className={styles.moreEnd} ref={sentinelRef}>{more.loading ? <span className={`${text.caption} ${text.muted}`} role="status">{t('review.changes.loadingCommits')}</span> : <Button onClick={onLoad}>{t('review.changes.nextCommits')}</Button>}</div>
+  return <div className={styles.moreEnd} ref={sentinelRef}>{more.loading ? <StatusText as="span" role="status" size="sm">{t('review.changes.loadingCommits')}</StatusText> : <Button onClick={onLoad}>{t('review.changes.nextCommits')}</Button>}</div>
 }
 
 /** The linked local clone as a comparison target, with the view that shows it. */
@@ -544,7 +545,7 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
       <div aria-orientation="vertical" className={`${hairline('left')} ${styles.localDivider}`} key="local-divider" role="separator" />,
       range && index === range[0] && growStart ? growButton('start') : null,
       index === hovered && hoverStart ? growButton('start', 'hover') : null,
-      <Tooltip describes key="local" content={t('review.changes.localHint')}><Pressable aria-pressed={showingLocal} className={`${styles.box} ${styles.local}`} data-cell-index={index} data-commit-item data-hovered={index === hovered || undefined} onMouseEnter={() => setHoverCell(index)} onClick={(event) => { if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} {...box(inBand, inBand ? (end > start ? 'outline' : 'none') : 'tint')} tabIndex={index === tabStop ? 0 : -1}><span className={styles.startIcon}><LaptopRoundedIcon fontSize="small" /></span>{t('review.changes.local')}{local.badge}</Pressable></Tooltip>,
+      <Tooltip describes key="local" content={t('review.changes.localHint')}><Pressable aria-pressed={showingLocal} className={`${textClass('body')} ${styles.box} ${styles.local}`} data-cell-index={index} data-commit-item data-hovered={index === hovered || undefined} onMouseEnter={() => setHoverCell(index)} onClick={(event) => { if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} {...box(inBand, inBand ? (end > start ? 'outline' : 'none') : 'tint')} tabIndex={index === tabStop ? 0 : -1}><span className={styles.startIcon}><LaptopRoundedIcon fontSize="small" /></span>{t('review.changes.local')}{local.badge}</Pressable></Tooltip>,
     ] : null
     const { commit } = at
     const latest = commit.id === head
@@ -586,22 +587,22 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
           {/* One tinted piece per commit, 2px apart, each with the same corners, so even the whole MR reads as separate commits. */}
           {shownBand && range ? pieces(shownBand).map((piece) => <div aria-hidden className={preview ? `${styles.piece} ${styles.still}` : styles.piece} key={piece.key} style={{ height: shownBand.height, left: piece.left, top: shownBand.top, width: piece.width }} />) : null}
           {aimedBand ? <div aria-hidden className={`${styles.aimed} ${activeAim?.side === 'start' ? styles.growLeft : styles.growRight} ${frame({ tone: 'primary' })}`} key={activeAim?.side} style={{ height: aimedBand.height, left: aimedBand.left, top: aimedBand.top, width: aimedBand.width }} /> : null}
-          {loading && !ordered.length ? <span className={`${text.caption} ${text.muted} ${styles.loading}`}>{t('review.changes.loadingCommits')}</span> : cells.map((_, index) => cell(index))}
+          {loading && !ordered.length ? <StatusText as="span" className={styles.loading} size="sm">{t('review.changes.loadingCommits')}</StatusText> : cells.map((_, index) => cell(index))}
         </Row>
       </div>
       {scrollable ? <Tooltip content={t('review.changes.scrollLeftTooltip')}><span><IconButton label={t('review.changes.scrollLeft')} disabled={!overflow.left} onClick={() => scrollBy(-1)}><ChevronLeftRoundedIcon /></IconButton></span></Tooltip> : null}
       {scrollable ? <Tooltip content={t('review.changes.scrollRightTooltip')}><span><IconButton label={t('review.changes.scrollRight')} disabled={!overflow.right} onClick={() => scrollBy(1)}><ChevronRightRoundedIcon /></IconButton></span></Tooltip> : null}
     </Row>
     <Row className={styles.statusLine} gap={12}>
-      <Pressable aria-pressed={whole} className={`${styles.box} ${styles.whole}`} onClick={() => { setAnchorSha(null); onSelect(null) }} {...box(false)}>{t('review.changes.wholeMr')}</Pressable>
-      <span className={`${text.caption} ${text.muted}`}>
-        {selected ? t('review.changes.showingCommit') : t('review.changes.showing')} <span className={`${text.code} ${styles.showing}`}>{selected ? shortSha(selected) : status}</span>
+      <Pressable aria-pressed={whole} className={`${textClass('body')} ${styles.box} ${styles.whole}`} onClick={() => { setAnchorSha(null); onSelect(null) }} {...box(false)}>{t('review.changes.wholeMr')}</Pressable>
+      <Meta>
+        {selected ? t('review.changes.showingCommit') : t('review.changes.showing')} <Code className={styles.showing}>{selected ? shortSha(selected) : status}</Code>
         {/* The row shortens a long title; the commit shown has it in full here. */}
         {selectedTitle ? <span className={styles.selectedTitle}>{selectedTitle}</span> : null}
-      </span>
+      </Meta>
       {/* A view other than the whole MR cannot take comments: a short mark says so, and its tip (or a screen reader) has the whole note. */}
-      {readOnlyNote ? <Tooltip describes content={readOnlyNote}><span className={`${text.caption} ${text.muted} ${styles.readOnly}`} role="note" tabIndex={0}><VisibilityOutlinedIcon aria-hidden fontSize="small" />{t('review.changes.readOnly')}<span className={styles.visuallyHidden}>{readOnlyNote}</span></span></Tooltip> : null}
-      {versions.error && !versions.items.length ? <span className={`${text.caption} ${text.error}`}>{t('review.versions.error', { message: versions.error.message })}</span> : null}
+      {readOnlyNote ? <Tooltip describes content={readOnlyNote}><StatusText as="span" className={styles.readOnly} role="note" size="sm" tabIndex={0}><VisibilityOutlinedIcon aria-hidden fontSize="small" />{t('review.changes.readOnly')}<span className={styles.visuallyHidden}>{readOnlyNote}</span></StatusText></Tooltip> : null}
+      {versions.error && !versions.items.length ? <StatusText as="span" size="sm" tone="error">{t('review.versions.error', { message: versions.error.message })}</StatusText> : null}
     </Row>
   </div>
 }
@@ -613,8 +614,8 @@ const CommitCell = memo(function CommitCell({ commit, delay, hover, hovered, inB
   const time = commit.committedAt || commit.createdAt
   return <div className={styles.cell} style={{ '--box-delay': `${delay}ms` } as CSSProperties}>
     {/* Above the row like the arrows' tips, and a little late, so passing over the row does not cover the tabs above. */}
-    <Tooltip describes delay="slow" side="top" content={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time)}`}><Pressable aria-pressed={inBand} className={`${styles.box} ${styles.commit}`} data-cell-index={index} data-commit-item data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} {...box(marked, hover)} tabIndex={tabbable ? 0 : -1}><span className={`${text.truncate} ${styles.commitTitle}`}>{commit.title}</span></Pressable></Tooltip>
-    {tag ? <Tooltip content={t('review.changes.versionFrom', { version: tag })}><Pressable className={styles.tag} data-version-tag onClick={() => onTag(index)}>{tag}</Pressable></Tooltip> : null}
+    <Tooltip describes delay="slow" side="top" content={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time)}`}><Pressable aria-pressed={inBand} className={`${textClass('body')} ${styles.box} ${styles.commit}`} data-cell-index={index} data-commit-item data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} {...box(marked, hover)} tabIndex={tabbable ? 0 : -1}><span className={`${textClass(undefined, { truncate: true })} ${styles.commitTitle}`}>{commit.title}</span></Pressable></Tooltip>
+    {tag ? <Tooltip content={t('review.changes.versionFrom', { version: tag })}><Pressable className={`${textClass('meta', { line: 16 })} ${styles.tag}`} data-version-tag onClick={() => onTag(index)}>{tag}</Pressable></Tooltip> : null}
   </div>
 })
 
@@ -625,7 +626,7 @@ function RebasedVersions({ active, items, more, numberOf, onPick }: { active: bo
   // versions, and the row renders again on every page of the diff read.
   const [listed, setListed] = useState(false)
   return <Menu onOpenChange={(open) => { if (open) setListed(true) }} onOpenChangeComplete={(open) => { if (!open) setListed(false) }}>
-    <MenuTrigger><Pressable aria-pressed={active} className={styles.rebased} data-commit-item tabIndex={-1}><span className={styles.startIcon}><HistoryRoundedIcon fontSize="small" /></span>{t('review.changes.rebasedVersions')}<span className={styles.endIcon}><ExpandMoreRoundedIcon /></span></Pressable></MenuTrigger>
+    <MenuTrigger><Pressable aria-pressed={active} className={`${textClass('body', { weight: 'medium' })} ${styles.rebased}`} data-commit-item tabIndex={-1}><span className={styles.startIcon}><HistoryRoundedIcon fontSize="small" /></span>{t('review.changes.rebasedVersions')}<span className={styles.endIcon}><ExpandMoreRoundedIcon /></span></Pressable></MenuTrigger>
     <MenuPopup>
       {listed ? items.map((version) => {
         const at = numberOf(version)

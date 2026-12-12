@@ -8,9 +8,9 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
 .paper1 {
@@ -47,7 +47,7 @@
   font-family: var(--font-code);
   line-height: var(--text-code-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   max-width: 100%;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -88,18 +88,18 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
 }
 
 /* What publishing does to the thread: resolves it (green) or reopens it (warning colour). */
 .resolution {
   color: var(--warning);
   font-family: var(--font-sans);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   margin: 0;
 }
 

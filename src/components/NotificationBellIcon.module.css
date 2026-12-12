@@ -18,14 +18,9 @@
   font-size: var(--count-icon-size);
 }
 
-/* The theme's iconCount text. */
+/* The count, in the iconCount type (IconCount), its digits of one width. */
 .count {
-  font-family: var(--font-sans);
-  font-size: var(--text-icon-count-size);
   font-variant-numeric: tabular-nums;
-  font-weight: var(--text-icon-count-weight);
-  letter-spacing: var(--text-icon-count-spacing);
-  line-height: var(--text-icon-count-line);
 }
 
 :where(.count) {

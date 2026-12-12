@@ -13,7 +13,7 @@
   cursor: default;
   display: inline-flex;
   font-family: var(--font-sans);
-  font-size: var(--text-overline-size);
+  font-size: var(--text-group-label-size);
   font-weight: 500;
   height: 20px;
   justify-content: center;

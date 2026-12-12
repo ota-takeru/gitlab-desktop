@@ -23,14 +23,14 @@
   border: 0;
   color: var(--ink-muted);
   cursor: pointer;
-  font-family: var(--font-code);
-  font-size: var(--text-caption-size);
+  font: inherit;
+  /* grid-exempt: the button keeps the browser's normal line, as it had before its cell took the code type. */
+  line-height: normal;
   padding: 0 4px;
 }
 
 .preview :global(.blame-author) {
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

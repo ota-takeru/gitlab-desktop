@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { AppShell, type PageKey } from '../components/AppShell'
 import { ModulePage } from './ModulePage'
 import { OverviewPage } from './OverviewPage'
-import { text } from './text'
+import { textClass } from '../ui/textClass'
 import styles from './DevelopmentApp.module.css'
 
 const UiCatalogPage = lazy(() => import('./UiCatalogPage').then(({ UiCatalogPage }) => ({ default: UiCatalogPage })))
@@ -12,7 +12,7 @@ const MockApp = lazy(() => import('./MockApp').then(({ MockApp }) => ({ default:
 export default function DevelopmentApp({ mode, onModeChange, route }: { mode: 'light' | 'dark'; onModeChange: () => void; route: string }) {
   const [path, query = ''] = route.split('?')
   const [page, setPage] = useState<PageKey>(() => path === 'foundation/catalog' ? 'catalog' : 'overview')
-  const loading = <div className={styles.loading} role="status"><p className={text('body1')}>画面を読み込み中…</p></div>
+  const loading = <div className={styles.loading} role="status"><p className={textClass('lead')}>画面を読み込み中…</p></div>
   if (route.startsWith('mock')) {
     return <Suspense fallback={loading}><MockApp mode={mode} onModeChange={onModeChange} onBackToFoundation={() => { window.location.hash = '#foundation' }} /></Suspense>
   }

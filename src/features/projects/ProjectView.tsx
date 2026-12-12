@@ -39,7 +39,7 @@ import { type ProjectLabel, readProjectLabels, sameProjectLabel, writeProjectLab
 import { Row } from '../../components/Row'
 import layout from './layout.module.css'
 import styles from './ProjectView.module.css'
-import text from './text.module.css'
+import { ItemTitle, Meta } from '../../ui/Text'
 
 const defaultConditions = { ...defaultProjectFilters, includeArchived: false, membershipOnly: true, page: 1, search: '', searchInput: '' }
 const userProjectDefaultConditions = { ...defaultConditions, membershipOnly: false }
@@ -194,12 +194,12 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
                 onOpen={() => openProject(project)}
               >
                 <Row className={place.shrinkable} gap={8}>
-                  <Tooltip delay="slow" content={project.name}><p className={`${text.body2} ${text.bold} ${text.truncate} ${place.shrinkable}`}>{project.name}</p></Tooltip>
+                  <Tooltip delay="slow" content={project.name}><ItemTitle className={place.shrinkable} size="sm" truncate>{project.name}</ItemTitle></Tooltip>
                   {project.archived ? <StateIcon icon={<Inventory2OutlinedIcon fontSize="inherit" />} label={t('project.list.archived')} /> : null}
                   {project.lastActivityAt ? <RelativeTime prefix={t('project.list.activity')} value={project.lastActivityAt} /> : null}
                 </Row>
-                <Tooltip delay="slow" content={project.pathWithNamespace}><div className={`${text.caption} ${text.muted} ${text.truncate}`}>{project.pathWithNamespace}</div></Tooltip>
-                {project.description ? <div className={`${text.caption} ${text.muted} ${text.truncate}`} title={project.description}>{project.description}</div> : null}
+                <Tooltip delay="slow" content={project.pathWithNamespace}><Meta as="div" truncate>{project.pathWithNamespace}</Meta></Tooltip>
+                {project.description ? <Meta as="div" title={project.description} truncate>{project.description}</Meta> : null}
               </ListRow>
             )
           })}
@@ -219,7 +219,7 @@ export function ProjectShortcuts({ ids, label, labelOf, onOpen, secondaryIds, se
 function ShortcutGroup({ icon, ids, label, labelOf, onOpen }: { icon?: React.ReactNode; ids: string[]; label: string; labelOf: (id: string) => ProjectLabel | undefined; onOpen: (projectId: string) => void }) {
   const t = useT()
   if (ids.length === 0) return null
-  return <Row align="top" gap={8}><span className={`${text.caption} ${text.muted} ${styles.groupLabel}`}>{icon}{label}</span><Row className={styles.chips}>{ids.map((id) => {
+  return <Row align="top" gap={8}><Meta className={styles.groupLabel}>{icon}{label}</Meta><Row className={styles.chips}>{ids.map((id) => {
     const project = labelOf(id)
     // A shortcut saved before names were kept shows its id until the project is listed again.
     if (!project) return <Tag key={`${label}:${id}`} label={t('project.fallbackName', { id })} onClick={() => onOpen(id)} />

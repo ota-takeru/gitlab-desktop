@@ -14,16 +14,16 @@
 
 .label {
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-line);
+  font-size: var(--text-meta-size);
+  line-height: var(--text-meta-line);
 }
 
 .box {
   background-color: var(--surface);
   border-radius: 4px;
   color: var(--ink);
-  font-size: var(--text-body2-size);
-  line-height: var(--text-body2-line);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
   padding: 8px 12px;
 }
 
@@ -37,8 +37,8 @@
   background-color: var(--surface);
   border-radius: 8px;
   color: var(--ink);
-  font-size: var(--text-body2-size);
-  line-height: var(--text-body2-line);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
   overflow: hidden;
 }
 
@@ -58,10 +58,10 @@
   align-items: center;
   color: var(--ink);
   display: flex;
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   height: 32px;
   justify-content: space-between;
-  line-height: var(--text-body2-line);
+  line-height: var(--text-body-line);
 }
 
 .frameless {
@@ -81,9 +81,9 @@
   align-items: start; /* row-exempt: a mark beside text that wraps sits on its first line */
   color: var(--ink);
   display: flex;
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   gap: 8px;
-  line-height: var(--text-body2-line);
+  line-height: var(--text-body-line);
 }
 
 .dot {
@@ -97,9 +97,9 @@
   color: var(--ink);
   display: flex;
   flex-direction: column;
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   height: 48px;
-  line-height: var(--text-body2-line);
+  line-height: var(--text-body-line);
 }
 
 .placeholder {

@@ -86,8 +86,8 @@ export const gridLine = (steps: number) => `${steps * grid}px`
 /** The unread mark drawn over the taskbar button (lib/appBadge); the taskbar follows neither the app's light nor dark theme. */
 export const appBadgeColors = { fill: '#e01e5a', text: '#ffffff' } as const
 
-/** The line height of each text variant, in grid steps, so a mark can be sized to a variant's first line (ui/rows). */
-export const typeLines = { body1: 6, body2: 5, caption: 5, code: 5, h1: 6, h2: 5, h3: 5, iconCount: 4, markdownHeading: 7, markdownSection: 6, markdownTitle: 9, overline: 4, subtitle1: 6, subtitle2: 5 } as const
+/** The line height of each text role, in grid steps, so a mark can be sized to a role's first line (ui/rows). */
+export const typeLines = { body: 5, code: 5, groupLabel: 4, iconCount: 4, itemTitle: 6, lead: 6, markdownHeading: 7, markdownSection: 6, markdownTitle: 9, meta: 5, paneTitle: 6, sectionHeading: 5, sectionSubheading: 5 } as const
 
 // GitHub-like token colours, readable on both the plain and the added/removed diff backgrounds.
 export const syntaxTokens: Record<Mode, SyntaxPalette> = {
@@ -201,26 +201,29 @@ interface TypeRole {
   letterSpacing?: string | number
 }
 
-/** The text roles. Each line height is `typeLines` in grid steps. subtitle2 keeps MUI's size for the 13px base. */
+/**
+ * The type of the text roles (src/ui/Text.tsx), named by role (D2 of docs/base-ui-migration.md). Each line height
+ * is `typeLines` in grid steps. A size serves more than one role: `meta` is also the size of a small hint, a
+ * term and a short status, `body` that of a row's small title and a definition's value.
+ */
 export const typeScale: Record<keyof typeof typeLines, TypeRole> = {
   code: { fontSize: '0.8125rem' },
-  h1: { fontSize: '1.125rem', fontWeight: 700, letterSpacing: '-0.01em' },
-  h2: { fontSize: '0.9375rem', fontWeight: 600, letterSpacing: 0 },
-  h3: { fontSize: '0.8125rem', fontWeight: 600 },
-  body1: { fontSize: '0.875rem' },
-  body2: { fontSize: '0.8125rem' },
+  paneTitle: { fontSize: '1.125rem', fontWeight: 700, letterSpacing: '-0.01em' },
+  sectionHeading: { fontSize: '0.9375rem', fontWeight: 600, letterSpacing: 0 },
+  sectionSubheading: { fontSize: '0.8125rem', fontWeight: 600 },
+  lead: { fontSize: '0.875rem' },
+  body: { fontSize: '0.8125rem' },
   // Titles of list rows, so they stand out from the metadata around them.
-  subtitle1: { fontSize: '0.9375rem', fontWeight: 600 },
-  subtitle2: {},
-  caption: { fontSize: '0.75rem', letterSpacing: 0 },
-  overline: { fontSize: '0.6875rem', fontWeight: 600, letterSpacing: '0.06em' },
+  itemTitle: { fontSize: '0.9375rem', fontWeight: 600 },
+  meta: { fontSize: '0.75rem', letterSpacing: 0 },
+  groupLabel: { fontSize: '0.6875rem', fontWeight: 600, letterSpacing: '0.06em' },
   iconCount: { fontSize: '0.6875rem', fontWeight: 700, letterSpacing: 0 },
   markdownTitle: { fontSize: '1.625rem', fontWeight: 700 },
   markdownHeading: { fontSize: '1.25rem', fontWeight: 600 },
   markdownSection: { fontSize: '1.0625rem', fontWeight: 600 },
 }
 
-/** The base text of the page: body2's size on a five-step line. */
+/** The base text of the page: the body size on a five-step line. */
 export const baseText = { fontSize: '0.8125rem', lineHeight: gridLine(5) } as const
 
 /** The weight of `strong` and `b`, and MUI's bold weight. */

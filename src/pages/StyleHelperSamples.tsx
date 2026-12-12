@@ -54,7 +54,7 @@ export function StyleHelperSamples() {
       <div className={styles.sample}>
         <span className={styles.label}>firstLine</span>
         <div className={styles.mark}>
-          <span className={firstLine('body2')}><span className={styles.dot} /></span>
+          <span className={firstLine('body')}><span className={styles.dot} /></span>
           <span>印は折り返した文の1行目の中央に置かれる。2行目以降が増えても印の位置は変わらない。</span>
         </div>
       </div>

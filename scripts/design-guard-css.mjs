@@ -31,8 +31,10 @@ function declarations(block) {
 /**
  * Violations in one CSS file, as `path:line: message` strings.
  * `typography: false` skips the type rules, for development-only styles, as design-guard.mjs does for src/pages.
+ * `roles: true` is for a file outside src/ui: its text takes its type from the text roles (src/ui/Text.tsx,
+ * src/ui/textClass.ts), so it may not use their custom properties (`--text-*`) or set a font family.
  */
-export function cssViolations(source, relativePath, { typography = true } = {}) {
+export function cssViolations(source, relativePath, { typography = true, roles = false } = {}) {
   // Comments are blanked so their text is not read as CSS; newlines stay, so lines keep their numbers.
   const code = source.replace(/\/\*[\s\S]*?\*\//gu, (comment) => comment.replace(/[^\n]/gu, ' '))
   const lineOf = (index) => source.slice(0, index).split('\n').length
@@ -58,6 +60,11 @@ export function cssViolations(source, relativePath, { typography = true } = {}) 
 
     for (const { property, value, index } of list) {
       const tokens = tokensOf(value)
+
+      if (typography && roles) {
+        if (/var\(\s*--text-/u.test(value)) report(index, `${property} ${value}; the --text-* properties are the type of the text roles, so use a role of src/ui/Text.tsx (or textClass from src/ui/textClass.ts) and keep only the placement here`)
+        if ((property === 'font-family' || property === 'font') && value !== 'inherit') report(index, `${property} ${value}; the font comes from a text role of src/ui/Text.tsx (mono or Code for the code font), or inherit`)
+      }
 
       if (typography) {
         if (property === 'font-size' && !(value === 'inherit' || value.startsWith('var('))) report(index, `font-size ${value}; use a text role's custom property (var(--…)) or inherit`)

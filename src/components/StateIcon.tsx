@@ -1,6 +1,7 @@
 import { Tooltip } from '../ui/Tooltip'
 import type { ReactNode } from 'react'
 
+import { Meta } from '../ui/Text'
 import styles from './StateIcon.module.css'
 
 export type StateIconTone = 'success' | 'warning' | 'error' | 'info' | 'secondary' | 'primary' | 'neutral'
@@ -15,7 +16,7 @@ export function StateIcon({ count, icon, label, spinning = false, tone = 'neutra
     <Tooltip content={label}>
       <span aria-label={label} className={`${styles.state} ${styles[tone]}`} role="img">
         <span className={spinning ? `${styles.icon} ${styles.spinning}` : styles.icon}>{icon}</span>
-        {count !== undefined ? <span aria-hidden className={styles.count}>{count}</span> : null}
+        {count !== undefined ? <Meta aria-hidden tone="inherit" weight="bold">{count}</Meta> : null}
       </span>
     </Tooltip>
   )

@@ -24,17 +24,7 @@
 }
 
 .blocked {
-  color: var(--ink-muted);
-  font-family: var(--font-sans);
-  font-size: var(--text-caption-size);
-  font-weight: 400;
-  letter-spacing: var(--text-caption-spacing);
-  line-height: var(--text-caption-line);
   padding: 4px 8px;
-}
-
-:where(.blocked) {
-  margin: 0;
 }
 
 .source {
@@ -123,11 +113,6 @@
 .rich .prose td,
 .rich .prose th {
   min-width: 6em;
-}
-
-.rich .prose [data-markdown-image] {
-  color: var(--ink-muted);
-  font-size: var(--text-caption-size);
 }
 
 .rich .prose a {

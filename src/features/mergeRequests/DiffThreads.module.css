@@ -1,8 +1,6 @@
 /* What the diff shows under its lines (DiffThreads.tsx): line comment threads, pending comments and an editor. */
 .threads {
   background-color: var(--list);
-  font-family: var(--font-sans);
-  line-height: 20px;
   padding: 8px 12px;
   white-space: normal;
 }
@@ -56,15 +54,6 @@
   min-width: 0;
   padding-top: 4px;
   row-gap: 0;
-}
-
-.author {
-  font-family: var(--font-sans);
-  font-size: var(--text-body2-size);
-  font-weight: 600;
-  line-height: var(--text-body2-line);
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .text {

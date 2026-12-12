@@ -51,9 +51,9 @@
 .text1 {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   display: block;
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   font-weight: var(--text-bold-weight);
 }
 
@@ -64,9 +64,9 @@
 .text2 {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   display: block;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: var(--text-bold-weight);
 }
 

@@ -11,7 +11,7 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import type { FileQuery } from '../../types/gitlab'
 import { Row } from '../../components/Row'
 import styles from './MarkdownDiffPreview.module.css'
-import text from './text.module.css'
+import { Hint, Meta, StatusText } from '../../ui/Text'
 
 interface MarkdownDiffPreviewProps {
   blameEnabled?: boolean
@@ -27,12 +27,12 @@ export function MarkdownDiffPreview({ blameEnabled = false, layout, lines, sourc
   const t = useT()
   const changes = useMemo(() => markdownDiffChanges(lines, source), [lines, source])
   return <section aria-label={t('review.markdownDiff.label')} className={styles.preview}>
-    <span className={`${text.caption} ${text.muted}`}>{t('review.markdownDiff.hint')}</span>
-    {changes.length === 0 ? <p className={`${text.body2} ${text.muted}`} role="status">{t('review.markdownDiff.empty')}</p> : null}
+    <Hint as="span">{t('review.markdownDiff.hint')}</Hint>
+    {changes.length === 0 ? <StatusText role="status">{t('review.markdownDiff.empty')}</StatusText> : null}
     <div className={styles.changes}>
       {changes.map((change, index) => <section aria-label={t('review.markdownDiff.block', { number: index + 1 })} className={changeClass} data-file-anchor={change.new?.firstLine ?? lines.find((line) => line.kind !== 'remove' && line.oldLine !== undefined && change.old && line.oldLine >= change.old.lastLine)?.newLine ?? change.old?.firstLine ?? 1} key={change.id}>
         <div className={positionClass}>
-          <span className={`${text.caption} ${text.muted}`}>{t('review.markdownDiff.position', { number: index + 1, total: changes.length })}</span>
+          <Meta>{t('review.markdownDiff.position', { number: index + 1, total: changes.length })}</Meta>
         </div>
         <div className={layout === 'split' ? `${styles.fragments} ${styles.split}` : styles.fragments}>
           {change.old ? <ChangedFragment blameEnabled={blameEnabled} kind="remove" side={change.old} /> : layout === 'split' && change.new ? <div /> : null}

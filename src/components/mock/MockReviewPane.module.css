@@ -45,18 +45,18 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
 .text2 {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-disabled);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
 .box3 {
@@ -99,7 +99,7 @@
   user-select: none;
   background-color: var(--hover);
   color: var(--primary);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: var(--text-bold-weight);
   height: 23px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   width: 23px;
@@ -108,8 +108,8 @@
 .text4 {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
-  font-size: var(--text-caption-size);
+  line-height: var(--text-lead-line);
+  font-size: var(--text-meta-size);
   font-weight: 600;
 }
 
@@ -130,10 +130,10 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-disabled);
   display: none;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 @media (min-width: 600px) {
   .text5 {
@@ -190,9 +190,9 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   overflow-wrap: anywhere;
 }
 
@@ -227,7 +227,7 @@
 .text7 {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   font-size: 14px;
   font-weight: 700;
 }
@@ -236,9 +236,9 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   margin-top: 2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
@@ -279,9 +279,9 @@
 .text9 {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: var(--text-bold-weight);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -291,7 +291,7 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   line-height: 1.75; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   margin-top: 4.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   white-space: pre-wrap;
@@ -337,9 +337,9 @@
 /* The overview's summary line: checks in green or the warning colour, open threads in the primary colour. */
 .summary {
   font-family: var(--font-sans);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   margin: 0;
 }
 

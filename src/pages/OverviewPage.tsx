@@ -4,7 +4,7 @@ import ReportProblemOutlinedIcon from '../ui/icons/ReportProblemOutlined'
 import TimelineOutlinedIcon from '../ui/icons/TimelineOutlined'
 import { ButtonLink } from '../ui/ButtonLink'
 import { Pressable } from '../ui/Pressable'
-import { text } from './text'
+import { textClass } from '../ui/textClass'
 import surfaces from './surfaces.module.css'
 import styles from './OverviewPage.module.css'
 import { panelFrame } from '../ui/lines'
@@ -42,20 +42,20 @@ export function OverviewPage({ onPageChange }: OverviewPageProps) {
   return (
     <div className={surfaces.page}>
       <div className={surfaces.heading}>
-        <span className={`${text('overline', 'primary')} ${styles.eyebrow}`}>
+        <span className={`${textClass('groupLabel', { tone: 'primary' })} ${styles.eyebrow}`}>
           Workspace overview
         </span>
-        <h1 className={text('h1')}>
+        <h1 className={textClass('paneTitle')}>
           自分の GitLab 作業を、軽く始める
         </h1>
-        <p className={`${text('body1', 'muted')} ${surfaces.lead}`}>
+        <p className={`${textClass('lead', { tone: 'muted' })} ${surfaces.lead}`}>
           ここは個人向けクライアントの基礎画面です。まず実行環境を確かめ、接続レイヤーを追加したあとに各モジュールを育てていきます。
         </p>
         <div>
           <ButtonLink href="#mock" endIcon={<ArrowForwardRoundedIcon />} kind="secondary">
             UIモックを開く
           </ButtonLink>
-          <span className={`${text('caption', 'muted')} ${styles.mockNote}`}>
+          <span className={`${textClass('meta', { tone: 'muted' })} ${styles.mockNote}`}>
             サンプルデータで画面と操作を確認できます。GitLabには接続しません。
           </span>
         </div>
@@ -66,10 +66,10 @@ export function OverviewPage({ onPageChange }: OverviewPageProps) {
       <div className={styles.modules}>
         <div className={styles.modulesHeader}>
           <div>
-            <h2 className={text('h2')}>
+            <h2 className={textClass('sectionHeading')}>
               Workspace modules
             </h2>
-            <p className={text('body2', 'muted')}>
+            <p className={textClass('body', { tone: 'muted' })}>
               いずれも GitLab 接続後にデータを表示する領域です。
             </p>
           </div>
@@ -88,10 +88,10 @@ export function OverviewPage({ onPageChange }: OverviewPageProps) {
                       <ArrowForwardRoundedIcon color="disabled" fontSize="small" />
                     </div>
                     <div className={styles.cardText}>
-                      <h3 className={`${text('h3')} ${styles.cardTitle}`}>
+                      <h3 className={`${textClass('sectionSubheading')} ${styles.cardTitle}`}>
                         {title}
                       </h3>
-                      <p className={text('body2', 'muted')}>
+                      <p className={textClass('body', { tone: 'muted' })}>
                         {description}
                       </p>
                     </div>

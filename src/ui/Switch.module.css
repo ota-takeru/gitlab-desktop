@@ -64,8 +64,8 @@
 }
 
 .compactText.compactText {
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-line);
+  font-size: var(--text-meta-size);
+  line-height: var(--text-meta-line);
 }
 
 @media (forced-colors: active) {

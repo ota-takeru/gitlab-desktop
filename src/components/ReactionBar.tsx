@@ -8,6 +8,7 @@ import { useT } from '../i18n/useT'
 import { applyOwnReaction, emojiForName, groupReactions, useEmojiCatalog } from '../lib/awardEmoji'
 import type { AwardEmoji } from '../types/gitlab'
 import { EmojiPicker } from './EmojiPicker'
+import { textClass } from '../ui/textClass'
 import { Row } from './Row'
 import styles from './ReactionBar.module.css'
 
@@ -54,10 +55,12 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
     setAnchor(null)
     toggle(name, !mine.has(name))
   }
-  return <Row className={styles.row1}>
+  return <Row className={styles.reactions}>
     {groups.map((group) => {
       const emoji = emojiForName(group.name, catalog)
       const names = group.users.map((user) => user.name).join(t('common.list.separator'))
+      // The body type at the chip's weight: medium while pressed, regular otherwise (chipLook).
+      const chipText = textClass('body', { weight: group.mine ? 'medium' : 'regular' })
       const isSending = pending?.name === group.name && !pending.accepted
       return <Tooltip describes key={group.name} content={group.mine ? t('common.reactions.clickToRemove', { names }) : t('common.reactions.clickToAdd', { names })}>
         <ToggleChip
@@ -66,8 +69,8 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
           disabled={disabled}
           label={<>
             {/* A custom emoji without a glyph stays as its `:name:` text, at text size. */}
-            <span aria-hidden className={emoji.startsWith(':') ? styles.name : styles.emoji}>{emoji}</span>
-            <span aria-hidden className={styles.box1}>{group.users.length}</span>
+            <span aria-hidden className={emoji.startsWith(':') ? chipText : styles.emoji}>{emoji}</span>
+            <span aria-hidden className={`${chipText} ${styles.count}`}>{group.users.length}</span>
           </>}
           onPressedChange={(pressed) => toggle(group.name, pressed)}
           pressed={group.mine}

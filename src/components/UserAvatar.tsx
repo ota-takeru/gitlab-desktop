@@ -1,3 +1,4 @@
+import { textClass } from '../ui/textClass'
 import styles from './UserAvatar.module.css'
 
 /** The avatar tones of the tokens (src/tokens.ts avatar), one class each. */
@@ -15,7 +16,7 @@ export function UserAvatar({ id, name, size = 28, src }: { id: string; name: str
   const hash = Array.from(id).reduce((sum, char) => sum + char.charCodeAt(0), 0)
   const initial = Array.from(name.trim() || '?')[0].toUpperCase()
   // The letter takes a text size that fits the circle instead of a size computed from it.
-  const text = size <= 20 ? styles.overline : size <= 28 ? styles.caption : styles.body2
+  const text = textClass(size <= 20 ? 'iconCount' : size <= 28 ? 'meta' : 'body', { weight: 'bold' })
   return (
     // The letter is drawn from `data-initial`, so it never becomes part of a surrounding control's name.
     // Avatar tones are quiet tints that never read as a state colour.

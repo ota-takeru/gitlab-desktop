@@ -10,6 +10,7 @@ import { useAutoUpdateAllowed, useAutoUpdateSafety, useUnsafeSources } from '../
 import { useChoose, useConfirm, useNotify } from './feedbackContext'
 import { Row } from './Row'
 import { withItems } from './withItems'
+import { Body } from '../ui/Text'
 import styles from './WindowCloseProtection.module.css'
 
 type ProtectionStatus = 'starting' | 'ready' | 'failed'
@@ -76,8 +77,8 @@ export function WindowCloseProtection() {
 
   if (status !== 'failed' || !isTauri()) return null
   return <Alert live="polite" tone="warning">
-    <Row gap={8} className={styles.row1}>
-      <p className={styles.text1}>{t('common.closeProtection.enableFailed')}</p>
+    <Row gap={8} className={styles.failure}>
+      <Body>{t('common.closeProtection.enableFailed')}</Body>
       <Button onClick={() => { setStatus('starting'); setRetry((current) => current + 1) }} kind="secondary">{t('common.closeProtection.retry')}</Button>
     </Row>
   </Alert>

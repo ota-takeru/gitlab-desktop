@@ -12,6 +12,7 @@
   color: inherit;
   cursor: pointer;
   display: inline-flex;
+  font: inherit;
   justify-content: center;
   margin: 0;
   padding: 0;

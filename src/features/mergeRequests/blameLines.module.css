@@ -8,8 +8,6 @@
   color: var(--ink-muted);
   display: inline-flex;
   flex-shrink: 0;
-  font-family: var(--font-code);
-  font-size: var(--text-caption-size);
   min-width: 0;
   overflow: hidden;
   position: relative;
@@ -41,7 +39,6 @@
   display: flex;
   flex: 1;
   font: inherit;
-  font-size: var(--text-caption-size);
   /* grid-exempt: the space between the commit and its author in one line. */
   gap: 6px;
   line-height: 20px;
@@ -70,7 +67,6 @@
 }
 
 .blame :global(.blame-author) {
-  font-size: var(--text-caption-size);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

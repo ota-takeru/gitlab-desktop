@@ -107,8 +107,8 @@
   box-sizing: border-box;
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: var(--text-body1-size);
-  line-height: var(--text-body1-line);
+  font-size: var(--text-lead-size);
+  line-height: var(--text-lead-line);
   overflow: auto;
   width: var(--anchor-width);
 }

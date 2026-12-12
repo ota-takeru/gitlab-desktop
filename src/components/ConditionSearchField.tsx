@@ -83,8 +83,8 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
             open(true)
           } else if (event.key === 'Escape') setOpened(null)
         } : undefined}
-        leading={<SearchRoundedIcon className={styles.icon1} />}
-        tags={tags.length ? <div aria-label={appliedLabel} role="group" className={styles.box1}>
+        leading={<SearchRoundedIcon className={styles.searchIcon} />}
+        tags={tags.length ? <div aria-label={appliedLabel} role="group" className={styles.tags}>
               {tags.map((tag) => tag.onRemove
                 ? <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} onRemove={tag.onRemove} removeLabel={tag.removeLabel ?? ''} tone="primary" />
                 : <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} />)}

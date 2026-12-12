@@ -56,8 +56,6 @@
 }
 
 .branch {
-  font-family: var(--font-code);
-  font-size: var(--text-caption-size);
   vertical-align: top;
 }
 

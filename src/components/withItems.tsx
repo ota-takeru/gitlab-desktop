@@ -2,6 +2,7 @@ import { TextLink } from '../ui/TextLink'
 
 import { translate } from '../i18n/i18n'
 import type { CloseItem, UnsentTarget } from '../lib/windowSafety'
+import { Body, Meta } from '../ui/Text'
 import styles from './withItems.module.css'
 
 /**
@@ -12,12 +13,12 @@ export function withItems(message: string | undefined, items: CloseItem[] | unde
   if (!items?.length) return message
   return <>
     {message}
-    <ul aria-label={translate('common.closeProtection.unsentScreens')} className={styles.box1}>
+    <ul aria-label={translate('common.closeProtection.unsentScreens')} className={styles.items}>
       {items.map(({ detail, name, target }) => <li key={name}>
         {onOpen && target
-          ? <div className={styles.text1}><TextLink truncate onClick={() => onOpen(target)} title={name}>{name}</TextLink></div>
-          : <p className={styles.text2} title={name}>{name}</p>}
-        {detail ? <div className={styles.text3}>{detail}</div> : null}
+          ? <Body as="div"><TextLink truncate onClick={() => onOpen(target)} title={name}>{name}</TextLink></Body>
+          : <Body title={name} truncate>{name}</Body>}
+        {detail ? <Meta as="div">{detail}</Meta> : null}
       </li>)}
     </ul>
   </>

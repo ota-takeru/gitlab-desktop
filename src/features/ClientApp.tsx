@@ -16,7 +16,7 @@ import { hairline } from '../ui/lines'
 import { navItem } from '../ui/navItem'
 import { delayedReveal } from '../ui/pane'
 import styles from './ClientApp.module.css'
-import text from './mergeRequests/text.module.css'
+import { Body, Hint, Meta, PaneTitle, StatusText } from '../ui/Text'
 import { Tab, Tabs } from '../ui/Tabs'
 import { Field } from '../ui/Field'
 import { Select, SelectItem } from '../ui/Select'
@@ -595,7 +595,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   const projectTab = route === 'overview' || route === 'history' || route === 'branches' || route === 'code' ? route : route === 'mrs' && hubTab === null && params.projectId && params.projectName ? 'mrs' : null
   const projectBase = { projectId: params.projectId, projectName: params.projectName ?? t('project.fallbackName', { id: params.projectId }), ...(params.projectUrl ? { projectUrl: params.projectUrl } : {}) }
   const projectNavigation = projectTab ? <PaneNavigation
-    heading={<Tooltip content={params.projectName ?? ''}><div className={`${text.h1} ${text.truncate} ${styles.projectName}`}>{params.projectName}</div></Tooltip>}
+    heading={<Tooltip content={params.projectName ?? ''}><PaneTitle as="div" className={styles.projectName} truncate>{params.projectName}</PaneTitle></Tooltip>}
     tabs={<Tabs label={t('project.tabs.label')} onValueChange={(value: 'overview' | 'mrs' | 'history' | 'branches' | 'code') => navigate(value, {
       projectId: params.projectId,
       projectName: params.projectName,
@@ -651,7 +651,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
           <Tooltip side="right" content={navCollapsed ? session ? t('app.nav.settings.tooltip', { name: session.user.name, username: session.user.username }) : t('app.nav.settings.tooltipDisconnected') : ''}>
             <Pressable aria-current={route === 'settings' ? 'page' : undefined} aria-label={session ? t('app.nav.settings.label', { username: session.user.username }) : t('app.nav.settings.labelDisconnected')} className={[navItem, styles.settings, navCollapsed ? styles.settingsCollapsed : styles.settingsExpanded, hairline('top')].join(' ')} data-selected={route === 'settings' ? 'true' : undefined} onClick={() => navigate('settings')}>
               <span className={session ? styles.account : `${styles.account} ${styles.iconOnly}`}>{session ? <GitLabUserAvatar sessionId={session.id} size={24} user={session.user} /> : <SettingsOutlinedIcon />}</span>
-              {navCollapsed ? null : <span className={`${text.caption} ${text.truncate} ${styles.accountName}`}>{session ? `@${session.user.username}` : t('app.nav.disconnected')}</span>}
+              {navCollapsed ? null : <Meta className={styles.accountName} tone="inherit" truncate>{session ? `@${session.user.username}` : t('app.nav.disconnected')}</Meta>}
               {navCollapsed || !session ? null : <SettingsOutlinedIcon />}
             </Pressable>
           </Tooltip>
@@ -693,7 +693,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
                 {route === 'mrs' ? <MergeRequestList actions={hubActions} key={`${session?.instanceUrl ?? 'anonymous'}:${session?.user.id ?? 'anonymous'}:${listMount.key}`} initialParams={listParams} navigation={projectNavigation} onOpenMergeRequest={openMergeRequest} onSearchStateChange={updateMergeRequestLocation} projectId={params.projectId} projectName={params.projectName} recentMrId={recentMrId} selected={selected} /> : null}
                 {route === 'history' ? <CommitHistory key={params.projectId} location={historyLocation(params)} navigation={projectNavigation} onNavigate={(next) => navigate('history', { ...projectBase, ...historyParams(next) })} onOpenMergeRequest={openMergeRequestRef} projectId={params.projectId} projectName={projectBase.projectName} projectUrl={params.projectUrl} /> : null}
                 {route === 'branches' ? <BranchList key={params.projectId} navigation={projectNavigation} onShowHistory={(ref) => navigate('history', { ...projectBase, ref })} onShowMergeRequests={(branch) => navigate('mrs', { projectId: params.projectId, projectName: params.projectName ?? t('project.fallbackName', { id: params.projectId }), sourceBranch: branch, state: 'all' })} projectId={params.projectId} projectName={params.projectName ?? t('project.fallbackName', { id: params.projectId })} /> : null}
-                {route === 'code' ? <Suspense fallback={<p className={`${text.body2} ${text.muted} ${delayedReveal} ${styles.codeLoading}`} role="status">{t('app.loading')}</p>}><CodeBrowser key={params.projectId} location={codeLocation(params)} navigation={projectNavigation} onNavigate={(next) => navigate('code', codeParams(params, next))} onShowHistory={(path) => navigate('history', { ...projectBase, ...historyParams({ path, ref: params.ref }) })} projectId={params.projectId} projectUrl={params.projectUrl} projectName={params.projectName ?? t('project.fallbackName', { id: params.projectId })} /></Suspense> : null}
+                {route === 'code' ? <Suspense fallback={<StatusText className={`${delayedReveal} ${styles.codeLoading}`} role="status">{t('app.loading')}</StatusText>}><CodeBrowser key={params.projectId} location={codeLocation(params)} navigation={projectNavigation} onNavigate={(next) => navigate('code', codeParams(params, next))} onShowHistory={(path) => navigate('history', { ...projectBase, ...historyParams({ path, ref: params.ref }) })} projectId={params.projectId} projectUrl={params.projectUrl} projectName={params.projectName ?? t('project.fallbackName', { id: params.projectId })} /></Suspense> : null}
                 </AppErrorBoundary>
                 </QueryRefreshPolicy>
                 </KeepAlive>
@@ -898,7 +898,7 @@ function AppVersionLabel() {
     return () => { active = false }
   }, [])
   if (!version) return null
-  return <span aria-label={t('app.version', { version })} className={`${text.caption} ${text.muted} ${text.truncate} ${place.noShrink}`}>v{version}</span>
+  return <Meta aria-label={t('app.version', { version })} className={place.noShrink} truncate>v{version}</Meta>
 }
 
 function SettingsView({ autoInstallAllowed, colorPreference, onColorPreferenceChange, onOpenUnsent, onShowShortcuts }: ColorPreferenceProps & { autoInstallAllowed: boolean; onOpenUnsent: (target: UnsentTarget) => void; onShowShortcuts: () => void }) {
@@ -906,8 +906,8 @@ function SettingsView({ autoInstallAllowed, colorPreference, onColorPreferenceCh
   const t = useT()
   return <div>
     <div className={styles.settingsHeader}>
-      <h1 className={text.h1}>{t('settings.title')}</h1>
-      <p className={`${text.body2} ${text.muted} ${styles.settingsDescription}`}>{t('settings.description')}</p>
+      <PaneTitle>{t('settings.title')}</PaneTitle>
+      <Hint className={styles.settingsDescription} size="md">{t('settings.description')}</Hint>
     </div>
     <SettingsSection description={t('settings.connection.description')} id="settings-connection" title={t('settings.connection.title')}><ConnectionView /></SettingsSection>
     <SettingsSection description={t('settings.display.description')} id="settings-display" title={t('settings.display.title')}>
@@ -919,11 +919,11 @@ function SettingsView({ autoInstallAllowed, colorPreference, onColorPreferenceCh
     </SettingsSection>
     <SettingsSection description={t('settings.language.description')} id="settings-language" title={t('settings.language.title')}><LanguageSettings /></SettingsSection>
     <SettingsSection description={t('settings.workspace.description')} id="settings-workspace" title={t('settings.workspace.title')}><WorkspaceSettings /></SettingsSection>
-    {session ? <SettingsSection description={t('settings.local.description')} id="settings-local" title={t('settings.local.title')}><Suspense fallback={<p className={`${text.body2} ${text.muted} ${delayedReveal}`} role="status">{t('app.loading')}</p>}><ScanFolders sessionId={session.id} userId={session.user.id} /></Suspense></SettingsSection> : null}
+    {session ? <SettingsSection description={t('settings.local.description')} id="settings-local" title={t('settings.local.title')}><Suspense fallback={<StatusText className={delayedReveal} role="status">{t('app.loading')}</StatusText>}><ScanFolders sessionId={session.id} userId={session.user.id} /></Suspense></SettingsSection> : null}
     <SettingsSection description={t('settings.update.description')} id="settings-update" title={t('settings.update.title')}><UpdatePanel autoInstallAllowed={autoInstallAllowed} onOpenUnsent={onOpenUnsent} /></SettingsSection>
     <SettingsSection description={t('settings.shortcuts.description')} id="settings-shortcuts" title={t('settings.shortcuts.title')}>
       <div className={styles.shortcuts}>
-        <p className={`${text.body2} ${text.muted}`}>{t('settings.shortcuts.hint')}</p>
+        <Hint size="md">{t('settings.shortcuts.hint')}</Hint>
         <Button onClick={onShowShortcuts} kind="secondary">{t('settings.shortcuts.show')}</Button>
       </div>
     </SettingsSection>
@@ -972,13 +972,13 @@ function CacheSettings({ sessionId }: { sessionId: string | null }) {
     })
   }
   return <div className={styles.data}>
-    <Dialog size="fit" open={discarding}><DialogTitle>{t('settings.data.discard.progressTitle')}</DialogTitle><DialogBody><p className={text.body2}>{t('settings.data.discard.progress')}</p></DialogBody></Dialog>
-    <p className={`${text.body2} ${text.muted}`}>{t('settings.data.note')}</p>
+    <Dialog size="fit" open={discarding}><DialogTitle>{t('settings.data.discard.progressTitle')}</DialogTitle><DialogBody><Body>{t('settings.data.discard.progress')}</Body></DialogBody></Dialog>
+    <Hint size="md">{t('settings.data.note')}</Hint>
     <Row className={styles.dataActions} gap={8}>
       <Button disabled={!sessionId} onClick={() => void clear()} kind="secondary">{t('settings.data.clearCache')}</Button>
       <Button kind="secondary" danger disabled={discarding} onClick={() => void discardInputs()}>{t('settings.data.discard.button')}</Button>
     </Row>
-    {status ? <span className={`${text.caption} ${text.muted}`} role="status">{status}</span> : null}
+    {status ? <StatusText as="span" role="status" size="sm">{status}</StatusText> : null}
   </div>
 }
 
@@ -1044,7 +1044,7 @@ function MergeRequestSkeleton() {
   useEffect(() => holdScreen?.(), [holdScreen])
   return <div aria-live="polite" className={`${delayedReveal} ${hairline('bottom')} ${styles.skeleton}`} role="status">
     <Row className={styles.loadingRow} gap={8}>
-      <span className={`${text.caption} ${text.muted}`}>{t('app.mergeRequest.loading')}</span>
+      <StatusText as="span" size="sm">{t('app.mergeRequest.loading')}</StatusText>
     </Row>
     <div className={styles.skeletonBars}>
       <div className={`${styles.bar} ${styles.titleBar}`} />

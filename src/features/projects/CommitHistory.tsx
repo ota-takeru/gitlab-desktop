@@ -30,7 +30,7 @@ import { BranchSelect } from './BranchSelect'
 import styles from './CommitHistory.module.css'
 import layout from './layout.module.css'
 import { ProjectFetchAlerts } from './ProjectFetchAlerts'
-import text from './text.module.css'
+import { Code, ItemTitle, Meta, StatusText } from '../../ui/Text'
 
 export interface HistoryLocation {
   /** The branch shown; without it, the default branch. */
@@ -92,7 +92,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
   const hasPages = page > 1 || result.snapshot?.nextPage != null
 
   return <section className={layout.screen}>
-    {sha ? <Suspense fallback={<p className={`${text.body2} ${text.muted} ${delayedReveal} ${styles.loading}`} role="status">{t('app.loading')}</p>}><CommitDetail
+    {sha ? <Suspense fallback={<StatusText className={`${delayedReveal} ${styles.loading}`} role="status">{t('app.loading')}</StatusText>}><CommitDetail
       navigation={navigation}
       newer={shownIndex > 0 ? commits[shownIndex - 1].id : undefined}
       older={shownIndex >= 0 ? commits[shownIndex + 1]?.id : undefined}
@@ -123,7 +123,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
         {result.data && commits.length === 0 ? <PaneEmpty description={path ? t('project.history.noMatch.description', { path }) : t('project.history.empty.description')} icon={<HistoryRoundedIcon fontSize="inherit" />} title={path ? t('project.history.noMatch.title') : t('project.history.empty.title')}>{path ? <Button onClick={() => onNavigate({ ref })} kind="secondary">{t('project.history.clearPath')}</Button> : null}</PaneEmpty> : null}
         {commits.length ? <div aria-label={t('project.history.label')} onKeyDown={moveListRowFocus} role="group">
           {groupByDay(commits).map((group) => <section aria-label={group.label} key={group.commits[0].id}>
-            <div className={`${text.caption} ${text.muted} ${hairline('bottom', { position: false })} ${layout.gutter} ${styles.day}`}>{group.label}</div>
+            <Meta as="div" className={`${hairline('bottom', { position: false })} ${layout.gutter} ${styles.day}`}>{group.label}</Meta>
             <ul className={layout.list}>
               {group.commits.map((commit) => <CommitRow commit={commit} key={commit.id} onOpen={() => onNavigate({ path, ref, sha: commit.id })} />)}
             </ul>
@@ -147,9 +147,9 @@ export function CommitRow({ commit, onOpen }: { commit: Commit; onOpen: () => vo
   const t = useT()
   return <ListRow leading={<CommitRoundedIcon className={layout.rowIcon} />} onOpen={onOpen}>
     <Row className={place.shrinkable} gap={8}>
-      <Tooltip delay="slow" content={commit.title}><p className={`${text.body2} ${text.bold} ${text.truncate} ${place.shrinkable}`}>{commit.title || t('review.blame.noMessage')}</p></Tooltip>
+      <Tooltip delay="slow" content={commit.title}><ItemTitle className={place.shrinkable} size="sm" truncate>{commit.title || t('review.blame.noMessage')}</ItemTitle></Tooltip>
       <RelativeTime value={commitTime(commit)} />
     </Row>
-    <div className={`${text.caption} ${text.muted} ${text.truncate}`}><span className={text.sha}>{shortSha(commit.id)}</span> · {commit.authorName || t('review.blame.unknownAuthor')}</div>
+    <Meta as="div" truncate><Code className={layout.sha}>{shortSha(commit.id)}</Code> · {commit.authorName || t('review.blame.unknownAuthor')}</Meta>
   </ListRow>
 }

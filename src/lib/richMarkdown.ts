@@ -12,6 +12,7 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import StarterKit from '@tiptap/starter-kit'
 
 import { translate } from '../i18n/i18n'
+import { textClass } from '../ui/textClass'
 import { isEquivalentMarkdown } from './markdownEquivalence'
 import { hasGitLabOnlySyntax, markdownBlocks } from './markdownGitLab'
 import type { MarkdownFormat } from './markdownFormat'
@@ -80,7 +81,7 @@ const GitLabParagraph = Paragraph.extend({
 const LabelledImage = Image.extend({
   renderHTML({ node }) {
     const alt = typeof node.attrs.alt === 'string' && node.attrs.alt ? node.attrs.alt : translate('common.richMarkdown.noAlt')
-    return ['span', { 'data-markdown-image': '', title: String(node.attrs.src ?? '') }, translate('common.richMarkdown.image', { alt })]
+    return ['span', { class: textClass('meta', { tone: 'muted' }), 'data-markdown-image': '', title: String(node.attrs.src ?? '') }, translate('common.richMarkdown.image', { alt })]
   },
 })
 

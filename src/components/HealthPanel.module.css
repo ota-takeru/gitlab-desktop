@@ -1,5 +1,5 @@
 /* The runtime health card (HealthPanel.tsx), drawn as MUI's Card and CardContent were with the theme. */
-:where(.text1, .text2, .divider1, .text3, .text4, .text5, .valueDivider) {
+:where(.divider, .runtimeName, .runtimeValue, .valueDivider) {
   margin: 0;
 }
 
@@ -25,102 +25,63 @@
   }
 }
 
-.stack1 {
+.sections {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.stack2 {
+.header {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 16px;
 }
 @media (min-width: 600px) {
-  .stack2 {
+  .header {
     flex-direction: row;
     align-items: flex-start; /* row-exempt: the heading, which may wrap, and the tag start at the top */
   }
 }
 
-.icon1 {
+.headingIcon {
   color: var(--primary);
 }
 
-.stack3 {
+.heading {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.text1 {
-  font-family: var(--font-sans);
-  font-weight: var(--text-h2-weight);
-  font-size: var(--text-h2-size);
-  line-height: var(--text-h2-line);
-  letter-spacing: var(--text-h2-spacing);
-}
-
-.text2 {
-  font-family: var(--font-sans);
-  font-weight: 400;
-  font-size: var(--text-body2-size);
-  line-height: var(--text-body2-line);
-  color: var(--ink-muted);
-}
-
-.divider1 {
+.divider {
   border: 0;
   flex-shrink: 0;
   height: 0;
 }
 
-.stack4 {
+.check {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 16px;
 }
 @media (min-width: 900px) {
-  .stack4 {
+  .check {
     flex-direction: row;
     align-items: center;
   }
 }
 
-.stack5 {
+.checkResult {
   display: flex;
   flex-direction: column;
 }
 
-.text3 {
-  font-family: var(--font-sans);
-  font-size: var(--text-body2-size);
-  line-height: var(--text-body2-line);
-  font-weight: 700;
-}
-
-.text4 {
-  font-family: var(--font-sans);
-  font-weight: 400;
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-line);
-  letter-spacing: var(--text-caption-spacing);
-  color: var(--ink-muted);
-}
-
-.stack6 {
+.value {
   display: flex;
   flex-direction: column;
   min-width: 120px;
-}
-
-.text5 {
-  font-size: var(--text-body2-size);
-  line-height: var(--text-body2-line);
-  font-family: var(--font-code);
-  font-weight: 700;
 }
 
 /* The runtime's values: a column, or a row with a line between the values from 600px. */

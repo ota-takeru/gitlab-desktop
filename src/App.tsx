@@ -6,6 +6,7 @@ import { FeedbackProvider } from './components/Feedback'
 import { SaveFailureNotice } from './features/shared/SaveFailureNotice'
 import { readColorPreference, saveColorPreference, useSystemColorMode, type ColorPreference } from './features/colorMode'
 import { useT } from './i18n/useT'
+import { StatusText } from './ui/Text'
 
 const DevelopmentApp = import.meta.env.DEV ? lazy(() => import('./pages/DevelopmentApp')) : null
 const FixtureApp = import.meta.env.DEV ? lazy(() => import('./pages/FixtureApp')) : null
@@ -68,9 +69,9 @@ function CatalogLoading() {
   const t = useT()
   return (
     <div aria-live="polite" className={styles.loading} role="status">
-      <p className={styles.loadingText}>
+      <StatusText>
         {t('app.loading')}
-      </p>
+      </StatusText>
     </div>
   )
 }

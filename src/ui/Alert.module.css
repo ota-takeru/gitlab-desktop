@@ -14,8 +14,8 @@
   border-radius: 4px;
   color: color-mix(in srgb, var(--tone-light) 40%, var(--tone-ink));
   display: flex;
-  font-size: var(--text-body2-size);
-  line-height: var(--text-body2-line);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
   outline: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
   outline-offset: -1px;
   padding: 0 12px;

@@ -10,20 +10,19 @@
   justify-content: center;
 }
 
-.body1 { height: var(--text-body1-line); }
-.body2 { height: var(--text-body2-line); }
-.caption { height: var(--text-caption-line); }
+.body { height: var(--text-body-line); }
 .code { height: var(--text-code-line); }
-.h1 { height: var(--text-h1-line); }
-.h2 { height: var(--text-h2-line); }
-.h3 { height: var(--text-h3-line); }
+.groupLabel { height: var(--text-group-label-line); }
 .iconCount { height: var(--text-icon-count-line); }
+.itemTitle { height: var(--text-item-title-line); }
+.lead { height: var(--text-lead-line); }
 .markdownHeading { height: var(--text-markdown-heading-line); }
 .markdownSection { height: var(--text-markdown-section-line); }
 .markdownTitle { height: var(--text-markdown-title-line); }
-.overline { height: var(--text-overline-line); }
-.subtitle1 { height: var(--text-subtitle1-line); }
-.subtitle2 { height: var(--text-subtitle2-line); }
+.meta { height: var(--text-meta-line); }
+.paneTitle { height: var(--text-pane-title-line); }
+.sectionHeading { height: var(--text-section-heading-line); }
+.sectionSubheading { height: var(--text-section-subheading-line); }
 
 /* A first line set by controls, in grid steps. */
 .steps4 { height: 16px; }

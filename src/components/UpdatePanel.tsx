@@ -26,6 +26,7 @@ import { panelFrame } from '../ui/lines'
 import { Tag, type TagTone } from '../ui/Tag'
 import { UpdateNavButton } from './UpdateNavButton'
 import { withItems } from './withItems'
+import { Body, ItemTitle, Meta, StatusText } from '../ui/Text'
 import { Row } from './Row'
 import styles from './UpdatePanel.module.css'
 
@@ -285,15 +286,15 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
     <Dialog open size="fit">
       <DialogTitle>{t('common.update.installingTitle')}</DialogTitle>
       <DialogBody>
-        <p className={styles.text1}>
+        <Body tone="muted">
           {t('common.update.installingMessage')}
-        </p>
+        </Body>
       </DialogBody>
     </Dialog>
   ) : null
   const installButton = (size: 'small' | 'medium') => (
     <Tooltip content={t('common.update.installHint')}>
-      <span className={styles.box1}>
+      <span className={styles.installSlot}>
         <Button compact={size === 'small'} disabled={isBusy} icon={size === 'medium' ? <DownloadOutlinedIcon /> : undefined} kind={size === 'small' ? 'plain' : 'primary'} onClick={() => void install()}>
           {t('common.update.restartAndUpdate')}
         </Button>
@@ -305,9 +306,9 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
     // The footer keeps its height whatever shows here, so the page never shifts.
     const hiddenError = state.status === 'error' && (state === dismissedError || (state.source === 'check' && checkErrorDismissedRecently()))
     const errorNotice = (message: string, onClose: () => void) => <>
-      <Row aria-label={t('common.update.label')} as="section" gap={4} className={styles.row1}>
+      <Row aria-label={t('common.update.label')} as="section" gap={4} className={styles.notice}>
         <WarningAmberRoundedIcon color="warning" fontSize="inherit" />
-        <span className={styles.text2} role="status" title={message}>{message}</span>
+        <StatusText as="span" className={styles.noticeText} role="status" size="sm" title={message} tone="warning" truncate>{message}</StatusText>
         <IconButton label={t('common.update.closeNotice')} onClick={onClose} compact tooltip={t('common.update.close')}>
             <CloseRoundedIcon fontSize="inherit" />
           </IconButton>
@@ -319,8 +320,8 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
       if (state.download === 'failed' && state !== dismissedError) return errorNotice(state.downloadError ?? t('common.update.downloadFailed'), () => setDismissedError(state))
       const availableNotice = state.download === 'ready' ? t('common.update.noticeDownloaded', { version: String(availableVersion) }) : t('common.update.noticeAvailable', { version: String(availableVersion) })
       return <>
-        <Row aria-label={t('common.update.label')} as="section" gap={4} className={styles.row1}>
-          <span className={styles.text3} title={availableNotice}>{availableNotice}</span>
+        <Row aria-label={t('common.update.label')} as="section" gap={4} className={styles.notice}>
+          <StatusText as="span" className={styles.noticeText} size="sm" title={availableNotice} truncate>{availableNotice}</StatusText>
           {installButton('small')}
         </Row>
         {installingDialog}
@@ -335,15 +336,15 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
   if (compact) {
     return <>
       <section aria-label={t('common.update.label')} className={`${panelFrame()} ${styles.card}`}><div className={styles.content}>
-        <div className={styles.stack1}>
-          <Row gap={8} className={styles.row2}>
+        <div className={styles.group}>
+          <Row gap={8} className={styles.line}>
             <Tag label={copy.label} tone={copy.tone} />
-            <span aria-live="polite" className={styles.text4}>{copy.title}{availableVersion ? ` · v${availableVersion}` : ''}</span>
+            <StatusText aria-live="polite" as="span" className={styles.title} size="sm" tone="inherit">{copy.title}{availableVersion ? ` · v${availableVersion}` : ''}</StatusText>
             {inTauri ? <Button disabled={isBusy} onClick={check}>{t('common.update.check')}</Button> : null}
             {state.status === 'available' ? installButton('small') : null}
           </Row>
-          {state.status === 'error' || state.status === 'installing' ? <span className={styles.text5}>{copy.message}</span> : null}
-          {state.status === 'available' ? <span className={state.download === 'failed' ? `${styles.text5} ${styles.warningText}` : styles.text5}>{downloadStatus(state)}</span> : null}
+          {state.status === 'error' || state.status === 'installing' ? <StatusText as="span" size="sm">{copy.message}</StatusText> : null}
+          {state.status === 'available' ? <StatusText as="span" size="sm" tone={state.download === 'failed' ? 'warning' : 'muted'}>{downloadStatus(state)}</StatusText> : null}
         </div>
       </div></section>
       {installingDialog}
@@ -352,24 +353,24 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
 
   // The settings page: its section already carries the heading.
   return <>
-    <div className={styles.stack2}>
+    <div className={styles.settings}>
       <Row aria-atomic="true" aria-live="polite" align="top" gap={8}>
-        <div className={firstLine('body2')}>{copy.icon}</div>
-        <div className={styles.stack3}>
-          <Row gap={8} className={styles.row2}>
-            <p className={styles.text6}>{copy.title}</p>
+        <div className={firstLine('body')}>{copy.icon}</div>
+        <div className={styles.summary}>
+          <Row gap={8} className={styles.line}>
+            <ItemTitle size="sm">{copy.title}</ItemTitle>
             <Tag label={copy.label} tone={copy.tone} />
           </Row>
-          {state.status === 'available' ? <p className={styles.text6}>v{state.update.version}</p> : null}
-          {state.status === 'available' ? <span className={state.download === 'failed' ? `${styles.text5} ${styles.warningText}` : styles.text5}>{downloadStatus(state)}</span> : null}
-          <span className={styles.text5}>{copy.message}</span>
+          {state.status === 'available' ? <ItemTitle size="sm">v{state.update.version}</ItemTitle> : null}
+          {state.status === 'available' ? <StatusText as="span" size="sm" tone={state.download === 'failed' ? 'warning' : 'muted'}>{downloadStatus(state)}</StatusText> : null}
+          <StatusText as="span" size="sm">{copy.message}</StatusText>
         </div>
       </Row>
-      {inTauri ? <Row gap={12} className={styles.row2}>
-        <span className={styles.text5}>{t('common.update.currentVersion', { version: currentVersion ? `v${currentVersion}` : '—' })}</span>
-        {lastCheckedAt ? <RelativeTime prefix={t('common.update.lastChecked')} value={new Date(lastCheckedAt).toISOString()} /> : <span className={styles.text5}>{t('common.update.lastCheckedNever')}</span>}
+      {inTauri ? <Row gap={12} className={styles.line}>
+        <Meta>{t('common.update.currentVersion', { version: currentVersion ? `v${currentVersion}` : '—' })}</Meta>
+        {lastCheckedAt ? <RelativeTime prefix={t('common.update.lastChecked')} value={new Date(lastCheckedAt).toISOString()} /> : <Meta>{t('common.update.lastCheckedNever')}</Meta>}
       </Row> : null}
-      <Row gap={8} className={styles.row3}>
+      <Row gap={8} className={styles.actions}>
         {inTauri ? <Button disabled={isBusy} onClick={check} kind="secondary">{t('common.update.check')}</Button> : null}
         {state.status === 'available' ? installButton('medium') : null}
       </Row>
@@ -384,10 +385,10 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
 function ReleaseNotes({ notes, title }: { notes: string | null | undefined; title: string }) {
   const lines = releaseNoteLines(notes)
   if (!lines.length) return null
-  return <section className={styles.stack1} aria-label={title}>
-    <p className={styles.text6}>{title}</p>
-    <ul className={styles.box2}>
-      {lines.map((line, index) => <li className={styles.text7} key={index}>{line}</li>)}
+  return <section className={styles.group} aria-label={title}>
+    <ItemTitle size="sm">{title}</ItemTitle>
+    <ul className={styles.notes}>
+      {lines.map((line, index) => <Body as="li" key={index}>{line}</Body>)}
     </ul>
   </section>
 }

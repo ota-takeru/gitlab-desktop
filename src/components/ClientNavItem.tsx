@@ -5,6 +5,7 @@ import type { PlacePalette } from '../tokens'
 import { useT } from '../i18n/useT'
 import { navItem } from '../ui/navItem'
 import { Pressable } from '../ui/Pressable'
+import { Body } from '../ui/Text'
 import styles from './ClientNavItem.module.css'
 
 /**
@@ -17,11 +18,11 @@ export function ClientNavItem({ collapsed, disabled = false, expanded, icon, lab
   const t = useT()
   // A disabled button gets no pointer events, so the tooltip listens on a wrapper, which is also the item of the navigation list.
   return <Tooltip side="right" content={disabled ? t('common.nav.requiresConnection') : collapsed || title !== label ? title : ''}>
-    <li className={styles.box1}>
+    <li className={styles.entry}>
     <Pressable aria-current={selected && expanded === undefined ? 'page' : undefined} aria-expanded={expanded} aria-haspopup={expanded === undefined ? undefined : 'dialog'} aria-label={title} className={[navItem, styles.item, collapsed ? styles.collapsed : styles.expanded, place ? styles[place] : ''].join(' ')} data-selected={selected ? 'true' : undefined} disabled={disabled} onClick={onClick}>
       <div className={[styles.icon, place ? styles.placeIcon : selected ? styles.selectedIcon : ''].join(' ')}>{icon}</div>
-      {collapsed ? null : <div className={styles.box2}><p className={selected ? `${styles.label} ${styles.selectedLabel}` : styles.label}>{label}</p></div>}
-      {collapsed || !trailing ? null : <span className={styles.box3}>{trailing}</span>}
+      {collapsed ? null : <div className={styles.labelBox}><Body truncate weight={selected ? 'bold' : 'medium'}>{label}</Body></div>}
+      {collapsed || !trailing ? null : <span className={styles.trailing}>{trailing}</span>}
     </Pressable>
     </li>
   </Tooltip>

@@ -6,7 +6,7 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { useT } from '../../i18n/useT'
 import { matchesMention } from './matchesMention'
 import styles from './MentionSuggestions.module.css'
-import text from './text.module.css'
+import { Body, Meta, StatusText } from '../../ui/Text'
 
 export function MentionSuggestions({ id, onSelect, onUsersChange, optionId, participants, search, selectedIndex }: { id: string; onSelect: (user: GitLabUser) => void; onUsersChange: (users: GitLabUser[]) => void; optionId: (index: number) => string; participants: GitLabUser[]; search: string; selectedIndex: number }) {
   const t = useT()
@@ -40,8 +40,8 @@ export function MentionSuggestions({ id, onSelect, onUsersChange, optionId, part
   if (!users.length && !searchesServer) return null
   return (
     <div className={styles.list}>
-      {!users.length && searching ? <span className={`${text.caption} ${text.muted} ${styles.message}`} role="status">{t('review.mention.searching')}</span> : null}
-      {!users.length && !searching ? <span className={`${text.caption} ${text.muted} ${styles.message}`} role="status">{t('review.mention.none')}</span> : null}
+      {!users.length && searching ? <StatusText as="span" className={styles.message} role="status" size="sm">{t('review.mention.searching')}</StatusText> : null}
+      {!users.length && !searching ? <StatusText as="span" className={styles.message} role="status" size="sm">{t('review.mention.none')}</StatusText> : null}
       {/* The editor keeps the focus; ↑/↓ move aria-activedescendant through these options. */}
       <ul aria-label={t('review.mention.label')} className={styles.options} id={id} role="listbox">
         {users.map((user, index) => (
@@ -53,7 +53,7 @@ export function MentionSuggestions({ id, onSelect, onUsersChange, optionId, part
             onClick={() => onSelect(user)}
             onMouseDown={(event) => event.preventDefault()}
             role="option"
-          ><span className={text.body2}>{user.name}</span><span className={`${text.caption} ${text.muted} ${styles.username}`}>@{user.username}</span></li>
+          ><Body as="span">{user.name}</Body><Meta className={styles.username}>@{user.username}</Meta></li>
         ))}
       </ul>
     </div>

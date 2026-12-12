@@ -35,7 +35,7 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { Row } from '../../components/Row'
 import styles from './CodeBrowser.module.css'
 import layout from './layout.module.css'
-import text from './text.module.css'
+import { Body, Meta } from '../../ui/Text'
 
 /** Where the code browser is: a branch (none for the default one), a folder, and the file open in it. */
 export interface CodeLocation {
@@ -96,14 +96,14 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
         <Row className={place.shrinkable} gap={8}>
           <BranchSelect branches={branches.data} onChange={(next) => onNavigate({ path: '', ...(next ? { ref: next } : {}) })} value={ref} />
           <Breadcrumbs label={t('project.code.location')} className={place.shrinkable} maxItems={6}>
-            {segments.length || file ? <TextLink onClick={() => openFolder('')}>{projectName}</TextLink> : <p className={`${text.body2} ${text.ink}`}>{projectName}</p>}
+            {segments.length || file ? <TextLink onClick={() => openFolder('')}>{projectName}</TextLink> : <Body tone="ink">{projectName}</Body>}
             {segments.map((segment, index) => {
               const folder = segments.slice(0, index + 1).join('/')
               return index < segments.length - 1 || file
                 ? <TextLink key={folder} onClick={() => openFolder(folder)}>{segment}</TextLink>
-                : <p className={`${text.body2} ${text.ink}`} key={folder}>{segment}</p>
+                : <Body key={folder} tone="ink">{segment}</Body>
             })}
-            {file ? <p className={`${text.body2} ${text.ink} ${text.code}`}>{file.path.split('/').at(-1)}</p> : null}
+            {file ? <Body mono tone="ink">{file.path.split('/').at(-1)}</Body> : null}
           </Breadcrumbs>
         </Row>
       </PaneHeader>
@@ -131,7 +131,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
           : <>
             {tree.data && entries.length === 0 && !path ? <PaneEmpty description={t('project.code.empty.description')} icon={<FolderOutlinedIcon fontSize="inherit" />} title={t('project.code.empty.title')} /> : null}
             {tree.data && (entries.length || path) ? <ul aria-label={t('project.code.label')} className={layout.list} onKeyDown={moveListRowFocus}>
-              {path ? <ListRow ariaLabel={t('project.code.parentFolder')} leading={<ArrowUpwardRoundedIcon className={layout.rowIcon} />} onOpen={() => openFolder(segments.slice(0, -1).join('/'))}><p className={text.body2}>..</p></ListRow> : null}
+              {path ? <ListRow ariaLabel={t('project.code.parentFolder')} leading={<ArrowUpwardRoundedIcon className={layout.rowIcon} />} onOpen={() => openFolder(segments.slice(0, -1).join('/'))}><Body>..</Body></ListRow> : null}
               {entries.map((entry) => <TreeRow entry={entry} key={entry.path} onOpenFile={() => onNavigate({ file: { path: entry.path, sha: entry.id }, path, ref })} onOpenFolder={() => openFolder(entry.path)} />)}
             </ul> : null}
           </>}
@@ -147,8 +147,8 @@ function TreeRow({ entry, onOpenFile, onOpenFolder }: { entry: TreeEntry; onOpen
   // A submodule points at another repository, so it has nothing to open here.
   return <ListRow disabled={entry.type === 'commit'} leading={icon} onOpen={entry.type === 'tree' ? onOpenFolder : onOpenFile}>
     <Row className={place.shrinkable} gap={8}>
-      <p className={`${text.body2} ${text.code} ${text.truncate} ${place.shrinkable}`}>{entry.name}</p>
-      {entry.type === 'commit' ? <span className={`${text.caption} ${text.muted}`}>{t('project.code.submodule')}</span> : null}
+      <Body className={place.shrinkable} mono truncate>{entry.name}</Body>
+      {entry.type === 'commit' ? <Meta>{t('project.code.submodule')}</Meta> : null}
     </Row>
   </ListRow>
 }

@@ -18,7 +18,8 @@ import { mrRefKey, usePersonalWorkspace, type MrRef, type TabMeta } from '../sha
 import { Row } from '../../components/Row'
 import { hairline } from '../../ui/lines'
 import { firstLine } from '../../ui/rows'
-import text from './text.module.css'
+import { GroupLabel, Body, Meta, StatusText } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 
 /**
  * Open and pinned MRs as tabs in the navigation, like Arc's sidebar: pinned
@@ -48,10 +49,10 @@ export function MergeRequestTabs({ collapsed, onOpen, selected }: { collapsed: b
   const sectionLine = <li className={`${hairline('top')} ${styles.sectionLine}`} role="separator" />
   return <div className={styles.scrollArea}>
     {workspace.pinned.length ? <TabSection items={workspace.pinned} label={t('mergeRequest.tabs.pinnedLabel')} onMove={workspace.moveTab} subheader={collapsed ? sectionLine : <SectionHeading>{t('mergeRequest.tabs.pinnedHeading')}</SectionHeading>}>{(reorder) => workspace.pinned.map((ref) => tab(ref, true, reorder))}</TabSection> : null}
-    <TabSection items={workspace.open} label={t('mergeRequest.tabs.open')} onMove={workspace.moveTab} subheader={collapsed ? sectionLine : <SectionHeading action={workspace.open.length ? <Button onClick={closeAll}><span className={text.caption}>{t('mergeRequest.tabs.closeAll')}</span></Button> : undefined}>{t('mergeRequest.tabs.open')}</SectionHeading>}>
+    <TabSection items={workspace.open} label={t('mergeRequest.tabs.open')} onMove={workspace.moveTab} subheader={collapsed ? sectionLine : <SectionHeading action={workspace.open.length ? <Button onClick={closeAll}><Meta tone="inherit">{t('mergeRequest.tabs.closeAll')}</Meta></Button> : undefined}>{t('mergeRequest.tabs.open')}</SectionHeading>}>
       {(reorder) => <>
         {workspace.open.map((ref) => tab(ref, false, reorder))}
-        {!collapsed && workspace.open.length === 0 ? <li className={`${text.caption} ${text.muted} ${styles.empty}`}>{t('mergeRequest.tabs.empty')}</li> : null}
+        {!collapsed && workspace.open.length === 0 ? <StatusText as="li" className={styles.empty} size="sm">{t('mergeRequest.tabs.empty')}</StatusText> : null}
       </>}
     </TabSection>
   </div>
@@ -68,7 +69,7 @@ function TabSection({ children, items, label, onMove, subheader }: { children: (
 
 function SectionHeading({ action, children }: { action?: React.ReactNode; children: React.ReactNode }) {
   return <Row className={styles.sectionHeading} as="li">
-    <span className={`${text.overline} ${text.muted}`}>{children}</span>
+    <GroupLabel>{children}</GroupLabel>
     {action}
   </Row>
 }
@@ -97,13 +98,13 @@ export function MergeRequestTab({ collapsed, meta, mrRef, onClose, onOpen, onTog
           {pinned ? <PushPinIcon aria-hidden className={styles.pinMark} /> : null}
           {/* The state tells merged and open MRs apart even when only the number fits. */}
           {meta ? <MergeRequestStateIcon state={meta.state} /> : null}
-          <span className={`${styles.number}${selected ? ` ${styles.selected}` : ''}`}>{mrRef.iid}</span>
+          <span className={`${textClass('key', { weight: selected ? 'bold' : 'medium', line: 20 })} ${styles.number}`}>{mrRef.iid}</span>
         </Pressable>
         : <Pressable aria-current={selected ? 'page' : undefined} aria-description={t('mergeRequest.tabs.reorderHint')} aria-label={expandedName} className={[navItem, styles.tab, reorder.draggingKey ? styles.grabbing : ''].join(' ')} data-selected={selected ? 'true' : undefined} onClick={onOpen} {...item}>
-          <div className={firstLine('body2')}>{meta ? <MergeRequestStateIcon state={meta.state} /> : <div className={styles.noState} />}</div>
+          <div className={firstLine('body')}>{meta ? <MergeRequestStateIcon state={meta.state} /> : <div className={styles.noState} />}</div>
           <div className={styles.text}>
-            <p className={`${text.clamp2} ${styles.name}${selected ? ` ${styles.selected}` : ''}`}>{name}</p>
-            {project ? <span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.project}${onClose ? ` ${styles.closable}` : ''}`}>{project} !{mrRef.iid}</span> : null}
+            <Body lines={2} weight={selected ? 'bold' : 'medium'}>{name}</Body>
+            {project ? <Meta className={`${styles.project}${onClose ? ` ${styles.closable}` : ''}`} truncate>{project} !{mrRef.iid}</Meta> : null}
           </div>
         </Pressable>}
     </Tooltip>

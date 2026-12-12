@@ -13,15 +13,3 @@
 .info { color: var(--info); }
 .warning { color: var(--warning); }
 .neutral { color: var(--ink-muted); }
-
-.label {
-  font-family: var(--font-sans);
-  font-size: var(--text-caption-size);
-  font-weight: 400;
-  letter-spacing: var(--text-caption-spacing);
-  line-height: var(--text-caption-line);
-}
-
-:where(.label) {
-  margin: 0;
-}

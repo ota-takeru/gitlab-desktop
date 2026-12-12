@@ -4,10 +4,10 @@
 .imageNote {
   color: var(--ink-muted);
   font-family: var(--font-sans);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: 400;
-  letter-spacing: var(--text-caption-spacing);
-  line-height: var(--text-caption-line);
+  letter-spacing: var(--text-meta-spacing);
+  line-height: var(--text-meta-line);
   margin: 0;
 }
 

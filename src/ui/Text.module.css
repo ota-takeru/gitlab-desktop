@@ -1,0 +1,180 @@
+/*
+ * The type of the text roles (Text.tsx, textClass.ts), from the role custom properties of tokens.css. A look sets the
+ * family, size, weight, spacing and line height, so text inside a button or a heading does not take theirs. The
+ * modifiers change one thing (colour, weight, font, wrapping) and come after the looks, so they win over them.
+ */
+:where(.paneTitle, .sectionHeading, .sectionSubheading, .groupLabel, .itemTitle, .lead, .body, .meta, .code, .key, .iconCount) {
+  margin: 0;
+}
+
+.paneTitle {
+  font-family: var(--font-sans);
+  font-size: var(--text-pane-title-size);
+  font-weight: var(--text-pane-title-weight);
+  letter-spacing: var(--text-pane-title-spacing);
+  line-height: var(--text-pane-title-line);
+}
+
+.sectionHeading {
+  font-family: var(--font-sans);
+  font-size: var(--text-section-heading-size);
+  font-weight: var(--text-section-heading-weight);
+  letter-spacing: var(--text-section-heading-spacing);
+  line-height: var(--text-section-heading-line);
+}
+
+.sectionSubheading {
+  font-family: var(--font-sans);
+  font-size: var(--text-section-subheading-size);
+  font-weight: var(--text-section-subheading-weight);
+  letter-spacing: 0;
+  line-height: var(--text-section-subheading-line);
+}
+
+.groupLabel {
+  font-family: var(--font-sans);
+  font-size: var(--text-group-label-size);
+  font-weight: var(--text-group-label-weight);
+  letter-spacing: var(--text-group-label-spacing);
+  line-height: var(--text-group-label-line);
+  text-transform: uppercase;
+}
+
+.itemTitle {
+  font-family: var(--font-sans);
+  font-size: var(--text-item-title-size);
+  font-weight: var(--text-item-title-weight);
+  line-height: var(--text-item-title-line);
+}
+
+.lead {
+  font-family: var(--font-sans);
+  font-size: var(--text-lead-size);
+  font-weight: 400;
+  line-height: var(--text-lead-line);
+}
+
+.body {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-size);
+  font-weight: 400;
+  line-height: var(--text-body-line);
+}
+
+.meta {
+  font-family: var(--font-sans);
+  font-size: var(--text-meta-size);
+  font-weight: 400;
+  letter-spacing: var(--text-meta-spacing);
+  line-height: var(--text-meta-line);
+}
+
+/* The code font at the code size, for a block of code. */
+.code {
+  font-family: var(--font-code);
+  font-size: var(--text-code-size);
+  line-height: var(--text-code-line);
+}
+
+/* A keyboard key in help text: the code font at the group label's size and line. */
+.key {
+  font-family: var(--font-code);
+  font-size: var(--text-group-label-size);
+  line-height: var(--text-group-label-line);
+}
+
+.iconCount {
+  font-family: var(--font-sans);
+  font-size: var(--text-icon-count-size);
+  font-weight: var(--text-icon-count-weight);
+  letter-spacing: var(--text-icon-count-spacing);
+  line-height: var(--text-icon-count-line);
+}
+
+/* Modifiers. */
+.ink {
+  color: var(--ink);
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.disabled {
+  color: var(--ink-disabled);
+}
+
+.primary {
+  color: var(--primary);
+}
+
+.error {
+  color: var(--error);
+}
+
+.warning {
+  color: var(--warning);
+}
+
+.success {
+  color: var(--success);
+}
+
+.regular {
+  font-weight: 400;
+}
+
+.medium {
+  font-weight: 500;
+}
+
+.bold {
+  font-weight: var(--text-bold-weight);
+}
+
+.heavy {
+  font-weight: 700;
+}
+
+/* A line other than the look's, for a cell whose row sets the line. */
+.lineInherit {
+  line-height: inherit;
+}
+
+.line16 {
+  line-height: 16px;
+}
+
+.line20 {
+  line-height: 20px;
+}
+
+.line24 {
+  line-height: 24px;
+}
+
+/* The code font at the size of the text it is in. */
+.mono {
+  font-family: var(--font-code);
+}
+
+/* One line, cut with an ellipsis. */
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* At most two lines, cut with an ellipsis; a long word breaks anywhere. */
+.clamp2 {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* A long word (a branch, a path) breaks anywhere instead of overflowing. */
+.wrapAnywhere {
+  overflow-wrap: anywhere;
+}

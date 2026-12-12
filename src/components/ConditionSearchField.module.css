@@ -1,11 +1,11 @@
-.icon1 {
+.searchIcon {
   color: var(--ink-muted);
   --icon-size: 18px;
 
   font-size: var(--icon-size);
 }
 
-.box1 {
+.tags {
   align-items: center;
   display: flex;
   flex-wrap: wrap;

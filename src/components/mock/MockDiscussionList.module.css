@@ -14,8 +14,8 @@
 .text1 {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
-  font-size: var(--text-body2-size);
+  line-height: var(--text-lead-line);
+  font-size: var(--text-body-size);
   font-weight: 700;
   margin-top: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
@@ -24,9 +24,9 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   margin-top: 2.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
@@ -56,7 +56,7 @@
   user-select: none;
   background-color: var(--hover);
   color: var(--primary);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: var(--text-bold-weight);
   height: 25px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   width: 25px;
@@ -69,8 +69,8 @@
 .text3 {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
-  font-size: var(--text-caption-size);
+  line-height: var(--text-lead-line);
+  font-size: var(--text-meta-size);
   font-weight: 600;
 }
 
@@ -78,9 +78,9 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
 .box2 {
@@ -106,7 +106,7 @@
   color: var(--ink-muted);
   background-color: var(--hover);
   border-radius: 4px;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   padding-left: 5.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   padding-right: 5.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   padding-top: 2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
@@ -117,9 +117,9 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-disabled);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
 .stack4 {
@@ -142,8 +142,8 @@
 .text7 {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
-  font-size: var(--text-caption-size);
+  line-height: var(--text-lead-line);
+  font-size: var(--text-meta-size);
   font-weight: var(--text-bold-weight);
 }
 
@@ -168,13 +168,13 @@
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  font-size: var(--text-body1-size);
-  line-height: var(--text-body1-line);
+  font-size: var(--text-lead-size);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
 }
 
 .box3 {
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   line-height: 1.65; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -185,7 +185,7 @@
   font-family: var(--font-sans);
   font-weight: 400;
   color: var(--ink-muted);
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   font-style: italic;
   line-height: 1.65; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }

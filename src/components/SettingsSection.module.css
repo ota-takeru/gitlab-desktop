@@ -1,8 +1,4 @@
 /* A settings section (SettingsSection.tsx): the title beside the content from 900px, above it in a narrow window. */
-:where(.text1, .text2) {
-  margin: 0;
-}
-
 .section {
   display: grid;
   gap: 12px;
@@ -17,24 +13,10 @@
   }
 }
 
-.text1 {
-  font-family: var(--font-sans);
-  font-weight: var(--text-h2-weight);
-  font-size: var(--text-h2-size);
-  line-height: var(--text-h2-line);
-  letter-spacing: var(--text-h2-spacing);
-}
-
-.text2 {
-  font-family: var(--font-sans);
-  font-weight: 400;
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-line);
-  letter-spacing: var(--text-caption-spacing);
-  color: var(--ink-muted);
+.description {
   margin-top: 4px;
 }
 
-.box1 {
+.content {
   min-width: 0;
 }

@@ -59,7 +59,8 @@ import { type AppliedSearch, buildQuery, canonicalLabels, cleanOptional, default
 import { Row } from '../../components/Row'
 import { hairline, panelFrame } from '../../ui/lines'
 import { delayedReveal, paneResults } from '../../ui/pane'
-import text from './text.module.css'
+import { GroupLabel, ItemTitle, Meta, StatusText } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 
 type StoredSearch = SavedMergeRequestSearch & { orderBy?: OrderBy; sort?: SortDirection }
 
@@ -392,21 +393,21 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
         <DialogBody>
           <div className={styles.savedSections}>
             <div>
-              <span className={`${text.overline} ${text.muted} ${styles.savedHeading}`}>{t('mrList.saved.saveCurrent')}</span>
+              <GroupLabel className={styles.savedHeading}>{t('mrList.saved.saveCurrent')}</GroupLabel>
               <Row gap={8}>
                 <Field label={t('mrList.saved.nameOptional')}><Input fill onChange={(event) => setSaveLabel(event.target.value)} value={saveLabel} /></Field>
                 <Button onClick={() => { if (saveSearch()) setSavedSearchesOpen(false) }} icon={<SaveRoundedIcon />} type="button" kind="primary">{t('mrList.saved.save')}</Button>
               </Row>
             </div>
             <div>
-              <span className={`${text.overline} ${text.muted} ${styles.savedHeading}`}>{t('mrList.saved.listHeading', { count: savedSearches.length })}</span>
-              {savedSearches.length === 0 ? <p className={`${text.body2} ${text.muted}`}>{t('mrList.saved.empty')}</p> : (
+              <GroupLabel className={styles.savedHeading}>{t('mrList.saved.listHeading', { count: savedSearches.length })}</GroupLabel>
+              {savedSearches.length === 0 ? <StatusText>{t('mrList.saved.empty')}</StatusText> : (
                 <div className={`${panelFrame()} ${styles.savedList}`}>
                   {savedSearches.map((saved, index) => <Fragment key={saved.id}>
                     {index ? <hr className={`${hairline('top')} ${styles.savedDivider}`} /> : null}
                     <div className={styles.saved}>
                       <Row gap={4}>
-                        <Pressable className={styles.savedSearch} onClick={() => { applySavedSearch(saved); setSavedSearchesOpen(false) }}>
+                        <Pressable className={`${textClass('body', { weight: 'medium' })} ${styles.savedSearch}`} onClick={() => { applySavedSearch(saved); setSavedSearchesOpen(false) }}>
                           {saved.label}
                         </Pressable>
                         <IconButton label={t('mrList.saved.deleteAria', { name: saved.label })} onClick={() => deleteSavedSearch(saved.id)} tooltip={t('mrList.saved.delete')}><DeleteOutlineRoundedIcon /></IconButton>
@@ -500,10 +501,10 @@ function MoreRows({ capped, count, error, loading, onLoad, onRetry, rootRef }: {
   return (
     <div className={styles.more} ref={sentinelRef}>
       {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.results.retry')}</Button>} tone="error" className={alertPlace.grow}>{t('mrList.more.error', { error: error.message })}</Alert>
-        : loading ? <span className={`${text.caption} ${text.muted}`} role="status">{t('mrList.more.loading')}</span>
-          : capped ? <span className={`${text.caption} ${text.muted}`}>{t('mrList.more.capped', { count })}</span>
+        : loading ? <StatusText as="span" role="status" size="sm">{t('mrList.more.loading')}</StatusText>
+          : capped ? <StatusText as="span" size="sm">{t('mrList.more.capped', { count })}</StatusText>
             : onLoad ? <Button onClick={onLoad}>{t('mrList.more.load')}</Button>
-              : <span className={`${text.caption} ${text.muted}`}>{t('mrList.more.all')}</span>}
+              : <StatusText as="span" size="sm">{t('mrList.more.all')}</StatusText>}
     </div>
   )
 }
@@ -687,14 +688,14 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
     }
     items = sections.filter(([label, rows]) => rows.length > 0 || label === waitingLabel || label === doneLabel).flatMap(([label, rows]) => [
       <li className={styles.sectionHeading} key={`section:${label}`}>
-        <h2 className={`${text.overline} ${text.muted} ${hairline('bottom')} ${styles.sectionHeadingText}`}>{t('mrList.sections.heading', { count: rows.length, label })}</h2>
+        <GroupLabel as="h2" className={`${hairline('bottom')} ${styles.sectionHeadingText}`}>{t('mrList.sections.heading', { count: rows.length, label })}</GroupLabel>
       </li>,
       ...rows.map(row),
     ])
   }
   return <>
     {loaders}
-    {approvalsError && !grouped ? <div className={`${text.caption} ${text.muted} ${styles.approvalsError}`}>{t('mrList.results.approvalsError', { error: approvalsError.message })}</div> : null}
+    {approvalsError && !grouped ? <StatusText as="div" className={styles.approvalsError} size="sm">{t('mrList.results.approvalsError', { error: approvalsError.message })}</StatusText> : null}
     <ul aria-label={t('mrList.results.aria')} className={styles.rows} onKeyDown={moveListRowFocus} onPointerLeave={() => { hoveredRow.current = undefined; prefetchSoon(undefined) }} onPointerOver={prefetchHovered} role="list">{items}</ul>
   </>
 }
@@ -785,18 +786,18 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
     >
       {/* The time follows the MR's name instead of sitting at the far edge of a wide row. */}
       <Row className={styles.rowHeading} gap={8}>
-        <Tooltip content={`${showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!${mergeRequest.iid}`}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.rowReference}`}>{showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!{mergeRequest.iid}</span></Tooltip>
-        <span aria-hidden className={`${text.caption} ${text.muted}`}>·</span>
+        <Tooltip content={`${showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!${mergeRequest.iid}`}><Meta className={styles.rowReference} truncate>{showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!{mergeRequest.iid}</Meta></Tooltip>
+        <Meta aria-hidden>·</Meta>
         <RelativeTime prefix={byCreation ? t('mrList.row.created') : t('mrList.row.updated')} value={byCreation && createdAt ? createdAt : mergeRequest.updatedAt} />
       </Row>
-      <h6 className={`${text.subtitle1} ${text.clamp2}`}>{listTitle(mergeRequest)}</h6>
+      <ItemTitle as="h6" lines={2}>{listTitle(mergeRequest)}</ItemTitle>
       <Row className={styles.rowMeta}>
         {/* States first, as icons with counts; their names are in the tooltips. */}
         {mergeRequest.draft ? <StateIcon icon={<EditNoteRoundedIcon fontSize="inherit" />} label={t('mrList.row.draft')} /> : null}
         {pipeline ? <PipelineStatus compact status={pipeline.status} /> : null}
         <ApprovalStatus approval={approval} pending={approvalPending} state={mergeRequest.state} />
         {hasUnread ? <Tooltip content={t('mrList.row.unread', { count: unread })}><CountBadge label={t('mrList.row.unreadAria', { count: unread })} icon={<MarkChatUnreadRoundedIcon />} count={unread} /></Tooltip> : null}
-        <span className={`${text.caption} ${text.medium}`}>{mergeRequest.author.name}</span>
+        <Meta tone="inherit" weight="medium">{mergeRequest.author.name}</Meta>
         {labels.slice(0, ROW_LABELS).map((label) => <Tag key={label} label={label} />)}
         {hiddenLabels.length ? <Tooltip content={hiddenLabels.join(', ')}><Tag aria-label={t('mrList.row.moreLabels', { count: hiddenLabels.length, labels: hiddenLabels.join(', ') })} label={`+${hiddenLabels.length}`} /></Tooltip> : null}
       </Row>

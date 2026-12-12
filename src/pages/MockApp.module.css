@@ -101,7 +101,7 @@
 }
 
 .footerText {
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   line-height: 1;
 }
 
@@ -178,7 +178,7 @@
 }
 
 .eyebrow {
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: var(--text-bold-weight);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -192,11 +192,11 @@
 }
 
 .small12 {
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
 .small13 {
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
 }
 
 .bold {
@@ -259,7 +259,7 @@
   display: flex;
   flex-shrink: 0;
   font-family: var(--font-sans);
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   font-weight: var(--text-bold-weight);
   height: 34px; /* grid-exempt: the mock's own avatar */
   justify-content: center;

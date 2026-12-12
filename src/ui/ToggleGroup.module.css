@@ -20,7 +20,7 @@
   cursor: pointer;
   display: inline-flex;
   font-family: var(--font-sans);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: 500;
   justify-content: center;
   line-height: 20px;

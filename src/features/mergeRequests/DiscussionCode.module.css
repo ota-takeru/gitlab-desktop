@@ -8,9 +8,6 @@
 .line {
   color: var(--diff-text);
   display: grid;
-  font-family: var(--font-code);
-  font-size: var(--text-code-size);
-  line-height: 20px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

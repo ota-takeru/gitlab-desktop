@@ -1,10 +1,11 @@
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
+import { Code, ItemTitle, Meta, StatusText } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 import { TextLink } from '../../ui/TextLink'
 import { hairline } from '../../ui/lines'
 import place from '../../ui/place.module.css'
 import styles from './LineHistoryView.module.css'
-import text from './text.module.css'
 import { Field } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -140,10 +141,10 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
   return <div aria-label={t('review.history.label', { path: start.path })} className={styles.view} role="region">
     <Row className={`${hairline('bottom')} ${styles.header}`} gap={8}>
       <div className={styles.heading}>
-        <p className={styles.strong}>{t('review.history.title', { start: String(start.range.start), end: String(start.range.end) })}</p>
-        <span className={`${text.caption} ${fromStart ? text.muted : text.primary} ${text.breakAnywhere}`}>
+        <ItemTitle size="sm">{t('review.history.title', { start: String(start.range.start), end: String(start.range.end) })}</ItemTitle>
+        <Meta tone={fromStart ? 'muted' : 'primary'} wrap="anywhere">
           {fromStart ? t('review.history.base.start', { path: start.path }) : t('review.history.base.commit', { path: base.cursor.path, sha: shortSha(base.cursor.sha) })}
-        </span>
+        </Meta>
       </div>
       <Row as="form" gap={8} onSubmit={(event) => {
         event.preventDefault()
@@ -177,16 +178,16 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
               onKeyDown={(event: React.KeyboardEvent) => moveSelection(event, index)}
               type="button"
             >
-              <p className={`${styles.strong} ${text.truncate}`}>{item.commit.title || t('review.blame.noMessage')}</p>
-              <div className={`${text.caption} ${text.muted} ${text.truncate}`}><span className={text.code}>{shortSha(item.commit.commitId)}</span> · {item.commit.authorName || t('review.blame.unknownAuthor')} · {item.commit.committedAt ? formatAbsoluteTime(item.commit.committedAt) : t('review.blame.unknownTime')}</div>
-              {changedRange ? <div className={`${text.caption} ${text.primary}`}>{t('review.history.rangeAt', { start: String(item.range.start), end: String(item.range.end) })}</div> : null}
+              <ItemTitle size="sm" truncate>{item.commit.title || t('review.blame.noMessage')}</ItemTitle>
+              <Meta as="div" truncate><Code>{shortSha(item.commit.commitId)}</Code> · {item.commit.authorName || t('review.blame.unknownAuthor')} · {item.commit.committedAt ? formatAbsoluteTime(item.commit.committedAt) : t('review.blame.unknownTime')}</Meta>
+              {changedRange ? <Meta as="div" tone="primary">{t('review.history.rangeAt', { start: String(item.range.start), end: String(item.range.end) })}</Meta> : null}
             </button>
           </div>
         })}
         <div className={styles.stepsEnd}>
-          {history.loading ? <span className={`${text.caption} ${text.muted}`} role="status">{t('review.history.loading')}</span> : null}
+          {history.loading ? <StatusText as="span" role="status" size="sm">{t('review.history.loading')}</StatusText> : null}
           {history.error ? <Alert action={<Button kind="neutral" onClick={history.retry}>{t('review.history.retry')}</Button>} tone="warning">{t('review.history.error', { message: history.error })}</Alert> : null}
-          {history.stop ? <span className={`${text.caption} ${text.muted}`} role="status">{t(`review.history.stop.${history.stop}`)}</span> : null}
+          {history.stop ? <StatusText as="span" role="status" size="sm">{t(`review.history.stop.${history.stop}`)}</StatusText> : null}
           {history.stop === 'tooWide' && history.pending ? <Button onClick={() => editRangeFrom(history.pending!, history.steps.length)} kind="secondary" className={place.alignStart}>{t('review.history.narrow', { start: String(history.pending.range.start), end: String(history.pending.range.end) })}</Button> : null}
           {history.canLoadMore && history.steps.length ? <Button onClick={() => {
             // The first step asked for is shown as soon as it arrives.
@@ -216,19 +217,19 @@ function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { o
     void openGitLabUrl(sessionId, url).catch((error: unknown) => setOpenError(error instanceof Error ? error.message : t('review.blame.openError')))
   }
   return <div className={styles.stepDetail}>
-    <p className={`${styles.strong} ${text.breakAnywhere}`}>{step.commit.title || t('review.blame.noMessage')}</p>
-    <span className={`${text.caption} ${text.muted}`}><span className={text.code}>{shortSha(step.commit.commitId)}</span> · {step.commit.authorName || t('review.blame.unknownAuthor')} · {step.commit.committedAt ? formatAbsoluteTime(step.commit.committedAt) : t('review.blame.unknownTime')}</span>
-    <span className={`${text.caption} ${text.muted} ${text.code} ${text.breakAnywhere}`}>{t('review.history.where', { path: step.path, start: String(step.range.start), end: String(step.range.end) })}</span>
+    <ItemTitle size="sm" wrap="anywhere">{step.commit.title || t('review.blame.noMessage')}</ItemTitle>
+    <Meta><Code>{shortSha(step.commit.commitId)}</Code> · {step.commit.authorName || t('review.blame.unknownAuthor')} · {step.commit.committedAt ? formatAbsoluteTime(step.commit.committedAt) : t('review.blame.unknownTime')}</Meta>
+    <Meta mono wrap="anywhere">{t('review.history.where', { path: step.path, start: String(step.range.start), end: String(step.range.end) })}</Meta>
     <Row className={styles.actions} gap={8}>
       {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, step.commit.commitId); if (openInApp) openInApp(url); else open(url) }} kind="secondary">{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
       <Button onClick={onEditRange}>{t('review.history.editRange')}</Button>
     </Row>
     {related.data?.length ? <div className={styles.related}>
-      <span className={`${text.caption} ${text.muted}`}>{t('review.blame.relatedMrs')}</span>
+      <Meta>{t('review.blame.relatedMrs')}</Meta>
       {related.data.map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)}>!{mr.iid} {mr.title}</TextLink>)}
     </div> : null}
     {openError ? <Alert tone="warning">{openError}</Alert> : null}
-    {step.segments.length ? null : <p className={`${text.body2} ${text.muted}`}>{t('review.history.noSegments')}</p>}
+    {step.segments.length ? null : <StatusText>{t('review.history.noSegments')}</StatusText>}
     {step.segments.map((segment, index) => <StepSegment key={index} lines={segment} step={step} />)}
   </div>
 }
@@ -237,7 +238,7 @@ function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { o
 function StepSegment({ lines, step }: { lines: ParsedLine[]; step: HistoryStep }) {
   const t = useT()
   return <figure aria-label={t('review.history.change')} className={segmentClass} role="group">
-    {lines.map((line, index) => <div className={styles.segmentLine} data-followed={isFollowedLine(line, step) ? 'true' : undefined} data-kind={line.kind} key={`${line.oldLine ?? ''}:${line.newLine ?? ''}:${index}`}>
+    {lines.map((line, index) => <div className={segmentLineClass} data-followed={isFollowedLine(line, step) ? 'true' : undefined} data-kind={line.kind} key={`${line.oldLine ?? ''}:${line.newLine ?? ''}:${index}`}>
       <span className={styles.lineNumber}>{line.oldLine ?? ''}</span>
       <span className={styles.lineNumber}>{line.newLine ?? ''}</span>
       <span aria-hidden className={styles.prefix}>{line.prefix}</span>
@@ -247,3 +248,4 @@ function StepSegment({ lines, step }: { lines: ParsedLine[]; step: HistoryStep }
 }
 
 const segmentClass = `${hairline(['top', 'right', 'bottom', 'left'])} ${styles.segment}`
+const segmentLineClass = `${textClass('code', { tone: 'ink' })} ${styles.segmentLine}`

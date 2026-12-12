@@ -122,7 +122,7 @@ Typography's variants become the following 14 roles. The sizes stay those of the
 | `PaneTitle` | h1 | Pane and screen headings | `variant="h1"` |
 | `SectionHeading` | h2, h3 | Section headings | `variant="h2"` or `"h3"`. h3 gets `as="h3"` |
 | `GroupLabel` | overline | Small headings in lists and panels | `variant="overline"` |
-| `ItemTitle` | `size="md"` is 15 px (subtitle1), `size="sm"` is 13 px (body2) | Titles of rows and cards | One of: body2 or body1 with `fontWeight`; body2 with `noWrap`; subtitle1; subtitle2 |
+| `ItemTitle` | `size="md"` is 15 px (subtitle1), `size="lead"` is 14 px (body1), `size="sm"` is 13 px (body2); lead and sm are bold | Titles of rows and cards | One of: body2 or body1 with `fontWeight`; body2 with `noWrap`; subtitle1; subtitle2 |
 | `Body` | body2 | Body text of dialogs and panels | body2 with no color and no weight |
 | `Lead` | body1 | The opening text of a screen | body1 with `textSecondary` |
 | `Hint` | caption, or body2 muted | Explanations under a section or a field | Wrapping text whose parent is a Stack or Box |
@@ -133,6 +133,10 @@ Typography's variants become the following 14 roles. The sizes stay those of the
 | `Code` | code | Code fragments | `variant="code"` |
 | `IconCount` | iconCount | A count over an icon | `variant="iconCount"` |
 | `MockText` | No variant (body1) | Text of the mock screens | In `src/components/mock/` or a `Mock*.tsx` file. Not needed if the mock screens are removed before stage 3 |
+
+They are in `src/ui/Text.tsx`. Every role takes `as` (its element; each role has a default), `tone` (`inherit`, `ink`, `muted`, `disabled`, `primary`, `error`, `warning` or `success`; `Lead`, `Hint`, `Meta`, `StatusText`, `TermLabel` and `GroupLabel` are muted by default), `weight` (`regular`, `medium` or `bold`), `mono` (the code font at the role's size), `truncate`, `lines={2}` and `wrap="anywhere"`, and `className` for placement only. `SectionHeading` takes `level` (2, or 3 for h3), `Hint` and `StatusText` take `size` (`sm` 12 px or `md` 13 px), and `Code` takes `size` (`inherit`, the default, keeps the size of the text around it; `md` is the code size). `textClass(look, options)` in `src/ui/textClass.ts` gives the same classes for an element that cannot be a role, such as a button's own text or a cell of a code view.
+
+The custom properties of the roles' type in `src/ui/tokens.css` are named by role too: `--text-pane-title-…`, `--text-section-heading-…`, `--text-section-subheading-…`, `--text-group-label-…`, `--text-item-title-…`, `--text-lead-…`, `--text-body-…`, `--text-meta-…`, `--text-code-…` and `--text-icon-count-…`. Only `src/ui` reads them.
 
 caption splits the most. A caption becomes one of four roles:
 - `StatusText` when it has a role

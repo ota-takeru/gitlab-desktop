@@ -28,7 +28,7 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import styles from './CommitDetail.module.css'
 import layout from './layout.module.css'
 import { ProjectFetchAlerts } from './ProjectFetchAlerts'
-import text from './text.module.css'
+import { Body, Code, ItemTitle, Meta, StatusText } from '../../ui/Text'
 
 const noComment = () => undefined
 
@@ -112,11 +112,11 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
     <div className={paneResults(false)} ref={scrollRef}>
       <ProjectFetchAlerts error={commit.error} failed={commit.error?.message ?? ''} hasData={Boolean(commit.data)} onRetry={commit.refresh} refreshFailed={t('project.status.refreshFailed', { message: commit.error?.message ?? '' })} />
       <div className={`${hairline('bottom')} ${layout.gutter} ${styles.message}`}>
-        <p className={`${text.body1} ${text.bold} ${text.wrapAnywhere}`}>{commit.data ? commit.data.title || t('review.blame.noMessage') : commit.loading ? t('project.history.loading') : shortSha(sha)}</p>
-        {body ? <p className={`${text.body2} ${text.muted} ${text.wrapAnywhere} ${styles.body}`}>{body}</p> : null}
-        {commit.data ? <span className={`${text.caption} ${text.muted}`}><span className={text.sha}>{shortSha(sha)}</span> · {commit.data.authorName || t('review.blame.unknownAuthor')} · {formatAbsoluteTime(commit.data.committedAt ?? commit.data.createdAt)}</span> : null}
+        <ItemTitle size="lead" wrap="anywhere">{commit.data ? commit.data.title || t('review.blame.noMessage') : commit.loading ? t('project.history.loading') : shortSha(sha)}</ItemTitle>
+        {body ? <Body className={styles.body} tone="muted" wrap="anywhere">{body}</Body> : null}
+        {commit.data ? <Meta><Code className={layout.sha}>{shortSha(sha)}</Code> · {commit.data.authorName || t('review.blame.unknownAuthor')} · {formatAbsoluteTime(commit.data.committedAt ?? commit.data.createdAt)}</Meta> : null}
         {related.data?.length ? <Row className={styles.related} gap={4}>
-          <span className={`${text.caption} ${text.muted}`}>{t('review.blame.relatedMrs')}</span>
+          <Meta>{t('review.blame.relatedMrs')}</Meta>
           {related.data.map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => onOpenMergeRequest?.({ iid: mr.iid, projectId: mr.projectId })}>!{mr.iid} {mr.title}</TextLink>)}
         </Row> : null}
         {openError ? <Alert tone="warning">{t('project.branches.openFailed', { message: openError })}</Alert> : null}
@@ -125,7 +125,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
         {diffs.snapshot?.completeness === 'truncated' ? <Alert tone="warning">{t('review.changes.truncated')}</Alert> : null}
         {diffs.error && !diffs.data ? <Alert tone="error">{t('review.changes.diffError', { message: diffs.error.message })}</Alert> : null}
         {diffs.loading && (!diffs.data || selectionPending) ? <LoadingSkeleton label={t('review.changes.loading')} variant="changes" /> : null}
-        {!diffs.loading && diffs.data && !diffList.length ? <p className={`${text.body2} ${text.muted}`} role="status">{t('project.history.noChanges')}</p> : null}
+        {!diffs.loading && diffs.data && !diffList.length ? <StatusText role="status">{t('project.history.noChanges')}</StatusText> : null}
         {diffList.length && !selectionPending ? <DiffViewer allowComments={false} diffs={diffList} fileContent={file.data?.content} fileLoading={file.loading} fileSource={fileSource} key={sha} revision={sha} showMissingSelection onComment={noComment} onSelectFile={setSelectedFile} onViewChange={setView} selectedFile={selectedFile} selectedPosition={undefined} view={view} /> : null}
         {file.error ? <Alert tone="error">{t('review.changes.fileError', { message: file.error.message })}</Alert> : null}
       </div>
