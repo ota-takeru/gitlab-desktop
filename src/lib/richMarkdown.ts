@@ -257,6 +257,7 @@ export function getEditorMarkdown(editor: Editor): string {
   return editor.getMarkdown().replace(/^\n+/u, '').trimEnd()
 }
 
+// An editor on a detached element, which TipTap still mounts: injectCSS: false keeps its <style> out of the page (CSP).
 let converter: Editor | null = null
 
 /**
@@ -267,7 +268,7 @@ export function canEditAsRichText(body: string): boolean {
   if (!body.trim()) return true
   // GitLab-only syntax, such as an inline diff, would show as plain text.
   if (hasGitLabOnlySyntax(body)) return false
-  converter ??= new Editor({ extensions: createRichMarkdownExtensions() })
+  converter ??= new Editor({ extensions: createRichMarkdownExtensions(), injectCSS: false })
   converter.commands.setContent(body, { contentType: 'markdown', emitUpdate: false })
   // The editor's parser reads some lists and blank lines differently from GitLab, and writes them back as they were.
   return isEquivalentMarkdown(body, getEditorMarkdown(converter)) && editorBlocks(converter.state.doc) === markdownBlocks(body)
@@ -397,7 +398,7 @@ export function richTextBefore(doc: ProseMirrorNode, to: number): string {
 
 /** The text the rich editor would show for `markdown`. */
 export function shownText(markdown: string): string {
-  converter ??= new Editor({ extensions: createRichMarkdownExtensions() })
+  converter ??= new Editor({ extensions: createRichMarkdownExtensions(), injectCSS: false })
   converter.commands.setContent(markdown, { contentType: 'markdown', emitUpdate: false })
   return richTextBefore(converter.state.doc, converter.state.doc.content.size)
 }

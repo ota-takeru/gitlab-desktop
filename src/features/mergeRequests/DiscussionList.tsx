@@ -454,7 +454,7 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
                 every thread starts and the code on their right, kept in view while reading. */}
             {codeContext ? <div className={`${hairline('bottom', { position: false })} ${styles.code}`}>{codeContext}</div> : null}
             <ol className={styles.notes}>
-              {noteRows.map((row) => 'hidden' in row ? (
+              {noteRows.map((row, index) => 'hidden' in row ? (
                 <li className={`${hairline('top', { position: false })} ${styles.fold}`} key={`fold-${row.hidden[0].id}`}>
                   <Button
                     // The first reply shown takes the focus the button had.
@@ -468,6 +468,7 @@ export function DiscussionList({ projectId, iid, headSha, sessionId, currentUser
                 confirm={confirm}
                 currentUserId={currentUserId}
                 disabled={disabled}
+                divided={index > 0}
                 editBufferKey={editing === row.note.id ? noteEditBufferKey?.(row.note) ?? JSON.stringify({ noteEdit: row.note.id }) : null}
                 flash={flash?.noteId === row.note.id}
                 key={row.note.id}
@@ -519,6 +520,8 @@ interface NoteItemProps {
   confirm: ReturnType<typeof useConfirm>
   currentUserId: string
   disabled: boolean
+  /** Drawn with a line above, between it and the row before it in the thread. */
+  divided: boolean
   /** When the body was last edited; null if it never was. */
   editedAt?: string | null
   /** Where the edit's text is kept while this comment is being edited; null otherwise. */
@@ -539,7 +542,7 @@ interface NoteItemProps {
 }
 
 /** One comment. Memoized: a change to another comment (its reactions, its edit) does not render this one again. */
-const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabled, editBufferKey, editedAt, flash, mentionParticipants, note, onDelete, onEdit, onToggleReaction, onUploadAttachment, reactionsDisabled, sessionId, setEditing, suggestionActions, unread }: NoteItemProps) {
+const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabled, divided, editBufferKey, editedAt, flash, mentionParticipants, note, onDelete, onEdit, onToggleReaction, onUploadAttachment, reactionsDisabled, sessionId, setEditing, suggestionActions, unread }: NoteItemProps) {
   const t = useT()
   const own = note.author.id === currentUserId
   const editing = editBufferKey !== null
@@ -563,7 +566,7 @@ const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabl
   }
   return (
     <li
-      className={[styles.note, unread && styles.unreadNote, flash && styles.flash].filter(Boolean).join(' ')}
+      className={[styles.note, divided && hairline('top', { position: false }), unread && styles.unreadNote, flash && styles.flash].filter(Boolean).join(' ')}
       data-flash={flash || undefined}
       data-note-id={note.id}
       ref={itemRef}
