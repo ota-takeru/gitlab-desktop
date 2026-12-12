@@ -4,7 +4,7 @@ import { IconButton } from '../ui/IconButton'
 import { Tooltip } from '../ui/Tooltip'
 import { useState } from 'react'
 
-import { useT } from '../i18n/useT'
+import { useLocale, useT } from '../i18n/useT'
 import { applyOwnReaction, emojiForName, groupReactions, useEmojiCatalog } from '../lib/awardEmoji'
 import type { AwardEmoji } from '../types/gitlab'
 import { EmojiPicker } from './EmojiPicker'
@@ -35,6 +35,7 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
   onToggle: (name: string, add: boolean) => Promise<boolean> | void
 }) {
   const t = useT()
+  const locale = useLocale()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [sending, setSending] = useState<SendingReaction | null>(null)
   // Loaded here too, so reactions others gave with less common emoji display as emoji.
@@ -57,7 +58,7 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
   return <Row className={styles.row1}>
     {groups.map((group) => {
       const emoji = emojiForName(group.name, catalog)
-      const names = group.users.map((user) => user.name).join(t('common.list.separator'))
+      const names = new Intl.ListFormat(locale).format(group.users.map((user) => user.name))
       const isSending = pending?.name === group.name && !pending.accepted
       return <Tooltip describes key={group.name} content={group.mine ? t('common.reactions.clickToRemove', { names }) : t('common.reactions.clickToAdd', { names })}>
         <ToggleChip

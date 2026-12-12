@@ -1,7 +1,6 @@
-import { invoke, isTauri as tauriIsTauri } from '@tauri-apps/api/core'
-
 import { translate } from '../i18n/i18n'
-import { normalizeGitLabError } from './gitlab'
+import { call } from './gitlab'
+import { isTauri } from './runtime'
 import type { GitLabAction } from '../types/gitlab'
 
 export interface PendingOperationLookup {
@@ -21,13 +20,9 @@ export interface PendingOperation {
  * not have a durable receipt and are handled by the mutation registry.
  */
 export async function getPendingOperation(input: PendingOperationLookup): Promise<PendingOperation | null> {
-  if (!tauriIsTauri()) return null
-  try {
-    const value = await invoke<unknown>('get_pending_operation', { ...input })
-    return value === null ? null : parsePendingOperation(value)
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  if (!isTauri()) return null
+  const value = await call<unknown>('get_pending_operation', { ...input })
+  return value === null ? null : parsePendingOperation(value)
 }
 
 /**
@@ -36,12 +31,8 @@ export async function getPendingOperation(input: PendingOperationLookup): Promis
  * lock, so an old UI cannot acknowledge a newer operation.
  */
 export async function acknowledgePendingOperation(input: PendingOperationLookup & { receiptId: string }): Promise<void> {
-  if (!tauriIsTauri()) return
-  try {
-    await invoke<void>('acknowledge_pending_operation', { ...input })
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  if (!isTauri()) return
+  await call<void>('acknowledge_pending_operation', { ...input })
 }
 
 function parsePendingOperation(value: unknown): PendingOperation {

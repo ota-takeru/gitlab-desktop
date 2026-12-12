@@ -1,8 +1,6 @@
-import { invoke } from '@tauri-apps/api/core'
-
 import { translate } from '../i18n/i18n'
 import { GitLabCommandError, type Diff, type GitLabSnapshot, type MergeRequest } from '../types/gitlab'
-import { normalizeGitLabError, queryGitLab } from './gitlab'
+import { call as callGitLab, normalizeGitLabError, queryGitLab } from './gitlab'
 import { isTauri } from './runtime'
 
 /** A project's clone on this computer, linked by the user. */
@@ -51,11 +49,7 @@ export interface LocalChanges {
 
 async function call<T>(command: string, args: Record<string, unknown>): Promise<T> {
   if (!isTauri()) throw new GitLabCommandError({ code: 'UNSUPPORTED', message: translate('common.localRepository.browserUnavailable') })
-  try {
-    return await invoke<T>(command, args)
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  return callGitLab<T>(command, args)
 }
 
 export function getLocalRepository(sessionId: string, projectId: string): Promise<LocalRepository | null> {
