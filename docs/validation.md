@@ -763,5 +763,63 @@ Apart from the table, the rows higher by the rule in runs 4 and 5 were these. Ru
 
 What is still open:
 
-- Layout of going back to the Discussion tab is higher on `03a5d73` in run 4, 1.44 (0/5/5). The step settled sooner, 5,900 ms → 1,708 ms, 0.28 (5/0/5). The click pauses the warm-up for 1 s, but the step takes 1.7 s, so the warm-up can run again in the rest of it. A reader's click leaves the same gap, so the scenario does not close it. In the run with the box removed, this layout fell, 0.38 (5/0/5). So the warm-up is the likely cause, but the box was not counted in the new scenario. Neither the app nor the scenario was changed for this row.
+- Layout of going back to the Discussion tab is higher on `03a5d73` in run 4, 1.44 (0/5/5). [The emoji warm-up, measured and changed](#the-emoji-warm-up-measured-and-changed) below checks it. The step settled sooner, 5,900 ms → 1,708 ms, 0.28 (5/0/5). The click pauses the warm-up for 1 s, but the step takes 1.7 s, so the warm-up can run again in the rest of it. A reader's click leaves the same gap, so the scenario does not close it. In the run with the box removed, this layout fell, 0.38 (5/0/5). So the warm-up is the likely cause, but the box was not counted in the new scenario. Neither the app nor the scenario was changed for this row.
 - Whether the warm-up delays a reader's frames was not measured. One idle callback of the warm-up can run past its deadline by one forced layout, about 19 ms with the CPU slowed 4×.
+
+### The emoji warm-up, measured and changed
+
+Added 2026-12-12. This section answers the first item of "What is still open" above: whether the warm-up raised the layout of going back to the Discussion tab. It also measures the change that followed. The second item, whether the warm-up delays a reader's frames, was not measured for the new warm-up either.
+
+The change: `warmGlyphs` loads each glyph by measuring the emoji with `measureText` on an `OffscreenCanvas`, one emoji per call and as many as fit in each idle callback, on the main thread. Before, it put 4 emoji at a time into a hidden box and read its `offsetHeight`, which laid the page out. A canvas that is not in the page lays nothing on the page out, and `OffscreenCanvas` needs no element at all. The pause after a wheel, scroll, pointer or key event stays: in a one-off check with the CPU slowed 4× on the busy PC, measuring one emoji whose glyph was not yet loaded took a median of 102 ms and 168 ms on a canvas in 2 rounds, about as long as laying it out (116 ms and 130 ms). These include loading the glyph, which the 19 ms above per forced layout did not separate, and the busy PC. So one call can run past an idle callback's deadline.
+
+A canvas loads the same glyphs that layout then uses. In that one-off check (its scripts were not kept) (headless Edge, CPU slowed 4×, a fresh context per case, 2 rounds), 72 emoji were laid out after each preparation. Measuring 72 other emoji first is the control: it shows whether the canvas warms each glyph or only the font as a whole.
+
+| Before the layout | Layout of the 72 emoji |
+| --- | --- |
+| nothing | 24,139 ms, 4,511 ms |
+| the old warm-up of the same 72 | 66 ms, 167 ms |
+| `measureText` of the same 72 | 54 ms, 466 ms |
+| `measureText` of 72 other emoji | 8,647 ms, 6,587 ms |
+
+So the canvas warms glyph by glyph. With 2 rounds this far apart, it does not say whether the canvas warms as well as the box did.
+
+The builds compared:
+
+| Build | What it is |
+| --- | --- |
+| `e869d65` | main before the change, 0.37.0, which includes `03a5d73` above |
+| `022b42b` | `e869d65` with `warmGlyphs` returning at its first line. It was not pushed; the same one-line change remakes it |
+| `18f53f1` | the change |
+| `b0fc5af` | before the migration, run A only, as a reference |
+
+With the CPU slowed 4×, page load timed out on this PC, which other work kept busy. So the two runs, A and B, used `--runs 5 --cpu 1 --high-priority`, with the other options at their defaults. The PC was 18–90% busy (median 78.5%) in run A and 19–89% (median 76.5%) in run B, and the speed check flagged many steps as begun while the page ran over 1.5× slower than usual. Because of the CPU setting and the busy PC, these numbers cannot be compared with runs 4 and 5 above. Ratios are against `e869d65`.
+
+The table gives the `layout` of the steps from scrolling the discussion to going back to the list: the three that rose before the scenario was fixed, the one still higher after it, and `changesAgain` between them.
+
+| Step | Run | `e869d65` | `022b42b` (warm-up off) | `18f53f1` (the change) |
+| --- | --- | --- | --- | --- |
+| `scrollDiscussion` | A | 289 ms | 235 ms, 0.78 (3/2/5) | 200 ms, 0.71 (3/2/5) |
+| `scrollDiscussion` | B | 239 ms | 255 ms, 0.96 (3/2/5) | 262 ms, 0.95 (3/2/5) |
+| `returnChanges` | A | 727 ms | 284 ms, 0.78 (5/0/5) | 470 ms, 0.87 (4/1/5) |
+| `returnChanges` | B | 3,421 ms | 328 ms, 0.08 (4/1/5) | 377 ms, 0.09 (5/0/5) |
+| `returnDiscussion` | A | 831 ms | 163 ms, 0.26 (5/0/5) | 649 ms, 0.96 (3/2/5) |
+| `returnDiscussion` | B | 841 ms | 224 ms, 0.27 (5/0/5) | 209 ms, 0.25 (3/2/5) |
+| `changesAgain` | A | 370 ms | 323 ms, 0.80 (4/1/5) | 294 ms, 0.84 (4/1/5) |
+| `changesAgain` | B | 827 ms | 266 ms, 0.33 (5/0/5) | 284 ms, 0.34 (5/0/5) |
+| `backToList` | A | 629 ms | 235 ms, 0.29 (5/0/5) | 212 ms, 0.34 (5/0/5) |
+| `backToList` | B | 1,130 ms | 217 ms, 0.19 (5/0/5) | 185 ms, 0.21 (5/0/5) |
+
+In run A, `returnDiscussion` took 542 ms of layout on `b0fc5af`, 0.83 (4/1/5).
+
+What can be said:
+
+- On this busy PC, the warm-up caused the higher layout of `returnDiscussion`. With it off, that layout was lower in every pair of both runs, 0.26 and 0.27. In run A it was also below `b0fc5af`.
+- With the change, layout was lower by the rule in 4 of the 10 rows, and lower in the median in 9. In run B, `18f53f1` was close to the build with the warm-up off in every row.
+
+What cannot:
+
+- Whether the change fixes `returnDiscussion`. It split in both runs, (3/2/5). In run A its median, 649 ms, was well above the build with the warm-up off. Performance.md says to measure a split row again with `--runs 10`; that was not done, because the PC stayed busy.
+- That the difference holds on a quiet PC. In the rounds of run A where the PC was 18–21% busy, `returnDiscussion` took 42–57 ms on every build, `e869d65` included. The differences came from the busy rounds, where steps took longer. That the warm-up ran after its 1 s pause in them is likely but was not counted, and the build with the warm-up off also took 951 ms in one round at 76%. For `18f53f1`, it was 50 ms and 60 ms in the rounds at 19% and 45%, and 649–984 ms in the three at 81–87%.
+- How much of the remaining layout comes from fonts. In a separate check, App Sans SC, TC and KR, the Chinese and Korean fonts, loaded within 3 s of opening the Discussion tab in 7 of 8 openings: both of `e869d65`, all 4 of `18f53f1`, and 1 of the 2 of `022b42b`. Their faces in `public/boot.css` give no `unicode-range`, so a character that the faces before them lack makes the browser load them. As this happened with the warm-up off too, it can come from the page as well as from the warm-up. Whether such a load lays the page out again was not measured.
+
+What would settle these: `npm run perf` with the defaults (`--cpu 4`) and `--runs 10`, on a quiet PC, with `e869d65`, `022b42b` and `18f53f1`. If `returnDiscussion` of `18f53f1` is then lower than `e869d65` by the rule, the change fixes the row. If no build differs, the row rises only on a busy PC, and the quiet rounds above point that way. Whether one call of the new warm-up delays a reader's frames needs its own check, such as the long tasks of idle callbacks while the Discussion tab is open.
