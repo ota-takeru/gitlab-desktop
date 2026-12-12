@@ -1,5 +1,5 @@
 import { Field as BaseField } from '@base-ui/react/field'
-import { useEffect, useLayoutEffect, useRef, type ChangeEvent, type ComponentPropsWithRef, type FocusEvent, type MouseEvent, type Ref } from 'react'
+import { useEffect, useRef, type ChangeEvent, type ComponentPropsWithRef, type CSSProperties, type FocusEvent, type MouseEvent } from 'react'
 import { InField } from './Field'
 import fieldStyles from './Field.module.css'
 import { useField } from './fieldParts'
@@ -10,7 +10,7 @@ import styles from './TextArea.module.css'
  * A text area that grows with its text (docs/base-ui-target-api.md, TextArea): Base UI's Field.Control rendering a
  * <textarea>, in the app's field frame inside a Field (src/ui/Field.tsx), whose FieldLabel names it, or bare. Its
  * className goes on the frame inside a Field, and on the Field of its own outside one. Its height follows its text
- * between `minRows` and `maxRows`, as MUI's TextareaAutosize did.
+ * between `minRows` and `maxRows`, as MUI's TextareaAutosize did, by CSS's field-sizing (TextArea.module.css).
  */
 
 type NativeProps = Omit<ComponentPropsWithRef<'textarea'>, 'children' | 'color' | 'defaultValue' | 'onBlur' | 'onChange' | 'onFocus' | 'rows' | 'style' | 'value'>
@@ -33,41 +33,11 @@ export interface TextAreaProps extends NativeProps {
   onFocus?: (event: FocusEvent) => void
 }
 
-/** The text's line height in px (Field.module.css and TextArea.module.css). */
-const line = 20
-
-/** Sets the text area's height to its text, between minRows and maxRows lines, as MUI's TextareaAutosize did. */
-function useAutoHeight(value: string, minRows = 1, maxRows?: number) {
-  const ref = useRef<HTMLTextAreaElement>(null)
-  useLayoutEffect(() => {
-    const area = ref.current
-    if (!area) return
-    const fit = () => {
-      area.style.height = '0px'
-      const content = area.scrollHeight
-      const height = Math.min(Math.max(content, minRows * line), maxRows === undefined ? Infinity : maxRows * line)
-      area.style.height = `${height}px`
-      area.style.overflowY = maxRows !== undefined && content > height ? 'auto' : 'hidden'
-    }
-    fit()
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(fit)
-    observer?.observe(area)
-    return () => observer?.disconnect()
-  }, [value, minRows, maxRows])
-  return ref
-}
-
 const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ')
-
-function setRef<T>(ref: Ref<T> | undefined, value: T | null) {
-  if (typeof ref === 'function') ref(value)
-  else if (ref) ref.current = value
-}
 
 export function TextArea({ value, onValueChange, onChange, minRows, maxRows, appearance = 'field', fill, className, ref, disabled, onBlur, onFocus, ...props }: TextAreaProps) {
   const field = useField()
   const off = Boolean(disabled ?? field?.disabled)
-  const areaRef = useAutoHeight(value, minRows, maxRows)
   const focused = useRef(false)
   // MUI's InputBase called onBlur when a bare text area was disabled while it had the focus; MarkdownEditor relies on it.
   useEffect(() => {
@@ -94,11 +64,10 @@ export function TextArea({ value, onValueChange, onChange, minRows, maxRows, app
         focused.current = true
         onFocus?.(event)
       }}
-      ref={(element: HTMLTextAreaElement | null) => {
-        areaRef.current = element
-        setRef(ref, element)
-      }}
+      ref={ref}
       render={<textarea rows={minRows ?? 1} />}
+      // The rows the height stays between (TextArea.module.css).
+      style={{ '--min-rows': minRows ?? 1, '--max-rows': maxRows ?? 'none' } as CSSProperties}
       value={value}
     />
   )

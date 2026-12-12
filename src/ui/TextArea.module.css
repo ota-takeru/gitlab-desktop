@@ -7,9 +7,22 @@
   padding: 6px 14px;
 }
 
-/* The script sets the height to the text's lines (TextArea.tsx). */
+/*
+ * The height follows the text between --min-rows and --max-rows lines of 20px (TextArea.tsx), and scrolls past them.
+ * contain: inline-size keeps the width from following the text too: it comes from the frame, and a frame that takes
+ * its width from its content gets the 120px a <textarea> of 20 columns had in the body font.
+ */
+.area,
+.bareArea {
+  contain: inline-size;
+  field-sizing: content;
+  max-height: calc(var(--max-rows) * 20px);
+  min-height: calc(var(--min-rows) * 20px);
+}
+
 .frame > .area {
   height: auto;
+  min-inline-size: 120px;
   padding: 0;
   resize: none;
 }
