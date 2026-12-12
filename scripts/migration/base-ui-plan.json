@@ -918,7 +918,7 @@
   },
   "ceilings": {
     "import:@mui/icons-material/": 0,
-    "import:@mui/material": 0,
+    "import:@mui/material": 1,
     "import:@mui/material/Alert": 0,
     "import:@mui/material/Autocomplete": 0,
     "import:@mui/material/Avatar": 0,

@@ -1,0 +1,158 @@
+{
+  "load": {
+    "rendered": 386,
+    "wasted": 141,
+    "mounts": 638,
+    "components": {
+      "TooltipTrigger": 77,
+      "Button": 42,
+      "WatchedActivity": 26,
+      "Row": 18,
+      "Pressable": 13,
+      "Tag": 13
+    }
+  },
+  "openMr": {
+    "rendered": 359,
+    "wasted": 120,
+    "mounts": 259,
+    "components": {
+      "Button": 45,
+      "TooltipTrigger": 36,
+      "Row": 24,
+      "WatchedActivity": 15,
+      "KeepAlive": 13,
+      "Tooltip": 13,
+      "TooltipRoot": 13,
+      "ScreenReadinessGate": 12,
+      "LastContent": 10
+    }
+  },
+  "changes": {
+    "rendered": 751,
+    "wasted": 542,
+    "mounts": 480,
+    "components": {
+      "LineThreads": 300,
+      "Row": 49,
+      "TooltipTrigger": 44,
+      "Button": 39,
+      "Pressable": 33,
+      "ScreenReadinessGate": 30,
+      "KeepAlive": 17,
+      "LastContent": 15,
+      "CommitTimeline": 14,
+      "MarkdownLinkProvider": 14,
+      "ChangesTab": 13,
+      "HeaderBar": 13,
+      "MergeRequestDetail": 13,
+      "Tooltip": 13,
+      "TooltipRoot": 13,
+      "CompositeList": 10,
+      "Toggle": 10
+    }
+  },
+  "scrollDiff": {
+    "rendered": 1,
+    "wasted": 0,
+    "mounts": 633,
+    "components": {}
+  },
+  "discussion": {
+    "rendered": 211,
+    "wasted": 99,
+    "mounts": 484,
+    "components": {
+      "TooltipTrigger": 44,
+      "Button": 12,
+      "ScreenReadinessGate": 10
+    }
+  },
+  "scrollDiscussion": {
+    "rendered": 0,
+    "wasted": 0,
+    "mounts": 0,
+    "components": {}
+  },
+  "returnChanges": {
+    "rendered": 110,
+    "wasted": 62,
+    "mounts": 0,
+    "components": {}
+  },
+  "returnDiscussion": {
+    "rendered": 144,
+    "wasted": 92,
+    "mounts": 7,
+    "components": {
+      "Button": 15
+    }
+  },
+  "changesAgain": {
+    "rendered": 109,
+    "wasted": 62,
+    "mounts": 0,
+    "components": {}
+  },
+  "backToList": {
+    "rendered": 91,
+    "wasted": 52,
+    "mounts": 0,
+    "components": {
+      "Button": 11
+    }
+  },
+  "openOtherMr": {
+    "rendered": 343,
+    "wasted": 147,
+    "mounts": 237,
+    "components": {
+      "Button": 47,
+      "TooltipTrigger": 34,
+      "Row": 18,
+      "ScreenReadinessGate": 17,
+      "KeepAlive": 15,
+      "Tooltip": 14,
+      "TooltipRoot": 14,
+      "LastContent": 12,
+      "MarkdownLinkProvider": 10
+    }
+  },
+  "switchMr": {
+    "rendered": 390,
+    "wasted": 317,
+    "mounts": 0,
+    "components": {
+      "LineThreads": 200,
+      "Button": 20,
+      "Tooltip": 13,
+      "TooltipRoot": 13,
+      "TooltipTrigger": 13,
+      "Row": 12
+    }
+  },
+  "switchOtherMr": {
+    "rendered": 137,
+    "wasted": 74,
+    "mounts": 0,
+    "components": {
+      "Button": 18,
+      "Tooltip": 10,
+      "TooltipRoot": 10,
+      "TooltipTrigger": 10
+    }
+  },
+  "switchMrAgain": {
+    "rendered": 389,
+    "wasted": 320,
+    "mounts": 0,
+    "components": {
+      "LineThreads": 200,
+      "Button": 20,
+      "Tooltip": 13,
+      "TooltipRoot": 13,
+      "TooltipTrigger": 13,
+      "Row": 12
+    }
+  }
+}

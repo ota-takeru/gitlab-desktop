@@ -1,11 +1,14 @@
 import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import babel from '@rolldown/plugin-babel'
+import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 
 /** Matches a package directory in node_modules on any platform. */
 const pkg = (names: string) => new RegExp(`node_modules[\\\\/](?:${names})[\\\\/]`)
 
 export default defineConfig({
-  plugins: [react()],
+  // React Compiler memoizes each component's values and elements, so a parent rendering again does not render
+  // children whose props did not change. Tests run the same compiled components as the app.
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   clearScreen: false,
   server: {
     host: 'localhost',

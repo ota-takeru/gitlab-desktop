@@ -43,7 +43,7 @@ export function EmojiPicker({ anchor, keepFocus = false, label, mine, onClose, o
   const t = useT()
   const { catalog } = useEmojiCatalog()
   useEffect(() => {
-    if (catalog) warmGlyphs(catalog)
+    if (catalog) warmGlyphs(openingEmoji(catalog))
   }, [catalog])
   return <Popover onOpenChange={(open) => { if (!open) onClose() }} open={anchor !== null}>
     <PopoverPopup anchor={anchor} finalFocus={keepFocus ? false : undefined} label={t('common.emoji.dialog', { label })}>
@@ -74,6 +74,9 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
   const searchRef = useRef<HTMLInputElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
   const recent = useMemo(() => [...new Set([...readRecentReactions(), ...REACTION_CHOICES])], [])
+  useEffect(() => {
+    if (catalog) warmGlyphs(tabEmoji(catalog))
+  }, [catalog])
 
   const searching = query.trim() !== ''
   const shown = useMemo(() => {
@@ -159,35 +162,55 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
   </div>
 }
 
+const warmed = new Set<string>()
+const warmQueue: string[] = []
 let warming = false
 
-/**
- * Measures the picker's emoji once, one at a time while the app is idle, the first rows of each tab first.
- * Showing an emoji for the first time loads its glyph (about 1.4 ms each in WebView2 on Windows), which held a
- * tab opened cold for hundreds of milliseconds; laid out once anywhere, the grid lays them out in a few.
- */
-function warmGlyphs(catalog: EmojiCatalog) {
-  if (warming || typeof requestIdleCallback !== 'function' || typeof OffscreenCanvas !== 'function') return
-  warming = true
+/** The emoji the picker shows when it opens: the recent tab. */
+function openingEmoji(catalog: EmojiCatalog): string[] {
+  return [...new Set([...readRecentReactions(), ...REACTION_CHOICES])].flatMap((name) => catalog.choiceByName.get(name)?.emoji ?? [])
+}
+
+/** Every emoji of the category tabs, the first rows of each tab first. */
+function tabEmoji(catalog: EmojiCatalog): string[] {
   const byCategory = EMOJI_CATEGORIES.map((_, category) => catalog.choices.filter((choice) => choice.category === category))
-  const queue = [...byCategory.flatMap((choices) => choices.slice(0, FIRST_CELLS)), ...byCategory.flatMap((choices) => choices.slice(FIRST_CELLS))].map((choice) => choice.emoji)
+  return [...byCategory.flatMap((choices) => choices.slice(0, FIRST_CELLS)), ...byCategory.flatMap((choices) => choices.slice(FIRST_CELLS))].map((choice) => choice.emoji)
+}
+
+/**
+ * Measures emoji once, one at a time while the app is idle. Showing an emoji for the first time loads its glyph
+ * (about 1.4 ms each in WebView2 on Windows), which held a tab opened cold for hundreds of milliseconds; laid out once
+ * anywhere, the grid lays them out in a few. A closed picker asks only for the recent tab: every tab's emoji, over a
+ * thousand, took about 3 s of the main thread after each MR opened (headless Edge, 2026-12-11), as any MR with a
+ * comment box mounts a picker. The tabs are asked for once the picker opens.
+ */
+function warmGlyphs(emoji: readonly string[]) {
+  if (typeof requestIdleCallback !== 'function' || typeof OffscreenCanvas !== 'function') return
+  for (const glyph of emoji) {
+    if (warmed.has(glyph)) continue
+    warmed.add(glyph)
+    warmQueue.push(glyph)
+  }
+  if (warming || !warmQueue.length) return
   // Measuring an emoji on a canvas loads its glyph as laying it out does, but lays nothing on the page out, so a step
   // never does the page's pending layout ahead of the frame.
   const context = new OffscreenCanvas(1, 1).getContext('2d')
   if (!context) return
+  warming = true
   // Loading one glyph can still take a few milliseconds, more on a slow PC, so none is loaded while the reader scrolls or types.
   let lastActivity = 0
   const active = () => { lastActivity = performance.now() }
   const activity = ['scroll', 'wheel', 'pointerdown', 'keydown'] as const
   for (const type of activity) window.addEventListener(type, active, { capture: true, passive: true })
-  let next = 0
+  let fontSet = false
   const step = (deadline: IdleDeadline) => {
     const quietFor = performance.now() - lastActivity
     if (quietFor < WARM_QUIET_MS) { setTimeout(() => requestIdleCallback(step), WARM_QUIET_MS - quietFor); return }
-    if (next === 0) context.font = `20px ${getComputedStyle(document.body).fontFamily}`
-    while (next < queue.length && deadline.timeRemaining() > 4) context.measureText(queue[next++])
-    if (next < queue.length) { requestIdleCallback(step); return }
+    if (!fontSet) { context.font = `20px ${getComputedStyle(document.body).fontFamily}`; fontSet = true }
+    while (warmQueue.length && deadline.timeRemaining() > 4) context.measureText(warmQueue.shift() ?? '')
+    if (warmQueue.length) { requestIdleCallback(step); return }
     for (const type of activity) window.removeEventListener(type, active, { capture: true })
+    warming = false
   }
   requestIdleCallback(step)
 }

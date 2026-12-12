@@ -110,39 +110,52 @@ export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: Me
     if (!sessionId || !instanceUrl) return
     const operation = ++operationRef.current
     const isCurrent = () => operationRef.current === operation && currentSessionRef.current === sessionId
-    try {
-      if (!onInstance(url, instanceUrl)) { await openExternalUrl(url); return }
-      let mergeRequest: MergeRequestUrl | null = null
-      try { mergeRequest = parseMergeRequestUrl(url, instanceUrl) } catch { /* Another GitLab page. */ }
-      if (!mergeRequest) {
-        const page = openPageRef.current ? parseGitLabPageUrl(url, instanceUrl) : null
-        if (page) {
-          const location = await resolveGitLabPage(sessionId, page, isCurrent)
-          if (!isCurrent()) return
-          if (location) { openPageRef.current?.(location); return }
-        }
-        const profile = profileTarget(url, instanceUrl)
-        if (profile) {
-          const user = profile.kind === 'username'
-            ? await queryGitLab({ sessionId, mode: 'network', query: { kind: 'user', username: profile.username } })
-            : await queryGitLab({ sessionId, mode: 'network', query: { kind: 'userById', userId: profile.userId } })
-          if (!isCurrent()) return
-          if (user?.data) { openUserRef.current(user.data); return }
-        }
-        if (isCurrent()) await openGitLabUrl(sessionId, url)
-        return
-      }
-      const project = await queryGitLab({ sessionId, mode: 'network', query: { kind: 'project', path: mergeRequest.path } })
-      if (!isCurrent()) return
-      if (!project?.data.id) throw new Error(translate('common.link.projectNotFound'))
-      const target = mergeRequestTarget(mergeRequest)
-      const ref = { projectId: project.data.id, iid: mergeRequest.iid }
-      if (target) openMergeRequestRef.current(ref, target)
-      else openMergeRequestRef.current(ref)
-    } catch (caught) {
+    await followLink(url, sessionId, instanceUrl, isCurrent, {
+      openMergeRequest: (ref, target) => target ? openMergeRequestRef.current(ref, target) : openMergeRequestRef.current(ref),
+      openPage: () => openPageRef.current,
+      openUser: (user) => openUserRef.current(user),
+    }).catch((caught: unknown) => {
       if (isCurrent()) notify({ message: translate('common.link.openFailed', { message: normalizeGitLabError(caught).message }), severity: 'error' })
-    }
+    })
   }, [instanceUrl, notify, sessionId])
   const openLink = useCallback((url: string) => { void open(url) }, [open])
   return isTauri() && sessionId ? openLink : undefined
+}
+
+/** Where a followed link can open, read when it is about to open. */
+interface LinkTargets {
+  openMergeRequest: (ref: MrRef, target: MergeRequestTarget | null) => void
+  openPage: () => ((location: GitLabPageLocation) => void) | undefined
+  openUser: (user: GitLabUser) => void
+}
+
+/** Opens a link of the connected instance, or another site; throws when its MR's project cannot be read. */
+async function followLink(url: string, sessionId: string, instanceUrl: string, isCurrent: () => boolean, targets: LinkTargets): Promise<void> {
+  if (!onInstance(url, instanceUrl)) { await openExternalUrl(url); return }
+  let mergeRequest: MergeRequestUrl | null = null
+  try { mergeRequest = parseMergeRequestUrl(url, instanceUrl) } catch { /* Another GitLab page. */ }
+  if (!mergeRequest) {
+    const page = targets.openPage() ? parseGitLabPageUrl(url, instanceUrl) : null
+    if (page) {
+      const location = await resolveGitLabPage(sessionId, page, isCurrent)
+      if (!isCurrent()) return
+      if (location) { targets.openPage()?.(location); return }
+    }
+    const profile = profileTarget(url, instanceUrl)
+    if (profile) {
+      const user = profile.kind === 'username'
+        ? await queryGitLab({ sessionId, mode: 'network', query: { kind: 'user', username: profile.username } })
+        : await queryGitLab({ sessionId, mode: 'network', query: { kind: 'userById', userId: profile.userId } })
+      if (!isCurrent()) return
+      if (user?.data) { targets.openUser(user.data); return }
+    }
+    if (isCurrent()) await openGitLabUrl(sessionId, url)
+    return
+  }
+  const project = await queryGitLab({ sessionId, mode: 'network', query: { kind: 'project', path: mergeRequest.path } })
+  if (!isCurrent()) return
+  if (!project?.data.id) throw new Error(translate('common.link.projectNotFound'))
+  const target = mergeRequestTarget(mergeRequest)
+  const ref = { projectId: project.data.id, iid: mergeRequest.iid }
+  targets.openMergeRequest(ref, target)
 }
