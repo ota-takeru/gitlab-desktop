@@ -17,7 +17,7 @@ import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { Pressable } from '../../ui/Pressable'
 import place from '../../ui/place.module.css'
-import { Select, SelectItem } from '../../ui/Select'
+import { Select } from '../../ui/Select'
 import alertPlace from '../../ui/alertPlace.module.css'
 import styles from './MergeRequestList.module.css'
 import { CountBadge } from '../../ui/CountBadge'
@@ -363,14 +363,8 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             {conditionsChanged ? <Button onClick={resetConditions}>{t('mrList.search.clear')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the field. */}
             <Row className={styles.order}>
-              <Select<OrderBy> appearance="pill" label={t('mrList.order.aria')} onValueChange={(orderBy) => applyConditions({ orderBy })} value={draft.orderBy}>
-                <SelectItem value="updated_at">{t('mrList.order.updated')}</SelectItem>
-                <SelectItem value="created_at">{t('mrList.order.created')}</SelectItem>
-              </Select>
-              <Select<SortDirection> appearance="pill" label={t('mrList.order.directionAria')} onValueChange={(sort) => applyConditions({ sort })} value={draft.sort}>
-                <SelectItem value="desc">{t('mrList.order.desc')}</SelectItem>
-                <SelectItem value="asc">{t('mrList.order.asc')}</SelectItem>
-              </Select>
+              <Select<OrderBy> appearance="pill" items={[{ value: 'updated_at', label: t('mrList.order.updated') }, { value: 'created_at', label: t('mrList.order.created') }]} label={t('mrList.order.aria')} onValueChange={(orderBy) => applyConditions({ orderBy })} value={draft.orderBy} />
+              <Select<SortDirection> appearance="pill" items={[{ value: 'desc', label: t('mrList.order.desc') }, { value: 'asc', label: t('mrList.order.asc') }]} label={t('mrList.order.directionAria')} onValueChange={(sort) => applyConditions({ sort })} value={draft.sort} />
             </Row>
           </Row>
           <ConditionEditor

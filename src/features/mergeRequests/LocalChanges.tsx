@@ -2,10 +2,9 @@ import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import place from '../../ui/place.module.css'
-import { Select, SelectItem } from '../../ui/Select'
+import { Select } from '../../ui/Select'
 import styles from './LocalChanges.module.css'
 import { IconButton } from '../../ui/IconButton'
-import { MenuGroupLabel } from '../../ui/MenuGroupLabel'
 import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
 import text from './text.module.css'
@@ -171,14 +170,18 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   // Local commits are offered alone only while the clone is on the MR's branch and has the MR head.
   const scopeKey = scope === 'all' ? 'all' : scope === 'uncommitted' ? 'uncommitted' : scope.commit
   const scopeOffered = !fromSha && (scope !== 'all' || Boolean(data?.containsMrHead && !otherBranch && listedCommits.length))
-  const scopeSelect = scopeOffered ? <Select<string> appearance="pill" className={`${place.noShrink} ${styles.scope}`} label={t('review.local.scope.label')} onValueChange={(next) => { setScope(next === 'all' || next === 'uncommitted' ? next : { commit: next }) }} renderValue={(value) => value === 'all' ? t('review.local.scope.all') : value === 'uncommitted' ? t('review.local.scope.uncommitted') : `${shortSha(value)} ${listedCommits.find((commit) => commit.sha === value)?.title ?? ''}`} value={scopeKey}>
-    <SelectItem value="all">{t('review.local.scope.all')}</SelectItem>
-    <SelectItem value="uncommitted">{t('review.local.scope.uncommitted')}</SelectItem>
-    {listedCommits.length ? <MenuGroupLabel>{t('review.local.scope.commits')}</MenuGroupLabel> : null}
-    {listedCommits.map((commit) => <SelectItem key={commit.sha} value={commit.sha}><span className={`${text.code} ${styles.code} ${styles.sha}`}>{shortSha(commit.sha)}</span>{commit.title}</SelectItem>)}
-    {/* A commit chosen before it left the branch stays named, so the field does not go blank. */}
-    {typeof scope === 'object' && !listedCommits.some((commit) => commit.sha === scope.commit) ? <SelectItem value={scope.commit}><span className={`${text.code} ${styles.code}`}>{shortSha(scope.commit)}</span></SelectItem> : null}
-  </Select> : null
+  // A commit chosen before it left the branch stays named, so the field does not go blank.
+  const staleCommit = typeof scope === 'object' && !listedCommits.some((commit) => commit.sha === scope.commit) ? scope.commit : null
+  const commitOptions = [
+    ...listedCommits.map((commit) => ({ value: commit.sha, label: <><span className={`${text.code} ${styles.code} ${styles.sha}`}>{shortSha(commit.sha)}</span>{commit.title}</>, selectedLabel: `${shortSha(commit.sha)} ${commit.title}` })),
+    ...(staleCommit ? [{ value: staleCommit, label: <span className={`${text.code} ${styles.code}`}>{shortSha(staleCommit)}</span>, selectedLabel: `${shortSha(staleCommit)} ` }] : []),
+  ]
+  const scopeItems = [
+    { value: 'all', label: t('review.local.scope.all') },
+    { value: 'uncommitted', label: t('review.local.scope.uncommitted') },
+    ...(listedCommits.length ? [{ label: t('review.local.scope.commits'), items: commitOptions }] : commitOptions),
+  ]
+  const scopeSelect = scopeOffered ? <Select<string> appearance="pill" className={`${place.noShrink} ${styles.scope}`} items={scopeItems} label={t('review.local.scope.label')} onValueChange={(next) => { setScope(next === 'all' || next === 'uncommitted' ? next : { commit: next }) }} value={scopeKey} /> : null
   // With diffs, this line is the diff's summary line, which stays in view while the files scroll.
   const lead = <>
     {scopeSelect}

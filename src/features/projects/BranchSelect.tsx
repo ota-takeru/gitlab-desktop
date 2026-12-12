@@ -1,7 +1,7 @@
 import { useT } from '../../i18n/useT'
 import type { GitLabBranch } from '../../types/gitlab'
 import place from '../../ui/place.module.css'
-import { Select, SelectItem } from '../../ui/Select'
+import { Select } from '../../ui/Select'
 import styles from './BranchSelect.module.css'
 
 /**
@@ -14,8 +14,5 @@ export function BranchSelect({ branches, onChange, value }: { branches: GitLabBr
   const names = (branches ?? []).map((branch) => branch.name)
   if (value && !names.includes(value)) names.unshift(value)
   const defaultLabel = defaultBranch ? t('project.code.defaultBranchNamed', { branch: defaultBranch }) : t('project.code.defaultBranch')
-  return <Select className={`${place.noShrink} ${styles.branch}`} label={t('project.code.branch')} onValueChange={(next) => onChange(next || undefined)} renderValue={(selected) => selected || defaultLabel} value={value ?? ''}>
-    <SelectItem value="">{defaultLabel}</SelectItem>
-    {names.filter((name) => name !== defaultBranch).map((name) => <SelectItem key={name} mono value={name}>{name}</SelectItem>)}
-  </Select>
+  return <Select className={`${place.noShrink} ${styles.branch}`} label={t('project.code.branch')} items={[{ value: '', label: defaultLabel }, ...names.filter((name) => name !== defaultBranch).map((name) => ({ value: name, label: name, mono: true }))]} onValueChange={(next) => onChange(next || undefined)} value={value ?? ''} />
 }

@@ -22,7 +22,7 @@ import { Tab, Tabs } from '../ui/Tabs'
 import { Combobox } from '../ui/Combobox'
 import { Field, FieldLabel } from '../ui/Field'
 import { Input } from '../ui/Input'
-import { Select, SelectItem } from '../ui/Select'
+import { Select } from '../ui/Select'
 import { text } from './text'
 import surfaces from './surfaces.module.css'
 import styles from './UiCatalogPage.module.css'
@@ -289,10 +289,7 @@ function SearchFieldSamples() {
         value={word}
       />
       <div className={styles.row8}>
-        <Select appearance="pill" label="並び順" onValueChange={setOrder} value={order}>
-          <SelectItem value="updated_at">更新日</SelectItem>
-          <SelectItem value="created_at">作成日</SelectItem>
-        </Select>
+        <Select appearance="pill" items={[{ value: 'updated_at', label: '更新日' }, { value: 'created_at', label: '作成日' }]} label="並び順" onValueChange={setOrder} value={order} />
         <Input placeholder="size small" />
         <Input placeholder="size dense" size="dense" />
       </div>

@@ -19,7 +19,7 @@ import styles from './ClientApp.module.css'
 import text from './mergeRequests/text.module.css'
 import { Tab, Tabs } from '../ui/Tabs'
 import { Field, FieldLabel } from '../ui/Field'
-import { Select, SelectItem } from '../ui/Select'
+import { Select } from '../ui/Select'
 import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
 import { Tooltip } from '../ui/Tooltip'
 import { focusManager, QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
@@ -934,10 +934,11 @@ function SettingsView({ autoInstallAllowed, colorPreference, onColorPreferenceCh
 function LanguageSettings() {
   const t = useT()
   const preference = useLocalePreference()
-  return <Field className={styles.language}><FieldLabel>{t('settings.language.label')}</FieldLabel><Select<LocalePreference> onValueChange={(next) => { void setLocalePreference(next) }} value={preference}>
-    <SelectItem value="system">{t('settings.language.system', { language: localeNames[systemLocale()] })}</SelectItem>
-    {supportedLocales.map((option) => <SelectItem key={option} lang={option} value={option}>{localeNames[option]}</SelectItem>)}
-  </Select></Field>
+  return <Field className={styles.language}><FieldLabel>{t('settings.language.label')}</FieldLabel><Select<LocalePreference>
+    items={[{ value: 'system', label: t('settings.language.system', { language: localeNames[systemLocale()] }) }, ...supportedLocales.map((option) => ({ value: option, label: localeNames[option], lang: option }))]}
+    onValueChange={(next) => { void setLocalePreference(next) }}
+    value={preference}
+  /></Field>
 }
 
 function CacheSettings({ sessionId }: { sessionId: string | null }) {
