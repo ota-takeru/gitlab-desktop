@@ -193,14 +193,16 @@ export function useGitLabQuery<Q extends GitLabQuery>(
     placeholderData: keepPrevious ? keepWithinSession(sessionId) : undefined,
   })
   const hasQuery = Boolean(sessionId && query)
-  const state = readState(loaded, hasQuery)
-  useAuthRequiredNotice(sessionId, state.error)
+  // Taken apart and put together below field by field: `loaded` is a new object on each render, and React
+  // Compiler keeps the returned state only while each field stays the same.
+  const { data, error, loading, previous, refreshing, snapshot, stale } = readState(loaded, hasQuery)
+  useAuthRequiredNotice(sessionId, error)
 
   // A screen waiting to show (see KeepAlive) stays out of sight until this read has checked the saved data.
   const checkKey = useMemo(() => (sessionId && query ? hashKey(gitLabQueryKey(sessionId, query)) : ''), [query, sessionId])
   // Followed only while nothing is shown yet: every read flips its key twice, and a change here renders the
   // screen at once, outside a transition, which a long diff read page by page felt as a stutter on each page.
-  const savedDataMatters = hasQuery && !background && !state.snapshot && !state.error && loaded.isPending
+  const savedDataMatters = hasQuery && !background && !snapshot && !error && loaded.isPending
   const savedDataChecked = useSyncExternalStore(subscribeToSavedDataChecks, () => savedDataMatters && checkedSavedData.has(checkKey))
   const waitingForSavedData = savedDataMatters && !savedDataChecked
   useHoldScreen(waitingForSavedData)
@@ -210,7 +212,7 @@ export function useGitLabQuery<Q extends GitLabQuery>(
     if (hasQuery) void refetch()
   }, [hasQuery, refetch])
 
-  return { ...state, checkingSavedData: waitingForSavedData, refresh }
+  return { checkingSavedData: waitingForSavedData, data, error, loading, previous, refresh, refreshing, snapshot, stale }
 }
 
 /** One read of useGitLabQueries: its query, with the options of useGitLabQuery. */
@@ -240,6 +242,10 @@ export function useGitLabQueries<Q extends GitLabQuery, R>(
   const readsHash = hashKey([sessionId, reads])
   const queries = useMemo(() => sessionId ? reads.map((read) => gitLabReadOptions(queryClient, sessionId, read.query, read, { autoRefresh, gcTime, memoryConstrained })) : [], [autoRefresh, gcTime, memoryConstrained, queryClient, readsHash]) // eslint-disable-line react-hooks/exhaustive-deps
   const hashes = useMemo(() => queries.map((options) => hashKey(options.queryKey)), [queries])
+  // Each read's refresh, by its key rather than its observer's refetch: React Query makes the observer of a
+  // newly added read twice, once for the render and once for the effect, and keeps the combined state only
+  // while it is equal to the last one, which a function of the first observer would never be.
+  const refreshes = useMemo(() => queries.map((options) => () => queryClient.refetchQueries({ exact: true, queryKey: options.queryKey })), [queries, queryClient])
   // As in useGitLabQuery, the saved-data checks are followed only while nothing is shown.
   const nothingShown = queries.every((options) => !queryClient.getQueryData<LoadedQuery<unknown>>(options.queryKey)?.snapshot)
   const checked = useSyncExternalStore(subscribeToSavedDataChecks, () => nothingShown ? hashes.filter((hash) => checkedSavedData.has(hash)).join('\n') : '')
@@ -248,14 +254,14 @@ export function useGitLabQueries<Q extends GitLabQuery, R>(
     const states = results.map((loaded, index): GitLabPageState<GitLabQueryData<Q>> => {
       const { data, error, loading, refreshing, snapshot, stale } = readState(loaded, true)
       const checkingSavedData = nothingShown && !snapshot && !error && loaded.isPending && !found.has(hashes[index])
-      return { checkingSavedData, data, error, loading, refresh: loaded.refetch, refreshing, snapshot, stale }
+      return { checkingSavedData, data, error, loading, refresh: refreshes[index], refreshing, snapshot, stale }
     })
     return {
       authRequired: states.find((state) => state.error?.code === 'AUTH_REQUIRED')?.error,
       combined: combine(states),
       waiting: states.some((state) => state.checkingSavedData),
     }
-  }, [checked, combine, hashes, nothingShown])
+  }, [checked, combine, hashes, nothingShown, refreshes])
   const { authRequired, combined, waiting } = useTransitionQueries(queries, combineReads)
   useAuthRequiredNotice(sessionId, authRequired)
   useHoldScreen(waiting)

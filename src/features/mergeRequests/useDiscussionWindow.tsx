@@ -4,6 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useScreenReadiness } from '../../components/screenReadinessContext'
 import type { Discussion, GitLabCommandError, GitLabSnapshot, ReviewResourceQuery } from '../../types/gitlab'
 import { heldGitLabRead, useGitLabQueries, type GitLabPageState, type GitLabQueryState, type GitLabRead } from '../shared/useGitLabQuery'
+import { useQueryCacheSubscription } from '../shared/useQueryCacheSubscription'
+import { useStoreValue } from '../shared/useStoreInTransition'
 
 /** GitLab returns discussions oldest first, 30 per page; at most this many pages stay loaded. */
 export const MAX_DISCUSSION_PAGES = 10
@@ -82,18 +84,15 @@ function searchLastPage(held: HeldPages, firstViewFixed: boolean): { last: numbe
  * older pages on request.
  */
 export function useDiscussionWindow(sessionId: string | null, projectId: string, iid: string, active: boolean): DiscussionWindow {
-  // Not compiled by React Compiler: the window is worked out from the pages held in the query cache, read
-  // during the render; the compiler would keep it while its own inputs stay the same.
-  'use no memo'
   const queryClient = useQueryClient()
   const [fixedLow, setFixedLow] = useState<number | null>(null)
   // The window is worked out from the MR's discussions pages held in the cache, those no longer
   // read included (the pages tried while searching for the last one); it changes as they do.
-  const version = heldPagesVersion(queryClient, sessionId, projectId, iid)
-  const state = useMemo(() => {
-    void version
-    return discussionWindowOf(heldDiscussionPages(queryClient, sessionId, projectId, iid), fixedLow)
-  }, [fixedLow, iid, projectId, queryClient, sessionId, version])
+  const state = useStoreValue(
+    useQueryCacheSubscription(),
+    () => heldPagesVersion(queryClient, sessionId, projectId, iid),
+    () => discussionWindowOf(heldDiscussionPages(queryClient, sessionId, projectId, iid), fixedLow),
+  )
 
   // Older pages refresh less often than the newest one, and at once after a write that touches them.
   const reads = useMemo<GitLabRead<DiscussionsQuery>[]>(() => active

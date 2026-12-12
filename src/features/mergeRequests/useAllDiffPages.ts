@@ -1,4 +1,5 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useCallback, useMemo } from 'react'
 
 import type { CommitDiffQuery, Diff, DiffsQuery, GitLabSnapshot, VersionCompareQuery } from '../../types/gitlab'
 import { gitLabQueryKey, useGitLabQueries, type GitLabPageState, type GitLabRead, type GitLabQueryState } from '../shared/useGitLabQuery'
@@ -33,8 +34,18 @@ function diffPageReads<Q extends DiffPageQuery>(queryClient: QueryClient, sessio
   return reads
 }
 
-/** The pages read in turn, shown as one list; `pages` starts at page 1. */
-function combineDiffPages(pages: GitLabPageState<Diff[]>[]): GitLabQueryState<Diff[]> {
+/** The pages as one list, without its refresh. */
+type CombinedDiffPages = Omit<GitLabQueryState<Diff[]>, 'refresh'> & {
+  /** Each page's own refresh: functions of the pages' observers, so a combination of the same pages is equal to the last one. */
+  refreshes: Array<() => Promise<unknown>>
+}
+
+/**
+ * The pages read in turn, shown as one list; `pages` starts at page 1. It makes no function of its
+ * own: React Query keeps the last combination only while the new one is equal to it, and a function
+ * made here would differ every time, so each change of the reads would render the screen once more.
+ */
+function combineDiffPages(pages: GitLabPageState<Diff[]>[]): CombinedDiffPages {
   const read: Array<GitLabPageState<Diff[]> & { snapshot: GitLabSnapshot<Diff[]> }> = []
   for (const page of pages) {
     if (!page.snapshot) break
@@ -52,7 +63,7 @@ function combineDiffPages(pages: GitLabPageState<Diff[]>[]): GitLabQueryState<Di
     error: pages.find((page) => page.error)?.error ?? null,
     loading: !done && !failed,
     previous: false,
-    refresh: () => { pages.forEach((page) => { void page.refresh() }) },
+    refreshes: pages.map((page) => page.refresh),
     refreshing: done && pages.some((page) => page.refreshing),
     snapshot: last && all ? { ...last, completeness: truncated ? 'truncated' : 'complete', data: all, nextPage: null } : null,
     stale: pages.some((page) => page.stale),
@@ -71,5 +82,18 @@ export function useAllDiffPages<Q extends DiffPageQuery>(sessionId: string | nul
   'use no memo'
   // Each page read renders this again, and the page after it then joins the reads.
   const reads = diffPageReads(useQueryClient(), sessionId, query)
-  return useGitLabQueries<DiffPageQuery, GitLabQueryState<Diff[]>>(sessionId, reads, combineDiffPages)
+  const pages = useGitLabQueries<DiffPageQuery, CombinedDiffPages>(sessionId, reads, combineDiffPages)
+  const { refreshes } = pages
+  const refresh = useCallback(() => { refreshes.forEach((refreshPage) => { void refreshPage() }) }, [refreshes])
+  return useMemo(() => ({
+    checkingSavedData: pages.checkingSavedData,
+    data: pages.data,
+    error: pages.error,
+    loading: pages.loading,
+    previous: pages.previous,
+    refresh,
+    refreshing: pages.refreshing,
+    snapshot: pages.snapshot,
+    stale: pages.stale,
+  }), [pages, refresh])
 }
