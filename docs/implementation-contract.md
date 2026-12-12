@@ -17,7 +17,8 @@ Working contract for the implementation. Credentials never return over IPC. The 
 - `open_token_creation_page({instanceUrl})` -> void; validates the instance like connect and opens only its personal access token page
 - `get_local_draft({sessionId,key})` -> {body,updatedAt}|null; `set_local_draft({sessionId,key,body})` -> void; `clear_local_drafts({sessionId})` -> void
 - `get_pending_operation({sessionId,projectId,iid})` -> {id,action,startedAt}|null; `acknowledge_pending_operation({sessionId,projectId,iid,receiptId})` -> void
-- `set_window_close_guard({unsafeToClose})` -> void; `close_app_window()` -> void. Listen to `app-close-blocked` before activating the guard; always flush pending local saves before explicit close.
+- `upload_gitlab_attachment` takes the file as the raw request body, at most 10 MiB, and `sessionId`, `requestId`, `projectId`, `iid` and `fileName` form-encoded in the `x-upload-fields` header -> Markdown string
+- Closing the window is guarded in the frontend with `onCloseRequested`, which flushes pending local saves before it destroys the window. No command is involved.
 
 All objects camelCase. IDs are decimal strings. Discussion IDs are opaque hex strings.
 

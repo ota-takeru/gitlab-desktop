@@ -1,5 +1,4 @@
 {
-  "app.closeFailed": "Couldn't quit the app.",
   "app.folderPickerFailed": "Couldn't open the folder picker.",
   "attachment.invalidData": "The attachment data is not valid.",
   "attachment.invalidName": "The attachment's file name is not valid.",

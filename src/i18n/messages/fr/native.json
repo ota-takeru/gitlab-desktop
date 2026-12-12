@@ -1,5 +1,4 @@
 {
-  "app.closeFailed": "Impossible de quitter l’application.",
   "app.folderPickerFailed": "Impossible d’ouvrir le sélecteur de dossier.",
   "attachment.invalidData": "Les données de la pièce jointe ne sont pas valides.",
   "attachment.invalidName": "Le nom de fichier de la pièce jointe n’est pas valide.",

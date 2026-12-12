@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  invoke: vi.fn(),
+  sendNotification: vi.fn(),
   isPermissionGranted: vi.fn(),
   requestPermission: vi.fn(),
   isTauri: vi.fn(),
 }))
 
-vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }))
 vi.mock('@tauri-apps/plugin-notification', () => ({
   isPermissionGranted: mocks.isPermissionGranted,
   requestPermission: mocks.requestPermission,
+  sendNotification: mocks.sendNotification,
 }))
 vi.mock('./runtime', () => ({ isTauri: mocks.isTauri }))
 
@@ -18,7 +18,7 @@ import { enableDesktopNotifications, notifyWorkspace } from './notifications'
 
 describe('desktop workspace notifications', () => {
   beforeEach(() => {
-    mocks.invoke.mockReset().mockResolvedValue(undefined)
+    mocks.sendNotification.mockReset()
     mocks.isPermissionGranted.mockReset()
     mocks.requestPermission.mockReset()
     mocks.isTauri.mockReset().mockReturnValue(true)
@@ -31,9 +31,7 @@ describe('desktop workspace notifications', () => {
 
     expect(mocks.isPermissionGranted).toHaveBeenCalledTimes(1)
     expect(mocks.requestPermission).not.toHaveBeenCalled()
-    expect(mocks.invoke).toHaveBeenCalledWith('plugin:notification|notify', {
-      options: { title: 'GitLab Desktop', body: '新しいコメントがあります。' },
-    })
+    expect(mocks.sendNotification).toHaveBeenCalledWith({ title: 'GitLab Desktop', body: '新しいコメントがあります。' })
   })
 
   it('keeps the page a click on the notification opens', async () => {
@@ -41,9 +39,7 @@ describe('desktop workspace notifications', () => {
 
     await notifyWorkspace('新しいコメントがあります。', 'https://gitlab.example/team/app/-/merge_requests/3#note_12')
 
-    expect(mocks.invoke).toHaveBeenCalledWith('plugin:notification|notify', {
-      options: { title: 'GitLab Desktop', body: '新しいコメントがあります。', extra: { url: 'https://gitlab.example/team/app/-/merge_requests/3#note_12' } },
-    })
+    expect(mocks.sendNotification).toHaveBeenCalledWith({ title: 'GitLab Desktop', body: '新しいコメントがあります。', extra: { url: 'https://gitlab.example/team/app/-/merge_requests/3#note_12' } })
   })
 
   it('refuses notification emission when permission is denied', async () => {
@@ -52,7 +48,7 @@ describe('desktop workspace notifications', () => {
     await notifyWorkspace('新しいTo-Doがあります。')
 
     expect(mocks.requestPermission).not.toHaveBeenCalled()
-    expect(mocks.invoke).not.toHaveBeenCalled()
+    expect(mocks.sendNotification).not.toHaveBeenCalled()
   })
 
   it('requests OS permission only from the explicit enable action and guards browser runtime', async () => {
@@ -67,6 +63,6 @@ describe('desktop workspace notifications', () => {
     await expect(enableDesktopNotifications()).resolves.toBe(false)
     expect(mocks.isPermissionGranted).toHaveBeenCalledTimes(1)
     expect(mocks.requestPermission).toHaveBeenCalledTimes(1)
-    expect(mocks.invoke).not.toHaveBeenCalled()
+    expect(mocks.sendNotification).not.toHaveBeenCalled()
   })
 })

@@ -37,6 +37,7 @@ vi.mock('./connections/ConnectionProvider', () => ({
 vi.mock('./connections/connectionContext', async (importOriginal) => ({ ...await importOriginal<object>(), useConnection: () => connection }))
 vi.mock('./shared/useGitLabQuery', () => ({ prefetchGitLabQuery: vi.fn(), useGitLabQuery: gitlabQueryMock }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock, isTauri: () => true }))
+vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ destroy: async () => undefined, onCloseRequested: async () => () => undefined }) }))
 vi.mock('../lib/localRepository', async () => ({ ...await vi.importActual<typeof import('../lib/localRepository')>('../lib/localRepository'), getLocalScanFolders: async () => [] }))
 
 /** Back reaches the page after the click, outside act, and the screens follow it in a transition. */

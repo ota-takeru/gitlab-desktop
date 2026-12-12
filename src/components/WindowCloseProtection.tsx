@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { useT } from '../i18n/useT'
 import { isTauri } from '../lib/runtime'
-import { ensureBeforeUnloadProtection, initializeWindowCloseProtection, queueWindowCloseGuard, setCloseDialogs, setLatestWindowUnsafe } from '../lib/windowSafety'
+import { ensureBeforeUnloadProtection, initializeWindowCloseProtection, setCloseDialogs, setLatestWindowUnsafe } from '../lib/windowSafety'
 import { useRetainedComposerUnsafe } from '../features/mergeRequests/useComposerBuffer'
 import { useAutoUpdateAllowed, useAutoUpdateSafety, useUnsafeSources } from '../features/shared/autoUpdateSafetyContext'
 import { useChoose, useConfirm, useNotify } from './feedbackContext'
@@ -15,7 +15,7 @@ import styles from './WindowCloseProtection.module.css'
 type ProtectionStatus = 'starting' | 'ready' | 'failed'
 
 /**
- * Keeps the native close interception synchronized with unsaved work.
+ * Keeps the close confirmation synchronized with unsaved work.
  *
  * The native event listener is deliberately owned by windowSafety.ts and is
  * never removed when this component's subtree is unmounted. That keeps close
@@ -46,7 +46,7 @@ export function WindowCloseProtection() {
   const [status, setStatus] = useState<ProtectionStatus>('starting')
   const [retry, setRetry] = useState(0)
 
-  // Keep the event callback current before effects and IPC writes run.
+  // Keep the close handler current before effects run.
   setLatestWindowUnsafe(unsafe, sources)
 
   useEffect(() => {
@@ -62,17 +62,6 @@ export function WindowCloseProtection() {
       mounted = false
     }
   }, [retry])
-
-  useEffect(() => {
-    if (status !== 'ready' || !isTauri()) return
-    let mounted = true
-    void queueWindowCloseGuard(unsafe).catch(() => {
-      if (mounted) setStatus('failed')
-    })
-    return () => {
-      mounted = false
-    }
-  }, [status, unsafe])
 
   if (status !== 'failed' || !isTauri()) return null
   return <Alert live="polite" tone="warning">

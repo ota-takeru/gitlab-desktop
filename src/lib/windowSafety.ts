@@ -1,12 +1,9 @@
-import { invoke, isTauri as tauriIsTauri } from '@tauri-apps/api/core'
-import { listen } from '@tauri-apps/api/event'
+import { isTauri as tauriIsTauri } from '@tauri-apps/api/core'
+import { getCurrentWindow, type CloseRequestedEvent } from '@tauri-apps/api/window'
 
 import { translate } from '../i18n/i18n'
 import { composerTargetName, discardComposerBuffers, flushComposerBuffers, listUnsafeComposerTargets } from '../features/mergeRequests/useComposerBuffer'
 
-const CLOSE_EVENT = 'app-close-blocked'
-const GUARD_COMMAND = 'set_window_close_guard'
-const CLOSE_COMMAND = 'close_app_window'
 /** The close confirmation names at most this many places with unsent input. */
 const MAX_LISTED_TARGETS = 10
 
@@ -14,8 +11,6 @@ let latestUnsafe = false
 /** The keys of what holds the window open (see AutoUpdateSafety), to name each place in the confirmation. */
 let latestSources: readonly string[] = []
 let listenerPromise: Promise<void> | null = null
-let initializationPromise: Promise<void> | null = null
-let guardWriteTail: Promise<void> = Promise.resolve()
 let closeRequest: Promise<void> | null = null
 let beforeUnloadRegistered = false
 
@@ -90,51 +85,36 @@ function handleBeforeUnload(event: BeforeUnloadEvent): void {
   event.returnValue = ''
 }
 
-export function queueWindowCloseGuard(unsafe: boolean): Promise<void> {
-  latestUnsafe = unsafe
-  const next = guardWriteTail.then(() => invoke<void>(GUARD_COMMAND, { unsafeToClose: unsafe }))
-  guardWriteTail = next.catch(() => undefined)
-  return next
-}
-
-async function registerCloseListener(): Promise<void> {
-  await listen<boolean>(CLOSE_EVENT, (event) => {
-    requestClose(Boolean(event.payload) || latestUnsafe)
+/**
+ * Asks before the window closes while something is unsent, and saves the input first.
+ *
+ * Only the window's close needs this, and Tauri's `onCloseRequested` covers it with no guard in Rust:
+ * the app has one window and no tray, so closing the window is quitting the app. An update restarts
+ * through Rust's `app.restart()`, which raises no close request; UpdatePanel saves the input itself before it.
+ */
+function handleCloseRequested(event: CloseRequestedEvent): void {
+  // The flow below destroys the window itself, so a failed destroy can be told to the user;
+  // the one `onCloseRequested` runs after the handler fails unseen.
+  event.preventDefault()
+  if (closeRequest) return
+  closeRequest = processCloseRequest(latestUnsafe).finally(() => {
+    closeRequest = null
   })
+  // Keep failures contained so an unexpected runtime error never becomes an unhandled rejection.
+  void closeRequest.catch(() => undefined)
 }
 
-function ensureCloseListener(): Promise<void> {
-  if (listenerPromise) return listenerPromise
-  const next = registerCloseListener().catch((error: unknown) => {
-    listenerPromise = null
-    throw error
-  })
-  listenerPromise = next
-  return next
-}
-
-/** Register the event first, then enable native interception with the current state. */
+/** Registers the close listener once for the module's lifetime; a failed registration can be retried. */
 export function initializeWindowCloseProtection(): Promise<void> {
   ensureBeforeUnloadProtection()
   if (!tauriIsTauri()) return Promise.resolve()
-  if (initializationPromise) return initializationPromise
-
-  const next = ensureCloseListener().then(() => queueWindowCloseGuard(latestUnsafe))
-  initializationPromise = next.finally(() => {
-    initializationPromise = null
+  if (listenerPromise) return listenerPromise
+  // Inside a promise, so a window the runtime cannot name also ends as a failed registration.
+  listenerPromise = Promise.resolve().then(() => getCurrentWindow().onCloseRequested(handleCloseRequested)).then(() => undefined, (error: unknown) => {
+    listenerPromise = null
+    throw error
   })
-  return initializationPromise
-}
-
-export function requestClose(unsafeFromNative = false): void {
-  if (closeRequest) return
-  const next = processCloseRequest(unsafeFromNative || latestUnsafe)
-  closeRequest = next.finally(() => {
-    closeRequest = null
-  })
-  // The listener cannot await a Tauri event callback. Keep failures contained
-  // so an unexpected runtime error never becomes an unhandled rejection.
-  void closeRequest.catch(() => undefined)
+  return listenerPromise
 }
 
 async function processCloseRequest(unsafe: boolean): Promise<void> {
@@ -169,7 +149,7 @@ async function processCloseRequest(unsafe: boolean): Promise<void> {
 
 async function closeWindow(): Promise<void> {
   try {
-    await invoke<void>(CLOSE_COMMAND)
+    await getCurrentWindow().destroy()
   } catch {
     closeDialogs.notify(translate('common.closeProtection.closeFailed'))
   }
