@@ -24,7 +24,7 @@ export function Samples() {
     <div>
       <div className={shared.row}>
         <span className={shared.label}>Tooltip</span>
-        <Tooltip content="Enter で検索"><Button>名前を示す</Button></Tooltip>
+        <Tooltip content="Enter で検索"><Button>見た目だけ</Button></Tooltip>
         <Tooltip content="下書きのまま保存します" describes side="right"><Button>説明する</Button></Tooltip>
       </div>
       <div className={shared.row}>
