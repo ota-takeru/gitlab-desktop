@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { GitLabGroup, GitLabSession, GitLabUser, MergeRequest, MergeRequestsQuery, Project } from '../../types/gitlab'
 import { MergeRequestList } from './MergeRequestList'
@@ -94,6 +94,14 @@ function addCondition(name: string) {
   fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name }))
 }
 
+/**
+ * Runs, under fake timers, the pause a candidate picker waits after typing before it searches (350 ms).
+ * Waited for in real time, it leaves only the rest of waitFor's second to render the candidates, which a busy machine runs out of.
+ */
+function passSearchPause() {
+  act(() => { vi.advanceTimersByTime(350) })
+}
+
 function conditionTags(): string[] {
   return Array.from(screen.getByLabelText('適用中の条件').children, (tag) => tag.textContent ?? '')
 }
@@ -105,6 +113,7 @@ describe('MergeRequestList search filters', () => {
     openGitLabUrlMock.mockReset().mockResolvedValue(undefined)
     queryMock.mockReturnValue(emptyResult)
   })
+  afterEach(() => { vi.useRealTimers() })
 
   it('keeps the conditions menu as wide as the search field, within the window', async () => {
     const observers: Array<{ callback: (entries: Array<{ target: Element }>) => void; observed: Element[] }> = []
@@ -326,7 +335,8 @@ describe('MergeRequestList search filters', () => {
     }))
   })
 
-  it('chooses a group from candidates, stores its ID, shows its path, and clears the project scope', async () => {
+  it('chooses a group from candidates, stores its ID, shows its path, and clears the project scope', () => {
+    vi.useFakeTimers()
     const onSearchStateChange = vi.fn()
     queryMock.mockImplementation((_sessionId: string, query: { kind?: string } | null) => query?.kind === 'groups' ? { ...emptyResult, data: [groupCandidate] } : emptyResult)
     render(<MergeRequestList initialParams={{ projectId: '77', state: 'opened' }} onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
@@ -334,9 +344,10 @@ describe('MergeRequestList search filters', () => {
     addCondition('グループ')
     const picker = screen.getByRole('combobox', { name: 'MRのグループ' })
     fireEvent.change(picker, { target: { value: 'pl' } })
-    await waitFor(() => expect(queryMock).toHaveBeenCalledWith('session-1', { kind: 'groups', page: 1, search: 'pl' }))
+    passSearchPause()
+    expect(queryMock).toHaveBeenCalledWith('session-1', { kind: 'groups', page: 1, search: 'pl' })
     // Choosing the group applies it at once.
-    fireEvent.click(await screen.findByRole('option', { name: /team\/platform/u }))
+    fireEvent.click(screen.getByRole('option', { name: /team\/platform/u }))
 
     expect(latestHookMrsQuery()).toMatchObject({ groupId: '12', state: 'opened' })
     expect(latestHookMrsQuery()).not.toHaveProperty('projectId')
@@ -380,12 +391,14 @@ describe('MergeRequestList search filters', () => {
     expect(onSearchStateChange).toHaveBeenLastCalledWith(expect.objectContaining({ groupId: 'team/platform', labels: 'bug,ready', sourceBranch: 'feature/cache', targetBranch: 'main' }))
   })
 
-  it('saves group, label, and branch filters with the current search', async () => {
+  it('saves group, label, and branch filters with the current search', () => {
+    vi.useFakeTimers()
     queryMock.mockImplementation((_sessionId: string, query: { kind?: string } | null) => query?.kind === 'groups' ? { ...emptyResult, data: [groupCandidate] } : emptyResult)
     render(<MergeRequestList onOpenMergeRequest={vi.fn()} />)
     addCondition('グループ')
     fireEvent.change(screen.getByRole('combobox', { name: 'MRのグループ' }), { target: { value: 'plat' } })
-    fireEvent.click(await screen.findByRole('option', { name: /team\/platform/u }))
+    passSearchPause()
+    fireEvent.click(screen.getByRole('option', { name: /team\/platform/u }))
     for (const [name, value] of [['ラベル', 'bug, ready'], ['ソースブランチ', 'feature/cache'], ['ターゲットブランチ', 'main']]) {
       addCondition(name)
       fireEvent.change(screen.getByRole('textbox', { name: `MRの${name}` }), { target: { value } })
@@ -507,7 +520,8 @@ describe('MergeRequestList search filters', () => {
     expect(onSearchStateChange.mock.lastCall?.[0]).not.toHaveProperty('search')
   })
 
-  it('adds a reviewer only once a person is chosen, and names the person in the tag', async () => {
+  it('adds a reviewer only once a person is chosen, and names the person in the tag', () => {
+    vi.useFakeTimers()
     queryMock.mockImplementation((_sessionId: string, query: { kind?: string } | null) => query?.kind === 'users'
       ? { ...emptyResult, data: [{ id: '17', name: 'Alice Example', username: 'alice' }] }
       : emptyResult)
@@ -519,7 +533,7 @@ describe('MergeRequestList search filters', () => {
     expect(latestHookMrsQuery()).not.toHaveProperty('reviewerId')
 
     fireEvent.change(picker, { target: { value: 'Al' } })
-    await waitFor(() => expect(screen.getByRole('option', { name: /Alice Example/u })).toBeInTheDocument())
+    passSearchPause()
     fireEvent.click(screen.getByRole('option', { name: /Alice Example/u }))
     expect(latestHookMrsQuery()).toMatchObject({ reviewerId: '17' })
     expect(conditionTags()).toEqual(['レビュアー: Alice Example'])
@@ -608,7 +622,8 @@ describe('MergeRequestList search filters', () => {
     expect(latestHookMrsQuery()).toBeNull()
   })
 
-  it('applies a project chosen from candidates and names it in the tag', async () => {
+  it('applies a project chosen from candidates and names it in the tag', () => {
+    vi.useFakeTimers()
     const onSearchStateChange = vi.fn()
     const seen: unknown[] = []
     queryMock.mockImplementation((_sessionId: string, query: unknown) => {
@@ -618,7 +633,7 @@ describe('MergeRequestList search filters', () => {
     render(<MergeRequestList onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
     addCondition('プロジェクト')
     fireEvent.change(screen.getByRole('combobox', { name: 'MRのプロジェクト' }), { target: { value: 'Desk' } })
-    await waitFor(() => expect(screen.getByRole('option', { name: /Desktop/ })).toBeInTheDocument())
+    passSearchPause()
     fireEvent.click(screen.getByRole('option', { name: /Desktop/ }))
     expect(onSearchStateChange).toHaveBeenCalledWith(expect.objectContaining({ projectId: '77' }))
     expect(latestMrsQuery(seen)).toMatchObject({ projectId: '77' })
