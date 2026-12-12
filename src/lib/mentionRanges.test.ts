@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { findMentionRanges, mentionsUser } from './mentionRanges'
+import { findMentionRanges, findTextMentionRanges, mentionsUser } from './mentionRanges'
 
 const usernames = (markdown: string) => findMentionRanges(markdown).map((range) => range.username)
 
@@ -44,5 +44,16 @@ describe('mentionsUser', () => {
     expect(mentionsUser('mail me at a@reviewer.example', 'reviewer')).toBe(false)
     expect(mentionsUser('@group/reviewer please check', 'reviewer')).toBe(false)
     expect(mentionsUser('run `notify @reviewer`', 'reviewer')).toBe(false)
+  })
+})
+
+describe('findTextMentionRanges', () => {
+  it('reads plain text as it is, without Markdown syntax', () => {
+    // As Markdown these would be an indented code block and a link; as a rich editor's text they are words.
+    expect(findTextMentionRanges('    @ota [@sato](x)')).toEqual([
+      { end: 8, start: 4, username: 'ota' },
+      { end: 15, start: 10, username: 'sato' },
+    ])
+    expect(findMentionRanges('    @ota [@sato](x)')).toEqual([])
   })
 })

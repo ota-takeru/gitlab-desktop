@@ -25,10 +25,22 @@ function isUsername(path: string): boolean {
   return !path.includes('/') && path.toLowerCase() !== 'all'
 }
 
+/** The user mentions in plain text that is not Markdown, such as a rich editor's text with its code blanked out. */
+export function findTextMentionRanges(text: string): MentionRange[] {
+  const ranges: MentionRange[] = []
+  for (const match of text.matchAll(new RegExp(MENTION_PATTERN, 'gu'))) {
+    if (isUsername(match[1])) ranges.push({ end: match.index + match[0].length, start: match.index, username: match[1] })
+  }
+  return ranges
+}
+
+// The composer asks for the same body several times a render (reviewer hint, underlines, lookups); it is parsed once.
+let last: { markdown: string; ranges: MentionRange[] } | null = null
+
 /** The user mentions in Markdown, with their offsets in it: GitLab's mentions in its text, leaving out code and links. */
 export function findMentionRanges(markdown: string): MentionRange[] {
+  if (last?.markdown === markdown) return last.ranges
   const ranges: MentionRange[] = []
-  const mention = new RegExp(MENTION_PATTERN, 'gu')
   const visit = (node: Nodes) => {
     if (node.type === 'link' || node.type === 'linkReference') return
     if (node.type === 'text') {
@@ -36,14 +48,13 @@ export function findMentionRanges(markdown: string): MentionRange[] {
       const end = node.position?.end.offset
       if (start === undefined || end === undefined) return
       // The source rather than the value, so that offsets stay those of the Markdown.
-      for (const match of markdown.slice(start, end).matchAll(mention)) {
-        if (isUsername(match[1])) ranges.push({ end: start + match.index + match[0].length, start: start + match.index, username: match[1] })
-      }
+      for (const range of findTextMentionRanges(markdown.slice(start, end))) ranges.push({ ...range, end: start + range.end, start: start + range.start })
       return
     }
     if ('children' in node) for (const child of node.children) visit(child)
   }
   visit(markdownParser.parse(markdown))
+  last = { markdown, ranges }
   return ranges
 }
 
