@@ -559,7 +559,8 @@ function SourceInput({ activeDescendantId, autoFocus, controlsId, disabled = fal
 /** Underlines the mentions of a textarea, which cannot style its own text, in a copy of the text laid over it. */
 function MentionBackdrop({ statuses, textareaRef, value }: { statuses: MentionStatuses | undefined; textareaRef: { current: HTMLTextAreaElement | null }; value: string }) {
   const backdropRef = useRef<HTMLDivElement | null>(null)
-  const ranges = statuses?.size ? findMentionRanges(value).filter((range) => statuses.has(range.username.toLowerCase())) : []
+  // Not memoized by the compiler: without this the text is parsed again on every render.
+  const ranges = useMemo(() => statuses?.size ? findMentionRanges(value).filter((range) => statuses.has(range.username.toLowerCase())) : [], [statuses, value])
   const shown = ranges.length > 0
 
   useLayoutEffect(() => {

@@ -1302,7 +1302,8 @@ export function BufferedReviewComposer({ onAddReviewers, onSetReviewers, ...prop
       setSubmitting(false)
     })
   }
-  const mentionedNames = onSetReviewers ? mentionedUsernames(body) : []
+  // Not memoized by the compiler: without this the body is parsed again on every render.
+  const mentionedNames = useMemo(() => onSetReviewers ? mentionedUsernames(body) : [], [body, onSetReviewers])
   const mentionedParticipants = (props.mentionParticipants ?? []).filter((user) => mentionedNames.includes(user.username.toLocaleLowerCase()))
   const onSubmitComment = (nextBody: string, thread: boolean, position?: Position) => flushBeforeSubmit(() => props.onSubmitComment(nextBody, thread, position))
   const onSaveDraft = (nextBody: string, position?: Position) => flushBeforeSubmit(() => props.onSaveDraft(nextBody, position))

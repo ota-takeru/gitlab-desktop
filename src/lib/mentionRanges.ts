@@ -34,12 +34,8 @@ export function findTextMentionRanges(text: string): MentionRange[] {
   return ranges
 }
 
-// The composer asks for the same body several times a render (reviewer hint, underlines, lookups); it is parsed once.
-let last: { markdown: string; ranges: MentionRange[] } | null = null
-
 /** The user mentions in Markdown, with their offsets in it: GitLab's mentions in its text, leaving out code and links. */
 export function findMentionRanges(markdown: string): MentionRange[] {
-  if (last?.markdown === markdown) return last.ranges
   const ranges: MentionRange[] = []
   const visit = (node: Nodes) => {
     if (node.type === 'link' || node.type === 'linkReference') return
@@ -54,7 +50,6 @@ export function findMentionRanges(markdown: string): MentionRange[] {
     if ('children' in node) for (const child of node.children) visit(child)
   }
   visit(markdownParser.parse(markdown))
-  last = { markdown, ranges }
   return ranges
 }
 
