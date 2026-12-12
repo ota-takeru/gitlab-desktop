@@ -1,55 +1,51 @@
 {
   "load": {
-    "rendered": 386,
-    "wasted": 141,
+    "rendered": 387,
+    "wasted": 146,
     "mounts": 638,
     "components": {
       "TooltipTrigger": 77,
       "Button": 42,
-      "WatchedActivity": 26,
+      "WatchedActivity": 27,
       "Row": 18,
       "Pressable": 13,
       "Tag": 13
     }
   },
   "openMr": {
-    "rendered": 359,
-    "wasted": 120,
+    "rendered": 366,
+    "wasted": 124,
     "mounts": 259,
     "components": {
       "Button": 45,
       "TooltipTrigger": 36,
       "Row": 24,
       "WatchedActivity": 15,
-      "KeepAlive": 13,
+      "KeepAlive": 14,
+      "ScreenReadinessGate": 13,
       "Tooltip": 13,
       "TooltipRoot": 13,
-      "ScreenReadinessGate": 12,
-      "LastContent": 10
+      "LastContent": 11
     }
   },
   "changes": {
-    "rendered": 751,
-    "wasted": 542,
-    "mounts": 480,
+    "rendered": 532,
+    "wasted": 356,
+    "mounts": 479,
     "components": {
-      "LineThreads": 300,
-      "Row": 49,
-      "TooltipTrigger": 44,
-      "Button": 39,
-      "Pressable": 33,
-      "ScreenReadinessGate": 30,
-      "KeepAlive": 17,
-      "LastContent": 15,
-      "CommitTimeline": 14,
-      "MarkdownLinkProvider": 14,
-      "ChangesTab": 13,
-      "HeaderBar": 13,
-      "MergeRequestDetail": 13,
-      "Tooltip": 13,
-      "TooltipRoot": 13,
-      "CompositeList": 10,
-      "Toggle": 10
+      "LineThreads": 150,
+      "Row": 43,
+      "TooltipTrigger": 40,
+      "Button": 36,
+      "Pressable": 30,
+      "ScreenReadinessGate": 29,
+      "KeepAlive": 16,
+      "LastContent": 14,
+      "CommitTimeline": 13,
+      "MarkdownLinkProvider": 13,
+      "HeaderBar": 12,
+      "MergeRequestDetail": 12,
+      "ChangesTab": 11
     }
   },
   "scrollDiff": {
@@ -90,7 +86,7 @@
   },
   "changesAgain": {
     "rendered": 109,
-    "wasted": 62,
+    "wasted": 61,
     "mounts": 0,
     "components": {}
   },
@@ -103,13 +99,13 @@
     }
   },
   "openOtherMr": {
-    "rendered": 343,
-    "wasted": 147,
+    "rendered": 338,
+    "wasted": 144,
     "mounts": 237,
     "components": {
       "Button": 47,
       "TooltipTrigger": 34,
-      "Row": 18,
+      "Row": 17,
       "ScreenReadinessGate": 17,
       "KeepAlive": 15,
       "Tooltip": 14,
@@ -119,16 +115,14 @@
     }
   },
   "switchMr": {
-    "rendered": 390,
-    "wasted": 317,
+    "rendered": 137,
+    "wasted": 74,
     "mounts": 0,
     "components": {
-      "LineThreads": 200,
-      "Button": 20,
-      "Tooltip": 13,
-      "TooltipRoot": 13,
-      "TooltipTrigger": 13,
-      "Row": 12
+      "Button": 18,
+      "Tooltip": 10,
+      "TooltipRoot": 10,
+      "TooltipTrigger": 10
     }
   },
   "switchOtherMr": {
@@ -143,16 +137,14 @@
     }
   },
   "switchMrAgain": {
-    "rendered": 389,
-    "wasted": 320,
+    "rendered": 137,
+    "wasted": 77,
     "mounts": 0,
     "components": {
-      "LineThreads": 200,
-      "Button": 20,
-      "Tooltip": 13,
-      "TooltipRoot": 13,
-      "TooltipTrigger": 13,
-      "Row": 12
+      "Button": 18,
+      "Tooltip": 10,
+      "TooltipRoot": 10,
+      "TooltipTrigger": 10
     }
   }
 }
