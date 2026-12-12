@@ -39,9 +39,9 @@
 
 ## Versioning and release
 
-- Every push to `main` that changes more than documentation (`docs/`, `*.md`) publishes a signed release. If the push leaves the version unchanged, Actions bumps the patch version, commits `Release v<version>` to `main` and publishes it; run `git pull --ff-only` before the next local commit.
+- A push to `main` publishes a signed release once the checks pass. The pushed commit is compared with the last `v*` tag, so changes of earlier pushes that were not released count too. A changed version is released unless its tag already exists. With the version unchanged, the push is not released if every file changed since that tag is outside the app: documentation (`docs/`, `*.md`), tests and their baselines, test and lint settings, `.github/` and a few local scripts (the full list is in docs/distribution.md, "Release steps"). Dependencies and build settings are part of the app. Otherwise Actions bumps the patch version, commits `Release v<version>` to `main` and publishes it; run `git pull --ff-only` before the next local commit.
 - Before pushing to `main`, decide the version yourself: `npm run version:bump -- minor` for new user-visible features or changed behaviour, `major` only when the user asks, and leave fixes and small UI adjustments to the automatic patch bump. Commit the bump with the change it releases.
-- Do not bump for documentation-only pushes; they are not released.
+- If every file changed since the last `v*` tag is outside the app, do not bump: a bumped version is released even then.
 
 ## Reproducibility
 

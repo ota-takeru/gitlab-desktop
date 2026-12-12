@@ -115,7 +115,7 @@ npm run desktop:build -- --no-bundle
 
 release実行ファイル: `src-tauri/target/release/gitlab-desktop.exe`。配布は公開鍵を埋め込んだNSISインストーラーを使用します。更新署名鍵はGitHub Repository secretに保存し、ソースには含めません。Tauriの更新署名はWindowsのAuthenticode署名と別です。実行先にもWebView2が必要です。
 
-mainへpushすると、検査後にActionsがタグ・インストーラー・署名・`latest.json`を自動公開します。バージョンを変えずにpushした場合はActionsがパッチ版を上げてmainへコミットし、`npm run version:bump -- minor` などで先に上げた場合はそのバージョンを公開します。ドキュメント・テスト・CI・テストとlintの設定だけを変えたpushは、バージョンを変えない限り公開しません。[配布と自動更新](docs/distribution.md)を参照してください。
+mainへpushすると、検査後にActionsがタグ・インストーラー・署名・`latest.json`を自動公開します。バージョンを変えずにpushした場合はActionsがパッチ版を上げてmainへコミットし、`npm run version:bump -- minor` などで先に上げた場合はそのバージョンを公開します。前回のリリースのタグからの変更がドキュメント・テスト・CI・テストとlintの設定・一部の開発用スクリプトだけなら、バージョンを変えない限り公開しません。[配布と自動更新](docs/distribution.md)を参照してください。
 
 個別コマンド:
 
