@@ -22,6 +22,7 @@ import { appendComposerBuffer, seedComposerBuffer, useComposerBuffer } from './u
 import { useMentionSuggestions } from './useMentionSuggestions'
 import { useT } from '../../i18n/useT'
 import { Row } from '../../components/Row'
+import { withCleanup } from '../../lib/withCleanup'
 
 export function DraftList({ disabled, drafts, draftEditBufferKey, draftEditId, mentionParticipants, nextPage, onDelete, onEdit, onNextPage, onOpenPosition, onPrevPage, onPublish, onPublishAll, onPublishSelected, onSelect, onSetEdit, onUploadAttachment, page, publishingAll, selected, sessionId, statuses }: { disabled: boolean; drafts: Draft[]; draftEditBufferKey: (draft: Draft) => string; draftEditId: string | null; mentionParticipants?: GitLabUser[]; nextPage: number | null; onDelete: (draft: Draft) => Promise<boolean>; onEdit: (draft: Draft, body: string) => Promise<boolean>; onNextPage: () => void; onOpenPosition: (position: Position) => void; onPrevPage: () => void; onPublish: (draft: Draft) => Promise<boolean>; onPublishAll: () => Promise<void>; onPublishSelected: () => Promise<void>; onSelect: (id: string) => void; onSetEdit: (draftId: string | null) => void; onUploadAttachment?: (file: File) => Promise<string | null>; page: number; publishingAll: boolean; selected: string[]; sessionId: string | null; statuses: Record<string, DraftStatus> }) {
   const t = useT()
@@ -120,14 +121,14 @@ function DraftEditor({ bufferKey, disabled, draft, mentionParticipants, onClose,
     const trimmed = body.trim()
     if (disabled || saving || uploading || !changed || !trimmed) return
     setSaving(true)
-    try {
+    return await withCleanup(async () => {
       if (await onSave(trimmed)) {
         change('')
         closeEditor()
       }
-    } finally {
+    }, () => {
       setSaving(false)
-    }
+    })
   }
   const handleKeyDown = (event: MarkdownEditorKeyEvent) => {
     if (handleMentionKeyDown(event)) return true

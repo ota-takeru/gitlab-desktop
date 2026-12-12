@@ -93,6 +93,7 @@ import { useFadeAfterLoading } from './useFadeAfterLoading'
 import { DescriptionPanel, OverviewTab } from './MergeRequestOverviewTab'
 import { diffFileAnchor, diffPageUrl, discussionPageUrl, pipelinesPageUrl } from './mergeRequestLocation'
 import { Bar, Row } from '../../components/Row'
+import { withCleanup } from '../../lib/withCleanup'
 
 export type ReviewTab = 'discussion' | 'changes' | 'overview' | 'pipelines'
 type DraftsQuery = ReviewResourceQuery & { kind: 'drafts' }
@@ -102,7 +103,6 @@ const MAX_DRAFT_PAGES = 50
 const CHANGES_MIN_HEIGHT = 520
 /** Each tab fills what is below the header: only Changes gives that a height, and fills it with the diff. */
 const TAB_SCREEN_SX = { display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 } as const
-
 
 export interface MergeRequestDetailProps {
   initialMergeRequest: MergeRequest
@@ -243,22 +243,6 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
     if (!refreshAllowed || !openedSessionId) return
     void queryClient.refetchQueries({ type: 'active', predicate: ({ queryKey }) => isQueryOfMergeRequest(queryKey, openedSessionId, resourceId, iid) }, { cancelRefetch: false })
   }, [iid, openedSessionId, queryClient, refreshAllowed, resourceId])
-
-  const uploadAttachment = async (file: File): Promise<string | null> => {
-    if (!session) return null
-    if (!await confirmOutsideWrite()) return null
-    const flushed = await flushComposerBuffers().catch(() => false)
-    if (!flushed) throw normalizeGitLabError({ code: 'STORAGE', message: t('mergeRequest.detail.attachmentStopped') })
-    let markdown: string | null = null
-    const result = await mutation.runDetailed({ kind: 'uploadAttachment', projectId: resourceId, iid, fileName: file.name }, undefined, async () => {
-      markdown = await uploadGitLabAttachment({ file, iid, projectId: resourceId, sessionId: session.id })
-    })
-    if (!result.ok) {
-      if (result.error) throw result.error
-      return null
-    }
-    return markdown
-  }
 
   const currentQuery = useMemo(() => ({ iid, kind: 'mr' as const, projectId: resourceId }), [iid, resourceId])
   const currentResult = useGitLabQuery<MergeRequestQuery>(session?.id ?? null, currentQuery)
@@ -623,6 +607,22 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
     if (success) await refresh?.()
     return success
   }, [confirmOutsideWrite, runMutation])
+  // Declared after confirmOutsideWrite: React Compiler does not compile a component that reads a value before it is declared.
+  const uploadAttachment = async (file: File): Promise<string | null> => {
+    if (!session) return null
+    if (!await confirmOutsideWrite()) return null
+    const flushed = await flushComposerBuffers().catch(() => false)
+    if (!flushed) throw normalizeGitLabError({ code: 'STORAGE', message: t('mergeRequest.detail.attachmentStopped') })
+    let markdown: string | null = null
+    const result = await mutation.runDetailed({ kind: 'uploadAttachment', projectId: resourceId, iid, fileName: file.name }, undefined, async () => {
+      markdown = await uploadGitLabAttachment({ file, iid, projectId: resourceId, sessionId: session.id })
+    })
+    if (!result.ok) {
+      if (result.error) throw result.error
+      return null
+    }
+    return markdown
+  }
   // Stable, so the memoized header actions render only when the MR or the lock changes.
   const refreshCurrent = currentResult.refresh
   const runHeaderAction = useCallback((action: GitLabAction) => runAction(action, refreshCurrent), [refreshCurrent, runAction])
@@ -650,7 +650,6 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   if (!mergeRequest) {
     return <Stack spacing={1.5} sx={{ px: 2, py: 2 }}>{onBack ? <Button onClick={onBack} icon={<ArrowBackRoundedIcon />} className={place.alignStart}>{backLabel}</Button> : null}<Alert tone="error">{t('mergeRequest.detail.accessDenied')}</Alert></Stack>
   }
-
 
   const commentPosition = position
   const openCommentPosition = (target: Position) => {
@@ -772,7 +771,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const publishAllDrafts = async () => {
     if (publishingAll) return
     setPublishingAll(true)
-    try {
+    return await withCleanup(async () => {
       let all: Draft[]
       try {
         all = await fetchAllDrafts()
@@ -789,15 +788,16 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
       }
       if (published === all.length) notify({ celebrate: true, message: t('mergeRequest.drafts.published', { count: published }), severity: 'success' })
       setDraftPage(1)
-    } finally {
+    }, () => {
       setPublishingAll(false)
-    }
+    })
   }
 
-  const openInGitLab = async (url = mergeRequest.webUrl) => {
+  const openInGitLab = async (url?: string) => {
     if (!session) return
+    const target = url ?? mergeRequest.webUrl
     try {
-      await openGitLabUrl(session.id, url)
+      await openGitLabUrl(session.id, target)
     } catch (caught) {
       // The review page remains usable if an OS/browser open is unavailable.
       notify({ message: t('mergeRequest.detail.openFailed', { error: normalizeGitLabError(caught).message }), severity: 'error' })
@@ -838,11 +838,11 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const retryApprovals = async () => {
     if (retryingApprovals || !approvalsQuery) return
     setRetryingApprovals(true)
-    try {
+    return await withCleanup(async () => {
       await refetchQuery(approvalsQuery)
-    } finally {
+    }, () => {
       setRetryingApprovals(false)
-    }
+    })
   }
   // The header refresh reloads everything this MR view shows, not only its overview.
   const refreshing = [currentResult, approvalsResult, draftsResult, diffsResult, commitDiffResult, versionCompareResult, versionsResult, commitsResult, fileResult, noteAwardsResult, mrAwardsResult, linkedResult].some((result) => result.refreshing)
@@ -854,22 +854,22 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const retryUnknownReceipt = async () => {
     if (verifyingUnknown) return
     setVerifyingUnknown(true)
-    try {
+    return await withCleanup(async () => {
       await mutation.retryLookup()
-    } finally {
+    }, () => {
       setVerifyingUnknown(false)
-    }
+    })
   }
 
   const acknowledgeVerifiedOutcome = async () => {
     if (verifyingUnknown) return
     setVerifyingUnknown(true)
-    try {
+    return await withCleanup(async () => {
       const success = await mutation.reset()
       if (success) setVerificationReady(false)
-    } finally {
+    }, () => {
       setVerifyingUnknown(false)
-    }
+    })
   }
 
   const verifyUnknownOutcome = async () => {
@@ -941,27 +941,30 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
         queries.push({ iid, kind: 'mrPipelines', page: 1, projectId: resourceId })
         break
     }
-    try {
-      const keys = queries.map((query) => ['gitlab', session.id, JSON.stringify(query)] as const)
-      await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ exact: true, queryKey })))
-      const snapshots = await Promise.all(queries.map((query, index) => queryGitLab({
-        mode: 'network',
-        query,
-        requestId: createRequestId(`verify-${index}`),
-        sessionId: session.id,
-      })))
-      if (snapshots.some((snapshot) => !snapshot)) {
-        throw new Error(t('mergeRequest.unknownWrite.refetchFailed'))
+    return await withCleanup(async () => {
+      try {
+        const keys = queries.map((query) => ['gitlab', session.id, JSON.stringify(query)] as const)
+        await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ exact: true, queryKey })))
+        const snapshots = await Promise.all(queries.map((query, index) => queryGitLab({
+          mode: 'network',
+          query,
+          requestId: createRequestId(`verify-${index}`),
+          sessionId: session.id,
+        })))
+        if (snapshots.some((snapshot) => !snapshot)) {
+          setVerificationError(t('mergeRequest.unknownWrite.refetchFailed'))
+          return
+        }
+        // Make the confirmed response visible before enabling acknowledgement;
+        // another background refresh must not leave the old snapshot on screen.
+        snapshots.forEach((snapshot, index) => queryClient.setQueryData(keys[index], { error: null, snapshot }))
+        setVerificationReady(true)
+      } catch (caught) {
+        setVerificationError(normalizeGitLabError(caught).message)
       }
-      // Make the confirmed response visible before enabling acknowledgement;
-      // another background refresh must not leave the old snapshot on screen.
-      snapshots.forEach((snapshot, index) => queryClient.setQueryData(keys[index], { error: null, snapshot }))
-      setVerificationReady(true)
-    } catch (caught) {
-      setVerificationError(normalizeGitLabError(caught).message)
-    } finally {
+    }, () => {
       setVerifyingUnknown(false)
-    }
+    })
   }
 
   const pinnedNow = workspace.isPinned({ projectId: resourceId, iid })
@@ -997,7 +1000,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
     if (!confirmed) return false
     const kind = myApproved ? 'unapprove' : 'approve'
     setApprovalWriting(kind)
-    try {
+    return await withCleanup(async () => {
       const success = await mutation.run({ iid, kind, projectId: resourceId, ...(myApproved ? {} : { sha: mergeRequest.headSha }) } as GitLabAction)
       if (success) {
         // List pages group by approval; the batches holding this MR pick up the change.
@@ -1006,9 +1009,9 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
         if (kind === 'approve') notify({ celebrate: true, message: t('mergeRequest.approval.approved', { iid: mergeRequest.iid }), severity: 'success' })
       }
       return success
-    } finally {
+    }, () => {
       setApprovalWriting(null)
-    }
+    })
   }
   const unresolvedCount = discussions.filter(isUnresolvedDiscussion).length
   // A failed write can be dismissed; an unknown outcome stays until it is verified.
@@ -1143,11 +1146,11 @@ function DiscussionTab({ settled, placeSaved, openingNoteId, openingRef, focusNo
   const composerPinRef = useRef<number | null>(null)
   const submitFromComposer: typeof onSubmitComment = async (...args) => {
     composerPinRef.current = composerRef.current?.getBoundingClientRect().top ?? null
-    try {
+    return await withCleanup(async () => {
       return await onSubmitComment(...args)
-    } finally {
+    }, () => {
       globalThis.setTimeout(() => { composerPinRef.current = null }, 0)
-    }
+    })
   }
   useLayoutEffect(() => {
     const pinned = composerPinRef.current
@@ -1291,16 +1294,16 @@ export function BufferedReviewComposer({ onAddReviewers, onSetReviewers, ...prop
   const flushBeforeSubmit = async (submit: () => Promise<boolean>): Promise<boolean> => {
     setFlushError(null)
     setSubmitting(true)
-    try {
+    return await withCleanup(async () => {
       const flushed = await flushComposerBuffers().catch(() => false)
       if (!flushed) {
         setFlushError(t('mergeRequest.composer.submitStopped'))
         return false
       }
       return await submit()
-    } finally {
+    }, () => {
       setSubmitting(false)
-    }
+    })
   }
   const mentionedNames = onSetReviewers ? mentionedUsernames(body) : []
   const mentionedParticipants = (props.mentionParticipants ?? []).filter((user) => mentionedNames.includes(user.username.toLocaleLowerCase()))
@@ -1308,7 +1311,6 @@ export function BufferedReviewComposer({ onAddReviewers, onSetReviewers, ...prop
   const onSaveDraft = (nextBody: string, position?: Position) => flushBeforeSubmit(() => props.onSaveDraft(nextBody, position))
   return <Stack spacing={0.5}><ReviewComposer {...props} disabled={props.disabled || submitting} onChange={change} onDetachedAttachment={(markdown) => { appendComposerBuffer(props.bufferKey, markdown) }} onSaveDraft={onSaveDraft} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={place.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="muted">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <Typography color="textSecondary" variant="caption">{persistenceLabel}</Typography> : null}{onSetReviewers && mentionedNames.length ? <Alert action={<Row spacing={0.5}>{onAddReviewers && mentionedParticipants.length ? <Button kind="neutral" disabled={props.disabled || props.pending} onClick={() => onAddReviewers(mentionedParticipants)}>{t('mergeRequest.composer.addMentionedReviewers', { count: mentionedParticipants.length, name: `@${mentionedParticipants[0].username}` })}</Button> : null}<Button kind="neutral" onClick={onSetReviewers}>{mentionedParticipants.length ? t('mergeRequest.composer.chooseReviewers') : t('mergeRequest.composer.setReviewers')}</Button></Row>} tone="info">{t('mergeRequest.composer.noReviewers')}</Alert> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</Stack>
 }
-
 
 
 const noUsers: GitLabUser[] = []

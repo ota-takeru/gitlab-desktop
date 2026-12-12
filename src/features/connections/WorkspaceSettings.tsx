@@ -30,13 +30,11 @@ export function WorkspaceSettings() {
   const toggleNotification = async (key: 'notifyComments' | 'notifyTodos', checked: boolean) => {
     if (!checked) { workspace.setSettings({ [key]: false }); return }
     setBusy(true); setError('')
-    try {
-      const allowed = await enableDesktopNotifications()
-      if (!active.current) return
-      if (allowed) workspace.setSettings({ [key]: true } as Partial<Settings>)
-      else setError(t('settings.workspace.permissionDenied'))
-    } catch { setError(t('settings.workspace.enableFailed')) }
-    finally { setBusy(false) }
+    const allowed = await enableDesktopNotifications().catch(() => null).finally(() => setBusy(false))
+    if (allowed === null) { setError(t('settings.workspace.enableFailed')); return }
+    if (!active.current) return
+    if (allowed) workspace.setSettings({ [key]: true } as Partial<Settings>)
+    else setError(t('settings.workspace.permissionDenied'))
   }
   return <Box><Stack spacing={0.5}>
     <Checkbox checked={workspace.settings.autoRefresh} disabled={!session} label={t('settings.workspace.autoRefresh')} onCheckedChange={(value) => workspace.setSettings({ autoRefresh: value })} />

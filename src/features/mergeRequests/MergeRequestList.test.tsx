@@ -78,6 +78,11 @@ function latestHookMrsQuery(): MergeRequestsQuery | null {
   return latestMrsQuery(queryMock.mock.calls.map((call) => call[1]))
 }
 
+/** Every MR list query read so far: a later page reads once, and the first page may read again after it. */
+function requestedMrsQueries(): MergeRequestsQuery[] {
+  return queryMock.mock.calls.map((call) => call[1] as { kind?: string } | null).filter((query): query is MergeRequestsQuery => query?.kind === 'mrs')
+}
+
 /** Lists the conditions by clicking the search field. */
 function openSearchOptions() {
   fireEvent.click(screen.getByRole('combobox', { name: /で検索$/u }))
@@ -430,7 +435,7 @@ describe('MergeRequestList search filters', () => {
     render(<MergeRequestList initialParams={{ assignee: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
     fireEvent.click(screen.getByRole('button', { name: 'さらに読み込む' }))
 
-    expect(latestHookMrsQuery()).toMatchObject({ assigneeId: '42', page: 2, state: 'opened' })
+    expect(requestedMrsQueries()).toContainEqual(expect.objectContaining({ assigneeId: '42', page: 2, state: 'opened' }))
     const rows = within(screen.getByRole('list', { name: 'MR検索結果' })).getAllByRole('listitem')
     expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining('First page MR'), expect.stringContaining('Second page MR')])
     expect(screen.getByText('すべて表示しました')).toBeInTheDocument()
@@ -452,7 +457,7 @@ describe('MergeRequestList search filters', () => {
 
     act(() => observers.at(-1)!.callback([{ isIntersecting: true } as IntersectionObserverEntry], observers.at(-1) as unknown as IntersectionObserver))
 
-    expect(latestHookMrsQuery()).toMatchObject({ page: 2 })
+    expect(requestedMrsQueries()).toContainEqual(expect.objectContaining({ page: 2 }))
     vi.unstubAllGlobals()
   })
 

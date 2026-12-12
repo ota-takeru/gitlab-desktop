@@ -1,9 +1,9 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import type { Discussion, GitLabCommandError, GitLabSnapshot } from '../../types/gitlab'
 import { DiscussionPageObserver } from './DiscussionPageObserver'
 import { PageStore } from './discussionPageStore'
-import { useStoreInTransition } from '../shared/useStoreInTransition'
+import { useStoreValue } from '../shared/useStoreInTransition'
 
 /** GitLab returns discussions oldest first, 30 per page; at most this many pages stay loaded. */
 export const MAX_DISCUSSION_PAGES = 10
@@ -80,15 +80,10 @@ function searchLastPage(store: PageStore, firstViewFixed: boolean): { last: numb
  * older pages on request.
  */
 export function useDiscussionWindow(sessionId: string | null, projectId: string, iid: string, active: boolean): DiscussionWindow {
-  // Not compiled by React Compiler: the state below depends on the store's version, which it does not read, and the
-  // compiler takes its dependencies from what the code reads, so it would keep the first state.
-  'use no memo'
   const [store] = useState(() => new PageStore())
-  const version = useStoreInTransition(store.subscribe, store.getVersion)
   const [fixedLow, setFixedLow] = useState<number | null>(null)
 
-  const state = useMemo(() => {
-    void version
+  const state = useStoreValue(store.subscribe, store.getVersion, () => {
     const pages = store.entries()
     // The most recently fetched page that reports a total defines the range.
     const reporting = pages.filter(([, page]) => page.snapshot?.totalPages).sort(([, left], [, right]) => (right.snapshot?.fetchedAt ?? 0) - (left.snapshot?.fetchedAt ?? 0))[0]
@@ -142,7 +137,7 @@ export function useDiscussionWindow(sessionId: string | null, projectId: string,
       ready,
       total,
     }
-  }, [fixedLow, store, version])
+  })
 
   // Fix the lower bound once the first view is complete so later refreshes
   // (for example a new page appearing) never remove threads already shown.

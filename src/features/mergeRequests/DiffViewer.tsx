@@ -27,7 +27,7 @@ import styles from './DiffViewer.module.css'
 import { Tooltip } from '../../ui/Tooltip'
 import Typography from '@mui/material/Typography'
 import InputAdornment from '@mui/material/InputAdornment'
-import { memo, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useContext, useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { hairline, panelFrame } from '../../components/hairline'
 import { gridLine } from '../../theme'
@@ -151,7 +151,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   // A file GitLab left the diff of out is compared here from its two versions. It stays read-only: GitLab has not stored these lines.
   const omittedKey = selectedDiff && isDiffOmitted(selectedDiff) && canReadOmittedDiff(selectedDiff, fileSource) ? `${fileSource?.sessionId}\0${fileSource?.projectId}\0${fileSource?.beforeSha ?? ''}\0${fileSource?.sha}\0${selectedDiff.oldPath}\0${selectedDiff.newPath}` : null
   const [omittedRead, setOmittedRead] = useState<{ key: string; read: OmittedDiffRead } | null>(null)
-  const omitted: OmittedDiffRead | null = omittedKey ? omittedRead?.key === omittedKey ? omittedRead.read : { status: 'loading' } : null
+  const omitted: OmittedDiffRead | null = omittedKey ? omittedRead?.key === omittedKey ? omittedRead.read : OMITTED_LOADING : null
   const reportOmitted = useCallback((read: OmittedDiffRead) => { if (omittedKey) setOmittedRead({ key: omittedKey, read }) }, [omittedKey])
   const comparedDiff = omitted?.status === 'ready' ? omitted.diff : null
   const parsed = useMemo(() => selectedDiff ? parseDiff(comparedDiff ?? selectedDiff.diff, selectedDiff.oldPath, selectedDiff.newPath) : EMPTY_PARSED_DIFF, [comparedDiff, selectedDiff])
@@ -278,7 +278,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   const [fileListMode, setFileListMode] = useState<FileListMode>(readFileListMode)
   const changeFileListMode = (next: FileListMode) => {
     setFileListMode(next)
-    try { globalThis.localStorage?.setItem(FILE_LIST_MODE_KEY, next) } catch { /* The choice still applies until the viewer is reopened. */ }
+    savePreference(FILE_LIST_MODE_KEY, next)
   }
   const changeLayout = (next: DiffLayout) => {
     setLayout(next)
@@ -476,7 +476,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
     setTreeWidth(next)
     // The drag set the style itself; this render may give the same width and so leave it alone.
     if (treeRef.current) treeRef.current.style.flexBasis = `${next}px`
-    try { globalThis.localStorage?.setItem(TREE_WIDTH_KEY, String(next)) } catch { /* The choice still applies until the viewer is reopened. */ }
+    savePreference(TREE_WIDTH_KEY, String(next))
   }
   // Where the tree does not fit beside the diff, the same button opens it over the diff.
   const treeButtonRef = useRef<HTMLButtonElement>(null)
@@ -489,7 +489,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   const toggleTree = () => {
     if (!treeFits) { setTreeOpened(true); return }
     setTreeHidden(treeShown)
-    try { globalThis.localStorage?.setItem(TREE_HIDDEN_KEY, String(treeShown)) } catch { /* The choice still applies until the viewer is reopened. */ }
+    savePreference(TREE_HIDDEN_KEY, String(treeShown))
   }
   // Beside the tree the field only filters it, so it needs no buttons to step through matches.
   const fileSearchField = (inTree: boolean) => <TextField
@@ -521,18 +521,20 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   const toggleOutline = () => {
     if (!outlineFits) { setOutlineOpened(true); return }
     setOutlineHidden(outlineShown)
-    try { globalThis.localStorage?.setItem(OUTLINE_HIDDEN_KEY, String(outlineShown)) } catch { /* The choice still applies until the viewer is reopened. */ }
+    savePreference(OUTLINE_HIDDEN_KEY, String(outlineShown))
   }
-  useLayoutEffect(() => {
-    if (!outlineTarget || outlineTarget.diffKey !== diffKey) return
-    const { entry } = outlineTarget
+  // Only for this choice of an entry, not for later changes of the file shown.
+  const scrollToOutlineTarget = useEffectEvent((choice: NonNullable<typeof outlineTarget>) => {
+    if (choice.diffKey !== diffKey) return
+    const { entry } = choice
     const root = fileTopRef.current
     const target = renderedMarkdownDiff
       ? markdownBlockFor(Array.from(root?.querySelectorAll<HTMLElement>('[data-file-anchor]') ?? []), entry.anchorLine)
       : root?.querySelector(`[data-line-index="${entry.lineIndex}"]`)?.closest('.diff-row, .split-row')
     target?.scrollIntoView?.({ behavior: 'auto', block: 'start', inline: 'nearest' })
-    // Only for this choice of an entry, not for later changes of the file shown.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  })
+  useLayoutEffect(() => {
+    if (outlineTarget) scrollToOutlineTarget(outlineTarget)
   }, [outlineTarget])
   const jumpToLine = useStableCallback((lineIndex: number) => setOutlineTarget({ diffKey, entry: { anchorLine: displayLines[lineIndex]?.newLine ?? null, lineIndex } }))
   /** The entry at the top of the view, read from what is on screen at that point: one lookup per frame, however long the file is. */
@@ -948,6 +950,8 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
 const NO_SHOWN_GAPS: ReadonlyMap<string, number> = new Map()
 const NO_HUNKS: DiffHunk[] = []
 const NO_OUTLINE: DiffOutline = { entries: [], omitted: 0 }
+/** One object: one made in the render would leave React Compiler unable to keep the memos that read the diff. */
+const OMITTED_LOADING: OmittedDiffRead = { status: 'loading' }
 
 /** The length and a 32-bit FNV-1a hash of a text: short, and different for a changed text except in a rare collision. */
 function textFingerprint(text: string): string {
@@ -1061,6 +1065,15 @@ function readDiffLayout(): DiffLayout {
     return globalThis.localStorage?.getItem(DIFF_LAYOUT_KEY) === 'split' ? 'split' : 'unified'
   } catch {
     return 'unified'
+  }
+}
+
+/** Saves a choice of this viewer; without storage it still applies until the viewer is reopened. */
+function savePreference(key: string, value: string): void {
+  try {
+    globalThis.localStorage?.setItem(key, value)
+  } catch {
+    // Kept for this viewer only.
   }
 }
 

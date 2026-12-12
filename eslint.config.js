@@ -42,6 +42,9 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.flat.recommended.rules,
+      // A construct React Compiler cannot compile yet (try/finally, ??=, …) leaves its whole component uncompiled,
+      // rendering every child each time it renders (see the build's React Compiler plugin in vite.config.ts).
+      'react-hooks/todo': 'error',
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },

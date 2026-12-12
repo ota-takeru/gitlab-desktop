@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useRef, useState } from 'react'
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react'
 
 /**
  * useSyncExternalStore for data that arrives by itself (GitLab answers, loaded pages):
@@ -28,4 +28,18 @@ export function useStoreInTransition<T>(subscribe: (onChange: () => void) => () 
     return subscribe(follow)
   }, [subscribe])
   return snapshot
+}
+
+/**
+ * What `read` makes of a store, read again when the store's `getVersion` changes or `read` does (a
+ * caller compiled by React Compiler gives a new `read` when what it reads with changes). Not compiled:
+ * the store's contents are not in `read`'s inputs, so the version must stay a dependency.
+ */
+export function useStoreValue<T>(subscribe: (onChange: () => void) => () => void, getVersion: () => string | number, read: () => T): T {
+  'use no memo'
+  const version = useStoreInTransition(subscribe, getVersion)
+  return useMemo(() => {
+    void version
+    return read()
+  }, [read, version])
 }

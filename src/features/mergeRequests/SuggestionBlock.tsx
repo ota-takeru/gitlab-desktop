@@ -14,6 +14,7 @@ import type { Note, Suggestion } from '../../types/gitlab'
 import { contentLines, hasSuggestionBlock, splitSuggestions } from './suggestions'
 import { useT } from '../../i18n/useT'
 import { Row } from '../../components/Row'
+import { withCleanup } from '../../lib/withCleanup'
 
 /** Applying the suggestions shown in comments. */
 export interface SuggestionActions {
@@ -102,11 +103,11 @@ export function ApplySuggestionDialog({ count, headSha, onApply, onClose }: { co
   const apply = async () => {
     if (applying) return
     setApplying(true)
-    try {
+    return await withCleanup(async () => {
       if (await onApply(message.trim() || undefined)) onClose()
-    } finally {
+    }, () => {
       setApplying(false)
-    }
+    })
   }
   return <Dialog onOpenChange={() => { if (!applying) onClose() }} open>
     <DialogTitle>{count > 1 ? t('review.suggestion.dialog.titleBatch', { count }) : t('review.suggestion.dialog.title')}</DialogTitle>

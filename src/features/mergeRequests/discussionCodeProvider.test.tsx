@@ -156,20 +156,20 @@ it('follows diff pages added later without updating itself while another compone
 it('shows a diff page that arrives in the excerpts without rendering the threads again', async () => {
   const client = new QueryClient()
   const discussions = [discussionAt(position({ newLine: 4 }))]
-  let threadRenders = 0
+  const threadRendered = vi.fn()
   // Memoized, as the threads are: it gets the same renderer each time and nothing else that changes.
   const Thread = memo(function Thread({ renderCode }: { renderCode: typeof renderDiscussionCode }) {
-    threadRenders++
+    threadRendered()
     return <div>{renderCode(discussions[0].notes[0].position!)}</div>
   })
   render(<QueryClientProvider client={client}><ThemeProvider theme={createAppTheme('light')}><DiscussionCodeProvider discussions={discussions} headSha={head} iid="3" projectId="7" sessionId="s1"><Thread renderCode={renderDiscussionCode} /></DiscussionCodeProvider></ThemeProvider></QueryClientProvider>)
   expect(screen.getByRole('status')).toHaveTextContent('コードを読み込み中…')
-  const rendersBefore = threadRenders
+  const rendersBefore = threadRendered.mock.calls.length
 
   const page: DiffsQuery = { headSha: head, iid: '3', kind: 'diffs', page: 1, projectId: '7' }
   const snapshot: GitLabSnapshot<Diff[]> = { completeness: 'complete', data: [diff], fetchedAt: 1, nextPage: null, source: 'network' }
   await act(async () => { client.setQueryData(['gitlab', 's1', JSON.stringify(page)], { error: null, snapshot }) })
 
   expect(screen.getByRole('group', { name: 'コメント対象の差分' })).toHaveTextContent('inserted')
-  expect(threadRenders).toBe(rendersBefore)
+  expect(threadRendered).toHaveBeenCalledTimes(rendersBefore)
 })

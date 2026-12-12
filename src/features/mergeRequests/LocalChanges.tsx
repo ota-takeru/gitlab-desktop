@@ -22,6 +22,7 @@ import { normalizeGitLabError } from '../../lib/gitlab'
 import { DiffViewer } from './DiffViewer'
 import { useT } from '../../i18n/useT'
 import { Row } from '../../components/Row'
+import { withCleanup } from '../../lib/withCleanup'
 
 const NO_COMMENT = () => undefined
 const codeSx = { color: 'text.primary', fontFamily: 'code.fontFamily', verticalAlign: 'top' } as const
@@ -137,17 +138,19 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   const unlink = async () => {
     setUnlinking(true)
     setUnlinkError(null)
-    try {
-      await unlinkLocalRepository(sessionId, projectId)
-      focusAfter.current = 'unlinked'
-      // The native side no longer links this project from the scan folders.
-      client.setQueryData(foundKey, { declined: true, repository: null })
-      client.setQueryData(repositoryKey, null)
-    } catch (error) {
-      setUnlinkError(normalizeGitLabError(error).message)
-    } finally {
+    return await withCleanup(async () => {
+      try {
+        await unlinkLocalRepository(sessionId, projectId)
+        focusAfter.current = 'unlinked'
+        // The native side no longer links this project from the scan folders.
+        client.setQueryData(foundKey, { declined: true, repository: null })
+        client.setQueryData(repositoryKey, null)
+      } catch (error) {
+        setUnlinkError(normalizeGitLabError(error).message)
+      }
+    }, () => {
       setUnlinking(false)
-    }
+    })
   }
   const data = changes.data
   const error = changes.error ? normalizeGitLabError(changes.error) : null
@@ -219,13 +222,15 @@ function LinkRepository({ fieldRef, onLinked, projectId, projectPath, search, se
     if (!projectPath || !folder.trim()) return
     setLinking(true)
     setError(null)
-    try {
-      onLinked(await linkLocalRepository(sessionId, projectId, projectPath, folder))
-    } catch (cause) {
-      setError(normalizeGitLabError(cause).message)
-    } finally {
+    return await withCleanup(async () => {
+      try {
+        onLinked(await linkLocalRepository(sessionId, projectId, projectPath, folder))
+      } catch (cause) {
+        setError(normalizeGitLabError(cause).message)
+      }
+    }, () => {
       setLinking(false)
-    }
+    })
   }
   const pick = async () => {
     setError(null)
@@ -283,14 +288,16 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
   const save = async (next: string[]) => {
     setSaving(true)
     setError(null)
-    try {
-      client.setQueryData(foldersKey, await setLocalScanFolders(sessionId, next))
-      await client.invalidateQueries({ queryKey: ['localRepositoryFind', sessionId] })
-    } catch (cause) {
-      setError(normalizeGitLabError(cause).message)
-    } finally {
+    return await withCleanup(async () => {
+      try {
+        client.setQueryData(foldersKey, await setLocalScanFolders(sessionId, next))
+        await client.invalidateQueries({ queryKey: ['localRepositoryFind', sessionId] })
+      } catch (cause) {
+        setError(normalizeGitLabError(cause).message)
+      }
+    }, () => {
       setSaving(false)
-    }
+    })
   }
   const add = async () => {
     setError(null)
@@ -304,16 +311,18 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
   const searchOwn = async () => {
     setOwnSearching(true)
     setError(null)
-    try {
-      setOwnResults(await findOwnLocalRepositories(sessionId, userId))
-      // Open MRs show the clones linked here without searching again.
-      await client.invalidateQueries({ queryKey: ['localRepository', sessionId] })
-      await client.invalidateQueries({ queryKey: ['localRepositoryFind', sessionId] })
-    } catch (cause) {
-      setError(normalizeGitLabError(cause).message)
-    } finally {
+    return await withCleanup(async () => {
+      try {
+        setOwnResults(await findOwnLocalRepositories(sessionId, userId))
+        // Open MRs show the clones linked here without searching again.
+        await client.invalidateQueries({ queryKey: ['localRepository', sessionId] })
+        await client.invalidateQueries({ queryKey: ['localRepositoryFind', sessionId] })
+      } catch (cause) {
+        setError(normalizeGitLabError(cause).message)
+      }
+    }, () => {
       setOwnSearching(false)
-    }
+    })
   }
   const search = project?.search
   const busy = saving || ownSearching || Boolean(search?.searching)

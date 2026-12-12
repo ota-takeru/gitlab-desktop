@@ -55,9 +55,19 @@ function FetchedGapLines({ query, sessionId, ...rest }: { gap: DiffGapInfo; lang
 
 function GapLines({ content, gap, language, onMore, renderLines, shown }: { content: string; gap: DiffGapInfo; language: string | null; onMore: () => void; renderLines: RenderLines; shown: number }) {
   const t = useT()
-  const { count, newPath, next, oldPath, start } = gap
+  const { count, newPath, oldPath } = gap
   // The gap is rebuilt on every render, so memoize on its values.
-  const lines = useMemo(() => gapLines(content, { count, newPath, next, oldPath, start }, shown), [content, count, newPath, next?.newLine, next?.text, oldPath, start?.newLine, start?.oldLine, shown]) // eslint-disable-line react-hooks/exhaustive-deps
+  const nextLine = gap.next?.newLine
+  const nextText = gap.next?.text
+  const startNew = gap.start?.newLine
+  const startOld = gap.start?.oldLine
+  const lines = useMemo(() => gapLines(content, {
+    count,
+    newPath,
+    next: nextLine === undefined || nextText === undefined ? undefined : { newLine: nextLine, text: nextText },
+    oldPath,
+    start: startNew === undefined || startOld === undefined ? undefined : { newLine: startNew, oldLine: startOld },
+  }, shown), [content, count, newPath, nextLine, nextText, oldPath, shown, startNew, startOld])
   const tokens = useMemo(() => lines ? highlightLines(lines.map((line) => line.text), language) : [], [language, lines])
   if (!lines) return <div className="diff-gap"><span>{t('review.gap.unchanged', { count })}</span><span className="diff-gap-error" role="status">{t('review.gap.mismatch')}</span></div>
   return <>

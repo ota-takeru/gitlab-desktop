@@ -86,6 +86,7 @@ import { UserView, type UserTab } from './users/UserView'
 import { clearGitLabMutationStates } from './shared/useGitLabMutation'
 import { useGitLabQuery } from './shared/useGitLabQuery'
 import { Row } from '../components/Row'
+import { withCleanup } from '../lib/withCleanup'
 
 const SIDEBAR_COLLAPSED_BROWSING_KEY = 'gitlab-desktop:sidebar-collapsed'
 const SIDEBAR_WIDTH_KEY = 'gitlab-desktop:sidebar-width'
@@ -801,16 +802,21 @@ function PeekingNavigation({ children, collapsed, onPin, overlays, resizeHandle,
   )
 }
 
+function saveSidebarWidth(width: number): void {
+  try {
+    globalThis.localStorage?.setItem(SIDEBAR_WIDTH_KEY, String(width))
+  } catch {
+    // The width still applies until the window is reopened.
+  }
+}
+
 /** The sidebar's right edge: drag, or focus it and use ←/→, to change the width; double-click restores it. */
 function SidebarResizeHandle({ onResize, onResizingChange, width }: { onResize: (width: number) => void; onResizingChange: (resizing: boolean) => void; width: number }) {
   const t = useT()
-  const save = (next: number) => {
-    try { globalThis.localStorage?.setItem(SIDEBAR_WIDTH_KEY, String(next)) } catch { /* The width still applies until the window is reopened. */ }
-  }
   const resizeTo = (next: number) => {
     const clamped = clampSidebarWidth(next)
     onResize(clamped)
-    save(clamped)
+    saveSidebarWidth(clamped)
   }
   return <Box
     aria-label={t('app.sidebar.width')}
@@ -836,7 +842,7 @@ function SidebarResizeHandle({ onResize, onResizingChange, width }: { onResize: 
       document.body.style.cursor = 'col-resize'
       const move = (moveEvent: PointerEvent) => {
         latest = clampSidebarWidth(width + moveEvent.clientX - startX)
-        frame ??= globalThis.requestAnimationFrame(() => {
+        if (frame === null) frame = globalThis.requestAnimationFrame(() => {
           frame = null
           onResize(latest)
         })
@@ -850,7 +856,7 @@ function SidebarResizeHandle({ onResize, onResizingChange, width }: { onResize: 
         window.removeEventListener('pointercancel', end)
         document.body.style.cursor = ''
         onResizingChange(false)
-        save(latest)
+        saveSidebarWidth(latest)
       }
       window.addEventListener('pointermove', move)
       window.addEventListener('pointerup', end)
@@ -949,22 +955,24 @@ function CacheSettings({ sessionId }: { sessionId: string | null }) {
   const discardInputs = async () => {
     if (!await confirm({ confirmLabel: t('settings.data.discard.confirm'), destructive: true, message: t('settings.data.discard.message'), title: t('settings.data.discard.title') })) return
     setDiscarding(true)
-    try {
-      if (sessionId) {
-        const flushed = await flushComposerBuffers()
-        if (!flushed) {
-          setStatus(t('settings.data.discard.saveFailed'))
-          return
+    return await withCleanup(async () => {
+      try {
+        if (sessionId) {
+          const flushed = await flushComposerBuffers()
+          if (!flushed) {
+            setStatus(t('settings.data.discard.saveFailed'))
+            return
+          }
+          await clearLocalDrafts(sessionId)
         }
-        await clearLocalDrafts(sessionId)
+        clearComposerBufferStore()
+        setStatus(t('settings.data.discard.done'))
+      } catch {
+        setStatus(t('settings.data.discard.failed'))
       }
-      clearComposerBufferStore()
-      setStatus(t('settings.data.discard.done'))
-    } catch {
-      setStatus(t('settings.data.discard.failed'))
-    } finally {
+    }, () => {
       setDiscarding(false)
-    }
+    })
   }
   return <Stack spacing={1.5}>
     <Dialog size="fit" open={discarding}><DialogTitle>{t('settings.data.discard.progressTitle')}</DialogTitle><DialogBody><Typography variant="body2">{t('settings.data.discard.progress')}</Typography></DialogBody></Dialog>

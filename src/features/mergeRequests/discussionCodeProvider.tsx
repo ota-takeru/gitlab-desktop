@@ -6,7 +6,7 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { DiscussionCodeContext, type DiscussionCodeState } from './discussionCodeContext'
 import { hasLine } from './renderDiscussionCode'
 import { useQueryCacheSubscription } from './useDiscussionPages'
-import { useStoreInTransition } from '../shared/useStoreInTransition'
+import { useStoreValue } from '../shared/useStoreInTransition'
 
 /** Diff pages read to find commented files; GitLab returns 30 files per page. */
 const MAX_DIFF_PAGES = 10
@@ -64,14 +64,10 @@ type LoadedDiffPages = Record<number, { data: Diff[]; nextPage: number | null }>
 
 /** Diff pages of this MR head already in the query cache, by page number. */
 function useLoadedDiffPages(sessionId: string | null, projectId: string, iid: string, headSha: string | undefined): LoadedDiffPages {
-  // Not compiled by React Compiler: the pages below depend on the cache's version, which they do not read, and the
-  // compiler takes its dependencies from what the code reads, so it would keep the first pages.
-  'use no memo'
   const client = useQueryClient()
   const matches = useCallback((queryKey: readonly unknown[]) => isDiffPageKey(queryKey, sessionId, projectId, iid, headSha), [headSha, iid, projectId, sessionId])
   const getVersion = useCallback(() => client.getQueryCache().findAll({ predicate: (query) => matches(query.queryKey) }).map((query) => `${query.queryHash}:${query.state.dataUpdateCount}`).join('|'), [client, matches])
-  const version = useStoreInTransition(useQueryCacheSubscription(), getVersion)
-  return useMemo(() => readLoadedDiffPages(client, sessionId, projectId, iid, headSha), [client, headSha, iid, projectId, sessionId, version]) // eslint-disable-line react-hooks/exhaustive-deps
+  return useStoreValue(useQueryCacheSubscription(), getVersion, () => readLoadedDiffPages(client, sessionId, projectId, iid, headSha))
 }
 
 /** The same pages read once, without following later changes. */
