@@ -115,7 +115,7 @@ npm run desktop:build -- --no-bundle
 
 Release executable: `src-tauri/target/release/gitlab-desktop.exe`. Distribution uses the NSIS installer with the public key embedded. The update signing key is stored as a GitHub repository secret and is not in the source. Tauri's update signature is separate from Windows Authenticode signing. WebView2 is also required where the app runs.
 
-A push to main has Actions publish the tag, installer, signature and `latest.json` after the checks. If the push leaves the version unchanged, Actions bumps the patch version and commits it to main; if you bumped it first, for example with `npm run version:bump -- minor`, that version is published. A push that changes only documentation, tests, CI or test and lint settings is not published unless it changes the version. See [Distribution and updates](docs/distribution.md).
+A push to main has Actions publish the tag, installer, signature and `latest.json` after the checks. If the push leaves the version unchanged, Actions bumps the patch version and commits it to main; if you bumped it first, for example with `npm run version:bump -- minor`, that version is published. Unless the version changes, a push is not published when everything changed since the last release tag is documentation, tests, CI, test and lint settings or some local development scripts. See [Distribution and updates](docs/distribution.md).
 
 Individual commands:
 
