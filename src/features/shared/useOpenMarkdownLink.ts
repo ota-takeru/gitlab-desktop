@@ -94,14 +94,12 @@ export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: Me
     const invalidate = () => { operationRef.current += 1 }
     globalThis.addEventListener('gitlab-explicit-logout', invalidate)
     globalThis.addEventListener('gitlab-account-replaced', invalidate)
-    globalThis.addEventListener('gitlab-client-location-change', invalidate)
     globalThis.addEventListener('popstate', invalidate)
     globalThis.addEventListener('hashchange', invalidate)
     return () => {
       operationRef.current += 1
       globalThis.removeEventListener('gitlab-explicit-logout', invalidate)
       globalThis.removeEventListener('gitlab-account-replaced', invalidate)
-      globalThis.removeEventListener('gitlab-client-location-change', invalidate)
       globalThis.removeEventListener('popstate', invalidate)
       globalThis.removeEventListener('hashchange', invalidate)
     }
@@ -109,7 +107,9 @@ export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: Me
   const open = useCallback(async (url: string) => {
     if (!sessionId || !instanceUrl) return
     const operation = ++operationRef.current
-    const isCurrent = () => operationRef.current === operation && currentSessionRef.current === sessionId
+    // The app's own navigation (pushState) fires no event, so the location is compared as well.
+    const startHash = window.location.hash
+    const isCurrent = () => operationRef.current === operation && currentSessionRef.current === sessionId && window.location.hash === startHash
     await followLink(url, sessionId, instanceUrl, isCurrent, {
       openMergeRequest: (ref, target) => target ? openMergeRequestRef.current(ref, target) : openMergeRequestRef.current(ref),
       openPage: () => openPageRef.current,

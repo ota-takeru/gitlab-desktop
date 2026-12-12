@@ -115,8 +115,6 @@ export function MenuPopup({ anchor, side = 'bottom', align = 'start', sideOffset
       >
         <BaseMenu.Popup
           className={names.filter(Boolean).join(' ')}
-          // Tells the app's own Escape handlers that a modal popup is open and closes first.
-          data-modal-overlay={modal ? '' : undefined}
           finalFocus={() => {
             // A menu opened from a field gives the focus back only on Escape.
             if (finalFocus) return closeReason.current === 'escape-key' ? finalFocus.current : false

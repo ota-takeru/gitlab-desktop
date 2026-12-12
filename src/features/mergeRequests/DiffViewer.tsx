@@ -49,7 +49,9 @@ import { BlameProvider } from './BlamePanel'
 import type { HistoryCursor } from './lineHistory'
 import { LineHistoryView } from './LineHistoryView'
 import { FetchedMarkdownDiffPreview, MarkdownDiffPreview } from './MarkdownDiffPreview'
-import { isEditableTarget, isInsideControlGroup, isInsideMenu } from '../../lib/eventTargets'
+import { isInsideControlGroup } from '../../lib/eventTargets'
+import { useKeyLayer } from '../shared/keyLayers'
+import { useScreenActive } from '../../components/screenActive'
 import { isHtmlFilePath } from '../../lib/htmlFiles'
 import { isMarkdownFilePath } from '../../lib/markdownFiles'
 import { markdownDiffNeedsFile } from './markdownDiff'
@@ -588,6 +590,9 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
     if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView?.({ behavior: 'auto', block: 'start' })
   }, [displayedPath])
 
+  const active = useScreenActive()
+  const screenActive = useRef(active)
+  useLayoutEffect(() => { screenActive.current = active })
   // The line at the top of the file is noted as the page scrolls, as the file's rows are gone by the time another file is chosen.
   // The listener is swapped as the new file's rows go in, so a scroll they cause is not noted for the file before.
   useLayoutEffect(() => {
@@ -605,7 +610,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
       if (!(event.target instanceof Node) || !(event.target.contains(root) || root.contains(event.target))) return
       // A tab left for another stays under it while that one fades in (see KeepAlive): the scroll is the other tab's,
       // and measuring here would lay out every diff row in the middle of the switch.
-      if (root.closest('[data-screen-active]')?.getAttribute('data-screen-active') === 'false') return
+      if (!screenActive.current) return
       clearTimeout(pending)
       const now = Date.now()
       if (now - last >= SHOWN_PLACE_INTERVAL) { last = now; note() }
@@ -656,40 +661,26 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
     for (const type of READER_MOVES) window.addEventListener(type, stop, { capture: true, passive: true })
     return stop
   }, [maximized])
-  // Capture runs before the app's Esc, which would return to the list. What has the focus closes first, as there.
-  const choosingLines = choice?.focus != null
-  useEffect(() => {
-    if (!maximized) return
-    const close = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || isInsideControlGroup(event.target) || document.querySelector('[data-modal-overlay]')) return
-      // A line choice being extended from its button ends first.
-      if (choosingLines && event.target instanceof Element && event.target.closest('[data-line-action]')) return
-      event.preventDefault()
-      event.stopPropagation()
-      toggleMaximized()
-    }
-    window.addEventListener('keydown', close, true)
-    return () => window.removeEventListener('keydown', close, true)
-  }, [choosingLines, maximized, toggleMaximized])
-
   const selectRelative = (delta: number) => {
     const next = diffs[displayedIndex + delta]
     if (next) onSelectFile(next.newPath || next.oldPath)
   }
 
-  // ] and [ step through the files, as the header buttons do, unless typing, in an open menu or in a dialog.
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key !== ']' && event.key !== '[') return
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || isEditableTarget(event.target) || isInsideMenu(event.target) || document.querySelector('[role="dialog"]')) return
-      const next = diffs[displayedIndex + (event.key === ']' ? 1 : -1)]
-      if (!next) return
-      event.preventDefault()
-      onSelectFile(next.newPath || next.oldPath)
+  // A layer above the app's Esc, which would return to the list: Esc restores a maximized diff once what has the
+  // focus is done with it (a line choice being extended from its button ends first). ] and [ step through the files,
+  // as the header buttons do.
+  useKeyLayer((event) => {
+    if (event.key === 'Escape') {
+      if (!maximized || isInsideControlGroup(event.target)) return false
+      toggleMaximized()
+      return true
     }
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  }, [diffs, displayedIndex, onSelectFile])
+    if ((event.key !== ']' && event.key !== '[') || event.ctrlKey || event.metaKey || event.altKey) return false
+    const next = diffs[displayedIndex + (event.key === ']' ? 1 : -1)]
+    if (!next) return false
+    onSelectFile(next.newPath || next.oldPath)
+    return true
+  })
 
   // Marking a file reviewed opens the next file still to review, after it in the list and then from the top.
   const toggleReviewed = () => {

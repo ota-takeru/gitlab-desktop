@@ -8,8 +8,9 @@ import { FILE_PAGE_SIZE } from './diffShared'
 import { DiffViewer } from './DiffViewer'
 import { FullFileView } from './FullFileView'
 import { setFileReviewed, type ReviewedFileContext } from './useReviewedFiles'
+import { keyMapWrapper } from '../../test/WithKeyMap'
 
-function renderViewer(diff: Diff, options: { fileContent?: string | null; selectedPosition?: Position; view?: 'diff' | 'file' } = {}) {
+function renderViewer(diff: Diff, options: { appKeys?: (event: KeyboardEvent) => boolean; fileContent?: string | null; selectedPosition?: Position; view?: 'diff' | 'file' } = {}) {
   return render(
     <DiffViewer
       diffs={[diff]}
@@ -21,6 +22,7 @@ function renderViewer(diff: Diff, options: { fileContent?: string | null; select
       view={options.view ?? 'diff'}
       onViewChange={vi.fn()}
     />,
+    { wrapper: keyMapWrapper(options.appKeys) },
   )
 }
 
@@ -213,24 +215,20 @@ describe('DiffViewer', () => {
   })
 
   it('covers the window when maximized, and Esc restores it without leaving the merge request', () => {
-    const left = vi.fn()
-    window.addEventListener('keydown', left)
-    try {
-      const view = renderViewer(makeDiff('@@ -1 +1 @@\n-old\n+new\n'))
-      fireEvent.click(screen.getByRole('button', { name: '差分を最大表示' }))
-      const maximized = screen.getByRole('button', { name: '最大表示を解除 (Esc)' })
-      expect(maximized).toHaveAttribute('aria-pressed', 'true')
-      const overlay = Array.from(view.container.querySelectorAll('div')).find((element) => getComputedStyle(element).position === 'fixed')
-      expect(overlay).toContainElement(maximized)
-      fireEvent.keyDown(document.body, { key: 'Escape' })
-      expect(left).not.toHaveBeenCalled()
-      expect(screen.getByRole('button', { name: '差分を最大表示' })).toHaveAttribute('aria-pressed', 'false')
-      // Not maximized, Esc is the app's again.
-      fireEvent.keyDown(document.body, { key: 'Escape' })
-      expect(left).toHaveBeenCalledTimes(1)
-    } finally {
-      window.removeEventListener('keydown', left)
-    }
+    // The app's Esc, under the diff's, returns to the list.
+    const left = vi.fn((event: KeyboardEvent) => event.key === 'Escape')
+    const view = renderViewer(makeDiff('@@ -1 +1 @@\n-old\n+new\n'), { appKeys: left })
+    fireEvent.click(screen.getByRole('button', { name: '差分を最大表示' }))
+    const maximized = screen.getByRole('button', { name: '最大表示を解除 (Esc)' })
+    expect(maximized).toHaveAttribute('aria-pressed', 'true')
+    const overlay = Array.from(view.container.querySelectorAll('div')).find((element) => getComputedStyle(element).position === 'fixed')
+    expect(overlay).toContainElement(maximized)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(left).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: '差分を最大表示' })).toHaveAttribute('aria-pressed', 'false')
+    // Not maximized, Esc is the app's again.
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(left).toHaveBeenCalledTimes(1)
   })
 
   it('lets a focused comment editor have Esc before the maximized view', () => {

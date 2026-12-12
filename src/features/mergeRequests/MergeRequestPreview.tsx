@@ -4,7 +4,8 @@ import { Button } from '../../ui/Button'
 import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import { Tooltip } from '../../ui/Tooltip'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useKeyLayer } from '../shared/keyLayers'
 
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { MockMarkdown } from '../../components/mock/MockMarkdown'
@@ -43,15 +44,11 @@ export function MergeRequestPreview({ approval, closeAt, mergeRequest, onClose, 
       top: Math.min(Math.max(closeAt.y - box.top - half, headerBottom), Math.max(box.height - CLOSE_SPOT_SIZE, headerBottom)),
     })
   }, [closeAt])
-  useEffect(() => {
-    const close = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      event.preventDefault()
-      onClose()
-    }
-    window.addEventListener('keydown', close)
-    return () => window.removeEventListener('keydown', close)
-  }, [onClose])
+  useKeyLayer((event) => {
+    if (event.key !== 'Escape') return false
+    onClose()
+    return true
+  })
   const people = [
     mergeRequest.assignees?.length ? t('mergeRequest.people.assigneesList', { names: formatNames(mergeRequest.assignees.map((person) => person.name)) }) : null,
     mergeRequest.reviewers?.length ? t('mergeRequest.people.reviewersList', { names: formatNames(mergeRequest.reviewers.map((person) => person.name)) }) : null,

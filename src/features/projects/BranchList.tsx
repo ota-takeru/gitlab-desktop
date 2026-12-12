@@ -20,7 +20,7 @@ import { hairline } from '../../ui/lines'
 import { paneResults } from '../../ui/pane'
 import place from '../../ui/place.module.css'
 import { ListRow } from '../../components/ListRow'
-import { moveListRowFocus } from '../../components/listRowFocus'
+import { useListRows } from '../../components/listRows'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { Pager } from '../../components/Pager'
 import { RelativeTime } from '../../components/RelativeTime'
@@ -43,6 +43,7 @@ import text from './text.module.css'
  * source is that branch; its history and opening it on GitLab are row actions.
  */
 export function BranchList({ navigation, onShowHistory, onShowMergeRequests, projectId, projectName }: { navigation?: ReactNode; onShowHistory?: (branch: string) => void; onShowMergeRequests: (branch: string) => void; projectId: string; projectName: string }) {
+  const listRows = useListRows<HTMLUListElement>()
   const { session } = useConnection()
   const t = useT()
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -88,7 +89,7 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
         <ProjectFetchAlerts error={result.error} failed={result.error?.message ?? ''} hasData={Boolean(result.data)} onRetry={result.refresh} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })} />
         {openError ? <Alert onClose={() => setOpenError(null)} tone="error" className={alertPlace.margin12}>{t('project.branches.openFailed', { message: openError })}</Alert> : null}
         {result.data && result.data.length === 0 ? <PaneEmpty description={search ? t('project.branches.appliedSearch', { search }) : t('project.branches.empty.description')} icon={<AltRouteRoundedIcon fontSize="inherit" />} title={search ? t('project.branches.noMatch.title') : t('project.branches.empty.title')}>{search ? <Button onClick={clearSearch} kind="secondary">{t('project.branches.clearSearch')}</Button> : null}</PaneEmpty> : null}
-        {result.data?.length ? <ul aria-label={t('project.branches.label')} className={layout.list} onKeyDown={moveListRowFocus}>{result.data.map((branch) => <BranchRow branch={branch} key={branch.name} onOpenInGitLab={openInGitLab} onShowHistory={onShowHistory} onShowMergeRequests={onShowMergeRequests} />)}</ul> : null}
+        {result.data?.length ? <ul aria-label={t('project.branches.label')} className={layout.list} {...listRows}>{result.data.map((branch) => <BranchRow branch={branch} key={branch.name} onOpenInGitLab={openInGitLab} onShowHistory={onShowHistory} onShowMergeRequests={onShowMergeRequests} />)}</ul> : null}
       </div>
       {result.data && (page > 1 || result.snapshot?.nextPage != null) ? <div className={`${hairline('top')} ${layout.pager}`}><Pager disabled={result.refreshing} hasNext={result.snapshot?.nextPage != null} hasPrevious={page > 1} onNext={() => setConditions({ page: result.snapshot!.nextPage! })} onPrevious={() => setConditions({ page: Math.max(1, page - 1) })} page={page} /></div> : null}
     </section>

@@ -202,8 +202,12 @@ it('starts the MR list at the first tab in the reader order and searches all MRs
     await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened'))
     expectOwnMrs('レビュー依頼')
 
+    // "/" searches the list on screen; Ctrl+K opens the search of all MRs and puts the focus in its field.
+    fireEvent.keyDown(window, { key: '/' })
+    expect(screen.getByRole('combobox', { name: 'レビュー依頼をタイトル・説明・MR番号で検索' })).toHaveFocus()
     fireEvent.keyDown(window, { ctrlKey: true, key: 'k' })
     await waitFor(() => expect(window.location.hash).toBe('#client/mrs'))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'MRをタイトル・説明・MR番号で検索' })).toHaveFocus())
   } finally {
     localStorage.removeItem('gitlab-desktop:mr-hub-tab-order')
   }
@@ -356,7 +360,7 @@ it('returns to the list through history, so Back does not reopen the MR', async 
   // Reached directly, the MR has no list behind it and the list is opened instead.
   act(() => {
     window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened&mr=42-7')
-    globalThis.dispatchEvent(new Event('gitlab-client-location-change'))
+    window.dispatchEvent(new PopStateEvent('popstate'))
   })
   expect(await screen.findByRole('button', { name: 'レビュー依頼に戻る' })).toBeInTheDocument()
   fireEvent.keyDown(window, { key: 'Escape' })
@@ -760,12 +764,18 @@ it('leaves Ctrl+K and Esc to the composer and lists the shortcuts with ?', async
     const dialog = await screen.findByRole('dialog', { name: 'キーボードショートカット' })
     expect(within(dialog).getByText('すべてのMRを検索')).toBeInTheDocument()
 
-    // An open dialog owns the keyboard: nothing moves underneath it or opens over it.
-    fireEvent.keyDown(window, { ctrlKey: true, key: 'k' })
-    fireEvent.keyDown(window, { ctrlKey: true, key: 'o' })
+    // An open dialog owns the keyboard: nothing moves underneath it or opens over it, and Esc closes only the dialog.
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement))
+    fireEvent.keyDown(document.activeElement!, { ctrlKey: true, key: 'k' })
+    fireEvent.keyDown(document.activeElement!, { ctrlKey: true, key: 'o' })
+    fireEvent.keyDown(document.activeElement!, { key: 'n' })
     await new Promise((resolve) => globalThis.setTimeout(resolve, 20))
     expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&mr=42-7')
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'キーボードショートカット' })).not.toBeInTheDocument())
+    await new Promise((resolve) => globalThis.setTimeout(resolve, 20))
+    expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&mr=42-7')
   } finally {
     comment.remove()
     toolbar.remove()
@@ -789,6 +799,24 @@ it('returns the focus to the MR row it was opened from', async () => {
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened'))
   await renderBack()
   expect((document.activeElement as HTMLElement | null)?.dataset.mrId).toBe('42-7')
+})
+
+it('returns from an MR to the search of all MRs with Ctrl+K, its field taking the focus from the row', async () => {
+  window.history.replaceState(null, '', '#client/mrs')
+  invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
+  gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string } | null) => {
+    if (query?.kind === 'mrs') return { ...emptyQueryResult(), data: [mergeRequestFixture], snapshot: snapshot([mergeRequestFixture]) }
+    if (query?.kind === 'mr') return { ...emptyQueryResult(), data: mergeRequestFixture, snapshot: snapshot(mergeRequestFixture) }
+    return emptyQueryResult()
+  })
+  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+
+  fireEvent.click(await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list'))
+  await waitFor(() => expect(window.location.hash).toMatch(/mr=42-7/u))
+  fireEvent.keyDown(window, { ctrlKey: true, key: 'k' })
+  await waitFor(() => expect(window.location.hash).toBe('#client/mrs'))
+  await renderBack()
+  expect(screen.getByRole('combobox', { name: 'MRをタイトル・説明・MR番号で検索' })).toHaveFocus()
 })
 
 it.each([

@@ -7,8 +7,3 @@ export function isEditableTarget(target: EventTarget | null): boolean {
 export function isInsideControlGroup(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('[data-composer], [role="toolbar"], [role="menu"], [role="menubar"], [role="listbox"], form') !== null
 }
-
-/** An open menu or listbox owns letter keys (MUI's menus consumed only letters that matched an item). */
-export function isInsideMenu(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest('[role="menu"], [role="menubar"], [role="listbox"]') !== null
-}

@@ -35,7 +35,7 @@ import type { MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
 import { ConditionSearchField } from '../../components/ConditionSearchField'
 import { ListRow } from '../../components/ListRow'
 import { MergeRequestStateIcon } from '../../components/MergeRequestStateIcon'
-import { moveListRowFocus } from '../../components/listRowFocus'
+import { useListRows } from '../../components/listRows'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { PipelineStatus } from '../../components/PipelineStatus'
 import { RelativeTime } from '../../components/RelativeTime'
@@ -448,7 +448,8 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
         /> : null}
         {query ? Array.from({ length: morePages }, (_, index) => <MergeRequestPageLoader entry={pageEntry(page + index + 1)} key={pageEntry(page + index + 1)} onChange={reportPage} page={page + index + 1} query={query} refreshes={refreshes} sessionId={session.id} />) : null}
       </div>
-      {preview ? <MergeRequestPreview approval={preview.approval} closeAt={preview.closeAt} mergeRequest={preview.mergeRequest} onClose={closePreview} onOpen={() => openMergeRequest(preview.mergeRequest)} /> : null}
+      {/* Under an open MR the list is out of sight, and Esc there is the MR's: the preview waits for the list to show again. */}
+      {preview && !selected ? <MergeRequestPreview approval={preview.approval} closeAt={preview.closeAt} mergeRequest={preview.mergeRequest} onClose={closePreview} onOpen={() => openMergeRequest(preview.mergeRequest)} /> : null}
       </div>
     </section>
   )
@@ -603,6 +604,7 @@ interface RowApproval { byMe: boolean; count: number }
 interface RowPreview { approval: string | null; closeAt?: PointerSpot; mergeRequest: MergeRequest }
 
 function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeRequest, onOpenPipeline, onPreview, orderBy, pages, personalWorkspace, previewing, recentMrId, selected, sessionId, showProject }: { currentUserId: string; grouping: 'mine' | 'any' | null; onFocusRow: (preview: RowPreview) => void; onOpenMergeRequest: (mergeRequest: MergeRequest) => void; onOpenPipeline: (url: string) => Promise<void>; onPreview: (preview: RowPreview) => void; orderBy: OrderBy; pages: MergeRequest[][]; personalWorkspace: ReturnType<typeof usePersonalWorkspace>; previewing: MergeRequest | null; recentMrId: string | null; selected: MrRef | null; sessionId: string; showProject: boolean }) {
+  const listRows = useListRows<HTMLUListElement>()
   const t = useT()
   // Approvals come in one request per loaded page, as GitLab is asked for at most a page at once.
   // Sorted, so a page whose rows only change order keeps its approvals.
@@ -695,7 +697,7 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
   return <>
     {loaders}
     {approvalsError && !grouped ? <div className={`${text.caption} ${text.muted} ${styles.approvalsError}`}>{t('mrList.results.approvalsError', { error: approvalsError.message })}</div> : null}
-    <ul aria-label={t('mrList.results.aria')} className={styles.rows} onKeyDown={moveListRowFocus} onPointerLeave={() => { hoveredRow.current = undefined; prefetchSoon(undefined) }} onPointerOver={prefetchHovered} role="list">{items}</ul>
+    <ul aria-label={t('mrList.results.aria')} className={styles.rows} {...listRows} onPointerLeave={() => { hoveredRow.current = undefined; prefetchSoon(undefined) }} onPointerOver={prefetchHovered} role="list">{items}</ul>
   </>
 }
 

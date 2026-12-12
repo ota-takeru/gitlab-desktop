@@ -5,7 +5,8 @@ import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { Tooltip } from '../../ui/Tooltip'
-import { memo, useEffect, useMemo, useRef } from 'react'
+import { memo, useMemo, useRef } from 'react'
+import { useKeyLayer } from '../shared/keyLayers'
 import { useConfirm } from '../../components/feedbackContext'
 import { MarkdownEditor, type MarkdownEditorHandle } from '../../components/MarkdownEditor'
 import { MockMarkdown } from '../../components/mock/MockMarkdown'
@@ -94,16 +95,12 @@ function milestoneText(mergeRequest: MergeRequest): string {
 export function DescriptionPanel({ description, mergeRequest, onClose, onEdit }: { description: string; mergeRequest: MergeRequest; onClose: () => void; onEdit: () => void }) {
   const t = useT()
   const labels = useLabelChips(mergeRequest)
-  useEffect(() => {
-    // Capture runs before the app's Esc, which would return to the list.
-    const close = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('[role="dialog"]')) return
-      event.preventDefault()
-      onClose()
-    }
-    window.addEventListener('keydown', close, true)
-    return () => window.removeEventListener('keydown', close, true)
-  }, [onClose])
+  // A layer above the app's Esc, which would return to the list.
+  useKeyLayer((event) => {
+    if (event.key !== 'Escape') return false
+    onClose()
+    return true
+  })
   return (
     <aside aria-label={t('mergeRequest.overview.descriptionPanel')} className={`${hairline('left', { position: false })} ${styles.panel}`} style={{ bottom: statusBarHeight }}>
       <Row className={`${hairline('bottom')} ${styles.panelHeader}`} gap={4}>

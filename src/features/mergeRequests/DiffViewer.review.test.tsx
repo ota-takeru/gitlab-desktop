@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Diff, Discussion, Position } from '../../types/gitlab'
 import { DiffViewer } from './DiffViewer'
 import { setFileReviewed, type ReviewedFileContext } from './useReviewedFiles'
+import { keyMapWrapper } from '../../test/WithKeyMap'
 
 const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }))
 vi.mock('../shared/useGitLabQuery', () => ({ useGitLabQuery: queryMock }))
@@ -69,7 +70,7 @@ describe('DiffViewer review flow', () => {
   })
 
   it('steps through files with ] and [ except while typing or in a dialog', () => {
-    const { container } = render(<Harness diffs={[makeDiff(change, 'src/a.ts'), makeDiff(change, 'src/b.ts')]} />)
+    const { container } = render(<Harness diffs={[makeDiff(change, 'src/a.ts'), makeDiff(change, 'src/b.ts')]} />, { wrapper: keyMapWrapper() })
     expect(screen.getByRole('button', { name: '次のファイル' })).toHaveAttribute('aria-keyshortcuts', ']')
 
     fireEvent.keyDown(document.body, { key: ']' })
@@ -82,9 +83,11 @@ describe('DiffViewer review flow', () => {
     fireEvent.keyDown(document.body, { ctrlKey: true, key: '[' })
     expect(shownPath(container)).toBe('src/b.ts')
 
+    // A dialog is drawn outside the screen and keeps the keys typed in it.
     const dialog = document.body.appendChild(document.createElement('div'))
     dialog.setAttribute('role', 'dialog')
-    fireEvent.keyDown(document.body, { key: '[' })
+    const inside = dialog.appendChild(document.createElement('button'))
+    fireEvent.keyDown(inside, { key: '[' })
     expect(shownPath(container)).toBe('src/b.ts')
     dialog.remove()
 
@@ -93,7 +96,7 @@ describe('DiffViewer review flow', () => {
   })
 
   it('does not step through files while an open menu or list has the keyboard', () => {
-    const { container } = render(<Harness diffs={[makeDiff(change, 'src/a.ts'), makeDiff(change, 'src/b.ts')]} />)
+    const { container } = render(<Harness diffs={[makeDiff(change, 'src/a.ts'), makeDiff(change, 'src/b.ts')]} />, { wrapper: keyMapWrapper() })
     for (const role of ['menu', 'menubar', 'listbox']) {
       const menu = document.body.appendChild(document.createElement('div'))
       menu.setAttribute('role', role)
