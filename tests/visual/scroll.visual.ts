@@ -54,3 +54,31 @@ test('an entry of a list kept in view moves the list only, not the page around i
   })
   expect(scrolled).toEqual({ list: 500 + 10 - 50, page: 0 })
 })
+
+test('a posted comment shows above the new-comment composer without moving it', async ({ page }) => {
+  test.setTimeout(90_000)
+  await openDiscussion(page)
+  // Scrolled by the reader, to the end, where the composer is.
+  await page.locator('main').hover()
+  await page.mouse.wheel(0, 20_000)
+  const editor = page.locator('[data-discussion-layout] [contenteditable="true"], [data-discussion-layout] textarea').last()
+  await editor.click()
+  const body = 'スクロール位置の確認用コメント'
+  await page.keyboard.type(body)
+  // Every frame from the post until the comment has shown, the composer's distance from where it was.
+  await editor.evaluate((element) => {
+    const start = element.getBoundingClientRect().top
+    const watch = window as unknown as { composerMoved: number }
+    watch.composerMoved = 0
+    const frame = () => {
+      watch.composerMoved = Math.max(watch.composerMoved, Math.abs(element.getBoundingClientRect().top - start))
+      requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+  })
+  await page.keyboard.press('Control+Shift+Enter')
+  await expect(page.locator('[data-discussion-id]').getByText(body)).toBeVisible({ timeout: 30_000 })
+  // A late render of the refreshed threads would move it after the comment shows.
+  await page.waitForTimeout(1_500)
+  expect(await page.evaluate(() => (window as unknown as { composerMoved: number }).composerMoved)).toBeLessThan(2)
+})
