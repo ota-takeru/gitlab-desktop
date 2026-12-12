@@ -17,7 +17,7 @@ Base UI's portals need `isolation: isolate` on the root element. `s1-global-css`
 
 ## Components
 
-A set of parts that work together, such as the Dialog parts, counts as one component. Of the 31 components, 20 wrap Base UI and 11 are the app's own.
+A set of parts that work together, such as the Dialog parts, counts as one component. Of the 32 components, 21 wrap Base UI and 11 are the app's own.
 
 | # | `src/ui` component | Replaces | Built on | Props |
 |---|---|---|---|---|
@@ -52,6 +52,7 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | 29 | Text components | Typography | Own | One component for each role in "Text roles". Each takes `as?` (`h1` to `h4`, `p`, `div`, `span`, `dt`, `dd`, `time`), `tone?: 'muted' \| 'disabled' \| 'primary' \| 'warning' \| 'error' \| 'success' \| 'inherit'` (was `color`; `textSecondary` is `muted`), `truncate?` (was `noWrap`), `id?`, `role?` |
 | 30 | `VisuallyHidden` | Hidden labels written with `sx` | Own | `children` |
 | 31 | `Toggle` | ToggleButton on its own | Base UI `Toggle` | `pressed`, `onPressedChange`, `label?` (becomes `aria-label`), `disabled?`, `children` |
+| 32 | `NoStyleElements` | Nothing (new) | Base UI `CSPProvider` | `children` |
 
 Notes on the components:
 - `IconButton`: `tooltip={true}` shows the label as the tooltip. The prop replaces the 35 Tooltips that wrap an IconButton.
@@ -108,6 +109,7 @@ Notes on the components:
 - `Combobox` `placeholder` and `autoFocus`: go to the input.
 - `Combobox`: the label, error and description go on the outer `Field`. It is built on the Base UI Combobox (`s0-confirm` (e)); the reasons are in the `done` of `s2-inputs-internals`. `loadingText` and `emptyText` default to the app's messages (see "Texts from the app's messages").
 - `Breadcrumbs`: the expand button's name comes from the app's message `common.ui.showPath`. The breadcrumb text has the size of the theme's `body2`.
+- `NoStyleElements`: keeps Base UI from writing `<style>` elements, by setting `disableStyleElements` on `CSPProvider`. It wraps the app in `src/main.tsx`. Where else it is needed is in AGENTS.md, "Boundaries and security".
 
 The search field with chips (`ConditionSearchField`) is not in the table, because it is built as `s0-confirm` (b) decides.
 
