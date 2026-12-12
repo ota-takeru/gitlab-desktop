@@ -10,6 +10,7 @@ import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { readColorPreference, resolveColorMode } from './features/colorMode'
 import { currentLocale, subscribeToLocale } from './i18n/i18n'
 import { isTauri, setTextLanguage } from './lib/runtime'
+import { NoStyleElements } from './ui/NoStyleElements'
 import './ui/tokens.css'
 import './ui/global.css'
 
@@ -38,8 +39,10 @@ void localeReady.then(() => createRoot(rootElement, {
   onUncaughtError: ignoreReactError,
 }).render(
   <StrictMode>
-    <AppErrorBoundary>
-      <App />
-    </AppErrorBoundary>
+    <NoStyleElements>
+      <AppErrorBoundary>
+        <App />
+      </AppErrorBoundary>
+    </NoStyleElements>
   </StrictMode>,
 ))

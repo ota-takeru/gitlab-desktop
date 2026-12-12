@@ -88,3 +88,15 @@ p, li, dt, dd, h1, h2, h3, h4, h5, h6, blockquote, figcaption, td, th, textarea,
     border-inline-start: 3px dashed CanvasText;
   }
 }
+
+/*
+ * The rule Base UI would write into a <style> element, which NoStyleElements turns off
+ * (src/ui/NoStyleElements.tsx): Select's list with scroll arrows and ScrollArea's viewport hide their native scrollbar.
+ */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+}
+
+.base-ui-disable-scrollbar::-webkit-scrollbar {
+  display: none;
+}
