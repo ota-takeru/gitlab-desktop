@@ -24,7 +24,7 @@
   gap: 8px;
 }
 
-.column8 {
+.sampleColumn {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -44,18 +44,18 @@
   }
 }
 
-.row4,
-.row6,
-.row8,
-.row12 {
+.stateRow,
+.badgeRow,
+.controlRow,
+.avatarRow {
   align-items: center;
   display: flex;
 }
 
-.row4 { gap: 4px; }
-.row6 { gap: 6px; } /* grid-exempt: the catalog keeps the spacing its samples were drawn with */
-.row8 { gap: 8px; }
-.row12 { gap: 12px; }
+.stateRow { gap: 4px; }
+.badgeRow { gap: 6px; } /* grid-exempt: the catalog keeps the spacing its samples were drawn with */
+.controlRow { gap: 8px; }
+.avatarRow { gap: 12px; }
 
 .wrap {
   flex-wrap: wrap;
@@ -156,10 +156,10 @@
   min-width: 0;
 }
 
-.icon18 {
+.accountIcon {
   font-size: 18px;
 }
 
-.icon20 {
+.settingsIcon {
   font-size: 20px;
 }

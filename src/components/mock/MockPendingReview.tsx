@@ -98,32 +98,32 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
       <Dialog onOpenChange={closeDialog} open={open}>
         <DialogTitle>レビューを送信 ({pending.length})</DialogTitle>
         <DialogBody dividers>
-          <div className={styles.stack1}>
-            <p className={styles.text1}>
+          <div className={styles.dialogContent}>
+            <p className={styles.intro}>
               保留中のコメントをまとめて確認してから送信するモックです。GitLabへは送信されません。
             </p>
             {pending.map((item, index) => {
               const target = targetLabel(item) ?? 'MR全体へのコメント'
               return (
-              <div key={item.id} className={`${panelFrame()} ${styles.paper1}`}>
-                <div className={styles.stack2}>
-                  <div className={styles.stack3}>
-                    <div className={styles.stack4}>
+              <div key={item.id} className={`${panelFrame()} ${styles.pendingItem}`}>
+                <div className={styles.itemBody}>
+                  <div className={styles.itemHeader}>
+                    <div className={styles.itemTarget}>
                       <Tag label={item.kind === 'thread' ? 'スレッド' : 'コメント'} />
-                      <code className={styles.text2} title={target}>
+                      <code className={styles.target} title={target}>
                         {target}
                       </code>
                     </div>
-                    <div className={styles.stack5}>
-                      <IconButton label={`未公開コメント${index + 1}（${target}）を編集`} onClick={() => startEdit(item)} title={`${target}を編集`}><EditOutlinedIcon className={styles.icon1} /></IconButton>
-                      <IconButton label={`未公開コメント${index + 1}（${target}）を削除`} onClick={() => deletePending(item.id)} title={`${target}を削除`}><DeleteOutlineOutlinedIcon className={styles.icon1} /></IconButton>
+                    <div className={styles.itemActions}>
+                      <IconButton label={`未公開コメント${index + 1}（${target}）を編集`} onClick={() => startEdit(item)} title={`${target}を編集`}><EditOutlinedIcon className={styles.actionIcon} /></IconButton>
+                      <IconButton label={`未公開コメント${index + 1}（${target}）を削除`} onClick={() => deletePending(item.id)} title={`${target}を削除`}><DeleteOutlineOutlinedIcon className={styles.actionIcon} /></IconButton>
                     </div>
                   </div>
                   {item.resolution ? <p className={styles.resolution} data-resolved={item.resolution === 'resolved' ? 'true' : undefined}>{item.resolution === 'resolved' ? '投稿時に解決' : '投稿時に再開'}</p> : null}
                   {editingId === item.id ? (
-                    <div className={styles.stack6}>
+                    <div className={styles.editForm}>
                       <Field label="コメントを編集"><TextArea autoFocus fill minRows={2} onChange={(event) => setEditingBody(event.target.value)} value={editingBody} /></Field>
-                      <div className={styles.stack7}>
+                      <div className={styles.editActions}>
                         <Button onClick={() => setEditingId(undefined)} compact>キャンセル</Button>
                         <Button disabled={!editingBody.trim()} onClick={saveEdit} kind="secondary" compact>保存</Button>
                       </div>
@@ -133,7 +133,7 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
               </div>
               )
             })}
-            <hr className={`${hairline('top')} ${styles.divider1}`} />
+            <hr className={`${hairline('top')} ${styles.divider}`} />
             <Field label="レビュー概要（任意）"><TextArea fill minRows={2} onChange={(event) => setSummary(event.target.value)} placeholder="今回のレビューについて一言…" value={summary} /></Field>
             <Checkbox checked={approve} label="このレビューを承認として送信" onCheckedChange={setApprove} />
           </div>
@@ -148,7 +148,7 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
       <Dialog size="xs" onOpenChange={() => setDiscardOpen(false)} open={discardOpen}>
         <DialogTitle>レビューを破棄しますか？</DialogTitle>
         <DialogBody>
-          <p className={styles.text3}>保留中のコメント {pending.length}件とレビュー概要を破棄します。この操作はモック内でのみ行われます。</p>
+          <p className={styles.discardMessage}>保留中のコメント {pending.length}件とレビュー概要を破棄します。この操作はモック内でのみ行われます。</p>
         </DialogBody>
         <DialogActions>
           <Button onClick={() => setDiscardOpen(false)}>キャンセル</Button>

@@ -1,10 +1,10 @@
-.stack1 {
+.dialogContent {
   display: flex;
   flex-direction: column;
   gap: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.text1 {
+.intro {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
@@ -13,20 +13,20 @@
   font-size: var(--text-meta-size);
 }
 
-.paper1 {
+.pendingItem {
   color: var(--ink);
   border-radius: 4px;
   background-color: var(--canvas);
   padding: 8px;
 }
 
-.stack2 {
+.itemBody {
   display: flex;
   flex-direction: column;
   gap: 5.6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack3 {
+.itemHeader {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -34,7 +34,7 @@
   gap: 4.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack4 {
+.itemTarget {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -42,7 +42,7 @@
   gap: 4.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.text2 {
+.target {
   margin: 0;
   font-family: var(--font-code);
   line-height: var(--text-code-line);
@@ -53,38 +53,38 @@
   word-break: break-word;
 }
 
-.stack5 {
+.itemActions {
   display: flex; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
   flex-direction: row;
   flex-shrink: 0;
   gap: 2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.icon1 {
+.actionIcon {
   font-size: 17px;
 }
 
-.stack6 {
+.editForm {
   display: flex;
   flex-direction: column;
   gap: 4.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack7 {
+.editActions {
   display: flex; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
   flex-direction: row;
   justify-content: flex-end;
   gap: 4px;
 }
 
-.divider1 {
+.divider {
   border: 0;
   flex-shrink: 0;
   height: 0;
   margin: 0;
 }
 
-.text3 {
+.discardMessage {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;

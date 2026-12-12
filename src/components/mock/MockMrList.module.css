@@ -16,7 +16,7 @@
   background-color: var(--selected);
 }
 
-.box1 {
+.queue {
   background-color: var(--surface);
   border-right: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   border-color: var(--border);
@@ -26,13 +26,13 @@
   width: 314px;
 }
 @media (max-width: 1100px) {
-  .box1 {
+  .queue {
     border-right: 0;
     width: 100%;
   }
 }
 
-.stack1 {
+.queueHead {
   display: flex;
   flex-direction: column;
   padding: 14px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
@@ -40,14 +40,14 @@
   gap: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack2 {
+.titleRow {
   display: flex;
   flex-direction: row;
   align-items: start; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
   justify-content: space-between;
 }
 
-.text1 {
+.queueTitle {
   margin: 0;
   font-family: var(--font-sans);
   line-height: var(--text-lead-line);
@@ -56,7 +56,7 @@
   letter-spacing: -0.02em;
 }
 
-.text2 {
+.queueCount {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
@@ -66,23 +66,23 @@
   margin-top: 2.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.icon1 {
+.filterIcon {
   font-size: 18px;
 }
 
-.icon2 {
+.searchIcon {
   color: var(--ink-muted);
   font-size: 17px;
 }
 
-.divider1 {
+.headDivider {
   border: 0;
   flex-shrink: 0;
   height: 0;
   margin: 0;
 }
 
-.box2 {
+.scroller {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -92,20 +92,20 @@
   padding-bottom: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack3 {
+.itemBody {
   display: flex;
   flex-direction: column;
   gap: 5.6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack4 {
+.pathRow {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
 }
 
-.text3 {
+.mrPath {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
@@ -118,14 +118,14 @@
   max-width: 180px;
 }
 
-.box3 {
+.titleBlock {
   flex: 1 1 auto;
   min-width: 0;
   margin-top: 4px;
   margin-bottom: 4px;
 }
 
-.text4 {
+.mrTitle {
   margin: 0;
   font-family: var(--font-sans);
   display: -webkit-box;
@@ -137,14 +137,14 @@
   -webkit--line-clamp: 2;
 }
 
-.stack5 {
+.authorRow {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 8px;
 }
 
-.avatar1 {
+.authorAvatar {
   position: relative;
   display: flex;
   align-items: center;
@@ -163,7 +163,7 @@
   width: 18px;
 }
 
-.text5 {
+.authorName {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
@@ -176,23 +176,23 @@
   min-width: 0;
 }
 
-.box4 {
+.spacer {
   flex: 1;
 }
 
-.stack6 {
+.countsRow {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 2.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.icon3 {
+.metaIcon {
   color: var(--ink-disabled);
   font-size: var(--text-body-size);
 }
 
-.text6 {
+.meta {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
@@ -201,7 +201,7 @@
   font-size: var(--text-meta-size);
 }
 
-.text7 {
+.metaDot {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
@@ -210,14 +210,14 @@
   font-size: var(--text-meta-size);
 }
 
-.stack7 {
+.checksRow {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.paper1 {
+.empty {
   color: var(--ink);
   border-radius: 4px;
   box-shadow: var(--shadow-thumb);
@@ -227,7 +227,7 @@
   text-align: center;
 }
 
-.text8 {
+.emptyTitle {
   margin: 0;
   font-family: var(--font-sans);
   line-height: var(--text-lead-line);
@@ -235,7 +235,7 @@
   font-weight: var(--text-bold-weight);
 }
 
-.text9 {
+.emptyHint {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;

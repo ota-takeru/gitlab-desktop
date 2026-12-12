@@ -84,7 +84,7 @@ const catalogSections = Object.values(import.meta.glob<CatalogSection>('./catalo
 function CatalogCard({ children, dense = false, flat = false, id }: { children: ReactNode; dense?: boolean; flat?: boolean; id: string }) {
   return (
     <section className={`${surfaces.card} ${panelFrame()}`} id={id}>
-      <div className={dense ? surfaces.content : surfaces.content20}>
+      <div className={dense ? surfaces.content : surfaces.contentWide}>
         {flat ? children : <div className={surfaces.stack}>{children}</div>}
       </div>
     </section>
@@ -129,7 +129,7 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
             Feedback
           </h2>
           <hr className={divider} />
-          <div className={styles.column8}>
+          <div className={styles.sampleColumn}>
             <Alert icon={<CheckCircleOutlineRoundedIcon fontSize="inherit" />} tone="success">
               Rust runtime に接続できました。
             </Alert>
@@ -162,8 +162,8 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
           </Button>
         </div>
         <Field label="ユーザー候補（サンプル）"><Combobox disabled itemToString={(option) => option.name} items={[{ id: '42', name: '検証ユーザー @sample' }]} onValueChange={() => undefined} value={null} /></Field>
-        <div className={styles.row6}><CountBadge label="未読 3" icon={<MarkChatUnreadRoundedIcon />} count={3} /><Tag icon={<EditNoteRoundedIcon />} label="Draft" /><Tag icon={<MergeRequestStateGlyph state="opened" />} label="Open" tone="success" /></div>
-        <div className={`${styles.row6} ${styles.wrap}`}>{/* Label colours are GitLab data; theme colours stand in for them here. */}<Tag icon={labelSwatch(tokens[mode].error)} label="bug" /><Tag icon={labelSwatch(tokens[mode].info)} label="review" /><Tag label="色不明のラベル" /></div>
+        <div className={styles.badgeRow}><CountBadge label="未読 3" icon={<MarkChatUnreadRoundedIcon />} count={3} /><Tag icon={<EditNoteRoundedIcon />} label="Draft" /><Tag icon={<MergeRequestStateGlyph state="opened" />} label="Open" tone="success" /></div>
+        <div className={`${styles.badgeRow} ${styles.wrap}`}>{/* Label colours are GitLab data; theme colours stand in for them here. */}<Tag icon={labelSwatch(tokens[mode].error)} label="bug" /><Tag icon={labelSwatch(tokens[mode].info)} label="review" /><Tag label="色不明のラベル" /></div>
       </CatalogCard>
 
       <SearchFieldSamples />
@@ -198,7 +198,7 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
           <PaneHeader actions={<IconButton label="更新（タブ付きサンプル）" disabled><RefreshRoundedIcon /></IconButton>} navigation={<PaneNavigation heading={<div className={textClass('paneTitle', { truncate: true })}>サンプルの名前</div>} tabs={<Tabs label="並列の一覧（サンプル）" value="first"><Tab label="一覧A" value="first" /><Tab label="一覧B" value="second" /></Tabs>} />} title="タブで切り替える一覧（サンプル）" />
           <PaneStatus>並列の一覧は名前の下のタブで切り替える</PaneStatus>
         </div>
-        <div className={styles.row8}><Kbd>J</Kbd><Kbd>K</Kbd><span className={textClass('meta', { tone: 'muted' })}>キーボード操作の表示</span></div>
+        <div className={styles.controlRow}><Kbd>J</Kbd><Kbd>K</Kbd><span className={textClass('meta', { tone: 'muted' })}>キーボード操作の表示</span></div>
         <div className={styles.marks}>
           <RelativeTime prefix="更新" value="2026-01-01T09:00:00.000Z" />
           <PipelineStatus status="success" />
@@ -288,7 +288,7 @@ function SearchFieldSamples() {
         tags={[{ key: 'project', label: 'sample/project' }, { key: 'author', label: '作成者: 検証ユーザー', onRemove: () => undefined, removeLabel: '作成者を外す' }]}
         value={word}
       />
-      <div className={styles.row8}>
+      <div className={styles.controlRow}>
         <Select appearance="pill" label="並び順" onValueChange={setOrder} value={order}>
           <SelectItem value="updated_at">更新日</SelectItem>
           <SelectItem value="created_at">作成日</SelectItem>
@@ -374,7 +374,7 @@ function CatalogFrameParts() {
             <div className={styles.account}>
               <UserAvatar id="a" name="Reviewer" size={24} />
               <span className={`${textClass('meta', { truncate: true })} ${styles.accountName}`}>@reviewer</span>
-              <SettingsOutlinedIcon className={styles.icon18} />
+              <SettingsOutlinedIcon className={styles.accountIcon} />
             </div>
           </div>
           <div className={`${styles.navFrame} ${styles.navNarrow}`}>
@@ -384,7 +384,7 @@ function CatalogFrameParts() {
             <ClientNavItem collapsed expanded={false} icon={<NotificationBellIcon count={4} more />} label="通知" onClick={() => undefined} selected={false} title="通知 4件以上" />
             <UpdateNavButton collapsed onClick={() => undefined} version="0.8.0" />
             <div className={styles.settings}>
-              <SettingsOutlinedIcon className={styles.icon20} />
+              <SettingsOutlinedIcon className={styles.settingsIcon} />
             </div>
           </div>
         </div>
@@ -394,7 +394,7 @@ function CatalogFrameParts() {
         <h2 className={textClass('sectionHeading')}>ステータスバー</h2>
         <span className={textClass('meta', { tone: 'muted' })}>24px高の下部ステータスバー。接続済み・接続の問題・未接続（サンプル）</span>
         <hr className={divider} />
-        <div className={styles.column8}>
+        <div className={styles.sampleColumn}>
           <StatusBar tone="connected" trailing={<span className={textClass('meta', { tone: 'muted', truncate: true })}>v0.7.0</span>} />
           <StatusBar tone="warning">GitLabに接続できません · 保存済みデータを表示中 · https://gitlab.example.com</StatusBar>
           <StatusBar tone="disconnected">未接続 · データは表示していません</StatusBar>
@@ -419,7 +419,7 @@ function CatalogFrameParts() {
           <h2 className={textClass('sectionHeading')}>アバター</h2>
           <span className={textClass('meta', { tone: 'muted' })}>画像がないときの頭文字（4色）と、GitLabの画像を取得していないときの表示</span>
           <hr className={divider} />
-          <div className={styles.row12}>
+          <div className={styles.avatarRow}>
             {catalogAvatarUsers.map((user) => <UserAvatar id={user.id} key={user.id} name={user.name} />)}
             <UserAvatar id="a" name="Aoki" size={24} />
             <GitLabUserAvatar sessionId={null} user={{ id: 'catalog-user', name: '検証ユーザー', username: 'sample' }} />
@@ -431,7 +431,7 @@ function CatalogFrameParts() {
           <span className={textClass('meta', { tone: 'muted' })}>サイドバーのタブで使うMRの状態</span>
           <hr className={divider} />
           <div className={styles.states}>
-            {['opened', 'merged', 'closed', 'unknown'].map((state) => <div className={styles.row4} key={state}><MergeRequestStateIcon state={state} /><span className={textClass('meta', { tone: 'muted' })}>{state}</span></div>)}
+            {['opened', 'merged', 'closed', 'unknown'].map((state) => <div className={styles.stateRow} key={state}><MergeRequestStateIcon state={state} /><span className={textClass('meta', { tone: 'muted' })}>{state}</span></div>)}
           </div>
         </CatalogCard>
 
@@ -448,7 +448,7 @@ function CatalogFrameParts() {
           <h2 className={textClass('sectionHeading')}>ResolveToggle</h2>
           <span className={textClass('meta', { tone: 'muted' })}>スレッドの解決状態の表示と切り替えを兼ねるボタン</span>
           <hr className={divider} />
-          <div className={styles.row8}>
+          <div className={styles.controlRow}>
             <ResolveToggle onToggle={setResolved} resolved={resolved} />
             <ResolveToggle onToggle={() => undefined} resolved />
             <ResolveToggle onToggle={() => undefined} pending resolved={false} />

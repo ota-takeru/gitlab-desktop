@@ -55,10 +55,10 @@ function lineHasDiscussion(line: MockDiffLine, filePath: string, discussions: Mo
 
 function FileReviewFooter({ viewed, onToggleViewed }: { viewed: boolean; onToggleViewed: () => void }) {
   return (
-    <div className={styles.stack1}>
+    <div className={styles.footer}>
       <CheckCircleOutlineOutlinedIcon className={styles.viewedMark} data-viewed={viewed ? 'true' : undefined} />
-      <p className={styles.text1}>{viewed ? 'このファイルを確認済みにしました' : '確認したファイルを記録できます'}</p>
-      <div className={styles.box1} />
+      <p className={styles.mutedText}>{viewed ? 'このファイルを確認済みにしました' : '確認したファイルを記録できます'}</p>
+      <div className={styles.footerSpacer} />
       <Button aria-label={viewed ? 'ファイルの確認済みを解除' : 'ファイルを確認済みにする'} onClick={onToggleViewed} compact>
         {viewed ? '解除' : '確認済み'}
       </Button>
@@ -75,7 +75,7 @@ function lineCommentPosition(file: MockChangedFile, line: MockDiffLine, sha: str
 
 function AddLineCommentButton({ line, onAddComment, sideLabel }: { line: number; onAddComment: () => void; sideLabel: string }) {
   return (
-    <div className={`line-comment-action ${styles.box2}`}>
+    <div className={`line-comment-action ${styles.commentAction}`}>
     <IconButton
       label={`${sideLabel}${line}行目にコメント`}
       compact
@@ -83,7 +83,7 @@ function AddLineCommentButton({ line, onAddComment, sideLabel }: { line: number;
       title={`${sideLabel}${line}行目にコメント`}
       tone="primary"
     >
-      <CommentOutlinedIcon fontSize="inherit" className={styles.icon1} />
+      <CommentOutlinedIcon fontSize="inherit" className={styles.commentIcon} />
     </IconButton>
     </div>
   )
@@ -91,15 +91,15 @@ function AddLineCommentButton({ line, onAddComment, sideLabel }: { line: number;
 
 function DiffLines({ file, discussions, onOpenDiscussion, showDiscussionMarkers, onAddComment, commentSha, commentScope }: { file: MockChangedFile; discussions: MockDiscussion[]; onOpenDiscussion: () => void; showDiscussionMarkers: boolean; onAddComment?: (position: MockCommentPosition) => void; commentSha: string; commentScope: MockCommentPosition['scope'] }) {
   return (
-    <div className={styles.box3}>
+    <div className={styles.lines}>
       {file.lines.map((line, index) => {
         const hasDiscussion = showDiscussionMarkers && lineHasDiscussion(line, file.path, discussions, commentSha, commentScope, commentScope === 'overall')
         const commentPosition = lineCommentPosition(file, line, commentSha, commentScope)
         const commentLine = commentPosition?.line
         return (
           <div key={`${file.path}-${index}`} className={styles.diffLine} data-kind={line.kind}>
-            <span className={styles.box4}>
-              <span className={styles.text2}>
+            <span className={styles.oldLineGutter}>
+              <span className={styles.lineNumber}>
                 {line.oldLine ?? ''}
               </span>
               {onAddComment && commentPosition?.side === 'old' && commentLine !== undefined ? (
@@ -110,8 +110,8 @@ function DiffLines({ file, discussions, onOpenDiscussion, showDiscussionMarkers,
                 />
               ) : null}
             </span>
-            <span className={styles.box5}>
-              <span className={styles.text2}>
+            <span className={styles.newLineGutter}>
+              <span className={styles.lineNumber}>
                 {line.newLine ?? ''}
               </span>
               {onAddComment && commentPosition?.side === 'new' && commentLine !== undefined ? (
@@ -122,12 +122,12 @@ function DiffLines({ file, discussions, onOpenDiscussion, showDiscussionMarkers,
                 />
               ) : null}
             </span>
-            <span className={styles.box6}>
+            <span className={styles.codeCell}>
               <code className={styles.diffCode} data-kind={line.kind}>
                 {line.kind === 'addition' ? '+' : line.kind === 'deletion' ? '−' : ' '}{line.code || ' '}
               </code>
             </span>
-            <div className={styles.box7}>
+            <div className={styles.markerCell}>
               {hasDiscussion ? (
                 <IconButton
                   compact
@@ -135,7 +135,7 @@ function DiffLines({ file, discussions, onOpenDiscussion, showDiscussionMarkers,
                   onClick={onOpenDiscussion}
                   tone="primary"
                 >
-                  <AddCommentOutlinedIcon fontSize="inherit" className={styles.icon1} />
+                  <AddCommentOutlinedIcon fontSize="inherit" className={styles.commentIcon} />
                 </IconButton>
               ) : null}
             </div>
@@ -149,29 +149,29 @@ function DiffLines({ file, discussions, onOpenDiscussion, showDiscussionMarkers,
 function FullFileContent({ file, onAddComment, commentSha, commentScope }: { file: MockChangedFile; onAddComment?: (position: MockCommentPosition) => void; commentSha: string; commentScope: MockCommentPosition['scope'] }) {
   if (file.fullContent === undefined) {
     return (
-      <div className={styles.stack2}>
-        <h4 className={styles.text3}>ファイル全体の内容は未取得です</h4>
-        <p className={styles.text1}>差分表示は利用できます。全体表示用の内容を取得すると、ここに変更後のファイルを表示します。</p>
+      <div className={styles.emptyState}>
+        <h4 className={styles.emptyTitle}>ファイル全体の内容は未取得です</h4>
+        <p className={styles.mutedText}>差分表示は利用できます。全体表示用の内容を取得すると、ここに変更後のファイルを表示します。</p>
       </div>
     )
   }
 
   if (file.fullContent.length === 0) {
     return (
-      <div className={styles.stack2}>
-        <h4 className={styles.text3}>このファイルは空です</h4>
-        <p className={styles.text1}>変更後のファイルに表示する行はありません。</p>
+      <div className={styles.emptyState}>
+        <h4 className={styles.emptyTitle}>このファイルは空です</h4>
+        <p className={styles.mutedText}>変更後のファイルに表示する行はありません。</p>
       </div>
     )
   }
 
   const lines = file.fullContent.split(/\r?\n/)
   return (
-    <div className={styles.box3}>
+    <div className={styles.lines}>
       {lines.map((line, index) => (
-        <div key={`${file.path}-full-${index}`} className={styles.box8}>
-          <span className={styles.box5}>
-            <span className={styles.text4}>
+        <div key={`${file.path}-full-${index}`} className={styles.fullLine}>
+          <span className={styles.newLineGutter}>
+            <span className={styles.fullLineNumber}>
               {index + 1}
             </span>
             {onAddComment ? (
@@ -182,8 +182,8 @@ function FullFileContent({ file, onAddComment, commentSha, commentScope }: { fil
               />
             ) : null}
           </span>
-          <span className={styles.box6}>
-            <code className={styles.text5}>
+          <span className={styles.codeCell}>
+            <code className={styles.fullCode}>
               {line || ' '}
             </code>
           </span>
@@ -205,16 +205,16 @@ export function MockDiffView({ files, discussions, selectedPath, onSelectPath, o
       : `${selectedFile.fullContent.split(/\r?\n/).length}行`
 
   return (
-    <div className={styles.box9}>
-      <div className={styles.box10}>
-        <div className={styles.stack3}>
-          <p className={styles.text6}>
+    <div className={styles.layout}>
+      <div className={styles.fileTree}>
+        <div className={styles.fileTreeHeader}>
+          <p className={styles.fileTreeTitle}>
             変更ファイル
           </p>
-          <p className={styles.text7}>{files.length}</p>
+          <p className={styles.caption}>{files.length}</p>
         </div>
-        <hr className={`${hairline('top')} ${styles.divider1}`} />
-        <ul className={styles.box11}>
+        <hr className={`${hairline('top')} ${styles.divider}`} />
+        <ul className={styles.fileList}>
           {files.map((file) => (
             <Pressable
               key={file.path}
@@ -224,29 +224,29 @@ export function MockDiffView({ files, discussions, selectedPath, onSelectPath, o
               data-selected={file.path === selectedFile.path ? 'true' : undefined}
               onClick={() => onSelectPath(file.path)}
             >
-              <InsertDriveFileOutlinedIcon className={styles.icon2} />
-              <div className={styles.box12}>
-                <span className={styles.text8}>{file.path.split('/').pop()}</span>
-                <p className={styles.text9}>{`${file.additions}追加 · ${file.deletions}削除`}</p>
+              <InsertDriveFileOutlinedIcon className={styles.fileIcon} />
+              <div className={styles.fileText}>
+                <span className={styles.fileName}>{file.path.split('/').pop()}</span>
+                <p className={styles.fileStats}>{`${file.additions}追加 · ${file.deletions}削除`}</p>
               </div>
-              <KeyboardArrowRightOutlinedIcon className={styles.icon3} />
+              <KeyboardArrowRightOutlinedIcon className={styles.fileChevron} />
             </Pressable>
           ))}
         </ul>
       </div>
 
-      <div className={styles.box13}>
-        <div className={styles.stack4}>
-          <h3 className={styles.text10}>
+      <div className={styles.contentPane}>
+        <div className={styles.fileHeader}>
+          <h3 className={styles.filePath}>
             {selectedFile.path}
           </h3>
-          <div className={styles.stack5}>
+          <div className={styles.changeCounts}>
             <Tag label={`+${selectedFile.additions}`} tone="success" />
             <Tag label={`−${selectedFile.deletions}`} tone="error" />
           </div>
-          <div className={styles.box14} />
+          <div className={styles.headerSpacer} />
           <IconButton label="このファイルにコメント" onClick={() => onAddComment?.({ path: selectedFile.path, side: 'new', sha: contentVersionLabel, scope: commentScope })} title="このファイルにコメント" tone="primary">
-            <AddCommentOutlinedIcon className={styles.icon4} />
+            <AddCommentOutlinedIcon className={styles.fileCommentIcon} />
           </IconButton>
           <ToggleGroup className={place.noShrink} dense label="ファイルの表示範囲" onValueChange={onDisplayModeChange} value={displayMode}>
             <ToggleGroupItem value="diff">差分</ToggleGroupItem>
@@ -254,16 +254,16 @@ export function MockDiffView({ files, discussions, selectedPath, onSelectPath, o
           </ToggleGroup>
         </div>
         {displayMode === 'full' ? (
-          <div className={styles.stack6}>
-            <p className={styles.text11}>変更後 · {contentVersionLabel} · {fullContentSummary}</p>
-            <p className={styles.text7}>{showDiscussionMarkers ? '行コメントは差分で表示' : '行コメントはMR全体の差分で表示'}</p>
+          <div className={styles.fullViewBar}>
+            <p className={styles.versionLabel}>変更後 · {contentVersionLabel} · {fullContentSummary}</p>
+            <p className={styles.caption}>{showDiscussionMarkers ? '行コメントは差分で表示' : '行コメントはMR全体の差分で表示'}</p>
           </div>
         ) : (
-          <p className={styles.text12}>
+          <p className={styles.diffNote}>
             {showDiscussionMarkers ? '差分の抜粋（サンプル）' : 'コミット差分 · 行コメントはMR全体で表示'}
           </p>
         )}
-        <div className={styles.box15}>
+        <div className={styles.contentScroll}>
           {displayMode === 'full' ? (
             <FullFileContent commentScope={commentScope} commentSha={contentVersionLabel} file={selectedFile} onAddComment={onAddComment} />
           ) : (

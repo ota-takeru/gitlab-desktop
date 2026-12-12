@@ -1,4 +1,4 @@
-.paper1 {
+.emptyState {
   color: var(--ink);
   border-radius: 4px;
   background-color: var(--surface);
@@ -6,12 +6,12 @@
   text-align: center;
 }
 
-.icon1 {
+.emptyIcon {
   color: var(--ink-disabled);
   font-size: 25px;
 }
 
-.text1 {
+.emptyTitle {
   margin: 0;
   font-family: var(--font-sans);
   line-height: var(--text-lead-line);
@@ -20,7 +20,7 @@
   margin-top: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.text2 {
+.emptyHint {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
@@ -30,20 +30,20 @@
   margin-top: 2.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack1 {
+.discussionStack {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.stack2 {
+.authorRow {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 6.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.avatar1 {
+.avatar {
   position: relative;
   display: flex;
   align-items: center;
@@ -62,11 +62,11 @@
   width: 25px;
 }
 
-.box1 {
+.authorInfo {
   min-width: 0;
 }
 
-.text3 {
+.authorName {
   margin: 0;
   font-family: var(--font-sans);
   line-height: var(--text-lead-line);
@@ -74,7 +74,7 @@
   font-weight: 600;
 }
 
-.text4 {
+.authorMeta {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
@@ -83,15 +83,15 @@
   font-size: var(--text-meta-size);
 }
 
-.box2 {
+.spacer {
   flex: 1;
 }
 
-.icon2 {
+.noteActionIcon {
   font-size: 16px;
 }
 
-.stack3 {
+.positionRow {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -99,7 +99,7 @@
   gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.text5 {
+.positionCode {
   margin: 0;
   font-family: var(--font-code);
   line-height: var(--text-code-line);
@@ -113,7 +113,7 @@
   padding-bottom: 2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.text6 {
+.positionLabel {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
@@ -122,7 +122,7 @@
   font-size: var(--text-meta-size);
 }
 
-.stack4 {
+.replies {
   display: flex;
   flex-direction: column;
   border-left: 2px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
@@ -132,14 +132,14 @@
   gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack5 {
+.replyHeader {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 4px;
 }
 
-.text7 {
+.replyAuthorName {
   margin: 0;
   font-family: var(--font-sans);
   line-height: var(--text-lead-line);
@@ -147,24 +147,24 @@
   font-weight: var(--text-bold-weight);
 }
 
-.icon3 {
+.replyActionIcon {
   font-size: 15px;
 }
 
-.divider1 {
+.divider {
   border: 0;
   flex-shrink: 0;
   height: 0;
   margin: 0;
 }
 
-.stack6 {
+.cardActions {
   display: flex; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
   flex-direction: row;
   gap: 4px;
 }
 
-.text8 {
+.deleteMessage {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
@@ -173,14 +173,14 @@
   color: var(--ink-muted);
 }
 
-.box3 {
+.noteBody {
   font-size: var(--text-body-size);
   line-height: 1.65; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.text9 {
+.deletedNote {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
@@ -190,13 +190,13 @@
   line-height: 1.65; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack7 {
+.editor {
   display: flex;
   flex-direction: column;
   gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack8 {
+.editorActions {
   display: flex; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
   flex-direction: row;
   justify-content: flex-end;

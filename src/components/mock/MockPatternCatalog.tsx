@@ -140,13 +140,13 @@ export function MockPatternCatalog() {
   }
 
   return (
-    <div className={styles.stack1}>
-      <div className={styles.stack2}>
+    <div className={styles.page}>
+      <div className={styles.header}>
         <div>
-          <h2 className={styles.text1}>レビューの共有パターン</h2>
-          <span className={styles.text2}>同じ実コンポーネントで、プロジェクト画面・変更範囲・議論の密度を確認します。</span>
+          <h2 className={styles.title}>レビューの共有パターン</h2>
+          <span className={styles.description}>同じ実コンポーネントで、プロジェクト画面・変更範囲・議論の密度を確認します。</span>
         </div>
-        <span className={styles.text3}>UIモック · 実通信なし</span>
+        <span className={styles.mockNote}>UIモック · 実通信なし</span>
       </div>
 
       <MockProjectPage
@@ -162,22 +162,22 @@ export function MockPatternCatalog() {
         query={projectQuery}
       />
 
-      <section className={`${panelFrame()} ${styles.paper1}`}>
-        <div className={styles.stack3}>
+      <section className={`${panelFrame()} ${styles.timelineSection}`}>
+        <div className={styles.timelineHeader}>
           <div>
-            <h2 className={styles.text4}>コミットタイムライン</h2>
-            <p className={styles.text5}>MR全体を先頭に、古いコミットから順に表示します。選択した版の差分とファイル全体を切り替えられます。</p>
+            <h2 className={styles.timelineTitle}>コミットタイムライン</h2>
+            <p className={styles.timelineDescription}>MR全体を先頭に、古いコミットから順に表示します。選択した版の差分とファイル全体を切り替えられます。</p>
           </div>
           <Button onClick={() => setNotice('この画面の変更範囲を操作できます。')} kind="secondary" compact>操作例</Button>
         </div>
-        <section className={`${panelFrame()} ${styles.paper2}`}>
-          <p className={styles.text6}>コミットが多い場合の表示例 · UI確認用</p>
+        <section className={`${panelFrame()} ${styles.timelinePreview}`}>
+          <p className={styles.previewCaption}>コミットが多い場合の表示例 · UI確認用</p>
           <MockCommitTimeline commits={timelinePreviewCommits} onChange={setTimelinePreviewValue} value={timelinePreviewValue} />
-          <p className={styles.text7}>
+          <p className={styles.previewFooter}>
             {timelinePreviewValue === 'overall' ? 'MR全体 · すべての変更ファイル' : '親コミット → 選択コミット · UI確認用'}
           </p>
         </section>
-        <div className={styles.box1}>
+        <div className={styles.reviewFrame}>
           <MockReviewPane
             activeTab={activeTab}
             approved={false}

@@ -41,16 +41,16 @@ export function MockDiscussionList({
 }: MockDiscussionListProps) {
   if (discussions.length === 0) {
     return (
-      <div className={`${panelFrame()} ${styles.paper1}`}>
-        <ForumOutlinedIcon className={styles.icon1} />
-        <p className={styles.text1}>議論はまだありません</p>
-        <p className={styles.text2}>最初のコメントを下書きできます。</p>
+      <div className={`${panelFrame()} ${styles.emptyState}`}>
+        <ForumOutlinedIcon className={styles.emptyIcon} />
+        <p className={styles.emptyTitle}>議論はまだありません</p>
+        <p className={styles.emptyHint}>最初のコメントを下書きできます。</p>
       </div>
     )
   }
 
   return (
-    <div className={styles.stack1}>
+    <div className={styles.discussionStack}>
       {discussions.map((discussion) => {
         const isResolved = resolvedIds.includes(discussion.id) || discussion.state === 'resolved'
         return (
@@ -133,22 +133,22 @@ function DiscussionCard({
 
   return (
     <article className={`${panelFrame()} ${styles.discussion}`} data-resolved={isResolved ? 'true' : undefined}>
-      <div className={styles.stack1}>
-        <div className={styles.stack2}>
-          <div className={styles.avatar1}>{discussion.author.initials}</div>
-          <div className={styles.box1}>
-            <p className={styles.text3}>{discussion.author.name}</p>
-            <p className={styles.text4}>{discussion.author.handle} · {discussion.createdAt}{discussion.edited ? ' · 編集済み' : ''}</p>
+      <div className={styles.discussionStack}>
+        <div className={styles.authorRow}>
+          <div className={styles.avatar}>{discussion.author.initials}</div>
+          <div className={styles.authorInfo}>
+            <p className={styles.authorName}>{discussion.author.name}</p>
+            <p className={styles.authorMeta}>{discussion.author.handle} · {discussion.createdAt}{discussion.edited ? ' · 編集済み' : ''}</p>
           </div>
-          <div className={styles.box2} />
+          <div className={styles.spacer} />
           {canEditRoot ? (
             <IconButton label="コメントを編集" onClick={() => beginEdit('root', discussion.body)}>
-              <EditOutlinedIcon className={styles.icon2} />
+              <EditOutlinedIcon className={styles.noteActionIcon} />
             </IconButton>
           ) : null}
           {canDeleteRoot ? (
             <IconButton label="コメントを削除" onClick={() => setDeleteTarget('root')}>
-              <DeleteOutlineOutlinedIcon className={styles.icon2} />
+              <DeleteOutlineOutlinedIcon className={styles.noteActionIcon} />
             </IconButton>
           ) : null}
           {isThread ? (
@@ -159,15 +159,15 @@ function DiscussionCard({
           </IconButton>
         </div>
         {position ? (
-          <div className={styles.stack3}>
-            <code className={styles.text5}>
+          <div className={styles.positionRow}>
+            <code className={styles.positionCode}>
               {position}
             </code>
-            <p className={styles.text6}>行コメント</p>
+            <p className={styles.positionLabel}>行コメント</p>
           </div>
         ) : null}
         <MockCollapse open={expanded}>
-          <div className={styles.stack1}>
+          <div className={styles.discussionStack}>
             {editingTarget === 'root' ? (
               <NoteEditor
                 error={editError}
@@ -183,25 +183,25 @@ function DiscussionCard({
               <NoteBody body={discussion.body} />
             )}
             {discussion.replies.length > 0 ? (
-              <div className={styles.stack4}>
+              <div className={styles.replies}>
                 {discussion.replies.map((reply) => {
                   const replyTarget = `reply:${reply.id}` as const
                   const canEditReply = Boolean(onEditNote) && reply.author.handle === currentUserHandle
                   const canDeleteReply = Boolean(onDeleteNote) && reply.author.handle === currentUserHandle
                   return (
                     <div key={reply.id}>
-                      <div className={styles.stack5}>
-                        <p className={styles.text7}>{reply.author.name}</p>
-                        <p className={styles.text4}>{reply.author.handle} · {reply.createdAt}{reply.edited ? ' · 編集済み' : ''}</p>
-                        <div className={styles.box2} />
+                      <div className={styles.replyHeader}>
+                        <p className={styles.replyAuthorName}>{reply.author.name}</p>
+                        <p className={styles.authorMeta}>{reply.author.handle} · {reply.createdAt}{reply.edited ? ' · 編集済み' : ''}</p>
+                        <div className={styles.spacer} />
                         {canEditReply ? (
                           <IconButton label="返信を編集" onClick={() => beginEdit(replyTarget, reply.body)}>
-                            <EditOutlinedIcon className={styles.icon3} />
+                            <EditOutlinedIcon className={styles.replyActionIcon} />
                           </IconButton>
                         ) : null}
                         {canDeleteReply ? (
                           <IconButton label="返信を削除" onClick={() => setDeleteTarget(replyTarget)}>
-                            <DeleteOutlineOutlinedIcon className={styles.icon3} />
+                            <DeleteOutlineOutlinedIcon className={styles.replyActionIcon} />
                           </IconButton>
                         ) : null}
                       </div>
@@ -222,8 +222,8 @@ function DiscussionCard({
                 })}
               </div>
             ) : null}
-            <hr className={`${hairline('top')} ${styles.divider1}`} />
-            <div className={styles.stack6}>
+            <hr className={`${hairline('top')} ${styles.divider}`} />
+            <div className={styles.cardActions}>
               <Button aria-label={`${discussion.author.name}の議論に返信`} onClick={() => onReply(discussion.id)} compact icon={<ReplyOutlinedIcon />}>
                 返信
               </Button>
@@ -239,7 +239,7 @@ function DiscussionCard({
       <Dialog size="fit" onOpenChange={() => setDeleteTarget(undefined)} open={Boolean(deleteTarget)}>
         <DialogTitle>コメントを削除しますか？</DialogTitle>
         <DialogBody>
-          <p className={styles.text8}>
+          <p className={styles.deleteMessage}>
             このコメントを削除します。この操作はモック内でのみ反映されます。
             {deleteTarget === 'root' && discussion.replies.length > 0 ? ' 既存の返信は残ります。' : ''}
           </p>
@@ -255,14 +255,14 @@ function DiscussionCard({
 
 function NoteBody({ body }: { body: string }) {
   return (
-    <div className={styles.box3}>
+    <div className={styles.noteBody}>
       <MockMarkdown body={body} />
     </div>
   )
 }
 
 function DeletedNoteBody() {
-  return <p className={styles.text9}>コメントは削除されました</p>
+  return <p className={styles.deletedNote}>コメントは削除されました</p>
 }
 
 function NoteEditor({
@@ -281,9 +281,9 @@ function NoteEditor({
   onSave: () => void
 }) {
   return (
-    <div className={styles.stack7}>
+    <div className={styles.editor}>
       <Field error={error} description={error ? 'コメントを入力してください' : undefined} label={label}><TextArea autoFocus fill minRows={2} onChange={(event) => onChange(event.target.value)} aria-label={label} value={value} /></Field>
-      <div className={styles.stack8}>
+      <div className={styles.editorActions}>
         <Button aria-label="編集をキャンセル" onClick={onCancel} compact>キャンセル</Button>
         <Button aria-label="編集を保存" disabled={!value.trim()} onClick={onSave} kind="primary" compact>保存</Button>
       </div>

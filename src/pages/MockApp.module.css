@@ -191,11 +191,11 @@
   margin-top: 4px;
 }
 
-.small12 {
+.metaSize {
   font-size: var(--text-meta-size);
 }
 
-.small13 {
+.bodySize {
   font-size: var(--text-body-size);
 }
 
@@ -208,11 +208,11 @@
 }
 
 .below2 { margin-top: 2px; } /* grid-exempt: the mock's own spacing */
-.below3 { margin-top: 2.8px; } /* grid-exempt: the mock's own spacing */
+.belowHint { margin-top: 2.8px; } /* grid-exempt: the mock's own spacing */
 .below4 { margin-top: 4px; }
 .below8 { margin-top: 8px; }
 
-.row8 {
+.inlineRow {
   align-items: center;
   display: flex;
   gap: 8px;
@@ -292,20 +292,20 @@
   z-index: 1;
 }
 
-.icon18 {
+.favoriteIcon {
   font-size: 18px;
 }
 
-.searchIcon18,
-.searchIcon19 {
+.projectSearchIcon,
+.historySearchIcon {
   color: var(--ink-muted);
 }
 
-.searchIcon18 {
+.projectSearchIcon {
   font-size: 18px;
 }
 
-.searchIcon19 {
+.historySearchIcon {
   font-size: 19px;
 }
 
@@ -359,16 +359,16 @@
   text-align: center;
 }
 
-.emptyIcon25,
-.emptyIcon26 {
+.emptyStateIcon,
+.noResultsIcon {
   color: var(--ink-disabled);
 }
 
-.emptyIcon25 {
+.emptyStateIcon {
   font-size: 25px;
 }
 
-.emptyIcon26 {
+.noResultsIcon {
   font-size: 26px;
 }
 

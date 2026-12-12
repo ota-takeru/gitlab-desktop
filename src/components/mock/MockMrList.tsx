@@ -71,22 +71,22 @@ export function MockMrList({
 }: MockMrListProps) {
   return (
     <section
-      className={styles.box1}
+      className={styles.queue}
       aria-label="Merge request一覧"
     >
-      <div className={styles.stack1}>
-        <div className={styles.stack2}>
+      <div className={styles.queueHead}>
+        <div className={styles.titleRow}>
           <div>
-            <p className={styles.text1}>レビューキュー</p>
-            <p className={styles.text2}>
+            <p className={styles.queueTitle}>レビューキュー</p>
+            <p className={styles.queueCount}>
               サンプルデータ · {mergeRequests.length}件のMR
             </p>
           </div>
           <IconButton label={filter === 'needs-review' ? 'すべて表示' : '要レビューだけ表示'} onClick={() => onFilterChange(filter === 'needs-review' ? 'all' : 'needs-review')} tooltip>
-              <FilterListOutlinedIcon className={styles.icon1} />
+              <FilterListOutlinedIcon className={styles.filterIcon} />
             </IconButton>
         </div>
-        <Input fill onChange={(event) => onQueryChange(event.target.value)} placeholder="タイトル・説明を検索" value={query} aria-label="タイトル・説明を検索" leading={<SearchOutlinedIcon className={styles.icon2} />} />
+        <Input fill onChange={(event) => onQueryChange(event.target.value)} placeholder="タイトル・説明を検索" value={query} aria-label="タイトル・説明を検索" leading={<SearchOutlinedIcon className={styles.searchIcon} />} />
         <Tabs
           label="Merge requestの状態"
           onValueChange={(value: MrFilter) => onFilterChange(value)}
@@ -98,8 +98,8 @@ export function MockMrList({
           ))}
         </Tabs>
       </div>
-      <hr className={`${hairline('top')} ${styles.divider1}`} />
-      <div className={styles.box2}>
+      <hr className={`${hairline('top')} ${styles.headDivider}`} />
+      <div className={styles.scroller}>
         {mergeRequests.length > 0 ? (
           <NavList>
             {mergeRequests.map((mergeRequest) => {
@@ -113,41 +113,41 @@ export function MockMrList({
                   data-selected={selectedId === mergeRequest.id ? 'true' : undefined}
                   onClick={() => onSelect(mergeRequest.id)}
                 >
-                  <div className={styles.stack3}>
-                    <div className={styles.stack4}>
-                      <p className={styles.text3}>
+                  <div className={styles.itemBody}>
+                    <div className={styles.pathRow}>
+                      <p className={styles.mrPath}>
                         {mergeRequest.projectPath} · !{mergeRequest.iid}
                       </p>
                       <Tag label={stateLabel(mergeRequest)} tone={stateTone(mergeRequest)} />
                     </div>
-                    <div className={styles.box3}>
+                    <div className={styles.titleBlock}>
                       <span
-                        className={styles.text4}
+                        className={styles.mrTitle}
                       >
                         {mergeRequest.title}
                       </span>
                     </div>
-                    <div className={styles.stack5}>
-                      <div className={styles.avatar1}>
+                    <div className={styles.authorRow}>
+                      <div className={styles.authorAvatar}>
                         {mergeRequest.author.initials}
                       </div>
-                      <p className={styles.text5}>
+                      <p className={styles.authorName}>
                         {mergeRequest.author.name}
                       </p>
-                      <div className={styles.box4} />
-                      <div className={styles.stack6}>
-                        <TextSnippetOutlinedIcon className={styles.icon3} />
-                        <p className={styles.text6}>{mergeRequest.files.length}</p>
-                        <p className={styles.text7}>·</p>
-                        <p className={styles.text6}>{discussionCount}</p>
+                      <div className={styles.spacer} />
+                      <div className={styles.countsRow}>
+                        <TextSnippetOutlinedIcon className={styles.metaIcon} />
+                        <p className={styles.meta}>{mergeRequest.files.length}</p>
+                        <p className={styles.metaDot}>·</p>
+                        <p className={styles.meta}>{discussionCount}</p>
                       </div>
                     </div>
-                    <div className={styles.stack7}>
+                    <div className={styles.checksRow}>
                       <CheckCircleOutlineOutlinedIcon className={styles.checksMark} data-passed={mergeRequest.checksPassed === mergeRequest.checksTotal ? 'true' : undefined} />
-                      <p className={styles.text6}>{mergeRequest.checksPassed}/{mergeRequest.checksTotal} checks</p>
-                      <div className={styles.box4} />
-                      <AccessTimeOutlinedIcon className={styles.icon3} />
-                      <p className={styles.text6}>{mergeRequest.updatedAt}</p>
+                      <p className={styles.meta}>{mergeRequest.checksPassed}/{mergeRequest.checksTotal} checks</p>
+                      <div className={styles.spacer} />
+                      <AccessTimeOutlinedIcon className={styles.metaIcon} />
+                      <p className={styles.meta}>{mergeRequest.updatedAt}</p>
                     </div>
                   </div>
                 </Pressable>
@@ -155,9 +155,9 @@ export function MockMrList({
             })}
           </NavList>
         ) : (
-          <div className={styles.paper1}>
-            <p className={styles.text8}>一致するMRがありません</p>
-            <p className={styles.text9}>検索語か状態を変えてみてください。</p>
+          <div className={styles.empty}>
+            <p className={styles.emptyTitle}>一致するMRがありません</p>
+            <p className={styles.emptyHint}>検索語か状態を変えてみてください。</p>
           </div>
         )}
       </div>
