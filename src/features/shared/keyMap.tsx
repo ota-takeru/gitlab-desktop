@@ -16,17 +16,16 @@ import { KeyLayersContext, useLatestKeyHandler, useLayerEntry, type KeyHandler, 
 export function KeyMap({ children, onKey, scope }: { children: ReactNode; onKey: KeyHandler; scope: RefObject<HTMLElement | null> }) {
   const handle = useLatestKeyHandler(onKey)
   const entries = useRef<KeyLayerEntry[]>([])
-  const layers = useMemo<KeyLayers>(() => {
-    let order = 0
-    return {
-      depth: 0,
-      add: (added) => {
-        const entry = { ...added, order: ++order }
-        entries.current = [...entries.current, entry]
-        return () => { entries.current = entries.current.filter((other) => other !== entry) }
-      },
-    }
-  }, [])
+  const lastOrder = useRef(0)
+  const layers = useMemo<KeyLayers>(() => ({
+    depth: 0,
+    add: (added) => {
+      lastOrder.current += 1
+      const entry = { ...added, order: lastOrder.current }
+      entries.current = [...entries.current, entry]
+      return () => { entries.current = entries.current.filter((other) => other !== entry) }
+    },
+  }), [])
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return
