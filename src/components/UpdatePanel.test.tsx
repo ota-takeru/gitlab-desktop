@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render as renderView, screen, waitFor, within } from '@testing-library/react'
+import type { ReactElement, ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FeedbackProvider } from './Feedback'
-import { UpdatePanel, UpdateSidebarButton } from './UpdatePanel'
+import { UPDATE_CHECK_INTERVAL_MS, UpdatePanel, UpdateSidebarButton } from './UpdatePanel'
 
 const { invokeMock, flushMock } = vi.hoisted(() => ({ invokeMock: vi.fn(), flushMock: vi.fn() }))
 vi.mock('../features/mergeRequests/useComposerBuffer', () => ({ composerTargetName: () => ({}), flushComposerBuffers: flushMock, listUnsafeComposerTargets: () => [{ iid: '12', inputs: ['返信'], projectId: '3', projectPath: 'group/app', title: 'ログイン修正' }] }))
@@ -36,6 +38,19 @@ function createDeferred<T>() {
   return { promise, resolve, reject }
 }
 
+// Each test is a new launch of the app, with the app's query defaults.
+let queryClient: QueryClient
+function newLaunch() {
+  queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: 15 * 60_000, refetchOnWindowFocus: false, retry: false, staleTime: 30_000 } } })
+}
+function render(ui: ReactElement) {
+  const client = queryClient
+  return renderView(ui, { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> })
+}
+
+const checks = () => invokeMock.mock.calls.filter(([command]) => command === 'check_app_update')
+const returnToWindow = () => act(async () => { globalThis.dispatchEvent(new Event('visibilitychange')) })
+
 function renderPanel(autoInstallAllowed = false, compact = false, withBackgroundInput = false, notificationOnly = false) {
   return render(withBackgroundInput ? <><input aria-label="background input" /><UpdatePanel autoInstallAllowed={autoInstallAllowed} compact={compact} notificationOnly={notificationOnly} /></> : <UpdatePanel autoInstallAllowed={autoInstallAllowed} compact={compact} notificationOnly={notificationOnly} />)
 }
@@ -46,6 +61,7 @@ describe('UpdatePanel', () => {
     invokeMock.mockReset()
     flushMock.mockReset().mockResolvedValue(true)
     setTauriEnvironment(true)
+    newLaunch()
   })
 
   it('checks for updates when the desktop panel mounts and offers an explicit install action', async () => {
@@ -74,7 +90,7 @@ describe('UpdatePanel', () => {
     expect(invokeMock).not.toHaveBeenCalledWith('check_app_update')
 
     visibility.mockReturnValue('visible')
-    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange', { bubbles: true })) })
 
     expect(await screen.findByText('v0.2.0')).toBeInTheDocument()
     visibility.mockRestore()
@@ -138,7 +154,7 @@ describe('UpdatePanel', () => {
     invokeMock.mockResolvedValue({ configured: true, version: '0.2.0', notes: null })
     renderPanel(true)
     fireEvent.click(await screen.findByRole('button', { name: '再起動して更新' }))
-    expect(flushMock).toHaveBeenCalledOnce()
+    await waitFor(() => expect(flushMock).toHaveBeenCalledOnce())
     expect(invokeMock).not.toHaveBeenCalledWith('install_app_update')
     await act(async () => saving.resolve(false))
     expect(await screen.findByText(/未送信コメントを端末に保存できないため/u)).toBeInTheDocument()
@@ -254,6 +270,7 @@ describe('UpdatePanel', () => {
     first.unmount()
 
     // The next launch fails again, but the notice stays dismissed for a while.
+    newLaunch()
     renderPanel(true, false, false, true)
     await waitFor(() => expect(invokeMock).toHaveBeenCalledTimes(2))
     expect(screen.queryByText(/更新を確認できませんでした/u)).not.toBeInTheDocument()
@@ -353,16 +370,72 @@ describe('UpdatePanel', () => {
     expect(screen.getByRole('button', { name: '再起動して v0.2.0 に更新' })).toBeInTheDocument()
 
     // A quick return does not check again.
-    act(() => { globalThis.dispatchEvent(new Event('focus')) })
+    await returnToWindow()
     expect(invokeMock).toHaveBeenCalledTimes(1)
 
     await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60 * 1000) })
-    act(() => { globalThis.dispatchEvent(new Event('focus')) })
+    await returnToWindow()
     expect(invokeMock).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('button', { name: '再起動して v0.2.0 に更新' })).toBeInTheDocument()
 
     // A failed re-check keeps the update offered.
     await act(async () => { recheck.reject(new Error('offline')); await vi.advanceTimersByTimeAsync(0) })
     expect(screen.getByRole('button', { name: '再起動して v0.2.0 に更新' })).toBeInTheDocument()
+  })
+
+  it('checks once for every panel mounted together, on mount, on return and on the interval', async () => {
+    vi.useFakeTimers()
+    const first = createDeferred<unknown>()
+    invokeMock.mockImplementation((command: string) => command === 'check_app_update'
+      ? (checks().length === 1 ? first.promise : Promise.resolve({ configured: true, version: null, notes: null }))
+      : Promise.resolve({ appVersion: '0.1.0' }))
+    render(<><UpdatePanel notificationOnly /><UpdatePanel /><UpdatePanel compact /><UpdateSidebarButton collapsed={false} /></>)
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(checks()).toHaveLength(1)
+
+    // Clicking 「更新を確認」 joins the check already running.
+    fireEvent.click(screen.getAllByRole('button', { name: '更新を確認' })[0])
+    await act(async () => { first.resolve({ configured: true, version: null, notes: null }); await vi.advanceTimersByTimeAsync(0) })
+    expect(checks()).toHaveLength(1)
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60 * 1000) })
+    await returnToWindow()
+    expect(checks()).toHaveLength(2)
+
+    // A panel opened later neither checks on mount nor keeps a timer of its own.
+    await act(async () => { await vi.advanceTimersByTimeAsync(10 * 60 * 1000) })
+    render(<UpdatePanel />)
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(checks()).toHaveLength(2)
+    await act(async () => { await vi.advanceTimersByTimeAsync(50 * 60 * 1000) })
+    expect(checks()).toHaveLength(3)
+    await act(async () => { await vi.advanceTimersByTimeAsync(59 * 60 * 1000) })
+    expect(checks()).toHaveLength(3)
+  })
+
+  it('does not check while the background download runs, and installs only after it', async () => {
+    vi.useFakeTimers()
+    const download = createDeferred<void>()
+    invokeMock.mockImplementation((command: string) => command === 'download_app_update'
+      ? download.promise
+      : Promise.resolve(command === 'check_app_update' ? { configured: true, version: '0.2.0', notes: null } : undefined))
+    render(<><UpdatePanel autoInstallAllowed notificationOnly /><UpdatePanel autoInstallAllowed /></>)
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(invokeMock.mock.calls.filter(([command]) => command === 'download_app_update')).toHaveLength(1)
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL_MS) })
+    await returnToWindow()
+    fireEvent.click(screen.getByRole('button', { name: '更新を確認' }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(checks()).toHaveLength(1)
+
+    fireEvent.click(screen.getAllByRole('button', { name: '再起動して更新' })[0])
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(screen.getByRole('dialog')).toHaveTextContent('更新中…完了後再起動')
+    expect(invokeMock).not.toHaveBeenCalledWith('install_app_update')
+
+    await act(async () => { download.resolve(undefined); await vi.advanceTimersByTimeAsync(0) })
+    expect(invokeMock).toHaveBeenCalledWith('install_app_update')
+    expect(invokeMock.mock.calls.map(([command]) => command).filter((command) => command !== 'runtime_info')).toEqual(['check_app_update', 'download_app_update', 'install_app_update'])
   })
 })
