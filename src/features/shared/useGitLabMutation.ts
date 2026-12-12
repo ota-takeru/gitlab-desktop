@@ -1,9 +1,9 @@
-import { isTauri as tauriIsTauri } from '@tauri-apps/api/core'
 import { useCallback, useEffect, useId, useSyncExternalStore } from 'react'
 
 import { translate } from '../../i18n/i18n'
 import { acknowledgePendingOperation, getPendingOperation, type PendingOperation } from '../../lib/pendingOperations'
 import { mutateGitLab, normalizeGitLabError } from '../../lib/gitlab'
+import { isTauri } from '../../lib/runtime'
 import { reportGitLabConnectivity } from '../connectivity'
 import { GitLabCommandError, type GitLabAction } from '../../types/gitlab'
 
@@ -63,7 +63,7 @@ function getEntry(sessionId: string | null, resourceKey: string): MutationEntry 
   const existing = registry.get(key)
   if (existing) return existing
   const resource = parseResourceIdentity(resourceKey)
-  const durable = Boolean(sessionId && resource && isNativeRuntime())
+  const durable = Boolean(sessionId && resource && isTauri())
   const entry: MutationEntry = {
     durable,
     hydration: durable ? 'idle' : 'ready',
@@ -81,14 +81,6 @@ function getEntry(sessionId: string | null, resourceKey: string): MutationEntry 
   }
   registry.set(key, entry)
   return entry
-}
-
-function isNativeRuntime(): boolean {
-  try {
-    return tauriIsTauri()
-  } catch {
-    return false
-  }
 }
 
 function parseResourceIdentity(resourceKey: string): ResourceIdentity | null {

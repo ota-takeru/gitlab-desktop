@@ -44,6 +44,7 @@ import { formatFetchedAt, formatMergeRequestState, mergeRequestStateTone, shortS
 import { uploadGitLabAttachment } from '../../lib/attachments'
 import { createRequestId, normalizeGitLabError, openGitLabUrl, queryGitLab } from '../../lib/gitlab'
 import { projectUrlOf } from '../../lib/markdownLinks'
+import { findMentionRanges } from '../../lib/mentionRanges'
 import type { Approvals, AwardEmoji, DiffsQuery, Diff, Discussion, Draft, FileQuery, GitLabUser, GitLabAction, GitLabQuery, GitLabSnapshot, ApprovalsQuery, CommitDiffQuery, MergeRequest, MergeRequestQuery, MrApprovalsQuery, MrAwardsQuery, MrVersion, MrVersionsQuery, Note, NoteAwardsQuery, NoteDiscussionQuery, Position, ReviewResourceQuery, VersionCompareQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { mrRefKey, usePersonalWorkspace } from '../shared/personalWorkspace'
@@ -1537,9 +1538,9 @@ function compareNotesByTime(left: Note, right: Note): number {
   return (Number.isNaN(leftTime) ? Number.NEGATIVE_INFINITY : leftTime) - (Number.isNaN(rightTime) ? Number.NEGATIVE_INFINITY : rightTime) || left.id.localeCompare(right.id)
 }
 
-/** The lowercased `@username`s in the text (not inside a word, as in an email address). */
+/** The lowercased usernames the text mentions. */
 function mentionedUsernames(text: string): string[] {
-  return [...text.matchAll(/(?:^|[\s([{])@([A-Za-z0-9_][A-Za-z0-9_.-]*)/gu)].map((match) => match[1].replace(/[.-]+$/u, '').toLocaleLowerCase())
+  return findMentionRanges(text).map((range) => range.username.toLocaleLowerCase())
 }
 
 /** The MR's people for mention candidates: author, reviewers, assignees, then the latest commenters; not the current user. */

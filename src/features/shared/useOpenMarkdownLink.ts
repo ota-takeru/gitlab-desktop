@@ -3,6 +3,7 @@ import { useNotify } from '../../components/feedbackContext'
 import { translate } from '../../i18n/i18n'
 import { normalizeGitLabError, openExternalUrl, openGitLabUrl, queryGitLab } from '../../lib/gitlab'
 import { parseGitLabPageUrl } from '../../lib/gitlabPageUrl'
+import { gitLabUrlOnInstance } from '../../lib/instanceUrl'
 import { parseMergeRequestUrl, type MergeRequestUrl } from '../../lib/mergeRequestUrl'
 import { isTauri } from '../../lib/runtime'
 import type { GitLabUser } from '../../types/gitlab'
@@ -32,36 +33,21 @@ export function mergeRequestTarget(url: MergeRequestUrl): MergeRequestTarget | n
 
 type ProfileTarget = { kind: 'username'; username: string } | { kind: 'userId'; userId: string }
 
-function onInstance(url: string, instanceUrl: string): boolean {
-  try {
-    const target = new URL(url)
-    const instance = new URL(instanceUrl)
-    const basePath = instance.pathname.replace(/\/+$/u, '')
-    return target.protocol === 'https:' && target.origin === instance.origin && (target.pathname === basePath || target.pathname.startsWith(`${basePath}/`))
-  } catch { return false }
-}
-
 function profileTarget(url: string, instanceUrl: string): ProfileTarget | null {
-  try {
-    const target = new URL(url)
-    const instance = new URL(instanceUrl)
-    if (target.protocol !== 'https:' || target.origin !== instance.origin || target.username || target.password) return null
-    const basePath = instance.pathname.replace(/\/+$/u, '')
-    const prefix = basePath ? `${basePath}/` : '/'
-    if (!target.pathname.startsWith(prefix)) return null
-    const route = target.pathname.slice(prefix.length).replace(/\/$/u, '')
-    if (route.startsWith('-/u/')) {
-      const userId = route.slice('-/u/'.length)
-      return /^[1-9]\d*$/u.test(userId) ? { kind: 'userId', userId } : null
-    }
-    let username: string
-    try { username = decodeURIComponent(route) } catch { return null }
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,253}[a-zA-Z0-9_-]$/u.test(username)) return null
-    const normalizedUsername = username.toLowerCase()
-    if (RESERVED_PROFILE_PATHS.has(normalizedUsername)
-      || /\.(?:git|atom)$/u.test(normalizedUsername)) return null
-    return { kind: 'username', username }
-  } catch { return null }
+  const onInstance = gitLabUrlOnInstance(url, instanceUrl)
+  if (!onInstance) return null
+  const route = onInstance.path.replace(/\/$/u, '')
+  if (route.startsWith('-/u/')) {
+    const userId = route.slice('-/u/'.length)
+    return /^[1-9]\d*$/u.test(userId) ? { kind: 'userId', userId } : null
+  }
+  let username: string
+  try { username = decodeURIComponent(route) } catch { return null }
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,253}[a-zA-Z0-9_-]$/u.test(username)) return null
+  const normalizedUsername = username.toLowerCase()
+  if (RESERVED_PROFILE_PATHS.has(normalizedUsername)
+    || /\.(?:git|atom)$/u.test(normalizedUsername)) return null
+  return { kind: 'username', username }
 }
 
 /**
@@ -131,7 +117,7 @@ interface LinkTargets {
 
 /** Opens a link of the connected instance, or another site; throws when its MR's project cannot be read. */
 async function followLink(url: string, sessionId: string, instanceUrl: string, isCurrent: () => boolean, targets: LinkTargets): Promise<void> {
-  if (!onInstance(url, instanceUrl)) { await openExternalUrl(url); return }
+  if (!gitLabUrlOnInstance(url, instanceUrl)) { await openExternalUrl(url); return }
   let mergeRequest: MergeRequestUrl | null = null
   try { mergeRequest = parseMergeRequestUrl(url, instanceUrl) } catch { /* Another GitLab page. */ }
   if (!mergeRequest) {

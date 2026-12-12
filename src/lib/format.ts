@@ -22,6 +22,19 @@ export function dateTimeFormat(options: Intl.DateTimeFormatOptions): Intl.DateTi
   return format
 }
 
+const relativeTimeFormats = new Map<string, Intl.RelativeTimeFormat>()
+
+/** Relative times in the current language, with its words for now, yesterday and the like; made once per language. */
+function relativeTimeFormat(): Intl.RelativeTimeFormat {
+  const locale = currentLocale()
+  let format = relativeTimeFormats.get(locale)
+  if (!format) {
+    format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+    relativeTimeFormats.set(locale, format)
+  }
+  return format
+}
+
 /**
  * Short relative time for dense lists. Older values fall back to a calendar
  * date so the text stays meaningful when a list is left open for a long time.
@@ -31,13 +44,13 @@ export function formatRelativeTime(value: string | number, now = Date.now()): st
   if (Number.isNaN(timestamp)) return String(value)
   const elapsed = now - timestamp
   if (elapsed < 0) return formatCalendarDate(timestamp, now)
-  if (elapsed < MINUTE) return translate('time.justNow')
-  if (elapsed < HOUR) return translate('time.minutesAgo', { count: Math.floor(elapsed / MINUTE) })
+  const relative = relativeTimeFormat()
+  if (elapsed < MINUTE) return relative.format(0, 'second')
+  if (elapsed < HOUR) return relative.format(-Math.floor(elapsed / MINUTE), 'minute')
   // Past an hour, days count local calendar days, so last night reads 「昨日」 rather than hours ago.
   const days = calendarDaysBetween(timestamp, now)
-  if (days === 0) return translate('time.hoursAgo', { count: Math.floor(elapsed / HOUR) })
-  if (days === 1) return translate('time.yesterday')
-  if (days < 7) return translate('time.daysAgo', { count: days })
+  if (days === 0) return relative.format(-Math.floor(elapsed / HOUR), 'hour')
+  if (days < 7) return relative.format(-days, 'day')
   return formatCalendarDate(timestamp, now)
 }
 

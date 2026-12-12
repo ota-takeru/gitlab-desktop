@@ -2,7 +2,7 @@ import { IntlMessageFormat } from 'intl-messageformat'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { formatRelativeTime } from '../lib/format'
-import { currentLocale, setLocalePreference, translate } from './i18n'
+import { currentLocale, setLocalePreference } from './i18n'
 import { matchLocale, readLocalePreference, supportedLocales } from './locales'
 
 // Every language's files, keyed by language, then by feature file.
@@ -82,13 +82,13 @@ describe('switching languages', () => {
     const now = Date.parse('2026-10-09T12:00:00.000Z')
     await setLocalePreference('en')
     expect(document.documentElement.lang).toBe('en')
-    expect(translate('time.minutesAgo', { count: 1 })).toBe('1 minute ago')
+    expect(formatRelativeTime('2026-10-09T11:59:00.000Z', now)).toBe('1 minute ago')
     expect(formatRelativeTime('2026-10-09T11:45:00.000Z', now)).toBe('15 minutes ago')
     expect(formatRelativeTime('2025-09-01T12:00:00.000Z', now)).toBe('9/1/2025')
 
     await setLocalePreference('ja')
     expect(document.documentElement.lang).toBe('ja')
-    expect(formatRelativeTime('2026-10-09T11:45:00.000Z', now)).toBe('15分前')
+    expect(formatRelativeTime('2026-10-09T11:45:00.000Z', now)).toBe('15 分前')
   })
 
   it('saves the choice and keeps the last one when changes overlap', async () => {

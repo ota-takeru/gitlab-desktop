@@ -10,7 +10,7 @@ vi.mock('@tauri-apps/api/core', async () => {
   return { ...actual, invoke: invokeMock, isTauri: isTauriMock }
 })
 
-import { cancelGitLabRequest, clearGitLabCache, connectGitLab, connectGitLabFromGlab, createRequestId, disconnectGitLab, getGitLabAvatar, getGitLabImage, listGlabConnections, mutateGitLab, normalizeGitLabError, openExternalUrl, openGitLabUrl, openTokenCreationPage, queryCacheFirst, queryGitLab, restoreGitLabSession } from './gitlab'
+import { cancelGitLabRequest, clearGitLabCache, connectGitLab, connectGitLabFromGlab, createRequestId, disconnectGitLab, getGitLabAvatar, getGitLabImage, listGlabConnections, mutateGitLab, normalizeGitLabError, openExternalUrl, openGitLabUrl, openTokenCreationPage, queryGitLab, restoreGitLabSession } from './gitlab'
 import { GitLabCommandError } from '../types/gitlab'
 import { onSaveFailure } from './saveFailures'
 
@@ -143,37 +143,6 @@ describe('desktop commands', () => {
     isTauriMock.mockReturnValue(false)
     await cancelGitLabRequest('s', 'r')
     expect(invokeMock).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('queryCacheFirst', () => {
-  beforeEach(() => {
-    invokeMock.mockReset()
-    isTauriMock.mockReturnValue(true)
-  })
-
-  const snapshot = (source: string) => ({ completeness: 'page', data: [], fetchedAt: 1, nextPage: null, source })
-
-  it('shows the saved page, then the network one, under one request id', async () => {
-    invokeMock.mockResolvedValueOnce(snapshot('cache')).mockResolvedValueOnce(snapshot('network'))
-    const onSnapshot = vi.fn()
-    const onError = vi.fn()
-    await queryCacheFirst({ query: { kind: 'todos', page: 1 }, requestId: 'r', sessionId: 's' }, { onError, onSnapshot })
-    expect(onSnapshot.mock.calls.map(([value]) => value.source)).toEqual(['cache', 'network'])
-    expect(invokeMock.mock.calls.map(([, args]) => [args.input.mode, args.input.requestId])).toEqual([['cache', 'r'], ['network', 'r']])
-    expect(onError).not.toHaveBeenCalled()
-  })
-
-  it('still asks the network after a storage failure, and reports both failures except a cache miss', async () => {
-    invokeMock.mockRejectedValueOnce({ code: 'STORAGE', message: '保存領域を読めません。' }).mockRejectedValueOnce({ code: 'NETWORK', message: '接続できません。' })
-    const onError = vi.fn()
-    await queryCacheFirst({ query: { kind: 'todos', page: 1 }, sessionId: 's' }, { onError, onSnapshot: vi.fn() })
-    expect(onError.mock.calls.map(([error]) => error.code)).toEqual(['STORAGE', 'NETWORK'])
-
-    invokeMock.mockReset().mockRejectedValueOnce({ code: 'NOT_FOUND', message: 'なし' }).mockResolvedValueOnce(null)
-    const quiet = vi.fn()
-    await queryCacheFirst({ query: { kind: 'todos', page: 1 }, sessionId: 's' }, { onError: quiet, onSnapshot: vi.fn() })
-    expect(quiet).not.toHaveBeenCalled()
   })
 })
 

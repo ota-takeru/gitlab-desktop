@@ -5,9 +5,8 @@
  */
 import type { Heading, Link, List, ListItem, Nodes, Paragraph, PhrasingContent, Root, RootContent, Text } from 'mdast'
 import { toString } from 'mdast-util-to-string'
-import remarkGfm from 'remark-gfm'
-import remarkParse from 'remark-parse'
-import { unified } from 'unified'
+
+import { markdownParser as parser } from './markdownParser'
 
 /** GitLab's front matter: YAML, TOML or JSON between delimiter lines at the very start. */
 const FRONT_MATTER = /^(---|\+\+\+|;;;)[ \t]*\r?\n([\s\S]*?\r?\n)?\1[ \t]*(?:\r?\n|$)/u
@@ -182,8 +181,6 @@ function inlineDiffs(node: Text): Nodes[] {
   if (at < node.value.length) parts.push({ type: 'text', value: node.value.slice(at) })
   return parts
 }
-
-const parser = unified().use(remarkParse).use(remarkGfm)
 
 /**
  * True when `body` uses GitLab-only Markdown that the rich editor would show as plain text: front matter, a table

@@ -2,7 +2,8 @@ import { listen } from '@tauri-apps/api/event'
 import { getCurrent, onOpenUrl } from '@tauri-apps/plugin-deep-link'
 import { useEffect, useRef } from 'react'
 
-import { gitLabUrlFromDeepLink, gitLabUrlOnInstance } from '../../lib/deepLink'
+import { gitLabUrlFromDeepLink } from '../../lib/deepLink'
+import { gitLabUrlOnInstance } from '../../lib/instanceUrl'
 import { isTauri } from '../../lib/runtime'
 
 /** The GitLab page a link or notification names, on the connected instance; null for anything else. */
@@ -43,7 +44,7 @@ export function useDeepLinks(open: ((url: string) => void) | undefined, instance
     const receiveLinks = (links: string[] | null) => { if (links) receive(links.map((link) => (instance) => gitLabUrlFromDeepLink(link, instance))) }
     void getCurrent().then(receiveLinks).catch(() => undefined)
     const unlisten = onOpenUrl(receiveLinks).catch(() => undefined)
-    const unlistenNotifications = listen<string>('notification-clicked', ({ payload }) => receive([(instance) => gitLabUrlOnInstance(payload, instance)])).catch(() => undefined)
+    const unlistenNotifications = listen<string>('notification-clicked', ({ payload }) => receive([(instance) => gitLabUrlOnInstance(payload, instance)?.url.href ?? null])).catch(() => undefined)
     return () => {
       active = false
       void unlisten.then((stop) => stop?.())

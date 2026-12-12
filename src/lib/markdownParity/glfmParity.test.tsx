@@ -7,7 +7,7 @@ import { MockMarkdown } from '../../components/mock/MockMarkdown'
 import { canEditAsRichText, createRichMarkdownExtensions } from '../richMarkdown'
 import data from './glfmExamples.json'
 import known from './knownDifferences.json'
-import { visualTree, type VisualTreeOptions } from './visualTree'
+import { visualTree, type VisualTreeOptions } from '../../test/visualTree'
 
 vi.mock('mermaid', () => ({ default: { initialize: vi.fn(), render: vi.fn() } }))
 

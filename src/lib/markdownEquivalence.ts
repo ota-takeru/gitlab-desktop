@@ -1,8 +1,4 @@
-import remarkGfm from 'remark-gfm'
-import remarkParse from 'remark-parse'
-import { unified } from 'unified'
-
-const parser = unified().use(remarkParse).use(remarkGfm)
+import { markdownParser as parser } from './markdownParser'
 
 /**
  * True when both bodies parse to the same Markdown tree, so GitLab renders

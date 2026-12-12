@@ -1,3 +1,5 @@
+import { MENTION_PATTERN } from './mentionRanges'
+
 /** Where a Markdown body was written, so its relative links and GitLab references can point somewhere. */
 export interface MarkdownLinkBase {
   /** The connected GitLab, e.g. `https://gitlab.example/gitlab`. */
@@ -86,13 +88,14 @@ function repositoryImageUrl(url: string, repository: MarkdownRepositoryFile, ins
 
 interface MarkdownNode { type: string; value?: string; url?: string; children?: MarkdownNode[] }
 
-// `!12` / `#12` (optionally after `group/project`) and `@username`, not inside words, paths or e-mail addresses.
-const REFERENCE = /(?<![\w@/.!#+%-])(?:((?:[\w.-]+\/)+[\w.-]+)?([!#])([1-9]\d*)|@(\w(?:[\w.-]*\w)?))(?![\w])/gu
+// `!12` / `#12` (optionally after `group/project`), not inside words or paths, and GitLab's `@user` or `@group/sub` mentions.
+const REFERENCE = new RegExp(String.raw`(?<![\w@/.!#+%-])((?:[\w.-]+\/)+[\w.-]+)?([!#])([1-9]\d*)(?!\w)|${MENTION_PATTERN}`, 'gu')
 
 function referenceUrl(match: RegExpExecArray, base: MarkdownLinkBase): string | undefined {
-  const [, project, sigil, number, username] = match
+  const [, project, sigil, number, mentioned] = match
   const instance = base.instanceUrl ? trimSlash(base.instanceUrl) : undefined
-  if (username) return instance ? `${instance}/${username}` : undefined
+  // `@all` names the project's members, who have no page of their own.
+  if (mentioned) return instance && mentioned.toLowerCase() !== 'all' ? `${instance}/${mentioned}` : undefined
   const projectUrl = project ? (instance ? `${instance}/${project}` : undefined) : base.projectUrl && trimSlash(base.projectUrl)
   if (!projectUrl) return undefined
   return `${projectUrl}/-/${sigil === '!' ? 'merge_requests' : 'issues'}/${number}`

@@ -1,3 +1,5 @@
+import { gitLabUrlOnInstance } from './instanceUrl'
+
 /** A project page on the connected GitLab that the app has its own screen for. */
 export type GitLabPage =
   | { kind: 'project' | 'branches' | 'mrs'; path: string }
@@ -16,14 +18,10 @@ const RESERVED = new Set(['-', 'admin', 'api', 'assets', 'dashboard', 'explore',
  * anything else is null and opens in the browser.
  */
 export function parseGitLabPageUrl(input: string, instanceUrl: string): GitLabPage | null {
-  let url: URL
-  let instance: URL
-  try { url = new URL(input.trim()); instance = new URL(instanceUrl) } catch { return null }
-  if (url.protocol !== 'https:' || url.origin !== instance.origin || url.username || url.password) return null
-  const basePath = instance.pathname.replace(/\/+$/u, '')
-  if (!url.pathname.startsWith(`${basePath}/`)) return null
+  const onInstance = gitLabUrlOnInstance(input, instanceUrl)
+  if (!onInstance) return null
   let segments: string[]
-  try { segments = url.pathname.slice(basePath.length + 1).replace(/\/+$/u, '').split('/').map(decodeURIComponent) } catch { return null }
+  try { segments = onInstance.path.replace(/\/+$/u, '').split('/').map(decodeURIComponent) } catch { return null }
   if (segments.some((part) => !part || part === '.' || part === '..' || /[\\?#]/u.test(part) || Array.from(part).some((char) => char.charCodeAt(0) < 32))) return null
   const dash = segments.indexOf('-')
   const projectParts = dash === -1 ? segments : segments.slice(0, dash)

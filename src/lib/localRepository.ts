@@ -2,7 +2,8 @@ import { invoke } from '@tauri-apps/api/core'
 
 import { translate } from '../i18n/i18n'
 import { GitLabCommandError, type Diff, type GitLabSnapshot, type MergeRequest } from '../types/gitlab'
-import { isTauri, normalizeGitLabError, queryGitLab } from './gitlab'
+import { normalizeGitLabError, queryGitLab } from './gitlab'
+import { isTauri } from './runtime'
 
 /** A project's clone on this computer, linked by the user. */
 export interface LocalRepository {
