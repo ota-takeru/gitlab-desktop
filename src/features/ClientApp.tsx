@@ -45,7 +45,7 @@ import type { UnsentTarget } from '../lib/windowSafety'
 import type { GitLabCommandError, GitLabSnapshot, MergeRequest, Project } from '../types/gitlab'
 import { useMediaQuery } from '../ui/useMediaQuery'
 import type { ColorMode, ColorPreference } from './colorMode'
-import { reportGitLabConnectivity, resetGitLabConnectivity, useGitLabConnectivity } from './connectivity'
+import { reportGitLabConnectivity, resetGitLabConnectivity, useDeviceOffline, useGitLabConnectivity } from './connectivity'
 import { KeyboardShortcutsDialog } from './KeyboardShortcutsDialog'
 import { ConnectionProvider } from './connections/ConnectionProvider'
 import { useConnection } from './connections/connectionContext'
@@ -78,6 +78,7 @@ import { useAutoUpdateAllowed } from './shared/autoUpdateSafetyContext'
 import { GitLabUserAvatar } from './shared/GitLabUserAvatar'
 import { useOpenMarkdownLink, type MergeRequestTarget } from './shared/useOpenMarkdownLink'
 import { useDeepLinks } from './shared/useDeepLinks'
+import { startResizeDrag } from './shared/resizeDrag'
 import type { GitLabPageLocation } from './shared/gitlabPageLocation'
 import { UserView, type UserTab } from './users/UserView'
 import { clearGitLabMutationStates } from './shared/useGitLabMutation'
@@ -829,35 +830,23 @@ function SidebarResizeHandle({ onResize, onResizingChange, width }: { onResize: 
       resizeTo(width + step)
     }}
     onPointerDown={(event) => {
-      if (event.button !== 0) return
-      event.preventDefault()
-      const startX = event.clientX
-      let latest = width
       // The whole workspace renders again for a new width, so a drag applies at most one per frame.
       let frame: number | null = null
-      onResizingChange(true)
-      document.body.style.cursor = 'col-resize'
-      const move = (moveEvent: PointerEvent) => {
-        latest = clampSidebarWidth(width + moveEvent.clientX - startX)
+      let latest = width
+      const started = startResizeDrag(event, width, clampSidebarWidth, (next) => {
+        latest = next
         if (frame === null) frame = globalThis.requestAnimationFrame(() => {
           frame = null
           onResize(latest)
         })
-      }
-      const end = () => {
+      }, (last) => {
         if (frame !== null) globalThis.cancelAnimationFrame(frame)
         frame = null
-        onResize(latest)
-        window.removeEventListener('pointermove', move)
-        window.removeEventListener('pointerup', end)
-        window.removeEventListener('pointercancel', end)
-        document.body.style.cursor = ''
+        onResize(last)
         onResizingChange(false)
-        saveSidebarWidth(latest)
-      }
-      window.addEventListener('pointermove', move)
-      window.addEventListener('pointerup', end)
-      window.addEventListener('pointercancel', end)
+        saveSidebarWidth(last)
+      })
+      if (started) onResizingChange(true)
     }}
     className={styles.resizeHandle}
     role="separator"
@@ -871,7 +860,7 @@ function ConnectionStatusBar({ awaitingReauth, trailing }: { awaitingReauth: boo
   const { session } = useConnection()
   const t = useT()
   const connectivity = useGitLabConnectivity()
-  const offline = globalThis.navigator?.onLine === false
+  const offline = useDeviceOffline()
   const warning = awaitingReauth || Boolean(session && connectivity.failing)
   const text = awaitingReauth
     ? t('app.status.reauth')

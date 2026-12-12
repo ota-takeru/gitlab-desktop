@@ -25,6 +25,7 @@ import { shortSha } from '../../lib/format'
 import type { GitLabAction, GitLabLabel, LabelsQuery, MergeRequest, Milestone, MilestonesQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
+import { useDebouncedValue } from '../shared/useDebouncedValue'
 import { hairline } from '../../ui/lines'
 import text from './text.module.css'
 import { canRebase, mergeReadiness, titleWithDraft } from './mergeActions'
@@ -250,15 +251,6 @@ function TitleDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: bo
   )
 }
 
-function useDebounced(value: string): string {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const timer = globalThis.setTimeout(() => setDebounced(value.trim()), 350)
-    return () => globalThis.clearTimeout(timer)
-  }, [value])
-  return debounced
-}
-
 function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: boolean; mergeRequest: MergeRequest; onClose: () => void; onSave: (add: string[], remove: string[]) => Promise<boolean> }) {
   const t = useT()
   const { session } = useConnection()
@@ -266,7 +258,7 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
   const [initial] = useState(() => mergeRequest.labels ?? [])
   const [selected, setSelected] = useState<string[]>(initial)
   const [searchText, setSearchText] = useState('')
-  const search = useDebounced(searchText)
+  const search = useDebouncedValue(searchText.trim())
   const [saving, setSaving] = useState(false)
   const query = useMemo<LabelsQuery>(() => ({ kind: 'labels', page: 1, projectId: mergeRequest.projectId, search }), [mergeRequest.projectId, search])
   const result = useGitLabQuery<LabelsQuery>(session?.id ?? null, query)
@@ -331,7 +323,7 @@ function MilestoneDialog({ disabled, mergeRequest, onClose, onSave }: { disabled
   const [initial] = useState<Milestone | null>(mergeRequest.milestone ?? null)
   const [selected, setSelected] = useState<Milestone | null>(initial)
   const [searchText, setSearchText] = useState('')
-  const search = useDebounced(searchText)
+  const search = useDebouncedValue(searchText.trim())
   const [saving, setSaving] = useState(false)
   const query = useMemo<MilestonesQuery>(() => ({ kind: 'milestones', page: 1, projectId: mergeRequest.projectId, search }), [mergeRequest.projectId, search])
   const result = useGitLabQuery<MilestonesQuery>(session?.id ?? null, query)

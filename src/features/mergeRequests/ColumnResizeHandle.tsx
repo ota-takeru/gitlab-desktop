@@ -1,3 +1,4 @@
+import { startResizeDrag } from '../shared/resizeDrag'
 import styles from './ColumnResizeHandle.module.css'
 
 /** Pixels per arrow key press. */
@@ -10,27 +11,12 @@ const KEY_STEP = 16
 export function ColumnResizeHandle({ column, defaultWidth, hint, label, max, min, onCommit, width }: { column: React.RefObject<HTMLElement | null>; defaultWidth: number; hint: string; label: string; max: number; min: number; onCommit: (width: number) => void; width: number }) {
   const clamp = (next: number) => Math.round(Math.min(max, Math.max(min, next)))
   const startDrag = (event: React.PointerEvent<HTMLElement>) => {
-    if (event.button !== 0) return
-    // No text is selected while dragging.
-    event.preventDefault()
-    const handle = event.currentTarget
-    const startX = event.clientX
-    let dragged = width
-    handle.setPointerCapture?.(event.pointerId)
-    const move = (moved: PointerEvent) => {
-      dragged = clamp(width + moved.clientX - startX)
+    startResizeDrag(event, width, clamp, (dragged) => {
       if (column.current) column.current.style.flexBasis = `${dragged}px`
-    }
-    const finish = () => {
-      handle.removeEventListener('pointermove', move)
-      handle.removeEventListener('pointerup', finish)
-      handle.removeEventListener('pointercancel', finish)
+    }, (dragged) => {
       // A click that moved nothing must not save a width the pane has only narrowed for now.
       if (dragged !== width) onCommit(dragged)
-    }
-    handle.addEventListener('pointermove', move)
-    handle.addEventListener('pointerup', finish)
-    handle.addEventListener('pointercancel', finish)
+    })
   }
   const resizeWithKey = (event: React.KeyboardEvent) => {
     const next = event.key === 'ArrowLeft' ? width - KEY_STEP : event.key === 'ArrowRight' ? width + KEY_STEP : event.key === 'Home' ? min : event.key === 'End' ? max : null

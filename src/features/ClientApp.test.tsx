@@ -857,6 +857,47 @@ it('turns the footer amber while GitLab cannot be reached and quiet again after 
   expect(within(footer).getByRole('status')).toBeEmptyDOMElement()
 })
 
+it('says the device is offline as soon as it loses the network, and only GitLab is unreachable once it is back', () => {
+  window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened')
+  invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
+  let online = true
+  vi.spyOn(window.navigator, 'onLine', 'get').mockImplementation(() => online)
+  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  const footer = screen.getByRole('contentinfo')
+  act(() => reportGitLabConnectivity({ code: 'NETWORK' }, true))
+  expect(within(footer).getByText(/GitLabに接続できません/u)).toBeInTheDocument()
+
+  online = false
+  act(() => { window.dispatchEvent(new Event('offline')) })
+  expect(within(footer).getByText(/オフライン · 保存済みデータを表示中/u)).toBeInTheDocument()
+  online = true
+  act(() => { window.dispatchEvent(new Event('online')) })
+  expect(within(footer).getByText(/GitLabに接続できません/u)).toBeInTheDocument()
+  act(() => reportGitLabConnectivity(null))
+})
+
+it('changes the sidebar width by dragging its edge and keeps it for the next start', () => {
+  invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
+  localStorage.removeItem('gitlab-desktop:sidebar-collapsed')
+  localStorage.removeItem('gitlab-desktop:sidebar-width')
+  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  const edge = screen.getByRole('separator', { name: 'サイドバーの幅' })
+  expect(edge).toHaveAttribute('aria-valuenow', '208')
+
+  fireEvent.pointerDown(edge, { button: 0, clientX: 208, pointerId: 1 })
+  fireEvent.pointerMove(edge, { clientX: 248, pointerId: 1 })
+  fireEvent.pointerUp(edge, { pointerId: 1 })
+  expect(edge).toHaveAttribute('aria-valuenow', '248')
+  expect(localStorage.getItem('gitlab-desktop:sidebar-width')).toBe('248')
+
+  // Past the widest width the drag stops at it.
+  fireEvent.pointerDown(edge, { button: 0, clientX: 248, pointerId: 1 })
+  fireEvent.pointerMove(edge, { clientX: 1000, pointerId: 1 })
+  fireEvent.pointerUp(edge, { pointerId: 1 })
+  expect(edge).toHaveAttribute('aria-valuenow', '420')
+  localStorage.removeItem('gitlab-desktop:sidebar-width')
+})
+
 it('keeps the MR list mounted when it applies a search itself', async () => {
   window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened')
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })

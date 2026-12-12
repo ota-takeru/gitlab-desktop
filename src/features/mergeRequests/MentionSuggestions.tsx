@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 
 import type { GitLabUser, UsersQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
+import { useDebouncedValue } from '../shared/useDebouncedValue'
 import { useT } from '../../i18n/useT'
 import { matchesMention } from './matchesMention'
 import styles from './MentionSuggestions.module.css'
@@ -11,14 +12,9 @@ import text from './text.module.css'
 export function MentionSuggestions({ id, onSelect, onUsersChange, optionId, participants, search, selectedIndex }: { id: string; onSelect: (user: GitLabUser) => void; onUsersChange: (users: GitLabUser[]) => void; optionId: (index: number) => string; participants: GitLabUser[]; search: string; selectedIndex: number }) {
   const t = useT()
   const { session } = useConnection()
-  const [debouncedSearch, setDebouncedSearch] = useState('')
   const trimmed = search.trim()
+  const debouncedSearch = useDebouncedValue(trimmed)
   const searchesServer = trimmed.length >= 2
-
-  useEffect(() => {
-    const timer = globalThis.setTimeout(() => setDebouncedSearch(search.trim()), 350)
-    return () => globalThis.clearTimeout(timer)
-  }, [search])
 
   const query: UsersQuery | null = session && searchesServer && trimmed === debouncedSearch
     ? { kind: 'users', page: 1, search: debouncedSearch }

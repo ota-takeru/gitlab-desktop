@@ -45,3 +45,21 @@ function getConnectivity() { return current }
 export function useGitLabConnectivity(): Connectivity {
   return useSyncExternalStore(subscribe, getConnectivity, getConnectivity)
 }
+
+function subscribeToNetwork(listener: () => void) {
+  globalThis.addEventListener?.('online', listener)
+  globalThis.addEventListener?.('offline', listener)
+  return () => {
+    globalThis.removeEventListener?.('online', listener)
+    globalThis.removeEventListener?.('offline', listener)
+  }
+}
+
+function getDeviceOffline() { return globalThis.navigator?.onLine === false }
+
+function getServerDeviceOffline() { return false }
+
+/** Whether the device says it has no network, following its online and offline events. */
+export function useDeviceOffline(): boolean {
+  return useSyncExternalStore(subscribeToNetwork, getDeviceOffline, getServerDeviceOffline)
+}
