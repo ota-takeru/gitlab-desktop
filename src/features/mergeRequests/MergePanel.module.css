@@ -5,8 +5,8 @@
   max-width: 1200px;
   outline: none;
   padding: 12px;
-  /* Scrolled to, it stops below the sticky header. */
-  scroll-margin-top: calc(var(--detail-header-height, 0px) + 16px);
+  /* Scrolled to, it stops a little below the sticky header (the scroll box's padding). */
+  scroll-margin-top: 16px;
 }
 
 .body {

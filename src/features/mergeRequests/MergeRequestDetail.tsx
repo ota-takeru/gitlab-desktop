@@ -50,7 +50,8 @@ import { mrRefKey, usePersonalWorkspace } from '../shared/personalWorkspace'
 import { notifyWorkspace } from '../../lib/notifications'
 import { useDiscussionWindow } from './useDiscussionWindow'
 import { formatNames, mergeReadiness } from './mergeActions'
-import { captureAnchor, findScrollContainer, firstDiffThreadInView, positionAtLatest } from './discussionScroll'
+import { captureAnchor, firstDiffThreadInView, positionAtLatest } from './discussionScroll'
+import { contentTopOf, scrollContainerOf } from '../shared/scrolling'
 import { useAutoUpdateSafety } from '../shared/autoUpdateSafetyContext'
 import { useGitLabMutation } from '../shared/useGitLabMutation'
 import { applyConfirmedGitLabChange, useGitLabQuery } from '../shared/useGitLabQuery'
@@ -138,10 +139,12 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const headerRef = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
     // Sticky content below the sticky header starts at its current height, set before the first paint.
+    // Set on the box that scrolls the MR, its scroll padding keeps what is scrolled to or focused below the header.
     const header = headerRef.current
-    const section = sectionRef.current
-    if (!header || !section) return
-    const update = () => section.style.setProperty('--detail-header-height', `${header.offsetHeight}px`)
+    const host = sectionRef.current?.closest('main') ?? sectionRef.current
+    if (!header || !host) return
+    // The kept MRs share the box; a hidden one (laid out at no height) leaves it to the one on screen.
+    const update = () => { if (header.offsetHeight) host.style.setProperty('--detail-header-height', `${header.offsetHeight}px`) }
     update()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(update)
@@ -470,14 +473,17 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
     const inDiff = activeTab === 'changes'
     const threads = Array.from(sectionRef.current?.querySelectorAll<HTMLElement>(inDiff ? '[data-diff-thread]' : '[data-discussion-id]') ?? [])
       .filter((element) => unresolved.has((inDiff ? element.dataset.diffThread : element.dataset.discussionId) ?? ''))
-    // Positions are measured from where a thread lands, its scroll margin below the top of the scroll, so a reached thread is 8px past 0.
-    // The margin knows what sticks above it: the header, the commits and the file heading. A maximized diff is its own scroll.
-    const scrollTop = (sectionRef.current?.querySelector('[data-diff-maximized]') ?? headerRef.current)?.getBoundingClientRect().top ?? 0
-    const offsets = threads.map((thread) => thread.getBoundingClientRect().top - scrollTop - (Number.parseFloat(getComputedStyle(thread).scrollMarginTop) || 0) + 8)
+    // Positions are measured from where the content of the thread's scroll box starts, below what sticks there (the MR header
+    // for the page, nothing for the code under a diff); a reached thread is its 8px scroll margin past 0.
+    const contentTop = (element: Element) => {
+      const container = scrollContainerOf(element, { overflowing: true })
+      return container ? contentTopOf(container) : 0
+    }
+    const offsets = threads.map((thread) => thread.getBoundingClientRect().top - contentTop(thread))
     // Near the end of the page a thread cannot reach that place, so the one just reached and still on screen counts as reached.
     const reached = threads.findIndex((thread) => {
       const { bottom, top } = thread.getBoundingClientRect()
-      return thread.contains(document.activeElement) && bottom > scrollTop && top < window.innerHeight
+      return thread.contains(document.activeElement) && bottom > contentTop(thread) && top < window.innerHeight
     })
     let index = reached >= 0
       ? reached + direction < threads.length ? reached + direction : -1
@@ -803,7 +809,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const shownGitLabUrl = async () => {
     const webUrl = mergeRequest.webUrl
     const section = sectionRef.current
-    const host = findScrollContainer(section)
+    const host = scrollContainerOf(section)
     if (activeTab === 'discussion') {
       const anchor = section && host ? captureAnchor(host, section) : null
       return discussionPageUrl(webUrl, anchor?.noteId ?? discussions.find((discussion) => discussion.id === anchor?.id)?.notes[0]?.id)
@@ -1151,7 +1157,7 @@ function DiscussionTab({ settled, placeSaved, openingNoteId, openingRef, focusNo
   useLayoutEffect(() => {
     const pinned = composerPinRef.current
     const composer = composerRef.current
-    const host = composer ? findScrollContainer(composer) : null
+    const host = composer ? scrollContainerOf(composer) : null
     if (pinned === null || !composer || !host) return
     host.scrollTop += composer.getBoundingClientRect().top - pinned
   }, [discussions])

@@ -1,20 +1,18 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { captureAnchor, firstDiffThreadInView, positionAtLatest, restoreAnchor } from './discussionScroll'
 
 /**
- * A minimal scroll container: the sticky header is 100px tall, the viewport
+ * A minimal scroll container: its scroll padding (the sticky header) is 100px, the viewport
  * is 600px tall and every element's document position is fixed, so its
  * viewport position follows `scrollTop` like in a browser.
+ * Where `scrollIntoView` puts things is checked in a browser (tests/visual/scroll.visual.ts).
  */
 function setup(threads: Array<{ id: string; top: number; height: number; notes?: string[] }>) {
   const host = document.createElement('main')
-  const header = document.createElement('header')
-  header.dataset.stickyHeader = 'true'
-  host.append(header)
+  host.style.scrollPaddingTop = '100px'
   const rect = (top: number, height: number) => ({ bottom: top + height, height, left: 0, right: 0, top, width: 0, x: 0, y: top, toJSON: () => null }) as DOMRect
   host.getBoundingClientRect = () => rect(0, 600)
-  header.getBoundingClientRect = () => rect(0, 100)
   for (const thread of threads) {
     const element = document.createElement('article')
     element.dataset.discussionId = thread.id
@@ -33,6 +31,13 @@ function setup(threads: Array<{ id: string; top: number; height: number; notes?:
 }
 
 describe('discussion scroll positions', () => {
+  afterEach(() => { delete (Element.prototype as Partial<Element>).scrollIntoView })
+  const scrolls = () => {
+    const scrolled = vi.fn(function (this: Element, options?: ScrollIntoViewOptions) { return { block: options?.block, to: (this as HTMLElement).dataset.noteId ?? (this as HTMLElement).dataset.discussionId } })
+    Element.prototype.scrollIntoView = scrolled
+    return () => scrolled.mock.results.map((result) => result.value)
+  }
+
   it('finds the first diff thread on screen, not one above the header or below the view', () => {
     const host = setup([])
     const rect = (top: number, height: number) => ({ bottom: top + height, height, left: 0, right: 0, top, width: 0, x: 0, y: top, toJSON: () => null }) as DOMRect
@@ -49,16 +54,25 @@ describe('discussion scroll positions', () => {
     expect(firstDiffThreadInView(host, host)).toBe('shown')
   })
 
-  it('opens at the first unread note just below the sticky header', () => {
+  it('opens at the first unread note, at the top of the view', () => {
     const host = setup([{ id: 'a', notes: ['n1'], top: 100, height: 200 }, { id: 'b', notes: ['n2'], top: 900, height: 200 }])
-    positionAtLatest(host, host, 'n2', 'n2')
-    expect(host.scrollTop).toBe(900 + 20 - 100 - 12)
+    const scrolled = scrolls()
+    expect(positionAtLatest(host, host, 'n2', 'n2')?.dataset.noteId).toBe('n2')
+    expect(scrolled()).toEqual([{ block: 'start', to: 'n2' }])
   })
 
   it('otherwise ends the newest thread at the bottom of the view', () => {
     const host = setup([{ id: 'a', notes: ['n1'], top: 100, height: 200 }, { id: 'b', notes: ['n2'], top: 900, height: 200 }])
+    const scrolled = scrolls()
     positionAtLatest(host, host, null, 'n2')
-    expect(host.scrollTop).toBe(1100 - 600 + 24)
+    expect(scrolled()).toEqual([{ block: 'end', to: 'b' }])
+  })
+
+  it('shows the start of a newest thread taller than the view below the header', () => {
+    const host = setup([{ id: 'a', notes: ['n1'], top: 900, height: 501 }])
+    const scrolled = scrolls()
+    positionAtLatest(host, host, null, 'n1')
+    expect(scrolled()).toEqual([{ block: 'start', to: 'a' }])
   })
 
   it('keeps the thread at the top of the view still when older threads are inserted above', () => {
@@ -94,13 +108,5 @@ describe('discussion scroll positions', () => {
     notes[1].top += 300
     restoreAnchor(host, host, anchor!)
     expect(host.scrollTop).toBe(750)
-  })
-
-  it('measures from where the header sticks when the header has been carried out of view', () => {
-    const host = setup([{ id: 'a', top: 1000, height: 200 }])
-    const header = host.querySelector('header')!
-    header.getBoundingClientRect = () => ({ bottom: -17900, height: 100, left: 0, right: 0, top: -18000, width: 0, x: 0, y: -18000, toJSON: () => ({}) })
-    Object.defineProperty(header, 'offsetHeight', { value: 100 })
-    expect(captureAnchor(host, host)).toEqual({ id: 'a', offset: 900 })
   })
 })

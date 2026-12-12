@@ -15,7 +15,7 @@ import { findMentionRanges, type MentionStatuses } from '../lib/mentionRanges'
 import { applyRichFormat, canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, richTextBefore, shownText } from '../lib/richMarkdown'
 import { hairline, panelFrame } from '../ui/lines'
 import { useT } from '../i18n/useT'
-import { findScrollContainer } from '../features/mergeRequests/discussionScroll'
+import { scrollContainerOf } from '../features/shared/scrolling'
 import { insertTextareaText, useMarkdownFormatting } from '../features/shared/useMarkdownFormatting'
 import { emojiForName } from '../lib/awardEmoji'
 import { EmojiPicker } from './EmojiPicker'
@@ -698,7 +698,7 @@ const MIRRORED_TEXTAREA_STYLES = ['box-sizing', 'width', 'padding-top', 'padding
  * keep the same share of the text at its lower edge once the other mode has rendered.
  */
 function keepReadingPosition(root: HTMLElement, toolbar: HTMLElement) {
-  const host = findScrollContainer(root)
+  const host = scrollContainerOf(root)
   const read = () => {
     const box = root.getBoundingClientRect()
     const textTop = box.top + toolbar.offsetHeight

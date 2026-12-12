@@ -4,6 +4,7 @@ import type { SyntaxToken } from '../../lib/syntaxHighlight'
 import type { Position } from '../../types/gitlab'
 import type { DiffLineCounts, ParsedLine } from './diffParser'
 import styles from './diffShared.module.css'
+import { scrollContainerOf } from '../shared/scrolling'
 
 export const FILE_PAGE_SIZE = 1000
 
@@ -44,12 +45,8 @@ export function scrollNearestBy(node: HTMLElement, delta: number) {
     delta += node.getBoundingClientRect().top - before
   }
   if (!delta) return
-  for (let parent = (table ?? node).parentElement; parent; parent = parent.parentElement) {
-    const overflow = getComputedStyle(parent).overflowY
-    if ((overflow === 'auto' || overflow === 'scroll') && parent.scrollHeight > parent.clientHeight) { parent.scrollTop += delta; return }
-  }
-  const page = document.scrollingElement ?? document.documentElement
-  page.scrollTop += delta
+  const container = scrollContainerOf(table ?? node, { overflowing: true }) ?? document.scrollingElement ?? document.documentElement
+  container.scrollTop += delta
 }
 
 export function matchesPosition(line: ParsedLine, position: Position | undefined): boolean {

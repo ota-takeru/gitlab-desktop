@@ -64,13 +64,13 @@ import type { SuggestionActions } from './SuggestionBlock'
 import { positionIndexRange, rangePosition } from './suggestions'
 import { useReviewedFiles, type ReviewedFileContext } from './useReviewedFiles'
 import { useT } from '../../i18n/useT'
+import { onReaderMove, scrollContainerOf } from '../shared/scrolling'
 import { useStableCallback } from '../shared/useStableCallback'
 import { Row } from '../../components/Row'
 import { DiffMaximizeContext, maximizedView } from './diffMaximize'
 import { type ShownPlace, useDiffShownPlaces, useDiffViewPrefs } from './diffViewPrefs'
 
 const EMPTY_PARSED_DIFF: ParsedDiff = { lines: [], status: 'valid' }
-const READER_MOVES = ['wheel', 'pointerdown', 'keydown'] as const
 
 interface DiffViewerProps {
   allowComments?: boolean
@@ -157,7 +157,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   /** Where the file was scrolled when the history replaced it, put back when it closes. */
   const historyScroll = useRef<{ element: HTMLElement; top: number } | null>(null)
   const openHistory = fileSource && displayedPath ? (start: HistoryCursor) => {
-    const element = bodyRef.current ?? scrollParentOf(fileTopRef.current)
+    const element = bodyRef.current ?? scrollContainerOf(fileTopRef.current, { overflowing: true }) ?? document.scrollingElement as HTMLElement
     historyScroll.current = { element, top: element.scrollTop }
     setHistory({ path: displayedPath, start })
     // The history opens at the top of the file panel, as the diff did.
@@ -647,13 +647,13 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
     }
     // The new width rewraps the lines, and the pieces off screen take their new heights later, so the place is held until the reader moves.
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(keepPlace)
+    const stopWatchingReader = onReaderMove(window, () => stop())
     const stop = () => {
       observer?.disconnect()
-      for (const type of READER_MOVES) window.removeEventListener(type, stop, true)
+      stopWatchingReader()
     }
     keepPlace()
     observer?.observe(panel)
-    for (const type of READER_MOVES) window.addEventListener(type, stop, { capture: true, passive: true })
     return stop
   }, [maximized])
   // Capture runs before the app's Esc, which would return to the list. What has the focus closes first, as there.
@@ -1142,15 +1142,6 @@ function firstVisibleDiffLine(root: HTMLElement, top: number): ShownPlace | null
     if (Number.isSafeInteger(line) && line > 0) return { line, top: rect.top }
   }
   return null
-}
-
-/** The element that scrolls `node`: its nearest scrolling ancestor, or the page. */
-function scrollParentOf(node: HTMLElement | null): HTMLElement {
-  for (let parent = node?.parentElement; parent; parent = parent.parentElement) {
-    const overflow = getComputedStyle(parent).overflowY
-    if ((overflow === 'auto' || overflow === 'scroll') && parent.scrollHeight > parent.clientHeight) return parent
-  }
-  return (document.scrollingElement ?? document.documentElement) as HTMLElement
 }
 
 interface FileToolbarProps {

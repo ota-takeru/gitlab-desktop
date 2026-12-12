@@ -14,7 +14,7 @@ import { useT } from '../../i18n/useT'
 import { hairline, panelFrame } from '../../ui/lines'
 import { firstLine } from '../../ui/rows'
 import type { Discussion, Note } from '../../types/gitlab'
-import { findScrollContainer } from './discussionScroll'
+import { scrollContainerOf } from '../shared/scrolling'
 import { isUnresolvedDiscussion } from './discussionStatus'
 import { plainExcerpt } from './discussionText'
 import type { DiscussionFilter } from './DiscussionList'
@@ -185,7 +185,7 @@ function useThreadInView(anchor: RefObject<HTMLElement | null>, key: string): st
       }
       const first = threads.find((thread) => visible.has(thread))
       if (first) setActive(first.dataset.discussionId ?? null)
-    }, { root: findScrollContainer(threads[0]), rootMargin: `-${header}px 0px -50% 0px` })
+    }, { root: scrollContainerOf(threads[0]), rootMargin: `-${header}px 0px -50% 0px` })
     for (const thread of threads) observer.observe(thread)
     return () => observer.disconnect()
   }, [anchor, key])

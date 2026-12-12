@@ -28,7 +28,7 @@
   border-radius: 4px;
   /* `clip` rather than `hidden`, so the reply editor's toolbar can stick while it scrolls. */
   overflow: clip;
-  scroll-margin-top: calc(var(--detail-header-height, 0px) + var(--diff-file-header-height, 0px) + 8px);
+  scroll-margin-top: 8px;
 }
 
 .thread:focus-visible {

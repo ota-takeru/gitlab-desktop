@@ -9,6 +9,7 @@ import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from '
 import { useT } from '../i18n/useT'
 import { hairline } from '../ui/lines'
 import { EMOJI_CATEGORIES, REACTION_CHOICES, readRecentReactions, rememberRecentReaction, searchEmoji, useEmojiCatalog, type EmojiCatalog, type EmojiChoice } from '../lib/awardEmoji'
+import { onReaderMove } from '../features/shared/scrolling'
 import { Row } from './Row'
 import styles from './EmojiPicker.module.css'
 
@@ -200,8 +201,9 @@ function warmGlyphs(emoji: readonly string[]) {
   // Loading one glyph can still take a few milliseconds, more on a slow PC, so none is loaded while the reader scrolls or types.
   let lastActivity = 0
   const active = () => { lastActivity = performance.now() }
-  const activity = ['scroll', 'wheel', 'pointerdown', 'keydown'] as const
-  for (const type of activity) window.addEventListener(type, active, { capture: true, passive: true })
+  // Any scroll counts too, whoever makes it.
+  window.addEventListener('scroll', active, { capture: true, passive: true })
+  const stopWatchingReader = onReaderMove(window, active)
   let fontSet = false
   const step = (deadline: IdleDeadline) => {
     const quietFor = performance.now() - lastActivity
@@ -209,7 +211,8 @@ function warmGlyphs(emoji: readonly string[]) {
     if (!fontSet) { context.font = `20px ${getComputedStyle(document.body).fontFamily}`; fontSet = true }
     while (warmQueue.length && deadline.timeRemaining() > 4) context.measureText(warmQueue.shift() ?? '')
     if (warmQueue.length) { requestIdleCallback(step); return }
-    for (const type of activity) window.removeEventListener(type, active, { capture: true })
+    window.removeEventListener('scroll', active, { capture: true })
+    stopWatchingReader()
     warming = false
   }
   requestIdleCallback(step)

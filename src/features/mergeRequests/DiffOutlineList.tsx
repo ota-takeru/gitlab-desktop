@@ -6,14 +6,12 @@ import { memo, useEffect, useRef, useState } from 'react'
 
 import { Row } from '../../components/Row'
 import { useT } from '../../i18n/useT'
+import { onReaderMove } from '../shared/scrolling'
 import { LineCounts } from './diffShared'
 import type { DiffOutline, OutlineEntry } from './diffOutline'
 
 /** Frames to keep looking for the line at the top of the view after a scroll: about half a second. */
 const MAX_LOCATE_RETRIES = 30
-
-/** What moves the page by hand, as opposed to a scroll this list asked for. */
-const READER_MOVES = ['wheel', 'pointerdown', 'keydown'] as const
 
 const LINE_MARK ={ add: '+', remove: '−', context: '' } as const
 const LINE_COLOR = { add: text.success, remove: text.error, context: text.muted } as const
@@ -57,21 +55,21 @@ export const DiffOutlineList = memo(function DiffOutlineList({ locate, onSelect,
       chosen.current = -1
       schedule()
     }
-    for (const type of READER_MOVES) window.addEventListener(type, readerMoved, { capture: true, passive: true })
+    const stopWatchingReader = onReaderMove(window, readerMoved)
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', schedule, { capture: true })
       window.removeEventListener('resize', schedule)
-      for (const type of READER_MOVES) window.removeEventListener(type, readerMoved, true)
+      stopWatchingReader()
     }
   }, [locate, outline])
-  // Only the list moves to keep the current entry in view; `scrollIntoView` would also move the page being read.
+  // Only the list moves to keep the current entry in view (`container: 'nearest'`), not the page being read.
   useEffect(() => {
     const list = listRef.current
     const item = list?.querySelector<HTMLElement>('[aria-current="location"]')
     if (!list || !item) return
     const top = item.getBoundingClientRect().top - list.getBoundingClientRect().top
-    if (top < 0 || top + item.offsetHeight > list.clientHeight) list.scrollTop += top - list.clientHeight / 2
+    if (top < 0 || top + item.offsetHeight > list.clientHeight) item.scrollIntoView?.({ block: 'center', container: 'nearest' })
   }, [active])
   return <div className={styles.list} ref={listRef}>
     {outline.entries.map((entry, index) => {
