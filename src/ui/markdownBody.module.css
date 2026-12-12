@@ -228,7 +228,7 @@
   position: relative;
 }
 
-.markdown h1::after { border-bottom-width: 1px; border-color: var(--border-strong); }
+.markdown h1::after { border-bottom-width: 1px; }
 
 .markdown h2 {
   font-size: var(--md-h2-size);
