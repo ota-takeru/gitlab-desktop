@@ -39,10 +39,13 @@ const tools: { format: MarkdownFormat; icon: ReactNode; label: MessageKey; short
 ]
 
 /**
- * GitLab-style formatting buttons for a Markdown textarea, and one that opens an emoji picker at itself. `emoji` names
- * what the picker's emoji go into, for its dialog's name, and takes the chosen one.
+ * GitLab-style formatting buttons for a Markdown textarea, and one that opens an emoji picker at itself. `emojiLabel`
+ * names what the picker's emoji go into, for its dialog's name, and `onEmoji` takes the chosen one.
+ *
+ * Plain props rather than one object: an object literal holding the editor's handler, which reads its refs, keeps
+ * React Compiler from memoizing the editor, so every toolbar button would render again with it.
  */
-export function MarkdownToolbar({ disabled = false, emoji, onFormat }: { disabled?: boolean; emoji?: { label: string; onPick: (name: string) => void }; onFormat: (format: MarkdownFormat) => void }) {
+export function MarkdownToolbar({ disabled = false, emojiLabel, onEmoji, onFormat }: { disabled?: boolean; emojiLabel?: string; onEmoji?: (name: string) => void; onFormat: (format: MarkdownFormat) => void }) {
   const t = useT()
   return (
     <Row aria-label={t('common.markdownToolbar.label')} role="toolbar" className={styles.toolbar}>
@@ -59,10 +62,10 @@ export function MarkdownToolbar({ disabled = false, emoji, onFormat }: { disable
           </span>
         </Tooltip>
       ))}
-      {emoji ? <Tooltip content={t('common.markdownToolbar.emoji')}>
+      {emojiLabel !== undefined && onEmoji ? <Tooltip content={t('common.markdownToolbar.emoji')}>
         <span>
           {/* The emoji goes in where the caret was, so the focus is left where the insertion put it. */}
-          <EmojiPicker keepFocus label={emoji.label} mine={NO_EMOJI} onPick={emoji.onPick}>
+          <EmojiPicker keepFocus label={emojiLabel} mine={NO_EMOJI} onPick={onEmoji}>
             <IconButton
               label={t('common.markdownToolbar.insert', { label: t('common.markdownToolbar.emoji') })}
               disabled={disabled}

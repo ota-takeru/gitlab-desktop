@@ -2,7 +2,7 @@
   "load": {
     "rendered": 414,
     "wasted": 156,
-    "mounts": 699,
+    "mounts": 692,
     "components": {
       "TooltipTrigger": 77,
       "Button": 42,
@@ -63,16 +63,13 @@
     "components": {}
   },
   "discussion": {
-    "rendered": 343,
-    "wasted": 225,
+    "rendered": 217,
+    "wasted": 105,
     "mounts": 534,
     "components": {
-      "TooltipTrigger": 56,
-      "Button": 36,
-      "Tooltip": 30,
-      "TooltipRoot": 30,
-      "IconButton": 26,
-      "Row": 12,
+      "TooltipTrigger": 44,
+      "Button": 12,
+      "Row": 10,
       "ScreenReadinessGate": 10
     }
   },
@@ -89,16 +86,11 @@
     "components": {}
   },
   "returnDiscussion": {
-    "rendered": 287,
-    "wasted": 225,
+    "rendered": 149,
+    "wasted": 93,
     "mounts": 7,
     "components": {
-      "Button": 39,
-      "TooltipTrigger": 31,
-      "Tooltip": 30,
-      "TooltipRoot": 30,
-      "IconButton": 26,
-      "Row": 10
+      "Button": 15
     }
   },
   "changesAgain": {

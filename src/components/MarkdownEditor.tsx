@@ -150,7 +150,8 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
       <Row className={`${hairline('bottom', { position: false })} ${styles.toolbar}`} ref={toolbarRef}>
         <MarkdownToolbar
           disabled={disabled}
-          emoji={{ label, onPick: insertEmoji }}
+          emojiLabel={label}
+          onEmoji={insertEmoji}
           onFormat={applyFormat}
         />
         {toolbarEnd}
