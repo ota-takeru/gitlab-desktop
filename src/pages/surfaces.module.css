@@ -23,11 +23,11 @@
   padding-bottom: 24px;
 }
 
-.content20 {
+.contentWide {
   padding: 20px;
 }
 
-.content20:last-child {
+.contentWide:last-child {
   padding-bottom: 24px;
 }
 

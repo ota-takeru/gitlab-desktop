@@ -43,10 +43,10 @@
   display: flex;
   flex-shrink: 0;
   font: inherit;
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   font-weight: 500;
   justify-content: center;
-  line-height: var(--text-body2-line);
+  line-height: var(--text-body-line);
   margin: 0;
   max-width: 360px;
   min-height: 40px;

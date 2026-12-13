@@ -13,7 +13,8 @@ import { useT } from '../../i18n/useT'
 import { Row } from '../../components/Row'
 import { withCleanup } from '../../lib/withCleanup'
 import styles from './SuggestionBlock.module.css'
-import text from './text.module.css'
+import { Hint, Meta } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 
 /** Applying the suggestions shown in comments. */
 export interface SuggestionActions {
@@ -59,19 +60,19 @@ export function SuggestionBlock({ actions, above, below, lines, suggestion, unid
   const scope = above || below ? t('review.suggestion.scopeRange', { above, below }) : t('review.suggestion.scope')
   return <figure aria-label={t('review.suggestion.title')} className={blockClass}>
     <Row className={headerClass} gap={8}>
-      <figcaption className={styles.title}>{t('review.suggestion.title')}</figcaption>
-      <span className={`${text.caption} ${text.muted} ${styles.scope}`}>{scope}</span>
-      {suggestion?.applied ? <span className={`${text.caption} ${text.success}`}>{t('review.suggestion.applied')}</span>
-        : suggestion && !suggestion.appliable ? <span className={`${text.caption} ${text.muted}`}>{t('review.suggestion.notAppliable')}</span>
+      <Meta as="figcaption" className={styles.title} tone="inherit" weight="bold">{t('review.suggestion.title')}</Meta>
+      <Meta className={styles.scope}>{scope}</Meta>
+      {suggestion?.applied ? <Meta tone="success">{t('review.suggestion.applied')}</Meta>
+        : suggestion && !suggestion.appliable ? <Meta>{t('review.suggestion.notAppliable')}</Meta>
           : suggestion && actions ? <ApplyButton actions={actions} count={1} suggestionIds={[suggestion.id]} />
             : unidentified && actions?.onOpenInGitLab ? <Button onClick={actions.onOpenInGitLab}>{t('review.suggestion.applyInGitLab')}</Button> : null}
     </Row>
-    <div className={styles.lines}>
+    <div className={`${textClass('code')} ${styles.lines}`}>
       {removed?.map((line, index) => <div className={styles.line} data-kind="remove" key={`r${index}`}><span aria-hidden className={styles.prefix}>−</span><span>{line}</span></div>)}
       {lines.map((line, index) => <div className={styles.line} data-kind="add" key={`a${index}`}><span aria-hidden className={styles.prefix}>+</span><span>{line}</span></div>)}
-      {lines.length === 0 ? <span className={`${text.caption} ${text.muted} ${styles.removes}`}>{t('review.suggestion.removesLines')}</span> : null}
+      {lines.length === 0 ? <Hint as="span" className={styles.removes}>{t('review.suggestion.removesLines')}</Hint> : null}
     </div>
-    {removed ? null : <p className={`${hairline('top')} ${styles.hint}`}>{t('review.suggestion.originalHint')}</p>}
+    {removed ? null : <Hint className={`${hairline('top')} ${styles.hint}`}>{t('review.suggestion.originalHint')}</Hint>}
   </figure>
 }
 
@@ -103,7 +104,7 @@ export function ApplySuggestionDialog({ count, headSha, onApply, onClose }: { co
     <DialogTitle>{count > 1 ? t('review.suggestion.dialog.titleBatch', { count }) : t('review.suggestion.dialog.title')}</DialogTitle>
     <DialogBody>
       <div className={styles.dialogBody}>
-        <p className={`${text.body2} ${text.muted}`}>{t(count > 1 ? 'review.suggestion.dialog.descriptionBatch' : 'review.suggestion.dialog.description', { sha: shortSha(headSha) })}</p>
+        <Hint size="md">{t(count > 1 ? 'review.suggestion.dialog.descriptionBatch' : 'review.suggestion.dialog.description', { sha: shortSha(headSha) })}</Hint>
         <Field><FieldLabel>{t('review.suggestion.dialog.message')}</FieldLabel><TextArea disabled={applying} minRows={2} onChange={(event) => setMessage(event.target.value)} placeholder={t('review.suggestion.dialog.messagePlaceholder')} value={message} /></Field>
       </div>
     </DialogBody>

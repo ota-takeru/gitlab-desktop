@@ -1,8 +1,8 @@
-:where(.divider1, .text1) {
+:where(.divider) {
   margin: 0;
 }
 
-.box1 {
+.shell {
   align-items: stretch;
   background-color: var(--canvas);
   display: flex;
@@ -27,11 +27,11 @@
   padding-top: 8px;
 }
 
-.box2 {
+.nav {
   flex: 1;
 }
 
-.divider1 {
+.divider {
   border: 0;
   flex-shrink: 0;
   height: 0;
@@ -39,16 +39,7 @@
   margin-bottom: 8px;
 }
 
-.text1 {
-  font-family: var(--font-sans);
-  font-weight: 400;
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-line);
-  letter-spacing: var(--text-caption-spacing);
-  color: var(--ink-muted);
-}
-
-.box3 {
+.main {
   flex: 1;
   min-width: 0;
   padding-left: 16px;
@@ -57,7 +48,7 @@
   padding-bottom: 24px;
 }
 @media (min-width: 900px) {
-  .box3 {
+  .main {
     padding-left: 24px;
     padding-right: 24px;
   }

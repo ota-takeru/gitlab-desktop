@@ -4,7 +4,7 @@ import { IconButton } from '../../ui/IconButton'
 
 import { useT } from '../../i18n/useT'
 import { Row } from '../../components/Row'
-import text from './text.module.css'
+import { Meta } from '../../ui/Text'
 import styles from './UnresolvedThreadNav.module.css'
 
 /** The arrows stay as small as the caption beside them, in a 24px target. */
@@ -13,7 +13,7 @@ export function UnresolvedThreadStepper({ count, onStep }: { count: number; onSt
   const t = useT()
   return (
     <Row aria-label={t('review.unresolved.navigate')} className={styles.stepper} role="group">
-      <span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.count}`}>{t('review.unresolved.stepperCount', { count })}</span>
+      <Meta className={styles.count} truncate>{t('review.unresolved.stepperCount', { count })}</Meta>
       <IconButton label={t('review.unresolved.previous')} aria-keyshortcuts="P" onClick={() => onStep(-1)} compact tooltip={t('review.unresolved.previousTooltip')}><KeyboardArrowUpRoundedIcon fontSize="inherit" /></IconButton>
       <IconButton label={t('review.unresolved.next')} aria-keyshortcuts="N" onClick={() => onStep(1)} compact tooltip={t('review.unresolved.nextTooltip')}><KeyboardArrowDownRoundedIcon fontSize="inherit" /></IconButton>
     </Row>

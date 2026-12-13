@@ -11,6 +11,7 @@ import { getRuntimeInfo, isTauri } from '../lib/runtime'
 import type { RuntimeHealthState } from '../types/runtime'
 import { firstLine } from '../ui/rows'
 import { Tag, type TagTone } from '../ui/Tag'
+import { Body, Code, Hint, Meta, SectionHeading, StatusText } from '../ui/Text'
 import { Row } from './Row'
 import styles from './HealthPanel.module.css'
 import { hairline, panelFrame } from '../ui/lines'
@@ -74,28 +75,28 @@ export function HealthPanel() {
   return (
     <section aria-labelledby="runtime-health-title" className={`${panelFrame()} ${styles.card}`}>
       <div className={styles.content}>
-        <div className={styles.stack1}>
+        <div className={styles.sections}>
           <div
-            className={styles.stack2}
+            className={styles.header}
           >
             <Row align="top" gap={12}>
-              <div className={firstLine('h2')}><MemoryOutlinedIcon className={styles.icon1} /></div>
-              <div className={styles.stack3}>
-                <h2 className={styles.text1} id="runtime-health-title">
+              <div className={firstLine('sectionHeading')}><MemoryOutlinedIcon className={styles.headingIcon} /></div>
+              <div className={styles.heading}>
+                <SectionHeading id="runtime-health-title">
                   {t('common.health.title')}
-                </h2>
-                <p className={styles.text2}>
+                </SectionHeading>
+                <Hint size="md">
                   {t('common.health.description')}
-                </p>
+                </Hint>
               </div>
             </Row>
             <Tag label={inTauri ? t('common.health.tauriDesktop') : t('common.health.browserPreview')} tone={inTauri ? 'info' : 'warning'} />
           </div>
 
-          <hr className={`${hairline('top')} ${styles.divider1}`} />
+          <hr className={`${hairline('top')} ${styles.divider}`} />
 
           <div
-            className={styles.stack4}
+            className={styles.check}
           >
             <Row aria-atomic="true" aria-live="polite" gap={8}>
               {state.status === 'success' ? (
@@ -105,16 +106,16 @@ export function HealthPanel() {
               ) : (
                 <ScheduleRoundedIcon color={state.status === 'pending' ? 'info' : 'disabled'} fontSize="small" />
               )}
-              <div className={styles.stack5}>
+              <div className={styles.checkResult}>
                 <Row gap={8}>
-                  <p className={styles.text3}>
+                  <Body weight="heavy">
                     Rust runtime
-                  </p>
+                  </Body>
                   <Tag label={copy.label} tone={copy.tone} />
                 </Row>
-                <span className={styles.text4}>
+                <StatusText as="span" size="sm">
                   {copy.message}
-                </span>
+                </StatusText>
               </div>
             </Row>
             <Button
@@ -144,13 +145,13 @@ export function HealthPanel() {
 
 function RuntimeValue({ label, value }: { label: string; value: string }) {
   return (
-    <div className={styles.stack6}>
-      <span className={styles.text4}>
+    <div className={styles.value}>
+      <Meta>
         {label}
-      </span>
-      <p className={styles.text5}>
+      </Meta>
+      <Code as="p" size="md" weight="heavy">
         {value}
-      </p>
+      </Code>
     </div>
   )
 }

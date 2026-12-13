@@ -49,6 +49,16 @@ test('rejects raw type, other radii and other icon sizes', () => {
   assert.deepEqual(check('.a { font-size: 13px; }', { typography: false }), [])
 })
 
+test('outside src/ui, rejects the text role properties and font families', () => {
+  const outside = (css) => cssViolations(css, 'x.module.css', { roles: true })
+  assert.match(outside('.a { font-size: var(--text-meta-size); }').join('\n'), /--text-\* properties are the type of the text roles/)
+  assert.match(outside('.a { height: var(--text-body-line); }').join('\n'), /height var\(--text-body-line\)/)
+  assert.match(outside('.a { font-family: var(--font-code); }').join('\n'), /font-family var\(--font-code\); the font comes from a text role/)
+  assert.deepEqual(outside('.a { font: inherit; font-family: inherit; margin-top: var(--grid); }'), [])
+  assert.deepEqual(check('.a { font-family: var(--font-code); font-size: var(--text-meta-size); }'), [])
+  assert.deepEqual(cssViolations('.a { font-size: var(--text-meta-size); }', 'x.module.css', { roles: true, typography: false }), [])
+})
+
 test('rejects rows that leave their alignment unsaid or align by baseline or top', () => {
   one('.a { display: flex; }', /leaves its alignment unsaid/)
   one('.a { align-items: baseline; display: flex; }', /baseline/)

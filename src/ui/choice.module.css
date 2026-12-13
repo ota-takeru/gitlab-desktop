@@ -19,8 +19,8 @@
 
 .text {
   color: var(--ink);
-  font-size: var(--text-body1-size);
-  line-height: var(--text-body1-line);
+  font-size: var(--text-lead-size);
+  line-height: var(--text-lead-line);
 }
 
 .labelDisabled .text {

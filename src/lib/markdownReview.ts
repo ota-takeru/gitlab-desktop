@@ -1,5 +1,6 @@
 import type { FullFileDiffAnnotations, RemovedFileLines } from '../features/mergeRequests/fullFileAnnotations'
 import { translate } from '../i18n/i18n'
+import { changeMarkerType } from '../features/mergeRequests/changeMarkerType'
 
 /** Minimal HAST structure used by the rehype plugin. No raw HTML or
  * user-controlled markup is introduced; deleted source becomes text nodes. */
@@ -22,7 +23,7 @@ function removedElement(item: RemovedFileLines): ReviewNode {
     properties: { 'data-review-deleted': 'true', 'data-file-anchor': String(item.anchorLine), 'aria-label': translate('common.markdownReview.removedLabel', { lines: numbers }) },
     children: [
       // A UI badge rather than a sentence, so it is not mistaken for the document's own text.
-      { type: 'element', tagName: 'span', properties: { 'aria-hidden': 'true', 'data-review-marker': 'remove', title: translate('common.markdownReview.removedTitle', { lines: numbers }) }, children: [text(`− L${numbers}`)] },
+      { type: 'element', tagName: 'span', properties: { 'aria-hidden': 'true', className: changeMarkerType.split(' '), 'data-review-marker': 'remove', title: translate('common.markdownReview.removedTitle', { lines: numbers }) }, children: [text(`− L${numbers}`)] },
       { type: 'element', tagName: 'pre', properties: {}, children: [text(item.text)] },
     ],
   }

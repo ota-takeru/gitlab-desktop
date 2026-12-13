@@ -153,19 +153,19 @@ export function MockReviewComposer({
   }
 
   return (
-    <section className={`${panelFrame()} ${styles.paper1}`} aria-label="レビューコメント入力">
-      <div className={styles.stack1}>
-        <div className={styles.stack2}>
-          <div className={styles.stack3}>
-            <AddCommentOutlinedIcon className={styles.icon1} />
-            <p className={styles.text1}>
+    <section className={`${panelFrame()} ${styles.composer}`} aria-label="レビューコメント入力">
+      <div className={styles.composerBody}>
+        <div className={styles.header}>
+          <div className={styles.headingGroup}>
+            <AddCommentOutlinedIcon className={styles.headingIcon} />
+            <p className={styles.heading}>
               {replyTarget ? `${replyTarget} に返信` : position ? (position.line === undefined ? 'ファイルコメント' : '行コメント') : 'レビューコメント'}
             </p>
-            <p className={styles.text2}>
+            <p className={styles.draftNotice}>
               メモリ内の下書き · 実通信なし
             </p>
           </div>
-          <div className={styles.stack4}>
+          <div className={styles.headerActions}>
             {position && onCancelPosition ? (
               <Button aria-label="行コメントの位置を解除" onClick={onCancelPosition} compact icon={<CloseOutlinedIcon />}>
                 位置を解除
@@ -180,29 +180,29 @@ export function MockReviewComposer({
         </div>
 
         {position ? (
-          <div className={styles.stack5}>
-            <code className={styles.text3}>
+          <div className={styles.positionRow}>
+            <code className={styles.positionCode}>
               {positionLabel(position)}
             </code>
-            <p className={styles.text4}>選択中</p>
+            <p className={styles.selectedLabel}>選択中</p>
           </div>
         ) : null}
 
-        <div className={styles.stack6}>
+        <div className={styles.toolbar}>
           <Tabs
             label="コメント編集モード"
             onValueChange={(value: ComposerTab) => setActiveTab(value)}
             value={activeTab}
           >
-            <Tab icon={<CodeOutlinedIcon className={styles.icon2} />} label="編集" value="edit" />
-            <Tab icon={<PreviewOutlinedIcon className={styles.icon2} />} label="プレビュー" value="preview" />
+            <Tab icon={<CodeOutlinedIcon className={styles.toolbarIcon} />} label="編集" value="edit" />
+            <Tab icon={<PreviewOutlinedIcon className={styles.toolbarIcon} />} label="プレビュー" value="preview" />
           </Tabs>
           {activeTab === 'edit' ? (
-            <div className={styles.stack7}>
-              <Button aria-label="太字を挿入" onClick={() => insertMarkdown('**')} compact icon={<FormatBoldOutlinedIcon className={styles.icon2} />}>太字</Button>
+            <div className={styles.formatButtons}>
+              <Button aria-label="太字を挿入" onClick={() => insertMarkdown('**')} compact icon={<FormatBoldOutlinedIcon className={styles.toolbarIcon} />}>太字</Button>
               <Button aria-label="コードを挿入" onClick={() => insertMarkdown('`')} compact>コード</Button>
-              <Button aria-label="引用を挿入" onClick={() => insertMarkdown('> ', '', true)} compact icon={<FormatQuoteOutlinedIcon className={styles.icon2} />}>引用</Button>
-              <Button aria-label="箇条書きを挿入" onClick={() => insertMarkdown('- ', '', true)} compact icon={<FormatListBulletedOutlinedIcon className={styles.icon2} />}>リスト</Button>
+              <Button aria-label="引用を挿入" onClick={() => insertMarkdown('> ', '', true)} compact icon={<FormatQuoteOutlinedIcon className={styles.toolbarIcon} />}>引用</Button>
+              <Button aria-label="箇条書きを挿入" onClick={() => insertMarkdown('- ', '', true)} compact icon={<FormatListBulletedOutlinedIcon className={styles.toolbarIcon} />}>リスト</Button>
             </div>
           ) : null}
           {!isReply && !isPositioned ? (
@@ -216,8 +216,8 @@ export function MockReviewComposer({
         {activeTab === 'edit' ? (
           <Field><FieldLabel>レビューコメント</FieldLabel><TextArea autoFocus={Boolean(replyTarget || position)} fill ref={inputRef} minRows={2} maxRows={5} onChange={(event) => updateDraft(event.target.value)} onKeyDown={handleKeyDown} placeholder={replyTarget ? 'この議論への返信を書く…' : position ? 'この行についてコメントを書く…' : '変更についてコメントを書く…'} value={draft} /></Field>
         ) : (
-          <div className={`${panelFrame()} ${styles.paper2}`}>
-            {draft.trim() ? <MockMarkdown body={draft} /> : <p className={styles.text5}>プレビューする内容がありません。</p>}
+          <div className={`${panelFrame()} ${styles.previewBox}`}>
+            {draft.trim() ? <MockMarkdown body={draft} /> : <p className={styles.emptyPreview}>プレビューする内容がありません。</p>}
           </div>
         )}
 
@@ -225,12 +225,12 @@ export function MockReviewComposer({
           <Checkbox checked={resolveReply} label={replyResolved ? '返信と同時に再開' : '返信と同時に解決'} onCheckedChange={setResolveReply} />
         ) : null}
 
-        <hr className={`${hairline('top')} ${styles.divider1}`} />
-        <div className={styles.stack8}>
-          <p className={styles.text6}>
+        <hr className={`${hairline('top')} ${styles.divider}`} />
+        <div className={styles.footer}>
+          <p className={styles.shortcutHint}>
             {canQueue ? 'Ctrl + Enter でレビューに追加 · Ctrl + Shift + Enter で即時コメント' : 'Ctrl + Enter で投稿シミュレーション'}
           </p>
-          <div className={styles.stack9}>
+          <div className={styles.submitActions}>
             <Button aria-label="下書きを保存" onClick={handleSave} kind="secondary" compact icon={saved ? <CheckOutlinedIcon /> : undefined}>
               {saved ? '保存しました' : '下書き保存'}
             </Button>

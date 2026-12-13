@@ -1,6 +1,7 @@
 import { Button } from '../ui/Button'
 
 import { useT } from '../i18n/useT'
+import { Meta } from '../ui/Text'
 import { Row } from './Row'
 import styles from './Pager.module.css'
 
@@ -20,11 +21,11 @@ export function Pager({ page, hasPrevious, hasNext, onPrevious, onNext, disabled
   const t = useT()
   if (!hasPrevious && !hasNext && !summary) return null
   return (
-    <Row as="nav" aria-label={t('common.pager.label')} gap={4} className={styles.row1}>
-      {summary ? <span className={styles.text1}>{summary}</span> : null}
+    <Row as="nav" aria-label={t('common.pager.label')} gap={4} className={styles.pager}>
+      {summary ? <Meta className={styles.summary}>{summary}</Meta> : null}
       {hasPrevious || hasNext ? <>
         <Button disabled={disabled || !hasPrevious} onClick={onPrevious}>{t('common.pager.previous')}</Button>
-        <span className={styles.text2}>{t('common.pager.page', { page })}</span>
+        <Meta className={styles.page}>{t('common.pager.page', { page })}</Meta>
         <Button disabled={disabled || !hasNext} onClick={onNext}>{t('common.pager.next')}</Button>
       </> : null}
     </Row>

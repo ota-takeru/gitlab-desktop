@@ -8,12 +8,8 @@
   border-radius: 4px;
   color: var(--marker-color);
   display: inline-flex;
-  font-family: var(--font-code);
-  font-size: var(--text-caption-size);
-  font-weight: 600;
   gap: 4px;
   height: 20px;
-  line-height: 16px;
   /* A frame drawn as an inset outline, as ui/lines' frame. */
   outline: 1px solid var(--marker-color);
   outline-offset: -1px;

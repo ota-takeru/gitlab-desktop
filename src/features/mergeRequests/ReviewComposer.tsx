@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import place from '../../ui/place.module.css'
 import { Tag } from '../../ui/Tag'
+import { Hint, ItemTitle, StatusText } from '../../ui/Text'
 import { IconButton } from '../../ui/IconButton'
 import { Tooltip } from '../../ui/Tooltip'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -17,7 +18,6 @@ import type { GitLabUser, Position } from '../../types/gitlab'
 import { panelFrame } from '../../ui/lines'
 import { positionLabel } from './diffLineThreads'
 import styles from './ReviewComposer.module.css'
-import text from './text.module.css'
 import { MAX_SUGGESTION_LINES_ABOVE, suggestionBlock } from './suggestions'
 import { TemplateMenu } from './TemplateMenu'
 import { useMentionSuggestions } from './useMentionSuggestions'
@@ -195,7 +195,7 @@ export function ReviewComposer({
     <section aria-label={t('review.composer.label')} className={replyDiscussionId ? styles.reply : `${panelFrame()} ${styles.composer}`} data-composer="" ref={mentionContainerRef}>
       <div className={styles.body}>
         {replyDiscussionId ? null : <Row className={styles.heading} gap={4}>
-          <p className={`${text.body2} ${text.bold}`}>{inlineTarget ? t('review.composer.commentOn', { target: targetLabel }) : t('review.composer.addComment')}</p>
+          <ItemTitle size="sm">{inlineTarget ? t('review.composer.commentOn', { target: targetLabel }) : t('review.composer.addComment')}</ItemTitle>
           {targetPosition && !inlineTarget ? <Tag disabled={targetControlsDisabled} label={targetLabel} onRemove={() => { if (!uploadingRef.current) onClearPosition() }} removeLabel={t('review.composer.clearTarget')} wrap /> : null}
         </Row>}
         <MarkdownEditor
@@ -237,7 +237,7 @@ export function ReviewComposer({
           </> : null}
           value={value}
         />
-        {uploading ? <span aria-live="polite" className={`${text.caption} ${text.muted}`}>{t('review.composer.attach.uploadingNotice')}</span> : null}
+        {uploading ? <StatusText aria-live="polite" as="span" size="sm">{t('review.composer.attach.uploadingNotice')}</StatusText> : null}
         {attachmentError ? <Alert onClose={() => setAttachmentError(null)} tone="error">{attachmentError}</Alert> : null}
         {suggestionError ? <Alert onClose={() => setSuggestionError(null)} tone="warning">{suggestionError}</Alert> : null}
         {mentionPopup}
@@ -245,7 +245,7 @@ export function ReviewComposer({
           <Row className={styles.options} gap={8}>
             {/* Line comments always start a resolvable thread. */}
             {!replyDiscussionId && !targetPosition ? <Checkbox checked={thread} className={place.noEndMargin} disabled={controlsDisabled} label={t('review.composer.thread')} onCheckedChange={setThread} /> : null}
-            {uploading ? null : <span className={`${text.caption} ${text.muted}`}>{t('review.composer.shortcuts')}</span>}
+            {uploading ? null : <Hint as="span">{t('review.composer.shortcuts')}</Hint>}
           </Row>
           <Row className={styles.actions} gap={8}>
             {replyDiscussionId || inlineTarget ? <Tooltip content={t('review.composer.closeTooltip')}><span><Button disabled={targetControlsDisabled} onClick={() => { if (!uploadingRef.current) close() }}>{t('review.composer.close')}</Button></span></Tooltip> : null}

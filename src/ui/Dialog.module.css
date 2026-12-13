@@ -63,9 +63,9 @@
 
 .title {
   flex: 0 0 auto;
-  font-size: var(--text-subtitle1-size);
-  font-weight: var(--text-subtitle1-weight);
-  line-height: var(--text-subtitle1-line);
+  font-size: var(--text-item-title-size);
+  font-weight: var(--text-item-title-weight);
+  line-height: var(--text-item-title-line);
   margin: 0;
   padding: 16px 24px 8px;
 }

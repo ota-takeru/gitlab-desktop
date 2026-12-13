@@ -20,6 +20,7 @@ import { insertTextareaText, useMarkdownFormatting } from '../features/shared/us
 import { emojiForName } from '../lib/awardEmoji'
 import { MarkdownToolbar } from './MarkdownToolbar'
 import { markdownBody } from '../ui/markdownBody'
+import { StatusText } from '../ui/Text'
 import { Row } from './Row'
 import styles from './MarkdownEditor.module.css'
 import './proseMirror.css'
@@ -169,9 +170,9 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
         ? <RichInput {...inputProps} autoFocus={inputProps.autoFocus && switchedCaret === null} editorRef={richRef} handleRef={ref} initialCaret={switchedCaret} onUnsupported={() => setRichBlocked(true)} />
         : <SourceInput {...inputProps} autoFocus={inputProps.autoFocus && switchedCaret === null} handleRef={ref} initialCaret={switchedCaret} inputHandleRef={sourceRef} />}
       {richBlocked && preferredMode === 'rich' ? (
-        <p className={`${hairline('top')} ${styles.blocked}`}>
+        <StatusText className={`${hairline('top')} ${styles.blocked}`} size="sm">
           {t('common.markdownEditor.richBlocked', { label })}
-        </p>
+        </StatusText>
       ) : null}
     </div>
   )

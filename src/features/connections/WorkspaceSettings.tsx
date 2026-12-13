@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useT } from '../../i18n/useT'
 import { enableDesktopNotifications } from '../../lib/notifications'
 import { usePersonalWorkspace, type WorkspaceSettings as Settings } from '../shared/personalWorkspace'
-import text from '../mergeRequests/text.module.css'
+import { Hint } from '../../ui/Text'
 import { useConnection } from './connectionContext'
 import styles from './WorkspaceSettings.module.css'
 
@@ -37,11 +37,11 @@ export function WorkspaceSettings() {
   }
   return <div><div className={styles.settings}>
     <Checkbox checked={workspace.settings.autoRefresh} disabled={!session} label={t('settings.workspace.autoRefresh')} onCheckedChange={(value) => workspace.setSettings({ autoRefresh: value })} />
-    <span className={`${text.caption} ${text.muted} ${styles.hint} ${styles.hintBeforeNext}`}>{t('settings.workspace.autoRefreshHint')}</span>
+    <Hint as="span" className={`${styles.hint} ${styles.hintBeforeNext}`}>{t('settings.workspace.autoRefreshHint')}</Hint>
     <Checkbox checked={workspace.settings.showActivity} disabled={!session} label={t('settings.workspace.showActivity')} onCheckedChange={(value) => workspace.setSettings({ showActivity: value })} />
     <Checkbox checked={workspace.settings.notifyComments} disabled={!session || busy} label={t('settings.workspace.notifyComments')} onCheckedChange={(value) => void toggleNotification('notifyComments', value)} />
     <Checkbox checked={workspace.settings.notifyTodos} disabled={!session || busy} label={t('settings.workspace.notifyTodos')} onCheckedChange={(value) => void toggleNotification('notifyTodos', value)} />
-    <span className={`${text.caption} ${text.muted} ${styles.hint}`}>{t('settings.workspace.notifyHint')}</span>
+    <Hint as="span" className={styles.hint}>{t('settings.workspace.notifyHint')}</Hint>
     {error ? <Alert tone="warning">{error}</Alert> : null}
   </div></div>
 }

@@ -7,6 +7,7 @@ import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } fr
 
 import { useT } from '../i18n/useT'
 import { FeedbackContext, type Choice, type ConfirmOptions, type Feedback, type NotifyOptions } from './feedbackContext'
+import { Body } from '../ui/Text'
 import styles from './Feedback.module.css'
 
 export type { Choice, ChoiceOptions, ConfirmOptions, NotifyOptions } from './feedbackContext'
@@ -55,7 +56,7 @@ function FeedbackState({ children }: { children: ReactNode }) {
       {children}
       <Dialog size="xs" onOpenChange={() => settle('cancel')} open={pending !== null}>
         <DialogTitle>{pending?.title}</DialogTitle>
-        {pending?.message ? <DialogBody><div className={styles.box1}><ConfirmMessage cancel={() => settle('cancel')} message={pending.message} /></div></DialogBody> : null}
+        {pending?.message ? <DialogBody><Body as="div" tone="muted"><ConfirmMessage cancel={() => settle('cancel')} message={pending.message} /></Body></DialogBody> : null}
         <DialogActions>
           <Button autoFocus onClick={() => settle('cancel')}>{pending?.cancelLabel ?? t('common.feedback.cancel')}</Button>
           {/* The alternative gives something up, so it reads as a warning beside the main action. */}

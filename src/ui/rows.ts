@@ -10,7 +10,7 @@ import styles from './rows.module.css'
  * - A mark (an icon, an avatar, a state marker, a control) beside content that can take more than one line
  *   sits on that content's first line, never in the middle of the block: the row is `align="top"`, and the
  *   mark is wrapped in `firstLine(line)`, a box as tall as that first line that centres it. `line` names the
- *   text variant of the first line ('body1'), or gives grid steps for a first line set by controls.
+ *   text role of the first line ('lead'), or gives grid steps for a first line set by controls.
  * - Panels or columns of different heights side by side also start at the top with `align="top"`.
  * - A row whose cells must fill its height (diff lines, layout panes) says `align="stretch"`.
  * In CSS Modules, `npm run design:guard` rejects a flex row that leaves its alignment unsaid, baseline alignment

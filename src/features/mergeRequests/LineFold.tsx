@@ -1,5 +1,6 @@
 import { translate } from '../../i18n/i18n'
 import type { LineFolds } from './lineFolds'
+import { textClass } from '../../ui/textClass'
 
 /**
  * The ▾ of a line that can be folded, in the gutter. Rows are plain elements, as a page holds many,
@@ -21,7 +22,10 @@ export function foldSummary(index: number, folds: LineFolds) {
   const folded = folds.folded.get(index)
   if (!folded) return null
   const text = translate('review.fold.summary', { count: folded.lines })
-  return <button aria-label={translate('review.fold.expand', { count: folded.lines })} className="line-fold-summary" onClick={() => folds.toggle(index)} type="button">
+  return <button aria-label={translate('review.fold.expand', { count: folded.lines })} className={summaryClass} onClick={() => folds.toggle(index)} type="button">
     {folded.marked > 0 ? `${text} · ${translate('review.fold.hasThreads')}` : text}
   </button>
 }
+
+/* The global name is styled from the view (LineFold.module.css). */
+const summaryClass = `line-fold-summary ${textClass('meta', { line: 16 })}`

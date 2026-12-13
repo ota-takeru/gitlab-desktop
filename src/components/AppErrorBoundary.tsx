@@ -4,6 +4,7 @@ import { Component, Fragment, type ReactNode } from 'react'
 
 import { useT } from '../i18n/useT'
 import { panelFrame } from '../ui/lines'
+import { Lead, PaneTitle } from '../ui/Text'
 import styles from './AppErrorBoundary.module.css'
 
 interface AppErrorBoundaryProps {
@@ -89,20 +90,20 @@ export function AppErrorFallback({
   return (
     <div aria-label={t('common.errorBoundary.label')} className={compact ? styles.fallback : `${styles.fallback} ${styles.window}`} role="alert">
       <Wrapper className={`${panelFrame()} ${styles.panel}`}>
-        <div className={styles.stack1}>
-          <h1 className={styles.text1}>
+        <div className={styles.content}>
+          <PaneTitle>
             {t('common.errorBoundary.title')}
-          </h1>
-          <p className={styles.text2}>
+          </PaneTitle>
+          <Lead>
             {t('common.errorBoundary.message')}
-          </p>
+          </Lead>
           {retryCount > 0 ? (
             <Alert tone="warning">
               {t('common.errorBoundary.retryFailed')}
             </Alert>
           ) : null}
           <div
-            className={styles.stack2}
+            className={styles.actions}
           >
             <Button onClick={onRetry} kind="primary">
               {t('common.errorBoundary.retry')}

@@ -39,7 +39,7 @@
 .line {
   color: var(--ink-muted);
   font-family: var(--font-sans);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: 400;
   line-height: 1.2; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   margin: 0;

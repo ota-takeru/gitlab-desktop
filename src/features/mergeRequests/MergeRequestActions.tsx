@@ -27,7 +27,7 @@ import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { useDebouncedValue } from '../shared/useDebouncedValue'
 import { hairline } from '../../ui/lines'
-import text from './text.module.css'
+import { Body, Hint, Meta } from '../../ui/Text'
 import { canRebase, mergeReadiness, titleWithDraft } from './mergeActions'
 import { withCleanup } from '../../lib/withCleanup'
 
@@ -239,7 +239,7 @@ function TitleDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: bo
       <DialogBody>
         <div className={styles.dialogBody}>
           <Field><FieldLabel>{t('mergeRequest.titleDialog.label')}</FieldLabel><Input autoFocus disabled={busy} onChange={(event) => setTitle(event.target.value.replace(/[\r\n]+/gu, ' '))} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void save() } }} maxLength={255} value={title} /></Field>
-          <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.titleDialog.draftHint')}</span>
+          <Hint as="span">{t('mergeRequest.titleDialog.draftHint')}</Hint>
           {mergeRequest.title !== expected ? <Alert tone="warning">{t('mergeRequest.titleDialog.changed')}</Alert> : null}
         </div>
       </DialogBody>
@@ -300,13 +300,13 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
               renderChip={(name, { key, ...chipProps }) => <Tag key={key} {...chipProps} icon={labelSwatch(known.get(name)?.color)} label={name} removeLabel={t('mergeRequest.labelsDialog.remove', { name })} />}
               renderItem={(name) => {
                 const label = known.get(name)
-                return <div className={styles.option}><Tag icon={labelSwatch(label?.color)} label={name} />{label?.description ? <span className={`${text.caption} ${text.muted}`}>{label.description}</span> : null}</div>
+                return <div className={styles.option}><Tag icon={labelSwatch(label?.color)} label={name} />{label?.description ? <Meta>{label.description}</Meta> : null}</div>
               }}
               serverFiltered
               value={selected}
             />
           </Field>
-          <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.labelsDialog.hint')}</span>
+          <Hint as="span">{t('mergeRequest.labelsDialog.hint')}</Hint>
         </div>
       </DialogBody>
       <DialogActions>
@@ -360,12 +360,12 @@ function MilestoneDialog({ disabled, mergeRequest, onClose, onSave }: { disabled
               onInputValueChange={(value) => setSearchText(value)}
               onValueChange={(milestone) => setSelected(milestone)}
               placeholder={t('mergeRequest.common.none')}
-              renderItem={(milestone) => <div className={styles.option}><p className={text.body2}>{milestone.title}</p>{milestone.dueDate ? <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.milestoneDialog.due', { date: milestone.dueDate })}</span> : null}</div>}
+              renderItem={(milestone) => <div className={styles.option}><Body>{milestone.title}</Body>{milestone.dueDate ? <Meta>{t('mergeRequest.milestoneDialog.due', { date: milestone.dueDate })}</Meta> : null}</div>}
               serverFiltered
               value={selected}
             />
           </Field>
-          <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.milestoneDialog.hint')}</span>
+          <Hint as="span">{t('mergeRequest.milestoneDialog.hint')}</Hint>
         </div>
       </DialogBody>
       <DialogActions>

@@ -1,8 +1,4 @@
 /* The error fallback (AppErrorBoundary.tsx): a framed panel in the middle of the window or of one pane. */
-:where(.text1, .text2) {
-  margin: 0;
-}
-
 .fallback {
   align-items: center;
   background-color: var(--canvas);
@@ -35,36 +31,20 @@
   }
 }
 
-.stack1 {
+.content {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.text1 {
-  font-family: var(--font-sans);
-  font-weight: var(--text-h1-weight);
-  font-size: var(--text-h1-size);
-  line-height: var(--text-h1-line);
-  letter-spacing: var(--text-h1-spacing);
-}
-
-.text2 {
-  font-family: var(--font-sans);
-  font-weight: 400;
-  font-size: var(--text-body1-size);
-  line-height: var(--text-body1-line);
-  color: var(--ink-muted);
-}
-
-.stack2 {
+.actions {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
 }
 @media (min-width: 600px) {
-  .stack2 {
+  .actions {
     flex-direction: row;
     align-items: center;
   }

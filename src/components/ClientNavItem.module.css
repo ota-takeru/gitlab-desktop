@@ -1,8 +1,4 @@
 /* A place in the client's navigation (ClientNavItem.tsx): a row of a navigation list in the muted text colour. */
-:where(.box2) {
-  margin: 0;
-}
-
 .item {
   color: var(--ink-muted);
 }
@@ -36,17 +32,17 @@
   background-color: color-mix(in srgb, var(--place) 14%, transparent);
 }
 
-.box1 {
+.entry {
   display: block;
   list-style: none;
 }
 
-.box2 {
+.labelBox {
   flex: 1 1 auto;
   min-width: 0;
 }
 
-.box3 {
+.trailing {
   align-items: center;
   display: flex;
   flex-shrink: 0;
@@ -80,26 +76,6 @@
 
 .selectedIcon {
   color: var(--primary);
-}
-
-/* The label: body2 on one line, medium, and semibold when selected. */
-.label {
-  display: block;
-  font-family: var(--font-sans);
-  font-size: var(--text-body2-size);
-  font-weight: 500;
-  line-height: var(--text-body2-line);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:where(.label) {
-  margin: 0;
-}
-
-.selectedLabel {
-  font-weight: var(--text-bold-weight);
 }
 
 /* The reason a disabled item can't be used, for screen readers. */

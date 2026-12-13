@@ -15,7 +15,8 @@ import { blameAttributions, blameWindowStart, BLAME_WINDOW, type BlameAttributio
 import { MAX_HISTORY_LINES, type HistoryCursor, type LineRange } from './lineHistory'
 import { useT } from '../../i18n/useT'
 import styles from './BlamePanel.module.css'
-import text from './text.module.css'
+import { Body, ItemTitle, Meta, StatusText } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 
 type Side = 'old' | 'new'
 /** Windows read at once; the rest wait, so a long file does not send every read together. */
@@ -171,21 +172,21 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
       <PopoverPopup anchor={selection?.anchor ?? null} className={styles.details}>
         {selection ? <div aria-label={t('review.blame.details')} role="dialog">
           <div className={styles.stack}>
-            <h6 className={styles.commit}>{shortSha(selection.block.commitId)} · {selection.block.authorName || t('review.blame.unknownAuthor')}</h6>
-            <span className={`${text.caption} ${text.muted}`}>{t(selection.side === 'old' ? 'review.blame.oldLine' : 'review.blame.newLine', { line: String(selection.line), time: selection.block.committedAt ? formatAbsoluteTime(selection.block.committedAt) : t('review.blame.unknownTime') })}</span>
-            <p className={`${text.body2} ${text.breakAnywhere}`}>{selection.block.title || t('review.blame.noMessage')}</p>
+            <ItemTitle as="h6" size="sm" weight="heavy">{shortSha(selection.block.commitId)} · {selection.block.authorName || t('review.blame.unknownAuthor')}</ItemTitle>
+            <Meta>{t(selection.side === 'old' ? 'review.blame.oldLine' : 'review.blame.newLine', { line: String(selection.line), time: selection.block.committedAt ? formatAbsoluteTime(selection.block.committedAt) : t('review.blame.unknownTime') })}</Meta>
+            <Body wrap="anywhere">{selection.block.title || t('review.blame.noMessage')}</Body>
             {onHistory ? <div className={styles.follow}>
-              <span className={`${text.caption} ${text.muted}`}>{t('review.blame.followHeading')}</span>
+              <Meta>{t('review.blame.followHeading')}</Meta>
               <Button onClick={() => followFrom({ end: selection.line, start: selection.line })} kind="secondary">{t('review.blame.historyLine', { line: String(selection.line) })}</Button>
               {commitRun && commitRun.end > commitRun.start ? <Button onClick={() => followFrom(commitRun)} kind="secondary">{t('review.blame.historyRun', { start: String(commitRun.start), end: String(commitRun.end) })}</Button> : null}
               {chosen ? <Button onClick={() => followFrom(chosen)} kind="secondary">{t('review.blame.historySelected', { start: String(chosen.start), end: String(chosen.end) })}</Button> : null}
             </div> : null}
             {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, selection.block.commitId); if (openInApp) { setSelection(null); openInApp(url) } else open(url) }} className={place.alignStart}>{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
             <hr className={`${hairline('bottom')} ${styles.divider}`} />
-            <span className={`${text.caption} ${text.muted}`}>{t('review.blame.relatedMrs')}</span>
-            {related.loading && !related.data ? <span className={text.caption}>{t('review.blame.loading')}</span> : null}
+            <Meta>{t('review.blame.relatedMrs')}</Meta>
+            {related.loading && !related.data ? <StatusText as="span" size="sm" tone="inherit">{t('review.blame.loading')}</StatusText> : null}
             {related.error ? <Alert tone="warning">{t('review.blame.relatedError', { message: related.error.message })}</Alert> : null}
-            {related.data?.length === 0 ? <span className={`${text.caption} ${text.muted}`}>{t('review.blame.noRelated')}</span> : null}
+            {related.data?.length === 0 ? <StatusText as="span" size="sm">{t('review.blame.noRelated')}</StatusText> : null}
             {(related.data ?? []).map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)}>!{mr.iid} {mr.title}</TextLink>)}
             {openError ? <Alert tone="warning">{openError}</Alert> : null}
           </div>
@@ -208,6 +209,9 @@ function BlameWindow({ id, onResult, query, sessionId }: { id: string; onResult:
 /** A narrow gutter within the actual diff row, not a second code viewer. Every line names its
  * commit, so a hunk that starts inside a run still shows whose lines it holds; the first line
  * of a run is drawn in full and the rest are muted. */
+/** The Blame cell's type: the code font at the meta size, on the line of the row it is in. */
+const blameCellClass = `blame-cell ${textClass('meta', { mono: true, line: 'inherit' })}`
+
 export function BlameCell({ line, side }: { line?: number; side: Side }) {
   const t = useT()
   const context = useContext(BlameContext)
@@ -215,13 +219,13 @@ export function BlameCell({ line, side }: { line?: number; side: Side }) {
   useEffect(() => {
     if (want && line !== undefined) want(side, line)
   }, [line, side, want])
-  if (!context || line === undefined) return <span className="blame-cell" />
+  if (!context || line === undefined) return <span className={blameCellClass} />
   const state = context.cell(side, line)
-  if (state.kind === 'unavailable') return <span aria-label={t('review.blame.noHistory')} className="blame-cell"><span className="blame-status">—</span></span>
-  if (state.kind === 'loading') return <span aria-busy="true" className="blame-cell" data-side={side}><span className="blame-status" title={t('review.blame.loading')}>…</span></span>
-  if (state.kind === 'empty') return <span className="blame-cell" data-side={side}><span className="blame-status">—</span></span>
+  if (state.kind === 'unavailable') return <span aria-label={t('review.blame.noHistory')} className={blameCellClass}><span className="blame-status">—</span></span>
+  if (state.kind === 'loading') return <span aria-busy="true" className={blameCellClass} data-side={side}><span className="blame-status" title={t('review.blame.loading')}>…</span></span>
+  if (state.kind === 'empty') return <span className={blameCellClass} data-side={side}><span className="blame-status">—</span></span>
   if (state.kind === 'failed') {
-    return <span className="blame-cell" data-side={side}>
+    return <span className={blameCellClass} data-side={side}>
       <button aria-label={t('review.blame.retry', { line: String(line) })} className="blame-action" onClick={(event) => {
         event.stopPropagation()
         state.retry()
@@ -230,7 +234,7 @@ export function BlameCell({ line, side }: { line?: number; side: Side }) {
   }
   const { attribution } = state
   const { block } = attribution
-  return <span className="blame-cell" data-first={attribution.first ? 'true' : undefined} data-side={side}>
+  return <span className={blameCellClass} data-first={attribution.first ? 'true' : undefined} data-side={side}>
     <button aria-label={t('review.blame.lineLabel', { line: String(line), sha: shortSha(block.commitId), author: block.authorName })} className="blame-action" data-continued={attribution.first ? undefined : 'true'} onClick={(event) => {
       event.stopPropagation()
       context.select(side, line, attribution, event.currentTarget)

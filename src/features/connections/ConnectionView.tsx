@@ -23,7 +23,7 @@ import { Row } from '../../components/Row'
 import { withCleanup } from '../../lib/withCleanup'
 import { hairline } from '../../ui/lines'
 import { firstLine } from '../../ui/rows'
-import text from '../mergeRequests/text.module.css'
+import { Body, Hint, ItemTitle, StatusText, TermLabel, TermValue } from '../../ui/Text'
 import styles from './ConnectionView.module.css'
 
 export function ConnectionView({ compact = false }: { compact?: boolean }) {
@@ -155,7 +155,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
   }
   const tokenPageLink = (instanceUrl: string) => <>
     <Button onClick={() => void openTokenPage(instanceUrl)} className={place.alignStart} icon={<LaunchRoundedIcon />}>{t('connection.token.create')}</Button>
-    {tokenLinkStatus ? <span className={`${text.caption} ${text.muted} ${text.breakAnywhere}`} role="status">{tokenLinkStatus}</span> : null}
+    {tokenLinkStatus ? <StatusText as="span" role="status" size="sm" wrap="anywhere">{tokenLinkStatus}</StatusText> : null}
   </>
 
   if (session) {
@@ -165,17 +165,17 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
           <div className={styles.stack}>
             <Row align="top" className={styles.connected} gap={12}>
               <Row align="top" className={styles.instance} gap={8}>
-                <div className={firstLine('body1')}><CheckCircleOutlineRoundedIcon color="success" /></div>
+                <div className={firstLine('lead')}><CheckCircleOutlineRoundedIcon color="success" /></div>
                 <div className={styles.instanceText}>
-                  <h3 className={`${text.body1} ${text.bold}`} id="gitlab-connection-title">
+                  <ItemTitle as="h3" id="gitlab-connection-title" size="lead">
                     {t('connection.connected.title')}
-                  </h3>
-                  <p className={`${text.body2} ${text.muted} ${text.truncate}`} title={session.instanceUrl}>
+                  </ItemTitle>
+                  <Body title={session.instanceUrl} tone="muted" truncate>
                     {session.instanceUrl}
-                  </p>
+                  </Body>
                 </div>
               </Row>
-              <Row className={firstLine('body1')} gap={8}>
+              <Row className={firstLine('lead')} gap={8}>
                 <Button disabled={status === 'checking' || tokenFormOpen} onClick={() => { setValidation(null); setTokenFormOpen(true) }} icon={<KeyRoundedIcon />} kind="secondary">
                   {t('connection.token.update')}
                 </Button>
@@ -185,7 +185,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
               </Row>
             </Row>
             {tokenFormOpen ? <form className={styles.form} noValidate onSubmit={(event) => { event.preventDefault(); void handleTokenRefresh() }}>
-              <p className={`${text.body2} ${text.muted}`}>{t('connection.token.updateDescription', { username: session.user.username })}</p>
+              <Hint size="md">{t('connection.token.updateDescription', { username: session.user.username })}</Hint>
               {validation ? <Alert onClose={() => setValidation(null)} tone="warning">{validation}</Alert> : null}
               <Field><FieldLabel>{t('connection.token.newLabel')}</FieldLabel><Input autoComplete="off" autoFocus fill onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /><FieldDescription>{t('connection.token.scopeHint')}</FieldDescription></Field>
               {tokenPageLink(session.instanceUrl)}
@@ -212,16 +212,16 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
       <div className={compact ? styles.compact : undefined}>
         <div className={styles.stack}>
           <Row align="top" gap={8}>
-            <div className={firstLine('body1')}><LoginRoundedIcon color="primary" /></div>
+            <div className={firstLine('lead')}><LoginRoundedIcon color="primary" /></div>
             <div>
-              <h3 className={`${text.body1} ${text.bold}`} id="gitlab-connection-title">
+              <ItemTitle as="h3" id="gitlab-connection-title" size="lead">
                 {reauthRequired ? t('connection.reauth.title') : t('connection.connect.title')}
-              </h3>
-              <p className={`${text.body2} ${text.muted}`}>
+              </ItemTitle>
+              <Hint size="md">
                 {reauthRequired
                   ? reauthRequired.username ? t('connection.reauth.descriptionUser', { username: reauthRequired.username }) : t('connection.reauth.descriptionSaved')
                   : t('connection.connect.description')}
-              </p>
+              </Hint>
             </div>
           </Row>
           {status === 'unsupported' ? (
@@ -238,13 +238,13 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             >
               {glabListLoading ? t('connection.glab.checking') : t('connection.glab.connect')}
             </Button>
-            <span className={`${text.caption} ${text.muted}`}>{t('connection.glab.hint')}</span>
+            <Hint as="span">{t('connection.glab.hint')}</Hint>
             <hr className={`${hairline('top')} ${styles.divider}`} />
-            <p className={`${text.body2} ${text.bold}`}>{t('connection.connect.withToken')}</p>
+            <ItemTitle size="sm">{t('connection.connect.withToken')}</ItemTitle>
             <Field><FieldLabel>{t('connection.connect.urlLabel')}</FieldLabel><Input fill onChange={(event) => setUrl(event.target.value)} value={url} /><FieldDescription>{t('connection.connect.urlHint')}</FieldDescription></Field>
             <Field><FieldLabel>{t('connection.token.label')}</FieldLabel><Input fill autoComplete="off" onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /><FieldDescription>{t('connection.token.scopeHint')}</FieldDescription></Field>
             {tokenPageLink(url)}
-            <span className={`${text.caption} ${text.muted}`}>{t('connection.connect.storage')}</span>
+            <Hint as="span">{t('connection.connect.storage')}</Hint>
             <div className={styles.submitActions}>
               {/* Only a failed restore can succeed on retry; without a saved connection there is nothing to restore. */}
               {restoreFailed ? <Button disabled={status === 'checking'} onClick={() => void restore()} icon={<RefreshRoundedIcon />}>
@@ -264,8 +264,8 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
         <DialogTitle>{t('connection.glab.dialogTitle')}</DialogTitle>
         <DialogBody dividers>
           <div className={styles.glabTargets}>
-            <p className={`${text.body2} ${text.muted}`}>{t('connection.glab.dialogDescription')}</p>
-            {glabListLoading ? <p aria-live="polite" className={`${text.body2} ${text.muted}`} role="status">{t('connection.glab.loading')}</p> : null}
+            <Hint size="md">{t('connection.glab.dialogDescription')}</Hint>
+            {glabListLoading ? <StatusText aria-live="polite" role="status">{t('connection.glab.loading')}</StatusText> : null}
             {glabNoConnections ? <Alert tone="info">{t('connection.glab.none')}</Alert> : null}
             {glabListError ? <Alert tone="warning">{glabListError}</Alert> : null}
             {glabTargets.length > 0 ? <RadioGroup
@@ -296,8 +296,8 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
 function ConnectionValue({ label, value }: { label: string; value: string }) {
   return (
     <div className={styles.value}>
-      <span className={`${text.caption} ${text.muted}`}>{label}</span>
-      <p className={`${text.body2} ${text.truncate}`} title={value}>{value}</p>
+      <TermLabel as="span">{label}</TermLabel>
+      <TermValue as="p" title={value} truncate>{value}</TermValue>
     </div>
   )
 }

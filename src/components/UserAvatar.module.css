@@ -12,7 +12,6 @@
   border-radius: 50%;
   display: flex;
   flex-shrink: 0;
-  font-weight: var(--text-bold-weight);
   justify-content: center;
   user-select: none;
 }
@@ -25,7 +24,3 @@
 .tone2 { background-color: var(--avatar-2-background); color: var(--avatar-2-text); }
 .tone3 { background-color: var(--avatar-3-background); color: var(--avatar-3-text); }
 .tone4 { background-color: var(--avatar-4-background); color: var(--avatar-4-text); }
-
-.overline { font-size: var(--text-overline-size); }
-.caption { font-size: var(--text-caption-size); }
-.body2 { font-size: var(--text-body2-size); }

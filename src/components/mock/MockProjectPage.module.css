@@ -1,16 +1,16 @@
-.box1 {
+.page {
   flex: 1;
   min-height: 0;
   overflow: auto;
   padding: 12px;
 }
 @media (min-width: 900px) {
-  .box1 {
+  .page {
     padding: 20px;
   }
 }
 
-.stack1 {
+.content {
   display: flex;
   flex-direction: column;
   max-width: 1040px;
@@ -19,13 +19,13 @@
   gap: 14px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack2 {
+.header {
   display: flex;
   flex-direction: column;
   gap: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack3 {
+.projectHead {
   display: flex;
   flex-direction: row;
   align-items: flex-start; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
@@ -33,7 +33,7 @@
   gap: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.avatar1 {
+.projectAvatar {
   position: relative;
   display: flex;
   align-items: center;
@@ -46,18 +46,18 @@
   user-select: none;
   background-color: var(--selected);
   color: var(--primary);
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   font-weight: var(--text-bold-weight);
   height: 38px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   width: 38px;
 }
 
-.box2 {
+.titleBlock {
   flex: 1;
   min-width: 0;
 }
 
-.stack4 {
+.titleRow {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -65,10 +65,10 @@
   gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.text1 {
+.projectName {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -77,37 +77,37 @@
   letter-spacing: -0.03em;
 }
 @media (min-width: 900px) {
-  .text1 {
+  .projectName {
     font-size: 23px;
   }
 }
 
-.icon1 {
+.favoriteIcon {
   font-size: 18px;
 }
 
-.text2 {
+.projectPath {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   margin-top: 1.6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.text3 {
+.projectDescription {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
   color: var(--ink-muted);
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   line-height: 1.65; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   margin-top: 5.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   max-width: 720px;
 }
 
-.stack5 {
+.summaryRow {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -116,84 +116,84 @@
   gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 @media (min-width: 900px) {
-  .stack5 {
+  .summaryRow {
     padding-left: 50px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   }
 }
 
-.text4 {
+.meta {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
-.text5 {
+.metaDot {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-disabled);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
-.paper1 {
+.mrSection {
   color: var(--ink);
   border-radius: 4px;
   background-color: var(--surface);
   padding: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 @media (min-width: 900px) {
-  .paper1 {
+  .mrSection {
     padding: 12px;
   }
 }
 
-.stack6 {
+.sectionBody {
   display: flex;
   flex-direction: column;
   gap: 9.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack7 {
+.sectionHeader {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 8px;
 }
 @media (min-width: 600px) {
-  .stack7 {
+  .sectionHeader {
     flex-direction: row;
     align-items: center;
   }
 }
 
-.text6 {
+.sectionTitle {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   font-size: 14px;
   font-weight: var(--text-bold-weight);
 }
 
-.text7 {
+.sectionDescription {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   margin-top: 2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.icon2 {
+.searchIcon {
   color: var(--ink-muted);
   font-size: 17px;
 }
 
-.stack8 {
+.filterRow {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -201,18 +201,18 @@
   min-width: 0;
 }
 
-.text8 {
+.resultCount {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
   flex-shrink: 0;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   margin-left: 8px;
 }
 
-.box3 {
+.mrList {
   display: grid;
   gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   list-style: none;
@@ -221,25 +221,25 @@
   position: relative;
 }
 
-.paper2 {
+.mrCard {
   color: var(--ink);
   border-radius: 4px;
   background-color: var(--surface);
 }
 
-.stack9 {
+.mrCardBody {
   display: flex;
   flex-direction: column;
   padding: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   gap: 5.6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 @media (min-width: 900px) {
-  .stack9 {
+  .mrCardBody {
     padding: 12px;
   }
 }
 
-.stack10 {
+.mrCardHead {
   display: flex;
   flex-direction: row;
   align-items: flex-start; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
@@ -247,30 +247,30 @@
   gap: 8px;
 }
 
-.text9 {
+.mrIid {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
   flex-shrink: 0;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
-.text10 {
+.mrSummary {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
   color: var(--ink-muted);
   display: -webkit-box;
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   line-height: 1.55; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   overflow: hidden;
   -webkit--box-orient: vertical;
   -webkit--line-clamp: 2;
 }
 
-.stack11 {
+.mrMetaRow {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -278,18 +278,18 @@
   gap: 8.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack12 {
+.metaItem {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 2.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.icon3 {
+.metaIcon {
   color: var(--ink-disabled);
   font-size: 15px;
 }
 
-.box4 {
+.metaSpacer {
   flex: 1;
 }

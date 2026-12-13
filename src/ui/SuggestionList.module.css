@@ -21,10 +21,10 @@
 .heading {
   color: var(--ink-muted);
   display: block;
-  font-size: var(--text-overline-size);
-  font-weight: var(--text-overline-weight);
-  letter-spacing: var(--text-overline-spacing);
-  line-height: var(--text-overline-line);
+  font-size: var(--text-group-label-size);
+  font-weight: var(--text-group-label-weight);
+  letter-spacing: var(--text-group-label-spacing);
+  line-height: var(--text-group-label-line);
   padding: 0 12px;
   text-transform: uppercase;
 }

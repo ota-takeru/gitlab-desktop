@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { hairline } from '../ui/lines'
+import { Hint, SectionHeading } from '../ui/Text'
 import styles from './SettingsSection.module.css'
 
 /** A titled block of the settings page. Sections are separated by rules, not cards. */
@@ -8,10 +9,10 @@ export function SettingsSection({ title, description, children, id }: { title: s
   return (
     <section aria-labelledby={id} className={`${hairline('top')} ${styles.section}`}>
       <div>
-        <h2 className={styles.text1} id={id}>{title}</h2>
-        {description ? <p className={styles.text2}>{description}</p> : null}
+        <SectionHeading id={id}>{title}</SectionHeading>
+        {description ? <Hint className={styles.description}>{description}</Hint> : null}
       </div>
-      <div className={styles.box1}>{children}</div>
+      <div className={styles.content}>{children}</div>
     </section>
   )
 }

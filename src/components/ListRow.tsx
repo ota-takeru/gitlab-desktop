@@ -57,7 +57,7 @@ export function ListRow({ selected = false, disabled = false, onOpen, children, 
         onKeyUp={onPreview ? (event) => { if (event.key === ' ') event.preventDefault() } : undefined}
         className={[styles.open, rowLine, selected ? styles.selected : previewing ? styles.previewing : ''].join(' ')}
       >
-        {leading ? <div className={firstLine('caption')}>{leading}</div> : null}
+        {leading ? <div className={firstLine('meta')}>{leading}</div> : null}
         <div className={reserve ? `${styles.content} ${styles.reserve}` : styles.content}>{children}</div>
       </Pressable>
       {actions || stickyActions ? (

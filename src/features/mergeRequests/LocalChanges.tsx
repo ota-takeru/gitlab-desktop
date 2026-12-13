@@ -7,7 +7,8 @@ import styles from './LocalChanges.module.css'
 import { IconButton } from '../../ui/IconButton'
 import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
-import text from './text.module.css'
+import { Body, Code, Hint, Meta, StatusText } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -75,7 +76,7 @@ export function LocalStatusBadge({ headSha, projectId, projectPath, sessionId, s
   if (!linked) return null
   const summary = status.data ? summarizeLocalStatus(status.data, sourceBranch) : status.error ? { label: t('review.local.unreadable'), tone: 'warning' as const } : null
   if (!summary) return null
-  return <span className={`${styles.status} ${styles[`${summary.tone}Tone`]}`}>{summary.label}</span>
+  return <span className={`${textClass('meta', { line: 'inherit' })} ${styles.status} ${styles[`${summary.tone}Tone`]}`}>{summary.label}</span>
 }
 
 /**
@@ -127,7 +128,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   }
   useWindowFocus(() => { if (linked) reload() })
 
-  if (repository.isPending) return <p className={`${text.body2} ${text.muted} ${delayedReveal} ${styles.waiting}`} role="status">{t('review.local.checkingLink')}</p>
+  if (repository.isPending) return <StatusText className={`${delayedReveal} ${styles.waiting}`} role="status">{t('review.local.checkingLink')}</StatusText>
   if (repository.error) return <Alert tone="error">{t('review.local.linkReadError', { message: normalizeGitLabError(repository.error).message })}</Alert>
   if (!linked) return <LinkRepository fieldRef={focusOnMount('unlinked')} onLinked={(next) => { focusAfter.current = 'linked'; client.setQueryData(repositoryKey, next) }} projectId={projectId} projectPath={projectPath} search={{ declined: Boolean(found.data?.declined), error: found.error ? normalizeGitLabError(found.error).message : null, notFound: found.data?.repository === null && !found.isFetching, onSearch: () => void searchNow(), searchedAt: found.dataUpdatedAt, searching: found.isFetching }} sessionId={sessionId} userId={userId} />
 
@@ -155,8 +156,8 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   const readPath = data?.repositoryPath ?? linked.path
   // Facts about the clone, on one line so the diff starts close to the comparison targets.
   const facts = data ? [
-    <>{t('review.local.branch')} <span className={`${text.code} ${styles.code}`}>{data.branch ?? t('review.local.detachedHead')}</span></>,
-    data.localHead ? <>HEAD <span className={`${text.code} ${styles.code}`}>{shortSha(data.localHead)}</span></> : null,
+    <>{t('review.local.branch')} <Code className={styles.code} tone="ink">{data.branch ?? t('review.local.detachedHead')}</Code></>,
+    data.localHead ? <>HEAD <Code className={styles.code} tone="ink">{shortSha(data.localHead)}</Code></> : null,
     data.containsMrHead && !otherBranch && data.aheadCount ? t('review.local.ahead', { count: data.aheadCount }) : null,
     data.untrackedIncluded ? t('review.local.untrackedIncluded', { count: data.untrackedIncluded }) : null,
   ].filter(Boolean) : []
@@ -173,8 +174,8 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   // A commit chosen before it left the branch stays named, so the field does not go blank.
   const staleCommit = typeof scope === 'object' && !listedCommits.some((commit) => commit.sha === scope.commit) ? scope.commit : null
   const commitOptions = [
-    ...listedCommits.map((commit) => ({ value: commit.sha, label: <><span className={`${text.code} ${styles.code} ${styles.sha}`}>{shortSha(commit.sha)}</span>{commit.title}</>, selectedLabel: `${shortSha(commit.sha)} ${commit.title}` })),
-    ...(staleCommit ? [{ value: staleCommit, label: <span className={`${text.code} ${styles.code}`}>{shortSha(staleCommit)}</span>, selectedLabel: `${shortSha(staleCommit)} ` }] : []),
+    ...listedCommits.map((commit) => ({ value: commit.sha, label: <><Code className={`${styles.code} ${styles.sha}`} tone="ink">{shortSha(commit.sha)}</Code>{commit.title}</>, selectedLabel: `${shortSha(commit.sha)} ${commit.title}` })),
+    ...(staleCommit ? [{ value: staleCommit, label: <Code className={styles.code} tone="ink">{shortSha(staleCommit)}</Code>, selectedLabel: `${shortSha(staleCommit)} ` }] : []),
   ]
   const scopeItems = [
     { value: 'all', label: t('review.local.scope.all') },
@@ -185,12 +186,12 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   // With diffs, this line is the diff's summary line, which stays in view while the files scroll.
   const lead = <>
     {scopeSelect}
-    <Tooltip content={readPath}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.readPath}`}><span className={`${text.code} ${styles.code}`}>{readPath}</span></span></Tooltip>
-    <Tooltip content={factsText}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.facts}`}>{facts.map((fact, index) => <span key={index}>{index ? ' · ' : ''}{fact}</span>)}</span></Tooltip>
+    <Tooltip content={readPath}><Meta className={styles.readPath} truncate><Code className={styles.code} tone="ink">{readPath}</Code></Meta></Tooltip>
+    <Tooltip content={factsText}><Meta className={styles.facts} truncate>{facts.map((fact, index) => <span key={index}>{index ? ' · ' : ''}{fact}</span>)}</Meta></Tooltip>
   </>
   const end = <>
         {data?.updatedAt ? <div className={place.noShrink}><RelativeTime prefix={t('review.local.updatedAt')} value={new Date(data.updatedAt).toISOString()} /></div> : null}
-        {changes.isFetching && data ? <span className={`${text.caption} ${text.muted} ${place.noShrink}`} role="status">{t('review.local.reloading')}</span> : changes.dataUpdatedAt && data ? <div className={place.noShrink}><RelativeTime prefix={t('review.local.readAt')} value={new Date(changes.dataUpdatedAt).toISOString()} /></div> : null}
+        {changes.isFetching && data ? <StatusText as="span" className={place.noShrink} role="status" size="sm">{t('review.local.reloading')}</StatusText> : changes.dataUpdatedAt && data ? <div className={place.noShrink}><RelativeTime prefix={t('review.local.readAt')} value={new Date(changes.dataUpdatedAt).toISOString()} /></div> : null}
         <Tooltip content={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} label={t('review.local.reload')} onClick={reload} ref={focusOnMount('linked')}><RefreshRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
         <Button disabled={unlinking} onClick={() => void unlink()} className={place.noShrink}>{t('review.local.unlink')}</Button>
   </>
@@ -200,14 +201,14 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
       {unlinkError ? <Alert tone="error">{t('review.local.unlinkError', { message: unlinkError })}</Alert> : null}
       {error && !data ? <Alert tone="error">{t('review.local.readError', { message: error.message })}</Alert> : null}
       {error && data ? <Alert tone="warning">{t('review.local.staleError', { message: error.message })}</Alert> : null}
-      {changes.isPending && !error ? <p className={`${text.body2} ${text.muted} ${delayedReveal} ${styles.waiting}`} role="status">{t('review.local.loading')}</p> : null}
+      {changes.isPending && !error ? <StatusText className={`${delayedReveal} ${styles.waiting}`} role="status">{t('review.local.loading')}</StatusText> : null}
       {data && otherBranch ? <Alert tone="warning">{t('review.local.otherBranch', { branch: data.branch ?? '', source: sourceBranch ?? '' })}</Alert> : null}
       {data && !data.containsMrHead ? <Alert tone="warning">{t('review.local.missingMrHead', { sha: shortSha(headSha) })}</Alert> : null}
       {data?.truncated ? <Alert tone="warning">{t('review.local.truncated')}</Alert> : null}
       {data && (data.untrackedCount > data.untrackedIncluded || data.untrackedMore) ? <Alert tone="warning">{t(data.untrackedMore ? 'review.local.untrackedOmittedMore' : 'review.local.untrackedOmitted', { count: data.untrackedCount - data.untrackedIncluded })}</Alert> : null}
-      {data && !data.diffs.length && !data.truncated ? <p className={`${text.body2} ${text.muted}`} role="status">{t('review.local.noDiff')}</p> : null}
+      {data && !data.diffs.length && !data.truncated ? <StatusText role="status">{t('review.local.noDiff')}</StatusText> : null}
       {data?.diffs.length ? <DiffViewer allowComments={false} diffs={data.diffs} fileContent={readable ? file.data?.content : null} fileLoading={file.isLoading} key={`local:${fromSha ?? headSha}:${scopeKey}`} revision={`local:${fromSha ?? headSha}:${scopeKey}`} showMissingSelection onComment={NO_COMMENT} onSelectFile={onSelectFile} allowFileView={!oneCommit} onViewChange={onViewChange ?? setOwnView} selectedFile={selectedFile} selectedPosition={undefined} summaryEnd={end} summaryLead={lead} view={shownView} /> : null}
-      {shownView === 'file' && shown?.deletedFile ? <p className={`${text.body2} ${text.muted}`} role="status">{t('review.local.fileDeleted')}</p> : null}
+      {shownView === 'file' && shown?.deletedFile ? <StatusText role="status">{t('review.local.fileDeleted')}</StatusText> : null}
       {shownView === 'file' && file.error ? <Alert tone="error">{t('review.local.fileReadError', { message: normalizeGitLabError(file.error).message })}</Alert> : null}
     </div>
   )
@@ -245,8 +246,8 @@ function LinkRepository({ fieldRef, onLinked, projectId, projectPath, search, se
   }
   return (
     <form className={styles.link} onSubmit={(event) => { event.preventDefault(); void submit() }}>
-      <p className={text.body2}>{t('review.local.link.description')}</p>
-      <span className={`${text.caption} ${text.muted}`}>{t('review.local.link.readOnly', { project: projectPath ?? t('review.local.link.thisProject') })}</span>
+      <Body>{t('review.local.link.description')}</Body>
+      <Hint as="span">{t('review.local.link.readOnly', { project: projectPath ?? t('review.local.link.thisProject') })}</Hint>
       {projectPath ? null : <Alert tone="warning">{t('review.local.link.noProjectPath')}</Alert>}
       <Row align="top" gap={8}>
         <Input disabled={linking || !projectPath} fill onChange={(event) => setPath(event.target.value)} ref={fieldRef} placeholder={'C:\\path\\to\\repository'} aria-label={t('review.local.link.folder')} spellCheck={false} value={path} />
@@ -333,10 +334,10 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
     : null
   return (
     <section aria-label={t('review.local.scan.label')} className={styles.scan}>
-      <p className={text.body2}>{t('review.local.scan.description')}</p>
-      <span className={`${text.caption} ${text.muted}`}>{t('review.local.scan.readOnly')}</span>
+      <Body>{t('review.local.scan.description')}</Body>
+      <Hint as="span">{t('review.local.scan.readOnly')}</Hint>
       {saved.map((folder) => <Row className={styles.line} key={folder} gap={8}>
-        <Tooltip content={folder}><span className={`${text.caption} ${text.code} ${text.truncate} ${styles.code} ${styles.facts}`}>{folder}</span></Tooltip>
+        <Tooltip content={folder}><Meta className={`${styles.code} ${styles.facts}`} mono tone="ink" truncate>{folder}</Meta></Tooltip>
         <Button aria-label={t('review.local.scan.removeLabel', { folder })} disabled={saving} onClick={() => void save(saved.filter((known) => known !== folder))} className={place.noShrink}>{t('review.local.scan.remove')}</Button>
       </Row>)}
       <Row className={styles.buttons} gap={8}>
@@ -344,9 +345,9 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
         {project && search ? <Button disabled={busy || !saved.length} onClick={search.onSearch} className={place.noShrink}>{t('review.local.scan.searchProject')}</Button> : null}
         <Button disabled={busy || !saved.length} onClick={() => void searchOwn()} className={place.noShrink}>{t('review.local.scan.searchOwn')}</Button>
       </Row>
-      {projectStatus ? <span className={`${text.caption} ${text.muted}`} role="status">{projectStatus}{!search?.searching && search?.searchedAt ? <> <RelativeTime prefix={t('review.local.scan.searchedAt')} value={new Date(search.searchedAt).toISOString()} /></> : null}</span> : null}
+      {projectStatus ? <StatusText as="span" role="status" size="sm">{projectStatus}{!search?.searching && search?.searchedAt ? <> <RelativeTime prefix={t('review.local.scan.searchedAt')} value={new Date(search.searchedAt).toISOString()} /></> : null}</StatusText> : null}
       {search?.error ? <Alert tone="error">{t('review.local.scan.searchError', { message: search.error })}</Alert> : null}
-      {ownSearching ? <span className={`${text.caption} ${text.muted}`} role="status">{t('review.local.scan.searchingOwn')}</span> : ownResults ? <OwnSearchResults results={ownResults} /> : null}
+      {ownSearching ? <StatusText as="span" role="status" size="sm">{t('review.local.scan.searchingOwn')}</StatusText> : ownResults ? <OwnSearchResults results={ownResults} /> : null}
       {folders.error ? <Alert tone="error">{t('review.local.scan.readError', { message: normalizeGitLabError(folders.error).message })}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
     </section>
@@ -356,20 +357,20 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
 /** What the search for the projects of the user's own open MRs found, one line per project. */
 function OwnSearchResults({ results }: { results: OwnProjectSearch[] }) {
   const t = useT()
-  if (!results.length) return <span className={`${text.caption} ${text.muted}`} role="status">{t('review.local.scan.ownNone')}</span>
+  if (!results.length) return <StatusText as="span" role="status" size="sm">{t('review.local.scan.ownNone')}</StatusText>
   const linked = results.filter((item) => item.result?.repository).length
   return (
     <section aria-label={t('review.local.scan.ownResults')} className={styles.ownResults}>
-      <span className={`${text.caption} ${text.muted}`} role="status">{t('review.local.scan.ownSummary', { count: results.length, linked })}</span>
-      {results.map((item) => <span className={`${text.caption} ${text.truncate}`} key={item.projectId}>
-        <span className={`${text.code} ${styles.code}`}>{item.projectPath}</span>{' — '}
-        <span className={item.error ? text.error : item.result?.repository ? styles.found : text.muted}>
+      <StatusText as="span" role="status" size="sm">{t('review.local.scan.ownSummary', { count: results.length, linked })}</StatusText>
+      {results.map((item) => <Meta key={item.projectId} tone="inherit" truncate>
+        <Code className={styles.code} tone="ink">{item.projectPath}</Code>{' — '}
+        <span className={textClass(undefined, { tone: item.error ? 'error' : item.result?.repository ? 'ink' : 'muted' })}>
           {item.error ? t('review.local.scan.ownError', { message: item.error })
             : item.result?.repository ? item.result.repository.path
             : item.result?.declined ? t('review.local.scan.ownDeclined')
             : t('review.local.scan.ownNotFound')}
         </span>
-      </span>)}
+      </Meta>)}
     </section>
   )
 }

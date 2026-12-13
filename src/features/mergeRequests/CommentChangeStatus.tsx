@@ -1,3 +1,4 @@
+import { Meta, StatusText } from '../../ui/Text'
 import { Tooltip } from '../../ui/Tooltip'
 import { useMemo } from 'react'
 
@@ -6,7 +7,6 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { compareCommentCode, type CommentCodeResult } from './commentChange'
 import { useT } from '../../i18n/useT'
 import styles from './CommentChangeStatus.module.css'
-import text from './text.module.css'
 
 /** Checks the commented code as soon as the thread is shown. "Old version" is not
  * equivalent to "modified code", so no affirmative status is shown before both reads.
@@ -55,17 +55,16 @@ export function CommentChangeStatus({ headSha, iid, position, projectId, session
     result = compareCommentCode(before.data.content, current.data.content, position)
     if (renamedPath) result = { ...result, explanation: t('review.codeStatus.renamed', { explanation: result.explanation, path, renamedPath }) }
   }
-  const muted = `${text.caption} ${text.muted}`
   const loading = before.loading || after.loading || lookingForMove
   return <div className={styles.status}>
     <Tooltip content={t('review.codeStatus.outdatedHint')} describes>
-      <span className={muted}>{t('review.codeStatus.outdated')}</span>
+      <Meta>{t('review.codeStatus.outdated')}</Meta>
     </Tooltip>
-    {!comparable ? <span className={muted}>{t('review.codeStatus.notTrackable')}</span> : null}
-    {comparable && loading && !result && !failed ? <span className={muted} role="status">{t('review.codeStatus.checking')}</span> : null}
-    {comparable && failed ? <Tooltip content={failed.message} describes><span className={muted}>{t('review.codeStatus.loadFailed')}</span></Tooltip> : null}
-    {result ? <Tooltip content={result.explanation} describes><span className={`${text.caption} ${result.state === 'changed' ? text.warning : text.muted}`}>
+    {!comparable ? <Meta>{t('review.codeStatus.notTrackable')}</Meta> : null}
+    {comparable && loading && !result && !failed ? <StatusText as="span" role="status" size="sm">{t('review.codeStatus.checking')}</StatusText> : null}
+    {comparable && failed ? <Tooltip content={failed.message} describes><StatusText as="span" size="sm">{t('review.codeStatus.loadFailed')}</StatusText></Tooltip> : null}
+    {result ? <Tooltip content={result.explanation} describes><Meta tone={result.state === 'changed' ? 'warning' : 'muted'}>
       {result.state === 'unchanged' ? t('review.codeStatus.unchanged') : result.state === 'changed' ? t('review.codeStatus.changed') : t('review.codeStatus.unknown')}
-    </span></Tooltip> : null}
+    </Meta></Tooltip> : null}
   </div>
 }

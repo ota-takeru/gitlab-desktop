@@ -8,7 +8,7 @@ import { Row } from '../../components/Row'
 import { Menu, MenuItem, MenuPopup } from '../../ui/Menu'
 import { Popover, PopoverPopup } from '../../ui/Popover'
 import styles from './ProjectConditions.module.css'
-import text from './text.module.css'
+import { Hint } from '../../ui/Text'
 import { useT } from '../../i18n/useT'
 import type { GitLabUser } from '../../types/gitlab'
 import { GroupSearchPicker, UserSearchPicker } from '../mergeRequests/SearchPickers'
@@ -65,7 +65,7 @@ function EditorBody({ apply, currentUser, kind, values }: { apply: (patch: Parti
         value={self ? '' : values.contributorId}
       />
       <Button onClick={() => apply(contributorPatch(currentUser.id, currentUser.name))} kind={self ? 'primary' : 'secondary'} className={place.alignStart}>{t('project.editor.self')}</Button>
-      <span className={`${text.caption} ${text.muted}`}>{t('project.editor.contributorHelper')}</span>
+      <Hint as="span">{t('project.editor.contributorHelper')}</Hint>
     </div>
   }
   if (kind === 'group') {

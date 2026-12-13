@@ -16,7 +16,7 @@ import { GitLabUserAvatar } from '../shared/GitLabUserAvatar'
 import type { MrRef } from '../shared/personalWorkspace'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { Row } from '../../components/Row'
-import text from '../mergeRequests/text.module.css'
+import { Meta, PaneTitle } from '../../ui/Text'
 import styles from './UserView.module.css'
 
 export type UserTab = 'mrs' | 'projects'
@@ -29,8 +29,8 @@ export function UserNavigation({ onTabChange, sessionId, status, tab, user }: { 
       <GitLabUserAvatar sessionId={sessionId} size={24} user={user} />
       {/* Name and username share one baseline. */}
       <Tooltip content={`${user.name} @${user.username}`}><Row className={styles.name} gap={8}>
-        <div className={`${text.h1} ${text.truncate} ${styles.fullName}`}>{user.name || user.username}</div>
-        <div className={`${text.caption} ${text.muted} ${text.truncate} ${styles.username}`}>@{user.username}{status ? ` · ${status}` : ''}</div>
+        <PaneTitle as="div" className={styles.fullName} truncate>{user.name || user.username}</PaneTitle>
+        <Meta as="div" className={styles.username} truncate>@{user.username}{status ? ` · ${status}` : ''}</Meta>
       </Row></Tooltip>
     </>}
     tabs={<Tabs label={t('user.tabs.label')} onValueChange={(value: UserTab) => onTabChange(value)} value={tab} overflow="scroll">

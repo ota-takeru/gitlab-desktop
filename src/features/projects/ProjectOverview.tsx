@@ -19,7 +19,7 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { CommitRow } from './CommitHistory'
 import layout from './layout.module.css'
 import styles from './ProjectOverview.module.css'
-import text from './text.module.css'
+import { Hint, ItemTitle, Meta, StatusText } from '../../ui/Text'
 import { ProjectReadmePreview } from './ProjectReadmePreview'
 
 /** How many rows each list beside the README shows; the tabs have the rest. */
@@ -53,7 +53,7 @@ export function ProjectOverview({ instanceUrl, navigation, onOpenCommit, onOpenM
 
   return <section className={layout.screen}>
     <PaneHeader navigation={navigation} title={t('project.overview.title', { project: projectName })}>
-      {description ? <p className={`${text.body2} ${text.muted} ${text.wrapAnywhere}`}>{description}</p> : null}
+      {description ? <Hint size="md" wrap="anywhere">{description}</Hint> : null}
     </PaneHeader>
     <div className={styles.scroll}>
       <div className={styles.columns}>
@@ -63,9 +63,9 @@ export function ProjectOverview({ instanceUrl, navigation, onOpenCommit, onOpenM
           </OverviewPanel>
           <OverviewPanel actionLabel={t('project.overview.showAll')} empty={t('project.overview.noMergeRequests')} error={mergeRequests.error} hasData={Boolean(mergeRequests.data)} isEmpty={!mergeRequests.data?.length} loading={mergeRequests.loading} onAction={onShowMergeRequests} title={t('project.overview.openMergeRequests')}>
             {mergeRequests.data?.slice(0, PANEL_ROWS).map((mergeRequest) => <ListRow key={mergeRequest.iid} leading={<MergeRequestStateIcon state={mergeRequest.state} />} onOpen={() => onOpenMergeRequest?.({ iid: mergeRequest.iid, projectId: mergeRequest.projectId })}>
-              <p className={`${text.body2} ${text.bold} ${text.truncate}`} title={mergeRequest.title}>{mergeRequest.title}</p>
+              <ItemTitle size="sm" title={mergeRequest.title} truncate>{mergeRequest.title}</ItemTitle>
               <Row className={place.shrinkable} gap={8}>
-                <span className={`${text.caption} ${text.muted} ${text.truncate} ${place.shrinkable}`}>!{mergeRequest.iid} · {mergeRequest.author.name}</span>
+                <Meta className={place.shrinkable} truncate>!{mergeRequest.iid} · {mergeRequest.author.name}</Meta>
                 <RelativeTime value={mergeRequest.updatedAt} />
               </Row>
             </ListRow>)}
@@ -84,12 +84,12 @@ function OverviewPanel({ actionLabel, children, empty, error, hasData, isEmpty, 
   const t = useT()
   return <section aria-label={title} className={`${panelFrame()} ${styles.panel}`}>
     <Bar className={`${hairline('bottom')} ${styles.panelHeader}`} gap={8}>
-      <h2 className={`${text.body2} ${text.bold} ${styles.panelTitle}`}>{title}</h2>
+      <ItemTitle as="h2" className={styles.panelTitle} size="sm">{title}</ItemTitle>
       {onAction ? <Button onClick={onAction} compact>{actionLabel}</Button> : null}
     </Bar>
-    {loading && !hasData ? <div className={`${text.caption} ${text.muted} ${styles.panelNote}`}>{t('project.readme.loading')}</div> : null}
+    {loading && !hasData ? <StatusText as="div" className={styles.panelNote} size="sm">{t('project.readme.loading')}</StatusText> : null}
     {error ? <Alert tone="warning" className={alertPlace.margin8}>{t('project.overview.failed', { message: error.message })}</Alert> : null}
-    {hasData && isEmpty ? <div className={`${text.caption} ${text.muted} ${styles.panelNote}`}>{empty}</div> : null}
+    {hasData && isEmpty ? <StatusText as="div" className={styles.panelNote} size="sm">{empty}</StatusText> : null}
     {hasData && !isEmpty ? <ul className={layout.list} {...listRows}>{children}</ul> : null}
   </section>
 }

@@ -20,9 +20,8 @@
   flex: 1;
 }
 
-/* A path or a SHA in a line of text, in the code font (text.code) and the main text colour. */
+/* A path or a SHA in a line of text (Code, in the main text colour): on the line's top. */
 .code {
-  color: var(--ink);
   vertical-align: top;
 }
 
@@ -50,8 +49,6 @@
 .status {
   background-color: var(--selected);
   border-radius: 8px;
-  font-size: var(--text-caption-size);
-  font-weight: 400;
   margin-left: 8px;
   /* grid-exempt: the pill's side room around caption text, as before; it does not move other rows */
   padding: 0 6px;
@@ -93,8 +90,4 @@
 .buttons {
   flex-wrap: wrap;
   row-gap: 4px;
-}
-
-.found {
-  color: var(--ink);
 }

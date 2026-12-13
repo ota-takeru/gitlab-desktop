@@ -22,27 +22,10 @@
 .disconnected { background-color: var(--ink-disabled); }
 
 .text {
-  color: var(--ink-muted);
-  font-family: var(--font-sans);
-  font-size: var(--text-caption-size);
-  font-weight: 400;
-  letter-spacing: var(--text-caption-spacing);
-  line-height: var(--text-caption-line);
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-:where(.text) {
-  margin: 0;
-}
-
-.warningText {
-  color: var(--warning);
-}
-
-.row1 {
+.trailing {
   min-width: 0;
   margin-left: auto;
 }

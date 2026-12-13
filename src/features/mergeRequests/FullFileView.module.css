@@ -52,8 +52,6 @@
 }
 
 .markdown :global([data-review-deleted="true"] pre) {
-  font-family: var(--font-code);
-  font-size: var(--text-code-size);
   margin-bottom: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -78,11 +76,7 @@
 
 /* The line number, then the fold toggle. */
 .number {
-  color: var(--ink-muted);
   flex: 0 0 68px;
-  font-family: var(--font-code);
-  font-size: var(--text-code-size);
-  line-height: var(--text-code-line);
   margin: 0;
   padding: 0 20px 0 8px;
   text-align: right;
@@ -91,9 +85,6 @@
 
 .code {
   flex: 1;
-  font-family: var(--font-code);
-  font-size: var(--text-code-size);
-  line-height: var(--text-code-line);
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -161,10 +152,6 @@
 }
 
 .removedCode {
-  font-family: var(--font-code);
-  font-size: var(--text-code-size);
-  font-weight: 400;
-  line-height: var(--text-body1-line);
   margin: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;

@@ -36,7 +36,7 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { useRememberedListState } from './listState'
 import { Row } from '../../components/Row'
 import layout from './layout.module.css'
-import text from './text.module.css'
+import { Code, ItemTitle, Meta } from '../../ui/Text'
 
 /**
  * Branches of one project, recently updated first. A row shows the MRs whose
@@ -105,14 +105,14 @@ function BranchRow({ branch, onOpenInGitLab, onShowHistory, onShowMergeRequests 
   return <ListRow actions={actions} ariaLabel={t('project.branches.showMergeRequests', { branch: branch.name })} leading={<AltRouteRoundedIcon className={layout.rowIcon} />} onOpen={() => onShowMergeRequests(branch.name)}>
     <Row className={place.shrinkable} gap={8}>
       {/* The name takes only its own width, so its marks and time follow it instead of the row's far edge. */}
-      <Tooltip delay="slow" content={branch.name}><p className={`${text.body2} ${text.code} ${text.bold} ${text.truncate} ${place.shrinkable}`}>{branch.name}</p></Tooltip>
+      <Tooltip delay="slow" content={branch.name}><ItemTitle className={place.shrinkable} mono size="sm" truncate>{branch.name}</ItemTitle></Tooltip>
       {branch.default ? <StateIcon icon={<HomeRoundedIcon fontSize="inherit" />} label={t('project.branches.default')} tone="info" /> : null}
       {branch.protected ? <StateIcon icon={<LockRoundedIcon fontSize="inherit" />} label={t('project.branches.protected')} tone="warning" /> : null}
       {branch.merged ? <StateIcon icon={<CallMergeRoundedIcon fontSize="inherit" />} label={t('project.branches.merged')} tone="secondary" /> : null}
       {branch.commit?.committedDate ? <RelativeTime value={branch.commit.committedDate} /> : null}
     </Row>
-    {branch.commit ? <div className={`${text.caption} ${text.muted} ${text.truncate}`} title={`${branch.commit.shortId} ${branch.commit.title}${branch.commit.authorName ? ` · ${branch.commit.authorName}` : ''}`}>
-      <span className={text.sha}>{branch.commit.shortId}</span> {branch.commit.title}{branch.commit.authorName ? ` · ${branch.commit.authorName}` : ''}
-    </div> : null}
+    {branch.commit ? <Meta as="div" title={`${branch.commit.shortId} ${branch.commit.title}${branch.commit.authorName ? ` · ${branch.commit.authorName}` : ''}`} truncate>
+      <Code className={layout.sha}>{branch.commit.shortId}</Code> {branch.commit.title}{branch.commit.authorName ? ` · ${branch.commit.authorName}` : ''}
+    </Meta> : null}
   </ListRow>
 }

@@ -10,6 +10,7 @@ import type { ReactElement } from 'react'
 import type { MessageKey } from '../i18n/i18n'
 import { useT } from '../i18n/useT'
 import { StateIcon } from './StateIcon'
+import { Meta } from '../ui/Text'
 import { Row } from './Row'
 import styles from './PipelineStatus.module.css'
 
@@ -48,7 +49,7 @@ export function PipelineStatus({ compact = false, prefix = 'CI', status }: { com
   return (
     <Row aria-label={label} className={`${styles.status} ${styles[tone]}`} as="span" role="img" gap={4}>
       {icon}
-      <span aria-hidden className={styles.label}>{label}</span>
+      <Meta aria-hidden tone="inherit">{label}</Meta>
     </Row>
   )
 }

@@ -43,17 +43,17 @@ export function MockSidebar({
 }: MockSidebarProps) {
   return (
     <aside className={styles.sidebar} data-collapsed={collapsed ? 'true' : undefined}>
-      <div className={styles.stack1}>
+      <div className={styles.body}>
         <div className={styles.toggleRow}>
           <IconButton
               label={collapsed ? 'ナビゲーションを展開' : 'ナビゲーションを折りたたむ'}
               onClick={onToggleCollapsed}
              tooltip>
-              {collapsed ? <ChevronRightOutlinedIcon className={styles.icon1} /> : <ChevronLeftOutlinedIcon className={styles.icon1} />}
+              {collapsed ? <ChevronRightOutlinedIcon className={styles.utilityIcon} /> : <ChevronLeftOutlinedIcon className={styles.utilityIcon} />}
             </IconButton>
         </div>
 
-        <nav className={styles.box1} aria-label="モック画面のナビゲーション">
+        <nav className={styles.nav} aria-label="モック画面のナビゲーション">
           <NavList>
             {navigation.map(({ caption, icon: Icon, key, label }) => (
               <Tooltip key={key} side="right" content={label}>
@@ -65,10 +65,10 @@ export function MockSidebar({
                   onClick={() => onSectionChange(key)}
                 >
                   <span className={styles.itemIcon}>
-                    <Icon className={styles.icon2} />
+                    <Icon className={styles.placeIcon} />
                   </span>
                   <span className={styles.itemLabel}>
-                    <span className={styles.text1}>{label}</span>
+                    <span className={styles.placeLabel}>{label}</span>
                   </span>
                 </Pressable>
               </Tooltip>
@@ -76,7 +76,7 @@ export function MockSidebar({
           </NavList>
         </nav>
 
-        <div className={styles.box2} />
+        <div className={styles.spacer} />
         <Tooltip side="right" content="UIカタログ">
           <Pressable
             aria-current={section === 'catalog' ? 'page' : undefined}
@@ -86,25 +86,25 @@ export function MockSidebar({
             onClick={() => onSectionChange('catalog')}
           >
             <span className={styles.itemIcon}>
-              <BookmarkBorderOutlinedIcon className={styles.icon1} />
+              <BookmarkBorderOutlinedIcon className={styles.utilityIcon} />
             </span>
             <span className={styles.itemLabel}>
-              <span className={styles.text2}>UIカタログ</span>
+              <span className={styles.catalogLabel}>UIカタログ</span>
             </span>
           </Pressable>
         </Tooltip>
       </div>
 
-      <div className={styles.stack2}>
+      <div className={styles.footer}>
         <div className={styles.footerRow}>
           <IconButton label="基盤画面へ戻る" onClick={onBackToFoundation} tooltip>
-              <HistoryOutlinedIcon className={styles.icon3} />
+              <HistoryOutlinedIcon className={styles.footerIcon} />
             </IconButton>
           <IconButton
               label={mode === 'dark' ? 'ライトモードに切り替え' : 'ダークモードに切り替え'}
               onClick={onModeChange}
              tooltip={mode === 'dark' ? 'ライトモード' : 'ダークモード'}>
-              {mode === 'dark' ? <LightModeOutlinedIcon className={styles.icon3} /> : <DarkModeOutlinedIcon className={styles.icon3} />}
+              {mode === 'dark' ? <LightModeOutlinedIcon className={styles.footerIcon} /> : <DarkModeOutlinedIcon className={styles.footerIcon} />}
             </IconButton>
         </div>
       </div>

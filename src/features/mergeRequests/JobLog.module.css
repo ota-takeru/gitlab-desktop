@@ -2,9 +2,6 @@
 .lines {
   background-color: var(--raised);
   border-radius: 4px;
-  font-family: var(--font-code);
-  font-size: var(--text-caption-size);
-  line-height: 20px;
   overflow-wrap: anywhere;
   padding: 8px 12px;
   white-space: pre-wrap;
@@ -32,10 +29,6 @@
 .magenta { color: var(--accent); }
 .red { color: var(--error); }
 .yellow { color: var(--warning); }
-
-.bold {
-  font-weight: var(--text-bold-weight);
-}
 
 .log {
   display: flex;

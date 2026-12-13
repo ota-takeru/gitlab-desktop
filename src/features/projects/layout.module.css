@@ -40,3 +40,8 @@
   height: 18px;
   width: 18px;
 }
+
+/* A short commit id inside a line of text, set on the line's top as the text beside it. */
+.sha {
+  vertical-align: top;
+}

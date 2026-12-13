@@ -9,15 +9,15 @@
 
 .primary {
   display: block;
-  font-size: var(--text-body1-size);
-  line-height: var(--text-body1-line);
+  font-size: var(--text-lead-size);
+  line-height: var(--text-lead-line);
 }
 
 .secondary {
   color: var(--ink-muted);
   display: block;
-  font-size: var(--text-body2-size);
-  line-height: var(--text-body2-line);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
   margin: 0;
 }
 

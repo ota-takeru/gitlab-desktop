@@ -3,7 +3,7 @@
   background-color: var(--surface);
   box-sizing: border-box;
   color: var(--ink-muted);
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   font-weight: 500;
   line-height: 48px;
   list-style: none;

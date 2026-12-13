@@ -38,8 +38,13 @@ function visit(directory) {
         violations.push(`${relativePath}:${lineOf(source, match.index)}: raw color ${match[0]}`)
       }
       if (entry.endsWith('.css')) {
-        // The development screens' own CSS Modules keep their type.
-        violations.push(...cssViolations(source, relativePath, { typography: !typographyExempt(relativePath) }))
+        // The development screens' own CSS Modules keep their type. Outside src/ui, type comes from the text roles.
+        violations.push(...cssViolations(source, relativePath, { typography: !typographyExempt(relativePath), roles: !relativePath.startsWith(join('src', 'ui')) }))
+      }
+    }
+    if (/\.tsx?$/u.test(entry) && !typographyExempt(relativePath) && !relativePath.startsWith(join('src', 'ui'))) {
+      for (const match of withoutComments(source).matchAll(/--text-[a-z0-9-]+/gu)) {
+        violations.push(`${relativePath}:${lineOf(source, match.index)}: ${match[0]}; the --text-* properties are the type of the text roles, so use a role of src/ui/Text.tsx`)
       }
     }
     if (/\.tsx?$/u.test(entry) && !textExempt(relativePath)) {
@@ -68,5 +73,5 @@ if (violations.length > 0) {
   for (const violation of violations) console.error(`- ${violation}`)
   process.exitCode = 1
 } else {
-  console.log('Design guard passed: colors and type sizes stay in src/tokens.ts, line boxes and rows stay on the 4px grid, edges, row alignment and icon sizes come from the shared rules, interface text is in the message files, and no direct network calls are present.')
+  console.log('Design guard passed: colors and type sizes stay in src/tokens.ts, text outside src/ui takes its type from the text roles, line boxes and rows stay on the 4px grid, edges, row alignment and icon sizes come from the shared rules, interface text is in the message files, and no direct network calls are present.')
 }

@@ -14,7 +14,7 @@ import { useDebouncedValue } from '../shared/useDebouncedValue'
 import { matchesMention } from './matchesMention'
 import { withCleanup } from '../../lib/withCleanup'
 import styles from './MergeRequestPeopleDialog.module.css'
-import text from './text.module.css'
+import { Body, Hint, Meta } from '../../ui/Text'
 
 /** Picks the full list of assignees or reviewers for a merge request. */
 export function MergeRequestPeopleDialog({ current, disabled, label, onClose, onSave, open, participants = EMPTY_USERS }: {
@@ -82,13 +82,13 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
               onInputValueChange={(value) => setSearchText(value)}
               onValueChange={(users) => setSelected(users)}
               placeholder={t('mergeRequest.people.placeholder')}
-              renderItem={(user) => <div className={styles.person}><p className={text.body2}>{user.name}</p><span className={`${text.caption} ${text.muted}`}>@{user.username}</span></div>}
+              renderItem={(user) => <div className={styles.person}><Body>{user.name}</Body><Meta>@{user.username}</Meta></div>}
               serverFiltered
               value={selected}
             />
           </Field>
           {self && !selected.some((user) => user.id === self.id) ? <Button disabled={busy} onClick={() => setSelected((users) => [...users, self])} className={place.alignStart}>{t('mergeRequest.people.addSelf')}</Button> : null}
-          <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.people.limitNote')}</span>
+          <Hint as="span">{t('mergeRequest.people.limitNote')}</Hint>
           {failed ? <Alert tone="error">{t('mergeRequest.people.saveFailed', { label })}</Alert> : null}
         </div>
       </DialogBody>

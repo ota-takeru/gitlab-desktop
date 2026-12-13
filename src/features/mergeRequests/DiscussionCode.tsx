@@ -13,7 +13,8 @@ import { useFadeAfterLoading } from './useFadeAfterLoading'
 import { useT } from '../../i18n/useT'
 import { DiscussionCodeContext } from './discussionCodeContext'
 import styles from './DiscussionCode.module.css'
-import text from './text.module.css'
+import { Hint, StatusText } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 
 /** The excerpt's figure, with the diff viewer's token colours. */
 const figureClass = `${styles.figure} ${shared.syntax}`
@@ -44,7 +45,7 @@ function DiffExcerpt({ language, lines, target }: { language: string | null; lin
   return <figure aria-label={t('review.code.diffLabel')} className={figureClass} role="group">
     {lines.map((line, index) => (
       <div
-        className={`${styles.line} ${styles.diffLine}`}
+        className={`${textClass('code')} ${styles.line} ${styles.diffLine}`}
         data-kind={line.kind}
         data-target={index === target ? 'true' : undefined}
         key={`${line.oldLine ?? ''}:${line.newLine ?? ''}:${index}`}
@@ -82,12 +83,12 @@ function FileExcerpt({ outdated, position, projectId, sessionId }: { outdated: b
   if (!lines) return <CodeLoading />
   if (line < 1 || line > lines.length) return <CodeMessage>{t('review.code.lineMissing')}</CodeMessage>
   return <div className={fade}>
-    {outdated ? <div className={`${text.caption} ${text.muted} ${styles.outdated}`}>{t('review.code.outdated', { sha: sha.slice(0, 8) })}</div> : null}
+    {outdated ? <Hint as="div" className={styles.outdated}>{t('review.code.outdated', { sha: sha.slice(0, 8) })}</Hint> : null}
     <figure aria-label={t('review.code.label')} className={figureClass} role="group">
       {lines.slice(start - 1, end).map((content, index) => {
         const number = start + index
         return <div
-          className={`${styles.line} ${styles.fileLine}`}
+          className={`${textClass('code')} ${styles.line} ${styles.fileLine}`}
           data-target={number === line ? 'true' : undefined}
           key={number}
         >
@@ -113,5 +114,5 @@ function CodeLoading({ readingSaved = false }: { readingSaved?: boolean }) {
 }
 
 function CodeMessage({ children }: { children: ReactNode }) {
-  return <div className={`${text.caption} ${text.muted} ${styles.message}`} role="status">{children}</div>
+  return <StatusText as="div" className={styles.message} role="status" size="sm">{children}</StatusText>
 }

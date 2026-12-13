@@ -18,7 +18,7 @@ export function UpdateNavButton({ collapsed, onClick, version }: UpdateNavButton
   const hint = t('common.update.installHint')
   return (
     <Tooltip side="right" content={collapsed ? t('common.update.navTooltip', { label, hint }) : hint}>
-      <span className={styles.box1}>
+      <span className={styles.slot}>
         <Button
           aria-label={t('common.update.navAriaLabel', { version })}
           className={collapsed ? styles.iconOnly : styles.wide}

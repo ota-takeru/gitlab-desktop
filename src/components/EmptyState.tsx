@@ -2,6 +2,7 @@ import InboxOutlinedIcon from '../ui/icons/InboxOutlined'
 import type { ReactNode } from 'react'
 import styles from './EmptyState.module.css'
 import { panelFrame } from '../ui/lines'
+import { Hint, SectionHeading } from '../ui/Text'
 
 interface EmptyStateProps {
   title: string
@@ -12,20 +13,20 @@ interface EmptyStateProps {
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
     <section
-      className={`${panelFrame()} ${styles.paper1}`}
+      className={`${panelFrame()} ${styles.panel}`}
     >
-      <div className={styles.stack1}>
+      <div className={styles.content}>
         <div
-          className={styles.box1}
+          className={styles.mark}
         >
           <InboxOutlinedIcon />
         </div>
-        <h2 className={styles.text1}>
+        <SectionHeading>
           {title}
-        </h2>
-        <p className={styles.text2}>
+        </SectionHeading>
+        <Hint size="md">
           {description}
-        </p>
+        </Hint>
         {action}
       </div>
     </section>

@@ -1,12 +1,3 @@
-/* The confirmation's message (Feedback.tsx): body2 in the muted colour. */
-.box1 {
-  color: var(--ink-muted);
-  font-family: var(--font-sans);
-  font-weight: 400;
-  font-size: var(--text-body2-size);
-  line-height: var(--text-body2-line);
-}
-
 /* The celebration mark of a milestone toast: the check pops in and a ring spreads from it. */
 .celebration {
   align-items: center;

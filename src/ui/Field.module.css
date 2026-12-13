@@ -182,9 +182,9 @@
 /* The description or the error under the frame. */
 .helper {
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
-  letter-spacing: var(--text-caption-spacing);
-  line-height: var(--text-caption-line);
+  font-size: var(--text-meta-size);
+  letter-spacing: var(--text-meta-spacing);
+  line-height: var(--text-meta-line);
   /* grid-exempt: 14px at the sides lines the text up with the field's text, as MUI's helper text */
   margin: 4px 14px 0;
   text-align: left;

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { useT } from '../i18n/useT'
 import { hairline } from '../ui/lines'
+import { StatusText } from '../ui/Text'
 import { Row } from './Row'
 import styles from './StatusBar.module.css'
 
@@ -18,7 +19,7 @@ export function StatusBar({ children, tone, trailing }: { children?: ReactNode; 
   const t = useT()
   return <footer aria-label={t('common.statusBar.label')} className={`${hairline('top')} ${styles.bar}`}>
     {children == null ? null : <div className={`${styles.dot} ${styles[tone]}`} />}
-    <span className={warning ? `${styles.text} ${styles.warningText}` : styles.text} role="status">{children}</span>
-    {trailing ? <Row gap={12} className={styles.row1}>{trailing}</Row> : null}
+    <StatusText as="span" className={styles.text} role="status" size="sm" tone={warning ? 'warning' : 'muted'} truncate>{children}</StatusText>
+    {trailing ? <Row gap={12} className={styles.trailing}>{trailing}</Row> : null}
   </footer>
 }

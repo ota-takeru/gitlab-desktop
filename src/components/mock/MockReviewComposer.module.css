@@ -1,17 +1,17 @@
-.paper1 {
+.composer {
   color: var(--ink);
   border-radius: 4px;
   background-color: var(--surface);
   padding: 10px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack1 {
+.composerBody {
   display: flex;
   flex-direction: column;
   gap: 6.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack2 {
+.header {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -19,7 +19,7 @@
   min-width: 0;
 }
 
-.stack3 {
+.headingGroup {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -27,49 +27,49 @@
   gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.icon1 {
+.headingIcon {
   color: var(--primary);
   flex-shrink: 0;
   font-size: 17px;
 }
 
-.text1 {
+.heading {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
-  font-size: var(--text-body2-size);
+  line-height: var(--text-lead-line);
+  font-size: var(--text-body-size);
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.text2 {
+.draftNotice {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
   display: none;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 @media (min-width: 600px) {
-  .text2 {
+  .draftNotice {
     display: block;
   }
 }
 
-.stack4 {
+.headerActions {
   display: flex; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
   flex-direction: row;
   flex-shrink: 0;
   gap: 3.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.stack5 {
+.positionRow {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -77,14 +77,14 @@
   gap: 4.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.text3 {
+.positionCode {
   margin: 0;
   font-family: var(--font-code);
   line-height: var(--text-code-line);
   color: var(--ink-muted);
   background-color: var(--hover);
   border-radius: 4px;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   max-width: 100%;
   overflow: hidden;
   padding-left: 5.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
@@ -95,16 +95,16 @@
   white-space: nowrap;
 }
 
-.text4 {
+.selectedLabel {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-disabled);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
-.stack6 {
+.toolbar {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -114,11 +114,11 @@
   gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.icon2 {
+.toolbarIcon {
   font-size: 15px;
 }
 
-.stack7 {
+.formatButtons {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -126,7 +126,7 @@
   gap: 2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.paper2 {
+.previewBox {
   color: var(--ink);
   border-radius: 4px;
   background-color: var(--canvas);
@@ -136,45 +136,45 @@
   padding: 8px;
 }
 
-.text5 {
+.emptyPreview {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
 }
 
-.divider1 {
+.divider {
   border: 0;
   flex-shrink: 0;
   height: 0;
   margin: 0;
 }
 
-.stack8 {
+.footer {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 @media (min-width: 600px) {
-  .stack8 {
+  .footer {
     flex-direction: row;
     align-items: center;
   }
 }
 
-.text6 {
+.shortcutHint {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
-.stack9 {
+.submitActions {
   display: flex; /* row-exempt: the development-only mock screens keep the spacing they were drawn with */
   flex-direction: row;
   flex-wrap: wrap;

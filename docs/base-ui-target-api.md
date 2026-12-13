@@ -124,22 +124,41 @@ The search field with chips (`ConditionSearchField`) is not in the table, becaus
 
 Typography's variants become the following 14 roles. The sizes stay those of the theme variant in the second column.
 
-| Role | Size (variant) | Where | How a codemod tells it |
-|---|---|---|---|
-| `PaneTitle` | h1 | Pane and screen headings | `variant="h1"` |
-| `SectionHeading` | h2, h3 | Section headings | `variant="h2"` or `"h3"`. h3 gets `as="h3"` |
-| `GroupLabel` | overline | Small headings in lists and panels | `variant="overline"` |
-| `ItemTitle` | `size="md"` is 15 px (subtitle1), `size="sm"` is 13 px (body2) | Titles of rows and cards | One of: body2 or body1 with `fontWeight`; body2 with `noWrap`; subtitle1; subtitle2 |
-| `Body` | body2 | Body text of dialogs and panels | body2 with no color and no weight |
-| `Lead` | body1 | The opening text of a screen | body1 with `textSecondary` |
-| `Hint` | caption, or body2 muted | Explanations under a section or a field | Wrapping text whose parent is a Stack or Box |
-| `Meta` | caption muted | Metadata of a row: path, ref, count, relative time | caption with `noWrap`, or caption whose parent is `Row`, `Bar`, `ListRow` or a `Pressable` with `navItem` |
-| `StatusText` | caption or body2 (`size?: 'sm' \| 'md'`) | Loading, no match, failure | `role="status"` or `"note"` |
-| `TermLabel` | caption | Terms of a definition list | `component="dt"` |
-| `TermValue` | body2 | Values of a definition list | `component="dd"` |
-| `Code` | code | Code fragments | `variant="code"` |
-| `IconCount` | iconCount | A count over an icon | `variant="iconCount"` |
-| `MockText` | No variant (body1) | Text of the mock screens | In `src/components/mock/` or a `Mock*.tsx` file. Not needed if the mock screens are removed before stage 3 |
+Each role draws its type from a text look in the third column. A text look is a key of `typeScale` and `typeLines` in `src/tokens.ts`. Changing a text look changes every role that draws it. The keys of `typeScale` and `typeLines` used to be the variant names, and the text looks replace them. So the Look column also gives each variant's new key.
+
+| Role | Size (variant) | Look | Where | How a codemod tells it |
+|---|---|---|---|---|
+| `PaneTitle` | h1 | `paneTitle` | Pane and screen headings | `variant="h1"` |
+| `SectionHeading` | h2, h3 | `sectionHeading` at `level={2}`, `sectionSubheading` at `level={3}` | Section headings | `variant="h2"` or `"h3"`. h3 gets `as="h3"` |
+| `GroupLabel` | overline | `groupLabel` | Small headings in lists and panels | `variant="overline"` |
+| `ItemTitle` | `size="md"` is 15 px (subtitle1), `size="lead"` is 14 px (body1), `size="sm"` is 13 px (body2); lead and sm are bold | `itemTitle` at `size="md"`, `lead` at `size="lead"`, `body` at `size="sm"` | Titles of rows and cards | One of: body2 or body1 with `fontWeight`; body2 with `noWrap`; subtitle1; subtitle2 |
+| `Body` | body2 | `body` | Body text of dialogs and panels | body2 with no color and no weight |
+| `Lead` | body1 | `lead` | The opening text of a screen | body1 with `textSecondary` |
+| `Hint` | caption, or body2 muted | `meta` at `size="sm"`, `body` at `size="md"` | Explanations under a section or a field | Wrapping text whose parent is a Stack or Box |
+| `Meta` | caption muted | `meta` | Metadata of a row: path, ref, count, relative time | caption with `noWrap`, or caption whose parent is `Row`, `Bar`, `ListRow` or a `Pressable` with `navItem` |
+| `StatusText` | caption or body2 (`size?: 'sm' \| 'md'`) | `body` at `size="md"`, `meta` at `size="sm"` | Loading, no match, failure | `role="status"` or `"note"` |
+| `TermLabel` | caption | `meta` | Terms of a definition list | `component="dt"` |
+| `TermValue` | body2 | `body` | Values of a definition list | `component="dd"` |
+| `Code` | code | None at `size="inherit"`; `code` at `size="md"` | Code fragments | `variant="code"` |
+| `IconCount` | iconCount | `iconCount` | A count over an icon | `variant="iconCount"` |
+| `MockText` | No variant (body1) | `lead` | Text of the mock screens | In `src/components/mock/` or a `Mock*.tsx` file. Not needed if the mock screens are removed before stage 3 |
+
+Where a Look cell lists more than one look, the first is the role's default. `Code` at `size="inherit"` keeps the size of the text around it.
+
+They are in `src/ui/Text.tsx`. Every role takes these props:
+- `as`: its element. Each role has a default.
+- `tone`: `inherit`, `ink`, `muted`, `disabled`, `primary`, `error`, `warning` or `success`. `Lead`, `Hint`, `Meta`, `StatusText`, `TermLabel` and `GroupLabel` are muted by default.
+- `weight`: `regular`, `medium`, `bold`, or `heavy` for 700.
+- `mono`: the code font at the role's size.
+- `truncate`, `lines={2}` and `wrap="anywhere"`.
+- `line`: `inherit`, or a line height of 16, 20 or 24 px in place of the role's.
+- `className`: for placement only.
+
+`SectionHeading` takes `level` (2, or 3 for h3). `Hint`, `StatusText`, `ItemTitle` and `Code` take `size`, with the values that their Look cells list.
+
+`textClass(look, options)` in `src/ui/textClass.ts` gives the same classes for an element that cannot be a role, such as a button's own text or a cell of a code view. `look` has the type `TextLook`. It is a text look from the table, or `key`. `key` gives the code font at the size and line height of `groupLabel`, as on a keyboard key in help text. `options` are the role props `tone`, `weight`, `mono`, `truncate`, `lines`, `wrap` and `line` above, with the same names and values.
+
+`npm run tokens:css` writes each key of `typeScale` into `src/ui/tokens.css` as custom properties named after the key, such as `--text-lead-size` and `--text-lead-line`. `typeScale` also has three keys for rendered Markdown, `markdownTitle`, `markdownHeading` and `markdownSection`. Screens do not read these properties ([Where to make a visual change](ui-design.md#where-to-make-a-visual-change)).
 
 caption splits the most. A caption becomes one of four roles:
 - `StatusText` when it has a role

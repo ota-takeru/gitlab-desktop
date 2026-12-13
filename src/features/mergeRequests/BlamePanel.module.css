@@ -11,15 +11,6 @@
   gap: 8px;
 }
 
-/* The commit and its author, as the subtitle2 role drew them, in bold. */
-.commit {
-  font-family: var(--font-sans);
-  font-size: var(--text-base-size);
-  font-weight: 700;
-  line-height: var(--text-subtitle2-line);
-  margin: 0;
-}
-
 /* The ways to follow the line's history, under their heading. */
 .follow {
   align-items: flex-start;

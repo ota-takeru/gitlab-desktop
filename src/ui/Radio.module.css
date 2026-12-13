@@ -27,7 +27,7 @@
 
 /* A choice may be a long value, such as a host name, so the label breaks anywhere. */
 .text.text {
-  font-size: var(--text-body2-size);
-  line-height: var(--text-body2-line);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
   overflow-wrap: anywhere;
 }

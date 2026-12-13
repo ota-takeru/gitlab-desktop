@@ -45,7 +45,7 @@ const tools: { format: MarkdownFormat; icon: ReactNode; label: MessageKey; short
 export function MarkdownToolbar({ disabled = false, emoji, onFormat }: { disabled?: boolean; emoji?: { label: string; onPick: (name: string) => void }; onFormat: (format: MarkdownFormat) => void }) {
   const t = useT()
   return (
-    <Row aria-label={t('common.markdownToolbar.label')} role="toolbar" className={styles.row1}>
+    <Row aria-label={t('common.markdownToolbar.label')} role="toolbar" className={styles.toolbar}>
       {tools.map((tool) => (
         <Tooltip key={tool.format} content={tool.shortcut ? t('common.markdownToolbar.withShortcut', { label: t(tool.label), shortcut: tool.shortcut }) : t(tool.label)}>
           <span>

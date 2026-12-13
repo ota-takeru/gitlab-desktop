@@ -10,7 +10,7 @@
   box-sizing: border-box;
   color: var(--tooltip-ink);
   font-family: var(--font-sans);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: 400;
   line-height: 16px;
   max-width: 300px;

@@ -55,10 +55,7 @@
 
 .project {
   align-items: center;
-  color: var(--ink-muted);
   display: flex;
-  font-size: var(--text-body2-size);
-  line-height: 20px;
   min-height: 32px;
   min-width: 0;
   padding: 0 12px;

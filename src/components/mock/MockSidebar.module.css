@@ -28,7 +28,7 @@
   }
 }
 
-.stack1 {
+.body {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -36,41 +36,41 @@
   flex: 1;
 }
 
-.icon1 {
+.utilityIcon {
   font-size: 18px;
 }
 
-.box1 {
+.nav {
   margin-top: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.icon2 {
+.placeIcon {
   font-size: 19px;
 }
 
-.text1 {
+.placeLabel {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   display: block;
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   font-weight: var(--text-bold-weight);
 }
 
-.box2 {
+.spacer {
   flex: 1;
 }
 
-.text2 {
+.catalogLabel {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   display: block;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: var(--text-bold-weight);
 }
 
-.stack2 {
+.footer {
   display: flex;
   flex-direction: column;
   border-top: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
@@ -79,7 +79,7 @@
   gap: 4px;
 }
 
-.icon3 {
+.footerIcon {
   font-size: 17px;
 }
 

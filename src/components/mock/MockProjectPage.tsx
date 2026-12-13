@@ -86,48 +86,48 @@ export function MockProjectPage({
   const closedCount = countForFilter(mergeRequests, 'closed')
 
   return (
-    <main className={styles.box1}>
-      <div className={styles.stack1}>
-        <div className={styles.stack2}>
+    <main className={styles.page}>
+      <div className={styles.content}>
+        <div className={styles.header}>
           <Button aria-label="プロジェクト一覧へ戻る" className={place.alignStart} compact icon={<ArrowBackRoundedIcon />} onClick={onBackToProjects}>
             プロジェクト一覧
           </Button>
-          <div className={styles.stack3}>
-            <div className={styles.avatar1}>
+          <div className={styles.projectHead}>
+            <div className={styles.projectAvatar}>
               {project.name.slice(0, 1)}
             </div>
-            <div className={styles.box2}>
-              <div className={styles.stack4}>
-                <h1 className={styles.text1}>
+            <div className={styles.titleBlock}>
+              <div className={styles.titleRow}>
+                <h1 className={styles.projectName}>
                   {project.name}
                 </h1>
                 <IconButton label={favorite ? `${project.name}をお気に入りから外す` : `${project.name}をお気に入りに追加`} onClick={onToggleFavorite} tooltip={favorite ? 'お気に入りを外す' : 'お気に入りに追加'}>
-                    {favorite ? <FavoriteOutlinedIcon color="warning" className={styles.icon1} /> : <FavoriteBorderOutlinedIcon className={styles.icon1} />}
+                    {favorite ? <FavoriteOutlinedIcon color="warning" className={styles.favoriteIcon} /> : <FavoriteBorderOutlinedIcon className={styles.favoriteIcon} />}
                   </IconButton>
               </div>
-              <p className={styles.text2}>{project.path}</p>
-              <p className={styles.text3}>{project.description}</p>
+              <p className={styles.projectPath}>{project.path}</p>
+              <p className={styles.projectDescription}>{project.description}</p>
             </div>
           </div>
-          <div className={styles.stack5}>
+          <div className={styles.summaryRow}>
             <Tag label={`${mergeRequests.length} MR`} />
             <Tag label={`${openCount} open`} tone="primary" />
-            <p className={styles.text4}>{mergedCount} merged · {closedCount} closed</p>
-            <p className={styles.text5}>·</p>
-            <p className={styles.text4}>{project.activity}</p>
+            <p className={styles.meta}>{mergedCount} merged · {closedCount} closed</p>
+            <p className={styles.metaDot}>·</p>
+            <p className={styles.meta}>{project.activity}</p>
           </div>
         </div>
 
-        <section className={`${panelFrame()} ${styles.paper1}`} aria-label={`${project.name}のMerge requests`}>
-          <div className={styles.stack6}>
-            <div className={styles.stack7}>
+        <section className={`${panelFrame()} ${styles.mrSection}`} aria-label={`${project.name}のMerge requests`}>
+          <div className={styles.sectionBody}>
+            <div className={styles.sectionHeader}>
               <div>
-                <h2 className={styles.text6}>Merge requests</h2>
-                <p className={styles.text7}>このプロジェクトの変更を、現在と過去の両方から確認できます。</p>
+                <h2 className={styles.sectionTitle}>Merge requests</h2>
+                <p className={styles.sectionDescription}>このプロジェクトの変更を、現在と過去の両方から確認できます。</p>
               </div>
-              <Input onChange={(event) => onQueryChange(event.target.value)} placeholder="タイトル・説明を検索" value={query} aria-label={`${project.name}のMRをタイトル・説明で検索`} leading={<SearchOutlinedIcon className={styles.icon2} />} />
+              <Input onChange={(event) => onQueryChange(event.target.value)} placeholder="タイトル・説明を検索" value={query} aria-label={`${project.name}のMRをタイトル・説明で検索`} leading={<SearchOutlinedIcon className={styles.searchIcon} />} />
             </div>
-            <div className={styles.stack8}>
+            <div className={styles.filterRow}>
               <Tabs
                 label={`${project.name}のMerge request状態`}
                 onValueChange={(value: ProjectMrFilter) => onFilterChange(value)}
@@ -136,20 +136,20 @@ export function MockProjectPage({
               >
                 {filterTabs.map(({ key, label }) => <Tab key={key} label={`${label} ${countForFilter(mergeRequests, key)}`} value={key} />)}
               </Tabs>
-              <p className={styles.text8}>{results.length}件</p>
+              <p className={styles.resultCount}>{results.length}件</p>
             </div>
           </div>
         </section>
 
         {results.length > 0 ? (
-          <ul aria-label={`${project.name}のMerge request一覧`} className={styles.box3}>
+          <ul aria-label={`${project.name}のMerge request一覧`} className={styles.mrList}>
             {results.map((mergeRequest) => (
-              <article className={`${panelFrame()} ${styles.paper2}`} key={mergeRequest.id}>
-                <div className={styles.stack9}>
-                  <div className={styles.stack10}>
-                    <div className={styles.box2}>
-                      <div className={styles.stack4}>
-                        <p className={styles.text9}>!{mergeRequest.iid}</p>
+              <article className={`${panelFrame()} ${styles.mrCard}`} key={mergeRequest.id}>
+                <div className={styles.mrCardBody}>
+                  <div className={styles.mrCardHead}>
+                    <div className={styles.titleBlock}>
+                      <div className={styles.titleRow}>
+                        <p className={styles.mrIid}>!{mergeRequest.iid}</p>
                         <Tag label={projectStateLabel(mergeRequest)} tone={projectStateTone(mergeRequest)} />
                       </div>
                       <TextLink aria-label={`!${mergeRequest.iid} ${mergeRequest.title}を開く`} onClick={() => onOpenMr(mergeRequest.id)} truncate>
@@ -160,23 +160,23 @@ export function MockProjectPage({
                       開く
                     </Button>
                   </div>
-                  <p className={styles.text10}>
+                  <p className={styles.mrSummary}>
                     {mergeRequest.description}
                   </p>
-                  <div className={styles.stack11}>
-                    <p className={styles.text4}>{mergeRequest.author.name}</p>
-                    <p className={styles.text5}>·</p>
-                    <div className={styles.stack12}>
-                      <TextSnippetOutlinedIcon className={styles.icon3} />
-                      <p className={styles.text4}>{mergeRequest.files.length} files</p>
+                  <div className={styles.mrMetaRow}>
+                    <p className={styles.meta}>{mergeRequest.author.name}</p>
+                    <p className={styles.metaDot}>·</p>
+                    <div className={styles.metaItem}>
+                      <TextSnippetOutlinedIcon className={styles.metaIcon} />
+                      <p className={styles.meta}>{mergeRequest.files.length} files</p>
                     </div>
-                    <div className={styles.stack12}>
-                      <p className={styles.text4}>{getDiscussionCount(mergeRequest)} comments</p>
+                    <div className={styles.metaItem}>
+                      <p className={styles.meta}>{getDiscussionCount(mergeRequest)} comments</p>
                     </div>
-                    <div className={styles.box4} />
-                    <div className={styles.stack12}>
-                      <AccessTimeOutlinedIcon className={styles.icon3} />
-                      <p className={styles.text4}>{mergeRequest.updatedAt}</p>
+                    <div className={styles.metaSpacer} />
+                    <div className={styles.metaItem}>
+                      <AccessTimeOutlinedIcon className={styles.metaIcon} />
+                      <p className={styles.meta}>{mergeRequest.updatedAt}</p>
                     </div>
                   </div>
                 </div>

@@ -21,15 +21,6 @@
   min-width: 0;
 }
 
-/* A commit's title, as the body2 role in semibold. */
-.strong {
-  font-family: var(--font-sans);
-  font-size: var(--text-body2-size);
-  font-weight: 600;
-  line-height: var(--text-body2-line);
-  margin: 0;
-}
-
 /* The steps beside the selected one's detail on a wide window, above it on a narrow one. */
 .body {
   display: flex;
@@ -109,12 +100,8 @@
 }
 
 .segmentLine {
-  color: var(--ink);
   display: grid;
-  font-family: var(--font-code);
-  font-size: var(--text-code-size);
   grid-template-columns: 44px 44px 16px minmax(0, 1fr);
-  line-height: 20px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

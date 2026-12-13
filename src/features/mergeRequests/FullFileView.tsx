@@ -19,7 +19,8 @@ import shared from './diffShared.module.css'
 import styles from './FullFileView.module.css'
 import { foldSummary, foldToggle } from './LineFold'
 import foldStyles from './LineFold.module.css'
-import text from './text.module.css'
+import { StatusText } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 import { foldRanges, useLineFolds } from './lineFolds'
 import { annotateFullFile, filePageStart, type FullFileDiffAnnotations, type RemovedFileLines } from './fullFileAnnotations'
 
@@ -31,7 +32,7 @@ function RemovedFullFileLines({ blameEnabled = false, item }: { blameEnabled?: b
   const label = item.oldStart === item.oldEnd ? String(item.oldStart) : t('review.lineRange', { start: String(item.oldStart), end: String(item.oldEnd) })
   const deletion = <div aria-label={t('review.fullFile.removedLines', { lines: label })} className={deletionClass} data-file-anchor={item.anchorLine} data-testid="file-deletion">
     <ChangeMarker firstLine={item.oldStart} kind="remove" lastLine={item.oldEnd} title={t('review.fullFile.removedTitle', { lines: label })} />
-    <pre className={styles.removedCode}>{item.text}</pre>
+    <pre className={removedCodeClass}>{item.text}</pre>
   </div>
   // Keep the blame and line-number gutters continuous so removed code lines up with the file's code column.
   return blameEnabled
@@ -50,9 +51,8 @@ function HtmlPreview({ content, title }: { content: string; title: string }) {
 const deletionClass = `${hairline('left', { tone: 'error', width: 3 })} ${styles.deletion}`
 const numberRoomClass = `${hairline('right')} ${styles.numberRoom}`
 /** The line number, then the fold toggle. */
-const numberClass = `${hairline('right')} file-number ${styles.number}`
-const codeClass = `file-code ${styles.code}`
-const messageClass = `${text.body2} ${text.muted} ${styles.message}`
+const numberClass = `${hairline('right')} file-number ${textClass('code', { tone: 'muted' })} ${styles.number}`
+const codeClass = `file-code ${textClass('code')} ${styles.code}`
 
 export function FullFileView({ blameEnabled = false, content, diffLines, language, loading, onShowSourceChange, path, showSource: chosenSource, targetLine, targetTop, wrap = true }: { blameEnabled?: boolean; /** Whether a Markdown or HTML file shows its source, when the choice is held by the caller. */ showSource?: boolean; onShowSourceChange?: (source: boolean) => void; content?: string | null; diffLines?: ParsedLine[]; language: string | null; loading: boolean; path?: string | null; targetLine?: number; /** Where on screen `targetLine` is put, as it was in the view switched from; centred without it. */ targetTop?: number; /** Long lines wrap; otherwise the code scrolls sideways under the line numbers, as in the diff. */ wrap?: boolean }) {
   const t = useT()
@@ -135,15 +135,15 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
     setShowSource(!showSource)
   }
 
-  if (loading) return <p className={messageClass}>{t('review.fullFile.loading')}</p>
-  if (content === null || content === undefined) return <p className={messageClass}>{t('review.fullFile.notLoaded')}</p>
+  if (loading) return <StatusText className={styles.message}>{t('review.fullFile.loading')}</StatusText>
+  if (content === null || content === undefined) return <StatusText className={styles.message}>{t('review.fullFile.notLoaded')}</StatusText>
 
   return <div className={blameEnabled ? blameStyles.blame : undefined} ref={rootRef}>
     {renderable ? <div className={`${hairline('bottom')} ${styles.toolbar}`}>
       <Button aria-label={html ? (showSource ? t('review.fullFile.renderHtml') : t('review.fullFile.showHtmlSource')) : showSource ? t('review.fullFile.renderMarkdown') : t('review.fullFile.showMarkdownSource')} onClick={toggleSource} kind="secondary">{showSource ? t(html ? 'review.fullFile.html' : 'review.fullFile.markdown') : t('review.fullFile.source')}</Button>
     </div> : null}
-    {annotations && !annotations.consistent ? <span className={`${text.caption} ${text.warning} ${styles.notice}`} role="status">{t('review.fullFile.inconsistent')}</span> : null}
-    {!content ? <p className={messageClass}>{t('review.fullFile.empty')}</p>
+    {annotations && !annotations.consistent ? <StatusText as="span" className={styles.notice} role="status" size="sm" tone="warning">{t('review.fullFile.inconsistent')}</StatusText> : null}
+    {!content ? <StatusText className={styles.message}>{t('review.fullFile.empty')}</StatusText>
       : html && !showSource ? <HtmlPreview content={content} title={t('review.fullFile.htmlPreview')} />
       : markdown && !showSource ? <div aria-label={t('review.fullFile.markdownPreview')} className={`${styles.markdown} ${markerStyles.reviewMarkers}`}><MockMarkdown body={content} renderBlame={blameEnabled ? (line) => <BlameCell line={line} side="new" /> : undefined} review={changeMarkers ?? NO_FILE_ANNOTATIONS} size="body1" /></div>
         : <>
@@ -179,3 +179,5 @@ function nearestFileLine(root: HTMLElement, line: number): HTMLElement | null {
   }
   return best
 }
+
+const removedCodeClass = `${textClass('code', { weight: 'regular', line: 24 })} ${styles.removedCode}`

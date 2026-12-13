@@ -7,7 +7,8 @@ import MarkChatUnreadOutlinedIcon from '../../ui/icons/MarkChatUnreadOutlined'
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
 import styles from './DiffFileTree.module.css'
-import text from './text.module.css'
+import { Body, Meta } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 import { memo, useCallback, useMemo, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 
@@ -60,8 +61,8 @@ const FolderRow = memo(function FolderRow({ indent, name, onToggle, open, path }
   const t = useT()
   return <div style={indentStyle(indent)}><PathTooltip path={path}><Pressable aria-expanded={open} aria-label={t('review.fileTree.folder', { path })} className={`${navItem} ${styles.folder}`} onClick={() => onToggle(path)}>
     <span className={styles.chevron}>{open ? <ExpandMoreRoundedIcon fontSize="inherit" /> : <ChevronRightRoundedIcon fontSize="inherit" />}</span>
-    <FolderOutlinedIcon className={text.muted} fontSize="inherit" />
-    <span className={`${text.body2} ${text.muted} ${text.truncate} ${styles.name}`}>{name}</span>
+    <FolderOutlinedIcon className={textClass(undefined, { tone: 'muted' })} fontSize="inherit" />
+    <Body as="span" className={styles.name} tone="muted" truncate>{name}</Body>
   </Pressable></PathTooltip></div>
 })
 
@@ -85,7 +86,7 @@ const FileTreeRow = memo(function FileTreeRow({ diff, fileMark, indent, lines, n
   const t = useT()
   return <div style={indentStyle(indent)}><PathTooltip notes={fileRowNotes(threads, reviewed)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-current={selected || undefined} aria-label={fileRowLabel(path, threads, reviewed, lines)} className={`${navItem} ${styles.file}`} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}>
     {fileMark(diff)}
-    <span className={`${text.body2} ${text.truncate} ${styles.name}${selected ? ` ${text.bold}` : ''}`}>{name}</span>
+    <Body as="span" className={styles.name} truncate weight={selected ? 'bold' : undefined}>{name}</Body>
     {lines ? <LineCounts {...lines} /> : null}
     <FileThreadMark count={threads} />
     {reviewed ? <DoneRoundedIcon aria-label={t('review.fileTree.reviewed')} color="success" fontSize="small" /> : null}
@@ -95,9 +96,9 @@ const FileTreeRow = memo(function FileTreeRow({ diff, fileMark, indent, lines, n
 /** Threads on a file; unresolved ones get their own icon, so the state does not rest on colour alone. The row's tooltip says what the mark means. */
 export function FileThreadMark({ count }: { count?: FileThreadCount }) {
   if (!count?.total) return null
-  return <span aria-label={threadLabel(count)} className={`${text.caption} ${count.unresolved ? text.warning : text.muted} ${styles.threadMark}`} data-unresolved={count.unresolved > 0 ? 'true' : undefined} role="img">
+  return <Meta aria-label={threadLabel(count)} className={styles.threadMark} data-unresolved={count.unresolved > 0 ? 'true' : undefined} role="img" tone={count.unresolved ? 'warning' : 'muted'}>
     {count.unresolved ? <MarkChatUnreadOutlinedIcon fontSize="inherit" /> : <ChatBubbleOutlineRoundedIcon fontSize="inherit" />}
     {/* The number is drawn from `data-count`; the label above says it, so a row's name is not given a stray digit. */}
     <span className={styles.count} data-count={count.unresolved || count.total} />
-  </span>
+  </Meta>
 }

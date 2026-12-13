@@ -23,7 +23,7 @@ import { Combobox } from '../ui/Combobox'
 import { Field, FieldLabel } from '../ui/Field'
 import { Input } from '../ui/Input'
 import { Select } from '../ui/Select'
-import { text } from './text'
+import { textClass } from '../ui/textClass'
 import surfaces from './surfaces.module.css'
 import styles from './UiCatalogPage.module.css'
 import { panelFrame } from '../ui/lines'
@@ -84,7 +84,7 @@ const catalogSections = Object.values(import.meta.glob<CatalogSection>('./catalo
 function CatalogCard({ children, dense = false, flat = false, id }: { children: ReactNode; dense?: boolean; flat?: boolean; id: string }) {
   return (
     <section className={`${surfaces.card} ${panelFrame()}`} id={id}>
-      <div className={dense ? surfaces.content : surfaces.content20}>
+      <div className={dense ? surfaces.content : surfaces.contentWide}>
         {flat ? children : <div className={surfaces.stack}>{children}</div>}
       </div>
     </section>
@@ -101,17 +101,17 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
   return (
     <div className={surfaces.page}>
       <div className={surfaces.heading}>
-        <h1 className={text('h1')}>
+        <h1 className={textClass('paneTitle')}>
           UIカタログ
         </h1>
-        <p className={`${text('body1', 'muted')} ${surfaces.lead}`}>
+        <p className={`${textClass('lead', { tone: 'muted' })} ${surfaces.lead}`}>
           クライアントで共有している部品の一覧です。表示サンプルで、GitLabへの取得・投稿は行いません。
         </p>
       </div>
 
       <div className={styles.pair}>
         <CatalogCard id="catalog-status-pills">
-          <h2 className={text('h2')}>
+          <h2 className={textClass('sectionHeading')}>
             Status pills
           </h2>
           <hr className={divider} />
@@ -125,11 +125,11 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
         </CatalogCard>
 
         <CatalogCard id="catalog-feedback">
-          <h2 className={text('h2')}>
+          <h2 className={textClass('sectionHeading')}>
             Feedback
           </h2>
           <hr className={divider} />
-          <div className={styles.column8}>
+          <div className={styles.sampleColumn}>
             <Alert icon={<CheckCircleOutlineRoundedIcon fontSize="inherit" />} tone="success">
               Rust runtime に接続できました。
             </Alert>
@@ -145,10 +145,10 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
       </div>
 
       <CatalogCard id="catalog-controls">
-        <h2 className={text('h2')}>
+        <h2 className={textClass('sectionHeading')}>
           Controls
         </h2>
-        <span className={text('caption', 'muted')}>
+        <span className={textClass('meta', { tone: 'muted' })}>
           表示サンプル（設定は保存されません）
         </span>
         <hr className={divider} />
@@ -162,17 +162,17 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
           </Button>
         </div>
         <Field><FieldLabel>ユーザー候補（サンプル）</FieldLabel><Combobox disabled itemToString={(option) => option.name} items={[{ id: '42', name: '検証ユーザー @sample' }]} onValueChange={() => undefined} value={null} /></Field>
-        <div className={styles.row6}><CountBadge label="未読 3" icon={<MarkChatUnreadRoundedIcon />} count={3} /><Tag icon={<EditNoteRoundedIcon />} label="Draft" /><Tag icon={<MergeRequestStateGlyph state="opened" />} label="Open" tone="success" /></div>
-        <div className={`${styles.row6} ${styles.wrap}`}>{/* Label colours are GitLab data; theme colours stand in for them here. */}<Tag icon={labelSwatch(tokens[mode].error)} label="bug" /><Tag icon={labelSwatch(tokens[mode].info)} label="review" /><Tag label="色不明のラベル" /></div>
+        <div className={styles.badgeRow}><CountBadge label="未読 3" icon={<MarkChatUnreadRoundedIcon />} count={3} /><Tag icon={<EditNoteRoundedIcon />} label="Draft" /><Tag icon={<MergeRequestStateGlyph state="opened" />} label="Open" tone="success" /></div>
+        <div className={`${styles.badgeRow} ${styles.wrap}`}>{/* Label colours are GitLab data; theme colours stand in for them here. */}<Tag icon={labelSwatch(tokens[mode].error)} label="bug" /><Tag icon={labelSwatch(tokens[mode].info)} label="review" /><Tag label="色不明のラベル" /></div>
       </CatalogCard>
 
       <SearchFieldSamples />
 
       <CatalogCard id="catalog-page-parts">
-        <h2 className={text('h2')}>
+        <h2 className={textClass('sectionHeading')}>
           Page parts
         </h2>
-        <span className={text('caption', 'muted')}>
+        <span className={textClass('meta', { tone: 'muted' })}>
           一覧画面の見出し、相対時刻、CI状態、ページ移動の共通表示（サンプル）
         </span>
         <hr className={divider} />
@@ -181,24 +181,24 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
           <PaneStatus>2件取得</PaneStatus>
           <ul className={styles.list}>
             <ListRow leading={<MergeRequestStateIcon state="opened" />} onOpen={() => undefined} selected>
-              <span className={text('caption', 'muted')}>group/project !12</span>
-              <h6 className={text('subtitle1')}>選択中の行（サンプル）</h6>
+              <span className={textClass('meta', { tone: 'muted' })}>group/project !12</span>
+              <h6 className={textClass('itemTitle')}>選択中の行（サンプル）</h6>
             </ListRow>
             <ListRow leading={<MergeRequestStateIcon state="merged" />} onOpen={() => undefined}>
-              <span className={text('caption', 'muted')}>group/project !11</span>
-              <h6 className={text('subtitle1')}>通常の行（サンプル）</h6>
+              <span className={textClass('meta', { tone: 'muted' })}>group/project !11</span>
+              <h6 className={textClass('itemTitle')}>通常の行（サンプル）</h6>
             </ListRow>
             <ListRow leading={<MergeRequestStateIcon state="opened" />} onOpen={() => undefined} previewing>
-              <span className={text('caption', 'muted')}>group/project !10</span>
-              <h6 className={text('subtitle1')}>プレビュー中の行（サンプル）</h6>
+              <span className={textClass('meta', { tone: 'muted' })}>group/project !10</span>
+              <h6 className={textClass('itemTitle')}>プレビュー中の行（サンプル）</h6>
             </ListRow>
           </ul>
         </div>
         <div className={`${styles.listFrame} ${styles.clip}`}>
-          <PaneHeader actions={<IconButton label="更新（タブ付きサンプル）" disabled><RefreshRoundedIcon /></IconButton>} navigation={<PaneNavigation heading={<div className={text('h1', 'truncate')}>サンプルの名前</div>} tabs={<Tabs label="並列の一覧（サンプル）" value="first"><Tab label="一覧A" value="first" /><Tab label="一覧B" value="second" /></Tabs>} />} title="タブで切り替える一覧（サンプル）" />
+          <PaneHeader actions={<IconButton label="更新（タブ付きサンプル）" disabled><RefreshRoundedIcon /></IconButton>} navigation={<PaneNavigation heading={<div className={textClass('paneTitle', { truncate: true })}>サンプルの名前</div>} tabs={<Tabs label="並列の一覧（サンプル）" value="first"><Tab label="一覧A" value="first" /><Tab label="一覧B" value="second" /></Tabs>} />} title="タブで切り替える一覧（サンプル）" />
           <PaneStatus>並列の一覧は名前の下のタブで切り替える</PaneStatus>
         </div>
-        <div className={styles.row8}><Kbd>J</Kbd><Kbd>K</Kbd><span className={text('caption', 'muted')}>キーボード操作の表示</span></div>
+        <div className={styles.controlRow}><Kbd>J</Kbd><Kbd>K</Kbd><span className={textClass('meta', { tone: 'muted' })}>キーボード操作の表示</span></div>
         <div className={styles.marks}>
           <RelativeTime prefix="更新" value="2026-01-01T09:00:00.000Z" />
           <PipelineStatus status="success" />
@@ -208,7 +208,7 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
           <PipelineStatus status={null} />
           <PipelineStatus prefix="" status="canceled" />
         </div>
-        <span className={text('caption', 'muted')}>一覧の行では状態を文字ではなく形・色・数で示す（名前はツールチップ）</span>
+        <span className={textClass('meta', { tone: 'muted' })}>一覧の行では状態を文字ではなく形・色・数で示す（名前はツールチップ）</span>
         <div className={styles.marks}>
           <MergeRequestStateIcon state="opened" />
           <StateIcon icon={<EditNoteRoundedIcon fontSize="inherit" />} label="Draft" />
@@ -228,12 +228,12 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
       </CatalogCard>
 
       <CatalogCard dense flat id="catalog-error-recovery">
-        <h2 className={text('h2')}>画面エラーからの復旧</h2>
+        <h2 className={textClass('sectionHeading')}>画面エラーからの復旧</h2>
         <AppErrorFallback compact onGoToConnectionSettings={() => undefined} onRetry={() => undefined} retryCount={1} />
       </CatalogCard>
       <div className={styles.review} id="catalog-review">
-        <h2 className={text('h2')}>レビュー入力と差分</h2>
-        <span className={text('caption', 'muted')}>表示サンプルです。GitLabへの取得・投稿は行いません。</span>
+        <h2 className={textClass('sectionHeading')}>レビュー入力と差分</h2>
+        <span className={textClass('meta', { tone: 'muted' })}>表示サンプルです。GitLabへの取得・投稿は行いません。</span>
         <ReviewComposer disabled value="MR全体へのコメントの表示例です。" onChange={() => undefined} onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => false} onSubmitComment={async () => false} onUploadAttachment={async () => null} />
         <DiscussionLayout composer={null} navigator={<ThreadOutline discussions={[catalogDiscussion]} filter="all" olderNotLoaded={false} onSelect={() => undefined} unreadNoteIds={[]} />} side={null} threads={<CatalogReplyThread />} />
         <JobLogLines label="ジョブログ（サンプル）" lines={[[{ bold: true, fg: 'cyan', text: 'Preparing the "docker" executor' }], [{ bold: true, fg: 'green', text: '$ npm test' }], [{ text: '  ✓ 12 tests passed' }], [{ fg: 'yellow', text: 'warning: deprecated option' }], [{ bold: true, fg: 'red', text: 'ERROR: Job failed: exit code 1' }]]} />
@@ -242,8 +242,8 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
       </div>
 
       <CatalogCard id="catalog-empty-state">
-        <h2 className={text('h2')}>PaneEmpty</h2>
-        <span className={text('caption', 'muted')}>一覧ペインが空・未選択のときの表示（サンプル）</span>
+        <h2 className={textClass('sectionHeading')}>PaneEmpty</h2>
+        <span className={textClass('meta', { tone: 'muted' })}>一覧ペインが空・未選択のときの表示（サンプル）</span>
         <hr className={divider} />
         <div className={styles.listFrame}>
           <PaneEmpty description="検索条件を変えるか、別のページを取得してください。" icon={<SourceOutlinedIcon fontSize="inherit" />} title="表示するデータがありません">
@@ -256,13 +256,13 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
 
       {catalogSections.map(({ id, Samples, title }) => (
         <CatalogCard dense id={`catalog-${id}`} key={id}>
-          <h2 className={text('h2')}>{title}</h2>
+          <h2 className={textClass('sectionHeading')}>{title}</h2>
           <Samples />
         </CatalogCard>
       ))}
 
       <CatalogCard dense id="catalog-style-helpers">
-        <h2 className={text('h2')}>Style helpers (CSS Modules)</h2>
+        <h2 className={textClass('sectionHeading')}>Style helpers (CSS Modules)</h2>
         <StyleHelperSamples />
       </CatalogCard>
     </div>
@@ -275,7 +275,7 @@ function SearchFieldSamples() {
   const [order, setOrder] = useState('updated_at')
   return (
     <CatalogCard id="catalog-search-field">
-      <h2 className={text('h2')}>Search field</h2>
+      <h2 className={textClass('sectionHeading')}>Search field</h2>
       <ConditionSearchField
         appliedLabel="適用中の条件"
         inputRef={inputRef}
@@ -288,7 +288,7 @@ function SearchFieldSamples() {
         tags={[{ key: 'project', label: 'sample/project' }, { key: 'author', label: '作成者: 検証ユーザー', onRemove: () => undefined, removeLabel: '作成者を外す' }]}
         value={word}
       />
-      <div className={styles.row8}>
+      <div className={styles.controlRow}>
         <Select appearance="pill" items={[{ value: 'updated_at', label: '更新日' }, { value: 'created_at', label: '作成日' }]} label="並び順" onValueChange={setOrder} value={order} />
         <Input placeholder="size small" />
         <Input placeholder="size dense" size="dense" />
@@ -358,8 +358,8 @@ function CatalogFrameParts() {
   return (
     <>
       <CatalogCard id="catalog-sidebar">
-        <h2 className={text('h2')}>サイドバーの項目</h2>
-        <span className={text('caption', 'muted')}>場所の項目（選択中・通常・未接続で無効）、件数を控えめなタグで示す通知ボタン（展開時は行末、折りたたみ時はベルと並べる。あり・なし・開いている・10件以上・続きあり）、折りたたみ時のアイコン表示、更新があるときだけ出る更新ボタン（入力の保存待ちで無効）、下端のアカウントと設定（サンプル）</span>
+        <h2 className={textClass('sectionHeading')}>サイドバーの項目</h2>
+        <span className={textClass('meta', { tone: 'muted' })}>場所の項目（選択中・通常・未接続で無効）、件数を控えめなタグで示す通知ボタン（展開時は行末、折りたたみ時はベルと並べる。あり・なし・開いている・10件以上・続きあり）、折りたたみ時のアイコン表示、更新があるときだけ出る更新ボタン（入力の保存待ちで無効）、下端のアカウントと設定（サンプル）</span>
         <hr className={divider} />
         <div className={styles.navSamples}>
           <div className={`${styles.navFrame} ${styles.navWide}`}>
@@ -370,8 +370,8 @@ function CatalogFrameParts() {
             <UpdateNavButton collapsed={false} onClick={() => undefined} version="0.8.0" />
             <div className={styles.account}>
               <UserAvatar id="a" name="Reviewer" size={24} />
-              <span className={`${text('caption', 'truncate')} ${styles.accountName}`}>@reviewer</span>
-              <SettingsOutlinedIcon className={styles.icon18} />
+              <span className={`${textClass('meta', { truncate: true })} ${styles.accountName}`}>@reviewer</span>
+              <SettingsOutlinedIcon className={styles.accountIcon} />
             </div>
           </div>
           <div className={`${styles.navFrame} ${styles.navNarrow}`}>
@@ -381,42 +381,42 @@ function CatalogFrameParts() {
             <ClientNavItem collapsed icon={<NotificationBellIcon count={4} more />} label="通知" onClick={() => undefined} selected={false} title="通知 4件以上" />
             <UpdateNavButton collapsed onClick={() => undefined} version="0.8.0" />
             <div className={styles.settings}>
-              <SettingsOutlinedIcon className={styles.icon20} />
+              <SettingsOutlinedIcon className={styles.settingsIcon} />
             </div>
           </div>
         </div>
       </CatalogCard>
 
       <CatalogCard id="catalog-status-bar">
-        <h2 className={text('h2')}>ステータスバー</h2>
-        <span className={text('caption', 'muted')}>24px高の下部ステータスバー。接続済み・接続の問題・未接続（サンプル）</span>
+        <h2 className={textClass('sectionHeading')}>ステータスバー</h2>
+        <span className={textClass('meta', { tone: 'muted' })}>24px高の下部ステータスバー。接続済み・接続の問題・未接続（サンプル）</span>
         <hr className={divider} />
-        <div className={styles.column8}>
-          <StatusBar tone="connected" trailing={<span className={text('caption', 'muted', 'truncate')}>v0.7.0</span>} />
+        <div className={styles.sampleColumn}>
+          <StatusBar tone="connected" trailing={<span className={textClass('meta', { tone: 'muted', truncate: true })}>v0.7.0</span>} />
           <StatusBar tone="warning">GitLabに接続できません · 保存済みデータを表示中 · https://gitlab.example.com</StatusBar>
           <StatusBar tone="disconnected">未接続 · データは表示していません</StatusBar>
         </div>
       </CatalogCard>
 
       <CatalogCard id="catalog-settings-section">
-        <h2 className={text('h2')}>SettingsSection</h2>
+        <h2 className={textClass('sectionHeading')}>SettingsSection</h2>
         <div>
           <SettingsSection description="この端末での配色" id="sample-settings-display" title="表示">
-            <p className={text('body2', 'muted')}>設定画面の各ブロックは罫線で区切り、カードにしない（サンプル）。</p>
+            <p className={textClass('body', { tone: 'muted' })}>設定画面の各ブロックは罫線で区切り、カードにしない（サンプル）。</p>
           </SettingsSection>
         </div>
       </CatalogCard>
 
       <CatalogCard id="catalog-user-navigation">
-        <h2 className={text('h2')}>ユーザーの一覧</h2>
+        <h2 className={textClass('sectionHeading')}>ユーザーの一覧</h2>
         <CatalogUserNavigation />
       </CatalogCard>
       <div className={styles.pair}>
         <CatalogCard id="catalog-avatars">
-          <h2 className={text('h2')}>アバター</h2>
-          <span className={text('caption', 'muted')}>画像がないときの頭文字（4色）と、GitLabの画像を取得していないときの表示</span>
+          <h2 className={textClass('sectionHeading')}>アバター</h2>
+          <span className={textClass('meta', { tone: 'muted' })}>画像がないときの頭文字（4色）と、GitLabの画像を取得していないときの表示</span>
           <hr className={divider} />
-          <div className={styles.row12}>
+          <div className={styles.avatarRow}>
             {catalogAvatarUsers.map((user) => <UserAvatar id={user.id} key={user.id} name={user.name} />)}
             <UserAvatar id="a" name="Aoki" size={24} />
             <GitLabUserAvatar sessionId={null} user={{ id: 'catalog-user', name: '検証ユーザー', username: 'sample' }} />
@@ -424,17 +424,17 @@ function CatalogFrameParts() {
         </CatalogCard>
 
         <CatalogCard id="catalog-mr-state-icons">
-          <h2 className={text('h2')}>MergeRequestStateIcon</h2>
-          <span className={text('caption', 'muted')}>サイドバーのタブで使うMRの状態</span>
+          <h2 className={textClass('sectionHeading')}>MergeRequestStateIcon</h2>
+          <span className={textClass('meta', { tone: 'muted' })}>サイドバーのタブで使うMRの状態</span>
           <hr className={divider} />
           <div className={styles.states}>
-            {['opened', 'merged', 'closed', 'unknown'].map((state) => <div className={styles.row4} key={state}><MergeRequestStateIcon state={state} /><span className={text('caption', 'muted')}>{state}</span></div>)}
+            {['opened', 'merged', 'closed', 'unknown'].map((state) => <div className={styles.stateRow} key={state}><MergeRequestStateIcon state={state} /><span className={textClass('meta', { tone: 'muted' })}>{state}</span></div>)}
           </div>
         </CatalogCard>
 
         <CatalogCard id="catalog-project-shortcuts">
-          <h2 className={text('h2')}>プロジェクトのショートカット</h2>
-          <span className={text('caption', 'muted')}>お気に入りと最近開いたプロジェクト（サンプル）</span>
+          <h2 className={textClass('sectionHeading')}>プロジェクトのショートカット</h2>
+          <span className={textClass('meta', { tone: 'muted' })}>お気に入りと最近開いたプロジェクト（サンプル）</span>
           <hr className={divider} />
           <div className={`${styles.listFrame} ${styles.clip}`}>
             <ProjectShortcuts ids={['101', '102']} label="お気に入り" labelOf={(id) => catalogProjects[id]} onOpen={() => undefined} secondaryIds={['103', '104']} secondaryLabel="最近" />
@@ -442,10 +442,10 @@ function CatalogFrameParts() {
         </CatalogCard>
 
         <CatalogCard id="catalog-resolve-toggle">
-          <h2 className={text('h2')}>ResolveToggle</h2>
-          <span className={text('caption', 'muted')}>スレッドの解決状態の表示と切り替えを兼ねるボタン</span>
+          <h2 className={textClass('sectionHeading')}>ResolveToggle</h2>
+          <span className={textClass('meta', { tone: 'muted' })}>スレッドの解決状態の表示と切り替えを兼ねるボタン</span>
           <hr className={divider} />
-          <div className={styles.row8}>
+          <div className={styles.controlRow}>
             <ResolveToggle onToggle={setResolved} resolved={resolved} />
             <ResolveToggle onToggle={() => undefined} resolved />
             <ResolveToggle onToggle={() => undefined} pending resolved={false} />
@@ -453,16 +453,16 @@ function CatalogFrameParts() {
         </CatalogCard>
 
         <CatalogCard id="catalog-reaction-bar">
-          <h2 className={text('h2')}>ReactionBar</h2>
-          <span className={text('caption', 'muted')}>コメントとMR説明の絵文字リアクション。自分が付けたものは選択状態、ツールチップに付けた人（サンプル）。＋で検索・分類・グリッドの絵文字ピッカーを開く</span>
+          <h2 className={textClass('sectionHeading')}>ReactionBar</h2>
+          <span className={textClass('meta', { tone: 'muted' })}>コメントとMR説明の絵文字リアクション。自分が付けたものは選択状態、ツールチップに付けた人（サンプル）。＋で検索・分類・グリッドの絵文字ピッカーを開く</span>
           <hr className={divider} />
           <CatalogReactions />
           <ReactionBar awards={[]} currentUserId="42" disabled label="リアクションのないコメント" onToggle={() => undefined} />
         </CatalogCard>
 
         <CatalogCard id="catalog-mr-tabs">
-          <h2 className={text('h2')}>サイドバーのMRタブ</h2>
-          <span className={text('caption', 'muted')}>固定（ピンを常に表示）・開いている・選択中、展開時と折りたたみ時（サンプル）</span>
+          <h2 className={textClass('sectionHeading')}>サイドバーのMRタブ</h2>
+          <span className={textClass('meta', { tone: 'muted' })}>固定（ピンを常に表示）・開いている・選択中、展開時と折りたたみ時（サンプル）</span>
           <hr className={divider} />
           <CatalogMrTabs />
         </CatalogCard>
@@ -511,7 +511,7 @@ function CatalogUserNavigation() {
   const [tab, setTab] = useState<UserTab>('mrs')
   const user = { id: '7', name: '検証ユーザー', username: 'sample' }
   return <MarkdownLinkProvider instanceUrl="https://fixture.invalid" open={() => setTab('mrs')}>
-    <p className={text('body2')}>コメントの作成者: <GitLabUserLink user={user} /></p>
+    <p className={textClass('body')}>コメントの作成者: <GitLabUserLink user={user} /></p>
     <PaneHeader navigation={<UserNavigation onTabChange={setTab} tab={tab} user={user} />} title={tab === 'mrs' ? '作成したMR' : 'プロジェクト'} />
   </MarkdownLinkProvider>
 }

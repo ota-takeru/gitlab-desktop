@@ -1,7 +1,8 @@
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
 import styles from './DiffOutlineList.module.css'
-import text from './text.module.css'
+import { Meta, StatusText } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 import { memo, useEffect, useRef, useState } from 'react'
 
 import { Row } from '../../components/Row'
@@ -14,7 +15,7 @@ import type { DiffOutline, OutlineEntry } from './diffOutline'
 const MAX_LOCATE_RETRIES = 30
 
 const LINE_MARK ={ add: '+', remove: '−', context: '' } as const
-const LINE_COLOR = { add: text.success, remove: text.error, context: text.muted } as const
+const LINE_COLOR = { add: textClass(undefined, { tone: 'success' }), remove: textClass(undefined, { tone: 'error' }), context: textClass(undefined, { tone: 'muted' }) } as const
 
 /**
  * The table of contents of a file's diff. It follows the page by asking `locate` for the entry at the
@@ -75,14 +76,14 @@ export const DiffOutlineList = memo(function DiffOutlineList({ locate, onSelect,
     {outline.entries.map((entry, index) => {
       const current = index === active
       return <Pressable aria-current={current ? 'location' : undefined} aria-label={t('review.diff.outline.entry', { label: entry.label, line: String(entry.line) })} className={[navItem, styles.entry, entry.nested ? styles.nested : ''].join(' ')} data-selected={current ? 'true' : undefined} key={`${entry.kind}:${entry.lineIndex}`} onClick={() => { chosen.current = index; setActive(index); onSelect(entry) }} title={entry.label}>
-        {entry.kind === 'hunk' ? <Row gap={8}><span className={`${text.caption} ${text.muted} ${text.code}`}>{entry.line}</span>{entry.counts ? <LineCounts {...entry.counts} /> : null}</Row> : null}
+        {entry.kind === 'hunk' ? <Row gap={8}><Meta mono>{entry.line}</Meta>{entry.counts ? <LineCounts {...entry.counts} /> : null}</Row> : null}
         <Row align="top" className={styles.line} gap={4}>
-          {entry.kind === 'definition' ? <span aria-hidden className={`${text.caption} ${text.muted} ${text.code} ${styles.lineNumber}`}><span className={LINE_COLOR[entry.lineKind]}>{LINE_MARK[entry.lineKind]}</span>{entry.line}</span> : null}
+          {entry.kind === 'definition' ? <Meta aria-hidden className={styles.lineNumber} mono><span className={LINE_COLOR[entry.lineKind]}>{LINE_MARK[entry.lineKind]}</span>{entry.line}</Meta> : null}
           {/* Two lines tell most entries apart; the title has the rest. */}
-          <span className={`${text.caption} ${text.code} ${text.clamp2} ${styles.label}${entry.kind === 'hunk' ? ` ${text.bold}` : ''}`}>{entry.label}</span>
+          <Meta className={styles.label} lines={2} mono tone="inherit" weight={entry.kind === 'hunk' ? 'bold' : undefined}>{entry.label}</Meta>
         </Row>
       </Pressable>
     })}
-    {outline.omitted ? <div className={`${text.caption} ${text.muted} ${styles.omitted}`} role="note">{t('review.diff.outline.omitted', { count: outline.omitted })}</div> : null}
+    {outline.omitted ? <StatusText as="div" className={styles.omitted} role="note" size="sm">{t('review.diff.outline.omitted', { count: outline.omitted })}</StatusText> : null}
   </div>
 })

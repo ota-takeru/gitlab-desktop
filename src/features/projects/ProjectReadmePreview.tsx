@@ -8,7 +8,7 @@ import { MockMarkdown } from '../../components/mock/MockMarkdown'
 import type { BlobQuery, Project, TreeQuery } from '../../types/gitlab'
 import styles from './ProjectReadmePreview.module.css'
 import { chooseReadmeFile } from './readmeFiles'
-import text from './text.module.css'
+import { ItemTitle, StatusText } from '../../ui/Text'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 
 // A README that is not Markdown is rare; the file view (and its highlighting) loads only for one.
@@ -28,11 +28,11 @@ export function ProjectReadmePreview({ project, sessionId, instanceUrl }: { proj
   const repository = readme ? { projectId: project.id, path: readme.path } : undefined
   const markdown = Boolean(readme && (isMarkdownFilePath(readme.name) || /^readme$/iu.test(readme.name)))
   return <section aria-label={t('project.readme.label', { project: project.name })} className={styles.readme}>
-    <h2 className={`${text.subtitle1} ${text.bold} ${styles.title}`}>{readme ? readme.name : t('project.overview.readme')}</h2>
-    {tree.loading || readme && blob.loading ? <p className={`${text.body2} ${text.muted}`}>{t('project.readme.loading')}</p> : null}
+    <ItemTitle as="h2" className={styles.title} weight="bold">{readme ? readme.name : t('project.overview.readme')}</ItemTitle>
+    {tree.loading || readme && blob.loading ? <StatusText>{t('project.readme.loading')}</StatusText> : null}
     {tree.error ? <Alert tone="warning">{t('project.readme.listFailed', { message: tree.error.message })}</Alert> : null}
     {readme && blob.error ? <Alert tone="warning">{t('project.readme.loadFailed', { message: blob.error.message })}</Alert> : null}
-    {tree.data && !readme ? <p className={`${text.body2} ${text.muted}`}>{tree.snapshot?.nextPage ? t('project.readme.notInFirstPage') : t('project.readme.none')}</p> : null}
+    {tree.data && !readme ? <StatusText>{tree.snapshot?.nextPage ? t('project.readme.notInFirstPage') : t('project.readme.none')}</StatusText> : null}
     {blob.data && markdown ? <MarkdownLinkProvider instanceUrl={instanceUrl} projectUrl={project.webUrl} repository={repository} sessionId={sessionId}><div className={styles.body}><MockMarkdown body={blob.data.content} size="body1" /></div></MarkdownLinkProvider> : null}
     {blob.data && !markdown ? <Suspense fallback={null}><FullFileView content={blob.data.content} language="text" loading={false} /></Suspense> : null}
   </section>

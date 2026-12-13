@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import type { Align, Side } from '../../ui/overlayPlace'
 import { Tooltip } from '../../ui/Tooltip'
 import { splitPath } from './diffFileOrder'
+import { textClass } from '../../ui/textClass'
 import styles from './PathTooltip.module.css'
 
 /** A whole path on hover, with the file's name set apart from its folders. Long paths break anywhere, as they have no spaces. */
@@ -20,10 +21,10 @@ export function PathTooltip({ children, notes, oldPath, path, side = 'right', al
   const { directory, name } = splitPath(path)
   // A scroll under a still pointer hands the tooltip to the row now under the pointer, keeping up with the rows passing by.
   return <Tooltip align={align} describes scrollHandoff side={side} wide content={<>
-    <div className={styles.path} dir="ltr">
+    <div className={`${textClass(undefined, { mono: true })} ${styles.path}`} dir="ltr">
       {oldPath ? <div className={styles.folder}>{oldPath} →</div> : null}
       {directory ? <div className={styles.folder}>{directory}/</div> : null}
-      <div className={styles.name}>{name}</div>
+      <div className={textClass(undefined, { weight: 'bold' })}>{name}</div>
     </div>
     {notes?.map((note) => <div key={note}>{note}</div>)}
   </>}>{children}</Tooltip>

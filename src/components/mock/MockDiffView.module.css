@@ -14,7 +14,7 @@
   }
 }
 
-.stack1 {
+.footer {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -27,85 +27,85 @@
   gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.text1 {
+.mutedText {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
-.box1 {
+.footerSpacer {
   flex: 1;
 }
 
-.box2 {
+.commentAction {
   position: absolute;
   right: 2px;
   top: 50%;
   transform: translateY(-50%);
 }
-.box2:focus-within {
+.commentAction:focus-within {
   opacity: 1;
 }
 
-.icon1 {
+.commentIcon {
   font-size: 14px;
 }
 
-.box3 {
+.lines {
   min-width: max-content;
 }
 
-.box4 {
+.oldLineGutter {
   min-width: 0;
   position: relative;
 }
-.box4 :global(.line-comment-action) {
+.oldLineGutter :global(.line-comment-action) {
   opacity: 0;
 }
-.box4:focus-within :global(.line-comment-action) {
+.oldLineGutter:focus-within :global(.line-comment-action) {
   opacity: 1;
 }
 
-.text2 {
+.lineNumber {
   margin: 0;
   font-family: var(--font-code);
   line-height: var(--text-code-line);
   color: var(--ink-disabled);
   display: block;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   padding: 3px 7px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   text-align: right;
   user-select: none;
 }
 
-.box5 {
+.newLineGutter {
   border-right: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   border-color: var(--border);
   min-width: 0;
   position: relative;
 }
-.box5 :global(.line-comment-action) {
+.newLineGutter :global(.line-comment-action) {
   opacity: 0;
 }
-.box5:focus-within :global(.line-comment-action) {
+.newLineGutter:focus-within :global(.line-comment-action) {
   opacity: 1;
 }
 
-.box6 {
+.codeCell {
   min-width: 0;
   position: relative;
 }
 
-.box7 {
+.markerCell {
   align-items: center;
   display: flex;
   justify-content: center;
 }
 
-.stack2 {
+.emptyState {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -113,27 +113,27 @@
   gap: 4px;
 }
 
-.text3 {
+.emptyTitle {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
-  font-size: var(--text-body2-size);
+  line-height: var(--text-lead-line);
+  font-size: var(--text-body-size);
   font-weight: var(--text-bold-weight);
 }
 
-.box8 {
+.fullLine {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr);
   min-height: 25px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
-.box8:hover {
+.fullLine:hover {
   background-color: var(--hover);
 }
-.box8:hover :global(.line-comment-action) {
+.fullLine:hover :global(.line-comment-action) {
   opacity: 1;
 }
 
-.text4 {
+.fullLineNumber {
   margin: 0;
   font-family: var(--font-code);
   line-height: var(--text-code-line);
@@ -145,7 +145,7 @@
   user-select: none;
 }
 
-.text5 {
+.fullCode {
   margin: 0;
   font-family: var(--font-code);
   font-size: var(--text-code-size);
@@ -158,26 +158,26 @@
   white-space: pre;
 }
 
-.box9 {
+.layout {
   display: grid;
   grid-template-columns: 160px minmax(0, 1fr);
   min-height: 0;
   flex: 1;
 }
 @media (max-width: 1100px) {
-  .box9 {
+  .layout {
     grid-template-columns: 1fr;
   }
 }
 
-.box10 {
+.fileTree {
   border-right: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   border-color: var(--border);
   min-height: 0;
   overflow-y: auto;
 }
 @media (max-width: 1100px) {
-  .box10 {
+  .fileTree {
     border-bottom: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
     border-right: 0;
     border-color: var(--border);
@@ -187,7 +187,7 @@
   }
 }
 
-.stack3 {
+.fileTreeHeader {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -198,91 +198,91 @@
   padding-bottom: 8px;
 }
 
-.text6 {
+.fileTreeTitle {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: var(--text-bold-weight);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
-.text7 {
+.caption {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-disabled);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
 }
 
-.divider1 {
+.divider {
   border: 0;
   flex-shrink: 0;
   height: 0;
   margin: 0;
 }
 
-.box11 {
+.fileList {
   list-style: none;
   margin: 0;
   padding: 4.8px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   position: relative;
 }
 
-.icon2 {
+.fileIcon {
   color: var(--ink-muted);
   font-size: 15px;
   margin-right: 5.6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   margin-top: 1.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.box12 {
+.fileText {
   flex: 1 1 auto;
   min-width: 0;
   margin-top: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   margin-bottom: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.text8 {
+.fileName {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   display: block;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.text9 {
+.fileStats {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body2-line);
+  line-height: var(--text-body-line);
   color: var(--ink-muted);
   display: block;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   margin-top: 1.6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.icon3 {
+.fileChevron {
   color: var(--ink-disabled);
   font-size: 15px;
   margin-top: 1.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.box13 {
+.contentPane {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
 
-.stack4 {
+.fileHeader {
   display: flex;
   flex-direction: column;
   border-bottom: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
@@ -295,29 +295,29 @@
   gap: 6px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 @media (min-width: 600px) {
-  .stack4 {
+  .fileHeader {
     flex-direction: row;
     align-items: center;
     flex-wrap: wrap;
   }
 }
 
-.text10 {
+.filePath {
   margin: 0;
   font-family: var(--font-code);
   line-height: var(--text-code-line);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   font-weight: var(--text-bold-weight);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 @media (min-width: 600px) {
-  .text10 {
+  .filePath {
     flex: 1 1 220px;
   }
 }
 
-.stack5 {
+.changeCounts {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -325,16 +325,16 @@
   gap: 4px;
 }
 
-.box14 {
+.headerSpacer {
   flex: 1 1 8px;
   min-width: 8px;
 }
 
-.icon4 {
+.fileCommentIcon {
   font-size: 17px;
 }
 
-.stack6 {
+.fullViewBar {
   display: flex;
   flex-direction: column;
   border-bottom: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
@@ -347,39 +347,39 @@
   gap: 4px;
 }
 @media (min-width: 600px) {
-  .stack6 {
+  .fullViewBar {
     flex-direction: row;
     align-items: center;
   }
 }
 
-.text11 {
+.versionLabel {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   white-space: nowrap;
 }
 
-.text12 {
+.diffNote {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  line-height: var(--text-body1-line);
+  line-height: var(--text-lead-line);
   color: var(--ink-disabled);
   border-bottom: 1px solid; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   border-color: var(--border);
   flex-shrink: 0;
-  font-size: var(--text-caption-size);
+  font-size: var(--text-meta-size);
   padding-left: 12px;
   padding-right: 12px;
   padding-top: 3.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
   padding-bottom: 3.2px; /* grid-exempt: the development-only mock screens keep the spacing they were drawn with */
 }
 
-.box15 {
+.contentScroll {
   flex: 1;
   min-height: 0;
   overflow: auto;

@@ -106,9 +106,9 @@ export function MockReviewPane({
     onSelectFile(nextFiles[0]?.path ?? '')
   }
   return (
-    <section className={styles.box1} aria-label={`MR !${mergeRequest.iid} 詳細`}>
-      <div className={styles.box2}>
-        <div className={styles.stack1}>
+    <section className={styles.pane} aria-label={`MR !${mergeRequest.iid} 詳細`}>
+      <div className={styles.header}>
+        <div className={styles.breadcrumb}>
           <Button aria-label="MR一覧へ戻る" className={styles.narrowOnly} compact icon={<ArrowBackRoundedIcon />} onClick={onBackToList}>
             一覧
           </Button>
@@ -117,25 +117,25 @@ export function MockReviewPane({
               {mergeRequest.projectPath}
             </Button>
           ) : (
-            <p className={styles.text1}>{mergeRequest.projectPath}</p>
+            <p className={styles.metaText}>{mergeRequest.projectPath}</p>
           )}
-          <p className={styles.text2}>·</p>
-          <p className={styles.text1}>!{mergeRequest.iid}</p>
+          <p className={styles.separator}>·</p>
+          <p className={styles.metaText}>!{mergeRequest.iid}</p>
           <Tag label={stateLabel(mergeRequest)} tone={stateTone(mergeRequest)} />
-          <div className={styles.box3} />
-          <p className={styles.text1}>{mergeRequest.updatedAt}</p>
+          <div className={styles.spacer} />
+          <p className={styles.metaText}>{mergeRequest.updatedAt}</p>
         </div>
-        <h1 className={styles.text3}>
+        <h1 className={styles.title}>
           {mergeRequest.title}
         </h1>
-        <div className={styles.stack2}>
-          <div className={styles.avatar1}>{mergeRequest.author.initials}</div>
-          <p className={styles.text4}>{mergeRequest.author.name}</p>
-          <p className={styles.text1}>{mergeRequest.author.handle}</p>
+        <div className={styles.authorRow}>
+          <div className={styles.avatar}>{mergeRequest.author.initials}</div>
+          <p className={styles.authorName}>{mergeRequest.author.name}</p>
+          <p className={styles.metaText}>{mergeRequest.author.handle}</p>
           <Button aria-expanded={showMetadata} aria-label="MRの付帯情報を表示" onClick={() => setShowMetadata((current) => !current)}>
             {showMetadata ? '詳細を隠す' : '詳細'}
           </Button>
-          <div className={styles.box3} />
+          <div className={styles.spacer} />
           {reviewActions ? (
             <MockPendingReview
               onDelete={reviewActions.onDeletePending}
@@ -150,10 +150,10 @@ export function MockReviewPane({
           </Button>
         </div>
         <MockCollapse open={showMetadata}>
-          <div className={styles.stack3}>
-            <p className={styles.text1}>{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</p>
-            <p className={styles.text5}>·</p>
-            <div className={styles.stack4}>
+          <div className={styles.branchRow}>
+            <p className={styles.metaText}>{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</p>
+            <p className={styles.wideSeparator}>·</p>
+            <div className={styles.labels}>
               {mergeRequest.labels.map((label) => <Tag key={label} label={label} />)}
             </div>
           </div>
@@ -163,13 +163,13 @@ export function MockReviewPane({
           onValueChange={(value: ReviewTab) => onSelectTab(value)}
           value={activeTab}
         >
-          <Tab icon={<ForumOutlinedIcon className={styles.icon1} />} label={`議論 ${discussionCount}`} value="discussion" />
-          <Tab icon={<AccountTreeOutlinedIcon className={styles.icon1} />} label={`変更 ${mergeRequest.files.length}`} value="changes" />
-          <Tab icon={<CodeOutlinedIcon className={styles.icon1} />} label="概要" value="overview" />
+          <Tab icon={<ForumOutlinedIcon className={styles.tabIcon} />} label={`議論 ${discussionCount}`} value="discussion" />
+          <Tab icon={<AccountTreeOutlinedIcon className={styles.tabIcon} />} label={`変更 ${mergeRequest.files.length}`} value="changes" />
+          <Tab icon={<CodeOutlinedIcon className={styles.tabIcon} />} label="概要" value="overview" />
         </Tabs>
       </div>
 
-      <div className={styles.box4}>
+      <div className={styles.tabContent}>
         {activeTab === 'overview' ? (
           <OverviewContent
             mergeRequest={mergeRequest}
@@ -178,10 +178,10 @@ export function MockReviewPane({
           />
         ) : null}
         {activeTab === 'changes' ? (
-          <div className={styles.box5}>
-            <div className={styles.stack5}>
+          <div className={styles.changesPane}>
+            <div className={styles.timelineBar}>
               <MockCommitTimeline commits={commits} onChange={handleTimelineChange} value={timelineValue} />
-              <p className={styles.text6}>
+              <p className={styles.scopeNote}>
                 {reviewScope === 'overall'
                   ? 'MR全体 · すべての変更ファイル'
                   : `親コミット → 選択コミット: ${selectedCommit?.parentSHA ?? 'root'} → ${selectedCommit?.sha ?? '—'}`}
@@ -204,12 +204,12 @@ export function MockReviewPane({
           </div>
         ) : null}
         {activeTab === 'discussion' ? (
-          <div className={styles.box6}>
-            <div className={styles.stack6}>
-              <div className={styles.stack7}>
+          <div className={styles.scrollPanel}>
+            <div className={styles.discussionPanel}>
+              <div className={styles.discussionHeader}>
                 <div>
-                  <h2 className={styles.text7}>レビューの議論</h2>
-                  <p className={styles.text8}>解決・返信の状態もこの画面で確認できます。</p>
+                  <h2 className={styles.discussionTitle}>レビューの議論</h2>
+                  <p className={styles.discussionHint}>解決・返信の状態もこの画面で確認できます。</p>
                 </div>
                 <Tag icon={<CheckCircleOutlineOutlinedIcon />} label={`解決済み ${resolvedIds.length}`} />
               </div>
@@ -226,8 +226,8 @@ export function MockReviewPane({
           </div>
         ) : null}
         {activeTab === 'discussion' ? (
-          <div className={styles.box7}>
-            <div className={styles.box8}>
+          <div className={styles.composerArea}>
+            <div className={styles.composerWidth}>
               <MockReviewComposer
                 canResolveReply={Boolean(replyTargetId && mergeRequest.discussions.find((discussion) => discussion.id === replyTargetId && discussion.kind !== 'comment'))}
                 key={composerKey ?? `${mergeRequest.id}:${replyTarget ?? 'new'}`}
@@ -265,33 +265,33 @@ function OverviewContent({
   const openDiscussionCount = mergeRequest.discussions.filter((discussion) => !resolvedIds.includes(discussion.id) && discussion.state !== 'resolved').length
 
   return (
-    <div className={styles.box6}>
-      <div className={styles.stack8}>
-        <section className={`${panelFrame()} ${styles.paper1}`}>
-          <p className={styles.text9}>説明</p>
-          <p className={styles.text10}>{mergeRequest.description}</p>
+    <div className={styles.scrollPanel}>
+      <div className={styles.overview}>
+        <section className={`${panelFrame()} ${styles.descriptionCard}`}>
+          <p className={styles.descriptionLabel}>説明</p>
+          <p className={styles.descriptionBody}>{mergeRequest.description}</p>
         </section>
 
-        <section className={`${panelFrame()} ${styles.paper2}`}>
-          <div className={styles.stack9}>
-            <p className={styles.text1}>{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</p>
-            <p className={styles.text5}>·</p>
-            <div className={styles.stack4}>
+        <section className={`${panelFrame()} ${styles.branchCard}`}>
+          <div className={styles.branchCardRow}>
+            <p className={styles.metaText}>{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</p>
+            <p className={styles.wideSeparator}>·</p>
+            <div className={styles.labels}>
               {mergeRequest.labels.map((label) => <Tag key={label} label={label} />)}
             </div>
           </div>
         </section>
 
-        <div className={styles.stack10}>
+        <div className={styles.statusRow}>
           <p className={`${styles.summary} ${styles.checks}`} data-passed={mergeRequest.checksPassed === mergeRequest.checksTotal ? 'true' : undefined}>
             Checks {mergeRequest.checksPassed}/{mergeRequest.checksTotal}
           </p>
-          <p className={styles.text1}>変更 {mergeRequest.files.length}ファイル</p>
+          <p className={styles.metaText}>変更 {mergeRequest.files.length}ファイル</p>
           <p className={`${styles.summary} ${styles.open}`} data-open={openDiscussionCount > 0 ? 'true' : undefined}>
             未解決 {openDiscussionCount}件
           </p>
-          <p className={styles.text1}>承認 {mergeRequest.approvals}/{mergeRequest.requiredApprovals}</p>
-          <div className={styles.box9} />
+          <p className={styles.metaText}>承認 {mergeRequest.approvals}/{mergeRequest.requiredApprovals}</p>
+          <div className={styles.statusSpacer} />
           <Button onClick={() => onSelectTab('discussion')} compact>議論に戻る</Button>
           <Button onClick={() => onSelectTab('changes')} kind="secondary" compact>変更を見る</Button>
         </div>

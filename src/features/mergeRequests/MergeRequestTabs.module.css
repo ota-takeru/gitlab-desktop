@@ -84,31 +84,9 @@
 
 /* The number of a collapsed tab, in the code font at the size of the small headings. */
 .number {
-  font-family: var(--font-code);
-  font-size: var(--text-overline-size);
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 20px;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-transform: uppercase;
-}
-
-.name {
-  font-family: var(--font-sans);
-  font-size: var(--text-body2-size);
-  font-weight: 500;
-  line-height: var(--text-body2-line);
-}
-
-:where(.name) {
-  margin: 0;
-}
-
-.number.selected,
-.name.selected {
-  font-weight: var(--text-bold-weight);
 }
 
 .noState {

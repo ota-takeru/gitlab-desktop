@@ -9,7 +9,7 @@
 .markdown {
   --md-gap: 12px;
   --md-line: 20px;
-  --md-size: var(--text-body2-size);
+  --md-size: var(--text-body-size);
   --md-heading-top: 16px;
   --md-major-top: 24px;
   --md-major-bottom: 8px;
@@ -17,8 +17,8 @@
   --md-h1-line: 28px;
   --md-h2-size: var(--text-markdown-section-size);
   --md-h2-line: 24px;
-  --md-h3-size: var(--text-subtitle1-size);
-  --md-h4-size: var(--text-body1-size);
+  --md-h3-size: var(--text-item-title-size);
+  --md-h4-size: var(--text-lead-size);
 
   color: var(--ink-body);
   font-size: var(--md-size);
@@ -32,7 +32,7 @@
 .roomy {
   --md-gap: 16px;
   --md-line: 24px;
-  --md-size: var(--text-body1-size);
+  --md-size: var(--text-lead-size);
   --md-heading-top: 24px;
   --md-major-top: 32px;
   --md-major-bottom: 12px;
@@ -41,7 +41,7 @@
   --md-h2-size: var(--text-markdown-heading-size);
   --md-h2-line: 28px;
   --md-h3-size: var(--text-markdown-section-size);
-  --md-h4-size: var(--text-subtitle1-size);
+  --md-h4-size: var(--text-item-title-size);
 }
 
 .markdown > :first-child { margin-top: 0; }

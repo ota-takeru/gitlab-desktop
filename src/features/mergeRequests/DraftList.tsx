@@ -5,6 +5,7 @@ import { Button } from '../../ui/Button'
 import { TextLink } from '../../ui/TextLink'
 import { Checkbox } from '../../ui/Checkbox'
 import { Tag } from '../../ui/Tag'
+import { Body, Code, GroupLabel, Hint, Lead, Meta } from '../../ui/Text'
 import { IconButton } from '../../ui/IconButton'
 import { NavList } from '../../ui/NavList'
 import { Tooltip } from '../../ui/Tooltip'
@@ -21,7 +22,6 @@ import { Row } from '../../components/Row'
 import { withCleanup } from '../../lib/withCleanup'
 import { panelFrame } from '../../ui/lines'
 import styles from './DraftList.module.css'
-import text from './text.module.css'
 
 export function DraftList({ disabled, drafts, draftEditBufferKey, draftEditId, mentionParticipants, nextPage, onDelete, onEdit, onNextPage, onOpenPosition, onPrevPage, onPublish, onPublishAll, onPublishSelected, onSelect, onSetEdit, onUploadAttachment, page, publishingAll, selected, sessionId, statuses }: { disabled: boolean; drafts: Draft[]; draftEditBufferKey: (draft: Draft) => string; draftEditId: string | null; mentionParticipants?: GitLabUser[]; nextPage: number | null; onDelete: (draft: Draft) => Promise<boolean>; onEdit: (draft: Draft, body: string) => Promise<boolean>; onNextPage: () => void; onOpenPosition: (position: Position) => void; onPrevPage: () => void; onPublish: (draft: Draft) => Promise<boolean>; onPublishAll: () => Promise<void>; onPublishSelected: () => Promise<void>; onSelect: (id: string) => void; onSetEdit: (draftId: string | null) => void; onUploadAttachment?: (file: File) => Promise<string | null>; page: number; publishingAll: boolean; selected: string[]; sessionId: string | null; statuses: Record<string, DraftStatus> }) {
   const t = useT()
@@ -43,7 +43,7 @@ export function DraftList({ disabled, drafts, draftEditBufferKey, draftEditId, m
   return (
     <section aria-labelledby="draft-list-title" className={`${panelFrame()} ${styles.panel}`}>
       <div className={styles.body}>
-        <Row gap={8}><PublishRoundedIcon color="primary" fontSize="small" /><h2 className={`${text.overline} ${text.muted}`} id="draft-list-title">{t('review.drafts.title')}</h2><Tag label={paged ? t('review.drafts.countOnPage', { count: drafts.length }) : t('review.drafts.count', { count: drafts.length })} /><Tooltip content={t('review.drafts.publishAllHint')}><span className={styles.publishAll}><Button disabled={disabled || publishingAll} onClick={() => void onPublishAll()} kind="secondary" icon={<PublishRoundedIcon />}>{publishingAll ? t('review.drafts.publishing') : t('review.drafts.publishAll')}</Button></span></Tooltip></Row>
+        <Row gap={8}><PublishRoundedIcon color="primary" fontSize="small" /><GroupLabel as="h2" id="draft-list-title">{t('review.drafts.title')}</GroupLabel><Tag label={paged ? t('review.drafts.countOnPage', { count: drafts.length }) : t('review.drafts.count', { count: drafts.length })} /><Tooltip content={t('review.drafts.publishAllHint')}><span className={styles.publishAll}><Button disabled={disabled || publishingAll} onClick={() => void onPublishAll()} kind="secondary" icon={<PublishRoundedIcon />}>{publishingAll ? t('review.drafts.publishing') : t('review.drafts.publishAll')}</Button></span></Tooltip></Row>
         <NavList>
           {drafts.map((fetched) => {
             const savedEdit = savedEdits[fetched.id]
@@ -55,12 +55,12 @@ export function DraftList({ disabled, drafts, draftEditBufferKey, draftEditId, m
             const place = draft.position ? `${draft.position.newPath}:${draft.position.newLine ?? draft.position.oldLine ?? 'file'}` : null
             const position = draft.position
             const secondary = status === 'unknown' ? t('review.drafts.status.unknown') : status === 'success' ? t('review.drafts.status.success') : status === 'error' ? t('review.drafts.status.error')
-              : position && place ? <div className={styles.place}><Tooltip content={place}><TextLink aria-label={t('review.drafts.goToDiff', { place })} disabled={disabled} onClick={() => onOpenPosition(position)} truncate>{t('review.drafts.lineComment', { place })}</TextLink></Tooltip></div>
+              : position && place ? <Code as="div" className={styles.place} size="md"><Tooltip content={place}><TextLink aria-label={t('review.drafts.goToDiff', { place })} disabled={disabled} onClick={() => onOpenPosition(position)} truncate>{t('review.drafts.lineComment', { place })}</TextLink></Tooltip></Code>
                 : draft.discussionId ? t('review.drafts.reply') : t('review.drafts.newComment')
             return <li className={styles.draft} key={draft.id}>
               <Row className={styles.draftRow}>
                 <Checkbox aria-label={t('review.drafts.select', { name })} checked={selected.includes(draft.id)} disabled={disabled} onCheckedChange={() => onSelect(draft.id)} />
-                <div className={styles.draftText}><span className={`${text.body1} ${styles.excerptLine}`}><Tooltip content={draft.body} describes><p className={`${text.body2} ${text.truncate}`}>{excerpt || t('review.drafts.noBody')}</p></Tooltip></span><div className={`${text.body2} ${text.muted} ${text.truncate}`}>{secondary}</div></div>
+                <div className={styles.draftText}><Lead as="span" className={styles.excerptLine} tone="inherit"><Tooltip content={draft.body} describes><Body truncate>{excerpt || t('review.drafts.noBody')}</Body></Tooltip></Lead><Body as="div" tone="muted" truncate>{secondary}</Body></div>
                 <Row className={styles.actions} gap={2}>
                   <Tooltip content={t('review.drafts.editTooltip')}><span><IconButton label={t('review.drafts.edit', { name })} disabled={disabled || editing || status === 'pending' || status === 'unknown' || status === 'success'} onClick={() => onSetEdit(draft.id)} ref={(element) => { if (element) editButtons.current.set(draft.id, element); else editButtons.current.delete(draft.id) }}><EditOutlinedIcon fontSize="small" /></IconButton></span></Tooltip>
                   <Tooltip content={t('review.drafts.publishTooltip')}><span><IconButton label={t('review.drafts.publish', { name })} disabled={disabled || status === 'pending' || status === 'unknown'} onClick={() => void onPublish(draft)}><PublishRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
@@ -75,8 +75,8 @@ export function DraftList({ disabled, drafts, draftEditBufferKey, draftEditId, m
             </li>
           })}
         </NavList>
-        {selectedDrafts.length > 0 ? <Row gap={8}><span className={`${text.caption} ${text.muted} ${styles.pushRest}`}>{t('review.drafts.selected', { count: selectedDrafts.length })}</span><Button disabled={disabled} onClick={() => void onPublishSelected()} kind="secondary" icon={<PublishRoundedIcon />}>{t('review.drafts.publishSelected')}</Button></Row> : null}
-        {paged ? <Row className={styles.endRow} gap={4}><Button aria-label={t('review.drafts.page.previous')} disabled={page <= 1} onClick={onPrevPage}>{t('review.diff.page.previous')}</Button><span className={`${text.caption} ${text.muted}`}>{t('review.drafts.page.current', { page })}</span><Button aria-label={t('review.drafts.page.next')} disabled={nextPage === null} onClick={onNextPage}>{t('review.diff.page.next')}</Button></Row> : null}
+        {selectedDrafts.length > 0 ? <Row gap={8}><Meta className={styles.pushRest}>{t('review.drafts.selected', { count: selectedDrafts.length })}</Meta><Button disabled={disabled} onClick={() => void onPublishSelected()} kind="secondary" icon={<PublishRoundedIcon />}>{t('review.drafts.publishSelected')}</Button></Row> : null}
+        {paged ? <Row className={styles.endRow} gap={4}><Button aria-label={t('review.drafts.page.previous')} disabled={page <= 1} onClick={onPrevPage}>{t('review.diff.page.previous')}</Button><Meta>{t('review.drafts.page.current', { page })}</Meta><Button aria-label={t('review.drafts.page.next')} disabled={nextPage === null} onClick={onNextPage}>{t('review.diff.page.next')}</Button></Row> : null}
       </div>
     </section>
   )
@@ -140,7 +140,7 @@ function DraftEditor({ bufferKey, disabled, draft, mentionParticipants, onClose,
     {mentionPopup}
     {attachmentStatus}
     <Row className={styles.endRow} gap={8}>
-      <span className={`${text.caption} ${text.muted} ${styles.pushRest}`}>{t('review.editor.hint')}</span>
+      <Hint as="span" className={styles.pushRest}>{t('review.editor.hint')}</Hint>
       <Button disabled={saving} onClick={() => void cancel()}>{t('review.editor.cancel')}</Button>
       <Button disabled={disabled || saving || uploading || !changed || !body.trim()} onClick={() => void save()} kind="primary">{saving ? t('review.editor.saving') : t('review.editor.save')}</Button>
     </Row>

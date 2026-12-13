@@ -17,7 +17,8 @@ import styles from './DiffRows.module.css'
 import { LineThreads, type ThreadView } from './DiffThreads'
 import { foldSummary, foldToggle } from './LineFold'
 import foldStyles from './LineFold.module.css'
-import text from './text.module.css'
+import { StatusText } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 import { NO_FOLDS, type LineFolds } from './lineFolds'
 
 /** Choosing the lines of a comment with the 「+」 buttons, by absolute line index. */
@@ -33,7 +34,7 @@ export type RowSelection = Omit<LineSelection, 'isChosen'>
 
 /** The 「+」 of a commentable line; it also extends a multi-line choice. A plain element, as a page holds many rows. */
 function lineAction(index: number, label: string, selection: RowSelection) {
-  return <button aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" aria-label={label} className="diff-action line-action" data-line-action={index} onClick={(event) => selection.onAction(index, event)} onKeyDown={(event) => selection.onKeyDown(index, event)} onMouseDown={(event) => selection.onDragStart(index, event)} title={translate('review.diff.lineActionTitle')} type="button">+</button>
+  return <button aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" aria-label={label} className={lineActionClass} data-line-action={index} onClick={(event) => selection.onAction(index, event)} onKeyDown={(event) => selection.onKeyDown(index, event)} onMouseDown={(event) => selection.onDragStart(index, event)} title={translate('review.diff.lineActionTitle')} type="button">+</button>
 }
 
 /** Follows a gutter drag over the rows, which carry their line index. */
@@ -68,7 +69,7 @@ export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, ch
   return (
     <>
     <div className={wrap ? unifiedView : unifiedUnwrappedView} ref={scrollRef}>
-      {lines.length === 0 ? <p className={emptyText}>{t('review.diff.empty')}</p> : null}
+      {lines.length === 0 ? <StatusText className={styles.empty}>{t('review.diff.empty')}</StatusText> : null}
       <div className="diff-rows" onMouseOver={allowComments ? dragOver(selection) : undefined} ref={rowsRef} style={wrap ? undefined : { minWidth: `max(100%, calc(${longest}ch + ${(blameEnabled ? 106 : 0) + UNIFIED_GUTTER_WIDTH}px))` }}>
         {pieces.map((piece, pieceIndex) => {
           const end = piece.start + piece.lines.length - 1
@@ -161,11 +162,10 @@ const UNIFIED_GUTTER_WIDTH = 154
  * The classes of a view. With long lines kept on one line, the view scrolls sideways by itself, with
  * `DiffScrollbar` for its bar (`unwrapped` in DiffRows.module.css).
  */
-const viewBase = `${shared.view} ${shared.syntax} ${blameStyles.blame} ${foldStyles.folds}`
+const viewBase = `${textClass('code')} ${shared.view} ${shared.syntax} ${blameStyles.blame} ${foldStyles.folds}`
 const unifiedView = `${viewBase} ${styles.unified}`
 const unifiedUnwrappedView = `${unifiedView} ${styles.unwrapped}`
 const splitView = (blame: boolean, unwrapped: boolean) => [viewBase, styles.split, blame && styles.withBlame, unwrapped && styles.unwrapped].filter(Boolean).join(' ')
-const emptyText = `${text.body2} ${text.muted} ${styles.empty}`
 
 const NO_ROWS: readonly number[] = []
 
@@ -521,7 +521,7 @@ export function SplitDiff({ activeSearchMatch, allowComments, blameEnabled, chos
   return (
     <>
     <div className={splitView(blameEnabled, Boolean(sideWidths))} onMouseOver={allowComments ? dragOver(selection) : undefined} ref={scrollRef} style={sideWidths ? { '--left-width': `${sideWidths.left}ch`, '--right-width': `${sideWidths.right}ch` } as React.CSSProperties : undefined}>
-      {rows.length === 0 ? <p className={emptyText}>{t('review.diff.empty')}</p> : null}
+      {rows.length === 0 ? <StatusText className={styles.empty}>{t('review.diff.empty')}</StatusText> : null}
       <div className="diff-rows" ref={rowsRef}>
       {pieces.map((piece, pieceIndex) => {
         const indices = piece.flatMap((row) => [row.leftIndex, row.rightIndex]).filter((index): index is number => index !== undefined)
@@ -615,3 +615,6 @@ const SplitRows = memo(function SplitRows({ activeSearchMatch, allowComments, bl
     })}
   </div>
 })
+
+/* The global names are styled from the view (diffShared.module.css). */
+const lineActionClass = `diff-action line-action ${textClass('lead', { weight: 'heavy', line: 16 })}`

@@ -34,7 +34,7 @@
   cursor: text;
   display: inline-flex;
   font-family: var(--font-code);
-  font-size: var(--text-body2-size);
+  font-size: var(--text-body-size);
   line-height: 20px;
   padding: 8px;
   position: relative;

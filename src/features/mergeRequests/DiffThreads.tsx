@@ -16,7 +16,8 @@ import { NoteBody, type SuggestionActions } from './SuggestionBlock'
 import { useT } from '../../i18n/useT'
 import { Bar, Row } from '../../components/Row'
 import styles from './DiffThreads.module.css'
-import text from './text.module.css'
+import { ItemTitle, Meta } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
 
 /**
  * What the diff shows under its lines, as on GitLab: line comment threads,
@@ -59,7 +60,7 @@ export function LineThreads({ line, view }: { line?: ParsedLine; view?: ThreadVi
       {drafts.map((draft) => <article aria-label={t('review.thread.draft')} className={styles.draft} key={draft.id}>
         <Row gap={8}>
           <StateIcon icon={<ScheduleSendOutlinedIcon fontSize="inherit" />} label={t('review.thread.draftState')} tone="warning" />
-          {draft.position?.lineRange ? <span className={`${text.caption} ${text.muted}`}>{t('review.thread.lines', { lines: positionLines(draft.position) })}</span> : null}
+          {draft.position?.lineRange ? <Meta>{t('review.thread.lines', { lines: positionLines(draft.position) })}</Meta> : null}
         </Row>
         <NoteBody note={{ body: draft.body }} size="body2" />
       </article>)}
@@ -93,7 +94,7 @@ function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions 
         <div className={avatarClass}><GitLabUserAvatar sessionId={sessionId} user={note.author} /></div>
         <div className={styles.noteBody}>
           <Row className={styles.noteHeading} gap={8}>
-            <p className={styles.author}>{note.author.name}</p>
+            <ItemTitle size="sm" wrap="anywhere">{note.author.name}</ItemTitle>
             <RelativeTime value={note.createdAt} />
           </Row>
           <div className={styles.text}><NoteBody actions={suggestionActions} note={note} size="body1" /></div>
@@ -103,8 +104,8 @@ function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions 
     </div> : null}
     <Bar className={expanded ? barAfterNotesClass : styles.bar} gap={8}>
       {actions && resolvable.length > 0 ? <ResolveToggle dense disabled={actions.disabled} onToggle={(resolve) => { setFolded(resolve); actions.onResolve(discussion, resolve) }} resolved={resolved} /> : null}
-      {!expanded ? <span className={summaryClass} title={notes[0] ? plainExcerpt(notes[0].body, 200) : undefined}>{rangeLabel ? `${rangeLabel} · ` : ''}{notes.length > 1 ? t('review.thread.summaryMore', { author: notes[0]?.author.name ?? '', count: notes.length - 1 }) : t('review.thread.summary', { author: notes[0]?.author.name ?? '' })}</span>
-        : <span className={summaryClass}>{rangeLabel}</span>}
+      {!expanded ? <Meta className={styles.summary} title={notes[0] ? plainExcerpt(notes[0].body, 200) : undefined} truncate>{rangeLabel ? `${rangeLabel} · ` : ''}{notes.length > 1 ? t('review.thread.summaryMore', { author: notes[0]?.author.name ?? '', count: notes.length - 1 }) : t('review.thread.summary', { author: notes[0]?.author.name ?? '' })}</Meta>
+        : <Meta className={styles.summary} truncate>{rangeLabel}</Meta>}
       {resolved && !replying ? <Button onClick={() => setFolded(expanded)} compact>{expanded ? t('review.discussion.collapse') : t('review.thread.show')}</Button> : null}
       {actions && !replying ? <Button disabled={actions.disabled} onClick={() => actions.onReply(discussion)} compact>{t('review.discussion.reply')}</Button> : null}
       {onOpen ? <Button onClick={() => onOpen(discussion.id)} compact>{actions ? t('review.thread.openInDiscussions') : t('review.thread.replyInDiscussions')}</Button> : null}
@@ -113,9 +114,8 @@ function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions 
   </article>
 }
 
-const threadsClass = `diff-threads ${hairline(['top', 'bottom'])} ${styles.threads}`
+const threadsClass = `diff-threads ${textClass('body')} ${hairline(['top', 'bottom'])} ${styles.threads}`
 const noteAfterClass = `${hairline('top')} ${styles.note}`
 const avatarClass = `${firstLine(6)} ${styles.avatar}`
 const barAfterNotesClass = `${hairline('top')} ${styles.bar}`
-const summaryClass = `${text.caption} ${text.muted} ${text.truncate} ${styles.summary}`
 
