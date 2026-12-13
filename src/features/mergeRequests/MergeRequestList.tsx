@@ -48,7 +48,7 @@ import { normalizeGitLabError, openGitLabUrl } from '../../lib/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { preferenceScope, readSavedSearches, type SavedMergeRequestSearch, writeSavedSearches } from '../shared/preferences'
 import { useFocusSearchShortcut } from '../shared/useFocusSearchShortcut'
-import { prefetchGitLabQuery, useGitLabQuery } from '../shared/useGitLabQuery'
+import { prefetchGitLabQuery, useGitLabQueries, useGitLabQuery, type GitLabPageState, type GitLabRead } from '../shared/useGitLabQuery'
 import { useLaterGitLabPages } from '../shared/useLaterGitLabPages'
 import { usePersonalWorkspace, type MrRef } from '../shared/personalWorkspace'
 import { listTitle } from './listTitle'
@@ -579,14 +579,15 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
   // Approvals come in one request per loaded page, as GitLab is asked for at most a page at once.
   // Sorted, so a page whose rows only change order keeps its approvals.
   const pageKeys = pages.map((items) => items.filter((mergeRequest) => mergeRequest.projectPath).map((mergeRequest) => `${mergeRequest.projectPath}!${mergeRequest.iid}`).sort().join(' '))
-  const [approvalPages, setApprovalPages] = useState<Record<string, ApprovalsResult>>({})
-  const reportApprovals = useCallback((itemsKey: string, next: ApprovalsResult | null) => setApprovalPages((current) => withEntry(current, itemsKey, next)), [])
+  const approvalKeys = pageKeys.filter(Boolean)
+  const approvalReads = approvalKeys.map((itemsKey): GitLabRead<MrApprovalsQuery> => ({ query: approvalsQuery(itemsKey) }))
+  const approvalStates = useGitLabQueries(sessionId, approvalReads, keepApprovalStates)
+  const approvalPages = new Map(approvalKeys.map((itemsKey, index) => [itemsKey, approvalStates[index]]))
   const approvedBy = new Map<string, string[] | null>()
   const pendingRows = new Set<string>()
   let approvalsError: GitLabCommandError | null = null
-  for (const itemsKey of pageKeys) {
-    if (!itemsKey) continue
-    const approvals = approvalPages[itemsKey]
+  for (const itemsKey of approvalKeys) {
+    const approvals = approvalPages.get(itemsKey)
     for (const item of approvals?.data ?? []) approvedBy.set(`${item.projectPath}!${item.iid}`, item.approvedBy)
     if (!approvals?.data && (!approvals || approvals.loading)) for (const key of itemsKey.split(' ')) pendingRows.add(key)
     if (!approvals?.data && approvals?.error && !approvalsError) approvalsError = approvals.error
@@ -643,10 +644,9 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
       prefetchSoon(id ? rowsById.get(id) : undefined)
     }
   }
-  const loaders = pageKeys.map((itemsKey) => itemsKey ? <MergeRequestApprovalsLoader itemsKey={itemsKey} key={itemsKey} onChange={reportApprovals} sessionId={sessionId} /> : null)
   // The queues group once the first page's approvals are known; until then, or when they fail, the list stays flat.
   // Both are one list with the section headings among the rows, so rows keep their elements (and focus) when grouping starts or they move.
-  const grouped = Boolean(grouping && approvalPages[pageKeys[0]]?.data)
+  const grouped = Boolean(grouping && approvalPages.get(pageKeys[0])?.data)
   let items: ReactNode[]
   if (!grouped) items = mergeRequests.map(row)
   else {
@@ -665,7 +665,6 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
     ])
   }
   return <>
-    {loaders}
     {approvalsError && !grouped ? <StatusText as="div" className={styles.approvalsError} size="sm">{t('mrList.results.approvalsError', { error: approvalsError.message })}</StatusText> : null}
     <ul aria-label={t('mrList.results.aria')} className={styles.rows} {...listRows} onPointerLeave={() => { hoveredRow.current = undefined; prefetchSoon(undefined) }} onPointerOver={prefetchHovered} role="list">{items}</ul>
   </>
@@ -690,28 +689,13 @@ function rowApproval(byMe: boolean, count: number): RowApproval {
   return approval
 }
 
-/** Records what a loader reports, keeping the same state when nothing changed so its report causes no render. */
-function withEntry<T extends object>(current: Record<string, T>, key: string, next: T | null): Record<string, T> {
-  const shown = current[key]
-  if (!next) {
-    if (!shown) return current
-    const rest = { ...current }
-    delete rest[key]
-    return rest
-  }
-  if (shown && (Object.keys(next) as Array<keyof T>).every((field) => Object.is(shown[field], next[field]))) return current
-  return { ...current, [key]: next }
+/** The approvals of one loaded page, whose `itemsKey` names its MRs as `projectPath!iid`, sorted and joined by spaces. */
+function approvalsQuery(itemsKey: string): MrApprovalsQuery {
+  return { items: itemsKey.split(' ').map((key) => { const at = key.lastIndexOf('!'); return { iid: key.slice(at + 1), projectPath: key.slice(0, at) } }), kind: 'mrApprovals' }
 }
 
-/** Who approved the MRs of one loaded page. */
-interface ApprovalsResult { data: MrApproval[] | null; error: GitLabCommandError | null; loading: boolean }
-
-function MergeRequestApprovalsLoader({ itemsKey, onChange, sessionId }: { itemsKey: string; onChange: (itemsKey: string, result: ApprovalsResult | null) => void; sessionId: string }) {
-  const query = useMemo<MrApprovalsQuery>(() => ({ items: itemsKey.split(' ').map((key) => { const at = key.lastIndexOf('!'); return { iid: key.slice(at + 1), projectPath: key.slice(0, at) } }), kind: 'mrApprovals' }), [itemsKey])
-  const { data, error, loading } = useGitLabQuery<MrApprovalsQuery>(sessionId, query)
-  useEffect(() => onChange(itemsKey, { data, error, loading }), [data, error, itemsKey, loading, onChange])
-  useEffect(() => () => onChange(itemsKey, null), [itemsKey, onChange])
-  return null
+function keepApprovalStates(pages: GitLabPageState<MrApproval[]>[]): GitLabPageState<MrApproval[]>[] {
+  return pages
 }
 
 /** Labels shown on a row before the rest fold into 「+N」. */
