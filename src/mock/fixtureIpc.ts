@@ -3,7 +3,7 @@
  * screens render in a browser with fixed data; nothing is sent to GitLab and
  * the session is labelled as fixture data.
  */
-import { mockIPC } from '@tauri-apps/api/mocks'
+import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 
 import { createFixtureData, fixtureSession, fixtureUser, type FixtureMergeRequest } from './gitlabFixtures'
 import { fixtureBlame, fixtureCommitDiff } from './fileHistory'
@@ -154,6 +154,8 @@ export function installFixtureIpc(state: FixtureState): void {
         throw { code: 'UNSUPPORTED', message: `固定データでは未対応のコマンドです: ${command}` } satisfies GitLabErrorShape
     }
   }, { shouldMockEvents: true })
+  // The one window, so getCurrentWindow() names it, as the close protection's onCloseRequested needs.
+  mockWindows('main')
 
   function query({ mode, query: request }: QueryInput): Promise<GitLabSnapshot | null> | GitLabSnapshot | null {
     if (mode === 'cache') return state === 'stale' ? snapshot(answer(request), 'cache', now - STALE_AGE_MS) : null
