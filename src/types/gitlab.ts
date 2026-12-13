@@ -954,6 +954,10 @@ export type GitLabQueryData<Q extends GitLabQuery> =
                 : Q extends VersionCompareQuery ? Diff[]
                 : QueryData
 
+export function isAccessDenied(error: GitLabCommandError | null | undefined): boolean {
+  return error?.code === 'AUTH_REQUIRED' || error?.code === 'FORBIDDEN' || error?.code === 'NOT_FOUND'
+}
+
 export function isGitLabErrorShape(value: unknown): value is GitLabErrorShape {
   if (!value || typeof value !== 'object') return false
   const candidate = value as Partial<GitLabErrorShape>

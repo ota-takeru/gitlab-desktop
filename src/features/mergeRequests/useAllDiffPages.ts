@@ -1,7 +1,7 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
 
-import type { CommitDiffQuery, Diff, DiffsQuery, GitLabSnapshot, VersionCompareQuery } from '../../types/gitlab'
+import { isAccessDenied, type CommitDiffQuery, type Diff, type DiffsQuery, type GitLabSnapshot } from '../../types/gitlab'
 import { gitLabQueryKey, useGitLabQueries, type GitLabPageState, type GitLabRead, type GitLabQueryState } from '../shared/useGitLabQuery'
 
 /** Pages read for one diff (30 files each); GitLab stops listing an MR's files well before this. */
@@ -9,7 +9,7 @@ const MAX_DIFF_PAGES = 100
 /** Pages read at the same time: the one being read and those after it read ahead. */
 const PAGES_AT_ONCE = 3
 
-type DiffPageQuery = DiffsQuery | CommitDiffQuery | VersionCompareQuery
+type DiffPageQuery = DiffsQuery | CommitDiffQuery
 
 /**
  * The pages to read: those already read in turn, then the first one not read yet and, once GitLab
@@ -54,19 +54,21 @@ function combineDiffPages(pages: GitLabPageState<Diff[]>[]): CombinedDiffPages {
   const last = read.at(-1)?.snapshot
   const done = Boolean(last && (last.nextPage === null || read.length >= MAX_DIFF_PAGES))
   const reading = pages[read.length]
-  const failed = Boolean(reading?.error)
-  const all = read.length ? read.flatMap((page) => page.snapshot.data) : null
+  // One denied page invalidates the entire list, even when other pages still have saved data.
+  const denied = pages.find((page) => isAccessDenied(page.error))?.error
+  const failed = Boolean(denied || reading?.error)
+  const all = !denied && read.length ? read.flatMap((page) => page.snapshot.data) : null
   const truncated = read.some((page) => page.snapshot.completeness === 'truncated') || Boolean(last && last.nextPage !== null && read.length >= MAX_DIFF_PAGES)
   return {
     checkingSavedData: pages.some((page) => page.checkingSavedData),
     data: all,
-    error: pages.find((page) => page.error)?.error ?? null,
+    error: denied ?? pages.find((page) => page.error)?.error ?? null,
     loading: !done && !failed,
     previous: false,
     refreshes: pages.map((page) => page.refresh),
     refreshing: done && pages.some((page) => page.refreshing),
     snapshot: last && all ? { ...last, completeness: truncated ? 'truncated' : 'complete', data: all, nextPage: null } : null,
-    stale: pages.some((page) => page.stale),
+    stale: !denied && pages.some((page) => page.stale),
   }
 }
 

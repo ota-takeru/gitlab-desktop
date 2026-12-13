@@ -1,4 +1,3 @@
-import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, type ReactNode } from 'react'
 
 import type { Diff, DiffsQuery, Discussion, GitLabSnapshot, Position } from '../../types/gitlab'
@@ -64,21 +63,14 @@ type LoadedDiffPages = Record<number, { data: Diff[]; nextPage: number | null }>
 
 /** Diff pages of this MR head already in the query cache, by page number. */
 function useLoadedDiffPages(sessionId: string | null, projectId: string, iid: string, headSha: string | undefined): LoadedDiffPages {
-  const client = useQueryClient()
-  const getVersion = useCallback(() => client.getQueryCache().findAll({ queryKey: diffPagesKey(sessionId, projectId, iid, headSha) }).map((query) => `${query.queryHash}:${query.state.dataUpdateCount}`).join('|'), [client, headSha, iid, projectId, sessionId])
-  return useStoreValue(useQueryCacheSubscription(), getVersion, () => readLoadedDiffPages(client, sessionId, projectId, iid, headSha))
-}
-
-/** The same pages read once, without following later changes. */
-function readLoadedDiffPages(client: QueryClient, sessionId: string | null, projectId: string, iid: string, headSha: string | undefined): LoadedDiffPages {
-  const pages: LoadedDiffPages = {}
-  for (const [queryKey, result] of client.getQueriesData<{ snapshot: GitLabSnapshot<Diff[]> | null }>({ queryKey: diffPagesKey(sessionId, projectId, iid, headSha) })) {
-    if (result?.snapshot) pages[(queryKey[2] as DiffsQuery).page] = { data: result.snapshot.data, nextPage: result.snapshot.nextPage }
-  }
-  return pages
-}
-
-/** Finds every diff page read of the MR head (a key without a head finds none). */
-function diffPagesKey(sessionId: string | null, projectId: string, iid: string, headSha: string | undefined) {
-  return ['gitlab', sessionId, { headSha: headSha ?? null, iid, kind: 'diffs', projectId }]
+  const key = useMemo(() => ['gitlab', sessionId, { headSha: headSha ?? null, iid, kind: 'diffs', projectId }], [headSha, iid, projectId, sessionId])
+  const { subscribe, getQueries, getVersion } = useQueryCacheSubscription(key)
+  return useStoreValue(subscribe, getVersion, () => {
+    const pages: LoadedDiffPages = {}
+    for (const query of getQueries()) {
+      const snapshot = (query.state.data as { snapshot: GitLabSnapshot<Diff[]> | null } | undefined)?.snapshot
+      if (snapshot) pages[(query.queryKey[2] as DiffsQuery).page] = { data: snapshot.data, nextPage: snapshot.nextPage }
+    }
+    return pages
+  })
 }

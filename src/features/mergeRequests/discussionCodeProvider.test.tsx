@@ -171,3 +171,21 @@ it('shows a diff page that arrives in the excerpts without rendering the threads
   expect(screen.getByRole('group', { name: 'コメント対象の差分' })).toHaveTextContent('inserted')
   expect(threadRendered).toHaveBeenCalledTimes(rendersBefore)
 })
+
+it('ignores unrelated cache traffic and tracks diff pages added and removed without scanning the cache', async () => {
+  const client = new QueryClient()
+  const page: DiffsQuery = { headSha: head, iid: '3', kind: 'diffs', page: 1, projectId: '7' }
+  const snapshot: GitLabSnapshot<Diff[]> = { completeness: 'complete', data: [diff], fetchedAt: 1, nextPage: null, source: 'network' }
+  renderWith(client, [discussionAt(position({ newLine: 4 }))])
+  const findAll = vi.spyOn(client.getQueryCache(), 'findAll')
+  const before = queryMock.mock.calls.length
+  await act(async () => { client.setQueryData(['gitlab', 's1', { ...page, iid: '4' }], { error: null, snapshot }) })
+  expect(queryMock).toHaveBeenCalledTimes(before)
+
+  const queryKey = ['gitlab', 's1', page]
+  await act(async () => { client.setQueryData(queryKey, { error: null, snapshot }) })
+  expect(screen.getByRole('group', { name: 'コメント対象の差分' })).toHaveTextContent('inserted')
+  expect(findAll).not.toHaveBeenCalled()
+  await act(async () => { client.removeQueries({ queryKey, exact: true }) })
+  expect(screen.getByRole('status')).toHaveTextContent('コードを読み込み中…')
+})

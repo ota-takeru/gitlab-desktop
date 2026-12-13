@@ -1,4 +1,4 @@
-import { useQueryClient, type QueryClient } from '@tanstack/react-query'
+import type { Query } from '@tanstack/react-query'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useScreenReadiness } from '../../components/screenReadinessContext'
@@ -84,14 +84,15 @@ function searchLastPage(held: HeldPages, firstViewFixed: boolean): { last: numbe
  * older pages on request.
  */
 export function useDiscussionWindow(sessionId: string | null, projectId: string, iid: string, active: boolean): DiscussionWindow {
-  const queryClient = useQueryClient()
+  const key = useMemo(() => ['gitlab', sessionId ?? '', { iid, kind: 'discussions', projectId }], [iid, projectId, sessionId])
+  const { subscribe, getQueries, getVersion } = useQueryCacheSubscription(key)
   const [fixedLow, setFixedLow] = useState<number | null>(null)
   // The window is worked out from the MR's discussions pages held in the cache, those no longer
   // read included (the pages tried while searching for the last one); it changes as they do.
   const state = useStoreValue(
-    useQueryCacheSubscription(),
-    () => heldPagesVersion(queryClient, sessionId, projectId, iid),
-    () => discussionWindowOf(heldDiscussionPages(queryClient, sessionId, projectId, iid), fixedLow),
+    subscribe,
+    getVersion,
+    () => discussionWindowOf(heldDiscussionPages(getQueries()), fixedLow),
   )
 
   // Older pages refresh less often than the newest one, and at once after a write that touches them.
@@ -217,22 +218,12 @@ function discussionWindowOf(held: HeldPages, fixedLow: number | null) {
 }
 
 /** The MR's discussions pages held in the cache, by page. */
-function heldDiscussionPages(queryClient: QueryClient, sessionId: string | null, projectId: string, iid: string): HeldPages {
+function heldDiscussionPages(queries: Query[]): HeldPages {
   const held: HeldPages = new Map()
-  for (const query of queryClient.getQueryCache().findAll({ queryKey: discussionPagesKey(sessionId, projectId, iid) })) {
+  for (const query of queries) {
     held.set((query.queryKey[2] as DiscussionsQuery).page, heldGitLabRead<Discussion[]>(query))
   }
   return held
-}
-
-/** Changes whenever what heldDiscussionPages returns may change. */
-function heldPagesVersion(queryClient: QueryClient, sessionId: string | null, projectId: string, iid: string): string {
-  return queryClient.getQueryCache().findAll({ queryKey: discussionPagesKey(sessionId, projectId, iid) })
-    .map((query) => `${query.queryHash}:${query.state.status}:${query.state.dataUpdateCount}:${query.state.errorUpdateCount}`).join('|')
-}
-
-function discussionPagesKey(sessionId: string | null, projectId: string, iid: string) {
-  return ['gitlab', sessionId ?? '', { iid, kind: 'discussions', projectId }]
 }
 
 /** The pages read, as they are: the combined result stays the same until one of them changes. */

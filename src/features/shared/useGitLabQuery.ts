@@ -8,6 +8,7 @@ import { translate } from '../../i18n/i18n'
 import { cancelGitLabRequest, createRequestId, normalizeGitLabError, queryGitLab } from '../../lib/gitlab'
 import {
   GitLabCommandError,
+  isAccessDenied,
   type GitLabQuery,
   type GitLabQueryData,
   type GitLabSnapshot,
@@ -422,10 +423,6 @@ function throwIfAborted(signal: AbortSignal): void {
   if (signal.aborted) {
     throw new GitLabCommandError({ code: 'CANCELLED', message: translate('common.gitlab.requestCancelled') })
   }
-}
-
-function isAccessDenied(error: GitLabCommandError | null | undefined): boolean {
-  return error?.code === 'AUTH_REQUIRED' || error?.code === 'FORBIDDEN' || error?.code === 'NOT_FOUND'
 }
 
 /** Placeholder data that keeps the previous rows only when they belong to the same session. */

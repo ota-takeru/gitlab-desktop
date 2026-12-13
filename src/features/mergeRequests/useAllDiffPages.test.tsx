@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -27,7 +27,7 @@ function page(number: number, totalPages: number | null, last = totalPages ?? 0)
 
 /** GitLab's answers, one per page, given when the test says so; nothing is saved on disk. */
 function answerPages() {
-  const waiting = new Map<number, (snapshot: GitLabSnapshot<Diff[]>) => void>()
+  const waiting = new Map<number, (snapshot: GitLabSnapshot<Diff[]> | Promise<never>) => void>()
   const asked: Array<{ background: boolean; page: number }> = []
   queryGitLab.mockImplementation(({ background, mode, query: read }: { background?: boolean; mode: string; query: DiffsQuery }) => {
     if (mode === 'cache') return Promise.resolve(null)
@@ -36,12 +36,13 @@ function answerPages() {
   })
   return {
     answer: (snapshot: GitLabSnapshot<Diff[]>, number: number) => waiting.get(number)!(snapshot),
+    fail: (code: string, number: number) => waiting.get(number)!(Promise.reject({ code, message: 'failed' })),
     asked,
   }
 }
 
-function setup() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+function setup(staleTime = 0) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime } } })
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
   return { client, ...renderHook(() => useAllDiffPages('s', query), { wrapper }) }
 }
@@ -87,6 +88,54 @@ describe('useAllDiffPages', () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(asked.map((read) => read.page)).toEqual([1, 2, 3])
     expect(result.current.data).toHaveLength(3)
+  })
+
+  it('stops refreshing after a network error, keeps the old snapshot and can retry', async () => {
+    const { answer, asked, fail } = answerPages()
+    const { result } = setup(30_000)
+    await waitFor(() => expect(asked).toHaveLength(1))
+    answer(page(1, 1), 1)
+    await waitFor(() => expect(result.current.data).toHaveLength(1))
+
+    act(() => result.current.refresh())
+    await waitFor(() => expect(asked).toHaveLength(2))
+    fail('NETWORK', 1)
+    await waitFor(() => expect(result.current.error?.code).toBe('NETWORK'))
+    expect(result.current.data).toHaveLength(1)
+    expect(result.current.stale).toBe(true)
+    expect(result.current.refreshing).toBe(false)
+
+    act(() => result.current.refresh())
+    await waitFor(() => expect(asked).toHaveLength(3))
+    answer(page(1, 1), 1)
+    await waitFor(() => expect(result.current.error).toBeNull())
+    expect(result.current.refreshing).toBe(false)
+  })
+
+  it.each(['FORBIDDEN', 'NOT_FOUND', 'AUTH_REQUIRED'])('refreshes both fresh pages, discards the list on %s and recovers on retry', async (code) => {
+    const { answer, asked, fail } = answerPages()
+    const { result } = setup(30_000)
+    for (const number of [1, 2]) {
+      await waitFor(() => expect(asked).toHaveLength(number))
+      answer(page(number, 2), number)
+    }
+    await waitFor(() => expect(result.current.data).toHaveLength(2))
+
+    act(() => result.current.refresh())
+    await waitFor(() => expect(asked.map((read) => read.page)).toEqual([1, 2, 1, 2]))
+    answer(page(1, 2), 1)
+    fail(code, 2)
+    await waitFor(() => expect(result.current.error?.code).toBe(code))
+    expect(result.current.data).toBeNull()
+    expect(result.current.snapshot).toBeNull()
+    expect(result.current.refreshing).toBe(false)
+
+    act(() => result.current.refresh())
+    await waitFor(() => expect(asked).toHaveLength(6))
+    answer(page(1, 2), 1)
+    answer(page(2, 2), 2)
+    await waitFor(() => expect(result.current.data).toHaveLength(2))
+    expect(result.current.error).toBeNull()
   })
 
   it('shows the pages held at once when the diff is shown again, reading only the first one again', async () => {
