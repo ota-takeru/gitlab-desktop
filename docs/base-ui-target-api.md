@@ -17,7 +17,7 @@ Base UI's portals need `isolation: isolate` on the root element. `s1-global-css`
 
 ## Components
 
-A set of parts that work together, such as the Dialog parts, counts as one component. Of the 32 components, 21 wrap Base UI and 11 are the app's own.
+A set of parts that work together, such as the Dialog parts, counts as one component. Of the 33 components, 22 wrap Base UI and 11 are the app's own.
 
 | # | `src/ui` component | Replaces | Built on | Props |
 |---|---|---|---|---|
@@ -53,6 +53,7 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | 30 | `VisuallyHidden` | Hidden labels written with `sx` | Own | `children` |
 | 31 | `Toggle` | ToggleButton on its own | Base UI `Toggle` | `pressed`, `onPressedChange`, `label?` (becomes `aria-label`), `disabled?`, `children` |
 | 32 | `NoStyleElements` | Nothing (new) | Base UI `CSPProvider` | `children` |
+| 33 | `Toolbar`, `ToolbarItem` | A row with its own arrow-key movement (the commit row of the changes tab) | Base UI `Toolbar` | Toolbar: `label` (becomes `aria-label`); ← and → move the focus, which stops at the ends, and the row has one tab stop. ToolbarItem: its child, a button, becomes an item; a `Tooltip` or `MenuTrigger` goes around the ToolbarItem |
 
 Notes on the components:
 - `IconButton`: `tooltip={true}` shows the label as the tooltip. The prop replaces the 35 Tooltips that wrap an IconButton.

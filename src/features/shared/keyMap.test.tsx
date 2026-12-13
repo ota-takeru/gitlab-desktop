@@ -1,0 +1,94 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useRef, useState, type ReactNode } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { Dialog, DialogBody, DialogTitle } from '../../ui/Dialog'
+import { useKeyLayer, type KeyHandler } from './keyLayers'
+import { KeyLayer, KeyMap } from './keyMap'
+
+function Workspace({ children, onKey }: { children: ReactNode; onKey: KeyHandler }) {
+  const scope = useRef<HTMLDivElement>(null)
+  return <KeyMap onKey={onKey} scope={scope}><div ref={scope}>{children}</div></KeyMap>
+}
+
+function Leaf({ onKey }: { onKey: KeyHandler }) {
+  useKeyLayer(onKey)
+  return null
+}
+
+const escape = (calls: string[], name: string, uses = true): KeyHandler => (event) => {
+  if (event.key !== 'Escape') return false
+  calls.push(name)
+  return uses
+}
+
+describe('KeyMap', () => {
+  it('gives a key to the top layer first and down only while no layer used it', () => {
+    const calls: string[] = []
+    const { rerender } = render(<Workspace onKey={escape(calls, 'app')}>
+      <KeyLayer onKey={escape(calls, 'tab', false)}><Leaf onKey={escape(calls, 'diff')} /></KeyLayer>
+    </Workspace>)
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(calls).toEqual(['diff'])
+
+    calls.length = 0
+    rerender(<Workspace onKey={escape(calls, 'app')}><KeyLayer onKey={escape(calls, 'tab', false)}><Leaf onKey={escape(calls, 'diff', false)} /></KeyLayer></Workspace>)
+    const event = fireEvent.keyDown(window, { key: 'Escape' })
+    expect(calls).toEqual(['diff', 'tab', 'app'])
+    // The layer that used the key prevents its default.
+    expect(event).toBe(false)
+  })
+
+  it('leaves a key that the focused element used to it', () => {
+    const app = vi.fn(() => true)
+    render(<Workspace onKey={app}><button onKeyDown={(event) => { if (event.key === 'Escape') event.preventDefault() }} type="button">choice</button></Workspace>)
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'choice' }), { key: 'Escape' })
+    expect(app).not.toHaveBeenCalled()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'choice' }), { key: 'j' })
+    expect(app).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves text input its letters but still offers it Esc', () => {
+    const keys: string[] = []
+    render(<Workspace onKey={(event) => { keys.push(event.key); return true }}><textarea aria-label="comment" /></Workspace>)
+
+    const comment = screen.getByRole('textbox', { name: 'comment' })
+    fireEvent.keyDown(comment, { key: 'j' })
+    fireEvent.keyDown(comment, { ctrlKey: true, key: 'k' })
+    fireEvent.keyDown(comment, { isComposing: true, key: 'Escape' })
+    fireEvent.keyDown(comment, { key: 'Escape' })
+    expect(keys).toEqual(['Escape'])
+  })
+
+  it('closes an open dialog with Esc, once, and moves nothing under it', async () => {
+    const app = vi.fn(() => true)
+    function Screen() {
+      const [open, setOpen] = useState(true)
+      return <Workspace onKey={app}>
+        <Dialog onOpenChange={setOpen} open={open}><DialogTitle>Shortcuts</DialogTitle><DialogBody><button type="button">inside</button></DialogBody></Dialog>
+      </Workspace>
+    }
+    render(<Screen />)
+    const dialog = await screen.findByRole('dialog', { name: 'Shortcuts' })
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement))
+
+    // Keys typed in the dialog belong to it: it is drawn outside the workspace.
+    fireEvent.keyDown(document.activeElement!, { key: 'j' })
+    fireEvent.keyDown(document.activeElement!, { ctrlKey: true, key: 'k' })
+    expect(app).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Shortcuts' })).not.toBeInTheDocument())
+    expect(app).not.toHaveBeenCalled()
+  })
+
+  it('drops the keys of a layer that is gone', () => {
+    const calls: string[] = []
+    const { rerender } = render(<Workspace onKey={escape(calls, 'app')}><Leaf onKey={escape(calls, 'panel')} /></Workspace>)
+    rerender(<Workspace onKey={escape(calls, 'app')}>{null}</Workspace>)
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(calls).toEqual(['app'])
+  })
+})

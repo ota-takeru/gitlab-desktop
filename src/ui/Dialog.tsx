@@ -24,7 +24,6 @@ export interface DialogProps {
 
 // Base UI's Dialog names the dialog by its DialogTitle; aria-labelledby, when given, takes its place. A prop given
 // as undefined would still replace Base UI's own, so it is left out instead.
-// data-modal-overlay tells the app's own Escape handlers that a modal popup is open and closes first.
 export function Dialog({ open, onOpenChange, size = 'sm', dismissible = true, 'aria-labelledby': labelledBy, children }: DialogProps) {
   const popupRef = useRef<HTMLDivElement>(null)
   const canDismiss = onOpenChange !== undefined && dismissible
@@ -34,7 +33,7 @@ export function Dialog({ open, onOpenChange, size = 'sm', dismissible = true, 'a
       <BaseDialog.Portal>
         <BaseDialog.Backdrop className={styles.backdrop} />
         <BaseDialog.Viewport className={styles.viewport}>
-          <BaseDialog.Popup className={`${styles.popup} ${styles[size]} ${frame()}`} data-modal-overlay="" finalFocus={opener} initialFocus={() => popupFocus(popupRef.current)} ref={popupRef} {...(labelledBy ? { 'aria-labelledby': labelledBy } : null)}>
+          <BaseDialog.Popup className={`${styles.popup} ${styles[size]} ${frame()}`} finalFocus={opener} initialFocus={() => popupFocus(popupRef.current)} ref={popupRef} {...(labelledBy ? { 'aria-labelledby': labelledBy } : null)}>
             {children}
           </BaseDialog.Popup>
         </BaseDialog.Viewport>

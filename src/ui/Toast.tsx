@@ -1,5 +1,5 @@
 import { Toast, type ToastObject } from '@base-ui/react/toast'
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import alert from './Alert.module.css'
 import { AlertParts, type AlertTone } from './Alert'
 import { Button } from './Button'
@@ -24,14 +24,6 @@ export interface ToastViewportProps {
 export function ToastViewport({ label }: ToastViewportProps) {
   const { toasts } = Toast.useToastManager<ToastData>()
   const { close } = useToastManager()
-  const shown = toasts.some((toast) => toast.transitionStatus !== 'ending')
-  // Escape closes the toast wherever the focus is, as MUI's Snackbar did, unless something else took the key.
-  useEffect(() => {
-    if (!shown) return undefined
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented) close() }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [close, shown])
   return (
     <Toast.Portal>
       <Toast.Viewport aria-label={label} className={styles.viewport}>

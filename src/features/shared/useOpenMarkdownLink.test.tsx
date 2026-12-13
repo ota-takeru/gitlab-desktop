@@ -264,7 +264,7 @@ describe('useOpenMarkdownLink', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'open' }))
     await waitFor(() => expect(mocks.queryGitLab).toHaveBeenCalledTimes(1))
-    act(() => globalThis.dispatchEvent(new Event('gitlab-client-location-change')))
+    act(() => window.history.pushState(null, '', '#client/projects'))
     await act(async () => lookup.resolve({ data: alice }))
 
     expect(onOpenUser).not.toHaveBeenCalled()

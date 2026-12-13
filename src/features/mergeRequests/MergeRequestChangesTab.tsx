@@ -9,6 +9,7 @@ import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { Pressable } from '../../ui/Pressable'
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
+import { Toolbar, ToolbarItem } from '../../ui/Toolbar'
 import { Tooltip } from '../../ui/Tooltip'
 import { type CSSProperties, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { frame, hairline } from '../../ui/lines'
@@ -28,6 +29,7 @@ import { LoadingSkeleton } from './LoadingPanel'
 import { useFadeAfterLoading } from './useFadeAfterLoading'
 import { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
+import { KeyLayer } from '../shared/keyMap'
 import { useStableCallback } from '../shared/useStableCallback'
 import { Row } from '../../components/Row'
 import styles from './MergeRequestChangesTab.module.css'
@@ -77,22 +79,17 @@ export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, p
   const [shownPlaces] = useState(() => new Map<string, ShownPlace>())
   const timelineShown = showTimeline && (!maximized || commitsOpen)
   const commitRow = showTimeline || maximized
-  const rootRef = useRef<HTMLDivElement>(null)
-  // A shown diff has its own Esc, which comes first; while none is drawn (loading, failed, no local clone), Esc still restores.
-  useEffect(() => {
-    if (!maximized) return
-    const close = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || rootRef.current?.querySelector('[data-diff-viewer]') || isInsideControlGroup(event.target) || document.querySelector('[data-modal-overlay]')) return
-      event.preventDefault()
-      event.stopPropagation()
-      setMaximized(false)
-    }
-    window.addEventListener('keydown', close, true)
-    return () => window.removeEventListener('keydown', close, true)
-  }, [maximized])
+  // A shown diff's layer, inside this one, has its own Esc, which comes first; while none is drawn (loading, failed,
+  // no local clone), Esc still restores.
+  const restoreOnEscape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || !maximized || isInsideControlGroup(event.target)) return false
+    setMaximized(false)
+    return true
+  }
   return (
+    <KeyLayer onKey={restoreOnEscape}>
     <DiffMaximizeContext.Provider value={maximize}><DiffViewPrefsContext.Provider value={viewPrefs}><DiffShownPlacesContext.Provider value={shownPlaces}>
-    <div className={maximized ? `${styles.tab} ${maximizedView}` : styles.tab} data-diff-maximized={maximized ? 'true' : undefined} ref={rootRef}>
+    <div className={maximized ? `${styles.tab} ${maximizedView}` : styles.tab} data-diff-maximized={maximized ? 'true' : undefined}>
       {commitsError && !commits.length ? <Alert tone="error">{t('review.changes.commitsError', { message: commitsError.message })}</Alert> : null}
       {commitsError && commits.length ? <Alert tone="warning">{t('review.changes.commitsStale', { message: commitsError.message })}</Alert> : null}
       {/* The tab takes the screen's height, so the commit row stays above the diff, whose code scrolls by itself. */}
@@ -114,6 +111,7 @@ export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, p
       </div>
     </div>
     </DiffShownPlacesContext.Provider></DiffViewPrefsContext.Provider></DiffMaximizeContext.Provider>
+    </KeyLayer>
   )
 }
 
@@ -419,18 +417,6 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
     return () => observer.disconnect()
   }, [ordered, cells.length])
 
-  // One tab stop for the row (the last box of the range); ←/→ Home/End move between boxes.
-  const tabStop = end >= 0 ? end : firstCommit
-  const moveFocus = (event: React.KeyboardEvent<HTMLElement>) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-    const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[data-commit-item]'))
-    const current = items.indexOf(document.activeElement as HTMLElement)
-    if (current < 0) return
-    event.preventDefault()
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : Math.min(items.length - 1, Math.max(0, current + (event.key === 'ArrowRight' ? 1 : -1)))
-    items[next].focus()
-    items[next].scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
-  }
   // The row opens at its right end, the latest; older commits added at the left keep the view where it was.
   const fromRight = useRef(0)
   const [overflow, setOverflow] = useState({ left: false, right: false })
@@ -510,11 +496,10 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
       choose(side === 'start' ? baseCell : hovered, side === 'end' ? headCell : hovered)
     }
     // Its place is given through CSS variables on an element around it, which has no box of its own.
-    return <span className={styles.place} key={`grow-${target}-${side}`} style={{ '--grow-height': `${edges.height}px`, '--grow-left': `${x - 10}px`, '--grow-top': `${edges.top}px` } as CSSProperties}><Tooltip side="top" sideOffset={-10} content={label}>
-      <Pressable
+    // The range's own arrows are items of the row; those that follow the pointer are reached by the pointer only.
+    const button = <Pressable
         aria-label={label}
         className={styles.grow}
-        data-commit-item
         data-on={on || undefined}
         data-pressed={(on && activeAim?.pressed) || undefined}
         data-range-grow={side}
@@ -525,8 +510,10 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
         onMouseLeave={() => setAim(null)}
         onPointerDown={() => setAim({ pressed: true, side, target })}
         onPointerUp={() => setAim((current) => current && { ...current, pressed: false })}
-        tabIndex={-1}
+        {...(target === 'hover' ? { tabIndex: -1 } : null)}
       ><Icon /></Pressable>
+    return <span className={styles.place} key={`grow-${target}-${side}`} style={{ '--grow-height': `${edges.height}px`, '--grow-left': `${x - 10}px`, '--grow-top': `${edges.top}px` } as CSSProperties}><Tooltip side="top" sideOffset={-10} content={label}>
+      {target === 'range' ? <ToolbarItem>{button}</ToolbarItem> : button}
     </Tooltip></span>
   }
   // Stable, so a commit's cell renders again only when what it shows changes, not on every hover or page read.
@@ -544,7 +531,7 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
       <div aria-orientation="vertical" className={`${hairline('left')} ${styles.localDivider}`} key="local-divider" role="separator" />,
       range && index === range[0] && growStart ? growButton('start') : null,
       index === hovered && hoverStart ? growButton('start', 'hover') : null,
-      <Tooltip describes key="local" content={t('review.changes.localHint')}><Pressable aria-pressed={showingLocal} className={`${styles.box} ${styles.local}`} data-cell-index={index} data-commit-item data-hovered={index === hovered || undefined} onMouseEnter={() => setHoverCell(index)} onClick={(event) => { if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} {...box(inBand, inBand ? (end > start ? 'outline' : 'none') : 'tint')} tabIndex={index === tabStop ? 0 : -1}><span className={styles.startIcon}><LaptopRoundedIcon fontSize="small" /></span>{t('review.changes.local')}{local.badge}</Pressable></Tooltip>,
+      <Tooltip describes key="local" content={t('review.changes.localHint')}><ToolbarItem><Pressable aria-pressed={showingLocal} className={`${styles.box} ${styles.local}`} data-cell-index={index} data-hovered={index === hovered || undefined} onMouseEnter={() => setHoverCell(index)} onClick={(event) => { if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} {...box(inBand, inBand ? (end > start ? 'outline' : 'none') : 'tint')}><span className={styles.startIcon}><LaptopRoundedIcon fontSize="small" /></span>{t('review.changes.local')}{local.badge}</Pressable></ToolbarItem></Tooltip>,
     ] : null
     const { commit } = at
     const latest = commit.id === head
@@ -552,7 +539,7 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
     return [
       range && index === range[0] && growStart ? growButton('start') : null,
       index === hovered && hoverStart ? growButton('start', 'hover') : null,
-      <CommitCell commit={commit} delay={delay} hover={inBand ? (end > start ? 'outline' : 'none') : 'tint'} hovered={index === hovered} inBand={inBand} index={index} key={commit.id} marked={inBand || wanted} onHover={setHoverCell} onPick={pickCommit} onRegister={registerCell} onTag={pickVersion} tabbable={index === tabStop} tag={tag} />,
+      <CommitCell commit={commit} delay={delay} hover={inBand ? (end > start ? 'outline' : 'none') : 'tint'} hovered={index === hovered} inBand={inBand} index={index} key={commit.id} marked={inBand || wanted} onHover={setHoverCell} onPick={pickCommit} onRegister={registerCell} onTag={pickVersion} tag={tag} />,
       range && index === range[1] && growEnd ? growButton('end') : null,
       index === hovered && hoverEnd ? growButton('end', 'hover') : null,
     ]
@@ -581,14 +568,15 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
   const hasTags = ordered.some((commit) => commit.id !== head && versionLabel(commit.id))
   return <div className={styles.timeline}>
     <Row className={styles.scrollLine} gap={4}>
-      <div aria-label={t('review.changes.compareTarget')} className={styles.scroller} onKeyDown={moveFocus} ref={scrollerRef} role="toolbar">
+      {/* One tab stop for the row; ← and → move between its boxes. */}
+      <Toolbar className={styles.scroller} label={t('review.changes.compareTarget')} ref={scrollerRef}>
         <Row onLostPointerCapture={() => endGesture(true)} onMouseLeave={() => setHoverCell(-1)} onPointerCancel={() => endGesture(false)} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => endGesture(true)} className={hasTags ? `${styles.row} ${styles.withTags}` : styles.row} ref={rowRef} gap={ROW_GAP}>
           {/* One tinted piece per commit, 2px apart, each with the same corners, so even the whole MR reads as separate commits. */}
           {shownBand && range ? pieces(shownBand).map((piece) => <div aria-hidden className={preview ? `${styles.piece} ${styles.still}` : styles.piece} key={piece.key} style={{ height: shownBand.height, left: piece.left, top: shownBand.top, width: piece.width }} />) : null}
           {aimedBand ? <div aria-hidden className={`${styles.aimed} ${activeAim?.side === 'start' ? styles.growLeft : styles.growRight} ${frame({ tone: 'primary' })}`} key={activeAim?.side} style={{ height: aimedBand.height, left: aimedBand.left, top: aimedBand.top, width: aimedBand.width }} /> : null}
           {loading && !ordered.length ? <span className={`${text.caption} ${text.muted} ${styles.loading}`}>{t('review.changes.loadingCommits')}</span> : cells.map((_, index) => cell(index))}
         </Row>
-      </div>
+      </Toolbar>
       {scrollable ? <Tooltip content={t('review.changes.scrollLeftTooltip')}><span><IconButton label={t('review.changes.scrollLeft')} disabled={!overflow.left} onClick={() => scrollBy(-1)}><ChevronLeftRoundedIcon /></IconButton></span></Tooltip> : null}
       {scrollable ? <Tooltip content={t('review.changes.scrollRightTooltip')}><span><IconButton label={t('review.changes.scrollRight')} disabled={!overflow.right} onClick={() => scrollBy(1)}><ChevronRightRoundedIcon /></IconButton></span></Tooltip> : null}
     </Row>
@@ -607,13 +595,13 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
 }
 
 /** One commit on the row; it renders again only when its own state changes, so a long row stays quick under the pointer. */
-const CommitCell = memo(function CommitCell({ commit, delay, hover, hovered, inBand, index, marked, onHover, onPick, onRegister, onTag, tabbable, tag }: { commit: Commit; delay: number; hover: 'tint' | 'outline' | 'none'; hovered: boolean; inBand: boolean; index: number; marked: boolean; onHover: (index: number) => void; onPick: (commit: Commit, element: HTMLElement) => void; onRegister: (index: number, element: HTMLElement | null) => void; onTag: (index: number) => void; tabbable: boolean; tag?: string }) {
+const CommitCell = memo(function CommitCell({ commit, delay, hover, hovered, inBand, index, marked, onHover, onPick, onRegister, onTag, tag }: { commit: Commit; delay: number; hover: 'tint' | 'outline' | 'none'; hovered: boolean; inBand: boolean; index: number; marked: boolean; onHover: (index: number) => void; onPick: (commit: Commit, element: HTMLElement) => void; onRegister: (index: number, element: HTMLElement | null) => void; onTag: (index: number) => void; tag?: string }) {
   const t = useT()
   const cellRef = useCallback((element: HTMLElement | null) => onRegister(index, element), [index, onRegister])
   const time = commit.committedAt || commit.createdAt
   return <div className={styles.cell} style={{ '--box-delay': `${delay}ms` } as CSSProperties}>
     {/* Above the row like the arrows' tips, and a little late, so passing over the row does not cover the tabs above. */}
-    <Tooltip describes delay="slow" side="top" content={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time)}`}><Pressable aria-pressed={inBand} className={`${styles.box} ${styles.commit}`} data-cell-index={index} data-commit-item data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} {...box(marked, hover)} tabIndex={tabbable ? 0 : -1}><span className={`${text.truncate} ${styles.commitTitle}`}>{commit.title}</span></Pressable></Tooltip>
+    <Tooltip describes delay="slow" side="top" content={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time)}`}><ToolbarItem><Pressable aria-pressed={inBand} className={`${styles.box} ${styles.commit}`} data-cell-index={index} data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} {...box(marked, hover)}><span className={`${text.truncate} ${styles.commitTitle}`}>{commit.title}</span></Pressable></ToolbarItem></Tooltip>
     {tag ? <Tooltip content={t('review.changes.versionFrom', { version: tag })}><Pressable className={styles.tag} data-version-tag onClick={() => onTag(index)}>{tag}</Pressable></Tooltip> : null}
   </div>
 })
@@ -625,7 +613,7 @@ function RebasedVersions({ active, items, more, numberOf, onPick }: { active: bo
   // versions, and the row renders again on every page of the diff read.
   const [listed, setListed] = useState(false)
   return <Menu onOpenChange={(open) => { if (open) setListed(true) }} onOpenChangeComplete={(open) => { if (!open) setListed(false) }}>
-    <MenuTrigger><Pressable aria-pressed={active} className={styles.rebased} data-commit-item tabIndex={-1}><span className={styles.startIcon}><HistoryRoundedIcon fontSize="small" /></span>{t('review.changes.rebasedVersions')}<span className={styles.endIcon}><ExpandMoreRoundedIcon /></span></Pressable></MenuTrigger>
+    <MenuTrigger><ToolbarItem><Pressable aria-pressed={active} className={styles.rebased}><span className={styles.startIcon}><HistoryRoundedIcon fontSize="small" /></span>{t('review.changes.rebasedVersions')}<span className={styles.endIcon}><ExpandMoreRoundedIcon /></span></Pressable></ToolbarItem></MenuTrigger>
     <MenuPopup>
       {listed ? items.map((version) => {
         const at = numberOf(version)

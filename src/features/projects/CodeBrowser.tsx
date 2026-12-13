@@ -16,7 +16,7 @@ import { hairline } from '../../ui/lines'
 import { paneResults } from '../../ui/pane'
 import { ListRow } from '../../components/ListRow'
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
-import { moveListRowFocus } from '../../components/listRowFocus'
+import { useListRows } from '../../components/listRows'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { Pager } from '../../components/Pager'
 import { translate } from '../../i18n/i18n'
@@ -51,6 +51,7 @@ export interface CodeLocation {
  * line numbers and highlighting. Read only, and fetched only when shown.
  */
 export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, projectId, projectName, projectUrl }: { location: CodeLocation; navigation?: ReactNode; onNavigate: (next: CodeLocation) => void; /** Shows the commits of the folder or file on screen. */ onShowHistory?: (path: string) => void; projectId: string; projectName: string; projectUrl?: string }) {
+  const listRows = useListRows<HTMLUListElement>()
   const { session } = useConnection()
   const t = useT()
   const { file, path, ref } = location
@@ -130,7 +131,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
           </>
           : <>
             {tree.data && entries.length === 0 && !path ? <PaneEmpty description={t('project.code.empty.description')} icon={<FolderOutlinedIcon fontSize="inherit" />} title={t('project.code.empty.title')} /> : null}
-            {tree.data && (entries.length || path) ? <ul aria-label={t('project.code.label')} className={layout.list} onKeyDown={moveListRowFocus}>
+            {tree.data && (entries.length || path) ? <ul aria-label={t('project.code.label')} className={layout.list} {...listRows}>
               {path ? <ListRow ariaLabel={t('project.code.parentFolder')} leading={<ArrowUpwardRoundedIcon className={layout.rowIcon} />} onOpen={() => openFolder(segments.slice(0, -1).join('/'))}><p className={text.body2}>..</p></ListRow> : null}
               {entries.map((entry) => <TreeRow entry={entry} key={entry.path} onOpenFile={() => onNavigate({ file: { path: entry.path, sha: entry.id }, path, ref })} onOpenFolder={() => openFolder(entry.path)} />)}
             </ul> : null}

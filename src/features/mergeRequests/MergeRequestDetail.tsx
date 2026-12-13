@@ -39,7 +39,7 @@ import { RelativeTime } from '../../components/RelativeTime'
 import { StateIcon } from '../../components/StateIcon'
 import { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
-import { isEditableTarget, isInsideMenu } from '../../lib/eventTargets'
+import { isPlainKey, useKeyLayer } from '../shared/keyLayers'
 import { formatFetchedAt, formatMergeRequestState, mergeRequestStateTone, shortSha } from '../../lib/format'
 import { uploadGitLabAttachment } from '../../lib/attachments'
 import { createRequestId, normalizeGitLabError, openGitLabUrl, queryGitLab } from '../../lib/gitlab'
@@ -548,30 +548,19 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
     }
     return false
   }
-  const stepUnresolvedRef = useRef(stepUnresolved)
-  useLayoutEffect(() => { stepUnresolvedRef.current = stepUnresolved })
-  useEffect(() => {
-    if (activeTab === 'overview' || activeTab === 'pipelines') return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || (event.key !== 'n' && event.key !== 'p')) return
-      if (isEditableTarget(event.target) || isInsideMenu(event.target) || document.querySelector('[role="dialog"]')) return
-      event.preventDefault()
-      stepUnresolvedRef.current(event.key === 'n' ? 1 : -1)
+  // N/P step through the unresolved threads outside the overview and pipelines; D shows the description beside the discussion.
+  useKeyLayer((event) => {
+    if (!isPlainKey(event)) return false
+    if ((event.key === 'n' || event.key === 'p') && activeTab !== 'overview' && activeTab !== 'pipelines') {
+      stepUnresolved(event.key === 'n' ? 1 : -1)
+      return true
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [activeTab])
-  useEffect(() => {
-    if (activeTab !== 'discussion') return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.key !== 'd') return
-      if (isEditableTarget(event.target) || isInsideMenu(event.target) || document.querySelector('[role="dialog"]')) return
-      event.preventDefault()
+    if (event.key === 'd' && activeTab === 'discussion') {
       setDescriptionOpen((open) => !open)
+      return true
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [activeTab])
+    return false
+  })
 
   // Writes to an MR you neither wrote, are assigned to nor review are asked once more, so a wrong MR is not changed by mistake.
   const outsider = Boolean(session && mergeRequest && !isInvolved(mergeRequest, session.user.id))

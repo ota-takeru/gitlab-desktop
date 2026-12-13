@@ -65,8 +65,7 @@ export function Select<Value extends string>({ value, onValueChange, renderValue
             collisionPadding={16}
             side="bottom"
           >
-            {/* data-modal-overlay tells the app's own Escape handlers that a modal popup is open and closes first. */}
-            <BaseSelect.Popup className={join(menuStyles.popup, menuStyles.modal, frame(), styles.popup)} data-modal-overlay="">
+            <BaseSelect.Popup className={join(menuStyles.popup, menuStyles.modal, frame(), styles.popup)}>
               <BaseSelect.List render={<ul className={styles.list} />}>{children}</BaseSelect.List>
             </BaseSelect.Popup>
           </BaseSelect.Positioner>

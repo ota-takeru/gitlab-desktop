@@ -30,6 +30,7 @@ import { ClientNavItem } from '../components/ClientNavItem'
 import { useConfirm } from '../components/feedbackContext'
 import { PaneEmpty, PaneNavigation } from '../components/Pane'
 import { KeepAlive } from '../components/KeepAlive'
+import { ListRowsProvider, useListNavigation } from '../components/listRows'
 import { useScreenReadiness } from '../components/screenReadinessContext'
 import { MarkdownLinkProvider } from '../components/MarkdownLinks'
 import { SettingsSection } from '../components/SettingsSection'
@@ -38,7 +39,9 @@ import { UpdatePanel, UpdateSidebarButton } from '../components/UpdatePanel'
 import { setLocalePreference, translate, type MessageKey } from '../i18n/i18n'
 import { localeNames, supportedLocales, systemLocale, type LocalePreference } from '../i18n/locales'
 import { useLocalePreference, useT } from '../i18n/useT'
-import { isEditableTarget, isInsideControlGroup, isInsideMenu } from '../lib/eventTargets'
+import { isInsideControlGroup } from '../lib/eventTargets'
+import { KeyMap } from './shared/keyMap'
+import { SearchFieldsProvider, useSearchFields } from './shared/useFocusSearchShortcut'
 import { clearLocalDrafts } from '../lib/localDrafts'
 import { getRuntimeInfo, isTauri } from '../lib/runtime'
 import type { UnsentTarget } from '../lib/windowSafety'
@@ -255,7 +258,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   const t = useT()
   // The screens read only the pinned and open tabs here.
   const workspace = usePersonalWorkspace(session, (data) => JSON.stringify([data.pinned, data.open]))
-  const locationHash = useClientLocationHash()
+  const [locationHash, followLocation] = useClientLocationHash()
   // An expired token keeps the screen where it was, so reconnecting returns to it.
   const awaitingReauth = !session && Boolean(reauthRequired)
   const location = readClientLocation(Boolean(session) || awaitingReauth, locationHash, session?.user.id)
@@ -312,9 +315,10 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   if (selected && params.mr !== recentMrId) setRecentMrId(params.mr)
   const searchingAllMrs = route === 'mrs' && !listParams.projectName && personalQueueFor(listParams, session?.user.id) === null
 
-  const navigate = useCallback((nextRoute: ClientRoute, nextParams?: Record<string, string>) => {
+  /** Shows the location; false when it is on view already. */
+  const navigate = useCallback((nextRoute: ClientRoute, nextParams?: Record<string, string>): boolean => {
     const hash = locationToHash(nextRoute, nextParams ?? {})
-    if (window.location.hash === hash) return
+    if (window.location.hash === hash) return false
     // Entries showing an MR remember the list it was opened from and how many
     // entries ago that list was, so returning to the list can go back instead
     // of adding an entry that Back would turn into the MR again.
@@ -326,8 +330,9 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
     if (listOfNext && current.params.mr && previous?.list === listOfNext) state = { depth: previous.depth + 1, list: listOfNext }
     else if (listOfNext && !current.params.mr && locationToHash(current.route, current.params) === listOfNext) state = { depth: 1, list: listOfNext }
     window.history.pushState(state, '', hash)
-    globalThis.dispatchEvent(new Event('gitlab-client-location-change'))
-  }, [])
+    followLocation()
+    return true
+  }, [followLocation])
 
   // An MR opens on the tab it last showed on this device, or without one, so its screen picks one (see MergeRequestRoute);
   // a notification about a comment opens it on the discussion.
@@ -365,22 +370,23 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
     const canonicalHash = locationToHash(location.route, location.params)
     if (window.location.hash !== canonicalHash) {
       window.history.replaceState(window.history.state, '', canonicalHash)
-      globalThis.dispatchEvent(new Event('gitlab-client-location-change'))
+      followLocation()
     }
-  }, [location.params, location.route, location.raw, locationHash, reauthRequired, session, status])
+  }, [followLocation, location.params, location.route, location.raw, locationHash, reauthRequired, session, status])
 
+  const lists = useListNavigation()
+  const search = useSearchFields()
   const selectedMrId = selected ? params.mr : null
   const previousSelectedMrId = useRef(selectedMrId)
   useEffect(() => {
     const returnedFrom = previousSelectedMrId.current
     previousSelectedMrId.current = selectedMrId
     if (!returnedFrom || selectedMrId || !recentMrId || !parseSelection(recentMrId)) return
-    // The list is visible again in this commit; the id only holds digits and a dash.
-    const row = document.querySelector<HTMLElement>(`[data-list-pane] [data-screen-active="true"] [data-mr-id="${recentMrId}"]`)
-    if (!row) return
-    row.focus()
-    row.scrollIntoView?.({ block: 'nearest' })
-  }, [recentMrId, selectedMrId])
+    // The list is visible again in this commit. Ctrl+K returned to it for its search field, which keeps the focus.
+    if (!search.pending()) lists.navigation.focusRow(recentMrId)
+  }, [lists, recentMrId, search, selectedMrId])
+  // A search field asked for by Ctrl+K takes the focus once the location it navigated to has rendered.
+  useEffect(() => { search.settle() }, [locationHash, search])
 
   useEffect(() => {
     // The mouse's back/forward side buttons move through the screens visited in
@@ -408,61 +414,41 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
     }
   }, [])
 
-  useEffect(() => {
-    const handleShortcut = (event: KeyboardEvent) => {
-      const modifier = event.ctrlKey || event.metaKey
-      // Text input keeps its own keys: Ctrl+K in a comment must not leave the MR.
-      const editing = isEditableTarget(event.target)
-      // An open dialog or menu owns the keyboard, so nothing opens over it or moves underneath it.
-      const covered = isInsideMenu(event.target) || document.querySelector('[role="dialog"]') !== null
-      if (modifier && !editing && session && event.key.toLowerCase() === 'o') {
-        event.preventDefault()
-        if (!covered) setOpenUrlDialog(true)
-        return
-      }
-      if (modifier && !editing && session && event.key.toLowerCase() === 'k') {
-        event.preventDefault()
-        if (covered) return
-        // Ctrl+K searches all MRs; "/" searches within the list on screen.
-        if (searchingAllMrs && !selected) {
-          globalThis.dispatchEvent(new Event('gitlab-focus-project-search'))
-          return
-        }
-        if (searchingAllMrs) returnToList()
-        else navigate('mrs')
-        globalThis.setTimeout(() => globalThis.dispatchEvent(new Event('gitlab-focus-project-search')), 0)
-        return
-      }
-      if (event.defaultPrevented || modifier || event.altKey || editing || covered) return
-      if (event.key === '?') {
-        event.preventDefault()
-        setShortcutsOpen(true)
-        return
-      }
-      if (event.key === 'j' || event.key === 'k') {
-        const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-list-pane] [data-screen-active="true"] [data-list-row="true"]'))
-        if (rows.length === 0) return
-        event.preventDefault()
-        // On the list J/K move the focus; on an open MR they open the next or
-        // previous MR of the list it was opened from.
-        const current = selected ? rows.findIndex((row) => row.dataset.selected === 'true') : rows.indexOf(document.activeElement as HTMLElement)
-        const next = current < 0 ? 0 : Math.min(rows.length - 1, Math.max(0, current + (event.key === 'j' ? 1 : -1)))
-        if (next === current) return
-        if (selected) rows[next].click()
-        else { rows[next].focus(); rows[next].scrollIntoView?.({ block: 'nearest' }) }
-        return
-      }
-      if (event.key === '/' && !selected) {
-        event.preventDefault()
-        globalThis.dispatchEvent(new Event('gitlab-focus-project-search'))
-        return
-      }
-      // Esc first closes what has the focus (a composer, its toolbar, a menu); only then does it leave the MR.
-      if (event.key === 'Escape' && selected && !isInsideControlGroup(event.target)) returnToList()
+  // The app's keys, the bottom layer of the key map: what has the focus, and the screens' own layers, come first.
+  const workspaceRef = useRef<HTMLDivElement>(null)
+  const handleKey = (event: KeyboardEvent): boolean => {
+    const modifier = event.ctrlKey || event.metaKey
+    if (modifier && session && event.key.toLowerCase() === 'o') {
+      setOpenUrlDialog(true)
+      return true
     }
-    window.addEventListener('keydown', handleShortcut)
-    return () => window.removeEventListener('keydown', handleShortcut)
-  }, [navigate, returnToList, route, searchingAllMrs, select, selected, session])
+    if (modifier && session && event.key.toLowerCase() === 'k') {
+      // Ctrl+K searches all MRs; "/" searches within the list on screen.
+      if (searchingAllMrs && !selected) { search.focus(); return true }
+      search.focusAfterNavigation()
+      if (searchingAllMrs) returnToList()
+      else if (!navigate('mrs')) search.settle()
+      return true
+    }
+    if (modifier || event.altKey) return false
+    if (event.key === '?') {
+      setShortcutsOpen(true)
+      return true
+    }
+    // On the list J/K move the focus; on an open MR they open the next or
+    // previous MR of the list it was opened from.
+    if (event.key === 'j' || event.key === 'k') return selected ? lists.navigation.open(event.key === 'j' ? 1 : -1) : lists.navigation.step(event.key === 'j' ? 1 : -1)
+    if (event.key === '/' && !selected) {
+      search.focus()
+      return true
+    }
+    // Esc first closes what has the focus (a composer, its toolbar, a menu); only then does it leave the MR.
+    if (event.key === 'Escape' && selected && !isInsideControlGroup(event.target)) {
+      returnToList()
+      return true
+    }
+    return false
+  }
 
   const openProject = (nextProject: Project) => {
     navigate('overview', { projectId: nextProject.id, projectName: nextProject.name, projectUrl: nextProject.webUrl })
@@ -492,7 +478,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
     const hash = locationToHash(current.route === 'user' ? 'user' : 'mrs', merged)
     setListEmittedKey(JSON.stringify(withoutSelection(readClientLocation(true, hash).params)))
     window.history.replaceState(window.history.state, '', hash)
-    globalThis.dispatchEvent(new Event('gitlab-client-location-change'))
+    followLocation()
   }
 
   // Opening an MR renders it in a transition, as every change of the location does.
@@ -622,7 +608,9 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   return (
     <MemoryPressure value={memoryConstrained}>
     <MarkdownLinkProvider instanceUrl={session?.instanceUrl} open={openMarkdownLink}>
-    <div className={styles.workspace}>
+    <KeyMap onKey={handleKey} scope={workspaceRef}>
+    <SearchFieldsProvider value={search.provided}>
+    <div className={styles.workspace} ref={workspaceRef}>
       <div className={styles.columns}>
         {/* In a narrow window an expanded navigation lies over the page, like the peek, instead of taking its width. */}
         <PeekingNavigation collapsed={sidebarIsCollapsed} onPin={expandSidebar} overlays={isNarrowNav && !sidebarIsCollapsed} resizeHandle={sidebarIsCollapsed || isNarrowNav ? null : <SidebarResizeHandle onResize={setSidebarWidth} onResizingChange={setResizing} width={sidebarWidth} />} resizing={resizing} slotWidth={sidebarIsCollapsed || isNarrowNav ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} width={sidebarWidth}>
@@ -685,6 +673,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
               <section aria-label={t('app.pane.list')} className={[styles.lists, ((selected && !mrRevealPending) || route === 'settings') && styles.listsHidden, selected && mrRevealPending && styles.listsUnder].filter(Boolean).join(' ')} data-list-pane="true">
                 {/* Under an open MR the list follows only which MR is open (for J/K) and the refresh policy.
                     A list shown for the first time shows once its saved data is read; the list before it stays until then. */}
+                <ListRowsProvider value={lists.register}>
                 <KeepAlive activeKey={route === 'settings' ? null : listScreenKey} arrivalBackground="surface.list" max={memoryConstrained ? 1 : 6} className={styles.listScreen} revealWhenReady renderKey={selected ? `${params.mr}:${refreshAllowed}` : undefined}>
                 <QueryRefreshPolicy value={refreshAllowed}>
                 <AppErrorBoundary compact>
@@ -698,6 +687,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
                 </AppErrorBoundary>
                 </QueryRefreshPolicy>
                 </KeepAlive>
+                </ListRowsProvider>
               </section>
               {/* An MR opened for the first time shows once its saved data is read; the list or the MR before it stays until then. */}
               <KeepAlive activeKey={selected && route !== 'settings' ? mrRefKey(selected) : null} component="main" keep={memoryConstrained ? undefined : openTabKeys} max={memoryConstrained ? 1 : 5} className={styles.mrScreen} onRevealPendingChange={setMrRevealPending} revealWhenReady>
@@ -727,6 +717,8 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
         <AppVersionLabel />
       </>} />
     </div>
+    </SearchFieldsProvider>
+    </KeyMap>
     </MarkdownLinkProvider>
     </MemoryPressure>
   )
@@ -1059,11 +1051,9 @@ function RestoreSessionPanel() {
 function subscribeToClientLocation(onChange: () => void) {
   window.addEventListener('hashchange', onChange)
   window.addEventListener('popstate', onChange)
-  globalThis.addEventListener('gitlab-client-location-change', onChange)
   return () => {
     window.removeEventListener('hashchange', onChange)
     window.removeEventListener('popstate', onChange)
-    globalThis.removeEventListener('gitlab-client-location-change', onChange)
   }
 }
 
@@ -1074,15 +1064,17 @@ function getClientLocationHash() { return window.location.hash }
  * returns at once and a later click interrupts the rendering; the MR tab strip shows
  * the clicked tab itself meanwhile.
  * (useSyncExternalStore would render the whole workspace inside the click.)
+ * The browser reports Back and Forward; the app's own pushState and replaceState are followed through the
+ * returned `follow`, which reads the location again.
  */
-function useClientLocationHash() {
+function useClientLocationHash(): [string, () => void] {
   const [hash, setHash] = useState(getClientLocationHash)
+  const follow = useCallback(() => startTransition(() => setHash(getClientLocationHash())), [])
   useEffect(() => {
-    const follow = () => startTransition(() => setHash(getClientLocationHash()))
     follow()
     return subscribeToClientLocation(follow)
-  }, [])
-  return hash
+  }, [follow])
+  return [hash, follow]
 }
 
 /** `userId` decides only where a location without a route starts. */

@@ -6,7 +6,7 @@ import { useMemo, type ReactNode } from 'react'
 import { hairline, panelFrame } from '../../ui/lines'
 import place from '../../ui/place.module.css'
 import { ListRow } from '../../components/ListRow'
-import { moveListRowFocus } from '../../components/listRowFocus'
+import { useListRows } from '../../components/listRows'
 import { MergeRequestStateIcon } from '../../components/MergeRequestStateIcon'
 import { PaneHeader } from '../../components/Pane'
 import { RelativeTime } from '../../components/RelativeTime'
@@ -80,6 +80,7 @@ export function ProjectOverview({ instanceUrl, navigation, onOpenCommit, onOpenM
 }
 
 function OverviewPanel({ actionLabel, children, empty, error, hasData, isEmpty, loading, onAction, title }: { actionLabel: string; children: ReactNode; empty: string; error: Error | null; hasData: boolean; isEmpty: boolean; loading: boolean; onAction?: () => void; title: string }) {
+  const listRows = useListRows<HTMLUListElement>()
   const t = useT()
   return <section aria-label={title} className={`${panelFrame()} ${styles.panel}`}>
     <Bar className={`${hairline('bottom')} ${styles.panelHeader}`} gap={8}>
@@ -89,6 +90,6 @@ function OverviewPanel({ actionLabel, children, empty, error, hasData, isEmpty, 
     {loading && !hasData ? <div className={`${text.caption} ${text.muted} ${styles.panelNote}`}>{t('project.readme.loading')}</div> : null}
     {error ? <Alert tone="warning" className={alertPlace.margin8}>{t('project.overview.failed', { message: error.message })}</Alert> : null}
     {hasData && isEmpty ? <div className={`${text.caption} ${text.muted} ${styles.panelNote}`}>{empty}</div> : null}
-    {hasData && !isEmpty ? <ul className={layout.list} onKeyDown={moveListRowFocus}>{children}</ul> : null}
+    {hasData && !isEmpty ? <ul className={layout.list} {...listRows}>{children}</ul> : null}
   </section>
 }

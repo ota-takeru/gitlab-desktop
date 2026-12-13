@@ -81,8 +81,6 @@ export function PopoverPopup({ anchor, side = 'bottom', align = 'start', sideOff
           aria-label={label}
           // A popup that takes no focus is a bare box, as MUI's Popper was: its content draws its own surface.
           className={[!passive && styles.popup, className].filter(Boolean).join(' ') || undefined}
-          // Tells the app's own Escape handlers that a modal popup is open and closes first.
-          data-modal-overlay={passive ? undefined : ''}
           finalFocus={passive ? false : finalFocus ?? opener}
           initialFocus={passive ? false : () => popupFocus(popupRef.current)}
           ref={popupRef}

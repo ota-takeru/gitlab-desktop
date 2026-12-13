@@ -7,6 +7,7 @@ import { DiffViewer } from './DiffViewer'
 import { FullFileView } from './FullFileView'
 import { parseDiff } from './diffParser'
 import { DiffShownPlacesContext, type ShownPlace } from './diffViewPrefs'
+import { ScreenActiveContext } from '../../components/screenActive'
 
 function parsed(oldPath: string, diff: string) {
   const result = parseDiff(diff, oldPath, oldPath)
@@ -245,7 +246,7 @@ describe('full-file diff context', () => {
     it('does not note the line shown while its tab is left for another one fading in over it', () => {
       const diffs: Diff[] = [{ collapsed: false, deletedFile: false, diff: '@@ -18,5 +18,6 @@\n line 18\n line 19\n+line 20\n line 21\n line 22\n line 23\n', newFile: false, newPath: 'src/a.ts', oldPath: 'src/a.ts', renamedFile: false, tooLarge: false }]
       const places = new Map<string, ShownPlace>()
-      const view = (active: boolean) => <DiffShownPlacesContext.Provider value={places}><div data-screen-active={active ? 'true' : 'false'}><DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/a.ts" selectedPosition={undefined} view="diff" /></div></DiffShownPlacesContext.Provider>
+      const view = (active: boolean) => <DiffShownPlacesContext.Provider value={places}><ScreenActiveContext value={active}><DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/a.ts" selectedPosition={undefined} view="diff" /></ScreenActiveContext></DiffShownPlacesContext.Provider>
       const { rerender } = render(view(false), { container: scroller })
       // The scroll is the other tab's, which shares the page's scroll.
       fireEvent.scroll(scroller)

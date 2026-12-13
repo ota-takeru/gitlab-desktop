@@ -1,6 +1,7 @@
 import { Activity, memo, useEffect, useLayoutEffect, useRef, useState, type ElementType, type ReactNode, type SyntheticEvent } from 'react'
 import { fadeIn } from '../ui/pane'
 import { ScreenReadinessGate } from './ScreenReadiness'
+import { ScreenActiveContext } from './screenActive'
 
 interface KeepAliveProps {
   /** The screen on view; null hides every kept screen. */
@@ -89,7 +90,7 @@ const arrived = (key: string) => (latest: KeptScreens): KeptScreens => latest.ar
  * Hidden screens run no effects: their requests, polling and key handlers stop
  * until they show again, when their queries refresh in the background.
  * Only the active screen's wrapper carries `data-screen-active="true"`, for
- * document queries that must ignore the hidden ones.
+ * styles that must leave the others alone; useScreenActive tells a screen's content.
  */
 export function KeepAlive({ activeKey, arrivalBackground = 'background.default', children, component = 'div', keep = noKeys, max, onRevealPendingChange, renderKey, revealWhenReady = false, className }: KeepAliveProps) {
   const Component = component
@@ -133,11 +134,13 @@ export function KeepAlive({ activeKey, arrivalBackground = 'background.default',
     const names = [className, active && !waiting && fadeIn].filter(Boolean).join(' ')
     const style = !active && !shown ? { display: 'none' } : { ...(under && { isolation: 'isolate' }), ...(waiting && waitingStyle), ...(active && arriving && { ...arrivingStyle, backgroundColor: arrivals[arrivalBackground] }) }
     return <Component className={names || undefined} data-screen-active={active ? 'true' : 'false'} key={key} ref={active && arriving ? arrivingRef : undefined} onAnimationCancel={fadeEnded} onAnimationEnd={fadeEnded} style={style}>
-      <Activity mode={active || shown ? 'visible' : 'hidden'}>
-        <ScreenReadinessGate onReady={reveal} waiting={waiting}>
-          <LastContent hidden={!active} renderKey={active ? renderKey : undefined}>{active ? children : null}</LastContent>
-        </ScreenReadinessGate>
-      </Activity>
+      <ScreenActiveContext value={active}>
+        <Activity mode={active || shown ? 'visible' : 'hidden'}>
+          <ScreenReadinessGate onReady={reveal} waiting={waiting}>
+            <LastContent hidden={!active} renderKey={active ? renderKey : undefined}>{active ? children : null}</LastContent>
+          </ScreenReadinessGate>
+        </Activity>
+      </ScreenActiveContext>
     </Component>
   })}</>
 }

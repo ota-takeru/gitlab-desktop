@@ -18,7 +18,7 @@ import { ConditionSearchField } from '../../components/ConditionSearchField'
 import { hairline } from '../../ui/lines'
 import { paneResults } from '../../ui/pane'
 import { ListRow } from '../../components/ListRow'
-import { moveListRowFocus } from '../../components/listRowFocus'
+import { useListRows } from '../../components/listRows'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { Pager } from '../../components/Pager'
 import { RelativeTime } from '../../components/RelativeTime'
@@ -57,6 +57,7 @@ export function ProjectView(props: ProjectViewProps) {
 }
 
 function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }: ProjectViewProps) {
+  const listRows = useListRows<HTMLUListElement>()
   const { session } = useConnection()
   const t = useT()
   const userId = user?.id
@@ -181,7 +182,7 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
         <ProjectFetchAlerts error={result.error} failed={result.error?.message ?? ''} hasData={Boolean(result.data)} onRetry={result.refresh} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })} />
         {!result.loading && !result.data && !result.error ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived) : t('project.list.empty.description')} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.empty.title')} /> : null}
         {result.data && projects.length === 0 ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived) : t('project.conditions.applied', { conditions: [...(byContributor ? [] : [projectConditionSummary(search, membershipOnly, includeArchived)]), ...chips.map((chip) => chip.label)].join(' · ') })} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.noMatch.title')}>{conditionsChanged ? <Button onClick={clearConditions} kind="secondary">{t('project.list.clearConditions')}</Button> : null}</PaneEmpty> : null}
-        {projects.length ? <ul aria-label={t('project.list.label')} className={layout.list} onKeyDown={moveListRowFocus}>
+        {projects.length ? <ul aria-label={t('project.list.label')} className={layout.list} {...listRows}>
           {projects.map((project) => {
             const isPinned = pinned.includes(project.id)
             const favouriteButton = <IconButton label={isPinned ? t('project.list.favourite.removeNamed', { name: project.name }) : t('project.list.favourite.addNamed', { name: project.name })} tone={isPinned ? 'primary' : undefined} onClick={() => togglePinned(project)} tooltip={isPinned ? t('project.list.favourite.remove') : t('project.list.favourite.add')}>{isPinned ? <StarRoundedIcon /> : <StarBorderRoundedIcon />}</IconButton>

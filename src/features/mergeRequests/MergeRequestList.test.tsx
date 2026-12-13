@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GitLabGroup, GitLabSession, GitLabUser, MergeRequest, MergeRequestsQuery, Project } from '../../types/gitlab'
 import { MergeRequestList } from './MergeRequestList'
 import { buildQuery } from './mergeRequestSearch'
+import { keyMapWrapper } from '../../test/WithKeyMap'
 
 const { openGitLabUrlMock, prefetchMock, queryClientFixture, queryMock } = vi.hoisted(() => ({ openGitLabUrlMock: vi.fn(), prefetchMock: vi.fn(), queryClientFixture: {}, queryMock: vi.fn() }))
 
@@ -762,7 +763,7 @@ describe('MergeRequestList search filters', () => {
     queryMock.mockImplementation((_sessionId: string, query: { kind?: string } | null) => query?.kind === 'mrs'
       ? { ...emptyResult, data: [createMergeRequest({ description: '最初の説明', title: 'First' }), createMergeRequest({ description: '次の説明', id: 'mr-4', iid: '4', title: 'Second' })] }
       : emptyResult)
-    render(<MergeRequestList onOpenMergeRequest={onOpenMergeRequest} />)
+    render(<MergeRequestList onOpenMergeRequest={onOpenMergeRequest} />, { wrapper: keyMapWrapper() })
 
     const [first, second] = within(screen.getByRole('list', { name: 'MR検索結果' })).getAllByRole('button', { name: /First|Second/u })
     fireEvent.keyDown(first, { key: ' ' })

@@ -13,7 +13,7 @@ import { hairline } from '../../ui/lines'
 import { delayedReveal, paneResults } from '../../ui/pane'
 import place from '../../ui/place.module.css'
 import { ListRow } from '../../components/ListRow'
-import { moveListRowFocus } from '../../components/listRowFocus'
+import { useListRows } from '../../components/listRows'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { Pager } from '../../components/Pager'
 import { RelativeTime } from '../../components/RelativeTime'
@@ -67,6 +67,7 @@ function groupByDay(commits: Commit[]): { label: string; commits: Commit[] }[] {
 const CommitDetail = lazy(() => import('./CommitDetail').then(({ CommitDetail }) => ({ default: CommitDetail })))
 
 export function CommitHistory({ location, navigation, onNavigate, onOpenMergeRequest, projectId, projectName, projectUrl }: { location: HistoryLocation; navigation?: ReactNode; onNavigate: (next: HistoryLocation) => void; onOpenMergeRequest?: (ref: MrRef) => void; projectId: string; projectName: string; projectUrl?: string }) {
+  const listRows = useListRows<HTMLDivElement>()
   const { session } = useConnection()
   const t = useT()
   const { path, ref, sha } = location
@@ -121,7 +122,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
       <div aria-busy={result.previous} className={paneResults(result.previous)}>
         <ProjectFetchAlerts error={result.error} failed={result.error?.message ?? ''} hasData={Boolean(result.data)} onRetry={result.refresh} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })} />
         {result.data && commits.length === 0 ? <PaneEmpty description={path ? t('project.history.noMatch.description', { path }) : t('project.history.empty.description')} icon={<HistoryRoundedIcon fontSize="inherit" />} title={path ? t('project.history.noMatch.title') : t('project.history.empty.title')}>{path ? <Button onClick={() => onNavigate({ ref })} kind="secondary">{t('project.history.clearPath')}</Button> : null}</PaneEmpty> : null}
-        {commits.length ? <div aria-label={t('project.history.label')} onKeyDown={moveListRowFocus} role="group">
+        {commits.length ? <div aria-label={t('project.history.label')} {...listRows} role="group">
           {groupByDay(commits).map((group) => <section aria-label={group.label} key={group.commits[0].id}>
             <div className={`${text.caption} ${text.muted} ${hairline('bottom', { position: false })} ${layout.gutter} ${styles.day}`}>{group.label}</div>
             <ul className={layout.list}>
