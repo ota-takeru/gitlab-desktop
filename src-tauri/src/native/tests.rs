@@ -761,6 +761,34 @@ async fn late_network_response_cannot_recreate_logged_out_cache() {
 }
 
 #[test]
+fn a_write_invalidates_only_matching_in_flight_reads_until_a_full_clear() {
+    let (_, session) = test_state(Url::parse("https://fixture.invalid/api/v4/").unwrap());
+    let read = |key: &str| session.query_lock(key).unwrap();
+    let projects = read(r#"{"kind":"projects","page":1}"#);
+    let awards = read(r#"{"kind":"mrAwards","projectId":"7","iid":"120","page":1}"#);
+    let other = read(r#"{"kind":"mrAwards","projectId":"7","iid":"121","page":1}"#);
+    let rules = queries_changed_by(
+        &Action::AddAward {
+            project_id: "7".into(),
+            iid: "120".into(),
+            note_id: None,
+            name: "tada".into(),
+        },
+        "7",
+        "120",
+    )
+    .unwrap();
+    session.invalidate_reads(Some(&rules)).unwrap();
+    assert_eq!(projects.revision.load(Ordering::SeqCst), 0);
+    assert_eq!(awards.revision.load(Ordering::SeqCst), 1);
+    assert_eq!(other.revision.load(Ordering::SeqCst), 0);
+    session.invalidate_reads(None).unwrap();
+    assert_eq!(projects.revision.load(Ordering::SeqCst), 1);
+    assert_eq!(awards.revision.load(Ordering::SeqCst), 2);
+    assert_eq!(other.revision.load(Ordering::SeqCst), 1);
+}
+
+#[test]
 fn a_write_clears_only_what_it_can_change() {
     let kinds = |action: Action| {
         queries_changed_by(&action, "7", "120").map(|rules| {

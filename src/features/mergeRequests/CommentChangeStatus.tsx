@@ -33,9 +33,8 @@ export function CommentChangeStatus({ headSha, iid, position, projectId, session
   [comparable, headSha, path, projectId])
   const before = useGitLabQuery(sessionId, beforeQuery)
   const after = useGitLabQuery(sessionId, afterQuery)
-  // The first page of the comparison; a rename on a later page reads as a failed check.
   const compareQuery = useMemo<VersionCompareQuery | null>(() => after.error && iid
-    ? { fromSha: position.headSha, iid, kind: 'versionCompare', page: 1, projectId, toSha: headSha } : null,
+    ? { fromSha: position.headSha, iid, kind: 'versionCompare', projectId, toSha: headSha } : null,
   [after.error, headSha, iid, position.headSha, projectId])
   const compare = useGitLabQuery(sessionId, compareQuery)
   const moved = compare.data?.find((diff) => diff.oldPath === path && (diff.renamedFile || diff.deletedFile))

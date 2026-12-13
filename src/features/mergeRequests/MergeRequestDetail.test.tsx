@@ -660,7 +660,7 @@ describe('suggestions and versions', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'rebase前' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: /^バージョン2 · bbbbbbbb/u }))
 
-    await waitFor(() => expect(detailMocks.queryCalls).toContainEqual({ fromSha: 'b'.repeat(40), iid: '120', kind: 'versionCompare', page: 1, projectId: '7', toSha: 'head-abc' }))
+    await waitFor(() => expect(detailMocks.queryCalls).toContainEqual({ fromSha: 'b'.repeat(40), iid: '120', kind: 'versionCompare', projectId: '7', toSha: 'head-abc' }))
     expect(screen.getByText(/ターゲットブランチ由来の変更も含まれます/u)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'src/example.tsの2行にコメント' })).not.toBeInTheDocument()
     expect(screen.queryByRole('article', { name: 'Colleagueのスレッド' })).not.toBeInTheDocument()
@@ -695,7 +695,7 @@ describe('suggestions and versions', () => {
       // Shift+click stretches the band to the commit clicked.
       fireEvent.pointerDown(box(/最新のコミット/u), { button: 0, shiftKey: true })
       fireEvent.click(box(/最新のコミット/u), { shiftKey: true })
-      await waitFor(() => expect(detailMocks.queryCalls).toContainEqual({ fromSha: 'a'.repeat(40), iid: '120', kind: 'versionCompare', page: 1, projectId: '7', toSha: 'head-abc' }))
+      await waitFor(() => expect(detailMocks.queryCalls).toContainEqual({ fromSha: 'a'.repeat(40), iid: '120', kind: 'versionCompare', projectId: '7', toSha: 'head-abc' }))
       expect(screen.getByText('bbbbbbbb 〜 head-abc（2件）')).toBeInTheDocument()
       expect(screen.getByText(/ターゲットブランチ由来の変更も含まれます/u)).toBeInTheDocument()
 
@@ -710,7 +710,7 @@ describe('suggestions and versions', () => {
       fireEvent.click(box(/二番目のコミット/u))
       await screen.findByText('表示中のコミット')
       fireEvent.click(screen.getByRole('button', { name: '最初からここまで' }))
-      await waitFor(() => expect(detailMocks.queryCalls).toContainEqual({ fromSha: 'base-abc', iid: '120', kind: 'versionCompare', page: 1, projectId: '7', toSha: 'b'.repeat(40) }))
+      await waitFor(() => expect(detailMocks.queryCalls).toContainEqual({ fromSha: 'base-abc', iid: '120', kind: 'versionCompare', projectId: '7', toSha: 'b'.repeat(40) }))
       expect(screen.getByText('aaaaaaaa 〜 bbbbbbbb（2件）')).toBeInTheDocument()
       fireEvent.click(box(/二番目のコミット/u))
       await screen.findByText('表示中のコミット')

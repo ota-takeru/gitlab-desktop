@@ -431,7 +431,6 @@ pub enum Query {
         iid: String,
         from_sha: String,
         to_sha: String,
-        page: u32,
     },
 }
 
@@ -908,7 +907,7 @@ mod tests {
 
         for value in [
             serde_json::json!({"kind": "mrVersions", "projectId": "7", "iid": "3", "page": 1}),
-            serde_json::json!({"kind": "versionCompare", "projectId": "7", "iid": "3", "fromSha": "a".repeat(40), "toSha": "b".repeat(40), "page": 2}),
+            serde_json::json!({"kind": "versionCompare", "projectId": "7", "iid": "3", "fromSha": "a".repeat(40), "toSha": "b".repeat(40)}),
         ] {
             let query: Query = serde_json::from_value(value.clone()).unwrap();
             assert_eq!(serde_json::to_value(query).unwrap(), value);

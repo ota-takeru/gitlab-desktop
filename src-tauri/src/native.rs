@@ -35,7 +35,7 @@ pub struct LiveSession {
     api_base: Url,
     cancelled: CancellationToken,
     requests: Mutex<HashMap<String, CancellationToken>>,
-    query_locks: Mutex<HashMap<String, Weak<AsyncMutex<()>>>>,
+    query_locks: Mutex<HashMap<String, Weak<QueryLock>>>,
     slots: Arc<Semaphore>,
     /// Gravatar fetches use their own slots so an unreachable external host
     /// (common on internal networks) cannot delay GitLab queries and writes.
@@ -49,7 +49,6 @@ pub struct LiveSession {
     background_pending: Arc<Semaphore>,
     pending: Arc<Semaphore>,
     mutation_lock: AsyncMutex<()>,
-    revision: AtomicU64,
     retry_at: AtomicU64,
     /// Avatar images already fetched for this session, as data URLs. `None`
     /// records an avatar URL that did not yield a small image.
@@ -112,7 +111,41 @@ impl Reduction {
     }
 }
 
+/// Only live reads need a revision. Waiters for the same key share it and
+/// sample it after acquiring their slot, just before starting the request.
+#[derive(Default)]
+struct QueryLock {
+    gate: AsyncMutex<()>,
+    revision: AtomicU64,
+}
+
 impl LiveSession {
+    fn query_lock(&self, key: &str) -> Result<Arc<QueryLock>, AppError> {
+        let mut locks = self.query_locks.lock().map_err(|_| storage_error())?;
+        locks.retain(|_, lock| lock.strong_count() > 0);
+        let lock = locks.get(key).and_then(Weak::upgrade).unwrap_or_default();
+        locks.insert(key.to_owned(), Arc::downgrade(&lock));
+        Ok(lock)
+    }
+
+    /// Match the same keys as Store::clear_account_queries. Full clears
+    /// (including ambiguous writes) still invalidate every pending response.
+    fn invalidate_reads(&self, rules: Option<&[CacheRule]>) -> Result<(), AppError> {
+        let locks = self.query_locks.lock().map_err(|_| storage_error())?;
+        for (key, weak) in locks.iter() {
+            let Some(lock) = weak.upgrade() else { continue };
+            if let Some(rules) = rules {
+                let query: serde_json::Value =
+                    serde_json::from_str(key).map_err(|_| storage_error())?;
+                if !rules.iter().any(|rule| rule.matches(&query)) {
+                    continue;
+                }
+            }
+            lock.revision.fetch_add(1, Ordering::SeqCst);
+        }
+        Ok(())
+    }
+
     /// While memory is short, at most 2 images and 1 background read start at once,
     /// instead of 4 and 2. Reads for the screen keep their 8 slots: opening an MR's changes
     /// waits on about seven of them at once, so fewer slots would add half a second per round.
@@ -495,7 +528,6 @@ fn make_session(
         background_pending: Arc::new(Semaphore::new(32)),
         pending: Arc::new(Semaphore::new(16)),
         mutation_lock: AsyncMutex::new(()),
-        revision: AtomicU64::new(0),
         retry_at: AtomicU64::new(0),
         avatars: Mutex::new(ImageCache::new(AVATAR_CACHE_LIMIT)),
         images: Mutex::new(ImageCache::new(MARKDOWN_IMAGE_CACHE_LIMIT)),
@@ -876,7 +908,7 @@ impl NativeState {
 
     pub async fn clear_cache(&self, id: String) -> Result<(), AppError> {
         let session = self.active(&id)?;
-        session.revision.fetch_add(1, Ordering::SeqCst);
+        session.invalidate_reads(None)?;
         self.blocking(move |inner| {
             ensure_active(inner, &session)?;
             inner.store.clear_account(&session.account)
@@ -1093,18 +1125,9 @@ impl NativeState {
         })?;
         let queued_at = now_ms();
         let registration = RequestRegistration::new(session.clone(), input.request_id)?;
-        let query_lock = {
-            let mut locks = session.query_locks.lock().map_err(|_| storage_error())?;
-            locks.retain(|_, lock| lock.strong_count() > 0);
-            let lock = locks
-                .get(&key)
-                .and_then(Weak::upgrade)
-                .unwrap_or_else(|| Arc::new(AsyncMutex::new(())));
-            locks.insert(key.clone(), Arc::downgrade(&lock));
-            lock
-        };
+        let query_lock = session.query_lock(&key)?;
         let work = async {
-            let deduplicate = query_lock.clone().lock_owned().await;
+            let _deduplicate = query_lock.gate.lock().await;
             let dedup_session = session.clone();
             let dedup_key = key.clone();
             // Only the save time is read unless an identical read saved meanwhile,
@@ -1132,7 +1155,7 @@ impl NativeState {
             }
             let slot = slots.acquire_owned().await.map_err(|_| cancelled())?;
             check_cooldown(&session)?;
-            let revision = session.revision.load(Ordering::SeqCst);
+            let revision = query_lock.revision.load(Ordering::SeqCst);
             let started_at = now_ms();
             let result = gitlab_api::fetch(&session.client, &session.api_base, &input.query).await;
             log_query_timing(&input.query, queued_at, started_at, result.is_ok());
@@ -1186,12 +1209,11 @@ impl NativeState {
             };
             // Job logs can hold secrets printed by CI scripts, so they stay in memory only.
             let persist = !matches!(input.query, Query::JobTrace { .. });
-            let (client, api_base) = (session.client.clone(), session.api_base.clone());
-            let ended = session.cancelled.clone();
+            let guard = query_lock.clone();
             let session = session.clone();
             let save = move |inner: &mut Inner, encoded: Option<&EncodedSnapshot>| {
                 ensure_active(inner, &session)?;
-                if session.revision.load(Ordering::SeqCst) != revision {
+                if guard.revision.load(Ordering::SeqCst) != revision {
                     return Err(cancelled());
                 }
                 match encoded {
@@ -1199,36 +1221,6 @@ impl NativeState {
                     None => Ok(()),
                 }
             };
-            if let Query::Diffs { .. } = input.query {
-                // A diff page is shown at once; whether its head moved during the
-                // read is confirmed afterwards, and only a confirmed page is saved.
-                // The lock stays held so an identical read waits for that save.
-                // The JSON sent to the screen is also what is saved, so the
-                // answer is written out once and not copied as a whole.
-                let fetched_at = snapshot.fetched_at;
-                let text = tauri::async_runtime::spawn_blocking(move || {
-                    serde_json::to_string(&snapshot).map_err(|_| storage_error())
-                })
-                .await
-                .map_err(|_| storage_error())??;
-                let copy = text.clone();
-                let inner = self.inner.clone();
-                let query = input.query.clone();
-                tauri::async_runtime::spawn(async move {
-                    let _deduplicate = deduplicate;
-                    let confirmed = tokio::select! {
-                        result = gitlab_api::confirm_unchanged(&client, &api_base, &query) => result.is_ok(),
-                        _ = ended.cancelled() => false,
-                    };
-                    if confirmed {
-                        if let Ok(encoded) = encoded_text(copy, fetched_at) {
-                            let _ =
-                                run_blocking(inner, move |inner| save(inner, Some(&encoded))).await;
-                        }
-                    }
-                });
-                return Ok(Some(Reply::Text(text)));
-            }
             if !persist {
                 self.blocking(move |inner| save(inner, None)).await?;
                 return Ok(Some(Reply::Snapshot(snapshot)));
@@ -1383,7 +1375,7 @@ impl NativeState {
             })
             .await?;
             if changes_cached_data {
-                session.revision.fetch_add(1, Ordering::SeqCst);
+                session.invalidate_reads(changed_queries.as_deref())?;
             }
             let send = async {
                 if let (
@@ -1421,7 +1413,7 @@ impl NativeState {
                 _ = registration.token.cancelled() => Err(unknown_write()),
             };
             if changes_cached_data {
-                session.revision.fetch_add(1, Ordering::SeqCst);
+                session.invalidate_reads(changed_queries.as_deref())?;
             }
             if let Err(error) = &result {
                 // A refused write says nothing about reading; only the answers the
@@ -1494,7 +1486,7 @@ impl NativeState {
                 .as_ref()
                 .is_err_and(|error| error.code == "UNKNOWN_OUTCOME")
         {
-            session.revision.fetch_add(1, Ordering::SeqCst);
+            session.invalidate_reads(None)?;
             let cache_session = session.clone();
             if self
                 .blocking(move |inner| {

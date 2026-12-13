@@ -213,8 +213,8 @@ pub async fn fetch(client: &Client, api_base: &Url, query: &Query) -> Result<Api
             _ => {}
         }
     }
-    if let Query::VersionCompare { page, .. } = query {
-        return fetch_version_compare(client, api_base, query, *page).await;
+    if let Query::VersionCompare { .. } = query {
+        return fetch_version_compare(client, api_base, query).await;
     }
     let (url, response_kind) = build_query_url(api_base, query)?;
 
@@ -239,12 +239,13 @@ pub async fn fetch(client: &Client, api_base: &Url, query: &Query) -> Result<Api
     }
 
     let (bytes, headers) = if let Some((project_id, iid, head_sha)) = diff_revision {
-        // The head is checked beside the read, not before it, to save a round
-        // trip; the check after the read is `confirm_unchanged`, run before saving.
+        // The diff URL follows the current head. Do not return a page under
+        // an older SHA if a push raced the read.
         let (_, page) = tokio::try_join!(
             ensure_head_sha(client, api_base, project_id, iid, head_sha),
             get_bytes(client, &url, MAX_RESPONSE_BYTES),
         )?;
+        ensure_head_sha(client, api_base, project_id, iid, head_sha).await?;
         page
     } else {
         get_bytes(client, &url, MAX_RESPONSE_BYTES).await?
@@ -278,25 +279,6 @@ pub async fn fetch(client: &Client, api_base: &Url, query: &Query) -> Result<Api
     Ok(result)
 }
 
-/// Whether what `fetch` read for `query` is still what its key names. A diff
-/// page is keyed by the MR's head, which can move while the page is read, so
-/// the head is checked again after the read; other reads need no check.
-pub async fn confirm_unchanged(
-    client: &Client,
-    api_base: &Url,
-    query: &Query,
-) -> Result<(), AppError> {
-    match query {
-        Query::Diffs {
-            project_id,
-            iid,
-            head_sha,
-            ..
-        } => ensure_head_sha(client, api_base, project_id, iid, head_sha).await,
-        _ => Ok(()),
-    }
-}
-
 /// Repository files are shown as UTF-8, or in the legacy encoding they most
 /// likely use (Shift_JIS for older Japanese SQL files on Japanese Windows).
 fn decode_file_text(bytes: Vec<u8>) -> Result<String, AppError> {
@@ -313,14 +295,14 @@ fn decode_file_text(bytes: Vec<u8>) -> Result<String, AppError> {
     })
 }
 
-/// GitLab returns a comparison in one response, so its files are split into
-/// pages here like the MR's own diff pages.
+/// The compare endpoint returns all files in one response. Keep the same
+/// 3,000-file ceiling as the paginated diff viewer.
 async fn fetch_version_compare(
     client: &Client,
     api_base: &Url,
     query: &Query,
-    page: u32,
 ) -> Result<ApiResult, AppError> {
+    const MAX_FILES: usize = 3_000;
     let (url, _) = build_query_url(api_base, query)?;
     let (bytes, _headers) = get_bytes(client, &url, MAX_RESPONSE_BYTES).await?;
     let mut value: Value = serde_json::from_slice(&bytes).map_err(|_| {
@@ -338,36 +320,22 @@ async fn fetch_version_compare(
     }
     // GitLab stopped comparing at its size or time limit: some files are missing.
     let timed_out = bool_field(&value, "compare_timeout");
-    // Only the requested page is moved out and normalized; the rest is dropped.
-    let Some(Value::Array(diffs)) = value.get_mut("diffs").map(Value::take) else {
+    let Some(Value::Array(mut diffs)) = value.get_mut("diffs").map(Value::take) else {
         return Err(
             unsupported_response("GitLabから想定外の形式の一覧が返されました。")
                 .key("native.response.unexpectedList"),
         );
     };
     drop(value);
-    let (items, next_page, total_pages) = compare_page(diffs, page);
-    let data = normalize_array(Value::Array(items), None, normalize_diff)?;
+    let limited = diffs.len() > MAX_FILES;
+    diffs.truncate(MAX_FILES);
+    let data = normalize_array(Value::Array(diffs), None, normalize_diff)?;
     Ok(ApiResult {
-        truncated: timed_out || contains_truncation_marker(&data),
+        truncated: limited || timed_out || contains_truncation_marker(&data),
         data,
-        next_page,
-        total_pages,
+        next_page: None,
+        total_pages: None,
     })
-}
-
-/// The files of one page of a comparison, moved out of the whole list, with the
-/// next page and the page count.
-fn compare_page(diffs: Vec<Value>, page: u32) -> (Vec<Value>, Option<u32>, Option<u32>) {
-    let per_page = PER_PAGE as usize;
-    let total = diffs.len();
-    let start = (page as usize).saturating_sub(1).saturating_mul(per_page);
-    let items = diffs.into_iter().skip(start).take(per_page).collect();
-    (
-        items,
-        (start.saturating_add(per_page) < total).then_some(page + 1),
-        u32::try_from(total.div_ceil(per_page).max(1)).ok(),
-    )
 }
 
 fn decode_page(

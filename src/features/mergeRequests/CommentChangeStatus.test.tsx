@@ -58,7 +58,7 @@ it('follows a file renamed after the comment and compares the code under its new
   serveMoved({ oldPath: 'src/a.ts', newPath: 'src/b.ts', renamedFile: true }, 'zero\none\nreturn 1\nthree')
   render(<CommentChangeStatus headSha={newSha} iid="7" position={position} projectId="42" sessionId="s" />)
   expect(screen.getByText('コード一致')).toBeInTheDocument()
-  expect(queryMock).toHaveBeenCalledWith('s', { fromSha: oldSha, iid: '7', kind: 'versionCompare', page: 1, projectId: '42', toSha: newSha })
+  expect(queryMock).toHaveBeenCalledWith('s', { fromSha: oldSha, iid: '7', kind: 'versionCompare', projectId: '42', toSha: newSha })
   expect(queryMock).toHaveBeenCalledWith('s', { kind: 'file', path: 'src/b.ts', projectId: '42', sha: newSha })
 })
 

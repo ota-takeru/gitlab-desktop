@@ -249,7 +249,6 @@ export interface VersionCompareQuery {
   iid: string
   fromSha: string
   toSha: string
-  page: number
 }
 
 export interface MrVersion {

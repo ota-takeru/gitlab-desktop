@@ -697,13 +697,11 @@ pub(super) fn build_query_url(
             iid,
             from_sha,
             to_sha,
-            page,
         } => {
             validate_id(project_id, "projectId")?;
             validate_id(iid, "iid")?;
             validate_sha(from_sha, "fromSha")?;
             validate_sha(to_sha, "toSha")?;
-            validate_page(*page)?;
             // A direct comparison of the two heads, as GitLab compares
             // versions: after a rebase it also holds target branch changes.
             (

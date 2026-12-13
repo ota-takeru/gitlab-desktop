@@ -255,7 +255,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const readOnlyChanges = Boolean(selectedCommit) || comparing || showingLocal
   const diffsQuery = useMemo<DiffsQuery | null>(() => activeTab === 'changes' && !selectedCommit && !compareVersion && !showingLocal && diffHeadSha ? ({ headSha: diffHeadSha, iid, kind: 'diffs', page: 1, projectId: resourceId } as DiffsQuery) : null, [activeTab, compareVersion, iid, resourceId, selectedCommit, showingLocal, diffHeadSha])
   const commitDiffQuery = useMemo<CommitDiffQuery | null>(() => activeTab === 'changes' && selectedCommit ? ({ iid, kind: 'commitDiff', page: 1, projectId: resourceId, sha: selectedCommit } as CommitDiffQuery) : null, [activeTab, iid, resourceId, selectedCommit])
-  const versionCompareQuery = useMemo<VersionCompareQuery | null>(() => activeTab === 'changes' && !selectedCommit && compareVersion && mergeRequestHeadSha ? { fromSha: compareVersion, iid, kind: 'versionCompare', page: 1, projectId: resourceId, toSha: compareTo ?? mergeRequestHeadSha } : null, [activeTab, compareTo, compareVersion, iid, mergeRequestHeadSha, resourceId, selectedCommit])
+  const versionCompareQuery = useMemo<VersionCompareQuery | null>(() => activeTab === 'changes' && !selectedCommit && compareVersion && mergeRequestHeadSha ? { fromSha: compareVersion, iid, kind: 'versionCompare', projectId: resourceId, toSha: compareTo ?? mergeRequestHeadSha } : null, [activeTab, compareTo, compareVersion, iid, mergeRequestHeadSha, resourceId, selectedCommit])
   const versionsQuery = useMemo<MrVersionsQuery | null>(() => activeTab === 'changes' ? { iid, kind: 'mrVersions', page: 1, projectId: resourceId } : null, [activeTab, iid, resourceId])
   // The changes tab shows pending line comments under their lines too.
   const draftQuery = useMemo<DraftsQuery | null>(() => activeTab === 'discussion' || activeTab === 'changes' ? ({ iid, kind: 'drafts', page: draftPage, projectId: resourceId } as DraftsQuery) : null, [activeTab, draftPage, iid, resourceId])
@@ -265,7 +265,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const discussionWindow = useDiscussionWindow(session?.id ?? null, resourceId, iid, activeTab === 'discussion' || activeTab === 'changes')
   const diffsResult = useAllDiffPages(session?.id ?? null, diffsQuery)
   const commitDiffResult = useAllDiffPages(session?.id ?? null, commitDiffQuery)
-  const versionCompareResult = useAllDiffPages(session?.id ?? null, versionCompareQuery)
+  const versionCompareResult = useGitLabQuery(session?.id ?? null, versionCompareQuery)
   const versionsResult = useGitLabQuery<MrVersionsQuery>(session?.id ?? null, versionsQuery)
   const commitsResult = useCommitPages(session?.id ?? null, resourceId, iid, activeTab === 'changes')
   const draftsResult = useGitLabQuery<DraftsQuery>(session?.id ?? null, draftQuery)

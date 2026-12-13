@@ -83,6 +83,21 @@ pub struct CacheRule {
     pub pipeline_id: Option<String>,
 }
 
+impl CacheRule {
+    pub fn matches(&self, query: &serde_json::Value) -> bool {
+        query["kind"] == self.kind
+            && self
+                .project_id
+                .as_deref()
+                .is_none_or(|id| query["projectId"] == id)
+            && self.iid.as_deref().is_none_or(|id| query["iid"] == id)
+            && self
+                .pipeline_id
+                .as_deref()
+                .is_none_or(|id| query["pipelineId"] == id)
+    }
+}
+
 /// A snapshot written out for saving, so the work is done before the store is locked.
 pub struct EncodedSnapshot {
     text: String,

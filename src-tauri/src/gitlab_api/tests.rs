@@ -802,24 +802,16 @@ fn diff_fetch_checks_the_head_beside_the_read_and_confirms_it_after() {
 
     assert_eq!(result.data[0]["newPath"], "src/a.ts");
     assert_eq!(result.next_page, Some(2));
-    {
-        let requests = fixture.requests.lock().unwrap();
-        // The page is returned after one head check made beside the read.
-        assert_eq!(requests.len(), 2);
-        let diff_read = requests
-            .iter()
-            .position(|request| request.contains("/projects/42/merge_requests/9/diffs?"))
-            .unwrap();
-        assert!(requests[1 - diff_read].contains("/projects/42/merge_requests/9 HTTP/1.1"));
-        assert!(requests[diff_read]
-            .to_lowercase()
-            .contains("accept-encoding: gzip"));
-    }
-    runtime()
-        .block_on(confirm_unchanged(&client, &fixture.url(), &query))
-        .unwrap();
     let requests = fixture.requests.lock().unwrap();
     assert_eq!(requests.len(), 3);
+    let diff_read = requests[..2]
+        .iter()
+        .position(|request| request.contains("/projects/42/merge_requests/9/diffs?"))
+        .unwrap();
+    assert!(requests[1 - diff_read].contains("/projects/42/merge_requests/9 HTTP/1.1"));
+    assert!(requests[diff_read]
+        .to_lowercase()
+        .contains("accept-encoding: gzip"));
     assert!(requests[2].contains("/projects/42/merge_requests/9 HTTP/1.1"));
 }
 
@@ -846,11 +838,8 @@ fn diff_confirmation_fails_if_the_head_changes_while_loading() {
         head_sha: HEAD_SHA.to_owned(),
         page: 1,
     };
-    runtime()
-        .block_on(fetch(&client, &fixture.url(), &query))
-        .unwrap();
     let error = runtime()
-        .block_on(confirm_unchanged(&client, &fixture.url(), &query))
+        .block_on(fetch(&client, &fixture.url(), &query))
         .unwrap_err();
 
     assert_eq!(error.code, "INVALID_INPUT");
@@ -3803,11 +3792,10 @@ fn versions_are_listed_per_page_and_compared_by_their_heads() {
     let diff = r#"{"old_path":"a.ts","new_path":"a.ts","diff":"@@ -1 +1 @@\n-a\n+b\n","new_file":false,"deleted_file":false,"renamed_file":false,"too_large":false}"#;
     let compare = format!(
         r#"{{"commit":null,"commits":[],"diffs":[{}],"compare_timeout":true,"compare_same_ref":false}}"#,
-        vec![diff; 31].join(",")
+        vec![diff; 301].join(",")
     );
     let fixture = Fixture::new(vec![
         response("200 OK", &versions, ""),
-        response("200 OK", &compare, ""),
         response("200 OK", &compare, ""),
     ]);
     let client = Client::new();
@@ -3825,26 +3813,20 @@ fn versions_are_listed_per_page_and_compared_by_their_heads() {
     assert_eq!(listed.data[0]["id"], "110");
     assert_eq!(listed.data[0]["headCommitSha"], HEAD_SHA);
     assert_eq!(listed.data[0]["realSize"], "3");
-    let compare_query = |page| Query::VersionCompare {
+    let compare_query = Query::VersionCompare {
         project_id: "42".to_owned(),
         iid: "9".to_owned(),
         from_sha: other_sha.to_owned(),
         to_sha: HEAD_SHA.to_owned(),
-        page,
     };
-    let first = runtime()
-        .block_on(fetch(&client, &fixture.url(), &compare_query(1)))
+    let comparison = runtime()
+        .block_on(fetch(&client, &fixture.url(), &compare_query))
         .unwrap();
-    assert_eq!(first.data.as_array().unwrap().len(), 30);
-    assert_eq!(first.next_page, Some(2));
-    assert_eq!(first.total_pages, Some(2));
-    assert!(first.truncated);
-    let second = runtime()
-        .block_on(fetch(&client, &fixture.url(), &compare_query(2)))
-        .unwrap();
-    assert_eq!(second.data.as_array().unwrap().len(), 1);
-    assert_eq!(second.next_page, None);
+    assert_eq!(comparison.data.as_array().unwrap().len(), 301);
+    assert_eq!(comparison.next_page, None);
+    assert!(comparison.truncated);
     let requests = fixture.requests.lock().unwrap();
+    assert_eq!(requests.len(), 2);
     assert!(
         requests[0].contains("/api/v4/projects/42/merge_requests/9/versions?page=1&per_page=30 ")
     );
@@ -3854,7 +3836,7 @@ fn versions_are_listed_per_page_and_compared_by_their_heads() {
     drop(requests);
 
     let api = Url::parse("https://gitlab.example/api/v4/").unwrap();
-    let mut invalid = compare_query(1);
+    let mut invalid = compare_query;
     if let Query::VersionCompare { from_sha, .. } = &mut invalid {
         *from_sha = "main".to_owned();
     }
@@ -4056,22 +4038,24 @@ fn comment_templates_fall_back_to_the_users_own_when_project_templates_are_unkno
 }
 
 #[test]
-fn version_compare_pages_are_moved_out_of_the_whole_list() {
-    let diffs = |count: usize| (0..count).map(|index| json!(index)).collect::<Vec<_>>();
-    let (items, next, total) = compare_page(diffs(61), 1);
-    assert_eq!(items, diffs(30));
-    assert_eq!((next, total), (Some(2), Some(3)));
-    let (items, next, total) = compare_page(diffs(61), 3);
-    assert_eq!(items, vec![json!(60)]);
-    assert_eq!((next, total), (None, Some(3)));
-    let (items, next, total) = compare_page(diffs(60), 2);
-    assert_eq!(items.first(), Some(&json!(30)));
-    assert_eq!(items.len(), 30);
-    assert_eq!((next, total), (None, Some(2)));
-    let (items, next, total) = compare_page(diffs(0), 1);
-    assert!(items.is_empty());
-    assert_eq!((next, total), (None, Some(1)));
-    assert!(compare_page(diffs(5), 4).0.is_empty());
+fn version_comparisons_bound_the_number_of_files_and_signal_omissions() {
+    let client = Client::new();
+    let query = Query::VersionCompare {
+        project_id: "42".into(),
+        iid: "9".into(),
+        from_sha: "a".repeat(40),
+        to_sha: HEAD_SHA.into(),
+    };
+    for count in [0, 3_000, 3_001] {
+        let body = json!({ "diffs": vec![json!({}); count] }).to_string();
+        let fixture = Fixture::new(vec![response("200 OK", &body, "")]);
+        let result = runtime()
+            .block_on(fetch(&client, &fixture.url(), &query))
+            .unwrap();
+        assert_eq!(result.truncated, count > 3_000);
+        assert_eq!(result.data.as_array().unwrap().len(), count.min(3_000));
+        assert_eq!(result.next_page, None);
+    }
 }
 
 #[test]
