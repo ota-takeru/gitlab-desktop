@@ -335,7 +335,6 @@ describe('GitLab connection IPC and lifecycle', () => {
 
   it('keeps the current session and emits no logout event when disconnect is busy', async () => {
     const logoutListener = vi.fn()
-    window.addEventListener('gitlab-explicit-logout', logoutListener)
     const busyError = { code: 'BUSY', message: '投稿処理中です。' }
     invokeMock.mockImplementation((command: string) => {
       if (command === 'restore_session') return Promise.resolve(gitlabComSession)
@@ -345,7 +344,7 @@ describe('GitLab connection IPC and lifecycle', () => {
     })
 
     render(
-      <ConnectionProvider>
+      <ConnectionProvider onAccountReset={logoutListener}>
         <ConnectionHarness />
       </ConnectionProvider>,
     )
@@ -357,7 +356,6 @@ describe('GitLab connection IPC and lifecycle', () => {
     expect(screen.getByTestId('instance-url')).toHaveTextContent(gitlabComSession.instanceUrl)
     expect(screen.getByTestId('error-code')).toHaveTextContent('BUSY')
     expect(logoutListener).not.toHaveBeenCalled()
-    window.removeEventListener('gitlab-explicit-logout', logoutListener)
   })
 
   it('keeps the current session when a replacement connect is busy', async () => {
@@ -385,7 +383,6 @@ describe('GitLab connection IPC and lifecycle', () => {
 
   it('dispatches account replacement before adopting a different account after auth expiry', async () => {
     const replacementListener = vi.fn(() => expect(screen.getByTestId('instance-url')).toHaveTextContent(''))
-    window.addEventListener('gitlab-account-replaced', replacementListener)
     invokeMock.mockImplementation((command: string) => {
       if (command === 'restore_session') return Promise.resolve(gitlabComSession)
       if (command === 'verify_session') return Promise.resolve(undefined)
@@ -394,7 +391,7 @@ describe('GitLab connection IPC and lifecycle', () => {
     })
 
     render(
-      <ConnectionProvider>
+      <ConnectionProvider onAccountReset={replacementListener}>
         <ConnectionHarness />
       </ConnectionProvider>,
     )
@@ -406,12 +403,10 @@ describe('GitLab connection IPC and lifecycle', () => {
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('connected'))
     expect(screen.getByTestId('instance-url')).toHaveTextContent(otherAccountSession.instanceUrl)
     expect(replacementListener).toHaveBeenCalledTimes(1)
-    window.removeEventListener('gitlab-account-replaced', replacementListener)
   })
 
   it('does not dispatch account replacement for same-account reauthentication', async () => {
     const replacementListener = vi.fn()
-    window.addEventListener('gitlab-account-replaced', replacementListener)
     const reauthenticatedSession = { ...gitlabComSession, id: 'session-gitlab-com-reauthenticated' }
     invokeMock.mockImplementation((command: string) => {
       if (command === 'restore_session') return Promise.resolve(gitlabComSession)
@@ -421,7 +416,7 @@ describe('GitLab connection IPC and lifecycle', () => {
     })
 
     render(
-      <ConnectionProvider>
+      <ConnectionProvider onAccountReset={replacementListener}>
         <ConnectionHarness />
       </ConnectionProvider>,
     )
@@ -433,7 +428,6 @@ describe('GitLab connection IPC and lifecycle', () => {
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('connected'))
     expect(screen.getByTestId('instance-url')).toHaveTextContent(gitlabComSession.instanceUrl)
     expect(replacementListener).not.toHaveBeenCalled()
-    window.removeEventListener('gitlab-account-replaced', replacementListener)
   })
 
   it('keeps the previous session visible and reports errors when connect fails', async () => {
@@ -461,7 +455,6 @@ describe('GitLab connection IPC and lifecycle', () => {
 
   it('resets the account identity after accepted explicit logout', async () => {
     const replacementListener = vi.fn()
-    window.addEventListener('gitlab-account-replaced', replacementListener)
     invokeMock.mockImplementation((command: string) => {
       if (command === 'restore_session') return Promise.resolve(gitlabComSession)
       if (command === 'verify_session') return Promise.resolve(undefined)
@@ -471,7 +464,7 @@ describe('GitLab connection IPC and lifecycle', () => {
     })
 
     render(
-      <ConnectionProvider>
+      <ConnectionProvider onAccountReset={replacementListener}>
         <ConnectionHarness />
       </ConnectionProvider>,
     )
@@ -483,8 +476,8 @@ describe('GitLab connection IPC and lifecycle', () => {
 
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('connected'))
     expect(screen.getByTestId('instance-url')).toHaveTextContent(otherAccountSession.instanceUrl)
-    expect(replacementListener).not.toHaveBeenCalled()
-    window.removeEventListener('gitlab-account-replaced', replacementListener)
+    // Only the logout resets: the account connected after it replaces none.
+    expect(replacementListener).toHaveBeenCalledTimes(1)
   })
 
   it('shows a redacted glab error while leaving manual PAT fallback available', async () => {
@@ -565,7 +558,6 @@ describe('GitLab connection IPC and lifecycle', () => {
 
   it('dispatches explicit logout after backend disconnect cleanup', async () => {
     const logoutListener = vi.fn()
-    window.addEventListener('gitlab-explicit-logout', logoutListener)
     invokeMock.mockImplementation((command: string) => {
       if (command === 'restore_session') return Promise.resolve(gitlabComSession)
       if (command === 'verify_session') return Promise.resolve(undefined)
@@ -574,7 +566,7 @@ describe('GitLab connection IPC and lifecycle', () => {
     })
 
     render(
-      <ConnectionProvider>
+      <ConnectionProvider onAccountReset={logoutListener}>
         <ConnectionHarness />
       </ConnectionProvider>,
     )
@@ -583,7 +575,6 @@ describe('GitLab connection IPC and lifecycle', () => {
 
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('disconnected'))
     expect(logoutListener).toHaveBeenCalledTimes(1)
-    window.removeEventListener('gitlab-explicit-logout', logoutListener)
   })
 
   it('reconnects an expired account in place with Enter, keeping its instance URL', async () => {

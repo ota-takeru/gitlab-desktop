@@ -1,5 +1,7 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+
+import { renderWithQueries as render } from '../../test/renderWithQueries'
 import type { Editor } from '@tiptap/core'
 import { Activity, useState } from 'react'
 

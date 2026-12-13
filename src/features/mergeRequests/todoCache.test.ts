@@ -8,8 +8,8 @@ const loaded = (data: GitLabTodo[]) => ({ error: null, snapshot: { completeness:
 
 it('drops a read notification from the unread pages but keeps it among the read', () => {
   const client = new QueryClient()
-  const unreadKey = ['gitlab', 'session-1', JSON.stringify({ kind: 'todos', page: 1 })]
-  const readKey = ['gitlab', 'session-1', JSON.stringify({ kind: 'todos', page: 1, done: true })]
+  const unreadKey = ['gitlab', 'session-1', { kind: 'todos', page: 1 }]
+  const readKey = ['gitlab', 'session-1', { kind: 'todos', page: 1, done: true }]
   client.setQueryData(unreadKey, loaded([todo]))
   client.setQueryData(readKey, loaded([todo]))
 

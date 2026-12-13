@@ -208,16 +208,15 @@ export function ClientApp(props: ClientAppProps) {
     : { colorPreference: props.mode, onColorPreferenceChange: (next) => { if (next !== props.mode && next !== 'system') props.onModeChange() } }
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { gcTime: 15 * 60_000, refetchOnWindowFocus: false, retry: false, staleTime: 30_000 } }, queryCache: trackConnectivity() }))
   useEffect(preloadScreens, [])
-  useEffect(() => {
-    const handleWorkspaceReset = () => clearComposerBuffers()
-    globalThis.addEventListener('gitlab-explicit-logout', handleWorkspaceReset)
-    globalThis.addEventListener('gitlab-account-replaced', handleWorkspaceReset)
-    return () => {
-      globalThis.removeEventListener('gitlab-explicit-logout', handleWorkspaceReset)
-      globalThis.removeEventListener('gitlab-account-replaced', handleWorkspaceReset)
-    }
-  }, [])
-  return <QueryClientProvider client={queryClient}><ConnectionProvider><SessionScopedWorkspace colorPreference={colorPreference} onColorPreferenceChange={onColorPreferenceChange} /></ConnectionProvider></QueryClientProvider>
+  // After a logout or an account switch nothing read or written for the account stays: unsent text,
+  // GitLab's answers (avatars and images included) and what was drawn from them.
+  const resetAccount = useCallback(() => {
+    clearComposerBuffers()
+    clearParsedMarkdown()
+    clearMermaidDiagrams()
+    queryClient.removeQueries({ queryKey: ['gitlab'] })
+  }, [queryClient])
+  return <QueryClientProvider client={queryClient}><ConnectionProvider onAccountReset={resetAccount}><SessionScopedWorkspace colorPreference={colorPreference} onColorPreferenceChange={onColorPreferenceChange} /></ConnectionProvider></QueryClientProvider>
 }
 
 function SessionScopedWorkspace({ colorPreference, onColorPreferenceChange }: ColorPreferenceProps) {

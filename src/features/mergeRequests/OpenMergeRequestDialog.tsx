@@ -8,7 +8,7 @@ import { useT } from '../../i18n/useT'
 import { queryGitLab } from '../../lib/gitlab'
 import { parseGitLabPageUrl } from '../../lib/gitlabPageUrl'
 import { parseMergeRequestUrl } from '../../lib/mergeRequestUrl'
-import { useConnection } from '../connections/connectionContext'
+import { useAccountWatch, useConnection } from '../connections/connectionContext'
 import { resolveGitLabPage, type GitLabPageLocation } from '../shared/gitlabPageLocation'
 import type { MrRef } from '../shared/personalWorkspace'
 import { mergeRequestTarget, type MergeRequestTarget } from '../shared/useOpenMarkdownLink'
@@ -21,26 +21,26 @@ export function OpenMergeRequestDialog({ open, onClose, onOpen, onOpenPage }: { 
   const [url, setUrl] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const watchAccount = useAccountWatch()
   const active = useRef(true)
   useEffect(() => {
     active.current = true
-    const invalidate = () => { active.current = false }
-    globalThis.addEventListener('gitlab-explicit-logout', invalidate)
-    globalThis.addEventListener('gitlab-account-replaced', invalidate)
-    return () => { active.current = false; globalThis.removeEventListener('gitlab-explicit-logout', invalidate); globalThis.removeEventListener('gitlab-account-replaced', invalidate) }
+    return () => { active.current = false }
   }, [])
   const submit = async () => {
     if (!session || pending) return
+    const sameAccount = watchAccount()
+    const current = () => active.current && sameAccount()
     setPending(true); setError('')
     const messages = { pageNotFound: t('mergeRequest.openDialog.pageNotFound'), projectFailed: t('mergeRequest.openDialog.projectFailed') }
-    const outcome = await resolveOpenUrl(url, session, Boolean(onOpenPage), () => active.current, messages).then((found) => ({ found }), (caught: unknown) => ({ caught }))
+    const outcome = await resolveOpenUrl(url, session, Boolean(onOpenPage), current, messages).then((found) => ({ found }), (caught: unknown) => ({ caught }))
     if (active.current) setPending(false)
     if ('caught' in outcome) {
-      if (active.current) setError(outcome.caught instanceof Error ? outcome.caught.message : t('mergeRequest.openDialog.openFailed'))
+      if (current()) setError(outcome.caught instanceof Error ? outcome.caught.message : t('mergeRequest.openDialog.openFailed'))
       return
     }
     const { found } = outcome
-    if (!found || !active.current) return
+    if (!found || !current()) return
     if (found.kind === 'page') onOpenPage?.(found.location)
     else if (found.target) onOpen(found.ref, found.target)
     else onOpen(found.ref)

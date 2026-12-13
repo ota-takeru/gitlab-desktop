@@ -18,7 +18,7 @@ vi.mock('../../lib/gitlab', () => ({
   queryGitLab: mocks.queryGitLab,
 }))
 vi.mock('../../lib/runtime', () => ({ isTauri: mocks.isTauri }))
-vi.mock('../connections/connectionContext', () => ({ useConnection: () => ({ session: mocks.session }) }))
+vi.mock('../connections/connectionContext', () => ({ useAccountWatch: () => () => () => true, useConnection: () => ({ session: mocks.session }) }))
 
 import { useOpenMarkdownLink } from './useOpenMarkdownLink'
 

@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+
+import { renderWithQueries as render } from '../../test/renderWithQueries'
 
 import { ReviewComposer } from './ReviewComposer'
 import { TemplateMenu } from './TemplateMenu'

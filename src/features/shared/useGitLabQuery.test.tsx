@@ -160,7 +160,7 @@ describe('useGitLabQuery', () => {
     render(<QueryClientProvider client={queryClient}><MrProbe /></QueryClientProvider>)
     await waitFor(() => expect(screen.getByTestId('mr-state')).toHaveTextContent('NETWORK'))
 
-    const cached = queryClient.getQueryCache().find({ queryKey: ['gitlab', 'session-1', JSON.stringify(mrQuery)] })!
+    const cached = queryClient.getQueryCache().find({ queryKey: ['gitlab', 'session-1', mrQuery] })!
     const interval = cached.observers[0].options.refetchInterval as (current: unknown) => number | false
     expect(interval(cached)).toBe(5 * 60_000)
     expect(interval({ state: { data: undefined, error: { code: 'RATE_LIMITED', retryAfterMs: 10 * 60_000 } } })).toBe(10 * 60_000)
@@ -179,7 +179,7 @@ describe('useGitLabQuery', () => {
     const { rerender } = render(view(true))
     await waitFor(() => expect(screen.getByTestId('mr-state')).toHaveTextContent('network'))
 
-    const cached = queryClient.getQueryCache().find({ queryKey: ['gitlab', 'session-1', JSON.stringify(mrQuery)] })!
+    const cached = queryClient.getQueryCache().find({ queryKey: ['gitlab', 'session-1', mrQuery] })!
     const interval = () => cached.observers[0].options.refetchInterval as (current: unknown) => number | false
     expect(interval()({ state: { data: { error: null, snapshot: null }, error: null } })).toBe(3 * 60_000)
     expect(interval()({ state: { data: undefined, error: { code: 'NETWORK' } } })).toBe(5 * 60_000)
@@ -208,6 +208,6 @@ describe('useGitLabQuery', () => {
     await act(async () => resolveCache(snapshot('cache')))
     expect(queryGitLabMock).toHaveBeenCalledTimes(1)
     expect(cancelMock).toHaveBeenCalledWith('session-1', 'request-1')
-    expect(client.getQueryData(['gitlab', 'session-1', JSON.stringify(query)])).toBeUndefined()
+    expect(client.getQueryData(['gitlab', 'session-1', query])).toBeUndefined()
   })
 })

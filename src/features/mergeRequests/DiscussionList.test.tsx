@@ -1,4 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+
+import { renderWithQueries as render } from '../../test/renderWithQueries'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Discussion, GitLabUser, Note } from '../../types/gitlab'

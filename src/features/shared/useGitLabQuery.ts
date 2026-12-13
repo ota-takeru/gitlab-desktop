@@ -1,4 +1,4 @@
-import { keepPreviousData, notifyManager, QueryObserver, useQueryClient, type QueryClient, type QueryKey, type QueryObserverResult, type UseQueryOptions } from '@tanstack/react-query'
+import { hashKey, keepPreviousData, notifyManager, QueriesObserver, QueryObserver, useQueryClient, type Query, type QueryClient, type QueryKey, type QueryObserverOptions, type QueryObserverResult, type UseQueryOptions } from '@tanstack/react-query'
 import { startTransition, useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from 'react'
 import { useQueryRefreshAllowed, useQueryRetention } from './QueryRefreshPolicy'
 import { useMemoryPressure } from './MemoryPressure'
@@ -27,6 +27,11 @@ export interface GitLabQueryState<T> {
   refresh: () => void
 }
 
+/** One read of useGitLabQueries; its refresh resolves once the read ends. */
+export interface GitLabPageState<T> extends Omit<GitLabQueryState<T>, 'previous' | 'refresh'> {
+  refresh: () => Promise<unknown>
+}
+
 /** How often a read that last failed is tried again by itself. */
 const FAILED_REFRESH_INTERVAL_MS = 5 * 60_000
 /** Short of memory, data on screen is refreshed this many times less often, so the app wakes less. */
@@ -37,38 +42,53 @@ interface LoadedQuery<T> {
   error: GitLabCommandError | null
 }
 
+type LoadedResult<T> = QueryObserverResult<LoadedQuery<T>, GitLabCommandError>
+
 /**
- * Cache-first query adapter backed by TanStack Query.
- *
- * Rust owns the durable, account-scoped cache. The query function hydrates the
- * current key from that cache before asking Rust for a network refresh. A
- * refresh failure keeps the hydrated snapshot visible and is surfaced through
- * the returned error field instead of replacing the page with a spinner.
+ * The cache key of a GitLab read. React Query hashes the query with its fields sorted, so the order
+ * they are written in does not matter, and a filter naming some of them
+ * (`['gitlab', sessionId, { kind: 'todos' }]`) finds every read with those values.
  */
-export function useGitLabQuery<Q extends GitLabQuery>(
+export function gitLabQueryKey(sessionId: string, query: GitLabQuery | null): readonly ['gitlab', string, GitLabQuery | null] {
+  return ['gitlab', sessionId, query]
+}
+
+interface ReadOptions {
+  /**
+   * Replaces the default 60-second refresh of open reviews, e.g. 15 seconds
+   * for a running pipeline; false turns it off. It still runs only while the
+   * window is visible, auto refresh is allowed and the last read succeeded.
+   */
+  refreshIntervalMs?: number | false
+  /** Nothing on screen waits for it (the workspace monitor), so it yields to the screen's reads. */
+  background?: boolean
+}
+
+interface ReadSettings {
+  autoRefresh: boolean
+  gcTime: number | undefined
+  memoryConstrained: boolean
+}
+
+function useReadSettings(): ReadSettings {
+  return { autoRefresh: useQueryRefreshAllowed(), gcTime: useQueryRetention(), memoryConstrained: useMemoryPressure() }
+}
+
+/**
+ * The React Query options of one GitLab read. Rust owns the durable, account-scoped cache: the query
+ * function hydrates the key from that cache before asking Rust for a network refresh.
+ */
+function gitLabReadOptions<Q extends GitLabQuery>(
+  queryClient: QueryClient,
   sessionId: string | null,
   query: Q | null,
-  options: {
-    keepPrevious?: boolean
-    /**
-     * Replaces the default 60-second refresh of open reviews, e.g. 15 seconds
-     * for a running pipeline; false turns it off. It still runs only while the
-     * window is visible, auto refresh is allowed and the last read succeeded.
-     */
-    refreshIntervalMs?: number | false
-    /** Nothing on screen waits for it (the workspace monitor), so it yields to the screen's reads. */
-    background?: boolean
-  } = {},
-): GitLabQueryState<GitLabQueryData<Q>> {
-  const { background = false, refreshIntervalMs } = options
-  const queryClient = useQueryClient()
-  const autoRefresh = useQueryRefreshAllowed()
-  const gcTime = useQueryRetention()
-  const memoryConstrained = useMemoryPressure()
-  const queryJson = useMemo(() => (query ? JSON.stringify(query) : ''), [query])
-  const queryKey = useMemo(() => ['gitlab', sessionId ?? '', queryJson] as const, [queryJson, sessionId])
-  const loaded = useTransitionQuery<LoadedQuery<GitLabQueryData<Q>>, GitLabCommandError>({
+  { background = false, refetchOnMount, refreshIntervalMs }: ReadOptions & { refetchOnMount?: false },
+  { autoRefresh, gcTime, memoryConstrained }: ReadSettings,
+): UseQueryOptions<LoadedQuery<GitLabQueryData<Q>>, GitLabCommandError, LoadedQuery<GitLabQueryData<Q>>, QueryKey> {
+  const queryKey = gitLabQueryKey(sessionId ?? '', query)
+  return {
     enabled: Boolean(sessionId && query),
+    ...(refetchOnMount === undefined ? {} : { refetchOnMount }),
     // An explicit undefined would replace the client's default rather than keep it.
     ...(gcTime === undefined ? {} : { gcTime }),
     // After a failed read polling goes on more slowly instead of stopping, so a passing network
@@ -106,56 +126,146 @@ export function useGitLabQuery<Q extends GitLabQuery>(
       })
     },
     queryKey,
+  }
+}
+
+/** What a read shows, apart from the check of the saved data and the refresh. */
+function readState<T>(loaded: LoadedResult<T>, hasQuery: boolean) {
+  // Every hook without a query shares one disabled key, so nothing stored there belongs to the caller.
+  const error = hasQuery ? loaded.error ?? loaded.data?.error ?? null : null
+  // A denied read stays in an errored, empty state so React Query does not recreate an active
+  // observer and immediately retry it. Rust also removes the durable snapshot for these responses.
+  const snapshot = isAccessDenied(error) || !hasQuery ? null : loaded.data?.snapshot ?? null
+  return {
+    data: snapshot?.data ?? null,
+    error,
+    loading: loaded.isPending && !snapshot,
+    previous: loaded.isPlaceholderData && Boolean(snapshot),
+    refreshing: loaded.isFetching && Boolean(snapshot),
+    snapshot,
+    stale: Boolean(snapshot && (snapshot.source === 'cache' || error)),
+  }
+}
+
+/** What a read held in the cache shows, as useGitLabQuery would show it, without following it. */
+export function heldGitLabRead<T>(query: Query): Pick<GitLabQueryState<T>, 'data' | 'error' | 'loading' | 'snapshot'> {
+  const loaded = query.state.data as LoadedQuery<T> | undefined
+  const error = (query.state.error as GitLabCommandError | null) ?? loaded?.error ?? null
+  const snapshot = isAccessDenied(error) ? null : loaded?.snapshot ?? null
+  return { data: snapshot?.data ?? null, error, loading: query.state.status === 'pending' && !snapshot, snapshot }
+}
+
+/** Asks for a new sign-in when GitLab refused the session. */
+function useAuthRequiredNotice(sessionId: string | null, error: GitLabCommandError | null | undefined): void {
+  useEffect(() => {
+    if (error?.code === 'AUTH_REQUIRED' && sessionId) globalThis.dispatchEvent(new CustomEvent('gitlab-auth-required', { detail: { sessionId } }))
+  }, [error, sessionId])
+}
+
+/** A screen waiting to show (see KeepAlive) stays out of sight while `waiting`. */
+function useHoldScreen(waiting: boolean): void {
+  const holdScreen = useScreenReadiness()
+  useEffect(() => {
+    if (waiting && holdScreen) return holdScreen()
+  }, [holdScreen, waiting])
+}
+
+/**
+ * Cache-first query adapter backed by TanStack Query.
+ *
+ * Rust owns the durable, account-scoped cache. The query function hydrates the
+ * current key from that cache before asking Rust for a network refresh. A
+ * refresh failure keeps the hydrated snapshot visible and is surfaced through
+ * the returned error field instead of replacing the page with a spinner.
+ */
+export function useGitLabQuery<Q extends GitLabQuery>(
+  sessionId: string | null,
+  query: Q | null,
+  options: ReadOptions & { keepPrevious?: boolean } = {},
+): GitLabQueryState<GitLabQueryData<Q>> {
+  const { background = false, keepPrevious, refreshIntervalMs } = options
+  const queryClient = useQueryClient()
+  const settings = useReadSettings()
+  const loaded = useTransitionQuery<LoadedQuery<GitLabQueryData<Q>>, GitLabCommandError>({
+    ...gitLabReadOptions(queryClient, sessionId, query, { background, refreshIntervalMs }, settings),
     // Another page or filter of the same list keeps the rows on screen, marked as
     // updating, instead of blanking them; only within one session.
-    placeholderData: options.keepPrevious ? keepWithinSession(sessionId) : undefined,
+    placeholderData: keepPrevious ? keepWithinSession(sessionId) : undefined,
   })
-
-  // Every hook without a query shares one disabled key, so nothing stored there belongs to the caller.
-  const queryError = query ? loaded.error ?? loaded.data?.error ?? null : null
-  const accessDenied = isAccessDenied(queryError)
-
-  useEffect(() => {
-    if (!queryError || !sessionId || !query || !accessDenied) return
-    // The query remains in an errored, empty state so React Query does not
-    // recreate an active observer and immediately retry a denied resource.
-    // Rust also removes the durable snapshot for these responses.
-    if (queryError.code === 'AUTH_REQUIRED') {
-      globalThis.dispatchEvent(new CustomEvent('gitlab-auth-required', { detail: { sessionId } }))
-    }
-  }, [accessDenied, query, queryError, sessionId])
-
-  const snapshot = accessDenied || !query ? null : loaded.data?.snapshot ?? null
-  const refetch = loaded.refetch
   const hasQuery = Boolean(sessionId && query)
+  // Taken apart and put together below field by field: `loaded` is a new object on each render, and React
+  // Compiler keeps the returned state only while each field stays the same.
+  const { data, error, loading, previous, refreshing, snapshot, stale } = readState(loaded, hasQuery)
+  useAuthRequiredNotice(sessionId, error)
 
   // A screen waiting to show (see KeepAlive) stays out of sight until this read has checked the saved data.
-  const holdScreen = useScreenReadiness()
-  const checkKey = hasQuery ? savedDataKey(sessionId ?? '', queryJson) : ''
+  const checkKey = useMemo(() => (sessionId && query ? hashKey(gitLabQueryKey(sessionId, query)) : ''), [query, sessionId])
   // Followed only while nothing is shown yet: every read flips its key twice, and a change here renders the
   // screen at once, outside a transition, which a long diff read page by page felt as a stutter on each page.
-  const savedDataMatters = hasQuery && !background && !snapshot && !queryError && loaded.isPending
+  const savedDataMatters = hasQuery && !background && !snapshot && !error && loaded.isPending
   const savedDataChecked = useSyncExternalStore(subscribeToSavedDataChecks, () => savedDataMatters && checkedSavedData.has(checkKey))
   const waitingForSavedData = savedDataMatters && !savedDataChecked
-  useEffect(() => {
-    if (waitingForSavedData && holdScreen) return holdScreen()
-  }, [holdScreen, waitingForSavedData])
+  useHoldScreen(waitingForSavedData)
+  const refetch = loaded.refetch
   const refresh = useCallback(() => {
     // Refetching a disabled key would run the query function and store its error under that shared key.
     if (hasQuery) void refetch()
   }, [hasQuery, refetch])
 
-  return {
-    checkingSavedData: waitingForSavedData,
-    data: snapshot?.data ?? null,
-    error: queryError,
-    loading: loaded.isPending && !snapshot,
-    previous: loaded.isPlaceholderData && Boolean(snapshot),
-    refreshing: loaded.isFetching && Boolean(snapshot),
-    refresh,
-    snapshot,
-    stale: Boolean(snapshot && (snapshot.source === 'cache' || queryError)),
-  }
+  return { checkingSavedData: waitingForSavedData, data, error, loading, previous, refresh, refreshing, snapshot, stale }
+}
+
+/** One read of useGitLabQueries: its query, with the options of useGitLabQuery. */
+export interface GitLabRead<Q extends GitLabQuery> extends ReadOptions {
+  query: Q
+  /** False: data already held is shown as it is when the read starts to be followed, not read again. */
+  refetchOnMount?: false
+}
+
+/**
+ * useGitLabQuery for several reads at once, such as the pages of one list, with the `combine` of
+ * useQueries: each read is a query of its own, and `combine` turns their states into what the caller
+ * shows. Keep `combine` stable (useCallback): the combined value is kept, and nothing renders again,
+ * until a read changes. Changes render in a transition, as for useGitLabQuery. A screen waiting to
+ * show waits until the reads have checked the saved data, while none of them has anything to show.
+ */
+export function useGitLabQueries<Q extends GitLabQuery, R>(
+  sessionId: string | null,
+  reads: readonly GitLabRead<Q>[],
+  combine: (states: GitLabPageState<GitLabQueryData<Q>>[]) => R,
+): R {
+  // Not compiled by React Compiler: whether anything is shown yet is read from the query cache during the render.
+  'use no memo'
+  const queryClient = useQueryClient()
+  const { autoRefresh, gcTime, memoryConstrained } = useReadSettings()
+  // The reads are compared by what they ask, so a caller can build them afresh on every render.
+  const readsHash = hashKey([sessionId, reads])
+  const queries = useMemo(() => sessionId ? reads.map((read) => gitLabReadOptions(queryClient, sessionId, read.query, read, { autoRefresh, gcTime, memoryConstrained })) : [], [autoRefresh, gcTime, memoryConstrained, queryClient, readsHash]) // eslint-disable-line react-hooks/exhaustive-deps
+  const hashes = useMemo(() => queries.map((options) => hashKey(options.queryKey)), [queries])
+  // Each read's refresh, by its key rather than its observer's refetch: React Query makes the observer of a
+  // newly added read twice, once for the render and once for the effect, and keeps the combined state only
+  // while it is equal to the last one, which a function of the first observer would never be.
+  const refreshes = useMemo(() => queries.map((options) => () => queryClient.refetchQueries({ exact: true, queryKey: options.queryKey })), [queries, queryClient])
+  // As in useGitLabQuery, the saved-data checks are followed only while nothing is shown.
+  const nothingShown = queries.every((options) => !queryClient.getQueryData<LoadedQuery<unknown>>(options.queryKey)?.snapshot)
+  const checked = useSyncExternalStore(subscribeToSavedDataChecks, () => nothingShown ? hashes.filter((hash) => checkedSavedData.has(hash)).join('\n') : '')
+  const combineReads = useCallback((results: LoadedResult<GitLabQueryData<Q>>[]) => {
+    const found = new Set(checked.split('\n'))
+    const states = results.map((loaded, index): GitLabPageState<GitLabQueryData<Q>> => {
+      const { data, error, loading, refreshing, snapshot, stale } = readState(loaded, true)
+      const checkingSavedData = nothingShown && !snapshot && !error && loaded.isPending && !found.has(hashes[index])
+      return { checkingSavedData, data, error, loading, refresh: refreshes[index], refreshing, snapshot, stale }
+    })
+    return {
+      authRequired: states.find((state) => state.error?.code === 'AUTH_REQUIRED')?.error,
+      combined: combine(states),
+      waiting: states.some((state) => state.checkingSavedData),
+    }
+  }, [checked, combine, hashes, nothingShown, refreshes])
+  const { authRequired, combined, waiting } = useTransitionQueries(queries, combineReads)
+  useAuthRequiredNotice(sessionId, authRequired)
+  useHoldScreen(waiting)
+  return combined
 }
 
 /**
@@ -165,6 +275,8 @@ export function useGitLabQuery<Q extends GitLabQuery>(
  * any other reason reads the latest result, as useQuery does. (useQuery follows the
  * observer with useSyncExternalStore, which React always renders at once.)
  * No suspense or error boundary: this app's queries use neither.
+ * It relies on two members React Query keeps for its own hooks, `_optimisticResults` and
+ * `trackResult`; useGitLabQuery.internals.test.tsx checks that they still behave so.
  */
 function useTransitionQuery<T, E>(options: UseQueryOptions<T, E, T, QueryKey>): QueryObserverResult<T, E> {
   // Reads the observer's current result on every render, which React Compiler would take for a pure call and keep.
@@ -189,9 +301,34 @@ function useTransitionQuery<T, E>(options: UseQueryOptions<T, E, T, QueryKey>): 
 }
 
 /**
+ * useQueries with `combine`, rendering in a transition as useTransitionQuery does. Each query's
+ * observer notifies the new subscriber of a change between rendering and subscribing.
+ */
+function useTransitionQueries<T, E, R>(queries: UseQueryOptions<T, E, T, QueryKey>[], combine: (results: QueryObserverResult<T, E>[]) => R): R {
+  // As useTransitionQuery: the observer's combined result is read again on every render.
+  'use no memo'
+  const client = useQueryClient()
+  // QueriesObserver is typed for queries of any data; these all hold T.
+  const combineAny = combine as (results: QueryObserverResult[]) => R
+  const defaultedQueries = useMemo(() => queries.map((options) => {
+    const defaultedOptions = client.defaultQueryOptions(options)
+    defaultedOptions._optimisticResults = 'optimistic'
+    return defaultedOptions as QueryObserverOptions
+  }), [client, queries])
+  const [observer] = useState(() => new QueriesObserver<R>(client, defaultedQueries, { combine: combineAny }))
+  const [, getCombinedResult, trackResult] = observer.getOptimisticResult(defaultedQueries, combineAny)
+  const [, renderAgain] = useReducer((count: number) => count + 1, 0)
+  useEffect(() => observer.subscribe(notifyManager.batchCalls(() => startTransition(renderAgain))), [observer])
+  useEffect(() => {
+    observer.setQueries(defaultedQueries, { combine: combineAny })
+  }, [combineAny, defaultedQueries, observer])
+  return getCombinedResult(trackResult())
+}
+
+/**
  * Applies a change GitLab has just confirmed (a successful write) to the data
  * shown for `query`, so the screen follows at once; the caller still refreshes
- * it from GitLab. `query` must be the object the screen reads with.
+ * it from GitLab.
  */
 export function applyConfirmedGitLabChange<Q extends GitLabQuery>(
   queryClient: QueryClient,
@@ -199,19 +336,18 @@ export function applyConfirmedGitLabChange<Q extends GitLabQuery>(
   query: Q,
   update: (data: GitLabQueryData<Q>) => GitLabQueryData<Q>,
 ): void {
-  queryClient.setQueryData<LoadedQuery<GitLabQueryData<Q>>>(['gitlab', sessionId, JSON.stringify(query)], (current) => current?.snapshot
+  queryClient.setQueryData<LoadedQuery<GitLabQueryData<Q>>>(gitLabQueryKey(sessionId, query), (current) => current?.snapshot
     ? { ...current, snapshot: { ...current.snapshot, data: update(current.snapshot.data) } }
     : current)
 }
 
 /**
  * Reads `query` ahead of the screen that will show it, under the key that screen's
- * `useGitLabQuery` uses (`query` must have the same fields in the same order), so the
- * screen opens on it or joins the read in flight. It yields to the screen's reads, and
- * data still fresh is not read again.
+ * `useGitLabQuery` uses, so the screen opens on it or joins the read in flight. It
+ * yields to the screen's reads, and data still fresh is not read again.
  */
 export function prefetchGitLabQuery<Q extends GitLabQuery>(queryClient: QueryClient, sessionId: string, query: Q): void {
-  const queryKey = ['gitlab', sessionId, JSON.stringify(query)] as const
+  const queryKey = gitLabQueryKey(sessionId, query)
   void queryClient.prefetchQuery<LoadedQuery<GitLabQueryData<Q>>, GitLabCommandError>({
     queryFn: ({ signal }) => fetchGitLabQuery(sessionId, query, true, signal, queryClient.getQueryData<LoadedQuery<GitLabQueryData<Q>>>(queryKey)?.snapshot ?? null, (snapshot) => {
       queryClient.setQueryData<LoadedQuery<GitLabQueryData<Q>>>(queryKey, { error: null, snapshot })
@@ -233,7 +369,7 @@ async function fetchGitLabQuery<Q extends GitLabQuery>(
   signal.addEventListener('abort', cancel, { once: true })
 
   let cached: GitLabSnapshot<GitLabQueryData<Q>> | null = shown
-  const checkKey = savedDataKey(sessionId, JSON.stringify(query))
+  const checkKey = hashKey(gitLabQueryKey(sessionId, query))
   try {
     throwIfAborted(signal)
     if (!shown) {
@@ -266,14 +402,9 @@ async function fetchGitLabQuery<Q extends GitLabQuery>(
   }
 }
 
-/** Reads in flight that found no saved data, by session and query; the rest keep a waiting screen out of sight until their data renders. */
+/** Reads in flight that found no saved data, by query hash; the rest keep a waiting screen out of sight until their data renders. */
 const checkedSavedData = new Set<string>()
 const savedDataListeners = new Set<() => void>()
-
-function savedDataKey(sessionId: string, queryJson: string): string {
-  return `${sessionId}
-${queryJson}`
-}
 
 function setSavedDataChecked(key: string, checked: boolean): void {
   if (checkedSavedData.has(key) === checked) return

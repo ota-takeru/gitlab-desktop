@@ -70,10 +70,20 @@ function MarkdownMath({ display, source }: { display: boolean; source: string })
 /** Uploads are read by Rust; WebView never follows an arbitrary image URL. */
 function MarkdownImage({ alt, src }: { alt?: string; src?: string }) {
   const { sessionId } = useMarkdownLinks()
+  // Without a session or an address there is nothing to read, and no query client is needed (a preview, the UI catalog).
+  if (!sessionId || !src) return <ImageNote alt={alt} loading={false} />
+  return <SessionImage alt={alt} sessionId={sessionId} src={src} />
+}
+
+function SessionImage({ alt, sessionId, src }: { alt?: string; sessionId: string; src: string }) {
   const { data, ready } = useGitLabImage(sessionId, src)
-  const t = useT()
   if (data) return <GridImage alt={alt ?? ''} src={data} />
-  return <span className={styles.imageNote}>{t(sessionId && src && !ready ? 'common.richMarkdown.imageLoading' : 'common.richMarkdown.imageUnavailable', { alt: alt || t('common.richMarkdown.noAlt') })}</span>
+  return <ImageNote alt={alt} loading={!ready} />
+}
+
+function ImageNote({ alt, loading }: { alt?: string; loading: boolean }) {
+  const t = useT()
+  return <span className={styles.imageNote}>{t(loading ? 'common.richMarkdown.imageLoading' : 'common.richMarkdown.imageUnavailable', { alt: alt || t('common.richMarkdown.noAlt') })}</span>
 }
 
 function GridImage({ alt, src }: { alt: string; src: string }) {

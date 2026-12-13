@@ -1,6 +1,8 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { renderWithQueries as render } from '../../test/renderWithQueries'
 
 import type { Diff, Position } from '../../types/gitlab'
 import { scopedKey } from '../shared/preferences'

@@ -1,11 +1,12 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render as renderView, screen, waitFor } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Draft, GitLabUser, Note } from '../../types/gitlab'
 import { DiscussionList } from './DiscussionList'
 import { DraftList } from './DraftList'
 import { clearComposerBufferStore } from './useComposerBuffer'
-import { clearMentionLookups } from './useMentionStatuses'
 
 const { queryGitLab } = vi.hoisted(() => ({ queryGitLab: vi.fn() }))
 
@@ -17,13 +18,15 @@ vi.mock('../connections/connectionContext', async () => {
 vi.mock('../../lib/gitlab', () => ({ queryGitLab }))
 vi.mock('../shared/useGitLabQuery', () => ({ useGitLabQuery: () => ({ data: [], loading: false }) }))
 
+/** Each test starts with no lookups answered. */
+const render = (ui: ReactElement) => renderView(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>)
+
 const currentUser: GitLabUser = { id: 'user-1', name: '自分', username: 'reviewer' }
 const participants: GitLabUser[] = [{ id: 'user-2', name: '太田 健', username: 'ota' }]
 
 describe('mentions while editing', () => {
   beforeEach(() => {
     clearComposerBufferStore()
-    clearMentionLookups()
     queryGitLab.mockReset()
     globalThis.localStorage.setItem('gitlab-desktop.markdownEditorMode', 'source')
   })

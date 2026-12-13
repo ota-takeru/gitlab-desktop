@@ -1,4 +1,6 @@
-import { render, waitFor } from '@testing-library/react'
+import { waitFor } from '@testing-library/react'
+
+import { renderWithQueries as render } from '../../test/renderWithQueries'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { avatarMock } = vi.hoisted(() => ({ avatarMock: vi.fn() }))

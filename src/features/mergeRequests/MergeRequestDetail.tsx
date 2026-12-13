@@ -55,7 +55,7 @@ import { captureAnchor, firstDiffThreadInView, positionAtLatest } from './discus
 import { contentTopOf, onReaderMove, scrollContainerOf } from '../shared/scrolling'
 import { useAutoUpdateSafety } from '../shared/autoUpdateSafetyContext'
 import { useGitLabMutation } from '../shared/useGitLabMutation'
-import { applyConfirmedGitLabChange, useGitLabQuery } from '../shared/useGitLabQuery'
+import { applyConfirmedGitLabChange, gitLabQueryKey, useGitLabQuery } from '../shared/useGitLabQuery'
 import { DiscussionCodeProvider } from './discussionCodeProvider'
 import { renderDiscussionCode } from './renderDiscussionCode'
 import { listMissesFiles } from './omittedDiff'
@@ -119,13 +119,8 @@ export interface MergeRequestDetailProps {
 }
 
 /** Whether an approvals batch key names the MR; without a project path every batch may. */
-function holdsMergeRequest(key: string, projectPath: string | null | undefined, iid: string): boolean {
-  if (!projectPath) return true
-  try {
-    return (JSON.parse(key) as MrApprovalsQuery).items.some((item) => item.iid === iid && item.projectPath === projectPath)
-  } catch {
-    return true
-  }
+function holdsMergeRequest(query: MrApprovalsQuery, projectPath: string | null | undefined, iid: string): boolean {
+  return !projectPath || query.items.some((item) => item.iid === iid && item.projectPath === projectPath)
 }
 
 export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.back'), focusNote, initialMergeRequest, onBack, onNoteFocused, onOpenProject, onTabChange, tab }: MergeRequestDetailProps) {
@@ -241,7 +236,8 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const openedSessionId = session?.id
   useEffect(() => {
     if (!refreshAllowed || !openedSessionId) return
-    void queryClient.refetchQueries({ type: 'active', predicate: ({ queryKey }) => isQueryOfMergeRequest(queryKey, openedSessionId, resourceId, iid) }, { cancelRefetch: false })
+    // Every read of the MR: its details, discussions, approvals...
+    void queryClient.refetchQueries({ queryKey: ['gitlab', openedSessionId, { iid, projectId: resourceId }], type: 'active' }, { cancelRefetch: false })
   }, [iid, openedSessionId, queryClient, refreshAllowed, resourceId])
 
   const currentQuery = useMemo(() => ({ iid, kind: 'mr' as const, projectId: resourceId }), [iid, resourceId])
@@ -825,7 +821,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
     }
   }
   const refetchQuery = async (query: GitLabQuery) => {
-    if (session) await queryClient.refetchQueries({ exact: true, queryKey: ['gitlab', session.id, JSON.stringify(query)] })
+    if (session) await queryClient.refetchQueries({ exact: true, queryKey: gitLabQueryKey(session.id, query) })
   }
   const retryApprovals = async () => {
     if (retryingApprovals || !approvalsQuery) return
@@ -935,7 +931,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
     }
     return await withCleanup(async () => {
       try {
-        const keys = queries.map((query) => ['gitlab', session.id, JSON.stringify(query)] as const)
+        const keys = queries.map((query) => gitLabQueryKey(session.id, query))
         await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ exact: true, queryKey })))
         const snapshots = await Promise.all(queries.map((query, index) => queryGitLab({
           mode: 'network',
@@ -996,7 +992,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
       const success = await mutation.run({ iid, kind, projectId: resourceId, ...(myApproved ? {} : { sha: mergeRequest.headSha }) } as GitLabAction)
       if (success) {
         // List pages group by approval; the batches holding this MR pick up the change.
-        void queryClient.invalidateQueries({ predicate: (query) => typeof query.queryKey[2] === 'string' && query.queryKey[2].includes('"kind":"mrApprovals"') && holdsMergeRequest(query.queryKey[2], mergeRequest.projectPath, iid) })
+        void queryClient.invalidateQueries({ predicate: (query) => holdsMergeRequest(query.queryKey[2] as MrApprovalsQuery, mergeRequest.projectPath, iid), queryKey: ['gitlab', session?.id, { kind: 'mrApprovals' }] })
         if (approvalsQuery) await refetchQuery(approvalsQuery)
         if (kind === 'approve') notify({ celebrate: true, message: t('mergeRequest.approval.approved', { iid: mergeRequest.iid }), severity: 'success' })
       }
@@ -1117,7 +1113,6 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
         {activeTab === 'pipelines' ? <ConfirmScope confirm={confirmWithOutsideNote}><PipelinesTab disabled={mutation.isLocked || mutation.isPending} iid={iid} onOpenUrl={(url) => void openInGitLab(url)} onRunAction={(action) => runAction(action)} onShownUrlChange={setShownPipelineUrl} projectId={resourceId} sessionId={session?.id ?? null} /></ConfirmScope> : null}
         </KeepAlive></div>
         {activeTab === 'discussion' && descriptionOpen ? <DescriptionPanel description={mergeRequest.description} mergeRequest={mergeRequest} onClose={closeDescription} onEdit={() => { setActiveTab('overview'); if (!mutation.isLocked && !mutation.isPending) setDescriptionEdit({ body: mergeRequest.description ?? '', expected: mergeRequest.description ?? '' }) }} /> : null}
-        {discussionWindow.observers}
       </div>
     </section>
     </MarkdownLinkProvider>
@@ -1535,13 +1530,6 @@ function oldestNoteId(notes: Note[]): string | null {
   if (!notes.length) return null
   if (notes.every((note) => /^\d+$/u.test(note.id))) return notes.reduce((oldest, note) => Number(note.id) < Number(oldest) ? note.id : oldest, notes[0].id)
   return [...notes].sort(compareNotesByTime)[0].id
-}
-
-/** Whether a GitLab query of the session reads the MR (its details, discussions, approvals...). */
-function isQueryOfMergeRequest(queryKey: readonly unknown[], sessionId: string, projectId: string, iid: string): boolean {
-  if (queryKey[0] !== 'gitlab' || queryKey[1] !== sessionId || typeof queryKey[2] !== 'string' || !queryKey[2]) return false
-  const query = JSON.parse(queryKey[2]) as { projectId?: unknown; iid?: unknown }
-  return query.projectId === projectId && query.iid === iid
 }
 
 function compareNotesByTime(left: Note, right: Note): number {

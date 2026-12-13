@@ -3,10 +3,10 @@ import { useCallback, useMemo } from 'react'
 
 import { type NotifyOptions } from '../../components/Feedback'
 import { translate } from '../../i18n/i18n'
-import type { GitLabSnapshot, GitLabTodo } from '../../types/gitlab'
+import type { GitLabSnapshot, GitLabTodo, TodosQuery } from '../../types/gitlab'
 import { runGitLabMutation } from '../shared/useGitLabMutation'
 import { useStoreInTransition } from '../shared/useStoreInTransition'
-import { useQueryCacheSubscription } from './useDiscussionPages'
+import { useQueryCacheSubscription } from '../shared/useQueryCacheSubscription'
 
 interface LoadedTodos {
   snapshot: GitLabSnapshot<GitLabTodo[]> | null
@@ -22,13 +22,9 @@ export function isNotificationTodo(todo: GitLabTodo): boolean {
   return todo.actionName !== 'assigned' && todo.actionName !== 'review_requested'
 }
 
-function isTodosKey(key: readonly unknown[], sessionId: string): boolean {
-  return key[0] === 'gitlab' && key[1] === sessionId && typeof key[2] === 'string' && key[2].includes('"kind":"todos"')
-}
-
 /** The pages of read notifications, which keep what was read. */
 function isDoneTodosKey(key: readonly unknown[]): boolean {
-  return typeof key[2] === 'string' && key[2].includes('"done":true')
+  return (key[2] as Partial<TodosQuery>).done === true
 }
 
 /**
@@ -42,8 +38,8 @@ export function useLoadedMergeRequestNotifications(sessionId: string | null, pro
   const getSnapshot = useCallback(() => {
     if (!sessionId) return '[]'
     const found = new Map<string, GitLabTodo>()
-    for (const query of cache.findAll({ queryKey: ['gitlab', sessionId] })) {
-      if (!isTodosKey(query.queryKey, sessionId) || isDoneTodosKey(query.queryKey)) continue
+    for (const query of cache.findAll({ queryKey: ['gitlab', sessionId, { kind: 'todos' }] })) {
+      if (isDoneTodosKey(query.queryKey)) continue
       for (const todo of (query.state.data as LoadedTodos | undefined)?.snapshot?.data ?? []) {
         if (todo.projectId === projectId && todo.iid === iid && isNotificationTodo(todo)) found.set(todo.id, todo)
       }
@@ -62,11 +58,11 @@ export function useLoadedMergeRequestNotifications(sessionId: string | null, pro
 export function forgetDoneTodos(queryClient: QueryClient, sessionId: string, todoIds: string[]): void {
   if (!todoIds.length) return
   const done = new Set(todoIds)
-  const predicate = (query: { queryKey: readonly unknown[] }) => isTodosKey(query.queryKey, sessionId)
-  queryClient.setQueriesData<LoadedTodos>({ predicate: (query) => predicate(query) && !isDoneTodosKey(query.queryKey) }, (current) => current?.snapshot
+  const queryKey = ['gitlab', sessionId, { kind: 'todos' }]
+  queryClient.setQueriesData<LoadedTodos>({ predicate: (query) => !isDoneTodosKey(query.queryKey), queryKey }, (current) => current?.snapshot
     ? { ...current, snapshot: { ...current.snapshot, data: current.snapshot.data.filter((todo) => !done.has(todo.id)) } }
     : current)
-  void queryClient.invalidateQueries({ predicate })
+  void queryClient.invalidateQueries({ queryKey })
 }
 
 /**

@@ -1,20 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook } from '@testing-library/react'
+import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Diff, DiffsQuery, GitLabSnapshot } from '../../types/gitlab'
 import { useAllDiffPages } from './useAllDiffPages'
 
-const answers = vi.hoisted(() => new Map<number, GitLabSnapshot<Diff[]>>())
-const prefetched = vi.hoisted(() => [] as number[])
+const { queryGitLab } = vi.hoisted(() => ({ queryGitLab: vi.fn() }))
 
-vi.mock('../shared/useGitLabQuery', () => ({
-  prefetchGitLabQuery: (_client: unknown, _session: string, query: { page: number }) => { prefetched.push(query.page) },
-  useGitLabQuery: (_session: string | null, query: { page: number } | null) => {
-    const snapshot = query ? answers.get(query.page) ?? null : null
-    return { checkingSavedData: false, data: snapshot?.data ?? null, error: null, loading: !snapshot, previous: false, refresh: vi.fn(), refreshing: false, snapshot, stale: false }
-  },
+vi.mock('../../lib/gitlab', () => ({
+  cancelGitLabRequest: vi.fn(),
+  createRequestId: () => 'request',
+  normalizeGitLabError: (error: unknown) => error,
+  queryGitLab,
 }))
 
 const query: DiffsQuery = { headSha: 'head', iid: '1', kind: 'diffs', page: 1, projectId: '42' }
@@ -27,52 +25,86 @@ function page(number: number, totalPages: number | null, last = totalPages ?? 0)
   return { completeness: 'page', data: [diff(number)], fetchedAt: number, nextPage: number < last ? number + 1 : null, source: 'network', totalPages }
 }
 
+/** GitLab's answers, one per page, given when the test says so; nothing is saved on disk. */
+function answerPages() {
+  const waiting = new Map<number, (snapshot: GitLabSnapshot<Diff[]>) => void>()
+  const asked: Array<{ background: boolean; page: number }> = []
+  queryGitLab.mockImplementation(({ background, mode, query: read }: { background?: boolean; mode: string; query: DiffsQuery }) => {
+    if (mode === 'cache') return Promise.resolve(null)
+    asked.push({ background: Boolean(background), page: read.page })
+    return new Promise((resolve) => { waiting.set(read.page, resolve) })
+  })
+  return {
+    answer: (snapshot: GitLabSnapshot<Diff[]>, number: number) => waiting.get(number)!(snapshot),
+    asked,
+  }
+}
+
 function setup() {
-  const client = new QueryClient()
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  const hook = renderHook(() => useAllDiffPages('s', query), { wrapper })
-  /** What a finished read ahead leaves under the key the page's own read uses. */
-  const hold = (number: number, snapshot: GitLabSnapshot<Diff[]>) => client.setQueryData(['gitlab', 's', JSON.stringify({ ...query, page: number })], { error: null, snapshot })
-  return { ...hook, hold }
+  return { client, ...renderHook(() => useAllDiffPages('s', query), { wrapper }) }
 }
 
 describe('useAllDiffPages', () => {
-  beforeEach(() => {
-    answers.clear()
-    prefetched.length = 0
-  })
+  beforeEach(() => { queryGitLab.mockReset() })
 
-  it('reads the pages after the one being read ahead, a few at a time, and keeps their order', () => {
-    answers.set(1, page(1, 5))
-    const { hold, rerender, result } = setup()
+  it('reads the pages after the one being read ahead, a few at a time, and keeps their order', async () => {
+    const { answer, asked } = answerPages()
+    const { result } = setup()
+    await waitFor(() => expect(asked).toHaveLength(1))
+    answer(page(1, 5), 1)
+    // Page 2 is being read, with pages 3 and 4 read ahead beside it.
+    await waitFor(() => expect(asked.map((read) => read.page)).toEqual([1, 2, 3, 4]))
+    expect(asked.filter((read) => read.background).map((read) => read.page)).toEqual([3, 4])
     expect(result.current.loading).toBe(true)
-    // Page 2 is being read, with pages 3 and 4 alongside it.
-    expect([...new Set(prefetched)].sort()).toEqual([3, 4])
+    expect(result.current.data?.map((item) => item.newPath)).toEqual(['file1.ts'])
 
-    hold(3, page(3, 5))
-    hold(4, page(4, 5))
-    answers.set(2, page(2, 5))
-    rerender()
-    // Pages 3 and 4 are taken at once; page 5 is the last, so nothing past it is read.
-    expect(Math.max(...prefetched)).toBe(4)
+    // Pages read ahead wait for the page before them, and are then taken at once.
+    answer(page(4, 5), 4)
+    answer(page(3, 5), 3)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(result.current.data).toHaveLength(1)
+    answer(page(2, 5), 2)
+    await waitFor(() => expect(result.current.data).toHaveLength(4))
+    // Page 5 is the last, so nothing past it is read.
+    await waitFor(() => expect(asked.map((read) => read.page)).toEqual([1, 2, 3, 4, 5]))
     expect(result.current.loading).toBe(true)
 
-    answers.set(5, page(5, 5))
-    rerender()
-    expect(result.current.loading).toBe(false)
+    answer(page(5, 5), 5)
+    await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.data?.map((item) => item.newPath)).toEqual(['file1.ts', 'file2.ts', 'file3.ts', 'file4.ts', 'file5.ts'])
     expect(result.current.snapshot?.completeness).toBe('complete')
   })
 
-  it('reads one page after another when GitLab has not reported the page count', () => {
-    answers.set(1, page(1, null, 3))
-    const { rerender, result } = setup()
-    answers.set(2, page(2, null, 3))
-    rerender()
-    answers.set(3, page(3, null, 3))
-    rerender()
-    expect(prefetched).toEqual([])
+  it('reads one page after another when GitLab has not reported the page count', async () => {
+    const { answer, asked } = answerPages()
+    const { result } = setup()
+    for (const number of [1, 2, 3]) {
+      await waitFor(() => expect(asked).toHaveLength(number))
+      answer(page(number, null, 3), number)
+    }
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(asked.map((read) => read.page)).toEqual([1, 2, 3])
     expect(result.current.data).toHaveLength(3)
-    expect(result.current.loading).toBe(false)
+  })
+
+  it('shows the pages held at once when the diff is shown again, reading only the first one again', async () => {
+    const { answer, asked } = answerPages()
+    const { client, result, unmount } = setup()
+    for (const number of [1, 2]) {
+      await waitFor(() => expect(asked).toHaveLength(number))
+      answer(page(number, null, 2), number)
+    }
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    unmount()
+    asked.length = 0
+
+    const again = renderHook(() => useAllDiffPages('s', query), { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> })
+    expect(again.result.current.loading).toBe(false)
+    expect(again.result.current.data).toHaveLength(2)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    // The client's queries go stale at once here, so the first page is read again; the second stays as held.
+    expect(asked.map((read) => read.page)).toEqual([1])
   })
 })
