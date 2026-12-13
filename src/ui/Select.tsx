@@ -87,7 +87,7 @@ export function Select<Value extends string>({ value, onValueChange, items, appe
             collisionPadding={16}
             side="bottom"
           >
-            <BaseSelect.Popup className={join(menuStyles.popup, menuStyles.modal, frame(), styles.popup)}>
+            <BaseSelect.Popup className={join(menuStyles.popup, frame(), styles.popup)}>
               <BaseSelect.List render={<ul className={styles.list} />}>
                 {items.map((entry, index) => isGroup(entry)
                   ? [<MenuGroupLabel key={`group-${index}`}>{entry.label}</MenuGroupLabel>, ...entry.items.map((option) => <Item key={option.value} option={option} />)]
