@@ -217,7 +217,9 @@ it('starts the MR list at the first tab in the reader order and searches all MRs
     expect(screen.getByRole('combobox', { name: 'レビュー依頼をタイトル・説明・MR番号で検索' })).toHaveFocus()
     fireEvent.keyDown(window, { ctrlKey: true, key: 'k' })
     await waitFor(() => expect(window.location.hash).toBe('#client/mrs'))
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'MRをタイトル・説明・MR番号で検索' })).toHaveFocus())
+    const search = await screen.findByRole('combobox', { name: 'MRをタイトル・説明・MR番号で検索' })
+    // The new list waits out of sight for up to one second. Its search field takes focus on reveal.
+    await waitFor(() => expect(search).toHaveFocus(), { timeout: 2000 })
   } finally {
     localStorage.removeItem('gitlab-desktop:mr-hub-tab-order')
   }
