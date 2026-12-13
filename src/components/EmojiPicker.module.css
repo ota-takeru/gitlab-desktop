@@ -39,7 +39,7 @@
   will-change: transform;
 }
 
-.grid > div > button {
+.grid > div > div {
   --emoji-size: 20px;
 
   align-items: center;
@@ -56,22 +56,17 @@
   width: var(--emoji-cell);
 }
 
-/* Before the hover and focus styles, which show over a given emoji as they did per cell. */
-.grid > div > button[aria-pressed="true"] {
+/* Before the highlight, which shows over a given emoji. */
+.grid > div > div[data-given] {
   background-color: var(--selected);
   box-shadow: inset 0 0 0 1px var(--primary);
 }
 
-.grid > div > button:focus {
-  outline: none;
-}
-
-.grid > div > button:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--primary);
-}
-
-/* The hover highlight: one box behind the rows, moved to the cell under the pointer without painting the cells. */
-.hover {
+/*
+ * The highlight: one box behind the rows, moved to the highlighted cell without painting the cells. The focus stays
+ * in the search box, so a cell reached by the arrow keys takes the focus ring here.
+ */
+.highlight {
   background-color: var(--hover);
   border-radius: 4px;
   height: var(--emoji-cell);
@@ -82,6 +77,10 @@
   width: var(--emoji-cell);
   will-change: transform;
   z-index: -1;
+}
+
+.keyboard {
+  box-shadow: inset 0 0 0 2px var(--primary);
 }
 
 .preview {

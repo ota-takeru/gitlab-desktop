@@ -17,7 +17,7 @@ Base UI's portals need `isolation: isolate` on the root element. `s1-global-css`
 
 ## Components
 
-A set of parts that work together, such as the Dialog parts, counts as one component. Of the 34 components, 22 wrap Base UI and 12 are the app's own.
+A set of parts that work together, such as the Dialog parts, counts as one component. Of the 35 components, 23 wrap Base UI and 12 are the app's own.
 
 | # | `src/ui` component | Replaces | Built on | Props |
 |---|---|---|---|---|
@@ -55,6 +55,7 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | 32 | `NoStyleElements` | Nothing (new) | Base UI `CSPProvider` | `children` |
 | 33 | `Toolbar`, `ToolbarItem` | A row with its own arrow-key movement (the commit row of the changes tab) | Base UI `Toolbar` | Toolbar: `label` (becomes `aria-label`); ← and → move the focus, which stops at the ends, and the row has one tab stop. ToolbarItem: its child, a button, becomes an item; a `Tooltip` or `MenuTrigger` goes around the ToolbarItem |
 | 34 | `SuggestionList` | Menu with `modal={false}` under the search field with chips | Own, on `Popover` with `modal={false}` | `open`, `anchor`, `id`, `label`, `heading?`, `options: { key, label }[]`, `activeIndex`, `onChoose`; `suggestionId(listId, index)` in `suggestionIds.ts` gives an option's id |
+| 35 | `ChoiceGrid`, `ChoiceGridInput`, `ChoiceGridList`, `ChoiceGridRow`, `ChoiceGridItem` | The emoji picker's own arrow-key movement in its grid. Use it for a search box over a grid of choices that the arrow keys move through while the focus stays in the box. For a one-column list in a popup, use `SuggestionList` | Base UI `Autocomplete`, shown in place (`inline`) with `grid` | ChoiceGrid: `value` and `onValueChange` (the text in the search box), `onHighlight?: (item, reason) => void` (`item` is the highlighted ChoiceGridItem's `value`, or `undefined` when none is; `reason` is `'keyboard'`, `'pointer'` or `'none'`). ChoiceGridInput: `label` (becomes `aria-label`), `placeholder?`, `autoFocus?`, `leading?` (shown before the text, such as a search icon), `onKeyDown?`. ChoiceGridList: `label`. ChoiceGridRow: `children`, the ChoiceGridItems of one row; the grid counts its columns from the rows. ChoiceGridItem: `value`, `index` (its place among all the choices shown, counted from 0 across the rows), `onClick` (called when the choice is picked, by a click or by Enter while it is highlighted). ↓ highlights the first choice, the arrow keys move the highlight through the rows and stop at the edges, ← and → edit the text until a choice is highlighted, and typing removes the highlight. The caller filters the choices. It styles the highlighted choice with `data-highlighted`, or uses `onHighlight` to show the highlighted choice elsewhere, such as a preview |
 
 Notes on the components:
 - `IconButton`: `tooltip={true}` shows the label as the tooltip. The prop replaces the 35 Tooltips that wrap an IconButton.
