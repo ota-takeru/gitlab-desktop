@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import DevelopmentApp from './pages/DevelopmentApp'
@@ -103,9 +103,11 @@ describe('development-only foundation screens', () => {
   it('opens the UI catalog for shared component review', async () => {
     render(<App />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'UIカタログ' }))
+    // The catalog renders every shared component, which takes jsdom most of a second, longer than findBy waits on a
+    // loaded machine. act returns once React has rendered it, its lazily loaded module included.
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'UIカタログ' })) })
 
-    expect(await screen.findByRole('heading', { name: 'UIカタログ' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'UIカタログ' })).toBeInTheDocument()
     expect(await screen.findByText('Status pills')).toBeInTheDocument()
     expect(await screen.findByText('表示するデータがありません')).toBeInTheDocument()
   })
