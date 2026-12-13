@@ -38,7 +38,7 @@ function TimelineLabel({
       <p className={`${styles.line} ${styles.secondary}`}>
         {secondary}
       </p>
-      <Tooltip side="bottom" align="start" content={commit?.message ?? subject}>
+      <Tooltip side="bottom" align="start" content={commit?.message ?? subject} describes>
         <p className={styles.line}>
           {subject}
         </p>

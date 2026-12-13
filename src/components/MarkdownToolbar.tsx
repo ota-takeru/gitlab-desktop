@@ -17,8 +17,12 @@ import type { ReactNode } from 'react'
 import type { MessageKey } from '../i18n/i18n'
 import { useT } from '../i18n/useT'
 import type { MarkdownFormat } from '../lib/markdownFormat'
+import { EmojiPicker } from './EmojiPicker'
 import { Row } from './Row'
 import styles from './MarkdownToolbar.module.css'
+
+/** The editor gives no reactions, so the picker marks none as given. */
+const NO_EMOJI: ReadonlySet<string> = new Set()
 
 const tools: { format: MarkdownFormat; icon: ReactNode; label: MessageKey; shortcut?: string }[] = [
   { format: 'heading', icon: <TitleRoundedIcon />, label: 'common.markdownToolbar.heading' },
@@ -34,8 +38,11 @@ const tools: { format: MarkdownFormat; icon: ReactNode; label: MessageKey; short
   { format: 'table', icon: <GridOnRoundedIcon />, label: 'common.markdownToolbar.table' },
 ]
 
-/** GitLab-style formatting buttons for a Markdown textarea, and one that opens an emoji picker at itself. */
-export function MarkdownToolbar({ disabled = false, onEmoji, onFormat }: { disabled?: boolean; onEmoji?: (anchor: HTMLElement) => void; onFormat: (format: MarkdownFormat) => void }) {
+/**
+ * GitLab-style formatting buttons for a Markdown textarea, and one that opens an emoji picker at itself. `emoji` names
+ * what the picker's emoji go into, for its dialog's name, and takes the chosen one.
+ */
+export function MarkdownToolbar({ disabled = false, emoji, onFormat }: { disabled?: boolean; emoji?: { label: string; onPick: (name: string) => void }; onFormat: (format: MarkdownFormat) => void }) {
   const t = useT()
   return (
     <Row aria-label={t('common.markdownToolbar.label')} role="toolbar" className={styles.row1}>
@@ -52,15 +59,16 @@ export function MarkdownToolbar({ disabled = false, onEmoji, onFormat }: { disab
           </span>
         </Tooltip>
       ))}
-      {onEmoji ? <Tooltip content={t('common.markdownToolbar.emoji')}>
+      {emoji ? <Tooltip content={t('common.markdownToolbar.emoji')}>
         <span>
-          <IconButton
-            aria-haspopup="dialog"
-            label={t('common.markdownToolbar.insert', { label: t('common.markdownToolbar.emoji') })}
-            disabled={disabled}
-            onClick={(event) => onEmoji(event.currentTarget)}
-            onMouseDown={(event) => event.preventDefault()}
-          ><InsertEmoticonRoundedIcon /></IconButton>
+          {/* The emoji goes in where the caret was, so the focus is left where the insertion put it. */}
+          <EmojiPicker keepFocus label={emoji.label} mine={NO_EMOJI} onPick={emoji.onPick}>
+            <IconButton
+              label={t('common.markdownToolbar.insert', { label: t('common.markdownToolbar.emoji') })}
+              disabled={disabled}
+              onMouseDown={(event) => event.preventDefault()}
+            ><InsertEmoticonRoundedIcon /></IconButton>
+          </EmojiPicker>
         </span>
       </Tooltip> : null}
     </Row>

@@ -1389,7 +1389,7 @@ const HeaderRow = memo(function HeaderRow({ actionsRef, approvalChecking, approv
         <IconButton label={t('mergeRequest.common.openInGitLab')} onClick={onOpenInGitLab} tooltip><LaunchRoundedIcon /></IconButton>
         <IconButton label={pinned ? t('mergeRequest.common.unpin') : t('mergeRequest.common.pin')} tone={pinned ? 'primary' : undefined} onClick={onTogglePin} tooltip>{pinned ? <PushPinIcon /> : <PushPinOutlinedIcon />}</IconButton>
         <Tooltip content={refreshing ? t('mergeRequest.common.refreshing') : t('mergeRequest.detail.refreshTooltip')}><span><IconButton label={t('mergeRequest.detail.refresh')} disabled={refreshing} onClick={onRefresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>
-        {savedAt !== null ? <Tooltip content={t('mergeRequest.detail.staleTooltip')}><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.savedAt}`}>{t('mergeRequest.common.savedAt', { time: savedAt })}</span></Tooltip> : null}
+        {savedAt !== null ? <Tooltip content={t('mergeRequest.detail.staleTooltip')} describes><span className={`${text.caption} ${text.muted} ${text.truncate} ${styles.savedAt}`}>{t('mergeRequest.common.savedAt', { time: savedAt })}</span></Tooltip> : null}
       </Row>
       <Row className={styles.noShrink} gap={8}>
         {sessionId && notification ? <Tooltip content={notificationCount > 1 ? t('mergeRequest.detail.markOneRead', { count: notificationCount }) : t('mergeRequest.detail.markRead')}><span><MarkNotificationReadButton sessionId={sessionId} todo={notification} /></span></Tooltip> : null}

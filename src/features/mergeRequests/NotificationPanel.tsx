@@ -21,7 +21,7 @@ import alertPlace from '../../ui/alertPlace.module.css'
 import { Button } from '../../ui/Button'
 import { Pressable } from '../../ui/Pressable'
 import styles from './NotificationPanel.module.css'
-import { Popover, PopoverPopup } from '../../ui/Popover'
+import { Popover, PopoverPopup, PopoverTrigger } from '../../ui/Popover'
 import type { VirtualElement } from '../../ui/overlayPlace'
 import { IconButton } from '../../ui/IconButton'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
@@ -93,23 +93,22 @@ function useActivityNotifications(session: GitLabSession | null, read: boolean, 
 export function NotificationNavItem({ collapsed, navigationWidth, onOpen, onOpenChange }: { collapsed: boolean; navigationWidth: number; onOpen: (ref: MrRef, noteId?: string) => void; onOpenChange?: (open: boolean) => void }) {
   const t = useT()
   const { session } = useConnection()
-  const [button, setButton] = useState<HTMLElement | null>(null)
+  const [open, setOpen] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
   // Measured whenever the stack is placed, also after the window is resized, so it follows the button.
-  const anchor = useMemo((): VirtualElement | null => button ? {
+  const anchor = useMemo((): VirtualElement => ({
     getBoundingClientRect: () => {
-      const left = (button.closest('aside')?.getBoundingClientRect().left ?? 0) + navigationWidth
-      const bottom = button.getBoundingClientRect().bottom
+      const button = buttonRef.current
+      const left = (button?.closest('aside')?.getBoundingClientRect().left ?? 0) + navigationWidth
+      const bottom = button?.getBoundingClientRect().bottom ?? 0
       return new DOMRect(left, bottom, 0, 0)
     },
-  } : null, [button, navigationWidth])
-  const openAt = (next: HTMLElement) => {
-    setButton(next)
-    onOpenChange?.(true)
+  }), [navigationWidth])
+  const changeOpen = (next: boolean) => {
+    setOpen(next)
+    onOpenChange?.(next)
   }
-  const close = () => {
-    setButton(null)
-    onOpenChange?.(false)
-  }
+  const close = () => changeOpen(false)
   // The first page is the count, shared with the panel's first page and the desktop notifications.
   const query = useMemo(() => session ? ({ kind: 'todos' as const, page: 1 }) : null, [session])
   const result = useGitLabQuery(session?.id ?? null, query)
@@ -120,14 +119,12 @@ export function NotificationNavItem({ collapsed, navigationWidth, onOpen, onOpen
   useEffect(() => { setAppBadge(count, count || more ? countLabel(count, more) : '') }, [count, more])
   useEffect(() => () => setAppBadge(0, ''), [])
   const title = count || more ? t(more ? 'mrList.notifications.navTitleMore' : 'mrList.notifications.navTitle', { count }) : t('mrList.notifications.title')
-  return <>
-    <ClientNavItem collapsed={collapsed} disabled={!session} expanded={Boolean(button)} place="notifications" icon={<NotificationBellIcon count={count} more={more} withCount={collapsed} />} label={t('mrList.notifications.title')} onClick={(event) => openAt(event.currentTarget)} selected={Boolean(button)} title={title} trailing={<NotificationCount count={count} more={more} />} />
-    <Popover onOpenChange={(open) => { if (!open) close() }} open={Boolean(anchor && session)}>
-      <PopoverPopup anchor={anchor} className={styles.panel} label={t('mrList.notifications.title')} side="top">
-        {session ? <NotificationStack onOpen={(ref, noteId) => { close(); onOpen(ref, noteId) }} sessionId={session.id} /> : null}
-      </PopoverPopup>
-    </Popover>
-  </>
+  return <Popover onOpenChange={changeOpen} open={open && Boolean(session)}>
+    <ClientNavItem collapsed={collapsed} disabled={!session} place="notifications" icon={<NotificationBellIcon count={count} more={more} withCount={collapsed} />} label={t('mrList.notifications.title')} selected={open} title={title} trailing={<NotificationCount count={count} more={more} />} trigger={(button) => <PopoverTrigger ref={buttonRef}>{button}</PopoverTrigger>} />
+    <PopoverPopup anchor={anchor} className={styles.panel} label={t('mrList.notifications.title')} side="top">
+      {session ? <NotificationStack onOpen={(ref, noteId) => { close(); onOpen(ref, noteId) }} sessionId={session.id} /> : null}
+    </PopoverPopup>
+  </Popover>
 }
 
 /** A GitLab To-Do, or an event on one of the user's MRs that GitLab only emails about. */

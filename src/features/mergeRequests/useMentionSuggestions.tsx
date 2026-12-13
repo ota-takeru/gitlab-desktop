@@ -92,8 +92,8 @@ export function useMentionSuggestions({ disabled = false, editorRef, enabled, pa
     handleKeyDown,
     popup: (
       // The candidates take no focus: the typing goes on in the editor, which moves through them with the arrow keys.
-      <Popover onOpenChange={(open) => { if (!open) close() }} open={shown && !disabled}>
-        <PopoverPopup anchor={anchor} initialFocus={false} sideOffset={4}>
+      <Popover modal={false} open={shown && !disabled}>
+        <PopoverPopup anchor={anchor} sideOffset={4}>
           <MentionSuggestions id={listId} onSelect={insert} onUsersChange={onCandidatesChange} optionId={(index) => mentionOptionId(listId, index)} participants={participants} search={query ?? ''} selectedIndex={activeIndex} />
         </PopoverPopup>
       </Popover>

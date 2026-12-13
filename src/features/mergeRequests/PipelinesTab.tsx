@@ -146,7 +146,7 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
               </Bar>
               <Row className={styles.detailMeta}>
                 <Tooltip content={pipeline.ref}><span className={`${text.caption} ${text.muted} ${text.code} ${text.truncate} ${styles.detailRef}`}>{pipeline.ref}</span></Tooltip>
-                <Tooltip content={pipeline.sha}><span className={`${text.caption} ${text.muted} ${text.code}`}>{shortSha(pipeline.sha)}</span></Tooltip>
+                <Tooltip content={pipeline.sha} describes><span className={`${text.caption} ${text.muted} ${text.code}`}>{shortSha(pipeline.sha)}</span></Tooltip>
                 {pipeline.createdAt ? <RelativeTime prefix={t('mergeRequest.common.created')} value={pipeline.createdAt} /> : null}
                 {formatDuration(pipeline.duration) ? <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.pipelines.duration', { duration: formatDuration(pipeline.duration) ?? '' })}</span> : null}
               </Row>

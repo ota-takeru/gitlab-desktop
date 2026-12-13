@@ -18,7 +18,7 @@ export function RelativeTime({ value, prefix, color = 'textSecondary', variant =
   useLocale()
   const absolute = formatAbsoluteTime(value)
   return (
-    <Tooltip content={absolute}>
+    <Tooltip content={absolute} describes>
       <time className={`${styles.time} ${styles[variant]} ${styles[color]}`} dateTime={value}>
         {prefix ? `${prefix} ` : ''}{formatRelativeTime(value)}
       </time>

@@ -6,21 +6,24 @@ import { Input } from '../ui/Input'
 import { useRef, useState } from 'react'
 import type { FocusEvent, KeyboardEvent, MouseEvent, RefObject } from 'react'
 
-import { Menu, MenuItem, MenuPopup } from '../ui/Menu'
+import { SuggestionList } from '../ui/SuggestionList'
+import { suggestionId } from '../ui/suggestionIds'
 import styles from './ConditionSearchField.module.css'
 
 /** An applied condition, shown as a tag in the field: the tag opens its editor, ✕ removes it. */
-export interface ConditionTag {
+export type ConditionTag = {
   key: string
   label: string
   code?: boolean
   onOpen?: (event: MouseEvent<HTMLElement>) => void
-  /** Without it the tag is fixed, such as the list's own project, and neutral in colour. */
-  onRemove?: () => void
-  removeLabel?: string
-}
+} & (
+  /** A fixed tag, such as the list's own project, neutral in colour. */
+  | { onRemove?: undefined; removeLabel?: string }
+  /** The name of the ✕ button, which has no text of its own. */
+  | { onRemove: () => void; removeLabel: string }
+)
 
-/** Conditions that can be added, listed when the field is clicked or on Down. */
+/** Conditions that can be added, listed under the field when it is clicked or on Down or Up. */
 interface ConditionMenu<Kind extends string> {
   id: string
   label: string
@@ -47,20 +50,38 @@ interface ConditionSearchFieldProps<Kind extends string> {
 /** The search field of a list: a word, applied conditions as tags inside it, and a menu of conditions to add. Goes inside the list's form. */
 export function ConditionSearchField<Kind extends string>({ appliedLabel, inputRef, label, menu, onChange, placeholder, readOnly, submitLabel, submitTooltip, tags = [], value }: ConditionSearchFieldProps<Kind>) {
   const fieldRef = useRef<HTMLDivElement>(null)
-  // Whether the options are open, and whether the keyboard opened them, which moves the focus into them.
-  const [opened, setOpened] = useState<{ keyboard: boolean } | null>(null)
-  const open = (keyboard: boolean) => {
-    if (fieldRef.current && menu?.options.length) setOpened({ keyboard })
+  // Whether the options are listed, and the one highlighted, or -1. The focus stays in the field throughout.
+  const [opened, setOpened] = useState<{ active: number } | null>(null)
+  const count = menu?.options.length ?? 0
+  const open = (active: number) => {
+    if (fieldRef.current && count) setOpened({ active })
   }
-  // The options close when focus leaves both the field and the options.
+  const choose = (index: number) => {
+    const option = menu?.options[index]
+    setOpened(null)
+    if (menu && option && fieldRef.current) menu.onChoose(option.kind, fieldRef.current)
+  }
+  // The options close when the focus leaves the field.
   const closeOnBlur = (event: FocusEvent) => {
     const next = event.relatedTarget as Node | null
-    if (next && (fieldRef.current?.contains(next) || (menu && document.getElementById(menu.id)?.contains(next)))) return
+    if (next && fieldRef.current?.contains(next)) return
     setOpened(null)
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      if (!opened) open(step === 1 ? 0 : count - 1)
+      else setOpened({ active: (opened.active + step + count) % count })
+    } else if (event.key === 'Enter' && opened && opened.active >= 0) {
+      // Enter chooses the highlighted option instead of searching.
+      event.preventDefault()
+      choose(opened.active)
+    } else if (event.key === 'Escape' && opened) setOpened(null)
   }
   return <>
     {/* Clicking the field, but not a tag in it, lists the conditions that can be added. */}
-    <div onClick={menu ? (event) => { if (!(event.target as Element).closest('[data-tag], button')) open(false) } : undefined} ref={fieldRef}>
+    <div onClick={menu ? (event) => { if (!opened && !(event.target as Element).closest('[data-tag], button')) open(-1) } : undefined} ref={fieldRef}>
       <Input
         fill
         ref={inputRef}
@@ -69,36 +90,34 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
           onChange(event.target.value)
         }}
         placeholder={placeholder}
-        // A text field that opens the conditions menu; as a combobox its open state may be announced.
+        // A text field that lists the conditions to add under it: a combobox with a listbox.
         role={menu ? 'combobox' : undefined}
+        aria-activedescendant={menu && opened && opened.active >= 0 ? suggestionId(menu.id, opened.active) : undefined}
         aria-controls={menu && opened ? menu.id : undefined}
         aria-expanded={menu ? Boolean(opened) : undefined}
-        aria-haspopup={menu ? 'menu' : undefined}
         aria-label={label}
         readOnly={menu ? readOnly : undefined}
         onBlur={menu ? closeOnBlur : undefined}
-        onKeyDown={menu ? (event: KeyboardEvent<HTMLInputElement>) => {
-          if (event.key === 'ArrowDown') {
-            event.preventDefault()
-            open(true)
-          } else if (event.key === 'Escape') setOpened(null)
-        } : undefined}
+        onKeyDown={menu ? onKeyDown : undefined}
         leading={<SearchRoundedIcon className={styles.icon1} />}
         tags={tags.length ? <div aria-label={appliedLabel} role="group" className={styles.box1}>
               {tags.map((tag) => tag.onRemove
-                ? <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} onRemove={tag.onRemove} removeLabel={tag.removeLabel ?? ''} tone="primary" />
+                ? <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} onRemove={tag.onRemove} removeLabel={tag.removeLabel} tone="primary" />
                 : <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} />)}
             </div> : null}
         trailing={<IconButton label={submitLabel} edge="end" type="submit" tooltip={submitTooltip}><KeyboardReturnRoundedIcon /></IconButton>}
         value={value}
       />
     </div>
-    {menu ? <Menu modal={false} onOpenChange={(next) => { if (!next) setOpened(null) }} open={Boolean(opened)}>
-      <MenuPopup anchor={fieldRef} finalFocus={inputRef} heading={menu.title} id={menu.id} initialFocus={opened?.keyboard} label={menu.label} width="anchor">
-        {menu.options.map(({ kind, label: optionLabel }) => <MenuItem key={kind} onClick={() => {
-          if (fieldRef.current) menu.onChoose(kind, fieldRef.current)
-        }}>{optionLabel}</MenuItem>)}
-      </MenuPopup>
-    </Menu> : null}
+    {menu ? <SuggestionList
+      activeIndex={opened?.active ?? -1}
+      anchor={fieldRef}
+      heading={menu.title}
+      id={menu.id}
+      label={menu.label}
+      onChoose={choose}
+      open={Boolean(opened)}
+      options={menu.options.map(({ kind, label: optionLabel }) => ({ key: kind, label: optionLabel }))}
+    /> : null}
   </>
 }

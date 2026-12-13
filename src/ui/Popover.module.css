@@ -31,6 +31,19 @@
   transition-duration: 100ms;
 }
 
+/* The close part, read by assistive technology only. */
+.close {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :where(.popup) {
     transition: none;

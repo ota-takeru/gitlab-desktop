@@ -602,7 +602,7 @@ const CommitCell = memo(function CommitCell({ commit, delay, hover, hovered, inB
   return <div className={styles.cell} style={{ '--box-delay': `${delay}ms` } as CSSProperties}>
     {/* Above the row like the arrows' tips, and a little late, so passing over the row does not cover the tabs above. */}
     <Tooltip describes delay="slow" side="top" content={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time)}`}><ToolbarItem><Pressable aria-pressed={inBand} className={`${styles.box} ${styles.commit}`} data-cell-index={index} data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} {...box(marked, hover)}><span className={`${text.truncate} ${styles.commitTitle}`}>{commit.title}</span></Pressable></ToolbarItem></Tooltip>
-    {tag ? <Tooltip content={t('review.changes.versionFrom', { version: tag })}><Pressable className={styles.tag} data-version-tag onClick={() => onTag(index)}>{tag}</Pressable></Tooltip> : null}
+    {tag ? <Tooltip content={t('review.changes.versionFrom', { version: tag })}><Pressable aria-label={t('review.changes.versionFrom', { version: tag })} className={styles.tag} data-version-tag onClick={() => onTag(index)}>{tag}</Pressable></Tooltip> : null}
   </div>
 })
 

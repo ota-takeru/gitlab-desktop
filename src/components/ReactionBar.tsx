@@ -36,7 +36,6 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
 }) {
   const t = useT()
   const locale = useLocale()
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [sending, setSending] = useState<SendingReaction | null>(null)
   // Loaded here too, so reactions others gave with less common emoji display as emoji.
   const { catalog } = useEmojiCatalog()
@@ -51,10 +50,7 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
     setSending({ accepted: false, add, base: awards, name })
     void result.then((accepted) => setSending((current) => accepted && current ? { ...current, accepted } : null), () => setSending(null))
   }
-  const choose = (name: string) => {
-    setAnchor(null)
-    toggle(name, !mine.has(name))
-  }
+  const choose = (name: string) => toggle(name, !mine.has(name))
   return <Row className={styles.row1}>
     {groups.map((group) => {
       const emoji = emojiForName(group.name, catalog)
@@ -78,11 +74,12 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
     })}
     <Tooltip content={t('common.reactions.add')}>
       <span>
-        <IconButton aria-haspopup="dialog" label={t('common.reactions.addTo', { label })} disabled={disabled} onClick={(event) => setAnchor(event.currentTarget)}>
-          <AddReactionOutlinedIcon fontSize="small" />
-        </IconButton>
+        <EmojiPicker label={label} mine={mine} onPick={choose}>
+          <IconButton label={t('common.reactions.addTo', { label })} disabled={disabled}>
+            <AddReactionOutlinedIcon fontSize="small" />
+          </IconButton>
+        </EmojiPicker>
       </span>
     </Tooltip>
-    <EmojiPicker anchor={anchor} label={label} mine={mine} onClose={() => setAnchor(null)} onPick={choose} />
   </Row>
 }

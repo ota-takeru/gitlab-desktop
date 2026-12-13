@@ -43,7 +43,12 @@ it('opens the emoji picker and removes one the user already gave', async () => {
   const onToggle = vi.fn()
   render(<ReactionBar awards={awards} currentUserId="42" label="Aliceのコメント" onToggle={onToggle} />)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Aliceのコメントにリアクションを追加' }))
+  const add = screen.getByRole('button', { name: 'Aliceのコメントにリアクションを追加' })
+  // The button is the picker's trigger, which tells that it opens a dialog and whether it is open.
+  expect(add).toHaveAttribute('aria-haspopup', 'dialog')
+  expect(add).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(add)
+  expect(add).toHaveAttribute('aria-expanded', 'true')
   const picker = screen.getByRole('dialog', { name: 'Aliceのコメントに付ける絵文字' })
   fireEvent.click(await within(picker).findByRole('button', { name: /:rocket:/u }))
   expect(onToggle).toHaveBeenLastCalledWith('rocket', true)
