@@ -220,6 +220,7 @@
   "ui.clear": "Leeren",
   "ui.openOptions": "Optionen öffnen",
   "ui.closeOptions": "Optionen schließen",
+  "ui.removeItem": "{name} entfernen",
   "ui.showPath": "Pfad anzeigen",
   "ui.loading": "Wird geladen…",
   "ui.noOptions": "Keine Optionen",

@@ -1,40 +1,35 @@
 import { createContext, useContext, type ReactNode } from 'react'
 
-/* The parts of a Field, which the control inside it shows (src/ui/Field.tsx), around its frame (src/ui/FieldShell.tsx). */
+/*
+ * What the parts of a Field share (src/ui/Field.tsx): FieldLabel tells the Field its label, and the control's
+ * FieldOutline (src/ui/FieldOutline.tsx) tells it how the frame sits, so that the Field's root can place the label on
+ * the frame's line and open the line's gap for it.
+ */
 
-export interface FieldParts {
-  label?: ReactNode
-  labelHidden?: boolean
-  description?: ReactNode
-  error?: ReactNode | boolean
+/** What a control tells the Field around it about its frame. */
+export interface FrameParts {
+  /** Takes the width of its container. */
+  fill?: boolean
+  /** A block that takes the width of its container. */
+  block?: boolean
+  /** The label sits on the frame's line even while the control is empty and has no focus. */
+  pinned?: boolean
+  /** The control's own `disabled`, or else the Field's. */
   disabled?: boolean
 }
 
-export const FieldContext = createContext<FieldParts | null>(null)
-
-export interface FieldState {
-  inField: boolean
-  /** The label shown on the frame; undefined when it is hidden or there is none. */
-  label?: ReactNode
-  /** The hidden label, for the control's aria-label. */
-  ariaLabel?: string
-  /** The error, or else the description, shown under the frame. */
-  message?: ReactNode
+export interface FieldContextValue {
   invalid: boolean
   disabled: boolean
+  /** The label shown on the frame's line; undefined while there is none or it is visually hidden. */
+  label: ReactNode | undefined
+  setLabel: (label: ReactNode | undefined) => void
+  setFrame: (frame: FrameParts) => void
 }
 
-/** The parts of the Field around a control, with the control's own `disabled`. */
-export function useFieldState(disabled: boolean | undefined): FieldState {
-  const parts = useContext(FieldContext)
-  const { label, labelHidden, description, error, disabled: fieldDisabled } = parts ?? {}
-  const message = typeof error === 'boolean' || error == null ? description : error
-  return {
-    inField: parts !== null,
-    label: labelHidden || label == null ? undefined : label,
-    ariaLabel: labelHidden && typeof label === 'string' ? label : undefined,
-    message: message ?? undefined,
-    invalid: Boolean(error),
-    disabled: Boolean(disabled ?? fieldDisabled),
-  }
+export const FieldContext = createContext<FieldContextValue | null>(null)
+
+/** The Field around a control, or null outside one. */
+export function useField() {
+  return useContext(FieldContext)
 }

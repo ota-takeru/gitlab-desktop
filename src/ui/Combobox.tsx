@@ -1,28 +1,33 @@
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
-import { useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
+import { useState, type ComponentPropsWithRef, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
 import { useT } from '../i18n/useT'
 import styles from './Combobox.module.css'
+import { InField } from './Field'
 import fieldStyles from './Field.module.css'
-import { useFieldState } from './fieldParts'
-import { FieldOutline, FieldShell } from './FieldShell'
+import { useField } from './fieldParts'
+import { FieldOutline } from './FieldOutline'
 import ArrowDropDownIcon from './icons/ArrowDropDown'
 import CloseIcon from './icons/Close'
 import { Tag } from './Tag'
 
 /*
  * A text input that offers items to choose from as the user types (docs/base-ui-target-api.md, Combobox): Base UI's
- * Combobox in the app's field frame (src/ui/FieldShell.tsx), drawn and behaving as MUI's Autocomplete did. Inside a
- * Field it shows the Field's label, description and error. Base UI's Combobox was chosen over React Aria's
+ * Combobox in the app's field frame, drawn and behaving as MUI's Autocomplete did. Inside a Field (src/ui/Field.tsx)
+ * its FieldLabel names it, and its className goes on the frame; outside one, its className goes on the Field of its
+ * own. Base UI's Combobox was chosen over React Aria's
  * useComboBox (s0-confirm (e)); the reasons are in the done of s2-inputs-internals.
  */
 
-/** The props a chosen item of a multiple Combobox gives the chip that `renderChip` draws. */
+/**
+ * The props a chosen item of a multiple Combobox gives the chip that `renderChip` draws. `removeRender` is Base UI's
+ * Combobox.ChipRemove, which a Tag renders its remove button as, so the button removes the item.
+ */
 export interface ComboboxChipProps {
   className: string
   disabled: boolean
   'data-item-index': number
   tabIndex: -1
-  onDelete: (event: unknown) => void
+  removeRender: ReactElement
 }
 
 type NativeProps = Omit<ComponentPropsWithRef<'input'>, 'children' | 'color' | 'defaultValue' | 'disabled' | 'onChange' | 'size' | 'style' | 'type' | 'value'>
@@ -75,38 +80,25 @@ export function Combobox<Item>(props: ComboboxProps<Item>) {
   const { items, value, onValueChange, multiple, onInputValueChange, itemToString, isItemEqualToValue, itemKey, renderItem, serverFiltered, hideSelected, loading, loadingText, emptyText, onOpenChange, autoHighlight, disabled, clearLabel, className, placeholder, autoFocus, onKeyDown, ...rest } = props
   const { renderChip, ...native } = rest as typeof rest & { renderChip?: MultipleProps<Item>['renderChip'] }
   const t = useT()
-  const field = useFieldState(disabled)
+  const field = useField()
+  const off = Boolean(disabled ?? field?.disabled)
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
-  // The value as last handed to the caller, so that a chip removed twice in one press is removed once.
-  const latest = useRef(value)
-  useLayoutEffect(() => { latest.current = value }, [value])
   const chosen = multiple ? (value as Item[]) : []
   const same = isItemEqualToValue ?? Object.is
   const shown = multiple && hideSelected ? items.filter((item) => !chosen.some((picked) => same(item, picked))) : items
   const label = (item: Item) => (itemToString ? itemToString(item) : String(item))
-  const change = (next: Item | Item[] | null) => {
-    latest.current = next as typeof value
-    ;(onValueChange as (next: Item | Item[] | null) => void)(next)
-  }
+  const change = (next: Item | Item[] | null) => (onValueChange as (next: Item | Item[] | null) => void)(next)
   const openList = (next: boolean) => {
     setOpen(next)
     onOpenChange?.(next)
   }
-  const remove = (item: Item) => {
-    const current = latest.current as Item[]
-    if (current.includes(item)) change(current.filter((picked) => picked !== item))
-  }
-  const filled = multiple ? chosen.length > 0 : value !== null
   // As MUI's Autocomplete, the clear button is offered once there is something to clear.
-  const clearable = !field.disabled && (filled || text !== '')
+  const clearable = !off && ((multiple ? chosen.length > 0 : value !== null) || text !== '')
 
   const input = (
     <BaseCombobox.Input
-      aria-label={field.ariaLabel}
       {...native}
-      // A name given to the input wins over the Field's label, as it did on MUI's input; Base UI would point at the label.
-      {...(native['aria-label'] ? { 'aria-labelledby': undefined } : null)}
       autoFocus={autoFocus}
       className={join(fieldStyles.control, styles.input)}
       onKeyDown={(event: KeyboardEvent<HTMLInputElement> & { preventBaseUIHandler: () => void }) => {
@@ -119,17 +111,17 @@ export function Combobox<Item>(props: ComboboxProps<Item>) {
     />
   )
   const chip = (item: Item, index: number, base: object): ReactElement => {
-    const chipProps = { ...base, className: styles.chip, disabled: field.disabled, 'data-item-index': index, tabIndex: -1, onDelete: () => remove(item), key: index } as ComboboxChipProps & { key: number }
+    const chipProps = { ...base, className: styles.chip, disabled: off, 'data-item-index': index, tabIndex: -1, removeRender: <BaseCombobox.ChipRemove />, key: index } as ComboboxChipProps & { key: number }
     if (renderChip) return <>{renderChip(item, chipProps)}</>
-    const { key, onDelete, ...tagProps } = chipProps
-    return <Tag key={key} {...tagProps} filled label={label(item)} onRemove={onDelete} removeLabel="" />
+    const { key, ...tagProps } = chipProps
+    return <Tag key={key} {...tagProps} filled label={label(item)} removeLabel={t('common.ui.removeItem', { name: label(item) })} />
   }
 
   return (
-    <FieldShell block className={className} field={field} shrink={filled || text !== ''}>
+    <InField className={className}>
       <BaseCombobox.Root<Item, boolean | undefined>
         autoHighlight={autoHighlight}
-        disabled={field.disabled}
+        disabled={off}
         filter={serverFiltered ? null : undefined}
         isItemEqualToValue={isItemEqualToValue}
         itemToStringLabel={itemToString}
@@ -153,7 +145,7 @@ export function Combobox<Item>(props: ComboboxProps<Item>) {
         open={open}
         value={value as Item | Item[] | null}
       >
-        <BaseCombobox.InputGroup className={join(fieldStyles.frame, styles.frame, clearable && styles.clearable)} data-field="">
+        <BaseCombobox.InputGroup className={join(fieldStyles.frame, styles.frame, clearable && styles.clearable, field ? className : undefined)} data-field="">
           {multiple
             ? <BaseCombobox.Chips className={styles.chips}>
                 {chosen.map((item, index) => <BaseCombobox.Chip key={itemKey ? itemKey(item) : label(item)} render={(base) => chip(item, index, base)} />)}
@@ -164,7 +156,7 @@ export function Combobox<Item>(props: ComboboxProps<Item>) {
             {clearable ? <BaseCombobox.Clear aria-label={clearLabel ?? t('common.ui.clear')} className={`${styles.button} ${styles.clear}`} tabIndex={-1}><CloseIcon /></BaseCombobox.Clear> : null}
             <BaseCombobox.Trigger aria-label={open ? t('common.ui.closeOptions') : t('common.ui.openOptions')} className={`${styles.button} ${styles.toggle}`} tabIndex={-1}><ArrowDropDownIcon /></BaseCombobox.Trigger>
           </div>
-          <FieldOutline field={field} />
+          <FieldOutline block disabled={off} />
         </BaseCombobox.InputGroup>
         <BaseCombobox.Portal>
           <BaseCombobox.Positioner align="start" className={styles.positioner} side="bottom">
@@ -179,6 +171,6 @@ export function Combobox<Item>(props: ComboboxProps<Item>) {
           </BaseCombobox.Positioner>
         </BaseCombobox.Portal>
       </BaseCombobox.Root>
-    </FieldShell>
+    </InField>
   )
 }

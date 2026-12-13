@@ -1,0 +1,9 @@
+/* The badge's label, read by assistive technology in place of the number. */
+.visuallyHidden {
+  clip: rect(0 0 0 0);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

@@ -210,8 +210,8 @@ describe('MergeRequestActions', () => {
     const dialog = screen.getByRole('dialog', { name: 'ラベルを編集' })
     // The label dialog searches the project's labels, ancestor groups included.
     expect(mocks.queries).toContainEqual({ kind: 'labels', page: 1, projectId: '7', search: '' })
-    const wip = within(dialog).getByRole('button', { name: 'wip' })
-    fireEvent.keyDown(wip, { key: 'Backspace' })
+    // A chip is no button of its own; its remove button, Base UI's ChipRemove, removes it.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'wip を外す' }))
     fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: 'ラベル' }))
     fireEvent.click(await screen.findByRole('option', { name: /review/ }))
     fireEvent.click(within(dialog).getByRole('button', { name: '保存' }))

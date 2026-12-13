@@ -1,7 +1,7 @@
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
-import { Field } from '../../ui/Field'
+import { Field, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../../i18n/useT'
@@ -49,7 +49,7 @@ export function OpenMergeRequestDialog({ open, onClose, onOpen, onOpenPage }: { 
   return <Dialog open={open} dismissible={!pending} onOpenChange={onClose}>
     <DialogTitle>{onOpenPage ? t('mergeRequest.openDialog.titlePage') : t('mergeRequest.openDialog.title')}</DialogTitle>
     <DialogBody><form className={styles.form} id="open-mr-form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
-      <Field label={onOpenPage ? t('mergeRequest.openDialog.urlLabelPage') : t('mergeRequest.openDialog.urlLabel')}><Input autoFocus disabled={pending} fill onChange={(event) => setUrl(event.target.value)} placeholder={`${session?.instanceUrl ?? 'https://gitlab.example'}/group/project/-/merge_requests/123`} value={url} /></Field>
+      <Field><FieldLabel>{onOpenPage ? t('mergeRequest.openDialog.urlLabelPage') : t('mergeRequest.openDialog.urlLabel')}</FieldLabel><Input autoFocus disabled={pending} fill onChange={(event) => setUrl(event.target.value)} placeholder={`${session?.instanceUrl ?? 'https://gitlab.example'}/group/project/-/merge_requests/123`} value={url} /></Field>
       {error ? <Alert tone="error">{error}</Alert> : null}
     </form></DialogBody>
     <DialogActions><Button disabled={pending} onClick={onClose}>{t('mergeRequest.common.close')}</Button><Button disabled={!session || !url.trim() || pending} form="open-mr-form" type="submit" kind="primary">{pending ? t('mergeRequest.common.checking') : t('mergeRequest.openDialog.submit')}</Button></DialogActions>

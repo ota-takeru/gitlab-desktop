@@ -17,7 +17,7 @@ import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { Pressable } from '../../ui/Pressable'
 import place from '../../ui/place.module.css'
-import { Select, SelectItem } from '../../ui/Select'
+import { Select } from '../../ui/Select'
 import alertPlace from '../../ui/alertPlace.module.css'
 import styles from './MergeRequestList.module.css'
 import { CountBadge } from '../../ui/CountBadge'
@@ -25,7 +25,7 @@ import { Tag } from '../../ui/Tag'
 import { ToggleChip } from '../../ui/ToggleChip'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import { IconButton } from '../../ui/IconButton'
-import { Field } from '../../ui/Field'
+import { Field, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
@@ -363,14 +363,8 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             {conditionsChanged ? <Button onClick={resetConditions}>{t('mrList.search.clear')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the field. */}
             <Row className={styles.order}>
-              <Select<OrderBy> appearance="pill" label={t('mrList.order.aria')} onValueChange={(orderBy) => applyConditions({ orderBy })} value={draft.orderBy}>
-                <SelectItem value="updated_at">{t('mrList.order.updated')}</SelectItem>
-                <SelectItem value="created_at">{t('mrList.order.created')}</SelectItem>
-              </Select>
-              <Select<SortDirection> appearance="pill" label={t('mrList.order.directionAria')} onValueChange={(sort) => applyConditions({ sort })} value={draft.sort}>
-                <SelectItem value="desc">{t('mrList.order.desc')}</SelectItem>
-                <SelectItem value="asc">{t('mrList.order.asc')}</SelectItem>
-              </Select>
+              <Select<OrderBy> appearance="pill" items={[{ value: 'updated_at', label: t('mrList.order.updated') }, { value: 'created_at', label: t('mrList.order.created') }]} label={t('mrList.order.aria')} onValueChange={(orderBy) => applyConditions({ orderBy })} value={draft.orderBy} />
+              <Select<SortDirection> appearance="pill" items={[{ value: 'desc', label: t('mrList.order.desc') }, { value: 'asc', label: t('mrList.order.asc') }]} label={t('mrList.order.directionAria')} onValueChange={(sort) => applyConditions({ sort })} value={draft.sort} />
             </Row>
           </Row>
           <ConditionEditor
@@ -394,7 +388,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             <div>
               <span className={`${text.overline} ${text.muted} ${styles.savedHeading}`}>{t('mrList.saved.saveCurrent')}</span>
               <Row gap={8}>
-                <Field label={t('mrList.saved.nameOptional')}><Input fill onChange={(event) => setSaveLabel(event.target.value)} value={saveLabel} /></Field>
+                <Field><FieldLabel>{t('mrList.saved.nameOptional')}</FieldLabel><Input fill onChange={(event) => setSaveLabel(event.target.value)} value={saveLabel} /></Field>
                 <Button onClick={() => { if (saveSearch()) setSavedSearchesOpen(false) }} icon={<SaveRoundedIcon />} type="button" kind="primary">{t('mrList.saved.save')}</Button>
               </Row>
             </div>
@@ -412,7 +406,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
                         <IconButton label={t('mrList.saved.deleteAria', { name: saved.label })} onClick={() => deleteSavedSearch(saved.id)} tooltip={t('mrList.saved.delete')}><DeleteOutlineRoundedIcon /></IconButton>
                       </Row>
                       <Row gap={8}>
-                        <Field label={t('mrList.saved.name')}><Input fill onChange={(event) => setRenameLabels((current) => ({ ...current, [saved.id]: event.target.value }))} value={renameLabels[saved.id] ?? saved.label} /></Field>
+                        <Field><FieldLabel>{t('mrList.saved.name')}</FieldLabel><Input fill onChange={(event) => setRenameLabels((current) => ({ ...current, [saved.id]: event.target.value }))} value={renameLabels[saved.id] ?? saved.label} /></Field>
                         <Button disabled={!cleanOptional(renameLabels[saved.id]) || (renameLabels[saved.id] ?? saved.label).trim() === saved.label} onClick={() => renameSavedSearch(saved)} icon={<EditOutlinedIcon />} className={place.noShrink}>{t('mrList.saved.rename')}</Button>
                       </Row>
                     </div>
@@ -797,7 +791,7 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
         {mergeRequest.draft ? <StateIcon icon={<EditNoteRoundedIcon fontSize="inherit" />} label={t('mrList.row.draft')} /> : null}
         {pipeline ? <PipelineStatus compact status={pipeline.status} /> : null}
         <ApprovalStatus approval={approval} pending={approvalPending} state={mergeRequest.state} />
-        {hasUnread ? <Tooltip content={t('mrList.row.unread', { count: unread })}><CountBadge label={t('mrList.row.unreadAria', { count: unread })} icon={<MarkChatUnreadRoundedIcon />} count={unread} /></Tooltip> : null}
+        {hasUnread ? <Tooltip content={t('mrList.row.unread', { count: unread })} describes><CountBadge label={t('mrList.row.unreadAria', { count: unread })} icon={<MarkChatUnreadRoundedIcon />} count={unread} /></Tooltip> : null}
         <span className={`${text.caption} ${text.medium}`}>{mergeRequest.author.name}</span>
         {labels.slice(0, ROW_LABELS).map((label) => <Tag key={label} label={label} />)}
         {hiddenLabels.length ? <Tooltip content={hiddenLabels.join(', ')}><Tag aria-label={t('mrList.row.moreLabels', { count: hiddenLabels.length, labels: hiddenLabels.join(', ') })} label={`+${hiddenLabels.length}`} /></Tooltip> : null}

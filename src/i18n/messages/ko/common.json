@@ -220,6 +220,7 @@
   "ui.clear": "지우기",
   "ui.openOptions": "옵션 열기",
   "ui.closeOptions": "옵션 닫기",
+  "ui.removeItem": "{name} 제거",
   "ui.showPath": "경로 표시",
   "ui.loading": "불러오는 중…",
   "ui.noOptions": "옵션 없음",

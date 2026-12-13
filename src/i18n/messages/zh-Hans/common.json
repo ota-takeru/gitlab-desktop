@@ -220,6 +220,7 @@
   "ui.clear": "清除",
   "ui.openOptions": "展开选项",
   "ui.closeOptions": "收起选项",
+  "ui.removeItem": "移除 {name}",
   "ui.showPath": "显示路径",
   "ui.loading": "正在加载…",
   "ui.noOptions": "没有选项",

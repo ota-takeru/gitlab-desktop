@@ -18,30 +18,69 @@
   font-family: var(--font-code);
 }
 
-/* The remove glyph after the label: 16px, faint until pointed at. */
-.removeIcon {
+/* The label of a tag that is pressable and removable: a button of its own beside the remove button. */
+.press {
+  align-items: center;
+  align-self: stretch;
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  min-width: 0;
+  padding: 0;
+}
+
+.press:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+/* The remove button after the label: a 16px glyph, faint until pointed at. */
+.remove {
+  align-items: center;
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: 50%;
   color: color-mix(in srgb, currentColor 70%, transparent);
   cursor: pointer;
+  display: inline-flex;
   flex-shrink: 0;
   height: 16px;
+  justify-content: center;
   /* edge-exempt grid-exempt: the label's padding ends under the glyph, and 3px inside the 1px frame is 4px from the edge, as MUI's Chip placed it */
   margin: 0 3px 0 -4px;
+  padding: 0;
   width: 16px;
 }
 
-.removeIcon.neutralRemove {
+.remove > svg {
+  height: 16px;
+  width: 16px;
+}
+
+.remove.neutralRemove {
   color: color-mix(in srgb, var(--ink) 26%, transparent);
 }
 
-.removeIcon:hover {
+.remove:hover {
   color: currentColor;
 }
 
-.removeIcon.neutralRemove:hover {
+.remove.neutralRemove:hover {
   color: color-mix(in srgb, var(--ink) 40%, transparent);
 }
 
+.remove:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 0;
+}
+
 /* A filled chip has no border, so its glyph sits 1px further in. */
-.removeIcon.filledRemove {
+.remove.filledRemove {
   margin-inline-end: 4px;
 }

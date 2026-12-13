@@ -1,7 +1,7 @@
 import KeyboardReturnRoundedIcon from '../../ui/icons/KeyboardReturnRounded'
 import SearchRoundedIcon from '../../ui/icons/SearchRounded'
 import { useState } from 'react'
-import { Field } from '../../ui/Field'
+import { Field, FieldDescription, FieldError, FieldLabel } from '../../ui/Field'
 import { IconButton } from '../../ui/IconButton'
 import { Input } from '../../ui/Input'
 import { TextArea } from '../../ui/TextArea'
@@ -29,13 +29,13 @@ export function Samples() {
       </div>
       <div className={shared.row}>
         <span className={shared.label}>Field</span>
-        <Field description="https:// から始まる URL" label="GitLab URL"><Input onValueChange={setUrl} value={url} /></Field>
-        <Field error="トークンを入力してください" label="アクセストークン"><Input type="password" value="" onValueChange={() => undefined} /></Field>
-        <Field label="更新日（から）"><Input onValueChange={setDate} type="date" value={date} /></Field>
+        <Field><FieldLabel>GitLab URL</FieldLabel><Input onValueChange={setUrl} value={url} /><FieldDescription>https:// から始まる URL</FieldDescription></Field>
+        <Field invalid><FieldLabel>アクセストークン</FieldLabel><Input type="password" value="" onValueChange={() => undefined} /><FieldError>トークンを入力してください</FieldError></Field>
+        <Field><FieldLabel>更新日（から）</FieldLabel><Input onValueChange={setDate} type="date" value={date} /></Field>
       </div>
       <div className={shared.row}>
         <span className={shared.label}>TextArea</span>
-        <Field label="マージコミットのメッセージ"><TextArea minRows={2} onValueChange={setComment} value={comment} /></Field>
+        <Field><FieldLabel>マージコミットのメッセージ</FieldLabel><TextArea minRows={2} onValueChange={setComment} value={comment} /></Field>
         <div className={styles.bare}><TextArea appearance="bare" aria-label="コメント" fill minRows={2} placeholder="枠なし（エディターの中）" value="" onValueChange={() => undefined} /></div>
       </div>
     </div>

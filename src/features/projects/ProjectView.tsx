@@ -6,7 +6,7 @@ import SourceOutlinedIcon from '../../ui/icons/SourceOutlined'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import place from '../../ui/place.module.css'
-import { Select, SelectItem } from '../../ui/Select'
+import { Select } from '../../ui/Select'
 import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import { Switch } from '../../ui/Switch'
@@ -162,13 +162,8 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
             {conditionsChanged ? <Button className={user ? place.pushEnd : undefined} onClick={clearConditions}>{t('project.list.clearConditions')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the switches. */}
             {!user ? <Row className={`${place.pushEnd} ${styles.order}`}>
-              <Select<ProjectFilterValues['orderBy']> appearance="pill" label={t('project.order.aria')} onValueChange={(orderBy) => applyFilters({ orderBy })} value={filters.orderBy}>
-                {(Object.keys(ORDER_NAMES) as ProjectFilterValues['orderBy'][]).map((orderBy) => <SelectItem key={orderBy} value={orderBy}>{t(ORDER_NAMES[orderBy])}</SelectItem>)}
-              </Select>
-              <Select<ProjectFilterValues['sort']> appearance="pill" label={t('project.order.directionAria')} onValueChange={(sort) => applyFilters({ sort })} value={filters.sort}>
-                <SelectItem value="desc">{t('project.order.desc')}</SelectItem>
-                <SelectItem value="asc">{t('project.order.asc')}</SelectItem>
-              </Select>
+              <Select<ProjectFilterValues['orderBy']> appearance="pill" items={(Object.keys(ORDER_NAMES) as ProjectFilterValues['orderBy'][]).map((orderBy) => ({ value: orderBy, label: t(ORDER_NAMES[orderBy]) }))} label={t('project.order.aria')} onValueChange={(orderBy) => applyFilters({ orderBy })} value={filters.orderBy} />
+              <Select<ProjectFilterValues['sort']> appearance="pill" items={[{ value: 'desc', label: t('project.order.desc') }, { value: 'asc', label: t('project.order.asc') }]} label={t('project.order.directionAria')} onValueChange={(sort) => applyFilters({ sort })} value={filters.sort} />
             </Row> : null}
           </Row>
           {!user ? <ProjectConditionEditor anchor={editing?.anchor ?? null} currentUser={session.user} kind={editing?.kind ?? null} onApply={applyFilters} onClose={() => setEditing(null)} values={filters} /> : null}

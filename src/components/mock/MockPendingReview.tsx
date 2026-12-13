@@ -8,7 +8,7 @@ import { Checkbox } from '../../ui/Checkbox'
 import { Tag } from '../../ui/Tag'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import { IconButton } from '../../ui/IconButton'
-import { Field } from '../../ui/Field'
+import { Field, FieldLabel } from '../../ui/Field'
 import { TextArea } from '../../ui/TextArea'
 import { useState } from 'react'
 
@@ -122,7 +122,7 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
                   {item.resolution ? <p className={styles.resolution} data-resolved={item.resolution === 'resolved' ? 'true' : undefined}>{item.resolution === 'resolved' ? '投稿時に解決' : '投稿時に再開'}</p> : null}
                   {editingId === item.id ? (
                     <div className={styles.stack6}>
-                      <Field label="コメントを編集"><TextArea autoFocus fill minRows={2} onChange={(event) => setEditingBody(event.target.value)} value={editingBody} /></Field>
+                      <Field><FieldLabel>コメントを編集</FieldLabel><TextArea autoFocus fill minRows={2} onChange={(event) => setEditingBody(event.target.value)} value={editingBody} /></Field>
                       <div className={styles.stack7}>
                         <Button onClick={() => setEditingId(undefined)} compact>キャンセル</Button>
                         <Button disabled={!editingBody.trim()} onClick={saveEdit} kind="secondary" compact>保存</Button>
@@ -134,7 +134,7 @@ export function MockPendingReview({ pending, onEdit, onDelete, onDiscard, onPubl
               )
             })}
             <hr className={`${hairline('top')} ${styles.divider1}`} />
-            <Field label="レビュー概要（任意）"><TextArea fill minRows={2} onChange={(event) => setSummary(event.target.value)} placeholder="今回のレビューについて一言…" value={summary} /></Field>
+            <Field><FieldLabel>レビュー概要（任意）</FieldLabel><TextArea fill minRows={2} onChange={(event) => setSummary(event.target.value)} placeholder="今回のレビューについて一言…" value={summary} /></Field>
             <Checkbox checked={approve} label="このレビューを承認として送信" onCheckedChange={setApprove} />
           </div>
         </DialogBody>

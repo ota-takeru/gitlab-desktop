@@ -1,6 +1,6 @@
 import { Button } from '../../ui/Button'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
-import { Field } from '../../ui/Field'
+import { Field, FieldLabel } from '../../ui/Field'
 import { hairline, panelFrame } from '../../ui/lines'
 import { TextArea } from '../../ui/TextArea'
 import { useMemo, useState } from 'react'
@@ -104,7 +104,7 @@ export function ApplySuggestionDialog({ count, headSha, onApply, onClose }: { co
     <DialogBody>
       <div className={styles.dialogBody}>
         <p className={`${text.body2} ${text.muted}`}>{t(count > 1 ? 'review.suggestion.dialog.descriptionBatch' : 'review.suggestion.dialog.description', { sha: shortSha(headSha) })}</p>
-        <Field label={t('review.suggestion.dialog.message')}><TextArea disabled={applying} minRows={2} onChange={(event) => setMessage(event.target.value)} placeholder={t('review.suggestion.dialog.messagePlaceholder')} value={message} /></Field>
+        <Field><FieldLabel>{t('review.suggestion.dialog.message')}</FieldLabel><TextArea disabled={applying} minRows={2} onChange={(event) => setMessage(event.target.value)} placeholder={t('review.suggestion.dialog.messagePlaceholder')} value={message} /></Field>
       </div>
     </DialogBody>
     <DialogActions>

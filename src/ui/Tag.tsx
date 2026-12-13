@@ -1,4 +1,5 @@
 import { Button as BaseButton } from '@base-ui/react/button'
+import { useRender } from '@base-ui/react/use-render'
 import type { ComponentPropsWithRef, KeyboardEvent, MouseEvent, MouseEventHandler, ReactElement, SyntheticEvent } from 'react'
 import { chipLook, chipStyles, type ChipTone } from './chipLook'
 import CancelRoundedIcon from './icons/CancelRounded'
@@ -7,7 +8,8 @@ import styles from './Tag.module.css'
 
 /*
  * A small label for a state or a piece of metadata (docs/base-ui-target-api.md, Tag): the app's own chip. A tag
- * with onClick or onRemove is pressable through Base UI's Button, rendered as the tag's <div>.
+ * with onClick is pressable through Base UI's Button. A tag with onRemove has a remove <button> after its label;
+ * when it is pressable too, its label is a button of its own beside the remove button.
  */
 
 export type TagTone = ChipTone
@@ -26,43 +28,56 @@ interface TagBaseProps extends NativeProps {
   /** Lets a long label wrap onto more lines, for a comment's target. */
   wrap?: boolean
   /** Makes the tag pressable. */
-  onClick?: MouseEventHandler<HTMLDivElement>
+  onClick?: MouseEventHandler<HTMLElement>
   disabled?: boolean
 }
 
-export type TagProps = TagBaseProps & ({ onRemove?: undefined; removeLabel?: undefined } | {
-  /** Shows a remove button after the label. */
-  onRemove: (event: SyntheticEvent) => void
+export type TagProps = TagBaseProps & ({ onRemove?: undefined; removeRender?: undefined; removeLabel?: undefined } | {
+  /** Shows a remove button after the label. Backspace or Delete on a pressable tag's label removes it too. */
+  onRemove?: (event: SyntheticEvent) => void
+  /** The element the remove button renders as, such as Combobox's ChipRemove (ComboboxChipProps). */
+  removeRender?: ReactElement
   /** The remove button's name. */
   removeLabel: string
 })
 
-export function Tag({ label, icon, tone = 'neutral', filled = false, mono, wrap, onClick, disabled, onRemove, removeLabel, onKeyDown, className, ...props }: TagProps) {
-  // As MUI's Chip, a tag that can be removed is pressable too, and Backspace or Delete on it removes it.
-  const pressable = onClick !== undefined || onRemove !== undefined
-  const names = chipLook(tone, filled && !wrap, pressable, mono && styles.mono, wrap && styles.wrap, wrap && frame({ tone: 'strong' }), className)
+const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ')
+
+export function Tag({ label, icon, tone = 'neutral', filled = false, mono, wrap, onClick, disabled, onRemove, removeRender, removeLabel, onKeyDown, className, ...props }: TagProps) {
+  const removable = onRemove !== undefined || removeRender !== undefined
+  const names = chipLook(tone, filled && !wrap, onClick !== undefined, mono && styles.mono, wrap && styles.wrap, wrap && frame({ tone: 'strong' }), className)
+  const remove = useRender({
+    enabled: removable,
+    render: removeRender ?? <button type="button" />,
+    props: {
+      'aria-label': removeLabel,
+      className: join(styles.remove, tone === 'neutral' && styles.neutralRemove, filled && !wrap && styles.filledRemove),
+      disabled,
+      onClick: onRemove ? (event: MouseEvent) => { event.stopPropagation(); onRemove(event) } : undefined,
+      children: <CancelRoundedIcon aria-hidden />,
+    },
+  })
   const content = (
     <>
       {icon ? <span className={chipStyles.icon}>{icon}</span> : null}
       <span className={wrap ? `${chipStyles.label} ${styles.wrapLabel}` : chipStyles.label}>{label}</span>
-      {onRemove ? (
-        <CancelRoundedIcon
-          aria-label={removeLabel}
-          className={[styles.removeIcon, tone === 'neutral' && styles.neutralRemove, filled && !wrap && styles.filledRemove].filter(Boolean).join(' ')}
-          onClick={(event) => { event.stopPropagation(); onRemove(event) }}
-        />
-      ) : null}
     </>
   )
-  if (!pressable) {
-    return <div aria-disabled={disabled || undefined} className={names} data-tag="" onKeyDown={onKeyDown} {...props}>{content}</div>
-  }
-  const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    onKeyDown?.(event)
-    if (onRemove && event.target === event.currentTarget && (event.key === 'Backspace' || event.key === 'Delete')) {
-      event.preventDefault()
-      onRemove(event)
+  const press = onClick ? (event: MouseEvent<HTMLElement>) => onClick(event) : undefined
+  if (onClick === undefined || removable) {
+    // The tag itself is no control: a pressable one's label is a button, and the remove button sits beside it.
+    const keyDown = (event: KeyboardEvent<HTMLElement>) => {
+      if (onRemove && (event.key === 'Backspace' || event.key === 'Delete')) {
+        event.preventDefault()
+        onRemove(event)
+      }
     }
+    return (
+      <div className={names} data-disabled={disabled ? '' : undefined} data-tag="" onKeyDown={onKeyDown} {...props}>
+        {onClick === undefined ? content : <BaseButton className={styles.press} disabled={disabled} onClick={press} onKeyDown={keyDown}>{content}</BaseButton>}
+        {remove}
+      </div>
+    )
   }
   return (
     <BaseButton
@@ -70,8 +85,8 @@ export function Tag({ label, icon, tone = 'neutral', filled = false, mono, wrap,
       data-tag=""
       disabled={disabled}
       nativeButton={false}
-      onClick={onClick ? (event) => onClick(event as unknown as MouseEvent<HTMLDivElement>) : undefined}
-      onKeyDown={(event) => keyDown(event as unknown as KeyboardEvent<HTMLDivElement>)}
+      onClick={press}
+      onKeyDown={onKeyDown ? (event) => onKeyDown(event as unknown as KeyboardEvent<HTMLDivElement>) : undefined}
       render={<div />}
       {...(props as Omit<ComponentPropsWithRef<typeof BaseButton>, 'render'>)}
     >

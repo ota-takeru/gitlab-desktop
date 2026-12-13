@@ -20,9 +20,9 @@ import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { Tab, Tabs } from '../ui/Tabs'
 import { Combobox } from '../ui/Combobox'
-import { Field } from '../ui/Field'
+import { Field, FieldLabel } from '../ui/Field'
 import { Input } from '../ui/Input'
-import { Select, SelectItem } from '../ui/Select'
+import { Select } from '../ui/Select'
 import { text } from './text'
 import surfaces from './surfaces.module.css'
 import styles from './UiCatalogPage.module.css'
@@ -153,7 +153,7 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
         </span>
         <hr className={divider} />
         <div className={styles.fieldRow}>
-          <Field label="GitLab URL"><Input className={styles.grow} disabled placeholder="接続後に設定" /></Field>
+          <Field className={styles.grow}><FieldLabel>GitLab URL</FieldLabel><Input disabled placeholder="接続後に設定" /></Field>
           <Button disabled kind="primary">
             保存
           </Button>
@@ -161,7 +161,7 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
             キャンセル
           </Button>
         </div>
-        <Field label="ユーザー候補（サンプル）"><Combobox disabled itemToString={(option) => option.name} items={[{ id: '42', name: '検証ユーザー @sample' }]} onValueChange={() => undefined} value={null} /></Field>
+        <Field><FieldLabel>ユーザー候補（サンプル）</FieldLabel><Combobox disabled itemToString={(option) => option.name} items={[{ id: '42', name: '検証ユーザー @sample' }]} onValueChange={() => undefined} value={null} /></Field>
         <div className={styles.row6}><CountBadge label="未読 3" icon={<MarkChatUnreadRoundedIcon />} count={3} /><Tag icon={<EditNoteRoundedIcon />} label="Draft" /><Tag icon={<MergeRequestStateGlyph state="opened" />} label="Open" tone="success" /></div>
         <div className={`${styles.row6} ${styles.wrap}`}>{/* Label colours are GitLab data; theme colours stand in for them here. */}<Tag icon={labelSwatch(tokens[mode].error)} label="bug" /><Tag icon={labelSwatch(tokens[mode].info)} label="review" /><Tag label="色不明のラベル" /></div>
       </CatalogCard>
@@ -289,10 +289,7 @@ function SearchFieldSamples() {
         value={word}
       />
       <div className={styles.row8}>
-        <Select appearance="pill" label="並び順" onValueChange={setOrder} value={order}>
-          <SelectItem value="updated_at">更新日</SelectItem>
-          <SelectItem value="created_at">作成日</SelectItem>
-        </Select>
+        <Select appearance="pill" items={[{ value: 'updated_at', label: '更新日' }, { value: 'created_at', label: '作成日' }]} label="並び順" onValueChange={setOrder} value={order} />
         <Input placeholder="size small" />
         <Input placeholder="size dense" size="dense" />
       </div>

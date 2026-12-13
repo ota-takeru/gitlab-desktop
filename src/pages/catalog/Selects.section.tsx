@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Combobox } from '../../ui/Combobox'
-import { Field } from '../../ui/Field'
-import { Select, SelectItem } from '../../ui/Select'
+import { Field, FieldLabel } from '../../ui/Field'
+import { Select } from '../../ui/Select'
 import shared from './samples.module.css'
 import styles from './Selects.section.module.css'
 
@@ -27,32 +27,17 @@ export function Samples() {
     <div className={styles.rows}>
       <div className={shared.row}>
         <span className={shared.label}>Select</span>
-        <Field label="表示言語"><Select className={styles.select} onValueChange={setLanguage} value={language}>
-          <SelectItem value="ja">日本語</SelectItem>
-          <SelectItem value="en">English</SelectItem>
-        </Select></Field>
-        <Select label="ブランチ" onValueChange={setBranch} value={branch}>
-          <SelectItem mono value="main">main</SelectItem>
-          <SelectItem mono value="develop">develop</SelectItem>
-        </Select>
-        <Select appearance="pill" label="並び順" onValueChange={setOrder} value={order}>
-          <SelectItem value="updated_at">更新日</SelectItem>
-          <SelectItem value="created_at">作成日</SelectItem>
-        </Select>
-        <Select label="dense" onValueChange={setOrder} size="dense" value={order}>
-          <SelectItem value="updated_at">更新日</SelectItem>
-          <SelectItem value="created_at">作成日</SelectItem>
-        </Select>
-        <Select disabled label="無効" onValueChange={setOrder} value={order}>
-          <SelectItem value="updated_at">更新日</SelectItem>
-          <SelectItem value="created_at">作成日</SelectItem>
-        </Select>
+        <Field className={styles.select}><FieldLabel>表示言語</FieldLabel><Select items={[{ value: 'ja', label: '日本語' }, { value: 'en', label: 'English' }]} onValueChange={setLanguage} value={language} /></Field>
+        <Select items={[{ value: 'main', label: 'main', mono: true }, { value: 'develop', label: 'develop', mono: true }]} label="ブランチ" onValueChange={setBranch} value={branch} />
+        <Select appearance="pill" label="並び順" items={[{ value: 'updated_at', label: '更新日' }, { value: 'created_at', label: '作成日' }]} onValueChange={setOrder} value={order} />
+        <Select label="dense" items={[{ value: 'updated_at', label: '更新日' }, { value: 'created_at', label: '作成日' }]} onValueChange={setOrder} size="dense" value={order} />
+        <Select disabled label="無効" items={[{ value: 'updated_at', label: '更新日' }, { value: 'created_at', label: '作成日' }]} onValueChange={setOrder} value={order} />
       </div>
       <div className={shared.row}>
         <span className={shared.label}>Combobox</span>
-        <Field label="担当者"><Combobox<Person> className={styles.combobox} isItemEqualToValue={(item, value) => item.id === value.id} itemToString={(person) => person.name} items={people} onValueChange={setAssignee} value={assignee} /></Field>
-        <Field label="レビュアー"><Combobox<Person> className={styles.combobox} isItemEqualToValue={(item, value) => item.id === value.id} itemToString={(person) => person.name} items={people} multiple onValueChange={setReviewers} value={reviewers} /></Field>
-        <Field label="無効"><Combobox<Person> className={styles.combobox} disabled itemToString={(person) => person.name} items={people} onValueChange={() => undefined} placeholder="接続後に選べます" value={null} /></Field>
+        <Field className={styles.combobox}><FieldLabel>担当者</FieldLabel><Combobox<Person> isItemEqualToValue={(item, value) => item.id === value.id} itemToString={(person) => person.name} items={people} onValueChange={setAssignee} value={assignee} /></Field>
+        <Field className={styles.combobox}><FieldLabel>レビュアー</FieldLabel><Combobox<Person> isItemEqualToValue={(item, value) => item.id === value.id} itemToString={(person) => person.name} items={people} multiple onValueChange={setReviewers} value={reviewers} /></Field>
+        <Field className={styles.combobox}><FieldLabel>無効</FieldLabel><Combobox<Person> disabled itemToString={(person) => person.name} items={people} onValueChange={() => undefined} placeholder="接続後に選べます" value={null} /></Field>
       </div>
     </div>
   )

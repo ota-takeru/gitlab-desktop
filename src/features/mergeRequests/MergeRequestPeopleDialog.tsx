@@ -1,7 +1,7 @@
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { Combobox } from '../../ui/Combobox'
-import { Field } from '../../ui/Field'
+import { Field, FieldLabel } from '../../ui/Field'
 import place from '../../ui/place.module.css'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import { useMemo, useState } from 'react'
@@ -66,7 +66,7 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
       <DialogTitle>{t('mergeRequest.people.title', { label })}</DialogTitle>
       <DialogBody>
         <div className={styles.body}>
-          <Field label={label}>
+          <Field><FieldLabel>{label}</FieldLabel>
             <Combobox<GitLabUser>
               autoFocus
               disabled={busy}

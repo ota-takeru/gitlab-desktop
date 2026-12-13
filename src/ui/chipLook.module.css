@@ -111,7 +111,8 @@
 }
 
 .root:disabled,
-.root[aria-disabled='true'] {
+.root[aria-disabled='true'],
+.root[data-disabled] {
   opacity: 0.38;
   pointer-events: none;
 }

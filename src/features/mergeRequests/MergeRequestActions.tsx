@@ -11,7 +11,7 @@ import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import { MenuItemText } from '../../ui/MenuItemText'
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
 import { Combobox } from '../../ui/Combobox'
-import { Field } from '../../ui/Field'
+import { Field, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
 import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
@@ -238,7 +238,7 @@ function TitleDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: bo
       <DialogTitle>{t('mergeRequest.titleDialog.title')}</DialogTitle>
       <DialogBody>
         <div className={styles.dialogBody}>
-          <Field label={t('mergeRequest.titleDialog.label')}><Input autoFocus disabled={busy} onChange={(event) => setTitle(event.target.value.replace(/[\r\n]+/gu, ' '))} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void save() } }} maxLength={255} value={title} /></Field>
+          <Field><FieldLabel>{t('mergeRequest.titleDialog.label')}</FieldLabel><Input autoFocus disabled={busy} onChange={(event) => setTitle(event.target.value.replace(/[\r\n]+/gu, ' '))} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void save() } }} maxLength={255} value={title} /></Field>
           <span className={`${text.caption} ${text.muted}`}>{t('mergeRequest.titleDialog.draftHint')}</span>
           {mergeRequest.title !== expected ? <Alert tone="warning">{t('mergeRequest.titleDialog.changed')}</Alert> : null}
         </div>
@@ -284,7 +284,7 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
       <DialogTitle>{t('mergeRequest.labelsDialog.title')}</DialogTitle>
       <DialogBody>
         <div className={styles.dialogBody}>
-          <Field label={t('mergeRequest.labelsDialog.label')}>
+          <Field><FieldLabel>{t('mergeRequest.labelsDialog.label')}</FieldLabel>
             <Combobox<string>
               autoFocus
               disabled={busy}
@@ -297,7 +297,7 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
               onInputValueChange={(value) => setSearchText(value)}
               onValueChange={(labels) => setSelected(labels)}
               placeholder={t('mergeRequest.labelsDialog.placeholder')}
-              renderChip={(name, { key, onDelete, ...chipProps }) => <Tag key={key} {...chipProps} icon={labelSwatch(known.get(name)?.color)} label={name} onRemove={onDelete} removeLabel={t('mergeRequest.labelsDialog.remove', { name })} />}
+              renderChip={(name, { key, ...chipProps }) => <Tag key={key} {...chipProps} icon={labelSwatch(known.get(name)?.color)} label={name} removeLabel={t('mergeRequest.labelsDialog.remove', { name })} />}
               renderItem={(name) => {
                 const label = known.get(name)
                 return <div className={styles.option}><Tag icon={labelSwatch(label?.color)} label={name} />{label?.description ? <span className={`${text.caption} ${text.muted}`}>{label.description}</span> : null}</div>
@@ -346,7 +346,7 @@ function MilestoneDialog({ disabled, mergeRequest, onClose, onSave }: { disabled
       <DialogTitle>{t('mergeRequest.milestoneDialog.title')}</DialogTitle>
       <DialogBody>
         <div className={styles.dialogBody}>
-          <Field label={t('mergeRequest.milestoneDialog.label')}>
+          <Field><FieldLabel>{t('mergeRequest.milestoneDialog.label')}</FieldLabel>
             <Combobox<Milestone>
               autoFocus
               disabled={busy}

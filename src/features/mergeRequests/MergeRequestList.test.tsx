@@ -716,7 +716,7 @@ describe('MergeRequestList search filters', () => {
     expect(screen.queryByText(/担当 担当者|レビュー レビュアー/u)).not.toBeInTheDocument()
     expect(within(screen.getByRole('list', { name: 'MR検索結果' })).getByLabelText('Open')).toBeInTheDocument()
     expect(screen.getByLabelText('CI 成功')).toBeInTheDocument()
-    expect(screen.getByLabelText('未読 1')).toBeInTheDocument()
+    expect(screen.getByText('未読 1')).toBeInTheDocument()
 
     // A row pins its MR to the sidebar with the title it shows.
     fireEvent.click(screen.getByRole('button', { name: '!3をサイドバーに固定' }))

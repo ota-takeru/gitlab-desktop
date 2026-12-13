@@ -220,6 +220,7 @@
   "ui.clear": "Borrar",
   "ui.openOptions": "Abrir opciones",
   "ui.closeOptions": "Cerrar opciones",
+  "ui.removeItem": "Quitar {name}",
   "ui.showPath": "Mostrar ruta",
   "ui.loading": "Cargando…",
   "ui.noOptions": "Sin opciones",

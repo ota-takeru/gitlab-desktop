@@ -9,7 +9,7 @@ import { Button } from '../../ui/Button'
 import { Tag } from '../../ui/Tag'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import { IconButton } from '../../ui/IconButton'
-import { Field } from '../../ui/Field'
+import { Field, FieldError, FieldLabel } from '../../ui/Field'
 import { TextArea } from '../../ui/TextArea'
 import { useState } from 'react'
 
@@ -282,7 +282,7 @@ function NoteEditor({
 }) {
   return (
     <div className={styles.stack7}>
-      <Field error={error} description={error ? 'コメントを入力してください' : undefined} label={label}><TextArea autoFocus fill minRows={2} onChange={(event) => onChange(event.target.value)} aria-label={label} value={value} /></Field>
+      <Field invalid={error}><FieldLabel>{label}</FieldLabel><TextArea autoFocus fill minRows={2} onChange={(event) => onChange(event.target.value)} value={value} /><FieldError>コメントを入力してください</FieldError></Field>
       <div className={styles.stack8}>
         <Button aria-label="編集をキャンセル" onClick={onCancel} compact>キャンセル</Button>
         <Button aria-label="編集を保存" disabled={!value.trim()} onClick={onSave} kind="primary" compact>保存</Button>
