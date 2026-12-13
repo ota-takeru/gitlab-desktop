@@ -1,5 +1,4 @@
 use serde::Serialize;
-use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{Emitter, Manager};
 
 mod attachments;
@@ -16,7 +15,7 @@ mod updates;
 use dto::{AppError, Session};
 use native::{
     ConnectInput, LocalRepository, LocalRepositorySearch, MutationInput, NativeState,
-    PendingOperation, QueryInput, UploadInput,
+    PendingOperation, QueryInput,
 };
 use storage::LocalDraft;
 
@@ -27,12 +26,6 @@ impl ApplicationState {
     fn native(&self) -> Result<&NativeState, AppError> {
         self.0.as_ref().map_err(Clone::clone)
     }
-}
-#[derive(Default)]
-struct CloseGuard {
-    active: AtomicBool,
-    unsafe_to_close: AtomicBool,
-    closing: AtomicBool,
 }
 
 #[tauri::command]
@@ -113,8 +106,17 @@ async fn clear_gitlab_cache(
 #[tauri::command]
 async fn upload_gitlab_attachment(
     state: tauri::State<'_, ApplicationState>,
-    input: UploadInput,
+    request: tauri::ipc::Request<'_>,
 ) -> Result<String, AppError> {
+    // Raw bytes, not JSON: a 10 MiB file would otherwise be sent as a third more base64.
+    let tauri::ipc::InvokeBody::Raw(data) = request.body() else {
+        return Err(attachments::invalid_data());
+    };
+    let fields = request
+        .headers()
+        .get("x-upload-fields")
+        .map(|value| value.as_bytes());
+    let input = attachments::upload_input(fields, data.clone())?;
     state.native()?.upload_attachment(input).await
 }
 // Async, so it runs off the main thread: the session lock may be held by a storage job.
@@ -358,30 +360,6 @@ async fn pick_local_repository_folder(
 fn set_text_language(language: String) {
     text_encoding::set_language(&language);
 }
-#[tauri::command]
-fn set_window_close_guard(state: tauri::State<'_, CloseGuard>, unsafe_to_close: bool) {
-    state
-        .unsafe_to_close
-        .store(unsafe_to_close, Ordering::SeqCst);
-    // Once the frontend listener is ready, every close flushes pending local
-    // saves. This also covers the short interval before a dirty-state IPC.
-    state.active.store(true, Ordering::SeqCst);
-}
-#[tauri::command]
-fn close_app_window(
-    window: tauri::Window,
-    state: tauri::State<'_, CloseGuard>,
-) -> Result<(), AppError> {
-    state.closing.store(true, Ordering::SeqCst);
-    if window.close().is_err() {
-        state.closing.store(false, Ordering::SeqCst);
-        return Err(
-            AppError::new("UNSUPPORTED", "アプリを終了できませんでした。")
-                .key("native.app.closeFailed"),
-        );
-    }
-    Ok(())
-}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -438,7 +416,6 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(updates::UpdateState::default())
-        .manage(CloseGuard::default())
         .on_window_event(|window, event| {
             if matches!(
                 event,
@@ -446,16 +423,6 @@ pub fn run() {
             ) {
                 if let Some(webview) = window.app_handle().get_webview_window(window.label()) {
                     memory::update_webview_memory_target(&webview);
-                }
-            }
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                let guard = window.state::<CloseGuard>();
-                if guard.active.load(Ordering::SeqCst) && !guard.closing.load(Ordering::SeqCst) {
-                    api.prevent_close();
-                    let _ = window.emit(
-                        "app-close-blocked",
-                        guard.unsafe_to_close.load(Ordering::SeqCst),
-                    );
                 }
             }
         })
@@ -537,8 +504,6 @@ pub fn run() {
             get_local_file,
             pick_local_repository_folder,
             set_text_language,
-            set_window_close_guard,
-            close_app_window,
             updates::check_app_update,
             updates::download_app_update,
             updates::install_app_update

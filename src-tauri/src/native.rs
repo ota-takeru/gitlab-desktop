@@ -1273,7 +1273,7 @@ impl NativeState {
         self.active(&input.session_id)?;
         gitlab_api::validate_id(&input.project_id, "projectId")?;
         gitlab_api::validate_id(&input.iid, "iid")?;
-        let bytes = crate::attachments::decode_upload(&input.file_name, &input.data_base64)?;
+        crate::attachments::check_upload(&input.file_name, &input.data)?;
         self.execute_mutation(
             MutationInput {
                 session_id: input.session_id,
@@ -1285,7 +1285,7 @@ impl NativeState {
                     file_name: input.file_name,
                 },
             },
-            Some(bytes),
+            Some(input.data),
         )
         .await?
         .ok_or_else(unknown_write)
@@ -2567,15 +2567,14 @@ pub struct MutationInput {
     pub local_draft_key: Option<String>,
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// Read from a raw IPC request by `attachments::upload_input`.
 pub struct UploadInput {
     pub session_id: String,
     pub request_id: String,
     pub project_id: String,
     pub iid: String,
     pub file_name: String,
-    pub data_base64: String,
+    pub data: Vec<u8>,
 }
 
 #[cfg(test)]

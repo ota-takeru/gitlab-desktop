@@ -7,22 +7,18 @@ import { useAutoUpdateSafety } from '../features/shared/autoUpdateSafetyContext'
 import { FeedbackProvider } from './Feedback'
 import { WindowCloseProtection } from './WindowCloseProtection'
 
-const { discardMock, flushMock, invokeMock, isTauriMock, listenMock, listTargetsMock, retainedComposerUnsafeMock } = vi.hoisted(() => ({
+const { destroyMock, discardMock, flushMock, isTauriMock, listenMock, listTargetsMock, retainedComposerUnsafeMock } = vi.hoisted(() => ({
   discardMock: vi.fn(),
   flushMock: vi.fn(),
   listTargetsMock: vi.fn(),
-  invokeMock: vi.fn(),
+  destroyMock: vi.fn(),
   isTauriMock: vi.fn(),
   listenMock: vi.fn(),
   retainedComposerUnsafeMock: { value: false },
 }))
 
-vi.mock('@tauri-apps/api/core', () => ({
-  invoke: invokeMock,
-  isTauri: isTauriMock,
-}))
-
-vi.mock('@tauri-apps/api/event', () => ({ listen: listenMock }))
+vi.mock('@tauri-apps/api/core', () => ({ isTauri: isTauriMock }))
+vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ destroy: destroyMock, onCloseRequested: listenMock }) }))
 vi.mock('../features/mergeRequests/useComposerBuffer', () => ({
   composerTargetName: (projectId: string, iid: string) => projectId === '7' && iid === '12' ? { projectPath: 'group/app', title: '検索を速くする' } : {},
   discardComposerBuffers: discardMock,
@@ -31,7 +27,7 @@ vi.mock('../features/mergeRequests/useComposerBuffer', () => ({
   useRetainedComposerUnsafe: () => retainedComposerUnsafeMock.value,
 }))
 
-type CloseCallback = (event: { payload: boolean }) => void
+type CloseCallback = (event: { preventDefault: () => void }) => void
 
 let closeCallback: CloseCallback | null = null
 
@@ -45,21 +41,29 @@ function renderProtection(unsafe = false) {
   return render(<AutoUpdateSafetyProvider><SafetyHarness unsafe={unsafe} /></AutoUpdateSafetyProvider>)
 }
 
-async function emitClose(payload: boolean) {
+const preventDefaultMock = vi.fn()
+
+/** The listener lives as long as the module, so only the first test that renders registers it. */
+async function listening() {
+  await waitFor(() => expect(closeCallback).not.toBeNull())
+}
+
+async function emitClose() {
   if (!closeCallback) throw new Error('close listener was not registered')
-  closeCallback({ payload })
+  closeCallback({ preventDefault: preventDefaultMock })
   await Promise.resolve()
 }
 
 describe('WindowCloseProtection', () => {
   beforeEach(() => {
     retainedComposerUnsafeMock.value = false
-    invokeMock.mockReset().mockResolvedValue(undefined)
+    destroyMock.mockReset().mockResolvedValue(undefined)
+    preventDefaultMock.mockReset()
     flushMock.mockReset().mockResolvedValue(true)
     discardMock.mockReset().mockResolvedValue(true)
     listTargetsMock.mockReset().mockReturnValue([])
     isTauriMock.mockReset().mockReturnValue(true)
-    listenMock.mockReset().mockImplementation(async (_event: string, callback: CloseCallback) => {
+    listenMock.mockReset().mockImplementation(async (callback: CloseCallback) => {
       closeCallback = callback
       return vi.fn()
     })
@@ -76,51 +80,43 @@ describe('WindowCloseProtection', () => {
     renderProtection()
 
     expect(await screen.findByRole('status')).toHaveTextContent('終了保護を有効にできませんでした')
-    expect(invokeMock).not.toHaveBeenCalled()
+    expect(destroyMock).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: '再試行' }))
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_window_close_guard', { unsafeToClose: false }))
-    expect(listenMock).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(listenMock).toHaveBeenCalledTimes(2))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('serializes guard writes while the handshake is pending', async () => {
-    const guardResolvers: Array<() => void> = []
-    invokeMock.mockImplementation((command: string) => command === 'set_window_close_guard' ? new Promise<void>((resolve) => guardResolvers.push(resolve)) : Promise.resolve())
-    const view = renderProtection()
+  it('keeps the window until the flow decides, so Tauri does not destroy it on its own', async () => {
+    renderProtection()
+    await listening()
 
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledTimes(1))
-    view.rerender(<AutoUpdateSafetyProvider><SafetyHarness unsafe /></AutoUpdateSafetyProvider>)
-    await Promise.resolve()
-    expect(invokeMock).toHaveBeenCalledTimes(1)
-
-    guardResolvers[0]?.()
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledTimes(2))
-    expect(invokeMock.mock.calls[1]).toEqual(['set_window_close_guard', { unsafeToClose: true }])
-    guardResolvers[1]?.()
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledTimes(2))
+    await emitClose()
+    expect(preventDefaultMock).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(destroyMock).toHaveBeenCalledTimes(1))
   })
 
   it('keeps an unsafe close open when the user cancels', async () => {
     vi.spyOn(globalThis, 'confirm').mockReturnValue(false)
     renderProtection(true)
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_window_close_guard', { unsafeToClose: true }))
+    await listening()
 
-    await emitClose(true)
+    await emitClose()
     // Without the app's dialog provider the browser's confirm carries the same question.
     expect(globalThis.confirm).toHaveBeenCalledWith(expect.stringContaining('未送信の内容があります'))
     expect(flushMock).not.toHaveBeenCalled()
-    expect(invokeMock).not.toHaveBeenCalledWith('close_app_window')
+    expect(destroyMock).not.toHaveBeenCalled()
   })
 
-  it('flushes before closing even when native reports a safe close', async () => {
+  it('flushes before closing even when nothing is unsent', async () => {
     const order: string[] = []
     flushMock.mockImplementation(async () => { order.push('flush'); return true })
-    invokeMock.mockImplementation(async (command: string) => { if (command === 'close_app_window') order.push('close') })
+    destroyMock.mockImplementation(async () => { order.push('close') })
     renderProtection()
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_window_close_guard', { unsafeToClose: false }))
+    await listening()
 
-    await emitClose(false)
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('close_app_window'))
+    await emitClose()
+    await waitFor(() => expect(destroyMock).toHaveBeenCalled())
     expect(order).toEqual(['flush', 'close'])
     expect(globalThis.confirm).not.toHaveBeenCalled()
   })
@@ -129,48 +125,48 @@ describe('WindowCloseProtection', () => {
     vi.spyOn(globalThis, 'confirm').mockReturnValue(false)
     flushMock.mockResolvedValue(false)
     renderProtection()
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_window_close_guard', { unsafeToClose: false }))
+    await listening()
 
-    await emitClose(false)
+    await emitClose()
     await waitFor(() => expect(globalThis.confirm).toHaveBeenCalledWith(expect.stringContaining('入力を保存できませんでした')))
-    expect(invokeMock).not.toHaveBeenCalledWith('close_app_window')
+    expect(destroyMock).not.toHaveBeenCalled()
   })
 
-  it('deduplicates repeated native close requests while flushing', async () => {
+  it('deduplicates repeated close requests while flushing', async () => {
     let resolveFlush: ((value: boolean) => void) | undefined
     flushMock.mockImplementation(() => new Promise<boolean>((resolve) => { resolveFlush = resolve }))
     renderProtection(true)
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_window_close_guard', { unsafeToClose: true }))
+    await listening()
 
-    await emitClose(true)
-    await emitClose(true)
+    await emitClose()
+    await emitClose()
     expect(flushMock).toHaveBeenCalledTimes(1)
     resolveFlush?.(true)
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('close_app_window'))
-    expect(invokeMock.mock.calls.filter(([command]) => command === 'close_app_window')).toHaveLength(1)
+    await waitFor(() => expect(destroyMock).toHaveBeenCalled())
+    expect(destroyMock).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the module-lifetime listener after the component unmounts', async () => {
     const listenerCallsBefore = listenMock.mock.calls.length
     const view = renderProtection(true)
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_window_close_guard', { unsafeToClose: true }))
+    await listening()
     view.unmount()
 
-    await emitClose(true)
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('close_app_window'))
+    await emitClose()
+    await waitFor(() => expect(destroyMock).toHaveBeenCalled())
     expect(listenMock).toHaveBeenCalledTimes(listenerCallsBefore)
   })
 
   it('asks with the app dialog when one is mounted', async () => {
     render(<FeedbackProvider><AutoUpdateSafetyProvider><SafetyHarness unsafe /></AutoUpdateSafetyProvider></FeedbackProvider>)
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_window_close_guard', { unsafeToClose: true }))
+    await listening()
 
-    await emitClose(true)
+    await emitClose()
     const dialog = await screen.findByRole('dialog', { name: '未送信の内容があります' })
     expect(globalThis.confirm).not.toHaveBeenCalled()
     expect(flushMock).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: '保存して終了' }))
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('close_app_window'))
+    await waitFor(() => expect(destroyMock).toHaveBeenCalled())
     expect(flushMock).toHaveBeenCalledTimes(1)
   })
 
@@ -182,9 +178,9 @@ describe('WindowCloseProtection', () => {
     ])
     // An edit of the description holds the window too, though it is no stored input.
     render(<FeedbackProvider><AutoUpdateSafetyProvider><SafetyHarness source="description-edit:session-1:7:12" unsafe /></AutoUpdateSafetyProvider></FeedbackProvider>)
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_window_close_guard', { unsafeToClose: true }))
+    await listening()
 
-    await emitClose(true)
+    await emitClose()
     const dialog = await screen.findByRole('dialog', { name: '未送信の内容があります' })
     const items = within(within(dialog).getByRole('list', { name: '未送信の内容がある画面' })).getAllByRole('listitem').map((item) => item.textContent)
     expect(items).toHaveLength(11)
@@ -193,18 +189,18 @@ describe('WindowCloseProtection', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: '戻る' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(flushMock).not.toHaveBeenCalled()
-    expect(invokeMock).not.toHaveBeenCalledWith('close_app_window')
+    expect(destroyMock).not.toHaveBeenCalled()
   })
 
   it('closes without saving on request, discarding the unsent input instead of saving it', async () => {
     render(<FeedbackProvider><AutoUpdateSafetyProvider><SafetyHarness unsafe /></AutoUpdateSafetyProvider></FeedbackProvider>)
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_window_close_guard', { unsafeToClose: true }))
+    await listening()
 
-    await emitClose(true)
+    await emitClose()
     const dialog = await screen.findByRole('dialog', { name: '未送信の内容があります' })
     expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(['戻る', '保存せずに終了', '保存して終了'])
     fireEvent.click(within(dialog).getByRole('button', { name: '保存せずに終了' }))
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('close_app_window'))
+    await waitFor(() => expect(destroyMock).toHaveBeenCalled())
     expect(discardMock).toHaveBeenCalledTimes(1)
     expect(flushMock).not.toHaveBeenCalled()
   })
@@ -216,7 +212,7 @@ describe('WindowCloseProtection', () => {
     await Promise.resolve()
 
     expect(listenMock).toHaveBeenCalledTimes(before)
-    expect(invokeMock).not.toHaveBeenCalled()
+    expect(destroyMock).not.toHaveBeenCalled()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })

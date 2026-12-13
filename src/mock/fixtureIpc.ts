@@ -69,10 +69,8 @@ export function installFixtureIpc(state: FixtureState): void {
       case 'list_glab_connections': return []
       case 'query_gitlab': return query((payload.input as QueryInput))
       case 'mutate_gitlab': return mutate((payload.input as MutateInput).action)
-      case 'upload_gitlab_attachment': {
-        const fileName = String((payload.input as { fileName?: unknown }).fileName ?? 'file')
-        return `[${fileName}](/uploads/fixture/${encodeURIComponent(fileName)})`
-      }
+      // The file arrives as raw bytes, and mockIPC does not pass on the header that names it.
+      case 'upload_gitlab_attachment': return '[file](/uploads/fixture/file)'
       case 'get_local_draft': return localDrafts.get(String(payload.key)) ?? null
       case 'set_local_draft':
         localDrafts.set(String(payload.key), { body: String(payload.body), updatedAt: Date.now() })
@@ -147,8 +145,6 @@ export function installFixtureIpc(state: FixtureState): void {
       case 'open_gitlab_url':
       case 'open_external_url':
       case 'open_token_creation_page':
-      case 'set_window_close_guard':
-      case 'close_app_window':
       case 'plugin:notification|notify':
       case 'plugin:window|set_badge_count':
       case 'plugin:window|set_overlay_icon':

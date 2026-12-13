@@ -1,5 +1,4 @@
 {
-  "app.closeFailed": "Die App konnte nicht beendet werden.",
   "app.folderPickerFailed": "Die Ordnerauswahl konnte nicht geöffnet werden.",
   "attachment.invalidData": "Die Daten des Anhangs sind ungültig.",
   "attachment.invalidName": "Der Dateiname des Anhangs ist ungültig.",

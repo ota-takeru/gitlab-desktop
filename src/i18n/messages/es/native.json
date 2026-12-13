@@ -1,5 +1,4 @@
 {
-  "app.closeFailed": "No se pudo salir de la aplicación.",
   "app.folderPickerFailed": "No se pudo abrir el selector de carpetas.",
   "attachment.invalidData": "Los datos del adjunto no son válidos.",
   "attachment.invalidName": "El nombre de archivo del adjunto no es válido.",

@@ -1,8 +1,9 @@
 use crate::dto::AppError;
 use crate::gitlab_api::{endpoint, read_limited, status_error, validate_id};
-use base64::{engine::general_purpose::STANDARD, Engine};
+use crate::native::UploadInput;
 use reqwest::{Client, StatusCode};
 use serde_json::Value;
+use std::collections::HashMap;
 use std::time::Duration;
 use url::Url;
 
@@ -30,23 +31,38 @@ pub fn validate_filename(name: &str) -> Result<(), AppError> {
     Ok(())
 }
 
-pub fn decode_upload(name: &str, encoded: &str) -> Result<Vec<u8>, AppError> {
+fn too_large() -> AppError {
+    AppError::new("TOO_LARGE", "添付は10MiBまでです。").key("native.attachment.tooLarge")
+}
+
+/// Checks a file before it is recorded as an operation and sent.
+pub fn check_upload(name: &str, data: &[u8]) -> Result<(), AppError> {
     validate_filename(name)?;
-    if encoded.len() > MAX_UPLOAD_BYTES.div_ceil(3) * 4 {
-        return Err(
-            AppError::new("TOO_LARGE", "添付は10MiBまでです。").key("native.attachment.tooLarge")
-        );
-    }
-    let data = STANDARD.decode(encoded).map_err(|_| {
-        AppError::new("INVALID_INPUT", "添付データが不正です。")
-            .key("native.attachment.invalidData")
-    })?;
     if data.len() > MAX_UPLOAD_BYTES {
-        return Err(
-            AppError::new("TOO_LARGE", "添付は10MiBまでです。").key("native.attachment.tooLarge")
-        );
+        return Err(too_large());
     }
-    Ok(data)
+    Ok(())
+}
+
+pub fn invalid_data() -> AppError {
+    AppError::new("INVALID_INPUT", "添付データが不正です。").key("native.attachment.invalidData")
+}
+
+/// An upload arrives as raw IPC bytes, the file itself, with its other fields
+/// form-encoded in one header (src/lib/attachments.ts).
+pub fn upload_input(fields: Option<&[u8]>, data: Vec<u8>) -> Result<UploadInput, AppError> {
+    let mut values: HashMap<_, _> = url::form_urlencoded::parse(fields.ok_or_else(invalid_data)?)
+        .into_owned()
+        .collect();
+    let mut take = |name: &str| values.remove(name).ok_or_else(invalid_data);
+    Ok(UploadInput {
+        session_id: take("sessionId")?,
+        request_id: take("requestId")?,
+        project_id: take("projectId")?,
+        iid: take("iid")?,
+        file_name: take("fileName")?,
+        data,
+    })
 }
 
 fn unknown_upload() -> AppError {
@@ -67,12 +83,7 @@ pub async fn upload(
     data: Vec<u8>,
 ) -> Result<String, AppError> {
     validate_id(project_id, "projectId")?;
-    validate_filename(file_name)?;
-    if data.len() > MAX_UPLOAD_BYTES {
-        return Err(
-            AppError::new("TOO_LARGE", "添付は10MiBまでです。").key("native.attachment.tooLarge")
-        );
-    }
+    check_upload(file_name, &data)?;
     let boundary = format!("gitlab-desktop-{}", uuid::Uuid::new_v4());
     let mut body = format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{file_name}\"\r\nContent-Type: application/octet-stream\r\n\r\n").into_bytes();
     body.extend_from_slice(&data);
@@ -160,18 +171,43 @@ mod tests {
     #[test]
     fn rejects_paths_header_injection_and_oversized_uploads() {
         for name in ["../secret", "C:\\secret", "a\r\nb", "a\"b", ""] {
-            assert_eq!(decode_upload(name, "").unwrap_err().code, "INVALID_INPUT");
+            assert_eq!(check_upload(name, b"").unwrap_err().code, "INVALID_INPUT");
         }
+        let oversized = vec![0; MAX_UPLOAD_BYTES + 1];
         assert_eq!(
-            decode_upload("ok.txt", "!").unwrap_err().code,
-            "INVALID_INPUT"
-        );
-        let oversized = "A".repeat(MAX_UPLOAD_BYTES.div_ceil(3) * 4 + 1);
-        assert_eq!(
-            decode_upload("ok.txt", &oversized).unwrap_err().code,
+            check_upload("ok.txt", &oversized).unwrap_err().code,
             "TOO_LARGE"
         );
-        assert_eq!(decode_upload("ok.txt", "YWJj").unwrap(), b"abc");
+        assert!(check_upload("ok.txt", &vec![0; MAX_UPLOAD_BYTES]).is_ok());
+    }
+
+    #[test]
+    fn reads_the_fields_header_beside_the_raw_bytes() {
+        // As URLSearchParams writes it: a space becomes `+`, other non-ASCII is percent-encoded.
+        let fields = b"fileName=%E7%94%BB%E9%9D%A2+1.png&iid=4&projectId=7&requestId=attachment-1&sessionId=s";
+        let input = upload_input(Some(fields), b"abc".to_vec()).unwrap();
+        assert_eq!(input.file_name, "画面 1.png");
+        assert_eq!(
+            (
+                input.session_id.as_str(),
+                input.request_id.as_str(),
+                input.project_id.as_str(),
+                input.iid.as_str()
+            ),
+            ("s", "attachment-1", "7", "4")
+        );
+        assert_eq!(input.data, b"abc");
+        assert_eq!(
+            upload_input(None, Vec::new()).err().unwrap().code,
+            "INVALID_INPUT"
+        );
+        assert_eq!(
+            upload_input(Some(b"fileName=a.png"), Vec::new())
+                .err()
+                .unwrap()
+                .code,
+            "INVALID_INPUT"
+        );
     }
 
     #[test]
@@ -246,7 +282,12 @@ mod tests {
             .unwrap();
             request
         });
-        let markdown = upload(&Client::new(), &api, "7", "test.bin", vec![0, 255, 65])
+        // A file at the limit, read the way the IPC command reads it.
+        let data: Vec<u8> = (0..MAX_UPLOAD_BYTES).map(|i| (i % 251) as u8).collect();
+        let fields = b"fileName=test.bin&iid=1&projectId=7&requestId=r&sessionId=s";
+        let input = upload_input(Some(fields), data.clone()).unwrap();
+        check_upload(&input.file_name, &input.data).unwrap();
+        let markdown = upload(&Client::new(), &api, "7", &input.file_name, input.data)
             .await
             .unwrap();
         assert!(markdown.starts_with("[test.bin](http://"));
@@ -255,6 +296,11 @@ mod tests {
         let text = String::from_utf8_lossy(&request);
         assert!(text.contains("multipart/form-data; boundary="));
         assert!(text.contains("name=\"file\"; filename=\"test.bin\""));
-        assert!(request.windows(3).any(|part| part == [0, 255, 65]));
+        let start = request
+            .windows(4)
+            .rposition(|part| part == b"\r\n\r\n")
+            .unwrap()
+            + 4;
+        assert_eq!(&request[start..start + data.len()], &data[..]);
     }
 }

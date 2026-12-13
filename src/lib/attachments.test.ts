@@ -24,22 +24,24 @@ describe('uploadGitLabAttachment', () => {
     isTauriMock.mockReturnValue(true)
   })
 
-  it('sends base64 content and returns GitLab Markdown', async () => {
-    invokeMock.mockResolvedValue('![screenshot.png](/uploads/screenshot.png)')
+  it('sends the file as raw bytes with its fields in a header and returns GitLab Markdown', async () => {
+    invokeMock.mockResolvedValue('![スクリーン ショット.png](/uploads/screenshot.png)')
 
-    await expect(uploadGitLabAttachment({ file: fileFixture(), iid: '42', projectId: 'group/project', sessionId: 'session-1' }))
-      .resolves.toBe('![screenshot.png](/uploads/screenshot.png)')
+    await expect(uploadGitLabAttachment({ file: fileFixture({ name: 'スクリーン ショット.png' }), iid: '42', projectId: 'group/project', sessionId: 'session-1' }))
+      .resolves.toBe('![スクリーン ショット.png](/uploads/screenshot.png)')
 
     expect(invokeMock).toHaveBeenCalledTimes(1)
-    expect(invokeMock).toHaveBeenCalledWith('upload_gitlab_attachment', {
-      input: expect.objectContaining({
-        dataBase64: 'YWJj',
-        fileName: 'screenshot.png',
-        iid: '42',
-        projectId: 'group/project',
-        requestId: expect.stringMatching(/^attachment-/),
-        sessionId: 'session-1',
-      }),
+    const [command, body, options] = invokeMock.mock.calls[0] as [string, Uint8Array, { headers: Record<string, string> }]
+    expect(command).toBe('upload_gitlab_attachment')
+    expect(body).toEqual(new Uint8Array([97, 98, 99]))
+    const header = options.headers['x-upload-fields']
+    expect(header).toMatch(/^[\x20-\x7e]+$/u)
+    expect(Object.fromEntries(new URLSearchParams(header))).toEqual({
+      fileName: 'スクリーン ショット.png',
+      iid: '42',
+      projectId: 'group/project',
+      requestId: expect.stringMatching(/^attachment-/),
+      sessionId: 'session-1',
     })
   })
 

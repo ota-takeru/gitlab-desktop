@@ -193,7 +193,7 @@ fn upload_input(session: &LiveSession) -> UploadInput {
         project_id: "7".into(),
         iid: "1".into(),
         file_name: "test.txt".into(),
-        data_base64: "YWJj".into(),
+        data: b"abc".to_vec(),
     }
 }
 

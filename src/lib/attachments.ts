@@ -5,6 +5,8 @@ import { createRequestId, isTauri, normalizeGitLabError } from './gitlab'
 import { GitLabCommandError } from '../types/gitlab'
 
 export const MAX_GITLAB_ATTACHMENT_BYTES = 10 * 1024 * 1024
+/** Read by `upload_gitlab_attachment` in src-tauri/src/lib.rs. */
+const UPLOAD_FIELDS_HEADER = 'x-upload-fields'
 
 export interface UploadGitLabAttachmentInput {
   file: File
@@ -23,9 +25,10 @@ export async function uploadGitLabAttachment({ file, iid, projectId, sessionId }
   }
 
   try {
-    const dataBase64 = await fileToBase64(file)
-    return await invoke<string>('upload_gitlab_attachment', {
-      input: { dataBase64, fileName: file.name, iid, projectId, requestId: createRequestId('attachment'), sessionId },
+    // The file goes as the raw request body; the rest goes in one header, form-encoded so a non-ASCII name stays ASCII.
+    const fields = new URLSearchParams({ fileName: file.name, iid, projectId, requestId: createRequestId('attachment'), sessionId })
+    return await invoke<string>('upload_gitlab_attachment', new Uint8Array(await file.arrayBuffer()), {
+      headers: { [UPLOAD_FIELDS_HEADER]: fields.toString() },
     })
   } catch (caught) {
     throw normalizeGitLabError(caught)
@@ -41,14 +44,4 @@ export function attachmentErrorMessage(error: unknown): string {
   if (code === 'STORAGE') return translate('review.attachment.storage')
   if (code === 'UNKNOWN_OUTCOME') return translate('review.attachment.unknownOutcome')
   return translate('review.attachment.failed')
-}
-
-async function fileToBase64(file: File): Promise<string> {
-  const bytes = new Uint8Array(await file.arrayBuffer())
-  let binary = ''
-  const chunkSize = 0x8000
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
-  }
-  return globalThis.btoa(binary)
 }

@@ -1,5 +1,4 @@
 {
-  "app.closeFailed": "Не удалось закрыть приложение.",
   "app.folderPickerFailed": "Не удалось открыть окно выбора папки.",
   "attachment.invalidData": "Недопустимые данные вложения.",
   "attachment.invalidName": "Недопустимое имя файла вложения.",
