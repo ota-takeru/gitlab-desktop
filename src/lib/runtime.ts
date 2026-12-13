@@ -1,10 +1,9 @@
-import { invoke, isTauri as tauriIsTauri } from '@tauri-apps/api/core'
+import { invoke, isTauri } from '@tauri-apps/api/core'
 
 import type { RuntimeInfo } from '../types/runtime'
 
-export function isTauri(): boolean {
-  return tauriIsTauri()
-}
+/** Whether the app runs in the desktop app rather than a plain browser; the one check the app makes of it. */
+export { isTauri }
 
 export function getRuntimeInfo(): Promise<RuntimeInfo> {
   return invoke<RuntimeInfo>('runtime_info')

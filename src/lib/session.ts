@@ -1,8 +1,5 @@
-import { invoke } from '@tauri-apps/api/core'
-
-import { translate } from '../i18n/i18n'
-import { GitLabCommandError, type GitLabSession } from '../types/gitlab'
-import { isTauri, normalizeGitLabError } from './gitlab'
+import type { GitLabSession } from '../types/gitlab'
+import { call } from './gitlab'
 
 /**
  * Replaces the token of the saved connection without touching the account's
@@ -11,10 +8,5 @@ import { isTauri, normalizeGitLabError } from './gitlab'
  * anything (INVALID_INPUT). The returned session has a new id.
  */
 export async function reauthenticateGitLab(token: string): Promise<GitLabSession> {
-  if (!isTauri()) throw new GitLabCommandError({ code: 'UNSUPPORTED', message: translate('common.gitlab.browserUnavailable') })
-  try {
-    return await invoke<GitLabSession>('reauthenticate_gitlab', { token })
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  return call<GitLabSession>('reauthenticate_gitlab', { token })
 }

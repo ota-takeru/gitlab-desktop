@@ -1,7 +1,7 @@
 import { isTauri as tauriIsTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow, type CloseRequestedEvent } from '@tauri-apps/api/window'
 
-import { translate } from '../i18n/i18n'
+import { currentLocale, translate } from '../i18n/i18n'
 import { composerTargetName, discardComposerBuffers, flushComposerBuffers, listUnsafeComposerTargets } from '../features/mergeRequests/useComposerBuffer'
 
 /** The close confirmation names at most this many places with unsent input. */
@@ -178,6 +178,6 @@ export function unsentItems(): CloseItem[] | undefined {
     else if (source === 'pat-form') add('settings', translate('common.closeProtection.settings'), translate('common.closeProtection.accessToken'), { kind: 'settings' })
   }
   if (!places.size) return undefined
-  const items = [...places.values()].map(({ details, name, target }) => ({ detail: details.join(translate('common.list.separator')), name, target }))
+  const items = [...places.values()].map(({ details, name, target }) => ({ detail: new Intl.ListFormat(currentLocale()).format(details), name, target }))
   return items.length > MAX_LISTED_TARGETS ? [...items.slice(0, MAX_LISTED_TARGETS), { name: translate('common.closeProtection.more', { count: items.length - MAX_LISTED_TARGETS }) }] : items
 }

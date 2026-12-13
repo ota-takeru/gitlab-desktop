@@ -1,6 +1,7 @@
-import { invoke, isTauri as tauriIsTauri } from '@tauri-apps/api/core'
+import { invoke, type InvokeArgs } from '@tauri-apps/api/core'
 
 import { hasMessage, translate } from '../i18n/i18n'
+import { isTauri } from './runtime'
 import { reportSaveFailure } from './saveFailures'
 import {
   GitLabCommandError,
@@ -41,32 +42,27 @@ const browserError = (): GitLabErrorShape => ({
   message: translate('common.gitlab.browserUnavailable'),
 })
 
-export function isTauri(): boolean {
-  return tauriIsTauri()
-}
-
 export function createRequestId(prefix = 'gitlab'): string {
-  const randomUuid = globalThis.crypto?.randomUUID?.()
-  return randomUuid ? `${prefix}-${randomUuid}` : `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  return `${prefix}-${crypto.randomUUID()}`
 }
 
-export async function connectGitLab(input: ConnectGitLabInput): Promise<GitLabSession> {
+/** Runs a native command, in the desktop app only, with its failure as a `GitLabCommandError`. */
+export async function call<T>(...request: [command: string, args?: InvokeArgs]): Promise<T> {
   ensureDesktop()
   try {
-    return await invoke<GitLabSession>('connect_gitlab', { input })
+    return await invoke<T>(...request)
   } catch (error) {
     throw normalizeGitLabError(error)
   }
+}
+
+export async function connectGitLab(input: ConnectGitLabInput): Promise<GitLabSession> {
+  return call<GitLabSession>('connect_gitlab', { input })
 }
 
 /** Returns only the HTTPS hosts with credentials already saved by glab. */
 export async function listGlabConnections(): Promise<string[]> {
-  ensureDesktop()
-  try {
-    return await invoke<string[]>('list_glab_connections')
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  return call<string[]>('list_glab_connections')
 }
 
 /**
@@ -75,40 +71,20 @@ export async function listGlabConnections(): Promise<string[]> {
  * it and returns only the normal, typed session DTO.
  */
 export async function connectGitLabFromGlab(url: string): Promise<GitLabSession> {
-  ensureDesktop()
-  try {
-    return await invoke<GitLabSession>('connect_gitlab_from_glab', { url })
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  return call<GitLabSession>('connect_gitlab_from_glab', { url })
 }
 
 export async function restoreGitLabSession(): Promise<GitLabSession | null> {
-  ensureDesktop()
-  try {
-    return await invoke<GitLabSession | null>('restore_session')
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  return call<GitLabSession | null>('restore_session')
 }
 
 /** Confirms a restored session's account with GitLab; resolves when GitLab cannot be reached. */
 export async function verifyGitLabSession(sessionId: string): Promise<void> {
-  ensureDesktop()
-  try {
-    await invoke<void>('verify_session', { sessionId })
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  await call<void>('verify_session', { sessionId })
 }
 
 export async function disconnectGitLab(sessionId: string): Promise<void> {
-  ensureDesktop()
-  try {
-    await invoke<void>('disconnect_gitlab', { sessionId })
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  await call<void>('disconnect_gitlab', { sessionId })
 }
 
 export async function queryGitLab<Q extends GitLabQuery>({
@@ -118,17 +94,12 @@ export async function queryGitLab<Q extends GitLabQuery>({
   requestId = createRequestId('query'),
   sessionId,
 }: QueryGitLabInput<Q>): Promise<GitLabSnapshot<GitLabQueryData<Q>> | null> {
-  ensureDesktop()
-  try {
-    const snapshot = await invoke<GitLabSnapshot<GitLabQueryData<Q>> | null>('query_gitlab', {
-      input: { background, mode, query, requestId, sessionId },
-    })
-    if (snapshot?.saveFailed) reportSaveFailure()
-    // Rust sends a saved answer as it was saved, still marked with where it first came from.
-    return snapshot && mode === 'cache' ? { ...snapshot, source: 'cache' } : snapshot
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  const snapshot = await call<GitLabSnapshot<GitLabQueryData<Q>> | null>('query_gitlab', {
+    input: { background, mode, query, requestId, sessionId },
+  })
+  if (snapshot?.saveFailed) reportSaveFailure()
+  // Rust sends a saved answer as it was saved, still marked with where it first came from.
+  return snapshot && mode === 'cache' ? { ...snapshot, source: 'cache' } : snapshot
 }
 
 export async function mutateGitLab({
@@ -137,26 +108,16 @@ export async function mutateGitLab({
   requestId = createRequestId('mutation'),
   sessionId,
 }: MutateGitLabInput): Promise<void> {
-  ensureDesktop()
-  try {
-    const input = localDraftKey === undefined
-      ? { action, requestId, sessionId }
-      : { action, localDraftKey, requestId, sessionId }
-    await invoke<void>('mutate_gitlab', {
-      input,
-    })
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  const input = localDraftKey === undefined
+    ? { action, requestId, sessionId }
+    : { action, localDraftKey, requestId, sessionId }
+  await call<void>('mutate_gitlab', {
+    input,
+  })
 }
 
 export async function clearGitLabCache(sessionId: string): Promise<void> {
-  ensureDesktop()
-  try {
-    await invoke<void>('clear_gitlab_cache', { sessionId })
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  await call<void>('clear_gitlab_cache', { sessionId })
 }
 
 export async function cancelGitLabRequest(sessionId: string, requestId: string): Promise<void> {
@@ -176,22 +137,12 @@ export function commitUrl(projectUrl: string, sha: string): string {
 }
 
 export async function openGitLabUrl(sessionId: string, url: string): Promise<void> {
-  ensureDesktop()
-  try {
-    await invoke<void>('open_gitlab_url', { sessionId, url })
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  await call<void>('open_gitlab_url', { sessionId, url })
 }
 
 /** Opens a http(s) link from a comment or description in the default browser. */
 export async function openExternalUrl(url: string): Promise<void> {
-  ensureDesktop()
-  try {
-    await invoke<void>('open_external_url', { url })
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  await call<void>('open_external_url', { url })
 }
 
 /**
@@ -199,12 +150,7 @@ export async function openExternalUrl(url: string): Promise<void> {
  * connection exists. Rust validates the HTTPS origin and opens only that page.
  */
 export async function openTokenCreationPage(instanceUrl: string): Promise<void> {
-  ensureDesktop()
-  try {
-    await invoke<void>('open_token_creation_page', { instanceUrl })
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  await call<void>('open_token_creation_page', { instanceUrl })
 }
 
 /**
@@ -214,52 +160,14 @@ export async function openTokenCreationPage(instanceUrl: string): Promise<void> 
  */
 export async function getGitLabAvatar(sessionId: string, url: string): Promise<string | null> {
   if (!isTauri()) return null
-  try {
-    return await invoke<string | null>('get_gitlab_avatar', { sessionId, url })
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
+  return call<string | null>('get_gitlab_avatar', { sessionId, url })
 }
 
 /** Retrieves an authenticated GitLab upload only when Rust validates its
  * origin, path, MIME type and size. External Markdown images stay blocked. */
 export async function getGitLabImage(sessionId: string, url: string): Promise<string | null> {
   if (!isTauri()) return null
-  try {
-    return await invoke<string | null>('get_gitlab_image', { sessionId, url })
-  } catch (error) {
-    throw normalizeGitLabError(error)
-  }
-}
-
-/**
- * Reads a cached page immediately and then asks Rust for a network refresh.
- * Each callback is guarded by the caller's lifecycle, so a page can unmount
- * while an IPC request is still in flight without updating stale UI.
- */
-export async function queryCacheFirst<Q extends GitLabQuery>(
-  input: Omit<QueryGitLabInput<Q>, 'mode'>,
-  callbacks: {
-    onSnapshot: (snapshot: GitLabSnapshot<GitLabQueryData<Q>>) => void
-    onError: (error: GitLabCommandError) => void
-  },
-): Promise<void> {
-  const requestId = input.requestId ?? createRequestId('query')
-  try {
-    const cached = await queryGitLab({ ...input, mode: 'cache', requestId })
-    if (cached) callbacks.onSnapshot(cached)
-  } catch (error) {
-    // A cache miss is represented by null. Storage failures still matter but
-    // must not prevent a network request from recovering the page.
-    if (error instanceof GitLabCommandError && error.code !== 'NOT_FOUND') callbacks.onError(error)
-  }
-
-  try {
-    const fresh = await queryGitLab({ ...input, mode: 'network', requestId })
-    if (fresh) callbacks.onSnapshot(fresh)
-  } catch (error) {
-    callbacks.onError(normalizeGitLabError(error))
-  }
+  return call<string | null>('get_gitlab_image', { sessionId, url })
 }
 
 export function normalizeGitLabError(error: unknown): GitLabCommandError {

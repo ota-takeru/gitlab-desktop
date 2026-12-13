@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
-import { getLocalDraft, isDesktopRuntime, setLocalDraft } from '../../lib/localDrafts'
+import { getLocalDraft, setLocalDraft } from '../../lib/localDrafts'
+import { isTauri } from '../../lib/runtime'
 import type { GitLabSession, Position } from '../../types/gitlab'
 import { useAutoUpdateSafety } from '../shared/autoUpdateSafetyContext'
 import { translate } from '../../i18n/i18n'
@@ -365,7 +366,7 @@ function updateSession(entry: BufferEntry, sessionId: string | null): void {
   entry.sessionId = sessionId
   entry.hydratedSessionId = null
   entry.hydrationSessionId = null
-  if (sessionId && isDesktopRuntime()) {
+  if (sessionId && isTauri()) {
     entry.status = 'hydrating'
     // Re-authentication replaces the native session id. Requeue the current
     // text against that session so a pending write cannot remain attached to
@@ -380,7 +381,7 @@ function updateSession(entry: BufferEntry, sessionId: string | null): void {
 }
 
 async function hydrateEntry(entry: BufferEntry, sessionId: string | null): Promise<void> {
-  if (!sessionId || !isDesktopRuntime()) return
+  if (!sessionId || !isTauri()) return
   if (entry.hydratedSessionId === sessionId || entry.hydrationSessionId === sessionId) return
 
   entry.hydrationSessionId = sessionId
@@ -476,7 +477,7 @@ function enqueuePersist(entry: BufferEntry, sessionId: string, body: string, rev
 }
 
 function canPersist(entry: BufferEntry): boolean {
-  return Boolean(entry.sessionId && isDesktopRuntime() && isValidBackendKey(entry.backendKey))
+  return Boolean(entry.sessionId && isTauri() && isValidBackendKey(entry.backendKey))
 }
 
 function isValidBackendKey(key: string): boolean {

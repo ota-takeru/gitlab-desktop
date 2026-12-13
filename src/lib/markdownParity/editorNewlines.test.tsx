@@ -6,7 +6,7 @@ import { MockMarkdown } from '../../components/mock/MockMarkdown'
 import type { DecorationSet } from '@tiptap/pm/view'
 
 import { canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, softLineBreaksKey } from '../richMarkdown'
-import { visualTree } from './visualTree'
+import { visualTree } from '../../test/visualTree'
 
 vi.mock('mermaid', () => ({ default: { initialize: vi.fn(), render: vi.fn() } }))
 

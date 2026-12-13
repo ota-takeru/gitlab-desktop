@@ -1,7 +1,8 @@
 import { invoke } from '@tauri-apps/api/core'
 
 import { translate } from '../i18n/i18n'
-import { createRequestId, isTauri, normalizeGitLabError } from './gitlab'
+import { createRequestId, normalizeGitLabError } from './gitlab'
+import { isTauri } from './runtime'
 import { GitLabCommandError } from '../types/gitlab'
 
 export const MAX_GITLAB_ATTACHMENT_BYTES = 10 * 1024 * 1024

@@ -7,17 +7,17 @@ import { AutoUpdateSafetyProvider } from '../shared/AutoUpdateSafety'
 import { useAutoUpdateAllowed, useAutoUpdateSafety } from '../shared/autoUpdateSafetyContext'
 import { appendComposerBuffer, clearComposerBuffer, clearComposerBufferStore, createComposerBackendKey, createComposerBufferKey, listUnsafeComposerTargets, rememberComposerTarget, seedComposerBuffer, useComposerBuffer, useRetainedComposerUnsafe } from './useComposerBuffer'
 
-const { getLocalDraftMock, isDesktopRuntimeMock, setLocalDraftMock } = vi.hoisted(() => ({
+const { getLocalDraftMock, isTauriMock, setLocalDraftMock } = vi.hoisted(() => ({
   getLocalDraftMock: vi.fn(),
-  isDesktopRuntimeMock: vi.fn(),
+  isTauriMock: vi.fn(),
   setLocalDraftMock: vi.fn(),
 }))
 
 vi.mock('../../lib/localDrafts', () => ({
   getLocalDraft: getLocalDraftMock,
-  isDesktopRuntime: isDesktopRuntimeMock,
   setLocalDraft: setLocalDraftMock,
 }))
+vi.mock('../../lib/runtime', () => ({ isTauri: isTauriMock }))
 
 const sessionA: GitLabSession = {
   id: 'session-a',
@@ -60,7 +60,7 @@ function RetainedComposerSafetyBridge() {
 describe('useComposerBuffer', () => {
 beforeEach(() => {
   clearComposerBufferStore()
-  isDesktopRuntimeMock.mockReturnValue(false)
+  isTauriMock.mockReturnValue(false)
   getLocalDraftMock.mockReset().mockResolvedValue(null)
   setLocalDraftMock.mockReset().mockResolvedValue(undefined)
 })
@@ -113,7 +113,7 @@ afterEach(() => {
 
   it('keeps retained safety after a persisted draft save fails', async () => {
     vi.useFakeTimers()
-    isDesktopRuntimeMock.mockReturnValue(true)
+    isTauriMock.mockReturnValue(true)
     setLocalDraftMock.mockRejectedValue(new Error('secret backend details'))
     const key = createComposerBufferKey(sessionA, 'project-1', '7', 'new', position)
     const view = render(<><Composer bufferKey={key} sessionId={sessionA.id} /><AutoUpdateSafetyProvider key="first"><RetainedComposerSafetyBridge /></AutoUpdateSafetyProvider></>)
@@ -154,7 +154,7 @@ afterEach(() => {
   })
 
   it('hydrates a persisted draft after the in-memory store is cleared', async () => {
-    isDesktopRuntimeMock.mockReturnValue(true)
+    isTauriMock.mockReturnValue(true)
     getLocalDraftMock.mockResolvedValue({ body: '再起動後に戻った本文', updatedAt: 1791072000000 })
     const key = createComposerBufferKey(sessionA, 'project-1', '7', 'new', position)
 
@@ -171,7 +171,7 @@ afterEach(() => {
 
   it('keeps a pending debounce alive when the composer unmounts', async () => {
     vi.useFakeTimers()
-    isDesktopRuntimeMock.mockReturnValue(true)
+    isTauriMock.mockReturnValue(true)
     const key = createComposerBufferKey(sessionA, 'project-1', '7', 'new', position)
     const view = render(<AutoUpdateSafetyProvider><Composer bufferKey={key} sessionId={sessionA.id} /></AutoUpdateSafetyProvider>)
 
@@ -188,7 +188,7 @@ afterEach(() => {
 
   it('appends a late attachment link to an unmounted buffer and saves it', async () => {
     vi.useFakeTimers()
-    isDesktopRuntimeMock.mockReturnValue(true)
+    isTauriMock.mockReturnValue(true)
     const key = createComposerBufferKey(sessionA, 'project-1', '7', 'new', position)
     const view = render(<AutoUpdateSafetyProvider><Composer bufferKey={key} sessionId={sessionA.id} /></AutoUpdateSafetyProvider>)
     fireEvent.change(screen.getByRole('textbox', { name: 'body' }), { target: { value: '本文' } })
@@ -207,7 +207,7 @@ afterEach(() => {
   })
 
   it('does not let late hydration overwrite text entered by the user', async () => {
-    isDesktopRuntimeMock.mockReturnValue(true)
+    isTauriMock.mockReturnValue(true)
     let resolveHydration: (draft: { body: string; updatedAt: number }) => void = () => undefined
     getLocalDraftMock.mockReturnValue(new Promise((resolve) => { resolveHydration = resolve }))
     const key = createComposerBufferKey(sessionA, 'project-1', '7', 'new', position)
@@ -221,7 +221,7 @@ afterEach(() => {
   })
 
   it('releases updater safety when hydration finishes after the composer unmounts', async () => {
-    isDesktopRuntimeMock.mockReturnValue(true)
+    isTauriMock.mockReturnValue(true)
     let resolveHydration: (draft: null) => void = () => undefined
     getLocalDraftMock.mockReturnValue(new Promise((resolve) => { resolveHydration = resolve }))
     const key = createComposerBufferKey(sessionA, 'project-1', '7', 'new', position)
@@ -247,7 +247,7 @@ afterEach(() => {
   })
 
   it('seeds an edit only after hydration found no kept text, so a kept edit is not overwritten', async () => {
-    isDesktopRuntimeMock.mockReturnValue(true)
+    isTauriMock.mockReturnValue(true)
     let resolveHydration: (draft: { body: string; updatedAt: number } | null) => void = () => undefined
     getLocalDraftMock.mockReturnValue(new Promise((resolve) => { resolveHydration = resolve }))
     const key = createComposerBufferKey(sessionA, 'project-1', '7', 'note-edit:1')
@@ -265,7 +265,7 @@ afterEach(() => {
 
   it('serializes a pending save before the subsequent empty-body deletion', async () => {
     vi.useFakeTimers()
-    isDesktopRuntimeMock.mockReturnValue(true)
+    isTauriMock.mockReturnValue(true)
     let resolveSave: () => void = () => undefined
     setLocalDraftMock.mockImplementationOnce(() => new Promise<void>((resolve) => { resolveSave = resolve })).mockResolvedValue(undefined)
     const key = createComposerBufferKey(sessionA, 'project-1', '7', 'new', position)
@@ -293,7 +293,7 @@ afterEach(() => {
 
   it('keeps input and shows a generic error when persistence fails', async () => {
     vi.useFakeTimers()
-    isDesktopRuntimeMock.mockReturnValue(true)
+    isTauriMock.mockReturnValue(true)
     setLocalDraftMock.mockRejectedValue(new Error('secret backend details'))
     const key = createComposerBufferKey(sessionA, 'project-1', '7', 'new', position)
     render(<AutoUpdateSafetyProvider><Composer bufferKey={key} sessionId={sessionA.id} /></AutoUpdateSafetyProvider>)

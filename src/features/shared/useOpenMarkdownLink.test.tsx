@@ -204,7 +204,7 @@ describe('useOpenMarkdownLink', () => {
     expect(mocks.openGitLabUrl).not.toHaveBeenCalled()
   })
 
-  it('does not treat reserved paths, invalid usernames, or credential URLs as user profiles', async () => {
+  it('does not treat reserved paths or invalid usernames as user profiles, and opens credential URLs in the browser', async () => {
     render(<>
       <LinkProbe url="https://gitlab.example/gitlab/users" />
       <LinkProbe url="https://gitlab.example/gitlab/_alice" />
@@ -217,12 +217,12 @@ describe('useOpenMarkdownLink', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'open' })[2])
     fireEvent.click(screen.getAllByRole('button', { name: 'open' })[3])
 
-    await waitFor(() => expect(mocks.openGitLabUrl).toHaveBeenCalledTimes(4))
+    await waitFor(() => expect(mocks.openGitLabUrl).toHaveBeenCalledTimes(3))
     expect(mocks.openGitLabUrl).toHaveBeenCalledWith('session-1', 'https://gitlab.example/gitlab/users')
     expect(mocks.openGitLabUrl).toHaveBeenCalledWith('session-1', 'https://gitlab.example/gitlab/_alice')
     expect(mocks.openGitLabUrl).toHaveBeenCalledWith('session-1', 'https://gitlab.example/gitlab/alice%2Fgroup')
-    expect(mocks.openGitLabUrl).toHaveBeenCalledWith('session-1', 'https://reviewer:secret@gitlab.example/gitlab/alice')
-    expect(mocks.openExternalUrl).not.toHaveBeenCalled()
+    // A URL with a user name and password is not a page of the instance, so it is not opened with the session.
+    await waitFor(() => expect(mocks.openExternalUrl).toHaveBeenCalledWith('https://reviewer:secret@gitlab.example/gitlab/alice'))
     expect(mocks.queryGitLab).not.toHaveBeenCalled()
   })
 

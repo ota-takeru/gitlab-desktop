@@ -4,13 +4,13 @@ import {
   connectGitLab,
   connectGitLabFromGlab,
   disconnectGitLab,
-  isTauri,
   normalizeGitLabError,
   restoreGitLabSession,
   verifyGitLabSession,
   type ConnectGitLabInput,
 } from '../../lib/gitlab'
 import { translate } from '../../i18n/i18n'
+import { isTauri } from '../../lib/runtime'
 import { reauthenticateGitLab } from '../../lib/session'
 import type { GitLabCommandError, GitLabSession } from '../../types/gitlab'
 import { clearPreferences } from '../shared/preferences'

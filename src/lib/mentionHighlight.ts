@@ -3,7 +3,7 @@ import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
-import { findMentionRanges, type MentionStatuses } from './mentionRanges'
+import { findTextMentionRanges, type MentionStatuses } from './mentionRanges'
 
 interface MentionHighlightState { decorations: DecorationSet; statuses: MentionStatuses | undefined }
 
@@ -44,7 +44,7 @@ function mentionDecorations(doc: ProseMirrorNode, statuses: MentionStatuses | un
       else if (child.marks.some((mark) => mark.type.spec.code)) text += ' '.repeat(child.nodeSize)
       else text += child.text ?? ''
     })
-    for (const range of findMentionRanges(text)) {
+    for (const range of findTextMentionRanges(text)) {
       const status = statuses.get(range.username.toLowerCase())
       if (status) decorations.push(Decoration.inline(pos + 1 + range.start, pos + 1 + range.end, { class: `mention-${status}`, 'data-mention-status': status }))
     }

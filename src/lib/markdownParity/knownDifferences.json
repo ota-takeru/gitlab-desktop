@@ -394,6 +394,7 @@
     "06_09_00__inlines__autolinks__005": "Raw HTML is not rendered (by design).",
     "06_09_00__inlines__autolinks__006": "Links with schemes other than http, https and mailto are not made links (by design).",
     "06_09_00__inlines__autolinks__008": "Links with schemes other than http, https and mailto are not made links (by design).",
+    "06_09_00__inlines__autolinks__013": "Whether GitLab links a reference (#1, !1, @user, $1) depends on what exists on the instance.",
     "06_10_00__inlines__autolinks_extension__008": "Links with schemes other than http, https and mailto are not made links (by design).",
     "06_11_00__inlines__raw_html__015": "Raw HTML is not rendered (by design).",
     "06_11_00__inlines__raw_html__018": "Raw HTML is not rendered (by design).",

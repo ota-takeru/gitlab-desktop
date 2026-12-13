@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { projectUrlOf, resolveMarkdownUrl } from './markdownLinks'
+import { projectUrlOf, remarkGitLabReferences, resolveMarkdownUrl } from './markdownLinks'
+import { markdownParser } from './markdownParser'
 
 const base = { instanceUrl: 'https://gitlab.example/gitlab/', projectUrl: 'https://gitlab.example/gitlab/team/desktop' }
 
@@ -62,5 +63,30 @@ describe('Markdown images in repository files', () => {
     expect(resolveMarkdownUrl('../../../a.png', file, 'src')).toBe('')
     expect(resolveMarkdownUrl('data:image/png;base64,AA', file, 'src')).toBe('')
     expect(resolveMarkdownUrl('//evil.example/a.png', file, 'src')).toBe('')
+  })
+})
+
+describe('remarkGitLabReferences', () => {
+  const links = (markdown: string) => {
+    const tree = markdownParser.parse(markdown)
+    remarkGitLabReferences(base)()(tree as never)
+    const found: string[] = []
+    const visit = (node: { type: string; url?: string; children?: unknown[] }) => {
+      if (node.type === 'link') found.push(node.url ?? '')
+      for (const child of node.children ?? []) visit(child as typeof node)
+    }
+    visit(tree)
+    return found
+  }
+
+  it('links MRs, issues, users and groups as GitLab does, not addresses, @all or code', () => {
+    expect(links('!12 group/app#3 @ota. @team/sub 確認@sato mail@example.com @all `@kato`')).toEqual([
+      'https://gitlab.example/gitlab/team/desktop/-/merge_requests/12',
+      'https://gitlab.example/gitlab/group/app/-/issues/3',
+      'https://gitlab.example/gitlab/ota',
+      'https://gitlab.example/gitlab/team/sub',
+      'https://gitlab.example/gitlab/sato',
+      'mailto:mail@example.com',
+    ])
   })
 })
