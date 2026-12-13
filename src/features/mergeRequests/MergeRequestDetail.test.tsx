@@ -325,8 +325,15 @@ describe('BufferedReviewComposer', () => {
     expect(detailMocks.queryCalls).toContainEqual({ kind: 'users', page: 1, search: 'al' })
 
     fireEvent.click(screen.getByRole('button', { name: '差分へ移動: src/example.ts:2' }))
-    const diffComment = await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })
-    await waitFor(() => expect(diffComment.closest('[data-testid="diff-line"]')).toHaveFocus())
+    // The changes open on the line of the comment. It is looked for by its marker and its button within it: a role
+    // looked up over the whole MR screen takes most of a second in jsdom, and findBy looks again on every change.
+    const selectedLine = await waitFor(() => {
+      const line = document.querySelector<HTMLElement>('[data-testid="diff-line"][data-selected="true"]')
+      expect(line).not.toBeNull()
+      return line!
+    })
+    const diffComment = within(selectedLine).getByRole('button', { name: 'src/example.tsの2行にコメント' })
+    await waitFor(() => expect(selectedLine).toHaveFocus())
     expect(detailMocks.queryCalls).toContainEqual(expect.objectContaining({ kind: 'diffs', iid: '120', projectId: '7' }))
 
     // The line comment editor opens right under the line, staying on the changes tab.
