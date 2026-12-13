@@ -158,6 +158,10 @@ it('keeps the renders of each step within the render budget', async () => {
   // As in npm run perf: library components are left out of paths and origins.
   audit().setLibrary(LIBRARY_NAMES, LIBRARY_PREFIXES)
   window.history.replaceState(null, '', '/?fixture=ready')
+  // The clock stands still, so that no read goes stale (30 s) while the steps run: a slow run would read again on the
+  // switches, and those steps would render far more than a fast run's.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  onTestFinished(() => { vi.useRealTimers() })
   const observers = installFakeIntersectionObserver()
   onTestFinished(() => observers.restore())
   const steps: Record<string, StepBudget> = {}
