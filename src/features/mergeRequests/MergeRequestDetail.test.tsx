@@ -165,7 +165,14 @@ vi.mock('../shared/useGitLabQuery', async () => {
     }
   },
   }
-  return { ...mocked, gitLabQueryKey: actual.gitLabQueryKey, heldGitLabRead: actual.heldGitLabRead, useGitLabQueries: fakeGitLabQueries(mocked.useGitLabQuery) }
+  return {
+    ...mocked,
+    gitLabQueryKey: actual.gitLabQueryKey,
+    heldGitLabRead: actual.heldGitLabRead,
+    // Starting a read puts it in the cache, where the hooks reading later pages find it; the fake reads answer it.
+    prefetchGitLabQuery: (client: QueryClient, sessionId: string, query: Parameters<typeof actual.gitLabQueryKey>[1]) => { client.getQueryCache().build(client, { queryKey: actual.gitLabQueryKey(sessionId, query) }) },
+    useGitLabQueries: fakeGitLabQueries(mocked.useGitLabQuery),
+  }
 })
 
 vi.mock('../shared/useGitLabMutation', () => ({
@@ -1447,7 +1454,7 @@ describe('reactions and To-Dos', () => {
 
     // Each comment by Colleague has its own add button; the first is the oldest.
     fireEvent.click(screen.getAllByRole('button', { name: 'Colleagueのコメントにリアクションを追加' })[0])
-    fireEvent.click(await within(screen.getByRole('dialog')).findByRole('button', { name: /:rocket:/u }))
+    fireEvent.click(await within(screen.getByRole('dialog')).findByRole('gridcell', { name: /:rocket:/u }))
     await waitFor(() => expect(detailMocks.mutationRunMock).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'addAward', name: 'rocket' }), undefined))
   })
 
