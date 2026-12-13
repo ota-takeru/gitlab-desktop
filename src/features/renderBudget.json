@@ -1,20 +1,20 @@
 {
   "load": {
-    "rendered": 414,
-    "wasted": 156,
-    "mounts": 692,
+    "rendered": 409,
+    "wasted": 149,
+    "mounts": 691,
     "components": {
       "TooltipTrigger": 77,
       "Button": 42,
-      "WatchedActivity": 27,
+      "WatchedActivity": 26,
       "Row": 18,
       "Pressable": 13,
       "Tag": 13
     }
   },
   "openMr": {
-    "rendered": 392,
-    "wasted": 129,
+    "rendered": 381,
+    "wasted": 122,
     "mounts": 290,
     "components": {
       "Button": 45,
@@ -23,14 +23,14 @@
       "Tooltip": 15,
       "TooltipRoot": 15,
       "WatchedActivity": 15,
-      "KeepAlive": 14,
-      "ScreenReadinessGate": 13,
-      "LastContent": 11
+      "KeepAlive": 13,
+      "ScreenReadinessGate": 12,
+      "LastContent": 10
     }
   },
   "changes": {
-    "rendered": 642,
-    "wasted": 394,
+    "rendered": 645,
+    "wasted": 396,
     "mounts": 517,
     "components": {
       "LineThreads": 150,
@@ -48,10 +48,10 @@
       "MarkdownLinkProvider": 13,
       "Toolbar": 13,
       "ToolbarRoot": 13,
+      "ChangesTab": 12,
       "HeaderBar": 12,
+      "KeyLayer": 12,
       "MergeRequestDetail": 12,
-      "ChangesTab": 11,
-      "KeyLayer": 11,
       "ToolbarButton": 11,
       "ToolbarItem": 11
     }
@@ -100,16 +100,16 @@
     "components": {}
   },
   "backToList": {
-    "rendered": 95,
-    "wasted": 51,
+    "rendered": 94,
+    "wasted": 50,
     "mounts": 0,
     "components": {
       "Button": 11
     }
   },
   "openOtherMr": {
-    "rendered": 357,
-    "wasted": 149,
+    "rendered": 355,
+    "wasted": 147,
     "mounts": 265,
     "components": {
       "Button": 47,
@@ -124,8 +124,8 @@
     }
   },
   "switchMr": {
-    "rendered": 142,
-    "wasted": 72,
+    "rendered": 141,
+    "wasted": 71,
     "mounts": 0,
     "components": {
       "Button": 18,
@@ -135,8 +135,8 @@
     }
   },
   "switchOtherMr": {
-    "rendered": 142,
-    "wasted": 72,
+    "rendered": 141,
+    "wasted": 71,
     "mounts": 0,
     "components": {
       "Button": 18,
@@ -146,8 +146,8 @@
     }
   },
   "switchMrAgain": {
-    "rendered": 142,
-    "wasted": 75,
+    "rendered": 141,
+    "wasted": 74,
     "mounts": 0,
     "components": {
       "Button": 18,
