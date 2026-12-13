@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef } from 'react'
 import { focusListRow, listRows, moveListRowFocus, rowHolding, steppedRow } from './listRowFocus'
+import { useScreenActive } from './screenActive'
 
 /** What the app's J/K and its return from an MR do with the rows of the lists on view in the list pane. */
 export interface ListNavigation {
@@ -63,6 +64,7 @@ export function useListNavigation(): { navigation: ListNavigation; register: Reg
  */
 export function useListRows<T extends HTMLElement>(): { onKeyDown: typeof moveListRowFocus; ref: (list: T | null) => (() => void) | undefined } {
   const register = useContext(ListRowsContext)
-  const ref = useCallback((list: T | null) => list && register ? register(list) : undefined, [register])
+  const active = useScreenActive()
+  const ref = useCallback((list: T | null) => active && list && register ? register(list) : undefined, [active, register])
   return { onKeyDown: moveListRowFocus, ref }
 }

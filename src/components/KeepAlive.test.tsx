@@ -76,6 +76,8 @@ describe('revealWhenReady', () => {
     const { container, rerender } = render(view('a', false))
     rerender(view('b', true))
     expect(screenOf(container, 'a')).not.toHaveStyle({ display: 'none' })
+    expect(screenOf(container, 'a')).not.toHaveAttribute('inert')
+    expect(screenOf(container, 'b')).toHaveAttribute('inert')
     expect(screenOf(container, 'b')).toHaveStyle({ opacity: '0', position: 'absolute' })
     expect(screenOf(container, 'b')).not.toHaveClass(fadeIn)
 
@@ -83,6 +85,8 @@ describe('revealWhenReady', () => {
     act(() => { vi.advanceTimersToNextFrame() })
     // It fades in on top of the screen before it, so no blank pane shows between the two.
     expect(screenOf(container, 'a')).not.toHaveStyle({ display: 'none' })
+    expect(screenOf(container, 'a')).toHaveAttribute('inert')
+    expect(screenOf(container, 'b')).not.toHaveAttribute('inert')
     expect(screenOf(container, 'b')).not.toHaveStyle({ opacity: '0' })
     expect(screenOf(container, 'b')).toHaveClass(fadeIn)
     expect(screenOf(container, 'b')).toHaveStyle({ position: 'absolute' })

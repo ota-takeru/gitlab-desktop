@@ -896,14 +896,14 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
         </nav> : null}
       </Row>
       <Popover onOpenChange={setTreeOpened} open={treePopoverOpen}>
-        <PopoverPopup anchor={treeButtonRef}>
+        <PopoverPopup anchor={treeButtonRef} label={t('review.fileTree.title')}>
           <nav aria-label={t('review.fileTree.title')} className={styles.treePopup}>
             {treePopoverOpen ? fileTreeContents(selectFileInPopover, true) : null}
           </nav>
         </PopoverPopup>
       </Popover>
       <Popover onOpenChange={setOutlineOpened} open={outlinePopoverOpen}>
-        <PopoverPopup align="end" anchor={outlineButtonRef}>
+        <PopoverPopup align="end" anchor={outlineButtonRef} label={t('review.diff.outline.title')}>
           <nav aria-label={t('review.diff.outline.title')} className={styles.outlinePopup}>
             <DiffOutlineList locate={locateOutlineEntry} onSelect={selectOutlineEntry} outline={outline} />
           </nav>

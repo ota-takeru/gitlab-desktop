@@ -50,6 +50,23 @@ describe('ConditionSearchField', () => {
     expect(document.activeElement).toBe(input)
   })
 
+  it('leaves the arrows, Enter and Escape to the IME while composing', () => {
+    render(<Field menu />)
+    const input = screen.getByRole('combobox', { name: 'search' })
+    input.focus()
+    expect(fireEvent.keyDown(input, { isComposing: true, key: 'ArrowDown' })).toBe(true)
+    expect(input).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    const author = screen.getByRole('option', { name: 'Author' })
+    for (const key of ['ArrowUp', 'Enter', 'Escape']) {
+      expect(fireEvent.keyDown(input, { isComposing: true, key })).toBe(true)
+    }
+    expect(input).toHaveFocus()
+    expect(input).toHaveAttribute('aria-activedescendant', author.id)
+    expect(onChoose).not.toHaveBeenCalled()
+  })
+
   it('moves through the conditions with the arrow keys while the focus stays in the field', () => {
     render(<Field menu />)
     const input = screen.getByRole('combobox', { name: 'search' })
@@ -85,12 +102,29 @@ describe('ConditionSearchField', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 
+  it('offers separate edit and remove buttons on an editable condition', () => {
+    const onOpen = vi.fn()
+    const onRemove = vi.fn()
+    render(<Field tags={[{ key: 'author', label: 'Author: me', onOpen, onRemove, removeLabel: 'remove author' }]} />)
+    const edit = screen.getByRole('button', { name: 'Author: me' })
+    const remove = screen.getByRole('button', { name: 'remove author' })
+    expect(edit).not.toContainElement(remove)
+    fireEvent.click(remove)
+    expect(onOpen).not.toHaveBeenCalled()
+    expect(onRemove).toHaveBeenCalledOnce()
+    fireEvent.keyDown(edit, { key: 'Backspace' })
+    expect(onRemove).toHaveBeenCalledTimes(2)
+  })
+
   it('removes a tag that can be removed and keeps a fixed one', () => {
     const onRemove = vi.fn()
     render(<Field tags={[{ key: 'fixed', label: 'Fixed' }, { key: 'author', label: 'Author: me', onRemove, removeLabel: 'remove author' }]} />)
     expect(screen.getByRole('group', { name: 'applied' })).toBeTruthy()
     expect(screen.getAllByLabelText(/^remove/u)).toHaveLength(1)
-    fireEvent.click(screen.getByLabelText('remove author'))
+    const remove = screen.getByRole('button', { name: 'remove author' })
+    expect(remove.tagName).toBe('BUTTON')
+    expect(remove.tabIndex).toBe(0)
+    fireEvent.click(remove)
     expect(onRemove).toHaveBeenCalledOnce()
   })
 })

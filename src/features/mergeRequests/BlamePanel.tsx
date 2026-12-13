@@ -169,8 +169,8 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
       return revision && path ? <BlameWindow id={key} key={key} onResult={report} query={{ kind: 'blame', projectId, path, sha: revision, startLine: Number(start), endLine: Number(start) + BLAME_WINDOW - 1 }} sessionId={sessionId} /> : null
     }) : null}
     <Popover onOpenChange={(open) => { if (!open) setSelection(null) }} open={enabled && Boolean(selection)}>
-      <PopoverPopup anchor={selection?.anchor ?? null} className={styles.details}>
-        {selection ? <div aria-label={t('review.blame.details')} role="dialog">
+      <PopoverPopup anchor={selection?.anchor ?? null} className={styles.details} label={t('review.blame.details')}>
+        {selection ? <div>
           <div className={styles.stack}>
             <ItemTitle as="h6" size="sm" weight="heavy">{shortSha(selection.block.commitId)} · {selection.block.authorName || t('review.blame.unknownAuthor')}</ItemTitle>
             <Meta>{t(selection.side === 'old' ? 'review.blame.oldLine' : 'review.blame.newLine', { line: String(selection.line), time: selection.block.committedAt ? formatAbsoluteTime(selection.block.committedAt) : t('review.blame.unknownTime') })}</Meta>

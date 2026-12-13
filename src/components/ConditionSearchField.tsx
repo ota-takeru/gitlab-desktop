@@ -68,6 +68,7 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
     setOpened(null)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       const step = event.key === 'ArrowDown' ? 1 : -1

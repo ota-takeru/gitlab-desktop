@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useScreenActive } from '../../components/screenActive'
 
 /** Uses the key and returns true, or returns false to leave it to the layers below. */
 export type KeyHandler = (event: KeyboardEvent) => boolean
@@ -19,8 +20,9 @@ export function useLatestKeyHandler(onKey: KeyHandler) {
 
 export function useLayerEntry(parent: KeyLayers | null, depth: number, onKey: KeyHandler) {
   const handle = useLatestKeyHandler(onKey)
-  // Added in an effect, so a screen KeepAlive hides drops its keys until it shows again.
-  const add = parent?.add
+  // KeepAlive can keep two screens mounted during a change, including the one underneath.
+  const active = useScreenActive()
+  const add = active ? parent?.add : undefined
   useEffect(() => add?.({ depth, handle }), [add, depth, handle])
 }
 

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useRef, useState, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { KeepAlive } from '../../components/KeepAlive'
 import { Dialog, DialogBody, DialogTitle } from '../../ui/Dialog'
 import { useKeyLayer, type KeyHandler } from './keyLayers'
 import { KeyLayer, KeyMap } from './keyMap'
@@ -81,6 +82,21 @@ describe('KeyMap', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Shortcuts' })).not.toBeInTheDocument())
     expect(app).not.toHaveBeenCalled()
+  })
+
+  it('leaves out layers in the screen underneath, even inside nested tabs', () => {
+    const calls: string[] = []
+    const view = (name: string) => <Workspace onKey={escape(calls, 'app')}>
+      <KeepAlive activeKey={name} max={2}>
+        <KeepAlive activeKey="tab" max={1}>
+          <Leaf onKey={escape(calls, name, false)} />
+        </KeepAlive>
+      </KeepAlive>
+    </Workspace>
+    const { rerender } = render(view('first'))
+    rerender(view('second'))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(calls).toEqual(['second', 'app'])
   })
 
   it('drops the keys of a layer that is gone', () => {

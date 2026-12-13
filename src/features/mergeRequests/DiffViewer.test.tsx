@@ -53,7 +53,7 @@ function renderMany(diffList: Diff[], options: { context?: ReviewedFileContext; 
     const [view, setView] = useState<'diff' | 'file'>('diff')
     return <DiffViewer diffs={diffList} onComment={vi.fn()} onSelectFile={setSelectedFile} onViewChange={setView} reviewContext={options.context} selectedFile={selectedFile} selectedPosition={undefined} view={view} />
   }
-  return render(<Harness />)
+  return render(<Harness />, { wrapper: keyMapWrapper() })
 }
 
 describe('DiffViewer', () => {
@@ -330,8 +330,11 @@ describe('DiffViewer', () => {
     renderMany([onlyFile, makeDiff('@@ -1 +1 @@\n-old\n+new\n', 'src/two.ts')])
     expect(screen.queryByRole('navigation', { name: '変更ファイル' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'ファイルツリーを表示' }))
-    const tree = screen.getByRole('navigation', { name: '変更ファイル' })
-    fireEvent.click(within(tree).getByRole('button', { name: fileRow('src/two.ts') }))
+    const tree = screen.getByRole('dialog', { name: '変更ファイル' })
+    const second = within(tree).getByRole('button', { name: fileRow('src/two.ts') })
+    fireEvent.keyDown(second, { key: ']' })
+    expect(shownPath()).toBe('src/one.ts')
+    fireEvent.click(second)
     expect(shownPath()).toBe('src/two.ts')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
@@ -341,7 +344,7 @@ describe('DiffViewer', () => {
     Element.prototype.scrollIntoView = scrolled
     renderViewer(makeDiff('@@ -1,1 +1,2 @@ function first()\n a\n+b\n@@ -20,1 +21,3 @@\n c\n+export class Second {\n+}\n'))
     fireEvent.click(screen.getByRole('button', { name: 'このファイルの目次を表示' }))
-    const contents = screen.getByRole('navigation', { name: '目次' })
+    const contents = screen.getByRole('dialog', { name: '目次' })
     expect(within(contents).getByRole('button', { name: '1行目: function first()' })).toBeInTheDocument()
     fireEvent.click(within(contents).getByRole('button', { name: '21行目: class Second' }))
     expect(scrolled).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }))

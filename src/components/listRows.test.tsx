@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { Activity, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { KeepAlive } from './KeepAlive'
 import { ListRowsProvider, useListNavigation, useListRows, type ListNavigation } from './listRows'
 
 function List({ ids, selected }: { ids: string[]; selected?: string }) {
@@ -47,6 +48,16 @@ describe('ListRows', () => {
     expect(navigation().focusRow('1-1')).toBe(true)
     expect(screen.getByRole('button', { name: '1-1' })).toHaveFocus()
     expect(navigation().focusRow('9-9')).toBe(false)
+  })
+
+  it('leaves out rows underneath the arriving list during a fade', () => {
+    opened.mockClear()
+    const list = (id: string) => <KeepAlive activeKey={id} max={2}><List ids={[id]} /></KeepAlive>
+    const { navigation, view } = renderPane(list('1-1'))
+    view.rerender(<Pane onNavigation={() => undefined}>{list('2-1')}</Pane>)
+    navigation().open(1)
+    expect(opened).toHaveBeenCalledWith('2-1')
+    expect(navigation().focusRow('1-1')).toBe(false)
   })
 
   it('leaves out the lists of a hidden screen', () => {

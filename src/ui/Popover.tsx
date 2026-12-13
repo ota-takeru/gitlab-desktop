@@ -68,7 +68,7 @@ export interface PopoverPopupProps {
   align?: Align
   /** The distance from the anchor in px, along `side`. */
   sideOffset?: number
-  /** The popup's name. With it the popup is a dialog. */
+  /** The dialog's name. Omit it for nonmodal popups such as a list of suggestions. */
   label?: string
   /** For layout only: the popup's size, inner spacing and how it lays out its content. */
   className?: string
@@ -102,8 +102,7 @@ export function PopoverPopup({ anchor, side = 'bottom', align = 'start', sideOff
           finalFocus={finalFocus}
           initialFocus={modal ? () => popupFocus(popupRef.current) : false}
           ref={popupRef}
-          // Without a name the popup is a plain box, not a dialog.
-          role={label === undefined ? undefined : 'dialog'}
+          role={modal ? 'dialog' : undefined}
         >
           {children}
           {/*
