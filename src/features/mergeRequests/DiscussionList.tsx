@@ -25,7 +25,8 @@ import { useStableCallback } from '../shared/useStableCallback'
 import { GitLabUserAvatar } from '../shared/GitLabUserAvatar'
 import { GitLabUserLink } from '../../components/GitLabUserLink'
 import { DeferredThread } from './DeferredThread'
-import { anchorAt, captureAnchor, findNote, findScrollContainer, restoreAnchor, scrollToNearest, type ScrollAnchor } from './discussionScroll'
+import { anchorAt, captureAnchor, findNote, restoreAnchor, type ScrollAnchor } from './discussionScroll'
+import { onReaderMove, scrollContainerOf } from '../shared/scrolling'
 import { createThreadRevealQueue, type ThreadRevealQueue } from './threadRevealQueue'
 import { CommentChangeStatus } from './CommentChangeStatus'
 import { positionLabel as formatPositionLabel } from './diffLineThreads'
@@ -234,7 +235,7 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
   // as what is kept still is the thread at the top edge. This holds in a short discussion too: until the first
   // scroll event is handled nothing is kept still, and code arriving in that time would move the opening comment.
   const holdOpening = useEffectEvent(() => {
-    const host = findScrollContainer(listRef.current)
+    const host = scrollContainerOf(listRef.current)
     const opening = openingRef?.current
     if (!host || !opening) return
     const anchor = anchorAt(host, opening)
@@ -250,7 +251,7 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
   // (older pages, refreshed threads) never moves what the reader is looking at.
   // Older pages load automatically only after the reader scrolls by themself.
   useEffect(() => {
-    const host = findScrollContainer(listRef.current)
+    const host = scrollContainerOf(listRef.current)
     const root = listRef.current
     if (!host || !root) return
     let userIntent = false
@@ -267,10 +268,7 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
       })
     }
     host.addEventListener('scroll', onScroll, { passive: true })
-    host.addEventListener('wheel', markIntent, { passive: true })
-    host.addEventListener('touchstart', markIntent, { passive: true })
-    host.addEventListener('pointerdown', markIntent)
-    host.addEventListener('keydown', markIntent)
+    const stopWatchingReader = onReaderMove(host, markIntent)
     // N / P, the outline and jumps move to a comment by focusing it.
     root.addEventListener('focusin', release)
     // Content that changes size by itself (an image loading, a code context arriving) is kept from moving the reading position too.
@@ -280,10 +278,7 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
       resizes?.disconnect()
       cancelAnimationFrame(frame)
       host.removeEventListener('scroll', onScroll)
-      host.removeEventListener('wheel', markIntent)
-      host.removeEventListener('touchstart', markIntent)
-      host.removeEventListener('pointerdown', markIntent)
-      host.removeEventListener('keydown', markIntent)
+      stopWatchingReader()
       root.removeEventListener('focusin', release)
     }
   }, [])
@@ -292,13 +287,12 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
     // Finding the scroll container reads styles, which makes the browser restyle the threads just mounted in the middle
     // of the commit. A commit with no jump, no position to restore and nothing held has no use for it.
     if (!pendingJumpNoteId && !restoreScrollRef.current && !anchorRef.current) return
-    const host = findScrollContainer(listRef.current)
+    const host = scrollContainerOf(listRef.current)
     if (pendingJumpNoteId) {
       const target = listRef.current ? findNote(listRef.current, pendingJumpNoteId) : null
       if (target) {
         target.focus({ preventScroll: true })
-        if (host) scrollToNearest(host, target)
-        else target.scrollIntoView?.({ behavior: 'auto', block: 'nearest' })
+        target.scrollIntoView?.({ behavior: 'auto', block: 'nearest' })
         // The view moved without a scroll event yet; the next run must keep this position, not the one before the jump.
         // The comment jumped to is held where it landed, as the opening comment is: threads mounting and code arriving
         // above it would otherwise push it out of view, as what is kept still is the thread at the top edge.
@@ -375,7 +369,7 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
     <Row className={styles.olderRow} gap={8}>
       {older.loading ? <span className={`${text.caption} ${text.muted}`} role="status">{t('review.discussion.older.loading')}</span>
         : older.error ? <><span className={`${text.caption} ${text.error}`}>{t('review.discussion.older.error', { message: older.error })}</span><Button onClick={older.onRetry}>{t('review.discussion.older.retry')}</Button></>
-          : older.hasOlder ? <Button onClick={() => { const host = findScrollContainer(listRef.current); if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
+          : older.hasOlder ? <Button onClick={() => { const host = scrollContainerOf(listRef.current); if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
             : <span className={`${text.caption} ${text.muted}`}>{t('review.discussion.older.limit')}</span>}
     </Row>
   ) : null
@@ -807,7 +801,7 @@ function compareNotesChronologically(left: Note, right: Note): number {
 }
 
 function captureScrollPosition(root: HTMLElement | null): { element: HTMLElement; top: number; left: number } | null {
-  const element = findScrollContainer(root)
+  const element = scrollContainerOf(root)
   if (element) return { element, left: element.scrollLeft, top: element.scrollTop }
   const scrollingElement = document.scrollingElement
   return scrollingElement ? { element: scrollingElement as HTMLElement, left: scrollingElement.scrollLeft, top: scrollingElement.scrollTop } : null

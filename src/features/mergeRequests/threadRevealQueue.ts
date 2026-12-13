@@ -1,4 +1,4 @@
-import { findScrollContainer } from './discussionScroll'
+import { scrollContainerOf } from '../shared/scrolling'
 
 /** A waiting thread this far outside the view is mounted before the reader scrolls to it. */
 const NEAR_VIEW = '1000px 0px'
@@ -47,7 +47,7 @@ export function createThreadRevealQueue(): ThreadRevealQueue {
           if (entry.isIntersecting) near.add(entry.target)
           else near.delete(entry.target)
         }
-      }, { root: findScrollContainer(element), rootMargin: NEAR_VIEW })
+      }, { root: scrollContainerOf(element), rootMargin: NEAR_VIEW })
       observer.observe(element)
       waiting.set(element, reveal)
       schedule()

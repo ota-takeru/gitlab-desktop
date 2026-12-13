@@ -638,6 +638,11 @@ describe('DiscussionList code beside line comments', () => {
       const top = place ? place.top - scrollTop : 0
       return { bottom: top + (place?.height ?? 0), height: place?.height ?? 0, left: 0, right: 0, top, width: 0, x: 0, y: 0, toJSON: () => ({}) }
     })
+    // The jump scrolls only as far as needed: a comment below the view ends at its bottom edge.
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+      const place = layout[this.dataset.noteId ?? '']
+      if (place) scrollTop = Math.max(scrollTop, place.top + place.height - 500)
+    }
     try {
       const discussions = [
         createDiscussion([createNote('above', otherUser)], 'discussion-above'),
@@ -661,6 +666,7 @@ describe('DiscussionList code beside line comments', () => {
       expect(layout.target.top - scrollTop).toBe(landed)
     } finally {
       rect.mockRestore()
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView
       vi.unstubAllGlobals()
     }
   })

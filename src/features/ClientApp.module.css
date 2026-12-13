@@ -46,6 +46,8 @@
   flex: 1;
   min-width: 0;
   overflow: auto;
+  /* What is scrolled to or focused stops below the MR's sticky header, whose height the MR screen sets. */
+  scroll-padding-top: var(--detail-header-height, 0px);
 }
 
 /* The navigation's header row with the fold button; centred when the navigation is folded. */

@@ -112,7 +112,7 @@
   min-height: 0;
   min-width: 0;
   overflow: clip;
-  scroll-margin-top: calc(var(--detail-header-height, 0px) + 8px);
+  scroll-margin-top: 8px;
 }
 
 /* The controls wrap below the path rather than squeezing it. */
