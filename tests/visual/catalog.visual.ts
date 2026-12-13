@@ -84,16 +84,20 @@ const states = [
   { state: 'loading', url: detail, text: 'MRを読み込み中…' },
   { state: 'error', url: detail, text: '接続を確認してから再試行してください。' },
   { state: 'empty', url: queue, text: '条件に一致するMRがありません' },
-  { state: 'stale', url: detail, text: '保存済みの議論を表示中です。' },
+  // The saved MR shows in the MR screen, whose modules the dev server serves after the app's: on a loaded machine they
+  // take longer than the 5 s the state's text is waited for. Its tabs show once they are in.
+  { state: 'stale', url: detail, text: '保存済みの議論を表示中です。', screen: /議論/u },
 ] as const
 
 for (const theme of themes) {
   test.describe(`${theme} fetch states`, () => {
     test.use({ viewport: viewports[1], colorScheme: theme })
 
-    for (const { state, url, text } of states) {
+    for (const fetchState of states) {
+      const { state, url, text } = fetchState
       test(`client ${state}`, async ({ page }) => {
         await open(page, `/?fixture=${state}&theme=${theme}${url}`)
+        if ('screen' in fetchState) await expect(page.getByRole('tab', { name: fetchState.screen })).toBeVisible({ timeout: 20_000 })
         // The list kept under an open MR is hidden; look only at what is shown.
         await expect(page.getByText(text, { exact: false }).filter({ visible: true }).first()).toBeVisible()
         await expect(page).toHaveScreenshot(`client-${state}-${theme}-1280x840.png`)
