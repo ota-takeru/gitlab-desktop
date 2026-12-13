@@ -34,6 +34,7 @@ const detailMocks = vi.hoisted(() => {
     pageListeners: new Set<() => void>(),
     discussion,
     drafts: [] as { id: string; body: string; discussionId: string | null; position: null }[],
+    nextDraft: null as { id: string; body: string; discussionId: null; position: null } | null,
     mutationState: { error: null as Error | null, status: 'idle', unknownAction: null as { kind: string } | null },
     openUrlMock: vi.fn(async () => undefined),
     queryGitLabMock: vi.fn(),
@@ -140,7 +141,7 @@ vi.mock('../shared/useGitLabQuery', async () => {
     else if (query?.kind === 'diffs') data = detailMocks.diffPages?.[query.page ?? 1] ?? [detailMocks.diff]
     else if (query?.kind === 'file') data = detailMocks.fileContent === null ? null : { content: detailMocks.fileContent }
     else if (query?.kind === 'users') data = query.search === 'al' ? detailMocks.users : []
-    else if (query?.kind === 'drafts') data = detailMocks.drafts
+    else if (query?.kind === 'drafts') data = query.page === 2 && detailMocks.nextDraft ? [detailMocks.nextDraft] : detailMocks.drafts
     else if (query?.kind === 'commits') data = detailMocks.commitPages?.[query.page ?? 1] ?? detailMocks.commits
     else if (query?.kind === 'approvals') data = []
     else if (query?.kind === 'mrAwards') data = detailMocks.mrAwards
@@ -153,7 +154,7 @@ vi.mock('../shared/useGitLabQuery', async () => {
     const refresh = useCallback(() => { if (query) { detailMocks.refreshKinds.push(query.kind); if (!detailMocks.holdRefresh) setFetchedAt((current) => current + 1) } }, [query])
     // A commit's changes without prepared pages stay unread, as a held page does.
     if (query?.kind === 'commitDiff' && (!detailMocks.commitDiffPages || detailMocks.heldCommitDiffPage === (query.page ?? 1))) return { data: null, error: null, loading: true, refreshing: false, refresh, snapshot: null, stale: false }
-    const pages: Record<number, unknown> | undefined = query?.kind === 'diffs' ? detailMocks.diffPages ?? undefined : query?.kind === 'commits' ? detailMocks.commitPages : query?.kind === 'commitDiff' ? detailMocks.commitDiffPages ?? undefined : undefined
+    const pages: Record<number, unknown> | undefined = query?.kind === 'drafts' && detailMocks.nextDraft ? { 2: detailMocks.nextDraft } : query?.kind === 'diffs' ? detailMocks.diffPages ?? undefined : query?.kind === 'commits' ? detailMocks.commitPages : query?.kind === 'commitDiff' ? detailMocks.commitDiffPages ?? undefined : undefined
     return {
       data,
       error: null,
@@ -227,7 +228,7 @@ describe('BufferedReviewComposer', () => {
     renderWithQueries(<BufferedReviewComposer bufferKey="composer-key" onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSubmitComment={onSubmitComment} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'コメントを投稿' }))
-    await waitFor(() => expect(detailMocks.flushComposerBuffersMock).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(detailMocks.flushComposerBuffersMock).toHaveBeenCalledWith('composer-key'))
 
     expect(onSubmitComment).not.toHaveBeenCalled()
     expect(screen.getByRole('textbox', { name: 'コメント本文' })).toHaveValue('保持する本文')
@@ -606,8 +607,9 @@ describe('line comments from the diff', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'src/example.tsの1行にコメント' }))
     fireEvent.click(screen.getByRole('button', { name: 'src/example.tsの3行にコメント' }), { shiftKey: true })
-    const editor = await screen.findByRole('region', { name: 'レビューコメント入力' })
-    expect(within(editor).getByText('src/example.ts:1〜3 にコメント')).toBeInTheDocument()
+    // Moving to the end line waits for its saved text; the previous editor stays until then.
+    await screen.findByText('src/example.ts:1〜3 にコメント')
+    const editor = screen.getByRole('region', { name: 'レビューコメント入力' })
     expect(screen.getAllByTestId('diff-line').filter((row) => row.dataset.range === 'true')).toHaveLength(3)
     fireEvent.click(within(editor).getByRole('button', { name: button }))
 
@@ -947,6 +949,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
     globalThis.confirm = vi.fn(() => true)
     return () => {
       detailMocks.drafts = []
+      detailMocks.nextDraft = null
       detailMocks.commits = []
       detailMocks.mutationState = { error: null, status: 'idle', unknownAction: null }
     }
@@ -1122,6 +1125,34 @@ describe('MergeRequestDetail header, results and pending review', () => {
     globalThis.confirm = vi.fn(() => true)
     fireEvent.click(screen.getByRole('button', { name: '下書き「一件目」を公開' }))
     await waitFor(() => expect(detailMocks.mutationDetailedMock).toHaveBeenCalledWith({ draftId: 'draft-1', iid: '120', kind: 'publishDraft', projectId: '7' }))
+  })
+
+  it('counts the selections across pages and only retries the unpublished draft', async () => {
+    detailMocks.drafts = [{ body: '一件目', discussionId: null, id: 'draft-1', position: null }]
+    detailMocks.nextDraft = { body: '二件目', discussionId: null, id: 'draft-2', position: null }
+    detailMocks.mutationDetailedMock.mockResolvedValueOnce({ ok: true, status: 'success' }).mockResolvedValueOnce({ ok: false, status: 'error' })
+    renderDetail()
+    fireEvent.click(await screen.findByRole('checkbox', { name: '下書き「一件目」を選択' }))
+    fireEvent.click(screen.getByRole('button', { name: '下書きの次のページ' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: '下書き「二件目」を選択' }))
+    expect(screen.getByText(/選択中 2件/u)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '選択を公開' }))
+    await waitFor(() => expect(globalThis.confirm).toHaveBeenCalledWith(expect.stringContaining('選択した下書き2件を公開しますか？')))
+    await screen.findByText('公開に失敗しました')
+    expect(screen.getByText(/選択中 1件/u)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '選択を公開' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: '選択を公開' })).toBeNull())
+    expect(detailMocks.mutationDetailedMock.mock.calls.map(([action]) => (action as { draftId: string }).draftId)).toEqual(['draft-1', 'draft-2', 'draft-2'])
+    expect(screen.getByRole('checkbox', { name: '下書き「二件目」を選択' })).toBeDisabled()
+  })
+
+  it('drops a deleted draft from the selection while the list reloads', async () => {
+    detailMocks.drafts = [{ body: '一件目', discussionId: null, id: 'draft-1', position: null }]
+    renderDetail()
+    fireEvent.click(await screen.findByRole('checkbox', { name: '下書き「一件目」を選択' }))
+    expect(screen.getByRole('button', { name: '選択を公開' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '下書き「一件目」を削除' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: '選択を公開' })).toBeNull())
   })
 
   it('reads every page of the pending review before publishing all of it, one by one', async () => {

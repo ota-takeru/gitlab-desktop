@@ -197,6 +197,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const [fileView, setFileView] = useState<'diff' | 'file' | null>(null)
   // The diff line being commented on; its editor opens under the line in the changes tab.
   const [position, setPosition] = useState<Position | undefined>()
+  const [movingLine, setMovingLine] = useState(false)
   const [positionError, setPositionError] = useState<string | null>(null)
   const [selectedDrafts, setSelectedDrafts] = useState<string[]>([])
   const [draftStatuses, setDraftStatuses] = useState<Record<string, DraftStatus>>({})
@@ -709,12 +710,14 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
     onOpenInGitLab: () => void openInGitLab(),
   } : undefined
 
+  const deselectDraft = (draftId: string) => setSelectedDrafts((current) => current.filter((id) => id !== draftId))
   const publishDraftId = async (draftId: string, knownDiscussionId?: string | null) => {
-    if (draftStatuses[draftId] === 'unknown' || draftStatuses[draftId] === 'pending') return false
+    if (draftStatuses[draftId] === 'unknown' || draftStatuses[draftId] === 'pending' || draftStatuses[draftId] === 'success') return false
     setDraftStatuses((current) => ({ ...current, [draftId]: 'pending' }))
     const discussionId = knownDiscussionId !== undefined ? knownDiscussionId : drafts.find((draft) => draft.id === draftId)?.discussionId ?? null
     const outcome = await mutation.runDetailed({ draftId, iid, kind: 'publishDraft', projectId: resourceId })
     if (outcome.ok) {
+      deselectDraft(draftId)
       draftsResult.refresh()
       // The published comment appears in its thread, or as a new thread on the newest page.
       refreshThread(discussionId)
@@ -732,7 +735,11 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const deleteDraft = async (draft: Draft) => {
     const success = await runAction({ draftId: draft.id, iid, kind: 'deleteDraft', projectId: resourceId }, draftsResult.refresh)
     // A deleted draft can no longer be edited, so an edit kept for it is dropped too.
-    if (success) { clearComposerBuffer(draftEditBufferKey(draft)); setDraftEditId((current) => current === draft.id ? null : current) }
+    if (success) {
+      deselectDraft(draft.id)
+      clearComposerBuffer(draftEditBufferKey(draft))
+      setDraftEditId((current) => current === draft.id ? null : current)
+    }
     return success
   }
   const editDraft = (draft: Draft, body: string) => runAction({ body, draftId: draft.id, iid, kind: 'editDraft', projectId: resourceId }, draftsResult.refresh)
@@ -754,7 +761,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
       for (const draft of snapshot.data) all.set(draft.id, draft)
       page = snapshot.nextPage
     }
-    return [...all.values()]
+    return [...all.values()].filter((draft) => draftStatuses[draft.id] !== 'success')
   }
   const publishAllDrafts = async () => {
     if (publishingAll) return
@@ -1038,14 +1045,22 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const lineComposerKey = commentPosition ? createComposerBufferKey(session, resourceId, iid, 'new', commentPosition) : null
   const lineComposer = commentPosition && lineComposerKey && !readOnlyChanges ? {
     position: commentPosition,
-    node: <BufferedReviewComposer attachmentTargetKey={`${attachmentScope}:${lineComposerKey}`} bufferKey={lineComposerKey} disabled={mutation.isLocked} enableMentions={Boolean(session)} inlineTarget key={lineComposerKey} mentionParticipants={mentionParticipants} templateProjectPath={projectPath ?? undefined} onCancelReply={() => undefined} onClearPosition={closeLineComposer} onAddReviewers={addReviewers} onSaveDraft={saveDraft} onSetReviewers={setReviewers} onSubmitComment={submitComment} onUploadAttachment={uploadAttachment} pending={mutation.isPending} suggestionLines={commentPosition.newLine === undefined ? null : () => suggestionSourceLines(diffs, commentPosition)} targetPosition={commentPosition} />,
+    node: <BufferedReviewComposer attachmentTargetKey={`${attachmentScope}:${lineComposerKey}`} bufferKey={lineComposerKey} disabled={mutation.isLocked || movingLine} enableMentions={Boolean(session)} inlineTarget key={lineComposerKey} mentionParticipants={mentionParticipants} templateProjectPath={projectPath ?? undefined} onCancelReply={() => undefined} onClearPosition={closeLineComposer} onAddReviewers={addReviewers} onSaveDraft={saveDraft} onSetReviewers={setReviewers} onSubmitComment={submitComment} onUploadAttachment={uploadAttachment} pending={mutation.isPending} suggestionLines={commentPosition.newLine === undefined ? null : () => suggestionSourceLines(diffs, commentPosition)} targetPosition={commentPosition} />,
   } : undefined
-  const commentOnLines = (nextPosition: Position) => {
+  const commentOnLines = async (nextPosition: Position) => {
+    if (movingLine || mutation.isPending) return
     const next = normalizePosition(nextPosition, mergeRequest)
     // Choosing more lines can move the comment's last line; what was written moves with it.
     const nextKey = createComposerBufferKey(session, resourceId, iid, 'new', next)
-    if (lineComposerKey && commentPosition && next.lineRange && nextKey !== lineComposerKey && commentPosition.newPath === next.newPath) moveComposerBuffer(lineComposerKey, nextKey)
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>('[data-line-action]') : null
+    if (lineComposerKey && commentPosition && next.lineRange && nextKey !== lineComposerKey && commentPosition.newPath === next.newPath) {
+      setMovingLine(true)
+      const moved = await withCleanup(() => moveComposerBuffer(lineComposerKey, nextKey), () => setMovingLine(false))
+      if (!moved) {
+        setPositionError(t('review.input.saveFailed'))
+        return
+      }
+    }
     lineOpenerRef.current = opener
     // The editor opens under the line; the tab stays on the changes.
     setViewPosition(undefined)
@@ -1298,7 +1313,7 @@ export function BufferedReviewComposer({ onAddReviewers, onSetReviewers, ...prop
     setFlushError(null)
     setSubmitting(true)
     return await withCleanup(async () => {
-      const flushed = await flushComposerBuffers().catch(() => false)
+      const flushed = await flushComposerBuffers(props.bufferKey).catch(() => false)
       if (!flushed) {
         setFlushError(t('mergeRequest.composer.submitStopped'))
         return false
@@ -1313,7 +1328,7 @@ export function BufferedReviewComposer({ onAddReviewers, onSetReviewers, ...prop
   const mentionedParticipants = (props.mentionParticipants ?? []).filter((user) => mentionedNames.includes(user.username.toLocaleLowerCase()))
   const onSubmitComment = (nextBody: string, thread: boolean, position?: Position) => flushBeforeSubmit(() => props.onSubmitComment(nextBody, thread, position))
   const onSaveDraft = (nextBody: string, position?: Position) => flushBeforeSubmit(() => props.onSaveDraft(nextBody, position))
-  return <div className={styles.composer}><ReviewComposer {...props} disabled={props.disabled || submitting} onChange={change} onDetachedAttachment={(markdown) => { appendComposerBuffer(props.bufferKey, markdown) }} onSaveDraft={onSaveDraft} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={place.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="muted">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <StatusText as="span" size="sm">{persistenceLabel}</StatusText> : null}{onSetReviewers && mentionedNames.length ? <Alert action={<Row gap={4}>{onAddReviewers && mentionedParticipants.length ? <Button kind="neutral" disabled={props.disabled || props.pending} onClick={() => onAddReviewers(mentionedParticipants)}>{t('mergeRequest.composer.addMentionedReviewers', { count: mentionedParticipants.length, name: `@${mentionedParticipants[0].username}` })}</Button> : null}<Button kind="neutral" onClick={onSetReviewers}>{mentionedParticipants.length ? t('mergeRequest.composer.chooseReviewers') : t('mergeRequest.composer.setReviewers')}</Button></Row>} tone="info">{t('mergeRequest.composer.noReviewers')}</Alert> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</div>
+  return <div className={styles.composer}><ReviewComposer {...props} disabled={props.disabled || submitting || persistenceStatus === 'hydrating'} onChange={change} onDetachedAttachment={(markdown) => { appendComposerBuffer(props.bufferKey, markdown) }} onSaveDraft={onSaveDraft} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={place.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="muted">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <StatusText as="span" size="sm">{persistenceLabel}</StatusText> : null}{onSetReviewers && mentionedNames.length ? <Alert action={<Row gap={4}>{onAddReviewers && mentionedParticipants.length ? <Button kind="neutral" disabled={props.disabled || props.pending} onClick={() => onAddReviewers(mentionedParticipants)}>{t('mergeRequest.composer.addMentionedReviewers', { count: mentionedParticipants.length, name: `@${mentionedParticipants[0].username}` })}</Button> : null}<Button kind="neutral" onClick={onSetReviewers}>{mentionedParticipants.length ? t('mergeRequest.composer.chooseReviewers') : t('mergeRequest.composer.setReviewers')}</Button></Row>} tone="info">{t('mergeRequest.composer.noReviewers')}</Alert> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</div>
 }
 
 

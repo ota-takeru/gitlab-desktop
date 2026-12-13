@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import type { GitLabSession, Position } from '../../types/gitlab'
 import { AutoUpdateSafetyProvider } from '../shared/AutoUpdateSafety'
 import { useAutoUpdateAllowed, useAutoUpdateSafety } from '../shared/autoUpdateSafetyContext'
-import { appendComposerBuffer, clearComposerBuffer, clearComposerBufferStore, createComposerBackendKey, createComposerBufferKey, listUnsafeComposerTargets, rememberComposerTarget, seedComposerBuffer, useComposerBuffer, useRetainedComposerUnsafe } from './useComposerBuffer'
+import { appendComposerBuffer, clearComposerBuffer, clearComposerBufferStore, createComposerBackendKey, createComposerBufferKey, flushComposerBuffers, listUnsafeComposerTargets, moveComposerBuffer, rememberComposerTarget, seedComposerBuffer, useComposerBuffer, useRetainedComposerUnsafe } from './useComposerBuffer'
 
 const { getLocalDraftMock, isTauriMock, setLocalDraftMock } = vi.hoisted(() => ({
   getLocalDraftMock: vi.fn(),
@@ -167,6 +167,73 @@ afterEach(() => {
 
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'body' })).toHaveValue('再起動後に戻った本文'))
     expect(getLocalDraftMock).toHaveBeenCalledWith(sessionA.id, createComposerBackendKey(key))
+  })
+
+  it('loads the end line before moving and saves both texts before clearing the source', async () => {
+    isTauriMock.mockReturnValue(true)
+    const from = createComposerBufferKey(sessionA, '1', '7', 'new', { ...position, newLine: 10 })
+    const to = createComposerBufferKey(sessionA, '1', '7', 'new', position)
+    const view = render(<AutoUpdateSafetyProvider><Composer bufferKey={from} sessionId={sessionA.id} /></AutoUpdateSafetyProvider>)
+    await waitFor(() => expect(screen.getByTestId('body-status')).toHaveTextContent('saved'))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'B' } })
+    await act(async () => { await flushComposerBuffers(from) })
+    let finish!: () => void
+    const saved = new Promise<void>((resolve) => { finish = resolve })
+    getLocalDraftMock.mockResolvedValueOnce({ body: 'A', updatedAt: 1 })
+    setLocalDraftMock.mockReturnValueOnce(saved)
+    let moving!: Promise<boolean>
+    await act(async () => { moving = moveComposerBuffer(from, to) })
+    expect(setLocalDraftMock).toHaveBeenLastCalledWith(sessionA.id, createComposerBackendKey(to), 'A\nB')
+    expect(screen.getByRole('textbox')).toHaveValue('B')
+    expect(await moveComposerBuffer(from, to)).toBe(false)
+    await act(async () => {
+      finish()
+      expect(await moving).toBe(true)
+      await flushComposerBuffers()
+    })
+    expect(setLocalDraftMock).toHaveBeenLastCalledWith(sessionA.id, createComposerBackendKey(from), '')
+    view.rerender(<AutoUpdateSafetyProvider><Composer bufferKey={to} sessionId={sessionA.id} /></AutoUpdateSafetyProvider>)
+    expect(screen.getByRole('textbox')).toHaveValue('A\nB')
+  })
+
+  it('keeps the source on read or save failure and does not duplicate it on retry', async () => {
+    isTauriMock.mockReturnValue(true)
+    render(<AutoUpdateSafetyProvider><Composer bufferKey="from" sessionId={sessionA.id} /></AutoUpdateSafetyProvider>)
+    await waitFor(() => expect(screen.getByTestId('body-status')).toHaveTextContent('saved'))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'B' } })
+    await act(async () => { await flushComposerBuffers('from') })
+    getLocalDraftMock.mockRejectedValueOnce(new Error('read')).mockResolvedValueOnce({ body: 'A', updatedAt: 1 })
+    await act(async () => { expect(await moveComposerBuffer('from', 'to')).toBe(false) })
+    expect(setLocalDraftMock).toHaveBeenCalledTimes(1)
+    setLocalDraftMock.mockRejectedValueOnce(new Error('write'))
+    await act(async () => { expect(await moveComposerBuffer('from', 'to')).toBe(false) })
+    expect(screen.getByRole('textbox')).toHaveValue('B')
+    await act(async () => { expect(await moveComposerBuffer('from', 'to')).toBe(true) })
+    expect(setLocalDraftMock).toHaveBeenLastCalledWith(sessionA.id, 'to', 'A\nB')
+    expect(screen.getByRole('textbox')).toHaveValue('')
+  })
+
+  it('does not block a different input on a failed save, while close still checks both', async () => {
+    isTauriMock.mockReturnValue(true)
+    render(<AutoUpdateSafetyProvider><Composer bufferKey="one" label="one" sessionId={sessionA.id} /><Composer bufferKey="two" label="two" sessionId={sessionA.id} /></AutoUpdateSafetyProvider>)
+    await waitFor(() => expect(screen.getByTestId('two-status')).toHaveTextContent('saved'))
+    setLocalDraftMock.mockRejectedValueOnce(new Error('write'))
+    fireEvent.change(screen.getByLabelText('one'), { target: { value: 'A' } })
+    await act(async () => { expect(await flushComposerBuffers('one')).toBe(false) })
+    fireEvent.change(screen.getByLabelText('two'), { target: { value: 'B' } })
+    await act(async () => { expect(await flushComposerBuffers('two')).toBe(true) })
+    expect(await flushComposerBuffers()).toBe(false)
+  })
+
+  it('releases empty saved entries so remounting checks for a local copy again', async () => {
+    isTauriMock.mockReturnValue(true)
+    const editor = <AutoUpdateSafetyProvider><Composer bufferKey="empty" sessionId={sessionA.id} /></AutoUpdateSafetyProvider>
+    const view = render(editor)
+    await waitFor(() => expect(screen.getByTestId('body-status')).toHaveTextContent('saved'))
+    view.unmount()
+    getLocalDraftMock.mockResolvedValueOnce({ body: 'A', updatedAt: 1 })
+    render(editor)
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('A'))
   })
 
   it('keeps a pending debounce alive when the composer unmounts', async () => {

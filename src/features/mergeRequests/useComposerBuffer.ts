@@ -14,7 +14,9 @@ const COMPOSER_SAVE_DEBOUNCE_MS = 500
 export type ComposerPersistenceStatus = 'memory' | 'hydrating' | 'saving' | 'saved' | 'error'
 
 interface BufferEntry {
+  bufferKey: string
   backendKey: string
+  moving?: boolean
   body: string
   error: string | null
   generation: number
@@ -207,9 +209,11 @@ export function clearComposerBufferStore(): void {
   notifyComposerStore()
 }
 
-/** Flush pending saves before an explicit destructive action or window close. */
-export async function flushComposerBuffers(): Promise<boolean> {
-  const entries = [...composerBuffers.values()]
+/** A post only depends on its own text. Closing or discarding still waits for every save. */
+export async function flushComposerBuffers(bufferKey?: string): Promise<boolean> {
+  const target = bufferKey === undefined ? undefined : composerBuffers.get(bufferKey)
+  if (bufferKey !== undefined && !target) return false
+  const entries = target ? [target] : [...composerBuffers.values()]
   for (const entry of entries) flushEntryTimer(entry)
 
   const results = await Promise.all(entries.map((entry) => entry.queue))
@@ -238,10 +242,7 @@ export function useComposerBuffer(bufferKey: string, sessionId: string | null = 
       // Keep the entry and its debounce timer alive across route/unmount
       // changes. The updater guard intentionally remains active for retained
       // text until an explicit clear or a successful deletion.
-      if (!current.listeners.size && !current.body && current.status === 'memory') {
-        composerBuffers.delete(bufferKey)
-        notifyComposerStore()
-      }
+      releaseEmptyEntry(current)
     }
   }, [bufferKey, forceUpdate, sessionId, setUnsafe])
 
@@ -286,10 +287,42 @@ export function restoreComposerBuffer(bufferKey: string, text: string): boolean 
  * Moves the text of one input to another, such as a line comment whose last
  * line moved when more lines were chosen. Text already in the target is kept first.
  */
-export function moveComposerBuffer(fromKey: string, toKey: string): boolean {
-  const text = composerBuffers.get(fromKey)?.body ?? ''
-  if (!text || fromKey === toKey) return true
-  return restoreComposerBuffer(toKey, text) && setComposerBody(fromKey, '')
+export async function moveComposerBuffer(fromKey: string, toKey: string): Promise<boolean> {
+  const source = composerBuffers.get(fromKey)
+  if (!source?.body || fromKey === toKey) return true
+  const target = getOrCreateEntry(toKey)
+  if (source.moving || target.moving || target.hydrationSessionId) return false
+  const { sessionId, generation, revision } = source
+  const unchanged = () => isActiveEntry(source, generation) && source.sessionId === sessionId && source.revision === revision
+  source.moving = target.moving = true
+  try {
+    // A line not opened since restart can already have text on disk.
+    updateSession(target, sessionId)
+    if (canPersist(source) || canPersist(target)) {
+      if (!canPersist(target)) return false
+      await hydrateEntry(target, sessionId)
+      if (!unchanged() || !isActiveEntry(target, generation) || target.hydratedSessionId !== sessionId || target.status === 'error' && !target.persistFailed) return false
+    }
+    const previous = target.body
+    if (!restoreComposerBuffer(toKey, source.body)) return false
+    if (canPersist(target)) {
+      const movedRevision = target.revision
+      const saved = await flushComposerBuffers(toKey)
+      if (!isActiveEntry(target, generation) || target.revision !== movedRevision) return false
+      if (!saved) {
+        // Retrying the move must not append a second copy of the source.
+        target.body = previous
+        notify(target)
+        return false
+      }
+      if (!unchanged()) return false
+    }
+    return setComposerBody(fromKey, '')
+  } finally {
+    source.moving = target.moving = false
+    releaseEmptyEntry(source)
+    releaseEmptyEntry(target)
+  }
 }
 
 /**
@@ -341,6 +374,7 @@ function getOrCreateEntry(bufferKey: string): BufferEntry {
   if (existing) return existing
 
   const entry: BufferEntry = {
+    bufferKey,
     backendKey: createComposerBackendKey(bufferKey),
     body: '',
     error: null,
@@ -486,7 +520,14 @@ function isValidBackendKey(key: string): boolean {
 }
 
 function isActiveEntry(entry: BufferEntry, generation: number): boolean {
-  return entry.generation === generation && [...composerBuffers.values()].includes(entry)
+  return entry.generation === generation && composerBuffers.get(entry.bufferKey) === entry
+}
+
+/** An editor can unmount before its read or its last deletion finishes. */
+function releaseEmptyEntry(entry: BufferEntry): void {
+  if (!entry.listeners.size && !entry.moving && !entry.hydrationSessionId && entry.resetTimer === undefined && !isEntryUnsafe(entry) && isActiveEntry(entry, entry.generation)) {
+    composerBuffers.delete(entry.bufferKey)
+  }
 }
 
 function countNonEmptyBuffers(): number {
@@ -498,6 +539,7 @@ function countNonEmptyBuffers(): number {
 function notify(entry: BufferEntry): void {
   syncSafety(entry)
   for (const listener of [...entry.listeners]) listener()
+  releaseEmptyEntry(entry)
   notifyComposerStore()
 }
 
