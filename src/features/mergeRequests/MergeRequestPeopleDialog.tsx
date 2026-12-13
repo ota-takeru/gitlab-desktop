@@ -4,12 +4,13 @@ import { Combobox } from '../../ui/Combobox'
 import { Field } from '../../ui/Field'
 import place from '../../ui/place.module.css'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { useT } from '../../i18n/useT'
 import type { GitLabUser, UsersQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
+import { useDebouncedValue } from '../shared/useDebouncedValue'
 import { matchesMention } from './matchesMention'
 import { withCleanup } from '../../lib/withCleanup'
 import styles from './MergeRequestPeopleDialog.module.css'
@@ -30,14 +31,10 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
   const { session } = useConnection()
   const [selected, setSelected] = useState<GitLabUser[]>(current)
   const [searchText, setSearchText] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
 
-  useEffect(() => {
-    const timer = globalThis.setTimeout(() => setDebouncedSearch(searchText.trim()), 350)
-    return () => globalThis.clearTimeout(timer)
-  }, [searchText])
+  const debouncedSearch = useDebouncedValue(searchText.trim())
 
   const query = useMemo<UsersQuery | null>(() => session && debouncedSearch.length >= 2 ? { kind: 'users', page: 1, search: debouncedSearch } : null, [debouncedSearch, session])
   const result = useGitLabQuery<UsersQuery>(session?.id ?? null, query)

@@ -138,6 +138,7 @@
   position: absolute;
   right: -3px;
   top: 0;
+  touch-action: none;
   width: 6px;
   z-index: 1;
 }

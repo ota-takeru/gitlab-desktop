@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
@@ -7,6 +7,7 @@ import { Combobox } from '../../ui/Combobox'
 import { Field } from '../../ui/Field'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
+import { useDebouncedValue } from '../shared/useDebouncedValue'
 import styles from './SearchPickers.module.css'
 import text from './text.module.css'
 
@@ -31,7 +32,7 @@ export function UserSearchPicker({ selectedName, ...props }: SearchPickerProps) 
   const t = useT()
   const { session } = useConnection()
   const [searchText, setSearchText] = useState('')
-  const debouncedSearch = useDebouncedSearch(searchText)
+  const debouncedSearch = useDebouncedValue(searchText)
   const query = useMemo<UsersQuery | null>(() => session && debouncedSearch.trim().length >= 2
     ? { kind: 'users', page: 1, search: debouncedSearch.trim() }
     : null, [debouncedSearch, session])
@@ -55,14 +56,9 @@ export function ProjectSearchPicker({ selectedName, ...props }: SearchPickerProp
   const t = useT()
   const { session } = useConnection()
   const [searchText, setSearchText] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(searchText)
   const [open, setOpen] = useState(false)
   const [browseEmpty, setBrowseEmpty] = useState(false)
-
-  useEffect(() => {
-    const timer = globalThis.setTimeout(() => setDebouncedSearch(searchText), 350)
-    return () => globalThis.clearTimeout(timer)
-  }, [searchText])
 
   const query = useMemo<ProjectQuery | null>(() => {
     if (!session) return null
@@ -106,7 +102,7 @@ export function GroupSearchPicker({ onChange, selectedPath, ...props }: Omit<Sea
   const t = useT()
   const { session } = useConnection()
   const [searchText, setSearchText] = useState('')
-  const debouncedSearch = useDebouncedSearch(searchText)
+  const debouncedSearch = useDebouncedValue(searchText)
   const query = useMemo<GroupsQuery | null>(() => session && debouncedSearch.trim().length >= 2
     ? { kind: 'groups', page: 1, search: debouncedSearch.trim() }
     : null, [debouncedSearch, session])
@@ -182,15 +178,6 @@ function savedGroupOption(value: string, fullPath: string | undefined): PickerOp
   if (!trimmed) return null
   if (!/^[1-9]\d*$/u.test(trimmed)) return { detail: translate('mrList.picker.savedGroupPath'), id: value, name: trimmed }
   return fullPath ? { detail: `ID ${trimmed}`, id: value, name: fullPath } : savedIdOption(trimmed)
-}
-
-function useDebouncedSearch(value: string): string {
-  const [debouncedSearch, setDebouncedSearch] = useState('')
-  useEffect(() => {
-    const timer = globalThis.setTimeout(() => setDebouncedSearch(value), 350)
-    return () => globalThis.clearTimeout(timer)
-  }, [value])
-  return debouncedSearch
 }
 
 function userOption(user: GitLabUser): PickerOption {

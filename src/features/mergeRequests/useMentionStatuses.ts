@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 
 import { queryGitLab } from '../../lib/gitlab'
 import { findMentionRanges, type MentionStatus, type MentionStatuses } from '../../lib/mentionRanges'
 import type { GitLabUser } from '../../types/gitlab'
+import { useDebouncedValue } from '../shared/useDebouncedValue'
 
 /** Usernames GitLab answered for, lower-case, by session; each answer replaces the session's map. */
 const lookedUp = new Map<string, MentionStatuses>()
@@ -14,14 +15,9 @@ const listeners = new Set<() => void>()
  * are looked up once per session after typing pauses, and have no status until GitLab answers.
  */
 export function useMentionStatuses(sessionId: string | null, text: string, known: GitLabUser[]): MentionStatuses | undefined {
-  const [debouncedText, setDebouncedText] = useState(text)
+  const debouncedText = useDebouncedValue(text)
   const looked = useSyncExternalStore(subscribe, useCallback(() => (sessionId ? lookedUp.get(sessionId) : undefined) ?? NO_STATUSES, [sessionId]))
   const knownNames = useMemo(() => new Set(known.map((user) => user.username.toLowerCase())), [known])
-
-  useEffect(() => {
-    const timer = globalThis.setTimeout(() => setDebouncedText(text), LOOKUP_DELAY_MS)
-    return () => globalThis.clearTimeout(timer)
-  }, [text])
 
   useEffect(() => {
     if (!sessionId) return
@@ -63,5 +59,4 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener) }
 }
 
-const LOOKUP_DELAY_MS = 350
 const NO_STATUSES: MentionStatuses = new Map()
