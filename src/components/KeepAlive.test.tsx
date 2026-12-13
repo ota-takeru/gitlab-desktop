@@ -58,6 +58,29 @@ it('keeps the screen showing under the next one until it has faded in, even with
   expect(container.querySelector('[data-screen-active="true"]')).toHaveTextContent('b')
 })
 
+it('puts the screen under one fading in out of reach, and the screen before a held one within it', () => {
+  vi.useFakeTimers()
+  try {
+    const view = (active: string, held: boolean) => <KeepAlive activeKey={active} max={3} revealWhenReady><Holding held={held} label={active} /></KeepAlive>
+    const { container, rerender } = render(view('a', false))
+    rerender(view('b', true))
+    // While b is held out of sight, a is what shows, and stays within reach.
+    expect(container.children[0]).not.toHaveAttribute('inert')
+    expect(container.children[0]).not.toHaveAttribute('aria-hidden')
+    rerender(view('b', false))
+    act(() => { vi.advanceTimersToNextFrame() })
+    // b fades in over a: a takes no input and is out of the accessibility tree until it hides.
+    expect(container.children[0]).toHaveAttribute('inert')
+    expect(container.children[0]).toHaveAttribute('aria-hidden', 'true')
+    expect(container.children[1]).not.toHaveAttribute('inert')
+    endFade(container.children[1])
+    expect(container.children[0]).toHaveStyle({ display: 'none' })
+    expect(container.children[0]).not.toHaveAttribute('inert')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 function Holding({ held, label }: { held: boolean; label: string }) {
   const hold = useScreenReadiness()
   useEffect(() => { if (held && hold) return hold() }, [held, hold])

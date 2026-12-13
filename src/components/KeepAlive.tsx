@@ -124,6 +124,9 @@ export function KeepAlive({ activeKey, arrivalBackground = 'background.default',
     const waiting = pending && active
     const under = key === current.previous && !active
     const shown = under || (active && !waiting)
+    // The screen under one fading in still shows through the fade, but the reader has left it: it takes no input
+    // and is out of the accessibility tree, so only the screen arriving can be reached.
+    const covered = under && arriving
     // A fade inside the screen bubbles here too.
     const fadeEnded = (event: SyntheticEvent) => { if (event.target === event.currentTarget) setScreens(arrived(key)) }
     const reveal = () => setScreens((latest) => latest.pending === key ? { ...latest, arriving: key, pending: null } : latest)
@@ -133,7 +136,7 @@ export function KeepAlive({ activeKey, arrivalBackground = 'background.default',
     // It fades in on top of the screen before it, which hides only when the fade ends: hiding it first shows a blank pane.
     const names = [className, active && !waiting && fadeIn].filter(Boolean).join(' ')
     const style = !active && !shown ? { display: 'none' } : { ...(under && { isolation: 'isolate' }), ...(waiting && waitingStyle), ...(active && arriving && { ...arrivingStyle, backgroundColor: arrivals[arrivalBackground] }) }
-    return <Component className={names || undefined} data-screen-active={active ? 'true' : 'false'} key={key} ref={active && arriving ? arrivingRef : undefined} onAnimationCancel={fadeEnded} onAnimationEnd={fadeEnded} style={style}>
+    return <Component aria-hidden={covered || undefined} className={names || undefined} data-screen-active={active ? 'true' : 'false'} inert={covered || undefined} key={key} ref={active && arriving ? arrivingRef : undefined} onAnimationCancel={fadeEnded} onAnimationEnd={fadeEnded} style={style}>
       <ScreenActiveContext value={active}>
         <Activity mode={active || shown ? 'visible' : 'hidden'}>
           <ScreenReadinessGate onReady={reveal} waiting={waiting}>
