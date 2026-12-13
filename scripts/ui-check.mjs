@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process'
+import { createServer } from 'node:net'
 
 // Every Playwright check CI runs on the client, against the committed baselines, for a local run before a push:
 // a failure in any of them stops CI, and stops a rebuild of the baselines too.
@@ -7,9 +8,21 @@ const CHECKS = ['a11y', 'grid', 'text-centre', 'scroll', 'preview', 'catalog', '
 
 const head = () => spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim()
 
+// A free port the OS picks, so checks run at once in other worktrees, or beside `npm run dev` on 1420, do not collide.
+const freePort = () =>
+  new Promise((resolve, reject) => {
+    const server = createServer()
+    server.once('error', reject)
+    server.listen(0, 'localhost', () => {
+      const { port } = server.address()
+      server.close(() => resolve(port))
+    })
+  })
+const port = process.env.UI_PORT || String(await freePort())
+
 const startHead = head()
 const result = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...CHECKS, '--retries=1', ...process.argv.slice(2)], {
-  env: { ...process.env, UI_SNAP_BASELINES: 'committed' },
+  env: { ...process.env, UI_SNAP_BASELINES: 'committed', UI_PORT: port },
   stdio: 'inherit',
 })
 if (result.error) console.error(result.error.message)

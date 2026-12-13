@@ -35,5 +35,7 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     // A server left running from another checkout would be compared in place of this one.
     reuseExistingServer: !committedBaselines,
+    // A busy machine has taken about 160 s to start vite, past the default 60 s.
+    timeout: 300_000,
   },
 })
