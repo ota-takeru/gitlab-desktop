@@ -165,7 +165,14 @@ vi.mock('../shared/useGitLabQuery', async () => {
     }
   },
   }
-  return { ...mocked, gitLabQueryKey: actual.gitLabQueryKey, heldGitLabRead: actual.heldGitLabRead, useGitLabQueries: fakeGitLabQueries(mocked.useGitLabQuery) }
+  return {
+    ...mocked,
+    gitLabQueryKey: actual.gitLabQueryKey,
+    heldGitLabRead: actual.heldGitLabRead,
+    // Starting a read puts it in the cache, where the hooks reading later pages find it; the fake reads answer it.
+    prefetchGitLabQuery: (client: QueryClient, sessionId: string, query: Parameters<typeof actual.gitLabQueryKey>[1]) => { client.getQueryCache().build(client, { queryKey: actual.gitLabQueryKey(sessionId, query) }) },
+    useGitLabQueries: fakeGitLabQueries(mocked.useGitLabQuery),
+  }
 })
 
 vi.mock('../shared/useGitLabMutation', () => ({

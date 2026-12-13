@@ -48,9 +48,8 @@ import { normalizeGitLabError, openGitLabUrl } from '../../lib/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { preferenceScope, readSavedSearches, type SavedMergeRequestSearch, writeSavedSearches } from '../shared/preferences'
 import { useFocusSearchShortcut } from '../shared/useFocusSearchShortcut'
-import { gitLabQueryKey, prefetchGitLabQuery, useGitLabQueries, useGitLabQuery, type GitLabPageState, type GitLabRead } from '../shared/useGitLabQuery'
-import { useQueryCacheSubscription } from '../shared/useQueryCacheSubscription'
-import { useStoreInTransition } from '../shared/useStoreInTransition'
+import { prefetchGitLabQuery, useGitLabQuery } from '../shared/useGitLabQuery'
+import { useLaterGitLabPages } from '../shared/useLaterGitLabPages'
 import { usePersonalWorkspace, type MrRef } from '../shared/personalWorkspace'
 import { listTitle } from './listTitle'
 import { MergeRequestPreview, type PointerSpot } from './MergeRequestPreview'
@@ -117,7 +116,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   const query = useMemo<MergeRequestsQuery | null>(() => applied && session ? buildQuery(fixedAuthorId !== undefined ? { ...applied, authorId: fixedAuthorId } : applied, session.user.id) : null, [applied, fixedAuthorId, session])
   const result = useGitLabQuery(session?.id ?? null, query, { keepPrevious: true })
   // Pages after the first are loaded as the list is scrolled; while another query's rows are kept on screen, none.
-  const later = useLaterPages(session?.id ?? null, result.previous ? null : query)
+  const later = useLaterGitLabPages(session?.id ?? null, result.previous ? null : query, MAX_LOADED_PAGES - 1)
   const resultsRef = useRef<HTMLDivElement>(null)
 
   useFocusSearchShortcut(searchInputRef)
@@ -453,45 +452,6 @@ const MAX_LOADED_PAGES = 10
 
 /** One page of the list as far as it has loaded. */
 interface PageResult { data: MergeRequest[] | null; error: GitLabCommandError | null; loading: boolean; nextPage: number | null; refresh: () => void }
-
-/** The pages after the first one: read in turn by `loadNext`, they are shown while the cache holds them. */
-interface LaterPages {
-  pages: GitLabPageState<MergeRequest[]>[]
-  /** Starts reading the page after the last one shown. */
-  loadNext: () => void
-  refresh: () => void
-}
-
-/**
- * The pages after `query`'s, as far as the list was scrolled: those of the query held in the query cache, in
- * turn, so the count of pages loaded is the cache's, kept with them and gone with them. Returning to conditions
- * shows the pages still held for them. A later page refreshes only with the 更新 button, like older discussion
- * pages, so scrolling far does not add requests every minute, and it is not read again when the list shows again.
- */
-function useLaterPages(sessionId: string | null, query: MergeRequestsQuery | null): LaterPages {
-  const queryClient = useQueryClient()
-  const pageOf = (index: number): MergeRequestsQuery | null => query ? { ...query, page: query.page + index + 1 } : null
-  // A page joins the list once its read is in the cache, read or not; the count changes as the cache does.
-  const heldCount = () => {
-    if (!sessionId || !query) return 0
-    let count = 0
-    while (count < MAX_LOADED_PAGES - 1 && queryClient.getQueryState(gitLabQueryKey(sessionId, pageOf(count))) !== undefined) count += 1
-    return count
-  }
-  const count = useStoreInTransition(useQueryCacheSubscription(), heldCount)
-  const reads = Array.from({ length: count }, (_, index) => pageOf(index)).flatMap((page): GitLabRead<MergeRequestsQuery>[] => page ? [{ query: page, refetchOnMount: false, refreshIntervalMs: false }] : [])
-  const pages = useGitLabQueries(sessionId, reads, keepPageStates)
-  const next = pageOf(count)
-  return {
-    loadNext: () => { if (sessionId && next) prefetchGitLabQuery(queryClient, sessionId, next, false) },
-    pages,
-    refresh: () => { for (const page of pages) void page.refresh() },
-  }
-}
-
-function keepPageStates(pages: GitLabPageState<MergeRequest[]>[]): GitLabPageState<MergeRequest[]>[] {
-  return pages
-}
 
 /**
  * The end of the list: the next page loads when it comes near the bottom of

@@ -1094,7 +1094,6 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
         {noteAwardsQuery && noteAwardsResult.snapshot?.completeness === 'truncated' ? <Alert tone="info">{t('mergeRequest.reactions.truncated')}</Alert> : null}
         {/* Visited tabs stay mounted, hidden, so switching back shows them at once with their scroll, input and highlighted code.
             A tab opened for the first time shows once its saved data is read; the tab before it stays until then. */}
-        {commitsResult.loaders}
         {/* In Changes, a tab left for it stays laid out under it while it fades in (see KeepAlive); clipped to Changes' height, it does not make the page scroll and move Changes up.
             Changes itself is not clipped: where the header leaves it too little height, the page scrolls to its bottom. */}
         <div className={activeTab === 'changes' ? `${styles.screens} ${styles.changes}` : styles.screens}><KeepAlive activeKey={activeTab} max={memoryConstrained ? 1 : 4} revealWhenReady>
