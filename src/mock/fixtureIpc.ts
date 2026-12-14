@@ -137,6 +137,7 @@ export function installFixtureIpc(state: FixtureState): void {
       case 'plugin:notification|is_permission_granted': return false
       case 'plugin:notification|request_permission': return 'denied'
       case 'plugin:image|new': return 1
+      case 'plugin:window|is_maximized': return false
       case 'verify_session':
       case 'acknowledge_pending_operation':
       case 'cancel_gitlab_request':
@@ -148,6 +149,10 @@ export function installFixtureIpc(state: FixtureState): void {
       case 'plugin:notification|notify':
       case 'plugin:window|set_badge_count':
       case 'plugin:window|set_overlay_icon':
+      case 'plugin:window|minimize':
+      case 'plugin:window|toggle_maximize':
+      case 'plugin:window|start_dragging':
+      case 'plugin:window|internal_toggle_maximize':
       case 'plugin:resources|close': return null
       default:
         console.warn(`fixture IPC: unhandled command ${command}`)

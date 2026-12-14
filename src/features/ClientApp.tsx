@@ -58,6 +58,7 @@ import { clearComposerBuffers } from './mergeRequests/composerBuffers'
 import { clearGitLabCache } from '../lib/gitlab'
 import { clearComposerBufferStore, flushComposerBuffers } from './mergeRequests/useComposerBuffer'
 import { WindowCloseProtection } from '../components/WindowCloseProtection'
+import { WindowTitleBar } from '../components/WindowTitleBar'
 import { MergeRequestList } from './mergeRequests/MergeRequestList'
 import { BranchList } from './projects/BranchList'
 import type { CodeLocation } from './projects/CodeBrowser'
@@ -614,7 +615,8 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
         {/* In a narrow window an expanded navigation lies over the page, like the peek, instead of taking its width. */}
         <PeekingNavigation collapsed={sidebarIsCollapsed} onPin={expandSidebar} overlays={isNarrowNav && !sidebarIsCollapsed} resizeHandle={sidebarIsCollapsed || isNarrowNav ? null : <SidebarResizeHandle onResize={setSidebarWidth} onResizingChange={setResizing} width={sidebarWidth} />} resizing={resizing} slotWidth={sidebarIsCollapsed || isNarrowNav ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} width={sidebarWidth}>
         {({ collapsed: navCollapsed, foldForNotifications, stopPeek }) => <>
-          <Row className={navCollapsed ? `${styles.navHeader} ${styles.navHeaderCollapsed}` : styles.navHeader}>
+          {/* Beside the page's WindowTitleBar, the rest of the window's top edge to drag it by. */}
+          <Row className={navCollapsed ? `${styles.navHeader} ${styles.navHeaderCollapsed}` : styles.navHeader} data-tauri-drag-region>
             <Tooltip side="right" content={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}>
               <IconButton
                 label={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}
@@ -646,6 +648,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
         </>}
         </PeekingNavigation>
         <div className={styles.page}>
+          <WindowTitleBar />
           {awaitingReauth ? <Alert action={<Button kind="neutral" onClick={() => setReconnectOpen(true)}>{t('app.reauth.reconnect')}</Button>} tone="warning" banner className={place.noShrink}>
             {t('app.reauth.alert')}
           </Alert> : null}

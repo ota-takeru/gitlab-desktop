@@ -13,7 +13,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: invokeMock,
   isTauri: () => Boolean(window.__TAURI_INTERNALS__ ?? window.__TAURI__),
 }))
-vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ destroy: async () => undefined, onCloseRequested: async () => () => undefined }) }))
+vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ destroy: async () => undefined, isMaximized: async () => false, onCloseRequested: async () => () => undefined, onResized: async () => () => undefined }) }))
 
 function setTauriEnvironment(enabled: boolean) {
   if (enabled) {

@@ -58,6 +58,11 @@
   color: var(--primary);
 }
 
+.danger:hover {
+  background-color: var(--error);
+  color: var(--on-main);
+}
+
 .compact {
   --edge-inset: 4px;
   --icon-size: 16px;

@@ -16,7 +16,8 @@ export interface IconButtonProps extends NativeProps {
   children: ReactNode
   /** A tooltip; `true` shows the label. */
   tooltip?: ReactNode | true
-  tone?: 'primary'
+  /** danger: the hover fills with the error colour, as for a window's close button. */
+  tone?: 'primary' | 'danger'
   /** Sets `aria-pressed`, for a button that toggles. */
   pressed?: boolean
   /** Pulls the button 3 px toward that end of a field's adornment. */
@@ -31,7 +32,7 @@ export interface IconButtonProps extends NativeProps {
 }
 
 export function IconButton({ label, tooltip, tone, pressed, edge, compact, floating, fileInput, type = 'button', className, children, ...props }: IconButtonProps) {
-  const names = [styles.root, tone === 'primary' && styles.primary, compact && styles.compact, !compact && floating && styles.floating, edge === 'start' && styles.edgeStart, edge === 'end' && styles.edgeEnd, className]
+  const names = [styles.root, tone === 'primary' && styles.primary, tone === 'danger' && styles.danger, compact && styles.compact, !compact && floating && styles.floating, edge === 'start' && styles.edgeStart, edge === 'end' && styles.edgeEnd, className]
   const button = (
     <BaseButton
       aria-label={label}
