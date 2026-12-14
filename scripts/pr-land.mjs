@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { rebuildBaselines } from './ui-rebaseline.mjs'
 
 const PASSED = new Set(['pass', 'skipping'])
-const VISUAL_CHECK = 'Screenshot comparison and accessibility'
+const VISUAL_CHECK = 'Screenshot comparison'
 const COMPARE_STEP = 'Compare the catalog and client screens with their baselines'
 
 /** Why this pull request must not merge now; empty when it may. The head is the one the wait started from. */
@@ -23,7 +23,7 @@ export function landingBlockers(pullRequest, checks, startHead) {
 
 /**
  * Whether the only thing stopping a merge is the screenshot comparison, so that rebuilding the baselines can clear it.
- * Accessibility and every other step of that job, and every other check, still stop the merge.
+ * Every other step of that job, and every other check, such as the accessibility and layout checks, still stop the merge.
  */
 export function onlyBaselinesDiffer(pullRequest, checks, startHead, failedSteps) {
   const failing = checks.filter((check) => !PASSED.has(check.bucket))

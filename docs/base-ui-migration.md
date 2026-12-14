@@ -78,7 +78,7 @@ A call-site step (D4 step 1) must not change an existing screenshot. A differenc
 
 The screenshots do not show every call site. So a call-site step is accepted on three things together: the screenshots, the unit tests, and the agent's reading of the codemod's list of rewritten and hand-rewritten places.
 
-The authoritative screenshot comparison is the job "Screenshot comparison and accessibility" of `.github/workflows/ui-preview.yml`, run on Windows for the pull request. `ci.yml` runs for the pull request and for a release, and has no Playwright checks. A local `npm run ui:check` renders fonts differently from CI.
+The authoritative screenshot comparison is the job "Screenshot comparison" of `.github/workflows/ui-preview.yml`, run on Windows for the pull request. The job "Accessibility and layout checks" of the same workflow runs axe and checks the 4px grid and text centring. `ci.yml` runs for the pull request and for a release, and has no Playwright checks. A local `npm run ui:check` renders fonts differently from CI.
 
 ### D6. Tokens as CSS custom properties from one source
 
@@ -144,11 +144,11 @@ An agent carries out everything below, from taking a step of the plan to the mer
    A step that uses a codemod finds it in its `codemod` field. Each call-site step of stage 2 has one codemod for its group. The six steps of stage 3 share one codemod, which the first of them writes. The step that writes a codemod puts it in `scripts/migration/codemods/` and adds the `codemod` field to its step. Adding the field changes the plan file, so the commit message gives the reason. Run the codemod with `node`. It prints the places it rewrote and the places left to rewrite by hand. Rewrite those by hand.
 3. Run the quick checks locally: `npm run test:changed`, `npm run test:release` and `npm run build` (which runs `design:guard` and `migration:check`). `test:changed` runs ESLint on the files the branch changed and the Vitest tests related to them.
 
-   In step 6, CI runs the whole suite with coverage and the Playwright checks of `ui:check`. They run in `ci.yml` and in the two jobs of `ui-preview.yml`. Do not run them locally. When they run beside other sessions, they run so slowly that tests time out. CI decides the result anyway.
+   In step 6, CI runs the whole suite with coverage and the Playwright checks of `ui:check`. They run in `ci.yml` and in the three jobs of `ui-preview.yml`. Do not run them locally. When they run beside other sessions, they run so slowly that tests time out. CI decides the result anyway.
 4. Check that the step's counts reach its targets. For a step with `evidence`, write its `done` now, or in step 6 if the step has `"screens": true`.
 5. Run `npm run migration:progress -- --ratchet`, then `npm run migration:check -- --strict`, and commit the code and the plan file together.
 6. Merge after CI:
-   1. Push, open the pull request, and wait for CI: the checks of `ci.yml` and the job "Screenshot comparison and accessibility". When a check other than the screenshot comparison fails, read its log, fix the step, and push again. Step 6, item 6 covers a failure that the step cannot fix.
+   1. Push and open the pull request. Then wait for the checks of `ci.yml` and for the jobs "Accessibility and layout checks" and "Screenshot comparison" of `ui-preview.yml`. When a check other than the screenshot comparison fails, read its log, fix the step, and push again. Step 6, item 6 covers a failure that the step cannot fix.
 
       Sometimes the log does not show the cause, and finding it needs code that records what happens in CI. For example, such code is a `console.log`, a Playwright `addInitScript`, a changed `expect.poll`, or a trace in `playwright.config`. The step's branch holds only changes that can be merged, so do not commit that code to the step's branch.
 

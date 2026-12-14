@@ -1,0 +1,32 @@
+name: Set up Node.js and node_modules
+description: Installs Node.js and restores node_modules from the cache; npm ci runs only when the lockfile or Node.js changed.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: .node-version
+
+    # npm ci took 43 s on Ubuntu and 70-90 s on Windows; restoring the installed tree is much faster.
+    # The key holds everything npm ci depends on, so a hit is the tree npm ci would write.
+    - name: Restore node_modules
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json') }}
+
+    - name: Install frontend dependencies
+      if: steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
+
+    # Saved straight after npm ci, so the tools' own caches inside node_modules (restored separately) stay out of it.
+    - name: Save node_modules
+      if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: node_modules
+        key: ${{ steps.restore.outputs.cache-primary-key }}

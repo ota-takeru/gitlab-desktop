@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run; a baseline rebuild started by hand runs to the end.
+concurrency:
+  group: ui-preview-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   screenshot:
     name: Preview screenshots
@@ -21,12 +26,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-      - run: npm ci
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup-node-modules
       - name: Capture live UI using fixture IPC
         run: npx playwright test tests/visual/preview.visual.ts --workers=1
       - name: Upload preview screenshots
@@ -38,37 +39,40 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  visual:
-    name: Screenshot comparison and accessibility
+  # The checks and the screenshot comparison run side by side. Each `playwright test` starts the dev server and
+  # compiles the screens again (about 35 s), so the checks share one run.
+  checks:
+    name: Accessibility and layout checks
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-      - run: npm ci
-      - name: Check accessibility of the client screens
-        run: npx playwright test tests/visual/a11y.visual.ts
-      - name: Check the 4px grid of the client screens
-        run: npx playwright test tests/visual/grid.visual.ts
-      - name: Check that Latin and CJK text share the middle of the line box
-        run: npx playwright test tests/visual/text-centre.visual.ts
-      - name: Check where the MR screen scrolls things to
-        run: npx playwright test tests/visual/scroll.visual.ts
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup-node-modules
+      # a11y: axe on the client screens. grid: the 4px grid. text-centre: Latin and CJK text share the middle of the line box.
+      - name: Check accessibility, the 4px grid, scrolling and text centring of the client screens
+        run: npx playwright test tests/visual/a11y.visual.ts tests/visual/grid.visual.ts tests/visual/text-centre.visual.ts tests/visual/scroll.visual.ts --workers=4
+
+  visual:
+    name: Screenshot comparison
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup-node-modules
       - name: Compare the catalog and client screens with their baselines
         if: ${{ !inputs.update_snapshots }}
-        run: npx playwright test tests/visual/catalog.visual.ts tests/visual/user.visual.ts
+        run: npx playwright test tests/visual/catalog.visual.ts tests/visual/user.visual.ts --workers=4
       - name: Rebuild the baselines
-        # Runs even when a check above failed, so a rebuild is not lost to a failure unrelated to the images; the
+        # The checks run in their own job, so a failure there, unrelated to the images, does not lose a rebuild; the
         # run still fails, and `npm run ui:rebaseline` says so.
         if: ${{ inputs.update_snapshots && !cancelled() }}
         # Every screen is captured again: `changed` would keep a baseline within the comparison's tolerance even
         # when the screen has moved on. `npm run ui:rebaseline` commits only the images whose bytes differ.
-        run: npx playwright test tests/visual/catalog.visual.ts tests/visual/user.visual.ts --update-snapshots=all
+        run: npx playwright test tests/visual/catalog.visual.ts tests/visual/user.visual.ts --update-snapshots=all --workers=4
       - name: Upload rebuilt baselines
         # Also after a failed rebuild: a test that fails for another reason still writes the other images.
         if: ${{ inputs.update_snapshots && !cancelled() }}

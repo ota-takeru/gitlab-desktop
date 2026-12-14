@@ -25,7 +25,7 @@ test('names everything that stops a merge', () => {
   deepEqual(landingBlockers({ ...open, state: 'MERGED' }, passed, 'a'), ['it is MERGED'])
 })
 
-const visual = 'Screenshot comparison and accessibility'
+const visual = 'Screenshot comparison'
 const compare = 'Compare the catalog and client screens with their baselines'
 const visualFailed = [...passed, { bucket: 'fail', name: visual }]
 
@@ -35,8 +35,8 @@ test('rebuilds the baselines only when the screenshot comparison is all that fai
 
 test('keeps every other failure as a stop', () => {
   deepEqual(onlyBaselinesDiffer(open, passed, 'a', []), false)
-  deepEqual(onlyBaselinesDiffer(open, visualFailed, 'a', ['Check accessibility of the client screens']), false)
-  deepEqual(onlyBaselinesDiffer(open, visualFailed, 'a', ['Check accessibility of the client screens', compare]), false)
+  deepEqual(onlyBaselinesDiffer(open, [...visualFailed, { bucket: 'fail', name: 'Accessibility and layout checks' }], 'a', [compare]), false)
+  deepEqual(onlyBaselinesDiffer(open, visualFailed, 'a', ['Rebuild the baselines', compare]), false)
   deepEqual(onlyBaselinesDiffer(open, visualFailed, 'a', []), false)
   deepEqual(onlyBaselinesDiffer(open, [...visualFailed, { bucket: 'fail', name: 'Rust' }], 'a', [compare]), false)
   deepEqual(onlyBaselinesDiffer(open, [...passed, { bucket: 'pending', name: visual }], 'a', [compare]), false)

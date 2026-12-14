@@ -1,6 +1,6 @@
 name: CI
 
-# Keep this reusable from release.yml, but run the two independent stacks in parallel.
+# Keep this reusable from release.yml, but run the independent checks in parallel.
 on:
   pull_request:
     branches: [main]
@@ -22,24 +22,19 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  frontend:
-    name: Frontend checks
+  # Lint, tests and the build each run in their own job, side by side; each was waiting for the one before it.
+  lint:
+    name: Lint and release scripts
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
 
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-
-      - name: Install frontend dependencies
-        run: npm ci
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup-node-modules
 
       - name: Reject high-severity npm advisories
         # npm audit cannot skip one advisory; scripts/npm-audit.mjs lists the ignored ones and why.
@@ -48,11 +43,43 @@ jobs:
       - name: Run release script tests
         run: npm run test:release
 
-      - name: Run frontend checks
-        run: |
-          npm run lint
-          npm run test:coverage
-          npm run build
+      # A fresh checkout gives every file a new mtime, so the cache compares contents. ESLint drops entries
+      # whose configuration changed.
+      - name: Cache ESLint results
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/eslint
+          key: eslint-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: eslint-${{ hashFiles('package-lock.json') }}-
+
+      - name: Lint
+        run: npm run lint -- --cache --cache-strategy content --cache-location node_modules/.cache/eslint/
+
+  test:
+    name: Tests and coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup-node-modules
+
+      # Vitest's own cache of transformed modules (fsModuleCache, node_modules/.vitest-cache by default) is keyed by
+      # each module's content and the configuration, so a cache from an older commit only skips unchanged modules.
+      - name: Cache transformed modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.vitest-cache
+          key: vitest-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: vitest-${{ hashFiles('package-lock.json') }}-
+
+      # The runner has 4 CPUs; vitest.config.ts keeps 2 workers for machines that run several checkouts at once.
+      - name: Run tests with coverage
+        run: npm run test:coverage -- --maxWorkers=4
 
       - name: Upload coverage report
         if: always()
@@ -62,6 +89,30 @@ jobs:
           path: output/coverage
           if-no-files-found: warn
           retention-days: 14
+
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Set up Node.js and node_modules
+        uses: ./.github/actions/setup-node-modules
+
+      # tsc -b compares each file's content with its build info, so build info from an older commit is safe to start from.
+      - name: Cache TypeScript build info
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.tmp
+          key: tsbuildinfo-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: tsbuildinfo-${{ hashFiles('package-lock.json') }}-
+
+      - name: Build
+        run: npm run build
 
   rust:
     name: Rust checks
@@ -92,18 +143,22 @@ jobs:
           cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
           cargo test --manifest-path src-tauri/Cargo.toml --locked
 
-  # Preserve the former required check name while guarding BOTH jobs.
+  # Preserve the former required check name while guarding every job.
   status:
     name: Windows checks
     if: always()
-    needs: [frontend, rust]
+    needs: [lint, test, build, rust]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - name: Ensure all checks passed
         env:
-          FRONTEND_RESULT: ${{ needs.frontend.result }}
+          LINT_RESULT: ${{ needs.lint.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
           RUST_RESULT: ${{ needs.rust.result }}
         run: |
-          test "$FRONTEND_RESULT" = success
+          test "$LINT_RESULT" = success
+          test "$TEST_RESULT" = success
+          test "$BUILD_RESULT" = success
           test "$RUST_RESULT" = success
