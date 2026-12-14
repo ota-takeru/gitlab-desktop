@@ -562,7 +562,8 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   const fileTreeContents = (select: (path: string) => void, withFilter: boolean) => <>
           <Row className={`${hairline('bottom')} ${styles.treeHeader}`} gap={8}>
             <GroupLabel>{t('review.fileTree.title')}</GroupLabel>
-            <Meta className={styles.fill}>{fileSearchMatches.length}/{diffs.length}</Meta>
+            {/* The files that match the filter out of all, only while filtering: without it, one number, apart from the reviewed count below. */}
+            <Meta className={styles.fill}>{fileSearch.trim() ? `${fileSearchMatches.length}/${diffs.length}` : diffs.length}</Meta>
             <ToggleGroup dense label={t('review.fileTree.mode')} onValueChange={changeFileListMode} value={fileListMode}>
               <ToggleGroupItem label={t('review.fileTree.tree')} tooltip={t('review.fileTree.treeTooltip')} value="tree"><AccountTreeOutlinedIcon fontSize="small" /></ToggleGroupItem>
               <ToggleGroupItem label={t('review.fileTree.list')} tooltip={t('review.fileTree.listTooltip')} value="list"><ViewListOutlinedIcon fontSize="small" /></ToggleGroupItem>

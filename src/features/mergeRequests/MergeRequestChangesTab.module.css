@@ -217,6 +217,8 @@
 /* The tab takes the screen's height, so the commit row stays above the diff, whose code scrolls by itself. */
 .tab {
   --diff-panel-height: 0px;
+  /* The summary over the files starts on the tab's edge, with the range above it and the panels' frames below. */
+  --diff-summary-inset: 0px;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -249,7 +251,7 @@
 .timeline {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .scrollLine {
@@ -262,13 +264,22 @@
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
+  /* The arrows beside the row and the mouse wheel move it, so no scrollbar takes room under the boxes. */
+  scrollbar-width: none;
 }
 
-/* The row of boxes; with version marks under the boxes, room for them below. */
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+ * The row of boxes; with version marks under the boxes, room for them below. The range reaches 4px past the first
+ * and last boxes, which take no outward arrow, so the 4px puts the range's edges on the tab's edges.
+ */
 .row {
   min-height: 32px;
   min-width: max-content;
-  padding: 4px 16px;
+  padding: 4px;
   position: relative;
   touch-action: pan-x;
   user-select: none;
