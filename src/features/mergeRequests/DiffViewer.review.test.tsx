@@ -30,6 +30,25 @@ describe('DiffViewer review flow', () => {
     queryMock.mockReset()
   })
 
+  it('moves on from the file chosen last while its diff is still rendering', () => {
+    const onSelectFile = vi.fn()
+    const diffs = [makeDiff(change, 'src/a.ts'), makeDiff(change, 'src/b.ts'), makeDiff(change, 'src/c.ts')]
+    // The selection the parent holds stays where it was, as while a transition renders the file chosen.
+    render(<DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={onSelectFile} onViewChange={vi.fn()} selectedFile="src/a.ts" selectedPosition={undefined} view="diff" />, { wrapper: keyMapWrapper() })
+
+    fireEvent.keyDown(document.body, { key: ']' })
+    fireEvent.keyDown(document.body, { key: ']' })
+    fireEvent.keyDown(document.body, { key: ']' })
+    expect(onSelectFile.mock.calls.map(([path]) => path)).toEqual(['src/b.ts', 'src/c.ts'])
+    fireEvent.keyDown(document.body, { key: '[' })
+    expect(onSelectFile).toHaveBeenLastCalledWith('src/b.ts')
+
+    // A file chosen in the list counts too, even the one still on screen.
+    fireEvent.click(within(screen.getByRole('navigation', { hidden: true })).getByRole('button', { hidden: true, name: /^src\/a\.ts/u }))
+    fireEvent.keyDown(document.body, { key: ']' })
+    expect(onSelectFile).toHaveBeenLastCalledWith('src/b.ts')
+  })
+
   it('marks threads per file, unresolved ones with their own icon and name', () => {
     const author = { id: '9', name: 'Colleague', username: 'colleague' }
     const at = (path: string): Position => ({ baseSha: 'base', headSha: 'head', newLine: 1, newPath: path, oldPath: path, positionType: 'text', startSha: 'start' })

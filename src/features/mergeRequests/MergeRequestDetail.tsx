@@ -1285,7 +1285,7 @@ interface DiscussionTabProps {
   selectedDrafts: string[]
 }
 
-export function BufferedReviewComposer({ onAddReviewers, onSetReviewers, ...props }: Omit<React.ComponentProps<typeof ReviewComposer>, 'onChange' | 'value'> & {
+export function BufferedReviewComposer({ bufferKey, onAddReviewers, onSetReviewers, ...props }: Omit<React.ComponentProps<typeof ReviewComposer>, 'onChange' | 'value'> & {
   bufferKey: string
   /** Set while the MR has no reviewers: mentioned participants can then be set as reviewers at once. */
   onAddReviewers?: (users: GitLabUser[]) => void
@@ -1294,12 +1294,12 @@ export function BufferedReviewComposer({ onAddReviewers, onSetReviewers, ...prop
 }) {
   const t = useT()
   const { session } = useConnection()
-  const { body, change, discard, error, persistenceStatus } = useComposerBuffer(props.bufferKey, session?.id ?? null)
+  const { body, change, discard, error, persistenceStatus } = useComposerBuffer(bufferKey, session?.id ?? null)
   const notify = useNotify()
   const discardInput = () => {
     // The text is offered back, so one click never loses it.
     const previous = discard()
-    if (previous) notify({ actionLabel: t('mergeRequest.composer.undo'), message: t('mergeRequest.composer.discarded'), onAction: () => { restoreComposerBuffer(props.bufferKey, previous) } })
+    if (previous) notify({ actionLabel: t('mergeRequest.composer.undo'), message: t('mergeRequest.composer.discarded'), onAction: () => { restoreComposerBuffer(bufferKey, previous) } })
   }
   const [flushError, setFlushError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -1312,7 +1312,7 @@ export function BufferedReviewComposer({ onAddReviewers, onSetReviewers, ...prop
     setFlushError(null)
     setSubmitting(true)
     return await withCleanup(async () => {
-      const flushed = await flushComposerBuffers(props.bufferKey).catch(() => false)
+      const flushed = await flushComposerBuffers(bufferKey).catch(() => false)
       if (!flushed) {
         setFlushError(t('mergeRequest.composer.submitStopped'))
         return false
@@ -1327,7 +1327,8 @@ export function BufferedReviewComposer({ onAddReviewers, onSetReviewers, ...prop
   const mentionedParticipants = (props.mentionParticipants ?? []).filter((user) => mentionedNames.includes(user.username.toLocaleLowerCase()))
   const onSubmitComment = (nextBody: string, thread: boolean, position?: Position) => flushBeforeSubmit(() => props.onSubmitComment(nextBody, thread, position))
   const onSaveDraft = (nextBody: string, position?: Position) => flushBeforeSubmit(() => props.onSaveDraft(nextBody, position))
-  return <div className={styles.composer}><ReviewComposer {...props} disabled={props.disabled || submitting || (props.inlineTarget && persistenceStatus === 'hydrating')} onChange={change} onDetachedAttachment={(markdown) => { appendComposerBuffer(props.bufferKey, markdown) }} onSaveDraft={onSaveDraft} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={place.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="muted">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <StatusText as="span" size="sm">{persistenceLabel}</StatusText> : null}{onSetReviewers && mentionedNames.length ? <Alert action={<Row gap={4}>{onAddReviewers && mentionedParticipants.length ? <Button kind="neutral" disabled={props.disabled || props.pending} onClick={() => onAddReviewers(mentionedParticipants)}>{t('mergeRequest.composer.addMentionedReviewers', { count: mentionedParticipants.length, name: `@${mentionedParticipants[0].username}` })}</Button> : null}<Button kind="neutral" onClick={onSetReviewers}>{mentionedParticipants.length ? t('mergeRequest.composer.chooseReviewers') : t('mergeRequest.composer.setReviewers')}</Button></Row>} tone="info">{t('mergeRequest.composer.noReviewers')}</Alert> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</div>
+  const onDetachedAttachment = useCallback((markdown: string) => { appendComposerBuffer(bufferKey, markdown) }, [bufferKey])
+  return <div className={styles.composer}><ReviewComposer {...props} disabled={props.disabled || submitting || (props.inlineTarget && persistenceStatus === 'hydrating')} onChange={change} onDetachedAttachment={onDetachedAttachment} onSaveDraft={onSaveDraft} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={place.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="muted">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <StatusText as="span" size="sm">{persistenceLabel}</StatusText> : null}{onSetReviewers && mentionedNames.length ? <Alert action={<Row gap={4}>{onAddReviewers && mentionedParticipants.length ? <Button kind="neutral" disabled={props.disabled || props.pending} onClick={() => onAddReviewers(mentionedParticipants)}>{t('mergeRequest.composer.addMentionedReviewers', { count: mentionedParticipants.length, name: `@${mentionedParticipants[0].username}` })}</Button> : null}<Button kind="neutral" onClick={onSetReviewers}>{mentionedParticipants.length ? t('mergeRequest.composer.chooseReviewers') : t('mergeRequest.composer.setReviewers')}</Button></Row>} tone="info">{t('mergeRequest.composer.noReviewers')}</Alert> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</div>
 }
 
 

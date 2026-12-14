@@ -396,7 +396,24 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   const threadCount = useCallback((path: string) => threadCounts.get(path), [threadCounts])
   const { reviewedPaths } = reviewState
   const isReviewed = useCallback((path: string) => reviewedPaths.has(path), [reviewedPaths])
-  const selectFile = useStableCallback(onSelectFile)
+  // The file chosen last: its diff renders in a transition, and the next key moves on from it, not from the file still on screen.
+  // Choices can reach the screen one by one, so one chosen here on its way there does not take the keys back to it.
+  const chosenPath = useRef(displayedPath)
+  const choicesOnTheWay = useRef<(string | null)[]>([])
+  useLayoutEffect(() => {
+    const reached = choicesOnTheWay.current.lastIndexOf(displayedPath)
+    if (reached >= 0) {
+      choicesOnTheWay.current.splice(0, reached + 1)
+      return
+    }
+    choicesOnTheWay.current = []
+    chosenPath.current = displayedPath
+  }, [displayedPath])
+  const selectFile = useStableCallback((path: string) => {
+    chosenPath.current = path
+    choicesOnTheWay.current.push(path)
+    onSelectFile(path)
+  })
   const reviewedCount = reviewState.reviewedPaths.size
 
   // Unchanged lines between hunks open from the shown version of the file.
@@ -433,7 +450,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
     const match = searchMatches[nextIndex]
     setActiveSearch({ query: searchQuery, path: match.path, lineIndex: match.lineIndex })
     onViewChange('diff')
-    if (match.path !== displayedPath) onSelectFile(match.path)
+    if (match.path !== displayedPath) selectFile(match.path)
   }
 
   const navigateFileSearch = (direction: -1 | 1) => {
@@ -441,7 +458,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
     let nextIndex: number
     if (displayedFileMatchIndex < 0) nextIndex = direction > 0 ? 0 : fileSearchMatches.length - 1
     else nextIndex = (displayedFileMatchIndex + direction + fileSearchMatches.length) % fileSearchMatches.length
-    onSelectFile(fileSearchMatches[nextIndex].path)
+    selectFile(fileSearchMatches[nextIndex].path)
   }
 
   // The file tree takes its width plus the 12px gap beside it; it shows only when the diff keeps enough room beside it at the default width,
@@ -475,7 +492,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   const treePopoverOpen = !treeFits && treeOpened
   const selectFileInPopover = useStableCallback((path: string) => {
     setTreeOpened(false)
-    onSelectFile(path)
+    selectFile(path)
   })
   const toggleTree = () => {
     if (!treeFits) { setTreeOpened(true); return }
@@ -663,8 +680,11 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
     return stop
   }, [maximized])
   const selectRelative = (delta: number) => {
-    const next = diffs[displayedIndex + delta]
-    if (next) onSelectFile(next.newPath || next.oldPath)
+    const chosen = diffs.findIndex((diff) => (diff.newPath || diff.oldPath) === chosenPath.current)
+    const next = diffs[(chosen >= 0 ? chosen : displayedIndex) + delta]
+    if (!next) return false
+    selectFile(next.newPath || next.oldPath)
+    return true
   }
 
   // A layer above the app's Esc, which would return to the list: Esc restores a maximized diff once what has the
@@ -677,10 +697,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
       return true
     }
     if ((event.key !== ']' && event.key !== '[') || event.ctrlKey || event.metaKey || event.altKey) return false
-    const next = diffs[displayedIndex + (event.key === ']' ? 1 : -1)]
-    if (!next) return false
-    onSelectFile(next.newPath || next.oldPath)
-    return true
+    return selectRelative(event.key === ']' ? 1 : -1)
   })
 
   // Marking a file reviewed opens the next file still to review, after it in the list and then from the top.
@@ -692,7 +709,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
     for (let step = 1; step < diffs.length; step += 1) {
       const candidate = diffs[(displayedIndex + step) % diffs.length]
       const path = candidate.newPath || candidate.oldPath
-      if (!reviewState.isReviewed(path)) { onSelectFile(path); return }
+      if (!reviewState.isReviewed(path)) { selectFile(path); return }
     }
   }
 
