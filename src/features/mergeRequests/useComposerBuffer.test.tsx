@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useEffect } from 'react'
+import { Activity, useEffect } from 'react'
 
 import type { GitLabSession, Position } from '../../types/gitlab'
 import { AutoUpdateSafetyProvider } from '../shared/AutoUpdateSafety'
@@ -223,6 +223,17 @@ afterEach(() => {
     fireEvent.change(screen.getByLabelText('two'), { target: { value: 'B' } })
     await act(async () => { expect(await flushComposerBuffers('two')).toBe(true) })
     expect(await flushComposerBuffers()).toBe(false)
+  })
+
+  it('does not reread an empty editor when its tab is revealed again', async () => {
+    isTauriMock.mockReturnValue(true)
+    const editor = (visible: boolean) => <AutoUpdateSafetyProvider><Activity mode={visible ? 'visible' : 'hidden'}><Composer bufferKey="empty" sessionId={sessionA.id} /></Activity></AutoUpdateSafetyProvider>
+    const view = render(editor(true))
+    await waitFor(() => expect(screen.getByTestId('body-status')).toHaveTextContent('saved'))
+    view.rerender(editor(false))
+    view.rerender(editor(true))
+    expect(screen.getByTestId('body-status')).toHaveTextContent('saved')
+    expect(getLocalDraftMock).toHaveBeenCalledTimes(1)
   })
 
   it('releases empty saved entries so remounting checks for a local copy again', async () => {

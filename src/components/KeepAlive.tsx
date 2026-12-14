@@ -1,7 +1,17 @@
 import { Activity, memo, useEffect, useLayoutEffect, useRef, useState, type ElementType, type ReactNode, type SyntheticEvent } from 'react'
 import { fadeIn } from '../ui/pane'
 import { ScreenReadinessGate } from './ScreenReadiness'
-import { ScreenActiveContext, useScreenActive } from './screenActive'
+import { ScreenActiveContext, ScreenActiveRefContext, useScreenActive } from './screenActive'
+
+function ScreenActivity({ active, children }: { active: boolean; children: ReactNode }) {
+  const parentActive = useScreenActive()
+  const interactive = parentActive && active
+  const latest = useRef(interactive)
+  useLayoutEffect(() => { latest.current = interactive }, [interactive])
+  return <ScreenActiveRefContext value={latest}>
+    <ScreenActiveContext value={interactive}>{children}</ScreenActiveContext>
+  </ScreenActiveRefContext>
+}
 
 interface KeepAliveProps {
   /** The screen on view; null hides every kept screen. */
@@ -94,7 +104,6 @@ const arrived = (key: string) => (latest: KeptScreens): KeptScreens => latest.ar
  */
 export function KeepAlive({ activeKey, arrivalBackground = 'background.default', children, component = 'div', keep = noKeys, max, onRevealPendingChange, renderKey, revealWhenReady = false, className }: KeepAliveProps) {
   const Component = component
-  const parentActive = useScreenActive()
   // The first screen shows at once: there is nothing before it to keep showing.
   const [screens, setScreens] = useState<KeptScreens>({ active: activeKey, arriving: null, kept: '', max, order: [], pending: null, previous: null, recent: [] })
   let current = screens
@@ -126,7 +135,7 @@ export function KeepAlive({ activeKey, arrivalBackground = 'background.default',
     const under = key === current.previous && !active
     const shown = under || (active && !waiting)
     // Keep the keys and focus on the screen still showing until the next one starts fading in.
-    const interactive = parentActive && (pending ? under : active)
+    const interactive = pending ? under : active
     // A fade inside the screen bubbles here too.
     const fadeEnded = (event: SyntheticEvent) => { if (event.target === event.currentTarget) setScreens(arrived(key)) }
     const reveal = () => setScreens((latest) => latest.pending === key ? { ...latest, arriving: key, pending: null } : latest)
@@ -137,13 +146,13 @@ export function KeepAlive({ activeKey, arrivalBackground = 'background.default',
     const names = [className, active && !waiting && fadeIn].filter(Boolean).join(' ')
     const style = !active && !shown ? { display: 'none' } : { ...(under && { isolation: 'isolate' }), ...(waiting && waitingStyle), ...(active && arriving && { ...arrivingStyle, backgroundColor: arrivals[arrivalBackground] }) }
     return <Component className={names || undefined} data-screen-active={active ? 'true' : 'false'} inert={!interactive} key={key} ref={active && arriving ? arrivingRef : undefined} onAnimationCancel={fadeEnded} onAnimationEnd={fadeEnded} style={style}>
-      <ScreenActiveContext value={interactive}>
+      <ScreenActivity active={interactive}>
         <Activity mode={active || shown ? 'visible' : 'hidden'}>
           <ScreenReadinessGate onReady={reveal} waiting={waiting}>
             <LastContent hidden={!active} renderKey={active ? renderKey : undefined}>{active ? children : null}</LastContent>
           </ScreenReadinessGate>
         </Activity>
-      </ScreenActiveContext>
+      </ScreenActivity>
     </Component>
   })}</>
 }

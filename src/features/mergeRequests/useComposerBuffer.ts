@@ -226,6 +226,11 @@ export function useComposerBuffer(bufferKey: string, sessionId: string | null = 
   const entry = getOrCreateEntry(bufferKey)
 
   useEffect(() => {
+    // Activity reconnects the same editor's effects on reveal. Reuse its empty
+    // read only when no other editor took the key and the account is unchanged.
+    if (!composerBuffers.has(bufferKey) && entry.generation === composerStoreGeneration && entry.status === 'saved' && !entry.body && entry.sessionId === sessionId) {
+      composerBuffers.set(bufferKey, entry)
+    }
     const current = getOrCreateEntry(bufferKey)
     const listener = () => forceUpdate((value) => value + 1)
     current.listeners.add(listener)
@@ -244,7 +249,7 @@ export function useComposerBuffer(bufferKey: string, sessionId: string | null = 
       // text until an explicit clear or a successful deletion.
       releaseEmptyEntry(current)
     }
-  }, [bufferKey, forceUpdate, sessionId, setUnsafe])
+  }, [bufferKey, entry, forceUpdate, sessionId, setUnsafe])
 
   const change = useCallback((nextBody: string): boolean => setComposerBody(bufferKey, nextBody), [bufferKey])
 

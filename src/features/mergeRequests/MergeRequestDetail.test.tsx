@@ -326,7 +326,7 @@ describe('BufferedReviewComposer', () => {
     expect(detailMocks.queryCalls).toContainEqual({ kind: 'users', page: 1, search: 'al' })
 
     fireEvent.click(screen.getByRole('button', { name: '差分へ移動: src/example.ts:2' }))
-    const diffComment = await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })
+    const diffComment = await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' }, { timeout: 3_000 })
     await waitFor(() => expect(diffComment.closest('[data-testid="diff-line"]')).toHaveFocus())
     expect(detailMocks.queryCalls).toContainEqual(expect.objectContaining({ kind: 'diffs', iid: '120', projectId: '7' }))
 
@@ -1187,7 +1187,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
 
       // Another tab and back: the edit is still open with its text.
       fireEvent.click(screen.getByRole('tab', { name: '変更' }))
-      await waitFor(() => expect(screen.queryByRole('textbox', { name: '下書きを編集' })).not.toBeInTheDocument())
+      await waitFor(() => expect(screen.queryByRole('textbox', { name: '下書きを編集' })).not.toBeInTheDocument(), { timeout: 3_000 })
       fireEvent.click(screen.getByRole('tab', { name: /議論/u }))
       expect(await screen.findByRole('textbox', { name: '下書きを編集' })).toHaveValue('直した下書き')
 

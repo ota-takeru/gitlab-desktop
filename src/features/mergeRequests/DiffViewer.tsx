@@ -561,9 +561,10 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
           </div>
   </>
 
+  const active = useScreenActive()
   const composerOpen = Boolean(lineComposer)
   useLayoutEffect(() => {
-    if (!selectedPosition || view !== 'diff' || selectedLineIndex < 0) return
+    if (!active || !selectedPosition || view !== 'diff' || selectedLineIndex < 0) return
     const wantedLineId = positionLineId(selectedPosition)
     const target = Array.from(diffScrollRef.current?.querySelectorAll<HTMLElement>('[data-line-id]') ?? [])
       .find((line) => line.dataset.lineId === wantedLineId)
@@ -571,7 +572,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
     // A line comment editor under the line takes the focus itself.
     if (!composerOpen) target.focus({ preventScroll: true })
     target.scrollIntoView?.({ behavior: 'auto', block: 'center' })
-  }, [composerOpen, layout, positionKey, selectedLineIndex, selectedPosition, view])
+  }, [active, composerOpen, layout, positionKey, selectedLineIndex, selectedPosition, view])
 
   useLayoutEffect(() => {
     if (currentSearchMatch < 0 || view !== 'diff') return
@@ -591,7 +592,6 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
     if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView?.({ behavior: 'auto', block: 'start' })
   }, [displayedPath])
 
-  const active = useScreenActive()
   const screenActive = useRef(active)
   useLayoutEffect(() => { screenActive.current = active })
   // The line at the top of the file is noted as the page scrolls, as the file's rows are gone by the time another file is chosen.
