@@ -20,7 +20,7 @@ import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import { Tab, Tabs } from '../../ui/Tabs'
 import { Tooltip } from '../../ui/Tooltip'
-import { memo, startTransition, useCallback, useDeferredValue, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useOptimistic, useRef, useState, type ComponentProps, type ReactNode, type Ref } from 'react'
+import { memo, startTransition, useCallback, useDeferredValue, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useOptimistic, useRef, useState, type ComponentProps, type Ref } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ConfirmScope, type ConfirmOptions } from '../../components/Feedback'
 import { useConfirm, useNotify } from '../../components/feedbackContext'
@@ -1095,7 +1095,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
         <HeaderBar actionsRef={actionsRef} approvalChecking={approvalsResult.loading && !approvals} approvalDisabled={approvalDisabled} approvalError={approvalsResult.error?.message ?? null} approvalWriting={approvalWriting} backLabel={backLabel} confirm={confirmWithOutsideNote} isReviewer={isReviewer} mergePrimary={mergePrimary} mergeRequest={mergeRequest} myApproved={myApproved} notification={session ? mergeRequestNotifications[0] : undefined} notificationCount={mergeRequestNotifications.length} onBack={onBack} onCopyLink={() => void copyLink()} onOpenInGitLab={() => void shownGitLabUrl().then(openInGitLab)} onOpenMerge={openMergePanel} onOpenProject={onOpenProject} onRefresh={refreshAll} onRefreshCurrent={refreshCurrent} onRetryApprovals={() => void retryApprovals()} onRun={runHeaderAction} onToggleApproval={() => void toggleApproval()} onTogglePin={() => workspace.togglePinned({ projectId: resourceId, iid }, tabMeta ?? undefined)} peopleDisabled={peopleDisabled} pinned={pinnedNow} refreshing={refreshing} retryingApprovals={retryingApprovals} savedAt={currentResult.stale ? formatFetchedAt(currentResult.snapshot?.fetchedAt) : null} sessionId={session?.id ?? null} />
         <MergeRequestSummary approvedBy={approvedBy} mergeRequest={mergeRequest} myApproved={myApproved} onCopyHeadSha={copyHeadSha} onEditPeople={setPeopleEditor} onOpenMerge={openMergePanel} peopleDisabled={peopleDisabled} />
         {peopleEditor ? <MergeRequestPeopleDialog current={mergeRequest[peopleEditor] ?? []} disabled={peopleDisabled} label={peopleEditor === 'assignees' ? t('mergeRequest.people.assignees') : t('mergeRequest.people.reviewers')} onClose={() => setPeopleEditor(null)} onSave={(users) => setPeople(peopleEditor, users)} open participants={mentionParticipants} /> : null}
-        <TabBar activeTab={activeTab} descriptionOpen={descriptionOpen} onSelectTab={setActiveTab} onStepUnresolved={stepUnresolved} onToggleDescription={() => setDescriptionOpen((open) => !open)} selectedTab={selectedTab} unresolvedCount={unresolvedCount} />
+        <TabBar descriptionOpen={descriptionOpen} onSelectTab={setActiveTab} onStepUnresolved={stepUnresolved} onToggleDescription={() => setDescriptionOpen((open) => !open)} selectedTab={selectedTab} unresolvedCount={unresolvedCount} />
         {/* Write results stay in view under the header, wherever in a long thread the action was taken. */}
         {positionError || visibleMutationError || verificationError ? <div aria-live="polite" className={styles.writeResults}>
           {positionError ? <Alert onClose={() => setPositionError(null)} tone="warning">{positionError}</Alert> : null}
@@ -1411,7 +1411,7 @@ const HeaderRow = memo(function HeaderRow({ actionsRef, approvalChecking, approv
   )
 })
 
-interface TabBarProps { activeTab: ReviewTab; descriptionOpen: boolean; onSelectTab: (tab: ReviewTab) => void; onStepUnresolved: (direction: 1 | -1) => void; onToggleDescription: () => void; selectedTab: ReviewTab; unresolvedCount: number }
+interface TabBarProps { descriptionOpen: boolean; onSelectTab: (tab: ReviewTab) => void; onStepUnresolved: (direction: 1 | -1) => void; onToggleDescription: () => void; selectedTab: ReviewTab; unresolvedCount: number }
 
 // The tab row, held still in the same way as HeaderBar.
 function TabBar(props: TabBarProps) {
@@ -1421,18 +1421,21 @@ function TabBar(props: TabBarProps) {
   return <TabRow {...props} onSelectTab={onSelectTab} onStepUnresolved={onStepUnresolved} onToggleDescription={onToggleDescription} />
 }
 
-const TabRow = memo(function TabRow({ activeTab, descriptionOpen, onSelectTab, onStepUnresolved, onToggleDescription, selectedTab, unresolvedCount }: TabBarProps) {
+const TabRow = memo(function TabRow({ descriptionOpen, onSelectTab, onStepUnresolved, onToggleDescription, selectedTab, unresolvedCount }: TabBarProps) {
   const t = useT()
+  // The clicked tab until the location follows it, so the strip and the buttons beside it change with the click, not
+  // when the tab's content has rendered.
+  const [shown, setShown] = useOptimistic(selectedTab)
   return (
     <Bar className={styles.tabBar}>
-      <ReviewTabStrip label={t('mergeRequest.detail.tabs')} onChange={onSelectTab} value={selectedTab}>
+      <Tabs label={t('mergeRequest.detail.tabs')} onValueChange={(next: ReviewTab) => startTransition(() => { setShown(next); onSelectTab(next) })} value={shown}>
         <Tab label={t('mergeRequest.detail.tabOverview')} value="overview" />
         <Tab label={<Row gap={8}><span>{t('mergeRequest.detail.tabDiscussion')}</span>{unresolvedCount > 0 ? <Tag aria-label={t('mergeRequest.detail.unresolvedCount', { count: unresolvedCount })} tone="warning" label={unresolvedCount} /> : null}</Row>} value="discussion" />
         <Tab label={t('mergeRequest.detail.tabChanges')} value="changes" />
         <Tab label={t('mergeRequest.detail.tabPipelines')} value="pipelines" />
-      </ReviewTabStrip>
-      {activeTab === 'discussion' ? <Tooltip describes content={descriptionOpen ? t('mergeRequest.detail.hideDescription') : t('mergeRequest.detail.showDescription')}><Button aria-keyshortcuts="D" kind="neutral" pressed={descriptionOpen} className={`${place.noShrink} ${place.pushEnd}`} onClick={onToggleDescription} icon={<DescriptionOutlinedIcon />}>{t('mergeRequest.overview.description')}</Button></Tooltip> : null}
-      {activeTab !== 'overview' && activeTab !== 'pipelines' && unresolvedCount > 0 ? <div className={activeTab === 'discussion' ? `${styles.stepper} ${styles.afterDescription}` : styles.stepper}><UnresolvedThreadStepper count={unresolvedCount} onStep={onStepUnresolved} /></div> : null}
+      </Tabs>
+      {shown === 'discussion' ? <Tooltip describes content={descriptionOpen ? t('mergeRequest.detail.hideDescription') : t('mergeRequest.detail.showDescription')}><Button aria-keyshortcuts="D" kind="neutral" pressed={descriptionOpen} className={`${place.noShrink} ${place.pushEnd}`} onClick={onToggleDescription} icon={<DescriptionOutlinedIcon />}>{t('mergeRequest.overview.description')}</Button></Tooltip> : null}
+      {shown !== 'overview' && shown !== 'pipelines' && unresolvedCount > 0 ? <div className={shown === 'discussion' ? `${styles.stepper} ${styles.afterDescription}` : styles.stepper}><UnresolvedThreadStepper count={unresolvedCount} onStep={onStepUnresolved} /></div> : null}
     </Bar>
   )
 })
@@ -1499,11 +1502,6 @@ function HeldOverviewTab({ approvalsError, approvalsLoading, approvedBy, canAppr
 }
 
 const noAwards: AwardEmoji[] = []
-
-function ReviewTabStrip({ children, label, onChange, value }: { children: ReactNode; label: string; onChange: (tab: ReviewTab) => void; value: ReviewTab }) {
-  const [shown, setShown] = useOptimistic(value)
-  return <Tabs label={label} onValueChange={(next: ReviewTab) => startTransition(() => { setShown(next); onChange(next) })} value={shown}>{children}</Tabs>
-}
 
 const MergeRequestSummary = memo(function MergeRequestSummary({ approvedBy, mergeRequest, myApproved, onCopyHeadSha, onEditPeople, onOpenMerge, peopleDisabled }: { approvedBy: GitLabUser[]; mergeRequest: MergeRequest; myApproved: boolean; onCopyHeadSha: (sha: string) => Promise<void>; onEditPeople: (field: 'assignees' | 'reviewers') => void; onOpenMerge: () => void; peopleDisabled: boolean }) {
   const t = useT()
