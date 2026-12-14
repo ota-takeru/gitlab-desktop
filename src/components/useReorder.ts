@@ -3,6 +3,8 @@ import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'rea
 
 const DRAG_THRESHOLD = 4
 const SLIDE = 'transform 160ms cubic-bezier(0.2, 0, 0, 1)'
+// Long enough for a slow render of the new order.
+const HOLD_LIMIT_MS = 2000
 const prefersReducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 interface Pending { key: string; pointerId: number; startX: number; startY: number }
@@ -22,8 +24,28 @@ export function useReorder({ axis, keys, onMove }: { axis: 'x' | 'y'; keys: stri
   const pending = useRef<Pending | null>(null)
   const suppressClick = useRef(false)
   const [drag, setDrag] = useState<Drag | null>(null)
+  // After a drop, until the new order arrives, the items stay where the drag put them: the caller's store may render
+  // the new order in a transition, after the drop has rendered.
+  const [held, setHeld] = useState<{ drag: Drag; keys: string } | null>(null)
   // Right after the drop the items are already in their new places; sliding them again would make them jump.
   const [settling, setSettling] = useState(false)
+  const keysText = keys.join('\n')
+  if (held && held.keys !== keysText) {
+    setHeld(null)
+    setSettling(true)
+  }
+  useEffect(() => {
+    if (!settling) return
+    let second = 0
+    const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setSettling(false)) })
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second) }
+  }, [settling])
+  // A move the caller did not make leaves the order as it was; the items go back after a while.
+  useEffect(() => {
+    if (!held) return
+    const timer = setTimeout(() => { setHeld(null); setSettling(true) }, HOLD_LIMIT_MS)
+    return () => clearTimeout(timer)
+  }, [held])
   const latest = useRef({ drag, keys, onMove })
   useEffect(() => { latest.current = { drag, keys, onMove } })
 
@@ -70,10 +92,13 @@ export function useReorder({ axis, keys, onMove }: { axis: 'x' | 'y'; keys: stri
       document.body.style.userSelect = ''
       suppressClick.current = true
       latest.current.drag = null
-      setSettling(true)
       setDrag(null)
-      requestAnimationFrame(() => requestAnimationFrame(() => setSettling(false)))
-      if (event.type !== 'pointercancel' && current.to !== current.from) latest.current.onMove(current.key, current.to)
+      if (event.type !== 'pointercancel' && current.to !== current.from) {
+        setHeld({ drag: current, keys: latest.current.keys.join('\n') })
+        latest.current.onMove(current.key, current.to)
+      } else {
+        setSettling(true)
+      }
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', end)
@@ -101,13 +126,15 @@ export function useReorder({ axis, keys, onMove }: { axis: 'x' | 'y'; keys: stri
   }
 
   // With reduced motion the others still move aside, without sliding.
-  const slide = drag && prefersReducedMotion() ? 'none' : SLIDE
+  const slide = (drag || held) && prefersReducedMotion() ? 'none' : SLIDE
   const styleFor = (key: string): CSSProperties | undefined => {
-    if (!drag) return settling ? { transition: 'none' } : undefined
+    const shown = drag ?? held?.drag
+    if (!shown) return settling ? { transition: 'none' } : undefined
     const index = keys.indexOf(key)
     const translate = (distance: number) => axis === 'y' ? `translateY(${distance}px)` : `translateX(${distance}px)`
-    if (key === drag.key) return { position: 'relative', transform: translate(drag.offset), transition: 'none', zIndex: 2 }
-    const shift = drag.from < drag.to && index > drag.from && index <= drag.to ? -drag.step : drag.to < drag.from && index >= drag.to && index < drag.from ? drag.step : 0
+    // Dropped, the item slides from the pointer into its new place.
+    if (key === shown.key) return drag ? { position: 'relative', transform: translate(drag.offset), transition: 'none', zIndex: 2 } : { position: 'relative', transform: translate(droppedOffset(shown)), transition: slide, zIndex: 2 }
+    const shift = shown.from < shown.to && index > shown.from && index <= shown.to ? -shown.step : shown.to < shown.from && index >= shown.to && index < shown.from ? shown.step : 0
     return { transform: shift ? translate(shift) : 'none', transition: slide }
   }
 
@@ -137,4 +164,12 @@ export function useReorder({ axis, keys, onMove }: { axis: 'x' | 'y'; keys: stri
       style: styleFor(key),
     }),
   }
+}
+
+/** How far the dragged item is from where it started once it sits in its new place. */
+function droppedOffset({ centers, from, starts, to }: Drag) {
+  if (to <= from) return starts[to] - starts[from]
+  // Moved towards the end, it ends where the last item it passed ended.
+  const end = (index: number) => 2 * centers[index] - starts[index]
+  return end(to) - end(from)
 }

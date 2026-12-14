@@ -1,7 +1,8 @@
 import { Alert } from '../../ui/Alert'
 import alertPlace from '../../ui/alertPlace.module.css'
 import { Button } from '../../ui/Button'
-import { Tab, Tabs } from '../../ui/Tabs'
+import { Tab } from '../../ui/Tabs'
+import { LocationTabs } from '../../components/LocationTabs'
 import { Tooltip } from '../../ui/Tooltip'
 import { useMemo } from 'react'
 
@@ -33,10 +34,10 @@ export function UserNavigation({ onTabChange, sessionId, status, tab, user }: { 
         <Meta as="div" className={styles.username} truncate>@{user.username}{status ? ` · ${status}` : ''}</Meta>
       </Row></Tooltip>
     </>}
-    tabs={<Tabs label={t('user.tabs.label')} onValueChange={(value: UserTab) => onTabChange(value)} value={tab} overflow="scroll">
+    tabs={<LocationTabs label={t('user.tabs.label')} onValueChange={(value: UserTab) => onTabChange(value)} value={tab} overflow="scroll">
       <Tab label={t('user.tabs.mergeRequests')} value="mrs" />
       <Tab label={t('user.tabs.projects')} value="projects" />
-    </Tabs>}
+    </LocationTabs>}
   />
 }
 

@@ -17,7 +17,7 @@ import { navItem } from '../ui/navItem'
 import { delayedReveal } from '../ui/pane'
 import styles from './ClientApp.module.css'
 import { Body, Hint, Meta, PaneTitle, StatusText } from '../ui/Text'
-import { Tab, Tabs } from '../ui/Tabs'
+import { Tab } from '../ui/Tabs'
 import { Field, FieldLabel } from '../ui/Field'
 import { Select } from '../ui/Select'
 import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
@@ -27,6 +27,7 @@ import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useMemo,
 
 import { AppErrorBoundary } from '../components/AppErrorBoundary'
 import { ClientNavItem } from '../components/ClientNavItem'
+import { LocationTabs } from '../components/LocationTabs'
 import { useConfirm } from '../components/feedbackContext'
 import { PaneEmpty, PaneNavigation } from '../components/Pane'
 import { KeepAlive } from '../components/KeepAlive'
@@ -67,6 +68,8 @@ import { ProjectView } from './projects/ProjectView'
 import { ProjectOverview } from './projects/ProjectOverview'
 import { WorkspaceSettings } from './connections/WorkspaceSettings'
 import { NotificationNavItem } from './mergeRequests/NotificationPanel'
+import { mrPlace, type ShownPlace } from './shownPlace'
+import { ShownPlaceEntry, ShownPlaceProvider } from './ShownPlaceProvider'
 import { MergeRequestTabs } from './mergeRequests/MergeRequestTabs'
 import { OpenMergeRequestDialog } from './mergeRequests/OpenMergeRequestDialog'
 import { personalQueueFor } from './mergeRequests/personalQueue'
@@ -583,7 +586,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   const projectBase = { projectId: params.projectId, projectName: params.projectName ?? t('project.fallbackName', { id: params.projectId }), ...(params.projectUrl ? { projectUrl: params.projectUrl } : {}) }
   const projectNavigation = projectTab ? <PaneNavigation
     heading={<Tooltip content={params.projectName ?? ''}><PaneTitle as="div" className={styles.projectName} truncate>{params.projectName}</PaneTitle></Tooltip>}
-    tabs={<Tabs label={t('project.tabs.label')} onValueChange={(value: 'overview' | 'mrs' | 'history' | 'branches' | 'code') => navigate(value, {
+    tabs={<LocationTabs label={t('project.tabs.label')} onValueChange={(value: 'overview' | 'mrs' | 'history' | 'branches' | 'code') => navigate(value, {
       projectId: params.projectId,
       projectName: params.projectName,
       ...(params.projectUrl ? { projectUrl: params.projectUrl } : {}),
@@ -596,7 +599,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
       <Tab label={t('project.tabs.history')} value="history" />
       <Tab label={t('project.tabs.code')} value="code" />
       <Tab label={t('project.tabs.branches')} value="branches" />
-    </Tabs>}
+    </LocationTabs>}
   /> : undefined
   const hubBackLabel = hubTabs.find((tab) => tab.value === hubTab)?.backLabel
   const backLabel = route === 'user' ? t('app.back.user', { username: params.username }) : (route === 'overview' || route === 'history' || route === 'branches' || route === 'code') && params.projectName ? t('app.back.named', { name: params.projectName }) : hubBackLabel ? t(hubBackLabel) : route === 'mrs' && params.projectName ? t('app.back.named', { name: params.projectName }) : route === 'projects' ? t('app.back.projects') : t('app.back.list')
@@ -604,6 +607,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   // Places only; one-off actions such as opening a URL sit beside the search box.
   // An open MR is marked by its tab below, not by these places.
   const projectsSelected = !selected && (route === 'projects' || route === 'overview' || route === 'history' || route === 'branches' || route === 'code' || (route === 'mrs' && hubTab === null))
+  const navPlace: ShownPlace = route === 'settings' ? 'settings' : selected ? mrPlace(mrRefKey(selected)) : hubTab !== null ? 'mergeRequests' : projectsSelected ? 'projects' : null
 
   return (
     <MemoryPressure value={memoryConstrained}>
@@ -613,6 +617,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
     <div className={styles.workspace} ref={workspaceRef}>
       <div className={styles.columns}>
         {/* In a narrow window an expanded navigation lies over the page, like the peek, instead of taking its width. */}
+        <ShownPlaceProvider place={navPlace}>
         <PeekingNavigation collapsed={sidebarIsCollapsed} onPin={expandSidebar} overlays={isNarrowNav && !sidebarIsCollapsed} resizeHandle={sidebarIsCollapsed || isNarrowNav ? null : <SidebarResizeHandle onResize={setSidebarWidth} onResizingChange={setResizing} width={sidebarWidth} />} resizing={resizing} slotWidth={sidebarIsCollapsed || isNarrowNav ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} width={sidebarWidth}>
         {({ collapsed: navCollapsed, foldForNotifications, stopPeek }) => <>
           {/* Beside the page's WindowTitleBar, the rest of the window's top edge to drag it by. */}
@@ -629,8 +634,8 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
           {/* Only the tabs scroll, so the places above and the settings below stay in view. */}
           <nav aria-label={t('app.nav.label')} className={styles.nav}>
             <NavList>
-              <ClientNavItem collapsed={navCollapsed} disabled={!session} icon={<RateReviewOutlinedIcon />} label={t('app.nav.mergeRequests')} place="mergeRequests" onClick={openLastHub} selected={!selected && hubTab !== null} title={t('app.nav.mergeRequests')} />
-              <ClientNavItem collapsed={navCollapsed} disabled={!session} icon={<SourceOutlinedIcon />} label={t('app.nav.projects')} place="projects" onClick={() => navigate('projects')} selected={projectsSelected} title={t('app.nav.projects')} />
+              <ShownPlaceEntry navigate={openLastHub} place="mergeRequests">{(placeSelected, go) => <ClientNavItem collapsed={navCollapsed} disabled={!session} icon={<RateReviewOutlinedIcon />} label={t('app.nav.mergeRequests')} place="mergeRequests" onClick={go} selected={placeSelected} title={t('app.nav.mergeRequests')} />}</ShownPlaceEntry>
+              <ShownPlaceEntry navigate={() => navigate('projects')} place="projects">{(placeSelected, go) => <ClientNavItem collapsed={navCollapsed} disabled={!session} icon={<SourceOutlinedIcon />} label={t('app.nav.projects')} place="projects" onClick={go} selected={placeSelected} title={t('app.nav.projects')} />}</ShownPlaceEntry>
             </NavList>
             <MergeRequestTabs collapsed={navCollapsed} onOpen={openMergeRequestRef} selected={selected} />
           </nav>
@@ -639,14 +644,15 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
           <AutoInstallAllowed status={status}>{(allowed) => <UpdateSidebarButton autoInstallAllowed={allowed} collapsed={navCollapsed} onOpenUnsent={openUnsent} />}</AutoInstallAllowed>
           {/* The account and the settings are one entry: theme and connection both live in the settings. */}
           <Tooltip side="right" content={navCollapsed ? session ? t('app.nav.settings.tooltip', { name: session.user.name, username: session.user.username }) : t('app.nav.settings.tooltipDisconnected') : ''}>
-            <Pressable aria-current={route === 'settings' ? 'page' : undefined} aria-label={session ? t('app.nav.settings.label', { username: session.user.username }) : t('app.nav.settings.labelDisconnected')} className={[navItem, styles.settings, navCollapsed ? styles.settingsCollapsed : styles.settingsExpanded, hairline('top')].join(' ')} data-selected={route === 'settings' ? 'true' : undefined} onClick={() => navigate('settings')}>
+            <ShownPlaceEntry navigate={() => navigate('settings')} place="settings">{(placeSelected, go) => <Pressable aria-current={placeSelected ? 'page' : undefined} aria-label={session ? t('app.nav.settings.label', { username: session.user.username }) : t('app.nav.settings.labelDisconnected')} className={[navItem, styles.settings, navCollapsed ? styles.settingsCollapsed : styles.settingsExpanded, hairline('top')].join(' ')} data-selected={placeSelected ? 'true' : undefined} onClick={go}>
               <span className={session ? styles.account : `${styles.account} ${styles.iconOnly}`}>{session ? <GitLabUserAvatar sessionId={session.id} size={24} user={session.user} /> : <SettingsOutlinedIcon />}</span>
               {navCollapsed ? null : <Meta className={styles.accountName} tone="inherit" truncate>{session ? `@${session.user.username}` : t('app.nav.disconnected')}</Meta>}
               {navCollapsed || !session ? null : <SettingsOutlinedIcon />}
-            </Pressable>
+            </Pressable>}</ShownPlaceEntry>
           </Tooltip>
         </>}
         </PeekingNavigation>
+        </ShownPlaceProvider>
         <div className={styles.page}>
           <WindowTitleBar />
           {awaitingReauth ? <Alert action={<Button kind="neutral" onClick={() => setReconnectOpen(true)}>{t('app.reauth.reconnect')}</Button>} tone="warning" banner className={place.noShrink}>
@@ -785,7 +791,7 @@ function PeekingNavigation({ children, collapsed, onPin, overlays, resizeHandle,
   const navCollapsed = collapsed && !peeking
   const lies = peeking || overlays
   return (
-    <div className={[styles.navSlot, lies && styles.lying, resizing && styles.resizing].filter(Boolean).join(' ')} onClick={pin} onMouseLeave={leave} onMouseOver={follow} style={{ width: slotWidth }}>
+    <div className={[styles.navSlot, slotWidth < width && styles.folded, lies && styles.lying, resizing && styles.resizing].filter(Boolean).join(' ')} onClick={pin} onMouseLeave={leave} onMouseOver={follow} style={{ width: slotWidth }}>
       <aside className={`${styles.navPanel} ${hairline('right', { position: false })}`} style={{ width: navCollapsed ? SIDEBAR_COLLAPSED_WIDTH : width }}>
         {children({ collapsed: navCollapsed, foldForNotifications, stopPeek })}
       </aside>

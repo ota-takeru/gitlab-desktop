@@ -94,10 +94,18 @@
 }
 
 /* The navigation's slot in the row; the navigation itself lies in it, over the page when it peeks or the window is narrow. */
+/*
+ * The slot changes its width in one step, not over the panel's animation: the page beside it is laid out again for
+ * each width, which takes the main thread from the frames. Expanding, it takes the width at once and the panel grows
+ * into it; folding, it keeps the width until the panel has shrunk, so the panel never lies over the page.
+ */
 .navSlot {
   flex-shrink: 0;
   position: relative;
-  transition: width 120ms;
+}
+
+.navSlot.folded {
+  transition: width 0s 120ms;
 }
 
 .navPanel {

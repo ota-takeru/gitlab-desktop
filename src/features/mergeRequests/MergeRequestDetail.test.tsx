@@ -787,6 +787,7 @@ describe('suggestions and versions', () => {
     localMocks.getLocalStatus.mockResolvedValue({ aheadCount: 1, branch: 'feature', changedCount: 0, containsMrHead: true, countMore: false, localHead: 'c'.repeat(40), mrHeadPresent: true, untrackedCount: 2 })
     renderDetail('changes')
     await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })
+    const shownDiffs = JSON.stringify(detailMocks.queryCalls.filter((query) => (query as { kind?: string } | null)?.kind === 'diffs').at(-1))
     detailMocks.queryCalls.length = 0
 
     // The clone's state is read as the tab opens, before the view is chosen.
@@ -801,7 +802,9 @@ describe('suggestions and versions', () => {
     expect(screen.getByText(/MRの最新より1コミット先（未push）/u)).toBeInTheDocument()
     expect(screen.getByRole('note')).toHaveTextContent(/ローカルの作業ツリーまでの変更です/u)
     expect(screen.getByText(/未追跡のファイルのうち2件は/u)).toBeInTheDocument()
-    expect(detailMocks.queryCalls.filter((query) => (query as { kind?: string } | null)?.kind === 'diffs')).toEqual([])
+    // The click's own render still reads the MR diff it shows until the local changes render a step behind; no
+    // other page or head of it is asked for.
+    expect(detailMocks.queryCalls.filter((query) => (query as { kind?: string } | null)?.kind === 'diffs').map((query) => JSON.stringify(query)).filter((query) => query !== shownDiffs)).toEqual([])
     expect(screen.queryByRole('button', { name: 'src/example.tsの2行にコメント' })).not.toBeInTheDocument()
     expect(screen.queryByRole('article', { name: 'Colleagueのスレッド' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '確認済みにする' })).not.toBeInTheDocument()

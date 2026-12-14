@@ -154,10 +154,12 @@
   border-radius: 4px;
   color: var(--ink-muted);
   height: var(--grow-height);
-  left: var(--grow-left);
+  left: 0;
   position: absolute;
   top: var(--grow-top);
-  transition: left 160ms cubic-bezier(0.2, 0, 0, 1), background-color 120ms, color 120ms, transform 120ms cubic-bezier(0.2, 0, 0, 1);
+  /* Moved by translate, not left, so it slides on the compositor while a new range's diff renders. */
+  transition: translate 160ms cubic-bezier(0.2, 0, 0, 1), background-color 120ms, color 120ms, transform 120ms cubic-bezier(0.2, 0, 0, 1);
+  translate: var(--grow-left) 0;
   width: 20px;
   z-index: 3;
 }
@@ -324,13 +326,15 @@
   width: 0;
 }
 
-/* One tinted piece of the range per commit, placed by its style. */
+/*
+ * One tinted piece of the range per commit. It spans the whole row and its style clips it to its place, so it moves
+ * and resizes on the compositor while a new range's diff renders; left and width would wait for the main thread.
+ */
 .piece {
   background-color: var(--selected);
-  border-radius: 4px;
   pointer-events: none;
   position: absolute;
-  transition: left 160ms cubic-bezier(0.2, 0, 0, 1), width 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: clip-path 160ms cubic-bezier(0.2, 0, 0, 1);
   z-index: 1;
 }
 

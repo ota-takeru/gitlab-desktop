@@ -52,7 +52,7 @@ export interface VersionChoice {
   onSelect: (fromSha: string, toSha: string | null) => void
 }
 
-export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, pendingDrafts, lineComposer, discussions, discussionHeadSha, discussionsIncomplete, onOpenDiscussion, reviewContext, allowComments, changesError, changesLoading, changesMissing, changesTruncated, commits, commitsError, commitsLoading, diffs, fileResult, fileView, moreCommits, onComment, onSelectCommit, onSelectFile, onViewChange, selectedCommit, selectedFile, selectedPosition, suggestionActions, versions }: { compareBaseSha?: string; local?: LocalChoice; fileSource?: { sessionId: string; projectId: string; sha: string; beforeSha?: string; iid?: string; projectUrl?: string }; reviewContext?: ReviewedFileContext; allowComments: boolean; changesError: Error | null; changesLoading: boolean; /** GitLab's list leaves out files of the MR: its count of them, when it does. */ changesMissing?: string | null; changesTruncated: boolean; commits: Commit[]; commitsError: Error | null; commitsLoading: boolean; diffs: Diff[]; fileResult: { data: { content: string } | null; loading: boolean; error: Error | null }; fileView: 'diff' | 'file'; moreCommits: MoreCommits | null; onComment: (position: Position) => void; onSelectCommit: (sha: string | null) => void; onSelectFile: (path: string) => void; onViewChange: (view: 'diff' | 'file') => void; selectedCommit: string | null; selectedFile: string | null; selectedPosition?: Position; discussions?: Discussion[]; discussionHeadSha?: string; discussionsIncomplete: boolean; onOpenDiscussion: (discussionId: string) => void; lineComposer?: { position: Position; node: React.ReactNode }; pendingDrafts?: Draft[]; threadActions?: ThreadActions; suggestionActions?: SuggestionActions; versions: VersionChoice }) {
+export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadActions, pendingDrafts, lineComposer, discussions, discussionHeadSha, discussionsIncomplete, onOpenDiscussion, reviewContext, allowComments, changesError, changesLoading, changesMissing, changesTruncated, commits, commitsError, commitsLoading, diffs, fileResult, fileView, moreCommits, onComment, onSelectCommit, onSelectFile, onViewChange, selectedCommit, selectedFile, selectedPosition, suggestionActions, versions }: { /** The choice on the commit row, ahead of the diff shown, which renders it a step behind. */ chosen?: ChosenChange; compareBaseSha?: string; local?: LocalChoice; fileSource?: { sessionId: string; projectId: string; sha: string; beforeSha?: string; iid?: string; projectUrl?: string }; reviewContext?: ReviewedFileContext; allowComments: boolean; changesError: Error | null; changesLoading: boolean; /** GitLab's list leaves out files of the MR: its count of them, when it does. */ changesMissing?: string | null; changesTruncated: boolean; commits: Commit[]; commitsError: Error | null; commitsLoading: boolean; diffs: Diff[]; fileResult: { data: { content: string } | null; loading: boolean; error: Error | null }; fileView: 'diff' | 'file'; moreCommits: MoreCommits | null; onComment: (position: Position) => void; onSelectCommit: (sha: string | null) => void; onSelectFile: (path: string) => void; onViewChange: (view: 'diff' | 'file') => void; selectedCommit: string | null; selectedFile: string | null; selectedPosition?: Position; discussions?: Discussion[]; discussionHeadSha?: string; discussionsIncomplete: boolean; onOpenDiscussion: (discussionId: string) => void; lineComposer?: { position: Position; node: React.ReactNode }; pendingDrafts?: Draft[]; threadActions?: ThreadActions; suggestionActions?: SuggestionActions; versions: VersionChoice }) {
   const t = useT()
   const compareFrom = versions.compareFrom
   // Held, so the memoized diff renders only when what it shows changes, not each time MergeRequestDetail renders.
@@ -96,7 +96,7 @@ export function ChangesTab({ compareBaseSha, local, fileSource, threadActions, p
       {/* The tab takes the screen's height, so the commit row stays above the diff, whose code scrolls by itself. */}
       {commitRow ? <div className={styles.commitRow}>
         {maximized ? <Button aria-expanded={commitsOpen} onClick={() => setCommitsOpen((open) => !open)} icon={commitsOpen ? <ExpandMoreRoundedIcon /> : <ChevronRightRoundedIcon />}>{commitsOpen ? t('review.changes.hideCommits') : t('review.changes.showCommits')}</Button> : null}
-        {timelineShown ? <CommitTimeline baseSha={compareBaseSha} commits={commits} local={local} headSha={discussionHeadSha} loading={commitsLoading} more={moreCommits} onSelect={onSelectCommit} selected={selectedCommit} versions={versions} /> : null}
+        {timelineShown ? <CommitTimeline baseSha={compareBaseSha} commits={commits} local={local && chosen ? { ...local, active: chosen.local, from: chosen.localFrom } : local} headSha={discussionHeadSha} loading={commitsLoading} more={moreCommits} onSelect={onSelectCommit} selected={chosen ? chosen.commit : selectedCommit} versions={chosen ? { ...versions, compareFrom: chosen.compareFrom, compareTo: chosen.compareTo } : versions} /> : null}
       </div> : null}
       <div className={styles.shown}>
       {showingLocal ? local?.content : <>
@@ -131,6 +131,9 @@ function MoreCommitsEnd({ more, rootRef }: { more: MoreCommits; rootRef: React.R
   return <div className={styles.moreEnd} ref={sentinelRef}>{more.loading ? <StatusText as="span" role="status" size="sm">{t('review.changes.loadingCommits')}</StatusText> : <Button onClick={onLoad}>{t('review.changes.nextCommits')}</Button>}</div>
 }
 
+/** What the commit row shows chosen: a commit, a compared range or the local changes. */
+interface ChosenChange { commit: string | null; compareFrom: string | null; compareTo: string | null; local: boolean; localFrom: string | null }
+
 /** The linked local clone as a comparison target, with the view that shows it. */
 interface LocalChoice {
   active: boolean
@@ -151,7 +154,7 @@ type RowCell = { kind: 'rebased' } | { kind: 'more' } | { kind: 'commit'; commit
 interface BandBox { height: number; left: number; top: number; width: number }
 
 /** The row's measured pieces: the range shown, where it parts between its commits (where one piece ends and the next starts, in px), and the range a button would give. */
-interface RowLayout { aimed: BandBox | null; hovered: BandBox | null; partings: [number, number][]; range: BandBox | null }
+interface RowLayout { aimed: BandBox | null; hovered: BandBox | null; partings: [number, number][]; range: BandBox | null; width: number }
 
 /** A drag across boxes to choose them. */
 interface RowGesture { anchor: number; x: number; moved: boolean }
@@ -401,6 +404,7 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
           return a && b ? [Math.round(a.right - origin.left) + GROW_REACH, Math.round(b.left - origin.left) - GROW_REACH] : null
         }).filter((cut): cut is [number, number] => cut !== null) : [],
         range: start >= 0 ? place(start, end) : null,
+        width: row.scrollWidth,
       }
       setLayout((current) => current && JSON.stringify(current) === JSON.stringify(next) ? current : next)
     }
@@ -573,7 +577,7 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
       <Toolbar className={styles.scroller} label={t('review.changes.compareTarget')} ref={scrollerRef}>
         <Row onLostPointerCapture={() => endGesture(true)} onMouseLeave={() => setHoverCell(-1)} onPointerCancel={() => endGesture(false)} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => endGesture(true)} className={hasTags ? `${styles.row} ${styles.withTags}` : styles.row} ref={rowRef} gap={ROW_GAP}>
           {/* One tinted piece per commit, 2px apart, each with the same corners, so even the whole MR reads as separate commits. */}
-          {shownBand && range ? pieces(shownBand).map((piece) => <div aria-hidden className={preview ? `${styles.piece} ${styles.still}` : styles.piece} key={piece.key} style={{ height: shownBand.height, left: piece.left, top: shownBand.top, width: piece.width }} />) : null}
+          {shownBand && range && layout ? pieces(shownBand).map((piece) => <div aria-hidden className={preview ? `${styles.piece} ${styles.still}` : styles.piece} key={piece.key} style={{ clipPath: `inset(0 ${layout.width - piece.left - piece.width}px 0 ${piece.left}px round 4px)`, height: shownBand.height, left: 0, top: shownBand.top, width: layout.width }} />) : null}
           {aimedBand ? <div aria-hidden className={`${styles.aimed} ${activeAim?.side === 'start' ? styles.growLeft : styles.growRight} ${frame({ tone: 'primary' })}`} key={activeAim?.side} style={{ height: aimedBand.height, left: aimedBand.left, top: aimedBand.top, width: aimedBand.width }} /> : null}
           {loading && !ordered.length ? <StatusText as="span" className={styles.loading} size="sm">{t('review.changes.loadingCommits')}</StatusText> : cells.map((_, index) => cell(index))}
         </Row>
