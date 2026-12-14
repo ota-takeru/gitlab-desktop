@@ -166,7 +166,14 @@ vi.mock('../shared/useGitLabQuery', async () => {
     }
   },
   }
-  return { ...mocked, gitLabQueryKey: actual.gitLabQueryKey, heldGitLabRead: actual.heldGitLabRead, useGitLabQueries: fakeGitLabQueries(mocked.useGitLabQuery) }
+  return {
+    ...mocked,
+    gitLabQueryKey: actual.gitLabQueryKey,
+    heldGitLabRead: actual.heldGitLabRead,
+    // Starting a read puts it in the cache, where the hooks reading later pages find it; the fake reads answer it.
+    prefetchGitLabQuery: (client: QueryClient, sessionId: string, query: Parameters<typeof actual.gitLabQueryKey>[1]) => { client.getQueryCache().build(client, { queryKey: actual.gitLabQueryKey(sessionId, query) }) },
+    useGitLabQueries: fakeGitLabQueries(mocked.useGitLabQuery),
+  }
 })
 
 vi.mock('../shared/useGitLabMutation', () => ({
@@ -326,8 +333,15 @@ describe('BufferedReviewComposer', () => {
     expect(detailMocks.queryCalls).toContainEqual({ kind: 'users', page: 1, search: 'al' })
 
     fireEvent.click(screen.getByRole('button', { name: '差分へ移動: src/example.ts:2' }))
-    const diffComment = await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' }, { timeout: 3_000 })
-    await waitFor(() => expect(diffComment.closest('[data-testid="diff-line"]')).toHaveFocus())
+    // The changes open on the line of the comment. It is looked for by its marker and its button within it: a role
+    // looked up over the whole MR screen takes most of a second in jsdom, and findBy looks again on every change.
+    const selectedLine = await waitFor(() => {
+      const line = document.querySelector<HTMLElement>('[data-testid="diff-line"][data-selected="true"]')
+      expect(line).not.toBeNull()
+      return line!
+    }, { timeout: 3_000 })
+    const diffComment = within(selectedLine).getByRole('button', { name: 'src/example.tsの2行にコメント' })
+    await waitFor(() => expect(selectedLine).toHaveFocus())
     expect(detailMocks.queryCalls).toContainEqual(expect.objectContaining({ kind: 'diffs', iid: '120', projectId: '7' }))
 
     // The line comment editor opens right under the line, staying on the changes tab.
@@ -1471,7 +1485,7 @@ describe('reactions and To-Dos', () => {
 
     // Each comment by Colleague has its own add button; the first is the oldest.
     fireEvent.click(screen.getAllByRole('button', { name: 'Colleagueのコメントにリアクションを追加' })[0])
-    fireEvent.click(await within(screen.getByRole('dialog')).findByRole('button', { name: /:rocket:/u }))
+    fireEvent.click(await within(screen.getByRole('dialog')).findByRole('gridcell', { name: /:rocket:/u }))
     await waitFor(() => expect(detailMocks.mutationRunMock).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'addAward', name: 'rocket' }), undefined))
   })
 

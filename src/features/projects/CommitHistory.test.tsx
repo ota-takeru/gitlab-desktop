@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import type { Commit, GitLabBranch, GitLabSession } from '../../types/gitlab'
 import { CommitHistory } from './CommitHistory'
@@ -25,6 +25,10 @@ const branches: GitLabBranch[] = [{ commit: null, default: true, merged: false, 
 function result(data: unknown, extra: object = {}) {
   return { data, error: null, loading: false, previous: false, refreshing: false, refresh: vi.fn(), snapshot: data ? { completeness: 'complete', data, fetchedAt: 1, nextPage: null, source: 'network' } : null, stale: false, ...extra }
 }
+
+// The commit opens in a lazily loaded module. Loading it first leaves the tests waiting for what it renders, not for
+// the module to be transformed, which on a loaded machine takes longer than findBy waits.
+beforeAll(() => import('./CommitDetail'))
 
 beforeEach(() => {
   diffMock.mockReset().mockReturnValue(result([{ deletedFile: false, diff: '', newPath: 'src/a.ts', oldPath: 'src/a.ts' }]))

@@ -110,6 +110,36 @@ describe('revealWhenReady', () => {
     expect(screenOf(container, 'b')).toHaveStyle({ display: 'none' })
   })
 
+  it('puts the screen under one fading in out of reach, and the screen before a held one within it', () => {
+    const { container, rerender } = render(view('a', false))
+    rerender(view('b', true))
+    // While b is held out of sight, a is what shows, and stays within reach.
+    expect(screenOf(container, 'a')).not.toHaveAttribute('inert')
+    expect(screenOf(container, 'a')).not.toHaveAttribute('aria-hidden')
+    rerender(view('b', false))
+    act(() => { vi.advanceTimersToNextFrame() })
+    // b fades in over a: a takes no input and is out of the accessibility tree until it hides.
+    expect(screenOf(container, 'a')).toHaveAttribute('inert')
+    expect(screenOf(container, 'a')).toHaveAttribute('aria-hidden', 'true')
+    expect(screenOf(container, 'b')).not.toHaveAttribute('inert')
+    endFade(screenOf(container, 'b'))
+    expect(screenOf(container, 'a')).toHaveStyle({ display: 'none' })
+    expect(screenOf(container, 'a')).not.toHaveAttribute('inert')
+  })
+
+  it('stops covering the screen before it when its fade is cut short', () => {
+    const { container, rerender } = render(<KeepAlive activeKey="a" max={3}><span>a</span></KeepAlive>)
+    rerender(<KeepAlive activeKey="b" max={3}><span>b</span></KeepAlive>)
+    // A fade inside the screen cut short is not the screen's own.
+    fireEvent(screenOf(container, 'b').querySelector('span')!, new Event('animationcancel', { bubbles: true }))
+    expect(screenOf(container, 'a')).not.toHaveStyle({ display: 'none' })
+    expect(screenOf(container, 'a')).toHaveAttribute('inert')
+    fireEvent(screenOf(container, 'b'), new Event('animationcancel', { bubbles: true }))
+    expect(screenOf(container, 'a')).toHaveStyle({ display: 'none' })
+    expect(screenOf(container, 'a')).not.toHaveAttribute('inert')
+    expect(screenOf(container, 'b')).not.toHaveStyle({ position: 'absolute' })
+  })
+
   it('does not take a fade inside the screen for its own', () => {
     const { container, rerender } = render(<KeepAlive activeKey="a" max={3}><span>a</span></KeepAlive>)
     rerender(<KeepAlive activeKey="b" max={3}><span>b</span></KeepAlive>)

@@ -23,19 +23,6 @@ vi.mock('./shared/QueryRefreshPolicy', async (importOriginal) => ({
   ...await importOriginal<typeof import('./shared/QueryRefreshPolicy')>(),
   useQueryRefreshAllowed: () => false,
 }))
-vi.mock('@tanstack/react-query', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@tanstack/react-query')>()
-  return {
-    ...actual,
-    QueryClient: class extends actual.QueryClient {
-      constructor(options?: import('@tanstack/react-query').QueryClientConfig) {
-        super(options)
-        this.setQueryDefaults(['gitlab'], { staleTime: Infinity })
-      }
-    },
-  }
-})
-
 // A long first file in the MR the scenario opens, as npm run perf adds one (smaller, as jsdom is slow), so that its
 // pieces render and empty as the diff scrolls.
 const LONG_FILE_LINES = 600
@@ -177,6 +164,10 @@ it('keeps the renders of each step within the render budget', async () => {
   // As in npm run perf: library components are left out of paths and origins.
   audit().setLibrary(LIBRARY_NAMES, LIBRARY_PREFIXES)
   window.history.replaceState(null, '', '/?fixture=ready')
+  // The clock stands still, so that no read goes stale (30 s) while the steps run: a slow run would read again on the
+  // switches, and those steps would render far more than a fast run's.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  onTestFinished(() => { vi.useRealTimers() })
   const observers = installFakeIntersectionObserver()
   onTestFinished(() => observers.restore())
   const steps: Record<string, StepBudget> = {}

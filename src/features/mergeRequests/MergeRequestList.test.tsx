@@ -6,7 +6,18 @@ import { MergeRequestList } from './MergeRequestList'
 import { buildQuery } from './mergeRequestSearch'
 import { keyMapWrapper } from '../../test/WithKeyMap'
 
-const { openGitLabUrlMock, prefetchMock, queryClientFixture, queryMock } = vi.hoisted(() => ({ openGitLabUrlMock: vi.fn(), prefetchMock: vi.fn(), queryClientFixture: {}, queryMock: vi.fn() }))
+const { openGitLabUrlMock, prefetchMock, queryClientFixture, queryMock } = vi.hoisted(() => {
+  // The reads the list's cache holds, by key: a page the list starts reading is held from then on.
+  const held = new Set<string>()
+  const listeners = new Set<() => void>()
+  const queryClientFixture = {
+    getQueryCache: () => ({ subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } } }),
+    getQueryState: (key: unknown) => held.has(JSON.stringify(key)) ? {} : undefined,
+    hold(key: unknown) { held.add(JSON.stringify(key)); listeners.forEach((listener) => listener()) },
+    reset() { held.clear() },
+  }
+  return { openGitLabUrlMock: vi.fn(), prefetchMock: vi.fn(), queryClientFixture, queryMock: vi.fn() }
+})
 
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...await importOriginal<typeof import('@tanstack/react-query')>(),
@@ -18,7 +29,10 @@ vi.mock('../connections/connectionContext', () => ({
 }))
 
 vi.mock('../shared/useGitLabQuery', () => ({
+  gitLabQueryKey: (sessionId: string, query: unknown) => ['gitlab', sessionId, query],
   prefetchGitLabQuery: prefetchMock,
+  // Each read of several reads through useGitLabQuery's mock, so a test answers every page in one place.
+  useGitLabQueries: (sessionId: string, reads: Array<{ query: unknown }>, combine: (states: unknown[]) => unknown) => combine(reads.map((read) => ({ ...queryMock(sessionId, read.query, read), refresh: () => Promise.resolve() }))),
   useGitLabQuery: queryMock,
 }))
 
@@ -113,6 +127,8 @@ describe('MergeRequestList search filters', () => {
     queryMock.mockReset()
     openGitLabUrlMock.mockReset().mockResolvedValue(undefined)
     queryMock.mockReturnValue(emptyResult)
+    queryClientFixture.reset()
+    prefetchMock.mockReset().mockImplementation((client: typeof queryClientFixture, sessionId: string, query: unknown) => client.hold(['gitlab', sessionId, query]))
   })
   afterEach(() => { vi.useRealTimers() })
 
@@ -444,7 +460,7 @@ describe('MergeRequestList search filters', () => {
     expect(latestMrsQuery(seen)).toMatchObject({ assigneeId: '42', orderBy: 'updated_at', projectId: '77', search: 'history', sort: 'desc', state: 'merged' })
   })
 
-  it('appends the next page below the rows with the same conditions, showing a row that moved pages once', () => {
+  it('appends the next page below the rows with the same conditions, showing a row that moved pages once', async () => {
     const onSearchStateChange = vi.fn()
     const first = createMergeRequest({ id: 'mr-3', iid: '3', title: 'First page MR' })
     const pageResults: Record<number, object> = {
@@ -456,6 +472,7 @@ describe('MergeRequestList search filters', () => {
     render(<MergeRequestList initialParams={{ assignee: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
     fireEvent.click(screen.getByRole('button', { name: 'さらに読み込む' }))
 
+    expect(await screen.findByText('すべて表示しました')).toBeInTheDocument()
     expect(requestedMrsQueries()).toContainEqual(expect.objectContaining({ assigneeId: '42', page: 2, state: 'opened' }))
     const rows = within(screen.getByRole('list', { name: 'MR検索結果' })).getAllByRole('listitem')
     expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining('First page MR'), expect.stringContaining('Second page MR')])
@@ -464,7 +481,7 @@ describe('MergeRequestList search filters', () => {
     expect(onSearchStateChange).not.toHaveBeenCalled()
   })
 
-  it('loads the next page when the end of the list scrolls into view', () => {
+  it('loads the next page when the end of the list scrolls into view', async () => {
     const observers: Array<{ callback: IntersectionObserverCallback; disconnect: () => void }> = []
     vi.stubGlobal('IntersectionObserver', class {
       constructor(public callback: IntersectionObserverCallback) { observers.push(this) }
@@ -478,7 +495,7 @@ describe('MergeRequestList search filters', () => {
 
     act(() => observers.at(-1)!.callback([{ isIntersecting: true } as IntersectionObserverEntry], observers.at(-1) as unknown as IntersectionObserver))
 
-    expect(requestedMrsQueries()).toContainEqual(expect.objectContaining({ page: 2 }))
+    await waitFor(() => expect(requestedMrsQueries()).toContainEqual(expect.objectContaining({ page: 2 })))
     vi.unstubAllGlobals()
   })
 

@@ -316,9 +316,9 @@ describe('MarkdownEditor', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '絵文字を挿入' }))
     const picker = screen.getByRole('dialog', { name: '本文に付ける絵文字' })
-    const search = within(picker).getByRole('textbox', { name: '絵文字を検索' })
+    const search = within(picker).getByRole('combobox', { name: '絵文字を検索' })
     fireEvent.change(search, { target: { value: 'thumbsup' } })
-    await within(picker).findByRole('group', { name: '検索結果' })
+    await within(picker).findByRole('grid', { name: '検索結果' })
     fireEvent.keyDown(search, { key: 'Enter' })
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '本文に付ける絵文字' })).not.toBeInTheDocument())

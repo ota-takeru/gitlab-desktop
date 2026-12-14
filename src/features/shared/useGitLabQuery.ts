@@ -345,12 +345,13 @@ export function applyConfirmedGitLabChange<Q extends GitLabQuery>(
 /**
  * Reads `query` ahead of the screen that will show it, under the key that screen's
  * `useGitLabQuery` uses, so the screen opens on it or joins the read in flight. It
- * yields to the screen's reads, and data still fresh is not read again.
+ * yields to the screen's reads unless `background` is false (a read the reader asked
+ * for, such as the next page of a list), and data still fresh is not read again.
  */
-export function prefetchGitLabQuery<Q extends GitLabQuery>(queryClient: QueryClient, sessionId: string, query: Q): void {
+export function prefetchGitLabQuery<Q extends GitLabQuery>(queryClient: QueryClient, sessionId: string, query: Q, background = true): void {
   const queryKey = gitLabQueryKey(sessionId, query)
   void queryClient.prefetchQuery<LoadedQuery<GitLabQueryData<Q>>, GitLabCommandError>({
-    queryFn: ({ signal }) => fetchGitLabQuery(sessionId, query, true, signal, queryClient.getQueryData<LoadedQuery<GitLabQueryData<Q>>>(queryKey)?.snapshot ?? null, (snapshot) => {
+    queryFn: ({ signal }) => fetchGitLabQuery(sessionId, query, background, signal, queryClient.getQueryData<LoadedQuery<GitLabQueryData<Q>>>(queryKey)?.snapshot ?? null, (snapshot) => {
       queryClient.setQueryData<LoadedQuery<GitLabQueryData<Q>>>(queryKey, { error: null, snapshot })
     }),
     queryKey,

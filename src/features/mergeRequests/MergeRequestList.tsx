@@ -48,7 +48,8 @@ import { normalizeGitLabError, openGitLabUrl } from '../../lib/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { preferenceScope, readSavedSearches, type SavedMergeRequestSearch, writeSavedSearches } from '../shared/preferences'
 import { useFocusSearchShortcut } from '../shared/useFocusSearchShortcut'
-import { prefetchGitLabQuery, useGitLabQuery } from '../shared/useGitLabQuery'
+import { prefetchGitLabQuery, useGitLabQueries, useGitLabQuery, type GitLabPageState, type GitLabRead } from '../shared/useGitLabQuery'
+import { useLaterGitLabPages } from '../shared/useLaterGitLabPages'
 import { usePersonalWorkspace, type MrRef } from '../shared/personalWorkspace'
 import { listTitle } from './listTitle'
 import { MergeRequestPreview, type PointerSpot } from './MergeRequestPreview'
@@ -114,13 +115,8 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   const [groupPaths, setGroupPaths] = useState<Record<string, string>>({})
   const query = useMemo<MergeRequestsQuery | null>(() => applied && session ? buildQuery(fixedAuthorId !== undefined ? { ...applied, authorId: fixedAuthorId } : applied, session.user.id) : null, [applied, fixedAuthorId, session])
   const result = useGitLabQuery(session?.id ?? null, query, { keepPrevious: true })
-  // Pages after the first are loaded as the list is scrolled, for the conditions they were loaded with.
-  const pagesKey = useMemo(() => query ? JSON.stringify(query) : '', [query])
-  const [more, setMore] = useState({ count: 0, key: '' })
-  const morePages = more.key === pagesKey ? more.count : 0
-  const [moreResults, setMoreResults] = useState<Record<string, PageResult>>({})
-  const reportPage = useCallback((entry: string, next: PageResult | null) => setMoreResults((current) => withEntry(current, entry, next)), [])
-  const [refreshes, setRefreshes] = useState(0)
+  // Pages after the first are loaded as the list is scrolled; while another query's rows are kept on screen, none.
+  const later = useLaterGitLabPages(session?.id ?? null, result.previous ? null : query, MAX_LOADED_PAGES - 1)
   const resultsRef = useRef<HTMLDivElement>(null)
 
   useFocusSearchShortcut(searchInputRef)
@@ -270,16 +266,15 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   const personalQueue = author ? null : personalQueueFor(applied ? serializeSearch(applied) : initialParams, session.user.id)
   const title = projectName ?? (author ? t('mrList.title.author', { name: author.name }) : personalQueue === 'assigned' ? t('mrList.title.assigned') : personalQueue === 'created' ? t('mrList.title.created') : personalQueue === 'waiting' ? t('mrList.title.waiting') : t('mrList.title.search'))
   const page = applied?.page ?? 1
-  const pageEntry = (number: number) => `${pagesKey}#${number}`
-  const loaded: Array<PageResult | undefined> = [
+  const loaded: PageResult[] = [
     { data: result.data, error: result.error, loading: result.loading, nextPage: result.snapshot?.nextPage ?? null, refresh: result.refresh },
-    ...Array.from({ length: morePages }, (_, index) => moreResults[pageEntry(page + index + 1)]),
+    ...later.pages.map((entry) => ({ data: entry.data, error: entry.error, loading: entry.loading, nextPage: entry.snapshot?.nextPage ?? null, refresh: () => { void entry.refresh() } })),
   ]
   // A row that moved to a later page while scrolling is shown once, where it was first seen.
   const seen = new Set<string>()
   const pages: MergeRequest[][] = []
   for (const entry of loaded) {
-    if (!entry?.data) break
+    if (!entry.data) break
     pages.push(entry.data.filter((mergeRequest) => {
       const id = `${mergeRequest.projectId}:${mergeRequest.iid}`
       if (seen.has(id)) return false
@@ -336,7 +331,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
         actions={<>
           {actions}
           <IconButton label={t('mrList.header.manageSaved', { count: savedSearches.length })} onClick={() => setSavedSearchesOpen(true)} tooltip={t('mrList.saved.title')}><BookmarksOutlinedIcon /></IconButton>
-          <Tooltip content={t('mrList.header.refresh')}><span><IconButton label={t('mrList.header.refresh')} disabled={result.loading || result.refreshing} onClick={() => { result.refresh(); setRefreshes((count) => count + 1) }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+          <Tooltip content={t('mrList.header.refresh')}><span><IconButton label={t('mrList.header.refresh')} disabled={result.loading || result.refreshing} onClick={() => { result.refresh(); later.refresh() }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
         </>}
         navigation={navigation}
         title={title}
@@ -432,16 +427,15 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
         {result.data && result.data.length === 0 ? <PaneEmpty description={<>{t('mrList.empty.appliedConditions', { conditions: chips.length ? chips.map((chip) => chip.label).join(' · ') : t('mrList.empty.noConditions') })}<br />{searchTarget}</>} title={t('mrList.empty.noMatchTitle')}>{conditionsChanged ? <Button onClick={resetConditions} kind="secondary">{t('mrList.search.clear')}</Button> : null}</PaneEmpty> : null}
         {page > 1 && rows.length ? <div className={`${hairline('bottom')} ${styles.fromFirstPage}`}><Button onClick={() => updatePage(1)}>{t('mrList.results.fromFirstPage')}</Button></div> : null}
         {rows.length ? <MergeRequestResults currentUserId={session.user.id} grouping={personalQueue === 'waiting' ? 'mine' : personalQueue ? 'any' : null} pages={pages} onFocusRow={(next) => setPreview((current) => current ? next : current)} onOpenMergeRequest={openMergeRequest} onOpenPipeline={openPipeline} onPreview={(next) => setPreview((current) => current?.mergeRequest.id === next.mergeRequest.id ? null : next)} orderBy={applied?.orderBy ?? 'updated_at'} personalWorkspace={personalWorkspace} previewing={preview?.mergeRequest ?? null} recentMrId={recentMrId} selected={selected ?? null} sessionId={session.id} showProject={!projectName} /> : null}
-        {rows.length && (morePages > 0 || hasNext) ? <MoreRows
+        {rows.length && (later.pages.length > 0 || hasNext) ? <MoreRows
           capped={hasNext && loaded.length >= MAX_LOADED_PAGES}
           count={rows.length}
           error={last && !last.data ? last.error : null}
-          loading={!last || (last.loading && !last.data)}
-          onLoad={canLoadMore ? () => setMore({ count: morePages + 1, key: pagesKey }) : undefined}
+          loading={Boolean(last?.loading && !last.data)}
+          onLoad={canLoadMore ? later.loadNext : undefined}
           onRetry={() => last?.refresh()}
           rootRef={resultsRef}
         /> : null}
-        {query ? Array.from({ length: morePages }, (_, index) => <MergeRequestPageLoader entry={pageEntry(page + index + 1)} key={pageEntry(page + index + 1)} onChange={reportPage} page={page + index + 1} query={query} refreshes={refreshes} sessionId={session.id} />) : null}
       </div>
       {/* Under an open MR the list is out of sight, and Esc there is the MR's: the preview waits for the list to show again. */}
       {preview && !selected ? <MergeRequestPreview approval={preview.approval} closeAt={preview.closeAt} mergeRequest={preview.mergeRequest} onClose={closePreview} onOpen={() => openMergeRequest(preview.mergeRequest)} /> : null}
@@ -458,25 +452,6 @@ const MAX_LOADED_PAGES = 10
 
 /** One page of the list as far as it has loaded. */
 interface PageResult { data: MergeRequest[] | null; error: GitLabCommandError | null; loading: boolean; nextPage: number | null; refresh: () => void }
-
-/**
- * A page after the first. It refreshes only with the 更新 button, like older
- * discussion pages, so scrolling far does not add requests every minute.
- */
-function MergeRequestPageLoader({ entry, onChange, page, query, refreshes, sessionId }: { entry: string; onChange: (entry: string, result: PageResult | null) => void; page: number; query: MergeRequestsQuery; refreshes: number; sessionId: string }) {
-  const pageQuery = useMemo(() => ({ ...query, page }), [page, query])
-  const { data, error, loading, refresh, snapshot } = useGitLabQuery(sessionId, pageQuery, { refreshIntervalMs: false })
-  const nextPage = snapshot?.nextPage ?? null
-  useEffect(() => onChange(entry, { data, error, loading, nextPage, refresh }), [data, entry, error, loading, nextPage, onChange, refresh])
-  useEffect(() => () => onChange(entry, null), [entry, onChange])
-  const refreshed = useRef(refreshes)
-  useEffect(() => {
-    if (refreshed.current === refreshes) return
-    refreshed.current = refreshes
-    refresh()
-  }, [refresh, refreshes])
-  return null
-}
 
 /**
  * The end of the list: the next page loads when it comes near the bottom of
@@ -604,14 +579,15 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
   // Approvals come in one request per loaded page, as GitLab is asked for at most a page at once.
   // Sorted, so a page whose rows only change order keeps its approvals.
   const pageKeys = pages.map((items) => items.filter((mergeRequest) => mergeRequest.projectPath).map((mergeRequest) => `${mergeRequest.projectPath}!${mergeRequest.iid}`).sort().join(' '))
-  const [approvalPages, setApprovalPages] = useState<Record<string, ApprovalsResult>>({})
-  const reportApprovals = useCallback((itemsKey: string, next: ApprovalsResult | null) => setApprovalPages((current) => withEntry(current, itemsKey, next)), [])
+  const approvalKeys = pageKeys.filter(Boolean)
+  const approvalReads = approvalKeys.map((itemsKey): GitLabRead<MrApprovalsQuery> => ({ query: approvalsQuery(itemsKey) }))
+  const approvalStates = useGitLabQueries(sessionId, approvalReads, keepApprovalStates)
+  const approvalPages = new Map(approvalKeys.map((itemsKey, index) => [itemsKey, approvalStates[index]]))
   const approvedBy = new Map<string, string[] | null>()
   const pendingRows = new Set<string>()
   let approvalsError: GitLabCommandError | null = null
-  for (const itemsKey of pageKeys) {
-    if (!itemsKey) continue
-    const approvals = approvalPages[itemsKey]
+  for (const itemsKey of approvalKeys) {
+    const approvals = approvalPages.get(itemsKey)
     for (const item of approvals?.data ?? []) approvedBy.set(`${item.projectPath}!${item.iid}`, item.approvedBy)
     if (!approvals?.data && (!approvals || approvals.loading)) for (const key of itemsKey.split(' ')) pendingRows.add(key)
     if (!approvals?.data && approvals?.error && !approvalsError) approvalsError = approvals.error
@@ -668,10 +644,9 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
       prefetchSoon(id ? rowsById.get(id) : undefined)
     }
   }
-  const loaders = pageKeys.map((itemsKey) => itemsKey ? <MergeRequestApprovalsLoader itemsKey={itemsKey} key={itemsKey} onChange={reportApprovals} sessionId={sessionId} /> : null)
   // The queues group once the first page's approvals are known; until then, or when they fail, the list stays flat.
   // Both are one list with the section headings among the rows, so rows keep their elements (and focus) when grouping starts or they move.
-  const grouped = Boolean(grouping && approvalPages[pageKeys[0]]?.data)
+  const grouped = Boolean(grouping && approvalPages.get(pageKeys[0])?.data)
   let items: ReactNode[]
   if (!grouped) items = mergeRequests.map(row)
   else {
@@ -690,7 +665,6 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
     ])
   }
   return <>
-    {loaders}
     {approvalsError && !grouped ? <StatusText as="div" className={styles.approvalsError} size="sm">{t('mrList.results.approvalsError', { error: approvalsError.message })}</StatusText> : null}
     <ul aria-label={t('mrList.results.aria')} className={styles.rows} {...listRows} onPointerLeave={() => { hoveredRow.current = undefined; prefetchSoon(undefined) }} onPointerOver={prefetchHovered} role="list">{items}</ul>
   </>
@@ -715,28 +689,13 @@ function rowApproval(byMe: boolean, count: number): RowApproval {
   return approval
 }
 
-/** Records what a loader reports, keeping the same state when nothing changed so its report causes no render. */
-function withEntry<T extends object>(current: Record<string, T>, key: string, next: T | null): Record<string, T> {
-  const shown = current[key]
-  if (!next) {
-    if (!shown) return current
-    const rest = { ...current }
-    delete rest[key]
-    return rest
-  }
-  if (shown && (Object.keys(next) as Array<keyof T>).every((field) => Object.is(shown[field], next[field]))) return current
-  return { ...current, [key]: next }
+/** The approvals of one loaded page, whose `itemsKey` names its MRs as `projectPath!iid`, sorted and joined by spaces. */
+function approvalsQuery(itemsKey: string): MrApprovalsQuery {
+  return { items: itemsKey.split(' ').map((key) => { const at = key.lastIndexOf('!'); return { iid: key.slice(at + 1), projectPath: key.slice(0, at) } }), kind: 'mrApprovals' }
 }
 
-/** Who approved the MRs of one loaded page. */
-interface ApprovalsResult { data: MrApproval[] | null; error: GitLabCommandError | null; loading: boolean }
-
-function MergeRequestApprovalsLoader({ itemsKey, onChange, sessionId }: { itemsKey: string; onChange: (itemsKey: string, result: ApprovalsResult | null) => void; sessionId: string }) {
-  const query = useMemo<MrApprovalsQuery>(() => ({ items: itemsKey.split(' ').map((key) => { const at = key.lastIndexOf('!'); return { iid: key.slice(at + 1), projectPath: key.slice(0, at) } }), kind: 'mrApprovals' }), [itemsKey])
-  const { data, error, loading } = useGitLabQuery<MrApprovalsQuery>(sessionId, query)
-  useEffect(() => onChange(itemsKey, { data, error, loading }), [data, error, itemsKey, loading, onChange])
-  useEffect(() => () => onChange(itemsKey, null), [itemsKey, onChange])
-  return null
+function keepApprovalStates(pages: GitLabPageState<MrApproval[]>[]): GitLabPageState<MrApproval[]>[] {
+  return pages
 }
 
 /** Labels shown on a row before the rest fold into 「+N」. */
