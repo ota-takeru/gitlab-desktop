@@ -6,16 +6,9 @@ import { MergeRequestList } from './MergeRequestList'
 import { buildQuery } from './mergeRequestSearch'
 import { keyMapWrapper } from '../../test/WithKeyMap'
 
-const { openGitLabUrlMock, prefetchMock, queryClientFixture, queryMock } = vi.hoisted(() => {
-  // The reads the list's cache holds, by key: a page the list starts reading is held from then on.
-  const held = new Set<string>()
-  const listeners = new Set<() => void>()
-  const queryClientFixture = {
-    getQueryCache: () => ({ subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } } }),
-    getQueryState: (key: unknown) => held.has(JSON.stringify(key)) ? {} : undefined,
-    hold(key: unknown) { held.add(JSON.stringify(key)); listeners.forEach((listener) => listener()) },
-    reset() { held.clear() },
-  }
+const { openGitLabUrlMock, prefetchMock, queryClientFixture, queryMock } = await vi.hoisted(async () => {
+  const { QueryClient } = await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query')
+  const queryClientFixture = new QueryClient()
   return { openGitLabUrlMock: vi.fn(), prefetchMock: vi.fn(), queryClientFixture, queryMock: vi.fn() }
 })
 
@@ -127,8 +120,8 @@ describe('MergeRequestList search filters', () => {
     queryMock.mockReset()
     openGitLabUrlMock.mockReset().mockResolvedValue(undefined)
     queryMock.mockReturnValue(emptyResult)
-    queryClientFixture.reset()
-    prefetchMock.mockReset().mockImplementation((client: typeof queryClientFixture, sessionId: string, query: unknown) => client.hold(['gitlab', sessionId, query]))
+    queryClientFixture.clear()
+    prefetchMock.mockReset().mockImplementation((client: typeof queryClientFixture, sessionId: string, query: unknown) => client.getQueryCache().build(client, { queryKey: ['gitlab', sessionId, query] }))
   })
   afterEach(() => { vi.useRealTimers() })
 

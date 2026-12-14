@@ -153,7 +153,7 @@ export function KeepAlive({ activeKey, arrivalBackground = 'background.default',
     // It fades in on top of the screen before it, which hides only when the fade ends: hiding it first shows a blank pane.
     const names = [className, active && !waiting && fadeIn].filter(Boolean).join(' ')
     const style = !active && !shown ? { display: 'none' } : { ...(under && { isolation: 'isolate' }), ...(waiting && waitingStyle), ...(active && arriving && { ...arrivingStyle, backgroundColor: arrivals[arrivalBackground] }) }
-    return <Component aria-hidden={(under && arriving) || undefined} className={names || undefined} data-screen-active={active ? 'true' : 'false'} inert={!interactive} key={key} ref={active && arriving ? arrivingRef : undefined} onAnimationEnd={fadeEnded} style={style}>
+    return <Component aria-hidden={(under && arriving) || undefined} className={names || undefined} data-screen-active={active ? 'true' : 'false'} inert={waiting || (under && arriving)} key={key} ref={active && arriving ? arrivingRef : undefined} onAnimationEnd={fadeEnded} style={style}>
       <ScreenActivity active={interactive}>
         <Activity mode={active || shown ? 'visible' : 'hidden'}>
           <ScreenReadinessGate onReady={reveal} waiting={waiting}>

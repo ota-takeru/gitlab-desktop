@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 
 import type { GitLabQuery, GitLabQueryData } from '../../types/gitlab'
 import { gitLabQueryKey, prefetchGitLabQuery, useGitLabQueries, type GitLabPageState, type GitLabRead } from './useGitLabQuery'
@@ -34,7 +35,14 @@ export function useLaterGitLabPages<Q extends PagedQuery>(sessionId: string | nu
     while (count < max && queryClient.getQueryState(gitLabQueryKey(sessionId, pageOf(count))) !== undefined) count += 1
     return count
   }
-  const count = useStoreInTransition(useQueryCacheSubscription(), heldCount)
+  const key = useMemo(() => {
+    if (!query) return gitLabQueryKey(sessionId ?? '', null)
+    const filters = { ...query } as Partial<Q>
+    delete filters.page
+    return ['gitlab', sessionId, filters]
+  }, [query, sessionId])
+  const { subscribe } = useQueryCacheSubscription(key)
+  const count = useStoreInTransition(subscribe, heldCount)
   const reads = Array.from({ length: count }, (_, index) => pageOf(index)).flatMap((page): GitLabRead<Q>[] => page ? [{ query: page, refetchOnMount: false, refreshIntervalMs: false }] : [])
   const pages = useGitLabQueries(sessionId, reads, keepPageStates<GitLabQueryData<Q>>)
   const next = count < max ? pageOf(count) : null
