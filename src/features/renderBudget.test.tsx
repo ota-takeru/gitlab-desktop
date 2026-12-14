@@ -17,6 +17,25 @@ import { installFakeIntersectionObserver, type FakeIntersectionObserver } from '
  * differs from a browser. The numbers are for finding a change, not for comparing with npm run perf.
  */
 
+// Measure navigation with fresh data, as on a fast run. On a slower machine the same
+// steps can cross the 30 s cache lifetime or the 60 s poll and count a refresh too.
+vi.mock('./shared/QueryRefreshPolicy', async (importOriginal) => ({
+  ...await importOriginal<typeof import('./shared/QueryRefreshPolicy')>(),
+  useQueryRefreshAllowed: () => false,
+}))
+vi.mock('@tanstack/react-query', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tanstack/react-query')>()
+  return {
+    ...actual,
+    QueryClient: class extends actual.QueryClient {
+      constructor(options?: import('@tanstack/react-query').QueryClientConfig) {
+        super(options)
+        this.setQueryDefaults(['gitlab'], { staleTime: Infinity })
+      }
+    },
+  }
+})
+
 // A long first file in the MR the scenario opens, as npm run perf adds one (smaller, as jsdom is slow), so that its
 // pieces render and empty as the diff scrolls.
 const LONG_FILE_LINES = 600
@@ -162,6 +181,8 @@ it('keeps the renders of each step within the render budget', async () => {
   onTestFinished(() => observers.restore())
   const steps: Record<string, StepBudget> = {}
 
+  // Load the lazy module outside the measured steps, even on a cold transform cache.
+  await import('./mergeRequests/MergeRequestDetail')
   await measure('load', () => { render(<App />) }, () => Boolean(listRow(MR)), steps)
   await measure('openMr', () => click(listRow(MR)), () => Boolean(title()), steps)
   const mrTitle = title()
