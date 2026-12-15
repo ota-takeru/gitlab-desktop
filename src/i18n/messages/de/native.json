@@ -93,6 +93,7 @@
   "link.httpOnly": "Nur http- und https-Links können geöffnet werden.",
   "link.invalidInstanceUrl": "Die GitLab-URL ist ungültig.",
   "link.invalidUrl": "Die URL ist ungültig.",
+  "link.notAttachment": "Nur Anhänge des verbundenen GitLab können gelesen werden.",
   "link.otherInstance": "Nur URLs des verbundenen GitLab können geöffnet werden.",
   "localGit.absolutePath": "Geben Sie den Ordner des lokalen Repositorys als absoluten Pfad ein.",
   "localGit.fileMissing": "Diese Datei ist nicht im Arbeitsverzeichnis.",

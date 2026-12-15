@@ -1,0 +1,7 @@
+@layer features.layout {
+/* The text of an attached file in its preview (AttachmentPreviewDialog.tsx): its line breaks are kept and a long line wraps, so the dialog scrolls only down. */
+.text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+}

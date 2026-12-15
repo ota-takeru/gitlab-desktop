@@ -134,6 +134,7 @@ export function installFixtureIpc(state: FixtureState): void {
       case 'get_pending_operation':
       case 'get_gitlab_avatar':
       case 'get_gitlab_image': return null
+      case 'get_gitlab_attachment_text': return 'build started\nbuild finished\n'
       case 'plugin:notification|is_permission_granted': return false
       case 'plugin:notification|request_permission': return 'denied'
       case 'plugin:image|new': return 1

@@ -93,6 +93,7 @@
   "link.httpOnly": "http/httpsのリンクだけを開けます。",
   "link.invalidInstanceUrl": "GitLab URLが正しくありません。",
   "link.invalidUrl": "URLが正しくありません。",
+  "link.notAttachment": "接続先GitLabの添付ファイルだけを読めます。",
   "link.otherInstance": "接続先GitLabのURLだけを開けます。",
   "localGit.absolutePath": "ローカルリポジトリのフォルダを絶対パスで指定してください。",
   "localGit.fileMissing": "作業ツリーにこのファイルがありません。",

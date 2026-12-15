@@ -753,6 +753,38 @@ fn preserves_api_subpath_and_encodes_repository_file_path() {
 }
 
 #[test]
+fn reads_an_uploaded_text_file_and_refuses_a_binary_one() {
+    let fixture = Fixture::new(vec![
+        response("200 OK", "ログ 1\n", "Content-Type: text/plain\r\n"),
+        response(
+            "200 OK",
+            "PK\u{0}\u{1}",
+            "Content-Type: application/octet-stream\r\n",
+        ),
+    ]);
+    let client = Client::builder().build().unwrap();
+    let url = fixture
+        .url()
+        .join("projects/42/uploads/0123abcd/log.txt")
+        .unwrap();
+    assert_eq!(
+        runtime()
+            .block_on(fetch_upload_text(&client, &url))
+            .unwrap(),
+        "ログ 1\n"
+    );
+    assert_eq!(
+        runtime()
+            .block_on(fetch_upload_text(&client, &url))
+            .unwrap_err()
+            .code,
+        "UNSUPPORTED"
+    );
+    assert!(fixture.requests.lock().unwrap()[0]
+        .contains("/api/v4/projects/42/uploads/0123abcd/log.txt"));
+}
+
+#[test]
 fn decodes_shift_jis_file_when_not_utf8() {
     // A Japanese interface reads Shift_JIS first whatever the system code page.
     crate::text_encoding::set_language("ja");

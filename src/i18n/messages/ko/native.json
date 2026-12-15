@@ -93,6 +93,7 @@
   "link.httpOnly": "http 및 https 링크만 열 수 있습니다.",
   "link.invalidInstanceUrl": "GitLab URL이 올바르지 않습니다.",
   "link.invalidUrl": "URL이 올바르지 않습니다.",
+  "link.notAttachment": "연결된 GitLab의 첨부 파일만 읽을 수 있습니다.",
   "link.otherInstance": "연결된 GitLab의 URL만 열 수 있습니다.",
   "localGit.absolutePath": "로컬 저장소 폴더를 절대 경로로 입력하세요.",
   "localGit.fileMissing": "이 파일은 작업 트리에 없습니다.",

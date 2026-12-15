@@ -93,6 +93,7 @@
   "link.httpOnly": "Only http and https links can be opened.",
   "link.invalidInstanceUrl": "The GitLab URL is not valid.",
   "link.invalidUrl": "The URL is not valid.",
+  "link.notAttachment": "Only attachments of the connected GitLab can be read.",
   "link.otherInstance": "Only URLs of the connected GitLab can be opened.",
   "localGit.absolutePath": "Enter the local repository folder as an absolute path.",
   "localGit.fileMissing": "This file isn't in the working tree.",

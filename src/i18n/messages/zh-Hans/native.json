@@ -93,6 +93,7 @@
   "link.httpOnly": "只能打开 http 和 https 链接。",
   "link.invalidInstanceUrl": "GitLab URL 无效。",
   "link.invalidUrl": "URL 无效。",
+  "link.notAttachment": "只能读取已连接 GitLab 的附件。",
   "link.otherInstance": "只能打开已连接 GitLab 的 URL。",
   "localGit.absolutePath": "请以绝对路径输入本地仓库文件夹。",
   "localGit.fileMissing": "此文件不在工作树中。",

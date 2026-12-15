@@ -1221,6 +1221,31 @@ fn project_uploads_are_read_through_the_api() {
 }
 
 #[test]
+fn attachments_are_read_only_from_project_uploads_of_the_instance() {
+    let base = "https://gitlab.example/GitLab/";
+    let api = |input: &str| instance_upload_api_url(base, input).map(|url| url.to_string());
+    assert_eq!(
+        api("https://gitlab.example/GitLab/group/repo/uploads/0123abcd/build%20log.txt").as_deref(),
+        Some("https://gitlab.example/GitLab/api/v4/projects/group%2Frepo/uploads/0123abcd/build%20log.txt")
+    );
+    assert_eq!(
+        api("https://gitlab.example/GitLab/-/project/42/uploads/0123abcd/log.txt").as_deref(),
+        Some("https://gitlab.example/GitLab/api/v4/projects/42/uploads/0123abcd/log.txt")
+    );
+    for refused in [
+        "https://other.example/GitLab/group/repo/uploads/0123abcd/log.txt",
+        "http://gitlab.example/GitLab/group/repo/uploads/0123abcd/log.txt",
+        "https://user:pass@gitlab.example/GitLab/group/repo/uploads/0123abcd/log.txt",
+        "https://gitlab.example/GitLab/uploads/-/system/user/avatar/1/a.png",
+        "https://gitlab.example/GitLab/api/v4/projects/42/repository/files/secret.txt/raw?ref=main",
+        "https://gitlab.example/GitLab/group/repo/uploads/0123abcd/%2e%2e/log.txt",
+        "/group/repo/uploads/0123abcd/log.txt",
+    ] {
+        assert_eq!(api(refused), None, "{refused}");
+    }
+}
+
+#[test]
 fn gravatar_urls_are_accepted_only_over_https_from_gravatar() {
     assert!(gravatar_url("https://secure.gravatar.com/avatar/abc?s=80&d=identicon").is_some());
     assert!(gravatar_url("https://www.gravatar.com/avatar/abc?s=80&d=identicon").is_some());

@@ -84,6 +84,8 @@ import { AutoUpdateSafetyProvider } from './shared/AutoUpdateSafety'
 import { useAutoUpdateAllowed } from './shared/autoUpdateSafetyContext'
 import { GitLabUserAvatar } from './shared/GitLabUserAvatar'
 import { useOpenMarkdownLink, type MergeRequestTarget } from './shared/useOpenMarkdownLink'
+import { AttachmentPreviewDialog } from './shared/AttachmentPreviewDialog'
+import type { AttachmentLink } from '../lib/attachmentLinks'
 import { useDeepLinks } from './shared/useDeepLinks'
 import { startResizeDrag } from './shared/resizeDrag'
 import type { GitLabPageLocation } from './shared/gitlabPageLocation'
@@ -274,6 +276,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   const [noteFocus, setNoteFocus] = useState<{ key: string; noteId: string } | null>(null)
   const clearNoteFocus = () => setNoteFocus(null)
   const [openUrlDialog, setOpenUrlDialog] = useState(false)
+  const [shownAttachment, setShownAttachment] = useState<AttachmentLink | null>(null)
   const isNarrowNav = useMediaQuery('(max-width:1000px)')
   // The reader's collapse choice is kept; narrow windows start with icons only.
   const [sidebarCollapsedBrowsing, setSidebarCollapsedBrowsing] = useState(() => readLayoutPreference(SIDEBAR_COLLAPSED_BROWSING_KEY, false))
@@ -502,7 +505,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   const openGitLabPage = (location: GitLabPageLocation) => navigate(location.route, location.params)
   // The update confirmation goes to the screen holding unsent work: the MR, or the settings for the access token.
   const openUnsent = (target: UnsentTarget) => { if (target.kind === 'settings') navigate('settings'); else openMergeRequestRef({ iid: target.iid, projectId: target.projectId }) }
-  const openMarkdownLink = useOpenMarkdownLink(openMergeRequestTarget, (user) => navigate('user', { username: user.username }), openGitLabPage)
+  const openMarkdownLink = useOpenMarkdownLink(openMergeRequestTarget, (user) => navigate('user', { username: user.username }), openGitLabPage, setShownAttachment)
   useDeepLinks(openMarkdownLink, session?.instanceUrl)
   const changeUserTab = (tab: UserTab) => {
     const current = readClientLocation(true)
@@ -663,6 +666,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
           </Dialog>
           <KeyboardShortcutsDialog onClose={closeShortcuts} open={shortcutsOpen} />
           <OpenMergeRequestDialog open={openUrlDialog} onClose={() => setOpenUrlDialog(false)} onOpen={openMergeRequestTarget} onOpenPage={openGitLabPage} />
+          <AttachmentPreviewDialog attachment={session ? shownAttachment : null} onClose={() => setShownAttachment(null)} />
           <div className={styles.panes} key={sessionKey}>
             {/* The same pane as the restored screen, so nothing moves when it arrives. */}
             {waitingForSessionRestore ? <section aria-label={t('app.pane.list')} className={styles.listPane}><RestoreSessionPanel /></section> : null}

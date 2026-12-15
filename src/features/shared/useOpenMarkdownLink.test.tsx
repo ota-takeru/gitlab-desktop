@@ -24,13 +24,14 @@ import { useOpenMarkdownLink } from './useOpenMarkdownLink'
 
 const alice = { id: 'user-1', name: 'Alice', username: 'alice' }
 
-function LinkProbe({ url, onOpenMergeRequest = vi.fn(), onOpenPage, onOpenUser = vi.fn() }: {
+function LinkProbe({ url, onOpenAttachment, onOpenMergeRequest = vi.fn(), onOpenPage, onOpenUser = vi.fn() }: {
   url: string
+  onOpenAttachment?: (attachment: { url: string; name: string; text: boolean }) => void
   onOpenMergeRequest?: (ref: { projectId: string; iid: string }) => void
   onOpenPage?: (location: { route: string; params: Record<string, string> }) => void
   onOpenUser?: (user: typeof alice) => void
 }) {
-  const openLink = useOpenMarkdownLink(onOpenMergeRequest, onOpenUser, onOpenPage)
+  const openLink = useOpenMarkdownLink(onOpenMergeRequest, onOpenUser, onOpenPage, onOpenAttachment)
   return <button onClick={() => openLink?.(url)} type="button">open</button>
 }
 
@@ -64,6 +65,29 @@ describe('useOpenMarkdownLink', () => {
     fireEvent.click(screen.getByRole('button', { name: 'open' }))
     await waitFor(() => expect(mocks.openGitLabUrl).toHaveBeenCalledWith('session-1', 'https://gitlab.example/gitlab/team/sub'))
     expect(onOpenPage).toHaveBeenCalledTimes(1)
+    expect(mocks.notify).not.toHaveBeenCalled()
+  })
+
+  it('shows an attached text file in the app, and opens any other attachment in the browser, without looking for a project', async () => {
+    const onOpenAttachment = vi.fn()
+    const onOpenPage = vi.fn()
+    const text = 'https://gitlab.example/gitlab/team/desktop/uploads/0123abcd/build.log'
+    const { rerender } = render(<LinkProbe onOpenAttachment={onOpenAttachment} onOpenPage={onOpenPage} url={text} />)
+    fireEvent.click(screen.getByRole('button', { name: 'open' }))
+    await waitFor(() => expect(onOpenAttachment).toHaveBeenCalledWith({ url: text, name: 'build.log', text: true }))
+    expect(mocks.openGitLabUrl).not.toHaveBeenCalled()
+
+    const archive = 'https://gitlab.example/gitlab/team/desktop/uploads/0123abcd/logs.zip'
+    rerender(<LinkProbe onOpenAttachment={onOpenAttachment} onOpenPage={onOpenPage} url={archive} />)
+    fireEvent.click(screen.getByRole('button', { name: 'open' }))
+    await waitFor(() => expect(mocks.openGitLabUrl).toHaveBeenCalledWith('session-1', archive))
+
+    // Without a preview to show it in, a text file opens in the browser as before.
+    rerender(<LinkProbe onOpenPage={onOpenPage} url={text} />)
+    fireEvent.click(screen.getByRole('button', { name: 'open' }))
+    await waitFor(() => expect(mocks.openGitLabUrl).toHaveBeenCalledWith('session-1', text))
+    expect(onOpenAttachment).toHaveBeenCalledTimes(1)
+    expect(mocks.queryGitLab).not.toHaveBeenCalled()
     expect(mocks.notify).not.toHaveBeenCalled()
   })
 

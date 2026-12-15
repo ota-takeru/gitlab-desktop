@@ -93,6 +93,7 @@
   "link.httpOnly": "Можно открывать только ссылки http и https.",
   "link.invalidInstanceUrl": "Недопустимый URL GitLab.",
   "link.invalidUrl": "Недопустимый URL.",
+  "link.notAttachment": "Можно читать только вложения подключённого GitLab.",
   "link.otherInstance": "Можно открывать только URL подключённого GitLab.",
   "localGit.absolutePath": "Укажите папку локального репозитория абсолютным путём.",
   "localGit.fileMissing": "Этого файла нет в рабочем дереве.",

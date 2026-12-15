@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef } from 'react'
 import { useNotify } from '../../components/feedbackContext'
 import { translate } from '../../i18n/i18n'
+import { attachmentLink, type AttachmentLink } from '../../lib/attachmentLinks'
 import { normalizeGitLabError, openExternalUrl, openGitLabUrl, queryGitLab } from '../../lib/gitlab'
 import { parseGitLabPageUrl } from '../../lib/gitlabPageUrl'
 import { gitLabUrlOnInstance } from '../../lib/instanceUrl'
@@ -53,17 +54,18 @@ function profileTarget(url: string, instanceUrl: string): ProfileTarget | null {
 /**
  * Opens a link clicked in a comment or description. GitLab users, merge
  * requests (on the tab or comment the URL names), and a project's overview, branches, MR list, folders and files on
- * the connected instance open in the app;
+ * the connected instance open in the app, and so does a text file attached to a comment or description;
  * other GitLab pages and other sites open in the default browser. Outside the
  * desktop app links stay plain anchors.
  */
-export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: MergeRequestTarget) => void, onOpenUser: (user: GitLabUser) => void, onOpenPage?: (location: GitLabPageLocation) => void): ((url: string) => void) | undefined {
+export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: MergeRequestTarget) => void, onOpenUser: (user: GitLabUser) => void, onOpenPage?: (location: GitLabPageLocation) => void, onOpenAttachment?: (attachment: AttachmentLink) => void): ((url: string) => void) | undefined {
   const { session } = useConnection()
   const watchAccount = useAccountWatch()
   const notify = useNotify()
   const openMergeRequestRef = useRef(onOpenMergeRequest)
   const openUserRef = useRef(onOpenUser)
   const openPageRef = useRef(onOpenPage)
+  const openAttachmentRef = useRef(onOpenAttachment)
   const operationRef = useRef(0)
   const sessionId = session?.id
   const instanceUrl = session?.instanceUrl
@@ -72,7 +74,8 @@ export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: Me
     openMergeRequestRef.current = onOpenMergeRequest
     openUserRef.current = onOpenUser
     openPageRef.current = onOpenPage
-  }, [onOpenMergeRequest, onOpenPage, onOpenUser])
+    openAttachmentRef.current = onOpenAttachment
+  }, [onOpenAttachment, onOpenMergeRequest, onOpenPage, onOpenUser])
   useLayoutEffect(() => {
     currentSessionRef.current = sessionId
     operationRef.current += 1
@@ -95,6 +98,7 @@ export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: Me
     const sameAccount = watchAccount()
     const isCurrent = () => operationRef.current === operation && currentSessionRef.current === sessionId && window.location.hash === startHash && sameAccount()
     await followLink(url, sessionId, instanceUrl, isCurrent, {
+      openAttachment: () => openAttachmentRef.current,
       openMergeRequest: (ref, target) => target ? openMergeRequestRef.current(ref, target) : openMergeRequestRef.current(ref),
       openPage: () => openPageRef.current,
       openUser: (user) => openUserRef.current(user),
@@ -108,6 +112,7 @@ export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: Me
 
 /** Where a followed link can open, read when it is about to open. */
 interface LinkTargets {
+  openAttachment: () => ((attachment: AttachmentLink) => void) | undefined
   openMergeRequest: (ref: MrRef, target: MergeRequestTarget | null) => void
   openPage: () => ((location: GitLabPageLocation) => void) | undefined
   openUser: (user: GitLabUser) => void
@@ -116,6 +121,14 @@ interface LinkTargets {
 /** Opens a link of the connected instance, or another site; throws when its MR's project cannot be read. */
 async function followLink(url: string, sessionId: string, instanceUrl: string, isCurrent: () => boolean, targets: LinkTargets): Promise<void> {
   if (!gitLabUrlOnInstance(url, instanceUrl)) { await openExternalUrl(url); return }
+  // An attached file is no project page: a text file is shown in the app, any other opens in the browser.
+  const attachment = attachmentLink(url, instanceUrl)
+  if (attachment) {
+    const show = attachment.text ? targets.openAttachment() : undefined
+    if (show) show(attachment)
+    else await openGitLabUrl(sessionId, url)
+    return
+  }
   let mergeRequest: MergeRequestUrl | null = null
   try { mergeRequest = parseMergeRequestUrl(url, instanceUrl) } catch { /* Another GitLab page. */ }
   if (!mergeRequest) {

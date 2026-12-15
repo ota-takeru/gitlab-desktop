@@ -170,6 +170,14 @@ export async function getGitLabImage(sessionId: string, url: string): Promise<st
   return call<string | null>('get_gitlab_image', { sessionId, url })
 }
 
+/**
+ * Reads a text file attached to a comment or description. Rust reads only a project upload of the
+ * connected GitLab, up to 1 MiB, as UTF-8 or the legacy encoding it most likely uses, and refuses a file that is not text.
+ */
+export async function getGitLabAttachmentText(sessionId: string, url: string): Promise<string> {
+  return call<string>('get_gitlab_attachment_text', { sessionId, url })
+}
+
 export function normalizeGitLabError(error: unknown): GitLabCommandError {
   if (error instanceof GitLabCommandError) return error
 

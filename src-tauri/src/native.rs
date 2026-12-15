@@ -1602,6 +1602,35 @@ impl NativeState {
         Ok(fetched.flatten())
     }
 
+    /// A text file attached to a comment or description, for showing in the app.
+    /// Only a project upload of the connected GitLab is read, and only through the
+    /// uploads API (GitLab 17.4+): its web route signs in through the browser and
+    /// ignores the token.
+    pub async fn attachment_text(&self, id: String, input: String) -> Result<String, AppError> {
+        let session = self.active(&id)?;
+        let api_url =
+            instance_upload_api_url(&session.public.instance_url, &input).ok_or_else(|| {
+                AppError::new(
+                    "INVALID_INPUT",
+                    "接続先GitLabの添付ファイルだけを読めます。",
+                )
+                .key("native.link.notAttachment")
+            })?;
+        check_cooldown(&session)?;
+        tokio::select! {
+            text = async {
+                let _slot = session
+                    .image_slots
+                    .clone()
+                    .acquire_owned()
+                    .await
+                    .map_err(|_| cancelled())?;
+                gitlab_api::fetch_upload_text(&session.client, &api_url).await
+            } => text,
+            _ = session.cancelled.cancelled() => Err(cancelled()),
+        }
+    }
+
     pub fn open_url(&self, id: &str, input: &str) -> Result<(), AppError> {
         let session = self.active(id)?;
         let base = normalize_instance(&session.public.instance_url)?;
@@ -2199,6 +2228,14 @@ fn project_upload_api_url(instance_url: &str, url: &Url) -> Option<Url> {
         "api/v4/projects/{project}/uploads/{secret}/{file}"
     ))
     .ok()
+}
+
+/// The uploads API address of a project upload on the connected instance, as a
+/// link names it; `None` for any other address, so an attachment is read from
+/// nowhere else.
+fn instance_upload_api_url(instance_url: &str, input: &str) -> Option<Url> {
+    let url = instance_markdown_image_url(instance_url, input)?;
+    project_upload_api_url(instance_url, &url)
 }
 
 /// `api/v4/projects/<id>/repository/files/<encoded path>/raw?ref=<ref>`: the

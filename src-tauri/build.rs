@@ -20,6 +20,7 @@ fn main() {
             "open_token_creation_page",
             "get_gitlab_avatar",
             "get_gitlab_image",
+            "get_gitlab_attachment_text",
             "get_local_draft",
             "set_local_draft",
             "clear_local_drafts",

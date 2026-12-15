@@ -300,13 +300,23 @@ fn decode_file_text(bytes: Vec<u8>) -> Result<String, AppError> {
         Ok(text) => return Ok(text),
         Err(error) => error.into_bytes(),
     };
-    crate::text_encoding::decode_text(&bytes).ok_or_else(|| {
-        AppError::new(
-            "UNSUPPORTED",
-            "GitLabから返されたファイルはテキストではないため表示できません。",
-        )
-        .key("native.response.notText")
-    })
+    crate::text_encoding::decode_text(&bytes).ok_or_else(not_text)
+}
+
+fn not_text() -> AppError {
+    AppError::new(
+        "UNSUPPORTED",
+        "GitLabから返されたファイルはテキストではないため表示できません。",
+    )
+    .key("native.response.notText")
+}
+
+/// A text file attached to a comment or description, read from its uploads API
+/// address. Any file can be attached, so one with NUL bytes is refused as binary
+/// even when its bytes are valid UTF-8; other text is decoded like a repository file.
+pub(crate) async fn fetch_upload_text(client: &Client, url: &Url) -> Result<String, AppError> {
+    let (bytes, _headers) = get_bytes(client, url, MAX_FILE_BYTES).await?;
+    crate::text_encoding::decode_text(&bytes).ok_or_else(not_text)
 }
 
 /// The compare endpoint returns all files in one response. Keep the same
