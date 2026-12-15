@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { translate } from '../../i18n/i18n'
 import { notifyWorkspace } from '../../lib/notifications'
 import { useConnection } from '../connections/connectionContext'
@@ -17,15 +17,15 @@ const ACTIVITY_DAYS_MS = ACTIVITY_DAYS * 24 * 60 * 60_000
 export function WorkspaceMonitor() {
   const { session } = useConnection()
   const { settings, startActivity } = usePersonalWorkspace(session, (data) => JSON.stringify(data.settings))
-  const query = useMemo(() => session && settings.notifyTodos ? ({ kind: 'todos' as const, page: 1 }) : null, [session, settings.notifyTodos])
+  const query = session && settings.notifyTodos ? ({ kind: 'todos' as const, page: 1 }) : null
   const result = useGitLabQuery(session?.id ?? null, query)
   const following = Boolean(session) && (settings.showActivity || settings.notifyComments)
   // Merged and closed MRs too, as their last events are what the emails tell; the day is kept
   // whole so the saved lists are found again after a restart the same day.
   const [updatedAfter] = useState(() => `${new Date(Date.now() - ACTIVITY_DAYS_MS).toISOString().slice(0, 10)}T00:00:00Z`)
-  const roleQueries = useMemo(() => (['authorId', 'assigneeId', 'reviewerId'] as const).map((role): MergeRequestsQuery | null => session && following
+  const roleQueries = (['authorId', 'assigneeId', 'reviewerId'] as const).map((role): MergeRequestsQuery | null => session && following
     ? { kind: 'mrs', search: '', state: 'all', [role]: session.user.id, updatedAfter, orderBy: 'updated_at', sort: 'desc', page: 1 }
-    : null), [following, session, updatedAfter])
+    : null)
   const authored = useGitLabQuery(session?.id ?? null, roleQueries[0], { background: true })
   const assigned = useGitLabQuery(session?.id ?? null, roleQueries[1], { background: true })
   const reviews = useGitLabQuery(session?.id ?? null, roleQueries[2], { background: true })
@@ -56,7 +56,7 @@ export function WorkspaceMonitor() {
  */
 function WatchedActivity({ mergeRequest, notify }: { mergeRequest: MergeRequest; notify: boolean }) {
   const { session } = useConnection()
-  const query = useMemo(() => session ? ({ kind: 'notes' as const, projectId: mergeRequest.projectId, iid: mergeRequest.iid, page: 1 }) : null, [mergeRequest.iid, mergeRequest.projectId, session])
+  const query = session ? ({ kind: 'notes' as const, projectId: mergeRequest.projectId, iid: mergeRequest.iid, page: 1 }) : null
   const result = useGitLabQuery(session?.id ?? null, query, { background: true, refetchOnWindowFocus: false, refreshIntervalMs: false })
   const { refresh } = result
   const queryClient = useQueryClient()

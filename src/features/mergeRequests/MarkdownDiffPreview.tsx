@@ -47,7 +47,7 @@ export function MarkdownDiffPreview({ blameEnabled = false, layout, lines, sourc
 export function FetchedMarkdownDiffPreview({ query, sessionId, source, ...props }: MarkdownDiffPreviewProps & { query: FileQuery; sessionId: string }) {
   const file = useGitLabQuery<FileQuery>(sessionId, query)
   const content = file.data?.content
-  const fetched = useMemo(() => source && content !== undefined ? { ...source, content } : source, [content, source])
+  const fetched = source && content !== undefined ? { ...source, content } : source
   return <MarkdownDiffPreview {...props} source={fetched} />
 }
 

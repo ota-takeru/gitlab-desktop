@@ -19,7 +19,6 @@ import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { useListRows } from '../../components/listRows'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { Pager } from '../../components/Pager'
-import { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import { formatFetchedAt } from '../../lib/format'
 import { languageForPath } from '../../lib/syntaxHighlight'
@@ -60,7 +59,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   const [paging, setPaging] = useState({ folderKey, page: 1 })
   // Relative images in a Markdown file are read from the same branch.
   const filePath = file?.path
-  const markdownRepository = useMemo(() => filePath ? { projectId, path: filePath, ...(ref ? { ref } : {}) } : undefined, [filePath, projectId, ref])
+  const markdownRepository = filePath ? { projectId, path: filePath, ...(ref ? { ref } : {}) } : undefined
   const page = paging.folderKey === folderKey ? paging.page : 1
   const treeQuery = useMemo<TreeQuery | null>(() => file ? null : { kind: 'tree', page, path, projectId, ...(ref ? { ref } : {}) }, [file, page, path, projectId, ref])
   const tree = useGitLabQuery(session?.id ?? null, session ? treeQuery : null, { keepPrevious: true })
@@ -77,7 +76,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   }
 
   const shown = file ? blob : tree
-  const freshness = shown.stale ? ` · ${t('project.status.saved', { time: formatFetchedAt(shown.snapshot?.fetchedAt) })}` : shown.refreshing ? ` · ${t('project.status.refreshing')}` : ''
+  const freshness = shown.stale ? ` · ${t('project.status.saved', { time: formatFetchedAt(shown.snapshot?.fetchedAt, t) })}` : shown.refreshing ? ` · ${t('project.status.refreshing')}` : ''
   const segments = path ? path.split('/') : []
   const openFolder = (folder: string) => onNavigate({ path: folder, ref })
   const entries = sortEntries(tree.data ?? [])
@@ -114,7 +113,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
           : tree.data && !tree.previous ? <>{t('project.code.count', { count: entries.length })}{page > 1 || tree.snapshot?.nextPage != null ? ` · ${t('project.status.page', { page })}` : ''}{freshness}</> : tree.loading || tree.previous ? t('project.code.loading') : null}
       </PaneStatus>
       <div aria-busy={!file && tree.previous} className={paneResults(!file && tree.previous)}>
-        <ProjectFetchAlerts error={shown.error} failed={shown.error ? errorMessage(shown.error, Boolean(file), path) : ''} hasData={Boolean(shown.data)} onRetry={shown.refresh} refreshFailed={t('project.code.refreshFailed', { message: shown.error?.message ?? '' })} />
+        <ProjectFetchAlerts error={shown.error} failed={shown.error ? errorMessage(shown.error, Boolean(file), path, t) : ''} hasData={Boolean(shown.data)} onRetry={shown.refresh} refreshFailed={t('project.code.refreshFailed', { message: shown.error?.message ?? '' })} />
         {file
           ? shown.error && !shown.data ? null : <>
             {historyStart ? <LineHistoryView closeLabel={t('review.history.closeFile')} key={JSON.stringify(historyStart)} onClose={() => setHistory(null)} onRestart={(start) => setHistory({ fileKey, start })} projectId={projectId} projectUrl={projectUrl} sessionId={session.id} start={historyStart} /> : null}
@@ -159,8 +158,8 @@ function sortEntries(entries: TreeEntry[]): TreeEntry[] {
   return [...entries].sort((left, right) => Number(left.type !== 'tree') - Number(right.type !== 'tree') || left.name.localeCompare(right.name))
 }
 
-function errorMessage(error: { code?: string; message: string }, file: boolean, path: string): string {
+function errorMessage(error: { code?: string; message: string }, file: boolean, path: string, t: ReturnType<typeof useT>): string {
   if (error.code !== 'NOT_FOUND') return error.message
-  if (file) return translate('project.code.fileNotFound')
-  return translate(path ? 'project.code.folderNotFound' : 'project.code.repositoryNotFound')
+  if (file) return t('project.code.fileNotFound')
+  return t(path ? 'project.code.folderNotFound' : 'project.code.repositoryNotFound')
 }

@@ -1,6 +1,6 @@
 import { Fragment, memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { translate } from '../../i18n/i18n'
+import type { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import type { SyntaxToken } from '../../lib/syntaxHighlight'
 import type { Position } from '../../types/gitlab'
@@ -33,8 +33,8 @@ export interface LineSelection {
 export type RowSelection = Omit<LineSelection, 'isChosen'>
 
 /** The 「+」 of a commentable line; it also extends a multi-line choice. A plain element, as a page holds many rows. */
-function lineAction(index: number, label: string, selection: RowSelection) {
-  return <button aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" aria-label={label} className={lineActionClass} data-line-action={index} onClick={(event) => selection.onAction(index, event)} onKeyDown={(event) => selection.onKeyDown(index, event)} onMouseDown={(event) => selection.onDragStart(index, event)} title={translate('review.diff.lineActionTitle')} type="button">+</button>
+function lineAction(index: number, label: string, selection: RowSelection, t: typeof translate) {
+  return <button aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" aria-label={label} className={lineActionClass} data-line-action={index} onClick={(event) => selection.onAction(index, event)} onKeyDown={(event) => selection.onKeyDown(index, event)} onMouseDown={(event) => selection.onDragStart(index, event)} title={t('review.diff.lineActionTitle')} type="button">+</button>
 }
 
 /** Follows a gutter drag over the rows, which carry their line index. */
@@ -59,7 +59,7 @@ export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, ch
     ? pieces.map((piece) => piece.lines.some((_, index) => searchMatchIndices.has(piece.start + index)))
     : [], [pieces, searchMatchIndices])
   // Apart from the pieces, so colours arriving later do not start the rows over.
-  const pieceTokens = useMemo(() => chunkRanges(lines.length).map(([from, to]) => tokens.slice(from, to)), [lines.length, tokens])
+  const pieceTokens = chunkRanges(lines.length).map(([from, to]) => tokens.slice(from, to))
   const kept = useMemo(() => keptPieces(keepRows.map((index) => Math.floor((index - startIndex) / ROW_CHUNK)), pieces.length), [keepRows, pieces.length, startIndex])
   const shown = useProgressiveCount(pieces, (Math.max(-1, ...kept) + 1) * ROW_CHUNK)
   const rowsRef = useRef<HTMLDivElement | null>(null)
@@ -70,7 +70,7 @@ export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, ch
   const columns = wrap ? measured : 0
   const heights = useMemo(() => pieces.map((piece) => piece.lines.reduce((sum, line, index) => folds.hidden.has(piece.start + index) ? sum : sum + wrappedLines(line.text, columns, 2) * ROW_HEIGHT + (piece.skipped[index].count > 0 ? GAP_HEIGHT : 0), 0)), [columns, folds, pieces])
   // The rows off screen are not laid out, so their width comes from their text. The rows on screen can still widen it.
-  const longest = useMemo(() => wrap ? 0 : longestLine(lines) + 2, [lines, wrap])
+  const longest = wrap ? 0 : longestLine(lines) + 2
   // Rows are plain elements styled from this one block: a file can hold many
   // thousands of rows, and per-row styled components dominate render time.
   return (
@@ -137,10 +137,10 @@ const UnifiedRows = memo(function UnifiedRows({ activeSearchMatch, allowComments
           <span className="diff-gutter">
             <span className="diff-number">{line.oldLine ?? ''}</span>
             <span className="diff-number">{line.newLine ?? ''}</span>
-            {foldToggle(lineIndex, folds)}
-            {position && allowComments ? lineAction(lineIndex, t('review.diff.commentOnLine', { path: line.newPath, line: String(line.newLine ?? line.oldLine) }), selection) : null}
+            {foldToggle(lineIndex, folds, t)}
+            {position && allowComments ? lineAction(lineIndex, t('review.diff.commentOnLine', { path: line.newPath, line: String(line.newLine ?? line.oldLine) }), selection, t) : null}
           </span>
-          <span className="diff-code"><span className="diff-prefix">{line.prefix}</span> {renderCode(tokens[index] ?? [{ text: line.text }], searchTerm)}{foldSummary(lineIndex, folds)}</span>
+          <span className="diff-code"><span className="diff-prefix">{line.prefix}</span> {renderCode(tokens[index] ?? [{ text: line.text }], searchTerm)}{foldSummary(lineIndex, folds, t)}</span>
         </div>
         <LineThreads line={line} view={threadView} />
       </Fragment>
@@ -508,7 +508,7 @@ function buildSplitRows(lines: ParsedLine[], startIndex: number): SplitRow[] {
 
 export function SplitDiff({ activeSearchMatch, allowComments, blameEnabled, chosenRange, folds = NO_FOLDS, gapExpansion, keepRows = NO_ROWS, lines, scrollRef, searchMatchIndices, searchTerm, selectedPosition, selection, startIndex, threadView, tokens, wrap }: { activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenRange: [number, number] | null; keepRows?: readonly number[]; folds?: LineFolds; gapExpansion?: GapExpansion; lines: ParsedLine[]; scrollRef: React.RefObject<HTMLDivElement | null>; searchMatchIndices: Set<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; startIndex: number; threadView?: ThreadView; tokens: SyntaxToken[][]; wrap: boolean }) {
   const t = useT()
-  const rows = useMemo(() => buildSplitRows(lines, startIndex), [lines, startIndex])
+  const rows = buildSplitRows(lines, startIndex)
   const pieces = useMemo(() => chunkRanges(rows.length).map(([from, to]) => rows.slice(from, to)), [rows])
   const ranges = useMemo(() => pieces.map((piece) => {
     const indices = piece.flatMap((row) => [row.leftIndex, row.rightIndex]).filter((index): index is number => index !== undefined)
@@ -532,7 +532,7 @@ export function SplitDiff({ activeSearchMatch, allowComments, blameEnabled, chos
   const measured = useCodeColumns(scrollRef, '.split-code', `split:${blameEnabled}:${wrap}`)
   const columns = wrap ? measured : 0
   // Each row is its own grid, so both sides take the width of their widest line to stay in line with the other rows.
-  const sideWidths = useMemo(() => wrap ? null : { left: longestLine(rows.map((row) => row.left)) + 3, right: longestLine(rows.map((row) => row.right)) + 3 }, [rows, wrap])
+  const sideWidths = wrap ? null : { left: longestLine(rows.map((row) => row.left)) + 3, right: longestLine(rows.map((row) => row.right)) + 3 }
   const heights = useMemo(() => pieces.map((piece) => piece.reduce((sum, row) => rowHidden(row, folds) ? sum : sum + Math.max(row.left ? wrappedLines(row.left.text, columns) : 1, row.right ? wrappedLines(row.right.text, columns) : 1) * ROW_HEIGHT + (row.gap && row.gap.count > 0 ? GAP_HEIGHT : 0), 0)), [columns, folds, pieces])
   return (
     <>
@@ -589,10 +589,10 @@ const SplitRows = memo(function SplitRows({ activeSearchMatch, allowComments, bl
       {blameEnabled ? <BlameCell line={number} side={side} /> : null}
       <span className="split-number" data-kind={kind} data-line-index={line ? lineIndex : undefined} data-range={chosen ? 'true' : undefined} data-side={side}>
         {number ?? ''}
-        {line && lineIndex !== undefined && (line.kind !== 'context' || side === 'new') ? foldToggle(lineIndex, folds) : null}
-        {position && lineIndex !== undefined ? lineAction(lineIndex, label, selection) : null}
+        {line && lineIndex !== undefined && (line.kind !== 'context' || side === 'new') ? foldToggle(lineIndex, folds, t) : null}
+        {position && lineIndex !== undefined ? lineAction(lineIndex, label, selection, t) : null}
       </span>
-      <span className="split-code" data-kind={kind} data-search-match={lineIndex !== undefined && searchMatchIndices.has(lineIndex) ? 'true' : undefined}>{line && lineIndex !== undefined ? renderCode(tokens[lineIndex - startIndex] ?? [{ text: line.text }], searchTerm) : ''}{line && lineIndex !== undefined && (line.kind !== 'context' || side === 'new') ? foldSummary(lineIndex, folds) : null}</span>
+      <span className="split-code" data-kind={kind} data-search-match={lineIndex !== undefined && searchMatchIndices.has(lineIndex) ? 'true' : undefined}>{line && lineIndex !== undefined ? renderCode(tokens[lineIndex - startIndex] ?? [{ text: line.text }], searchTerm) : ''}{line && lineIndex !== undefined && (line.kind !== 'context' || side === 'new') ? foldSummary(lineIndex, folds, t) : null}</span>
     </>
   }
   // Opened unchanged lines: the same text on both sides, outside paging and search.

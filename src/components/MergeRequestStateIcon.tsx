@@ -4,7 +4,7 @@ import DoNotDisturbAltRoundedIcon from '../ui/icons/DoNotDisturbAltRounded'
 import HelpOutlineRoundedIcon from '../ui/icons/HelpOutlineRounded'
 import { Tooltip } from '../ui/Tooltip'
 
-import { useLocale } from '../i18n/useT'
+import { useT } from '../i18n/useT'
 import { formatMergeRequestState } from '../lib/format'
 import styles from './MergeRequestStateIcon.module.css'
 
@@ -22,9 +22,8 @@ export function MergeRequestStateGlyph({ state, className }: { state: string; cl
 
 /** Compact MR state marker for list rows. The state name is the accessible label and tooltip. */
 export function MergeRequestStateIcon({ state }: { state: string }) {
-  // The label is read from the current language; subscribing re-renders it when that changes.
-  useLocale()
-  const label = formatMergeRequestState(state)
+  const t = useT()
+  const label = formatMergeRequestState(state, t)
   const opened = state === 'opened' || state === 'open'
   const tone = opened ? styles.opened : state === 'merged' ? styles.merged : styles.other
   return (

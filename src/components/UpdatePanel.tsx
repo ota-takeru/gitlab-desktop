@@ -72,6 +72,7 @@ function lastChecked({ dataUpdatedAt, errorUpdatedAt }: { dataUpdatedAt: number;
 }
 
 function useUpdater() {
+  const t = useT()
   const client = useQueryClient()
   const inTauri = isTauri()
   // Rust runs one updater operation at a time: no check starts while a download or an install runs.
@@ -137,7 +138,7 @@ function useUpdater() {
     if (lastInstall?.status === 'success') return { status: 'installed' }
     // A check that finished after a failed install shows its own result.
     if (lastInstall?.status === 'error' && fetchStatus === 'idle' && (lastCheckedAt ?? 0) <= lastInstall.submittedAt) {
-      return { message: errorMessage(lastInstall.error, translate('common.update.installFailed')), source: 'install', status: 'error' }
+      return { message: errorMessage(lastInstall.error, t('common.update.installFailed')), source: 'install', status: 'error' }
     }
     // A found update stays offered while it is checked again, so its install button does not blink,
     // and a failed re-check does not take it back.
@@ -145,9 +146,9 @@ function useUpdater() {
       return { download: found.downloaded ? 'ready' : found.downloadError === undefined ? 'pending' : 'failed', downloadError: found.downloadError, status: 'available', update: found }
     }
     if (fetchStatus === 'fetching' || status === 'pending') return { status: 'pending' }
-    if (status === 'error') return { message: errorMessage(error, translate('common.update.checkFailed')), source: 'check', status: 'error' }
+    if (status === 'error') return { message: errorMessage(error, t('common.update.checkFailed')), source: 'check', status: 'error' }
     return found?.configured ? { status: 'current' } : { status: 'unconfigured' }
-  }, [error, fetchStatus, found, inTauri, lastCheckedAt, lastInstall, status])
+  }, [error, fetchStatus, found, inTauri, lastCheckedAt, lastInstall, status, t])
 
   return {
     /** Checks now, joining a check already running. */
@@ -254,7 +255,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
   const check = updater.check
   const install = useInstall(updater.install, autoInstallAllowed, onOpenUnsent)
   const availableVersion = state.status === 'available' ? state.update.version : null
-  const copy = getCopy(state, inTauri)
+  const copy = getCopy(state, inTauri, t)
   const isBusy = state.status === 'pending' || state.status === 'installing'
   const ownsDialog = useOwnsInstallingDialog()
   const installingDialog = state.status === 'installing' && ownsDialog ? (
@@ -319,7 +320,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
             {state.status === 'available' ? installButton('small') : null}
           </Row>
           {state.status === 'error' || state.status === 'installing' ? <StatusText as="span" size="sm">{copy.message}</StatusText> : null}
-          {state.status === 'available' ? <StatusText as="span" size="sm" tone={state.download === 'failed' ? 'warning' : 'muted'}>{downloadStatus(state)}</StatusText> : null}
+          {state.status === 'available' ? <StatusText as="span" size="sm" tone={state.download === 'failed' ? 'warning' : 'muted'}>{downloadStatus(state, t)}</StatusText> : null}
         </div>
       </div></section>
       {installingDialog}
@@ -337,7 +338,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
             <Tag label={copy.label} tone={copy.tone} />
           </Row>
           {state.status === 'available' ? <ItemTitle size="sm">v{state.update.version}</ItemTitle> : null}
-          {state.status === 'available' ? <StatusText as="span" size="sm" tone={state.download === 'failed' ? 'warning' : 'muted'}>{downloadStatus(state)}</StatusText> : null}
+          {state.status === 'available' ? <StatusText as="span" size="sm" tone={state.download === 'failed' ? 'warning' : 'muted'}>{downloadStatus(state, t)}</StatusText> : null}
           <StatusText as="span" size="sm">{copy.message}</StatusText>
         </div>
       </Row>
@@ -368,13 +369,13 @@ function ReleaseNotes({ notes, title }: { notes: string | null | undefined; titl
   </section>
 }
 
-function downloadStatus(state: Extract<UpdateState, { status: 'available' }>): string {
-  if (state.download === 'ready') return translate('common.update.downloadReady')
-  if (state.download === 'failed') return state.downloadError ?? translate('common.update.downloadFailed')
-  return translate('common.update.downloading')
+function downloadStatus(state: Extract<UpdateState, { status: 'available' }>, t: typeof translate): string {
+  if (state.download === 'ready') return t('common.update.downloadReady')
+  if (state.download === 'failed') return state.downloadError ?? t('common.update.downloadFailed')
+  return t('common.update.downloading')
 }
 
-function getCopy(state: UpdateState, inTauri: boolean): {
+function getCopy(state: UpdateState, inTauri: boolean, t: typeof translate): {
   label: string
   tone: TagTone
   title: string
@@ -383,72 +384,72 @@ function getCopy(state: UpdateState, inTauri: boolean): {
 } {
   if (!inTauri) {
     return {
-      label: translate('common.update.preview.label'),
+      label: t('common.update.preview.label'),
       tone: 'warning',
-      title: translate('common.update.preview.title'),
-      message: translate('common.update.preview.message'),
+      title: t('common.update.preview.title'),
+      message: t('common.update.preview.message'),
       icon: <ScheduleRoundedIcon color="warning" fontSize="small" />,
     }
   }
   if (state.status === 'pending') {
     return {
-      label: translate('common.update.pending.label'),
+      label: t('common.update.pending.label'),
       tone: 'info',
-      title: translate('common.update.pending.title'),
-      message: translate('common.update.pending.message'),
+      title: t('common.update.pending.title'),
+      message: t('common.update.pending.message'),
       icon: <ScheduleRoundedIcon color="info" fontSize="small" />,
     }
   }
   if (state.status === 'available') {
     return {
-      label: state.download === 'ready' ? translate('common.update.available.downloaded') : translate('common.update.available.label'),
+      label: state.download === 'ready' ? t('common.update.available.downloaded') : t('common.update.available.label'),
       tone: 'success',
-      title: translate('common.update.available.title'),
-      message: translate('common.update.available.message'),
+      title: t('common.update.available.title'),
+      message: t('common.update.available.message'),
       icon: <DownloadOutlinedIcon color="success" fontSize="small" />,
     }
   }
   if (state.status === 'installing') {
     return {
-      label: translate('common.update.installing.label'),
+      label: t('common.update.installing.label'),
       tone: 'info',
-      title: translate('common.update.installing.title'),
-      message: translate('common.update.installing.message'),
+      title: t('common.update.installing.title'),
+      message: t('common.update.installing.message'),
       icon: <ScheduleRoundedIcon color="info" fontSize="small" />,
     }
   }
   if (state.status === 'installed') {
     return {
-      label: translate('common.update.installed.label'),
+      label: t('common.update.installed.label'),
       tone: 'success',
-      title: translate('common.update.installed.title'),
-      message: translate('common.update.installed.message'),
+      title: t('common.update.installed.title'),
+      message: t('common.update.installed.message'),
       icon: <CheckCircleOutlineRoundedIcon color="success" fontSize="small" />,
     }
   }
   if (state.status === 'current') {
     return {
-      label: translate('common.update.current.label'),
+      label: t('common.update.current.label'),
       tone: 'success',
-      title: translate('common.update.current.title'),
-      message: translate('common.update.current.message'),
+      title: t('common.update.current.title'),
+      message: t('common.update.current.message'),
       icon: <CheckCircleOutlineRoundedIcon color="success" fontSize="small" />,
     }
   }
   if (state.status === 'error') {
     return {
-      label: state.source === 'install' ? translate('common.update.error.installLabel') : translate('common.update.error.checkLabel'),
+      label: state.source === 'install' ? t('common.update.error.installLabel') : t('common.update.error.checkLabel'),
       tone: 'error',
-      title: state.source === 'install' ? translate('common.update.error.installTitle') : translate('common.update.error.checkTitle'),
+      title: state.source === 'install' ? t('common.update.error.installTitle') : t('common.update.error.checkTitle'),
       message: state.message,
       icon: <ErrorOutlineRoundedIcon color="error" fontSize="small" />,
     }
   }
   return {
-    label: translate('common.update.unconfigured.label'),
+    label: t('common.update.unconfigured.label'),
     tone: 'neutral',
-    title: translate('common.update.unconfigured.title'),
-    message: translate('common.update.unconfigured.message'),
+    title: t('common.update.unconfigured.title'),
+    message: t('common.update.unconfigured.message'),
     icon: <ScheduleRoundedIcon color="disabled" fontSize="small" />,
   }
 }

@@ -11,7 +11,7 @@ import { Pressable } from '../../ui/Pressable'
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
 import { Toolbar, ToolbarItem } from '../../ui/Toolbar'
 import { Tooltip } from '../../ui/Tooltip'
-import { type CSSProperties, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { frame, hairline } from '../../ui/lines'
 import { dateTimeFormat, formatAbsoluteTime, shortSha } from '../../lib/format'
 import type { Commit, Diff, Discussion, Draft, MrVersion, Position } from '../../types/gitlab'
@@ -27,8 +27,7 @@ import type { ReviewedFileContext } from './useReviewedFiles'
 import type { SuggestionActions } from './SuggestionBlock'
 import { LoadingSkeleton } from './LoadingPanel'
 import { useFadeAfterLoading } from './useFadeAfterLoading'
-import { translate } from '../../i18n/i18n'
-import { useT } from '../../i18n/useT'
+import { useT, type Translator } from '../../i18n/useT'
 import { KeyLayer } from '../shared/keyMap'
 import { useStableCallback } from '../shared/useStableCallback'
 import { Row } from '../../components/Row'
@@ -61,11 +60,11 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
   const openDiscussion = useStableCallback(onOpenDiscussion)
   const comment = useStableCallback(onComment)
   const { instanceUrl, mergeRequestIid, projectId: reviewProjectId, revision: reviewRevision, userId } = reviewContext ?? {}
-  const diffReviewContext = useMemo(() => instanceUrl !== undefined && mergeRequestIid !== undefined && reviewProjectId !== undefined && reviewRevision !== undefined && userId !== undefined
+  const diffReviewContext = instanceUrl !== undefined && mergeRequestIid !== undefined && reviewProjectId !== undefined && reviewRevision !== undefined && userId !== undefined
     ? { instanceUrl, mergeRequestIid, projectId: reviewProjectId, revision: reviewRevision, userId }
-    : undefined, [instanceUrl, mergeRequestIid, reviewProjectId, reviewRevision, userId])
+    : undefined
   const { beforeSha, iid: sourceIid, projectId: sourceProjectId, projectUrl, sessionId: sourceSessionId, sha } = fileSource ?? {}
-  const diffFileSource = useMemo(() => sourceSessionId && sourceProjectId && sha ? { beforeSha, iid: sourceIid, projectId: sourceProjectId, projectUrl, sessionId: sourceSessionId, sha } : undefined, [beforeSha, projectUrl, sha, sourceIid, sourceProjectId, sourceSessionId])
+  const diffFileSource = sourceSessionId && sourceProjectId && sha ? { beforeSha, iid: sourceIid, projectId: sourceProjectId, projectUrl, sessionId: sourceSessionId, sha } : undefined
   const showingLocal = Boolean(local?.active)
   const showTimeline = !commitsError || commits.length > 0
   // Which diff is shown: a new one is drawn for each, and a file's place is kept for each.
@@ -74,7 +73,7 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
   // Maximized, the diff covers the window with the commit row folded above it; choosing another commit keeps it maximized.
   const [maximized, setMaximized] = useState(false)
   const [commitsOpen, setCommitsOpen] = useState(false)
-  const maximize = useMemo(() => ({ maximized, setMaximized }), [maximized])
+  const maximize = { maximized, setMaximized }
   // Blame and the source/rendered choices stay when another commit, range or the local changes are shown.
   const viewPrefs = useDiffViewPrefsState()
   const [shownPlaces] = useState(() => new Map<string, ShownPlace>())
@@ -602,11 +601,11 @@ function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSel
 /** One commit on the row; it renders again only when its own state changes, so a long row stays quick under the pointer. */
 const CommitCell = memo(function CommitCell({ commit, delay, hover, hovered, inBand, index, marked, onHover, onPick, onRegister, onTag, tag }: { commit: Commit; delay: number; hover: 'tint' | 'outline' | 'none'; hovered: boolean; inBand: boolean; index: number; marked: boolean; onHover: (index: number) => void; onPick: (commit: Commit, element: HTMLElement) => void; onRegister: (index: number, element: HTMLElement | null) => void; onTag: (index: number) => void; tag?: string }) {
   const t = useT()
-  const cellRef = useCallback((element: HTMLElement | null) => onRegister(index, element), [index, onRegister])
+  const cellRef = (element: HTMLElement | null) => onRegister(index, element)
   const time = commit.committedAt || commit.createdAt
   return <div className={styles.cell} style={{ '--box-delay': `${delay}ms` } as CSSProperties}>
     {/* Above the row like the arrows' tips, and a little late, so passing over the row does not cover the tabs above. */}
-    <Tooltip describes delay="slow" side="top" content={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time)}`}><ToolbarItem><Pressable aria-pressed={inBand} className={`${textClass('body')} ${styles.box} ${styles.commit}`} data-cell-index={index} data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} {...box(marked, hover)}><span className={`${textClass(undefined, { truncate: true })} ${styles.commitTitle}`}>{commit.title}</span></Pressable></ToolbarItem></Tooltip>
+    <Tooltip describes delay="slow" side="top" content={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time, t.locale)}`}><ToolbarItem><Pressable aria-pressed={inBand} className={`${textClass('body')} ${styles.box} ${styles.commit}`} data-cell-index={index} data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} {...box(marked, hover)}><span className={`${textClass(undefined, { truncate: true })} ${styles.commitTitle}`}>{commit.title}</span></Pressable></ToolbarItem></Tooltip>
     {tag ? <Tooltip content={t('review.changes.versionFrom', { version: tag })}><Pressable aria-label={t('review.changes.versionFrom', { version: tag })} className={`${textClass('meta', { line: 16 })} ${styles.tag}`} data-version-tag onClick={() => onTag(index)}>{tag}</Pressable></Tooltip> : null}
   </div>
 })
@@ -622,7 +621,7 @@ function RebasedVersions({ active, items, more, numberOf, onPick }: { active: bo
     <MenuPopup>
       {listed ? items.map((version) => {
         const at = numberOf(version)
-        const values = { sha: shortSha(version.headCommitSha), time: formatVersionTime(version.createdAt) }
+        const values = { sha: shortSha(version.headCommitSha), time: formatVersionTime(version.createdAt, t) }
         return <MenuItem key={version.id} onClick={() => onPick(version.headCommitSha)}>{at ? t('review.versions.optionNumbered', { ...values, number: at }) : t('review.versions.option', values)}</MenuItem>
       }) : null}
       {more ? <MenuItem disabled>{t('review.versions.older')}</MenuItem> : null}
@@ -630,7 +629,7 @@ function RebasedVersions({ active, items, more, numberOf, onPick }: { active: bo
   </Menu>
 }
 
-function formatVersionTime(value: string): string {
+function formatVersionTime(value: string, t: Translator): string {
   const time = Date.parse(value)
-  return Number.isNaN(time) ? translate('review.versions.unknownTime') : dateTimeFormat({ day: 'numeric', hour: '2-digit', minute: '2-digit', month: 'numeric' }).format(time)
+  return Number.isNaN(time) ? t('review.versions.unknownTime') : dateTimeFormat({ day: 'numeric', hour: '2-digit', minute: '2-digit', month: 'numeric' }, t.locale).format(time)
 }

@@ -1,5 +1,5 @@
 import type { Query } from '@tanstack/react-query'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useScreenReadiness } from '../../components/screenReadinessContext'
 import type { Discussion, GitLabCommandError, GitLabSnapshot, ReviewResourceQuery } from '../../types/gitlab'
@@ -84,7 +84,7 @@ function searchLastPage(held: HeldPages, firstViewFixed: boolean): { last: numbe
  * older pages on request.
  */
 export function useDiscussionWindow(sessionId: string | null, projectId: string, iid: string, active: boolean): DiscussionWindow {
-  const key = useMemo(() => ['gitlab', sessionId ?? '', { iid, kind: 'discussions', projectId }], [iid, projectId, sessionId])
+  const key = ['gitlab', sessionId ?? '', { iid, kind: 'discussions', projectId }]
   const { subscribe, getQueries, getVersion } = useQueryCacheSubscription(key)
   const [fixedLow, setFixedLow] = useState<number | null>(null)
   // The window is worked out from the MR's discussions pages held in the cache, those no longer
@@ -103,7 +103,7 @@ export function useDiscussionWindow(sessionId: string | null, projectId: string,
   // The refreshes find the page as it is read now, and stay the same functions while pages are read.
   const shown = useRef({ live, observed: state.observed })
   useLayoutEffect(() => { shown.current = { live, observed: state.observed } })
-  const livePage = useCallback((page: number) => shown.current.live[shown.current.observed.indexOf(page)], [])
+  const livePage = (page: number) => shown.current.live[shown.current.observed.indexOf(page)]
   // The threads render a commit after a page is read, so a screen waiting to show keeps waiting until they do.
   const holdScreen = useScreenReadiness()
   const waitingToShow = !state.ready && live.some((page) => page.data)
@@ -117,27 +117,27 @@ export function useDiscussionWindow(sessionId: string | null, projectId: string,
   // (for example a new page appearing) never remove threads already shown.
   if (state.ready && fixedLow === null && state.defaultLow !== null) setFixedLow(state.low)
 
-  const loadOlder = useCallback(() => {
+  const loadOlder = () => {
     if (!state.hasOlder || state.loadingOlder) return
     setFixedLow((current) => Math.max(state.floor, (current ?? state.low) - 1))
-  }, [state.floor, state.hasOlder, state.loadingOlder, state.low])
+  }
 
-  const retryOlder = useCallback(() => { void livePage(state.low)?.refresh() }, [livePage, state.low])
+  const retryOlder = () => { void livePage(state.low)?.refresh() }
   // Resolves once the page is read again, or after REFRESH_WAIT_MS.
-  const refreshPage = useCallback((page: number) => {
+  const refreshPage = (page: number) => {
     const read = livePage(page)
     if (!read) return Promise.resolve()
     return new Promise<void>((resolve) => {
       const timer = globalThis.setTimeout(resolve, REFRESH_WAIT_MS)
       void read.refresh().finally(() => { globalThis.clearTimeout(timer); resolve() })
     })
-  }, [livePage])
-  const refreshLatest = useCallback(async () => { await Promise.all(state.newestPages.map(refreshPage)) }, [refreshPage, state.newestPages])
-  const refreshAll = useCallback(async () => { if (active) await Promise.all(state.observed.map(refreshPage)) }, [active, refreshPage, state.observed])
-  const refreshDiscussion = useCallback(async (discussionId: string | null) => {
+  }
+  const refreshLatest = async () => { await Promise.all(state.newestPages.map(refreshPage)) }
+  const refreshAll = async () => { if (active) await Promise.all(state.observed.map(refreshPage)) }
+  const refreshDiscussion = async (discussionId: string | null) => {
     const holder = discussionId ? state.observed.find((page) => page >= state.low && livePage(page)?.data?.some((discussion) => discussion.id === discussionId)) : undefined
     await Promise.all([holder !== undefined && holder < state.latestPage ? refreshPage(holder) : undefined, refreshLatest()])
-  }, [livePage, refreshLatest, refreshPage, state.latestPage, state.low, state.observed])
+  }
 
   return {
     discussions: state.discussions,

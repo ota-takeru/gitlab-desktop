@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 
-import { translate } from '../../i18n/i18n'
+import type { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import type { GitLabGroup, GitLabUser, GroupsQuery, Project, ProjectQuery, UsersQuery } from '../../types/gitlab'
 import { Combobox } from '../../ui/Combobox'
@@ -37,12 +37,12 @@ export function UserSearchPicker({ selectedName, ...props }: SearchPickerProps) 
     ? { kind: 'users', page: 1, search: debouncedSearch.trim() }
     : null, [debouncedSearch, session])
   const result = useGitLabQuery<UsersQuery>(session?.id ?? null, query)
-  const options = useMemo(() => (result.data ?? []).map(userOption), [result.data])
+  const options = (result.data ?? []).map(userOption)
 
   return (
     <CandidatePicker
       {...props}
-      fallback={(value) => savedIdOption(value, selectedName)}
+      fallback={(value) => savedIdOption(t, value, selectedName)}
       loading={result.loading || result.refreshing}
       noOptionsText={result.error ? t('mrList.picker.usersFailed') : searchText.trim().length < 2 ? t('mrList.picker.minChars') : t('mrList.picker.noOptions')}
       onSearchTextChange={setSearchText}
@@ -68,12 +68,12 @@ export function ProjectSearchPicker({ selectedName, ...props }: SearchPickerProp
     return null
   }, [browseEmpty, debouncedSearch, open, session])
   const result = useGitLabQuery<ProjectQuery>(session?.id ?? null, query)
-  const options = useMemo(() => (result.data ?? []).map(projectOption), [result.data])
+  const options = (result.data ?? []).map(projectOption)
 
   return (
     <CandidatePicker
       {...props}
-      fallback={(value) => savedIdOption(value, selectedName)}
+      fallback={(value) => savedIdOption(t, value, selectedName)}
       loading={result.loading || result.refreshing}
       onChange={(id) => props.onChange(id, result.data?.find((project) => project.id === id)?.pathWithNamespace ?? '')}
       noOptionsText={result.error ? t('mrList.picker.projectsFailed') : searchText.trim().length < 2 ? t('mrList.picker.minCharsOrBrowse') : t('mrList.picker.noOptions')}
@@ -107,12 +107,12 @@ export function GroupSearchPicker({ onChange, selectedPath, ...props }: Omit<Sea
     ? { kind: 'groups', page: 1, search: debouncedSearch.trim() }
     : null, [debouncedSearch, session])
   const result = useGitLabQuery<GroupsQuery>(session?.id ?? null, query)
-  const options = useMemo(() => (result.data ?? []).map(groupOption), [result.data])
+  const options = (result.data ?? []).map(groupOption)
 
   return (
     <CandidatePicker
       {...props}
-      fallback={(value) => savedGroupOption(value, selectedPath)}
+      fallback={(value) => savedGroupOption(t, value, selectedPath)}
       loading={result.loading || result.refreshing}
       noOptionsText={result.error ? t('mrList.picker.groupsFailed') : searchText.trim().length < 2 ? t('mrList.picker.minChars') : t('mrList.picker.noOptions')}
       onChange={(id) => onChange(id, result.data?.find((group) => group.id === id)?.fullPath ?? '')}
@@ -168,16 +168,16 @@ function CandidatePicker({ ariaLabel, autoFocus, fallback, label, loading, noOpt
 }
 
 /** Only a real ID stands in for a person or project whose candidate is not loaded, named when the caller knows it; anything else is no choice yet. */
-function savedIdOption(value: string, name?: string): PickerOption | null {
+function savedIdOption(t: typeof translate, value: string, name?: string): PickerOption | null {
   if (!/^[1-9]\d*$/u.test(value)) return null
-  return name ? { detail: `ID ${value}`, id: value, name } : { detail: translate('mrList.picker.savedId'), id: value, name: `ID ${value}` }
+  return name ? { detail: `ID ${value}`, id: value, name } : { detail: t('mrList.picker.savedId'), id: value, name: `ID ${value}` }
 }
 
-function savedGroupOption(value: string, fullPath: string | undefined): PickerOption | null {
+function savedGroupOption(t: typeof translate, value: string, fullPath: string | undefined): PickerOption | null {
   const trimmed = value.trim()
   if (!trimmed) return null
-  if (!/^[1-9]\d*$/u.test(trimmed)) return { detail: translate('mrList.picker.savedGroupPath'), id: value, name: trimmed }
-  return fullPath ? { detail: `ID ${trimmed}`, id: value, name: fullPath } : savedIdOption(trimmed)
+  if (!/^[1-9]\d*$/u.test(trimmed)) return { detail: t('mrList.picker.savedGroupPath'), id: value, name: trimmed }
+  return fullPath ? { detail: `ID ${trimmed}`, id: value, name: fullPath } : savedIdOption(t, trimmed)
 }
 
 function userOption(user: GitLabUser): PickerOption {

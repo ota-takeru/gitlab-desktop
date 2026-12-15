@@ -75,13 +75,13 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
     wantedKeys.current.add(key)
     setWanted((current) => [...current, key])
   }, [beforeSha])
-  const report = useCallback((key: string, result: WindowResult) => {
+  const report = (key: string, result: WindowResult) => {
     setResults((current) => {
       const previous = current[key]
       if (previous && previous.data === result.data && previous.failed === result.failed && previous.refresh === result.refresh) return current
       return { ...current, [key]: result }
     })
-  }, [])
+  }
 
   const reading = useMemo(() => {
     const active: string[] = []
@@ -173,7 +173,7 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
         {selection ? <div>
           <div className={styles.stack}>
             <ItemTitle as="h6" size="sm" weight="heavy">{shortSha(selection.block.commitId)} · {selection.block.authorName || t('review.blame.unknownAuthor')}</ItemTitle>
-            <Meta>{t(selection.side === 'old' ? 'review.blame.oldLine' : 'review.blame.newLine', { line: String(selection.line), time: selection.block.committedAt ? formatAbsoluteTime(selection.block.committedAt) : t('review.blame.unknownTime') })}</Meta>
+            <Meta>{t(selection.side === 'old' ? 'review.blame.oldLine' : 'review.blame.newLine', { line: String(selection.line), time: selection.block.committedAt ? formatAbsoluteTime(selection.block.committedAt, t.locale) : t('review.blame.unknownTime') })}</Meta>
             <Body wrap="anywhere">{selection.block.title || t('review.blame.noMessage')}</Body>
             {onHistory ? <div className={styles.follow}>
               <Meta>{t('review.blame.followHeading')}</Meta>
@@ -238,7 +238,7 @@ export function BlameCell({ line, side }: { line?: number; side: Side }) {
     <button aria-label={t('review.blame.lineLabel', { line: String(line), sha: shortSha(block.commitId), author: block.authorName })} className="blame-action" data-continued={attribution.first ? undefined : 'true'} onClick={(event) => {
       event.stopPropagation()
       context.select(side, line, attribution, event.currentTarget)
-    }} title={`${shortSha(block.commitId)} · ${block.authorName} · ${block.committedAt ? formatAbsoluteTime(block.committedAt) : ''}\n${block.title}`} type="button">
+    }} title={`${shortSha(block.commitId)} · ${block.authorName} · ${block.committedAt ? formatAbsoluteTime(block.committedAt, t.locale) : ''}\n${block.title}`} type="button">
       <span className="blame-sha">{shortSha(block.commitId)}</span>
       <span className="blame-author">{block.authorName}</span>
     </button>

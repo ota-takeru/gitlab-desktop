@@ -37,7 +37,7 @@ import { ReactionBar } from '../../components/ReactionBar'
 import { applyOwnReaction } from '../../lib/awardEmoji'
 import { RelativeTime } from '../../components/RelativeTime'
 import { StateIcon } from '../../components/StateIcon'
-import { translate } from '../../i18n/i18n'
+import type { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import { isPlainKey, useKeyLayer } from '../shared/keyLayers'
 import { formatFetchedAt, formatMergeRequestState, mergeRequestStateTone, shortSha } from '../../lib/format'
@@ -123,8 +123,9 @@ function holdsMergeRequest(query: MrApprovalsQuery, projectPath: string | null |
   return !projectPath || query.items.some((item) => item.iid === iid && item.projectPath === projectPath)
 }
 
-export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.back'), focusNote, initialMergeRequest, onBack, onNoteFocused, onOpenProject, onTabChange, tab }: MergeRequestDetailProps) {
+export function MergeRequestDetail({ backLabel: providedBackLabel, focusNote, initialMergeRequest, onBack, onNoteFocused, onOpenProject, onTabChange, tab }: MergeRequestDetailProps) {
   const t = useT()
+  const backLabel = providedBackLabel ?? t('mergeRequest.detail.back')
   const { session } = useConnection()
   // The review reads this MR's read comments, its pin and the comment notifications; other writes do not render it again.
   const workspace = usePersonalWorkspace(session, (data) => {
@@ -975,7 +976,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const approvalDisabled = mutation.isLocked || mutation.isPending || Boolean(approvalWriting) || !mergeRequest.headSha || approvalsResult.loading || !approvals || Boolean(approvalsResult.error)
   const isReviewer = Boolean(mergeRequest.reviewers?.some((user) => user.id === session?.user.id))
   // One primary action in the header: a reviewer approves first, then the MR is ready to merge.
-  const readiness = mergeReadiness(mergeRequest)
+  const readiness = mergeReadiness(mergeRequest, t)
   const mergePrimary = (readiness.canMerge || readiness.canAutoMerge) && (myApproved || !isReviewer)
   const peopleDisabled = mutation.isLocked || mutation.isPending
   const missingReviewers = Boolean(mergeRequest && !mergeRequest.reviewers?.length)
@@ -1099,14 +1100,14 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
     {/* Changes takes the window's height below the header, and its code scrolls inside the diff; the other tabs scroll with the page. */}
     <section className={activeTab === 'changes' ? `${styles.screen} ${styles.changes}` : styles.screen} ref={sectionRef}>
       <header className={`${hairline('bottom', { position: false })} ${styles.header}`} data-sticky-header="true" ref={headerRef}>
-        <HeaderBar actionsRef={actionsRef} approvalChecking={approvalsResult.loading && !approvals} approvalDisabled={approvalDisabled} approvalError={approvalsResult.error?.message ?? null} approvalWriting={approvalWriting} backLabel={backLabel} confirm={confirmWithOutsideNote} isReviewer={isReviewer} mergePrimary={mergePrimary} mergeRequest={mergeRequest} myApproved={myApproved} notification={session ? mergeRequestNotifications[0] : undefined} notificationCount={mergeRequestNotifications.length} onBack={onBack} onCopyLink={() => void copyLink()} onOpenInGitLab={() => void shownGitLabUrl().then(openInGitLab)} onOpenMerge={openMergePanel} onOpenProject={onOpenProject} onRefresh={refreshAll} onRefreshCurrent={refreshCurrent} onRetryApprovals={() => void retryApprovals()} onRun={runHeaderAction} onToggleApproval={() => void toggleApproval()} onTogglePin={() => workspace.togglePinned({ projectId: resourceId, iid }, tabMeta ?? undefined)} peopleDisabled={peopleDisabled} pinned={pinnedNow} refreshing={refreshing} retryingApprovals={retryingApprovals} savedAt={currentResult.stale ? formatFetchedAt(currentResult.snapshot?.fetchedAt) : null} sessionId={session?.id ?? null} />
+        <HeaderBar actionsRef={actionsRef} approvalChecking={approvalsResult.loading && !approvals} approvalDisabled={approvalDisabled} approvalError={approvalsResult.error?.message ?? null} approvalWriting={approvalWriting} backLabel={backLabel} confirm={confirmWithOutsideNote} isReviewer={isReviewer} mergePrimary={mergePrimary} mergeRequest={mergeRequest} myApproved={myApproved} notification={session ? mergeRequestNotifications[0] : undefined} notificationCount={mergeRequestNotifications.length} onBack={onBack} onCopyLink={() => void copyLink()} onOpenInGitLab={() => void shownGitLabUrl().then(openInGitLab)} onOpenMerge={openMergePanel} onOpenProject={onOpenProject} onRefresh={refreshAll} onRefreshCurrent={refreshCurrent} onRetryApprovals={() => void retryApprovals()} onRun={runHeaderAction} onToggleApproval={() => void toggleApproval()} onTogglePin={() => workspace.togglePinned({ projectId: resourceId, iid }, tabMeta ?? undefined)} peopleDisabled={peopleDisabled} pinned={pinnedNow} refreshing={refreshing} retryingApprovals={retryingApprovals} savedAt={currentResult.stale ? formatFetchedAt(currentResult.snapshot?.fetchedAt, t) : null} sessionId={session?.id ?? null} />
         <MergeRequestSummary approvedBy={approvedBy} mergeRequest={mergeRequest} myApproved={myApproved} onCopyHeadSha={copyHeadSha} onEditPeople={setPeopleEditor} onOpenMerge={openMergePanel} peopleDisabled={peopleDisabled} />
         {peopleEditor ? <MergeRequestPeopleDialog current={mergeRequest[peopleEditor] ?? []} disabled={peopleDisabled} label={peopleEditor === 'assignees' ? t('mergeRequest.people.assignees') : t('mergeRequest.people.reviewers')} onClose={() => setPeopleEditor(null)} onSave={(users) => setPeople(peopleEditor, users)} open participants={mentionParticipants} /> : null}
         <TabBar descriptionOpen={descriptionOpen} onSelectTab={setActiveTab} onStepUnresolved={stepUnresolved} onToggleDescription={() => setDescriptionOpen((open) => !open)} selectedTab={selectedTab} unresolvedCount={unresolvedCount} />
         {/* Write results stay in view under the header, wherever in a long thread the action was taken. */}
         {positionError || visibleMutationError || verificationError ? <div aria-live="polite" className={styles.writeResults}>
           {positionError ? <Alert onClose={() => setPositionError(null)} tone="warning">{positionError}</Alert> : null}
-          {visibleMutationError ? <Alert action={mutation.status === 'unknown' ? <Button kind="neutral" disabled={verifyingUnknown} onClick={() => { if (!mutation.unknownAction) void retryUnknownReceipt(); else if (verificationReady) void acknowledgeVerifiedOutcome(); else void verifyUnknownOutcome() }}>{verifyingUnknown ? t('mergeRequest.common.checking') : !mutation.unknownAction ? t('mergeRequest.unknownWrite.reloadReceipt') : verificationReady ? t('mergeRequest.unknownWrite.acknowledge') : t('mergeRequest.unknownWrite.refetch')}</Button> : undefined} onClose={mutation.status === 'unknown' ? undefined : () => setDismissedError(visibleMutationError)} tone={mutation.status === 'unknown' ? 'warning' : 'error'}>{mutation.status === 'unknown' ? verificationReady ? t('mergeRequest.unknownWrite.refetched') : t('mergeRequest.unknownWrite.locked', { action: actionLabel(mutation.unknownAction) }) : visibleMutationError.message}</Alert> : null}
+          {visibleMutationError ? <Alert action={mutation.status === 'unknown' ? <Button kind="neutral" disabled={verifyingUnknown} onClick={() => { if (!mutation.unknownAction) void retryUnknownReceipt(); else if (verificationReady) void acknowledgeVerifiedOutcome(); else void verifyUnknownOutcome() }}>{verifyingUnknown ? t('mergeRequest.common.checking') : !mutation.unknownAction ? t('mergeRequest.unknownWrite.reloadReceipt') : verificationReady ? t('mergeRequest.unknownWrite.acknowledge') : t('mergeRequest.unknownWrite.refetch')}</Button> : undefined} onClose={mutation.status === 'unknown' ? undefined : () => setDismissedError(visibleMutationError)} tone={mutation.status === 'unknown' ? 'warning' : 'error'}>{mutation.status === 'unknown' ? verificationReady ? t('mergeRequest.unknownWrite.refetched') : t('mergeRequest.unknownWrite.locked', { action: actionLabel(mutation.unknownAction, t) }) : visibleMutationError.message}</Alert> : null}
           {verificationError ? <Alert onClose={() => setVerificationError(null)} tone="error">{t('mergeRequest.unknownWrite.verifyFailed', { error: verificationError })}</Alert> : null}
         </div> : null}
       </header>
@@ -1398,7 +1399,7 @@ function HeaderBar(props: HeaderBarProps) {
 const HeaderRow = memo(function HeaderRow({ actionsRef, approvalChecking, approvalDisabled, approvalError, approvalWriting, backLabel, confirm, isReviewer, mergePrimary, mergeRequest, myApproved, notification, notificationCount, onBack, onCopyLink, onOpenInGitLab, onOpenMerge, onOpenProject, onRefresh, onRefreshCurrent, onRetryApprovals, onRun, onToggleApproval, onTogglePin, peopleDisabled, pinned, refreshing, retryingApprovals, savedAt, sessionId }: HeaderBarProps) {
   const t = useT()
   return (
-    <Bar className={styles.topBar} gap={4}>
+    <Bar className={styles.topBar} data-tauri-drag-region gap={4}>
       {onBack ? <IconButton label={backLabel} onClick={onBack} tooltip={`${backLabel} (Esc)`}><ArrowBackRoundedIcon /></IconButton> : null}
       {/* Left: where this MR is and the icon tools for this page. Right: labelled actions. */}
       <Row className={styles.place} gap={4}>
@@ -1519,7 +1520,7 @@ const MergeRequestSummary = memo(function MergeRequestSummary({ approvedBy, merg
       <Tooltip delay="slow" content={mergeRequest.title}><PaneTitle className={styles.title} lines={2}>{mergeRequest.title}</PaneTitle></Tooltip>
     </Row>
     <Row className={styles.summary}>
-      <Tag icon={<MergeRequestStateGlyph state={mergeRequest.state} />} label={formatMergeRequestState(mergeRequest.state)} tone={mergeRequestStateTone(mergeRequest.state)} />
+      <Tag icon={<MergeRequestStateGlyph state={mergeRequest.state} />} label={formatMergeRequestState(mergeRequest.state, t)} tone={mergeRequestStateTone(mergeRequest.state)} />
       {mergeRequest.draft ? <Tag icon={<EditNoteRoundedIcon />} label={t('mergeRequest.summary.draft')} /> : null}
       <Meta><span className={styles.author}><GitLabUserLink user={mergeRequest.author} /></span></Meta>
       <RelativeTime prefix={t('mergeRequest.common.updated')} value={mergeRequest.updatedAt} />
@@ -1570,42 +1571,42 @@ function mergeRequestParticipants(mergeRequest: MergeRequest | null, notes: Note
 }
 
 /** Names the write whose result is unknown, for the notice that stops resending. */
-function actionLabel(action: GitLabAction | null): string {
+function actionLabel(action: GitLabAction | null, t: typeof translate): string {
   switch (action?.kind) {
-    case 'comment': return translate('mergeRequest.writeAction.comment')
-    case 'reply': return translate('mergeRequest.writeAction.reply')
-    case 'editNote': return translate('mergeRequest.writeAction.editNote')
-    case 'deleteNote': return translate('mergeRequest.writeAction.deleteNote')
-    case 'resolve': return translate('mergeRequest.writeAction.resolve')
-    case 'saveDraft': return translate('mergeRequest.writeAction.saveDraft')
-    case 'editDraft': return translate('mergeRequest.writeAction.editDraft')
-    case 'deleteDraft': return translate('mergeRequest.writeAction.deleteDraft')
-    case 'publishDraft': return translate('mergeRequest.writeAction.publishDraft')
-    case 'approve': return translate('mergeRequest.writeAction.approve')
-    case 'unapprove': return translate('mergeRequest.writeAction.unapprove')
-    case 'setAssignees': return translate('mergeRequest.writeAction.setAssignees')
-    case 'setReviewers': return translate('mergeRequest.writeAction.setReviewers')
-    case 'setDescription': return translate('mergeRequest.writeAction.setDescription')
-    case 'merge': return action.autoMerge ? translate('mergeRequest.writeAction.setAutoMerge') : translate('mergeRequest.writeAction.merge')
-    case 'cancelAutoMerge': return translate('mergeRequest.writeAction.cancelAutoMerge')
-    case 'rebase': return translate('mergeRequest.writeAction.rebase')
-    case 'setState': return action.stateEvent === 'close' ? translate('mergeRequest.writeAction.close') : translate('mergeRequest.writeAction.reopen')
-    case 'setTitle': return translate('mergeRequest.writeAction.setTitle')
-    case 'setLabels': return translate('mergeRequest.writeAction.setLabels')
-    case 'setMilestone': return translate('mergeRequest.writeAction.setMilestone')
-    case 'requestChanges': return translate('mergeRequest.writeAction.requestChanges')
-    case 'rerequestReview': return translate('mergeRequest.writeAction.rerequestReview')
-    case 'uploadAttachment': return translate('mergeRequest.writeAction.uploadAttachment')
-    case 'addAward': return translate('mergeRequest.writeAction.addAward')
-    case 'removeAward': return translate('mergeRequest.writeAction.removeAward')
-    case 'markTodoDone': return translate('mergeRequest.writeAction.markTodoDone')
-    case 'retryJob': return translate('mergeRequest.writeAction.retryJob')
-    case 'cancelJob': return translate('mergeRequest.writeAction.cancelJob')
-    case 'playJob': return translate('mergeRequest.writeAction.playJob')
-    case 'retryPipeline': return translate('mergeRequest.writeAction.retryPipeline')
-    case 'cancelPipeline': return translate('mergeRequest.writeAction.cancelPipeline')
-    case 'applySuggestions': return translate('mergeRequest.writeAction.applySuggestions')
-    default: return translate('mergeRequest.writeAction.unknown')
+    case 'comment': return t('mergeRequest.writeAction.comment')
+    case 'reply': return t('mergeRequest.writeAction.reply')
+    case 'editNote': return t('mergeRequest.writeAction.editNote')
+    case 'deleteNote': return t('mergeRequest.writeAction.deleteNote')
+    case 'resolve': return t('mergeRequest.writeAction.resolve')
+    case 'saveDraft': return t('mergeRequest.writeAction.saveDraft')
+    case 'editDraft': return t('mergeRequest.writeAction.editDraft')
+    case 'deleteDraft': return t('mergeRequest.writeAction.deleteDraft')
+    case 'publishDraft': return t('mergeRequest.writeAction.publishDraft')
+    case 'approve': return t('mergeRequest.writeAction.approve')
+    case 'unapprove': return t('mergeRequest.writeAction.unapprove')
+    case 'setAssignees': return t('mergeRequest.writeAction.setAssignees')
+    case 'setReviewers': return t('mergeRequest.writeAction.setReviewers')
+    case 'setDescription': return t('mergeRequest.writeAction.setDescription')
+    case 'merge': return action.autoMerge ? t('mergeRequest.writeAction.setAutoMerge') : t('mergeRequest.writeAction.merge')
+    case 'cancelAutoMerge': return t('mergeRequest.writeAction.cancelAutoMerge')
+    case 'rebase': return t('mergeRequest.writeAction.rebase')
+    case 'setState': return action.stateEvent === 'close' ? t('mergeRequest.writeAction.close') : t('mergeRequest.writeAction.reopen')
+    case 'setTitle': return t('mergeRequest.writeAction.setTitle')
+    case 'setLabels': return t('mergeRequest.writeAction.setLabels')
+    case 'setMilestone': return t('mergeRequest.writeAction.setMilestone')
+    case 'requestChanges': return t('mergeRequest.writeAction.requestChanges')
+    case 'rerequestReview': return t('mergeRequest.writeAction.rerequestReview')
+    case 'uploadAttachment': return t('mergeRequest.writeAction.uploadAttachment')
+    case 'addAward': return t('mergeRequest.writeAction.addAward')
+    case 'removeAward': return t('mergeRequest.writeAction.removeAward')
+    case 'markTodoDone': return t('mergeRequest.writeAction.markTodoDone')
+    case 'retryJob': return t('mergeRequest.writeAction.retryJob')
+    case 'cancelJob': return t('mergeRequest.writeAction.cancelJob')
+    case 'playJob': return t('mergeRequest.writeAction.playJob')
+    case 'retryPipeline': return t('mergeRequest.writeAction.retryPipeline')
+    case 'cancelPipeline': return t('mergeRequest.writeAction.cancelPipeline')
+    case 'applySuggestions': return t('mergeRequest.writeAction.applySuggestions')
+    default: return t('mergeRequest.writeAction.unknown')
   }
 }
 

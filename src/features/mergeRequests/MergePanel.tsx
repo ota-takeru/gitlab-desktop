@@ -40,7 +40,7 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
   const t = useT()
   const { session } = useConnection()
   const rootRef = useRef<HTMLElement | null>(null)
-  const readiness = mergeReadiness(mergeRequest)
+  const readiness = mergeReadiness(mergeRequest, t)
   const resolution = mergeResolution(mergeRequest)
   const [removeSourceBranch, setRemoveSourceBranch] = useState(Boolean(mergeRequest.forceRemoveSourceBranch || mergeRequest.shouldRemoveSourceBranch))
   const [squashChoice, setSquashChoice] = useState(Boolean(mergeRequest.squashOnMerge))

@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 
 /**
  * Whether a CSS media query matches, updated when it starts or stops matching. Without a media query API
@@ -6,12 +6,12 @@ import { useCallback, useSyncExternalStore } from 'react'
  * render instead of after it.
  */
 export function useMediaQuery(query: string): boolean {
-  const subscribe = useCallback((onChange: () => void) => {
+  const subscribe = (onChange: () => void) => {
     const list = globalThis.matchMedia?.(query)
     if (!list) return () => undefined
     list.addEventListener?.('change', onChange)
     return () => list.removeEventListener?.('change', onChange)
-  }, [query])
-  const matches = useCallback(() => globalThis.matchMedia?.(query).matches === true, [query])
+  }
+  const matches = () => globalThis.matchMedia?.(query).matches === true
   return useSyncExternalStore(subscribe, matches, matches)
 }

@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import { type NotifyOptions } from '../../components/Feedback'
 import { translate } from '../../i18n/i18n'
@@ -32,9 +32,9 @@ function isDoneTodosKey(key: readonly unknown[]): boolean {
  * loaded (the notification panel and its count). It never asks GitLab.
  */
 export function useLoadedMergeRequestNotifications(sessionId: string | null, projectId: string, iid: string): GitLabTodo[] {
-  const key = useMemo(() => ['gitlab', sessionId, { kind: 'todos' }], [sessionId])
+  const key = ['gitlab', sessionId, { kind: 'todos' }]
   const { subscribe, getQueries } = useQueryCacheSubscription(key)
-  const getSnapshot = useCallback(() => {
+  const getSnapshot = () => {
     if (!sessionId) return '[]'
     const found = new Map<string, GitLabTodo>()
     for (const query of getQueries()) {
@@ -44,7 +44,7 @@ export function useLoadedMergeRequestNotifications(sessionId: string | null, pro
       }
     }
     return JSON.stringify([...found.values()])
-  }, [getQueries, iid, projectId, sessionId])
+  }
   const serialized = useStoreInTransition(subscribe, getSnapshot)
   return useMemo(() => JSON.parse(serialized) as GitLabTodo[], [serialized])
 }

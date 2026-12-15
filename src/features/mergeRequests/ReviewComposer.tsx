@@ -10,7 +10,7 @@ import { Tag } from '../../ui/Tag'
 import { Hint, ItemTitle, StatusText } from '../../ui/Text'
 import { IconButton } from '../../ui/IconButton'
 import { Tooltip } from '../../ui/Tooltip'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { MarkdownEditor, type MarkdownEditorHandle, type MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
 import { attachmentErrorMessage, MAX_GITLAB_ATTACHMENT_BYTES } from '../../lib/attachments'
@@ -95,10 +95,10 @@ export function ReviewComposer({
   const fallbackTargetKey = JSON.stringify({ discussionId: replyDiscussionId ?? '', position: targetPosition ?? null })
   const currentTargetKey: unknown = attachmentTargetKey ?? onUploadAttachment ?? fallbackTargetKey
   const targetKeyRef = useRef(currentTargetKey)
-  const updateValue = useCallback((nextValue: string) => {
+  const updateValue = (nextValue: string) => {
     valueRef.current = nextValue
     onChangeRef.current(nextValue)
-  }, [])
+  }
 
   useLayoutEffect(() => {
     valueRef.current = value
@@ -184,7 +184,7 @@ export function ReviewComposer({
   }
 
   const close = replyDiscussionId ? onCancelReply : onClearPosition
-  const targetLabel = targetPosition ? positionLabel(targetPosition) : ''
+  const targetLabel = targetPosition ? positionLabel(targetPosition, t) : ''
   const suggestionHint = suggestionLines === null ? t('review.composer.suggestion.unavailable') : t('review.composer.suggestion.hint')
   const insertSuggestion = () => {
     const lines = suggestionLines?.()

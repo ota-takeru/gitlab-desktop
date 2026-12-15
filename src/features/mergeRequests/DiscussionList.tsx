@@ -179,17 +179,17 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
     onApply: applySuggestions,
     onOpenInGitLab: canOpenInGitLab ? openSuggestionInGitLab : undefined,
   } : undefined, [applySuggestions, canOpenInGitLab, hasSuggestionActions, openSuggestionInGitLab, suggestionHeadSha, suggestionUserId, suggestionsDisabled])
-  const commentDiscussions = useMemo(() => discussions
+  const commentDiscussions = discussions
     .map((discussion) => ({ discussion, notes: discussion.notes.filter((note) => !note.system) }))
-    .filter(({ notes }) => notes.length > 0), [discussions])
+    .filter(({ notes }) => notes.length > 0)
   const unresolvedDiscussions = useMemo(() => commentDiscussions.filter(({ notes }) => !isResolved(notes)), [commentDiscussions])
-  const filteredDiscussions = useMemo(() => filter === 'unresolved' ? unresolvedDiscussions : commentDiscussions, [commentDiscussions, filter, unresolvedDiscussions])
+  const filteredDiscussions = filter === 'unresolved' ? unresolvedDiscussions : commentDiscussions
   const visibleDiscussions = filteredDiscussions
   const paginationDisabled = Boolean(editing || replyDiscussionId)
-  const unreadIds = useMemo(() => new Set(unreadNoteIds), [unreadNoteIds])
-  const loadedCommentNotes = useMemo(() => commentDiscussions.flatMap(({ discussion, notes }) => notes.map((note) => ({ discussion, note }))), [commentDiscussions])
+  const unreadIds = new Set(unreadNoteIds)
+  const loadedCommentNotes = commentDiscussions.flatMap(({ discussion, notes }) => notes.map((note) => ({ discussion, note })))
   const latestNote = useMemo(() => [...loadedCommentNotes].sort((left, right) => compareNotesChronologically(left.note, right.note)).at(-1), [loadedCommentNotes])
-  const unreadNotes = useMemo(() => loadedCommentNotes.filter(({ note }) => unreadIds.has(note.id)), [loadedCommentNotes, unreadIds])
+  const unreadNotes = loadedCommentNotes.filter(({ note }) => unreadIds.has(note.id))
   const earliestUnreadNote = useMemo(() => [...unreadNotes].sort((left, right) => compareNotesChronologically(left.note, right.note))[0], [unreadNotes])
 
   // A thread is folded when first shown resolved, and again whenever it turns resolved, here or elsewhere.
@@ -514,7 +514,7 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
   // Resolved threads start collapsed and fold when they turn resolved (see unseenThreads); any thread can be folded or opened.
   const isCollapsed = isThreadCollapsible(notes) && (collapsedOverride ?? resolved) && !containsEditingNote && !replying
   const position = notes.find((note) => note.position)?.position ?? null
-  const positionLabel = position ? formatPositionLabel(position) : null
+  const positionLabel = position ? formatPositionLabel(position, t) : null
   const firstNote = notes[0]
   const threadLabel = positionLabel ?? t('review.discussion.threadLabel', { author: firstNote?.author.name ?? '' })
   const codeContext = position && !isCollapsed ? renderCodeContext?.(position) : null

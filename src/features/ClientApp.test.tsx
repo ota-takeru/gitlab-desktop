@@ -853,6 +853,24 @@ it.each([
   expect(refresh).toHaveBeenCalledTimes(1)
 })
 
+it('translates an open MR error when the language changes without a new query result', async () => {
+  window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened&mr=42-7')
+  invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
+  const missing = { ...emptyQueryResult(), error: { code: 'NOT_FOUND', message: 'not found' } }
+  gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string } | null) => query?.kind === 'mr' ? missing : emptyQueryResult())
+  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+
+  const detail = within(screen.getByRole('main'))
+  expect(await detail.findByText('MRが見つかりません')).toBeInTheDocument()
+  try {
+    await act(() => setLocalePreference('en'))
+    expect(detail.getByText('MR not found')).toBeInTheDocument()
+    expect(detail.getByText('The MR may have been deleted, or the URL may be wrong.')).toBeInTheDocument()
+  } finally {
+    await act(() => setLocalePreference('ja'))
+  }
+})
+
 it('keeps the screen and its URL when the token expires, and offers reconnecting in place', async () => {
   window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened&mr=42-7')
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })

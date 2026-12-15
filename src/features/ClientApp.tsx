@@ -214,12 +214,12 @@ export function ClientApp(props: ClientAppProps) {
   useEffect(preloadScreens, [])
   // After a logout or an account switch nothing read or written for the account stays: unsent text,
   // GitLab's answers (avatars and images included) and what was drawn from them.
-  const resetAccount = useCallback(() => {
+  const resetAccount = () => {
     clearComposerBuffers()
     clearParsedMarkdown()
     clearMermaidDiagrams()
     queryClient.removeQueries({ queryKey: ['gitlab'] })
-  }, [queryClient])
+  }
   return <QueryClientProvider client={queryClient}><ConnectionProvider onAccountReset={resetAccount}><SessionScopedWorkspace colorPreference={colorPreference} onColorPreferenceChange={onColorPreferenceChange} /></ConnectionProvider></QueryClientProvider>
 }
 
@@ -268,11 +268,11 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   const [reconnectOpen, setReconnectOpen] = useState(false)
   if (session && reconnectOpen) setReconnectOpen(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
-  const closeShortcuts = useCallback(() => setShortcutsOpen(false), [])
+  const closeShortcuts = () => setShortcutsOpen(false)
   const [openedMergeRequest, setOpenedMergeRequest] = useState<{ sessionKey: string; mergeRequest: MergeRequest } | null>(null)
   // The comment a link named in the MR it opened, until that MR has shown it.
   const [noteFocus, setNoteFocus] = useState<{ key: string; noteId: string } | null>(null)
-  const clearNoteFocus = useCallback(() => setNoteFocus(null), [])
+  const clearNoteFocus = () => setNoteFocus(null)
   const [openUrlDialog, setOpenUrlDialog] = useState(false)
   const isNarrowNav = useMediaQuery('(max-width:1000px)')
   // The reader's collapse choice is kept; narrow windows start with icons only.
@@ -355,13 +355,13 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
 
   // Back to the list an MR was opened from: through history when the list is
   // the entry it came from, so Back does not reopen the MR afterwards.
-  const returnToList = useCallback(() => {
+  const returnToList = () => {
     const current = readClientLocation(Boolean(session))
     const list = locationToHash(current.route, withoutSelection(current.params))
     const history = readMrHistoryState(window.history.state)
     if (current.route !== 'settings' && current.params.mr && history?.list === list) window.history.go(-history.depth)
     else select(null)
-  }, [select, session])
+  }
 
   useEffect(() => () => {
     clearGitLabMutationStates(session?.id)
@@ -457,16 +457,16 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
     navigate('overview', { projectId: nextProject.id, projectName: nextProject.name, projectUrl: nextProject.webUrl })
   }
 
-  const openProjectId = useCallback((nextProjectId: string, name?: string) => {
+  const openProjectId = (nextProjectId: string, name?: string) => {
     navigate('overview', { projectId: nextProjectId, projectName: name || translate('project.fallbackName', { id: nextProjectId }) })
-  }, [navigate])
+  }
 
   // Each tab of an MR is a history entry, so Back returns to the previous tab.
   // The overview is named too: an MR without a tab opens on the one its screen picks.
-  const changeMergeRequestTab = useCallback((tab: ReviewTab) => {
+  const changeMergeRequestTab = (tab: ReviewTab) => {
     const current = readClientLocation(true)
     navigate(current.route, { ...current.params, tab })
-  }, [navigate])
+  }
 
   const updateMergeRequestLocation = (nextParams: Record<string, string>) => {
     const current = readClientLocation(Boolean(session))
@@ -499,7 +499,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
     setNoteFocus(target?.noteId ? { key: mrRefKey(ref), noteId: target.noteId } : null)
     openMergeRequestRef(ref, target?.tab)
   }
-  const openGitLabPage = useCallback((location: GitLabPageLocation) => navigate(location.route, location.params), [navigate])
+  const openGitLabPage = (location: GitLabPageLocation) => navigate(location.route, location.params)
   // The update confirmation goes to the screen holding unsent work: the MR, or the settings for the access token.
   const openUnsent = (target: UnsentTarget) => { if (target.kind === 'settings') navigate('settings'); else openMergeRequestRef({ iid: target.iid, projectId: target.projectId }) }
   const openMarkdownLink = useOpenMarkdownLink(openMergeRequestTarget, (user) => navigate('user', { username: user.username }), openGitLabPage)
@@ -989,16 +989,16 @@ const MergeRequestRoute = memo(function MergeRequestRoute({ backLabel, focusNote
   useEffect(() => {
     if (session) rememberMergeRequestScreen({ instanceUrl: session.instanceUrl, userId: session.user.id }, selected, shownTab)
   }, [selected, session, shownTab])
-  const query = useMemo(() => ({ iid: selected.iid, kind: 'mr' as const, projectId: selected.projectId }), [selected.iid, selected.projectId])
+  const query = { iid: selected.iid, kind: 'mr' as const, projectId: selected.projectId }
   const lookup = useGitLabQuery(session?.id ?? null, query)
   const accessDenied = lookup.error?.code === 'AUTH_REQUIRED' || lookup.error?.code === 'FORBIDDEN' || lookup.error?.code === 'NOT_FOUND'
   const initialMatchesRoute = Boolean(initialMergeRequest && selected.projectId === initialMergeRequest.projectId && selected.iid === initialMergeRequest.iid)
   const mergeRequest = accessDenied ? null : lookup.data ?? (initialMatchesRoute ? initialMergeRequest : null)
   const projectPath = mergeRequest?.projectPath ?? undefined
-  const openProject = useCallback(() => onOpenProject(selected.projectId, projectPath), [onOpenProject, projectPath, selected.projectId])
+  const openProject = () => onOpenProject(selected.projectId, projectPath)
   if (!mergeRequest) {
     if (lookup.loading) return <MergeRequestSkeleton />
-    const failure = describeMergeRequestFailure(lookup.error)
+    const failure = describeMergeRequestFailure(lookup.error, t)
     return <PaneEmpty description={failure.description} title={failure.title}>
       <Row gap={8}>
         {failure.retry ? <Button onClick={lookup.refresh} kind="secondary">{t('app.mergeRequest.retry')}</Button> : null}
@@ -1013,15 +1013,15 @@ const MergeRequestRoute = memo(function MergeRequestRoute({ backLabel, focusNote
 const MemoizedMergeRequestDetail = memo(lazy(() => loadMergeRequestDetail().then(({ MergeRequestDetail }) => ({ default: MergeRequestDetail }))))
 
 /** Why an MR could not be shown, in the reader's terms; GitLab's own message is kept for anything else. */
-function describeMergeRequestFailure(error: GitLabCommandError | null): { title: string; description: string; retry: boolean } {
+function describeMergeRequestFailure(error: GitLabCommandError | null, t: ReturnType<typeof useT>): { title: string; description: string; retry: boolean } {
   switch (error?.code) {
-    case 'AUTH_REQUIRED': return { description: translate('app.mergeRequest.authRequired.description'), retry: false, title: translate('app.mergeRequest.authRequired.title') }
-    case 'FORBIDDEN': return { description: translate('app.mergeRequest.forbidden.description'), retry: true, title: translate('app.mergeRequest.forbidden.title') }
-    case 'NOT_FOUND': return { description: translate('app.mergeRequest.notFound.description'), retry: true, title: translate('app.mergeRequest.notFound.title') }
+    case 'AUTH_REQUIRED': return { description: t('app.mergeRequest.authRequired.description'), retry: false, title: t('app.mergeRequest.authRequired.title') }
+    case 'FORBIDDEN': return { description: t('app.mergeRequest.forbidden.description'), retry: true, title: t('app.mergeRequest.forbidden.title') }
+    case 'NOT_FOUND': return { description: t('app.mergeRequest.notFound.description'), retry: true, title: t('app.mergeRequest.notFound.title') }
     case 'NETWORK':
-    case 'TIMEOUT': return { description: translate('app.mergeRequest.network.description'), retry: true, title: translate('app.mergeRequest.network.title') }
-    case undefined: return { description: translate('app.mergeRequest.missing.description'), retry: true, title: translate('app.mergeRequest.missing.title') }
-    default: return { description: error?.message ?? '', retry: true, title: translate('app.mergeRequest.failed.title') }
+    case 'TIMEOUT': return { description: t('app.mergeRequest.network.description'), retry: true, title: t('app.mergeRequest.network.title') }
+    case undefined: return { description: t('app.mergeRequest.missing.description'), retry: true, title: t('app.mergeRequest.missing.title') }
+    default: return { description: error?.message ?? '', retry: true, title: t('app.mergeRequest.failed.title') }
   }
 }
 

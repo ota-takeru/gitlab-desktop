@@ -18,7 +18,7 @@ export function PaneHeader({ title, subtitle, actions, children, navigation }: {
   const actionsGroup = actions ? <Row gap={2} className={styles.actions}>{actions}</Row> : null
   if (navigation) return <>
     <div className={`${hairline('bottom')} ${styles.navigationHeader}`}>
-      <Bar align="top" gap={8} className={styles.navigation}>
+      <Bar align="top" gap={8} className={`${styles.navigation} ${styles.windowEdge}`} data-tauri-drag-region>
         <div className={styles.titleBox}>
           <Lead as="h1" className={styles.visuallyHidden} tone="inherit">{title}</Lead>
           {navigation}
@@ -33,7 +33,7 @@ export function PaneHeader({ title, subtitle, actions, children, navigation }: {
   </>
   return (
     <div className={`${hairline('bottom')} ${styles.header}`}>
-      <Bar gap={8} className={styles.titleBar}>
+      <Bar gap={8} className={`${styles.titleBar} ${styles.windowEdge}`} data-tauri-drag-region>
         <div className={styles.titleBox}>
           <PaneTitle ref={titleRef} truncate>{title}</PaneTitle>
         </div>

@@ -143,9 +143,9 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   const omittedKey = selectedDiff && isDiffOmitted(selectedDiff) && canReadOmittedDiff(selectedDiff, fileSource) ? `${fileSource?.sessionId}\0${fileSource?.projectId}\0${fileSource?.beforeSha ?? ''}\0${fileSource?.sha}\0${selectedDiff.oldPath}\0${selectedDiff.newPath}` : null
   const [omittedRead, setOmittedRead] = useState<{ key: string; read: OmittedDiffRead } | null>(null)
   const omitted: OmittedDiffRead | null = omittedKey ? omittedRead?.key === omittedKey ? omittedRead.read : OMITTED_LOADING : null
-  const reportOmitted = useCallback((read: OmittedDiffRead) => { if (omittedKey) setOmittedRead({ key: omittedKey, read }) }, [omittedKey])
+  const reportOmitted = (read: OmittedDiffRead) => { if (omittedKey) setOmittedRead({ key: omittedKey, read }) }
   const comparedDiff = omitted?.status === 'ready' ? omitted.diff : null
-  const parsed = useMemo(() => selectedDiff ? parseDiff(comparedDiff ?? selectedDiff.diff, selectedDiff.oldPath, selectedDiff.newPath) : EMPTY_PARSED_DIFF, [comparedDiff, selectedDiff])
+  const parsed = selectedDiff ? parseDiff(comparedDiff ?? selectedDiff.diff, selectedDiff.oldPath, selectedDiff.newPath) : EMPTY_PARSED_DIFF
   // Blame and the source/rendered choices stay as they are from file to file, and from diff to diff when held above.
   const [viewPrefs, setViewPrefs] = useDiffViewPrefs()
   const shownPlaces = useDiffShownPlaces()
@@ -197,7 +197,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   const whitespaceOnlyFile = Boolean(folded && !folded.changed && parsed.lines.some((line) => line.kind !== 'context'))
   const shownDiffText = selectedDiff ? comparedDiff ?? selectedDiff.diff : null
   // A short fingerprint of the text stands for it, so the key does not copy the whole diff on every render.
-  const shownDiffId = useMemo(() => shownDiffText === null ? '' : textFingerprint(shownDiffText), [shownDiffText])
+  const shownDiffId = shownDiffText === null ? '' : textFingerprint(shownDiffText)
   const diffKey = selectedDiff ? `${displayedPath}\0${shownDiffId}\0${whitespaceIgnored}` : ''
   const markdownDiff = Boolean(displayedPath && isMarkdownFilePath(displayedPath))
   const [markdownMode, setMarkdownMode] = useState<{ key: string; mode: 'preview' | 'source' } | null>(null)
@@ -211,7 +211,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
     && (markdownMode?.key === markdownModeKey ? markdownMode.mode === 'preview' : !commentTargetsFile && !viewPrefs.markdownSource)
   // The whole file shown rendered has no code lines to wrap.
   const renderedFile = Boolean(displayedPath && (markdownDiff || isHtmlFilePath(displayedPath))) && !viewPrefs.fileSource
-  const selectedLineIndex = useMemo(() => parsed.status === 'valid' && selectedPosition ? displayLines.findIndex((line) => matchesPosition(line, selectedPosition)) : -1, [displayLines, parsed.status, selectedPosition])
+  const selectedLineIndex = parsed.status === 'valid' && selectedPosition ? displayLines.findIndex((line) => matchesPosition(line, selectedPosition)) : -1
   const [fileSearch, setFileSearch] = useState('')
   const [activeSearch, setActiveSearch] = useState<{ query: string; path: string; lineIndex: number } | null>(null)
   // The search scans every line of the page, so it follows typing a step behind and the field keeps up.
@@ -278,22 +278,22 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   const language = displayedPath ? languageForPath(displayedPath) : null
   // The diff key names the path, the diff text and the whitespace setting, which together decide the lines.
   const rowTokens = useDiffTokens(displayLines, language, !renderedMarkdownDiff, diffKey || null)
-  const pageSearchMatches = useMemo(() => new Set(searchMatches.filter((match) => match.path === displayedPath).map((match) => match.lineIndex)), [displayedPath, searchMatches])
-  const lineCounts = useMemo(() => linesCounted(displayLines), [displayLines])
+  const pageSearchMatches = new Set(searchMatches.filter((match) => match.path === displayedPath).map((match) => match.lineIndex))
+  const lineCounts = linesCounted(displayLines)
   const commentable = allowComments && !selectedDiff?.collapsed && !selectedDiff?.tooLarge && parsed.status === 'valid'
   // Folded whitespace changes move lines, so new line comments wait until whitespace is shown again.
   const commentsEnabled = commentable && !whitespaceIgnored
-  const lineThreads = useMemo(() => threadsByLine(discussions, selectedDiff, discussionHeadSha), [discussionHeadSha, discussions, selectedDiff])
+  const lineThreads = threadsByLine(discussions, selectedDiff, discussionHeadSha)
   const composer = useMemo(() => commentsEnabled && lineComposer ? { key: lineKey(lineComposer.position), node: lineComposer.node, position: lineComposer.position } : undefined, [commentsEnabled, lineComposer])
-  const draftsByLine = useMemo(() => pendingDraftsByLine(pendingDrafts, selectedDiff, discussionHeadSha), [discussionHeadSha, pendingDrafts, selectedDiff])
+  const draftsByLine = pendingDraftsByLine(pendingDrafts, selectedDiff, discussionHeadSha)
   const threadSessionId = fileSource?.sessionId
   const sharedMaximize = useContext(DiffMaximizeContext)
   const [ownMaximized, setOwnMaximized] = useState(false)
   const maximized = sharedMaximize ? sharedMaximize.maximized : ownMaximized
   const setMaximized = sharedMaximize ? sharedMaximize.setMaximized : setOwnMaximized
   // A discussion opens in the tab under the maximized diff.
-  const openDiscussion = useMemo(() => onOpenDiscussion && ((id: string) => { setMaximized(() => false); onOpenDiscussion(id) }), [onOpenDiscussion, setMaximized])
-  const threadView = useMemo(() => (discussions || composer || draftsByLine.size) && parsed.status === 'valid' ? { actions: threadActions, composer, drafts: draftsByLine, onOpen: openDiscussion, sessionId: threadSessionId, suggestionActions, threads: lineThreads.byLine } : undefined, [composer, discussions, draftsByLine, lineThreads.byLine, openDiscussion, parsed.status, suggestionActions, threadActions, threadSessionId])
+  const openDiscussion = onOpenDiscussion && ((id: string) => { setMaximized(() => false); onOpenDiscussion(id) })
+  const threadView = (discussions || composer || draftsByLine.size) && parsed.status === 'valid' ? { actions: threadActions, composer, drafts: draftsByLine, onOpen: openDiscussion, sessionId: threadSessionId, suggestionActions, threads: lineThreads.byLine } : undefined
   // Which lines hold something below them, apart from the handlers: the caller passes new ones with every render, and folds
   // or the ruler made from them would render every row again (all of a long file's, when a kept tab shows again).
   const threadsShown = threadView !== undefined
@@ -391,11 +391,11 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   const onLineKeyDown = useStableCallback(lineSelection.onKeyDown)
   const rowSelection = useMemo<RowSelection>(() => ({ onAction: onLineAction, onDragOver: onLineDragOver, onDragStart: onLineDragStart, onKeyDown: onLineKeyDown }), [onLineAction, onLineDragOver, onLineDragStart, onLineKeyDown])
   const pendingRangeLabel = choice && choice.focus !== null ? rangePosition(displayLines, hunks, Math.min(choice.anchor, choice.focus), Math.max(choice.anchor, choice.focus)) : undefined
-  const threadCounts = useMemo(() => threadCountsByFile(discussions, diffs), [diffs, discussions])
+  const threadCounts = threadCountsByFile(discussions, diffs)
   // The file list renders again only when what it shows changes, not for every render of the diff.
-  const threadCount = useCallback((path: string) => threadCounts.get(path), [threadCounts])
+  const threadCount = (path: string) => threadCounts.get(path)
   const { reviewedPaths } = reviewState
-  const isReviewed = useCallback((path: string) => reviewedPaths.has(path), [reviewedPaths])
+  const isReviewed = (path: string) => reviewedPaths.has(path)
   // The file chosen last: its diff renders in a transition, and the next key moves on from it, not from the file still on screen.
   // Choices can reach the screen one by one, so one chosen here on its way there does not take the keys back to it.
   const chosenPath = useRef(displayedPath)
@@ -422,7 +422,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   const sourceProjectId = fileSource?.projectId
   const sourceSha = fileSource?.sha
   // Relative images in rendered Markdown are read from the shown version.
-  const markdownRepository = useMemo(() => sourceProjectId && sourceSha && displayedPath ? { projectId: sourceProjectId, path: displayedPath, ref: sourceSha } : undefined, [displayedPath, sourceProjectId, sourceSha])
+  const markdownRepository = sourceProjectId && sourceSha && displayedPath ? { projectId: sourceProjectId, path: displayedPath, ref: sourceSha } : undefined
   // The same query as the whole-file view, so both share one cached read.
   const gapQuery = useMemo<FileQuery | null>(() => sourceProjectId && sourceSha && displayedPath ? { kind: 'file', path: displayedPath, projectId: sourceProjectId, sha: sourceSha } : null, [displayedPath, sourceProjectId, sourceSha])
   const gapsExpandable = Boolean(selectedDiff && !selectedDiff.deletedFile && (comparedDiff !== null || (!selectedDiff.collapsed && !selectedDiff.tooLarge)) && parsed.status === 'valid')
@@ -439,8 +439,8 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   } : undefined, [expandGap, fileContent, gapQuery, gapReadable, gapShown, gapsExpandable, language, sourceSessionId])
   // A rendered Markdown edit reads the lines before it (a table header, an open fence) from the whole new file,
   // which is read only when the diff does not show them.
-  const markdownSource = useMemo(() => parsed.status === 'valid' ? { content: fileContent, diffLines: parsed.lines } : undefined, [fileContent, parsed])
-  const markdownNeedsFile = useMemo(() => renderedMarkdownDiff && parsed.status === 'valid' && typeof fileContent !== 'string' && markdownDiffNeedsFile(displayLines, parsed.lines), [displayLines, fileContent, parsed, renderedMarkdownDiff])
+  const markdownSource = parsed.status === 'valid' ? { content: fileContent, diffLines: parsed.lines } : undefined
+  const markdownNeedsFile = renderedMarkdownDiff && parsed.status === 'valid' && typeof fileContent !== 'string' && markdownDiffNeedsFile(displayLines, parsed.lines)
 
   const navigateSearch = (direction: -1 | 1) => {
     if (searchMatches.length === 0) return
@@ -511,7 +511,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   const outlineFits = width - (treeShown ? shownTreeWidth + 12 : 0) - 232 >= (layout === 'split' ? 848 : 720)
   const outlineShown = outlineAvailable && outlineFits && !outlineHidden
   const outlinePopoverOpen = outlineAvailable && !outlineFits && outlineOpened
-  const outline = useMemo(() => outlineShown || outlinePopoverOpen ? diffOutline(displayLines, hunks, markdownDiff) : NO_OUTLINE, [displayLines, hunks, markdownDiff, outlinePopoverOpen, outlineShown])
+  const outline = outlineShown || outlinePopoverOpen ? diffOutline(displayLines, hunks, markdownDiff) : NO_OUTLINE
   // An outline entry, or a line chosen in the overview ruler.
   const [outlineTarget, setOutlineTarget] = useState<{ diffKey: string; entry: Pick<OutlineEntry, 'anchorLine' | 'lineIndex'> } | null>(null)
   const shownOutlineTarget = outlineTarget?.diffKey === diffKey ? outlineTarget.entry : null
@@ -771,10 +771,10 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
     const gaps = diffGaps(displayLines, 0)
     return foldRanges(displayLines.map((line) => line.text), markdownDiff, (index) => displayLines[index].hunk !== displayLines[index - 1].hunk || gaps[index].count > 0)
   }, [displayLines, markdownDiff])
-  const lineHoldsThreads = useCallback((index: number) => lineHasThreads(displayLines[index], threadPlaces), [displayLines, threadPlaces])
+  const lineHoldsThreads = (index: number) => lineHasThreads(displayLines[index], threadPlaces)
   // The overview ruler beside the code rows; the rendered Markdown preview and the whole file have none.
   const rulerShown = view === 'diff' && !historyStart && !renderedMarkdownDiff && parsed.status === 'valid' && displayLines.length > 0
-  const rulerLines = useMemo(() => rulerShown ? new Set(displayLines.flatMap((line, index) => lineHasThreads(line, threadPlaces) ? [index] : [])) : null, [displayLines, rulerShown, threadPlaces])
+  const rulerLines = rulerShown ? new Set(displayLines.flatMap((line, index) => lineHasThreads(line, threadPlaces) ? [index] : [])) : null
   const folds = useLineFolds(lineFoldRanges, diffKey, [selectedLineIndex, currentSearchMatch, chosenRange?.[0] ?? -1, chosenRange?.[1] ?? -1, shownOutlineTarget?.lineIndex ?? -1], lineHoldsThreads)
   // Rows that must be in the page, whether or not they are near the view: the line shown, the search hit, the chosen lines,
   // an outline entry or a ruler line gone to, a place put back and a line kept from the whole file.
@@ -782,8 +782,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
   const chosenFirst = chosenRange?.[0] ?? -1
   const chosenLast = chosenRange?.[1] ?? -1
   const outlineRow = shownOutlineTarget?.lineIndex ?? -1
-  const keepRows = useMemo(() => [selectedLineIndex, currentSearchMatch, chosenFirst, chosenLast, outlineRow, placeRow, wholeFileRow].filter((index) => index >= 0),
-    [chosenFirst, chosenLast, currentSearchMatch, outlineRow, placeRow, selectedLineIndex, wholeFileRow])
+  const keepRows = [selectedLineIndex, currentSearchMatch, chosenFirst, chosenLast, outlineRow, placeRow, wholeFileRow].filter((index) => index >= 0)
   const diffContent = renderedMarkdownDiff
     ? <MarkdownLinkProvider repository={markdownRepository} sessionId={sourceSessionId}>{markdownNeedsFile && gapQuery && sourceSessionId && !selectedDiff?.deletedFile
       ? <FetchedMarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} query={gapQuery} sessionId={sourceSessionId} source={markdownSource} />
@@ -894,7 +893,7 @@ export const DiffViewer = memo(function DiffViewer({ allowComments = true, allow
             {parsed.status !== 'valid' ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="warning">{t('review.diff.invalid')}</StatusText> : null}
             {whitespaceOnlyFile ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="inherit">{t('review.diff.whitespaceOnly')}</StatusText> : null}
             {whitespaceIgnored && commentable ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.whitespace.ignoredNotice')}</StatusText> : null}
-            {pendingRangeLabel ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="primary">{t('review.diff.rangeSelected', { lines: positionLines(pendingRangeLabel) })}</StatusText> : null}
+            {pendingRangeLabel ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="primary">{t('review.diff.rangeSelected', { lines: positionLines(pendingRangeLabel, t) })}</StatusText> : null}
             {threadView && lineThreads.outdated > 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.outdatedHidden', { count: lineThreads.outdated })}</StatusText> : null}
             {threadView && discussionsIncomplete ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.discussionsIncomplete')}</StatusText> : null}
             {searchQuery.trim() && searchMatches.length === 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.search.noMatch')}</StatusText> : null}
@@ -982,7 +981,7 @@ const FileListRow = memo(function FileListRow({ diff, lines, onSelect, path, rev
   const t = useT()
   const { directory, name } = splitPath(path)
   const kind = diff.tooLarge ? t('review.fileTree.kind.tooLarge') : diff.untracked ? t('review.fileTree.kind.untracked') : diff.newFile ? t('review.fileTree.kind.new') : diff.deletedFile ? t('review.fileTree.kind.deleted') : diff.renamedFile ? t('review.fileTree.kind.renamed', { path: diff.oldPath }) : null
-  return <PathTooltip notes={fileRowNotes(threads, reviewed)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-label={fileRowLabel(path, threads, reviewed, lines)} className={navItem} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}><div className={styles.fileListText}><span className={`${textClass('lead')} ${styles.block}`}><Row className={styles.fileListLine} gap={8}><FileKindMark diff={diff} /><Body as="span" className={styles.fill} truncate weight={selected ? 'bold' : undefined}>{name}</Body>{lines ? <LineCounts {...lines} /> : null}<FileThreadMark count={threads} />{reviewed ? <DoneRoundedIcon aria-label={t('review.fileTree.reviewed')} color="success" fontSize="small" /> : null}</Row></span><Meta className={styles.fileListFolder} truncate>{[kind, directory].filter(Boolean).join(' · ') || '/'}</Meta></div></Pressable></PathTooltip>
+  return <PathTooltip notes={fileRowNotes(threads, reviewed, t)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-label={fileRowLabel(path, threads, reviewed, lines, t)} className={navItem} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}><div className={styles.fileListText}><span className={`${textClass('lead')} ${styles.block}`}><Row className={styles.fileListLine} gap={8}><FileKindMark diff={diff} /><Body as="span" className={styles.fill} truncate weight={selected ? 'bold' : undefined}>{name}</Body>{lines ? <LineCounts {...lines} /> : null}<FileThreadMark count={threads} />{reviewed ? <DoneRoundedIcon aria-label={t('review.fileTree.reviewed')} color="success" fontSize="small" /> : null}</Row></span><Meta className={styles.fileListFolder} truncate>{[kind, directory].filter(Boolean).join(' · ') || '/'}</Meta></div></Pressable></PathTooltip>
 }, (previous, next) => previous.diff === next.diff && previous.onSelect === next.onSelect && previous.path === next.path && previous.reviewed === next.reviewed && previous.selected === next.selected && sameLineCounts(previous.lines, next.lines) && sameThreadCount(previous.threads, next.threads))
 
 /** Each file's line counts, kept with its diff, so a page of the diff arriving counts only the files it brings. */

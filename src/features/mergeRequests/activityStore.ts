@@ -1,5 +1,3 @@
-import { useCallback } from 'react'
-
 import type { MergeRequestActivity } from './activityFeed'
 import { useStoreInTransition } from '../shared/useStoreInTransition'
 
@@ -48,6 +46,6 @@ function subscribe(listener: () => void) {
 
 /** Every loaded event of the session, the same array until one MR's events change. */
 export function useLoadedActivity(sessionId: string | null): MergeRequestActivity[] {
-  const get = useCallback(() => snapshot(sessionId), [sessionId])
+  const get = () => snapshot(sessionId)
   return useStoreInTransition(subscribe, get)
 }

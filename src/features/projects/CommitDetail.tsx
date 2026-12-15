@@ -67,7 +67,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
   const fileQuery: FileQuery | null = view === 'file' && selectedDiff && !selectedDiff.deletedFile ? { kind: 'file', path: selectedDiff.newPath || selectedDiff.oldPath, projectId, sha } : null
   const file = useGitLabQuery(sessionId, fileQuery)
   const beforeSha = commit.data?.parentIds?.[0]
-  const fileSource = useMemo(() => ({ projectId, sessionId, sha, ...(beforeSha ? { beforeSha } : {}), ...(projectUrl ? { projectUrl } : {}) }), [beforeSha, projectId, projectUrl, sessionId, sha])
+  const fileSource = { projectId, sessionId, sha, ...(beforeSha ? { beforeSha } : {}), ...(projectUrl ? { projectUrl } : {}) }
   // The message's first line is the title; the rest is shown as it was written.
   const body = commit.data?.message?.split('\n').slice(1).join('\n').trim()
 
@@ -114,7 +114,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
       <div className={`${hairline('bottom')} ${layout.gutter} ${styles.message}`}>
         <ItemTitle size="lead" wrap="anywhere">{commit.data ? commit.data.title || t('review.blame.noMessage') : commit.loading ? t('project.history.loading') : shortSha(sha)}</ItemTitle>
         {body ? <Body className={styles.body} tone="muted" wrap="anywhere">{body}</Body> : null}
-        {commit.data ? <Meta><Code className={layout.sha}>{shortSha(sha)}</Code> · {commit.data.authorName || t('review.blame.unknownAuthor')} · {formatAbsoluteTime(commit.data.committedAt ?? commit.data.createdAt)}</Meta> : null}
+        {commit.data ? <Meta><Code className={layout.sha}>{shortSha(sha)}</Code> · {commit.data.authorName || t('review.blame.unknownAuthor')} · {formatAbsoluteTime(commit.data.committedAt ?? commit.data.createdAt, t.locale)}</Meta> : null}
         {related.data?.length ? <Row className={styles.related} gap={4}>
           <Meta>{t('review.blame.relatedMrs')}</Meta>
           {related.data.map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => onOpenMergeRequest?.({ iid: mr.iid, projectId: mr.projectId })}>!{mr.iid} {mr.title}</TextLink>)}

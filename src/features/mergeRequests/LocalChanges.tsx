@@ -74,7 +74,7 @@ export function LocalStatusBadge({ headSha, projectId, projectPath, sessionId, s
     else if (repository.data === null && projectPath) void found.refetch()
   })
   if (!linked) return null
-  const summary = status.data ? summarizeLocalStatus(status.data, sourceBranch) : status.error ? { label: t('review.local.unreadable'), tone: 'warning' as const } : null
+  const summary = status.data ? summarizeLocalStatus(status.data, sourceBranch, t) : status.error ? { label: t('review.local.unreadable'), tone: 'warning' as const } : null
   if (!summary) return null
   return <span className={`${textClass('meta', { line: 'inherit' })} ${styles.status} ${styles[`${summary.tone}Tone`]}`}>{summary.label}</span>
 }

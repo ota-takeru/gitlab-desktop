@@ -66,7 +66,7 @@ export function MergeRequestPreview({ approval, closeAt, mergeRequest, onClose, 
       <div className={styles.body}>
         <SectionHeading wrap="anywhere">{mergeRequest.title}</SectionHeading>
         <Row className={styles.meta}>
-          <Tag icon={<MergeRequestStateGlyph state={mergeRequest.state} />} label={formatMergeRequestState(mergeRequest.state)} tone={mergeRequestStateTone(mergeRequest.state)} />
+          <Tag icon={<MergeRequestStateGlyph state={mergeRequest.state} />} label={formatMergeRequestState(mergeRequest.state, t)} tone={mergeRequestStateTone(mergeRequest.state)} />
           {approval ? <Meta>{approval}</Meta> : null}
           <Meta tone="inherit" weight="medium">{mergeRequest.author.name}</Meta>
           <RelativeTime prefix={t('mergeRequest.common.updated')} value={mergeRequest.updatedAt} />

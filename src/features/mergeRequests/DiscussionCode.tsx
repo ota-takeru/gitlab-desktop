@@ -68,7 +68,7 @@ function FileExcerpt({ outdated, position, projectId, sessionId }: { outdated: b
   const path = onNewSide ? position.newPath : position.oldPath
   const query = useMemo<FileQuery | null>(() => sha && path ? { kind: 'file', path, projectId, sha } : null, [path, projectId, sha])
   const result = useGitLabQuery<FileQuery>(sessionId, query)
-  const lines = useMemo(() => result.data ? splitFileLines(result.data.content) : null, [result.data])
+  const lines = result.data ? splitFileLines(result.data.content) : null
   const start = Math.max(1, line - LINES_BEFORE)
   const end = lines ? Math.min(lines.length, line + LINES_AFTER) : 0
   // The lines before the excerpt are read too, so a comment or string opened above it keeps its colour.

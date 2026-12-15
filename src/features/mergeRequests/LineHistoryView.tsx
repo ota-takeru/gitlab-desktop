@@ -179,7 +179,7 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
               type="button"
             >
               <ItemTitle size="sm" truncate>{item.commit.title || t('review.blame.noMessage')}</ItemTitle>
-              <Meta as="div" truncate><Code>{shortSha(item.commit.commitId)}</Code> · {item.commit.authorName || t('review.blame.unknownAuthor')} · {item.commit.committedAt ? formatAbsoluteTime(item.commit.committedAt) : t('review.blame.unknownTime')}</Meta>
+              <Meta as="div" truncate><Code>{shortSha(item.commit.commitId)}</Code> · {item.commit.authorName || t('review.blame.unknownAuthor')} · {item.commit.committedAt ? formatAbsoluteTime(item.commit.committedAt, t.locale) : t('review.blame.unknownTime')}</Meta>
               {changedRange ? <Meta as="div" tone="primary">{t('review.history.rangeAt', { start: String(item.range.start), end: String(item.range.end) })}</Meta> : null}
             </button>
           </div>
@@ -218,7 +218,7 @@ function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { o
   }
   return <div className={styles.stepDetail}>
     <ItemTitle size="sm" wrap="anywhere">{step.commit.title || t('review.blame.noMessage')}</ItemTitle>
-    <Meta><Code>{shortSha(step.commit.commitId)}</Code> · {step.commit.authorName || t('review.blame.unknownAuthor')} · {step.commit.committedAt ? formatAbsoluteTime(step.commit.committedAt) : t('review.blame.unknownTime')}</Meta>
+    <Meta><Code>{shortSha(step.commit.commitId)}</Code> · {step.commit.authorName || t('review.blame.unknownAuthor')} · {step.commit.committedAt ? formatAbsoluteTime(step.commit.committedAt, t.locale) : t('review.blame.unknownTime')}</Meta>
     <Meta mono wrap="anywhere">{t('review.history.where', { path: step.path, start: String(step.range.start), end: String(step.range.end) })}</Meta>
     <Row className={styles.actions} gap={8}>
       {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, step.commit.commitId); if (openInApp) openInApp(url); else open(url) }} kind="secondary">{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}

@@ -18,9 +18,9 @@ import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { Pager } from '../../components/Pager'
 import { RelativeTime } from '../../components/RelativeTime'
 import { Row } from '../../components/Row'
-import { currentLocale } from '../../i18n/i18n'
+import type { Locale } from '../../i18n/locales'
 import { useT } from '../../i18n/useT'
-import { formatFetchedAt, shortSha } from '../../lib/format'
+import { dateTimeFormat, formatFetchedAt, shortSha } from '../../lib/format'
 import type { BranchesQuery, Commit, RepositoryCommitsQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import type { MrRef } from '../shared/personalWorkspace'
@@ -46,8 +46,8 @@ function commitTime(commit: Commit): string {
   return commit.committedAt ?? commit.createdAt
 }
 
-function groupByDay(commits: Commit[]): { label: string; commits: Commit[] }[] {
-  const format = new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'medium' })
+function groupByDay(commits: Commit[], locale: Locale): { label: string; commits: Commit[] }[] {
+  const format = dateTimeFormat({ dateStyle: 'medium' }, locale)
   const groups: { label: string; commits: Commit[] }[] = []
   for (const commit of commits) {
     const time = new Date(commitTime(commit)).getTime()
@@ -89,7 +89,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
 
   const commits = result.data ?? []
   const shownIndex = sha ? commits.findIndex((commit) => commit.id === sha) : -1
-  const freshness = result.stale ? ` · ${t('project.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) })}` : result.refreshing ? ` · ${t('project.status.refreshing')}` : ''
+  const freshness = result.stale ? ` · ${t('project.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt, t) })}` : result.refreshing ? ` · ${t('project.status.refreshing')}` : ''
   const hasPages = page > 1 || result.snapshot?.nextPage != null
 
   return <section className={layout.screen}>
@@ -123,7 +123,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
         <ProjectFetchAlerts error={result.error} failed={result.error?.message ?? ''} hasData={Boolean(result.data)} onRetry={result.refresh} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })} />
         {result.data && commits.length === 0 ? <PaneEmpty description={path ? t('project.history.noMatch.description', { path }) : t('project.history.empty.description')} icon={<HistoryRoundedIcon fontSize="inherit" />} title={path ? t('project.history.noMatch.title') : t('project.history.empty.title')}>{path ? <Button onClick={() => onNavigate({ ref })} kind="secondary">{t('project.history.clearPath')}</Button> : null}</PaneEmpty> : null}
         {commits.length ? <div aria-label={t('project.history.label')} {...listRows} role="group">
-          {groupByDay(commits).map((group) => <section aria-label={group.label} key={group.commits[0].id}>
+          {groupByDay(commits, t.locale).map((group) => <section aria-label={group.label} key={group.commits[0].id}>
             <Meta as="div" className={`${hairline('bottom', { position: false })} ${layout.gutter} ${styles.day}`}>{group.label}</Meta>
             <ul className={layout.list}>
               {group.commits.map((commit) => <CommitRow commit={commit} key={commit.id} onOpen={() => onNavigate({ path, ref, sha: commit.id })} />)}

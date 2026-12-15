@@ -43,6 +43,8 @@
 .topBar {
   flex-wrap: wrap;
   justify-content: flex-end;
+  /* Stops 8px before the window's buttons, which lie over the page's corner (ClientApp's .page). */
+  margin-inline-end: calc(var(--window-controls-width) + 8px - 16px);
   min-height: 32px;
   row-gap: 4px;
 }

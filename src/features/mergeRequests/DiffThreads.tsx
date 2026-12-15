@@ -60,7 +60,7 @@ export function LineThreads({ line, view }: { line?: ParsedLine; view?: ThreadVi
       {drafts.map((draft) => <article aria-label={t('review.thread.draft')} className={styles.draft} key={draft.id}>
         <Row gap={8}>
           <StateIcon icon={<ScheduleSendOutlinedIcon fontSize="inherit" />} label={t('review.thread.draftState')} tone="warning" />
-          {draft.position?.lineRange ? <Meta>{t('review.thread.lines', { lines: positionLines(draft.position) })}</Meta> : null}
+          {draft.position?.lineRange ? <Meta>{t('review.thread.lines', { lines: positionLines(draft.position, t) })}</Meta> : null}
         </Row>
         <NoteBody note={{ body: draft.body }} size="body2" />
       </article>)}
@@ -74,7 +74,7 @@ function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions 
   const notes = discussion.notes.filter((note) => !note.system)
   // A multi-line comment sits under its last line, as on GitLab, and names its lines.
   const position = notes.find((note) => note.position)?.position
-  const rangeLabel = position?.lineRange ? t('review.thread.rangeLabel', { lines: positionLines(position) }) : null
+  const rangeLabel = position?.lineRange ? t('review.thread.rangeLabel', { lines: positionLines(position, t) }) : null
   const resolvable = notes.filter((note) => note.resolvable)
   const resolved = resolvable.length > 0 && resolvable.every((note) => note.resolved)
   // Only resolved threads fold: when first shown resolved, and whenever they turn resolved, here or

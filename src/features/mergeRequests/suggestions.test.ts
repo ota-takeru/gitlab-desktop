@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Diff, Position } from '../../types/gitlab'
+import { translate } from '../../i18n/i18n'
 import { positionLabel, positionLines } from './diffLineThreads'
 import { parseDiff } from './diffParser'
 import { hasSuggestionBlock, positionIndexRange, rangePosition, splitSuggestions, suggestionBlock, suggestionSourceLines } from './suggestions'
@@ -46,9 +47,9 @@ describe('suggestions', () => {
 
   it('names the lines of single and multi-line comments', () => {
     const base = { newPath: 'src/a.ts' }
-    expect(positionLabel({ ...base, newLine: 12 })).toBe('src/a.ts:12')
-    expect(positionLabel({ ...base, lineRange: { end: { newLine: 15 }, start: { newLine: 12, oldLine: 11 } }, newLine: 15 })).toBe('src/a.ts:12〜15')
-    expect(positionLines({ lineRange: { end: { newLine: 13 }, start: { oldLine: 11 } }, newLine: 13 })).toBe('−11〜13')
-    expect(positionLines({ oldLine: 4 })).toBe('4')
+    expect(positionLabel({ ...base, newLine: 12 }, translate)).toBe('src/a.ts:12')
+    expect(positionLabel({ ...base, lineRange: { end: { newLine: 15 }, start: { newLine: 12, oldLine: 11 } }, newLine: 15 }, translate)).toBe('src/a.ts:12〜15')
+    expect(positionLines({ lineRange: { end: { newLine: 13 }, start: { oldLine: 11 } }, newLine: 13 }, translate)).toBe('−11〜13')
+    expect(positionLines({ oldLine: 4 }, translate)).toBe('4')
   })
 })

@@ -62,13 +62,13 @@ function GapLines({ content, gap, language, onMore, renderLines, shown }: { cont
   const nextText = gap.next?.text
   const startNew = gap.start?.newLine
   const startOld = gap.start?.oldLine
-  const lines = useMemo(() => gapLines(content, {
+  const lines = gapLines(content, {
     count,
     newPath,
     next: nextLine === undefined || nextText === undefined ? undefined : { newLine: nextLine, text: nextText },
     oldPath,
     start: startNew === undefined || startOld === undefined ? undefined : { newLine: startNew, oldLine: startOld },
-  }, shown), [content, count, newPath, nextLine, nextText, oldPath, shown, startNew, startOld])
+  }, shown)
   const tokens = useMemo(() => lines ? highlightLines(lines.map((line) => line.text), language) : [], [language, lines])
   if (!lines) return <div className={gapClass}><span>{t('review.gap.unchanged', { count })}</span><span className="diff-gap-error" role="status">{t('review.gap.mismatch')}</span></div>
   return <>

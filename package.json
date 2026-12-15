@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:changed": "node scripts/test-changed.mjs",
-    "test:release": "node --test scripts/npm-audit.test.mjs scripts/release-config.test.mjs scripts/ui-rebaseline.test.mjs scripts/pr-land.test.mjs scripts/perf/stats.test.mjs scripts/migration/base-ui-progress.test.mjs scripts/migration/merge-plan.test.mjs scripts/migration/sx-classify.test.mjs scripts/design-guard-css.test.mjs scripts/icons-generate.test.mjs scripts/test-changed.test.mjs",
+    "test:release": "node --test scripts/react-compiler-check.test.mjs scripts/npm-audit.test.mjs scripts/release-config.test.mjs scripts/ui-rebaseline.test.mjs scripts/pr-land.test.mjs scripts/perf/stats.test.mjs scripts/migration/base-ui-progress.test.mjs scripts/migration/merge-plan.test.mjs scripts/migration/sx-classify.test.mjs scripts/design-guard-css.test.mjs scripts/icons-generate.test.mjs scripts/test-changed.test.mjs",
     "version:bump": "node scripts/version-bump.mjs",
     "ui:snap": "playwright test",
     "ui:snap:update": "playwright test --update-snapshots",

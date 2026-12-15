@@ -220,7 +220,7 @@ function RichInput({ activeDescendantId, autoFocus, controlsId, disabled = false
   // useEditor applies options that changed since the last render to the editor, which redraws it and ends an IME
   // conversion in progress, so they stay the same while typing re-renders: the text is followed by the effect below.
   const [initialContent] = useState(value)
-  const extensions = useMemo(() => [...createRichMarkdownExtensions(placeholder), MentionHighlight], [placeholder])
+  const extensions = [...createRichMarkdownExtensions(placeholder), MentionHighlight]
   const editorProps = useMemo<EditorOptions['editorProps']>(() => ({
     attributes: { 'aria-label': label, 'aria-multiline': 'true', class: `${markdownBody('body2')} ${styles.prose}`, role: 'textbox' },
     // ProseMirror counts clicks itself within 500ms and 10px, so a double-click right after placing the caret counts

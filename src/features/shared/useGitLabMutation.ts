@@ -357,7 +357,7 @@ export function useGitLabMutation(
   const ownerId = useId()
   const key = registryKey(sessionId, resourceKey)
   const entry = getEntry(sessionId, resourceKey)
-  const subscribe = useCallback((listener: () => void) => {
+  const subscribe = (listener: () => void) => {
     const current = getEntry(sessionId, resourceKey)
     current.listeners.add(listener)
     void ensureHydrated(current)
@@ -365,8 +365,8 @@ export function useGitLabMutation(
       current.listeners.delete(listener)
       pruneEntry(current)
     }
-  }, [resourceKey, sessionId])
-  const getSnapshot = useCallback(() => registry.get(key)?.snapshot ?? IDLE_SNAPSHOT, [key])
+  }
+  const getSnapshot = () => registry.get(key)?.snapshot ?? IDLE_SNAPSHOT
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 
   useEffect(() => {
@@ -387,14 +387,14 @@ export function useGitLabMutation(
     }
   }, [onUnsafeChange, ownerId, resourceKey, sessionId])
 
-  const runDetailed = useCallback((action: GitLabAction, localDraftKey?: string, execute?: () => Promise<void>): Promise<MutationResult> => runGitLabMutation(sessionId, resourceKey, action, localDraftKey, execute), [resourceKey, sessionId])
+  const runDetailed = (action: GitLabAction, localDraftKey?: string, execute?: () => Promise<void>): Promise<MutationResult> => runGitLabMutation(sessionId, resourceKey, action, localDraftKey, execute)
 
-  const run = useCallback(async (action: GitLabAction, localDraftKey?: string): Promise<boolean> => (await runDetailed(action, localDraftKey)).ok, [runDetailed])
+  const run = async (action: GitLabAction, localDraftKey?: string): Promise<boolean> => (await runDetailed(action, localDraftKey)).ok
 
-  const retryLookup = useCallback((): Promise<boolean> => {
+  const retryLookup = (): Promise<boolean> => {
     const current = getEntry(sessionId, resourceKey)
     return retryReceiptLookup(current)
-  }, [resourceKey, sessionId])
+  }
 
   const reset = useCallback((): Promise<boolean> | boolean => {
     const current = getEntry(sessionId, resourceKey)

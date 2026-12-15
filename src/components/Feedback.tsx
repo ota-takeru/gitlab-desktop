@@ -15,7 +15,7 @@ export type { Choice, ChoiceOptions, ConfirmOptions, NotifyOptions } from './fee
 /** Changes the confirmations asked inside it, for example to add a warning that applies to the whole area. */
 export function ConfirmScope({ children, confirm }: { children: ReactNode; confirm: Feedback['confirm'] }) {
   const { choose, notify } = useContext(FeedbackContext)
-  const value = useMemo(() => ({ choose, confirm, notify }), [choose, confirm, notify])
+  const value = { choose, confirm, notify }
   return <FeedbackContext.Provider value={value}>{children}</FeedbackContext.Provider>
 }
 

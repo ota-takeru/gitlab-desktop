@@ -9,9 +9,9 @@ import { IconButton } from '../ui/IconButton'
 import styles from './WindowTitleBar.module.css'
 
 /**
- * The top row of the page, in place of the system title bar: empty space to drag the window by (a double click
- * maximizes it), and the window's buttons at the right, drawn like the app's other icon buttons. It has no title: the
- * sidebar's header row, beside it at the same height, is the rest of the window's top edge.
+ * In place of the system title bar, the window's buttons over the page's top right corner, drawn like the app's other
+ * icon buttons. It has no title or row of its own: a screen's top row beside them and the sidebar's header row are the
+ * window's top edge, to drag it by (a double click maximizes it).
  */
 export function WindowTitleBar() {
   const t = useT()

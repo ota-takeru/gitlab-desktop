@@ -203,12 +203,18 @@
   min-width: 0;
 }
 
-/* The page beside the navigation: a notice over the panes. */
+/*
+ * The page beside the navigation: a notice over the panes. The window's buttons lie over its top right corner
+ * (WindowTitleBar); --window-controls-width is how far they reach in from the page's right edge, which a screen's top
+ * row keeps clear of.
+ */
 .page {
+  --window-controls-width: 112px;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  position: relative;
 }
 
 .panes {

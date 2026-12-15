@@ -11,12 +11,14 @@ export function useLocalePreference(): LocalePreference {
   return useSyncExternalStore(subscribeToLocale, currentLocalePreference, currentLocalePreference)
 }
 
-const translators = new Map<Locale, typeof translate>(supportedLocales.map((locale) => [locale, translate.bind(null)]))
+export type Translator = typeof translate & { readonly locale: Locale }
+
+const translators = new Map<Locale, Translator>(supportedLocales.map((locale) => [locale, Object.assign(translate.bind(null), { locale })]))
 
 /**
  * The translate function; the component re-renders when the language changes. Each language has a function of its own,
  * so that what React Compiler or memo keeps for one `t` is made again in the new language.
  */
-export function useT(): typeof translate {
+export function useT(): Translator {
   return translators.get(useLocale())!
 }

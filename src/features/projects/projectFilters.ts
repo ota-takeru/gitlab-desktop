@@ -86,16 +86,16 @@ export function projectFilterQuery(values: ProjectFilterValues): Partial<Project
 export interface ProjectConditionChip { kind: ProjectConditionKind; name: string; label: string; clear: Partial<ProjectFilterValues>; code?: boolean }
 
 /** One tag per applied condition: its name for ✕, its value as its text. */
-export function projectConditionChips(values: ProjectFilterValues): ProjectConditionChip[] {
+export function projectConditionChips(values: ProjectFilterValues, t = translate): ProjectConditionChip[] {
   const chips: ProjectConditionChip[] = []
   const add = (kind: ProjectConditionKind, value: string, clear: Partial<ProjectFilterValues>, code?: boolean) => {
-    const name = translate(CONDITION_NAMES[kind])
+    const name = t(CONDITION_NAMES[kind])
     chips.push({ clear, code, kind, label: isSwitchCondition(kind) ? name : `${name}: ${value}`, name })
   }
   if (values.contributorId) add('contributor', values.contributorName || values.contributorId, { contributorId: '', contributorName: '' })
   if (values.groupId) add('group', values.groupPath || values.groupId, { groupId: '', groupPath: '' }, true)
-  if (values.visibility) add('visibility', translate(VISIBILITY_NAMES[values.visibility]), { visibility: '' })
-  if (values.minAccessLevel) add('access', translate(ACCESS_NAMES[values.minAccessLevel]), { minAccessLevel: '' })
+  if (values.visibility) add('visibility', t(VISIBILITY_NAMES[values.visibility]), { visibility: '' })
+  if (values.minAccessLevel) add('access', t(ACCESS_NAMES[values.minAccessLevel]), { minAccessLevel: '' })
   const topics = canonicalLabels(values.topics)
   if (topics) add('topics', topics, { topics: '' })
   if (values.language.trim()) add('language', values.language.trim(), { language: '' })

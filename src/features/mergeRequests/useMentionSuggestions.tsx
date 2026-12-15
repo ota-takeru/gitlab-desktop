@@ -1,4 +1,4 @@
-import { useCallback, useContext, useId, useLayoutEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
+import { useContext, useId, useLayoutEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
 
 import type { MarkdownEditorHandle, MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
 import { findMentionRanges, type MentionRange, type MentionStatuses } from '../../lib/mentionRanges'
@@ -42,10 +42,10 @@ export function useMentionSuggestions({ disabled = false, editorRef, enabled, me
   const mentionStatuses = useMentionStatuses(activeSession, ranges, participants)
   const listShown = shown && candidates.length > 0 && !disabled
 
-  const onCandidatesChange = useCallback((users: GitLabUser[]) => {
+  const onCandidatesChange = (users: GitLabUser[]) => {
     setCandidates(users)
     setActiveIndex(0)
-  }, [])
+  }
 
   const close = () => {
     setQuery(null)

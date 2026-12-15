@@ -102,7 +102,7 @@ export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: Me
       if (isCurrent()) notify({ message: translate('common.link.openFailed', { message: normalizeGitLabError(caught).message }), severity: 'error' })
     })
   }, [instanceUrl, notify, sessionId, watchAccount])
-  const openLink = useCallback((url: string) => { void open(url) }, [open])
+  const openLink = (url: string) => { void open(url) }
   return isTauri() && sessionId ? openLink : undefined
 }
 

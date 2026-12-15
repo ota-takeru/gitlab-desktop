@@ -1,5 +1,5 @@
 import { Field as BaseField } from '@base-ui/react/field'
-import { useCallback, useLayoutEffect, useMemo, useState, type ComponentPropsWithRef, type ReactNode } from 'react'
+import { useLayoutEffect, useState, type ComponentPropsWithRef, type ReactNode } from 'react'
 import styles from './Field.module.css'
 import { FieldContext, useField, type FrameParts } from './fieldParts'
 
@@ -35,8 +35,8 @@ export interface FieldProps {
 export function Field({ invalid = false, disabled = false, className, children }: FieldProps) {
   const [label, setLabel] = useState<ReactNode>()
   const [frame, setFrameState] = useState<FrameParts>({})
-  const setFrame = useCallback((next: FrameParts) => setFrameState((current) => sameFrame(current, next) ? current : next), [])
-  const value = useMemo(() => ({ invalid, disabled, label, setLabel, setFrame }), [invalid, disabled, label, setFrame])
+  const setFrame = (next: FrameParts) => setFrameState((current) => sameFrame(current, next) ? current : next)
+  const value = { invalid, disabled, label, setLabel, setFrame }
   const names = join(styles.root, frame.block && styles.block, frame.fill && styles.fill, label !== undefined && styles.labelled, frame.pinned && styles.pinned, className)
   return (
     <FieldContext.Provider value={value}>

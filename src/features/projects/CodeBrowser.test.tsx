@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
+import { setLocalePreference } from '../../i18n/i18n'
 import type { GitLabBranch, GitLabSession, TreeEntry } from '../../types/gitlab'
 import { CodeBrowser } from './CodeBrowser'
 
@@ -82,13 +83,20 @@ it('names the default branch and starts at the top of the repository when anothe
   expect(onNavigate).toHaveBeenLastCalledWith({ path: '', ref: 'feature/x' })
 })
 
-it('explains a missing folder instead of showing an empty one', () => {
+it('explains a missing folder in the current language instead of showing an empty one', async () => {
+  const error = { code: 'NOT_FOUND', message: 'not found' }
   queryMock.mockImplementation((_sessionId: string, query: { kind: string } | null) => query?.kind === 'tree'
-    ? result(null, { error: { code: 'NOT_FOUND', message: 'not found' } })
+    ? result(null, { error })
     : result(query?.kind === 'branches' ? branches : null))
   render(<CodeBrowser location={{ path: 'gone', ref: 'feature/x' }} onNavigate={vi.fn()} projectId="7" projectName="group/project" />)
 
   expect(screen.getByRole('alert')).toHaveTextContent('フォルダが見つかりません')
+  try {
+    await act(() => setLocalePreference('en'))
+    expect(screen.getByRole('alert')).toHaveTextContent('Folder not found')
+  } finally {
+    await act(() => setLocalePreference('ja'))
+  }
 })
 
 it('leads from a folder or a file to its history, but not from the top of the repository', () => {

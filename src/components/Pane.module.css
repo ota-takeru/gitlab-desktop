@@ -75,6 +75,11 @@
   min-width: 0;
 }
 
+/* The header's top row stops 8px before the window's buttons, which lie over the page's corner (ClientApp's .page). */
+.windowEdge {
+  margin-inline-end: calc(var(--window-controls-width) + 8px - 16px);
+}
+
 .content {
   margin-top: 8px;
 }

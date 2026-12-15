@@ -85,7 +85,7 @@ export const MergeRequestActions = memo(function MergeRequestActions({ disabled,
   const [editor, setEditor] = useState<Editor>(null)
   const [working, setWorking] = useState(false)
   const opened = mergeRequest.state === 'opened'
-  const readiness = mergeReadiness(mergeRequest)
+  const readiness = mergeReadiness(mergeRequest, t)
   const busy = disabled || working
   const target = { iid: mergeRequest.iid, projectId: mergeRequest.projectId }
 
@@ -210,8 +210,9 @@ export const MergeRequestActions = memo(function MergeRequestActions({ disabled,
 
 /** The merge state in the header's information line, for open MRs. */
 export function MergeStatusText({ mergeRequest, onOpen }: { mergeRequest: MergeRequest; onOpen: () => void }) {
+  const t = useT()
   if (mergeRequest.state !== 'opened') return null
-  const readiness = mergeReadiness(mergeRequest)
+  const readiness = mergeReadiness(mergeRequest, t)
   const icon = readiness.tone === 'success' ? <CheckCircleOutlineRoundedIcon fontSize="inherit" /> : readiness.tone === 'warning' ? <WarningAmberRoundedIcon fontSize="inherit" /> : <InfoOutlinedIcon fontSize="inherit" />
   // The icon tells mergeable, blocked and waiting apart at a glance; the reason is the tooltip, and the panel says what to do.
   return <Pressable aria-label={readiness.summary} className={styles.readiness} onClick={onOpen}><StateIcon icon={icon} label={readiness.summary} tone={readiness.tone === 'success' ? 'success' : readiness.tone === 'warning' ? 'warning' : 'neutral'} /></Pressable>
@@ -265,7 +266,7 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
   // The first unfiltered page also colours the chosen labels while a search shows others.
   const allQuery = useMemo<LabelsQuery>(() => ({ kind: 'labels', page: 1, projectId: mergeRequest.projectId, search: '' }), [mergeRequest.projectId])
   const all = useGitLabQuery<LabelsQuery>(session?.id ?? null, allQuery)
-  const known = useMemo(() => new Map<string, GitLabLabel>([...all.data ?? [], ...result.data ?? []].map((label) => [label.name, label])), [all.data, result.data])
+  const known = new Map<string, GitLabLabel>([...all.data ?? [], ...result.data ?? []].map((label) => [label.name, label]))
   const options = (result.data ?? []).map((label) => label.name)
   const add = selected.filter((label) => !initial.includes(label))
   const remove = initial.filter((label) => !selected.includes(label))

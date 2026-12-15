@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 
 type SetUnsafe = (key: string, unsafe: boolean) => void
 
@@ -13,7 +13,7 @@ export const SourcesContext = createContext<readonly string[]>([])
 /** Register an unsaved or in-flight source for the global updater guard. */
 export function useAutoUpdateSafety(key: string, options?: { persistOnUnmount?: boolean }) {
   const setContextUnsafe = useContext(SetUnsafeContext)
-  const setUnsafe = useCallback((unsafe: boolean) => setContextUnsafe(key, unsafe), [key, setContextUnsafe])
+  const setUnsafe = (unsafe: boolean) => setContextUnsafe(key, unsafe)
   useEffect(() => options?.persistOnUnmount ? undefined : () => setContextUnsafe(key, false), [key, options?.persistOnUnmount, setContextUnsafe])
   return { setUnsafe }
 }

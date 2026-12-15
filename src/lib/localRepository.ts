@@ -171,17 +171,17 @@ export async function findOwnLocalRepositories(sessionId: string, userId: string
 }
 
 /** What the 「ローカルの変更」 button says about the clone: work not yet pushed, or why it cannot be compared. */
-export function summarizeLocalStatus(status: LocalStatus, sourceBranch?: string): { label: string; tone: 'changes' | 'warning' | 'quiet' } {
+export function summarizeLocalStatus(status: LocalStatus, sourceBranch?: string, t = translate): { label: string; tone: 'changes' | 'warning' | 'quiet' } {
   // A branch made from the MR head also contains it, so its work is told apart by its name.
-  if (onOtherBranch(status.branch, sourceBranch) || (!status.containsMrHead && status.branch !== sourceBranch)) return { label: translate('common.localRepository.otherBranch'), tone: 'quiet' }
+  if (onOtherBranch(status.branch, sourceBranch) || (!status.containsMrHead && status.branch !== sourceBranch)) return { label: t('common.localRepository.otherBranch'), tone: 'quiet' }
   const uncommitted = status.changedCount + status.untrackedCount
   const ahead = status.containsMrHead ? status.aheadCount ?? 0 : 0
   const parts = [
-    uncommitted || status.countMore ? translate(status.countMore ? 'common.localRepository.uncommittedMore' : 'common.localRepository.uncommitted', { count: uncommitted }) : null,
-    ahead ? translate('common.localRepository.unpushed', { count: ahead }) : null,
-    !status.mrHeadPresent ? translate('common.localRepository.notFetched') : !status.containsMrHead ? translate('common.localRepository.pullNeeded') : null,
+    uncommitted || status.countMore ? t(status.countMore ? 'common.localRepository.uncommittedMore' : 'common.localRepository.uncommitted', { count: uncommitted }) : null,
+    ahead ? t('common.localRepository.unpushed', { count: ahead }) : null,
+    !status.mrHeadPresent ? t('common.localRepository.notFetched') : !status.containsMrHead ? t('common.localRepository.pullNeeded') : null,
   ].filter(Boolean)
-  if (!parts.length) return { label: translate('common.localRepository.noChanges'), tone: 'quiet' }
+  if (!parts.length) return { label: t('common.localRepository.noChanges'), tone: 'quiet' }
   return { label: parts.join(' · '), tone: uncommitted || status.countMore || ahead ? 'changes' : 'warning' }
 }
 

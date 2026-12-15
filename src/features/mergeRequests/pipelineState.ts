@@ -55,13 +55,13 @@ export function groupByStage(jobs: PipelineJob[]): StageGroup[] {
 }
 
 /** A duration in seconds as 「1時間2分」「3分4秒」「12秒」. */
-export function formatDuration(seconds: number | null | undefined): string | null {
+export function formatDuration(seconds: number | null | undefined, t = translate): string | null {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return null
   const total = Math.round(seconds)
   const hours = Math.floor(total / 3600)
   const minutes = Math.floor((total % 3600) / 60)
   const rest = total % 60
-  if (hours) return translate('mergeRequest.duration.hoursMinutes', { hours, minutes })
-  if (minutes) return translate('mergeRequest.duration.minutesSeconds', { minutes, seconds: rest })
-  return translate('mergeRequest.duration.seconds', { seconds: rest })
+  if (hours) return t('mergeRequest.duration.hoursMinutes', { hours, minutes })
+  if (minutes) return t('mergeRequest.duration.minutesSeconds', { minutes, seconds: rest })
+  return t('mergeRequest.duration.seconds', { seconds: rest })
 }

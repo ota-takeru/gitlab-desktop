@@ -70,7 +70,7 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
     return <PaneEmpty description={t('project.connect.branches')} title={t('project.connect.title')}><ButtonLink href="#client/settings" kind="primary">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty>
   }
 
-  const freshness = result.stale ? ` · ${t('project.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) })}` : result.refreshing ? ` · ${t('project.status.refreshing')}` : ''
+  const freshness = result.stale ? ` · ${t('project.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt, t) })}` : result.refreshing ? ` · ${t('project.status.refreshing')}` : ''
   const clearSearch = () => setConditions({ page: 1, search: '', searchInput: '' })
   return (
     <section className={layout.screen}>

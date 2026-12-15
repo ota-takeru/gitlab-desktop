@@ -9,7 +9,7 @@ import { Pressable } from '../../ui/Pressable'
 import styles from './DiffFileTree.module.css'
 import { Body, Meta } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
-import { memo, useCallback, useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 
 import { useT } from '../../i18n/useT'
@@ -28,12 +28,12 @@ import { PathTooltip } from './PathTooltip'
 export const DiffFileTree = memo(function DiffFileTree({ displayedPath, entries, expandAll, fileMark, isReviewed, lineCounts, onSelect, threadCount }: { displayedPath: string | null; entries: FileEntry[]; expandAll: boolean; fileMark: (diff: Diff) => ReactNode; isReviewed: (path: string) => boolean; /** Null for a file whose diff GitLab left out. */ lineCounts?: ReadonlyMap<string, DiffLineCounts | null>; onSelect: (path: string) => void; threadCount?: (path: string) => FileThreadCount | undefined }) {
   const tree = useMemo(() => buildFileTree(entries), [entries])
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
-  const toggle = useCallback((path: string) => setCollapsed((current) => {
+  const toggle = (path: string) => setCollapsed((current) => {
     const next = new Set(current)
     if (next.has(path)) next.delete(path)
     else next.add(path)
     return next
-  }), [])
+  })
   // The shown file's folders stay open, also when it is reached with next/previous file.
   const isOpen = (path: string) => expandAll || !collapsed.has(path) || Boolean(displayedPath?.startsWith(`${path}/`))
 
@@ -84,7 +84,7 @@ interface FileTreeRowProps {
 
 const FileTreeRow = memo(function FileTreeRow({ diff, fileMark, indent, lines, name, onSelect, path, reviewed, selected, threads }: FileTreeRowProps) {
   const t = useT()
-  return <div style={indentStyle(indent)}><PathTooltip notes={fileRowNotes(threads, reviewed)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-current={selected || undefined} aria-label={fileRowLabel(path, threads, reviewed, lines)} className={`${navItem} ${styles.file}`} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}>
+  return <div style={indentStyle(indent)}><PathTooltip notes={fileRowNotes(threads, reviewed, t)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-current={selected || undefined} aria-label={fileRowLabel(path, threads, reviewed, lines, t)} className={`${navItem} ${styles.file}`} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}>
     {fileMark(diff)}
     <Body as="span" className={styles.name} truncate weight={selected ? 'bold' : undefined}>{name}</Body>
     {lines ? <LineCounts {...lines} /> : null}
@@ -95,8 +95,9 @@ const FileTreeRow = memo(function FileTreeRow({ diff, fileMark, indent, lines, n
 
 /** Threads on a file; unresolved ones get their own icon, so the state does not rest on colour alone. The row's tooltip says what the mark means. */
 export function FileThreadMark({ count }: { count?: FileThreadCount }) {
+  const t = useT()
   if (!count?.total) return null
-  return <Meta aria-label={threadLabel(count)} className={styles.threadMark} data-unresolved={count.unresolved > 0 ? 'true' : undefined} role="img" tone={count.unresolved ? 'warning' : 'muted'}>
+  return <Meta aria-label={threadLabel(count, t)} className={styles.threadMark} data-unresolved={count.unresolved > 0 ? 'true' : undefined} role="img" tone={count.unresolved ? 'warning' : 'muted'}>
     {count.unresolved ? <MarkChatUnreadOutlinedIcon fontSize="inherit" /> : <ChatBubbleOutlineRoundedIcon fontSize="inherit" />}
     {/* The number is drawn from `data-count`; the label above says it, so a row's name is not given a stray digit. */}
     <span className={styles.count} data-count={count.unresolved || count.total} />

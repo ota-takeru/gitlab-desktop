@@ -1,10 +1,10 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { SafeContext, SetUnsafeContext, SourcesContext } from './autoUpdateSafetyContext'
 
 export function AutoUpdateSafetyProvider({ children }: { children: ReactNode }) {
   const [flags, setFlags] = useState<Record<string, boolean>>({})
-  const setUnsafe = useCallback((key: string, unsafe: boolean) => {
+  const setUnsafe = (key: string, unsafe: boolean) => {
     setFlags((current) => {
       if (current[key] === unsafe) return current
       if (!unsafe) {
@@ -15,7 +15,7 @@ export function AutoUpdateSafetyProvider({ children }: { children: ReactNode }) 
       }
       return { ...current, [key]: true }
     })
-  }, [])
-  const sources = useMemo(() => Object.keys(flags), [flags])
+  }
+  const sources = Object.keys(flags)
   return <SetUnsafeContext.Provider value={setUnsafe}><SafeContext.Provider value={sources.length === 0}><SourcesContext.Provider value={sources}>{children}</SourcesContext.Provider></SafeContext.Provider></SetUnsafeContext.Provider>
 }

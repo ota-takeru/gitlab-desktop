@@ -52,6 +52,6 @@ export function KeyLayer({ children, onKey }: { children: ReactNode; onKey: KeyH
   const depth = (parent?.depth ?? 0) + 1
   useLayerEntry(parent, depth, onKey)
   const add = parent?.add
-  const value = useMemo(() => add ? { add, depth } : null, [add, depth])
+  const value = add ? { add, depth } : null
   return <KeyLayersContext value={value}>{children}</KeyLayersContext>
 }

@@ -1,5 +1,5 @@
 import { useQueries } from '@tanstack/react-query'
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import { cancelGitLabRequest, createRequestId, queryGitLab } from '../../lib/gitlab'
 import type { MentionRange, MentionStatus, MentionStatuses } from '../../lib/mentionRanges'
@@ -60,7 +60,7 @@ export function useMentionStatuses(sessionId: string | null, ranges: MentionRang
 
   // Names being typed show an answer already held at once; they are asked for once typing pauses.
   const names = useMemo(() => [...current].filter(([name]) => !knownNames.has(name)), [current, knownNames])
-  const answersByName = useCallback((results: Array<{ data: MentionStatus | undefined }>) => Object.fromEntries(results.flatMap((result, index) => result.data ? [[names[index][0], result.data]] : [])) as Record<string, MentionStatus>, [names])
+  const answersByName = (results: Array<{ data: MentionStatus | undefined }>) => Object.fromEntries(results.flatMap((result, index) => result.data ? [[names[index][0], result.data]] : [])) as Record<string, MentionStatus>
   const looked = useQueries({
     combine: answersByName,
     queries: names.map(([name, username]) => ({

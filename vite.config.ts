@@ -1,14 +1,28 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type PluginOption } from 'vite'
+import { reactCompilerCheck } from './scripts/react-compiler-check.ts'
 import babel from '@rolldown/plugin-babel'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 
 /** Matches a package directory in node_modules on any platform. */
 const pkg = (names: string) => new RegExp(`node_modules[\\\\/](?:${names})[\\\\/]`)
 
-export default defineConfig({
+function compilerPlugins(build: boolean): PluginOption[] {
+  const check = build ? reactCompilerCheck() : undefined
+  return [
+    babel({ presets: [reactCompilerPreset(check ? { logger: check.logger } : {})] }),
+    check && {
+      name: 'check-react-compiler',
+      buildEnd(error) {
+        if (!error) this.info(check.verify())
+      },
+    },
+  ]
+}
+
+export default defineConfig(({ command }) => ({
   // React Compiler memoizes each component's values and elements, so a parent rendering again does not render
   // children whose props did not change. Tests run the same compiled components as the app.
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+  plugins: [react(), ...compilerPlugins(command === 'build')],
   clearScreen: false,
   server: {
     host: 'localhost',
@@ -44,4 +58,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

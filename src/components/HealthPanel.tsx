@@ -5,7 +5,7 @@ import ScheduleRoundedIcon from '../ui/icons/ScheduleRounded'
 import { Button } from '../ui/Button'
 import { useState } from 'react'
 
-import { translate } from '../i18n/i18n'
+import type { translate } from '../i18n/i18n'
 import { useT } from '../i18n/useT'
 import { getRuntimeInfo, isTauri } from '../lib/runtime'
 import type { RuntimeHealthState } from '../types/runtime'
@@ -16,34 +16,34 @@ import { Row } from './Row'
 import styles from './HealthPanel.module.css'
 import { hairline, panelFrame } from '../ui/lines'
 
-function statusCopy(state: RuntimeHealthState, inTauri: boolean) {
+function statusCopy(state: RuntimeHealthState, inTauri: boolean, t: typeof translate) {
   if (state.status === 'pending') {
     return {
-      label: translate('common.health.pending.label'),
+      label: t('common.health.pending.label'),
       tone: 'info' as TagTone,
-      message: translate('common.health.pending.message'),
+      message: t('common.health.pending.message'),
     }
   }
   if (state.status === 'success') {
     return {
-      label: translate('common.health.success.label'),
+      label: t('common.health.success.label'),
       tone: 'success' as TagTone,
-      message: translate('common.health.success.message'),
+      message: t('common.health.success.message'),
     }
   }
   if (state.status === 'error') {
     return {
-      label: translate('common.health.error.label'),
+      label: t('common.health.error.label'),
       tone: 'error' as TagTone,
-      message: state.message ?? translate('common.health.error.message'),
+      message: state.message ?? t('common.health.error.message'),
     }
   }
   return {
-    label: inTauri ? translate('common.health.idle.label') : translate('common.health.browserPreview'),
+    label: inTauri ? t('common.health.idle.label') : t('common.health.browserPreview'),
     tone: inTauri ? ('neutral' as TagTone) : ('warning' as TagTone),
     message: inTauri
-      ? translate('common.health.idle.message')
-      : translate('common.health.idle.previewMessage'),
+      ? t('common.health.idle.message')
+      : t('common.health.idle.previewMessage'),
   }
 }
 
@@ -51,7 +51,7 @@ export function HealthPanel() {
   const t = useT()
   const inTauri = isTauri()
   const [state, setState] = useState<RuntimeHealthState>({ status: 'idle' })
-  const copy = statusCopy(state, inTauri)
+  const copy = statusCopy(state, inTauri, t)
 
   const handleCheck = async () => {
     if (!isTauri()) {

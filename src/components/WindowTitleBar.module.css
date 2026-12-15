@@ -1,14 +1,17 @@
 /*
- * The page's top row, as high as the sidebar's header row (its 8px padding and 36px row), so the window's buttons line
- * up with the sidebar's fold button. The row itself is the drag region; the buttons are not.
+ * Over the page's top right corner, so the screens start at the window's top edge: as high as the sidebar's header row
+ * (its 8px padding and 36px row), so the window's buttons line up with the sidebar's fold button. A screen's top row
+ * keeps clear of them (--window-controls-width on the page) and is the drag region beside them; the buttons are not.
  */
 .bar {
   align-items: center;
   display: flex;
-  flex-shrink: 0;
-  justify-content: flex-end;
   padding: 8px 8px 0;
+  position: absolute;
+  right: 0;
+  top: 0;
   user-select: none;
+  z-index: 3;
 }
 
 .controls {

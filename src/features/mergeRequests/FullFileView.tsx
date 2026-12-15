@@ -88,7 +88,7 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
     turn()
     rootRef.current?.scrollIntoView?.({ behavior: 'auto', block: 'start' })
   }
-  const visibleLines = useMemo(() => lines.slice(offset, offset + FILE_PAGE_SIZE), [lines, offset])
+  const visibleLines = lines.slice(offset, offset + FILE_PAGE_SIZE)
   const lineFoldRanges = useMemo(() => foldRanges(lines, markdown), [lines, markdown])
   const folds = useLineFolds(lineFoldRanges, `${path ?? ''}\0${contentKey}`, useMemo(() => targetLine ? [targetLine - 1] : [], [targetLine]))
   const visibleTokens = useMemo(() => renderable && !showSource ? [] : highlightLines(visibleLines, language), [language, renderable, showSource, visibleLines])
@@ -154,7 +154,7 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
             const additions = changeMarkers?.addedLines.has(fileLine)
             return <Fragment key={fileLine}>
               {(changeMarkers?.removedByAnchor.get(fileLine) ?? []).map((item, removedIndex) => <RemovedFullFileLines blameEnabled={blameEnabled} item={item} key={`${item.oldStart}:${removedIndex}`} />)}
-              <div className={styles.line} data-change={additions ? 'add' : undefined} data-file-line={fileLine} data-testid="file-line">{blameEnabled ? <BlameCell line={fileLine} side="new" /> : null}<span className={numberClass}>{fileLine}{foldToggle(fileLine - 1, folds)}</span><span className={codeClass}>{renderCode(visibleTokens[index] ?? [{ text: line }], '')}{foldSummary(fileLine - 1, folds)}</span></div>
+              <div className={styles.line} data-change={additions ? 'add' : undefined} data-file-line={fileLine} data-testid="file-line">{blameEnabled ? <BlameCell line={fileLine} side="new" /> : null}<span className={numberClass}>{fileLine}{foldToggle(fileLine - 1, folds, t)}</span><span className={codeClass}>{renderCode(visibleTokens[index] ?? [{ text: line }], '')}{foldSummary(fileLine - 1, folds, t)}</span></div>
             </Fragment>
           })}
           {offset + visibleLines.length >= lines.length ? (changeMarkers?.removedByAnchor.get(lines.length + 1) ?? []).map((item, index) => <RemovedFullFileLines blameEnabled={blameEnabled} item={item} key={`last:${item.oldStart}:${index}`} />) : null}

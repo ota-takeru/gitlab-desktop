@@ -105,7 +105,7 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
       <Bar className={styles.header} gap={8}>
         <GroupLabel as="h2">{t('mergeRequest.pipelines.heading')}</GroupLabel>
         <StatusText as="span" role="status" size="sm">
-          {list.refreshing ? t('mergeRequest.common.refreshing') : list.stale ? t('mergeRequest.common.savedAt', { time: formatFetchedAt(list.snapshot?.fetchedAt) }) : ''}
+          {list.refreshing ? t('mergeRequest.common.refreshing') : list.stale ? t('mergeRequest.common.savedAt', { time: formatFetchedAt(list.snapshot?.fetchedAt, t) }) : ''}
         </StatusText>
         <div className={styles.spacer} />
         <Tooltip content={t('mergeRequest.pipelines.refreshTooltip')}><span><IconButton label={t('mergeRequest.pipelines.refresh')} disabled={list.loading} onClick={refreshAll}><RefreshRoundedIcon /></IconButton></span></Tooltip>
@@ -148,7 +148,7 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
                 <Tooltip content={pipeline.ref}><Meta className={styles.detailRef} mono truncate>{pipeline.ref}</Meta></Tooltip>
                 <Tooltip content={pipeline.sha} describes><Meta mono>{shortSha(pipeline.sha)}</Meta></Tooltip>
                 {pipeline.createdAt ? <RelativeTime prefix={t('mergeRequest.common.created')} value={pipeline.createdAt} /> : null}
-                {formatDuration(pipeline.duration) ? <Meta>{t('mergeRequest.pipelines.duration', { duration: formatDuration(pipeline.duration) ?? '' })}</Meta> : null}
+                {formatDuration(pipeline.duration, t) ? <Meta>{t('mergeRequest.pipelines.duration', { duration: formatDuration(pipeline.duration, t) ?? '' })}</Meta> : null}
               </Row>
               {active ? <Hint as="span">{autoRefresh ? t('mergeRequest.pipelines.autoRefreshOn') : t('mergeRequest.pipelines.autoRefreshOff')}</Hint> : null}
               {detail.error ? <Alert tone="warning">{t('mergeRequest.pipelines.detailFailed', { error: detail.error.message })}</Alert> : null}
@@ -189,7 +189,7 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
 
 function JobRow({ disabled, job, onCancel, onOpenUrl, onPlay, onRetry, onSelect, selected }: { disabled: boolean; job: PipelineJob; onCancel: () => void; onOpenUrl: (url: string) => void; onPlay: () => void; onRetry: () => void; onSelect: () => void; selected: boolean }) {
   const t = useT()
-  const duration = formatDuration(job.duration)
+  const duration = formatDuration(job.duration, t)
   const bridge = job.kind === 'bridge'
   const summary = (
     <>

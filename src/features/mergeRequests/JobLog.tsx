@@ -60,13 +60,13 @@ export function JobLog({ job, onOpenUrl, projectId, sessionId }: { job: Pipeline
   // null follows the end, so the newest lines stay in view as a running log grows; an older page keeps the same lines while lines are added.
   // It counts lines of the whole log: when its start is left out, `omittedLines` places the kept lines in it.
   const [pinnedEnd, setPinnedEnd] = useState<number | null>(null)
-  const lines = useMemo(() => result.data?.lines ?? [], [result.data])
+  const lines = result.data?.lines ?? []
   const offset = result.data?.omittedLines ?? 0
   const latest = pinnedEnd === null || pinnedEnd - offset >= lines.length
   // A page whose lines were all since left out of the kept end gives way to the earliest kept lines.
   const end = latest ? lines.length : pinnedEnd - offset > 0 ? pinnedEnd - offset : Math.min(lines.length, LOG_PAGE_LINES)
   const start = Math.max(0, end - LOG_PAGE_LINES)
-  const shown = useMemo(() => lines.slice(start, end), [end, lines, start])
+  const shown = lines.slice(start, end)
   const openButton = job.webUrl ? <Button kind="neutral" onClick={() => onOpenUrl(job.webUrl)}>{t('mergeRequest.common.openInGitLab')}</Button> : undefined
   return (
     <section aria-label={t('mergeRequest.jobLog.label', { name: job.name })} className={styles.log}>

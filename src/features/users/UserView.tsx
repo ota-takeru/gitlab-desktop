@@ -4,7 +4,6 @@ import { Button } from '../../ui/Button'
 import { Tab } from '../../ui/Tabs'
 import { LocationTabs } from '../../components/LocationTabs'
 import { Tooltip } from '../../ui/Tooltip'
-import { useMemo } from 'react'
 
 import { PaneEmpty, PaneHeader, PaneNavigation, PaneStatus } from '../../components/Pane'
 import { useT } from '../../i18n/useT'
@@ -54,7 +53,7 @@ export function UserView({ initialParams, onOpenMergeRequest, onOpenProject, onO
 }) {
   const { session } = useConnection()
   const t = useT()
-  const query = useMemo(() => ({ kind: 'user' as const, username }), [username])
+  const query = { kind: 'user' as const, username }
   const result = useGitLabQuery(session?.id ?? null, query)
   const user = result.data
   const tab: UserTab = initialParams.userTab === 'projects' ? 'projects' : 'mrs'
@@ -64,7 +63,7 @@ export function UserView({ initialParams, onOpenMergeRequest, onOpenProject, onO
       : result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('user.retry')}</Button>} tone="error" className={alertPlace.margin12}>{result.error.message}</Alert>
       : result.snapshot ? <PaneEmpty description={t('user.notFound.description')} title={t('user.notFound.title')} /> : null}
   </div>
-  const status = result.stale ? t('user.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) }) : result.refreshing ? t('user.status.refreshing') : undefined
+  const status = result.stale ? t('user.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt, t) }) : result.refreshing ? t('user.status.refreshing') : undefined
   const navigation = <UserNavigation onTabChange={onTabChange} sessionId={session?.id} status={status} tab={tab} user={user} />
   return <div className={styles.view}>
     {result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('user.retry')}</Button>} tone="warning" className={alertPlace.margin12}>{t('user.refreshFailed', { message: result.error.message })}</Alert> : null}

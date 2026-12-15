@@ -28,7 +28,7 @@ export function DiscussionCodeProvider({ children, discussions, headSha, iid, pr
     .filter((position): position is Position => Boolean(position && hasLine(position) && position.headSha === headSha))
     .map((position) => position.newPath || position.oldPath))].sort(), [discussions, headSha])
   const pages = useLoadedDiffPages(sessionId, projectId, iid, headSha)
-  const found = useMemo(() => new Set(Object.values(pages).flatMap((page) => page.data.flatMap((diff) => [diff.newPath, diff.oldPath]))), [pages])
+  const found = new Set(Object.values(pages).flatMap((page) => page.data.flatMap((diff) => [diff.newPath, diff.oldPath])))
   const missing = Boolean(headSha) && paths.some((path) => !found.has(path))
   const requestPage = missing ? nextUnreadPage(pages) : null
   const query = useMemo<DiffsQuery | null>(() => requestPage && headSha ? { headSha, iid, kind: 'diffs', page: requestPage, projectId } : null, [headSha, iid, projectId, requestPage])
@@ -63,7 +63,7 @@ type LoadedDiffPages = Record<number, { data: Diff[]; nextPage: number | null }>
 
 /** Diff pages of this MR head already in the query cache, by page number. */
 function useLoadedDiffPages(sessionId: string | null, projectId: string, iid: string, headSha: string | undefined): LoadedDiffPages {
-  const key = useMemo(() => ['gitlab', sessionId, { headSha: headSha ?? null, iid, kind: 'diffs', projectId }], [headSha, iid, projectId, sessionId])
+  const key = ['gitlab', sessionId, { headSha: headSha ?? null, iid, kind: 'diffs', projectId }]
   const { subscribe, getQueries, getVersion } = useQueryCacheSubscription(key)
   return useStoreValue(subscribe, getVersion, () => {
     const pages: LoadedDiffPages = {}

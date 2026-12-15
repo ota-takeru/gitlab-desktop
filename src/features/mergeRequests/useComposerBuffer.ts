@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { getLocalDraft, setLocalDraft } from '../../lib/localDrafts'
 import { isTauri } from '../../lib/runtime'
@@ -251,14 +251,14 @@ export function useComposerBuffer(bufferKey: string, sessionId: string | null = 
     }
   }, [bufferKey, entry, forceUpdate, sessionId, setUnsafe])
 
-  const change = useCallback((nextBody: string): boolean => setComposerBody(bufferKey, nextBody), [bufferKey])
+  const change = (nextBody: string): boolean => setComposerBody(bufferKey, nextBody)
 
   /** Empties the input and returns what it held, so the caller can offer an undo. */
-  const discard = useCallback((): string => {
+  const discard = (): string => {
     const previous = getOrCreateEntry(bufferKey).body
     change('')
     return previous
-  }, [bufferKey, change])
+  }
 
   return {
     body: entry.body,

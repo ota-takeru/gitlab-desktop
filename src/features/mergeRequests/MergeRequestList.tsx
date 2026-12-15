@@ -219,7 +219,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
     setApplied(next)
     emitApplied(next)
   }
-  const closePreview = useCallback(() => setPreview(null), [])
+  const closePreview = () => setPreview(null)
   const openMergeRequest = (mergeRequest: MergeRequest) => {
     setPreview(null)
     onOpenMergeRequest(mergeRequest)
@@ -286,7 +286,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   const last = loaded.at(-1)
   const hasNext = Boolean(last?.data && last.nextPage !== null)
   const canLoadMore = hasNext && !result.previous && loaded.length < MAX_LOADED_PAGES
-  const chips = applied ? conditionChips(applied, { conditionNames, currentUserId: session.user.id, fixedAuthor: author, fixedProjectId: projectId, groupPaths, rows }) : []
+  const chips = applied ? conditionChips(t, applied, { conditionNames, currentUserId: session.user.id, fixedAuthor: author, fixedProjectId: projectId, groupPaths, rows }) : []
   // A project's list keeps its project.
   const addableKinds = CONDITION_KINDS.filter((kind) => !(projectName && (kind === 'project' || kind === 'group')) && !(author && kind === 'author'))
   const shown = applied ?? draft
@@ -302,7 +302,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   })
   // The search word is the field's own text, so only the other conditions are tags in it.
   const fieldChips = chips.filter((chip) => chip.kind !== 'search')
-  const freshness = result.stale ? t('mrList.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) }) : result.refreshing ? t('mrList.status.refreshing') : null
+  const freshness = result.stale ? t('mrList.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt, t) }) : result.refreshing ? t('mrList.status.refreshing') : null
   const searchTarget = t('mrList.search.target')
   const defaults = defaultConditions(projectId, author?.id ?? '')
   const conditionsChanged = !sameConditions(applied ?? draft, defaults) || !sameConditions(draft, defaults)
@@ -505,13 +505,13 @@ interface ChipContext {
  * Every applied condition except the order, as tags. IDs are named from the
  * editor's choices or from the fetched rows when they say who or what the ID is.
  */
-function conditionChips(applied: AppliedSearch, { conditionNames, currentUserId, fixedAuthor, fixedProjectId, groupPaths, rows }: ChipContext): ConditionChip[] {
+function conditionChips(t: typeof translate, applied: AppliedSearch, { conditionNames, currentUserId, fixedAuthor, fixedProjectId, groupPaths, rows }: ChipContext): ConditionChip[] {
   const chips: ConditionChip[] = []
-  const person = (kind: 'reviewer' | 'assignee' | 'author', id: string) => id === 'self' || id === currentUserId ? translate('mrList.chip.self') : conditionName(kind, id, conditionNames, rows) ?? `ID ${id}`
-  const label = (name: string, value: string) => translate('mrList.chip.value', { name, value })
-  const named = (kind: ConditionKind) => translate(CONDITION_NAMES[kind])
-  if (applied.search.trim()) chips.push({ clear: { search: '' }, kind: 'search', label: label(translate('mrList.chip.search'), applied.search.trim()), name: translate('mrList.chip.search') })
-  if (applied.state !== 'all') chips.push({ clear: { state: 'all' }, kind: 'state', label: label(named('state'), translate(STATE_NAMES[applied.state])), name: named('state') })
+  const person = (kind: 'reviewer' | 'assignee' | 'author', id: string) => id === 'self' || id === currentUserId ? t('mrList.chip.self') : conditionName(kind, id, conditionNames, rows) ?? `ID ${id}`
+  const label = (name: string, value: string) => t('mrList.chip.value', { name, value })
+  const named = (kind: ConditionKind) => t(CONDITION_NAMES[kind])
+  if (applied.search.trim()) chips.push({ clear: { search: '' }, kind: 'search', label: label(t('mrList.chip.search'), applied.search.trim()), name: t('mrList.chip.search') })
+  if (applied.state !== 'all') chips.push({ clear: { state: 'all' }, kind: 'state', label: label(named('state'), t(STATE_NAMES[applied.state])), name: named('state') })
   if (applied.reviewer) chips.push({ clear: { reviewer: '' }, kind: 'reviewer', label: label(named('reviewer'), person('reviewer', applied.reviewer)), name: named('reviewer') })
   if (applied.assignee) chips.push({ clear: { assignee: '' }, kind: 'assignee', label: label(named('assignee'), person('assignee', applied.assignee)), name: named('assignee') })
   if (fixedAuthor) chips.push({ label: label(named('author'), fixedAuthor.name), name: named('author') })
@@ -522,9 +522,9 @@ function conditionChips(applied: AppliedSearch, { conditionNames, currentUserId,
   }
   if (applied.groupId) chips.push({ clear: { groupId: '' }, kind: 'group', label: label(named('group'), groupPaths[applied.groupId] ?? (/^\d+$/u.test(applied.groupId) ? `ID ${applied.groupId}` : applied.groupId)), name: named('group') })
   if (applied.labels) chips.push({ clear: { labels: '' }, kind: 'labels', label: label(named('labels'), parseLabels(applied.labels).join(', ')), name: named('labels') })
-  if (applied.sourceBranch) chips.push({ clear: { sourceBranch: '' }, code: true, kind: 'sourceBranch', label: label(translate('mrList.chip.sourceBranch'), applied.sourceBranch), name: translate('mrList.chip.sourceBranch') })
-  if (applied.targetBranch) chips.push({ clear: { targetBranch: '' }, code: true, kind: 'targetBranch', label: label(translate('mrList.chip.targetBranch'), applied.targetBranch), name: named('targetBranch') })
-  if (applied.updatedAfter || applied.updatedBefore) chips.push({ clear: { updatedAfter: '', updatedBefore: '' }, kind: 'updated', label: label(named('updated'), translate('mrList.chip.updatedRange', { from: toDateInputValue(applied.updatedAfter), to: toDateInputValue(applied.updatedBefore) })), name: named('updated') })
+  if (applied.sourceBranch) chips.push({ clear: { sourceBranch: '' }, code: true, kind: 'sourceBranch', label: label(t('mrList.chip.sourceBranch'), applied.sourceBranch), name: t('mrList.chip.sourceBranch') })
+  if (applied.targetBranch) chips.push({ clear: { targetBranch: '' }, code: true, kind: 'targetBranch', label: label(t('mrList.chip.targetBranch'), applied.targetBranch), name: named('targetBranch') })
+  if (applied.updatedAfter || applied.updatedBefore) chips.push({ clear: { updatedAfter: '', updatedBefore: '' }, kind: 'updated', label: label(named('updated'), t('mrList.chip.updatedRange', { from: toDateInputValue(applied.updatedAfter), to: toDateInputValue(applied.updatedBefore) })), name: named('updated') })
   return chips
 }
 
@@ -608,7 +608,7 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
   // The rows are memoized: their handlers stay the same functions and reach the latest props here.
   const latest = useRef({ approvalOf, onFocusRow, onOpenMergeRequest, onOpenPipeline, onPreview, personalWorkspace, prefetchSoon })
   useEffect(() => { latest.current = { approvalOf, onFocusRow, onOpenMergeRequest, onOpenPipeline, onPreview, personalWorkspace, prefetchSoon } })
-  const handlers = useMemo<RowHandlers>(() => ({
+  const [handlers] = useState<RowHandlers>(() => ({
     focus: (mergeRequest) => {
       latest.current.prefetchSoon(mergeRequest)
       latest.current.onFocusRow({ approval: approvalText(latest.current.approvalOf(mergeRequest), mergeRequest.state), mergeRequest })
@@ -617,7 +617,7 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
     openPipeline: (url) => latest.current.onOpenPipeline(url),
     preview: (mergeRequest, closeAt) => latest.current.onPreview({ approval: approvalText(latest.current.approvalOf(mergeRequest), mergeRequest.state), closeAt, mergeRequest }),
     togglePinned: (mergeRequest) => latest.current.personalWorkspace.togglePinned({ iid: mergeRequest.iid, projectId: mergeRequest.projectId }, { projectPath: mergeRequest.projectPath ?? '', state: mergeRequest.state, title: mergeRequest.title }),
-  }), [])
+  }))
 
   // Rows show at once; only their approval mark waits for the approvals request.
   const approvalPending = (mergeRequest: MergeRequest) => pendingRows.has(`${mergeRequest.projectPath}!${mergeRequest.iid}`)

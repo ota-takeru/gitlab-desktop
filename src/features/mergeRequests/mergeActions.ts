@@ -50,17 +50,17 @@ export interface MergeReadiness {
  * `detailed_merge_status` allows it; anything the client cannot read is shown
  * as unknown rather than guessed from other fields.
  */
-export function mergeReadiness(mergeRequest: MergeRequest): MergeReadiness {
+export function mergeReadiness(mergeRequest: MergeRequest, t = translate): MergeReadiness {
   const blocked = (summary: string, tone: MergeReadiness['tone'] = 'warning'): MergeReadiness => ({ canAutoMerge: false, canMerge: false, summary, tone })
-  if (mergeRequest.state !== 'opened') return blocked(translate('mergeRequest.mergeStatus.notOpen'), 'info')
-  if (mergeRequest.autoMerge) return blocked(translate('mergeRequest.readiness.autoMergeSet'), 'info')
-  if (mergeRequest.rebaseInProgress) return blocked(translate('mergeRequest.readiness.rebasing'), 'info')
-  if (mergeRequest.canMerge === false) return blocked(translate('mergeRequest.readiness.noPermission'), 'info')
+  if (mergeRequest.state !== 'opened') return blocked(t('mergeRequest.mergeStatus.notOpen'), 'info')
+  if (mergeRequest.autoMerge) return blocked(t('mergeRequest.readiness.autoMergeSet'), 'info')
+  if (mergeRequest.rebaseInProgress) return blocked(t('mergeRequest.readiness.rebasing'), 'info')
+  if (mergeRequest.canMerge === false) return blocked(t('mergeRequest.readiness.noPermission'), 'info')
   const status = mergeRequest.detailedMergeStatus
-  if (!status) return blocked(translate('mergeRequest.readiness.statusUnavailable'))
+  if (!status) return blocked(t('mergeRequest.readiness.statusUnavailable'))
   const label = mergeStatusLabels[status]
-  const summary = label ? translate(label) : translate('mergeRequest.readiness.statusUnknown', { status })
-  if (mergeRequest.canMerge !== true) return blocked(mergeRequest.canMerge == null ? translate('mergeRequest.readiness.permissionUnknown') : summary)
+  const summary = label ? t(label) : t('mergeRequest.readiness.statusUnknown', { status })
+  if (mergeRequest.canMerge !== true) return blocked(mergeRequest.canMerge == null ? t('mergeRequest.readiness.permissionUnknown') : summary)
   const pipelineActive = activePipelineStatuses.has(mergeRequest.pipeline?.status ?? '')
   const canAutoMerge = pipelineActive && pipelineStatuses.has(status)
   if (status === 'mergeable') return { canAutoMerge, canMerge: true, summary, tone: 'success' }

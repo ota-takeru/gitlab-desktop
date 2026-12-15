@@ -1,4 +1,4 @@
-import { translate } from '../../i18n/i18n'
+import type { translate } from '../../i18n/i18n'
 import type { Diff, Discussion, Draft, Position } from '../../types/gitlab'
 import type { ThreadView } from './DiffThreads'
 import type { DiffLineCounts, ParsedLine } from './diffParser'
@@ -27,7 +27,7 @@ export function lineKey(line: Pick<ParsedLine, 'newLine' | 'oldLine'>): string |
  * The commented lines: `12`, or `12〜15` for a multi-line comment. A line that
  * exists only before the change is marked `−`, where a range mixes the sides.
  */
-export function positionLines(position: Pick<Position, 'newLine' | 'oldLine' | 'lineRange'>): string {
+export function positionLines(position: Pick<Position, 'newLine' | 'oldLine' | 'lineRange'>, t: typeof translate): string {
   const end = position.newLine ?? position.oldLine
   if (end == null) return 'file'
   const range = position.lineRange
@@ -35,12 +35,12 @@ export function positionLines(position: Pick<Position, 'newLine' | 'oldLine' | '
   if (!range || start == null || (start === end && (range.start.newLine == null) === (position.newLine == null))) return String(end)
   const mixed = (range.start.newLine == null) !== (position.newLine == null)
   const label = (line: number, oldOnly: boolean) => mixed && oldOnly ? `−${line}` : String(line)
-  return translate('review.lineRange', { start: label(start, range.start.newLine == null), end: label(end, position.newLine == null) })
+  return t('review.lineRange', { start: label(start, range.start.newLine == null), end: label(end, position.newLine == null) })
 }
 
 /** Where a line comment is, such as `src/a.ts:12〜15`. */
-export function positionLabel(position: Pick<Position, 'newPath' | 'newLine' | 'oldLine' | 'lineRange'>): string {
-  return `${position.newPath}:${positionLines(position)}`
+export function positionLabel(position: Pick<Position, 'newPath' | 'newLine' | 'oldLine' | 'lineRange'>, t: typeof translate): string {
+  return `${position.newPath}:${positionLines(position, t)}`
 }
 
 /** Threads of the file placed by line, and how many belong to another version of it. */
@@ -88,17 +88,17 @@ export function threadCountsByFile(discussions: Discussion[] | undefined, diffs:
 }
 
 /** The row's name carries its review state, which the marks show only visually. */
-export function fileRowLabel(path: string, threads: FileThreadCount | undefined, reviewed: boolean, lines?: DiffLineCounts | null): string {
-  return [path, lines ? translate('review.diff.lineCounts', { added: lines.added, removed: lines.removed }) : null, threads?.total ? threadLabel(threads) : null, reviewed ? translate('review.fileTree.reviewed') : null].filter(Boolean).join(translate('common.list.separator'))
+export function fileRowLabel(path: string, threads: FileThreadCount | undefined, reviewed: boolean, lines: DiffLineCounts | null | undefined, t: typeof translate): string {
+  return [path, lines ? t('review.diff.lineCounts', { added: lines.added, removed: lines.removed }) : null, threads?.total ? threadLabel(threads, t) : null, reviewed ? t('review.fileTree.reviewed') : null].filter(Boolean).join(t('common.list.separator'))
 }
 
 /** What a file row's marks mean, for its tooltip. */
-export function fileRowNotes(threads: FileThreadCount | undefined, reviewed: boolean): string[] {
-  return [threads?.total ? threadLabel(threads) : null, reviewed ? translate('review.fileTree.reviewed') : null].filter((note) => note !== null)
+export function fileRowNotes(threads: FileThreadCount | undefined, reviewed: boolean, t: typeof translate): string[] {
+  return [threads?.total ? threadLabel(threads, t) : null, reviewed ? t('review.fileTree.reviewed') : null].filter((note) => note !== null)
 }
 
-export function threadLabel({ total, unresolved }: FileThreadCount): string {
-  return unresolved ? translate('review.fileTree.threadsUnresolved', { total, unresolved }) : translate('review.fileTree.threads', { total })
+export function threadLabel({ total, unresolved }: FileThreadCount, t: typeof translate): string {
+  return unresolved ? t('review.fileTree.threadsUnresolved', { total, unresolved }) : t('review.fileTree.threads', { total })
 }
 
 export function lineThreadKeys(line?: ParsedLine, view?: ThreadView): string[] {

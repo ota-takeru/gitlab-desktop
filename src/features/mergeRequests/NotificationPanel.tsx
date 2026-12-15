@@ -27,7 +27,7 @@ import { IconButton } from '../../ui/IconButton'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import { Tooltip } from '../../ui/Tooltip'
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from 'react'
 import { ClientNavItem } from '../../components/ClientNavItem'
 import { useNotify } from '../../components/feedbackContext'
 import { moveListRowFocus } from '../../components/listRowFocus'
@@ -110,9 +110,9 @@ export function NotificationNavItem({ collapsed, navigationWidth, onOpen, onOpen
   }
   const close = () => changeOpen(false)
   // The first page is the count, shared with the panel's first page and the desktop notifications.
-  const query = useMemo(() => session ? ({ kind: 'todos' as const, page: 1 }) : null, [session])
+  const query = session ? ({ kind: 'todos' as const, page: 1 }) : null
   const result = useGitLabQuery(session?.id ?? null, query)
-  const todos = useMemo(() => result.data?.filter(isNotificationTodo) ?? [], [result.data])
+  const todos = result.data?.filter(isNotificationTodo) ?? []
   const activity = useActivityNotifications(session, false, todos)
   const count = todos.length + activity.length
   const more = result.snapshot?.nextPage != null
@@ -200,7 +200,7 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
   const [marking, setMarking] = useState<{ done: number; total: number | null } | null>(null)
   // Read notifications stay in GitLab as done To-Dos, so they can be looked back on.
   const [read, setRead] = useState(false)
-  const query = useMemo(() => todosQuery(1, read), [read])
+  const query = todosQuery(1, read)
   const result = useGitLabQuery(sessionId, query)
   // The pages after the first, loaded as the stack is scrolled to its end.
   const [morePages, setMorePages] = useState(0)
@@ -210,12 +210,12 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
     setMorePages(0)
     setLoadedPages({})
   }
-  const reportPage = useCallback((page: number, loaded: PageResult | null) => setLoadedPages((current) => {
+  const reportPage = (page: number, loaded: PageResult | null) => setLoadedPages((current) => {
     const next = { ...current }
     if (loaded) next[page] = loaded
     else delete next[page]
     return next
-  }), [])
+  })
   const later = Array.from({ length: morePages }, (_, index) => loadedPages[index + 2])
   const last = later.length ? later[later.length - 1] : null
   const nextPage = last ? last.nextPage : result.snapshot?.nextPage ?? null
@@ -289,7 +289,7 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
         <ToggleGroupItem value="read">{t('mrList.notifications.read')}</ToggleGroupItem>
       </ToggleGroup>
       <StatusText aria-live="polite" as="span" className={styles.count} size="sm" truncate>
-        {shown ? <>{t(nextPage !== null ? 'mrList.notifications.countMore' : 'mrList.notifications.count', { count: entries.length })}{result.stale ? ` · ${t('mrList.notifications.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) })}` : result.refreshing ? ` · ${t('mrList.notifications.refreshing')}` : ''}</> : result.loading ? t('mrList.notifications.loading') : null}
+        {shown ? <>{t(nextPage !== null ? 'mrList.notifications.countMore' : 'mrList.notifications.count', { count: entries.length })}{result.stale ? ` · ${t('mrList.notifications.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt, t) })}` : result.refreshing ? ` · ${t('mrList.notifications.refreshing')}` : ''}</> : result.loading ? t('mrList.notifications.loading') : null}
       </StatusText>
       {read ? null : <Button disabled={!shown || !entries.length || marking !== null} onClick={() => void markAllRead()}>{marking ? marking.total === null ? t('mrList.notifications.checking') : t('mrList.notifications.marking', { done: marking.done, total: marking.total }) : t('mrList.notifications.markAll')}</Button>}
       <Tooltip content={t('mrList.notifications.refresh')}><span><IconButton label={t('mrList.notifications.refreshAria')} disabled={result.loading || result.refreshing} onClick={() => { setMorePages(0); result.refresh() }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
@@ -310,7 +310,7 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
 
 /** One later page of the stack. It refreshes with the first page's reload rather than every minute on its own. */
 function NotificationPageLoader({ onChange, page, read, sessionId }: { onChange: (page: number, result: PageResult | null) => void; page: number; read: boolean; sessionId: string }) {
-  const query = useMemo(() => todosQuery(page, read), [page, read])
+  const query = todosQuery(page, read)
   const { data, error, loading, refresh, snapshot } = useGitLabQuery(sessionId, query, { refreshIntervalMs: false })
   const nextPage = snapshot?.nextPage ?? null
   useEffect(() => onChange(page, { data, error, loading, nextPage, refresh }), [data, error, loading, nextPage, onChange, page, refresh])

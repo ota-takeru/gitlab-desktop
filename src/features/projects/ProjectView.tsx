@@ -23,7 +23,7 @@ import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { Pager } from '../../components/Pager'
 import { RelativeTime } from '../../components/RelativeTime'
 import { StateIcon } from '../../components/StateIcon'
-import { translate } from '../../i18n/i18n'
+import type { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import { formatFetchedAt } from '../../lib/format'
 import type { GitLabUser, Project } from '../../types/gitlab'
@@ -74,11 +74,10 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
   const [labels, setLabels] = useState(() => readProjectLabels(scope))
   // A person's projects take only the search word and archived projects; the other conditions are the project list's.
   const filters: ProjectFilterValues = conditions
-  const filterQuery = useMemo(() => projectFilterQuery(filters), [filters])
-  const query = useMemo(() => userId !== undefined
+  const filterQuery = projectFilterQuery(filters)
+  const query = userId !== undefined
     ? { includeArchived, kind: 'userProjects' as const, page, search: search.trim(), userId }
-    : { ...filterQuery, includeArchived, kind: 'projects' as const, membership: membershipOnly, page, search: search.trim() },
-  [filterQuery, includeArchived, membershipOnly, page, search, userId])
+    : { ...filterQuery, includeArchived, kind: 'projects' as const, membership: membershipOnly, page, search: search.trim() }
   const result = useGitLabQuery(session?.id ?? null, query, { keepPrevious: true })
   const projects = useMemo(() => result.data ?? [], [result.data])
 
@@ -122,7 +121,7 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
 
   const projectById = new Map(projects.map((project) => [project.id, project]))
   const shortcutLabel = (id: string): ProjectLabel | undefined => projectById.get(id) ?? labels[id]
-  const chips = user ? [] : projectConditionChips(filters)
+  const chips = user ? [] : projectConditionChips(filters, t)
   const addable = user ? [] : addableKinds(filters)
   const conditionsChanged = searchInput.trim() !== '' || search !== '' || includeArchived !== initialConditions.includeArchived || (!user && (membershipOnly !== initialConditions.membershipOnly || chips.length > 0 || filters.orderBy !== defaultProjectFilters.orderBy || filters.sort !== defaultProjectFilters.sort))
   const clearConditions = () => setConditions(initialConditions)
@@ -171,12 +170,12 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
       </PaneHeader>
 
       {!user && (pinned.length > 0 || recent.length > 0) ? <ProjectShortcuts ids={pinned} label={t('project.list.favourites')} labelOf={shortcutLabel} onOpen={openProjectId} secondaryIds={recent} secondaryLabel={t('project.list.recent')} /> : null}
-      <PaneStatus announcement={result.data && !result.previous ? t('project.list.announcement', { count: projects.length, page }) : null}>{result.data && !result.previous ? <>{t('project.status.fetched', { count: projects.length })} · {user ? t('project.order.lastActivity') : t(ORDER_NAMES[filters.orderBy])}{page > 1 || result.snapshot?.nextPage ? ` · ${t('project.status.page', { page })}` : ''}{result.stale ? ` · ${t('project.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt) })}` : result.refreshing ? ` · ${t('project.status.refreshing')}` : ''}{result.snapshot?.completeness === 'truncated' ? ` · ${t('project.list.truncated')}` : ''}</> : result.loading || result.previous ? t('project.list.loading') : null}</PaneStatus>
+      <PaneStatus announcement={result.data && !result.previous ? t('project.list.announcement', { count: projects.length, page }) : null}>{result.data && !result.previous ? <>{t('project.status.fetched', { count: projects.length })} · {user ? t('project.order.lastActivity') : t(ORDER_NAMES[filters.orderBy])}{page > 1 || result.snapshot?.nextPage ? ` · ${t('project.status.page', { page })}` : ''}{result.stale ? ` · ${t('project.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt, t) })}` : result.refreshing ? ` · ${t('project.status.refreshing')}` : ''}{result.snapshot?.completeness === 'truncated' ? ` · ${t('project.list.truncated')}` : ''}</> : result.loading || result.previous ? t('project.list.loading') : null}</PaneStatus>
 
       <div aria-busy={result.previous} className={paneResults(result.previous)}>
         <ProjectFetchAlerts error={result.error} failed={result.error?.message ?? ''} hasData={Boolean(result.data)} onRetry={result.refresh} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })} />
-        {!result.loading && !result.data && !result.error ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived) : t('project.list.empty.description')} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.empty.title')} /> : null}
-        {result.data && projects.length === 0 ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived) : t('project.conditions.applied', { conditions: [...(byContributor ? [] : [projectConditionSummary(search, membershipOnly, includeArchived)]), ...chips.map((chip) => chip.label)].join(' · ') })} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.noMatch.title')}>{conditionsChanged ? <Button onClick={clearConditions} kind="secondary">{t('project.list.clearConditions')}</Button> : null}</PaneEmpty> : null}
+        {!result.loading && !result.data && !result.error ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived, t) : t('project.list.empty.description')} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.empty.title')} /> : null}
+        {result.data && projects.length === 0 ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived, t) : t('project.conditions.applied', { conditions: [...(byContributor ? [] : [projectConditionSummary(search, membershipOnly, includeArchived, t)]), ...chips.map((chip) => chip.label)].join(' · ') })} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.noMatch.title')}>{conditionsChanged ? <Button onClick={clearConditions} kind="secondary">{t('project.list.clearConditions')}</Button> : null}</PaneEmpty> : null}
         {projects.length ? <ul aria-label={t('project.list.label')} className={layout.list} {...listRows}>
           {projects.map((project) => {
             const isPinned = pinned.includes(project.id)
@@ -223,11 +222,11 @@ function ShortcutGroup({ icon, ids, label, labelOf, onOpen }: { icon?: React.Rea
   })}</Row></Row>
 }
 
-function projectConditionSummary(search: string, membershipOnly: boolean, includeArchived: boolean): string {
-  return [search ? translate('project.conditions.search', { search }) : null, translate(membershipOnly ? 'project.conditions.membershipOnly' : 'project.conditions.includeNonMember'), translate(includeArchived ? 'project.conditions.includeArchived' : 'project.conditions.excludeArchived')].filter(Boolean).join(' · ')
+function projectConditionSummary(search: string, membershipOnly: boolean, includeArchived: boolean, t: typeof translate): string {
+  return [search ? t('project.conditions.search', { search }) : null, t(membershipOnly ? 'project.conditions.membershipOnly' : 'project.conditions.includeNonMember'), t(includeArchived ? 'project.conditions.includeArchived' : 'project.conditions.excludeArchived')].filter(Boolean).join(' · ')
 }
 
-function userProjectEmptyDescription(search: string, includeArchived: boolean): string {
-  const conditions = [search ? translate('project.conditions.search', { search }) : null, translate(includeArchived ? 'project.conditions.includeArchived' : 'project.conditions.excludeArchived')].filter(Boolean).join(' · ')
-  return translate('project.conditions.appliedForUser', { conditions })
+function userProjectEmptyDescription(search: string, includeArchived: boolean, t: typeof translate): string {
+  const conditions = [search ? t('project.conditions.search', { search }) : null, t(includeArchived ? 'project.conditions.includeArchived' : 'project.conditions.excludeArchived')].filter(Boolean).join(' · ')
+  return t('project.conditions.appliedForUser', { conditions })
 }

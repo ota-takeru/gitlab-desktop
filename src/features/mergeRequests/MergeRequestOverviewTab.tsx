@@ -13,7 +13,7 @@ import { MockMarkdown } from '../../components/mock/MockMarkdown'
 import { labelSwatch } from '../../components/LabelSwatch'
 import { Tag } from '../../ui/Tag'
 import { statusBarHeight } from '../../components/StatusBar'
-import { translate } from '../../i18n/i18n'
+import type { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import type { GitLabUser, LabelsQuery, MergeRequest } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
@@ -48,7 +48,7 @@ export const OverviewTab = memo(function OverviewTab({ approvedBy, approvalsErro
     ))}</span> : t('mergeRequest.common.none')],
     [t('mergeRequest.overview.approvals'), approvalsLoading ? t('mergeRequest.overview.approvalsLoading') : approvalsError ? t('mergeRequest.overview.approvalsUnavailable', { error: approvalsError.message }) : approvedBy.length ? t('mergeRequest.common.approvedBy', { count: approvedBy.length, names: formatNames(approvedBy.map((user) => user.name)) }) : t('mergeRequest.overview.notApproved')],
     [t('mergeRequest.overview.labels'), labels],
-    [t('mergeRequest.overview.milestone'), milestoneText(mergeRequest)],
+    [t('mergeRequest.overview.milestone'), milestoneText(mergeRequest, t)],
   ]
   return <>{mergePanel}<div className={styles.overview}>
     <div className={styles.main}>
@@ -84,8 +84,8 @@ function useLabelChips(mergeRequest: MergeRequest): React.ReactNode {
   return mergeRequest.labels?.length ? <Row className={styles.labels} key="labels" gap={4}>{mergeRequest.labels.map((label) => <Tag icon={labelSwatch(labelColors.data?.find((item) => item.name === label)?.color)} key={label} label={label} />)}</Row> : t('mergeRequest.common.none')
 }
 
-function milestoneText(mergeRequest: MergeRequest): string {
-  return mergeRequest.milestone ? mergeRequest.milestone.dueDate ? translate('mergeRequest.overview.milestoneDue', { date: mergeRequest.milestone.dueDate, title: mergeRequest.milestone.title }) : mergeRequest.milestone.title : translate('mergeRequest.common.none')
+function milestoneText(mergeRequest: MergeRequest, t: typeof translate): string {
+  return mergeRequest.milestone ? mergeRequest.milestone.dueDate ? t('mergeRequest.overview.milestoneDue', { date: mergeRequest.milestone.dueDate, title: mergeRequest.milestone.title }) : mergeRequest.milestone.title : t('mergeRequest.common.none')
 }
 
 /**
@@ -112,7 +112,7 @@ export function DescriptionPanel({ description, mergeRequest, onClose, onEdit }:
       <div className={styles.panelBody}>
         <MockMarkdown body={description || t('mergeRequest.common.descriptionEmpty')} />
         <dl className={styles.panelDetails}>
-          {([[t('mergeRequest.overview.labels'), labels], [t('mergeRequest.overview.milestone'), milestoneText(mergeRequest)]] as const).map(([label, value]) => <div key={label}><TermLabel>{label}</TermLabel><TermValue wrap="anywhere">{value}</TermValue></div>)}
+          {([[t('mergeRequest.overview.labels'), labels], [t('mergeRequest.overview.milestone'), milestoneText(mergeRequest, t)]] as const).map(([label, value]) => <div key={label}><TermLabel>{label}</TermLabel><TermValue wrap="anywhere">{value}</TermValue></div>)}
         </dl>
       </div>
     </aside>
