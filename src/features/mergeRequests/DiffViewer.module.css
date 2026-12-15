@@ -154,7 +154,7 @@
 /* Only the code scrolls; inside it nothing sticks below a header. With the ruler beside it, the ruler is its scrollbar. */
 .body {
   --composer-sticky-top: 0px;
-  --detail-header-height: 0px;
+  --sticky-top: 0px;
   flex: 1;
   min-width: 0;
   overflow-x: hidden;

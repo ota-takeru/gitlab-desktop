@@ -4,6 +4,7 @@
  */
 .maximized.maximized {
   --detail-header-height: 0px;
+  --sticky-top: 0px;
   --diff-panel-height: 0px;
   background-color: var(--canvas);
   display: flex;

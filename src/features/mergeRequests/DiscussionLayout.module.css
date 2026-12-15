@@ -49,7 +49,7 @@
     max-height: calc(100vh - var(--detail-header-height, 0px) - 48px);
     overflow-y: auto;
     position: sticky;
-    top: calc(var(--detail-header-height, 0px) + 8px);
+    top: calc(var(--sticky-top, 0px) + 8px);
   }
 
   .navigator {

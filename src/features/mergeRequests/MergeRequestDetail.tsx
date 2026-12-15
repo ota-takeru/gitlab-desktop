@@ -52,6 +52,9 @@ import { notifyWorkspace } from '../../lib/notifications'
 import { useDiscussionWindow } from './useDiscussionWindow'
 import { formatNames, mergeReadiness } from './mergeActions'
 import { captureAnchor, firstDiffThreadInView, positionAtLatest } from './discussionScroll'
+import { TabScrollBox } from './TabScrollBox'
+import { useScrollBox } from './tabScrollBoxContext'
+import { useKeptLayoutEffect } from '../shared/useKeptLayoutEffect'
 import { contentTopOf, onReaderMove, scrollContainerOf } from '../shared/scrolling'
 import { useAutoUpdateSafety } from '../shared/autoUpdateSafetyContext'
 import { useGitLabMutation } from '../shared/useGitLabMutation'
@@ -134,8 +137,8 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const sectionRef = useRef<HTMLElement | null>(null)
   const headerRef = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
-    // Sticky content below the sticky header starts at its current height, set before the first paint.
-    // Set on the box that scrolls the MR, its scroll padding keeps what is scrolled to or focused below the header.
+    // What spans the window below the header (the description panel, the discussion's side column) takes its height,
+    // set before the first paint.
     const header = headerRef.current
     const host = sectionRef.current?.closest('main') ?? sectionRef.current
     if (!header || !host) return
@@ -333,7 +336,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const mrAwardsQuery = useMemo<MrAwardsQuery | null>(() => activeTab === 'overview' ? { iid, kind: 'mrAwards', projectId: resourceId } : null, [activeTab, iid, resourceId])
   const mrAwardsResult = useGitLabQuery<MrAwardsQuery>(session?.id ?? null, mrAwardsQuery)
   const mergeRequestNotifications = useLoadedMergeRequestNotifications(session?.id ?? null, resourceId, iid)
-  useReadShownNotifications({ notes: commentNotes, onReadNotes: (notes) => workspace.markRead({ projectId: resourceId, iid }, notes), ready: discussionWindow.ready && !discussionWindow.error && !accessDenied, scope: `${resourceId}:${iid}`, sectionRef, sessionId: session?.id ?? null, todos: mergeRequestNotifications, unreadNoteIds })
+  useReadShownNotifications({ scrollBox: () => tabBoxes.current.get(activeTab) ?? null, notes: commentNotes, onReadNotes: (notes) => workspace.markRead({ projectId: resourceId, iid }, notes), ready: discussionWindow.ready && !discussionWindow.error && !accessDenied, scope: `${resourceId}:${iid}`, sectionRef, sessionId: session?.id ?? null, todos: mergeRequestNotifications, unreadNoteIds })
   // These record what is shown when the MR, the account or what is known of the MR changes, reading the latest workspace.
   const recordRecent = useEffectEvent(() => { if (session && mergeRequest) workspace.recordRecent({ projectId: resourceId, iid }) })
   const mergeRequestLoaded = Boolean(mergeRequest)
@@ -370,32 +373,9 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
     }
     previousCommentIds.current = { sessionId: session.id, notes: new Map([...(previous?.sessionId === session.id ? previous.notes : []), ...currentNotes.map((note) => [note.id, note.updatedAt || note.createdAt] as const)]) }
   }, [discussionWindow.error, latestDiscussions, mergeRequest?.webUrl, session, t, workspace.settings.notifyComments])
-  // The other tabs keep their own scroll, from the top at first: the page's one scroll would
-  // otherwise open a tab where the previous one was read and move its content as it loads.
-  // A place is kept with the header's height then and restored for its height now: the header
-  // shrinks once scrolled and the browser moves scrollTop to keep the content still, so a bare
-  // scrollTop shown under the full header would land the reader higher on every return.
-  const scrollPlace = useCallback((host: HTMLElement) => ({ header: headerRef.current?.offsetHeight ?? 0, top: host.scrollTop }), [])
-  const restoreScrollPlace = useCallback((host: HTMLElement, place: { header: number; top: number }) => { host.scrollTop = place.top + (headerRef.current?.offsetHeight ?? 0) - place.header }, [])
-  const tabScrollPositions = useRef(new Map<ReviewTab, { header: number; top: number }>())
-  useLayoutEffect(() => {
-    const host = sectionRef.current?.closest('main')
-    if (!host) return
-    if (activeTab !== 'discussion') {
-      const saved = tabScrollPositions.current.get(activeTab)
-      if (saved) restoreScrollPlace(host, saved)
-      else host.scrollTop = 0
-    }
-    const remember = () => { tabScrollPositions.current.set(activeTab, scrollPlace(host)) }
-    host.addEventListener('scroll', remember, { passive: true })
-    return () => host.removeEventListener('scroll', remember)
-  }, [activeTab, restoreScrollPlace, scrollPlace])
-  // Opening the discussion tab shows the first unread comment, or the newest
-  // thread when everything is read. The position is applied before paint, and
-  // only once the view's content (threads and drafts) has settled, so the
-  // reader never sees the list jump. Returning from another tab restores the
-  // previous position of this MR view.
-  const discussionViewSettled = activeTab === 'discussion' && (discussionWindow.ready || Boolean(discussionWindow.error)) && !draftsResult.loading
+  // The discussion has settled once its threads and drafts are read, so placing it then (DiscussionTab) never shows the list jump.
+  const discussionReady = (discussionWindow.ready || Boolean(discussionWindow.error)) && !draftsResult.loading
+  const discussionViewSettled = activeTab === 'discussion' && discussionReady
   // A linked comment (from a notification, often just posted) is looked for once the loaded pages
   // were read again, since those shown from the cache or read a while ago may not have it yet.
   // One already shown, or in its thread read on its own, is gone to at once, and the pages are read again behind it.
@@ -418,25 +398,13 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
     return unreadNotes.sort(compareNotesByTime)[0]?.id ?? null
   }, [commentNotes, currentUserId, unreadNoteIds])
   const latestNoteId = useMemo(() => [...commentNotes].sort(compareNotesByTime).at(-1)?.id ?? null, [commentNotes])
-  // The place is set once the discussion settles; later unread changes must not move it.
-  const sessionId = session?.id
-  const scrollKey = useEffectEvent(() => `${scrollPositionScope}:${sessionId}:${resourceId}:${iid}`)
-  const placeSaved = commentScrollPositions.has(`${scrollPositionScope}:${sessionId}:${resourceId}:${iid}`)
+  // Where the discussion of this opened view was read, kept while the MR stays open (DiscussionTab).
+  const placeKey = session ? `${scrollPositionScope}:${session.id}:${resourceId}:${iid}` : null
+  const placeSaved = placeKey !== null && commentScrollPositions.has(placeKey)
   const openingRef = useRef<HTMLElement | null>(null)
-  const placeAtLatest = useEffectEvent((host: HTMLElement, section: HTMLElement) => { openingRef.current = positionAtLatest(host, section, earliestUnreadNoteId, latestNoteId) })
-  useLayoutEffect(() => {
-    const host = sectionRef.current?.closest('main')
-    if (!host || !sessionId || !discussionViewSettled || !sectionRef.current) return
-    const key = scrollKey()
-    const saved = commentScrollPositions.get(key)
-    if (saved !== undefined) restoreScrollPlace(host, saved)
-    else placeAtLatest(host, sectionRef.current)
-    const remember = () => { commentScrollPositions.set(key, scrollPlace(host)); if (commentScrollPositions.size > 100) commentScrollPositions.delete(commentScrollPositions.keys().next().value!) }
-    remember()
-    host.addEventListener('scroll', remember, { passive: true })
-    // Nothing is recorded on leaving: by then the tab is hidden, and the page's scroll fits another tab (or none).
-    return () => host.removeEventListener('scroll', remember)
-  }, [discussionViewSettled, iid, resourceId, restoreScrollPlace, scrollPlace, sessionId])
+  // The box each kept tab scrolls in, for what the MR does with the tab shown.
+  const tabBoxes = useRef(new Map<ReviewTab, HTMLElement>())
+  const keepTabBox = useCallback((tab: ReviewTab, box: HTMLElement | null) => { if (box) tabBoxes.current.set(tab, box); else tabBoxes.current.delete(tab) }, [])
   useLayoutEffect(() => {
     const target = pendingThread.current
     if (!target || !discussionViewSettled) return
@@ -809,7 +777,7 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   const shownGitLabUrl = async () => {
     const webUrl = mergeRequest.webUrl
     const section = sectionRef.current
-    const host = scrollContainerOf(section)
+    const host = tabBoxes.current.get(activeTab) ?? null
     if (activeTab === 'discussion') {
       const anchor = section && host ? captureAnchor(host, section) : null
       return discussionPageUrl(webUrl, anchor?.noteId ?? discussions.find((discussion) => discussion.id === anchor?.id)?.notes[0]?.id)
@@ -1096,8 +1064,8 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
 
   return (
     <MarkdownLinkProvider projectUrl={projectUrlOf(mergeRequest.webUrl)} sessionId={session?.id}>
-    {/* Changes takes the window's height below the header, and its code scrolls inside the diff; the other tabs scroll with the page. */}
-    <section className={activeTab === 'changes' ? `${styles.screen} ${styles.changes}` : styles.screen} ref={sectionRef}>
+    {/* The MR takes the window's height. Each tab scrolls in its own box below the header; Changes fills it, and its code scrolls inside the diff. */}
+    <section className={styles.screen} ref={sectionRef}>
       <header className={`${hairline('bottom', { position: false })} ${styles.header}`} data-sticky-header="true" ref={headerRef}>
         <HeaderBar actionsRef={actionsRef} approvalChecking={approvalsResult.loading && !approvals} approvalDisabled={approvalDisabled} approvalError={approvalsResult.error?.message ?? null} approvalWriting={approvalWriting} backLabel={backLabel} confirm={confirmWithOutsideNote} isReviewer={isReviewer} mergePrimary={mergePrimary} mergeRequest={mergeRequest} myApproved={myApproved} notification={session ? mergeRequestNotifications[0] : undefined} notificationCount={mergeRequestNotifications.length} onBack={onBack} onCopyLink={() => void copyLink()} onOpenInGitLab={() => void shownGitLabUrl().then(openInGitLab)} onOpenMerge={openMergePanel} onOpenProject={onOpenProject} onRefresh={refreshAll} onRefreshCurrent={refreshCurrent} onRetryApprovals={() => void retryApprovals()} onRun={runHeaderAction} onToggleApproval={() => void toggleApproval()} onTogglePin={() => workspace.togglePinned({ projectId: resourceId, iid }, tabMeta ?? undefined)} peopleDisabled={peopleDisabled} pinned={pinnedNow} refreshing={refreshing} retryingApprovals={retryingApprovals} savedAt={currentResult.stale ? formatFetchedAt(currentResult.snapshot?.fetchedAt) : null} sessionId={session?.id ?? null} />
         <MergeRequestSummary approvedBy={approvedBy} mergeRequest={mergeRequest} myApproved={myApproved} onCopyHeadSha={copyHeadSha} onEditPeople={setPeopleEditor} onOpenMerge={openMergePanel} peopleDisabled={peopleDisabled} />
@@ -1111,16 +1079,16 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
         </div> : null}
       </header>
 
-      <div className={activeTab === 'changes' ? `${styles.body} ${styles.changes}` : styles.body}>
+      <div className={styles.body}>
         {noteAwardsQuery && noteAwardsResult.error ? <Alert action={<Button kind="neutral" onClick={noteAwardsResult.refresh}>{t('mergeRequest.reactions.retry')}</Button>} tone="warning">{noteAwardsResult.data ? t('mergeRequest.reactions.refreshFailed', { error: noteAwardsResult.error.message }) : t('mergeRequest.reactions.noteLoadFailed', { error: noteAwardsResult.error.message })}</Alert> : null}
         {noteAwardsQuery && noteAwardsResult.snapshot?.completeness === 'truncated' ? <Alert tone="info">{t('mergeRequest.reactions.truncated')}</Alert> : null}
         {/* Visited tabs stay mounted, hidden, so switching back shows them at once with their scroll, input and highlighted code.
             A tab opened for the first time shows once its saved data is read; the tab before it stays until then. */}
-        {/* In Changes, a tab left for it stays laid out under it while it fades in (see KeepAlive); clipped to Changes' height, it does not make the page scroll and move Changes up.
-            Changes itself is not clipped: where the header leaves it too little height, the page scrolls to its bottom. */}
-        <div className={activeTab === 'changes' ? `${styles.screens} ${styles.changes}` : styles.screens}><KeepAlive activeKey={activeTab} max={memoryConstrained ? 1 : 4} revealWhenReady>
-        {activeTab === 'discussion' ? <div className={styles.fullWidth}><DiscussionTab settled={discussionViewSettled} placeSaved={placeSaved} openingNoteId={earliestUnreadNoteId ?? latestNoteId} openingRef={openingRef} focusNoteId={discussionViewSettled && focusNote && (focusNoteShown || focusRead === focusNote && linkedSettled) ? focusNote.noteId : undefined} detachedDiscussionId={detachedDiscussion?.id} onFocusNoteDone={onNoteFocused} projectId={resourceId} templateProjectPath={projectPath ?? undefined} iid={iid} headSha={mergeRequestHeadSha} suggestionActions={suggestionActions} renderCodeContext={renderCodeContext} onUploadAttachment={uploadAttachment} attachmentTargetKey={attachmentScope} composerKey={createComposerBufferKey(session, resourceId, iid, 'new')} replyComposer={replyComposer} currentUserId={session?.user.id ?? ''} discussions={discussions} mentionParticipants={mentionParticipants} unreadNoteIds={unreadNoteIds} onMarkRead={(notes) => workspace.markRead({ projectId: resourceId, iid }, notes)} onOpenPosition={openCommentPosition} discussionError={discussionWindow.error} older={{ error: discussionWindow.olderError?.message ?? null, hasOlder: discussionWindow.hasOlder, limitReached: discussionWindow.limitReached, loading: discussionWindow.loadingOlder, reading: discussionWindow.reading, onLoad: discussionWindow.loadOlder, onRetry: discussionWindow.retryOlder }} draftEditBufferKey={draftEditBufferKey} draftEditId={draftEditId} draftError={draftsResult.error} draftLoading={draftsResult.loading} draftNextPage={draftsResult.snapshot?.nextPage ?? null} draftPage={draftPage} draftStatuses={draftStatuses} editingNoteId={editingNoteId} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={setEditingNoteId} onPrevDraftPage={() => setDraftPage((current) => Math.max(1, current - 1))} publishingAll={publishingAll} drafts={drafts} loading={discussionWindow.loading} readingSaved={discussionWindow.readingSaved} mutationLocked={mutation.isLocked} mutationPending={mutation.isPending} onDeleteDraft={deleteDraft} onDeleteNote={deleteNote} onEditDraft={editDraft} onEditNote={editNote} onNextDraftPage={() => setDraftPage((current) => current + 1)} onPublishDraft={publishDraft} onPublishAllDrafts={publishAllDrafts} onPublishSelectedDrafts={publishSelectedDrafts} onReply={setReplyDiscussion} onResolve={resolveDiscussion} reactions={noteReactions} onAddReviewers={addReviewers} onSaveDraft={saveDraft} onSetReviewers={setReviewers} onSelectDraft={(id) => setSelectedDrafts((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onSetDraftEdit={setDraftEditId} onSubmitComment={submitComment} onCancelReply={() => setReplyDiscussion(null)} replyDiscussion={replyDiscussion} selectedDrafts={selectedDrafts} /></div> : null}
-        {activeTab === 'changes' ? <div className={styles.changesTab}>
+        {/* Each tab keeps its own box, of the same size whichever tab is shown, so switching lays out only the tab shown and
+            each keeps its scroll. A tab left stays laid out under the one fading in (see KeepAlive), still in its own box. */}
+        <div className={styles.screens}><KeepAlive activeKey={activeTab} max={memoryConstrained ? 1 : 4} revealWhenReady>
+        {activeTab === 'discussion' ? <TabScrollBox className={styles.tabBox} onBox={(box) => keepTabBox('discussion', box)}><div className={styles.fullWidth}><DiscussionTab settled={discussionReady} placeKey={placeKey} placeSaved={placeSaved} earliestUnreadNoteId={earliestUnreadNoteId} latestNoteId={latestNoteId} openingRef={openingRef} focusNoteId={discussionViewSettled && focusNote && (focusNoteShown || focusRead === focusNote && linkedSettled) ? focusNote.noteId : undefined} detachedDiscussionId={detachedDiscussion?.id} onFocusNoteDone={onNoteFocused} projectId={resourceId} templateProjectPath={projectPath ?? undefined} iid={iid} headSha={mergeRequestHeadSha} suggestionActions={suggestionActions} renderCodeContext={renderCodeContext} onUploadAttachment={uploadAttachment} attachmentTargetKey={attachmentScope} composerKey={createComposerBufferKey(session, resourceId, iid, 'new')} replyComposer={replyComposer} currentUserId={session?.user.id ?? ''} discussions={discussions} mentionParticipants={mentionParticipants} unreadNoteIds={unreadNoteIds} onMarkRead={(notes) => workspace.markRead({ projectId: resourceId, iid }, notes)} onOpenPosition={openCommentPosition} discussionError={discussionWindow.error} older={{ error: discussionWindow.olderError?.message ?? null, hasOlder: discussionWindow.hasOlder, limitReached: discussionWindow.limitReached, loading: discussionWindow.loadingOlder, reading: discussionWindow.reading, onLoad: discussionWindow.loadOlder, onRetry: discussionWindow.retryOlder }} draftEditBufferKey={draftEditBufferKey} draftEditId={draftEditId} draftError={draftsResult.error} draftLoading={draftsResult.loading} draftNextPage={draftsResult.snapshot?.nextPage ?? null} draftPage={draftPage} draftStatuses={draftStatuses} editingNoteId={editingNoteId} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={setEditingNoteId} onPrevDraftPage={() => setDraftPage((current) => Math.max(1, current - 1))} publishingAll={publishingAll} drafts={drafts} loading={discussionWindow.loading} readingSaved={discussionWindow.readingSaved} mutationLocked={mutation.isLocked} mutationPending={mutation.isPending} onDeleteDraft={deleteDraft} onDeleteNote={deleteNote} onEditDraft={editDraft} onEditNote={editNote} onNextDraftPage={() => setDraftPage((current) => current + 1)} onPublishDraft={publishDraft} onPublishAllDrafts={publishAllDrafts} onPublishSelectedDrafts={publishSelectedDrafts} onReply={setReplyDiscussion} onResolve={resolveDiscussion} reactions={noteReactions} onAddReviewers={addReviewers} onSaveDraft={saveDraft} onSetReviewers={setReviewers} onSelectDraft={(id) => setSelectedDrafts((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onSetDraftEdit={setDraftEditId} onSubmitComment={submitComment} onCancelReply={() => setReplyDiscussion(null)} replyDiscussion={replyDiscussion} selectedDrafts={selectedDrafts} /></div></TabScrollBox> : null}
+        {activeTab === 'changes' ? <TabScrollBox className={`${styles.tabBox} ${styles.filled}`} onBox={(box) => keepTabBox('changes', box)}><div className={styles.changesTab}>
         {drafts.length ? <Alert action={<Button kind="neutral" onClick={() => setActiveTab('discussion')}>{t('mergeRequest.drafts.publishInDiscussion')}</Button>} tone="info">{t('mergeRequest.drafts.pending', { count: drafts.length })}</Alert> : null}
         <ChangesTab fileSource={session && fileSha ? { projectId: resourceId, sessionId: session.id, sha: fileSha, beforeSha: beforeFileSha, iid, projectUrl: projectUrlOf(mergeRequest.webUrl) } : undefined} threadActions={readOnlyChanges ? undefined : {
           disabled: mutation.isLocked || mutation.isPending,
@@ -1129,9 +1097,9 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
           renderReactions: renderNoteReactions,
           replyDiscussionId: replyDiscussion?.id ?? null,
           replyComposer,
-        }} pendingDrafts={readOnlyChanges ? undefined : drafts} lineComposer={lineComposer} discussions={readOnlyChanges ? undefined : discussions} compareBaseSha={mergeRequest.diffRefs?.baseSha} discussionHeadSha={mergeRequestHeadSha} discussionsIncomplete={discussionWindow.hasOlder} onOpenDiscussion={(discussionId) => { pendingThread.current = discussionId; setActiveTab('discussion') }} reviewContext={session && !readOnlyChanges && mergeRequestHeadSha ? { instanceUrl: session.instanceUrl, userId: session.user.id, projectId: resourceId, mergeRequestIid: iid, revision: mergeRequestHeadSha } : undefined} allowComments={!readOnlyChanges} changesError={changesResult.error} changesLoading={Boolean(pendingFileTarget) || changesResult.loading} changesMissing={!selectedCommit && !comparing && !changesResult.loading && !changesResult.error && listMissesFiles(mergeRequest.changesCount, diffs.length) ? mergeRequest.changesCount : null} changesTruncated={comparing && changesResult.snapshot?.completeness === 'truncated'} moreCommits={commitsResult.more} commits={commits} commitsError={commitsResult.error} local={session && mergeRequestHeadSha ? { active: showingLocal, from: localFrom, badge: <LocalStatusBadge headSha={mergeRequestHeadSha} projectId={resourceId} projectPath={mergeRequest.projectPath ?? null} sessionId={session.id} sourceBranch={mergeRequest.sourceBranch} />, content: <LocalChanges fromSha={localFrom ?? undefined} headSha={mergeRequestHeadSha} onScopeChange={setLocalScope} onSelectFile={setSelectedFile} scope={localScope} onViewChange={setFileView} view={resolvedFileView} projectId={resourceId} projectPath={mergeRequest.projectPath ?? null} selectedFile={selectedFile} sessionId={session.id} sourceBranch={mergeRequest.sourceBranch} userId={session.user.id} />, scope: localFrom ? 'all' : localScope, onSelect: (from) => { setLocalChanges(true); setLocalFrom(from ?? null); setLocalScope('all'); setSelectedCommit(null); setCompareVersion(null); setCompareTo(null) } } : undefined} commitsLoading={commitsResult.loading} diffs={pendingFileTarget || selectionPending ? [] : diffs} fileResult={fileResult} fileView={resolvedFileView} onComment={commentOnLines} onSelectCommit={(sha) => { setSelectedCommit(sha); setCompareVersion(null); setCompareTo(null); setLocalChanges(false) }} onSelectFile={setSelectedFile} onViewChange={setFileView} selectedCommit={selectedCommit} selectedFile={selectedFile} selectedPosition={viewPosition ?? commentPosition} suggestionActions={readOnlyChanges ? undefined : suggestionActions} chosen={{ commit: chosenCommit, compareFrom: chosenCompareVersion && mergeRequestHeadSha ? chosenCompareVersion : null, compareTo: chosenCompareVersion && mergeRequestHeadSha ? chosenCompareTo : null, local: chosenLocalChanges && Boolean(mergeRequestHeadSha), localFrom: chosenLocalFrom }} versions={{ compareFrom: comparing ? compareVersion : null, compareTo: comparing ? compareTo : null, error: versionsResult.error, headSha: mergeRequestHeadSha, items: (versionsResult.data ?? []) as MrVersion[], loading: versionsResult.loading, more: (versionsResult.snapshot?.nextPage ?? null) !== null, onSelect: (from, to) => { setCompareVersion(from); setCompareTo(to); setSelectedCommit(null); setLocalChanges(false) } }} /></div> : null}
-        {activeTab === 'overview' ? <HeldOverviewTab approvalsError={approvalsResult.error} approvalsLoading={approvalsResult.loading} approvedBy={approvedBy} canApprove={!myApproved && !approvalDisabled} currentUserId={session?.user.id ?? ''} description={mergeRequest.description} descriptionEdit={descriptionEdit} editDisabled={mutation.isLocked || mutation.isPending} mergeDisabled={peopleDisabled} mergeFocusRequested={mergePanelFocus} mergePanelKey={`${resourceId}-${iid}`} mergeRequest={mergeRequest} mrAwards={mrAwardsResult.data ?? null} mrAwardsError={mrAwardsResult.error} mrAwardsLoading={mrAwardsResult.loading} onCancelAutoMerge={() => void actionsRef.current?.cancelAutoMerge()} onCancelEdit={() => setDescriptionEdit(null)} onChangeEdit={(body) => setDescriptionEdit((current) => current ? { ...current, body } : current)} onMerge={(options) => actionsRef.current?.merge(options) ?? Promise.resolve(false)} onMergeFocused={mergePanelFocused} onRerequestReview={(user) => void rerequestReview(user)} onResolveMerge={resolveMerge} onSaveEdit={() => void saveDescription()} onStartEdit={() => setDescriptionEdit({ body: mergeRequest.description ?? '', expected: mergeRequest.description ?? '' })} onToggleReaction={(name, add) => toggleReaction(name, add)} onUploadAttachment={uploadAttachment} reactionsDisabled={reactionsDisabled} /> : null}
-        {activeTab === 'pipelines' ? <ConfirmScope confirm={confirmWithOutsideNote}><PipelinesTab disabled={mutation.isLocked || mutation.isPending} iid={iid} onOpenUrl={(url) => void openInGitLab(url)} onRunAction={(action) => runAction(action)} onShownUrlChange={setShownPipelineUrl} projectId={resourceId} sessionId={session?.id ?? null} /></ConfirmScope> : null}
+        }} pendingDrafts={readOnlyChanges ? undefined : drafts} lineComposer={lineComposer} discussions={readOnlyChanges ? undefined : discussions} compareBaseSha={mergeRequest.diffRefs?.baseSha} discussionHeadSha={mergeRequestHeadSha} discussionsIncomplete={discussionWindow.hasOlder} onOpenDiscussion={(discussionId) => { pendingThread.current = discussionId; setActiveTab('discussion') }} reviewContext={session && !readOnlyChanges && mergeRequestHeadSha ? { instanceUrl: session.instanceUrl, userId: session.user.id, projectId: resourceId, mergeRequestIid: iid, revision: mergeRequestHeadSha } : undefined} allowComments={!readOnlyChanges} changesError={changesResult.error} changesLoading={Boolean(pendingFileTarget) || changesResult.loading} changesMissing={!selectedCommit && !comparing && !changesResult.loading && !changesResult.error && listMissesFiles(mergeRequest.changesCount, diffs.length) ? mergeRequest.changesCount : null} changesTruncated={comparing && changesResult.snapshot?.completeness === 'truncated'} moreCommits={commitsResult.more} commits={commits} commitsError={commitsResult.error} local={session && mergeRequestHeadSha ? { active: showingLocal, from: localFrom, badge: <LocalStatusBadge headSha={mergeRequestHeadSha} projectId={resourceId} projectPath={mergeRequest.projectPath ?? null} sessionId={session.id} sourceBranch={mergeRequest.sourceBranch} />, content: <LocalChanges fromSha={localFrom ?? undefined} headSha={mergeRequestHeadSha} onScopeChange={setLocalScope} onSelectFile={setSelectedFile} scope={localScope} onViewChange={setFileView} view={resolvedFileView} projectId={resourceId} projectPath={mergeRequest.projectPath ?? null} selectedFile={selectedFile} sessionId={session.id} sourceBranch={mergeRequest.sourceBranch} userId={session.user.id} />, scope: localFrom ? 'all' : localScope, onSelect: (from) => { setLocalChanges(true); setLocalFrom(from ?? null); setLocalScope('all'); setSelectedCommit(null); setCompareVersion(null); setCompareTo(null) } } : undefined} commitsLoading={commitsResult.loading} diffs={pendingFileTarget || selectionPending ? [] : diffs} fileResult={fileResult} fileView={resolvedFileView} onComment={commentOnLines} onSelectCommit={(sha) => { setSelectedCommit(sha); setCompareVersion(null); setCompareTo(null); setLocalChanges(false) }} onSelectFile={setSelectedFile} onViewChange={setFileView} selectedCommit={selectedCommit} selectedFile={selectedFile} selectedPosition={viewPosition ?? commentPosition} suggestionActions={readOnlyChanges ? undefined : suggestionActions} chosen={{ commit: chosenCommit, compareFrom: chosenCompareVersion && mergeRequestHeadSha ? chosenCompareVersion : null, compareTo: chosenCompareVersion && mergeRequestHeadSha ? chosenCompareTo : null, local: chosenLocalChanges && Boolean(mergeRequestHeadSha), localFrom: chosenLocalFrom }} versions={{ compareFrom: comparing ? compareVersion : null, compareTo: comparing ? compareTo : null, error: versionsResult.error, headSha: mergeRequestHeadSha, items: (versionsResult.data ?? []) as MrVersion[], loading: versionsResult.loading, more: (versionsResult.snapshot?.nextPage ?? null) !== null, onSelect: (from, to) => { setCompareVersion(from); setCompareTo(to); setSelectedCommit(null); setLocalChanges(false) } }} /></div></TabScrollBox> : null}
+        {activeTab === 'overview' ? <TabScrollBox className={styles.tabBox} onBox={(box) => keepTabBox('overview', box)}><HeldOverviewTab approvalsError={approvalsResult.error} approvalsLoading={approvalsResult.loading} approvedBy={approvedBy} canApprove={!myApproved && !approvalDisabled} currentUserId={session?.user.id ?? ''} description={mergeRequest.description} descriptionEdit={descriptionEdit} editDisabled={mutation.isLocked || mutation.isPending} mergeDisabled={peopleDisabled} mergeFocusRequested={mergePanelFocus} mergePanelKey={`${resourceId}-${iid}`} mergeRequest={mergeRequest} mrAwards={mrAwardsResult.data ?? null} mrAwardsError={mrAwardsResult.error} mrAwardsLoading={mrAwardsResult.loading} onCancelAutoMerge={() => void actionsRef.current?.cancelAutoMerge()} onCancelEdit={() => setDescriptionEdit(null)} onChangeEdit={(body) => setDescriptionEdit((current) => current ? { ...current, body } : current)} onMerge={(options) => actionsRef.current?.merge(options) ?? Promise.resolve(false)} onMergeFocused={mergePanelFocused} onRerequestReview={(user) => void rerequestReview(user)} onResolveMerge={resolveMerge} onSaveEdit={() => void saveDescription()} onStartEdit={() => setDescriptionEdit({ body: mergeRequest.description ?? '', expected: mergeRequest.description ?? '' })} onToggleReaction={(name, add) => toggleReaction(name, add)} onUploadAttachment={uploadAttachment} reactionsDisabled={reactionsDisabled} /></TabScrollBox> : null}
+        {activeTab === 'pipelines' ? <TabScrollBox className={styles.tabBox} onBox={(box) => keepTabBox('pipelines', box)}><ConfirmScope confirm={confirmWithOutsideNote}><PipelinesTab disabled={mutation.isLocked || mutation.isPending} iid={iid} onOpenUrl={(url) => void openInGitLab(url)} onRunAction={(action) => runAction(action)} onShownUrlChange={setShownPipelineUrl} projectId={resourceId} sessionId={session?.id ?? null} /></ConfirmScope></TabScrollBox> : null}
         </KeepAlive></div>
         {activeTab === 'discussion' && descriptionOpen ? <DescriptionPanel description={mergeRequest.description} mergeRequest={mergeRequest} onClose={closeDescription} onEdit={() => { setActiveTab('overview'); if (!mutation.isLocked && !mutation.isPending) setDescriptionEdit({ body: mergeRequest.description ?? '', expected: mergeRequest.description ?? '' }) }} /> : null}
       </div>
@@ -1140,19 +1108,39 @@ export function MergeRequestDetail({ backLabel = translate('mergeRequest.detail.
   )
 }
 
-function DiscussionTab({ settled, placeSaved, openingNoteId, openingRef, focusNoteId, detachedDiscussionId, onFocusNoteDone, projectId, iid, headSha, suggestionActions, renderCodeContext, reactions, onUploadAttachment, attachmentTargetKey, composerKey, replyComposer, currentUserId, mentionParticipants, templateProjectPath, unreadNoteIds, onMarkRead, onOpenPosition, discussionError, older, discussions, draftEditBufferKey, draftEditId, draftError, draftLoading, draftNextPage, draftPage, draftStatuses, drafts, editingNoteId, loading, readingSaved, mutationLocked, mutationPending, noteEditBufferKey, onCancelReply, onDeleteDraft, onDeleteNote, onEditDraft, onEditNote, onEditingNoteChange, onNextDraftPage, onPrevDraftPage, onPublishAllDrafts, onPublishDraft, onPublishSelectedDrafts, onReply, onResolve, onSaveDraft, onSelectDraft, onAddReviewers, onSetReviewers, onSetDraftEdit, onSubmitComment, publishingAll, replyDiscussion, selectedDrafts }: DiscussionTabProps) {
+function DiscussionTab({ settled, placeKey, placeSaved, earliestUnreadNoteId, latestNoteId, openingRef, focusNoteId, detachedDiscussionId, onFocusNoteDone, projectId, iid, headSha, suggestionActions, renderCodeContext, reactions, onUploadAttachment, attachmentTargetKey, composerKey, replyComposer, currentUserId, mentionParticipants, templateProjectPath, unreadNoteIds, onMarkRead, onOpenPosition, discussionError, older, discussions, draftEditBufferKey, draftEditId, draftError, draftLoading, draftNextPage, draftPage, draftStatuses, drafts, editingNoteId, loading, readingSaved, mutationLocked, mutationPending, noteEditBufferKey, onCancelReply, onDeleteDraft, onDeleteNote, onEditDraft, onEditNote, onEditingNoteChange, onNextDraftPage, onPrevDraftPage, onPublishAllDrafts, onPublishDraft, onPublishSelectedDrafts, onReply, onResolve, onSaveDraft, onSelectDraft, onAddReviewers, onSetReviewers, onSetDraftEdit, onSubmitComment, publishingAll, replyDiscussion, selectedDrafts }: DiscussionTabProps) {
   const t = useT()
   const { session } = useConnection()
   const mutationDisabled = mutationLocked || mutationPending
   const [filter, setFilter] = useState<DiscussionFilter>('all')
   // Read as the tab is built: the place is recorded as soon as the discussion settles. Built again (under memory pressure), it returns to that place.
   const [deferOffscreen] = useState(!placeSaved)
+  const openingNoteId = earliestUnreadNoteId ?? latestNoteId
   const threadsFade = useFadeAfterLoading(loading && !discussions.length && !readingSaved)
   // While a new comment is sent, the composer keeps its place on screen and the comment appears above it,
   // instead of pushing the composer down. The place is released once a note not there at the post has been shown:
   // the refresh the post waits for ends when the threads are read, but React shows them later, in a transition.
   // A failed post, or the reader scrolling meanwhile, releases it too.
   const composerRef = useRef<HTMLDivElement | null>(null)
+  const scrollBox = useScrollBox(composerRef)
+  // Opening the tab shows the first unread comment, or the newest thread when everything is read, once the threads
+  // and drafts have settled, before paint. Its place is kept while the MR stays open: built again (under memory
+  // pressure), the tab returns there. Kept and shown again, it is where it was left; later unread changes do not move it.
+  const openingIds = useRef<[string | null, string | null]>([null, null])
+  useLayoutEffect(() => { openingIds.current = [earliestUnreadNoteId, latestNoteId] })
+  useKeptLayoutEffect((shownAgain) => {
+    const host = scrollBox()
+    if (!host || !settled || !placeKey) return
+    const remember = () => { commentScrollPositions.set(placeKey, host.scrollTop); if (commentScrollPositions.size > 100) commentScrollPositions.delete(commentScrollPositions.keys().next().value!) }
+    if (!shownAgain) {
+      const saved = commentScrollPositions.get(placeKey)
+      if (saved !== undefined) host.scrollTop = saved
+      else openingRef.current = positionAtLatest(host, host, ...openingIds.current)
+      remember()
+    }
+    host.addEventListener('scroll', remember, { passive: true })
+    return () => host.removeEventListener('scroll', remember)
+  }, [placeKey, scrollBox, settled])
   const composerPinRef = useRef<{ top: number; noteIds: Set<string>; release: () => void } | null>(null)
   const releaseComposer = () => {
     composerPinRef.current?.release()
@@ -1161,7 +1149,7 @@ function DiscussionTab({ settled, placeSaved, openingNoteId, openingRef, focusNo
   const submitFromComposer: typeof onSubmitComment = async (...args) => {
     releaseComposer()
     const composer = composerRef.current
-    const host = composer ? scrollContainerOf(composer) : null
+    const host = composer ? scrollBox() : null
     if (composer && host) {
       const noteIds = new Set(discussions.flatMap((discussion) => discussion.notes.map((note) => note.id)))
       composerPinRef.current = { noteIds, release: onReaderMove(host, releaseComposer), top: composer.getBoundingClientRect().top }
@@ -1177,11 +1165,11 @@ function DiscussionTab({ settled, placeSaved, openingNoteId, openingRef, focusNo
   useLayoutEffect(() => {
     const pinned = composerPinRef.current
     const composer = composerRef.current
-    const host = composer ? scrollContainerOf(composer) : null
+    const host = composer ? scrollBox() : null
     if (!pinned || !composer || !host) return
     host.scrollTop += composer.getBoundingClientRect().top - pinned.top
     if (discussions.some((discussion) => discussion.notes.some((note) => !pinned.noteIds.has(note.id)))) releaseComposer()
-  }, [discussions])
+  }, [discussions, scrollBox])
   useEffect(() => releaseComposer, [])
   // Held, so the memoized list renders only when what it shows changes, not each time MergeRequestDetail renders.
   const listSuggestionActions = useHeldSuggestionActions(suggestionActions)
@@ -1222,8 +1210,10 @@ function DiscussionTab({ settled, placeSaved, openingNoteId, openingRef, focusNo
 }
 
 interface DiscussionTabProps {
+  placeKey: string | null
   placeSaved: boolean
-  openingNoteId: string | null
+  earliestUnreadNoteId: string | null
+  latestNoteId: string | null
   openingRef: React.RefObject<HTMLElement | null>
   iid: string
   projectId: string

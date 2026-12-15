@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { Activity } from 'react'
 
 import { renderWithQueries as render } from '../../test/renderWithQueries'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -670,6 +671,53 @@ describe('DiscussionList code beside line comments', () => {
       rect.mockRestore()
       delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView
       vi.unstubAllGlobals()
+    }
+  })
+
+  it('puts nothing back when shown again after being hidden, with nothing changed meanwhile', async () => {
+    // A kept tab shown again runs its layout effects anew. Its own scroll box kept its place, so putting the
+    // held comment back would only make the browser lay out the tab in the middle of the commit.
+    const layout: Record<string, { top: number; height: number }> = {
+      'discussion-above': { top: 0, height: 300 }, above: { top: 0, height: 300 },
+      'discussion-target': { top: 1000, height: 100 }, target: { top: 1000, height: 100 },
+    }
+    let scrollTop = 0
+    const scrolled = vi.fn()
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.dataset.testid === 'host') return { bottom: 500, height: 500, left: 0, right: 0, top: 0, width: 0, x: 0, y: 0, toJSON: () => ({}) }
+      const place = layout[this.dataset.noteId ?? this.dataset.discussionId ?? '']
+      const top = place ? place.top - scrollTop : 0
+      return { bottom: top + (place?.height ?? 0), height: place?.height ?? 0, left: 0, right: 0, top, width: 0, x: 0, y: 0, toJSON: () => ({}) }
+    })
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+      const place = layout[this.dataset.noteId ?? '']
+      if (place) scrollTop = Math.max(scrollTop, place.top + place.height - 500)
+    }
+    try {
+      const discussions = [
+        createDiscussion([createNote('above', otherUser)], 'discussion-above'),
+        createDiscussion([createNote('target', otherUser)], 'discussion-target'),
+      ]
+      const list = (mode: 'visible' | 'hidden', focusNoteId?: string) => (
+        <div data-testid="host" ref={(host) => { if (host) Object.defineProperty(host, 'scrollTop', { configurable: true, get: () => scrollTop, set: (value: number) => { scrolled(value); scrollTop = value } }) }} style={{ overflowY: 'auto' }}>
+          <Activity mode={mode}>
+            <DiscussionList currentUserId={currentUser.id} discussions={discussions} focusNoteId={focusNoteId} onDelete={vi.fn()} onEdit={vi.fn()} onFocusNoteDone={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} />
+          </Activity>
+        </div>
+      )
+      const { rerender } = render(list('visible', 'target'))
+      // The jump holds the comment it landed on, as the opening comment is held. Once done, the caller lets the link go.
+      await waitFor(() => expect(document.activeElement).toHaveAttribute('data-note-id', 'target'))
+      rerender(list('visible'))
+      rerender(list('hidden'))
+      rect.mockClear()
+      scrolled.mockClear()
+      rerender(list('visible'))
+      expect(rect).not.toHaveBeenCalled()
+      expect(scrolled).not.toHaveBeenCalled()
+    } finally {
+      rect.mockRestore()
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView
     }
   })
 

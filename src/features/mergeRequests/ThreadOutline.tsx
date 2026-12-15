@@ -15,7 +15,7 @@ import { useT } from '../../i18n/useT'
 import { hairline, panelFrame } from '../../ui/lines'
 import { firstLine } from '../../ui/rows'
 import type { Discussion, Note } from '../../types/gitlab'
-import { scrollContainerOf } from '../shared/scrolling'
+import { useScrollBox } from './tabScrollBoxContext'
 import { isUnresolvedDiscussion } from './discussionStatus'
 import { plainExcerpt } from './discussionText'
 import type { DiscussionFilter } from './DiscussionList'
@@ -171,12 +171,13 @@ function outline(discussions: Discussion[], filter: DiscussionFilter, unreadIds:
  */
 function useThreadInView(anchor: RefObject<HTMLElement | null>, key: string): string | null {
   const [active, setActive] = useState<string | null>(null)
+  const scrollBox = useScrollBox(anchor)
   useEffect(() => {
     const layout = anchor.current?.closest('[data-discussion-layout]')
     if (!layout || typeof IntersectionObserver === 'undefined') return
     const threads = Array.from(layout.querySelectorAll<HTMLElement>('[data-discussion-id]'))
     if (!threads.length) return
-    const header = Number.parseFloat(getComputedStyle(threads[0]).getPropertyValue('--detail-header-height')) || 0
+    const header = Number.parseFloat(getComputedStyle(threads[0]).getPropertyValue('--sticky-top')) || 0
     const visible = new Set<Element>()
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -185,9 +186,9 @@ function useThreadInView(anchor: RefObject<HTMLElement | null>, key: string): st
       }
       const first = threads.find((thread) => visible.has(thread))
       if (first) setActive(first.dataset.discussionId ?? null)
-    }, { root: scrollContainerOf(threads[0]), rootMargin: `-${header}px 0px -50% 0px` })
+    }, { root: scrollBox(), rootMargin: `-${header}px 0px -50% 0px` })
     for (const thread of threads) observer.observe(thread)
     return () => observer.disconnect()
-  }, [anchor, key])
+  }, [anchor, key, scrollBox])
   return active
 }

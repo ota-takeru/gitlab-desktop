@@ -130,7 +130,7 @@
     grid-column: 2;
     grid-row: 1;
     position: sticky;
-    top: calc(var(--detail-header-height, 0px) + 8px);
+    top: calc(var(--sticky-top, 0px) + 8px);
   }
 
   /* The line beside the code instead of under it; three classes, to outrank the hairline's bottom line. */

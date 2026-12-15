@@ -13,7 +13,7 @@ import styles from './DiscussionList.module.css'
 import { IconButton } from '../../ui/IconButton'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import { Tooltip } from '../../ui/Tooltip'
-import { Fragment, memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { Fragment, memo, useEffect, useEffectEvent, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 
 import { useConfirm } from '../../components/feedbackContext'
 import { MarkdownEditor, type MarkdownEditorHandle } from '../../components/MarkdownEditor'
@@ -28,6 +28,8 @@ import { GitLabUserLink } from '../../components/GitLabUserLink'
 import { DeferredThread } from './DeferredThread'
 import { anchorAt, captureAnchor, findNote, restoreAnchor, type ScrollAnchor } from './discussionScroll'
 import { onReaderMove, scrollContainerOf } from '../shared/scrolling'
+import { useKeptLayoutEffect } from '../shared/useKeptLayoutEffect'
+import { useScrollBox } from './tabScrollBoxContext'
 import { createThreadRevealQueue, type ThreadRevealQueue } from './threadRevealQueue'
 import { CommentChangeStatus } from './CommentChangeStatus'
 import { positionLabel as formatPositionLabel } from './diffLineThreads'
@@ -157,6 +159,7 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
   // The comment a jump landed on, lit for a moment so the reader sees which one it is.
   const [flash, setFlash] = useState<{ noteId: string; at: number } | null>(null)
   const listRef = useRef<HTMLDivElement | null>(null)
+  const scrollBox = useScrollBox(listRef)
   const restoreScrollRef = useRef<{ element: HTMLElement; top: number; left: number } | null>(null)
   const anchorRef = useRef<ScrollAnchor | null>(null)
   const holdingOpeningRef = useRef(false)
@@ -235,7 +238,7 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
   // as what is kept still is the thread at the top edge. This holds in a short discussion too: until the first
   // scroll event is handled nothing is kept still, and code arriving in that time would move the opening comment.
   const holdOpening = useEffectEvent(() => {
-    const host = scrollContainerOf(listRef.current)
+    const host = scrollBox()
     const opening = openingRef?.current
     if (!host || !opening) return
     const anchor = anchorAt(host, opening)
@@ -251,7 +254,7 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
   // (older pages, refreshed threads) never moves what the reader is looking at.
   // Older pages load automatically only after the reader scrolls by themself.
   useEffect(() => {
-    const host = scrollContainerOf(listRef.current)
+    const host = scrollBox()
     const root = listRef.current
     if (!host || !root) return
     let userIntent = false
@@ -281,13 +284,15 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
       stopWatchingReader()
       root.removeEventListener('focusin', release)
     }
-  }, [])
+  }, [scrollBox])
 
-  useLayoutEffect(() => {
+  useKeptLayoutEffect((shownAgain) => {
+    // A kept tab shown again is where it was left in its own box: there is nothing to put back.
+    if (shownAgain) return
     // Finding the scroll container reads styles, which makes the browser restyle the threads just mounted in the middle
     // of the commit. A commit with no jump, no position to restore and nothing held has no use for it.
     if (!pendingJumpNoteId && !restoreScrollRef.current && !anchorRef.current) return
-    const host = scrollContainerOf(listRef.current)
+    const host = scrollBox()
     if (pendingJumpNoteId) {
       const target = listRef.current ? findNote(listRef.current, pendingJumpNoteId) : null
       if (target) {
@@ -369,7 +374,7 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
     <Row className={styles.olderRow} gap={8}>
       {older.loading ? <StatusText as="span" role="status" size="sm">{t('review.discussion.older.loading')}</StatusText>
         : older.error ? <><StatusText as="span" size="sm" tone="error">{t('review.discussion.older.error', { message: older.error })}</StatusText><Button onClick={older.onRetry}>{t('review.discussion.older.retry')}</Button></>
-          : older.hasOlder ? <Button onClick={() => { const host = scrollContainerOf(listRef.current); if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
+          : older.hasOlder ? <Button onClick={() => { const host = scrollBox(); if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
             : <StatusText as="span" size="sm">{t('review.discussion.older.limit')}</StatusText>}
     </Row>
   ) : null

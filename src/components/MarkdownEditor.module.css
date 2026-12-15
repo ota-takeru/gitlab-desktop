@@ -19,7 +19,7 @@
   flex-wrap: wrap;
   padding: 4px;
   position: sticky;
-  top: var(--composer-sticky-top, var(--detail-header-height, 0px));
+  top: var(--composer-sticky-top, var(--sticky-top, 0px));
   z-index: 1;
 }
 

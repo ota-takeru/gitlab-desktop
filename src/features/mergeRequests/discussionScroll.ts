@@ -3,8 +3,8 @@
  * (no smooth scrolling) and before paint by the callers' layout effects, so
  * the reader never sees an intermediate position.
  *
- * The scroll box's `scroll-padding-top` is the sticky MR header's height, so `scrollIntoView` stops below it,
- * and positions here are measured from the same place (`contentTopOf`).
+ * Positions are measured from where the scroll box's content starts, below what sticks over it (`contentTopOf`),
+ * the same place `scrollIntoView` stops at.
  */
 
 import { contentTopOf } from '../shared/scrolling'

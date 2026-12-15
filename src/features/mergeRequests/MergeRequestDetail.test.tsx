@@ -1233,6 +1233,33 @@ describe('MergeRequestDetail header, results and pending review', () => {
     }
   })
 
+  it('shows the discussion again where it was left after another tab, placing nothing', async () => {
+    function Harness() {
+      const [tab, setTab] = useState<'discussion' | 'changes' | 'overview' | 'pipelines'>('discussion')
+      return <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={setTab} tab={tab} />
+    }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><Harness /></QueryClientProvider>, { wrapper: keyMapWrapper() })
+    // The tab's own box scrolls it; the reader has scrolled it down.
+    const box = await waitFor(() => {
+      const found = document.querySelector('[data-discussion-id]')?.closest<HTMLElement>('[data-screen-active]')
+      expect(found).toBeTruthy()
+      return found!
+    })
+    let top = 300
+    const written = vi.fn()
+    Object.defineProperty(box, 'scrollTop', { configurable: true, get: () => top, set: (value: number) => { written(value); top = value } })
+
+    fireEvent.click(screen.getByRole('tab', { name: '変更' }))
+    await waitFor(() => expect(box).toHaveAttribute('data-screen-active', 'false'), { timeout: 3_000 })
+    fireEvent.click(screen.getByRole('tab', { name: /議論/u }))
+    await waitFor(() => expect(box).toHaveAttribute('data-screen-active', 'true'), { timeout: 3_000 })
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
+
+    expect(written).not.toHaveBeenCalled()
+    expect(top).toBe(300)
+  })
+
   it('drops a cancelled draft edit once confirmed', async () => {
     const actual = await vi.importActual<typeof import('./useComposerBuffer')>('./useComposerBuffer')
     detailMocks.useComposerBufferMock.mockImplementation(actual.useComposerBuffer)
@@ -1520,10 +1547,10 @@ describe('reactions and To-Dos', () => {
   describe('notifications coming while their comment is on screen', () => {
     beforeEach(() => {
       detailMocks.markReadMock.mockReset()
-      // The page scrolls under a header ending at 50; every comment sits at 100–140, on screen.
+      // The tab's box scrolls below a header ending at 50; every comment sits at 100–140, on screen.
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
         const rect = (top: number, bottom: number) => ({ bottom, height: bottom - top, left: 0, right: 0, toJSON: () => ({}), top, width: 0, x: 0, y: top })
-        if (this.tagName === 'MAIN') return rect(0, 800)
+        if (this.matches('[data-screen-active="true"]')) return rect(50, 800)
         if (this.matches('[data-sticky-header="true"]')) return rect(0, 50)
         return rect(100, 140)
       })
