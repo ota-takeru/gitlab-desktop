@@ -122,6 +122,7 @@
   "more.load": "Загрузить ещё",
   "more.all": "Загружено всё",
   "sections.heading": "{label} · {count}",
+  "sections.headingAtLeast": "{label} · {count}+",
   "sections.waitingMine": "Ожидают моего одобрения",
   "sections.doneMine": "Одобрены мной",
   "sections.waitingAny": "Ожидают одобрения",

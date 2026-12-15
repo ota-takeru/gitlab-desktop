@@ -462,11 +462,12 @@ describe('MergeRequestList search filters', () => {
     }
     queryMock.mockImplementation((_sessionId: string, query: { kind?: string; page?: number } | null) => query?.kind === 'mrs' ? pageResults[query.page ?? 1] : emptyResult)
 
-    render(<MergeRequestList initialParams={{ assignee: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
+    // Merged MRs are not grouped by approval, so their pages wait for the reader.
+    render(<MergeRequestList initialParams={{ assignee: 'self', state: 'merged' }} onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
     fireEvent.click(screen.getByRole('button', { name: 'さらに読み込む' }))
 
     expect(await screen.findByText('すべて表示しました')).toBeInTheDocument()
-    expect(requestedMrsQueries()).toContainEqual(expect.objectContaining({ assigneeId: '42', page: 2, state: 'opened' }))
+    expect(requestedMrsQueries()).toContainEqual(expect.objectContaining({ assigneeId: '42', page: 2, state: 'merged' }))
     const rows = within(screen.getByRole('list', { name: 'MR検索結果' })).getAllByRole('listitem')
     expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining('First page MR'), expect.stringContaining('Second page MR')])
     expect(screen.getByText('すべて表示しました')).toBeInTheDocument()
@@ -848,6 +849,60 @@ describe('MergeRequestList search filters', () => {
     expect(screen.getByLabelText('自分が承認済み', { selector: '[role="img"]' })).toBeInTheDocument()
     expect(screen.getByLabelText('1人が承認済み')).toBeInTheDocument()
     expect(screen.getByLabelText('未承認')).toBeInTheDocument()
+  })
+
+  it('loads every page of an open queue without scrolling, counting each section as a lower bound until the last page is in', async () => {
+    const first = createMergeRequest({ id: 'mr-3', iid: '3', projectPath: 'team/desktop', title: 'Waiting on page 1' })
+    const second = createMergeRequest({ id: 'mr-4', iid: '4', projectPath: 'team/desktop', title: 'Approved on page 2' })
+    const pageResults: Record<number, object> = {
+      1: { ...emptyResult, data: [first], snapshot: { completeness: 'complete' as const, data: [first], fetchedAt: 1, nextPage: 2, source: 'network' as const } },
+      2: { ...emptyResult, loading: true },
+    }
+    const approvals = [{ approvedBy: [], iid: '3', projectPath: 'team/desktop' }, { approvedBy: ['9'], iid: '4', projectPath: 'team/desktop' }]
+    queryMock.mockImplementation((_sessionId: string, query: { kind?: string; page?: number } | null) => query?.kind === 'mrs'
+      ? pageResults[query.page ?? 1]
+      : query?.kind === 'mrApprovals' ? { ...emptyResult, data: approvals } : emptyResult)
+    const view = render(<MergeRequestList initialParams={{ assignee: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} />)
+
+    // No scroll and no button press: the next page is asked for once the first is in.
+    await waitFor(() => expect(requestedMrsQueries()).toContainEqual(expect.objectContaining({ assigneeId: '42', page: 2, state: 'opened' })))
+    const headings = () => Array.from(screen.getByRole('list', { name: 'MR検索結果' }).querySelectorAll('h2'), (heading) => heading.textContent)
+    expect(headings()).toEqual(['承認待ち · 1件以上', '承認あり · 0件以上'])
+
+    pageResults[2] = { ...emptyResult, data: [second], snapshot: { completeness: 'complete' as const, data: [second], fetchedAt: 1, nextPage: null, source: 'network' as const } }
+    view.rerender(<MergeRequestList initialParams={{ assignee: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} />)
+    expect(await screen.findByText('すべて表示しました')).toBeInTheDocument()
+    expect(headings()).toEqual(['承認待ち · 1件', '承認あり · 1件'])
+  })
+
+  it('folds a section from its heading, so the approved MRs show without scrolling past the waiting ones', () => {
+    const mergeRequests = [
+      createMergeRequest({ id: 'mr-3', iid: '3', projectPath: 'team/desktop', title: 'Waiting MR' }),
+      createMergeRequest({ id: 'mr-4', iid: '4', projectPath: 'team/desktop', title: 'Approved MR' }),
+    ]
+    const approvals = [{ approvedBy: [], iid: '3', projectPath: 'team/desktop' }, { approvedBy: ['9'], iid: '4', projectPath: 'team/desktop' }]
+    queryMock.mockImplementation((_sessionId: string, query: { kind?: string } | null) => query?.kind === 'mrs'
+      ? { ...emptyResult, data: mergeRequests }
+      : query?.kind === 'mrApprovals' ? { ...emptyResult, data: approvals } : emptyResult)
+    render(<MergeRequestList initialParams={{ assignee: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} />)
+
+    const list = screen.getByRole('list', { name: 'MR検索結果' })
+    const waiting = within(list).getByRole('button', { name: '承認待ち · 1件' })
+    expect(waiting).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(waiting)
+
+    expect(waiting).toHaveAttribute('aria-expanded', 'false')
+    expect(within(list).queryByText('Waiting MR')).not.toBeInTheDocument()
+    expect(list.textContent).toMatch(/承認待ち · 1件承認あり · 1件.*Approved MR/u)
+
+    // Another queue starts unfolded; coming back finds the folding as it was left.
+    fireEvent.click(screen.getByRole('button', { name: '作成' }))
+    expect(within(screen.getByRole('list', { name: 'MR検索結果' })).getByRole('button', { name: '承認待ち · 1件' })).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(screen.getByRole('button', { name: '担当' }))
+    expect(within(screen.getByRole('list', { name: 'MR検索結果' })).getByRole('button', { name: '承認待ち · 1件' })).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(within(screen.getByRole('list', { name: 'MR検索結果' })).getByRole('button', { name: '承認待ち · 1件' }))
+    expect(within(screen.getByRole('list', { name: 'MR検索結果' })).getByText('Waiting MR')).toBeInTheDocument()
   })
 
   it('shows rows while approvals load, groups them once approvals arrive, and falls back to a flat list when they fail', () => {

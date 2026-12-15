@@ -122,6 +122,7 @@
   "more.load": "더 불러오기",
   "more.all": "모두 불러옴",
   "sections.heading": "{label} · {count}",
+  "sections.headingAtLeast": "{label} · {count}+",
   "sections.waitingMine": "내 승인 대기 중",
   "sections.doneMine": "내가 승인함",
   "sections.waitingAny": "승인 대기 중",

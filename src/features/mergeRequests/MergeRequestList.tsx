@@ -7,6 +7,8 @@ import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
 import PushPinIcon from '../../ui/icons/PushPin'
 import PushPinOutlinedIcon from '../../ui/icons/PushPinOutlined'
 import EditNoteRoundedIcon from '../../ui/icons/EditNoteRounded'
+import KeyboardArrowDownRoundedIcon from '../../ui/icons/KeyboardArrowDownRounded'
+import KeyboardArrowRightRoundedIcon from '../../ui/icons/KeyboardArrowRightRounded'
 import MarkChatUnreadRoundedIcon from '../../ui/icons/MarkChatUnreadRounded'
 import ThumbUpOutlinedIcon from '../../ui/icons/ThumbUpOutlined'
 import ThumbUpRoundedIcon from '../../ui/icons/ThumbUpRounded'
@@ -113,6 +115,14 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   const [pipelineOpenError, setPipelineOpenError] = useState<string | null>(null)
   // Full paths of groups chosen in the picker; the condition itself keeps the ID.
   const [groupPaths, setGroupPaths] = useState<Record<string, string>>({})
+  // A section heading of a queue folds its rows, so the approved ones are in view without scrolling past every waiting one.
+  // Each queue keeps its own folding here, above the results, which go when a list has no rows.
+  const [foldedByQueue, setFoldedByQueue] = useState<FoldedSections>({})
+  const toggleSection = useCallback((queue: PersonalQueue, id: SectionId) => setFoldedByQueue((current) => {
+    const next = new Set(current[queue])
+    if (!next.delete(id)) next.add(id)
+    return { ...current, [queue]: next }
+  }), [])
   const query = useMemo<MergeRequestsQuery | null>(() => applied && session ? buildQuery(fixedAuthorId !== undefined ? { ...applied, authorId: fixedAuthorId } : applied, session.user.id) : null, [applied, fixedAuthorId, session])
   const result = useGitLabQuery(session?.id ?? null, query, { keepPrevious: true })
   // Pages after the first are loaded as the list is scrolled; while another query's rows are kept on screen, none.
@@ -286,6 +296,9 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   const last = loaded.at(-1)
   const hasNext = Boolean(last?.data && last.nextPage !== null)
   const canLoadMore = hasNext && !result.previous && loaded.length < MAX_LOADED_PAGES
+  // A queue of open MRs is grouped by approval, and a section is whole only once every page is in,
+  // so its pages load one after another without scrolling (up to MAX_LOADED_PAGES).
+  const loadsEveryPage = Boolean(personalQueue) && applied?.state === 'opened'
   const chips = applied ? conditionChips(t, applied, { conditionNames, currentUserId: session.user.id, fixedAuthor: author, fixedProjectId: projectId, groupPaths, rows }) : []
   // A project's list keeps its project.
   const addableKinds = CONDITION_KINDS.filter((kind) => !(projectName && (kind === 'project' || kind === 'group')) && !(author && kind === 'author'))
@@ -426,10 +439,11 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
         {!result.loading && !result.data && !result.error && !filterError ? <PaneEmpty description={t('mrList.empty.description', { target: searchTarget })} title={t('mrList.empty.title')} /> : null}
         {result.data && result.data.length === 0 ? <PaneEmpty description={<>{t('mrList.empty.appliedConditions', { conditions: chips.length ? chips.map((chip) => chip.label).join(' · ') : t('mrList.empty.noConditions') })}<br />{searchTarget}</>} title={t('mrList.empty.noMatchTitle')}>{conditionsChanged ? <Button onClick={resetConditions} kind="secondary">{t('mrList.search.clear')}</Button> : null}</PaneEmpty> : null}
         {page > 1 && rows.length ? <div className={`${hairline('bottom')} ${styles.fromFirstPage}`}><Button onClick={() => updatePage(1)}>{t('mrList.results.fromFirstPage')}</Button></div> : null}
-        {rows.length ? <MergeRequestResults currentUserId={session.user.id} grouping={personalQueue === 'waiting' ? 'mine' : personalQueue ? 'any' : null} pages={pages} onFocusRow={(next) => setPreview((current) => current ? next : current)} onOpenMergeRequest={openMergeRequest} onOpenPipeline={openPipeline} onPreview={(next) => setPreview((current) => current?.mergeRequest.id === next.mergeRequest.id ? null : next)} orderBy={applied?.orderBy ?? 'updated_at'} personalWorkspace={personalWorkspace} previewing={preview?.mergeRequest ?? null} recentMrId={recentMrId} selected={selected ?? null} sessionId={session.id} showProject={!projectName} /> : null}
+        {rows.length ? <MergeRequestResults complete={Boolean(last?.data && last.nextPage === null)} currentUserId={session.user.id} foldedByQueue={foldedByQueue} onToggleSection={toggleSection} pages={pages} onFocusRow={(next) => setPreview((current) => current ? next : current)} onOpenMergeRequest={openMergeRequest} onOpenPipeline={openPipeline} onPreview={(next) => setPreview((current) => current?.mergeRequest.id === next.mergeRequest.id ? null : next)} orderBy={applied?.orderBy ?? 'updated_at'} personalWorkspace={personalWorkspace} previewing={preview?.mergeRequest ?? null} queue={personalQueue} recentMrId={recentMrId} selected={selected ?? null} sessionId={session.id} showProject={!projectName} /> : null}
         {rows.length && (later.pages.length > 0 || hasNext) ? <MoreRows
           capped={hasNext && loaded.length >= MAX_LOADED_PAGES}
           count={rows.length}
+          eager={loadsEveryPage}
           error={last && !last.data ? last.error : null}
           loading={Boolean(last?.loading && !last.data)}
           onLoad={canLoadMore ? later.loadNext : undefined}
@@ -455,10 +469,10 @@ interface PageResult { data: MergeRequest[] | null; error: GitLabCommandError | 
 
 /**
  * The end of the list: the next page loads when it comes near the bottom of
- * the pane, or from the button for keyboard use. Its height stays the same
- * while loading so the rows above do not move.
+ * the pane, or from the button for keyboard use; an eager list loads it at
+ * once. Its height stays the same while loading so the rows above do not move.
  */
-function MoreRows({ capped, count, error, loading, onLoad, onRetry, rootRef }: { capped: boolean; count: number; error: GitLabCommandError | null; loading: boolean; onLoad?: () => void; onRetry: () => void; rootRef: RefObject<HTMLDivElement | null> }) {
+function MoreRows({ capped, count, eager, error, loading, onLoad, onRetry, rootRef }: { capped: boolean; count: number; eager: boolean; error: GitLabCommandError | null; loading: boolean; onLoad?: () => void; onRetry: () => void; rootRef: RefObject<HTMLDivElement | null> }) {
   const t = useT()
   const sentinelRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -468,6 +482,10 @@ function MoreRows({ capped, count, error, loading, onLoad, onRetry, rootRef }: {
     observer.observe(sentinel)
     return () => observer.disconnect()
   }, [onLoad, rootRef])
+  // An eager list reads its next page as soon as the last one is in; a read already under way is not started twice.
+  useEffect(() => {
+    if (eager && onLoad && !loading && !error) onLoad()
+  }, [eager, error, loading, onLoad])
   return (
     <div className={styles.more} ref={sentinelRef}>
       {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.results.retry')}</Button>} tone="error" className={alertPlace.grow}>{t('mrList.more.error', { error: error.message })}</Alert>
@@ -573,9 +591,18 @@ interface RowApproval { byMe: boolean; count: number }
 /** `closeAt` is where the pointer opened the preview, so a second click there closes it. */
 interface RowPreview { approval: string | null; closeAt?: PointerSpot; mergeRequest: MergeRequest }
 
-function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeRequest, onOpenPipeline, onPreview, orderBy, pages, personalWorkspace, previewing, recentMrId, selected, sessionId, showProject }: { currentUserId: string; grouping: 'mine' | 'any' | null; onFocusRow: (preview: RowPreview) => void; onOpenMergeRequest: (mergeRequest: MergeRequest) => void; onOpenPipeline: (url: string) => Promise<void>; onPreview: (preview: RowPreview) => void; orderBy: OrderBy; pages: MergeRequest[][]; personalWorkspace: ReturnType<typeof usePersonalWorkspace>; previewing: MergeRequest | null; recentMrId: string | null; selected: MrRef | null; sessionId: string; showProject: boolean }) {
+/** The sections of a grouped queue, in their order on screen. */
+const SECTION_IDS = ['waiting', 'done', 'pending', 'unknown'] as const
+type SectionId = typeof SECTION_IDS[number]
+const NO_SECTIONS: ReadonlySet<SectionId> = new Set()
+/** The folded sections of each queue. */
+type FoldedSections = Partial<Record<PersonalQueue, ReadonlySet<SectionId>>>
+
+function MergeRequestResults({ complete, currentUserId, foldedByQueue, onFocusRow, onOpenMergeRequest, onOpenPipeline, onPreview, onToggleSection, orderBy, pages, personalWorkspace, previewing, queue, recentMrId, selected, sessionId, showProject }: { complete: boolean; currentUserId: string; foldedByQueue: FoldedSections; onToggleSection: (queue: PersonalQueue, id: SectionId) => void; onFocusRow: (preview: RowPreview) => void; onOpenMergeRequest: (mergeRequest: MergeRequest) => void; onOpenPipeline: (url: string) => Promise<void>; onPreview: (preview: RowPreview) => void; orderBy: OrderBy; pages: MergeRequest[][]; personalWorkspace: ReturnType<typeof usePersonalWorkspace>; previewing: MergeRequest | null; queue: PersonalQueue | null; recentMrId: string | null; selected: MrRef | null; sessionId: string; showProject: boolean }) {
   const listRows = useListRows<HTMLUListElement>()
   const t = useT()
+  // The review queue is split by your own approval, the other queues by anyone's.
+  const grouping = queue === 'waiting' ? 'mine' : queue ? 'any' : null
   // Approvals come in one request per loaded page, as GitLab is asked for at most a page at once.
   // Sorted, so a page whose rows only change order keeps its approvals.
   const pageKeys = pages.map((items) => items.filter((mergeRequest) => mergeRequest.projectPath).map((mergeRequest) => `${mergeRequest.projectPath}!${mergeRequest.iid}`).sort().join(' '))
@@ -644,25 +671,40 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
       prefetchSoon(id ? rowsById.get(id) : undefined)
     }
   }
+  const folded = (queue && foldedByQueue[queue]) || NO_SECTIONS
+  const toggleSection = (id: SectionId) => { if (queue) onToggleSection(queue, id) }
   // The queues group once the first page's approvals are known; until then, or when they fail, the list stays flat.
   // Both are one list with the section headings among the rows, so rows keep their elements (and focus) when grouping starts or they move.
   const grouped = Boolean(grouping && approvalPages.get(pageKeys[0])?.data)
   let items: ReactNode[]
   if (!grouped) items = mergeRequests.map(row)
   else {
-    const [waitingLabel, doneLabel] = grouping === 'mine' ? [t('mrList.sections.waitingMine'), t('mrList.sections.doneMine')] : [t('mrList.sections.waitingAny'), t('mrList.sections.doneAny')]
-    const sections: Array<[string, MergeRequest[]]> = [[waitingLabel, []], [doneLabel, []], [t('mrList.sections.pending'), []], [t('mrList.sections.unknown'), []]]
+    const labels: Record<SectionId, string> = grouping === 'mine'
+      ? { done: t('mrList.sections.doneMine'), pending: t('mrList.sections.pending'), unknown: t('mrList.sections.unknown'), waiting: t('mrList.sections.waitingMine') }
+      : { done: t('mrList.sections.doneAny'), pending: t('mrList.sections.pending'), unknown: t('mrList.sections.unknown'), waiting: t('mrList.sections.waitingAny') }
+    const sections: Record<SectionId, MergeRequest[]> = { done: [], pending: [], unknown: [], waiting: [] }
     for (const mergeRequest of mergeRequests) {
       const approval = approvalOf(mergeRequest)
       const done = approval && (grouping === 'mine' ? approval.byMe : approval.count > 0)
-      sections[approval ? done ? 1 : 0 : approvalPending(mergeRequest) ? 2 : 3][1].push(mergeRequest)
+      sections[approval ? done ? 'done' : 'waiting' : approvalPending(mergeRequest) ? 'pending' : 'unknown'].push(mergeRequest)
     }
-    items = sections.filter(([label, rows]) => rows.length > 0 || label === waitingLabel || label === doneLabel).flatMap(([label, rows]) => [
-      <li className={styles.sectionHeading} key={`section:${label}`}>
-        <GroupLabel as="h2" className={`${hairline('bottom')} ${styles.sectionHeadingText}`}>{t('mrList.sections.heading', { count: rows.length, label })}</GroupLabel>
-      </li>,
-      ...rows.map(row),
-    ])
+    items = SECTION_IDS.filter((id) => sections[id].length > 0 || id === 'waiting' || id === 'done').flatMap((id) => {
+      const rows = sections[id]
+      const isFolded = folded.has(id)
+      // With pages still to load, more MRs can join a section, so its count is shown as a lower bound.
+      const heading = t(complete ? 'mrList.sections.heading' : 'mrList.sections.headingAtLeast', { count: rows.length, label: labels[id] })
+      return [
+        <li className={styles.sectionHeading} key={`section:${id}`}>
+          <GroupLabel as="h2" className={`${hairline('bottom')} ${styles.sectionHeadingText}`}>
+            <Pressable aria-expanded={!isFolded} className={styles.sectionToggle} onClick={() => toggleSection(id)}>
+              {isFolded ? <KeyboardArrowRightRoundedIcon fontSize="small" /> : <KeyboardArrowDownRoundedIcon fontSize="small" />}
+              {heading}
+            </Pressable>
+          </GroupLabel>
+        </li>,
+        ...(isFolded ? [] : rows.map(row)),
+      ]
+    })
   }
   return <>
     {approvalsError && !grouped ? <StatusText as="div" className={styles.approvalsError} size="sm">{t('mrList.results.approvalsError', { error: approvalsError.message })}</StatusText> : null}

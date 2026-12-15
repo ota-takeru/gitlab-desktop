@@ -122,6 +122,7 @@
   "more.load": "Carregar mais",
   "more.all": "Tudo carregado",
   "sections.heading": "{label} · {count}",
+  "sections.headingAtLeast": "{label} · {count}+",
   "sections.waitingMine": "Aguardando minha aprovação",
   "sections.doneMine": "Aprovados por mim",
   "sections.waitingAny": "Aguardando aprovação",

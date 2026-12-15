@@ -122,6 +122,7 @@
   "more.load": "載入更多",
   "more.all": "已全部載入",
   "sections.heading": "{label} · {count}",
+  "sections.headingAtLeast": "{label} · {count}+",
   "sections.waitingMine": "等待我核准",
   "sections.doneMine": "我已核准",
   "sections.waitingAny": "等待核准",

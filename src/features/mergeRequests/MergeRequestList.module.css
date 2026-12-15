@@ -103,6 +103,14 @@
   padding: 4px 16px;
 }
 
+/* The whole heading folds its section, with the arrow before its name. */
+.sectionToggle {
+  gap: 4px;
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+}
+
 .approvalsError {
   padding: 8px 16px;
 }

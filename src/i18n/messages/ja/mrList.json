@@ -122,6 +122,7 @@
   "more.load": "さらに読み込む",
   "more.all": "すべて表示しました",
   "sections.heading": "{label} · {count}件",
+  "sections.headingAtLeast": "{label} · {count}件以上",
   "sections.waitingMine": "自分の承認待ち",
   "sections.doneMine": "自分が承認済み",
   "sections.waitingAny": "承認待ち",
