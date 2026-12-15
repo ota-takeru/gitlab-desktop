@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   session: null as GitLabSession | null,
   settings: { notifyComments: false, notifyTodos: false, showActivity: false },
   results: new Map<string, { data: unknown; source: 'cache' | 'network' | null; error: unknown }>(),
-  queryCalls: [] as Array<{ sessionId: string | null; query: GitLabQuery | null }>,
+  queryCalls: [] as Array<{ sessionId: string | null; query: GitLabQuery | null; refetchOnWindowFocus?: false }>,
   notifyWorkspace: vi.fn(),
   observe: vi.fn(),
   refresh: vi.fn(),
@@ -24,12 +24,13 @@ vi.mock('../connections/connectionContext', () => ({
 
 vi.mock('./personalWorkspace', () => ({
   mrRefKey: (ref: { projectId: string; iid: string }) => `${ref.projectId}:${ref.iid}`,
-  usePersonalWorkspace: () => ({ settings: mocks.settings, observe: mocks.observe, startActivity: mocks.startActivity }),
+  observeComments: mocks.observe,
+  usePersonalWorkspace: () => ({ settings: mocks.settings, startActivity: mocks.startActivity }),
 }))
 
 vi.mock('./useGitLabQuery', () => ({
-  useGitLabQuery: (sessionId: string | null, query: GitLabQuery | null) => {
-    mocks.queryCalls.push({ sessionId, query })
+  useGitLabQuery: (sessionId: string | null, query: GitLabQuery | null, options?: { refetchOnWindowFocus?: false }) => {
+    mocks.queryCalls.push({ sessionId, query, refetchOnWindowFocus: options?.refetchOnWindowFocus })
     const result = query ? mocks.results.get(JSON.stringify(query)) : undefined
     return {
       data: result?.data ?? null,
@@ -153,6 +154,8 @@ describe('WorkspaceMonitor', () => {
 
     const noteQueries = mocks.queryCalls.flatMap(({ query }) => query?.kind === 'notes' ? [query] : [])
     expect(new Set(noteQueries.map(({ iid }) => iid)).size).toBe(20)
+    expect(mocks.queryCalls.filter((call) => call.query?.kind === 'notes').every((call) => call.refetchOnWindowFocus === false)).toBe(true)
+    expect(mocks.observe).toHaveBeenCalledWith({ instanceUrl: session.instanceUrl, userId: session.user.id }, expect.objectContaining({ iid: '22' }), [], session.user.id)
     expect(noteQueries.map(({ iid }) => iid)).toContain('22')
     expect(noteQueries.map(({ iid }) => iid)).not.toContain('2')
     expect(mocks.startActivity).toHaveBeenCalled()

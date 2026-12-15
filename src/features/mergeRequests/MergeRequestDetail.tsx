@@ -1330,12 +1330,14 @@ export function BufferedReviewComposer({ bufferKey, onAddReviewers, onSetReviewe
     })
   }
   // Not memoized by the compiler: without this the body is parsed again on every render.
-  const mentionedNames = useMemo(() => onSetReviewers ? mentionedUsernames(body) : [], [body, onSetReviewers])
-  const mentionedParticipants = (props.mentionParticipants ?? []).filter((user) => mentionedNames.includes(user.username.toLocaleLowerCase()))
+  const readMentions = Boolean(onSetReviewers || props.enableMentions)
+  const mentionRanges = useMemo(() => readMentions ? findMentionRanges(body) : undefined, [body, readMentions])
+  const mentionedNames = useMemo(() => new Set(mentionRanges?.map(({ username }) => username.toLowerCase())), [mentionRanges])
+  const mentionedParticipants = (props.mentionParticipants ?? []).filter((user) => mentionedNames.has(user.username.toLowerCase()))
   const onSubmitComment = (nextBody: string, thread: boolean, position?: Position) => flushBeforeSubmit(() => props.onSubmitComment(nextBody, thread, position))
   const onSaveDraft = (nextBody: string, position?: Position) => flushBeforeSubmit(() => props.onSaveDraft(nextBody, position))
   const onDetachedAttachment = useCallback((markdown: string) => { appendComposerBuffer(bufferKey, markdown) }, [bufferKey])
-  return <div className={styles.composer}><ReviewComposer {...props} disabled={props.disabled || submitting || (props.inlineTarget && persistenceStatus === 'hydrating')} onChange={change} onDetachedAttachment={onDetachedAttachment} onSaveDraft={onSaveDraft} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={place.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="muted">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <StatusText as="span" size="sm">{persistenceLabel}</StatusText> : null}{onSetReviewers && mentionedNames.length ? <Alert action={<Row gap={4}>{onAddReviewers && mentionedParticipants.length ? <Button kind="neutral" disabled={props.disabled || props.pending} onClick={() => onAddReviewers(mentionedParticipants)}>{t('mergeRequest.composer.addMentionedReviewers', { count: mentionedParticipants.length, name: `@${mentionedParticipants[0].username}` })}</Button> : null}<Button kind="neutral" onClick={onSetReviewers}>{mentionedParticipants.length ? t('mergeRequest.composer.chooseReviewers') : t('mergeRequest.composer.setReviewers')}</Button></Row>} tone="info">{t('mergeRequest.composer.noReviewers')}</Alert> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</div>
+  return <div className={styles.composer}><ReviewComposer {...props} mentionRanges={mentionRanges} disabled={props.disabled || submitting || (props.inlineTarget && persistenceStatus === 'hydrating')} onChange={change} onDetachedAttachment={onDetachedAttachment} onSaveDraft={onSaveDraft} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={place.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="muted">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <StatusText as="span" size="sm">{persistenceLabel}</StatusText> : null}{onSetReviewers && mentionedNames.size ? <Alert action={<Row gap={4}>{onAddReviewers && mentionedParticipants.length ? <Button kind="neutral" disabled={props.disabled || props.pending} onClick={() => onAddReviewers(mentionedParticipants)}>{t('mergeRequest.composer.addMentionedReviewers', { count: mentionedParticipants.length, name: `@${mentionedParticipants[0].username}` })}</Button> : null}<Button kind="neutral" onClick={onSetReviewers}>{mentionedParticipants.length ? t('mergeRequest.composer.chooseReviewers') : t('mergeRequest.composer.setReviewers')}</Button></Row>} tone="info">{t('mergeRequest.composer.noReviewers')}</Alert> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</div>
 }
 
 
@@ -1556,11 +1558,6 @@ function compareNotesByTime(left: Note, right: Note): number {
   const leftTime = Date.parse(left.createdAt)
   const rightTime = Date.parse(right.createdAt)
   return (Number.isNaN(leftTime) ? Number.NEGATIVE_INFINITY : leftTime) - (Number.isNaN(rightTime) ? Number.NEGATIVE_INFINITY : rightTime) || left.id.localeCompare(right.id)
-}
-
-/** The lowercased usernames the text mentions. */
-function mentionedUsernames(text: string): string[] {
-  return findMentionRanges(text).map((range) => range.username.toLocaleLowerCase())
 }
 
 /** The MR's people for mention candidates: author, reviewers, assignees, then the latest commenters; not the current user. */

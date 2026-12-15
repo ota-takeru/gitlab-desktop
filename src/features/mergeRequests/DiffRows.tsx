@@ -51,6 +51,13 @@ export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, ch
     const skipped = diffGaps(lines, startIndex)
     return chunkRanges(lines.length).map(([from, to]) => ({ lines: lines.slice(from, to), skipped: skipped.slice(from, to), start: startIndex + from }))
   }, [lines, startIndex])
+  // Visibility changes on scroll. The lines that pin a piece do not.
+  const pinned = useMemo(() => threadView && (threadView.threads.size || threadView.drafts?.size || threadView.composer)
+    ? pieces.map((piece) => piece.lines.some((line) => lineHasThreads(line, threadView)))
+    : [], [pieces, threadView])
+  const matches = useMemo(() => searchMatchIndices.size
+    ? pieces.map((piece) => piece.lines.some((_, index) => searchMatchIndices.has(piece.start + index)))
+    : [], [pieces, searchMatchIndices])
   // Apart from the pieces, so colours arriving later do not start the rows over.
   const pieceTokens = useMemo(() => chunkRanges(lines.length).map(([from, to]) => tokens.slice(from, to)), [lines.length, tokens])
   const kept = useMemo(() => keptPieces(keepRows.map((index) => Math.floor((index - startIndex) / ROW_CHUNK)), pieces.length), [keepRows, pieces.length, startIndex])
@@ -73,10 +80,10 @@ export function UnifiedDiff({ activeSearchMatch, allowComments, blameEnabled, ch
       <div className="diff-rows" onMouseOver={allowComments ? dragOver(selection) : undefined} ref={rowsRef} style={wrap ? undefined : { minWidth: `max(100%, calc(${longest}ch + ${(blameEnabled ? 106 : 0) + UNIFIED_GUTTER_WIDTH}px))` }}>
         {pieces.map((piece, pieceIndex) => {
           const end = piece.start + piece.lines.length - 1
-          const hasThreads = Boolean(threadView) && piece.lines.some((line) => lineHasThreads(line, threadView))
+          const hasThreads = pinned[pieceIndex] ?? false
           // A piece away from the view, or still to come, holds its room empty, so the page keeps its length.
           const rendered = pieceShown(pieceIndex, shown, near, kept, hasThreads)
-          const hasMatch = searchMatchIndices.size > 0 && piece.lines.some((_, index) => searchMatchIndices.has(piece.start + index))
+          const hasMatch = matches[pieceIndex] ?? false
           return <div {...pieceProps(pieceIndex, piece.start, piece.lines.length, heights[pieceIndex], rendered, measuredHeights)} data-threads={hasThreads ? 'true' : undefined} key={piece.start}>{rendered ? <UnifiedRows
             activeSearchMatch={activeSearchMatch >= piece.start && activeSearchMatch <= end ? activeSearchMatch : -1}
             allowComments={allowComments}
@@ -503,6 +510,16 @@ export function SplitDiff({ activeSearchMatch, allowComments, blameEnabled, chos
   const t = useT()
   const rows = useMemo(() => buildSplitRows(lines, startIndex), [lines, startIndex])
   const pieces = useMemo(() => chunkRanges(rows.length).map(([from, to]) => rows.slice(from, to)), [rows])
+  const ranges = useMemo(() => pieces.map((piece) => {
+    const indices = piece.flatMap((row) => [row.leftIndex, row.rightIndex]).filter((index): index is number => index !== undefined)
+    return { from: Math.min(...indices), to: Math.max(...indices), indices }
+  }), [pieces])
+  const pinned = useMemo(() => threadView && (threadView.threads.size || threadView.drafts?.size || threadView.composer)
+    ? pieces.map((piece) => piece.some((row) => lineHasThreads(row.left, threadView) || lineHasThreads(row.right, threadView)))
+    : [], [pieces, threadView])
+  const matches = useMemo(() => searchMatchIndices.size
+    ? ranges.map(({ indices }) => indices.some((index) => searchMatchIndices.has(index)))
+    : [], [ranges, searchMatchIndices])
   // A split row holds one or two lines, so a line kept is found in the row that reaches it.
   const kept = useMemo(() => keptPieces(keepRows.map((index) => {
     const row = rows.findIndex((candidate) => (candidate.leftIndex ?? -1) >= index || (candidate.rightIndex ?? -1) >= index)
@@ -517,22 +534,19 @@ export function SplitDiff({ activeSearchMatch, allowComments, blameEnabled, chos
   // Each row is its own grid, so both sides take the width of their widest line to stay in line with the other rows.
   const sideWidths = useMemo(() => wrap ? null : { left: longestLine(rows.map((row) => row.left)) + 3, right: longestLine(rows.map((row) => row.right)) + 3 }, [rows, wrap])
   const heights = useMemo(() => pieces.map((piece) => piece.reduce((sum, row) => rowHidden(row, folds) ? sum : sum + Math.max(row.left ? wrappedLines(row.left.text, columns) : 1, row.right ? wrappedLines(row.right.text, columns) : 1) * ROW_HEIGHT + (row.gap && row.gap.count > 0 ? GAP_HEIGHT : 0), 0)), [columns, folds, pieces])
-  const inRow = (row: SplitRow, index: number) => row.leftIndex === index || row.rightIndex === index
   return (
     <>
     <div className={splitView(blameEnabled, Boolean(sideWidths))} onMouseOver={allowComments ? dragOver(selection) : undefined} ref={scrollRef} style={sideWidths ? { '--left-width': `${sideWidths.left}ch`, '--right-width': `${sideWidths.right}ch` } as React.CSSProperties : undefined}>
       {rows.length === 0 ? <StatusText className={styles.empty}>{t('review.diff.empty')}</StatusText> : null}
       <div className="diff-rows" ref={rowsRef}>
       {pieces.map((piece, pieceIndex) => {
-        const indices = piece.flatMap((row) => [row.leftIndex, row.rightIndex]).filter((index): index is number => index !== undefined)
-        const from = Math.min(...indices)
-        const to = Math.max(...indices)
-        const hasThreads = Boolean(threadView) && piece.some((row) => lineHasThreads(row.left, threadView) || lineHasThreads(row.right, threadView))
+        const { from, to, indices } = ranges[pieceIndex]
+        const hasThreads = pinned[pieceIndex] ?? false
         const rendered = pieceShown(pieceIndex, shown, near, kept, hasThreads)
-        const hasMatch = searchMatchIndices.size > 0 && indices.some((index) => searchMatchIndices.has(index))
+        const hasMatch = matches[pieceIndex] ?? false
         const chosen = chosenRange !== null && chosenRange[1] >= from && chosenRange[0] <= to
         return <div {...pieceProps(pieceIndex, from, to - from + 1, heights[pieceIndex], rendered, measuredHeights)} data-threads={hasThreads ? 'true' : undefined} key={piece[0].key}>{rendered ? <SplitRows
-          activeSearchMatch={piece.some((row) => inRow(row, activeSearchMatch)) ? activeSearchMatch : -1}
+          activeSearchMatch={activeSearchMatch >= from && activeSearchMatch <= to && indices.includes(activeSearchMatch) ? activeSearchMatch : -1}
           allowComments={allowComments}
           blameEnabled={blameEnabled}
           chosenFrom={chosen ? Math.max(chosenRange[0], from) : -1}

@@ -43,7 +43,7 @@ export function useLaterGitLabPages<Q extends PagedQuery>(sessionId: string | nu
   }, [query, sessionId])
   const { subscribe } = useQueryCacheSubscription(key)
   const count = useStoreInTransition(subscribe, heldCount)
-  const reads = Array.from({ length: count }, (_, index) => pageOf(index)).flatMap((page): GitLabRead<Q>[] => page ? [{ query: page, refetchOnMount: false, refreshIntervalMs: false }] : [])
+  const reads = Array.from({ length: count }, (_, index) => pageOf(index)).flatMap((page): GitLabRead<Q>[] => page ? [{ query: page, refetchOnMount: false, refetchOnWindowFocus: false, refreshIntervalMs: false }] : [])
   const pages = useGitLabQueries(sessionId, reads, keepPageStates<GitLabQueryData<Q>>)
   const next = count < max ? pageOf(count) : null
   return {

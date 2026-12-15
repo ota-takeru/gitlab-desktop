@@ -36,6 +36,7 @@ export function findTextMentionRanges(text: string): MentionRange[] {
 
 /** The user mentions in Markdown, with their offsets in it: GitLab's mentions in its text, leaving out code and links. */
 export function findMentionRanges(markdown: string): MentionRange[] {
+  if (!markdown.includes('@')) return []
   const ranges: MentionRange[] = []
   const visit = (node: Nodes) => {
     if (node.type === 'link' || node.type === 'linkReference') return

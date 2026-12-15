@@ -1,7 +1,7 @@
-import { useCallback, useContext, useId, useLayoutEffect, useState, type ReactNode, type RefObject } from 'react'
+import { useCallback, useContext, useId, useLayoutEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
 
 import type { MarkdownEditorHandle, MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
-import type { MentionStatuses } from '../../lib/mentionRanges'
+import { findMentionRanges, type MentionRange, type MentionStatuses } from '../../lib/mentionRanges'
 import type { GitLabUser } from '../../types/gitlab'
 import { Popover, PopoverPopup } from '../../ui/Popover'
 import { ConnectionContext } from '../connections/connectionContext'
@@ -13,16 +13,17 @@ import { useMentionStatuses } from './useMentionStatuses'
  * `handleKeyDown` first in its onKeyDown, attach `containerRef` to the element
  * around it and render `popup`. Mentions in `value` show whether they name a user.
  */
-export function useMentionSuggestions({ disabled = false, editorRef, enabled, participants = EMPTY_USERS, value }: {
+export function useMentionSuggestions({ disabled = false, editorRef, enabled, mentionRanges, participants = EMPTY_USERS, value }: {
   disabled?: boolean
   editorRef: RefObject<MarkdownEditorHandle | null>
   enabled: boolean
+  mentionRanges?: MentionRange[]
   /** People of the MR, offered as soon as `@` is typed and ahead of other users. */
   participants?: GitLabUser[]
   value: string
 }): {
   containerRef: (element: HTMLElement | null) => void
-  editorProps: { activeDescendantId: string | null; controlsId: string | null; mentionStatuses?: MentionStatuses; onMentionQueryChange?: (query: string | null) => void }
+  editorProps: { activeDescendantId: string | null; controlsId: string | null; mentionRanges?: MentionRange[]; mentionStatuses?: MentionStatuses; onMentionQueryChange?: (query: string | null) => void }
   handleKeyDown: (event: MarkdownEditorKeyEvent) => boolean
   popup: ReactNode
 } {
@@ -36,7 +37,9 @@ export function useMentionSuggestions({ disabled = false, editorRef, enabled, pa
   const shown = enabled && query !== null
   // Editors outside a connection, as in tests of the lists alone, look nothing up.
   const sessionId = useContext(ConnectionContext)?.session?.id ?? null
-  const mentionStatuses = useMentionStatuses(enabled ? sessionId : null, value, participants)
+  const activeSession = enabled ? sessionId : null
+  const ranges = useMemo(() => activeSession ? mentionRanges ?? findMentionRanges(value) : [], [activeSession, mentionRanges, value])
+  const mentionStatuses = useMentionStatuses(activeSession, ranges, participants)
   const listShown = shown && candidates.length > 0 && !disabled
 
   const onCandidatesChange = useCallback((users: GitLabUser[]) => {
@@ -86,6 +89,7 @@ export function useMentionSuggestions({ disabled = false, editorRef, enabled, pa
     editorProps: {
       activeDescendantId: listShown ? mentionOptionId(listId, activeIndex) : null,
       controlsId: listShown ? listId : null,
+      mentionRanges: ranges,
       mentionStatuses,
       onMentionQueryChange: enabled ? (next) => { setQuery(next); setActiveIndex(0) } : undefined,
     },

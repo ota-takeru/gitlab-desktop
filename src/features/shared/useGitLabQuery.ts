@@ -61,6 +61,8 @@ interface ReadOptions {
    * window is visible, auto refresh is allowed and the last read succeeded.
    */
   refreshIntervalMs?: number | false
+  /** Skip window-focus reads when another signal, such as a changed MR, decides when to refresh. */
+  refetchOnWindowFocus?: false
   /** Nothing on screen waits for it (the workspace monitor), so it yields to the screen's reads. */
   background?: boolean
 }
@@ -83,7 +85,7 @@ function gitLabReadOptions<Q extends GitLabQuery>(
   queryClient: QueryClient,
   sessionId: string | null,
   query: Q | null,
-  { background = false, refetchOnMount, refreshIntervalMs }: ReadOptions & { refetchOnMount?: false },
+  { background = false, refetchOnMount, refetchOnWindowFocus, refreshIntervalMs }: ReadOptions & { refetchOnMount?: false },
   { autoRefresh, gcTime, memoryConstrained }: ReadSettings,
 ): UseQueryOptions<LoadedQuery<GitLabQueryData<Q>>, GitLabCommandError, LoadedQuery<GitLabQueryData<Q>>, QueryKey> {
   const queryKey = gitLabQueryKey(sessionId ?? '', query)
@@ -104,13 +106,13 @@ function gitLabReadOptions<Q extends GitLabQuery>(
       return memoryConstrained ? interval * CONSTRAINED_REFRESH_FACTOR : interval
     },
     refetchIntervalInBackground: false,
-    refetchOnWindowFocus: (current) => {
+    refetchOnWindowFocus: refetchOnWindowFocus ?? ((current) => {
       const failure = current.state.error ?? current.state.data?.error
       // Comments may have been added while the user was in another window, so they are read again on every return.
       if (autoRefresh && !failure && query?.kind === 'discussions') return 'always'
       const interval = failure ? FAILED_REFRESH_INTERVAL_MS : refreshIntervalMs || 60_000
       return autoRefresh && !isAccessDenied(failure) && Date.now() - Math.max(current.state.dataUpdatedAt, current.state.errorUpdatedAt) > interval
-    },
+    }),
     queryFn: ({ signal }) => {
       // React Query only calls queryFn while enabled, but keep this guard for
       // type safety and for future callers that manually refetch a disabled key.
@@ -184,11 +186,11 @@ export function useGitLabQuery<Q extends GitLabQuery>(
   query: Q | null,
   options: ReadOptions & { keepPrevious?: boolean } = {},
 ): GitLabQueryState<GitLabQueryData<Q>> {
-  const { background = false, keepPrevious, refreshIntervalMs } = options
+  const { background = false, keepPrevious } = options
   const queryClient = useQueryClient()
   const settings = useReadSettings()
   const loaded = useTransitionQuery<LoadedQuery<GitLabQueryData<Q>>, GitLabCommandError>({
-    ...gitLabReadOptions(queryClient, sessionId, query, { background, refreshIntervalMs }, settings),
+    ...gitLabReadOptions(queryClient, sessionId, query, options, settings),
     // Another page or filter of the same list keeps the rows on screen, marked as
     // updating, instead of blanking them; only within one session.
     placeholderData: keepPrevious ? keepWithinSession(sessionId) : undefined,

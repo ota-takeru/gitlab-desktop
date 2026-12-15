@@ -75,7 +75,7 @@ pub struct LocalDraft {
 
 /// Saved query answers of one kind to remove, optionally only those of one
 /// project, merge request or pipeline.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CacheRule {
     pub kind: &'static str,
     pub project_id: Option<String>,
@@ -449,26 +449,34 @@ impl Store {
         account: &str,
         rules: &[CacheRule],
     ) -> Result<(), AppError> {
-        let transaction = self.0.transaction().map_err(|_| storage_error())?;
-        for rule in rules {
-            transaction
-                .execute(
-                    "DELETE FROM cache WHERE account=?1 AND json_valid(key) \
-                     AND json_extract(key,'$.kind')=?2 \
-                     AND (?3 IS NULL OR json_extract(key,'$.projectId')=?3) \
-                     AND (?4 IS NULL OR json_extract(key,'$.iid')=?4) \
-                     AND (?5 IS NULL OR json_extract(key,'$.pipelineId')=?5)",
-                    params![
-                        account,
-                        rule.kind,
-                        rule.project_id,
-                        rule.iid,
-                        rule.pipeline_id
-                    ],
-                )
-                .map_err(|_| storage_error())?;
+        if rules.is_empty() {
+            return Ok(());
         }
-        transaction.commit().map_err(|_| storage_error())
+        // Scan the account once. Reject unrelated kinds before checking individual
+        // scopes, and keep the fields of each rule together when kinds repeat.
+        let rules = serde_json::to_string(rules).map_err(|_| storage_error())?;
+        self.0
+            .execute(
+                "WITH rules AS MATERIALIZED (
+                    SELECT json_extract(value, '$.kind') AS kind,
+                           json_extract(value, '$.project_id') AS project_id,
+                           json_extract(value, '$.iid') AS iid,
+                           json_extract(value, '$.pipeline_id') AS pipeline_id
+                    FROM json_each(?2)
+                )
+                DELETE FROM cache WHERE account = ?1 AND json_valid(key)
+                  AND json_extract(key, '$.kind') IN (SELECT kind FROM rules)
+                  AND EXISTS (
+                      SELECT 1 FROM rules
+                      WHERE kind = json_extract(cache.key, '$.kind')
+                        AND (project_id IS NULL OR project_id = json_extract(cache.key, '$.projectId'))
+                        AND (iid IS NULL OR iid = json_extract(cache.key, '$.iid'))
+                        AND (pipeline_id IS NULL OR pipeline_id = json_extract(cache.key, '$.pipelineId'))
+                  )",
+                params![account, rules],
+            )
+            .map_err(|_| storage_error())?;
+        Ok(())
     }
 
     pub fn draft(&self, account: &str, key: &str) -> Result<Option<LocalDraft>, AppError> {

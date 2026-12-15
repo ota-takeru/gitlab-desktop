@@ -1,10 +1,21 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import { markdownParser } from './markdownParser'
 import { findMentionRanges, findTextMentionRanges, mentionsUser } from './mentionRanges'
 
 const usernames = (markdown: string) => findMentionRanges(markdown).map((range) => range.username)
 
 describe('findMentionRanges', () => {
+  it('skips Markdown parsing when there is no mention marker', () => {
+    const parse = vi.spyOn(markdownParser, 'parse')
+    try {
+      expect(findMentionRanges('**No mention here**')).toEqual([])
+      expect(parse).not.toHaveBeenCalled()
+    } finally {
+      parse.mockRestore()
+    }
+  })
+
   it('finds user mentions with their offsets, leaving out a trailing full stop', () => {
     const text = '@ota と @Sato_2. を確認'
     expect(findMentionRanges(text)).toEqual([{ end: 4, start: 0, username: 'ota' }, { end: 14, start: 7, username: 'Sato_2' }])

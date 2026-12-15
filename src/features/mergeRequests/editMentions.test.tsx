@@ -3,6 +3,7 @@ import { fireEvent, render as renderView, screen, waitFor } from '@testing-libra
 import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { markdownParser } from '../../lib/markdownParser'
 import type { Draft, GitLabUser, Note } from '../../types/gitlab'
 import { DiscussionList } from './DiscussionList'
 import { DraftList } from './DraftList'
@@ -15,7 +16,7 @@ vi.mock('../connections/connectionContext', async () => {
   const connection = { session: { id: 'session-1' } }
   return { ConnectionContext: createContext(connection), useConnection: () => connection }
 })
-vi.mock('../../lib/gitlab', () => ({ queryGitLab }))
+vi.mock('../../lib/gitlab', async (importOriginal) => ({ ...await importOriginal<typeof import('../../lib/gitlab')>(), queryGitLab }))
 vi.mock('../shared/useGitLabQuery', () => ({ useGitLabQuery: () => ({ data: [], loading: false }) }))
 
 /** Each test starts with no lookups answered. */
@@ -55,12 +56,15 @@ describe('mentions while editing', () => {
     const note: Note = { author: currentUser, body: '@ota @sato @nobody', createdAt: '2026-01-01T00:00:00.000Z', id: 'note-1', position: null, resolvable: false, resolved: false, system: false }
     const view = render(<DiscussionList currentUserId={currentUser.id} discussions={[{ id: 'discussion-1', individualNote: false, notes: [note] }]} mentionParticipants={participants} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} sessionId="session-1" />)
 
+    const parse = vi.spyOn(markdownParser, 'parse')
     fireEvent.click(screen.getByRole('button', { name: '自分のコメント「@ota @sato @nobody」を編集' }))
     // A participant counts at once; the others once GitLab has answered.
     await waitFor(() => expect(view.container.querySelectorAll('.mention-resolved')).toHaveLength(2))
     expect([...view.container.querySelectorAll('.mention-resolved')].map((mark) => mark.textContent)).toEqual(['@ota', '@sato'])
     expect(view.container.querySelector('.mention-unresolved')).toHaveTextContent('@nobody')
     expect(queryGitLab.mock.calls.map(([input]) => input.query.username)).toEqual(['sato', 'nobody'])
+    expect(parse.mock.calls.filter(([body]) => body === note.body)).toHaveLength(1)
+    parse.mockRestore()
   })
 
   it('offers the MR participants in a draft being edited', () => {

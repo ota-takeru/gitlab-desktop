@@ -6,9 +6,9 @@ import { useConnection } from '../connections/connectionContext'
 import { ACTIVITY_DAYS, mergeRequestActivity } from '../mergeRequests/activityFeed'
 import { forgetActivity, publishActivity } from '../mergeRequests/activityStore'
 import { isNotificationTodo } from '../mergeRequests/todoCache'
-import { mrRefKey, usePersonalWorkspace } from './personalWorkspace'
+import { mrRefKey, observeComments, usePersonalWorkspace } from './personalWorkspace'
 import { useGitLabQuery } from './useGitLabQuery'
-import type { GitLabTodo, MergeRequest, MergeRequestsQuery, Note } from '../../types/gitlab'
+import type { GitLabTodo, MergeRequest, MergeRequestsQuery } from '../../types/gitlab'
 
 /** The user's MRs whose events are followed, the most recently updated first. */
 const WATCHED_MRS = 20
@@ -16,7 +16,7 @@ const ACTIVITY_DAYS_MS = ACTIVITY_DAYS * 24 * 60 * 60_000
 
 export function WorkspaceMonitor() {
   const { session } = useConnection()
-  const { settings, startActivity } = usePersonalWorkspace(session)
+  const { settings, startActivity } = usePersonalWorkspace(session, (data) => JSON.stringify(data.settings))
   const query = useMemo(() => session && settings.notifyTodos ? ({ kind: 'todos' as const, page: 1 }) : null, [session, settings.notifyTodos])
   const result = useGitLabQuery(session?.id ?? null, query)
   const following = Boolean(session) && (settings.showActivity || settings.notifyComments)
@@ -56,9 +56,8 @@ export function WorkspaceMonitor() {
  */
 function WatchedActivity({ mergeRequest, notify }: { mergeRequest: MergeRequest; notify: boolean }) {
   const { session } = useConnection()
-  const workspace = usePersonalWorkspace(session)
   const query = useMemo(() => session ? ({ kind: 'notes' as const, projectId: mergeRequest.projectId, iid: mergeRequest.iid, page: 1 }) : null, [mergeRequest.iid, mergeRequest.projectId, session])
-  const result = useGitLabQuery(session?.id ?? null, query, { background: true, refreshIntervalMs: false })
+  const result = useGitLabQuery(session?.id ?? null, query, { background: true, refetchOnWindowFocus: false, refreshIntervalMs: false })
   const { refresh } = result
   const queryClient = useQueryClient()
   const updatedAt = useRef(mergeRequest.updatedAt)
@@ -72,16 +71,14 @@ function WatchedActivity({ mergeRequest, notify }: { mergeRequest: MergeRequest;
   useEffect(() => () => { if (sessionId) forgetActivity(sessionId, mrKey) }, [mrKey, sessionId])
   const previous = useRef<Set<string> | null>(null)
   const othersComments = useRef<string | null>(null)
-  // Recording what was seen reads the workspace as it is now, without rerunning the effect
-  // (and every other watched MR's) each time the workspace changes.
-  const observe = useEffectEvent((notes: Note[]) => workspace.observe(mergeRequest, notes))
   useEffect(() => {
     if (!session || !result.data) return
     const items = mergeRequestActivity(mergeRequest, result.data, session.user.id)
     const since = Date.now() - ACTIVITY_DAYS_MS
     publishActivity(session.id, mrKey, items.filter((item) => Date.parse(item.createdAt) > since))
     if (result.snapshot?.source !== 'network' || result.error) return
-    observe(result.data)
+    // Write to the current workspace without subscribing every watched MR to all read markers.
+    observeComments({ instanceUrl: session.instanceUrl, userId: session.user.id }, mergeRequest, result.data, session.user.id)
     // A comment by someone else added or edited: the MR's newest threads, open or kept, are read
     // again, so it is on screen without reloading. Older pages follow on their own refresh.
     const comments = result.data.filter((note) => !note.system && note.author.id !== session.user.id).map((note) => `${note.id}@${note.updatedAt ?? note.createdAt}`).join(' ')

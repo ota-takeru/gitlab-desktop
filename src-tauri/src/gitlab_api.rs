@@ -7,6 +7,8 @@ use serde_json::{json, Map, Value};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use url::Url;
 
+mod diff_checks;
+pub(crate) use diff_checks::DiffChecks;
 mod normalize;
 mod query_url;
 mod trace;
@@ -159,6 +161,15 @@ type QueryUrl = (Url, ResponseKind, Vec<(String, String)>);
 /// this adapter never adds credentials, changes TLS policy, or follows a
 /// redirect itself.
 pub async fn fetch(client: &Client, api_base: &Url, query: &Query) -> Result<ApiResult, AppError> {
+    fetch_with_checks(client, api_base, query, &DiffChecks::default()).await
+}
+
+pub(crate) async fn fetch_with_checks(
+    client: &Client,
+    api_base: &Url,
+    query: &Query,
+    checks: &DiffChecks,
+) -> Result<ApiResult, AppError> {
     if let Query::MrApprovals { items } = query {
         return fetch_mr_approvals(client, api_base, items).await;
     }
@@ -241,12 +252,15 @@ pub async fn fetch(client: &Client, api_base: &Url, query: &Query) -> Result<Api
     let (bytes, headers) = if let Some((project_id, iid, head_sha)) = diff_revision {
         // The diff URL follows the current head. Do not return a page under
         // an older SHA if a push raced the read.
-        let (_, page) = tokio::try_join!(
-            ensure_head_sha(client, api_base, project_id, iid, head_sha),
-            get_bytes(client, &url, MAX_RESPONSE_BYTES),
-        )?;
-        ensure_head_sha(client, api_base, project_id, iid, head_sha).await?;
-        page
+        checks
+            .read(
+                project_id,
+                iid,
+                head_sha,
+                || ensure_head_sha(client, api_base, project_id, iid, head_sha),
+                get_bytes(client, &url, MAX_RESPONSE_BYTES),
+            )
+            .await?
     } else {
         get_bytes(client, &url, MAX_RESPONSE_BYTES).await?
     };

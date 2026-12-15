@@ -11,7 +11,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useSt
 import type { MarkdownFormat } from '../lib/markdownFormat'
 import { shownOffsetOfSource, sourceOffsetOfShown } from '../lib/markdownPosition'
 import { MentionHighlight, setMentionStatuses } from '../lib/mentionHighlight'
-import { findMentionRanges, type MentionStatuses } from '../lib/mentionRanges'
+import { findMentionRanges, type MentionRange, type MentionStatuses } from '../lib/mentionRanges'
 import { applyRichFormat, canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, richTextBefore, shownText } from '../lib/richMarkdown'
 import { hairline, panelFrame } from '../ui/lines'
 import { useT } from '../i18n/useT'
@@ -58,6 +58,7 @@ interface MarkdownEditorProps {
   disabled?: boolean
   label: string
   /** Shows each `@username` with a status as a link to a user, or as one GitLab does not know. */
+  mentionRanges?: MentionRange[]
   mentionStatuses?: MentionStatuses
   placeholder?: string
   ref?: Ref<MarkdownEditorHandle>
@@ -400,7 +401,7 @@ interface SourceInputHandle {
   selection: () => SwitchedSelection | null
 }
 
-function SourceInput({ activeDescendantId, autoFocus, controlsId, disabled = false, handleRef, initialCaret, inputHandleRef, label, mentionStatuses, onChange, onKeyDown, onMentionQueryChange, onPasteImage, placeholder, restoreKey, value }: InputProps & { inputHandleRef: { current: SourceInputHandle | null } }) {
+function SourceInput({ activeDescendantId, autoFocus, controlsId, disabled = false, handleRef, initialCaret, inputHandleRef, label, mentionRanges, mentionStatuses, onChange, onKeyDown, onMentionQueryChange, onPasteImage, placeholder, restoreKey, value }: InputProps & { inputHandleRef: { current: SourceInputHandle | null } }) {
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
   const valueRef = useRef(value)
   const mentionRef = useRef<{ start: number; end: number } | null>(null)
@@ -546,16 +547,16 @@ function SourceInput({ activeDescendantId, autoFocus, controlsId, disabled = fal
         placeholder={placeholder}
         value={value}
       />
-      <MentionBackdrop statuses={mentionStatuses} textareaRef={inputRef} value={value} />
+      <MentionBackdrop mentionRanges={mentionRanges} statuses={mentionStatuses} textareaRef={inputRef} value={value} />
     </div>
   )
 }
 
 /** Underlines the mentions of a textarea, which cannot style its own text, in a copy of the text laid over it. */
-function MentionBackdrop({ statuses, textareaRef, value }: { statuses: MentionStatuses | undefined; textareaRef: { current: HTMLTextAreaElement | null }; value: string }) {
+function MentionBackdrop({ mentionRanges, statuses, textareaRef, value }: { mentionRanges?: MentionRange[]; statuses: MentionStatuses | undefined; textareaRef: { current: HTMLTextAreaElement | null }; value: string }) {
   const backdropRef = useRef<HTMLDivElement | null>(null)
   // Not memoized by the compiler: without this the text is parsed again on every render.
-  const ranges = useMemo(() => statuses?.size ? findMentionRanges(value).filter((range) => statuses.has(range.username.toLowerCase())) : [], [statuses, value])
+  const ranges = useMemo(() => statuses?.size ? (mentionRanges ?? findMentionRanges(value)).filter((range) => statuses.has(range.username.toLowerCase())) : [], [mentionRanges, statuses, value])
   const shown = ranges.length > 0
 
   useLayoutEffect(() => {

@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { GitLabSnapshot, Project, ProjectQuery } from '../../types/gitlab'
 import { ScreenReadinessContext } from '../../components/screenReadinessContext'
-import { applyConfirmedGitLabChange, prefetchGitLabQuery, useGitLabQuery } from './useGitLabQuery'
+import { applyConfirmedGitLabChange, gitLabQueryKey, prefetchGitLabQuery, useGitLabQuery } from './useGitLabQuery'
+import { useLaterGitLabPages } from './useLaterGitLabPages'
 import { MemoryPressure } from './MemoryPressure'
 
 const { cancelMock, queryGitLabMock } = vi.hoisted(() => ({ cancelMock: vi.fn(), queryGitLabMock: vi.fn() }))
@@ -148,6 +149,33 @@ describe('useGitLabQuery', () => {
     act(() => focusManager.onFocus())
     await waitFor(() => expect(networkReads('discussions')).toBe(2))
     expect(networkReads('mr')).toBe(1)
+  })
+
+  it('does not refetch watched or later pages on focus, but still refreshes other old reads', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
+    const later = { ...query, page: 2 }
+    const watched = { ...query, search: 'watched' }
+    const saved = { error: null, snapshot: snapshot('network') }
+    const keys = [query, later, watched].map((read) => gitLabQueryKey('session-1', read))
+    for (const key of keys) client.setQueryData(key, saved)
+    queryGitLabMock.mockResolvedValue(snapshot('network'))
+    function Probe() {
+      useGitLabQuery('session-1', query, { refreshIntervalMs: false })
+      useGitLabQuery('session-1', watched, { refreshIntervalMs: false, refetchOnWindowFocus: false })
+      const pages = useLaterGitLabPages('session-1', query)
+      return <button onClick={pages.refresh}>Refresh {pages.pages.length}</button>
+    }
+    render(<QueryClientProvider client={client}><Probe /></QueryClientProvider>)
+    const refresh = screen.getByRole('button', { name: 'Refresh 1' })
+    act(() => {
+      for (const key of keys) client.setQueryData(key, saved, { updatedAt: Date.now() - 90_000 })
+      focusManager.onFocus()
+    })
+    await waitFor(() => expect(queryGitLabMock).toHaveBeenCalledTimes(1))
+    expect(queryGitLabMock).toHaveBeenCalledWith(expect.objectContaining({ mode: 'network', query }))
+    act(() => refresh.click())
+    await waitFor(() => expect(queryGitLabMock).toHaveBeenCalledTimes(2))
+    expect(queryGitLabMock).toHaveBeenLastCalledWith(expect.objectContaining({ mode: 'network', query: later }))
   })
 
   it('keeps polling more slowly after a failed read, but not after a denied one', async () => {

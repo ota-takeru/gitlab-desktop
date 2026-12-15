@@ -83,6 +83,7 @@ fn clearing_queries_keeps_the_answers_no_rule_selects() {
         completeness: "complete".into(),
     };
     let discussions = r#"{"kind":"discussions","projectId":"1","iid":"2","page":1}"#;
+    let second_match = r#"{"kind":"discussions","projectId":"9","iid":"3","page":1}"#;
     let other_mr = r#"{"kind":"discussions","projectId":"1","iid":"3","page":1}"#;
     let other_project = r#"{"kind":"discussions","projectId":"9","iid":"2","page":1}"#;
     let similar_kind = r#"{"kind":"discussionsOther","projectId":"1","iid":"2"}"#;
@@ -92,6 +93,7 @@ fn clearing_queries_keeps_the_answers_no_rule_selects() {
     let not_json = "not json";
     for key in [
         discussions,
+        second_match,
         other_mr,
         other_project,
         similar_kind,
@@ -103,6 +105,8 @@ fn clearing_queries_keeps_the_answers_no_rule_selects() {
         store.put("a", key, &snapshot).unwrap();
     }
     store.put("b", discussions, &snapshot).unwrap();
+    store.clear_account_queries("a", &[]).unwrap();
+    assert!(store.get("a", discussions).unwrap().is_some());
     let rule =
         |kind, project_id: Option<&str>, iid: Option<&str>, pipeline_id: Option<&str>| CacheRule {
             kind,
@@ -115,12 +119,13 @@ fn clearing_queries_keeps_the_answers_no_rule_selects() {
             "a",
             &[
                 rule("discussions", Some("1"), Some("2"), None),
+                rule("discussions", Some("9"), Some("3"), None),
                 rule("mrs", None, None, None),
                 rule("pipeline", Some("5"), None, Some("8")),
             ],
         )
         .unwrap();
-    for removed in [discussions, list, pipeline] {
+    for removed in [discussions, second_match, list, pipeline] {
         assert!(store.get("a", removed).unwrap().is_none(), "{removed}");
     }
     for kept in [

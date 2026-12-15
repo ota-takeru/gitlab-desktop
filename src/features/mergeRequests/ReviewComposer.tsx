@@ -14,6 +14,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 
 import { MarkdownEditor, type MarkdownEditorHandle, type MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
 import { attachmentErrorMessage, MAX_GITLAB_ATTACHMENT_BYTES } from '../../lib/attachments'
+import type { MentionRange } from '../../lib/mentionRanges'
 import type { GitLabUser, Position } from '../../types/gitlab'
 import { panelFrame } from '../../ui/lines'
 import { positionLabel } from './diffLineThreads'
@@ -31,6 +32,7 @@ interface ReviewComposerProps {
   enableMentions?: boolean
   /** People of the MR, offered as soon as `@` is typed and ahead of other users. */
   mentionParticipants?: GitLabUser[]
+  mentionRanges?: MentionRange[]
   pending?: boolean
   replyAuthor?: string
   replyDiscussionId?: string
@@ -62,6 +64,7 @@ export function ReviewComposer({
   enableMentions = false,
   inlineTarget = false,
   mentionParticipants = EMPTY_USERS,
+  mentionRanges,
   onCancelReply,
   onChange,
   onClearPosition,
@@ -134,7 +137,7 @@ export function ReviewComposer({
   }
   const controlsDisabled = disabled || (pending && !uploading) || submitting
   const targetControlsDisabled = controlsDisabled || uploading
-  const { containerRef: mentionContainerRef, editorProps: mentionEditorProps, handleKeyDown: handleMentionKeyDown, popup: mentionPopup } = useMentionSuggestions({ disabled: controlsDisabled, editorRef, enabled: enableMentions, participants: mentionParticipants, value })
+  const { containerRef: mentionContainerRef, editorProps: mentionEditorProps, handleKeyDown: handleMentionKeyDown, popup: mentionPopup } = useMentionSuggestions({ disabled: controlsDisabled, editorRef, enabled: enableMentions, mentionRanges, participants: mentionParticipants, value })
 
   const uploadAttachment = async (file: File) => {
     if (!onUploadAttachment || disabled || pending || submittingRef.current || uploadingRef.current) return

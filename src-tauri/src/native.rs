@@ -35,6 +35,7 @@ pub struct LiveSession {
     api_base: Url,
     cancelled: CancellationToken,
     requests: Mutex<HashMap<String, CancellationToken>>,
+    diff_checks: gitlab_api::DiffChecks,
     query_locks: Mutex<HashMap<String, Weak<QueryLock>>>,
     slots: Arc<Semaphore>,
     /// Gravatar fetches use their own slots so an unreachable external host
@@ -517,6 +518,7 @@ fn make_session(
         api_base: instance.join("api/v4/").map_err(|_| cancelled())?,
         cancelled: CancellationToken::new(),
         requests: Mutex::new(HashMap::new()),
+        diff_checks: gitlab_api::DiffChecks::default(),
         query_locks: Mutex::new(HashMap::new()),
         // Opening an MR's changes reads about seven resources at once (the MR, its
         // diff, discussions, drafts, approvals, versions and commits). Each waits
@@ -1157,7 +1159,13 @@ impl NativeState {
             check_cooldown(&session)?;
             let revision = query_lock.revision.load(Ordering::SeqCst);
             let started_at = now_ms();
-            let result = gitlab_api::fetch(&session.client, &session.api_base, &input.query).await;
+            let result = gitlab_api::fetch_with_checks(
+                &session.client,
+                &session.api_base,
+                &input.query,
+                &session.diff_checks,
+            )
+            .await;
             log_query_timing(&input.query, queued_at, started_at, result.is_ok());
             let mut result = match result {
                 Ok(value) => value,
