@@ -1,10 +1,10 @@
 export type PersonalQueue = 'waiting' | 'assigned' | 'created'
 
-const queueParamKeys = new Set(['orderBy', 'page', 'search', 'sort', 'state'])
+const queueParamKeys = new Set(['approval', 'orderBy', 'page', 'search', 'sort', 'state'])
 
 /**
  * The personal queue a list location shows: exactly one condition on the
- * connected user, plus text, state and order. Any further condition makes it
+ * connected user, plus text, state, order and the approval section shown. Any further condition makes it
  * an MR search, so a queue's tab never applies conditions it does not show.
  */
 export function personalQueueFor(params: Record<string, string>, currentUserId: string | undefined): PersonalQueue | null {

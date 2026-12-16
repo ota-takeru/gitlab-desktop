@@ -103,12 +103,22 @@
   padding: 4px 16px;
 }
 
-/* The whole heading folds its section, with the arrow before its name. */
-.sectionToggle {
-  gap: 4px;
-  justify-content: flex-start;
-  text-align: left;
-  width: 100%;
+/* The approval views of a queue stay at the top of the results while its rows scroll under them. */
+.approvalBar {
+  background-color: var(--canvas);
+  padding: 8px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+/* A view with no MRs says so and offers the whole queue. */
+.approvalEmpty {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px 16px;
 }
 
 .approvalsError {
