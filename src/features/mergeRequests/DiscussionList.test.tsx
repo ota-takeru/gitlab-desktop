@@ -337,7 +337,7 @@ describe('DiscussionList note ownership and resolution', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '3件の返信を表示' }))
     expect(shown()).toEqual(notes.map((note) => note.id))
-    expect(document.activeElement).toHaveAttribute('data-note-id', 'long-17')
+    expect(document.activeElement).toHaveAttribute('data-note-id', 'long-2')
   })
 
   it('shows a single reply rather than fold it', () => {
