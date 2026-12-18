@@ -38,6 +38,16 @@
   white-space: nowrap;
 }
 
+/*
+ * A label that is only a number. Digits stand from the baseline to the cap height, above the centre that the
+ * app's fonts share for mixed text (public/boot.css), so the line box is trimmed to those edges and the chip
+ * centres the digits themselves. Nothing is cut off, as a count is short.
+ */
+.number {
+  overflow: visible;
+  text-box: trim-both cap alphabetic;
+}
+
 /* The shape of a state before the label, at 14px; a neutral chip's icon recedes as its label does. */
 .icon {
   align-items: center;

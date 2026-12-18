@@ -60,7 +60,7 @@ export function Tag({ label, icon, tone = 'neutral', filled = false, mono, wrap,
   const content = (
     <>
       {icon ? <span className={chipStyles.icon}>{icon}</span> : null}
-      <span className={wrap ? `${chipStyles.label} ${styles.wrapLabel}` : chipStyles.label}>{label}</span>
+      <span className={wrap ? `${chipStyles.label} ${styles.wrapLabel}` : typeof label === 'number' ? `${chipStyles.label} ${chipStyles.number}` : chipStyles.label}>{label}</span>
     </>
   )
   const press = onClick ? (event: MouseEvent<HTMLElement>) => onClick(event) : undefined

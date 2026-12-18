@@ -21,7 +21,7 @@ export function CountBadge({ count, label, icon, className, ...props }: CountBad
   return (
     <div className={chipLook('primary', true, false, className)} {...props}>
       {icon ? <span aria-hidden className={chipStyles.icon}>{icon}</span> : null}
-      <span aria-hidden className={chipStyles.label}>{count}</span>
+      <span aria-hidden className={`${chipStyles.label} ${chipStyles.number}`}>{count}</span>
       <span className={styles.visuallyHidden}>{label}</span>
     </div>
   )
