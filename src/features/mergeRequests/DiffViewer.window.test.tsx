@@ -89,7 +89,8 @@ describe('diff rows away from the view', () => {
     report('far', [piece(container, 0), piece(container, 1)], false)
     // A scroll before the wait is over starts it again.
     act(() => { vi.advanceTimersByTime(300) })
-    fireEvent.scroll(document)
+    // The diff scrolls in its own area, which the observers take as their root.
+    fireEvent.scroll(piece(container, 0).closest('[data-scroll-area]')!)
     act(() => { vi.advanceTimersByTime(399) })
     expect(rowsIn(piece(container, 0))).toBe(50)
     act(() => { vi.advanceTimersByTime(1) })

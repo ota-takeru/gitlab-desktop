@@ -30,6 +30,14 @@ export class ScrollController {
     this.host = host
   }
 
+  element(id: string) {
+    return this.items.get(id) ?? null
+  }
+
+  entries() {
+    return this.items.entries()
+  }
+
   register(id: string, element: HTMLElement, block?: HTMLElement) {
     if (block) this.blocks.set(element, block)
     this.items.set(id, element)

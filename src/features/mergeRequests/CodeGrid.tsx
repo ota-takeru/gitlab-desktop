@@ -94,4 +94,3 @@ export function useCodeColumns(ref: React.RefObject<HTMLDivElement | null>, sele
   }, [layoutKey, ref, selector])
   return columns
 }
-

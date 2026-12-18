@@ -31,14 +31,18 @@ export function WindowedList({ className, items, heights, keep, threaded, childr
   useLayoutEffect(() => {
     const host = scroll?.current ?? rowsRef.current?.closest<HTMLElement>('[data-scroll-area]')
     if (!host) return
+    // A line asked for renders with the piece on each side, so the rows around it are there before the view reaches them.
     return scrollController(host).registerWindow([...index.keys()], (id) => {
       const target = index.get(id)
-      if (target !== undefined) setNear(current => new Set([...current, target]))
+      if (target === undefined) return
+      const beside = [target - 1, target, target + 1].filter((piece) => piece >= 0 && piece < items.length)
+      setNear(current => beside.every((piece) => current.has(piece)) ? current : new Set([...current, ...beside]))
     })
-  }, [index, scroll, setNear])
+  }, [index, items.length, scroll, setNear])
 
+  // The same scroll area as the window above, so a line asked for there is found here once its piece renders.
   const registerPieces = useMemo(() => items.map(item => (piece: HTMLDivElement | null) => {
-    const host = piece?.closest<HTMLElement>('[data-scroll-area]')
+    const host = piece && scrollHostOf(scroll, piece)
     if (!piece || !host) return
     const controller = scrollController(host)
     const cleanup: Array<() => void> = []
@@ -47,7 +51,7 @@ export function WindowedList({ className, items, heights, keep, threaded, childr
       if (ids) for (const id of ids) cleanup.push(controller.register(id, row, piece))
     }
     return () => { for (const remove of cleanup) remove() }
-  }), [items])
+  }), [items, scroll])
 
   return <div className={className} ref={rowsRef}>
     {items.map((item, i) => {
@@ -57,6 +61,11 @@ export function WindowedList({ className, items, heights, keep, threaded, childr
       </div>
     })}
   </div>
+}
+
+/** The scroll area of the list: the one given by `Scroll`, or the nearest marked one around `element`. */
+function scrollHostOf(scroll: React.RefObject<HTMLElement | null> | null | undefined, element: HTMLElement) {
+  return scroll?.current ?? element.closest<HTMLElement>('[data-scroll-area]')
 }
 
 const FIRST_CHUNKS = 3
@@ -137,8 +146,10 @@ function usePiecesNearView(rowsRef: React.RefObject<HTMLDivElement | null>, coun
     }, { root, rootMargin: `${FAR_MARGIN}px 0px` })
     // Every scroll starts the wait again, so pieces are emptied only once the view has stayed still, not while it moves
     // slowly between two pieces crossing FAR_MARGIN.
+    // Without a scroll area the observers follow the viewport, so the page's own scrolling counts.
+    const scroller: HTMLElement | Document = root ?? document
     const onScroll = () => { if (away.size) settle() }
-    root?.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    scroller.addEventListener('scroll', onScroll, { capture: true, passive: true })
     // Every piece keeps its element whether it renders its rows or holds its room, so each is observed once.
     for (const piece of elements.values()) {
       nearObserver.observe(piece)
@@ -146,7 +157,7 @@ function usePiecesNearView(rowsRef: React.RefObject<HTMLDivElement | null>, coun
     }
     return () => {
       stopEmptying()
-      root?.removeEventListener('scroll', onScroll, { capture: true })
+      scroller.removeEventListener('scroll', onScroll, { capture: true })
       nearObserver.disconnect()
       farObserver.disconnect()
     }

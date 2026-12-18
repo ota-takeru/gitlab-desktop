@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { useState } from 'react'
 
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
+import { ScrollContext } from '../../ui/useScrollElement'
 import { FullFileView } from './FullFileView'
 import { BlameCell, BlameProvider } from './BlamePanel'
 
@@ -89,20 +90,26 @@ it('annotates rendered Markdown blocks with Blame and keeps the original text on
   expect(queryMock).toHaveBeenCalledWith('session1', { kind: 'commitMergeRequests', projectId: '7', sha: newSha })
 })
 
-it('blames every line shown in a long file, reading its windows a few at a time', () => {
+it('blames every line in the page of a long file, reading only their windows, a few at a time', () => {
   const content = Array.from({ length: 1250 }, (_, index) => `line ${index + 1}`).join('\n')
-  render(<BlameProvider newPath="src/long.ts" oldPath="src/long.ts" projectId="7" sessionId="session1" sha={newSha}>
+  const host = document.createElement('div')
+  document.body.append(host)
+  render(<ScrollContext value={{ current: host }}><BlameProvider newPath="src/long.ts" oldPath="src/long.ts" projectId="7" sessionId="session1" sha={newSha}>
     <FullFileView blameEnabled content={content} language="typescript" loading={false} path="src/long.ts" targetLine={1201} />
-  </BlameProvider>)
-  const first = screen.getAllByTestId('file-line')[0]
-  expect(first).toHaveAttribute('data-file-line', '1001')
-  // No line waits for a click: the windows of the page are all read, and every line names its commit.
-  for (const startLine of [961, 1041, 1121, 1201]) {
+  </BlameProvider></ScrollContext>, { container: host })
+  // In pieces of 50 lines, the first pieces (lines 1-150) and the last two, around line 1201 (1151-1250), are in the page.
+  const row = (line: number) => screen.getAllByTestId('file-line').find((candidate) => candidate.dataset.fileLine === String(line))
+  expect(row(1150)).toBeUndefined()
+  // No line waits for a click: the windows of the lines in the page are all read, and every line names its commit.
+  for (const startLine of [1, 81, 1121, 1201]) {
     expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', path: 'src/long.ts', sha: newSha, startLine, endLine: startLine + 79 }))
   }
-  expect(within(first).getByRole('button', { name: /1001行のBlame: aaaaaaaa/u })).toBeInTheDocument()
-  const last = screen.getAllByTestId('file-line').at(-1)!
-  expect(within(last).getByRole('button', { name: /1250行のBlame: aaaaaaaa/u })).toBeInTheDocument()
+  // The lines between are not in the page, so their windows are not read.
+  expect(queryMock).not.toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', startLine: 961 }))
+  expect(within(row(1)!).getByRole('button', { name: /1行のBlame: aaaaaaaa/u })).toBeInTheDocument()
+  expect(within(row(1151)!).getByRole('button', { name: /1151行のBlame: aaaaaaaa/u })).toBeInTheDocument()
+  expect(within(row(1250)!).getByRole('button', { name: /1250行のBlame: aaaaaaaa/u })).toBeInTheDocument()
+  host.remove()
 })
 
 it('leaves Markdown rendering and source mode free of Blame in standalone code browsing', () => {

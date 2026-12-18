@@ -44,7 +44,7 @@ describe('DiffViewer review flow', () => {
     expect(onSelectFile).toHaveBeenLastCalledWith('src/b.ts')
 
     // A file chosen in the list counts too, even the one still on screen.
-    fireEvent.click(within(screen.getByRole('navigation', { hidden: true })).getByRole('button', { hidden: true, name: /^src\/a\.ts/u }))
+    fireEvent.click(within(screen.getByRole('navigation', { hidden: true, name: '変更ファイル' })).getByRole('button', { hidden: true, name: /^src\/a\.ts/u }))
     fireEvent.keyDown(document.body, { key: ']' })
     expect(onSelectFile).toHaveBeenLastCalledWith('src/b.ts')
   })
@@ -55,7 +55,7 @@ describe('DiffViewer review flow', () => {
     const thread = (id: string, path: string, resolved: boolean): Discussion => ({ id, individualNote: false, notes: [{ author, body: id, createdAt: '2026-01-01T00:00:00.000Z', id: `${id}-note`, position: at(path), resolvable: true, resolved, system: false }] })
     render(<Harness diffs={[makeDiff(change, 'src/a.ts'), makeDiff(change, 'src/b.ts'), makeDiff(change, 'src/c.ts')]} discussions={[thread('t1', 'src/a.ts', false), thread('t2', 'src/a.ts', true), thread('t3', 'src/b.ts', true)]} />)
 
-    const navigation = screen.getByRole('navigation', { hidden: true })
+    const navigation = screen.getByRole('navigation', { hidden: true, name: '変更ファイル' })
     expect(within(navigation).getByRole('button', { hidden: true, name: 'src/a.ts、追加1行、削除1行、スレッド2件（未解決1件）' })).toBeInTheDocument()
     expect(within(navigation).getByRole('button', { hidden: true, name: 'src/b.ts、追加1行、削除1行、スレッド1件（すべて解決済み）' })).toBeInTheDocument()
     expect(within(navigation).getByRole('button', { hidden: true, name: 'src/c.ts、追加1行、削除1行' })).toBeInTheDocument()
@@ -77,7 +77,7 @@ describe('DiffViewer review flow', () => {
     // The reviewed b.ts is skipped.
     expect(shownPath(container)).toBe('src/c.ts')
     expect(screen.getByText('確認済み 2/3')).toBeInTheDocument()
-    expect(within(screen.getByRole('navigation', { hidden: true })).getByRole('button', { hidden: true, name: 'src/a.ts、追加1行、削除1行、確認済み' })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { hidden: true, name: '変更ファイル' })).getByRole('button', { hidden: true, name: 'src/a.ts、追加1行、削除1行、確認済み' })).toBeInTheDocument()
 
     // With nothing left to review, and when unmarking, the file stays.
     fireEvent.click(screen.getByRole('button', { name: '確認済みにする' }))

@@ -16,6 +16,24 @@ function parsed(oldPath: string, diff: string) {
   return result.lines
 }
 
+const fileRow = (line: number) => screen.queryAllByTestId('file-line').find((row) => row.dataset.fileLine === String(line))
+
+/**
+ * A 1,400-line file opened at its change on line 1201 renders, in pieces of 50 lines, the piece of that line
+ * (1201-1250) with one on each side (1151-1300) and the first pieces, rendered before the view is known; the
+ * lines between are not in the page, and the file is not split into pages.
+ */
+function expectWindowAround1201() {
+  expect(fileRow(1201)).toHaveAttribute('data-change', 'add')
+  expect(fileRow(1201)).toHaveTextContent('NEW')
+  expect(screen.getAllByTestId('file-deletion').map((deletion) => deletion.querySelector('pre')?.textContent)).toContain('OLD')
+  expect(fileRow(1151)).toBeDefined()
+  expect(fileRow(1300)).toBeDefined()
+  expect(fileRow(1150)).toBeUndefined()
+  expect(fileRow(1301)).toBeUndefined()
+  expect(screen.queryByText(/1400行/u)).not.toBeInTheDocument()
+}
+
 describe('full-file wrapping', () => {
   it('keeps long lines on one line with sticky numbers when wrapping is off', () => {
     const { container, rerender } = render(<FullFileView content={'const a = 1\n'} language="typescript" loading={false} path="a.ts" />)
@@ -69,17 +87,14 @@ describe('full-file diff context', () => {
     expect(screen.getByTitle('HTMLプレビュー')).toBeInTheDocument()
   })
 
-  it('opens a 1,201-line source file at the matching paged line and marks the change', () => {
+  it('opens a long source file at the changed line with the rows around it, not the whole file, and marks the change', () => {
     const code = Array.from({ length: 1400 }, (_, i) => i === 1200 ? 'NEW' : `line ${i + 1}`).join('\n')
     const lines = parsed('src/large.ts', '@@ -1201 +1201 @@\n-OLD\n+NEW\n')
-    render(<FullFileView content={code} diffLines={lines} language="typescript" loading={false} path="src/large.ts" targetLine={1201} />)
-    const rows = screen.getAllByTestId('file-line')
-    expect(rows[0]).toHaveAttribute('data-file-line', '1001')
-    expect(rows[200]).toHaveAttribute('data-file-line', '1201')
-    expect(rows[200]).toHaveAttribute('data-change', 'add')
-    expect(screen.getByTestId('file-deletion')).toHaveTextContent('OLD')
-    // Shown above the lines and again below the last one.
-    expect(screen.getAllByText(/表示 1001.*1400.*1400行/u)).toHaveLength(2)
+    const host = document.createElement('div')
+    document.body.append(host)
+    render(<ScrollContext value={{ current: host }}><FullFileView content={code} diffLines={lines} language="typescript" loading={false} path="src/large.ts" targetLine={1201} /></ScrollContext>, { container: host })
+    expectWindowAround1201()
+    host.remove()
   })
 
   it('follows the hunk actually visible when two distant changes are shown', () => {
@@ -101,11 +116,8 @@ describe('full-file diff context', () => {
     vi.spyOn(marks[0], 'getBoundingClientRect').mockReturnValue(rect(-700, -680))
     vi.spyOn(marks[1], 'getBoundingClientRect').mockReturnValue(rect(120, 145))
     fireEvent.click(screen.getByRole('button', { name: 'ファイル全体' }))
-    const rows = screen.getAllByTestId('file-line')
-    expect(rows[0]).toHaveAttribute('data-file-line', '1001')
-    expect(rows[200]).toHaveAttribute('data-file-line', '1201')
-    expect(rows[200]).toHaveAttribute('data-change', 'add')
-    expect(screen.getByTestId('file-deletion')).toHaveTextContent('OLD')
+    // At line 1201, the change on screen, not line 10 above it.
+    expectWindowAround1201()
     vi.restoreAllMocks()
   })
 
@@ -117,7 +129,7 @@ describe('full-file diff context', () => {
     expect(screen.queryByTestId('file-deletion')).not.toBeInTheDocument()
   })
 
-  it('switches from a distant changed hunk to its full-file page and returns to the diff', () => {
+  it('switches from a distant changed hunk to its place in the whole file and returns to the diff', () => {
     const diff: Diff = { oldPath: 'src/large.ts', newPath: 'src/large.ts', diff: '@@ -1201 +1201 @@\n-OLD\n+NEW\n', newFile: false, deletedFile: false, renamedFile: false, collapsed: false, tooLarge: false }
     const content = Array.from({ length: 1400 }, (_, i) => i === 1200 ? 'NEW' : `line ${i+1}`).join('\n')
     function Harness() {
@@ -127,15 +139,15 @@ describe('full-file diff context', () => {
     render(<Harness />)
     expect(screen.getAllByTestId('diff-line')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'ファイル全体' }))
-    const rows = screen.getAllByTestId('file-line')
-    expect(rows[0]).toHaveAttribute('data-file-line', '1001')
-    expect(rows[200]).toHaveAttribute('data-change', 'add')
+    expectWindowAround1201()
     fireEvent.click(screen.getByRole('button', { name: /^差分$/u }))
     expect(screen.getAllByTestId('diff-line')).toHaveLength(2)
   })
 
   describe('keeping the line on screen', () => {
     // jsdom has no layout: whole-file lines are 20px apart, rendered blocks 40px and diff rows 30px, inside one scrolling box.
+    // The box itself stays at the top of the window, 700px high, whatever it is scrolled to; the elements that hold the
+    // lines, such as the pieces of a windowed list, have no height of their own here.
     let scroller: HTMLDivElement
     const fileBody = () => scroller.querySelector<HTMLDivElement>('[data-diff-body]') ?? scroller
     beforeEach(() => {
@@ -145,10 +157,12 @@ describe('full-file diff context', () => {
       Object.defineProperty(scroller, 'clientHeight', { value: 700 })
       Object.defineProperty(scroller, 'scrollTop', { value: 400, writable: true })
       document.body.appendChild(scroller)
+      const box = (top: number, height: number) => ({ bottom: top + height, height, left: 0, right: 0, top, width: 0, x: 0, y: top, toJSON: () => ({}) }) as DOMRect
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        if (this === scroller || this === fileBody()) return box(0, 700)
         const { fileAnchor, fileLine, sourceStart } = this.dataset
-        const top = (fileLine ? Number(fileLine) * 20 : sourceStart ? Number(sourceStart) * 40 : fileAnchor ? Number(fileAnchor) * 30 : 0) - fileBody().scrollTop
-        return { bottom: top + 20, height: 20, left: 0, right: 0, top, width: 0, x: 0, y: top, toJSON: () => ({}) } as DOMRect
+        if (!fileLine && !sourceStart && !fileAnchor) return box(0, 0)
+        return box((fileLine ? Number(fileLine) * 20 : sourceStart ? Number(sourceStart) * 40 : Number(fileAnchor) * 30) - fileBody().scrollTop, 20)
       })
       Element.prototype.scrollIntoView = vi.fn()
     })
