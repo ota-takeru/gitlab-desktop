@@ -8,7 +8,8 @@ import { useScrollElement } from '../../ui/useScrollElement'
 import { useT } from '../../i18n/useT'
 import type { Discussion, Draft, GitLabUser, Note, Position } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
-import { pinComposer } from './discussionScroll'
+import { revealThread } from './discussionScroll'
+import { scrollController } from '../../ui/scrollController'
 import { DiscussionCodeProvider } from './discussionCodeProvider'
 import { DiscussionList, type DiscussionFilter, type NoteReactions, type OlderDiscussions } from './DiscussionList'
 import { DiscussionLayout } from './DiscussionLayout'
@@ -31,7 +32,7 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
   // A failed post, or the reader scrolling meanwhile, releases it too.
   const composerRef = useRef<HTMLDivElement | null>(null)
   const composerScroll = useScrollElement()
-  const composerPinRef = useRef<ReturnType<typeof pinComposer> & { noteIds: Set<string> } | null>(null)
+  const composerPinRef = useRef<{ release: () => void; noteIds: Set<string> } | null>(null)
   const releaseComposer = () => {
     composerPinRef.current?.release()
     composerPinRef.current = null
@@ -42,7 +43,11 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
     const host = composerScroll?.current
     if (composer && host) {
       const noteIds = new Set(discussions.flatMap((discussion) => discussion.notes.map((note) => note.id)))
-      composerPinRef.current = { noteIds, ...pinComposer(host, composer, releaseComposer) }
+      const controller = scrollController(host)
+      const unregister = controller.register('composer', composer)
+      const anchor = controller.anchorAt('composer', composer)
+      controller.hold(anchor)
+      composerPinRef.current = { noteIds, release: () => { controller.release(anchor); unregister() } }
     }
     return onSubmitComment(...args).then(success => {
       if (!success) releaseComposer()
@@ -52,8 +57,7 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
   useLayoutEffect(() => {
     const pinned = composerPinRef.current
     if (!pinned) return
-    pinned.align()
-    if (discussions.some((discussion) => discussion.notes.some((note) => !pinned.noteIds.has(note.id)))) pinned.settle()
+    if (discussions.some((discussion) => discussion.notes.some((note) => !pinned.noteIds.has(note.id)))) releaseComposer()
   }, [discussions])
   useEffect(() => releaseComposer, [])
   const listSuggestionActions: SuggestionActions | undefined = suggestionUserId ? {
@@ -63,10 +67,8 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
   const reactions: NoteReactions = { awardsByNote, editedAtByNote, disabled: reactionsDisabled, onToggle: onToggleNoteReaction }
   const listOlder = { ...older, onLoad: onLoadOlder, onRetry: onRetryOlder }
   const openThread = (discussionId: string) => {
-    const thread = document.querySelector<HTMLElement>(`[data-discussion-id="${CSS.escape(discussionId)}"]`)
-    if (!thread) return
-    thread.scrollIntoView?.({ behavior: 'auto', block: 'start' })
-    thread.querySelector<HTMLElement>('[data-note-id]')?.focus({ preventScroll: true })
+    const host = composerScroll?.current
+    if (host) revealThread(host, discussionId)
   }
   return (
     <DiscussionCodeProvider discussions={discussions} headSha={headSha} iid={iid} projectId={projectId} sessionId={session?.id ?? null}>

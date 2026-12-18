@@ -1,4 +1,3 @@
-import { scrollController } from '../../ui/scrollController'
 import { Fragment } from 'react'
 
 import type { SyntaxToken } from '../../lib/syntaxHighlight'
@@ -19,30 +18,6 @@ const countsClass = `${textClass('meta', { mono: true })} ${styles.counts}`
  */
 export function LineCounts({ added, className, label, removed, style }: DiffLineCounts & { className?: string; label?: string; style?: React.CSSProperties }) {
   return <span aria-hidden={label ? undefined : true} aria-label={label} className={className ? `${countsClass} ${className}` : countsClass} role={label ? 'img' : undefined} style={style}><span className={styles.added} data-count={`+${added}`} /> <span className={styles.removed} data-count={`−${removed}`} /></span>
-}
-
-/**
- * The first whole-file line or rendered Markdown block on screen below `top`, with where it is.
- * One starting on screen is preferred to a block that starts above it, such as a list around it.
- */
-export function firstVisibleFileLine(root: HTMLElement, top: number): { line: number; top: number } | null {
-  const bottom = globalThis.innerHeight || 1000
-  let partly: { line: number; top: number } | null = null
-  for (const node of Array.from(root.querySelectorAll<HTMLElement>('[data-file-line], [data-source-start]'))) {
-    const rect = node.getBoundingClientRect()
-    const line = Number(node.dataset.fileLine ?? node.dataset.sourceStart)
-    if (rect.bottom <= top + 2 || rect.top >= bottom - 2 || !Number.isSafeInteger(line) || line <= 0) continue
-    // A row scrolled out of its table is not on screen, wherever its box lies.
-    const table = node.closest('[data-table-scroll]')?.getBoundingClientRect()
-    if (table && (rect.bottom <= table.top + 2 || rect.top >= table.bottom - 2)) continue
-    if (rect.top >= top - 2) return { line, top: rect.top }
-    partly ??= { line, top: rect.top }
-  }
-  return partly
-}
-
-export function scrollNearestBy(host: HTMLElement | null | undefined, node: HTMLElement, delta: number) {
-  scrollController(host ?? document.scrollingElement as HTMLElement | null ?? document.documentElement).scrollNearestBy(node, delta)
 }
 
 export function matchesPosition(line: ParsedLine, position: Position | undefined): boolean {

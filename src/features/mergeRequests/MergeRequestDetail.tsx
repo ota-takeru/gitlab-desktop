@@ -28,8 +28,8 @@ import { useDescriptionEdit } from '../../components/editorSession'
 import { Freshness, ReadView } from '../../components/ReadView'
 import { useMergeActions } from './useMergeActions'
 import { mergeView } from './mergeActions'
-import { captureAnchor, firstDiffThreadInView, positionAtLatest } from './discussionScroll'
-import { contentTopOf } from '../../components/scrolling'
+import { captureAnchor, diffBody, firstDiffThreadInView, positionAtLatest, revealThread, threadsInOrder } from './discussionScroll'
+import { scrollController } from '../../ui/scrollController'
 import { applyConfirmedGitLabChange, gitLabQueryKey, useGitLabQuery } from '../shared/useGitLabQuery'
 import { renderDiscussionCode } from './renderDiscussionCode'
 import { listMissesFiles } from './omittedDiff'
@@ -254,22 +254,20 @@ function ReviewScreen({ mergeRequest, backLabel: providedBackLabel, focusNote, i
   // The place is set once the discussion settles; later unread changes must not move it.
   const [placeSaved, setPlaceSaved] = useState(false)
   const openingRef = useRef<HTMLElement | null>(null)
-  const placeAtLatest = useEffectEvent((host: HTMLElement, section: HTMLElement) => {
-    openingRef.current = positionAtLatest(host, section, earliestUnreadNoteId, latestNoteId)
+  const placeAtLatest = useEffectEvent((host: HTMLElement) => {
+    openingRef.current = positionAtLatest(host, earliestUnreadNoteId, latestNoteId)
     setPlaceSaved(true)
   })
   useLayoutEffect(() => {
     const host = scrollRef.current
-    if (host && sectionRef.current && discussionViewSettled && !placeSaved) placeAtLatest(host, sectionRef.current)
+    if (host && sectionRef.current && discussionViewSettled && !placeSaved) placeAtLatest(host)
   }, [discussionViewSettled, placeSaved, scrollRef])
   useLayoutEffect(() => {
     const target = pendingThreadRef.current
     if (!target || !discussionViewSettled) return
     pendingThreadRef.current = null
-    const thread = sectionRef.current?.querySelector<HTMLElement>(`[data-discussion-id="${CSS.escape(target)}"]`)
-    thread?.scrollIntoView?.({ behavior: 'auto', block: 'start' })
-    thread?.querySelector<HTMLElement>('[data-note-id]')?.focus({ preventScroll: true })
-  }, [discussionViewSettled, pendingThreadRef])
+    if (scrollRef.current) revealThread(scrollRef.current, target)
+  }, [discussionViewSettled, pendingThreadRef, scrollRef])
   useEffect(() => {
     if (!pendingFileTarget || activeTab !== 'changes' || diffsResult.loading || diffsResult.refreshing || !diffsResult.data) return
     const timer = globalThis.setTimeout(() => {
@@ -283,11 +281,9 @@ function ReviewScreen({ mergeRequest, backLabel: providedBackLabel, focusNote, i
     const pending = pendingDiffThreadRef.current
     if (!pending) return
     if (activeTab !== 'changes') { pendingDiffThreadRef.current = null; return }
-    const thread = sectionRef.current?.querySelector<HTMLElement>(`[data-diff-thread="${CSS.escape(pending.id)}"]`)
-    if (thread) {
+    const body = diffBody(scrollRef.current)
+    if (body && revealThread(body, pending.id, true)) {
       pendingDiffThreadRef.current = null
-      thread.scrollIntoView?.({ behavior: 'auto', block: 'start' })
-      thread.focus({ preventScroll: true })
       return
     }
     // The file is shown without the thread under its lines, so there is nothing left to wait for.
@@ -301,18 +297,12 @@ function ReviewScreen({ mergeRequest, backLabel: providedBackLabel, focusNote, i
     const unresolvedDiscussions = discussions.filter(isUnresolvedDiscussion)
     const unresolved = new Set(unresolvedDiscussions.map((discussion) => discussion.id))
     const inDiff = activeTab === 'changes'
-    const threads = Array.from(sectionRef.current?.querySelectorAll<HTMLElement>(inDiff ? '[data-diff-thread]' : '[data-discussion-id]') ?? [])
-      .filter((element) => unresolved.has((inDiff ? element.dataset.diffThread : element.dataset.discussionId) ?? ''))
-    const contentTop = (element: Element) => {
-      const container = inDiff ? element.closest<HTMLElement>('[data-diff-body]') ?? scrollRef.current : scrollRef.current
-      return container ? contentTopOf(container) : 0
-    }
-    const offsets = threads.map((thread) => thread.getBoundingClientRect().top - contentTop(thread))
+    const host = inDiff ? diffBody(scrollRef.current) : scrollRef.current
+    const threads = host ? threadsInOrder(host, inDiff).filter(thread => unresolved.has(thread.id)) : []
+    const controller = host && scrollController(host)
+    const offsets = threads.map(({ id, element }) => controller!.anchorAt(id, element).offset)
     // Near the end of the page a thread cannot reach that place, so the one just reached and still on screen counts as reached.
-    const reached = threads.findIndex((thread) => {
-      const { bottom, top } = thread.getBoundingClientRect()
-      return thread.contains(document.activeElement) && bottom > contentTop(thread) && top < window.innerHeight
-    })
+    const reached = threads.findIndex(({ element }) => element.contains(document.activeElement) && controller?.isVisible(element))
     let index = reached >= 0
       ? reached + direction < threads.length ? reached + direction : -1
       : direction === 1 ? offsets.findIndex((offset) => offset > 12) : offsets.flatMap((offset, at) => offset < 4 ? [at] : []).at(-1) ?? -1
@@ -323,10 +313,7 @@ function ReviewScreen({ mergeRequest, backLabel: providedBackLabel, focusNote, i
       return
     }
     if (index < 0) index = direction === 1 ? 0 : threads.length - 1
-    const thread = threads[index]
-    thread.scrollIntoView?.({ behavior: 'auto', block: 'start' })
-    const focusTarget = inDiff ? thread : thread.querySelector<HTMLElement>('[data-note-id]') ?? thread
-    focusTarget.focus({ preventScroll: true })
+    if (host) revealThread(host, threads[index].id, inDiff)
   }
   /**
    * Opens the next (or previous) file with unresolved threads on the MR head,
@@ -628,8 +615,8 @@ function ReviewScreen({ mergeRequest, backLabel: providedBackLabel, focusNote, i
     const section = sectionRef.current
     const host = scrollRef.current
     if (activeTab === 'discussion') {
-      const anchor = section && host ? captureAnchor(host, section) : null
-      return discussionPageUrl(webUrl, anchor?.noteId ?? discussions.find((discussion) => discussion.id === anchor?.id)?.notes[0]?.id)
+      const anchor = section && host ? captureAnchor(host) : null
+      return discussionPageUrl(webUrl, anchor?.noteId ?? discussions.find((discussion) => discussion.id === anchor?.threadId)?.notes[0]?.id)
     }
     if (activeTab === 'pipelines') return pipelinesPageUrl(webUrl, shownPipelineUrl.current)
     if (activeTab !== 'changes') return webUrl
@@ -638,7 +625,8 @@ function ReviewScreen({ mergeRequest, backLabel: providedBackLabel, focusNote, i
     // GitLab's diff page compares an earlier version with the latest only; another range shows the MR's own diff there.
     const target = { commit: selectedCommit, compareFrom: comparing && !compareTo ? compareVersion : null }
     // A comment is on the versions GitLab shows by default.
-    const threadId = !target.commit && !target.compareFrom && section && host ? firstDiffThreadInView(host, section) : null
+    const body = diffBody(host)
+    const threadId = !target.commit && !target.compareFrom && body ? firstDiffThreadInView(body) : null
     const noteId = discussions.find((discussion) => discussion.id === threadId)?.notes[0]?.id
     if (noteId) return diffPageUrl(webUrl, { ...target, noteId })
     return diffPageUrl(webUrl, { ...target, fileAnchor: selectedDiff ? await diffFileAnchor(selectedDiff.newPath || selectedDiff.oldPath) : null })
@@ -756,7 +744,9 @@ function ReviewScreen({ mergeRequest, backLabel: providedBackLabel, focusNote, i
     const next = normalizePosition(nextPosition, mergeRequest)
     // Choosing more lines can move the comment's last line; what was written moves with it.
     const nextKey = createComposerBufferKey(session, resourceId, iid, 'new', next)
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>('[data-line-action]') : null
+    const body = diffBody(scrollRef.current)
+    const opener = body && ([...scrollController(body).entries()]
+      .find(([id, button]) => id.startsWith('action:') && button.contains(document.activeElement))?.[1] ?? null)
     if (lineComposerKey && commentPosition && next.lineRange && nextKey !== lineComposerKey && commentPosition.newPath === next.newPath) {
       const moved = await runMovingLine(() => moveComposerBuffer(lineComposerKey, nextKey))
       if (!moved) {

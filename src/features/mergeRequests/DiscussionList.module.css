@@ -1,6 +1,8 @@
 @layer features.layout {
 /* The threads of the discussion (DiscussionList.tsx). */
-.list {
+.list,
+.threads,
+.threads > [data-window-piece] {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -38,22 +40,13 @@
   min-height: 32px;
 }
 
-/*
- * A thread. A thread skipped out of view keeps the height it was last laid out at; one added since takes an
- * estimate until shown.
- */
 .thread {
   background-color: var(--raised);
   border-radius: var(--radius-sm);
-  contain-intrinsic-size: auto 240px;
   min-width: 0;
   overflow: clip;
   /* Scrolled to, a gap is kept at the top of the tab and, at the end of the view, below the thread. */
   scroll-margin-block: 8px 24px;
-}
-
-.list[data-settled] > .thread {
-  content-visibility: auto;
 }
 
 .threadHeader {

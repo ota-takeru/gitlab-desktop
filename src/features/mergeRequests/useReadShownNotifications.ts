@@ -54,7 +54,7 @@ export function useReadShownNotifications({ sessionId, scope, ready, sectionRef,
       ...notes.filter((note) => unread.has(note.id) && !previous.noteIds.has(note.id) && Date.parse(note.createdAt) > since).map((note) => note.id),
       ...todos.filter((todo) => !previous.todoIds.has(todo.id)).map(todoNoteId),
     ]
-    const shown = new Set(arrived.filter((id): id is string => id !== null && noteInView(host, section, id)))
+    const shown = new Set(arrived.filter((id): id is string => id !== null && noteInView(host, id)))
     if (!shown.size) return
     const readNotes = notes.filter((note) => shown.has(note.id) && unread.has(note.id))
     if (readNotes.length) onReadNotes(readNotes)

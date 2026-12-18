@@ -21,7 +21,7 @@ import { DEFAULT_TREE_WIDTH, MAX_TREE_WIDTH, MIN_TREE_WIDTH, DiffSession, useSes
 export const DiffViewer = memo(function DiffWorkspace(props: DiffViewerProps) {
   const session = useSessionState(props)
   const { maximized, summaryPinned, summaryEnd, summaryLead, diffs, lineTotals, layout, view, treeHidden,
-    treePopoverOpen, treeWidth, commitTreeWidth, setTreeOpened, treeButtonRef, fileTopRef, displayedPath,
+    treePopoverOpen, treeWidth, commitTreeWidth, setTreeOpened, treeButtonRef, fileTopRef, bodyRef, displayedPath,
     outlineAvailable, outlineHidden, outlinePopoverOpen, setOutlineOpened, outlineButtonRef, locateOutlineEntry,
     outline, selectOutlineEntry } = session
   const t = useT()
@@ -31,7 +31,7 @@ export const DiffViewer = memo(function DiffWorkspace(props: DiffViewerProps) {
     {lineTotals.uncounted ? <Meta>{t('review.diff.summary.uncounted', { count: lineTotals.uncounted })}</Meta> : null}
   </>
   const navigator = <FileNavigator />
-  const contents = <DiffOutlineList locate={locateOutlineEntry} onSelect={selectOutlineEntry} outline={outline} />
+  const contents = <DiffOutlineList scroller={bodyRef} locate={locateOutlineEntry} onSelect={selectOutlineEntry} outline={outline} />
   return (
     <DiffSession.Provider value={session}>
     <div className={styles.viewer} data-diff-maximized={maximized || undefined} data-diff-viewer data-layout={view === 'diff' ? layout : 'unified'}>

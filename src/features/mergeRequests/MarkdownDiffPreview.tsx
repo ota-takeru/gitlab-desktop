@@ -1,3 +1,4 @@
+import { registerScrollItem } from '../../ui/scrollController'
 import grid from './CodeGrid.module.css'
 import { useMemo } from 'react'
 
@@ -31,7 +32,7 @@ export function MarkdownDiffPreview({ blameEnabled = false, layout, lines, sourc
     <Hint as="span">{t('review.markdownDiff.hint')}</Hint>
     {changes.length === 0 ? <StatusText role="status">{t('review.markdownDiff.empty')}</StatusText> : null}
     <div className={styles.changes}>
-      {changes.map((change, index) => <Surface renderAs="section" outline="panel" aria-label={t('review.markdownDiff.block', { number: index + 1 })} className={styles.change} data-file-anchor={change.new?.firstLine ?? lines.find((line) => line.kind !== 'remove' && line.oldLine !== undefined && change.old && line.oldLine >= change.old.lastLine)?.newLine ?? change.old?.firstLine ?? 1} key={change.id}>
+      {changes.map((change, index) => <Surface renderAs="section" outline="panel" aria-label={t('review.markdownDiff.block', { number: index + 1 })} className={styles.change} data-file-anchor={change.new?.firstLine ?? lines.find((line) => line.kind !== 'remove' && line.oldLine !== undefined && change.old && line.oldLine >= change.old.lastLine)?.newLine ?? change.old?.firstLine ?? 1} ref={node => registerScrollItem(node, 'change:' + index + ':' + node?.dataset.fileAnchor)} key={change.id}>
         <Surface divider="bottom" className={styles.position}>
           <Meta>{t('review.markdownDiff.position', { number: index + 1, total: changes.length })}</Meta>
         </Surface>

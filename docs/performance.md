@@ -321,7 +321,7 @@ The file also keeps `mounts`, which the test does not compare.
 
 #### Stage 6 measurement (2026-12-18)
 
-The render budget for opening Changes moved from 844 repeated renders to 750 and from 436 wasted renders to 296. In the generated file, which has no threads, `LineThreads` had 150 repeated renders before and none after the change. Mounts are excluded. The diff viewer tests still exercise rows with threads. The new counts passed a separate run without recording enabled. Browser timing, including regressions still under investigation, is in [Validation](validation.md#stage-6-paired-measurement-2026-12-18).
+The render budget for opening Changes moved from 844 repeated renders to 750 and from 436 wasted renders to 296. In the generated file, which has no threads, `LineThreads` had 150 repeated renders before and none after the change. Mounts are excluded. The diff viewer tests still exercise rows with threads. The new counts passed a separate run without recording enabled. See the [initial measurement](validation.md#stage-6-paired-measurement-2026-12-18) and the [follow-up after sharing the scroll controller](validation.md#stage-6-shared-scroll-controller-2026-12-18) for browser timings.
 
 #### Stage 5 measurement (2026-12-17)
 
@@ -478,13 +478,11 @@ Content replacing a loading placeholder fades only where it calls `useFadeAfterL
 
 ### Long discussion rendering
 
-**Long discussions.** A discussion's threads normally mount together. The exception is when more than 12 threads are new to the list in one update (the threads of a discussion being opened or of an older page, read from the cache or from GitLab), unless the tab was built again at a saved position, as described below. Then these mount at once: the thread it opens at and the last thread, with the 4 on each side of each; and the threads of a linked or jumped-to comment, a comment being edited, a reply being written and a thread read on its own. "The thread it opens at" is the one the opening rule above picks.
+The Discussion tab mounts all threads that pass its filters together. Once the list has settled, a list with more than 12 threads uses `content-visibility: auto` so the browser can skip layout and paint for offscreen threads. React still pays the cost of mounting them.
 
-Each other thread shown by the filter keeps a box of about its height and mounts later, one at a time: first those within 1,000 px of the view, then from the end of the list. The box is the height of the thread's header, plus 110 px per comment row shown when the thread is open (folded replies count as one row). Scrolling quickly can show such an empty box until its thread mounts. Moving with N, P or the thread outline to a waiting thread that is open mounts it at once and focuses its first comment. A folded one is only scrolled to and waits for its turn.
+Threads and notes register with the tab's scroll controller. It holds the opening position while content changes and releases it when the reader takes over. Loading an older page uses a visible item to preserve the reading position.
 
-While threads mount, what the discussion opened at stays still until the reader scrolls, presses a key, clicks or moves to a comment. After that, the thread at the top of the view is kept still instead, as when older pages load. Threads skip layout and paint only after all have mounted, so that each keeps its real height.
-
-Under memory pressure, only the MR tab on view is kept, so a Discussion tab left and opened again is built again. It returns to its saved position. The position is a distance from the top, so the tab mounts all its threads together. Measurements are in the [validation record](validation.md), including why only one tab is kept.
+Under memory pressure, only the active MR tab stays mounted. A discarded tab restores a pixel offset when rebuilt, so the same comment may appear at a different position if the content has changed.
 
 ### Diff rendering
 
@@ -494,7 +492,7 @@ Once nothing in the page has scrolled for 0.4 s, the rendered pieces more than 2
 
 An empty piece keeps the height its rows took when last rendered. The page therefore keeps its length, and the scrollbar keeps its place. A piece takes an estimated height instead when it has never rendered, or when something that changes its estimate has changed since it last rendered. Such changes are the wrapping width, the folds, the display format and the diff's lines. The diff's lines change, for example, when "Hide whitespace" is switched. The estimate is 20 px for each row its lines take, and 24 px more where the number of omitted lines is shown. Scrolling quickly, or dragging the overview ruler far, can show an empty piece until its rows render. The browser's find in page and a screen reader reach only the rows of rendered pieces. The app's diff search looks through the diff's lines, not the page, so it reaches every line. When it finds a hit, it renders the piece that holds the hit.
 
-Some pieces always render. One is a piece that holds a thread, a draft or an open comment editor. The other is a piece that holds one of these lines: the line shown from a link; the search hit; the first and the last of the lines chosen for a comment; the line gone to from a table of contents entry or from the overview ruler; the line a file opens at when it is chosen again and goes back to where it was left; and the line kept when the diff is shown again from the whole-file view. One piece on each side of such a piece also always renders. At first, as when a file opens, the app does not know which pieces are near the visible part. Until it knows, the first three pieces render. The whole-file view and a Markdown diff shown in its rendered form are not split into pieces. Because only the rows of rendered pieces are in the page, even a long file puts few elements in the page.
+Pieces with threads, drafts or an open editor stay mounted. The diff also keeps pieces for the comment selection and their neighbours. The shared windowed list can mount a distant piece by logical line ID for navigation, search or position restoration. A split row can carry IDs for both sides. Whole-file source uses the same list. Rendered Markdown registers its blocks directly.
 
 ### Syntax highlighting
 

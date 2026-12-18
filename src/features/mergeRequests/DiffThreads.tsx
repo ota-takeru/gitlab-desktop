@@ -1,3 +1,4 @@
+import { registerScrollItem } from '../../ui/scrollController'
 import grid from './CodeGrid.module.css'
 import ScheduleSendOutlinedIcon from '../../ui/icons/ScheduleSendOutlined'
 import { Button } from '../../ui/Button'
@@ -88,7 +89,7 @@ function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions 
   const replying = actions?.replyDiscussionId === discussion.id
   const expanded = !resolved || !folded || replying
   // `clip` rather than `hidden`, so the reply editor's toolbar can stick while it scrolls.
-  return <Surface renderAs="article" outline="panel" lineTone={resolved ? undefined : 'strong'} aria-label={t('review.discussion.threadLabel', { author: notes[0]?.author.name ?? '' })} className={styles.thread} data-diff-thread={discussion.id} tabIndex={-1}>
+  return <Surface renderAs="article" outline="panel" lineTone={resolved ? undefined : 'strong'} aria-label={t('review.discussion.threadLabel', { author: notes[0]?.author.name ?? '' })} className={styles.thread} ref={element => registerScrollItem(element, 'diff-thread:' + discussion.id)} data-diff-thread={discussion.id} tabIndex={-1}>
     {expanded ? <div>
       {notes.map((note, index) => <Surface divider={index > 0 ? 'top' : undefined} className={styles.note} key={note.id}>
         <Media line={6} className={styles.avatar}><GitLabUserAvatar sessionId={sessionId} user={note.author} /></Media>

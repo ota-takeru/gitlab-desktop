@@ -226,7 +226,7 @@ describe('DiscussionList note ownership and resolution', () => {
     await waitFor(() => expect(onResolve).toHaveBeenCalledWith(discussion, true))
   })
 
-  it('shows every loaded discussion with comments and hides history-only threads', () => {
+  it('keeps a slot for every loaded discussion with comments and hides history-only threads', () => {
     const comments = Array.from({ length: 21 }, (_, index) => createDiscussion([
       createNote(`comment-${index + 1}`, otherUser),
     ], `comment-discussion-${index + 1}`))
@@ -237,7 +237,8 @@ describe('DiscussionList note ownership and resolution', () => {
     renderList([...history, ...comments])
 
     expect(screen.getByText('comment-1 の本文')).toBeInTheDocument()
-    expect(screen.getByText('comment-21 の本文')).toBeInTheDocument()
+    expect(document.querySelectorAll('[data-slot-id]')).toHaveLength(21)
+    expect(document.querySelector('[data-slot-id="thread-slot:comment-discussion-21"]')).toBeInTheDocument()
     expect(screen.queryByText('隠す履歴 1')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '次の議論ページ' })).not.toBeInTheDocument()
   })
@@ -336,7 +337,7 @@ describe('DiscussionList note ownership and resolution', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '3件の返信を表示' }))
     expect(shown()).toEqual(notes.map((note) => note.id))
-    expect(document.activeElement).toHaveAttribute('data-note-id', 'long-2')
+    expect(document.activeElement).toHaveAttribute('data-note-id', 'long-17')
   })
 
   it('shows a single reply rather than fold it', () => {
@@ -526,7 +527,7 @@ describe('DiscussionList note ownership and resolution', () => {
       return createDiscussion([createNote(`discussion-${discussionNumber}-note`, otherUser)], `discussion-${discussionNumber}`)
     })
     const view = renderList(discussions)
-    expect(screen.getByText('discussion-41-note の本文')).toBeInTheDocument()
+    expect(document.querySelector('[data-slot-id="thread-slot:discussion-41"]')).toBeInTheDocument()
 
     const shrunkDiscussions = discussions.slice(0, 3)
     view.rerender(
@@ -639,7 +640,7 @@ describe('DiscussionList code beside line comments', () => {
     let scrollTop = 0
     const resized: (() => void)[] = []
     vi.stubGlobal('ResizeObserver', class {
-      constructor(callback: () => void) { resized.push(callback) }
+      constructor(callback: (entries: ResizeObserverEntry[]) => void) { resized.push(() => callback([])) }
       disconnect() {}
       observe() {}
     })
@@ -662,7 +663,7 @@ describe('DiscussionList code beside line comments', () => {
       ]
       render(
         <ScrollContext value={scrollRef}>
-          <div data-testid="host" ref={(host) => {
+          <div data-scroll-area="" data-testid="host" ref={(host) => {
             scrollRef.current = host
             if (host) Object.defineProperty(host, 'scrollTop', { configurable: true, get: () => scrollTop, set: (value: number) => { scrollTop = value } })
           }}>
@@ -698,7 +699,7 @@ describe('DiscussionList code beside line comments', () => {
     let scrollTop = 0
     const resized: (() => void)[] = []
     vi.stubGlobal('ResizeObserver', class {
-      constructor(callback: () => void) { resized.push(callback) }
+      constructor(callback: (entries: ResizeObserverEntry[]) => void) { resized.push(() => callback([])) }
       disconnect() {}
       observe() {}
     })
@@ -717,7 +718,7 @@ describe('DiscussionList code beside line comments', () => {
       const openingRef: { current: HTMLElement | null } = { current: null }
       const list = (settled: boolean) => (
         <ScrollContext value={scrollRef}>
-          <div data-testid="host" ref={(host) => {
+          <div data-scroll-area="" data-testid="host" ref={(host) => {
             scrollRef.current = host
             if (host) Object.defineProperty(host, 'scrollTop', { configurable: true, get: () => scrollTop, set: (value: number) => { scrollTop = value } })
           }}>
@@ -769,8 +770,8 @@ describe('DiscussionList code beside line comments', () => {
       <DiscussionList currentUserId={currentUser.id} discussions={discussions} onDelete={vi.fn()} onEdit={vi.fn()} onFocusNoteDone={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} settled {...props} />,
     )
     it('mounts a linked comment far from the start at once', async () => {
-      renderLong(threads(30), { focusNoteId: 'long-2', settled: false })
-      await waitFor(() => expect(document.activeElement).toHaveAttribute('data-note-id', 'long-2'))
+      renderLong(threads(30), { focusNoteId: 'long-17', settled: false })
+      await waitFor(() => expect(document.activeElement).toHaveAttribute('data-note-id', 'long-17'))
       expect(document.activeElement?.tagName).toBe('LI')
     })
 
@@ -796,9 +797,10 @@ describe('DiscussionList code beside line comments', () => {
       expect(mountedNotes()).toHaveLength(12)
     })
 
-    it('mounts every thread together when reopened at a saved place', () => {
+    it('keeps space for offscreen threads and mounts the latest at opening', () => {
       renderLong(threads(20), { settled: false })
-      expect(mountedNotes()).toHaveLength(20)
+      expect(mountedNotes()).toEqual(['long-0', 'long-1', 'long-2', 'long-19'])
+      expect(document.querySelectorAll('[data-window-piece][data-empty]')).toHaveLength(16)
     })
   })
 })

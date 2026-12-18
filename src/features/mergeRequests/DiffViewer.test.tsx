@@ -285,7 +285,9 @@ describe('DiffViewer', () => {
       const entry = (name: string) => within(contents).getByRole('button', { name })
       // The first line stays at the top of the view, as when the file is too short to scroll to the chosen line.
       const atTop = view.container.querySelector('[data-diff-row=unified]')!
-      document.elementsFromPoint = () => [atTop]
+      const body = view.container.querySelector<HTMLElement>('[data-diff-body]')!
+      body.getBoundingClientRect = () => new DOMRect(0, 0, 700, 200)
+      atTop.getBoundingClientRect = () => new DOMRect(0, 0, 700, 20)
       try {
         await waitFor(() => expect(entry('1行目: function first()')).toHaveAttribute('aria-current', 'location'))
         fireEvent.click(entry('21行目: class Second'))
@@ -300,7 +302,8 @@ describe('DiffViewer', () => {
         fireEvent.wheel(atTop)
         await waitFor(() => expect(entry('1行目: function first()')).toHaveAttribute('aria-current', 'location'))
       } finally {
-        Reflect.deleteProperty(document, 'elementsFromPoint')
+        Reflect.deleteProperty(body, 'getBoundingClientRect')
+        Reflect.deleteProperty(atTop, 'getBoundingClientRect')
       }
     })
 
@@ -373,13 +376,14 @@ describe('DiffViewer', () => {
   })
 
   it('moves to the rendered block holding a chosen Markdown heading', () => {
-    const scrolled = vi.fn()
-    Element.prototype.scrollIntoView = scrolled
-    renderViewer(makeDiff('@@ -1,2 +1,3 @@\n # Title\n+## Added heading\n same\n@@ -30,1 +31,2 @@\n end\n+## Last heading\n', 'README.md'))
+    const view = renderViewer(makeDiff('@@ -1,2 +1,3 @@\n # Title\n+## Added heading\n same\n@@ -30,1 +31,2 @@\n end\n+## Last heading\n', 'README.md'))
+    const host = view.container.querySelector<HTMLElement>('[data-diff-body]')!
+    const heading = view.container.querySelector<HTMLElement>('[data-file-anchor="32"]')!
+    host.getBoundingClientRect = () => new DOMRect(0, 100, 500, 300)
+    heading.getBoundingClientRect = () => new DOMRect(0, 560 - host.scrollTop, 500, 60)
     fireEvent.click(screen.getByRole('button', { name: 'このファイルの目次を表示' }))
     fireEvent.click(within(screen.getByRole('navigation', { name: '目次' })).getByRole('button', { name: '31行目: Last heading' }))
-    const target = scrolled.mock.contexts.at(-1) as HTMLElement
-    expect(target.dataset.fileAnchor).toBe('32')
+    expect(heading.getBoundingClientRect().top).toBe(host.getBoundingClientRect().top)
   })
 
   it('offers no contents in the whole-file view', () => {
@@ -411,6 +415,34 @@ describe('DiffViewer', () => {
     view.unmount()
     renderViewer(makeDiff('@@ -1 +1 @@\n-old\n+new\n'))
     expect(screen.getByRole('button', { hidden: true, name: '長い行を折り返す' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('mounts distant rows when the overview ruler is clicked or dragged', async () => {
+    const lines = Array.from({ length: 500 }, (_, index) => ' line ' + (index + 1))
+    const diff = makeDiff('@@ -1,500 +1,500 @@\n' + lines.join('\n') + '\n')
+    renderViewer(diff)
+    const host = screen.getAllByTestId('diff-line')[0].closest<HTMLElement>('[data-scroll-area]')!
+    const controller = scrollController(host)
+    const thumb = screen.getByTestId('diff-overview-thumb')
+    const track = thumb.parentElement!
+    track.getBoundingClientRect = () => new DOMRect(0, 0, 10, 100)
+    Object.defineProperty(host, 'scrollHeight', { configurable: true, value: 10000 })
+    const id = (line: number) => diffLineId(diff.newPath, 'new', line)
+    const visible = vi.spyOn(controller, 'visibleRange').mockReturnValue({ first: id(1), last: id(25) })
+    try {
+      fireEvent.scroll(host)
+      await waitFor(() => expect(thumb.style.height).toBe('5%'))
+      expect(controller.element(id(201))).toBeNull()
+      fireEvent.pointerDown(thumb, { button: 0, clientY: 0 })
+      fireEvent.pointerMove(thumb, { clientY: 40 })
+      fireEvent.pointerUp(thumb)
+      expect(controller.element(id(201))).toHaveTextContent('line 201')
+      expect(controller.element(id(376))).toBeNull()
+      fireEvent.pointerDown(track, { button: 0, clientY: 75 })
+      expect(controller.element(id(376))).toHaveTextContent('line 376')
+    } finally {
+      visible.mockRestore()
+    }
   })
 
   it('mounts the end of a long diff on demand without paging', () => {

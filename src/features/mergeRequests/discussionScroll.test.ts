@@ -1,12 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { scrollController } from '../../ui/scrollController'
+import { describe, expect, it } from 'vitest'
 
-import { captureAnchor, firstDiffThreadInView, positionAtLatest, restoreAnchor } from './discussionScroll'
+import { captureAnchor, firstDiffThreadInView, positionAtLatest, restoreAnchor, revealThread, threadsInOrder } from './discussionScroll'
 
 /**
  * A minimal scroll container: its scroll padding (the sticky header) is 100px, the viewport
  * is 600px tall and every element's document position is fixed, so its
  * viewport position follows `scrollTop` like in a browser.
- * Where `scrollIntoView` puts things is checked in a browser (tests/visual/scroll.visual.ts).
  */
 function setup(threads: Array<{ id: string; top: number; height: number; notes?: string[] }>) {
   const host = document.createElement('main')
@@ -22,8 +22,10 @@ function setup(threads: Array<{ id: string; top: number; height: number; notes?:
       note.dataset.noteId = noteId
       note.getBoundingClientRect = () => rect(thread.top + 20 - host.scrollTop, 40)
       element.append(note)
+      scrollController(host).register('note:' + noteId, note)
     }
     host.append(element)
+    scrollController(host).register('thread:' + thread.id, element)
   }
   let scrollTop = 0
   Object.defineProperty(host, 'scrollTop', { get: () => scrollTop, set: (value: number) => { scrollTop = value } })
@@ -31,12 +33,34 @@ function setup(threads: Array<{ id: string; top: number; height: number; notes?:
 }
 
 describe('discussion scroll positions', () => {
-  afterEach(() => { delete (Element.prototype as Partial<Element>).scrollIntoView })
-  const scrolls = () => {
-    const scrolled = vi.fn(function (this: Element, options?: ScrollIntoViewOptions) { return { block: options?.block, to: (this as HTMLElement).dataset.noteId ?? (this as HTMLElement).dataset.discussionId } })
-    Element.prototype.scrollIntoView = scrolled
-    return () => scrolled.mock.results.map((result) => result.value)
-  }
+  it('keeps distant threads in navigation order and focuses the first comment after mounting', () => {
+    const host = setup([])
+    document.body.append(host)
+    try {
+      const controller = scrollController(host)
+      const near = document.createElement('div')
+      const far = document.createElement('div')
+      host.append(near, far)
+      controller.register('thread-slot:far', far)
+      controller.register('thread-slot:near', near)
+      controller.register('thread:near', near.appendChild(document.createElement('article')))
+      const requests: string[] = []
+      controller.registerWindow(['thread:far'], id => requests.push(id))
+      expect(threadsInOrder(host).map(thread => thread.id)).toEqual(['near', 'far'])
+      expect(revealThread(host, 'far')).toBe(true)
+      expect(requests).toEqual(['thread:far'])
+      const thread = far.appendChild(document.createElement('article'))
+      thread.getBoundingClientRect = () => new DOMRect(0, 900, 400, 200)
+      const note = thread.appendChild(document.createElement('div'))
+      note.tabIndex = -1
+      controller.register('note:first', note)
+      controller.register('thread:far', thread)
+      expect(host.scrollTop).toBe(800)
+      expect(document.activeElement).toBe(note)
+    } finally {
+      host.remove()
+    }
+  })
 
   it('finds the first diff thread on screen, not one above the header or below the view', () => {
     const host = setup([])
@@ -46,46 +70,44 @@ describe('discussion scroll positions', () => {
       element.dataset.diffThread = id
       element.getBoundingClientRect = () => rect(top, 50)
       host.append(element)
+      scrollController(host).register('diff-thread:' + id, element)
     }
     thread('above', 20)
     thread('below', 700)
-    expect(firstDiffThreadInView(host, host)).toBeNull()
+    expect(firstDiffThreadInView(host)).toBeNull()
     thread('shown', 300)
-    expect(firstDiffThreadInView(host, host)).toBe('shown')
+    expect(firstDiffThreadInView(host)).toBe('shown')
   })
 
   it('opens at the first unread note, at the top of the view', () => {
     const host = setup([{ id: 'a', notes: ['n1'], top: 100, height: 200 }, { id: 'b', notes: ['n2'], top: 900, height: 200 }])
-    const scrolled = scrolls()
-    expect(positionAtLatest(host, host, 'n2', 'n2')?.dataset.noteId).toBe('n2')
-    expect(scrolled()).toEqual([{ block: 'start', to: 'n2' }])
+    expect(positionAtLatest(host, 'n2', 'n2')?.dataset.noteId).toBe('n2')
+    expect(host.scrollTop).toBe(820)
   })
 
   it('otherwise ends the newest thread at the bottom of the view', () => {
     const host = setup([{ id: 'a', notes: ['n1'], top: 100, height: 200 }, { id: 'b', notes: ['n2'], top: 900, height: 200 }])
-    const scrolled = scrolls()
-    positionAtLatest(host, host, null, 'n2')
-    expect(scrolled()).toEqual([{ block: 'end', to: 'b' }])
+    positionAtLatest(host, null, 'n2')
+    expect(host.scrollTop).toBe(500)
   })
 
   it('shows the start of a newest thread taller than the view below the header', () => {
     const host = setup([{ id: 'a', notes: ['n1'], top: 900, height: 501 }])
-    const scrolled = scrolls()
-    positionAtLatest(host, host, null, 'n1')
-    expect(scrolled()).toEqual([{ block: 'start', to: 'a' }])
+    positionAtLatest(host, null, 'n1')
+    expect(host.scrollTop).toBe(800)
   })
 
   it('keeps the thread at the top of the view still when older threads are inserted above', () => {
     const threads = [{ id: 'a', top: 100, height: 300 }, { id: 'b', top: 400, height: 300 }]
     const host = setup(threads)
     host.scrollTop = 350
-    const anchor = captureAnchor(host, host)
-    expect(anchor).toEqual({ edge: 'top', id: 'b', offset: -50 })
+    const anchor = captureAnchor(host)
+    expect(anchor).toEqual({ edge: 'top', id: 'thread:b', threadId: 'b', offset: -50 })
 
     // An older page adds 800px above both threads.
     threads[0].top += 800
     threads[1].top += 800
-    restoreAnchor(host, host, anchor!)
+    restoreAnchor(host, anchor!)
     expect(host.scrollTop).toBe(1150)
   })
 
@@ -98,15 +120,16 @@ describe('discussion scroll positions', () => {
       note.dataset.noteId = item.id
       note.getBoundingClientRect = () => ({ bottom: item.top + item.height - host.scrollTop, height: item.height, left: 0, right: 0, top: item.top - host.scrollTop, width: 0, x: 0, y: item.top - host.scrollTop, toJSON: () => null }) as DOMRect
       thread.append(note)
+      scrollController(host).register('note:' + item.id, note)
     }
     host.scrollTop = 450
-    const anchor = captureAnchor(host, host)
-    expect(anchor).toEqual({ edge: 'top', id: 'a', noteId: 'n2', offset: -50 })
+    const anchor = captureAnchor(host)
+    expect(anchor).toEqual({ edge: 'top', id: 'note:n2', threadId: 'a', noteId: 'n2', offset: -50 })
 
     // An image in the first comment loads and pushes the second one down by 300px.
     notes[0].height += 300
     notes[1].top += 300
-    restoreAnchor(host, host, anchor!)
+    restoreAnchor(host, anchor!)
     expect(host.scrollTop).toBe(750)
   })
 })

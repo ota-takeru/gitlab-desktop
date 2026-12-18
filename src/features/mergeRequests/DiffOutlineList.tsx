@@ -1,3 +1,4 @@
+import { scrollController, registerScrollItem } from '../../ui/scrollController'
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
 import styles from './DiffOutlineList.module.css'
@@ -11,9 +12,6 @@ import { onReaderMove } from '../../components/scrolling'
 import { LineCounts } from './diffShared'
 import type { DiffOutline, OutlineEntry } from './diffOutline'
 
-/** Frames to keep looking for the line at the top of the view after a scroll: about half a second. */
-const MAX_LOCATE_RETRIES = 30
-
 const LINE_MARK ={ add: '+', remove: '−', context: '' } as const
 const LINE_COLOR = { add: textClass(undefined, { tone: 'success' }), remove: textClass(undefined, { tone: 'error' }), context: textClass(undefined, { tone: 'muted' }) } as const
 
@@ -21,7 +19,7 @@ const LINE_COLOR = { add: textClass(undefined, { tone: 'success' }), remove: tex
  * The table of contents of a file's diff. It follows the page by asking `locate` for the entry at the
  * top of the view once per frame while scrolling, and only this list renders again for it.
  */
-export const DiffOutlineList = memo(function DiffOutlineList({ locate, onSelect, outline }: { locate: () => number | null; onSelect: (entry: OutlineEntry) => void; outline: DiffOutline }) {
+export const DiffOutlineList = memo(function DiffOutlineList({ scroller, locate, onSelect, outline }: { scroller: React.RefObject<HTMLElement | null>; locate: () => number | null; onSelect: (entry: OutlineEntry) => void; outline: DiffOutline }) {
   const t = useT()
   const [active, setActive] = useState(-1)
   const listRef = useRef<HTMLDivElement>(null)
@@ -29,27 +27,17 @@ export const DiffOutlineList = memo(function DiffOutlineList({ locate, onSelect,
   const chosen = useRef(-1)
   useEffect(() => {
     let frame = 0
-    let retries = 0
+    const host = scroller.current
     chosen.current = -1
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update) }
     function update() {
       frame = 0
       if (chosen.current >= 0) return
       const next = locate()
-      if (next !== null) {
-        retries = 0
-        setActive(next)
-      } else if (retries < MAX_LOCATE_RETRIES) {
-        // A piece just scrolled onto the screen has no rows to find until its layout, and no further scroll event may follow.
-        // A thread at the point has none either, so this gives up in the end and keeps the entry shown.
-        retries += 1
-        schedule()
-      }
+      if (next !== null) setActive(next)
     }
     update()
-    // The page scrolls in a pane, whose scroll events do not bubble to the window; they do pass it on the way down.
-    window.addEventListener('scroll', schedule, { capture: true, passive: true })
-    window.addEventListener('resize', schedule, { passive: true })
+    const unsubscribe = host && scrollController(host).subscribe(schedule)
     // Wheeling this list moves only the list.
     const readerMoved = (event: Event) => {
       if (chosen.current < 0 || (event.type === 'wheel' && event.target instanceof Node && listRef.current?.contains(event.target))) return
@@ -59,23 +47,18 @@ export const DiffOutlineList = memo(function DiffOutlineList({ locate, onSelect,
     const stopWatchingReader = onReaderMove(window, readerMoved)
     return () => {
       cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', schedule, { capture: true })
-      window.removeEventListener('resize', schedule)
+      unsubscribe?.()
       stopWatchingReader()
     }
-  }, [locate, outline])
-  // Only the list moves to keep the current entry in view (`container: 'nearest'`), not the page being read.
+  }, [scroller, locate, outline])
   useEffect(() => {
     const list = listRef.current
-    const item = list?.querySelector<HTMLElement>('[aria-current="location"]')
-    if (!list || !item) return
-    const top = item.getBoundingClientRect().top - list.getBoundingClientRect().top
-    if (top < 0 || top + item.offsetHeight > list.clientHeight) item.scrollIntoView?.({ block: 'center', container: 'nearest' })
+    if (list && active >= 0) scrollController(list).reveal('current', { align: 'center-if-needed' })
   }, [active])
-  return <div className={styles.list} ref={listRef}>
+  return <div className={styles.list} ref={listRef} data-scroll-area="">
     {outline.entries.map((entry, index) => {
       const current = index === active
-      return <Pressable aria-current={current ? 'location' : undefined} aria-label={t('review.diff.outline.entry', { label: entry.label, line: String(entry.line) })} className={[navItem, styles.entry, entry.nested ? styles.nested : ''].join(' ')} data-selected={current ? 'true' : undefined} key={`${entry.kind}:${entry.lineIndex}`} onClick={() => { chosen.current = index; setActive(index); onSelect(entry) }} title={entry.label}>
+      return <Pressable ref={current ? element => registerScrollItem(element, 'current') : undefined} aria-current={current ? 'location' : undefined} aria-label={t('review.diff.outline.entry', { label: entry.label, line: String(entry.line) })} className={[navItem, styles.entry, entry.nested ? styles.nested : ''].join(' ')} data-selected={current ? 'true' : undefined} key={`${entry.kind}:${entry.lineIndex}`} onClick={() => { chosen.current = index; setActive(index); onSelect(entry) }} title={entry.label}>
         {entry.kind === 'hunk' ? <Row gap={8}><Meta mono>{entry.line}</Meta>{entry.counts ? <LineCounts {...entry.counts} /> : null}</Row> : null}
         <Row align="top" className={styles.line} gap={4}>
           {entry.kind === 'definition' ? <Meta aria-hidden className={styles.lineNumber} mono><span className={LINE_COLOR[entry.lineKind]}>{LINE_MARK[entry.lineKind]}</span>{entry.line}</Meta> : null}

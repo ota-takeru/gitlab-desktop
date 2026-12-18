@@ -1,3 +1,4 @@
+import { scrollController } from '../../ui/scrollController'
 import ErrorOutlineRoundedIcon from '../../ui/icons/ErrorOutlineRounded'
 import styles from './DiffViewer.module.css'
 import { Body, StatusText } from '../../ui/Text'
@@ -35,7 +36,7 @@ export function DiffFile() {
     fileSource, fileContent, fileLoading = false, lineComposer, onComment, pendingDrafts, threadActions, suggestionActions,
     onOpenDiscussion, discussionHeadSha, discussions, discussionsIncomplete, selectedFile, selectedPosition, view,
     selectedDiff, displayedPath, displayLines, diffKey, markdownDiff, parsed, hunks, commentsEnabled, commentable,
-    searchMatches, searchQuery, currentSearchMatch, fileSearch, fileSearchMatches, selectedLineIndex, diffScrollRef,
+    searchMatches, searchQuery, currentSearchMatch, fileSearch, fileSearchMatches, selectedLineIndex, bodyRef,
     setMaximized, fileFeatures: features, renderedMarkdownDiff, layout, wrapLines, blameOpen, canBlame,
     openHistory, historyStart, closeHistory, setHistory, fileAnchor, viewPrefs, setViewPrefs, selectionMissing,
     omitted, omittedKey, reportOmitted, comparedDiff, whitespaceOnlyFile, whitespaceIgnored,
@@ -81,7 +82,7 @@ export function DiffFile() {
     const target = focusAfterRender.current
     if (target === null) return
     focusAfterRender.current = null
-    diffScrollRef.current?.querySelector<HTMLElement>(`[data-line-action="${target}"]`)?.focus()
+    if (bodyRef.current) scrollController(bodyRef.current).reveal('action:' + target, { align: 'nearest', focus: true })
   })
   useEffect(() => {
     // A drag over several lines comments on them when the button is released.
@@ -173,14 +174,11 @@ export function DiffFile() {
   }, [displayLines, markdownDiff])
   const lineHoldsThreads = (index: number) => lineHasThreads(displayLines[index], threadPlaces)
   const folds = useLineFolds(lineFoldRanges, diffKey, [selectedLineIndex, currentSearchMatch, chosenRange?.[0] ?? -1, chosenRange?.[1] ?? -1, shownOutlineTarget?.lineIndex ?? -1], lineHoldsThreads)
-  const chosenFirst = chosenRange?.[0] ?? -1
-  const chosenLast = chosenRange?.[1] ?? -1
-  const keepRows = [chosenFirst, chosenLast].filter((index) => index >= 0)
   const diffContent = renderedMarkdownDiff
     ? <MarkdownLinkProvider repository={markdownRepository} sessionId={sourceSessionId}>{markdownNeedsFile && gapQuery && sourceSessionId && !selectedDiff?.deletedFile
       ? <FetchedMarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} query={gapQuery} sessionId={sourceSessionId} source={markdownSource} />
       : <MarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} source={markdownSource} />}</MarkdownLinkProvider>
-    : <DiffRows split={layout === 'split'} path={displayedPath ?? ''} key={displayedPath ?? ''} activeSearchMatch={currentSearchMatch} allowComments={commentsEnabled} blameEnabled={blameOpen && canBlame} chosenRange={chosenRange} keepRows={keepRows} folds={folds} lines={displayLines} selection={rowSelection} scrollRef={diffScrollRef} searchMatchIndices={pageSearchMatches} searchTerm={searchQuery.trim()} selectedPosition={selectedPosition} startIndex={0} threadView={threadView} tokens={rowTokens} gapExpansion={gapExpansion} wrap={wrapLines} />
+    : <DiffRows split={layout === 'split'} path={displayedPath ?? ''} key={displayedPath ?? ''} activeSearchMatch={currentSearchMatch} allowComments={commentsEnabled} blameEnabled={blameOpen && canBlame} chosenRange={chosenRange} folds={folds} lines={displayLines} selection={rowSelection} searchMatchIndices={pageSearchMatches} searchTerm={searchQuery.trim()} selectedPosition={selectedPosition} startIndex={0} threadView={threadView} tokens={rowTokens} gapExpansion={gapExpansion} wrap={wrapLines} />
   return (
     <LineViewport threadPlaces={threadPlaces} pageSearchMatches={pageSearchMatches}>
       {fileSearch.trim() && fileSearchMatches.length === 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.fileTree.noMatch')}</StatusText> : null}

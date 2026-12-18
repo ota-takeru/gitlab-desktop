@@ -1,7 +1,8 @@
+import { registerScrollItem } from '../../ui/scrollController'
 import { TokenCode } from './TokenCode'
 import type { DiffTokenStore } from './diffTokenStore'
 import { WindowedList } from '../../components/WindowedList'
-import { Fragment, memo, useMemo } from 'react'
+import { Fragment, memo, useMemo, useRef } from 'react'
 
 import type { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
@@ -35,7 +36,7 @@ export type RowSelection = Omit<LineSelection, 'isChosen'>
 
 /** The 「+」 of a commentable line; it also extends a multi-line choice. A plain element, as a page holds many rows. */
 function lineAction(index: number, label: string, selection: RowSelection, t: typeof translate) {
-  return <button aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" aria-label={label} className={lineActionClass} data-line-action={index} onClick={(event) => selection.onAction(index, event)} onKeyDown={(event) => selection.onKeyDown(index, event)} onMouseDown={(event) => selection.onDragStart(index, event)} title={t('review.diff.lineActionTitle')} type="button">+</button>
+  return <button aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" aria-label={label} className={lineActionClass} data-line-action={index} ref={element => registerScrollItem(element, 'action:' + index)} onClick={(event) => selection.onAction(index, event)} onKeyDown={(event) => selection.onKeyDown(index, event)} onMouseDown={(event) => selection.onDragStart(index, event)} title={t('review.diff.lineActionTitle')} type="button">+</button>
 }
 
 /** Follows a gutter drag over the rows, which carry their line index. */
@@ -59,7 +60,6 @@ const NO_MATCHES: ReadonlySet<number> = new Set()
 
 /** The two line numbers, the comment button and the space after the code in a unified row. */
 const viewBase = `${textClass('code')} ${styles.view} ${shared.syntax} ${styles.blame} ${styles.folds}`
-const NO_ROWS: readonly number[] = []
 
 /** The pieces of the lines that must be in the page (the line shown, the search hit, the chosen lines), with one on each side. */
 function keptPieces(pieces: number[], count: number): number[] {
@@ -131,7 +131,7 @@ function buildGridRows(lines: ParsedLine[], startIndex: number, split: boolean):
   return rows
 }
 
-export function DiffRows({ split, path, activeSearchMatch, allowComments, blameEnabled, chosenRange, folds = NO_FOLDS, gapExpansion, keepRows = NO_ROWS, lines, scrollRef, searchMatchIndices, searchTerm, selectedPosition, selection, startIndex, threadView, tokens, wrap }: { split: boolean; path: string; activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenRange: [number, number] | null; keepRows?: readonly number[]; folds?: LineFolds; gapExpansion?: GapExpansion; lines: ParsedLine[]; scrollRef: React.RefObject<HTMLDivElement | null>; searchMatchIndices: Set<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; startIndex: number; threadView?: ThreadView; tokens: DiffTokenStore; wrap: boolean }) {
+export function DiffRows({ split, path, activeSearchMatch, allowComments, blameEnabled, chosenRange, folds = NO_FOLDS, gapExpansion, lines, searchMatchIndices, searchTerm, selectedPosition, selection, startIndex, threadView, tokens, wrap }: { split: boolean; path: string; activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenRange: [number, number] | null; folds?: LineFolds; gapExpansion?: GapExpansion; lines: ParsedLine[]; searchMatchIndices: Set<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; startIndex: number; threadView?: ThreadView; tokens: DiffTokenStore; wrap: boolean }) {
   const t = useT()
   const rows = useMemo(() => buildGridRows(lines, startIndex, split), [lines, startIndex, split])
   const pieces = useMemo(() => chunkRanges(rows.length).map(([from, to]) => rows.slice(from, to)), [rows])
@@ -146,10 +146,10 @@ export function DiffRows({ split, path, activeSearchMatch, allowComments, blameE
     ? ranges.map(({ indices }) => indices.some((index) => searchMatchIndices.has(index)))
     : [], [ranges, searchMatchIndices])
   // A split row holds one or two lines. Either side can be the exact target.
-  const kept = useMemo(() => keptPieces(keepRows.map((index) => {
+  const kept = useMemo(() => keptPieces((chosenRange ?? []).map((index) => {
     const row = rows.findIndex((candidate) => candidate.leftIndex === index || candidate.rightIndex === index)
     return Math.floor((row < 0 ? rows.length - 1 : row) / ROW_CHUNK)
-  }), pieces.length), [keepRows, pieces.length, rows])
+  }), pieces.length), [chosenRange, pieces.length, rows])
   const items = useMemo(() => pieces.map((piece, i) => {
     const { from, to } = ranges[i]
     const ids = new Map<number, string[]>()
@@ -162,6 +162,7 @@ export function DiffRows({ split, path, activeSearchMatch, allowComments, blameE
     }
     return { start: from, lines: to - from + 1, rows: ids }
   }), [folds.hidden, path, pieces, ranges])
+  const scrollRef = useRef<HTMLDivElement>(null)
   const measured = useCodeColumns(scrollRef, split ? `.${styles.splitCode}` : `.${styles.diffCode}`, `${split}:${blameEnabled}:${wrap}`)
   const columns = wrap ? measured : 0
   // Each row is its own grid, so both sides take the width of their widest line to stay in line with the other rows.

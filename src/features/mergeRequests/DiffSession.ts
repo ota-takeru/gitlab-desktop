@@ -5,7 +5,8 @@ import { columnWidths } from '../../tokens'
 import { fileListPreference } from './diffFileOrder'
 import { matchesFilePath } from './filePathSearch'
 import { diffOutline, outlineEntryAt, type DiffOutline, type OutlineEntry } from './diffOutline'
-import { firstVisibleFileLine, matchesPosition, diffLineId, scrollNearestBy } from './diffShared'
+import { matchesPosition, diffLineId } from './diffShared'
+import { firstVisibleFileLine, anchorLine, revealMarkdown } from './diffPositions'
 import type { HistoryCursor } from './lineHistory'
 import { useCommands, useDismiss } from '../../app/commands/useCommands'
 import { useScreenActive } from '../../app/stack/context'
@@ -103,8 +104,6 @@ export function useSessionState(props: DiffViewerProps) {
   const historyStart = history && history.path === displayedPath ? history.start : null
   /** The file's own scroll area, below its header and search: the code, the whole file or the history scroll here. */
   const bodyRef = useRef<HTMLDivElement | null>(null)
-  /** The top of the scroll area, where the first line on screen starts. */
-  const viewTop = () => Math.max(0, bodyRef.current?.getBoundingClientRect().top ?? 0)
   /** Where the file was scrolled when the history replaced it, put back when it closes. */
   const historyScroll = useRef<(() => void) | null>(null)
   const openHistory = fileSource && displayedPath ? (start: HistoryCursor) => {
@@ -200,7 +199,14 @@ export function useSessionState(props: DiffViewerProps) {
       else setPlaceToRestore({ path: displayedPath, ...place })
     }
   }
-  const diffScrollRef = useRef<HTMLDivElement | null>(null)
+  const lineIndices = useMemo(() => {
+    const indices = new Map<string, number>()
+    if (displayedPath) displayLines.forEach((line, index) => {
+      if (line.oldLine) indices.set(diffLineId(displayedPath, 'old', line.oldLine), index)
+      if (line.newLine) indices.set(diffLineId(displayedPath, 'new', line.newLine), index)
+    })
+    return indices
+  }, [displayLines, displayedPath])
   const reviewState = useReviewedFiles(reviewContext, diffs)
   const fileSearchMatches = useMemo(() => {
     const query = fileSearch.trim().toLocaleLowerCase()
@@ -213,7 +219,7 @@ export function useSessionState(props: DiffViewerProps) {
   const changeLayout = (next: DiffLayout) => {
     if (next === layout) return
     const body = bodyRef.current
-    layoutAnchor.current = body ? scrollController(body).save() : null
+    layoutAnchor.current = body ? scrollController(body).save('top', id => lineIndices.has(id)) : null
     setLayout(next)
   }
   const revealRow = useCallback((index: number, align: 'start' | 'center', focus = false) => {
@@ -311,35 +317,21 @@ export function useSessionState(props: DiffViewerProps) {
   const scrollToOutlineTarget = useEffectEvent((choice: NonNullable<typeof outlineTarget>) => {
     if (choice.diffKey !== diffKey) return
     const { entry } = choice
-    const root = fileTopRef.current
     if (!renderedMarkdownDiff) return revealRow(entry.lineIndex, 'start')
-    const target = markdownBlockFor(Array.from(root?.querySelectorAll<HTMLElement>('[data-file-anchor]') ?? []), entry.anchorLine)
-    target?.scrollIntoView?.({ behavior: 'auto', block: 'start', inline: 'nearest' })
+    if (bodyRef.current) revealMarkdown(bodyRef.current, 'change', entry.anchorLine, 0)
   })
   useLayoutEffect(() => {
     if (outlineTarget) scrollToOutlineTarget(outlineTarget)
   }, [outlineTarget])
   const jumpToLine = useCallback((lineIndex: number) => setOutlineTarget({ diffKey, entry: { anchorLine: displayLines[lineIndex]?.newLine ?? null, lineIndex } }), [diffKey, displayLines])
-  /** The entry at the top of the view, read from what is on screen at that point: one lookup per frame, however long the file is. */
   const locateOutlineEntry = useCallback((): number | null => {
-    const panel = fileTopRef.current?.getBoundingClientRect()
-    const body = bodyRef.current?.getBoundingClientRect()
-    if (!panel || !body) return null
-    // Above the first line, as at the top of the page, the search field is at the point rather than a line.
-    // The piece, not its first row: a row in a piece off screen has no layout to read, and asking would force one on every frame.
-    const start = fileTopRef.current?.querySelector('[data-window-piece], [data-file-anchor]')
-    if (start && start.getBoundingClientRect().top > body.top) return 0
-    // All the elements at the point, as the popover's backdrop lies over the diff while it is open.
-    const shown = document.elementsFromPoint?.(panel.left + panel.width / 2, body.top + 1) ?? []
-    const nearest = (selector: string) => shown.map((node) => node.closest<HTMLElement>(selector)).find(Boolean)
-    if (renderedMarkdownDiff) {
-      const line = Number(nearest('[data-file-anchor]')?.dataset.fileAnchor)
-      return Number.isSafeInteger(line) ? outlineEntryAt(outline.entries, line, 'anchorLine') : null
-    }
-    const row = nearest('[data-diff-row]')
-    const index = Number((row?.dataset.lineIndex ? row : row?.querySelector<HTMLElement>('[data-line-index]'))?.dataset.lineIndex)
-    return Number.isSafeInteger(index) ? outlineEntryAt(outline.entries, index, 'lineIndex') : null
-  }, [outline, renderedMarkdownDiff])
+    const host = bodyRef.current
+    if (!host) return null
+    const edge = scrollController(host).edgeItem('top', id => renderedMarkdownDiff ? id.startsWith('change:') : lineIndices.has(id))
+    if (!edge) return host.scrollTop === 0 ? 0 : null
+    if (renderedMarkdownDiff) return outlineEntryAt(outline.entries, anchorLine(edge.id), 'anchorLine')
+    return outlineEntryAt(outline.entries, lineIndices.get(edge.id)!, 'lineIndex')
+  }, [lineIndices, outline, renderedMarkdownDiff])
 
   const active = useScreenActive()
   const composerOpen = Boolean(lineComposer)
@@ -382,14 +374,10 @@ export function useSessionState(props: DiffViewerProps) {
     const root = fileTopRef.current
     if (!placeKey || !root) return
     const note = () => {
-      const top = viewTop()
-      const anchor = bodyRef.current && scrollController(bodyRef.current).save()
-      if (anchor) {
-        const line = Number(anchor.id.slice(anchor.id.lastIndexOf(':') + 1))
-        shownPlaces.set(placeKey, { anchor, line, top: top + anchor.offset })
-        return
-      }
-      const place = view === 'file' ? firstVisibleFileLine(root, top) : firstVisibleDiffLine(root, top)
+      const body = bodyRef.current
+      if (!body) return
+      const edge = scrollController(body).save('top', id => id.startsWith('line:'))
+      const place = edge ? { anchor: edge, line: anchorLine(edge.id), top: edge.offset } : firstVisibleFileLine(body)
       if (place) shownPlaces.set(placeKey, place)
     }
     let last = 0
@@ -420,7 +408,7 @@ export function useSessionState(props: DiffViewerProps) {
   const maximizeAnchor = useRef<ScrollAnchor | null>(null)
   const toggleMaximized = () => {
     const body = bodyRef.current
-    maximizeAnchor.current = body && scrollController(body).save()
+    maximizeAnchor.current = body && scrollController(body).save('top', id => id.startsWith('line:') || id.startsWith('block:') || id.startsWith('change:'))
     setMaximized(value => !value)
   }
   useLayoutEffect(() => {
@@ -461,24 +449,13 @@ export function useSessionState(props: DiffViewerProps) {
 
   const changeFileView = (next: 'diff' | 'file') => {
     if (next === 'file' && displayedPath) {
-      // The viewport can be on the third Markdown change block or on a later
-      // source-diff hunk. Capture that actual section before unmounting it.
-      const top = viewTop()
-      const bottom = globalThis.innerHeight || 1000
-      const anchors = Array.from(fileTopRef.current?.querySelectorAll<HTMLElement>('[data-file-anchor]') ?? [])
-      const visible = anchors.find((node) => {
-        const rect = node.getBoundingClientRect()
-        return rect.bottom > top + 2 && rect.top < bottom - 2
-      })
-      const visibleLine = visible ? Number(visible.dataset.fileAnchor) : NaN
-      const measured = Number.isSafeInteger(visibleLine) && visibleLine > 0
-      const line = measured ? visibleLine : selectedPosition?.newLine ?? firstChangedFileLine(displayLines)
-      setFileAnchor({ path: displayedPath, line, top: measured ? visible?.getBoundingClientRect().top : undefined })
+      const visible = bodyRef.current && firstVisibleFileLine(bodyRef.current)
+      const line = visible?.line ?? selectedPosition?.newLine ?? firstChangedFileLine(displayLines)
+      setFileAnchor({ path: displayedPath, line, top: visible?.top })
     }
     if (next === 'diff' && view === 'file' && displayedPath) {
       // The whole file may have been scrolled since it opened, so the line shown at the top now is kept, not the line it opened on.
-      const top = viewTop()
-      const visible = fileTopRef.current ? firstVisibleFileLine(fileTopRef.current, top) : null
+      const visible = bodyRef.current && firstVisibleFileLine(bodyRef.current)
       restoreDiffAnchor.current = visible ? { path: displayedPath, ...visible } : fileAnchor?.path === displayedPath ? { path: displayedPath, line: fileAnchor.line } : null
       if (restoreDiffAnchor.current) setWholeFileLine({ diffKey, line: restoreDiffAnchor.current.line })
     }
@@ -489,7 +466,7 @@ export function useSessionState(props: DiffViewerProps) {
     const place = placeToRestore !== restoredPlace.current ? placeToRestore : null
     const wanted = restoreDiffAnchor.current ?? place
     if (view !== 'diff' || !wanted || wanted.path !== displayedPath || (wanted === restoreDiffAnchor.current && wholeFileLine?.diffKey !== diffKey)) return
-    if (place?.anchor && wanted === place && bodyRef.current && !renderedMarkdownDiff) {
+    if (place?.anchor && wanted === place && bodyRef.current && lineIndices.has(place.anchor.id) && !renderedMarkdownDiff) {
       scrollController(bodyRef.current).restore(place.anchor)
       restoredPlace.current = place
       return
@@ -500,23 +477,16 @@ export function useSessionState(props: DiffViewerProps) {
       if (number) {
         const id = diffLineId(displayedPath, row.newLine ? 'new' : 'old', number)
         scrollController(bodyRef.current).reveal(id, wanted.top === undefined
-          ? { align: 'center' } : { offset: wanted.top - viewTop() })
+          ? { align: 'center' } : { offset: wanted.top })
       }
       restoreDiffAnchor.current = null
       restoredPlace.current = placeToRestore
       return
     }
-    const candidates = Array.from(fileTopRef.current?.querySelectorAll<HTMLElement>('[data-file-anchor]') ?? [])
-    const target = candidates.reduce<HTMLElement | null>((best, node) => {
-      const distance = Math.abs(Number(node.dataset.fileAnchor) - wanted.line)
-      const bestDistance = best ? Math.abs(Number(best.dataset.fileAnchor) - wanted.line) : Number.POSITIVE_INFINITY
-      return distance < bestDistance ? node : best
-    }, null)
-    if (target && wanted.top !== undefined) scrollNearestBy(bodyRef.current, target, target.getBoundingClientRect().top - wanted.top)
-    else target?.scrollIntoView?.({ behavior: 'auto', block: 'center' })
+    if (bodyRef.current) revealMarkdown(bodyRef.current, 'change', wanted.line, wanted.top)
     restoreDiffAnchor.current = null
     restoredPlace.current = placeToRestore
-  }, [diffKey, displayLines, displayedPath, layout, placeToRestore, renderedMarkdownDiff, view, wholeFileLine])
+  }, [diffKey, displayLines, displayedPath, layout, lineIndices, placeToRestore, renderedMarkdownDiff, view, wholeFileLine])
 
   useLayoutEffect(() => {
     if (historyStart || historyScroll.current === null || !bodyRef.current) return
@@ -531,7 +501,7 @@ export function useSessionState(props: DiffViewerProps) {
     fileLineCounts, navigateFileSearch, fileListMode, changeFileListMode, lineTotals, summaryPinned,
     treeHidden, treeWidth, commitTreeWidth, treeButtonRef, treePopoverOpen, setTreeOpened, toggleTree,
     outline, outlineAvailable, outlineButtonRef, outlinePopoverOpen, setOutlineOpened, toggleOutline, outlineHidden,
-    selectOutlineEntry, locateOutlineEntry, shownOutlineTarget, jumpToLine, fileTopRef, bodyRef, diffScrollRef,
+    selectOutlineEntry, locateOutlineEntry, shownOutlineTarget, jumpToLine, fileTopRef, bodyRef, lineIndices,
     display, features, fileFeatures, layout, changeLayout, wrapLines, toggleWrapLines, whitespaceIgnored, toggleWhitespace,
     renderedMarkdownDiff, markdownDiff, toggleMarkdown, viewPrefs, setViewPrefs, canBlame, blameOpen,
     openHistory, closeHistory, historyStart, setHistory, maximized, setMaximized, toggleMaximized, toggleReviewed, changeFileView,
@@ -559,11 +529,6 @@ function textFingerprint(text: string): string {
   let hash = 0x811c9dc5
   for (let index = 0; index < text.length; index += 1) hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193)
   return `${text.length}:${hash >>> 0}`
-}
-/** The rendered change block nearest a line; with no new-side line left, the last, as what it removed ends the file. */
-function markdownBlockFor(blocks: HTMLElement[], line: number | null): HTMLElement | null {
-  if (line === null) return blocks.at(-1) ?? null
-  return blocks.reduce<HTMLElement | null>((best, node) => !best || Math.abs(Number(node.dataset.fileAnchor) - line) < Math.abs(Number(best.dataset.fileAnchor) - line) ? node : best, null)
 }
 /** Each file's line counts, kept with its diff, so a page of the diff arriving counts only the files it brings. */
 const countedLines = new WeakMap<Diff, DiffLineCounts>()
@@ -609,24 +574,3 @@ export function lineIndexAtOrAfter(lines: ParsedLine[], line: number): number {
 
 /** How often, at most, the line at the top is noted while the page scrolls, in milliseconds. */
 const SHOWN_PLACE_INTERVAL = 100
-
-/** The first diff row or rendered Markdown change on screen below `top` that has a new-side line, with where it is. */
-function firstVisibleDiffLine(root: HTMLElement, top: number): ShownPlace | null {
-  const bottom = globalThis.innerHeight || 1000
-  const nodes = root.querySelectorAll<HTMLElement>('[data-file-anchor]')
-  // The rows are in page order, so the first one reaching below `top` is found by halving rather than by measuring every row above it.
-  let low = 0
-  let high = nodes.length
-  while (low < high) {
-    const middle = (low + high) >> 1
-    if (nodes[middle].getBoundingClientRect().bottom > top + 2) high = middle
-    else low = middle + 1
-  }
-  for (let index = low; index < nodes.length; index += 1) {
-    const rect = nodes[index].getBoundingClientRect()
-    if (rect.top >= bottom - 2) return null
-    const line = Number(nodes[index].dataset.fileAnchor)
-    if (Number.isSafeInteger(line) && line > 0) return { line, top: rect.top }
-  }
-  return null
-}

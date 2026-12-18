@@ -1,118 +1,92 @@
 import { scrollController, type ScrollAnchor as ItemAnchor } from '../../ui/scrollController'
-/**
- * Scroll helpers for the discussion view. Every position is set directly
- * (no smooth scrolling) and before paint by the callers' layout effects, so
- * the reader never sees an intermediate position.
- *
- * The tab scrolls below the MR header. Its scroll padding sets where `scrollIntoView` stops,
- * and positions here are measured from the same place (`contentTopOf`).
- */
+import { contentTopOf } from '../../ui/scrolling'
 
-import { contentTopOf, onReaderMove } from '../../components/scrolling'
+export type ScrollAnchor = ItemAnchor & { threadId: string; noteId?: string }
 
-export function findNote(root: ParentNode, noteId: string | null | undefined): HTMLElement | null {
-  if (!noteId) return null
-  return Array.from(root.querySelectorAll<HTMLElement>('[data-note-id]')).find((element) => element.dataset.noteId === noteId) ?? null
+function documentOrder([, a]: [string, HTMLElement], [, b]: [string, HTMLElement]) {
+  return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
 }
 
-/**
- * Opening position: the first unread comment when there is one, otherwise the
- * newest comment's thread with its end at the bottom of the view (or its top
- * under the header when the thread is taller than the view). Returns what it placed.
- */
-export function positionAtLatest(host: HTMLElement, root: ParentNode, unreadNoteId: string | null, latestNoteId: string | null): HTMLElement | null {
-  const unread = findNote(root, unreadNoteId)
+export function threadsInOrder(host: HTMLElement, inDiff = false) {
+  // Slots stay in document order and can be observed even while their articles are unmounted.
+  if (inDiff) return orderedItems(host, 'diff-thread:')
+  const slots = orderedItems(host, 'thread-slot:')
+  return slots.length ? slots : orderedItems(host, 'thread:')
+}
+
+function orderedItems(host: HTMLElement, prefix: string) {
+  return [...scrollController(host).entries()]
+    .filter(([key]) => key.startsWith(prefix))
+    .sort(documentOrder)
+    .map(([key, element]) => ({ id: key.slice(prefix.length), element }))
+}
+
+export function diffBody(host: HTMLElement | null) {
+  return host && scrollController(host).element('diff-body')
+}
+
+export function revealThread(host: HTMLElement, id: string, inDiff = false) {
+  const controller = scrollController(host)
+  const key = (inDiff ? 'diff-thread:' : 'thread:') + id
+  if (!controller.element(key) && (inDiff || !controller.element('thread-slot:' + id))) return false
+  controller.reveal(key, {
+    align: 'start', margin: true,
+    focus: inDiff ? true : thread => [...controller.entries()]
+      .filter(([key, el]) => key.startsWith('note:') && thread.contains(el))
+      .sort(documentOrder)[0]?.[1] ?? thread,
+  })
+  return true
+}
+
+export function positionAtLatest(host: HTMLElement, unreadNoteId: string | null, latestNoteId: string | null) {
+  const controller = scrollController(host)
+  const unread = unreadNoteId && controller.element('note:' + unreadNoteId)
   if (unread) {
-    unread.scrollIntoView?.({ block: 'start' })
+    controller.reveal('note:' + unreadNoteId, { align: 'start', margin: true })
     return unread
   }
-  const latest = findNote(root, latestNoteId)
-  const thread = latest?.closest<HTMLElement>('[data-discussion-id]') ?? Array.from(root.querySelectorAll<HTMLElement>('[data-discussion-id]')).at(-1) ?? null
+  const latest = latestNoteId && controller.element('note:' + latestNoteId)
+  const threads = orderedItems(host, 'thread:')
+  const thread = threads.find(item => latest && item.element.contains(latest)) ?? threads.at(-1)
   if (!thread) return null
-  const tall = thread.getBoundingClientRect().height > host.getBoundingClientRect().bottom - contentTopOf(host)
-  thread.scrollIntoView?.({ block: tall ? 'start' : 'end' })
-  return thread
+  const tall = thread.element.getBoundingClientRect().height > host.getBoundingClientRect().bottom - contentTopOf(host)
+  controller.reveal('thread:' + thread.id, { align: tall ? 'start' : 'end', margin: true })
+  return thread.element
 }
 
-/** A thread or comment with its current offset, to keep it still whatever else is in view. */
 export function anchorAt(host: HTMLElement, element: HTMLElement): ScrollAnchor | null {
-  const id = element.closest<HTMLElement>('[data-discussion-id]')?.dataset.discussionId
-  return id ? { ...scrollController(host).anchorAt(id, element), noteId: element.dataset.noteId } : null
-}
-
-export type ScrollAnchor = ItemAnchor & { noteId?: string }
-
-/**
- * The first thread whose bottom is below the header, with its current offset; used to keep it still.
- * Within an open thread the first such comment is kept instead, so growth above it in the same
- * thread (a late image, an expanded comment) does not move what is being read.
- */
-export function captureAnchor(host: HTMLElement, root: ParentNode): ScrollAnchor | null {
-  const top = contentTopOf(host)
-  for (const element of root.querySelectorAll<HTMLElement>('[data-discussion-id]')) {
-    const rect = element.getBoundingClientRect()
-    if (rect.bottom <= top) continue
-    const id = element.dataset.discussionId ?? ''
-    for (const note of element.querySelectorAll<HTMLElement>('[data-note-id]')) {
-      const noteRect = note.getBoundingClientRect()
-      if (noteRect.bottom > top) return { ...scrollController(host).anchorAt(id, note), noteId: note.dataset.noteId }
-    }
-    return scrollController(host).anchorAt(id, element)
-  }
-  return null
-}
-
-/** The discussion of the first thread under a diff line that is on screen, below the header. */
-export function firstDiffThreadInView(host: HTMLElement, root: ParentNode): string | null {
-  const top = contentTopOf(host)
-  const bottom = host.getBoundingClientRect().bottom
-  for (const element of root.querySelectorAll<HTMLElement>('[data-diff-thread]')) {
-    const rect = element.getBoundingClientRect()
-    if (rect.bottom > top && rect.top < bottom) return element.dataset.diffThread ?? null
-  }
-  return null
-}
-
-/** Whether the comment is on screen, below the header. */
-export function noteInView(host: HTMLElement, root: ParentNode, noteId: string): boolean {
-  const element = findNote(root, noteId)
-  if (!element) return false
-  const rect = element.getBoundingClientRect()
-  return rect.height > 0 && rect.bottom > contentTopOf(host) && rect.top < host.getBoundingClientRect().bottom
-}
-
-export function restoreAnchor(host: HTMLElement, root: ParentNode, anchor: ScrollAnchor): void {
-  const thread = Array.from(root.querySelectorAll<HTMLElement>('[data-discussion-id]')).find((item) => item.dataset.discussionId === anchor.id)
-  if (!thread) return
-  // A comment folded away since leaves its thread as the anchor (not exact, but close).
-  const element = (anchor.noteId ? findNote(thread, anchor.noteId) : null) ?? thread
-  scrollController(host).restoreElement(element, anchor)
-}
-
-export function pinComposer(host: HTMLElement, composer: HTMLElement, releaseComposer: () => void) {
   const controller = scrollController(host)
-  const anchor = controller.anchorAt('composer', composer)
-  const align = () => controller.restoreElement(composer, anchor)
-  const stop = onReaderMove(host, releaseComposer)
-  // Rendering the new thread can resize it again after React's layout effects.
-  // Release the pin after a frame with no further layout change.
-  let frame = 0
-  const settle = () => {
-    cancelAnimationFrame(frame)
-    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(releaseComposer) })
-  }
-  const observer = new ResizeObserver(() => {
-    align()
-    if (frame) settle()
-  })
-  const layout = composer.closest('[data-discussion-layout]')
-  if (layout) observer?.observe(layout)
-  return {
-    align, settle,
-    release: () => {
-      stop()
-      observer?.disconnect()
-      cancelAnimationFrame(frame)
-    },
-  }
+  const thread = orderedItems(host, 'thread:').find(item => item.element.contains(element))
+  if (!thread) return null
+  const id = [...controller.entries()].find(([, item]) => item === element)?.[0]
+  if (!id) return null
+  return { ...controller.anchorAt(id, element), threadId: thread.id, noteId: id.startsWith('note:') ? id.slice(5) : undefined }
+}
+
+export function captureAnchor(host: HTMLElement): ScrollAnchor | null {
+  const controller = scrollController(host)
+  const thread = controller.edgeItem('top', id => id.startsWith('thread:'))
+  if (!thread) return null
+  const element = controller.element(thread.id)!
+  const note = controller.edgeItem('top', id => id.startsWith('note:') && element.contains(controller.element(id)))
+  return { ...(note ?? thread), threadId: thread.id.slice(7), noteId: note?.id.slice(5) }
+}
+
+export function firstDiffThreadInView(host: HTMLElement): string | null {
+  return scrollController(host).edgeItem('top', id => id.startsWith('diff-thread:'))?.id.slice(12) ?? null
+}
+
+export function noteInView(host: HTMLElement, noteId: string) {
+  const controller = scrollController(host)
+  const element = controller.element('note:' + noteId)
+  return element !== null && controller.isVisible(element)
+}
+
+export function restoreAnchor(host: HTMLElement, anchor: ScrollAnchor) {
+  const controller = scrollController(host)
+  if (controller.holding) return
+  const thread = 'thread:' + anchor.threadId
+  if (controller.element(anchor.id)) controller.restore(anchor)
+  else if (controller.element(thread)) controller.restore({ ...anchor, id: thread })
+  else if (controller.element('thread-slot:' + anchor.threadId)) controller.restore(anchor)
 }

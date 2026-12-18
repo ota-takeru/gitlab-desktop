@@ -1412,6 +1412,7 @@ describe('stepping through unresolved threads', () => {
     beforeEach(() => {
       // The thread lands 8px below the top of the diff's scroll area.
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        if (this.hasAttribute('data-diff-body')) return new DOMRect(0, 0, 500, 400)
         return this.hasAttribute('data-diff-thread') ? new DOMRect(0, 8, 200, 40) : new DOMRect()
       })
       return () => {

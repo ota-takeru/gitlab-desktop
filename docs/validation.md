@@ -993,4 +993,38 @@ The table includes every metric that passed the [comparison rule](performance.md
 | `switchMrAgain` | DOM nodes | 17,966 | 19,938 | 1.11 (0/5/5) |
 | `end` | DOM nodes | 17,116 | 19,634 | 1.15 (0/5/5) |
 
-Stage 6 remains open. Diff scrolling used less layout time. Discussion scrolling used more layout and style time, and switching back to the MR used more renderer CPU. More DOM nodes remained after garbage collection. The speed check before switching to the other MR was also slower. This check measures the environment. The run does not isolate the cause of the CPU change. Discussion opening took 409 ms and 623 ms respectively, but the pairs split 1/4/5. The five pairs do not establish a difference for that step.
+At this checkpoint, Stage 6 remained open. Diff scrolling used less layout time. Discussion scrolling used more layout and style time, and switching back to the MR used more renderer CPU. More DOM nodes remained after garbage collection. The speed check before switching to the other MR was also slower. This check measures the environment. The run does not isolate the cause of the CPU change. Discussion opening took 409 ms and 623 ms respectively, but the pairs split 1/4/5. The five pairs do not establish a difference for that step.
+
+### Stage 6 shared scroll controller (2026-12-18)
+
+The focused Vitest run passed 230 tests across 16 files. The screen and scroll suites passed all six Edge tests, including position retention while scrolling the diff. The production build, type check, design guard and migration check passed. Lint reported seven Fast Refresh warnings and no errors.
+
+We repeated the [paired measurement](#stage-6-paired-measurement-2026-12-18) with the saved Stage 5 build and the Stage 6 working tree based on `c24344a933`. This compares all Stage 6 changes together. It cannot isolate the effect of the scroll controller. All five pairs completed in headless Edge at CPU rate 1 with high priority, 3,000 lines, 40 extra files and the default `--threads 60` setting. Machine busy time ranged from 13% to 62% (median 29.5%). The local report is in `output/perf/s6-common/report.md`.
+
+Median time to settle rose from 259 to 284 ms when returning to the MR, from 353 to 384 ms when opening Changes and from 260 to 282 ms when returning to Changes. Increases of a few tens of milliseconds are acceptable for now. Opening Discussion went from 416 to 653 ms, with four slower pairs and one faster pair. This larger difference needs another check. No settling time met the consistency rule below.
+
+Renderer CPU time when returning to the MR rose in every pair. Its median went from 172 to 484 ms. The final DOM node count after garbage collection also rose in every pair, from a median of 17,116 to 19,634. Both remain open issues.
+
+The table includes metrics that moved in the same direction in all five pairs with a median paired ratio outside 0.90–1.10. The two stage columns show separate medians. The ratio is the median of the five individual ratios.
+
+| Step | Metric | Stage 5 | Stage 6 | Ratio (lower/higher/pairs) |
+| --- | --- | ---: | ---: | ---: |
+| `changes` | cond2 (ms) | 302 | 262 | 0.84 (5/0/5) |
+| `scrollDiff` | long tasks, total (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `scrollDiff` | speed check just before (ms) | 17.4 | 14.6 | 0.85 (5/0/5) |
+| `scrollDiff` | layout (ms) | 163 | 123 | 0.70 (5/0/5) |
+| `discussion` | layout (ms) | 97.5 | 55.8 | 0.47 (5/0/5) |
+| `discussion` | style (ms) | 70.6 | 39.9 | 0.50 (5/0/5) |
+| `scrollDiscussion` | dropped frames (%) | 0 | 0 | 0.00 (1/0/5) |
+| `openOtherMr` | long tasks, total (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `openOtherMr` | DOM nodes | 17,198 | 40,512 | 2.36 (0/5/5) |
+| `switchMr` | long tasks, total (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `switchMr` | renderer CPU (ms) | 172 | 484 | 2.81 (0/5/5) |
+| `switchMr` | DOM nodes | 17,448 | 19,636 | 1.13 (0/5/5) |
+| `switchOtherMr` | long tasks, total (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `switchOtherMr` | LoAF blocking (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `switchOtherMr` | speed check just before (ms) | 4.5 | 17.1 | 3.05 (0/5/5) |
+| `switchOtherMr` | DOM nodes | 17,450 | 19,638 | 1.13 (0/5/5) |
+| `switchMrAgain` | long tasks, total (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `switchMrAgain` | DOM nodes | 17,700 | 19,938 | 1.13 (0/5/5) |
+| `end` | DOM nodes | 17,116 | 19,634 | 1.15 (0/5/5) |

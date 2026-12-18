@@ -17,7 +17,8 @@ import { ChangeMarker } from './ChangeMarker'
 import markerStyles from './ChangeMarker.module.css'
 import { WindowedList } from '../../components/WindowedList'
 import { splitFileLines, type ParsedLine } from './diffParser'
-import { diffLineId, firstVisibleFileLine, scrollNearestBy } from './diffShared'
+import { diffLineId } from './diffShared'
+import { firstVisibleFileLine, registerMarkdownBlocks, revealMarkdown } from './diffPositions'
 import shared from './diffShared.module.css'
 import styles from './FullFileView.module.css'
 import { foldSummary, foldToggle } from './LineFold'
@@ -103,54 +104,27 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
   }), [lines.length, folds.hidden, path, oldLines, changeMarkers])
 
   useLayoutEffect(() => {
+    const host = scroll?.current ?? rootRef.current?.closest<HTMLElement>('[data-scroll-area]')
+    if (!content || !host) return
     const kept = keepVisible.current
-    if (!kept || !rootRef.current) return
-    keepVisible.current = null
-    // Takes the place of the move to `targetLine` below, which would undo it.
-    if (targetLine) lastPositioned.current = { content, line: targetLine, source: showSource }
-    const host = scroll?.current
-    if (showSource && host) {
-      scrollController(host).reveal(diffLineId(path ?? '', 'new', kept.line), { offset: kept.top - host.getBoundingClientRect().top })
-      return
-    }
-    const target = nearestFileLine(rootRef.current, kept.line)
-    if (target) scrollNearestBy(scroll?.current, target, target.getBoundingClientRect().top - kept.top)
-  }, [content, path, scroll, showSource, targetLine])
-
-  useLayoutEffect(() => {
-    if (!content || !targetLine || !rootRef.current) return
     const previous = lastPositioned.current
-    if (previous?.content === content && previous.line === targetLine && previous.source === showSource) return
-    const host = scroll?.current
-    if (host && (!renderable || showSource) && targetLine <= lines.length) {
-      lastPositioned.current = { content, line: targetLine, source: showSource }
-      scrollController(host).reveal(diffLineId(path ?? '', 'new', targetLine), targetTop === undefined
-        ? { align: 'center' } : { offset: targetTop - host.getBoundingClientRect().top })
-      return
-    }
-    const candidates = Array.from(rootRef.current.querySelectorAll<HTMLElement>('[data-file-line], [data-file-anchor], [data-source-start]'))
-    const rank = (element: HTMLElement): number => {
-      const exactLine = Number(element.dataset.fileLine)
-      const removalAnchor = Number(element.dataset.fileAnchor)
-      if (exactLine === targetLine || removalAnchor === targetLine) return 0
-      const start = Number(element.dataset.sourceStart)
-      const end = Number(element.dataset.sourceEnd)
-      if (start > 0 && end >= start && start <= targetLine && targetLine <= end) return (end - start + 1) / 1000
-      const nearest = exactLine || removalAnchor || start
-      return nearest > 0 ? 1 + Math.abs(nearest - targetLine) : Number.POSITIVE_INFINITY
-    }
-    const target = candidates.reduce<HTMLElement | null>((best, element) => !best || rank(element) < rank(best) ? element : best, null)
-    if (target) {
-      lastPositioned.current = { content, line: targetLine, source: showSource }
-      if (targetTop !== undefined) scrollNearestBy(scroll?.current, target, target.getBoundingClientRect().top - targetTop)
-      else target.scrollIntoView?.({ behavior: 'auto', block: 'center' })
+    if (!kept && previous?.content === content && previous.line === targetLine && previous.source === showSource) return
+    const line = kept?.line ?? targetLine
+    if (!line) return
+    keepVisible.current = null
+    if (targetLine) lastPositioned.current = { content, line: targetLine, source: showSource }
+    const offset = kept?.top ?? targetTop
+    if (renderable && !showSource) {
+      revealMarkdown(host, 'block', line, offset)
+    } else if (lines.length) {
+      scrollController(host).reveal(diffLineId(path ?? '', 'new', Math.min(line, lines.length)),
+        offset === undefined ? { align: 'center' } : { offset })
     }
   }, [content, lines.length, path, renderable, scroll, showSource, targetLine, targetTop])
 
   const toggleSource = () => {
-    const root = rootRef.current
-    const visible = root ? firstVisibleFileLine(root, Math.max(0, root.getBoundingClientRect().top)) : null
-    keepVisible.current = visible
+    const host = scroll?.current
+    keepVisible.current = host ? firstVisibleFileLine(host) : null
     setShowSource(!showSource)
   }
 
@@ -164,7 +138,10 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
     {annotations && !annotations.consistent ? <StatusText as="span" className={styles.notice} role="status" size="sm" tone="warning">{t('review.fullFile.inconsistent')}</StatusText> : null}
     {!content ? <StatusText className={styles.message}>{t('review.fullFile.empty')}</StatusText>
       : html && !showSource ? <HtmlPreview content={content} title={t('review.fullFile.htmlPreview')} />
-      : markdown && !showSource ? <div aria-label={t('review.fullFile.markdownPreview')} className={`${styles.markdown} ${markerStyles.reviewMarkers}`}><MarkdownBody body={content} renderBlame={blameEnabled ? (line) => <BlameCell line={line} side="new" /> : undefined} review={changeMarkers ?? NO_FILE_ANNOTATIONS} size="body1" /></div>
+      : markdown && !showSource ? <div aria-label={t('review.fullFile.markdownPreview')} className={`${styles.markdown} ${markerStyles.reviewMarkers}`}><MarkdownBody registerBlocks={nodes => {
+        const host = scroll?.current ?? nodes[0]?.closest<HTMLElement>('[data-scroll-area]')
+        if (host) return registerMarkdownBlocks(host, nodes)
+      }} body={content} renderBlame={blameEnabled ? (line) => <BlameCell line={line} side="new" /> : undefined} review={changeMarkers ?? NO_FILE_ANNOTATIONS} size="body1" /></div>
         : <>
           <div className={[shared.syntax, grid.folds, grid.lines, !wrap && grid.unwrapped, !wrap && blameEnabled && grid.besideBlame].filter(Boolean).join(' ')} data-testid="file-lines"><WindowedList className={grid.fileRows} items={items} heights={items.map(item => item.rows.size * 24)} keep={[]}>
           {i => {
@@ -184,21 +161,6 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
           </WindowedList></div>
         </>}
   </div>
-}
-
-/** The whole-file line, or the rendered block holding it, closest to `line`. */
-function nearestFileLine(root: HTMLElement, line: number): HTMLElement | null {
-  let best: HTMLElement | null = null
-  let bestDistance = Number.POSITIVE_INFINITY
-  let bestSpan = Number.POSITIVE_INFINITY
-  for (const node of Array.from(root.querySelectorAll<HTMLElement>('[data-file-line], [data-source-start]'))) {
-    const start = Number(node.dataset.fileLine ?? node.dataset.sourceStart)
-    const end = Number(node.dataset.fileLine ?? node.dataset.sourceEnd) || start
-    const distance = line < start ? start - line : line > end ? line - end : 0
-    // The innermost rendered block holding the line, not the list or quote around it.
-    if (distance < bestDistance || (distance === bestDistance && end - start < bestSpan)) { best = node; bestDistance = distance; bestSpan = end - start }
-  }
-  return best
 }
 
 const removedCodeClass = `${textClass('code', { weight: 'regular', line: 24 })} ${grid.removedCode}`

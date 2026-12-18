@@ -190,8 +190,11 @@ function parseMarkdown(body: string, catalog: EmojiCatalog | null, base: Markdow
 }
 
 /** A local preview of basic Markdown, GitLab emoji and references; other GitLab-specific commands are not executed. */
-export const MarkdownBody = memo(function MarkdownBody({ body, renderBlame, review, size = 'body2' }: { body: string; renderBlame?: (line: number) => ReactNode; review?: MarkdownReview; size?: 'body1' | 'body2' }) {
+export const MarkdownBody = memo(function MarkdownBody({ body, registerBlocks, renderBlame, review, size = 'body2' }: { body: string; registerBlocks?: (nodes: NodeListOf<HTMLElement>) => (() => void) | undefined; renderBlame?: (line: number) => ReactNode; review?: MarkdownReview; size?: 'body1' | 'body2' }) {
   const { catalog } = useEmojiCatalog()
   const { instanceUrl, projectUrl, repository } = useMarkdownLinks()
-  return <div className={markdownBody(size)} data-markdown-root>{parseMarkdown(body, catalog, { instanceUrl, projectUrl, repository }, review, renderBlame)}</div>
+  const parsed = parseMarkdown(body, catalog, { instanceUrl, projectUrl, repository }, review, renderBlame)
+  return <div className={markdownBody(size)} data-markdown-root ref={registerBlocks ? node => {
+    if (node) return registerBlocks(node.querySelectorAll<HTMLElement>('[data-source-start], [data-file-anchor]'))
+  } : undefined}>{parsed}</div>
 })

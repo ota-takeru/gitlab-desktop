@@ -1,3 +1,5 @@
+import { Scroll } from '../../ui/Scroll'
+import { registerScrollItem } from '../../ui/scrollController'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -66,12 +68,12 @@ describe('ThreadOutline thread in view', () => {
     } as unknown as typeof IntersectionObserver
     const shown = discussions.slice(0, 4)
     // Narrow panes (as jsdom's) hide the outline; it follows the list all the same.
-    render(<DiscussionLayout
+    render(<Scroll><DiscussionLayout
       composer={null}
       navigator={<ThreadOutline discussions={shown} filter="all" olderNotLoaded={false} onSelect={() => undefined} unreadNoteIds={[]} />}
       side={null}
-      threads={shown.map((discussion) => <article data-discussion-id={discussion.id} key={discussion.id} />)}
-    />)
+      threads={shown.map((discussion) => <article ref={el => registerScrollItem(el, 'thread:' + discussion.id)} data-discussion-id={discussion.id} key={discussion.id} />)}
+    /></Scroll>)
 
     expect(observed.map((element) => element.getAttribute('data-discussion-id'))).toEqual(['main-12', 'done', 'general', 'main-40'])
     act(() => report([{ isIntersecting: true, target: observed[2] }, { isIntersecting: true, target: observed[3] }] as unknown as IntersectionObserverEntry[], {} as IntersectionObserver))

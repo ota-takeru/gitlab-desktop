@@ -10,16 +10,16 @@ export function LineViewport({ children, threadPlaces, pageSearchMatches }: {
   threadPlaces: Parameters<typeof lineHasThreads>[1]
   pageSearchMatches: Set<number>
 }) {
-  const { features, displayLines, wrapLines, bodyRef, jumpToLine, currentSearchMatch } = useDiffSession()
+  const { features, displayLines, lineIndices, wrapLines, bodyRef, jumpToLine, currentSearchMatch } = useDiffSession()
   const rulerShown = features.ruler && displayLines.length > 0
   const sideways = !wrapLines && features.wrap
   const rulerLines = rulerShown ? new Set(displayLines.flatMap((line, index) => lineHasThreads(line, threadPlaces) ? [index] : [])) : null
   return (
     <Row align="stretch" className={styles.bodyLine}>
-      <Scroll className={sideways ? styles.body : `${styles.body} ${styles.wrapped}`} horizontalBarOnly={rulerShown} data-diff-body ref={bodyRef}>
+      <Scroll itemId="diff-body" className={sideways ? styles.body : `${styles.body} ${styles.wrapped}`} horizontalBarOnly={rulerShown} data-diff-body ref={bodyRef}>
         {children}
       </Scroll>
-      {rulerLines ? <DiffOverviewRuler activeSearchMatch={currentSearchMatch} lines={displayLines} onJump={jumpToLine} scroller={bodyRef} searchMatches={pageSearchMatches} threadLines={rulerLines} /> : null}
+      {rulerLines ? <DiffOverviewRuler activeSearchMatch={currentSearchMatch} lines={displayLines} lineIndices={lineIndices} onJump={jumpToLine} scroller={bodyRef} searchMatches={pageSearchMatches} threadLines={rulerLines} /> : null}
     </Row>
   )
 }

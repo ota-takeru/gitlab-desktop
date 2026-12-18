@@ -113,6 +113,7 @@ describe('full-file diff context', () => {
     const rect = (top: number, bottom: number): DOMRect => ({
       top, bottom, left: 0, right: 100, x: 0, y: top, width: 100, height: bottom - top, toJSON: () => ({}),
     })
+    vi.spyOn(view.container.querySelector<HTMLElement>('[data-diff-body]')!, 'getBoundingClientRect').mockReturnValue(rect(0, 700))
     vi.spyOn(marks[0], 'getBoundingClientRect').mockReturnValue(rect(-700, -680))
     vi.spyOn(marks[1], 'getBoundingClientRect').mockReturnValue(rect(120, 145))
     fireEvent.click(screen.getByRole('button', { name: 'ファイル全体' }))
@@ -176,6 +177,7 @@ describe('full-file diff context', () => {
       const content = Array.from({ length: 30 }, (_, index) => `para ${index * 2 + 1}`).join('\n\n')
       const lines = parsed('docs/guide.md', '@@ -1 +1 @@\n-old\n+para 1\n')
       render(<ScrollContext value={{ current: scroller }}><FullFileView content={content} diffLines={lines} language="markdown" loading={false} path="docs/guide.md" targetLine={1} /></ScrollContext>, { container: scroller })
+      scroller.scrollTop = 400
       vi.mocked(Element.prototype.scrollIntoView).mockClear()
 
       // Block 11 is the first one below the top (at 40px); its source line goes to the same place.

@@ -1,4 +1,4 @@
-import { scrollController } from '../../ui/scrollController'
+import { registerScrollItem, scrollController } from '../../ui/scrollController'
 import { CommentEditor } from './CommentEditor'
 import { returnFocus } from '../../app/commands/returnFocus'
 import DeleteOutlineRoundedIcon from '../../ui/icons/DeleteOutlineRounded'
@@ -18,6 +18,7 @@ import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import { Tooltip } from '../../ui/Tooltip'
 import { Fragment, memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 
+import { WindowedList } from '../../components/WindowedList'
 import { useConfirm } from '../../components/feedbackContext'
 import { ReactionBar } from '../../components/ReactionBar'
 import { RelativeTime } from '../../components/RelativeTime'
@@ -25,7 +26,7 @@ import { ResolveToggle } from '../../components/ResolveToggle'
 import type { AwardEmoji, Discussion, GitLabUser, Note, Position } from '../../types/gitlab'
 import { GitLabUserAvatar } from '../shared/GitLabUserAvatar'
 import { GitLabUserLink } from '../../components/GitLabUserLink'
-import { anchorAt, captureAnchor, findNote, restoreAnchor, type ScrollAnchor } from './discussionScroll'
+import { anchorAt, captureAnchor, restoreAnchor, type ScrollAnchor } from './discussionScroll'
 import { useScrollElement } from '../../ui/useScrollElement'
 import { onReaderMove } from '../../components/scrolling'
 import { CommentChangeStatus } from './CommentChangeStatus'
@@ -140,7 +141,6 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
   const scrollRef = useScrollElement()
   const restoreScrollRef = useRef<(() => void) | null>(null)
   const anchorRef = useRef<ScrollAnchor | null>(null)
-  const holdingOpeningRef = useRef(false)
   const olderRef = useRef(older)
   const commentDiscussions = discussions
     .map((discussion) => ({ discussion, notes: discussion.notes.filter((note) => !note.system) }))
@@ -180,7 +180,7 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
     if (!host || !opening) return
     const anchor = anchorAt(host, opening)
     if (!anchor) return
-    holdingOpeningRef.current = true
+    scrollController(host).hold(anchor)
     anchorRef.current = anchor
   })
   useEffect(() => {
@@ -196,13 +196,14 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
     if (!host || !root) return
     let userIntent = false
     let frame = 0
-    const release = () => { holdingOpeningRef.current = false }
+    const controller = scrollController(host)
+    const release = () => controller.release()
     const markIntent = () => { userIntent = true; release() }
     const onScroll = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         // Taken again here, what is held would be measured after a thread above it has grown, before it is put back.
-        if (!holdingOpeningRef.current) anchorRef.current = captureAnchor(host, root)
+        if (!controller.holding) anchorRef.current = captureAnchor(host)
         const current = olderRef.current
         if (userIntent && current?.hasOlder && !current.loading && !current.error && host.scrollTop < LOAD_OLDER_THRESHOLD) current.onLoad()
       })
@@ -212,10 +213,11 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
     // N / P, the outline and jumps move to a comment by focusing it.
     root.addEventListener('focusin', release)
     // Content that changes size by itself (an image loading, a code context arriving) is kept from moving the reading position too.
-    const resizes = new ResizeObserver(() => { if (anchorRef.current) restoreAnchor(host, root, anchorRef.current) })
-    resizes?.observe(root)
+    const resizes = new ResizeObserver(() => { if (anchorRef.current) restoreAnchor(host, anchorRef.current) })
+    resizes.observe(root)
     return () => {
-      resizes?.disconnect()
+      resizes.disconnect()
+      release()
       cancelAnimationFrame(frame)
       host.removeEventListener('scroll', onScroll)
       stopWatchingReader()
@@ -229,18 +231,17 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
     if (!pendingJumpNoteId && !restoreScrollRef.current && !anchorRef.current) return
     const host = scrollRef?.current
     if (pendingJumpNoteId) {
-      const target = listRef.current ? findNote(listRef.current, pendingJumpNoteId) : null
-      if (target) {
-        target.focus({ preventScroll: true })
-        target.scrollIntoView?.({ behavior: 'auto', block: 'nearest' })
-        // The view moved without a scroll event yet; the next run must keep this position, not the one before the jump.
-        // The comment jumped to is held where it landed, as the opening comment is: threads mounting and code arriving
-        // above it would otherwise push it out of view, as what is kept still is the thread at the top edge.
-        const held = host ? anchorAt(host, target) : null
-        if (held) {
-          anchorRef.current = held
-          holdingOpeningRef.current = true
-        } else if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current)
+      const area = host ?? listRef.current
+      const controller = area && scrollController(area)
+      const id = 'note:' + pendingJumpNoteId
+      const target = controller?.element(id)
+      if (target && controller) {
+        controller.reveal(id, { align: 'nearest', focus: true })
+        if (host) {
+          const anchor = anchorAt(host, target)
+          if (anchor) controller.hold(anchor)
+          anchorRef.current = anchor
+        }
         setPendingJumpNoteId(null)
         setFlash({ noteId: pendingJumpNoteId, at: Date.now() })
         restoreScrollRef.current = null
@@ -251,11 +252,11 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
     if (restore) {
       restore()
       restoreScrollRef.current = null
-      if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current)
+      if (host && listRef.current) anchorRef.current = captureAnchor(host)
       return
     }
     const anchor = anchorRef.current
-    if (host && listRef.current && anchor) restoreAnchor(host, listRef.current, anchor)
+    if (host && listRef.current && anchor) restoreAnchor(host, anchor)
   }, [scrollRef, collapsedThreads, expandedReplies, filter, notePages, pendingJumpNoteId, visibleDiscussions, older?.loading, older?.hasOlder, older?.error])
 
   useEffect(() => {
@@ -303,18 +304,36 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
   }, [canLoadOlder, focusDiscussion, focusNoteId, loadingOlder])
 
   // The older pages are loaded where they belong: above the threads read, or below a thread read on its own.
+  const items = useMemo(() => visibleDiscussions.map(({ discussion, notes }, index) => ({
+    slotId: 'thread-slot:' + discussion.id,
+    start: index,
+    lines: 1,
+    rows: new Map([[index, ['thread:' + discussion.id, ...notes.map(note => 'note:' + note.id)]]]),
+  })), [visibleDiscussions])
+  const keep: number[] = []
+  const heights = visibleDiscussions.map(({ discussion, notes }, index) => {
+    const id = discussion.id
+    // Opening and explicit jumps read the target in a layout effect. Editors must survive scrolling away.
+    if (visibleDiscussions.length <= 12 || id === latestNote?.discussion.id || id === earliestUnreadNote?.discussion.id
+      || id === detachedDiscussionId || id === replyDiscussionId
+      || notes.some(note => note.id === editing || note.id === pendingJumpNoteId || note.id === focusNoteId)) keep.push(index)
+    if (collapsedThreads[id] && isThreadCollapsible(notes)) return 40
+    const count = Math.min(notes.length, expandedReplies[id] ? NOTES_PER_PAGE : 1 + LATEST_REPLIES_SHOWN)
+    return 40 + count * 160
+  })
+
   const detachedShown = visibleDiscussions.some(({ discussion }) => discussion.id === detachedDiscussionId)
   const olderRow = older && (older.hasOlder || older.loading || older.limitReached || older.error) ? (
     <Row className={styles.olderRow} gap={8}>
       {older.loading ? <StatusText as="span" role="status" size="sm">{t('review.discussion.older.loading')}</StatusText>
         : older.error ? <><StatusText as="span" size="sm" tone="error">{t('review.discussion.older.error', { message: older.error })}</StatusText><Button onClick={older.onRetry}>{t('review.discussion.older.retry')}</Button></>
-          : older.hasOlder ? <Button onClick={() => { const host = scrollRef?.current; if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
+          : older.hasOlder ? <Button onClick={() => { const host = scrollRef?.current; if (host && listRef.current) anchorRef.current = captureAnchor(host); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
             : <StatusText as="span" size="sm">{t('review.discussion.older.limit')}</StatusText>}
     </Row>
   ) : null
 
   return (
-    <div className={styles.list} data-settled={settled && visibleDiscussions.length > 12 || undefined} ref={listRef}>
+    <div className={styles.list} data-scroll-area={scrollRef ? undefined : ''} ref={listRef}>
       <Bar className={styles.toolbar}>
         <ToggleGroup
           disabled={paginationDisabled}
@@ -332,52 +351,55 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
         </Row>
       </Bar>
       {detachedShown ? null : olderRow}
-      {visibleDiscussions.map(({ discussion, notes }) => {
-        const editingHere = editing && notes.some((note) => note.id === editing) ? editing : null
-        const replying = discussion.id === replyDiscussionId && Boolean(replyComposer)
-        const thread = (
-          <ThreadItem
-            collapsedOverride={collapsedThreads[discussion.id]}
-            confirm={confirmDelete ?? confirm}
-            currentUserId={currentUserId}
-            disabled={disabled}
-            discussion={discussion}
-            editing={editingHere}
-            expanded={Boolean(expandedReplies[discussion.id])}
-            flashNoteId={flash && notes.some((note) => note.id === flash.noteId) ? flash.noteId : null}
-            headSha={headSha}
-            iid={iid}
-            key={discussion.id}
-            mentionParticipants={mentionParticipants}
-            noteEditBufferKey={noteEditBufferKey}
-            notes={notes}
-            noteSuggestionActions={suggestionActions}
-            onDelete={onDelete}
-            onEdit={onEdit}
-            onOpenPosition={onOpenPosition}
-            onReply={onReply}
-            onResolve={onResolve}
-            onToggleReaction={reactions?.onToggle}
-            onUploadAttachment={onUploadAttachment}
-            paginationDisabled={paginationDisabled}
-            preserveScroll={updatePreservingScroll}
-            projectId={projectId}
-            reactions={reactions}
-            renderCodeContext={renderCodeContext}
-            replyComposer={replying ? replyComposer : null}
-            replying={replying}
-            requestedNotePage={notePages[discussion.id] ?? 1}
-            sessionId={sessionId}
-            setCollapsedThreads={setCollapsedThreads}
-            setEditing={setEditing}
-            setExpandedReplies={setExpandedReplies}
-            setNotePages={setNotePages}
-            setPendingJumpNoteId={setPendingJumpNoteId}
-            unreadIds={unreadIds}
-          />
-        )
-        return discussion.id === detachedDiscussionId && olderRow ? <Fragment key={discussion.id}>{thread}{olderRow}</Fragment> : thread
-      })}
+      {items.length > 0 && <WindowedList className={styles.threads} items={items} heights={heights} keep={keep}>
+        {index => {
+          const { discussion, notes } = visibleDiscussions[index]
+          const editingHere = editing && notes.some((note) => note.id === editing) ? editing : null
+          const replying = discussion.id === replyDiscussionId && Boolean(replyComposer)
+          const thread = (
+            <ThreadItem
+              collapsedOverride={collapsedThreads[discussion.id]}
+              confirm={confirmDelete ?? confirm}
+              currentUserId={currentUserId}
+              disabled={disabled}
+              discussion={discussion}
+              editing={editingHere}
+              expanded={Boolean(expandedReplies[discussion.id])}
+              flashNoteId={flash && notes.some((note) => note.id === flash.noteId) ? flash.noteId : null}
+              headSha={headSha}
+              iid={iid}
+              key={discussion.id}
+              mentionParticipants={mentionParticipants}
+              noteEditBufferKey={noteEditBufferKey}
+              notes={notes}
+              noteSuggestionActions={suggestionActions}
+              onDelete={onDelete}
+              onEdit={onEdit}
+              onOpenPosition={onOpenPosition}
+              onReply={onReply}
+              onResolve={onResolve}
+              onToggleReaction={reactions?.onToggle}
+              onUploadAttachment={onUploadAttachment}
+              paginationDisabled={paginationDisabled}
+              preserveScroll={updatePreservingScroll}
+              projectId={projectId}
+              reactions={reactions}
+              renderCodeContext={renderCodeContext}
+              replyComposer={replying ? replyComposer : null}
+              replying={replying}
+              requestedNotePage={notePages[discussion.id] ?? 1}
+              sessionId={sessionId}
+              setCollapsedThreads={setCollapsedThreads}
+              setEditing={setEditing}
+              setExpandedReplies={setExpandedReplies}
+              setNotePages={setNotePages}
+              setPendingJumpNoteId={setPendingJumpNoteId}
+              unreadIds={unreadIds}
+            />
+          )
+          return discussion.id === detachedDiscussionId && olderRow ? <Fragment key={discussion.id}>{thread}{olderRow}</Fragment> : thread
+        }}
+      </WindowedList>}
       {commentDiscussions.length === 0 ? <Surface outline="panel" className={styles.empty}><StatusText>{t('review.discussion.empty')}</StatusText></Surface> : null}
       {commentDiscussions.length > 0 && filteredDiscussions.length === 0 ? <Surface outline="panel" className={styles.empty}><StatusText>{t('review.discussion.noMatch')}</StatusText></Surface> : null}
     </div>
@@ -453,7 +475,7 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
   return (
     // A thread skipped out of view keeps the height it was last laid out at; one added since takes an estimate
     // until shown, and the anchor above keeps the thread being read still when that changes.
-    <Surface renderAs="article" outline="panel" lineTone={resolved ? undefined : 'strong'} className={styles.thread} data-discussion-id={discussion.id}>
+    <Surface renderAs="article" outline="panel" lineTone={resolved ? undefined : 'strong'} className={styles.thread} ref={element => registerScrollItem(element, 'thread:' + discussion.id)} tabIndex={-1} data-discussion-id={discussion.id}>
       {isThreadCollapsible(notes) ? (
         <Surface renderAs={Bar} divider={!isCollapsed ? 'bottom' : undefined} className={styles.threadHeader} gap={8}>
           <Row className={styles.threadTitle} gap={8}>
@@ -584,7 +606,11 @@ const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabl
       className={[styles.note, unread && styles.unreadNote, flash && styles.flash].filter(Boolean).join(' ')}
       data-flash={flash || undefined}
       data-note-id={note.id}
-      ref={itemRef}
+      ref={element => {
+        itemRef.current = element
+        const remove = registerScrollItem(element, 'note:' + note.id)
+        return () => { remove?.(); itemRef.current = null }
+      }}
       tabIndex={-1}
     >
       <Media line={6}><GitLabUserAvatar sessionId={sessionId} user={note.author} /></Media>

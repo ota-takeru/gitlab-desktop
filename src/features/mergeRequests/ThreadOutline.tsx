@@ -1,3 +1,5 @@
+import { registerScrollItem, scrollController } from '../../ui/scrollController'
+import { threadsInOrder } from './discussionScroll'
 import ChatBubbleOutlineRoundedIcon from '../../ui/icons/ChatBubbleOutlineRounded'
 import CheckCircleRoundedIcon from '../../ui/icons/CheckCircleRounded'
 import ForumOutlinedIcon from '../../ui/icons/ForumOutlined'
@@ -8,7 +10,7 @@ import { Pressable } from '../../ui/Pressable'
 import { Body, GroupLabel, Meta, StatusText } from '../../ui/Text'
 import styles from './ThreadOutline.module.css'
 import { Tooltip } from '../../ui/Tooltip'
-import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 
 import { Media, Row } from '../../ui/Row'
 import { useT } from '../../i18n/useT'
@@ -41,32 +43,30 @@ interface OutlineGroup {
  */
 export const ThreadOutline = memo(function ThreadOutline({ discussions, filter, olderNotLoaded, onSelect, unreadNoteIds }: { discussions: Discussion[]; filter: DiscussionFilter; olderNotLoaded: boolean; onSelect: (discussionId: string) => void; unreadNoteIds: string[] }) {
   const t = useT()
-  const navRef = useRef<HTMLElement | null>(null)
   const listRef = useRef<HTMLDivElement | null>(null)
   const { groups, total, unresolved } = useMemo(() => outline(discussions, filter, new Set(unreadNoteIds)), [discussions, filter, unreadNoteIds])
   const shownIds = groups.flatMap((group) => group.threads.map((thread) => thread.id)).join('\n')
-  const active = useThreadInView(navRef, shownIds)
+  const active = useThreadInView(shownIds)
 
   // The marked thread stays in view in the outline, below the file heading kept at its top.
   useEffect(() => {
     const list = listRef.current
-    const row = active && list ? list.querySelector<HTMLElement>(`[data-outline-id="${CSS.escape(active)}"]`) : null
-    if (!list || !row) return
-    const listBox = list.getBoundingClientRect()
-    const rowBox = row.getBoundingClientRect()
-    const heading = row.closest('[data-outline-group]')?.querySelector<HTMLElement>('[data-outline-heading]')?.offsetHeight ?? 0
-    if (rowBox.top < listBox.top + heading) list.scrollTop -= listBox.top + heading - rowBox.top
-    else if (rowBox.bottom > listBox.bottom) list.scrollTop += rowBox.bottom - listBox.bottom
-  }, [active])
+    if (!list || !active) return
+    const controller = scrollController(list)
+    const group = groups.find(group => group.threads.some(thread => thread.id === active))
+    if (!group || !controller.element('row:' + active)) return
+    const heading = controller.element('heading:' + group.path)
+    controller.reveal('row:' + active, { align: 'nearest', offset: heading?.offsetHeight })
+  }, [active, groups])
 
   return (
-    <Surface renderAs="nav" outline="panel" aria-label={t('review.outline.title')} className={styles.outline} ref={navRef}>
+    <Surface renderAs="nav" outline="panel" aria-label={t('review.outline.title')} className={styles.outline}>
       <Surface renderAs={Row} divider="bottom" className={styles.header}>
         <GroupLabel>{t('review.outline.title')}</GroupLabel>
         <Meta className={styles.summary}>{t('review.outline.summary', { total, unresolved })}</Meta>
       </Surface>
       {groups.length === 0 ? <StatusText as="span" className={styles.empty} size="sm">{filter === 'unresolved' ? t('review.outline.noneUnresolved') : t('review.outline.none')}</StatusText> : (
-        <div className={styles.list} ref={listRef}>
+        <div className={styles.list} data-scroll-area="" ref={listRef}>
           {groups.map((group) => (
             <div data-outline-group key={group.path} role="group" aria-label={group.path || t('review.outline.overview')}>
               <GroupHeading path={group.path} />
@@ -86,7 +86,7 @@ const GroupHeading = memo(function GroupHeading({ path }: { path: string }) {
   const t = useT()
   const slash = path.lastIndexOf('/')
   return (
-    <Row className={styles.groupHeading} data-outline-heading gap={4}>
+    <Row className={styles.groupHeading} data-outline-heading ref={element => registerScrollItem(element, 'heading:' + path)} gap={4}>
       {path ? <InsertDriveFileOutlinedIcon className={styles.groupIcon} fontSize="inherit" /> : <ForumOutlinedIcon className={styles.groupIcon} fontSize="inherit" />}
       {path ? (
         <Tooltip side="left" content={path}>
@@ -113,6 +113,7 @@ const OutlineRow = memo(function OutlineRow({ active, onSelect, thread }: { acti
       aria-current={active ? 'location' : undefined}
       className={`${navItem} ${styles.row}`}
       data-outline-id={thread.id}
+      ref={element => registerScrollItem(element, 'row:' + thread.id)}
       data-selected={active ? 'true' : undefined}
       onClick={() => onSelect(thread.id)}
     >
@@ -168,13 +169,13 @@ function outline(discussions: Discussion[], filter: DiscussionFilter, unreadIds:
  * The first thread of the discussion list in the upper half of the tab's scroll area.
  * `key` changes when other threads are shown, so the new ones are watched.
  */
-function useThreadInView(anchor: RefObject<HTMLElement | null>, key: string): string | null {
+function useThreadInView(key: string): string | null {
   const scrollRef = useScrollElement()
   const [active, setActive] = useState<string | null>(null)
   useEffect(() => {
-    const layout = anchor.current?.closest('[data-discussion-layout]')
-    if (!layout) return
-    const threads = Array.from(layout.querySelectorAll<HTMLElement>('[data-discussion-id]'))
+    const host = scrollRef?.current
+    if (!host) return
+    const threads = threadsInOrder(host)
     if (!threads.length) return
     const visible = new Set<Element>()
     const observer = new IntersectionObserver((entries) => {
@@ -182,11 +183,11 @@ function useThreadInView(anchor: RefObject<HTMLElement | null>, key: string): st
         if (entry.isIntersecting) visible.add(entry.target)
         else visible.delete(entry.target)
       }
-      const first = threads.find((thread) => visible.has(thread))
-      if (first) setActive(first.dataset.discussionId ?? null)
+      const first = threads.find(({ element }) => visible.has(element))
+      if (first) setActive(first.id)
     }, { root: scrollRef?.current ?? null, rootMargin: '0px 0px -50% 0px' })
-    for (const thread of threads) observer.observe(thread)
+    for (const thread of threads) observer.observe(thread.element)
     return () => observer.disconnect()
-  }, [anchor, key, scrollRef])
+  }, [key, scrollRef])
   return active
 }

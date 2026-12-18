@@ -1,3 +1,4 @@
+import { scrollController } from '../../ui/scrollController'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 
 import { Surface } from '../../ui/Surface'
@@ -15,10 +16,10 @@ interface Shown { end: number; start: number }
  * A click goes to the line at that height; the thumb can be dragged. Keyboard users reach the same places through the
  * outline, the search and the thread stepper, and scroll the area itself, so the ruler stays out of the tab order.
  */
-export const DiffOverviewRuler = memo(function DiffOverviewRuler({ activeSearchMatch, lines, onJump, scroller, searchMatches, threadLines }: { activeSearchMatch: number; lines: ParsedLine[]; onJump: (lineIndex: number) => void; scroller: React.RefObject<HTMLElement | null>; searchMatches: ReadonlySet<number>; threadLines: ReadonlySet<number> }) {
+export const DiffOverviewRuler = memo(function DiffOverviewRuler({ activeSearchMatch, lines, lineIndices, onJump, scroller, searchMatches, threadLines }: { activeSearchMatch: number; lines: ParsedLine[]; lineIndices: ReadonlyMap<string, number>; onJump: (lineIndex: number) => void; scroller: React.RefObject<HTMLElement | null>; searchMatches: ReadonlySet<number>; threadLines: ReadonlySet<number> }) {
   const marks = useMemo(() => rulerMarks(lines, threadLines, searchMatches, activeSearchMatch), [activeSearchMatch, lines, searchMatches, threadLines])
   const total = lines.length
-  const shown = useShownLines(scroller, total)
+  const shown = useShownLines(scroller, total, lineIndices)
   const trackRef = useRef<HTMLDivElement>(null)
   if (!total) return null
   const ratioAt = (clientY: number) => {
@@ -39,7 +40,7 @@ export const DiffOverviewRuler = memo(function DiffOverviewRuler({ activeSearchM
     target.setPointerCapture?.(event.pointerId)
     const move = (moveEvent: PointerEvent) => {
       const first = Math.round(Math.min(total - shownLines, Math.max(0, ratioAt(moveEvent.clientY) * total - grab)))
-      scrollLineToTop(view, first)
+      onJump(first)
     }
     const end = () => {
       target.removeEventListener('pointermove', move)
@@ -59,121 +60,32 @@ export const DiffOverviewRuler = memo(function DiffOverviewRuler({ activeSearchM
 })
 
 /** The lines on screen in `scroller`, followed as it scrolls, resizes and its rows change. */
-function useShownLines(scroller: React.RefObject<HTMLElement | null>, total: number): Shown {
+function useShownLines(scroller: React.RefObject<HTMLElement | null>, total: number, indices: ReadonlyMap<string, number>): Shown {
   const [shown, setShown] = useState<Shown>({ end: total, start: 0 })
   useEffect(() => {
     const view = scroller.current
-    if (!view) return
+    if (!view || !total) return
+    const controller = scrollController(view)
     let frame = 0
     const measure = () => {
       frame = 0
-      const next = shownLines(view, total)
-      setShown((last) => last.start === next.start && last.end === next.end ? last : next)
+      const range = controller.visibleRange(id => indices.has(id))
+      // Hold the thumb while a distant block is mounting or a long thread fills the viewport.
+      if (!range) return
+      const first = indices.get(range.first)!
+      const last = indices.get(range.last)!
+      // A split row may pair a deletion and an addition in different runs.
+      const start = view.scrollTop <= 0 ? 0 : Math.min(first, last)
+      const end = view.scrollTop + view.clientHeight >= view.scrollHeight - 1 ? total : Math.max(first, last) + 1
+      setShown(previous => previous.start === start && previous.end === end ? previous : { start, end })
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure) }
-    // In the next frame, not here: the rows just committed would be laid out ahead of the frame.
     schedule()
-    view.addEventListener('scroll', schedule, { passive: true })
-    const observer = new ResizeObserver(schedule)
-    observer?.observe(view)
-    if (view.firstElementChild) observer?.observe(view.firstElementChild)
-    // Pieces rendered in the background and opened threads change what is on screen without a scroll.
-    const mutations = new MutationObserver(schedule)
-    mutations?.observe(view, { childList: true, subtree: true })
+    const unsubscribe = controller.subscribe(schedule)
     return () => {
+      unsubscribe()
       cancelAnimationFrame(frame)
-      view.removeEventListener('scroll', schedule)
-      observer?.disconnect()
-      mutations?.disconnect()
     }
-  }, [scroller, total])
+  }, [indices, scroller, total])
   return shown.end > total ? { end: total, start: Math.min(shown.start, total) } : shown
-}
-
-/** The first line at the top of the view and the line after the last one at its bottom. */
-function shownLines(view: HTMLElement, total: number): Shown {
-  if (!total) return { end: 0, start: 0 }
-  const rect = view.getBoundingClientRect()
-  const atTop = view.scrollTop <= 0
-  const atBottom = view.scrollTop + view.clientHeight >= view.scrollHeight - 1
-  const start = atTop ? 0 : lineAt(view, rect.top) ?? 0
-  const end = atBottom ? total : (lineAt(view, rect.bottom) ?? total - 1) + 1
-  return { end: Math.min(total, Math.max(start + 1, end)), start: Math.min(start, total - 1) }
-}
-
-/**
- * The line of the row at height `y`, or of the last row above it. The pieces are measured first and only the rows of
- * the piece at `y`: a row in a piece off screen has no layout to read, and asking would force one.
- */
-function lineAt(view: HTMLElement, y: number): number | null {
-  const pieces = view.querySelectorAll<HTMLElement>('[data-window-piece]')
-  let low = 0
-  let high = pieces.length
-  while (low < high) {
-    const middle = (low + high) >> 1
-    if (pieces[middle].getBoundingClientRect().bottom > y) high = middle
-    else low = middle + 1
-  }
-  // Below every piece: the last line; above the first or between pieces (an opened gap): the line before.
-  const piece = pieces[Math.min(low, pieces.length - 1)]
-  if (!piece) return null
-  // A piece away from the view holds only its room: the line is placed in it by its height.
-  if (piece.dataset.empty !== undefined) {
-    const { first, count } = pieceLines(piece)
-    const rect = piece.getBoundingClientRect()
-    return first + Math.min(count - 1, Math.max(0, Math.floor(((y - rect.top) / (rect.height || 1)) * count)))
-  }
-  const rows = piece.querySelectorAll<HTMLElement>('[data-diff-row]')
-  let found: number | null = null
-  for (const row of rows) {
-    const index = rowLine(row)
-    if (index === null) continue
-    if (row.getBoundingClientRect().top > y && found !== null) break
-    found = index
-  }
-  return found
-}
-
-function rowLine(row: HTMLElement): number | null {
-  const value = row.dataset.lineIndex ?? row.querySelector<HTMLElement>('[data-line-index]')?.dataset.lineIndex
-  const index = Number(value)
-  return value !== undefined && Number.isSafeInteger(index) ? index : null
-}
-
-/** The first line of a piece of rows and how many lines it holds, as the piece's element names them. */
-function pieceLines(piece: HTMLElement): { count: number; first: number } {
-  return { count: Math.max(1, Number(piece.dataset.pieceLines) || 1), first: Number(piece.dataset.pieceStart) || 0 }
-}
-
-/**
- * Scrolls the row of `line`, or of the last rendered line before it in its piece, to the top of the view. The pieces
- * are read again on every move, as those reached render their rows; in a piece still empty the line is placed by height.
- */
-function scrollLineToTop(view: HTMLElement, line: number) {
-  if (line <= 0) { view.scrollTop = 0; return }
-  const pieces = [...view.querySelectorAll<HTMLElement>('[data-window-piece]')]
-  let low = 0
-  let high = pieces.length - 1
-  while (low < high) {
-    const middle = (low + high + 1) >> 1
-    if (pieceLines(pieces[middle]).first <= line) low = middle
-    else high = middle - 1
-  }
-  const piece = pieces[low]
-  if (!piece) return
-  const viewTop = view.getBoundingClientRect().top
-  if (piece.dataset.empty !== undefined) {
-    const { first, count } = pieceLines(piece)
-    const rect = piece.getBoundingClientRect()
-    view.scrollTop += rect.top + (Math.min(count, line - first) / count) * rect.height - viewTop
-    return
-  }
-  let found: HTMLElement | null = null
-  for (const row of piece.querySelectorAll<HTMLElement>('[data-diff-row]')) {
-    const index = rowLine(row)
-    if (index === null) continue
-    if (index > line) break
-    found = row
-  }
-  view.scrollTop += (found ?? piece).getBoundingClientRect().top - viewTop
 }
