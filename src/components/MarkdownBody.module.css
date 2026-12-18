@@ -1,0 +1,32 @@
+@layer components {
+/* Parts of rendered Markdown (MarkdownBody.tsx); the body's typography is src/components/markdownTypography. */
+
+/* An image. Its bottom margin, set inline, fills its height up to the grid. */
+.image {
+  display: block;
+  height: auto;
+  max-height: 480px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* A block of math scrolls by itself when it is wide. */
+.displayMath {
+  margin-bottom: 8px;
+  margin-top: 8px;
+  composes: scrollX from '../ui/Scroll.module.css';
+}
+
+/* A line of a reviewed file with its blame beside it, both from the top. */
+.blameLine {
+  align-items: flex-start;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(110px, 132px) minmax(0, 1fr);
+  min-width: 0;
+}
+
+.blameCell {
+  min-width: 0;
+}
+}

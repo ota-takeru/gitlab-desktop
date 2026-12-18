@@ -1,3 +1,5 @@
+import { Freshness, ReadView } from '../../components/ReadView'
+import { usePagedRead } from '../shared/usePagedRead'
 import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
 import PlayArrowRoundedIcon from '../../ui/icons/PlayArrowRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
@@ -21,14 +23,14 @@ import { Pager } from '../../components/Pager'
 import { PipelineStatus } from '../../components/PipelineStatus'
 import { RelativeTime } from '../../components/RelativeTime'
 import { useT } from '../../i18n/useT'
-import { formatFetchedAt, shortSha } from '../../lib/format'
+import { shortSha } from '../../lib/format'
 import type { JobAction, MrPipelinesQuery, Pipeline, PipelineAction, PipelineJob, PipelineJobsQuery, PipelineQuery } from '../../types/gitlab'
 import { useQueryRefreshAllowed } from '../shared/QueryRefreshPolicy'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { JobLog } from './JobLog'
 import { canCancel, canPlayJob, canRetryJob, canRetryPipeline, formatDuration, groupByStage, isActiveStatus, PIPELINE_REFRESH_MS } from './pipelineState'
-import { Bar, Row } from '../../components/Row'
-import { withCleanup } from '../../lib/withCleanup'
+import { Bar, Row } from '../../ui/Row'
+import { useAction } from '../../components/useAction'
 
 export interface PipelinesTabProps {
   sessionId: string | null
@@ -53,10 +55,10 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
   const t = useT()
   const confirm = useConfirm()
   const autoRefresh = useQueryRefreshAllowed()
-  const [page, setPage] = useState(1)
+  const [page, setPage] = usePagedRead()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedJob, setSelectedJob] = useState<{ pipelineId: string; jobId: string } | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
+  const { active: busy, run: execute } = useAction()
 
   const listQuery = useMemo<MrPipelinesQuery>(() => ({ iid, kind: 'mrPipelines', page, projectId }), [iid, page, projectId])
   // The list is polled only while one of its pipelines runs; that is known once a page is read.
@@ -87,12 +89,11 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
   const refreshAll = () => { list.refresh(); detail.refresh(); jobsResult.refresh() }
   const run = async (key: string, action: JobAction | PipelineAction, question?: ConfirmOptions) => {
     if (disabled || busy) return
-    if (question && !await confirm(question)) return
-    setBusy(key)
-    return await withCleanup(async () => {
-      if (await onRunAction(action)) refreshAll()
-    }, () => {
-      setBusy(null)
+    await execute({
+      id: key,
+      confirm: question ? () => confirm(question) : undefined,
+      run: () => onRunAction(action),
+      done: ok => { if (ok) refreshAll() },
     })
   }
   const jobAction = (kind: JobAction['kind'], job: PipelineJob): JobAction => ({ iid, jobId: job.id, kind, pipelineProjectId, projectId })
@@ -105,84 +106,90 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
       <Bar className={styles.header} gap={8}>
         <GroupLabel as="h2">{t('mergeRequest.pipelines.heading')}</GroupLabel>
         <StatusText as="span" role="status" size="sm">
-          {list.refreshing ? t('mergeRequest.common.refreshing') : list.stale ? t('mergeRequest.common.savedAt', { time: formatFetchedAt(list.snapshot?.fetchedAt, t) }) : ''}
+          <Freshness state={list} />
         </StatusText>
         <div className={styles.spacer} />
-        <Tooltip content={t('mergeRequest.pipelines.refreshTooltip')}><span><IconButton label={t('mergeRequest.pipelines.refresh')} disabled={list.loading} onClick={refreshAll}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+        <Tooltip content={t('mergeRequest.pipelines.refreshTooltip')}><span><IconButton label={t('mergeRequest.pipelines.refresh')} disabled={list.loading || list.refreshing} onClick={refreshAll}><RefreshRoundedIcon /></IconButton></span></Tooltip>
       </Bar>
-      {list.error && !pipelines.length ? <Alert tone="error">{t('mergeRequest.pipelines.loadFailed', { error: list.error.message })}</Alert> : null}
-      {list.error && pipelines.length ? <Alert tone="warning">{t('mergeRequest.pipelines.refreshFailed', { error: list.error.message })}</Alert> : null}
-      {list.loading ? <StatusText role="status">{t('mergeRequest.pipelines.loading')}</StatusText> : null}
-      {list.data && !pipelines.length && !list.error ? <StatusText>{page > 1 ? t('mergeRequest.pipelines.emptyPage') : t('mergeRequest.pipelines.empty')}</StatusText> : null}
-      {pipelines.length || page > 1 ? (
-        <div className={styles.columns}>
-          <div className={styles.list}>
-            <NavList label={t('mergeRequest.pipelines.list')}>
-              {pipelines.map((item) => {
-                const current = item.id === selected?.id
-                return (
-                  <Pressable aria-current={current ? 'true' : undefined} className={`${navItem} ${styles.pipeline}`} data-selected={current ? 'true' : undefined} key={item.id} onClick={() => setSelectedId(item.id)}>
-                    <Row className={styles.pipelineLine} gap={8}>
-                      <PipelineStatus status={item.status} />
-                      <Meta>#{item.id}</Meta>
-                    </Row>
-                    <Meta className={styles.pipelineRef} mono tone="inherit" truncate>{item.ref} · {shortSha(item.sha)}</Meta>
-                    {item.createdAt ? <RelativeTime prefix={t('mergeRequest.common.created')} value={item.createdAt} /> : null}
-                  </Pressable>
-                )
-              })}
-            </NavList>
-            <Pager hasNext={Boolean(list.snapshot?.nextPage)} hasPrevious={page > 1} onNext={() => { setPage(page + 1); setSelectedId(null) }} onPrevious={() => { setPage(Math.max(1, page - 1)); setSelectedId(null) }} page={page} />
-          </div>
-          {pipeline ? (
-            <section aria-label={t('mergeRequest.pipelines.title', { id: pipeline.id })} className={styles.detail}>
-              <Bar className={styles.detailHeader}>
-                <ItemTitle as="h3">{t('mergeRequest.pipelines.title', { id: pipeline.id })}</ItemTitle>
-                <PipelineStatus status={pipeline.status} />
-                <div className={styles.spacer} />
-                {canRetryPipeline(pipeline.status) ? <Button disabled={writesDisabled} onClick={() => void run('retry-pipeline', pipelineAction('retryPipeline', pipeline), { confirmLabel: t('mergeRequest.pipelines.retryConfirm'), message: t('mergeRequest.pipelines.retryMessage'), title: t('mergeRequest.pipelines.retryTitle', { id: pipeline.id }) })} kind="secondary" icon={<ReplayRoundedIcon />}>{busy === 'retry-pipeline' ? t('mergeRequest.pipelines.retrying') : t('mergeRequest.pipelines.retry')}</Button> : null}
-                {canCancel(pipeline.status) ? <Button kind="secondary" danger disabled={writesDisabled} onClick={() => void run('cancel-pipeline', pipelineAction('cancelPipeline', pipeline), { cancelLabel: t('mergeRequest.pipelines.cancelKeepRunning'), confirmLabel: t('mergeRequest.pipelines.cancelConfirm'), destructive: true, message: t('mergeRequest.pipelines.cancelMessage'), title: t('mergeRequest.pipelines.cancelTitle', { id: pipeline.id }) })} icon={<DoNotDisturbAltRoundedIcon />}>{busy === 'cancel-pipeline' ? t('mergeRequest.pipelines.canceling') : t('mergeRequest.pipelines.cancel')}</Button> : null}
-                {pipeline.webUrl ? <IconButton label={t('mergeRequest.pipelines.openInGitLab')} onClick={() => onOpenUrl(pipeline.webUrl)} tooltip><LaunchRoundedIcon /></IconButton> : null}
-              </Bar>
-              <Row className={styles.detailMeta}>
-                <Tooltip content={pipeline.ref}><Meta className={styles.detailRef} mono truncate>{pipeline.ref}</Meta></Tooltip>
-                <Tooltip content={pipeline.sha} describes><Meta mono>{shortSha(pipeline.sha)}</Meta></Tooltip>
-                {pipeline.createdAt ? <RelativeTime prefix={t('mergeRequest.common.created')} value={pipeline.createdAt} /> : null}
-                {formatDuration(pipeline.duration, t) ? <Meta>{t('mergeRequest.pipelines.duration', { duration: formatDuration(pipeline.duration, t) ?? '' })}</Meta> : null}
-              </Row>
-              {active ? <Hint as="span">{autoRefresh ? t('mergeRequest.pipelines.autoRefreshOn') : t('mergeRequest.pipelines.autoRefreshOff')}</Hint> : null}
-              {detail.error ? <Alert tone="warning">{t('mergeRequest.pipelines.detailFailed', { error: detail.error.message })}</Alert> : null}
-              {jobsResult.error && !jobs.length ? <Alert tone="error">{t('mergeRequest.pipelines.jobsFailed', { error: jobsResult.error.message })}</Alert> : null}
-              {jobsResult.error && jobs.length ? <Alert tone="warning">{t('mergeRequest.pipelines.jobsRefreshFailed', { error: jobsResult.error.message })}</Alert> : null}
-              {jobsResult.loading ? <StatusText role="status">{t('mergeRequest.pipelines.jobsLoading')}</StatusText> : null}
-              {jobsResult.snapshot?.completeness === 'truncated' ? <Alert tone="info">{t('mergeRequest.pipelines.jobsTruncated')}</Alert> : null}
-              {jobsResult.data && !jobs.length && !jobsResult.error ? <StatusText>{t('mergeRequest.pipelines.jobsEmpty')}</StatusText> : null}
-              {stages.map((group) => (
-                <section aria-label={group.stage ? t('mergeRequest.pipelines.stage', { stage: group.stage }) : t('mergeRequest.pipelines.stageUnknownLabel')} key={group.stage}>
-                  <GroupLabel as="h4">{group.stage || t('mergeRequest.pipelines.stageUnknown')}</GroupLabel>
-                  <NavList>
-                    {group.jobs.map((job) => (
-                      <JobRow
-                        disabled={writesDisabled}
-                        job={job}
-                        key={job.id}
-                        onCancel={() => void run(`cancel-${job.id}`, jobAction('cancelJob', job), { cancelLabel: t('mergeRequest.pipelines.cancelKeepRunning'), confirmLabel: t('mergeRequest.pipelines.cancelConfirm'), destructive: true, title: t('mergeRequest.jobs.cancelTitle', { name: job.name }) })}
-                        onOpenUrl={onOpenUrl}
-                        onPlay={() => void run(`play-${job.id}`, jobAction('playJob', job), { confirmLabel: t('mergeRequest.jobs.playConfirm'), message: t('mergeRequest.jobs.playMessage'), title: t('mergeRequest.jobs.playTitle', { name: job.name }) })}
-                        onRetry={() => void run(`retry-${job.id}`, jobAction('retryJob', job), { confirmLabel: t('mergeRequest.pipelines.retryConfirm'), message: t('mergeRequest.jobs.retryMessage'), title: t('mergeRequest.jobs.retryTitle', { name: job.name }) })}
-                        onSelect={() => setSelectedJob({ jobId: job.id, pipelineId: pipeline.id })}
-                        selected={shownJob?.id === job.id}
-                      />
-                    ))}
-                  </NavList>
+      <ReadView state={list} failed={error => <Alert tone="error">{t('mergeRequest.pipelines.loadFailed', { error: error.message })}</Alert>}
+        warning={error => <Alert tone="warning">{t('mergeRequest.pipelines.refreshFailed', { error: error.message })}</Alert>}
+        loading={<StatusText role="status">{t('mergeRequest.pipelines.loading')}</StatusText>}>
+        {() => <>
+          {list.data && !pipelines.length && !list.error ? <StatusText>{page > 1 ? t('mergeRequest.pipelines.emptyPage') : t('mergeRequest.pipelines.empty')}</StatusText> : null}
+          {pipelines.length || page > 1 ? (
+            <div className={styles.columns}>
+              <div className={styles.list}>
+                <NavList label={t('mergeRequest.pipelines.list')}>
+                  {pipelines.map((item) => {
+                    const current = item.id === selected?.id
+                    return (
+                      <Pressable aria-current={current ? 'true' : undefined} className={`${navItem} ${styles.pipeline}`} data-selected={current ? 'true' : undefined} key={item.id} onClick={() => setSelectedId(item.id)}>
+                        <Row className={styles.pipelineLine} gap={8}>
+                          <PipelineStatus status={item.status} />
+                          <Meta>#{item.id}</Meta>
+                        </Row>
+                        <Meta className={styles.pipelineRef} mono tone="inherit" truncate>{item.ref} · {shortSha(item.sha)}</Meta>
+                        {item.createdAt ? <RelativeTime prefix={t('mergeRequest.common.created')} value={item.createdAt} /> : null}
+                      </Pressable>
+                    )
+                  })}
+                </NavList>
+                <Pager disabled={list.refreshing} hasNext={Boolean(list.snapshot?.nextPage)} hasPrevious={page > 1} onNext={() => { setPage(page + 1); setSelectedId(null) }} onPrevious={() => { setPage(Math.max(1, page - 1)); setSelectedId(null) }} page={page} />
+              </div>
+              {pipeline ? (
+                <section aria-label={t('mergeRequest.pipelines.title', { id: pipeline.id })} className={styles.detail}>
+                  <Bar className={styles.detailHeader}>
+                    <ItemTitle as="h3">{t('mergeRequest.pipelines.title', { id: pipeline.id })}</ItemTitle>
+                    <PipelineStatus status={pipeline.status} />
+                    <div className={styles.spacer} />
+                    {canRetryPipeline(pipeline.status) ? <Button disabled={writesDisabled} onClick={() => void run('retry-pipeline', pipelineAction('retryPipeline', pipeline), { confirmLabel: t('mergeRequest.pipelines.retryConfirm'), message: t('mergeRequest.pipelines.retryMessage'), title: t('mergeRequest.pipelines.retryTitle', { id: pipeline.id }) })} kind="secondary" icon={<ReplayRoundedIcon />}>{busy === 'retry-pipeline' ? t('mergeRequest.pipelines.retrying') : t('mergeRequest.pipelines.retry')}</Button> : null}
+                    {canCancel(pipeline.status) ? <Button kind="secondary" danger disabled={writesDisabled} onClick={() => void run('cancel-pipeline', pipelineAction('cancelPipeline', pipeline), { cancelLabel: t('mergeRequest.pipelines.cancelKeepRunning'), confirmLabel: t('mergeRequest.pipelines.cancelConfirm'), destructive: true, message: t('mergeRequest.pipelines.cancelMessage'), title: t('mergeRequest.pipelines.cancelTitle', { id: pipeline.id }) })} icon={<DoNotDisturbAltRoundedIcon />}>{busy === 'cancel-pipeline' ? t('mergeRequest.pipelines.canceling') : t('mergeRequest.pipelines.cancel')}</Button> : null}
+                    {pipeline.webUrl ? <IconButton label={t('mergeRequest.pipelines.openInGitLab')} onClick={() => onOpenUrl(pipeline.webUrl)} tooltip><LaunchRoundedIcon /></IconButton> : null}
+                  </Bar>
+                  <Row className={styles.detailMeta}>
+                    <Tooltip content={pipeline.ref}><Meta className={styles.detailRef} mono truncate>{pipeline.ref}</Meta></Tooltip>
+                    <Tooltip content={pipeline.sha} describes><Meta mono>{shortSha(pipeline.sha)}</Meta></Tooltip>
+                    {pipeline.createdAt ? <RelativeTime prefix={t('mergeRequest.common.created')} value={pipeline.createdAt} /> : null}
+                    {formatDuration(pipeline.duration, t) ? <Meta>{t('mergeRequest.pipelines.duration', { duration: formatDuration(pipeline.duration, t) ?? '' })}</Meta> : null}
+                  </Row>
+                  {active ? <Hint as="span">{autoRefresh ? t('mergeRequest.pipelines.autoRefreshOn') : t('mergeRequest.pipelines.autoRefreshOff')}</Hint> : null}
+                  {detail.error ? <Alert tone="warning">{t('mergeRequest.pipelines.detailFailed', { error: detail.error.message })}</Alert> : null}
+                  <ReadView state={jobsResult} failed={error => <Alert tone="error">{t('mergeRequest.pipelines.jobsFailed', { error: error.message })}</Alert>}
+                    warning={error => <Alert tone="warning">{t('mergeRequest.pipelines.jobsRefreshFailed', { error: error.message })}</Alert>}
+                    loading={<StatusText role="status">{t('mergeRequest.pipelines.jobsLoading')}</StatusText>}>
+                    {() => <>
+                  {jobsResult.snapshot?.completeness === 'truncated' ? <Alert tone="info">{t('mergeRequest.pipelines.jobsTruncated')}</Alert> : null}
+                  {jobsResult.data && !jobs.length && !jobsResult.error ? <StatusText>{t('mergeRequest.pipelines.jobsEmpty')}</StatusText> : null}
+                  {stages.map((group) => (
+                    <section aria-label={group.stage ? t('mergeRequest.pipelines.stage', { stage: group.stage }) : t('mergeRequest.pipelines.stageUnknownLabel')} key={group.stage}>
+                      <GroupLabel as="h4">{group.stage || t('mergeRequest.pipelines.stageUnknown')}</GroupLabel>
+                      <NavList>
+                        {group.jobs.map((job) => (
+                          <JobRow
+                            disabled={writesDisabled}
+                            job={job}
+                            key={job.id}
+                            onCancel={() => void run(`cancel-${job.id}`, jobAction('cancelJob', job), { cancelLabel: t('mergeRequest.pipelines.cancelKeepRunning'), confirmLabel: t('mergeRequest.pipelines.cancelConfirm'), destructive: true, title: t('mergeRequest.jobs.cancelTitle', { name: job.name }) })}
+                            onOpenUrl={onOpenUrl}
+                            onPlay={() => void run(`play-${job.id}`, jobAction('playJob', job), { confirmLabel: t('mergeRequest.jobs.playConfirm'), message: t('mergeRequest.jobs.playMessage'), title: t('mergeRequest.jobs.playTitle', { name: job.name }) })}
+                            onRetry={() => void run(`retry-${job.id}`, jobAction('retryJob', job), { confirmLabel: t('mergeRequest.pipelines.retryConfirm'), message: t('mergeRequest.jobs.retryMessage'), title: t('mergeRequest.jobs.retryTitle', { name: job.name }) })}
+                            onSelect={() => setSelectedJob({ jobId: job.id, pipelineId: pipeline.id })}
+                            selected={shownJob?.id === job.id}
+                          />
+                        ))}
+                      </NavList>
+                    </section>
+                  ))}
+                  {shownJob ? <JobLog job={shownJob} key={shownJob.id} onOpenUrl={onOpenUrl} projectId={pipelineProjectId} sessionId={sessionId} />
+                    : jobs.some((job) => job.kind === 'job') ? <Hint as="span">{t('mergeRequest.jobs.selectHint')}</Hint> : null}
+                    </>}
+                  </ReadView>
                 </section>
-              ))}
-              {shownJob ? <JobLog job={shownJob} key={shownJob.id} onOpenUrl={onOpenUrl} projectId={pipelineProjectId} sessionId={sessionId} />
-                : jobs.some((job) => job.kind === 'job') ? <Hint as="span">{t('mergeRequest.jobs.selectHint')}</Hint> : null}
-            </section>
+              ) : null}
+            </div>
           ) : null}
-        </div>
-      ) : null}
+        </>}
+      </ReadView>
     </div>
   )
 }

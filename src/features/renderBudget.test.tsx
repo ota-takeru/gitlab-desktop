@@ -85,7 +85,7 @@ const activeMain = () => document.querySelector('main[data-screen-active="true"]
 const activeTabPanel = () => activeMain()?.querySelector('[data-screen-active="true"]') ?? null
 const tab = (index: number) => activeMain()?.querySelectorAll('[role=tab]')[index] ?? null
 const tabSelected = (index: number) => tab(index)?.getAttribute('aria-selected') === 'true' && Boolean(activeTabPanel())
-const changesShown = () => Boolean(activeTabPanel()?.querySelector('.diff-row'))
+const changesShown = () => Boolean(activeTabPanel()?.querySelector('[data-diff-row=unified]'))
 const listRow = (id: string) => document.querySelector(`[data-screen-active="true"] [data-list-row="true"][data-mr-id="${id}"]`)
 const title = () => activeMain()?.querySelector('h1')?.textContent ?? null
 // The MR's tab in the sidebar: a list item whose button is named with the MR's iid.

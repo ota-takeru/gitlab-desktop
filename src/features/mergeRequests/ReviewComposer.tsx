@@ -1,3 +1,4 @@
+import type { EditorSession } from '../../components/editorSelection'
 import AddCommentRoundedIcon from '../../ui/icons/AddCommentRounded'
 import AttachFileRoundedIcon from '../../ui/icons/AttachFileRounded'
 import DifferenceOutlinedIcon from '../../ui/icons/DifferenceOutlined'
@@ -5,28 +6,29 @@ import SendRoundedIcon from '../../ui/icons/SendRounded'
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
-import place from '../../ui/place.module.css'
 import { Tag } from '../../ui/Tag'
-import { Hint, ItemTitle, StatusText } from '../../ui/Text'
+import { Hint, ItemTitle } from '../../ui/Text'
 import { IconButton } from '../../ui/IconButton'
 import { Tooltip } from '../../ui/Tooltip'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
-import { MarkdownEditor, type MarkdownEditorHandle, type MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
-import { attachmentErrorMessage, MAX_GITLAB_ATTACHMENT_BYTES } from '../../lib/attachments'
+import { type MarkdownEditorHandle, type MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
+import { useAttachmentPaste } from './useAttachmentPaste'
+import { BufferedEditor } from '../../components/BufferedEditor'
 import type { MentionRange } from '../../lib/mentionRanges'
 import type { GitLabUser, Position } from '../../types/gitlab'
-import { panelFrame } from '../../ui/lines'
+import { Surface } from '../../ui/Surface'
 import { positionLabel } from './diffLineThreads'
 import styles from './ReviewComposer.module.css'
 import { MAX_SUGGESTION_LINES_ABOVE, suggestionBlock } from './suggestions'
 import { TemplateMenu } from './TemplateMenu'
 import { useMentionSuggestions } from './useMentionSuggestions'
 import { useT } from '../../i18n/useT'
-import { Row } from '../../components/Row'
-import { withCleanup } from '../../lib/withCleanup'
+import { Row } from '../../ui/Row'
+import { useAction } from '../../components/useAction'
 
 interface ReviewComposerProps {
+  editorSession?: EditorSession
   attachmentTargetKey?: string
   disabled?: boolean
   enableMentions?: boolean
@@ -60,6 +62,7 @@ interface ReviewComposerProps {
 
 export function ReviewComposer({
   attachmentTargetKey,
+  editorSession,
   disabled = false,
   enableMentions = false,
   inlineTarget = false,
@@ -82,19 +85,16 @@ export function ReviewComposer({
 }: ReviewComposerProps) {
   const t = useT()
   const [thread, setThread] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [uploading, setUploading] = useState(false)
-  const [attachmentError, setAttachmentError] = useState<string | null>(null)
+  const { busy: submitting, run, isBusy: isSubmitting } = useAction()
   const [suggestionError, setSuggestionError] = useState<string | null>(null)
-  const submittingRef = useRef(false)
-  const uploadingRef = useRef(false)
-  const mountedRef = useRef(true)
   const editorRef = useRef<MarkdownEditorHandle | null>(null)
   const valueRef = useRef(value)
   const onChangeRef = useRef(onChange)
   const fallbackTargetKey = JSON.stringify({ discussionId: replyDiscussionId ?? '', position: targetPosition ?? null })
   const currentTargetKey: unknown = attachmentTargetKey ?? onUploadAttachment ?? fallbackTargetKey
-  const targetKeyRef = useRef(currentTargetKey)
+  const { status: attachmentStatus, uploading, onPasteImage, isUploading } = useAttachmentPaste(editorRef,
+    disabled || pending || submitting ? undefined : onUploadAttachment, onDetachedAttachment, currentTargetKey, true)
+  const uploadAttachment = (file: File) => { if (!isSubmitting()) onPasteImage?.(file) }
   const updateValue = (nextValue: string) => {
     valueRef.current = nextValue
     onChangeRef.current(nextValue)
@@ -103,80 +103,24 @@ export function ReviewComposer({
   useLayoutEffect(() => {
     valueRef.current = value
     onChangeRef.current = onChange
-    targetKeyRef.current = currentTargetKey
-  }, [currentTargetKey, onChange, value])
-
-  useEffect(() => {
-    mountedRef.current = true
-    return () => { mountedRef.current = false }
-  }, [])
-
-  // Showing a screen KeepAlive hid runs this again; only a newly chosen target takes the focus (and the caret to the end).
-  const focusedTargetRef = useRef<string | null>(null)
-  useEffect(() => {
-    const target = replyDiscussionId ?? (inlineTarget ? '' : null)
-    // A remount of this composer (the diff laid out anew) gets its caret and focus back from the editor instead.
-    if (target !== null && target !== focusedTargetRef.current && !editorRef.current?.restoredCaret()) editorRef.current?.focus()
-    focusedTargetRef.current = target
-  }, [inlineTarget, replyDiscussionId])
+  }, [onChange, value])
 
   const submit = async (submitKind: 'comment' | 'draft') => {
     const trimmed = valueRef.current.trim()
-    if (!trimmed || pending || disabled || submittingRef.current || uploadingRef.current) return
-    submittingRef.current = true
-    setSubmitting(true)
-    return await withCleanup(async () => {
+    if (!trimmed || pending || disabled || isSubmitting() || isUploading()) return
+    return await run(async () => {
       const success = submitKind === 'draft'
         ? await onSaveDraft(trimmed, targetPosition)
         : await onSubmitComment(trimmed, thread || Boolean(replyDiscussionId), targetPosition)
       if (success) updateValue('')
-    }, () => {
-      submittingRef.current = false
-      setSubmitting(false)
     })
   }
   const controlsDisabled = disabled || (pending && !uploading) || submitting
   const targetControlsDisabled = controlsDisabled || uploading
-  const { containerRef: mentionContainerRef, editorProps: mentionEditorProps, handleKeyDown: handleMentionKeyDown, popup: mentionPopup } = useMentionSuggestions({ disabled: controlsDisabled, editorRef, enabled: enableMentions, mentionRanges, participants: mentionParticipants, value })
-
-  const uploadAttachment = async (file: File) => {
-    if (!onUploadAttachment || disabled || pending || submittingRef.current || uploadingRef.current) return
-    if (file.size > MAX_GITLAB_ATTACHMENT_BYTES) {
-      setAttachmentError(t('review.attachment.tooLarge'))
-      return
-    }
-
-    const targetKey = targetKeyRef.current
-    const keepDetached = onDetachedAttachment
-    uploadingRef.current = true
-    setUploading(true)
-    setAttachmentError(null)
-    return await withCleanup(async () => {
-      const snippet = (await onUploadAttachment(file))?.trim()
-      if (!snippet) return
-      if (!mountedRef.current || targetKeyRef.current !== targetKey) {
-        // The file is already on GitLab; keep its link with the original input.
-        keepDetached?.(snippet)
-        return
-      }
-
-      editorRef.current?.insertBlock(snippet)
-    }, () => {
-      uploadingRef.current = false
-      if (mountedRef.current) setUploading(false)
-    }).catch((caught: unknown) => {
-      if (mountedRef.current && targetKeyRef.current === targetKey) setAttachmentError(attachmentErrorMessage(caught))
-    })
-  }
+  const { containerRef: mentionContainerRef, editorProps: mentionEditorProps, handleKeyDown: handleMentionKeyDown, popup: mentionPopup } = useMentionSuggestions({ dismiss: () => { if ((replyDiscussionId || inlineTarget) && !targetControlsDisabled && !isUploading()) close() }, disabled: controlsDisabled, editorRef, enabled: enableMentions, mentionRanges, participants: mentionParticipants, value })
 
   const handleKeyDown = (event: MarkdownEditorKeyEvent) => {
     if (handleMentionKeyDown(event)) return true
-    if ((replyDiscussionId || inlineTarget) && event.key === 'Escape' && !targetControlsDisabled && !uploadingRef.current) {
-      // The body stays in its buffer, so closing loses nothing.
-      event.preventDefault()
-      close()
-      return true
-    }
     if (event.key !== 'Enter' || !event.ctrlKey) return false
     event.preventDefault()
     void submit(event.shiftKey ? 'comment' : 'draft')
@@ -195,15 +139,15 @@ export function ReviewComposer({
   }
   return (
     // A reply opens in place of the thread's reply field, so it has no frame or heading of its own.
-    <section aria-label={t('review.composer.label')} className={replyDiscussionId ? styles.reply : `${panelFrame()} ${styles.composer}`} data-composer="" ref={mentionContainerRef}>
+    <Surface renderAs="section" outline={!replyDiscussionId ? 'panel' : undefined} aria-label={t('review.composer.label')} className={replyDiscussionId ? styles.reply : styles.composer} data-composer="" ref={mentionContainerRef}>
       <div className={styles.body}>
         {replyDiscussionId ? null : <Row className={styles.heading} gap={4}>
           <ItemTitle size="sm">{inlineTarget ? t('review.composer.commentOn', { target: targetLabel }) : t('review.composer.addComment')}</ItemTitle>
-          {targetPosition && !inlineTarget ? <Tag disabled={targetControlsDisabled} label={targetLabel} onRemove={() => { if (!uploadingRef.current) onClearPosition() }} removeLabel={t('review.composer.clearTarget')} wrap /> : null}
+          {targetPosition && !inlineTarget ? <Tag disabled={targetControlsDisabled} label={targetLabel} onRemove={() => { if (!isUploading()) onClearPosition() }} removeLabel={t('review.composer.clearTarget')} wrap /> : null}
         </Row>}
-        <MarkdownEditor
+        <BufferedEditor
           {...mentionEditorProps}
-          autoFocus={Boolean(replyDiscussionId) || inlineTarget}
+          requestFocus={Boolean(replyDiscussionId) || inlineTarget}
           disabled={controlsDisabled}
           label={t('review.composer.body')}
           onChange={updateValue}
@@ -211,7 +155,8 @@ export function ReviewComposer({
           onPasteImage={onUploadAttachment ? (file) => { void uploadAttachment(file) } : undefined}
           placeholder={replyAuthor ? t('review.composer.replyTo', { author: replyAuthor }) : t('review.composer.placeholder')}
           ref={editorRef}
-          restoreKey={attachmentTargetKey ?? fallbackTargetKey}
+          key={attachmentTargetKey ?? fallbackTargetKey}
+          editorSession={editorSession}
           toolbarEnd={onUploadAttachment || suggestionLines !== undefined || templateProjectPath ? <>
             {templateProjectPath ? <TemplateMenu disabled={controlsDisabled} onInsert={(content) => editorRef.current?.insertBlock(content)} query={{ kind: 'commentTemplates', projectPath: templateProjectPath }} /> : null}
             {suggestionLines !== undefined ? (
@@ -240,18 +185,17 @@ export function ReviewComposer({
           </> : null}
           value={value}
         />
-        {uploading ? <StatusText aria-live="polite" as="span" size="sm">{t('review.composer.attach.uploadingNotice')}</StatusText> : null}
-        {attachmentError ? <Alert onClose={() => setAttachmentError(null)} tone="error">{attachmentError}</Alert> : null}
+        {attachmentStatus}
         {suggestionError ? <Alert onClose={() => setSuggestionError(null)} tone="warning">{suggestionError}</Alert> : null}
         {mentionPopup}
         <Row className={styles.footer} gap={8}>
           <Row className={styles.options} gap={8}>
             {/* Line comments always start a resolvable thread. */}
-            {!replyDiscussionId && !targetPosition ? <Checkbox checked={thread} className={place.noEndMargin} disabled={controlsDisabled} label={t('review.composer.thread')} onCheckedChange={setThread} /> : null}
+            {!replyDiscussionId && !targetPosition ? <Checkbox checked={thread} className={styles.threadOption} disabled={controlsDisabled} label={t('review.composer.thread')} onCheckedChange={setThread} /> : null}
             {uploading ? null : <Hint as="span">{t('review.composer.shortcuts')}</Hint>}
           </Row>
           <Row className={styles.actions} gap={8}>
-            {replyDiscussionId || inlineTarget ? <Tooltip content={t('review.composer.closeTooltip')}><span><Button disabled={targetControlsDisabled} onClick={() => { if (!uploadingRef.current) close() }}>{t('review.composer.close')}</Button></span></Tooltip> : null}
+            {replyDiscussionId || inlineTarget ? <Tooltip content={t('review.composer.closeTooltip')}><span><Button disabled={targetControlsDisabled} onClick={() => { if (!isUploading()) close() }}>{t('review.composer.close')}</Button></span></Tooltip> : null}
             {/* GitLab's two actions: keep it in the pending review, or publish it now. */}
             <Tooltip content={t('review.composer.addToReviewTooltip')}><span><Button disabled={targetControlsDisabled || !value.trim()} onClick={() => void submit('draft')} icon={<AddCommentRoundedIcon />} kind="secondary">{t('review.composer.addToReview')}</Button></span></Tooltip>
             <Tooltip content={t('review.composer.postNowTooltip')}><span><Button disabled={targetControlsDisabled || !value.trim()} onClick={() => void submit('comment')} icon={<SendRoundedIcon />} kind="secondary">
@@ -260,7 +204,7 @@ export function ReviewComposer({
           </Row>
         </Row>
       </div>
-    </section>
+    </Surface>
   )
 }
 

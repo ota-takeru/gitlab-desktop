@@ -2,20 +2,21 @@ import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { Field, FieldLabel } from '../../ui/Field'
-import { TextArea } from '../../ui/TextArea'
+import { BufferedEditor } from '../../components/BufferedEditor'
+import { useMergeMessage } from '../../components/editorSession'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { Row } from '../../components/Row'
+import { Row } from '../../ui/Row'
 import { useT } from '../../i18n/useT'
 import type { MergeRequest, ProjectLookupQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
-import { panelFrame } from '../../ui/lines'
+import { Surface } from '../../ui/Surface'
 import styles from './MergePanel.module.css'
 import { Hint, StatusText } from '../../ui/Text'
-import { canRebase, mergeReadiness, mergeResolution, type MergeResolution } from './mergeActions'
-import type { MergeOptions } from './MergeRequestActions'
-import { withCleanup } from '../../lib/withCleanup'
+import type { MergeView, MergeResolution } from './mergeActions'
+import type { MergeOptions } from './useMergeActions'
+import { useAction } from '../../components/useAction'
 
 export interface MergePanelProps {
   /** Writes are locked or one is in flight. */
@@ -24,6 +25,7 @@ export interface MergePanelProps {
   canApprove: boolean
   /** The header asked to bring the panel into view. */
   focusRequested: boolean
+  view: MergeView
   mergeRequest: MergeRequest
   onCancelAutoMerge: () => void
   onFocused: () => void
@@ -36,17 +38,16 @@ export interface MergePanelProps {
  * itself with its options, at the top of the overview. The head sent is the one
  * shown when the merge is pressed.
  */
-export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest, onCancelAutoMerge, onFocused, onMerge, onResolve }: MergePanelProps) {
+export function MergePanel({ view, canApprove, disabled, focusRequested, mergeRequest, onCancelAutoMerge, onFocused, onMerge, onResolve }: MergePanelProps) {
   const t = useT()
   const { session } = useConnection()
   const rootRef = useRef<HTMLElement | null>(null)
-  const readiness = mergeReadiness(mergeRequest, t)
-  const resolution = mergeResolution(mergeRequest)
+  const { status: readiness, panel: { resolution, showBehind, showOptions } } = view
   const [removeSourceBranch, setRemoveSourceBranch] = useState(Boolean(mergeRequest.forceRemoveSourceBranch || mergeRequest.shouldRemoveSourceBranch))
   const [squashChoice, setSquashChoice] = useState(Boolean(mergeRequest.squashOnMerge))
-  const [editMessage, setEditMessage] = useState(false)
-  const [message, setMessage] = useState('')
-  const [sending, setSending] = useState(false)
+  const { body: message, change: setMessage, discard } = useMergeMessage(session, mergeRequest.projectId, mergeRequest.iid)
+  const [editMessage, setEditMessage] = useState(Boolean(message))
+  const { busy: sending, run } = useAction()
   const projectQuery = useMemo<ProjectLookupQuery | null>(() => mergeRequest.projectPath ? { kind: 'project', path: mergeRequest.projectPath } : null, [mergeRequest.projectPath])
   const project = useGitLabQuery<ProjectLookupQuery>(session?.id ?? null, projectQuery)
   const squashOption = project.data?.squashOption
@@ -55,9 +56,6 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
   const squash = squashOption === 'always' ? true : squashOption === 'never' ? false : squashChoice
   const squashPending = project.loading && !project.data
   const busy = disabled || sending
-  // A required rebase is already the step beside the status.
-  const showBehind = canRebase(mergeRequest) && mergeRequest.detailedMergeStatus !== 'need_rebase' && (mergeRequest.divergedCommitsCount ?? 0) > 0
-  const showOptions = mergeRequest.canMerge === true && !mergeRequest.autoMerge
 
   useEffect(() => {
     if (!focusRequested) return
@@ -69,11 +67,9 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
   const submit = async (autoMerge: boolean) => {
     const sha = mergeRequest.headSha
     if (busy || !sha) return
-    setSending(true)
-    return await withCleanup(async () => {
-      await onMerge({ autoMerge, removeSourceBranch, sha, squash, ...(editMessage && message.trim() ? { mergeCommitMessage: message } : {}) })
-    }, () => {
-      setSending(false)
+    return await run(async () => {
+      const merged = await onMerge({ autoMerge, removeSourceBranch, sha, squash, ...(editMessage && message.trim() ? { mergeCommitMessage: message } : {}) })
+      if (merged) discard()
     })
   }
 
@@ -85,7 +81,7 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
     openPipelines: t('mergeRequest.mergePanel.openPipelines'),
     rebase: t('mergeRequest.menu.rebase'),
   }
-  const showResolution = resolution !== null && (resolution !== 'approve' || canApprove) && (resolution !== 'rebase' || canRebase(mergeRequest))
+  const showResolution = resolution !== null && (resolution !== 'approve' || canApprove)
   const statusAction = mergeRequest.autoMerge
     ? <Button kind="neutral" disabled={busy} onClick={onCancelAutoMerge}>{t('mergeRequest.autoMerge.cancel')}</Button>
     : showResolution
@@ -94,7 +90,7 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
       : undefined
 
   return (
-    <section aria-label={t('mergeRequest.mergePanel.title')} className={`${panelFrame()} ${styles.panel}`} ref={rootRef} tabIndex={-1}>
+    <Surface renderAs="section" outline="panel" aria-label={t('mergeRequest.mergePanel.title')} className={styles.panel} ref={rootRef} tabIndex={-1}>
       <div className={styles.body}>
         <Alert action={statusAction} tone={readiness.tone}>{readiness.summary}</Alert>
         {showBehind ? <Row gap={8}>
@@ -112,7 +108,7 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
               : squashOption === 'never' ? t('mergeRequest.mergeDialog.squashNever')
                 : squashFixed ? t('mergeRequest.mergeDialog.squashRequested')
                   : project.error ? t('mergeRequest.mergeDialog.squashUnknown') : t('mergeRequest.mergeDialog.squashHint')}</Hint>
-          {editMessage ? <Field><FieldLabel>{t('mergeRequest.mergeDialog.message')}</FieldLabel><TextArea disabled={busy} minRows={2} onChange={(event) => setMessage(event.target.value)} placeholder={t('mergeRequest.mergeDialog.messagePlaceholder')} value={message} /></Field> : null}
+          {editMessage ? <Field><FieldLabel>{t('mergeRequest.mergeDialog.message')}</FieldLabel><BufferedEditor plain disabled={busy} minRows={2} onChange={setMessage} placeholder={t('mergeRequest.mergeDialog.messagePlaceholder')} value={message} /></Field> : null}
           <Row className={styles.actions} gap={8}>
             {readiness.canAutoMerge ? <>
               <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(true)} kind="primary">{t('mergeRequest.mergeDialog.submitAuto')}</Button>
@@ -122,6 +118,6 @@ export function MergePanel({ canApprove, disabled, focusRequested, mergeRequest,
           </Row>
         </> : null}
       </div>
-    </section>
+    </Surface>
   )
 }

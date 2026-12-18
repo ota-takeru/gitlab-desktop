@@ -3,43 +3,10 @@ import { Dialog, DialogActions, DialogBody, DialogTitle } from '../ui/Dialog'
 import { Fragment, memo } from 'react'
 
 import { Kbd } from '../components/Pane'
-import type { MessageKey } from '../i18n/i18n'
+import { shortcutGroups } from '../app/commands/shortcuts'
 import { useT } from '../i18n/useT'
 import { GroupLabel, Meta, TermValue } from '../ui/Text'
 import styles from './KeyboardShortcutsDialog.module.css'
-
-const shortcutGroups: Array<{ title: MessageKey; items: Array<{ keys: string[][]; label: MessageKey }> }> = [
-  {
-    items: [
-      { keys: [['J'], ['K']], label: 'shortcuts.list.nextPrevious' },
-      { keys: [['↑'], ['↓']], label: 'shortcuts.list.moveRow' },
-      { keys: [['Enter']], label: 'shortcuts.list.open' },
-      { keys: [['Space']], label: 'shortcuts.list.preview' },
-      { keys: [['/']], label: 'shortcuts.list.filter' },
-      { keys: [['Ctrl', 'K']], label: 'shortcuts.list.searchAll' },
-      { keys: [['Ctrl', 'O']], label: 'shortcuts.list.openUrl' },
-      { keys: [['Esc']], label: 'shortcuts.list.back' },
-      { keys: [['Alt', '←'], ['Alt', '→']], label: 'shortcuts.list.history' },
-      { keys: [['Alt', '↑'], ['Alt', '↓']], label: 'shortcuts.list.reorderTabs' },
-    ],
-    title: 'shortcuts.list.title',
-  },
-  {
-    items: [
-      { keys: [['N'], ['P']], label: 'shortcuts.review.nextThread' },
-      { keys: [['D']], label: 'shortcuts.review.description' },
-      { keys: [[']'], ['[']], label: 'shortcuts.review.nextFile' },
-      { keys: [['Shift', '↑'], ['Shift', '↓']], label: 'shortcuts.review.selectLines' },
-      { keys: [['Ctrl', 'Enter']], label: 'shortcuts.review.addToReview' },
-      { keys: [['Ctrl', 'Shift', 'Enter']], label: 'shortcuts.review.postNow' },
-    ],
-    title: 'shortcuts.review.title',
-  },
-  {
-    items: [{ keys: [['?']], label: 'shortcuts.help.show' }],
-    title: 'shortcuts.help.title',
-  },
-]
 
 /** Every keyboard shortcut of the client in one place; `?` opens it outside text input. */
 /** Memoized: the closed dialog would otherwise build its whole list again on every navigation. */

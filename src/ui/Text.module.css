@@ -1,10 +1,13 @@
+@layer ui.base {
 /*
  * The type of the text roles (Text.tsx, textClass.ts), from the role custom properties of tokens.css. A look sets the
  * family, size, weight, spacing and line height, so text inside a button or a heading does not take theirs. The
  * modifiers change one thing (colour, weight, font, wrapping) and come after the looks, so they win over them.
  */
-:where(.paneTitle, .sectionHeading, .sectionSubheading, .groupLabel, .itemTitle, .lead, .body, .meta, .code, .key, .iconCount) {
+@layer defaults {
+.paneTitle, .sectionHeading, .sectionSubheading, .groupLabel, .itemTitle, .lead, .body, .meta, .code, .key, .iconCount {
   margin: 0;
+}
 }
 
 .paneTitle {
@@ -177,4 +180,5 @@
 /* A long word (a branch, a path) breaks anywhere instead of overflowing. */
 .wrapAnywhere {
   overflow-wrap: anywhere;
+}
 }

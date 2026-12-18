@@ -1,9 +1,9 @@
+@layer features.layout {
 /* The overview scrolls under the header; its layout follows its own width, not the window's. */
 .scroll {
   container-type: inline-size;
   flex: 1;
   min-height: 0;
-  overflow: auto;
   padding: 16px 12px;
 }
 
@@ -52,7 +52,7 @@
 
 /* A list beside the README: a framed card whose rows reach its edges. */
 .panel {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -67,4 +67,5 @@
 
 .panelNote {
   padding: 8px 12px;
+}
 }

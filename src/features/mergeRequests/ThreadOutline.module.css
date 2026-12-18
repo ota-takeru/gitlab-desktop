@@ -1,6 +1,7 @@
+@layer features.layout {
 /* A thread in the outline of the discussion (ThreadOutline.tsx). */
 .row {
-  align-items: flex-start; /* row-exempt: the status mark sits on the excerpt's first line, in a box as tall as that line */
+  align-items: flex-start;
   column-gap: 8px;
   padding: 4px 8px 4px 12px;
 }
@@ -19,7 +20,7 @@
 /* The outline itself: a raised panel beside the threads. */
 .outline {
   background-color: var(--raised);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -38,8 +39,8 @@
 }
 
 .list {
+  composes: scrollY from '../../ui/Scroll.module.css';
   max-height: min(60vh, 640px);
-  overflow-y: auto;
   padding-bottom: 4px;
 }
 
@@ -55,7 +56,7 @@
   padding: 8px 12px 2px;
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: var(--z-raised);
 }
 
 .groupIcon {
@@ -98,11 +99,12 @@
 .unread {
   align-items: center;
   background-color: var(--primary);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--on-main);
   display: inline-flex;
   height: 16px;
   justify-content: center;
   min-width: 16px;
   padding: 0 4px;
+}
 }

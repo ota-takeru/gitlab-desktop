@@ -1,3 +1,4 @@
+import { queryParams } from '../app/router/navigation'
 /**
  * Development-only stand-in for the Rust IPC commands. It lets the real client
  * screens render in a browser with fixed data; nothing is sent to GitLab and
@@ -62,7 +63,7 @@ export function installFixtureIpc(state: FixtureState): void {
     switch (command) {
       case 'runtime_info': return { appVersion: 'fixture', arch: 'x86_64', os: 'windows' }
       // `?lowMemory` shows the screens as they behave while the system is short of memory.
-      case 'memory_pressure': return new URLSearchParams(window.location.search).has('lowMemory')
+      case 'memory_pressure': return queryParams().has('lowMemory')
       case 'restore_session':
       case 'connect_gitlab':
       case 'connect_gitlab_from_glab': return fixtureSession

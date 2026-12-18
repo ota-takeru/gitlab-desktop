@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The popover with a blame line's commit: as wide as the window allows, up to 440px. */
 .details {
   max-width: 440px;
@@ -29,4 +30,9 @@
   height: 0;
   margin: 0;
   overflow: visible;
+}
+
+.alignStart {
+  align-self: flex-start;
+}
 }

@@ -13,7 +13,11 @@ import { NotificationNavItem } from './NotificationPanel'
 const { gitlabQueryMock, mutationKeys, queryMock, runDetailedMock } = vi.hoisted(() => ({ gitlabQueryMock: vi.fn(), mutationKeys: [] as string[], queryMock: vi.fn(), runDetailedMock: vi.fn() }))
 
 vi.mock('../connections/connectionContext', () => ({ useConnection: () => ({ session: sessionFixture }) }))
-vi.mock('../shared/useGitLabQuery', () => ({ useGitLabQuery: queryMock }))
+vi.mock('../shared/useGitLabQuery', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../shared/useGitLabQuery')>(),
+  useGitLabQuery: queryMock,
+  useGitLabQueries: (sessionId: string, reads: { query: unknown }[]) => reads.map(({ query }) => queryMock(sessionId, query)),
+}))
 vi.mock('../../lib/gitlab', async (importOriginal) => ({ ...await importOriginal<typeof import('../../lib/gitlab')>(), queryGitLab: gitlabQueryMock }))
 vi.mock('../shared/useGitLabMutation', () => ({
   runGitLabMutation: (_sessionId: string, resourceKey: string, action: unknown) => {

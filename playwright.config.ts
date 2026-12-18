@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 
-// Visual snapshots of the development UI catalog and the mock workspace.
+// Visual snapshots of the development UI catalog and the fixture client.
 // Uses the installed Microsoft Edge so no browser download is needed.
 // The committed baselines in tests/visual/screenshots are made and compared on CI (windows-latest);
 // the UI Preview workflow's manual run with update_snapshots rebuilds them there. Font rendering

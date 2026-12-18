@@ -1,14 +1,15 @@
+@layer features.layout {
 /* The new comment's editor (ReviewComposer.tsx). */
 .composer {
   background-color: var(--surface);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   padding: 12px;
 }
 
 /* A reply opens in place of the thread's reply field, so it has no frame or heading of its own; it is placed as the framed one is. */
 .reply {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   isolation: isolate;
   position: relative;
@@ -42,4 +43,9 @@
 .actions {
   flex-shrink: 0;
   margin-left: auto;
+}
+
+.threadOption {
+  margin-inline-end: 0;
+}
 }

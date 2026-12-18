@@ -1,3 +1,4 @@
+import { createPreference } from '../../app/preferences/store'
 import type { Diff } from '../../types/gitlab'
 
 export interface FileEntry { diff: Diff; path: string }
@@ -51,20 +52,12 @@ function finish(nodes: TreeNode[]): TreeNode[] {
 }
 
 export type FileListMode = 'tree' | 'list'
-export const FILE_LIST_MODE_KEY = 'gitlab-desktop:diff-file-list'
-
-export function readFileListMode(): FileListMode {
-  try {
-    return globalThis.localStorage?.getItem(FILE_LIST_MODE_KEY) === 'list' ? 'list' : 'tree'
-  } catch {
-    return 'tree'
-  }
-}
+export const fileListPreference = createPreference<FileListMode>('diff-file-list', raw => raw === 'list' ? 'list' : 'tree', 'tree', { scope: 'device' })
 
 /** The files of a diff page in the order the file list shows them: as the folder tree, or as returned in the list view. */
 export function diffFileOrder(diffs: Diff[]): Diff[] {
   const entries = diffs.map((diff) => ({ diff, path: diff.newPath || diff.oldPath }))
-  return (readFileListMode() === 'list' ? entries : fileTreeOrder(entries)).map(({ diff }) => diff)
+  return (fileListPreference.get() === 'list' ? entries : fileTreeOrder(entries)).map(({ diff }) => diff)
 }
 
 export function splitPath(path: string): { directory: string; name: string } {

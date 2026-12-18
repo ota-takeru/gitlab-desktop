@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The popover's sample content. */
 .popover {
   padding: 12px;
@@ -12,4 +13,5 @@
 
 .menuAnchor {
   width: 240px;
+}
 }

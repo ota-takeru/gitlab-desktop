@@ -1,3 +1,4 @@
+import { EditorSession } from '../../components/editorSelection'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -5,7 +6,7 @@ import { renderWithQueries as render } from '../../test/renderWithQueries'
 import type { Editor } from '@tiptap/core'
 import { Activity, useState } from 'react'
 
-import { MARKDOWN_EDITOR_MODE_KEY } from '../../components/MarkdownEditor'
+import { editorMode } from '../../app/preferences/editor'
 import { MAX_GITLAB_ATTACHMENT_BYTES } from '../../lib/attachments'
 import { ReviewComposer } from './ReviewComposer'
 
@@ -55,7 +56,7 @@ describe('ReviewComposer', () => {
   })
 
   it('formats Markdown in place in the rich editor', async () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
+    editorMode.set('rich')
     const onChange = vi.fn()
     render(<ReviewComposer onCancelReply={() => undefined} onChange={onChange} onClearPosition={() => undefined} onSaveDraft={async () => true} onSubmitComment={async () => true} value="**太字の本文**" />)
 
@@ -110,8 +111,8 @@ describe('ReviewComposer', () => {
   })
 
   it('keeps the caret of a line comment whose diff is laid out anew', async () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
-    const props = { attachmentTargetKey: 'mr:line-1', inlineTarget: true, onCancelReply: () => undefined, onChange: () => undefined, onClearPosition: () => undefined, onSaveDraft: async () => true, onSubmitComment: async () => true, value: 'abcdefghij' }
+    editorMode.set('rich')
+    const props = { attachmentTargetKey: 'mr:line-1', editorSession: new EditorSession(), inlineTarget: true, onCancelReply: () => undefined, onChange: () => undefined, onClearPosition: () => undefined, onSaveDraft: async () => true, onSubmitComment: async () => true, value: 'abcdefghij' }
     const editorDom = () => screen.getByRole('textbox', { name: 'コメント本文' }) as HTMLElement & { editor: Editor }
     const view = render(<ReviewComposer key="split" {...props} />)
     await waitFor(() => expect(editorDom().editor.view.hasFocus()).toBe(true))
@@ -228,7 +229,7 @@ describe('ReviewComposer', () => {
     expect(screen.queryByRole('listbox', { name: 'メンション候補' })).not.toBeInTheDocument()
   })
 
-  it('leaves Enter to the IME while it is composing a mention query', () => {
+  it('leaves mention keys to the IME and dismisses candidates after composition', () => {
     function StatefulComposer() {
       const [value, setValue] = useState('@')
       return <ReviewComposer enableMentions mentionParticipants={[{ id: 'u1', name: '太田', username: 'ota' }]} onCancelReply={() => undefined} onChange={setValue} onClearPosition={() => undefined} onSaveDraft={async () => true} onSubmitComment={async () => true} value={value} />
@@ -238,9 +239,14 @@ describe('ReviewComposer', () => {
     const textbox = screen.getByRole('textbox', { name: 'コメント本文' }) as HTMLTextAreaElement
     textbox.setSelectionRange(1, 1)
     fireEvent.click(textbox)
+    fireEvent.keyDown(textbox, { isComposing: true, key: 'ArrowDown' })
+    fireEvent.keyDown(textbox, { isComposing: true, key: 'Escape' })
     fireEvent.keyDown(textbox, { isComposing: true, key: 'Enter' })
 
     expect(textbox).toHaveValue('@')
+    expect(textbox).toHaveAttribute('aria-controls', screen.getByRole('listbox').id)
+    fireEvent.keyDown(textbox, { key: 'Escape' })
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
   it('preserves text typed during upload and selected text at the current caret', async () => {
@@ -355,8 +361,8 @@ describe('ReviewComposer', () => {
     expect(onDetachedAttachment).toHaveBeenCalledWith('![screen.png](/uploads/screen.png)')
   })
 
-  it.each(['source', 'rich'])('inserts a suggestion of the commented lines in the %s editor', async (mode) => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, mode)
+  it.each(['source', 'rich'] as const)('inserts a suggestion of the commented lines in the %s editor', async (mode) => {
+    editorMode.set(mode)
     const onChange = vi.fn()
     const position = { baseSha: 'a', headSha: 'b', newLine: 13, newPath: 'src/a.ts', oldPath: 'src/a.ts', positionType: 'text' as const, startSha: 'c' }
     render(<ReviewComposer inlineTarget onCancelReply={() => undefined} onChange={onChange} onClearPosition={() => undefined} onSaveDraft={async () => true} onSubmitComment={async () => true} suggestionLines={() => ['  if (cached) {', '    return cached.value']} targetPosition={position} value="" />)

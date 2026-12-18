@@ -1,16 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { moveListRowFocus } from './listRowFocus'
+import { ListRow } from './ListRow'
+import { RovingRows } from '../app/commands/RovingRows'
 
 function List() {
-  return <ul onKeyDown={moveListRowFocus}>
-    {['one', 'two', 'three'].map((name) => <li key={name}>
-      <button data-list-row="true">{name}</button>
-      <button>{`${name} action`}</button>
-    </li>)}
+  return <RovingRows>
+    {['one', 'two', 'three'].map(name => <ListRow key={name} onOpen={() => undefined} actions={<button>{name} action</button>}>{name}</ListRow>)}
     <li><input aria-label="filter" /></li>
-  </ul>
+  </RovingRows>
 }
 
 describe('moveListRowFocus', () => {

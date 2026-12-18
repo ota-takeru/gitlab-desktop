@@ -1,18 +1,19 @@
 import { render, screen } from '@testing-library/react'
 import { Activity, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { KeepAlive } from './KeepAlive'
-import { ListRowsProvider, useListNavigation, useListRows, type ListNavigation } from './listRows'
+import { ScreenStack } from '../app/stack/ScreenStack'
+import { ListRowsProvider, useWorkspaceLists, type ListNavigation } from '../app/commands/rows'
+import { RovingRows } from '../app/commands/RovingRows'
+import { ListRow } from './ListRow'
 
 function List({ ids, selected }: { ids: string[]; selected?: string }) {
-  const rows = useListRows<HTMLUListElement>()
-  return <ul {...rows}>{ids.map((id) => <li key={id}><button data-list-row="true" data-mr-id={id} data-selected={id === selected ? 'true' : undefined} onClick={() => opened(id)} type="button">{id}</button></li>)}</ul>
+  return <RovingRows order={ids}>{ids.map(id => <ListRow key={id} mrId={id} selected={id === selected} onOpen={() => opened(id)}>{id}</ListRow>)}</RovingRows>
 }
 
 const opened = vi.fn<(id: string) => void>()
 
 function Pane({ children, onNavigation }: { children: ReactNode; onNavigation: (navigation: ListNavigation) => void }) {
-  const lists = useListNavigation()
+  const lists = useWorkspaceLists()
   onNavigation(lists.navigation)
   return <ListRowsProvider value={lists.register}>{children}</ListRowsProvider>
 }
@@ -24,6 +25,14 @@ function renderPane(children: ReactNode) {
 }
 
 describe('ListRows', () => {
+  it('moves in model order after rows have been regrouped', () => {
+    opened.mockClear()
+    const { navigation, view } = renderPane(<List ids={['a', 'b', 'c']} selected="a" />)
+    view.rerender(<Pane onNavigation={() => undefined}><List ids={['a', 'c', 'b']} selected="a" /></Pane>)
+    navigation().open(1)
+    expect(opened).toHaveBeenCalledWith('c')
+  })
+
   it('steps the focus through the rows of every list on view, in their order', () => {
     const { navigation } = renderPane(<><List ids={['1-1', '1-2']} /><List ids={['1-3']} /></>)
 
@@ -52,7 +61,7 @@ describe('ListRows', () => {
 
   it('leaves out rows underneath the arriving list during a fade', () => {
     opened.mockClear()
-    const list = (id: string) => <KeepAlive activeKey={id} max={2}><List ids={[id]} /></KeepAlive>
+    const list = (id: string) => <ScreenStack activeKey={id} max={2}><List ids={[id]} /></ScreenStack>
     const { navigation, view } = renderPane(list('1-1'))
     view.rerender(<Pane onNavigation={() => undefined}>{list('2-1')}</Pane>)
     navigation().open(1)

@@ -1,10 +1,17 @@
+import shared from './diffShared.module.css'
+import { languageForPath } from '../../lib/syntaxHighlight'
+import { renderCode } from './diffShared'
+import { useDiffTokens } from './useDiffTokens'
+import grid from './CodeGrid.module.css'
+import { CodeGrid } from './CodeGrid'
+import { useRovingList } from '../../app/commands/useRovingList'
+import { isComposing } from '../../lib/eventTargets'
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { Code, ItemTitle, Meta, StatusText } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
 import { TextLink } from '../../ui/TextLink'
-import { hairline } from '../../ui/lines'
-import place from '../../ui/place.module.css'
+import { Surface } from '../../ui/Surface'
 import styles from './LineHistoryView.module.css'
 import { Field, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
@@ -18,7 +25,7 @@ import type { BlameQuery, CommitDiffQuery, CommitMergeRequestsQuery, GitLabQuery
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import type { ParsedLine } from './diffParser'
 import { historyStep, isFollowedLine, MAX_HISTORY_LINES, type HistoryCursor, type HistoryFetchers, type HistoryStep, type HistoryStop } from './lineHistory'
-import { Row } from '../../components/Row'
+import { Row } from '../../ui/Row'
 
 interface HistoryState {
   steps: HistoryStep[]
@@ -114,7 +121,7 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
   const [selected, setSelected] = useState(0)
   const [base, setBase] = useState<RangeBase>({ cursor: start, keep: 0 })
   const [rangeDraft, setRangeDraft] = useState({ start: String(start.range.start), end: String(start.range.end) })
-  const listRef = useRef<HTMLDivElement>(null)
+  const steps = useRef(new Map<number, HTMLButtonElement>())
   const startFieldRef = useRef<HTMLInputElement>(null)
   const selectedIndex = Math.min(selected, Math.max(0, history.steps.length - 1))
   const step = history.steps[selectedIndex]
@@ -123,12 +130,14 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
   const draftValid = Number.isSafeInteger(draftStart) && Number.isSafeInteger(draftEnd) && draftStart >= 1 && draftEnd >= draftStart && draftEnd - draftStart < MAX_HISTORY_LINES
   const fromStart = base.keep === 0 && base.cursor === start
 
-  const moveSelection = (event: React.KeyboardEvent, index: number) => {
-    const target = event.key === 'ArrowDown' ? index + 1 : event.key === 'ArrowUp' ? index - 1 : -1
+  const adjacentStep = useRovingList(history.steps, selectedIndex)
+  const moveSelection = (event: React.KeyboardEvent) => {
+    if (isComposing(event) || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return
+    const target = adjacentStep(event.key)
     if (target < 0 || target >= history.steps.length) return
     event.preventDefault()
     setSelected(target)
-    listRef.current?.querySelector<HTMLElement>(`[data-step="${target}"]`)?.focus()
+    steps.current.get(target)?.focus()
   }
   /** Lets the range form follow other lines of `cursor`, after the first `keep` steps. */
   const editRangeFrom = (cursor: HistoryCursor, keep: number) => {
@@ -139,7 +148,7 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
   }
 
   return <div aria-label={t('review.history.label', { path: start.path })} className={styles.view} role="region">
-    <Row className={`${hairline('bottom')} ${styles.header}`} gap={8}>
+    <Surface renderAs={Row} divider="bottom" className={styles.header} gap={8}>
       <div className={styles.heading}>
         <ItemTitle size="sm">{t('review.history.title', { start: String(start.range.start), end: String(start.range.end) })}</ItemTitle>
         <Meta tone={fromStart ? 'muted' : 'primary'} wrap="anywhere">
@@ -163,39 +172,40 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
         {fromStart ? null : <Button onClick={() => editRangeFrom(start, 0)}>{t('review.history.base.reset')}</Button>}
       </Row>
       <Button onClick={onClose} kind="secondary">{closeLabel ?? t('review.history.close')}</Button>
-    </Row>
+    </Surface>
     <div className={styles.body}>
-      <div aria-label={t('review.history.steps')} className={`${hairline('right')} ${styles.steps}`} ref={listRef} role="list">
+      <Surface divider="right" aria-label={t('review.history.steps')} className={styles.steps} role="list">
         {history.steps.map((item, index) => {
           const moved = index > 0 && (item.range.start !== history.steps[index - 1].before?.start || item.range.end !== history.steps[index - 1].before?.end)
           const changedRange = index === 0 ? item.range.start !== start.range.start || item.range.end !== start.range.end : moved
           return <div key={`${item.commit.commitId}:${index}`} role="listitem">
-            <button
+            <Surface renderAs="button" divider="bottom"
               aria-current={index === selectedIndex ? 'true' : undefined}
-              className={stepClass}
+              className={styles.step}
               data-step={index}
+              ref={(element: HTMLButtonElement | null) => { if (element) steps.current.set(index, element); else steps.current.delete(index) }}
               onClick={() => setSelected(index)}
-              onKeyDown={(event: React.KeyboardEvent) => moveSelection(event, index)}
+              onKeyDown={(event: React.KeyboardEvent) => moveSelection(event)}
               type="button"
             >
               <ItemTitle size="sm" truncate>{item.commit.title || t('review.blame.noMessage')}</ItemTitle>
               <Meta as="div" truncate><Code>{shortSha(item.commit.commitId)}</Code> · {item.commit.authorName || t('review.blame.unknownAuthor')} · {item.commit.committedAt ? formatAbsoluteTime(item.commit.committedAt, t.locale) : t('review.blame.unknownTime')}</Meta>
               {changedRange ? <Meta as="div" tone="primary">{t('review.history.rangeAt', { start: String(item.range.start), end: String(item.range.end) })}</Meta> : null}
-            </button>
+            </Surface>
           </div>
         })}
         <div className={styles.stepsEnd}>
           {history.loading ? <StatusText as="span" role="status" size="sm">{t('review.history.loading')}</StatusText> : null}
           {history.error ? <Alert action={<Button kind="neutral" onClick={history.retry}>{t('review.history.retry')}</Button>} tone="warning">{t('review.history.error', { message: history.error })}</Alert> : null}
           {history.stop ? <StatusText as="span" role="status" size="sm">{t(`review.history.stop.${history.stop}`)}</StatusText> : null}
-          {history.stop === 'tooWide' && history.pending ? <Button onClick={() => editRangeFrom(history.pending!, history.steps.length)} kind="secondary" className={place.alignStart}>{t('review.history.narrow', { start: String(history.pending.range.start), end: String(history.pending.range.end) })}</Button> : null}
+          {history.stop === 'tooWide' && history.pending ? <Button onClick={() => editRangeFrom(history.pending!, history.steps.length)} kind="secondary" className={styles.alignStart}>{t('review.history.narrow', { start: String(history.pending.range.start), end: String(history.pending.range.end) })}</Button> : null}
           {history.canLoadMore && history.steps.length ? <Button onClick={() => {
             // The first step asked for is shown as soon as it arrives.
             setSelected(history.steps.length)
             history.loadMore()
-          }} kind="secondary" className={place.alignStart}>{t('review.history.older')}</Button> : null}
+          }} kind="secondary" className={styles.alignStart}>{t('review.history.older')}</Button> : null}
         </div>
-      </div>
+      </Surface>
       <div className={styles.detail}>
         {step ? <StepDetail onEditRange={() => editRangeFrom({ path: step.path, range: step.range, sha: step.commit.commitId }, selectedIndex)} projectId={projectId} projectUrl={projectUrl} sessionId={sessionId} step={step} /> : null}
       </div>
@@ -203,7 +213,6 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
   </div>
 }
 
-const stepClass = `${hairline('bottom')} ${styles.step}`
 
 function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { onEditRange: () => void; projectId: string; projectUrl?: string; sessionId: string; step: HistoryStep }) {
   const t = useT()
@@ -226,7 +235,7 @@ function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { o
     </Row>
     {related.data?.length ? <div className={styles.related}>
       <Meta>{t('review.blame.relatedMrs')}</Meta>
-      {related.data.map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)}>!{mr.iid} {mr.title}</TextLink>)}
+      {related.data.map((mr) => <TextLink className={styles.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)}>!{mr.iid} {mr.title}</TextLink>)}
     </div> : null}
     {openError ? <Alert tone="warning">{openError}</Alert> : null}
     {step.segments.length ? null : <StatusText>{t('review.history.noSegments')}</StatusText>}
@@ -237,15 +246,15 @@ function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { o
 /** One hunk part in the diff viewer's code style; the followed lines carry the accent bar. */
 function StepSegment({ lines, step }: { lines: ParsedLine[]; step: HistoryStep }) {
   const t = useT()
-  return <figure aria-label={t('review.history.change')} className={segmentClass} role="group">
-    {lines.map((line, index) => <div className={segmentLineClass} data-followed={isFollowedLine(line, step) ? 'true' : undefined} data-kind={line.kind} key={`${line.oldLine ?? ''}:${line.newLine ?? ''}:${index}`}>
-      <span className={styles.lineNumber}>{line.oldLine ?? ''}</span>
-      <span className={styles.lineNumber}>{line.newLine ?? ''}</span>
-      <span aria-hidden className={styles.prefix}>{line.prefix}</span>
-      <span className={styles.lineText}>{line.text}</span>
-    </div>)}
-  </figure>
+  const tokens = useDiffTokens(lines, languageForPath(step.path), true)
+  return <Surface renderAs="figure" divider={['top', 'right', 'bottom', 'left']} aria-label={t('review.history.change')} className={styles.segment} role="group">
+    {lines.map((line, index) => <CodeGrid layout="excerpt" className={segmentLineClass} data-followed={isFollowedLine(line, step) ? 'true' : undefined} data-kind={line.kind} key={`${line.oldLine ?? ''}:${line.newLine ?? ''}:${index}`}>
+      <span className={grid.number}>{line.oldLine ?? ''}</span>
+      <span className={grid.number}>{line.newLine ?? ''}</span>
+      <span aria-hidden className={grid.prefix}>{line.prefix}</span>
+      <span className={grid.excerptCode + ' ' + shared.syntax}>{renderCode(tokens[index], '')}</span>
+    </CodeGrid>)}
+  </Surface>
 }
 
-const segmentClass = `${hairline(['top', 'right', 'bottom', 'left'])} ${styles.segment}`
-const segmentLineClass = `${textClass('code', { tone: 'ink' })} ${styles.segmentLine}`
+const segmentLineClass = textClass('code', { tone: 'ink' })

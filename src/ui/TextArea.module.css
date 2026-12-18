@@ -1,3 +1,4 @@
+@layer ui {
 /*
  * TextArea: in the field frame, MUI's multiline outlined field with 6px above and below the text; bare, MUI's
  * InputBase in the code font with 8px around the text, inside an editor that draws its own frame.
@@ -74,4 +75,5 @@
 .bareArea:disabled {
   -webkit-text-fill-color: currentColor;
   color: var(--ink-disabled);
+}
 }

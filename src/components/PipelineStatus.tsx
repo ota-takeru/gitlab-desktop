@@ -11,7 +11,7 @@ import type { MessageKey } from '../i18n/i18n'
 import { useT } from '../i18n/useT'
 import { StateIcon } from './StateIcon'
 import { Meta } from '../ui/Text'
-import { Row } from './Row'
+import { Row } from '../ui/Row'
 import styles from './PipelineStatus.module.css'
 
 type Tone = 'success' | 'error' | 'info' | 'warning' | 'neutral'

@@ -1,3 +1,7 @@
+import { useAccumulatedPages } from '../shared/usePagedRead'
+import { Freshness, ReadView } from '../../components/ReadView'
+import { LoadMore } from '../../components/LoadMore'
+import { useRovingRow } from '../../app/commands/rows'
 import AlternateEmailRoundedIcon from '../../ui/icons/AlternateEmailRounded'
 import AssignmentIndOutlinedIcon from '../../ui/icons/AssignmentIndOutlined'
 import BlockRoundedIcon from '../../ui/icons/BlockRounded'
@@ -17,7 +21,6 @@ import RemoveCircleOutlineRoundedIcon from '../../ui/icons/RemoveCircleOutlineRo
 import ReplayRoundedIcon from '../../ui/icons/ReplayRounded'
 import WarningAmberRoundedIcon from '../../ui/icons/WarningAmberRounded'
 import { Alert } from '../../ui/Alert'
-import alertPlace from '../../ui/alertPlace.module.css'
 import { Button } from '../../ui/Button'
 import { Pressable } from '../../ui/Pressable'
 import styles from './NotificationPanel.module.css'
@@ -30,7 +33,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from 'react'
 import { ClientNavItem } from '../../components/ClientNavItem'
 import { useNotify } from '../../components/feedbackContext'
-import { moveListRowFocus } from '../../components/listRowFocus'
+import { RovingRows } from '../../app/commands/RovingRows'
 import { NotificationBellIcon, NotificationCount } from '../../components/NotificationBellIcon'
 import { PaneEmpty } from '../../components/Pane'
 import { RelativeTime } from '../../components/RelativeTime'
@@ -38,7 +41,6 @@ import { StateIcon, type StateIconTone } from '../../components/StateIcon'
 import { type MessageKey } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import { setAppBadge } from '../../lib/appBadge'
-import { formatFetchedAt } from '../../lib/format'
 import { countLabel } from '../../lib/notificationCount'
 import { normalizeGitLabError, queryGitLab } from '../../lib/gitlab'
 import { mentionsUser } from '../../lib/mentionRanges'
@@ -50,9 +52,9 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { todoNoteId, type ActivityKind, type MergeRequestActivity } from './activityFeed'
 import { useLoadedActivity } from './activityStore'
 import { forgetDoneTodos, isNotificationTodo, markNotificationRead } from './todoCache'
-import { Row } from '../../components/Row'
-import { withCleanup } from '../../lib/withCleanup'
-import { frame, hairline, panelFrame } from '../../ui/lines'
+import { Row } from '../../ui/Row'
+import { useAction } from '../../components/useAction'
+import { Surface } from '../../ui/Surface'
 import { ItemTitle, Meta, SectionHeading, StatusText } from '../../ui/Text'
 
 const actionLabels: Record<string, MessageKey> = { assigned: 'mrList.notifications.action.assigned', mentioned: 'mrList.notifications.action.mentioned', directly_addressed: 'mrList.notifications.action.directlyAddressed', approval_required: 'mrList.notifications.action.approvalRequired', marked: 'mrList.notifications.action.marked', build_failed: 'mrList.notifications.action.buildFailed', unmergeable: 'mrList.notifications.action.unmergeable', merge_train_removed: 'mrList.notifications.action.mergeTrainRemoved', review_requested: 'mrList.notifications.action.reviewRequested' }
@@ -178,14 +180,6 @@ const MAX_PAGES = 10
 /** Reads sent at once; each also asks GitLab whether the To-Do is still pending. */
 const MARK_ALL_PARALLEL = 4
 
-interface PageResult {
-  data: GitLabTodo[] | null
-  error: GitLabCommandError | null
-  loading: boolean
-  nextPage: number | null
-  refresh: () => void
-}
-
 /** GitLab's pending To-Dos are the unread notifications and its done To-Dos the read ones. */
 function todosQuery(page: number, read: boolean): TodosQuery {
   return read ? { kind: 'todos', page, done: true } : { kind: 'todos', page }
@@ -203,34 +197,26 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
   const query = todosQuery(1, read)
   const result = useGitLabQuery(sessionId, query)
   // The pages after the first, loaded as the stack is scrolled to its end.
-  const [morePages, setMorePages] = useState(0)
-  const [loadedPages, setLoadedPages] = useState<Record<number, PageResult>>({})
+  const { pages: later, refresh: resetPages, loadNext } = useAccumulatedPages(sessionId, query, MAX_PAGES - 1, true)
+  const morePages = later.length
   const showRead = (next: boolean) => {
     setRead(next)
-    setMorePages(0)
-    setLoadedPages({})
+    resetPages()
   }
-  const reportPage = (page: number, loaded: PageResult | null) => setLoadedPages((current) => {
-    const next = { ...current }
-    if (loaded) next[page] = loaded
-    else delete next[page]
-    return next
-  })
-  const later = Array.from({ length: morePages }, (_, index) => loadedPages[index + 2])
   const last = later.length ? later[later.length - 1] : null
-  const nextPage = last ? last.nextPage : result.snapshot?.nextPage ?? null
+  const nextPage = last ? last.snapshot?.nextPage ?? null : result.snapshot?.nextPage ?? null
   // GitLab's pages shift as notifications are read, so one may come again on the next page.
   const notifications = useMemo(() => {
     const seen = new Set<string>()
-    const pages = [result.data, ...Array.from({ length: morePages }, (_, index) => loadedPages[index + 2]?.data)]
+    const pages = [result.data, ...later.map(page => page.data)]
     return pages.flatMap((data) => data ?? []).filter((todo) => isNotificationTodo(todo) && !seen.has(todo.id) && Boolean(seen.add(todo.id)))
-  }, [result.data, loadedPages, morePages])
+  }, [result.data, later])
   const activity = useActivityNotifications(session, read, notifications)
   const entries = useMemo((): NotificationEntry[] => [...notifications.map((todo) => ({ todo })), ...activity.map((item) => ({ activity: item }))], [activity, notifications])
   const groups = useMemo(() => groupByMergeRequest(entries), [entries])
   const shown = result.data !== null
   const loadingMore = Boolean(last?.loading) || (morePages > 0 && !last)
-  const loadMore = nextPage !== null && !loadingMore && !last?.error && morePages + 1 < MAX_PAGES ? () => setMorePages((count) => count + 1) : undefined
+  const loadMore = nextPage !== null && !loadingMore && !last?.error && morePages + 1 < MAX_PAGES ? loadNext : undefined
   const scrollRef = useRef<HTMLDivElement>(null)
   // Opening a notification reads it, with the others of its MR: the MR opens at once and the reads are sent behind it.
   // It opens at the oldest comment among them (entries are newest first), so the new ones read downwards.
@@ -274,7 +260,7 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
       }
     }
     await Promise.all(Array.from({ length: Math.min(MARK_ALL_PARALLEL, targets.length) }, worker))
-    setMorePages(0)
+    resetPages()
     forgetDoneTodos(queryClient, sessionId, read)
     setMarking(null)
     notify(failed
@@ -282,40 +268,34 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
       : { message: t('mrList.notifications.markedAll', { count: read.length + events }), severity: 'success' })
   }
   return <>
-    <Row className={`${hairline('bottom')} ${styles.header}`} gap={8}>
+    <Surface renderAs={Row} divider="bottom" className={styles.header} gap={8}>
       <SectionHeading>{t('mrList.notifications.title')}</SectionHeading>
       <ToggleGroup dense disabled={marking !== null} label={t('mrList.notifications.show')} onValueChange={(next) => showRead(next === 'read')} value={read ? 'read' : 'unread'}>
         <ToggleGroupItem value="unread">{t('mrList.notifications.unread')}</ToggleGroupItem>
         <ToggleGroupItem value="read">{t('mrList.notifications.read')}</ToggleGroupItem>
       </ToggleGroup>
       <StatusText aria-live="polite" as="span" className={styles.count} size="sm" truncate>
-        {shown ? <>{t(nextPage !== null ? 'mrList.notifications.countMore' : 'mrList.notifications.count', { count: entries.length })}{result.stale ? ` · ${t('mrList.notifications.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt, t) })}` : result.refreshing ? ` · ${t('mrList.notifications.refreshing')}` : ''}</> : result.loading ? t('mrList.notifications.loading') : null}
+        {shown ? <>{t(nextPage !== null ? 'mrList.notifications.countMore' : 'mrList.notifications.count', { count: entries.length })}<Freshness state={result} prefix=" · " /></> : result.loading ? t('mrList.notifications.loading') : null}
       </StatusText>
       {read ? null : <Button disabled={!shown || !entries.length || marking !== null} onClick={() => void markAllRead()}>{marking ? marking.total === null ? t('mrList.notifications.checking') : t('mrList.notifications.marking', { done: marking.done, total: marking.total }) : t('mrList.notifications.markAll')}</Button>}
-      <Tooltip content={t('mrList.notifications.refresh')}><span><IconButton label={t('mrList.notifications.refreshAria')} disabled={result.loading || result.refreshing} onClick={() => { setMorePages(0); result.refresh() }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
-    </Row>
+      <Tooltip content={t('mrList.notifications.refresh')}><span><IconButton label={t('mrList.notifications.refreshAria')} disabled={result.loading || result.refreshing} onClick={() => { resetPages(); result.refresh() }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+    </Surface>
     <div className={styles.scroll} ref={scrollRef}>
-      {result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} tone={result.data ? 'warning' : 'error'} className={alertPlace.margin8}>{result.data ? t('mrList.notifications.staleError', { error: result.error.message }) : result.error.message}</Alert> : null}
-      {shown && entries.length === 0 && nextPage === null ? read
-        ? <PaneEmpty description={t('mrList.notifications.emptyReadDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyReadTitle')} />
-        : <PaneEmpty description={t('mrList.notifications.emptyDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyTitle')} /> : null}
-      {groups.length ? <ul aria-label={t('mrList.notifications.title')} className={styles.cards} onKeyDown={moveListRowFocus}>
-        {groups.map((group) => <NotificationCard disabled={marking !== null} group={group} key={group.key} onOpen={() => open(group)} />)}
-      </ul> : null}
-      {shown && (nextPage !== null || morePages > 0) ? <MoreNotifications capped={nextPage !== null && morePages + 1 >= MAX_PAGES} cappedNote={read ? '' : t('mrList.notifications.more.readForMore')} error={last?.error ?? null} loading={loadingMore} onLoad={loadMore} onRetry={() => last?.refresh()} rootRef={scrollRef} /> : null}
+      <ReadView state={result}
+        failed={error => <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} tone="error" className={styles.insetAlert}>{error.message}</Alert>}
+        warning={error => <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} tone="warning" className={styles.insetAlert}>{t('mrList.notifications.staleError', { error: error.message })}</Alert>}>
+        {() => <>
+          {entries.length === 0 && nextPage === null ? read
+            ? <PaneEmpty description={t('mrList.notifications.emptyReadDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyReadTitle')} />
+            : <PaneEmpty description={t('mrList.notifications.emptyDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyTitle')} /> : null}
+          {groups.length ? <RovingRows aria-label={t('mrList.notifications.title')} className={styles.cards} order={groups.map(group => group.key)}>
+            {groups.map((group) => <NotificationCard disabled={marking !== null} group={group} key={group.key} onOpen={() => open(group)} />)}
+          </RovingRows> : null}
+          {shown && (nextPage !== null || morePages > 0) ? <MoreNotifications capped={nextPage !== null && morePages + 1 >= MAX_PAGES} cappedNote={read ? '' : t('mrList.notifications.more.readForMore')} error={last?.error ?? null} loading={loadingMore} onLoad={loadMore} onRetry={() => last?.refresh()} rootRef={scrollRef} /> : null}
+        </>}
+      </ReadView>
     </div>
-    {Array.from({ length: morePages }, (_, index) => <NotificationPageLoader key={`${read}:${index + 2}`} onChange={reportPage} page={index + 2} read={read} sessionId={sessionId} />)}
   </>
-}
-
-/** One later page of the stack. It refreshes with the first page's reload rather than every minute on its own. */
-function NotificationPageLoader({ onChange, page, read, sessionId }: { onChange: (page: number, result: PageResult | null) => void; page: number; read: boolean; sessionId: string }) {
-  const query = todosQuery(page, read)
-  const { data, error, loading, refresh, snapshot } = useGitLabQuery(sessionId, query, { refreshIntervalMs: false })
-  const nextPage = snapshot?.nextPage ?? null
-  useEffect(() => onChange(page, { data, error, loading, nextPage, refresh }), [data, error, loading, nextPage, onChange, page, refresh])
-  useEffect(() => () => onChange(page, null), [onChange, page])
-  return null
 }
 
 /**
@@ -324,22 +304,14 @@ function NotificationPageLoader({ onChange, page, read, sessionId }: { onChange:
  */
 function MoreNotifications({ capped, cappedNote, error, loading, onLoad, onRetry, rootRef }: { capped: boolean; cappedNote: string; error: GitLabCommandError | null; loading: boolean; onLoad?: () => void; onRetry: () => void; rootRef: RefObject<HTMLDivElement | null> }) {
   const t = useT()
-  const sentinelRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const sentinel = sentinelRef.current
-    if (!onLoad || !sentinel || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) onLoad() }, { root: rootRef.current, rootMargin: '0px 0px 240px 0px' })
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [onLoad, rootRef])
   return (
-    <div className={styles.more} ref={sentinelRef}>
-      {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.notifications.retry')}</Button>} tone="error" className={alertPlace.grow}>{t('mrList.notifications.more.error', { error: error.message })}</Alert>
+    <LoadMore className={styles.more} rootRef={rootRef} rootMargin="0px 0px 240px 0px" onLoad={onLoad}>
+      {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.notifications.retry')}</Button>} tone="error" className={styles.inlineAlert}>{t('mrList.notifications.more.error', { error: error.message })}</Alert>
         : loading ? <StatusText as="span" role="status" size="sm">{t('mrList.notifications.more.loading')}</StatusText>
           : capped ? <StatusText as="span" size="sm">{t('mrList.notifications.more.capped', { count: MAX_PAGES * 100, note: cappedNote })}</StatusText>
             : onLoad ? <Button onClick={onLoad}>{t('mrList.notifications.more.load')}</Button>
               : <StatusText as="span" size="sm">{t('mrList.notifications.more.all')}</StatusText>}
-    </div>
+    </LoadMore>
   )
 }
 
@@ -359,10 +331,13 @@ function NotificationCard({ disabled, group, onOpen }: { disabled: boolean; grou
   const quote = todo ? quotesComment.has(todo.actionName) && todo.body ? todo.body : null : activity.kind === 'comment' ? activity.note.body : null
   // The cards behind show as edges below this one, at most two, like a stack of paper.
   const behind = Math.min(others.length, 2)
-  return <li className={styles.card} style={{ paddingBottom: behind * 4 }}>
-    {Array.from({ length: behind }, (_, index) => <div aria-hidden className={`${frame()} ${styles.behind}`} key={index} style={{ bottom: (behind - 1 - index) * 4, left: (index + 1) * 6, right: (index + 1) * 6 }} />)}
-    <div className={`${panelFrame()} ${styles.face}`}>
-      <Pressable className={styles.open} data-list-row="true" disabled={disabled} onClick={onOpen}>
+  const itemRef = useRef<HTMLLIElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  useRovingRow(itemRef, buttonRef, onOpen, disabled, false, group.key)
+  return <li ref={itemRef} className={styles.card} style={{ paddingBottom: behind * 4 }}>
+    {Array.from({ length: behind }, (_, index) => <Surface outline="inset" aria-hidden className={styles.behind} key={index} style={{ bottom: (behind - 1 - index) * 4, left: (index + 1) * 6, right: (index + 1) * 6 }} />)}
+    <Surface outline="panel" className={styles.face}>
+      <Pressable ref={buttonRef} className={styles.open} data-list-row="true" disabled={disabled} onClick={onOpen}>
         <Row className={styles.cardHeading} gap={4}>
           <StateIcon icon={todo ? actionIcons[todo.actionName] ?? <NotificationsNoneRoundedIcon fontSize="inherit" /> : activityIcons[activity.kind]} label={label} tone={(todo ? actionTones[todo.actionName] : activityTones[activity.kind]) ?? 'info'} />
           <Meta aria-hidden tone="inherit" weight="bold">{label}</Meta>
@@ -377,7 +352,7 @@ function NotificationCard({ disabled, group, onOpen }: { disabled: boolean; grou
           : <Meta truncate>{item.author.name}</Meta>}
         {others.length ? <Meta tone="primary" weight="bold">{t('mrList.notifications.others', { count: others.length })}</Meta> : null}
       </Pressable>
-    </div>
+    </Surface>
   </li>
 }
 
@@ -387,12 +362,11 @@ export function MarkNotificationReadButton({ sessionId, todo }: { sessionId: str
   const queryClient = useQueryClient()
   const notify = useNotify()
   const mutation = useGitLabMutation(sessionId, JSON.stringify({ iid: todo.iid, projectId: todo.projectId }))
-  const [sending, setSending] = useState(false)
+  const { busy: sending, run: runSending } = useAction()
   const markRead = async () => {
-    setSending(true)
-    return await withCleanup(async () => {
+    return await runSending(async () => {
       if (await markNotificationRead(notify, sessionId, todo, true)) forgetDoneTodos(queryClient, sessionId, [todo.id])
-    }, () => { setSending(false) })
+    })
   }
   return <Button disabled={mutation.isLocked || sending} onClick={() => void markRead()} icon={<DoneRoundedIcon />} kind="secondary">{sending ? t('mrList.notifications.markingOne') : t('mrList.notifications.markOne')}</Button>
 }

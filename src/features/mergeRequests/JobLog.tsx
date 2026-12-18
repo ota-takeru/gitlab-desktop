@@ -1,3 +1,4 @@
+import { ReadView } from '../../components/ReadView'
 import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import { Alert } from '../../ui/Alert'
@@ -12,8 +13,8 @@ import type { JobTraceQuery, PipelineJob, TraceColor, TraceSpan } from '../../ty
 import { useQueryRefreshAllowed } from '../shared/QueryRefreshPolicy'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { isActiveStatus, PIPELINE_REFRESH_MS } from './pipelineState'
-import { Row } from '../../components/Row'
-import { frame } from '../../ui/lines'
+import { Row } from '../../ui/Row'
+import { Surface } from '../../ui/Surface'
 import styles from './JobLog.module.css'
 import { Body, GroupLabel, Hint, Meta, StatusText } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
@@ -35,7 +36,7 @@ const traceColors: Record<TraceColor, string> = {
 /** Log lines with the colours and bold kept from the job's output; also shown in the UI catalog. */
 export function JobLogLines({ label, lines }: { label: string; lines: TraceSpan[][] }) {
   return (
-    <pre aria-label={label} className={`${frame()} ${textClass('meta', { mono: true })} ${styles.lines}`} tabIndex={0}>
+    <Surface renderAs="pre" outline="inset" aria-label={label} className={`${textClass('meta', { mono: true })} ${styles.lines}`} tabIndex={0}>
       {lines.map((spans, index) => (
         <span className={styles.line} key={index}>
           {spans.map((span, at) => span.fg || span.bold
@@ -43,7 +44,7 @@ export function JobLogLines({ label, lines }: { label: string; lines: TraceSpan[
             : span.text)}
         </span>
       ))}
-    </pre>
+    </Surface>
   )
 }
 
@@ -80,20 +81,24 @@ export function JobLog({ job, onOpenUrl, projectId, sessionId }: { job: Pipeline
         {job.webUrl ? <IconButton label={t('mergeRequest.jobLog.openJob')} onClick={() => onOpenUrl(job.webUrl)} tooltip><LaunchRoundedIcon /></IconButton> : null}
       </Row>
       {active ? <Hint as="span">{autoRefresh ? t('mergeRequest.jobLog.autoRefreshOn') : t('mergeRequest.jobLog.autoRefreshOff')}</Hint> : null}
-      {result.error && !result.data ? <Alert action={openButton} tone="error">{t('mergeRequest.jobLog.loadFailed', { error: result.error.message })}</Alert> : null}
-      {result.error && result.data ? <Alert tone="warning">{t('mergeRequest.jobLog.refreshFailed', { error: result.error.message })}</Alert> : null}
-      {result.data?.headOmitted ? <Alert action={openButton} tone="info">{t('mergeRequest.jobLog.headOmitted')}</Alert> : null}
-      {result.loading ? <StatusText role="status">{t('mergeRequest.jobLog.loading')}</StatusText> : null}
-      {result.data && lines.length === 0 ? <StatusText>{active ? t('mergeRequest.jobLog.emptyActive') : t('mergeRequest.jobLog.empty')}</StatusText> : null}
-      {lines.length > LOG_PAGE_LINES ? (
-        <Row aria-label={t('mergeRequest.jobLog.pages')} className={styles.pages} gap={8}>
-          <Meta className={styles.range}>{t('mergeRequest.jobLog.range', { end: String(offset + end), start: String(offset + start + 1), total: String(offset + lines.length) })}</Meta>
-          <Button aria-label={t('mergeRequest.jobLog.previousLines', { count: LOG_PAGE_LINES })} disabled={start === 0} onClick={() => setPinnedEnd(offset + start)}>{t('mergeRequest.jobLog.previous')}</Button>
-          <Button aria-label={t('mergeRequest.jobLog.nextLines', { count: LOG_PAGE_LINES })} disabled={latest} onClick={() => setPinnedEnd(end + LOG_PAGE_LINES >= lines.length ? null : offset + end + LOG_PAGE_LINES)}>{t('mergeRequest.jobLog.next')}</Button>
-          <Button disabled={latest} onClick={() => setPinnedEnd(null)}>{t('mergeRequest.jobLog.last')}</Button>
-        </Row>
-      ) : null}
-      {shown.length ? <JobLogLines label={t('mergeRequest.jobLog.body', { name: job.name })} lines={shown} /> : null}
+      <ReadView state={result}
+        failed={error => <Alert action={openButton} tone="error">{t('mergeRequest.jobLog.loadFailed', { error: error.message })}</Alert>}
+        warning={error => <Alert tone="warning">{t('mergeRequest.jobLog.refreshFailed', { error: error.message })}</Alert>}
+        loading={<StatusText role="status">{t('mergeRequest.jobLog.loading')}</StatusText>}>
+        {() => <>
+          {result.data?.headOmitted ? <Alert action={openButton} tone="info">{t('mergeRequest.jobLog.headOmitted')}</Alert> : null}
+          {result.data && lines.length === 0 ? <StatusText>{active ? t('mergeRequest.jobLog.emptyActive') : t('mergeRequest.jobLog.empty')}</StatusText> : null}
+          {lines.length > LOG_PAGE_LINES ? (
+            <Row aria-label={t('mergeRequest.jobLog.pages')} className={styles.pages} gap={8}>
+              <Meta className={styles.range}>{t('mergeRequest.jobLog.range', { end: String(offset + end), start: String(offset + start + 1), total: String(offset + lines.length) })}</Meta>
+              <Button aria-label={t('mergeRequest.jobLog.previousLines', { count: LOG_PAGE_LINES })} disabled={start === 0} onClick={() => setPinnedEnd(offset + start)}>{t('mergeRequest.jobLog.previous')}</Button>
+              <Button aria-label={t('mergeRequest.jobLog.nextLines', { count: LOG_PAGE_LINES })} disabled={latest} onClick={() => setPinnedEnd(end + LOG_PAGE_LINES >= lines.length ? null : offset + end + LOG_PAGE_LINES)}>{t('mergeRequest.jobLog.next')}</Button>
+              <Button disabled={latest} onClick={() => setPinnedEnd(null)}>{t('mergeRequest.jobLog.last')}</Button>
+            </Row>
+          ) : null}
+          {shown.length ? <JobLogLines label={t('mergeRequest.jobLog.body', { name: job.name })} lines={shown} /> : null}
+        </>}
+      </ReadView>
     </section>
   )
 }

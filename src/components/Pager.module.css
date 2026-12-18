@@ -1,3 +1,4 @@
+@layer components {
 .pager {
   justify-content: flex-end;
   min-height: 32px;
@@ -10,4 +11,5 @@
 .page {
   min-width: 48px;
   text-align: center;
+}
 }

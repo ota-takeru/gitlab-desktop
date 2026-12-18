@@ -1,4 +1,27 @@
+@layer features.layout {
+/* The page around the UI catalog. */
+.main {
+  background-color: var(--canvas);
+  min-height: 100vh;
+  padding: 24px 16px;
+  position: relative;
+}
+@media (min-width: 900px) {
+  .main {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+/* The theme switch, in the top right corner beside the catalog's heading. */
+.themeToggle {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+}
+
 /* The status shown while a development page loads. */
 .loading {
   padding: 24px;
+}
 }

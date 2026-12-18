@@ -2,7 +2,7 @@ import { Button } from '../ui/Button'
 
 import { useT } from '../i18n/useT'
 import { Meta } from '../ui/Text'
-import { Row } from './Row'
+import { Row } from '../ui/Row'
 import styles from './Pager.module.css'
 
 interface PagerProps {

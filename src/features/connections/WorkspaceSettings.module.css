@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The workspace settings (WorkspaceSettings.tsx): checkboxes in a column, each hint under its checkbox's label. */
 .settings {
   display: flex;
@@ -13,4 +14,5 @@
 /* A hint followed by another setting keeps a step of room before it. */
 .hintBeforeNext {
   margin-bottom: 8px;
+}
 }

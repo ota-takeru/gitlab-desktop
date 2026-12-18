@@ -5,14 +5,14 @@ import { localeReady } from './i18n/boot'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import './ui/global.css'
+import './ui/tokens.css'
 import App from './App'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { readColorPreference, resolveColorMode } from './features/colorMode'
 import { currentLocale, subscribeToLocale } from './i18n/i18n'
 import { isTauri, setTextLanguage } from './lib/runtime'
 import { NoStyleElements } from './ui/NoStyleElements'
-import './ui/tokens.css'
-import './ui/global.css'
 
 const rootElement = document.getElementById('root')
 

@@ -1,3 +1,4 @@
+import { ReadView } from '../../components/ReadView'
 import ArrowBackRoundedIcon from '../../ui/icons/ArrowBackRounded'
 import KeyboardArrowLeftRoundedIcon from '../../ui/icons/KeyboardArrowLeftRounded'
 import KeyboardArrowRightRoundedIcon from '../../ui/icons/KeyboardArrowRightRounded'
@@ -6,28 +7,30 @@ import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { TextLink } from '../../ui/TextLink'
-import place from '../../ui/place.module.css'
 import { IconButton } from '../../ui/IconButton'
 import { Tooltip } from '../../ui/Tooltip'
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { hairline } from '../../ui/lines'
-import { paneResults } from '../../ui/pane'
+import { Surface } from '../../ui/Surface'
+import { paneResults } from '../../components/paneMotion'
+import { Screen } from '../../app/shell/Screen'
+import { useMaximize } from '../../app/shell/useMaximize'
+import { Scroll } from '../../ui/Scroll'
 import { PaneHeader } from '../../components/Pane'
-import { Bar, Row } from '../../components/Row'
+import { Bar, Row } from '../../ui/Row'
 import { useT } from '../../i18n/useT'
-import { isEditableTarget, isInsideControlGroup } from '../../lib/eventTargets'
+import { useCommands, useDismiss } from '../../app/commands/useCommands'
 import { formatAbsoluteTime, shortSha } from '../../lib/format'
 import { commitUrl, normalizeGitLabError, openGitLabUrl } from '../../lib/gitlab'
 import type { CommitDiffQuery, CommitMergeRequestsQuery, FileQuery, RepositoryCommitQuery } from '../../types/gitlab'
 import { DiffViewer } from '../mergeRequests/DiffViewer'
-import { LoadingSkeleton } from '../mergeRequests/LoadingPanel'
+import { LoadingSkeleton } from '../../components/LoadingPanel'
 import { useAllDiffPages } from '../mergeRequests/useAllDiffPages'
 import type { MrRef } from '../shared/personalWorkspace'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import styles from './CommitDetail.module.css'
 import layout from './layout.module.css'
-import { ProjectFetchAlerts } from './ProjectFetchAlerts'
+import { ProjectRead } from './ProjectRead'
 import { Body, Code, ItemTitle, Meta, StatusText } from '../../ui/Text'
 
 const noComment = () => undefined
@@ -54,6 +57,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
   const diffs = useAllDiffPages(sessionId, diffQuery)
   const relatedQuery = useMemo<CommitMergeRequestsQuery>(() => ({ kind: 'commitMergeRequests', projectId, sha }), [projectId, sha])
   const related = useGitLabQuery(sessionId, relatedQuery)
+  const { maximized } = useMaximize()
   const [selectedFile, setSelectedFile] = useState<string | null>(null)
   const [view, setView] = useState<'diff' | 'file'>('diff')
   const [openError, setOpenError] = useState<string | null>(null)
@@ -77,14 +81,11 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
     scrollRef.current?.scrollTo?.({ top: 0 })
   }, [sha])
 
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    // A popover's keys bubble here through React although it is outside on screen.
-    if (event.altKey || event.ctrlKey || event.metaKey || isEditableTarget(event.target) || !event.currentTarget.contains(event.target as Node)) return
-    // As in the rest of the app, Esc closes what has the focus before it leaves the screen.
-    if (event.key === 'Escape') { if (!isInsideControlGroup(event.target)) onBack() }
-    else if (event.key === 'j' && older) onSelect(older)
-    else if (event.key === 'k' && newer) onSelect(newer)
-  }
+  useDismiss(onBack, { when: !maximized })
+  useCommands(rootRef, [{ id: 'nextPrevious', run: event => {
+    const sha = event.key === 'j' ? older : newer
+    if (sha) onSelect(sha)
+  } }])
   const openInGitLab = () => {
     if (!projectUrl) return
     setOpenError(null)
@@ -92,7 +93,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
   }
   const refresh = () => { commit.refresh(); diffs.refresh(); related.refresh() }
 
-  return <div className={`${layout.screen} ${styles.root}`} onKeyDown={onKeyDown} ref={rootRef} tabIndex={-1}>
+  return <Screen className={styles.root} scroll={false} ref={rootRef} tabIndex={-1} hideHeaderOnMaximize header={
     <PaneHeader
       actions={<>
         {projectUrl ? <IconButton label={t('project.history.openInGitLab')} onClick={openInGitLab} tooltip><LaunchRoundedIcon /></IconButton> : null}
@@ -103,32 +104,37 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
     >
       <Bar gap={4}>
         <Button onClick={onBack} icon={<ArrowBackRoundedIcon />}>{t('project.history.back')}</Button>
-        {newer || older ? <Row className={place.pushEnd} gap={2}>
+        {newer || older ? <Row className={layout.pushEnd} gap={2}>
           <Tooltip content={t('project.history.newer')}><span><IconButton label={t('project.history.newer')} disabled={!newer} onClick={() => { if (newer) onSelect(newer) }}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
           <Tooltip content={t('project.history.older')}><span><IconButton label={t('project.history.older')} disabled={!older} onClick={() => { if (older) onSelect(older) }}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
         </Row> : null}
       </Bar>
     </PaneHeader>
-    <div className={paneResults(false)} ref={scrollRef}>
-      <ProjectFetchAlerts error={commit.error} failed={commit.error?.message ?? ''} hasData={Boolean(commit.data)} onRetry={commit.refresh} refreshFailed={t('project.status.refreshFailed', { message: commit.error?.message ?? '' })} />
-      <div className={`${hairline('bottom')} ${layout.gutter} ${styles.message}`}>
-        <ItemTitle size="lead" wrap="anywhere">{commit.data ? commit.data.title || t('review.blame.noMessage') : commit.loading ? t('project.history.loading') : shortSha(sha)}</ItemTitle>
-        {body ? <Body className={styles.body} tone="muted" wrap="anywhere">{body}</Body> : null}
-        {commit.data ? <Meta><Code className={layout.sha}>{shortSha(sha)}</Code> · {commit.data.authorName || t('review.blame.unknownAuthor')} · {formatAbsoluteTime(commit.data.committedAt ?? commit.data.createdAt, t.locale)}</Meta> : null}
-        {related.data?.length ? <Row className={styles.related} gap={4}>
-          <Meta>{t('review.blame.relatedMrs')}</Meta>
-          {related.data.map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => onOpenMergeRequest?.({ iid: mr.iid, projectId: mr.projectId })}>!{mr.iid} {mr.title}</TextLink>)}
-        </Row> : null}
-        {openError ? <Alert tone="warning">{t('project.branches.openFailed', { message: openError })}</Alert> : null}
+  }>
+    <Scroll className={paneResults(false)} ref={scrollRef}>
+      <div hidden={maximized}>
+        <ProjectRead state={commit} refreshFailed={t('project.status.refreshFailed', { message: commit.error?.message ?? '' })} />
+        <Surface divider="bottom" className={`${layout.gutter} ${styles.message}`}>
+          <ItemTitle size="lead" wrap="anywhere">{commit.data ? commit.data.title || t('review.blame.noMessage') : commit.loading ? t('project.history.loading') : shortSha(sha)}</ItemTitle>
+          {body ? <Body className={styles.body} tone="muted" wrap="anywhere">{body}</Body> : null}
+          {commit.data ? <Meta><Code className={layout.sha}>{shortSha(sha)}</Code> · {commit.data.authorName || t('review.blame.unknownAuthor')} · {formatAbsoluteTime(commit.data.committedAt ?? commit.data.createdAt, t.locale)}</Meta> : null}
+          {related.data?.length ? <Row className={styles.related} gap={4}>
+            <Meta>{t('review.blame.relatedMrs')}</Meta>
+            {related.data.map((mr) => <TextLink className={layout.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => onOpenMergeRequest?.({ iid: mr.iid, projectId: mr.projectId })}>!{mr.iid} {mr.title}</TextLink>)}
+          </Row> : null}
+          {openError ? <Alert tone="warning">{t('project.branches.openFailed', { message: openError })}</Alert> : null}
+        </Surface>
       </div>
-      <div className={`${layout.gutter} ${styles.changes}`}>
+      <div className={maximized ? styles.maximized : `${layout.gutter} ${styles.changes}`}>
         {diffs.snapshot?.completeness === 'truncated' ? <Alert tone="warning">{t('review.changes.truncated')}</Alert> : null}
-        {diffs.error && !diffs.data ? <Alert tone="error">{t('review.changes.diffError', { message: diffs.error.message })}</Alert> : null}
-        {diffs.loading && (!diffs.data || selectionPending) ? <LoadingSkeleton label={t('review.changes.loading')} variant="changes" /> : null}
-        {!diffs.loading && diffs.data && !diffList.length ? <StatusText role="status">{t('project.history.noChanges')}</StatusText> : null}
-        {diffList.length && !selectionPending ? <DiffViewer allowComments={false} diffs={diffList} fileContent={file.data?.content} fileLoading={file.loading} fileSource={fileSource} key={sha} revision={sha} showMissingSelection onComment={noComment} onSelectFile={setSelectedFile} onViewChange={setView} selectedFile={selectedFile} selectedPosition={undefined} view={view} /> : null}
+        <ReadView state={{ ...diffs, data: selectionPending ? null : diffs.data }}
+          failed={error => <Alert tone="error">{t('review.changes.diffError', { message: error.message })}</Alert>}
+          warning={error => <Alert tone="warning">{t('review.changes.diffStale', { message: error.message })}</Alert>}
+          loading={<LoadingSkeleton label={t('review.changes.loading')} variant="changes" />} isEmpty={() => !diffList.length} empty={<StatusText role="status">{t('project.history.noChanges')}</StatusText>}>
+          {() => <DiffViewer allowComments={false} diffs={diffList} fileContent={file.data?.content} fileLoading={file.loading} fileSource={fileSource} key={sha} revision={sha} showMissingSelection onComment={noComment} onSelectFile={setSelectedFile} onViewChange={setView} selectedFile={selectedFile} selectedPosition={undefined} view={view} />}
+        </ReadView>
         {file.error ? <Alert tone="error">{t('review.changes.fileError', { message: file.error.message })}</Alert> : null}
       </div>
-    </div>
-  </div>
+    </Scroll>
+  </Screen>
 }

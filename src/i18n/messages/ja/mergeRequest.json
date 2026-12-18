@@ -17,6 +17,7 @@
   "common.pin": "サイドバーに固定",
   "common.unpin": "固定を外す",
   "common.approvedBy": "{count}人が承認済み（{names}）",
+  "common.saved": "保存済み",
   "common.savedAt": "保存済み · {time}",
   "mergeStatus.approvalsSyncing": "承認状態を同期中です",
   "mergeStatus.checking": "マージできるか確認中です",

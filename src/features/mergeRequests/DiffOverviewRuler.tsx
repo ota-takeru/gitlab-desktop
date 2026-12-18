@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 
-import { hairline } from '../../ui/lines'
+import { Surface } from '../../ui/Surface'
 import type { ParsedLine } from './diffParser'
 import { rulerMarks } from './diffOverviewMarks'
 import styles from './DiffOverviewRuler.module.css'
@@ -50,12 +50,12 @@ export const DiffOverviewRuler = memo(function DiffOverviewRuler({ activeSearchM
     target.addEventListener('pointerup', end)
     target.addEventListener('pointercancel', end)
   }
-  return <div aria-hidden className={`${styles.ruler} ${hairline('left', { position: false })}`} data-testid="diff-overview-ruler" onPointerDown={startDrag}>
+  return <Surface divider="left" positioned aria-hidden className={styles.ruler} data-testid="diff-overview-ruler" onPointerDown={startDrag}>
     <div className={styles.track} ref={trackRef}>
       {marks.map((mark) => <span data-mark={mark.kind} key={`${mark.kind}:${mark.start}`} style={{ height: `${(mark.count / total) * 100}%`, top: `${(mark.start / total) * 100}%` }} />)}
       <div className={styles.thumb} data-ruler-thumb data-testid="diff-overview-thumb" style={{ height: `${((shown.end - shown.start) / total) * 100}%`, top: `${(shown.start / total) * 100}%` }} />
     </div>
-  </div>
+  </Surface>
 })
 
 /** The lines on screen in `scroller`, followed as it scrolls, resizes and its rows change. */
@@ -74,11 +74,11 @@ function useShownLines(scroller: React.RefObject<HTMLElement | null>, total: num
     // In the next frame, not here: the rows just committed would be laid out ahead of the frame.
     schedule()
     view.addEventListener('scroll', schedule, { passive: true })
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule)
+    const observer = new ResizeObserver(schedule)
     observer?.observe(view)
     if (view.firstElementChild) observer?.observe(view.firstElementChild)
     // Pieces rendered in the background and opened threads change what is on screen without a scroll.
-    const mutations = typeof MutationObserver === 'undefined' ? null : new MutationObserver(schedule)
+    const mutations = new MutationObserver(schedule)
     mutations?.observe(view, { childList: true, subtree: true })
     return () => {
       cancelAnimationFrame(frame)
@@ -106,7 +106,7 @@ function shownLines(view: HTMLElement, total: number): Shown {
  * the piece at `y`: a row in a piece off screen has no layout to read, and asking would force one.
  */
 function lineAt(view: HTMLElement, y: number): number | null {
-  const pieces = view.querySelectorAll<HTMLElement>('.diff-chunk')
+  const pieces = view.querySelectorAll<HTMLElement>('[data-window-piece]')
   let low = 0
   let high = pieces.length
   while (low < high) {
@@ -123,7 +123,7 @@ function lineAt(view: HTMLElement, y: number): number | null {
     const rect = piece.getBoundingClientRect()
     return first + Math.min(count - 1, Math.max(0, Math.floor(((y - rect.top) / (rect.height || 1)) * count)))
   }
-  const rows = piece.querySelectorAll<HTMLElement>('.diff-row, .split-row')
+  const rows = piece.querySelectorAll<HTMLElement>('[data-diff-row]')
   let found: number | null = null
   for (const row of rows) {
     const index = rowLine(row)
@@ -151,7 +151,7 @@ function pieceLines(piece: HTMLElement): { count: number; first: number } {
  */
 function scrollLineToTop(view: HTMLElement, line: number) {
   if (line <= 0) { view.scrollTop = 0; return }
-  const pieces = [...view.querySelectorAll<HTMLElement>('.diff-chunk')]
+  const pieces = [...view.querySelectorAll<HTMLElement>('[data-window-piece]')]
   let low = 0
   let high = pieces.length - 1
   while (low < high) {
@@ -169,7 +169,7 @@ function scrollLineToTop(view: HTMLElement, line: number) {
     return
   }
   let found: HTMLElement | null = null
-  for (const row of piece.querySelectorAll<HTMLElement>('.diff-row, .split-row')) {
+  for (const row of piece.querySelectorAll<HTMLElement>('[data-diff-row]')) {
     const index = rowLine(row)
     if (index === null) continue
     if (index > line) break

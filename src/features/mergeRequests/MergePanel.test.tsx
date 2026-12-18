@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MergeRequest } from '../../types/gitlab'
@@ -6,13 +6,14 @@ import type { MergeRequest } from '../../types/gitlab'
 const mocks = vi.hoisted(() => ({ project: { squashOption: 'default_off' } as { squashOption?: string } }))
 
 vi.mock('../connections/connectionContext', () => ({
-  useConnection: () => ({ session: { id: 'session-1' } }),
+  useConnection: () => ({ session: { id: 'session-1', instanceUrl: 'https://gitlab.example', user: { id: '42' } } }),
 }))
 
 vi.mock('../shared/useGitLabQuery', () => ({
   useGitLabQuery: () => ({ data: mocks.project, error: null, loading: false }),
 }))
 
+import { mergeView } from './mergeActions'
 import { MergePanel, type MergePanelProps } from './MergePanel'
 
 const head = 'a'.repeat(40)
@@ -37,7 +38,7 @@ function renderPanel(mergeRequest: Partial<MergeRequest> = {}, props: Partial<Me
     onMerge: vi.fn(async () => true),
     onResolve: vi.fn(),
   }
-  render(<MergePanel canApprove disabled={false} focusRequested={false} mergeRequest={{ ...base, ...mergeRequest }} {...handlers} {...props} />)
+  render(<MergePanel view={mergeView({ ...base, ...mergeRequest }, null, undefined)} canApprove disabled={false} focusRequested={false} mergeRequest={{ ...base, ...mergeRequest }} {...handlers} {...props} />)
   return handlers
 }
 
@@ -55,6 +56,25 @@ describe('MergePanel', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'マージコミットのメッセージ（任意）' }), { target: { value: 'Merge search' } })
     fireEvent.click(screen.getByRole('button', { name: 'マージする' }))
     await waitFor(() => expect(onMerge).toHaveBeenCalledWith({ autoMerge: false, mergeCommitMessage: 'Merge search', removeSourceBranch: true, sha: head, squash: true }))
+  })
+
+  it('keeps a rejected merge message across remount and clears it on success', async () => {
+    const request = { iid: '270' }
+    const onMerge = vi.fn(async () => false)
+    renderPanel(request, { onMerge })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'マージコミットのメッセージを編集' }))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Ready for review' } })
+    fireEvent.click(screen.getByRole('button', { name: 'マージする' }))
+    await waitFor(() => expect(screen.getByRole('textbox')).toBeEnabled())
+    expect(onMerge).toHaveBeenCalledOnce()
+    cleanup()
+    renderPanel(request)
+    expect(screen.getByRole('textbox')).toHaveValue('Ready for review')
+    fireEvent.click(screen.getByRole('button', { name: 'マージする' }))
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue(''))
+    cleanup()
+    renderPanel(request)
+    expect(screen.queryByRole('textbox')).toBeNull()
   })
 
   it('does not send a message written before editing was turned off', async () => {

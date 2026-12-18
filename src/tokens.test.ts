@@ -89,6 +89,15 @@ describe('token CSS', () => {
     expect(committedCss).toBe(tokensCss())
   })
 
+  it('sets every animation duration to zero under reduced motion and keeps the placeholder delay', () => {
+    const reduced = committedCss.split('@media (prefers-reduced-motion: reduce)')[1]
+    const durations = Object.entries(cssBlock(':root')).filter(([name, value]) => name.startsWith('motion-') && value.endsWith('ms'))
+    expect(durations.length).toBeGreaterThan(0)
+    for (const [name] of durations) expect(reduced).toContain('--' + name + ': 0ms;')
+    expect(reduced).not.toContain('--delay-reveal:')
+    expect(reduced).toContain('--motion-repeat: 0;')
+  })
+
   it('gives every text role a line box of whole grid steps', () => {
     const lines = Object.entries(cssBlock(':root')).filter(([name]) => /^text-[\w-]+-line$/u.test(name))
     expect(lines.length).toBeGreaterThan(0)

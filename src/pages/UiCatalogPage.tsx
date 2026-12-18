@@ -1,3 +1,5 @@
+import { Freshness, ReadView } from '../components/ReadView'
+import { Screen, TopBar } from '../app/shell/Screen'
 import CallMergeRoundedIcon from '../ui/icons/CallMergeRounded'
 import CheckCircleOutlineRoundedIcon from '../ui/icons/CheckCircleOutlineRounded'
 import EditNoteRoundedIcon from '../ui/icons/EditNoteRounded'
@@ -26,7 +28,7 @@ import { Select } from '../ui/Select'
 import { textClass } from '../ui/textClass'
 import surfaces from './surfaces.module.css'
 import styles from './UiCatalogPage.module.css'
-import { panelFrame } from '../ui/lines'
+import { Surface } from '../ui/Surface'
 import { tokens, type Mode } from '../tokens'
 import { type ComponentType, type ReactNode, useEffect, useRef, useState } from 'react'
 
@@ -49,6 +51,7 @@ import { StatusBar } from '../components/StatusBar'
 import { NotificationBellIcon, NotificationCount } from '../components/NotificationBellIcon'
 import { UpdateNavButton } from '../components/UpdateNavButton'
 import { UserAvatar } from '../components/UserAvatar'
+import { MaximizeProvider } from '../app/shell/AppFrame'
 import { StyleHelperSamples } from './StyleHelperSamples'
 import { DiscussionLayout } from '../features/mergeRequests/DiscussionLayout'
 import { DiscussionList } from '../features/mergeRequests/DiscussionList'
@@ -83,11 +86,11 @@ const catalogSections = Object.values(import.meta.glob<CatalogSection>('./catalo
 /** A section of the catalog on a card: CardContent's padding (20px, or 16px with `dense`), with the items in a column 16px apart unless `flat`. */
 function CatalogCard({ children, dense = false, flat = false, id }: { children: ReactNode; dense?: boolean; flat?: boolean; id: string }) {
   return (
-    <section className={`${surfaces.card} ${panelFrame()}`} id={id}>
+    <Surface renderAs="section" outline="panel" className={surfaces.card} id={id}>
       <div className={dense ? surfaces.content : surfaces.contentWide}>
         {flat ? children : <div className={surfaces.stack}>{children}</div>}
       </div>
-    </section>
+    </Surface>
   )
 }
 
@@ -176,10 +179,11 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
           一覧画面の見出し、相対時刻、CI状態、ページ移動の共通表示（サンプル）
         </span>
         <hr className={divider} />
-        <div className={`${styles.listFrame} ${styles.clip}`}>
+        <Surface outline="inset" className={`${styles.listFrame} ${styles.clip}`}>
           <PaneHeader actions={<IconButton label="更新（サンプル）" disabled><RefreshRoundedIcon /></IconButton>} subtitle="一覧ペインの見出し（サンプル）" title="ペイン見出し" />
-          <PaneStatus>2件取得</PaneStatus>
-          <ul className={styles.list}>
+          <PaneStatus>2件取得<Freshness state={{ data: 2, error: null, stale: true, refreshing: true }} prefix=" · " /></PaneStatus>
+          <ReadView state={{ data: true, error: null }}>
+            {() => <ul className={styles.list}>
             <ListRow leading={<MergeRequestStateIcon state="opened" />} onOpen={() => undefined} selected>
               <span className={textClass('meta', { tone: 'muted' })}>group/project !12</span>
               <h6 className={textClass('itemTitle')}>選択中の行（サンプル）</h6>
@@ -192,12 +196,13 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
               <span className={textClass('meta', { tone: 'muted' })}>group/project !10</span>
               <h6 className={textClass('itemTitle')}>プレビュー中の行（サンプル）</h6>
             </ListRow>
-          </ul>
-        </div>
-        <div className={`${styles.listFrame} ${styles.clip}`}>
+          </ul>}
+          </ReadView>
+        </Surface>
+        <Surface outline="inset" className={`${styles.listFrame} ${styles.clip}`}>
           <PaneHeader actions={<IconButton label="更新（タブ付きサンプル）" disabled><RefreshRoundedIcon /></IconButton>} navigation={<PaneNavigation heading={<div className={textClass('paneTitle', { truncate: true })}>サンプルの名前</div>} tabs={<Tabs label="並列の一覧（サンプル）" value="first"><Tab label="一覧A" value="first" /><Tab label="一覧B" value="second" /></Tabs>} />} title="タブで切り替える一覧（サンプル）" />
           <PaneStatus>並列の一覧は名前の下のタブで切り替える</PaneStatus>
-        </div>
+        </Surface>
         <div className={styles.controlRow}><Kbd>J</Kbd><Kbd>K</Kbd><span className={textClass('meta', { tone: 'muted' })}>キーボード操作の表示</span></div>
         <div className={styles.marks}>
           <RelativeTime prefix="更新" value="2026-01-01T09:00:00.000Z" />
@@ -237,7 +242,11 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
         <ReviewComposer disabled value="MR全体へのコメントの表示例です。" onChange={() => undefined} onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => false} onSubmitComment={async () => false} onUploadAttachment={async () => null} />
         <DiscussionLayout composer={null} navigator={<ThreadOutline discussions={[catalogDiscussion]} filter="all" olderNotLoaded={false} onSelect={() => undefined} unreadNoteIds={[]} />} side={null} threads={<CatalogReplyThread />} />
         <JobLogLines label="ジョブログ（サンプル）" lines={[[{ bold: true, fg: 'cyan', text: 'Preparing the "docker" executor' }], [{ bold: true, fg: 'green', text: '$ npm test' }], [{ text: '  ✓ 12 tests passed' }], [{ fg: 'yellow', text: 'warning: deprecated option' }], [{ bold: true, fg: 'red', text: 'ERROR: Job failed: exit code 1' }]]} />
-        <DiffViewer reviewContext={{ instanceUrl: "https://catalog.invalid", userId: "catalog", projectId: "example", mergeRequestIid: "1", revision: "catalog-v1" }} allowComments diffs={[catalogDiff]} lineComposer={{ position: catalogPosition, node: <ReviewComposer disabled inlineTarget suggestionLines={() => null} targetPosition={catalogPosition} value="変更の意図を確認する複数行コメントの表示例です。" onChange={() => undefined} onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => false} onSubmitComment={async () => false} /> }} selectedFile="example.ts" selectedPosition={catalogPosition} view="diff" onComment={() => undefined} onSelectFile={() => undefined} onViewChange={() => undefined} />
+        <MaximizeProvider>
+          <Screen className={styles.diffExample} hideHeaderOnMaximize header={<TopBar>変更</TopBar>} scroll={false}>
+            <DiffViewer reviewContext={{ instanceUrl: "https://catalog.invalid", userId: "catalog", projectId: "example", mergeRequestIid: "1", revision: "catalog-v1" }} allowComments diffs={[catalogDiff]} lineComposer={{ position: catalogPosition, node: <ReviewComposer disabled inlineTarget suggestionLines={() => null} targetPosition={catalogPosition} value="変更の意図を確認する複数行コメントの表示例です。" onChange={() => undefined} onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => false} onSubmitComment={async () => false} /> }} selectedFile="example.ts" selectedPosition={catalogPosition} view="diff" onComment={() => undefined} onSelectFile={() => undefined} onViewChange={() => undefined} />
+          </Screen>
+        </MaximizeProvider>
         <div className={styles.note}><NoteBody actions={{ currentUserId: 'catalog', disabled: true, headSha: null, onApply: async () => false }} note={catalogSuggestionNote} /></div>
       </div>
 
@@ -245,11 +254,11 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
         <h2 className={textClass('sectionHeading')}>PaneEmpty</h2>
         <span className={textClass('meta', { tone: 'muted' })}>一覧ペインが空・未選択のときの表示（サンプル）</span>
         <hr className={divider} />
-        <div className={styles.listFrame}>
+        <Surface outline="inset" className={styles.listFrame}>
           <PaneEmpty description="検索条件を変えるか、別のページを取得してください。" icon={<SourceOutlinedIcon fontSize="inherit" />} title="表示するデータがありません">
             <Button kind="secondary">条件をクリア</Button>
           </PaneEmpty>
-        </div>
+        </Surface>
       </CatalogCard>
 
       <CatalogFrameParts />
@@ -362,7 +371,7 @@ function CatalogFrameParts() {
         <span className={textClass('meta', { tone: 'muted' })}>場所の項目（選択中・通常・未接続で無効）、件数を控えめなタグで示す通知ボタン（展開時は行末、折りたたみ時はベルと並べる。あり・なし・開いている・10件以上・続きあり）、折りたたみ時のアイコン表示、更新があるときだけ出る更新ボタン（入力の保存待ちで無効）、下端のアカウントと設定（サンプル）</span>
         <hr className={divider} />
         <div className={styles.navSamples}>
-          <div className={`${styles.navFrame} ${styles.navWide}`}>
+          <Surface outline="inset" className={`${styles.navFrame} ${styles.navWide}`}>
             <ClientNavItem collapsed={false} icon={<RateReviewOutlinedIcon />} label="MR一覧" onClick={() => undefined} selected title="MR一覧" />
             <ClientNavItem collapsed={false} disabled icon={<SourceOutlinedIcon />} label="プロジェクト" onClick={() => undefined} selected={false} title="プロジェクト" />
             <ClientNavItem collapsed={false} icon={<NotificationBellIcon count={3} withCount={false} />} label="通知" onClick={() => undefined} selected={false} title="通知 3件" trailing={<NotificationCount count={3} />} />
@@ -373,8 +382,8 @@ function CatalogFrameParts() {
               <span className={`${textClass('meta', { truncate: true })} ${styles.accountName}`}>@reviewer</span>
               <SettingsOutlinedIcon className={styles.accountIcon} />
             </div>
-          </div>
-          <div className={`${styles.navFrame} ${styles.navNarrow}`}>
+          </Surface>
+          <Surface outline="inset" className={`${styles.navFrame} ${styles.navNarrow}`}>
             <ClientNavItem collapsed icon={<RateReviewOutlinedIcon />} label="MR一覧" onClick={() => undefined} selected title="MR一覧" />
             <ClientNavItem collapsed icon={<SourceOutlinedIcon />} label="プロジェクト" onClick={() => undefined} selected={false} title="プロジェクト" />
             <ClientNavItem collapsed icon={<NotificationBellIcon count={12} />} label="通知" onClick={() => undefined} selected={false} title="通知 12件" />
@@ -383,7 +392,7 @@ function CatalogFrameParts() {
             <div className={styles.settings}>
               <SettingsOutlinedIcon className={styles.settingsIcon} />
             </div>
-          </div>
+          </Surface>
         </div>
       </CatalogCard>
 
@@ -436,9 +445,9 @@ function CatalogFrameParts() {
           <h2 className={textClass('sectionHeading')}>プロジェクトのショートカット</h2>
           <span className={textClass('meta', { tone: 'muted' })}>お気に入りと最近開いたプロジェクト（サンプル）</span>
           <hr className={divider} />
-          <div className={`${styles.listFrame} ${styles.clip}`}>
+          <Surface outline="inset" className={`${styles.listFrame} ${styles.clip}`}>
             <ProjectShortcuts ids={['101', '102']} label="お気に入り" labelOf={(id) => catalogProjects[id]} onOpen={() => undefined} secondaryIds={['103', '104']} secondaryLabel="最近" />
-          </div>
+          </Surface>
         </CatalogCard>
 
         <CatalogCard id="catalog-resolve-toggle">
@@ -492,9 +501,9 @@ function CatalogReactions() {
 function CatalogMrTabs() {
   const reorder = useReorder({ axis: 'y', keys: catalogTabs.map((tab) => `${tab.mrRef.projectId}-${tab.mrRef.iid}`), onMove: () => undefined })
   const tabs = (collapsed: boolean) => (
-    <ul className={`${styles.navFrame} ${styles.tabList} ${collapsed ? styles.navNarrow : styles.navWide}`}>
+    <Surface renderAs="ul" outline="inset" className={`${styles.navFrame} ${styles.tabList} ${collapsed ? styles.navNarrow : styles.navWide}`}>
       {catalogTabs.map((tab, index) => <MergeRequestTab collapsed={collapsed} key={tab.mrRef.iid} meta={tab.meta} mrRef={tab.mrRef} onClose={tab.pinned ? undefined : () => undefined} onOpen={() => undefined} onTogglePin={() => undefined} pinned={tab.pinned} reorder={reorder} selected={index === 1} />)}
-    </ul>
+    </Surface>
   )
   return <div className={styles.navSamples}>{tabs(false)}{tabs(true)}</div>
 }

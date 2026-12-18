@@ -1,3 +1,8 @@
+import viewerStyles from './DiffViewer.module.css'
+import { scrollController } from '../../ui/scrollController'
+import { diffLineId } from './diffShared'
+import syntaxStyles from './diffShared.module.css'
+import { MaximizeProvider } from '../../app/shell/AppFrame'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,7 +11,6 @@ import { renderWithQueries as render } from '../../test/renderWithQueries'
 
 import type { Diff, Position } from '../../types/gitlab'
 import { scopedKey } from '../shared/preferences'
-import { FILE_PAGE_SIZE } from './diffShared'
 import { DiffViewer } from './DiffViewer'
 import { FullFileView } from './FullFileView'
 import { setFileReviewed, type ReviewedFileContext } from './useReviewedFiles'
@@ -14,7 +18,7 @@ import { keyMapWrapper } from '../../test/WithKeyMap'
 
 function renderViewer(diff: Diff, options: { appKeys?: (event: KeyboardEvent) => boolean; fileContent?: string | null; selectedPosition?: Position; view?: 'diff' | 'file' } = {}) {
   return render(
-    <DiffViewer
+    <MaximizeProvider><DiffViewer
       diffs={[diff]}
       fileContent={options.fileContent}
       onComment={vi.fn()}
@@ -23,7 +27,7 @@ function renderViewer(diff: Diff, options: { appKeys?: (event: KeyboardEvent) =>
       selectedPosition={options.selectedPosition}
       view={options.view ?? 'diff'}
       onViewChange={vi.fn()}
-    />,
+    /></MaximizeProvider>,
     { wrapper: keyMapWrapper(options.appKeys) },
   )
 }
@@ -56,6 +60,30 @@ function renderMany(diffList: Diff[], options: { context?: ReviewedFileContext; 
   return render(<Harness />, { wrapper: keyMapWrapper() })
 }
 
+// jsdom has no container layout. Exercise each placement separately; browser checks cover the breakpoints.
+const placement = document.createElement('style')
+function setDocked(docked: boolean) {
+  const hidden = docked ? ['treeOverlay', 'outlineOverlay'] : ['treeDock', 'outlineDock', 'navigator', 'outline']
+  placement.textContent = hidden.map(key => '.' + viewerStyles[key]).join(', ') + ' { display: none }'
+}
+beforeEach(() => {
+  document.head.append(placement)
+  setDocked(false)
+  vi.stubGlobal('ResizeObserver', class extends ResizeObserver {
+    private notify: ResizeObserverCallback
+    constructor(notify: ResizeObserverCallback) { super(notify); this.notify = notify }
+    observe(element: Element) {
+      if (element.classList.contains(viewerStyles.outline) && getComputedStyle(element).display !== 'none') {
+        this.notify([{ target: element, contentRect: new DOMRect(0, 0, 220, 400) } as ResizeObserverEntry], this)
+      }
+    }
+  })
+})
+afterEach(() => {
+  placement.remove()
+  vi.unstubAllGlobals()
+})
+
 describe('DiffViewer', () => {
   beforeEach(() => localStorage.clear())
 
@@ -69,7 +97,7 @@ describe('DiffViewer', () => {
   })
 
   it('compares old and new side by side, pairs changed lines and comments on the chosen side', () => {
-    localStorage.removeItem('gitlab-desktop:diff-layout')
+    localStorage.removeItem('gitlab-desktop:device:diff-layout')
     const onComment = vi.fn()
     const diff = makeDiff('@@ -1,4 +1,3 @@\n a\n-b\n-c\n+d\n e\n')
     const view = render(<DiffViewer diffs={[diff]} onComment={onComment} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile={diff.newPath} selectedPosition={undefined} view="diff" />)
@@ -79,7 +107,7 @@ describe('DiffViewer', () => {
 
     const rows = screen.getAllByTestId('diff-split-row')
     expect(rows).toHaveLength(4)
-    expect(rows.map((row) => Array.from(row.querySelectorAll('.split-code'), (cell) => cell.textContent))).toEqual([['a', 'a'], ['b', 'd'], ['c', ''], ['e', 'e']])
+    expect(rows.map((row) => Array.from(row.querySelectorAll('[data-split-code]'), (cell) => cell.textContent))).toEqual([['a', 'a'], ['b', 'd'], ['c', ''], ['e', 'e']])
     expect(screen.queryByTestId('diff-line')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'src/example.tsの変更前2行にコメント' }))
@@ -94,7 +122,7 @@ describe('DiffViewer', () => {
     view.unmount()
     render(<DiffViewer diffs={[diff]} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile={diff.newPath} selectedPosition={undefined} view="diff" />)
     expect(screen.getAllByTestId('diff-split-row')).toHaveLength(4)
-    localStorage.removeItem('gitlab-desktop:diff-layout')
+    localStorage.removeItem('gitlab-desktop:device:diff-layout')
   })
 
   it('moves between changed files from the file header', () => {
@@ -111,11 +139,11 @@ describe('DiffViewer', () => {
   it('starts each newly selected file in a fresh scroll area while keeping the search text', () => {
     const view = renderMany([makeDiff('@@ -1 +1 @@\n-a\n+b\n', 'src/a.ts'), makeDiff('@@ -1 +1 @@\n-c\n+d\n', 'src/b.ts')])
     fireEvent.change(screen.getByLabelText('差分内を検索'), { target: { value: 'zzz' } })
-    const firstRows = view.container.querySelector('.diff-rows')
+    const firstRows = view.container.querySelector('[data-diff-rows]')
 
     fireEvent.click(screen.getByRole('button', { name: '次のファイル' }))
 
-    expect(view.container.querySelector('.diff-rows')).not.toBe(firstRows)
+    expect(view.container.querySelector('[data-diff-rows]')).not.toBe(firstRows)
     expect(screen.getByLabelText('差分内を検索')).toHaveValue('zzz')
   })
 
@@ -130,7 +158,7 @@ describe('DiffViewer', () => {
   })
 
   it('folds an indented block like an editor, in both layouts, and opens it again', () => {
-    localStorage.removeItem('gitlab-desktop:diff-layout')
+    localStorage.removeItem('gitlab-desktop:device:diff-layout')
     const diff = makeDiff('@@ -1,5 +1,6 @@\n function a() {\n   one()\n-  two()\n+  three()\n+  four()\n }\n b()\n')
     renderViewer(diff)
     expect(screen.getAllByTestId('diff-line')).toHaveLength(7)
@@ -172,7 +200,7 @@ describe('DiffViewer', () => {
   })
 
   it('counts folded whitespace changes as unchanged in the totals too', () => {
-    localStorage.setItem('gitlab-desktop:diff-ignore-whitespace', 'true')
+    localStorage.setItem('gitlab-desktop:device:diff-ignore-whitespace', 'true')
     renderMany([makeDiff('@@ -1,2 +1,2 @@\n-a\n-b\n+ a\n+c\n', 'src/one.ts'), makeDiff('@@ -1 +1,2 @@\n a\n+b\n', 'src/two.ts')])
     expect(screen.getByLabelText('追加2行、削除1行')).toBeInTheDocument()
   })
@@ -216,16 +244,18 @@ describe('DiffViewer', () => {
     }
   })
 
-  it('covers the window when maximized, and Esc restores it without leaving the merge request', () => {
+  it('uses the shell to maximize, and Esc restores it without leaving the merge request', () => {
     // The app's Esc, under the diff's, returns to the list.
     const left = vi.fn((event: KeyboardEvent) => event.key === 'Escape')
     const view = renderViewer(makeDiff('@@ -1 +1 @@\n-old\n+new\n'), { appKeys: left })
     fireEvent.click(screen.getByRole('button', { name: '差分を最大表示' }))
     const maximized = screen.getByRole('button', { name: '最大表示を解除 (Esc)' })
     expect(maximized).toHaveAttribute('aria-pressed', 'true')
-    const overlay = Array.from(view.container.querySelectorAll('div')).find((element) => getComputedStyle(element).position === 'fixed')
-    expect(overlay).toContainElement(maximized)
+    const viewer = view.container.querySelector('[data-diff-viewer]')
+    expect(viewer).toHaveAttribute('data-diff-maximized', 'true')
+    expect(viewer).toContainElement(maximized)
     fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(viewer).not.toHaveAttribute('data-diff-maximized')
     expect(left).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: '差分を最大表示' })).toHaveAttribute('aria-pressed', 'false')
     // Not maximized, Esc is the app's again.
@@ -245,18 +275,7 @@ describe('DiffViewer', () => {
   })
 
   describe('with the file tree beside the diff', () => {
-    let realObserver: typeof ResizeObserver
-    beforeEach(() => {
-      realObserver = globalThis.ResizeObserver
-      // A pane wide enough for the tree at a wider choice.
-      globalThis.ResizeObserver = class {
-        constructor(private readonly report: ResizeObserverCallback) {}
-        observe() { this.report([{ contentRect: { width: 1400 } } as ResizeObserverEntry], this as unknown as ResizeObserver) }
-        unobserve() {}
-        disconnect() {}
-      } as unknown as typeof ResizeObserver
-    })
-    afterEach(() => { globalThis.ResizeObserver = realObserver })
+    beforeEach(() => setDocked(true))
     const diff = makeDiff('@@ -1 +1 @@\n-old\n+new\n')
 
     it('keeps a chosen table of contents entry current until the reader moves the page', async () => {
@@ -265,7 +284,7 @@ describe('DiffViewer', () => {
       const contents = screen.getByRole('navigation', { name: '目次' })
       const entry = (name: string) => within(contents).getByRole('button', { name })
       // The first line stays at the top of the view, as when the file is too short to scroll to the chosen line.
-      const atTop = view.container.querySelector('.diff-row')!
+      const atTop = view.container.querySelector('[data-diff-row=unified]')!
       document.elementsFromPoint = () => [atTop]
       try {
         await waitFor(() => expect(entry('1行目: function first()')).toHaveAttribute('aria-current', 'location'))
@@ -288,16 +307,16 @@ describe('DiffViewer', () => {
     it('changes the width of the tree by dragging its edge, and remembers it', () => {
       const view = renderViewer(diff)
       const edge = screen.getByRole('separator', { name: 'ファイル一覧の幅' })
-      const tree = screen.getByRole('navigation', { name: '変更ファイル' })
-      expect(tree.style.flexBasis).toBe('240px')
+      const tree = screen.getByRole('navigation', { name: '変更ファイル' }).parentElement!
+      expect(tree.style.getPropertyValue('--column-width')).toBe('240px')
       fireEvent.pointerDown(edge, { button: 0, clientX: 300 })
       fireEvent.pointerMove(edge, { clientX: 400 })
-      expect(tree.style.flexBasis).toBe('340px')
+      expect(tree.style.getPropertyValue('--resize-preview')).toBe('340px')
       fireEvent.pointerUp(edge)
-      expect(localStorage.getItem('gitlab-desktop:diff-file-tree-width')).toBe('340')
+      expect(localStorage.getItem('gitlab-desktop:device:diff-file-tree-width')).toBe('340')
       view.unmount()
       renderViewer(diff)
-      expect(screen.getByRole('navigation', { name: '変更ファイル' }).style.flexBasis).toBe('340px')
+      expect(screen.getByRole('navigation', { name: '変更ファイル' }).parentElement!.style.getPropertyValue('--column-width')).toBe('340px')
     })
 
     it('saves no width for a click on the edge that moves nothing', () => {
@@ -305,23 +324,23 @@ describe('DiffViewer', () => {
       const edge = screen.getByRole('separator', { name: 'ファイル一覧の幅' })
       fireEvent.pointerDown(edge, { button: 0, clientX: 300 })
       fireEvent.pointerUp(edge)
-      expect(localStorage.getItem('gitlab-desktop:diff-file-tree-width')).toBeNull()
+      expect(localStorage.getItem('gitlab-desktop:device:diff-file-tree-width')).toBeNull()
     })
 
     it('changes the width with the keyboard and back to the default with a double click, within its limits', () => {
       renderViewer(diff)
       const edge = screen.getByRole('separator', { name: 'ファイル一覧の幅' })
-      const tree = screen.getByRole('navigation', { name: '変更ファイル' })
+      const tree = screen.getByRole('navigation', { name: '変更ファイル' }).parentElement!
       fireEvent.keyDown(edge, { key: 'ArrowRight' })
-      expect(tree.style.flexBasis).toBe('256px')
+      expect(tree.style.getPropertyValue('--column-width')).toBe('256px')
       fireEvent.keyDown(edge, { key: 'Home' })
-      expect(tree.style.flexBasis).toBe('160px')
+      expect(tree.style.getPropertyValue('--column-width')).toBe('160px')
       fireEvent.keyDown(edge, { key: 'ArrowLeft' })
-      expect(tree.style.flexBasis).toBe('160px')
+      expect(tree.style.getPropertyValue('--column-width')).toBe('160px')
       fireEvent.keyDown(edge, { key: 'End' })
-      expect(tree.style.flexBasis).toBe('600px')
+      expect(tree.style.getPropertyValue('--column-width')).toBe('600px')
       fireEvent.doubleClick(edge)
-      expect(tree.style.flexBasis).toBe('240px')
+      expect(tree.style.getPropertyValue('--column-width')).toBe('240px')
     })
   })
 
@@ -340,15 +359,15 @@ describe('DiffViewer', () => {
   })
 
   it('opens the contents from the file heading and moves to the chosen entry', () => {
-    const scrolled = vi.fn()
-    Element.prototype.scrollIntoView = scrolled
-    renderViewer(makeDiff('@@ -1,1 +1,2 @@ function first()\n a\n+b\n@@ -20,1 +21,3 @@\n c\n+export class Second {\n+}\n'))
+    const diff = makeDiff('@@ -1,1 +1,2 @@ function first()\n a\n+b\n@@ -20,1 +21,3 @@\n c\n+export class Second {\n+}\n')
+    const view = renderViewer(diff)
+    const host = view.container.querySelector<HTMLElement>('[data-diff-body]')!
+    const reveal = vi.spyOn(scrollController(host), 'reveal')
     fireEvent.click(screen.getByRole('button', { name: 'このファイルの目次を表示' }))
     const contents = screen.getByRole('dialog', { name: '目次' })
     expect(within(contents).getByRole('button', { name: '1行目: function first()' })).toBeInTheDocument()
     fireEvent.click(within(contents).getByRole('button', { name: '21行目: class Second' }))
-    expect(scrolled).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }))
-    expect(scrolled.mock.contexts.at(-1)).toHaveAttribute('data-line-index', '2')
+    expect(reveal).toHaveBeenCalledWith(diffLineId(diff.newPath, 'new', 21), { align: 'start', focus: false })
     // Closes as the reader goes to the place.
     expect(screen.queryByRole('navigation', { name: '目次' })).not.toBeInTheDocument()
   })
@@ -369,77 +388,93 @@ describe('DiffViewer', () => {
     expect(screen.queryByRole('button', { name: 'このファイルの目次を表示' })).not.toBeInTheDocument()
   })
 
-  it('keeps the sideways scrollbar in view and in step with the diff while lines stay on one row', () => {
+  it('uses the same scroll area for code in both directions when wrapping is off', () => {
     const view = renderViewer(makeDiff('@@ -1 +1 @@\n-old\n+new\n'))
-    expect(view.container.querySelector('[data-testid="diff-scrollbar"]')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '長い行を折り返す' }))
-    const bar = view.container.querySelector('[data-testid="diff-scrollbar"]') as HTMLElement
-    expect(getComputedStyle(bar).position).toBe('sticky')
-    expect(getComputedStyle(bar).overflowX).toBe('scroll')
-    const diff = bar.previousElementSibling as HTMLElement
-    bar.scrollLeft = 40
-    fireEvent.scroll(bar)
-    expect(diff.scrollLeft).toBe(40)
-    diff.scrollLeft = 12
-    fireEvent.scroll(diff)
-    expect(bar.scrollLeft).toBe(12)
+    const body = view.container.querySelector<HTMLElement>('[data-diff-body]')!
+    expect(getComputedStyle(body).overflowX).toBe('hidden')
+    fireEvent.click(screen.getByRole('button', { hidden: true, name: '長い行を折り返す' }))
+    expect(view.container.querySelector('[data-diff-code]')?.closest('[data-scroll-area]')).toBe(body)
+    expect(getComputedStyle(body).overflow).toBe('auto')
+    expect(getComputedStyle(body).overflowX).not.toBe('hidden')
+    expect(getComputedStyle(body.querySelector('[data-diff-gutter]')!).position).toBe('sticky')
   })
 
   it('keeps long lines on one line when wrapping is off, and remembers the choice', () => {
     const view = renderViewer(makeDiff('@@ -1 +1 @@\n-old\n+new\n'))
     const toggle = screen.getByRole('button', { hidden: true, name: '長い行を折り返す' })
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    expect(getComputedStyle(view.container.querySelector('.diff-code') as HTMLElement).whiteSpace).toBe('pre-wrap')
+    expect(getComputedStyle(view.container.querySelector('[data-diff-code]') as HTMLElement).whiteSpace).toBe('pre-wrap')
     fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    expect(getComputedStyle(view.container.querySelector('.diff-code') as HTMLElement).whiteSpace).toBe('pre')
-    expect(localStorage.getItem('gitlab-desktop:diff-wrap-lines')).toBe('false')
+    expect(getComputedStyle(view.container.querySelector('[data-diff-code]') as HTMLElement).whiteSpace).toBe('pre')
+    expect(localStorage.getItem('gitlab-desktop:device:diff-wrap-lines')).toBe('false')
     view.unmount()
     renderViewer(makeDiff('@@ -1 +1 @@\n-old\n+new\n'))
     expect(screen.getByRole('button', { hidden: true, name: '長い行を折り返す' })).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('shows every line of a long diff without paging', () => {
+  it('mounts the end of a long diff on demand without paging', () => {
     const diff = makeDiff(`@@ -1,1500 +1,1500 @@\n${Array.from({ length: 1500 }, (_, index) => ` line ${index + 1}`).join('\n')}\n`)
 
     renderViewer(diff)
 
-    expect(screen.getAllByTestId('diff-line')).toHaveLength(1500)
+    expect(screen.getAllByTestId('diff-line').length).toBeLessThan(1500)
+    const host = screen.getAllByTestId('diff-line')[0].closest<HTMLElement>('[data-scroll-area]')!
+    act(() => scrollController(host).reveal(diffLineId(diff.newPath, 'new', 1500), { focus: true }))
+    expect(document.activeElement).toHaveTextContent('line 1500')
     expect(screen.getAllByTestId('diff-line').at(-1)).toHaveTextContent('line 1500')
     expect(screen.queryByRole('button', { name: /^次の\d+行$/u })).not.toBeInTheDocument()
+  })
+
+  it.each(['old', 'new'] as const)('mounts the requested %s side and keeps its ID through a layout change', (side) => {
+    const lines = Array.from({ length: 400 }, (_, i) => '-before ' + (i + 1) + '\n+after ' + (i + 1))
+    const diff = makeDiff('@@ -1,400 +1,400 @@\n' + lines.join('\n') + '\n')
+    renderViewer(diff)
+    fireEvent.click(screen.getByRole('button', { name: '左右に並べて比較' }))
+    const host = screen.getAllByTestId('diff-split-row')[0].closest<HTMLElement>('[data-scroll-area]')!
+    const controller = scrollController(host)
+    const id = diffLineId(diff.newPath, side, 350)
+    const text = side === 'old' ? 'before 350' : 'after 350'
+    expect(host.textContent).not.toContain(text)
+    host.getBoundingClientRect = () => new DOMRect(0, 100, 500, 200)
+    const measure = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-diff-row') && this.textContent?.includes(text)
+        ? new DOMRect(0, 94, 500, 20) : new DOMRect()
+    })
+    try {
+      act(() => controller.reveal(id, { focus: true }))
+      expect(document.activeElement).toHaveTextContent(text)
+      for (const name of ['統合表示', '左右に並べて比較']) {
+        fireEvent.click(screen.getByRole('button', { name }))
+        expect(controller.save()).toEqual({ id, edge: 'top', offset: -6 })
+      }
+    } finally {
+      measure.mockRestore()
+    }
   })
 
   it('highlights code syntax and marks search matches across highlighted tokens', () => {
     renderViewer(makeDiff('@@ -1 +1 @@\n-const enabled = false\n+const enabled = true\n'))
 
     const added = screen.getAllByTestId('diff-line')[1]
-    expect(within(added).getByText('const')).toHaveClass('hljs-keyword')
-    expect(within(added).getByText('true')).toHaveClass('hljs-literal')
+    expect(within(added).getByText('const')).toHaveClass(syntaxStyles['hljs-keyword'])
+    expect(within(added).getByText('true')).toHaveClass(syntaxStyles['hljs-literal'])
 
     fireEvent.change(screen.getByRole('textbox', { name: '差分内を検索' }), { target: { value: 't enabled' } })
     expect(Array.from(added.querySelectorAll('mark')).map((mark) => mark.textContent).join('')).toBe('t enabled')
   })
 
-  it('pages full-file content separately and reaches the end without an invented trailing line', () => {
+  it('windows full-file content without inventing a trailing line', () => {
     const content = Array.from({ length: 2_001 }, (_, index) => `内容 ${index + 1}`).join('\r\n')
     const diff = makeDiff('@@ -1 +1 @@\n-old\n+new\n')
 
     renderViewer(diff, { fileContent: content, view: 'file' })
 
-    expect(screen.getAllByTestId('file-line')).toHaveLength(FILE_PAGE_SIZE)
-    expect(screen.getAllByText(/表示 1.*1000.*2001行（残り1001行）/u)).toHaveLength(2)
-    fireEvent.click(screen.getAllByRole('button', { name: `次の${FILE_PAGE_SIZE}行` })[0])
-    expect(screen.getAllByTestId('file-line')).toHaveLength(FILE_PAGE_SIZE)
-    expect(screen.getAllByText(/表示 1001.*2000.*2001行（残り1行）/u)).toHaveLength(2)
-    // The same controls follow the last line, where reading the page ends.
-    const view = screen.getByTestId('file-lines').parentElement!
-    const scrollIntoView = vi.fn()
-    view.scrollIntoView = scrollIntoView
-    fireEvent.click(screen.getAllByRole('button', { name: `次の${FILE_PAGE_SIZE}行` }).at(-1)!)
-    expect(screen.getAllByTestId('file-line')).toHaveLength(1)
-    expect(screen.getAllByText(/表示 2001.*2001.*2001行/u)).toHaveLength(2)
-    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' })
-    expect(screen.getAllByTestId('file-line').at(-1)).toHaveTextContent('内容 2001')
+    expect(screen.getAllByTestId('file-line')).toHaveLength(150)
+    const pieces = screen.getByTestId('file-lines').querySelectorAll('[data-piece]')
+    expect(pieces).toHaveLength(41)
+    expect(pieces[40]).toHaveAttribute('data-piece-lines', '1')
+    expect(pieces[40]).toHaveAttribute('data-empty')
   })
 
   it('shows a selected comment position far down a long diff and preserves its line number', async () => {
@@ -518,7 +553,7 @@ describe('DiffViewer', () => {
     const third = makeDiff('@@ -1 +1 @@\n-old\n+new\n', 'src/other.ts')
     renderMany([first, second, third])
 
-    const navigation = screen.getByRole('navigation', { hidden: true })
+    const navigation = screen.getByRole('navigation', { hidden: true, name: '変更ファイル' })
     fireEvent.change(screen.getByRole('textbox', { name: 'ファイル名を検索' }), { target: { value: 'src/feature/' } })
     expect(within(navigation).getByRole('button', { name: fileRow('src/feature/a.ts'), hidden: true })).toBeInTheDocument()
     expect(within(navigation).getByRole('button', { name: fileRow('src/feature/b.ts'), hidden: true })).toBeInTheDocument()
@@ -537,13 +572,14 @@ describe('DiffViewer', () => {
   })
 
   it('shows changed files as a folder tree that folds, keeping the shown file visible, and as a flat list', () => {
+    setDocked(true)
     const change = '@@ -1 +1 @@\n-old\n+new\n'
     const first = makeDiff(change, 'src/feature/a.ts')
     const second = makeDiff(change, 'src/feature/b.ts')
     const third = makeDiff(change, 'docs/readme.md')
     renderMany([first, second, third], { initialFile: 'docs/readme.md' })
 
-    const navigation = screen.getByRole('navigation', { hidden: true })
+    const navigation = screen.getByRole('navigation', { hidden: true, name: '変更ファイル' })
     // A folder holding only one folder is one row; folders come before files.
     const feature = within(navigation).getByRole('button', { name: 'フォルダ src/feature', hidden: true })
     expect(feature).toHaveTextContent('src/feature')
@@ -558,44 +594,23 @@ describe('DiffViewer', () => {
     fireEvent.click(screen.getByRole('button', { name: '一覧表示', hidden: true }))
     expect(within(navigation).queryByRole('button', { name: /^フォルダ/u, hidden: true })).not.toBeInTheDocument()
     expect(within(navigation).getByRole('button', { name: fileRow('src/feature/a.ts'), hidden: true })).toBeInTheDocument()
-    expect(localStorage.getItem('gitlab-desktop:diff-file-list')).toBe('list')
+    expect(localStorage.getItem('gitlab-desktop:device:diff-file-list')).toBe('list')
   })
 
-  it('shows the tree with its file search only when the diff keeps room beside it, and lets the reader hide it', () => {
-    let width = 1000
-    const observers: Array<() => void> = []
-    vi.stubGlobal('ResizeObserver', class {
-      constructor(private readonly callback: (entries: Array<{ contentRect: { width: number } }>) => void) {}
-      observe() { const report = () => this.callback([{ contentRect: { width } }]); observers.push(report); report() }
-      disconnect() {}
-    })
-    try {
+  it('lets the reader hide and restore a docked tree and its filter', () => {
+      setDocked(true)
       const change = '@@ -1 +1 @@\n-old\n+new\n'
       renderMany([makeDiff(change, 'src/a.ts'), makeDiff(change, 'src/b.ts')])
 
       const tree = screen.getByRole('navigation', { name: '変更ファイル' })
       expect(within(tree).getByRole('textbox', { name: 'ファイル名を検索' })).toBeInTheDocument()
 
-      // Side by side needs more room, so at this width the tree steps aside and its search moves to the diff.
-      fireEvent.click(screen.getByRole('button', { name: '左右に並べて比較' }))
-      expect(screen.queryByRole('navigation', { name: '変更ファイル' })).not.toBeInTheDocument()
-      expect(screen.getByRole('textbox', { name: 'ファイル名を検索' })).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: '統合表示' }))
-
       fireEvent.click(screen.getByRole('button', { name: 'ファイルツリーを隠す' }))
       expect(screen.queryByRole('navigation', { name: '変更ファイル' })).not.toBeInTheDocument()
-      expect(localStorage.getItem('gitlab-desktop:diff-file-tree-hidden')).toBe('true')
+      expect(localStorage.getItem('gitlab-desktop:device:diff-file-tree-hidden')).toBe('true')
       fireEvent.click(screen.getByRole('button', { name: 'ファイルツリーを表示' }))
       expect(screen.getByRole('navigation', { name: '変更ファイル' })).toBeInTheDocument()
 
-      width = 700
-      act(() => observers.forEach((report) => report()))
-      // Too narrow to sit beside the diff: the button stays, and opens the tree over it.
-      expect(screen.queryByRole('navigation', { name: '変更ファイル' })).not.toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'ファイルツリーを表示' })).toHaveAttribute('aria-haspopup', 'dialog')
-    } finally {
-      vi.unstubAllGlobals()
-    }
   })
 
   it('persists per-file review marks by account and invalidates them when the diff or head changes', () => {
@@ -666,11 +681,11 @@ describe('DiffViewer line comments', () => {
       thread('outdated', at('older', { newLine: 1 }), '古い版へのコメント'),
     ]} diffs={[diff]} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/example.ts" selectedPosition={undefined} view="diff" />)
 
-    const removed = screen.getByText('削除行へのコメント').closest('.diff-threads')
+    const removed = screen.getByText('削除行へのコメント').closest('[data-diff-threads]')
     expect(removed?.previousElementSibling?.textContent).toContain('old')
     expect(screen.queryByText('解決済みの本文')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '表示' }))
-    expect(screen.getByText('解決済みの本文').closest('.diff-threads')?.previousElementSibling?.textContent).toContain('same')
+    expect(screen.getByText('解決済みの本文').closest('[data-diff-threads]')?.previousElementSibling?.textContent).toContain('same')
     expect(screen.queryByText('古い版へのコメント')).not.toBeInTheDocument()
     expect(screen.getByText(/古い版へのコメント1件/u)).toBeInTheDocument()
   })
@@ -736,7 +751,7 @@ describe('DiffViewer multi-line comments and whitespace', () => {
     const author = { id: '9', name: 'Colleague', username: 'colleague' }
     const position: Position = { baseSha: 'base', headSha: 'head', lineRange: { end: { newLine: 12, type: 'new' }, start: { newLine: 10, oldLine: 10, type: 'old' } }, newLine: 12, newPath: 'src/example.ts', oldPath: 'src/example.ts', positionType: 'text', startSha: 'start' }
     renderFor(vi.fn(), { discussionHeadSha: 'head', discussions: [{ id: 'range', individualNote: false, notes: [{ author, body: '3行への指摘', createdAt: '2026-01-01T00:00:00.000Z', id: 'n1', position, resolvable: true, resolved: false, system: false }] }] })
-    const thread = screen.getByText('3行への指摘').closest('.diff-threads') as HTMLElement
+    const thread = screen.getByText('3行への指摘').closest('[data-diff-threads]') as HTMLElement
     expect(thread.previousElementSibling?.textContent).toContain('C')
     expect(within(thread).getByText('10〜12行目へのコメント')).toBeInTheDocument()
   })
@@ -753,7 +768,7 @@ describe('DiffViewer multi-line comments and whitespace', () => {
     expect(screen.getByText('このファイルは空白の変更のみです。')).toBeInTheDocument()
     expect(screen.getByText(/新しい行コメントは書けません/u)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /行にコメント$/u })).not.toBeInTheDocument()
-    expect(localStorage.getItem('gitlab-desktop:diff-ignore-whitespace')).toBe('true')
+    expect(localStorage.getItem('gitlab-desktop:device:diff-ignore-whitespace')).toBe('true')
 
     view.unmount()
     renderFor()

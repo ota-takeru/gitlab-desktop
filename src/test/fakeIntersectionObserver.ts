@@ -4,8 +4,8 @@
  *
  * It makes up a layout that stays the same from run to run: in a root, each element is UNIT_PX high for itself and for
  * each element inside it, and starts below the elements before it in document order. The view is VIEW_PX high and
- * starts at the root's top; scroll() moves it, within the root's height. An element in a screen KeepAlive keeps hidden,
- * or under `hidden`, is never in view. A root of null, the document's view, is the screen of KeepAlive the target is in
+ * starts at the root's top; scroll() moves it, within the root's height. An element in a screen ScreenStack keeps hidden,
+ * or under `hidden`, is never in view. A root of null, the document's view, is the screen of ScreenStack the target is in
  * (its innermost `data-screen-active` element), so that each tab keeps a view of its own, as each scrolls on its own.
  *
  * Observers hear of a target soon after observe(), as a browser's do, and of the targets that went in or out of view

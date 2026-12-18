@@ -18,7 +18,7 @@ import type { MessageKey } from '../i18n/i18n'
 import { useT } from '../i18n/useT'
 import type { MarkdownFormat } from '../lib/markdownFormat'
 import { EmojiPicker } from './EmojiPicker'
-import { Row } from './Row'
+import { Row } from '../ui/Row'
 import styles from './MarkdownToolbar.module.css'
 
 /** The editor gives no reactions, so the picker marks none as given. */

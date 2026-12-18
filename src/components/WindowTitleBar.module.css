@@ -1,3 +1,4 @@
+@layer components {
 /*
  * Over the page's top right corner, so the screens start at the window's top edge: as high as the sidebar's header row
  * (its 8px padding and 36px row), so the window's buttons line up with the sidebar's fold button. A screen's top row
@@ -11,7 +12,7 @@
   right: 0;
   top: 0;
   user-select: none;
-  z-index: 3;
+  z-index: var(--z-pane-overlay);
 }
 
 .controls {
@@ -28,4 +29,5 @@
 .restore {
   rotate: 180deg;
   scale: 0.75;
+}
 }

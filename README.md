@@ -92,17 +92,9 @@ npm run dev
 
 [Local preview](http://localhost:1420). This mode cannot get information from Rust.
 
-The interactive mock for exploring UI directions opens from the [UI mock](http://localhost:1420/#mock). It shows the review list, diffs and discussion, project discovery, past MR search and the light and dark themes. It always shows "UI mock / sample data / not connected", and comments and approvals are simulated in memory; reloading discards them. It is a preview separate from the real API connection and cache.
-
 To check the real client screens with fixed data, open `http://localhost:1420/?fixture=ready` (development server only; not in production builds). `src/mock/fixtureIpc.ts` answers IPC in place of Rust and nothing is sent to GitLab. Changing `fixture` to `loading`, `error`, `empty` or `stale` shows the loading, failed, empty and stale-cache states, and MR details open directly from the hash, as in `#client/mrs?reviewer=self&state=opened&mr=101-42`. Posts and approvals change only the page's memory and are gone on reload. "Fixture data · not connected to GitLab" is shown at the bottom right.
 
 Development screens open in a given color scheme without changing the saved theme when `theme=light|dark` is added after the hash (in the query for fixture data). The UI catalog scrolls to a section when `section` is given, as in `#foundation/catalog?section=review&theme=dark` (`section` is the part after `catalog-` of the ids in `UiCatalogPage.tsx`).
-
-The following describes the sample screens of `#mock`. For what the real client supports, see the feature list at the top.
-
-Open a project's screen from the project list to search its current and past MRs. In an MR's "Changes", pick the whole MR or a commit from the timeline, and switch between the selected version's changes and full text with "Diff / Whole file". An MR opens on "Discussion", at the left, to focus on comments and replies. "Overview" is a reference screen for the description and other details when needed.
-
-Comments cover regular comments, resolvable threads, replies and line and file comments. Markdown preview, editing and deleting your own posts, and resolving and reopening discussions work. "Start / Add to review" collects unpublished comments, and the review screen lets you try editing, discarding, publishing all and optionally approving. Ctrl+Enter adds to the review and Ctrl+Shift+Enter posts immediately. For differences between the mock and the real client and plans such as suggestions, see [Comment and review parity](docs/comment-review-parity.md).
 
 ## Checks and builds
 

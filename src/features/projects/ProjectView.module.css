@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The switches, the clear button and the order under the search field; they wrap when narrow. */
 .switches {
   flex-wrap: wrap;
@@ -31,4 +32,5 @@
 .chips {
   flex-wrap: wrap;
   gap: 4px;
+}
 }

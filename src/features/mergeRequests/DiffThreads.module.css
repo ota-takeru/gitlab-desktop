@@ -1,3 +1,4 @@
+@layer features.layout {
 /* What the diff shows under its lines (DiffThreads.tsx): line comment threads, pending comments and an editor. */
 .threads {
   background-color: var(--list);
@@ -15,7 +16,7 @@
 /* An unpublished comment of the pending review: a dashed frame in the warning colour. */
 .draft {
   background-color: var(--raised);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   outline: 1px dashed var(--warning);
   outline-offset: -1px;
   padding: 8px 12px;
@@ -23,7 +24,7 @@
 
 .thread {
   background-color: var(--raised);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   /* `clip` rather than `hidden`, so the reply editor's toolbar can stick while it scrolls. */
   overflow: clip;
   scroll-margin-top: 8px;
@@ -78,4 +79,5 @@
 
 .reply {
   padding: 8px;
+}
 }

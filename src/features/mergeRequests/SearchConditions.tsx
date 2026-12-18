@@ -1,5 +1,4 @@
 import { Button } from '../../ui/Button'
-import place from '../../ui/place.module.css'
 import { Field, FieldDescription, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { useState } from 'react'
@@ -8,7 +7,7 @@ import { useT } from '../../i18n/useT'
 import type { MergeRequestState } from '../../types/gitlab'
 import { CONDITION_NAMES, STATE_NAMES, type ConditionKind } from './conditionNames'
 import { GroupSearchPicker, ProjectSearchPicker, UserSearchPicker } from './SearchPickers'
-import { Row } from '../../components/Row'
+import { Row } from '../../ui/Row'
 import { Menu, MenuItem, MenuPopup } from '../../ui/Menu'
 import { Popover, PopoverPopup } from '../../ui/Popover'
 import styles from './SearchConditions.module.css'
@@ -91,7 +90,7 @@ function EditorBody({ apply, currentUserId, groupPath, kind, nameOf, values }: {
         selectedName={current && current !== self ? nameOf?.(kind, current) : undefined}
         value={current === self ? '' : current}
       />
-      <Button onClick={() => apply({ [field]: self })} kind={current === self ? 'primary' : 'secondary'} className={place.alignStart}>{t('mrList.editor.self')}</Button>
+      <Button onClick={() => apply({ [field]: self })} kind={current === self ? 'primary' : 'secondary'} className={styles.alignStart}>{t('mrList.editor.self')}</Button>
     </div>
   }
   if (kind === 'project') {
@@ -129,6 +128,6 @@ function UpdatedEditor({ apply, values }: { apply: (patch: Partial<ConditionValu
       <Field><FieldLabel accessibleName={t('mrList.editor.updatedFromAria')}>{t('mrList.editor.updatedFrom')}</FieldLabel><Input autoFocus onChange={(event) => setAfter(event.target.value)} type="date" value={after} /></Field>
       <Field><FieldLabel accessibleName={t('mrList.editor.updatedToAria')}>{t('mrList.editor.updatedTo')}</FieldLabel><Input onChange={(event) => setBefore(event.target.value)} type="date" value={before} /></Field>
     </Row>
-    <Button disabled={!after && !before} kind="primary" className={place.alignEnd} type="submit">{t('mrList.editor.apply')}</Button>
+    <Button disabled={!after && !before} kind="primary" className={styles.alignEnd} type="submit">{t('mrList.editor.apply')}</Button>
   </form>
 }

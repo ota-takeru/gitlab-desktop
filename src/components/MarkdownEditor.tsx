@@ -1,6 +1,9 @@
+import { scrollController } from '../ui/scrollController'
+import { keepCaret, takeCaret, type EditorSession, type KeptCaret } from './editorSelection'
+import { isComposing } from '../lib/eventTargets'
+import { editorMode, type MarkdownEditorMode } from '../app/preferences/editor'
 import { TextArea } from '../ui/TextArea'
 import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
-import place from '../ui/place.module.css'
 import type { Editor, EditorOptions } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { TextSelection } from '@tiptap/pm/state'
@@ -13,20 +16,19 @@ import { shownOffsetOfSource, sourceOffsetOfShown } from '../lib/markdownPositio
 import { MentionHighlight, setMentionStatuses } from '../lib/mentionHighlight'
 import { findMentionRanges, type MentionRange, type MentionStatuses } from '../lib/mentionRanges'
 import { applyRichFormat, canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, richTextBefore, shownText } from '../lib/richMarkdown'
-import { hairline, panelFrame } from '../ui/lines'
+import { Surface } from '../ui/Surface'
 import { useT } from '../i18n/useT'
-import { scrollContainerOf } from '../features/shared/scrolling'
-import { insertTextareaText, useMarkdownFormatting } from '../features/shared/useMarkdownFormatting'
+import { useScrollElement } from '../ui/useScrollElement'
+import { insertTextareaText, useMarkdownFormatting } from './useMarkdownFormatting'
 import { emojiForName } from '../lib/awardEmoji'
 import { MarkdownToolbar } from './MarkdownToolbar'
-import { markdownBody } from '../ui/markdownBody'
+import { markdownBody } from './markdownTypography'
 import { StatusText } from '../ui/Text'
-import { Row } from './Row'
+import { Row } from '../ui/Row'
 import styles from './MarkdownEditor.module.css'
 import './proseMirror.css'
 
-export type MarkdownEditorMode = 'rich' | 'source'
-export const MARKDOWN_EDITOR_MODE_KEY = 'gitlab-desktop.markdownEditorMode'
+export type { MarkdownEditorMode }
 
 export interface MarkdownEditorKeyEvent {
   altKey: boolean
@@ -45,8 +47,6 @@ export interface MarkdownEditorHandle {
   insertMention: (text: string) => void
   /** Where that `@query` starts on screen, for placing its candidates; null without one. */
   mentionAnchorRect: () => DOMRect | null
-  /** Whether mounting took back the caret of the editor with the same restoreKey, so callers leave the focus as it was. */
-  restoredCaret: () => boolean
 }
 
 interface MarkdownEditorProps {
@@ -54,7 +54,7 @@ interface MarkdownEditorProps {
   activeDescendantId?: string | null
   /** The id of that suggestion list while it is shown. */
   controlsId?: string | null
-  autoFocus?: boolean
+  requestFocus?: boolean
   disabled?: boolean
   label: string
   /** Shows each `@username` with a status as a link to a user, or as one GitLab does not know. */
@@ -62,11 +62,8 @@ interface MarkdownEditorProps {
   mentionStatuses?: MentionStatuses
   placeholder?: string
   ref?: Ref<MarkdownEditorHandle>
-  /**
-   * Identifies the text being written. An editor mounted right after one with the same key unmounted,
-   * as when the diff around a line comment is laid out anew, takes over its caret and focus.
-   */
-  restoreKey?: string
+  /** Selection and mode live with the buffer across editor detachments. */
+  editorSession?: EditorSession
   /** Extra toolbar controls, such as attaching a file. */
   toolbarEnd?: ReactNode
   value: string
@@ -83,8 +80,9 @@ interface MarkdownEditorProps {
  * Bodies the rich editor cannot keep intact, such as raw HTML, open as source.
  */
 export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEditorProps) {
+  const scrollRef = useScrollElement()
   const { disabled = false, label, value } = inputProps
-  const [preferredMode, setPreferredMode] = useState<MarkdownEditorMode>(readMode)
+  const [preferredMode, setPreferredMode] = useState<MarkdownEditorMode>(() => inputProps.editorSession?.mode ?? editorMode.get())
   const [richBlocked, setRichBlocked] = useState(() => preferredMode === 'rich' && !canEditAsRichText(value))
   const mode: MarkdownEditorMode = preferredMode === 'rich' && !richBlocked ? 'rich' : 'source'
   const richRef = useRef<Editor | null>(null)
@@ -102,7 +100,7 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
       setRichBlocked(true)
       return
     }
-    if (rootRef.current && toolbarRef.current) keepReadingPosition(rootRef.current, toolbarRef.current)
+    if (rootRef.current && toolbarRef.current) keepReadingPosition(scrollRef?.current, rootRef.current, toolbarRef.current)
     let selection: SwitchedSelection | null = null
     if (mode === 'rich' && richRef.current) {
       const { doc, selection: current } = richRef.current.state
@@ -117,7 +115,8 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
     setRichBlocked(false)
     setSwitchedCaret(selection ?? { anchor: Number.MAX_SAFE_INTEGER, head: Number.MAX_SAFE_INTEGER })
     setPreferredMode(next)
-    writeMode(next)
+    inputProps.editorSession?.selectMode(next)
+    editorMode.set(next)
   }
 
   const applyFormat = (format: MarkdownFormat) => {
@@ -146,9 +145,9 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
   }
 
   return (
-    <div className={`${panelFrame({ tone: 'input' })} ${styles.editor}`} ref={rootRef}>
+    <Surface outline="panel" lineTone="input" className={styles.editor} ref={rootRef}>
       {/* The editor grows with its text, so its toolbar stays in view below the MR header. */}
-      <Row className={`${hairline('bottom', { position: false })} ${styles.toolbar}`} ref={toolbarRef}>
+      <Surface renderAs={Row} divider="bottom" positioned className={styles.toolbar} ref={toolbarRef}>
         <MarkdownToolbar
           disabled={disabled}
           emojiLabel={label}
@@ -157,7 +156,7 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
         />
         {toolbarEnd}
         <ToggleGroup
-          className={place.pushEnd}
+          className={styles.pushEnd}
           dense
           disabled={disabled}
           label={t('common.markdownEditor.mode')}
@@ -167,22 +166,22 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
           <ToggleGroupItem title={t('common.markdownEditor.richTitle')} value="rich">{t('common.markdownEditor.rich')}</ToggleGroupItem>
           <ToggleGroupItem title={t('common.markdownEditor.sourceTitle')} value="source">Markdown</ToggleGroupItem>
         </ToggleGroup>
-      </Row>
+      </Surface>
       {mode === 'rich'
-        ? <RichInput {...inputProps} autoFocus={inputProps.autoFocus && switchedCaret === null} editorRef={richRef} handleRef={ref} initialCaret={switchedCaret} onUnsupported={() => setRichBlocked(true)} />
-        : <SourceInput {...inputProps} autoFocus={inputProps.autoFocus && switchedCaret === null} handleRef={ref} initialCaret={switchedCaret} inputHandleRef={sourceRef} />}
+        ? <RichInput {...inputProps} requestFocus={inputProps.requestFocus && switchedCaret === null} editorRef={richRef} handleRef={ref} initialCaret={switchedCaret} onUnsupported={() => setRichBlocked(true)} />
+        : <SourceInput {...inputProps} requestFocus={inputProps.requestFocus && switchedCaret === null} handleRef={ref} initialCaret={switchedCaret} inputHandleRef={sourceRef} />}
       {richBlocked && preferredMode === 'rich' ? (
-        <StatusText className={`${hairline('top')} ${styles.blocked}`} size="sm">
+        <Surface renderAs={StatusText} divider="top" className={styles.blocked} size="sm">
           {t('common.markdownEditor.richBlocked', { label })}
-        </StatusText>
+        </Surface>
       ) : null}
-    </div>
+    </Surface>
   )
 }
 
 interface InputProps extends Omit<MarkdownEditorProps, 'ref' | 'toolbarEnd'> {
   handleRef?: Ref<MarkdownEditorHandle>
-  /** The selection to focus on mount after a mode switch; null to follow autoFocus. */
+  /** The selection to focus on mount after a mode switch; null to follow requestFocus. */
   initialCaret: SwitchedSelection | null
 }
 
@@ -190,14 +189,15 @@ interface InputProps extends Omit<MarkdownEditorProps, 'ref' | 'toolbarEnd'> {
 interface SwitchedSelection { anchor: number; head: number }
 
 const COMPOSITION_SETTLE_MS = 50
-function RichInput({ activeDescendantId, autoFocus, controlsId, disabled = false, editorRef, handleRef, initialCaret, label, mentionStatuses, onChange, onKeyDown, onMentionQueryChange, onPasteImage, onUnsupported, placeholder, restoreKey, value }: InputProps & { editorRef: { current: Editor | null }; onUnsupported: () => void }) {
-  const lastValueRef = useRef(value)
+function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = false, editorRef, handleRef, initialCaret, label, mentionStatuses, onChange, onKeyDown, onMentionQueryChange, onPasteImage, onUnsupported, placeholder, editorSession, value }: InputProps & { editorRef: { current: Editor | null }; onUnsupported: () => void }) {
+  const session = useRef<{
+    body: string
+    created: boolean
+    attached: boolean
+    selection: SwitchedSelection | null
+    restored: KeptCaret | null
+  }>({ body: value, created: false, attached: false, selection: null, restored: null })
   const [mountCaret] = useState(initialCaret)
-  // Refs outlive the editor, which TipTap destroys while KeepAlive hides the screen and creates again when it shows.
-  const createdRef = useRef(false)
-  const selectionRef = useRef<{ anchor: number; head: number } | null>(null)
-  const mountedRef = useRef(false)
-  const keptRef = useRef<KeptCaret | null>(null)
   const mentionRef = useRef<{ from: number; to: number } | null>(null)
   const callbacksRef = useRef({ onChange, onKeyDown, onMentionQueryChange, onPasteImage })
 
@@ -228,6 +228,7 @@ function RichInput({ activeDescendantId, autoFocus, controlsId, disabled = false
     // a word on a double-click, the clicked line on a triple-click.
     handleDOMEvents: { mousedown: (_view, event) => event.detail >= 2 },
     handleKeyDown: (view, event) => {
+      if (isComposing(event)) return false
       if (callbacksRef.current.onKeyDown?.(event)) return true
       if (moveUpPastLeadingBreak(view, event)) return true
       // Same strikethrough shortcut as the Markdown input.
@@ -274,11 +275,11 @@ function RichInput({ activeDescendantId, autoFocus, controlsId, disabled = false
     injectCSS: false,
     onBlur: ({ event }) => { if (leftForElsewhere(event, controlsId)) callbacksRef.current.onMentionQueryChange?.(null) },
     onCreate: ({ editor: current }) => {
-      const saved = selectionRef.current
-      const kept = createdRef.current ? null : keptRef.current
+      const saved = session.current.selection
+      const kept = session.current.created ? null : session.current.restored
       // Created again from the text it had first; take the text written since, which Ctrl+Z does not take back.
-      if (createdRef.current && lastValueRef.current !== initialContent) current.chain().setMeta('addToHistory', false).setContent(lastValueRef.current, { contentType: 'markdown', emitUpdate: false }).run()
-      if (createdRef.current || kept) {
+      if (session.current.created && session.current.body !== initialContent) current.chain().setMeta('addToHistory', false).setContent(session.current.body, { contentType: 'markdown', emitUpdate: false }).run()
+      if (session.current.created || kept) {
         if (saved) {
           const { doc } = current.state
           current.view.dispatch(current.state.tr.setSelection(TextSelection.between(doc.resolve(Math.min(saved.anchor, doc.content.size)), doc.resolve(Math.min(saved.head, doc.content.size)))))
@@ -291,16 +292,16 @@ function RichInput({ activeDescendantId, autoFocus, controlsId, disabled = false
         current.view.dispatch(current.state.tr.setSelection(TextSelection.between(doc.resolve(richPosAtShown(doc, mountCaret.anchor)), doc.resolve(richPosAtShown(doc, mountCaret.head)))))
         current.commands.focus(null, { scrollIntoView: false })
       }
-      else if (autoFocus) current.commands.focus('end')
-      createdRef.current = true
+      else if (requestFocus) current.commands.focus('end')
+      session.current.created = true
     },
     // Focused again with the caret where it was, the selection does not change, so the `@query` is offered here.
     onFocus: ({ editor: current }) => reportMention(current),
     onSelectionUpdate: ({ editor: current }) => reportMention(current),
-    onTransaction: ({ editor: current }) => { selectionRef.current = { anchor: current.state.selection.anchor, head: current.state.selection.head } },
+    onTransaction: ({ editor: current }) => { session.current.selection = { anchor: current.state.selection.anchor, head: current.state.selection.head } },
     onUpdate: ({ editor: current }) => {
       const markdown = getEditorMarkdown(current)
-      lastValueRef.current = markdown
+      session.current.body = markdown
       callbacksRef.current.onChange(markdown)
       reportMention(current)
     },
@@ -338,23 +339,24 @@ function RichInput({ activeDescendantId, autoFocus, controlsId, disabled = false
   }, [activeDescendantId, controlsId, editor])
 
   useLayoutEffect(() => {
-    // Only mounting takes a kept caret, not KeepAlive showing the screen again; onCreate applies it.
-    if (!mountedRef.current) {
-      mountedRef.current = true
-      keptRef.current = takeCaret(restoreKey, 'rich')
-      if (keptRef.current) selectionRef.current = { anchor: keptRef.current.anchor, head: keptRef.current.head }
+    // Only mounting takes a kept caret, not ScreenStack showing the screen again; onCreate applies it.
+    if (!session.current.attached) {
+      session.current.attached = true
+      session.current.restored = takeCaret(editorSession, 'rich')
+      if (session.current.restored) session.current.selection = { anchor: session.current.restored.anchor, head: session.current.restored.head }
     }
     const wrapper = wrapperRef.current
+    const attached = session.current
     return () => {
-      const selection = selectionRef.current
-      if (restoreKey && selection) keepCaret(restoreKey, { ...selection, focused: Boolean(wrapper?.contains(document.activeElement)), mode: 'rich' })
+      const selection = attached.selection
+      if (editorSession && selection) keepCaret(editorSession, { ...selection, focused: Boolean(wrapper?.contains(document.activeElement)), mode: 'rich' })
     }
-  }, [restoreKey])
+  }, [editorSession])
 
   useEffect(() => {
     // Follow changes made outside the editor: clearing after submit, restored or appended text.
-    if (!editor || value === lastValueRef.current) return
-    lastValueRef.current = value
+    if (!editor || value === session.current.body) return
+    session.current.body = value
     if (!canEditAsRichText(value)) {
       onUnsupported()
       return
@@ -384,7 +386,6 @@ function RichInput({ activeDescendantId, autoFocus, controlsId, disabled = false
         return null
       }
     },
-    restoredCaret: () => keptRef.current !== null,
   }), [editor])
 
   // Until the editor exists, an empty box of its size keeps the composer's height.
@@ -401,7 +402,7 @@ interface SourceInputHandle {
   selection: () => SwitchedSelection | null
 }
 
-function SourceInput({ activeDescendantId, autoFocus, controlsId, disabled = false, handleRef, initialCaret, inputHandleRef, label, mentionRanges, mentionStatuses, onChange, onKeyDown, onMentionQueryChange, onPasteImage, placeholder, restoreKey, value }: InputProps & { inputHandleRef: { current: SourceInputHandle | null } }) {
+function SourceInput({ activeDescendantId, requestFocus, controlsId, disabled = false, handleRef, initialCaret, inputHandleRef, label, mentionRanges, mentionStatuses, onChange, onKeyDown, onMentionQueryChange, onPasteImage, placeholder, editorSession, value }: InputProps & { inputHandleRef: { current: SourceInputHandle | null } }) {
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
   const valueRef = useRef(value)
   const mentionRef = useRef<{ start: number; end: number } | null>(null)
@@ -424,16 +425,15 @@ function SourceInput({ activeDescendantId, autoFocus, controlsId, disabled = fal
     textarea?.focus()
   }
   const { applyFormat, handleFormatShortcut } = useMarkdownFormatting(inputRef, value, updateValue)
-  const [mount] = useState({ autoFocus, caret: initialCaret })
+  const [mount] = useState({ requestFocus, caret: initialCaret })
   const mountedRef = useRef(false)
-  const keptRef = useRef<KeptCaret | null>(null)
 
   useLayoutEffect(() => {
-    // Effects run again when KeepAlive shows the screen, as does InputBase's autoFocus; only mounting takes the focus.
+    // Effects run again when ScreenStack shows the screen, as does InputBase's requestFocus; only mounting takes the focus.
     const textarea = inputRef.current
     if (mountedRef.current || !textarea) return
     mountedRef.current = true
-    const kept = keptRef.current = takeCaret(restoreKey, 'source')
+    const kept = takeCaret(editorSession, 'source')
     if (kept) {
       textarea.setSelectionRange(kept.anchor, kept.head)
       if (kept.focused) textarea.focus({ preventScroll: true })
@@ -441,13 +441,13 @@ function SourceInput({ activeDescendantId, autoFocus, controlsId, disabled = fal
       const { anchor, head } = mount.caret
       textarea.setSelectionRange(Math.min(anchor, head), Math.max(anchor, head), head < anchor ? 'backward' : 'forward')
       textarea.focus({ preventScroll: true })
-    } else if (mount.autoFocus) textarea.focus()
-  }, [mount, restoreKey])
+    } else if (mount.requestFocus) textarea.focus()
+  }, [mount, editorSession])
 
   useLayoutEffect(() => {
     const textarea = inputRef.current
-    return () => { if (restoreKey && textarea) keepCaret(restoreKey, { anchor: textarea.selectionStart, focused: document.activeElement === textarea, head: textarea.selectionEnd, mode: 'source' }) }
-  }, [restoreKey])
+    return () => { if (editorSession && textarea) keepCaret(editorSession, { anchor: textarea.selectionStart, focused: document.activeElement === textarea, head: textarea.selectionEnd, mode: 'source' }) }
+  }, [editorSession])
 
   useLayoutEffect(() => {
     valueRef.current = value
@@ -508,7 +508,6 @@ function SourceInput({ activeDescendantId, autoFocus, controlsId, disabled = fal
       const range = mentionRef.current
       return range && inputRef.current ? textareaCaretRect(inputRef.current, range.start) : null
     },
-    restoredCaret: () => keptRef.current !== null,
   }))
 
   return (
@@ -533,7 +532,7 @@ function SourceInput({ activeDescendantId, autoFocus, controlsId, disabled = fal
         onClick={reportMention}
         onKeyDown={(event) => {
           // Keys such as Enter confirm the IME's text then, as in the rich editor.
-          if (event.nativeEvent.isComposing) return
+          if (isComposing(event)) return
           if (onKeyDown?.(event)) return
           handleFormatShortcut(event)
         }}
@@ -632,21 +631,6 @@ function richPosAtShown(doc: ProseMirrorNode, count: number): number {
   return found ?? doc.content.size
 }
 
-interface KeptCaret { anchor: number; focused: boolean; head: number; mode: MarkdownEditorMode }
-
-/** Carets of editors unmounted in this task, for one mounted again at once with the same restoreKey. Undo history is not carried over. */
-const keptCarets = new Map<string, KeptCaret>()
-
-function keepCaret(key: string, caret: KeptCaret) {
-  keptCarets.set(key, caret)
-  setTimeout(() => { if (keptCarets.get(key) === caret) keptCarets.delete(key) }, 0)
-}
-
-function takeCaret(key: string | undefined, mode: MarkdownEditorMode): KeptCaret | null {
-  const caret = key === undefined ? undefined : keptCarets.get(key)
-  if (key !== undefined) keptCarets.delete(key)
-  return caret?.mode === mode ? caret : null
-}
 
 function setOptionalAttribute(element: Element, name: string, value: string | null | undefined) {
   if (value) element.setAttribute(name, value)
@@ -694,34 +678,11 @@ const MIRRORED_TEXTAREA_STYLES = ['box-sizing', 'width', 'padding-top', 'padding
  * The two modes lay the same text out at different heights. When the toolbar is stuck over the text,
  * keep the same share of the text at its lower edge once the other mode has rendered.
  */
-function keepReadingPosition(root: HTMLElement, toolbar: HTMLElement) {
-  const host = scrollContainerOf(root)
+function keepReadingPosition(host: HTMLElement | null | undefined, root: HTMLElement, toolbar: HTMLElement) {
   const read = () => {
     const box = root.getBoundingClientRect()
     const textTop = box.top + toolbar.offsetHeight
     return { height: box.bottom - textTop, offset: toolbar.getBoundingClientRect().bottom - textTop }
   }
-  const before = read()
-  if (!host || before.offset <= 0 || before.height <= 0) return
-  // The rich editor mounts its content in an effect; the next frame is still before paint.
-  requestAnimationFrame(() => {
-    const after = read()
-    host.scrollTop += after.height * (before.offset / before.height) - after.offset
-  })
-}
-
-function readMode(): MarkdownEditorMode {
-  try {
-    return globalThis.localStorage?.getItem(MARKDOWN_EDITOR_MODE_KEY) === 'source' ? 'source' : 'rich'
-  } catch {
-    return 'rich'
-  }
-}
-
-function writeMode(mode: MarkdownEditorMode) {
-  try {
-    globalThis.localStorage?.setItem(MARKDOWN_EDITOR_MODE_KEY, mode)
-  } catch {
-    // The choice only lasts for this editor.
-  }
+  if (host) scrollController(host).keepFraction(read)
 }

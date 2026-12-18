@@ -9,13 +9,14 @@ import { queryGitLab } from '../../lib/gitlab'
 import { parseGitLabPageUrl } from '../../lib/gitlabPageUrl'
 import { parseMergeRequestUrl } from '../../lib/mergeRequestUrl'
 import { useAccountWatch, useConnection } from '../connections/connectionContext'
-import { resolveGitLabPage, type GitLabPageLocation } from '../shared/gitlabPageLocation'
+import type { Location } from '../../app/router/location'
+import { locationFromGitLabUrl } from '../../app/router/gitlab'
 import type { MrRef } from '../shared/personalWorkspace'
 import { mergeRequestTarget, type MergeRequestTarget } from '../shared/useOpenMarkdownLink'
 import styles from './OpenMergeRequestDialog.module.css'
 
 /** Opens an MR, or a project's overview, branches, MR list, folder or file, from its GitLab URL. */
-export function OpenMergeRequestDialog({ open, onClose, onOpen, onOpenPage }: { open: boolean; onClose: () => void; onOpen: (ref: MrRef, target?: MergeRequestTarget) => void; onOpenPage?: (location: GitLabPageLocation) => void }) {
+export function OpenMergeRequestDialog({ open, onClose, onOpen, onOpenPage }: { open: boolean; onClose: () => void; onOpen: (ref: MrRef, target?: MergeRequestTarget) => void; onOpenPage?: (location: Location) => void }) {
   const t = useT()
   const { session } = useConnection()
   const [url, setUrl] = useState('')
@@ -56,13 +57,13 @@ export function OpenMergeRequestDialog({ open, onClose, onOpen, onOpenPage }: { 
   </Dialog>
 }
 
-type OpenUrlTarget = { kind: 'page'; location: GitLabPageLocation } | { kind: 'mergeRequest'; ref: MrRef; target: MergeRequestTarget | null }
+type OpenUrlTarget = { kind: 'page'; location: Location } | { kind: 'mergeRequest'; ref: MrRef; target: MergeRequestTarget | null }
 
 /** What a pasted URL opens; null once the dialog no longer waits for it. Throws, with a message to show, when it opens nothing. */
 async function resolveOpenUrl(url: string, session: { id: string; instanceUrl: string }, withPages: boolean, isActive: () => boolean, messages: { pageNotFound: string; projectFailed: string }): Promise<OpenUrlTarget | null> {
   const page = withPages && !/\/-\/merge_requests\/\d/u.test(url) ? parseGitLabPageUrl(url, session.instanceUrl) : null
   if (page) {
-    const location = await resolveGitLabPage(session.id, page, isActive)
+    const location = await locationFromGitLabUrl(session.id, page, isActive)
     if (!isActive()) return null
     if (!location) throw new Error(messages.pageNotFound)
     return { kind: 'page', location }

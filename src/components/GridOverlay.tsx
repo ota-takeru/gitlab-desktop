@@ -1,3 +1,4 @@
+import { queryParams } from '../app/router/navigation'
 import { useEffect, useState } from 'react'
 
 import { auditGrid, describeGridIssue, type GridIssue } from '../lib/gridAudit'
@@ -17,7 +18,7 @@ declare global {
  * fourth line stronger, and outlines each box the grid audit finds off the grid (the list is in the console).
  */
 export function GridOverlay() {
-  const [visible, setVisible] = useState(() => new URLSearchParams(window.location.search).has('grid'))
+  const [visible, setVisible] = useState(() => queryParams().has('grid'))
   const [marks, setMarks] = useState<{ key: number; rect: DOMRect; label: string }[]>([])
   useEffect(() => {
     window.__gridAudit = () => auditGrid().map(describeGridIssue)

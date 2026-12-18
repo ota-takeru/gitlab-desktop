@@ -1,3 +1,4 @@
+import rowStyles from './Row.module.css'
 import { Button as BaseButton } from '@base-ui/react/button'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import styles from './IconButton.module.css'
@@ -20,8 +21,6 @@ export interface IconButtonProps extends NativeProps {
   tone?: 'primary' | 'danger'
   /** Sets `aria-pressed`, for a button that toggles. */
   pressed?: boolean
-  /** Pulls the button 3 px toward that end of a field's adornment. */
-  edge?: 'start' | 'end'
   /** 24 px, for a caption row or a tab; an icon that inherits the font size is 16 px. */
   compact?: boolean
   /** Raised over the content beneath it, with a frame and a shadow; not with compact. */
@@ -31,14 +30,13 @@ export interface IconButtonProps extends NativeProps {
   fileInput?: Omit<ComponentPropsWithRef<'input'>, 'hidden' | 'type'>
 }
 
-export function IconButton({ label, tooltip, tone, pressed, edge, compact, floating, fileInput, type = 'button', className, children, ...props }: IconButtonProps) {
-  const names = [styles.root, tone === 'primary' && styles.primary, tone === 'danger' && styles.danger, compact && styles.compact, !compact && floating && styles.floating, edge === 'start' && styles.edgeStart, edge === 'end' && styles.edgeEnd, className]
+export function IconButton({ label, tooltip, tone, pressed, compact, floating, fileInput, type = 'button', className, children, ...props }: IconButtonProps) {
+  const names = [styles.root, rowStyles.edgeControl, tone === 'primary' && styles.primary, tone === 'danger' && styles.danger, compact && styles.compact, !compact && floating && styles.floating, className]
   const button = (
     <BaseButton
       aria-label={label}
       aria-pressed={pressed}
       className={names.filter(Boolean).join(' ')}
-      data-frameless=""
       {...(fileInput ? { nativeButton: false, render: <label /> } : { type })}
       {...props}
     >

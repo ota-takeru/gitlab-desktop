@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The two fields of the range of lines, each wide enough for a line number. */
 .rangeField {
   width: 96px;
@@ -94,45 +95,12 @@
 
 /* One hunk part in the diff viewer's code style; the followed lines carry the accent bar. */
 .segment {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   margin: 0;
   overflow: hidden;
 }
 
-.segmentLine {
-  display: grid;
-  grid-template-columns: 44px 44px 16px minmax(0, 1fr);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
+.alignStart {
+  align-self: flex-start;
 }
-
-.segmentLine[data-kind="add"] {
-  background-color: var(--diff-added-background);
-}
-
-.segmentLine[data-kind="remove"] {
-  background-color: var(--diff-deleted-background);
-}
-
-.segmentLine[data-followed="true"] {
-  box-shadow: inset 3px 0 0 var(--primary);
-}
-
-.lineNumber {
-  color: var(--ink-muted);
-  padding: 0 4px;
-  text-align: right;
-  user-select: none;
-}
-
-.segmentLine[data-kind="add"] .prefix {
-  color: var(--diff-added-text);
-}
-
-.segmentLine[data-kind="remove"] .prefix {
-  color: var(--diff-deleted-text);
-}
-
-.lineText {
-  padding-right: 8px;
 }

@@ -1,11 +1,14 @@
+@layer components {
 /* The compact update card (UpdatePanel.tsx), drawn as MUI's Card was with the theme, with 12px around its content. */
-:where(.notes) {
+@layer defaults {
+.notes {
   margin: 0;
+}
 }
 
 .card {
   background-color: var(--surface);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   overflow: hidden;
 }
@@ -60,4 +63,5 @@
 
 .notes {
   padding-left: 20px;
+}
 }

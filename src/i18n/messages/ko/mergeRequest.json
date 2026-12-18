@@ -17,6 +17,7 @@
   "common.pin": "사이드바에 고정",
   "common.unpin": "고정 해제",
   "common.approvedBy": "{count, plural, other {#명이 승인함({names})}}",
+  "common.saved": "저장됨",
   "common.savedAt": "저장됨 · {time}",
   "mergeStatus.approvalsSyncing": "승인 정보 동기화 중",
   "mergeStatus.checking": "머지 가능 여부 확인 중",

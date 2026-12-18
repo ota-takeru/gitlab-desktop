@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The connected instance and its buttons, at the two ends of the row (ConnectionView.tsx). */
 .connected {
   justify-content: space-between;
@@ -81,4 +82,9 @@
   flex-direction: column;
   gap: 12px;
   padding-top: 4px;
+}
+
+.alignStart {
+  align-self: flex-start;
+}
 }

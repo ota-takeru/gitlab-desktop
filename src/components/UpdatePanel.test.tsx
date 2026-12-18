@@ -7,7 +7,7 @@ import { FeedbackProvider } from './Feedback'
 import { UPDATE_CHECK_INTERVAL_MS, UpdatePanel, UpdateSidebarButton } from './UpdatePanel'
 
 const { invokeMock, flushMock } = vi.hoisted(() => ({ invokeMock: vi.fn(), flushMock: vi.fn() }))
-vi.mock('../features/mergeRequests/useComposerBuffer', () => ({ composerTargetName: () => ({}), flushComposerBuffers: flushMock, listUnsafeComposerTargets: () => [{ iid: '12', inputs: ['返信'], projectId: '3', projectPath: 'group/app', title: 'ログイン修正' }] }))
+vi.mock('./useComposerBuffer', () => ({ composerTargetName: () => ({}), flushComposerBuffers: flushMock, listUnsafeComposerTargets: () => [{ iid: '12', inputs: ['返信'], projectId: '3', projectPath: 'group/app', title: 'ログイン修正' }] }))
 
 vi.mock('../lib/releaseNotes', async (importOriginal) => ({ ...await importOriginal<typeof import('../lib/releaseNotes')>(), CURRENT_RELEASE_NOTES: '- 通知をアイコンに表示\n- メンション候補を Tab で選択' }))
 
@@ -260,7 +260,7 @@ describe('UpdatePanel', () => {
   })
 
   it('shows a failed check as a dismissible footer notice with the message Tauri sent', async () => {
-    localStorage.removeItem('gitlab-desktop:update-check-error-dismissed-at')
+    localStorage.removeItem('gitlab-desktop:device:update-check-error-dismissed-at')
     invokeMock.mockRejectedValue({ code: 'NETWORK', message: '更新を確認できませんでした。現在のバージョンは引き続き使用できます。' })
     const first = renderPanel(true, false, false, true)
 
@@ -274,7 +274,7 @@ describe('UpdatePanel', () => {
     renderPanel(true, false, false, true)
     await waitFor(() => expect(invokeMock).toHaveBeenCalledTimes(2))
     expect(screen.queryByText(/更新を確認できませんでした/u)).not.toBeInTheDocument()
-    localStorage.removeItem('gitlab-desktop:update-check-error-dismissed-at')
+    localStorage.removeItem('gitlab-desktop:device:update-check-error-dismissed-at')
   })
 
   it('shares one check between the footer and the settings', async () => {

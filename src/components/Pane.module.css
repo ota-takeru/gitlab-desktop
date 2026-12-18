@@ -1,3 +1,4 @@
+@layer components {
 /* The pane header (Pane.tsx): 16px gutters, so a list and the MR it opens start on the same edge. */
 .header {
   flex-shrink: 0;
@@ -23,6 +24,11 @@
   margin-top: 4px;
 }
 
+.tabs > * {
+  flex: 1;
+  min-width: 0;
+}
+
 /* The status strip: one caption line, its height fixed. */
 .status {
   flex-shrink: 0;
@@ -40,14 +46,16 @@
   width: 1px;
 }
 
-:where(.visuallyHidden) {
+@layer defaults {
+.visuallyHidden {
   margin: 0;
+}
 }
 
 /* A keyboard key in help text. */
 .kbd {
   background-color: var(--raised);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   box-shadow: inset 0 -2px 0 var(--border-strong);
   color: var(--ink);
   display: inline-block;
@@ -73,11 +81,6 @@
 .titleBar {
   min-height: 32px;
   min-width: 0;
-}
-
-/* The header's top row stops 8px before the window's buttons, which lie over the page's corner (ClientApp's .page). */
-.windowEdge {
-  margin-inline-end: calc(var(--window-controls-width) + 8px - 16px);
 }
 
 .content {
@@ -111,4 +114,5 @@
 
 .description {
   max-width: 360px;
+}
 }

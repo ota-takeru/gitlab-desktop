@@ -1,6 +1,7 @@
 // The kinds of Button and ButtonLink (docs/base-ui-target-api.md, "Buttons"), and the classes that show them.
 import type { ReactNode } from 'react'
 import styles from './buttonLook.module.css'
+import rowStyles from './Row.module.css'
 
 export type ButtonKind = 'primary' | 'secondary' | 'plain' | 'neutral' | 'quiet'
 
@@ -11,7 +12,6 @@ interface Look {
   tone?: 'muted' | 'success'
 }
 
-/** The class names of a kind, and whether the button has no frame (it then carries data-frameless for edgeRow). */
 export function buttonLook(kind: ButtonKind, { danger, compact, pressed, tone }: Look) {
   // A pressed secondary button fills, and a pressed neutral one takes the primary colour, as the switches did.
   const shown = kind === 'secondary' && pressed ? 'primary' : kind === 'neutral' && pressed ? 'plain' : kind
@@ -21,6 +21,7 @@ export function buttonLook(kind: ButtonKind, { danger, compact, pressed, tone }:
     shown === 'primary' && styles.filled,
     shown === 'secondary' && styles.framed,
     frameless && styles.frameless,
+    frameless && rowStyles.edgeControl,
     shown === 'plain' && styles.plain,
     shown === 'neutral' && styles.neutral,
     shown === 'quiet' && styles.quiet,
@@ -29,7 +30,7 @@ export function buttonLook(kind: ButtonKind, { danger, compact, pressed, tone }:
     tone === 'success' && styles.success,
     compact && styles.compact,
   ]
-  return { className: names.filter(Boolean).join(' '), frameless }
+  return { className: names.filter(Boolean).join(' ') }
 }
 
 /** The label with its icons, as the look places them. */

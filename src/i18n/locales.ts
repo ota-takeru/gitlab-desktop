@@ -1,3 +1,4 @@
+import { createPreference } from '../app/preferences/store'
 /** Languages with a message file in ./messages. English is the source and the fallback for missing messages. */
 export const supportedLocales = ['en', 'ja', 'zh-Hans', 'zh-Hant', 'ko', 'de', 'fr', 'es', 'pt-BR', 'ru'] as const
 export type Locale = (typeof supportedLocales)[number]
@@ -20,7 +21,6 @@ export const localeNames: Record<Locale, string> = {
   ru: 'Русский',
 }
 
-const localeKey = 'gitlab-desktop:locale'
 
 function isLocale(value: string): value is Locale {
   return (supportedLocales as readonly string[]).includes(value)
@@ -60,20 +60,6 @@ export function resolveLocale(preference: LocalePreference): Locale {
   return preference === 'system' ? systemLocale() : preference
 }
 
-export function readLocalePreference(): LocalePreference {
-  try {
-    const saved = globalThis.localStorage?.getItem(localeKey)
-    if (saved === 'system' || (saved && isLocale(saved))) return saved
-  } catch {
-    // A locked down WebView follows the OS language.
-  }
-  return 'system'
-}
-
-export function saveLocalePreference(preference: LocalePreference): void {
-  try {
-    globalThis.localStorage?.setItem(localeKey, preference)
-  } catch {
-    // The choice still applies for this session.
-  }
-}
+export const localePreference = createPreference<LocalePreference>('locale', value => isLocale(value) ? value : 'system', 'system', { scope: 'device' })
+export const readLocalePreference = localePreference.get
+export const saveLocalePreference = localePreference.set

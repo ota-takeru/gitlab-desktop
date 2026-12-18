@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
-import { MockMarkdown } from '../../components/mock/MockMarkdown'
+import { MarkdownBody } from '../../components/MarkdownBody'
 import { canEditAsRichText, createRichMarkdownExtensions } from '../richMarkdown'
 import data from './glfmExamples.json'
 import known from './knownDifferences.json'
@@ -57,7 +57,7 @@ afterAll(() => editor?.destroy())
 
 describe('GitLab Markdown parity (GitLab\'s published GLFM examples)', () => {
   it('shows a comment body as GitLab renders it', async () => {
-    const found = differences((example) => tree(renderToStaticMarkup(<MarkdownLinkProvider instanceUrl="https://gitlab.example" projectUrl="https://gitlab.example/group/project"><MockMarkdown body={example.markdown} /></MarkdownLinkProvider>), { instanceUrl: 'https://gitlab.example' }))
+    const found = differences((example) => tree(renderToStaticMarkup(<MarkdownLinkProvider instanceUrl="https://gitlab.example" projectUrl="https://gitlab.example/group/project"><MarkdownBody body={example.markdown} /></MarkdownLinkProvider>), { instanceUrl: 'https://gitlab.example' }))
     await expectKnown('rendered', found, known.rendered)
   })
 

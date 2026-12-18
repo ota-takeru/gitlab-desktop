@@ -423,8 +423,7 @@ function convertFile(file, options) {
     const previous = existsSync(stylesPath) ? readFileSync(stylesPath, 'utf8') : ''
     let added = [...classes.values()].map(({ name, rule }) => css(name, rule)).join('\n\n')
     const relativeCss = relative(root, stylesPath)
-    const developmentOnly = relativeCss.startsWith(join('src', 'components', 'mock')) && !relativeCss.endsWith('MockMarkdown.module.css')
-    const violations = cssViolations(added, relativeCss, { typography: !developmentOnly })
+    const violations = cssViolations(added, relativeCss, { typography: true })
     const lines = added.split('\n')
     for (const violation of violations) {
       const [, lineText, message] = /:(\d+): (.*)$/u.exec(violation)

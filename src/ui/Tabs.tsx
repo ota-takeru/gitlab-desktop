@@ -1,3 +1,4 @@
+import rowStyles from './Row.module.css'
 import { Tabs as BaseTabs } from '@base-ui/react/tabs'
 import { useLayoutEffect, useRef, type ComponentPropsWithRef, type ReactElement, type ReactNode } from 'react'
 
@@ -5,7 +6,7 @@ import styles from './Tabs.module.css'
 
 /*
  * Tabs that switch between parallel views (docs/base-ui-target-api.md, Tabs): Base UI's Tabs with the look
- * MUI's Tabs and Tab had under the app's theme. The root carries data-frameless and --edge-inset, so edgeRow
+ * MUI's Tabs and Tab had under the app's theme. The root carries --edge-inset, so Bar
  * pulls the first tab's label to the edge line, as it does a text button's.
  */
 
@@ -44,8 +45,7 @@ export function Tabs<V extends TabValue>({ value, onValueChange, label, overflow
   }, [overflow, value])
   return (
     <BaseTabs.Root
-      className={[styles.root, glyphs ? styles.glyphs : '', fill ? styles.fill : '', className ?? ''].filter(Boolean).join(' ')}
-      data-frameless
+      className={[styles.root, rowStyles.edgeControl, glyphs ? styles.glyphs : '', fill ? styles.fill : '', className ?? ''].filter(Boolean).join(' ')}
       onValueChange={(next: V) => onValueChange?.(next)}
       value={value}
       {...props}

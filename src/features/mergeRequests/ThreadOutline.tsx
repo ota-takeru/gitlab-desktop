@@ -10,12 +10,11 @@ import styles from './ThreadOutline.module.css'
 import { Tooltip } from '../../ui/Tooltip'
 import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 
-import { Row } from '../../components/Row'
+import { Media, Row } from '../../ui/Row'
 import { useT } from '../../i18n/useT'
-import { hairline, panelFrame } from '../../ui/lines'
-import { firstLine } from '../../ui/rows'
+import { Surface } from '../../ui/Surface'
 import type { Discussion, Note } from '../../types/gitlab'
-import { scrollContainerOf } from '../shared/scrolling'
+import { useScrollElement } from '../../ui/useScrollElement'
 import { isUnresolvedDiscussion } from './discussionStatus'
 import { plainExcerpt } from './discussionText'
 import type { DiscussionFilter } from './DiscussionList'
@@ -61,11 +60,11 @@ export const ThreadOutline = memo(function ThreadOutline({ discussions, filter, 
   }, [active])
 
   return (
-    <nav aria-label={t('review.outline.title')} className={`${panelFrame()} ${styles.outline}`} ref={navRef}>
-      <Row className={`${hairline('bottom')} ${styles.header}`}>
+    <Surface renderAs="nav" outline="panel" aria-label={t('review.outline.title')} className={styles.outline} ref={navRef}>
+      <Surface renderAs={Row} divider="bottom" className={styles.header}>
         <GroupLabel>{t('review.outline.title')}</GroupLabel>
         <Meta className={styles.summary}>{t('review.outline.summary', { total, unresolved })}</Meta>
-      </Row>
+      </Surface>
       {groups.length === 0 ? <StatusText as="span" className={styles.empty} size="sm">{filter === 'unresolved' ? t('review.outline.noneUnresolved') : t('review.outline.none')}</StatusText> : (
         <div className={styles.list} ref={listRef}>
           {groups.map((group) => (
@@ -76,8 +75,8 @@ export const ThreadOutline = memo(function ThreadOutline({ discussions, filter, 
           ))}
         </div>
       )}
-      {olderNotLoaded ? <StatusText as="span" className={`${hairline('top')} ${styles.olderNotLoaded}`} size="sm">{t('review.outline.olderNotLoaded')}</StatusText> : null}
-    </nav>
+      {olderNotLoaded ? <Surface renderAs={StatusText} divider="top" as="span" className={styles.olderNotLoaded} size="sm">{t('review.outline.olderNotLoaded')}</Surface> : null}
+    </Surface>
   )
 })
 
@@ -118,20 +117,20 @@ const OutlineRow = memo(function OutlineRow({ active, onSelect, thread }: { acti
       onClick={() => onSelect(thread.id)}
     >
       <Tooltip content={statusLabel}>
-        <span aria-label={statusLabel} className={firstLine('body')} role="img">
+        <Media as="span" aria-label={statusLabel} line="body" role="img">
           {thread.status === 'unresolved' ? <RadioButtonUncheckedRoundedIcon className={styles.statusIcon} color="warning" fontSize="inherit" />
             : thread.status === 'resolved' ? <CheckCircleRoundedIcon className={styles.statusIcon} color="success" fontSize="inherit" />
               : <ChatBubbleOutlineRoundedIcon className={`${styles.statusIcon} ${styles.comment}`} fontSize="inherit" />}
-        </span>
+        </Media>
       </Tooltip>
       <div className={styles.excerpt}>
         <Body tone={thread.status === 'resolved' ? 'muted' : 'ink'} truncate>{plainExcerpt(thread.first.body, 120)}</Body>
         <Meta as="div" truncate>{details}</Meta>
       </div>
       {thread.unread > 0 ? (
-        <div className={firstLine('body')}>
+        <Media line="body">
           <Meta aria-label={t('review.outline.unread', { count: thread.unread })} className={styles.unread} role="img" tone="inherit" weight="bold">{thread.unread}</Meta>
-        </div>
+        </Media>
       ) : null}
     </Pressable>
   )
@@ -166,17 +165,17 @@ function outline(discussions: Discussion[], filter: DiscussionFilter, unreadIds:
 }
 
 /**
- * The first thread of the discussion list in the upper half of the view, below the sticky MR header.
+ * The first thread of the discussion list in the upper half of the tab's scroll area.
  * `key` changes when other threads are shown, so the new ones are watched.
  */
 function useThreadInView(anchor: RefObject<HTMLElement | null>, key: string): string | null {
+  const scrollRef = useScrollElement()
   const [active, setActive] = useState<string | null>(null)
   useEffect(() => {
     const layout = anchor.current?.closest('[data-discussion-layout]')
-    if (!layout || typeof IntersectionObserver === 'undefined') return
+    if (!layout) return
     const threads = Array.from(layout.querySelectorAll<HTMLElement>('[data-discussion-id]'))
     if (!threads.length) return
-    const header = Number.parseFloat(getComputedStyle(threads[0]).getPropertyValue('--detail-header-height')) || 0
     const visible = new Set<Element>()
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -185,9 +184,9 @@ function useThreadInView(anchor: RefObject<HTMLElement | null>, key: string): st
       }
       const first = threads.find((thread) => visible.has(thread))
       if (first) setActive(first.dataset.discussionId ?? null)
-    }, { root: scrollContainerOf(threads[0]), rootMargin: `-${header}px 0px -50% 0px` })
+    }, { root: scrollRef?.current ?? null, rootMargin: '0px 0px -50% 0px' })
     for (const thread of threads) observer.observe(thread)
     return () => observer.disconnect()
-  }, [anchor, key])
+  }, [anchor, key, scrollRef])
   return active
 }

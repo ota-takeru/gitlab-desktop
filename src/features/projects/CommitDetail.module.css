@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The commit takes the focus for its keys, without a ring around the whole pane. */
 .root {
   outline: none;
@@ -22,9 +23,15 @@
 }
 
 /* The changes under the message. */
-.changes {
+.changes,
+.maximized {
+  height: 100%;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.changes {
   padding-block: 12px;
+}
 }

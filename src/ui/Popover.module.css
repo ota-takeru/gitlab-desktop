@@ -1,13 +1,14 @@
+@layer ui {
 /* A popover, as MUI's Popover drew it under the app's theme: a raised surface with MUI's shadow 8. */
 .positioner {
   /* MUI's modal layer. */
-  z-index: 1300;
+  z-index: var(--z-popup);
 }
 
-/* In :where(), so that the caller's className for size and spacing wins. */
-:where(.popup) {
+@layer defaults {
+.popup {
   background-color: var(--surface);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   box-shadow: var(--shadow-popover);
   box-sizing: border-box;
   color: var(--ink);
@@ -18,17 +19,18 @@
   max-width: calc(100vw - 32px);
   outline: 0;
   overflow-x: hidden;
-  overflow-y: auto;
-  transition: opacity 160ms cubic-bezier(0, 0, 0.2, 1);
+  composes: scrollY from './Scroll.module.css';
+  transition: opacity var(--motion-base) var(--ease-enter);
+}
 }
 
-:where(.popup)[data-starting-style],
-:where(.popup)[data-ending-style] {
+.popup[data-starting-style],
+.popup[data-ending-style] {
   opacity: 0;
 }
 
-:where(.popup)[data-ending-style] {
-  transition-duration: 100ms;
+.popup[data-ending-style] {
+  transition-duration: var(--motion-fast);
 }
 
 /* The close part, read by assistive technology only. */
@@ -43,9 +45,4 @@
   white-space: nowrap;
   width: 1px;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  :where(.popup) {
-    transition: none;
-  }
 }

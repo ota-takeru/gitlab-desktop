@@ -2,7 +2,7 @@ import { isTauri as tauriIsTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow, type CloseRequestedEvent } from '@tauri-apps/api/window'
 
 import { currentLocale, translate } from '../i18n/i18n'
-import { composerTargetName, discardComposerBuffers, flushComposerBuffers, listUnsafeComposerTargets } from '../features/mergeRequests/useComposerBuffer'
+import { composerTargetName, discardComposerBuffers, flushComposerBuffers, listUnsafeComposerTargets } from '../components/useComposerBuffer'
 
 /** The close confirmation names at most this many places with unsent input. */
 const MAX_LISTED_TARGETS = 10
@@ -172,9 +172,10 @@ export function unsentItems(): CloseItem[] | undefined {
   }
   for (const source of latestSources) {
     const description = /^description-edit:[^:]*:([1-9]\d*):([1-9]\d*)$/u.exec(source)
+    const mergeMessage = /^merge-message:[^:]*:([1-9]\d*):([1-9]\d*)$/u.exec(source)
     const write = /^review:[^:]*:([1-9]\d*):([1-9]\d*):/u.exec(source)
-    const [, projectId, iid] = description ?? write ?? []
-    if (projectId && iid) add(`mr:${projectId}:${iid}`, mergeRequestName(projectId, iid, composerTargetName(projectId, iid)), description ? translate('common.closeProtection.descriptionEdit') : translate('common.closeProtection.pendingOperation'), { iid, kind: 'mergeRequest', projectId })
+    const [, projectId, iid] = description ?? mergeMessage ?? write ?? []
+    if (projectId && iid) add(`mr:${projectId}:${iid}`, mergeRequestName(projectId, iid, composerTargetName(projectId, iid)), description ? translate('common.closeProtection.descriptionEdit') : mergeMessage ? translate('mergeRequest.mergePanel.editMessage') : translate('common.closeProtection.pendingOperation'), { iid, kind: 'mergeRequest', projectId })
     else if (source === 'pat-form') add('settings', translate('common.closeProtection.settings'), translate('common.closeProtection.accessToken'), { kind: 'settings' })
   }
   if (!places.size) return undefined

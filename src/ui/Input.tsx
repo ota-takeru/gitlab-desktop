@@ -1,3 +1,4 @@
+import { Bar } from './Row'
 import { Input as BaseInput } from '@base-ui/react/input'
 import type { ChangeEvent, ComponentPropsWithRef, ReactNode } from 'react'
 import { InField } from './Field'
@@ -57,7 +58,7 @@ export function Input({ value, onValueChange, onChange, type, size, leading, tra
           type={type}
           value={value}
         />
-        {trailing === undefined ? null : <div className={`${styles.adornment} ${styles.end}`}>{trailing}</div>}
+        {trailing === undefined ? null : <Bar className={`${styles.adornment} ${styles.end}`} end={trailing} />}
         <FieldOutline disabled={off} fill={fill} pinned={leading !== undefined || tags !== undefined || type === 'date'} />
       </div>
     </InField>

@@ -1,0 +1,93 @@
+@layer features.layout {
+.treeHeader {
+  flex-shrink: 0;
+  padding: 4px 4px 4px 12px;
+}
+
+.reviewedCount {
+  flex-shrink: 0;
+  padding: 4px 12px;
+}
+
+.treeFilter {
+  flex-shrink: 0;
+  padding: 4px;
+}
+
+/* The rows are buttons, not list items. */
+.treeRows {
+  padding: 4px;
+  position: relative;
+}
+
+/* A row of the flat file list: the name on its first line, the folder under it. */
+.fileListText {
+  flex: 1 1 auto;
+  margin: 0;
+  min-width: 0;
+}
+
+.fileListLine {
+  min-width: 0;
+}
+
+.fileListFolder {
+  display: block;
+  padding-left: 16px;
+}
+
+/* A file's kind as a letter, drawn from `data-kind`. */
+.kind {
+  flex-shrink: 0;
+  width: 10px;
+}
+
+.kind::before {
+  content: attr(data-kind);
+}
+
+.added { color: var(--success); }
+.deleted { color: var(--error); }
+.renamed { color: var(--info); }
+.modified { color: var(--warning); }
+
+/* The rows of the changed files' tree (DiffFileTree.tsx), indented by `--indent`, set on an element around each row. */
+.folder {
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px var(--indent);
+}
+
+/* A file's mark sits a half step further in than a folder's chevron. */
+.file {
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px 2px calc(var(--indent) + 4px);
+}
+
+.chevron {
+  align-items: center;
+  color: var(--ink-muted);
+  display: flex;
+}
+
+/* A row's name takes the room left beside its marks, cut with an ellipsis. */
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Threads on a file (FileThreadMark), as an icon and their number. */
+.threadMark {
+  align-items: center;
+  display: inline-flex;
+  flex-shrink: 0;
+  /* grid-exempt: a half step between the icon and the number inside one line, as before */
+  gap: 2px;
+}
+
+/* The number is drawn from `data-count`, so a row's name is not given a stray digit. */
+.count::before {
+  content: attr(data-count);
+}
+}

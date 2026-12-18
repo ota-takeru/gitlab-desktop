@@ -1,11 +1,12 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Activity, useEffect } from 'react'
 
+import { appendToDescription, useDescriptionEdit, useMergeMessage } from '../../components/editorSession'
 import type { GitLabSession, Position } from '../../types/gitlab'
 import { AutoUpdateSafetyProvider } from '../shared/AutoUpdateSafety'
-import { useAutoUpdateAllowed, useAutoUpdateSafety } from '../shared/autoUpdateSafetyContext'
-import { appendComposerBuffer, clearComposerBuffer, clearComposerBufferStore, createComposerBackendKey, createComposerBufferKey, flushComposerBuffers, listUnsafeComposerTargets, moveComposerBuffer, rememberComposerTarget, seedComposerBuffer, useComposerBuffer, useRetainedComposerUnsafe } from './useComposerBuffer'
+import { useAutoUpdateAllowed, useAutoUpdateSafety } from '../../components/autoUpdateSafetyContext'
+import { appendComposerBuffer, clearCommentBuffers, clearComposerBuffer, clearComposerBufferStore, createComposerBackendKey, createComposerBufferKey, flushComposerBuffers, listUnsafeComposerTargets, moveComposerBuffer, rememberComposerTarget, seedComposerBuffer, useComposerBuffer, useRetainedComposerUnsafe } from '../../components/useComposerBuffer'
 
 const { getLocalDraftMock, isTauriMock, setLocalDraftMock } = vi.hoisted(() => ({
   getLocalDraftMock: vi.fn(),
@@ -419,5 +420,43 @@ afterEach(() => {
     appendComposerBuffer(createComposerBufferKey(sessionA, 'project-1', '7', 'new'), '本文')
     // Logging out forgets the titles too.
     expect(listUnsafeComposerTargets()).toEqual([{ iid: '7', inputs: ['新しいコメント'], projectId: 'project-1' }])
+  })
+})
+
+describe('MR editor sessions', () => {
+  afterEach(clearComposerBufferStore)
+
+  it('retains text and mode through a remount and scopes edits to account, MR and kind', () => {
+    const first = renderHook(() => useDescriptionEdit(sessionA, '1', '7'))
+    act(() => first.result.current[1]({ body: 'draft', expected: 'original' }))
+    first.result.current[0]?.editorSession?.selectMode('source')
+    first.unmount()
+    const restored = renderHook(() => useDescriptionEdit(sessionA, '1', '7'))
+    expect(restored.result.current[0]).toMatchObject({ body: 'draft', expected: 'original', editorSession: { mode: 'source' } })
+    const otherAccount = { ...sessionA, user: { ...sessionA.user, id: 'other' } }
+    expect(renderHook(() => useDescriptionEdit(otherAccount, '1', '7')).result.current[0]).toBeNull()
+    expect(renderHook(() => useDescriptionEdit(sessionA, '1', '8')).result.current[0]).toBeNull()
+    const merge = renderHook(() => useMergeMessage(sessionA, '1', '7'))
+    expect(merge.result.current.body).toBe('')
+    act(() => merge.result.current.change('message'))
+    act(clearCommentBuffers)
+    expect(merge.result.current.body).toBe('message')
+    expect(restored.result.current[0]?.body).toBe('draft')
+    const detached = restored.result.current[0]?.editorSession
+    act(() => appendToDescription(detached, '![screenshot](attachment)'))
+    expect(restored.result.current[0]?.body).toBe('draft\n![screenshot](attachment)')
+    act(clearComposerBufferStore)
+    act(() => appendToDescription(detached, 'late upload'))
+    expect(restored.result.current[0]).toBeNull()
+    expect(merge.result.current.body).toBe('')
+  })
+
+  it('keeps update protection until the edit is discarded', () => {
+    const { result } = renderHook(() => ({ merge: useMergeMessage(sessionA, '1', '7'), safe: useAutoUpdateAllowed() }),
+      { wrapper: AutoUpdateSafetyProvider })
+    act(() => result.current.merge.change('commit'))
+    expect(result.current.safe).toBe(false)
+    act(() => result.current.merge.discard())
+    expect(result.current.safe).toBe(true)
   })
 })

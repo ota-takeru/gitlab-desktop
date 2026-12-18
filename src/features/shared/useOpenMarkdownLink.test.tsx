@@ -1,3 +1,4 @@
+import type { Location } from '../../app/router/location'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -28,7 +29,7 @@ function LinkProbe({ url, onOpenAttachment, onOpenMergeRequest = vi.fn(), onOpen
   url: string
   onOpenAttachment?: (attachment: { url: string; name: string; text: boolean }) => void
   onOpenMergeRequest?: (ref: { projectId: string; iid: string }) => void
-  onOpenPage?: (location: { route: string; params: Record<string, string> }) => void
+  onOpenPage?: (location: Location) => void
   onOpenUser?: (user: typeof alice) => void
 }) {
   const openLink = useOpenMarkdownLink(onOpenMergeRequest, onOpenUser, onOpenPage, onOpenAttachment)
@@ -59,7 +60,7 @@ describe('useOpenMarkdownLink', () => {
     const onOpenPage = vi.fn()
     const { rerender } = render(<LinkProbe onOpenPage={onOpenPage} url="https://gitlab.example/gitlab/team/desktop/-/branches" />)
     fireEvent.click(screen.getByRole('button', { name: 'open' }))
-    await waitFor(() => expect(onOpenPage).toHaveBeenCalledWith({ route: 'branches', params: { projectId: '42', projectName: 'Desktop', projectUrl: 'https://gitlab.example/gitlab/team/desktop' } }))
+    await waitFor(() => expect(onOpenPage).toHaveBeenCalledWith({ place: { kind: 'project', projectId: '42', tab: 'branches', conditions: { projectId: '42', projectName: 'Desktop', projectUrl: 'https://gitlab.example/gitlab/team/desktop' } } }))
 
     rerender(<LinkProbe onOpenPage={onOpenPage} url="https://gitlab.example/gitlab/team/sub" />)
     fireEvent.click(screen.getByRole('button', { name: 'open' }))

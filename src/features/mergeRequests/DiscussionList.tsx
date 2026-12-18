@@ -1,3 +1,6 @@
+import { scrollController } from '../../ui/scrollController'
+import { CommentEditor } from './CommentEditor'
+import { returnFocus } from '../../app/commands/returnFocus'
 import DeleteOutlineRoundedIcon from '../../ui/icons/DeleteOutlineRounded'
 import EditOutlinedIcon from '../../ui/icons/EditOutlined'
 import ExpandLessRoundedIcon from '../../ui/icons/ExpandLessRounded'
@@ -6,7 +9,7 @@ import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import ReplyRoundedIcon from '../../ui/icons/ReplyRounded'
 import UnfoldMoreRoundedIcon from '../../ui/icons/UnfoldMoreRounded'
 import { Button } from '../../ui/Button'
-import { Code, Hint, ItemTitle, Meta, StatusText } from '../../ui/Text'
+import { Code, ItemTitle, Meta, StatusText } from '../../ui/Text'
 import { TextLink } from '../../ui/TextLink'
 import { CountBadge } from '../../ui/CountBadge'
 import styles from './DiscussionList.module.css'
@@ -16,31 +19,22 @@ import { Tooltip } from '../../ui/Tooltip'
 import { Fragment, memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 
 import { useConfirm } from '../../components/feedbackContext'
-import { MarkdownEditor, type MarkdownEditorHandle } from '../../components/MarkdownEditor'
 import { ReactionBar } from '../../components/ReactionBar'
 import { RelativeTime } from '../../components/RelativeTime'
 import { ResolveToggle } from '../../components/ResolveToggle'
 import type { AwardEmoji, Discussion, GitLabUser, Note, Position } from '../../types/gitlab'
-import { useAutoUpdateSafety } from '../shared/autoUpdateSafetyContext'
-import { useStableCallback } from '../shared/useStableCallback'
 import { GitLabUserAvatar } from '../shared/GitLabUserAvatar'
 import { GitLabUserLink } from '../../components/GitLabUserLink'
-import { DeferredThread } from './DeferredThread'
 import { anchorAt, captureAnchor, findNote, restoreAnchor, type ScrollAnchor } from './discussionScroll'
-import { onReaderMove, scrollContainerOf } from '../shared/scrolling'
-import { createThreadRevealQueue, type ThreadRevealQueue } from './threadRevealQueue'
+import { useScrollElement } from '../../ui/useScrollElement'
+import { onReaderMove } from '../../components/scrolling'
 import { CommentChangeStatus } from './CommentChangeStatus'
 import { positionLabel as formatPositionLabel } from './diffLineThreads'
 import { plainExcerpt } from './discussionText'
 import { NoteBody, type SuggestionActions } from './SuggestionBlock'
-import { useAttachmentPaste } from './useAttachmentPaste'
-import { appendComposerBuffer, seedComposerBuffer, useComposerBuffer } from './useComposerBuffer'
-import { useMentionSuggestions } from './useMentionSuggestions'
 import { useT } from '../../i18n/useT'
-import { Bar, Row } from '../../components/Row'
-import { withCleanup } from '../../lib/withCleanup'
-import { hairline, panelFrame } from '../../ui/lines'
-import { edgeRow, firstLine } from '../../ui/rows'
+import { Bar, Media, Row } from '../../ui/Row'
+import { Surface } from '../../ui/Surface'
 
 const NOTES_PER_PAGE = 50
 /** Replies kept in view at the end of a long thread while the ones before them are folded. */
@@ -62,6 +56,7 @@ interface DiscussionListProps {
   replyDiscussionId?: string
   /** The reply editor, shown inside the thread being replied to. */
   replyComposer?: React.ReactNode
+  confirmDelete?: ReturnType<typeof useConfirm>
   onDelete: (note: Note) => Promise<boolean>
   onEdit: (note: Note, body: string) => Promise<boolean>
   onMarkRead?: (notes: Note[]) => void
@@ -96,24 +91,9 @@ interface DiscussionListProps {
   onUploadAttachment?: (file: File) => Promise<string | null>
   /** The discussion has loaded and been placed at its opening position. */
   settled?: boolean
-  /**
-   * A long discussion mounts the threads away from its opening position after it, between frames.
-   * Not for one reopened at a saved place: that is a distance, which needs the threads above at their heights.
-   */
-  deferOffscreen?: boolean
-  /** The comment the discussion opens at: its thread and those around it mount first. */
-  openingNoteId?: string | null
   /** What the discussion was placed at, kept still while the threads around it mount, until the reader moves. */
   openingRef?: React.RefObject<HTMLElement | null>
 }
-
-/** Up to this many new threads are mounted together, as the wait for them is short. */
-const THREADS_AT_ONCE = 12
-/** Mounted with the thread the discussion opens at, on each side, to fill the view. */
-const THREADS_AROUND_START = 4
-const THREAD_HEADER_HEIGHT = 37
-const ESTIMATED_NOTE_HEIGHT = 110
-const noThreads: ReadonlySet<string> = new Set()
 
 export interface NoteReactions {
   /** Each comment's reactions; an entry keeps its identity while unchanged, so the other comments do not render again. */
@@ -141,7 +121,7 @@ const LOAD_OLDER_THRESHOLD = 600
 
 // Memoized: MergeRequestDetail renders often, and the list rendered with it, every thread included (3,278 renders when
 // the Discussion tab showed again, in the render audit of 2026-12-11). DiscussionTab holds its props still.
-export const DiscussionList = memo(function DiscussionList({ projectId, iid, headSha, sessionId, currentUserId, openingNoteId = null, openingRef, deferOffscreen = false, detachedDiscussionId, discussions, disabled = false, editingNoteId, filter: filterProp, focusNoteId, mentionParticipants, noteEditBufferKey, older, onDelete, onEdit, onEditingNoteChange, onFilterChange, onFocusNoteDone, onMarkRead, onOpenPosition, onReply, onResolve, onUploadAttachment, reactions, renderCodeContext, replyComposer, replyDiscussionId, settled = false, suggestionActions, unreadNoteIds = [] }: DiscussionListProps) {
+export const DiscussionList = memo(function DiscussionList({ confirmDelete, projectId, iid, headSha, sessionId, currentUserId, openingRef, detachedDiscussionId, discussions, disabled = false, editingNoteId, filter: filterProp, focusNoteId, mentionParticipants, noteEditBufferKey, older, onDelete, onEdit, onEditingNoteChange, onFilterChange, onFocusNoteDone, onMarkRead, onOpenPosition, onReply, onResolve, onUploadAttachment, reactions, renderCodeContext, replyComposer, replyDiscussionId, settled = false, suggestionActions, unreadNoteIds = [] }: DiscussionListProps) {
   const t = useT()
   const [localEditingId, setLocalEditingId] = useState<string | null>(null)
   const editing = onEditingNoteChange ? editingNoteId ?? null : localEditingId
@@ -157,28 +137,11 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
   // The comment a jump landed on, lit for a moment so the reader sees which one it is.
   const [flash, setFlash] = useState<{ noteId: string; at: number } | null>(null)
   const listRef = useRef<HTMLDivElement | null>(null)
-  const restoreScrollRef = useRef<{ element: HTMLElement; top: number; left: number } | null>(null)
+  const scrollRef = useScrollElement()
+  const restoreScrollRef = useRef<(() => void) | null>(null)
   const anchorRef = useRef<ScrollAnchor | null>(null)
   const holdingOpeningRef = useRef(false)
   const olderRef = useRef(older)
-  const { setUnsafe } = useAutoUpdateSafety('note-edit')
-  // The comments are memoized; the callbacks they get keep one identity and run the caller's latest ones.
-  const deleteNote = useStableCallback((note: Note) => onDelete(note))
-  const editNote = useStableCallback((note: Note, body: string) => onEdit(note, body))
-  const toggleReaction = useStableCallback((note: Note, name: string, add: boolean) => reactions?.onToggle(note, name, add))
-  const uploadAttachment = useStableCallback((file: File) => onUploadAttachment?.(file) ?? Promise.resolve(null))
-  const applySuggestions = useStableCallback((suggestionIds: string[], commitMessage?: string) => suggestionActions?.onApply(suggestionIds, commitMessage) ?? Promise.resolve(false))
-  const openSuggestionInGitLab = useStableCallback(() => suggestionActions?.onOpenInGitLab?.())
-  const hasSuggestionActions = Boolean(suggestionActions)
-  const canOpenInGitLab = Boolean(suggestionActions?.onOpenInGitLab)
-  const { currentUserId: suggestionUserId, disabled: suggestionsDisabled, headSha: suggestionHeadSha } = suggestionActions ?? {}
-  const noteSuggestionActions = useMemo<SuggestionActions | undefined>(() => hasSuggestionActions ? {
-    currentUserId: suggestionUserId ?? '',
-    disabled: suggestionsDisabled ?? true,
-    headSha: suggestionHeadSha,
-    onApply: applySuggestions,
-    onOpenInGitLab: canOpenInGitLab ? openSuggestionInGitLab : undefined,
-  } : undefined, [applySuggestions, canOpenInGitLab, hasSuggestionActions, openSuggestionInGitLab, suggestionHeadSha, suggestionUserId, suggestionsDisabled])
   const commentDiscussions = discussions
     .map((discussion) => ({ discussion, notes: discussion.notes.filter((note) => !note.system) }))
     .filter(({ notes }) => notes.length > 0)
@@ -202,40 +165,17 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
     setShownResolved((current) => ({ ...current, ...Object.fromEntries(resolvedChanges.map(({ discussion, notes }) => [discussion.id, isResolved(notes)])) }))
     if (newlyResolved.length) setCollapsedThreads((current) => ({ ...current, ...Object.fromEntries(newlyResolved.map(({ discussion }) => [discussion.id, true])) }))
   }
-  const [revealQueue] = useState(createThreadRevealQueue)
-  const [waitingThreads, setWaitingThreads] = useState(noThreads)
-  if (deferOffscreen && unseenThreads.length > THREADS_AT_ONCE && typeof IntersectionObserver !== 'undefined') {
-    // The last thread too: the discussion opens there when the opening comment is folded away.
-    const starts = [commentDiscussions.findIndex(({ notes }) => notes.some((note) => note.id === openingNoteId)), commentDiscussions.length - 1].filter((start) => start >= 0)
-    const around = new Set(starts.flatMap((start) => commentDiscussions.slice(Math.max(0, start - THREADS_AROUND_START), start + THREADS_AROUND_START + 1)).map(({ discussion }) => discussion.id))
-    setWaitingThreads((current) => new Set([...current, ...unseenThreads.map(({ discussion }) => discussion.id).filter((id) => !around.has(id))]))
-  }
-  useEffect(() => {
-    setUnsafe(Boolean(editing))
-  }, [editing, setUnsafe])
 
   useEffect(() => {
     olderRef.current = older
   }, [older])
 
-  // Threads out of view skip styling and layout only after the opening position is set, every thread has mounted and a
-  // frame has recorded every thread's height, which a skipped one keeps; showing a long discussion again then lays out
-  // only what is in view, and a saved position (a distance) still fits when the tab is built again.
-  useEffect(() => {
-    if (!settled) return
-    let frame = 0
-    revealQueue.start(() => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => listRef.current?.setAttribute('data-skip-offscreen', 'true')) })
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [revealQueue, settled])
 
   // Threads mounting and code arriving around where the discussion opens would otherwise push it out of view,
   // as what is kept still is the thread at the top edge. This holds in a short discussion too: until the first
   // scroll event is handled nothing is kept still, and code arriving in that time would move the opening comment.
   const holdOpening = useEffectEvent(() => {
-    const host = scrollContainerOf(listRef.current)
+    const host = scrollRef?.current
     const opening = openingRef?.current
     if (!host || !opening) return
     const anchor = anchorAt(host, opening)
@@ -251,7 +191,7 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
   // (older pages, refreshed threads) never moves what the reader is looking at.
   // Older pages load automatically only after the reader scrolls by themself.
   useEffect(() => {
-    const host = scrollContainerOf(listRef.current)
+    const host = scrollRef?.current
     const root = listRef.current
     if (!host || !root) return
     let userIntent = false
@@ -272,7 +212,7 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
     // N / P, the outline and jumps move to a comment by focusing it.
     root.addEventListener('focusin', release)
     // Content that changes size by itself (an image loading, a code context arriving) is kept from moving the reading position too.
-    const resizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (anchorRef.current) restoreAnchor(host, root, anchorRef.current) })
+    const resizes = new ResizeObserver(() => { if (anchorRef.current) restoreAnchor(host, root, anchorRef.current) })
     resizes?.observe(root)
     return () => {
       resizes?.disconnect()
@@ -281,13 +221,13 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
       stopWatchingReader()
       root.removeEventListener('focusin', release)
     }
-  }, [])
+  }, [scrollRef])
 
   useLayoutEffect(() => {
     // Finding the scroll container reads styles, which makes the browser restyle the threads just mounted in the middle
     // of the commit. A commit with no jump, no position to restore and nothing held has no use for it.
     if (!pendingJumpNoteId && !restoreScrollRef.current && !anchorRef.current) return
-    const host = scrollContainerOf(listRef.current)
+    const host = scrollRef?.current
     if (pendingJumpNoteId) {
       const target = listRef.current ? findNote(listRef.current, pendingJumpNoteId) : null
       if (target) {
@@ -309,15 +249,14 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
     }
     const restore = restoreScrollRef.current
     if (restore) {
-      restore.element.scrollTop = restore.top
-      restore.element.scrollLeft = restore.left
+      restore()
       restoreScrollRef.current = null
       if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current)
       return
     }
     const anchor = anchorRef.current
     if (host && listRef.current && anchor) restoreAnchor(host, listRef.current, anchor)
-  }, [collapsedThreads, expandedReplies, filter, notePages, pendingJumpNoteId, visibleDiscussions, older?.loading, older?.hasOlder, older?.error])
+  }, [scrollRef, collapsedThreads, expandedReplies, filter, notePages, pendingJumpNoteId, visibleDiscussions, older?.loading, older?.hasOlder, older?.error])
 
   useEffect(() => {
     if (!flash) return
@@ -327,11 +266,11 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
   }, [flash])
 
   const updatePreservingScroll = (update: () => void): void => {
-    restoreScrollRef.current = captureScrollPosition(listRef.current)
+    const host = scrollRef?.current ?? document.scrollingElement as HTMLElement | null
+    restoreScrollRef.current = host ? scrollController(host).snapshot() : null
     update()
   }
   // For the memoized threads: one identity, and it runs from their clicks only.
-  const preserveScroll = useStableCallback(updatePreservingScroll)
 
   const jumpToNote = ({ discussion, note }: { discussion: Discussion; note: Note }): void => {
     const targetIsResolved = isResolved(discussion.notes.filter((item) => !item.system))
@@ -346,8 +285,8 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
   }
 
   // A linked comment opens its thread at its page; a system note is not shown, so it ends the search too.
-  const focusDone = useStableCallback(() => onFocusNoteDone?.())
-  const focusJump = useStableCallback(jumpToNote)
+  const focusDone = useEffectEvent(() => onFocusNoteDone?.())
+  const focusJump = useEffectEvent(jumpToNote)
   const focusDiscussion = focusNoteId ? discussions.find((discussion) => discussion.notes.some((note) => note.id === focusNoteId)) : undefined
   const canLoadOlder = Boolean(older?.hasOlder && !older.error)
   const loadingOlder = Boolean(older?.loading || older?.reading)
@@ -361,7 +300,7 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
       // Wait for the page being read, which may be one shown from the cache that lacks the comment.
     } else if (canLoadOlder) olderRef.current?.onLoad()
     else focusDone()
-  }, [canLoadOlder, focusDiscussion, focusDone, focusJump, focusNoteId, loadingOlder])
+  }, [canLoadOlder, focusDiscussion, focusNoteId, loadingOlder])
 
   // The older pages are loaded where they belong: above the threads read, or below a thread read on its own.
   const detachedShown = visibleDiscussions.some(({ discussion }) => discussion.id === detachedDiscussionId)
@@ -369,14 +308,14 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
     <Row className={styles.olderRow} gap={8}>
       {older.loading ? <StatusText as="span" role="status" size="sm">{t('review.discussion.older.loading')}</StatusText>
         : older.error ? <><StatusText as="span" size="sm" tone="error">{t('review.discussion.older.error', { message: older.error })}</StatusText><Button onClick={older.onRetry}>{t('review.discussion.older.retry')}</Button></>
-          : older.hasOlder ? <Button onClick={() => { const host = scrollContainerOf(listRef.current); if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
+          : older.hasOlder ? <Button onClick={() => { const host = scrollRef?.current; if (host && listRef.current) anchorRef.current = captureAnchor(host, listRef.current); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
             : <StatusText as="span" size="sm">{t('review.discussion.older.limit')}</StatusText>}
     </Row>
   ) : null
 
   return (
-    <div className={styles.list} ref={listRef}>
-      <div className={`${edgeRow} ${styles.toolbar}`}>
+    <div className={styles.list} data-settled={settled && visibleDiscussions.length > 12 || undefined} ref={listRef}>
+      <Bar className={styles.toolbar}>
         <ToggleGroup
           disabled={paginationDisabled}
           label={t('review.discussion.filter')}
@@ -391,18 +330,15 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
           {earliestUnreadNote ? <Button disabled={disabled || paginationDisabled} onClick={() => jumpToNote(earliestUnreadNote)}>{t('review.discussion.unread')} <CountBadge className={styles.unreadCount} count={unreadNotes.length} label={String(unreadNotes.length)} /></Button> : null}
           {onMarkRead ? <Button disabled={disabled || unreadNotes.length === 0} onClick={() => onMarkRead(loadedCommentNotes.map(({ note }) => note))}>{t('review.discussion.markRead')}</Button> : null}
         </Row>
-      </div>
+      </Bar>
       {detachedShown ? null : olderRow}
       {visibleDiscussions.map(({ discussion, notes }) => {
         const editingHere = editing && notes.some((note) => note.id === editing) ? editing : null
         const replying = discussion.id === replyDiscussionId && Boolean(replyComposer)
-        // What the opening position, a jump or an open editor looks for in the page is there at once.
-        const needed = discussion.id === detachedDiscussionId || Boolean(editingHere) || replying
-          || notes.some((note) => note.id === openingNoteId || note.id === pendingJumpNoteId || note.id === focusNoteId)
         const thread = (
           <ThreadItem
             collapsedOverride={collapsedThreads[discussion.id]}
-            confirm={confirm}
+            confirm={confirmDelete ?? confirm}
             currentUserId={currentUserId}
             disabled={disabled}
             discussion={discussion}
@@ -415,23 +351,22 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
             mentionParticipants={mentionParticipants}
             noteEditBufferKey={noteEditBufferKey}
             notes={notes}
-            noteSuggestionActions={noteSuggestionActions}
-            onDelete={deleteNote}
-            onEdit={editNote}
+            noteSuggestionActions={suggestionActions}
+            onDelete={onDelete}
+            onEdit={onEdit}
             onOpenPosition={onOpenPosition}
             onReply={onReply}
             onResolve={onResolve}
-            onToggleReaction={reactions ? toggleReaction : undefined}
-            onUploadAttachment={onUploadAttachment ? uploadAttachment : undefined}
+            onToggleReaction={reactions?.onToggle}
+            onUploadAttachment={onUploadAttachment}
             paginationDisabled={paginationDisabled}
-            preserveScroll={preserveScroll}
+            preserveScroll={updatePreservingScroll}
             projectId={projectId}
             reactions={reactions}
             renderCodeContext={renderCodeContext}
             replyComposer={replying ? replyComposer : null}
             replying={replying}
             requestedNotePage={notePages[discussion.id] ?? 1}
-            revealQueue={revealQueue}
             sessionId={sessionId}
             setCollapsedThreads={setCollapsedThreads}
             setEditing={setEditing}
@@ -439,13 +374,12 @@ export const DiscussionList = memo(function DiscussionList({ projectId, iid, hea
             setNotePages={setNotePages}
             setPendingJumpNoteId={setPendingJumpNoteId}
             unreadIds={unreadIds}
-            wait={waitingThreads.has(discussion.id) && !needed}
           />
         )
         return discussion.id === detachedDiscussionId && olderRow ? <Fragment key={discussion.id}>{thread}{olderRow}</Fragment> : thread
       })}
-      {commentDiscussions.length === 0 ? <div className={`${panelFrame()} ${styles.empty}`}><StatusText>{t('review.discussion.empty')}</StatusText></div> : null}
-      {commentDiscussions.length > 0 && filteredDiscussions.length === 0 ? <div className={`${panelFrame()} ${styles.empty}`}><StatusText>{t('review.discussion.noMatch')}</StatusText></div> : null}
+      {commentDiscussions.length === 0 ? <Surface outline="panel" className={styles.empty}><StatusText>{t('review.discussion.empty')}</StatusText></Surface> : null}
+      {commentDiscussions.length > 0 && filteredDiscussions.length === 0 ? <Surface outline="panel" className={styles.empty}><StatusText>{t('review.discussion.noMatch')}</StatusText></Surface> : null}
     </div>
   )
 })
@@ -483,7 +417,6 @@ interface ThreadItemProps {
   replyComposer: React.ReactNode
   replying: boolean
   requestedNotePage: number
-  revealQueue: ThreadRevealQueue
   sessionId?: string | null
   setCollapsedThreads: Dispatch<SetStateAction<Record<string, boolean>>>
   setEditing: (noteId: string | null) => void
@@ -491,13 +424,12 @@ interface ThreadItemProps {
   setNotePages: Dispatch<SetStateAction<Record<string, number>>>
   setPendingJumpNoteId: Dispatch<SetStateAction<string | null>>
   unreadIds: ReadonlySet<string>
-  wait: boolean
 }
 
 // One thread, memoized: the list renders as threads are revealed, as the reader scrolls and when the tab shows again,
 // and every thread rendered with it (3,598 renders when the Discussion tab showed again, in the render audit of
 // 2026-12-11). Now a thread renders when something of its own changes.
-const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, currentUserId, disabled, discussion, editing, expanded, flashNoteId, headSha, iid, mentionParticipants, noteEditBufferKey, notes, noteSuggestionActions, onDelete, onEdit, onOpenPosition, onReply, onResolve, onToggleReaction, onUploadAttachment, paginationDisabled, preserveScroll, projectId, reactions, renderCodeContext, replyComposer, replying, requestedNotePage, revealQueue, sessionId, setCollapsedThreads, setEditing, setExpandedReplies, setNotePages, setPendingJumpNoteId, unreadIds, wait }: ThreadItemProps) {
+const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, currentUserId, disabled, discussion, editing, expanded, flashNoteId, headSha, iid, mentionParticipants, noteEditBufferKey, notes, noteSuggestionActions, onDelete, onEdit, onOpenPosition, onReply, onResolve, onToggleReaction, onUploadAttachment, paginationDisabled, preserveScroll, projectId, reactions, renderCodeContext, replyComposer, replying, requestedNotePage, sessionId, setCollapsedThreads, setEditing, setExpandedReplies, setNotePages, setPendingJumpNoteId, unreadIds }: ThreadItemProps) {
   const t = useT()
   const canResolve = notes.some((note) => note.resolvable)
   const resolved = canResolve && notes.filter((note) => note.resolvable).every((note) => note.resolved)
@@ -521,10 +453,9 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
   return (
     // A thread skipped out of view keeps the height it was last laid out at; one added since takes an estimate
     // until shown, and the anchor above keeps the thread being read still when that changes.
-    <article className={`${panelFrame(resolved ? {} : { tone: 'strong' })} ${styles.thread}`} data-discussion-id={discussion.id}>
-      <DeferredThread estimatedHeight={isCollapsed ? THREAD_HEADER_HEIGHT : THREAD_HEADER_HEIGHT + noteRows.length * ESTIMATED_NOTE_HEIGHT} firstNoteId={isCollapsed ? undefined : firstNote?.id} queue={revealQueue} wait={wait}>
+    <Surface renderAs="article" outline="panel" lineTone={resolved ? undefined : 'strong'} className={styles.thread} data-discussion-id={discussion.id}>
       {isThreadCollapsible(notes) ? (
-        <Bar className={isCollapsed ? styles.threadHeader : `${hairline('bottom')} ${styles.threadHeader}`} gap={8}>
+        <Surface renderAs={Bar} divider={!isCollapsed ? 'bottom' : undefined} className={styles.threadHeader} gap={8}>
           <Row className={styles.threadTitle} gap={8}>
             {position ? <InsertDriveFileOutlinedIcon className={styles.threadIcon} fontSize="inherit" /> : <ForumOutlinedIcon className={styles.threadIcon} fontSize="inherit" />}
             {/* A long path gives way with an ellipsis (full path in the tooltip) rather than run under the controls. */}
@@ -549,21 +480,21 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
               onClick={() => preserveScroll(() => setCollapsedThreads((current) => ({ ...current, [discussion.id]: !isCollapsed })))}
             >{isCollapsed ? t('review.discussion.expand', { count: notes.length }) : t('review.discussion.collapse')}</Button>
           </Row>
-        </Bar>
+        </Surface>
       ) : null}
       {!isCollapsed ? <div className={styles.threadBody}><div className={codeContext ? `${styles.threadGrid} ${styles.withCode}` : styles.threadGrid}>
       {/* Narrow threads put the code above the comments; wide ones keep the comments where
           every thread starts and the code on their right, kept in view while reading. */}
-      {codeContext ? <div className={`${hairline('bottom', { position: false })} ${styles.code}`}>{codeContext}</div> : null}
+      {codeContext ? <Surface divider="bottom" positioned className={styles.code}>{codeContext}</Surface> : null}
       <ol className={styles.notes}>
         {noteRows.map((row, index) => 'hidden' in row ? (
-          <li className={`${hairline('top', { position: false })} ${styles.fold}`} key={`fold-${row.hidden[0].id}`}>
+          <Surface renderAs="li" divider="top" positioned className={styles.fold} key={`fold-${row.hidden[0].id}`}>
             <Button
               // The first reply shown takes the focus the button had.
               onClick={() => preserveScroll(() => { setExpandedReplies((current) => ({ ...current, [discussion.id]: true })); setPendingJumpNoteId(row.hidden[0].id) })}
               icon={<UnfoldMoreRoundedIcon />}
             >{t('review.discussion.hiddenReplies', { count: row.hidden.length })}</Button>
-          </li>
+          </Surface>
         ) : <NoteItem
           divided={index > 0}
           awards={reactions?.awardsByNote.get(row.note.id)}
@@ -589,7 +520,7 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
       </ol>
       </div></div> : null}
       {/* A folded thread shows only its header; replying starts from the open thread. */}
-      {!isCollapsed ? <Row className={`${hairline('top')} ${styles.replyBar}`} gap={8}>
+      {!isCollapsed ? <Surface renderAs={Row} divider="top" className={styles.replyBar} gap={8}>
         {replying ? <div className={styles.replyComposer}>{replyComposer}</div> : (
           <Button disabled={disabled} onClick={() => onReply(discussion)} icon={<ReplyRoundedIcon />}>{t('review.discussion.reply')}</Button>
         )}
@@ -600,9 +531,8 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
             <Button aria-label={t('review.discussion.nextComments', { thread: threadLabel })} disabled={disabled || paginationDisabled || notePage >= notePageCount} onClick={() => preserveScroll(() => setNotePages((current) => ({ ...current, [discussion.id]: notePage + 1 })))}>{t('review.diff.page.next')}</Button>
           </Row>
         ) : null}
-      </Row> : null}
-      </DeferredThread>
-    </article>
+      </Surface> : null}
+    </Surface>
   )
 })
 
@@ -644,31 +574,20 @@ const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabl
   const editing = editBufferKey !== null
   const itemRef = useRef<HTMLLIElement | null>(null)
   const editButtonRef = useRef<HTMLButtonElement | null>(null)
-  // A saved edit shows at once; GitLab's copy takes over when a refetch brings a changed body.
-  const [savedEdit, setSavedEdit] = useState<{ base: string; body: string } | null>(null)
-  if (savedEdit && savedEdit.base !== note.body) setSavedEdit(null)
-  const shown = useMemo(() => savedEdit ? { ...note, body: savedEdit.body } : note, [note, savedEdit])
-  const saveEdit = async (body: string) => {
-    const saved = await onEdit(note, body)
-    if (saved && body !== note.body) setSavedEdit({ base: note.body, body })
-    return saved
-  }
   const closeEditor = () => {
     // Focus goes back to the edit button (or the comment), unless the reader already moved it elsewhere.
-    const active = document.activeElement
-    const returnFocus = !active || active === document.body || Boolean(itemRef.current?.contains(active))
     setEditing(null)
-    if (returnFocus) (editButtonRef.current && !editButtonRef.current.disabled ? editButtonRef.current : itemRef.current)?.focus({ preventScroll: true })
+    returnFocus(editButtonRef.current && !editButtonRef.current.disabled ? editButtonRef.current : itemRef.current, itemRef.current)
   }
   return (
-    <li
-      className={[styles.note, divided && hairline('top', { position: false }), unread && styles.unreadNote, flash && styles.flash].filter(Boolean).join(' ')}
+    <Surface renderAs="li" divider={divided ? 'top' : undefined} positioned
+      className={[styles.note, unread && styles.unreadNote, flash && styles.flash].filter(Boolean).join(' ')}
       data-flash={flash || undefined}
       data-note-id={note.id}
       ref={itemRef}
       tabIndex={-1}
     >
-      <div className={firstLine(6)}><GitLabUserAvatar sessionId={sessionId} user={note.author} /></div>
+      <Media line={6}><GitLabUserAvatar sessionId={sessionId} user={note.author} /></Media>
       <div className={styles.noteMain}>
         <Bar className={styles.noteHeader} gap={8}>
           <Row className={styles.noteMeta} gap={8}>
@@ -682,17 +601,17 @@ const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabl
           </Row>
           {own && !note.system ? (
             <Row className={editing ? `${styles.noteActions} ${styles.shown}` : styles.noteActions}>
-              <IconButton label={t('review.note.edit', { author: note.author.name, excerpt: plainExcerpt(shown.body, 30) })} disabled={disabled} onClick={() => setEditing(note.id)} ref={editButtonRef} tooltip={t('review.note.editTooltip')}><EditOutlinedIcon /></IconButton>
+              <IconButton label={t('review.note.edit', { author: note.author.name, excerpt: plainExcerpt(note.body, 30) })} disabled={disabled} onClick={() => setEditing(note.id)} ref={editButtonRef} tooltip={t('review.note.editTooltip')}><EditOutlinedIcon /></IconButton>
               <IconButton label={t('review.note.delete', { author: note.author.name, excerpt: plainExcerpt(note.body, 30) })} disabled={disabled} onClick={() => void confirm({ cancelLabel: t('review.drafts.delete.cancel'), confirmLabel: t('review.drafts.delete.confirm'), destructive: true, message: plainExcerpt(note.body, 120), title: t('review.note.delete.title') }).then((ok) => { if (ok) void onDelete(note) })} tooltip={t('review.note.deleteTooltip')}><DeleteOutlineRoundedIcon /></IconButton>
             </Row>
           ) : null}
         </Bar>
         {editing ? (
-          <NoteEditor bufferKey={editBufferKey} disabled={disabled} mentionParticipants={mentionParticipants} note={shown} onClose={closeEditor} onSave={saveEdit} onUploadAttachment={onUploadAttachment} sessionId={sessionId ?? null} />
-        ) : <div className={styles.noteBody}><NoteBody actions={suggestionActions} note={shown} size="body1" /></div>}
+          <CommentEditor kind="note" bufferKey={editBufferKey} disabled={disabled} mentionParticipants={mentionParticipants} original={note.body} onClose={closeEditor} onSave={(body) => onEdit(note, body)} onUploadAttachment={onUploadAttachment} sessionId={sessionId ?? null} />
+        ) : <div className={styles.noteBody}><NoteBody actions={suggestionActions} note={note} size="body1" /></div>}
         {!editing && onToggleReaction ? <div className={styles.reactions}><ReactionBar awards={awards ?? noAwards} currentUserId={currentUserId} disabled={reactionsDisabled} label={t('review.note.reactions', { author: note.author.name })} onToggle={(name, add) => onToggleReaction(note, name, add)} /></div> : null}
       </div>
-    </li>
+    </Surface>
   )
 })
 
@@ -700,77 +619,6 @@ const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabl
  * Edits an own comment. Its text is kept in the composer buffer, so closing
  * (Esc) or leaving the tab keeps it; cancelling a changed text asks first.
  */
-function NoteEditor({ bufferKey, disabled, mentionParticipants, note, onClose, onSave, onUploadAttachment, sessionId }: { bufferKey: string; disabled: boolean; mentionParticipants?: GitLabUser[]; note: Note; onClose: () => void; onSave: (body: string) => Promise<boolean>; onUploadAttachment?: (file: File) => Promise<string | null>; sessionId: string | null }) {
-  const t = useT()
-  const { body, change, persistenceStatus } = useComposerBuffer(bufferKey, sessionId)
-  const confirm = useConfirm()
-  const [saving, setSaving] = useState(false)
-  const seededRef = useRef(false)
-  const editorRef = useRef<MarkdownEditorHandle | null>(null)
-  const { containerRef: mentionContainerRef, editorProps: mentionEditorProps, handleKeyDown: handleMentionKeyDown, popup: mentionPopup } = useMentionSuggestions({ disabled: disabled || saving, editorRef, enabled: Boolean(sessionId), participants: mentionParticipants, value: body })
-  const { onPasteImage, status: attachmentStatus, uploading } = useAttachmentPaste(editorRef, onUploadAttachment, (markdown) => { appendComposerBuffer(bufferKey, markdown) })
-  useEffect(() => {
-    // Start from the comment, or from the text kept when the edit was last closed.
-    if (seededRef.current || persistenceStatus === 'hydrating') return
-    seededRef.current = seedComposerBuffer(bufferKey, note.body)
-  }, [bufferKey, note.body, persistenceStatus])
-  const changed = body !== note.body
-  const close = () => {
-    // An unchanged copy of the comment is not worth keeping.
-    if (!changed) change('')
-    onClose()
-  }
-  const cancel = async () => {
-    if (changed && !await confirm({ cancelLabel: t('review.editor.discard.cancel'), confirmLabel: t('review.editor.discard.confirm'), destructive: true, title: t('review.note.discard.title') })) return
-    change('')
-    onClose()
-  }
-  const save = async () => {
-    const trimmed = body.trim()
-    if (!trimmed || disabled || saving || uploading) return
-    setSaving(true)
-    return await withCleanup(async () => {
-      try {
-        if (await onSave(trimmed)) {
-          change('')
-          onClose()
-        }
-      } catch {
-        // The text stays in the editor; the detail view reports the failure.
-      }
-    }, () => {
-      setSaving(false)
-    })
-  }
-  return (
-    <div className={styles.editor} data-composer="" ref={mentionContainerRef}>
-      <MarkdownEditor
-        {...mentionEditorProps}
-        autoFocus
-        disabled={disabled || saving}
-        label={t('review.note.editTooltip')}
-        onChange={change}
-        onPasteImage={onPasteImage}
-        onKeyDown={(event) => {
-          if (handleMentionKeyDown(event)) return true
-          if (event.key === 'Escape') { event.preventDefault(); close(); return true }
-          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void save(); return true }
-          return false
-        }}
-        ref={editorRef}
-        value={body}
-      />
-      {mentionPopup}
-      {attachmentStatus}
-      <Row className={styles.editorActions} gap={8}>
-        <Hint as="span" className={styles.hint}>{t('review.editor.hint')}</Hint>
-        <Button disabled={saving} onClick={() => void cancel()}>{t('review.editor.cancel')}</Button>
-        <Button disabled={!body.trim() || disabled || saving || uploading} onClick={() => void save()} kind="primary">{saving ? t('review.editor.saving') : t('review.editor.save')}</Button>
-      </Row>
-    </div>
-  )
-}
-
 function pageCount(total: number, pageSize: number): number {
   return Math.max(1, Math.ceil(total / pageSize))
 }
@@ -800,12 +648,6 @@ function compareNotesChronologically(left: Note, right: Note): number {
   return leftTime - rightTime || left.id.localeCompare(right.id)
 }
 
-function captureScrollPosition(root: HTMLElement | null): { element: HTMLElement; top: number; left: number } | null {
-  const element = scrollContainerOf(root)
-  if (element) return { element, left: element.scrollLeft, top: element.scrollTop }
-  const scrollingElement = document.scrollingElement
-  return scrollingElement ? { element: scrollingElement as HTMLElement, left: scrollingElement.scrollLeft, top: scrollingElement.scrollTop } : null
-}
 
 /** Threads (line comments, resolvable or with replies) can be folded; a single plain comment cannot. */
 /**

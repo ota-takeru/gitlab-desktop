@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 
 const DRAG_THRESHOLD = 4
-const SLIDE = 'transform 160ms cubic-bezier(0.2, 0, 0, 1)'
+const SLIDE = 'transform var(--motion-base) var(--ease-move)'
 // Long enough for a slow render of the new order.
 const HOLD_LIMIT_MS = 2000
 const prefersReducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
@@ -133,7 +133,7 @@ export function useReorder({ axis, keys, onMove }: { axis: 'x' | 'y'; keys: stri
     const index = keys.indexOf(key)
     const translate = (distance: number) => axis === 'y' ? `translateY(${distance}px)` : `translateX(${distance}px)`
     // Dropped, the item slides from the pointer into its new place.
-    if (key === shown.key) return drag ? { position: 'relative', transform: translate(drag.offset), transition: 'none', zIndex: 2 } : { position: 'relative', transform: translate(droppedOffset(shown)), transition: slide, zIndex: 2 }
+    if (key === shown.key) return drag ? { position: 'relative', transform: translate(drag.offset), transition: 'none', zIndex: 'var(--z-sticky)' } : { position: 'relative', transform: translate(droppedOffset(shown)), transition: slide, zIndex: 'var(--z-sticky)' }
     const shift = shown.from < shown.to && index > shown.from && index <= shown.to ? -shown.step : shown.to < shown.from && index >= shown.to && index < shown.from ? shown.step : 0
     return { transform: shift ? translate(shift) : 'none', transition: slide }
   }

@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The note in the window's corner that the screens show fixture data, on the layer of MUI's snackbars (1400). */
 .badge {
   background-color: var(--surface);
@@ -6,5 +7,6 @@
   pointer-events: none;
   position: fixed;
   right: 0;
-  z-index: 1400;
+  z-index: var(--z-toast);
+}
 }

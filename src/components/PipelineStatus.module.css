@@ -1,3 +1,4 @@
+@layer components {
 /* A pipeline's state with its name (PipelineStatus.tsx): a 16px icon and a caption in the state's colour. */
 .status {
   --icon-size: 16px;
@@ -13,3 +14,4 @@
 .info { color: var(--info); }
 .warning { color: var(--warning); }
 .neutral { color: var(--ink-muted); }
+}

@@ -1,3 +1,6 @@
+import { LoadingSkeleton } from '../../components/LoadingPanel'
+import { Freshness, ReadView } from '../../components/ReadView'
+import { LoadMore } from '../../components/LoadMore'
 import BookmarksOutlinedIcon from '../../ui/icons/BookmarksOutlined'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import SaveRoundedIcon from '../../ui/icons/SaveRounded'
@@ -16,9 +19,7 @@ import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { Pressable } from '../../ui/Pressable'
-import place from '../../ui/place.module.css'
 import { Select } from '../../ui/Select'
-import alertPlace from '../../ui/alertPlace.module.css'
 import styles from './MergeRequestList.module.css'
 import { CountBadge } from '../../ui/CountBadge'
 import { Tag } from '../../ui/Tag'
@@ -35,7 +36,9 @@ import type { MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
 import { ConditionSearchField } from '../../components/ConditionSearchField'
 import { ListRow } from '../../components/ListRow'
 import { MergeRequestStateIcon } from '../../components/MergeRequestStateIcon'
-import { useListRows } from '../../components/listRows'
+import { RovingRows } from '../../app/commands/RovingRows'
+import { Screen, TopBar } from '../../app/shell/Screen'
+import { Scroll } from '../../ui/Scroll'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { PipelineStatus } from '../../components/PipelineStatus'
 import { RelativeTime } from '../../components/RelativeTime'
@@ -43,13 +46,12 @@ import { StateIcon } from '../../components/StateIcon'
 import { translate, type MessageKey } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import type { ApprovalsQuery, GitLabCommandError, GitLabUser, MergeRequest, MergeRequestsQuery, MrApproval, MrApprovalsQuery } from '../../types/gitlab'
-import { formatFetchedAt } from '../../lib/format'
 import { normalizeGitLabError, openGitLabUrl } from '../../lib/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { preferenceScope, readSavedSearches, type SavedMergeRequestSearch, writeSavedSearches } from '../shared/preferences'
-import { useFocusSearchShortcut } from '../shared/useFocusSearchShortcut'
+import { useSearchTarget } from '../../app/router/focus'
 import { prefetchGitLabQuery, useGitLabQueries, useGitLabQuery, type GitLabPageState, type GitLabRead } from '../shared/useGitLabQuery'
-import { useLaterGitLabPages } from '../shared/useLaterGitLabPages'
+import { useAccumulatedPages } from '../shared/usePagedRead'
 import { usePersonalWorkspace, type MrRef } from '../shared/personalWorkspace'
 import { listTitle } from './listTitle'
 import { MergeRequestPreview, type PointerSpot } from './MergeRequestPreview'
@@ -57,9 +59,9 @@ import { personalQueueFor, type PersonalQueue } from './personalQueue'
 import { CONDITION_KINDS, CONDITION_NAMES, STATE_NAMES, type ConditionKind } from './conditionNames'
 import { ConditionEditor } from './SearchConditions'
 import { type AppliedSearch, buildQuery, canonicalLabels, cleanOptional, defaultSearchLabel, makeInitialState, type OrderBy, parseLabels, sameSavedSearch, type SearchDraft, serializeSearch, type SortDirection, toDateInputValue, validateDraft, validOrderBy, validSort } from './mergeRequestSearch'
-import { Row } from '../../components/Row'
-import { hairline, panelFrame } from '../../ui/lines'
-import { delayedReveal, paneResults } from '../../ui/pane'
+import { Row } from '../../ui/Row'
+import { Divider, Surface } from '../../ui/Surface'
+import { paneResults } from '../../components/paneMotion'
 import { GroupLabel, ItemTitle, Meta, StatusText } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
 
@@ -73,6 +75,7 @@ export interface MergeRequestListProps {
   /** Fixes the list to merge requests authored by this user. */
   author?: GitLabUser
   initialQuery?: string
+  params?: Record<string, string>
   initialParams?: Record<string, string>
   onOpenMergeRequest: (mergeRequest: MergeRequest) => void
   onSearchStateChange?: (params: Record<string, string>) => void
@@ -87,7 +90,12 @@ export interface MergeRequestListProps {
 
 export function MergeRequestList(props: MergeRequestListProps) {
   // Switching the fixed author must not carry one person's draft or applied filters to another.
-  return <MergeRequestListContent key={props.author ? `author:${props.author.id}` : 'all-authors'} {...props} />
+  const [local, setLocal] = useState(props.initialParams)
+  const change = (next: Record<string, string>) => {
+    if (!props.params) setLocal(next)
+    props.onSearchStateChange?.(next)
+  }
+  return <MergeRequestListContent key={props.author ? `author:${props.author.id}` : 'all-authors'} {...props} initialParams={props.params ?? local} onSearchStateChange={change} />
 }
 
 function MergeRequestListContent({ actions, author, initialQuery = '', initialParams = {}, navigation, onOpenMergeRequest, onSearchStateChange, projectId, projectName, recentMrId = null, selected }: MergeRequestListProps) {
@@ -104,8 +112,17 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   // Names of people and projects chosen in the editor, keyed by `<kind>:<id>`; the condition keeps the ID.
   const [conditionNames, setConditionNames] = useState<Record<string, string>>({})
   const [preview, setPreview] = useState<RowPreview | null>(null)
-  const [applied, setApplied] = useState<AppliedSearch | null>(initial.error ? null : initial.applied)
   const [filterError, setFilterError] = useState<string | null>(initial.error)
+  const applied = initial.error ? null : initial.applied
+  const appliedKey = new URLSearchParams(serializeSearch(initial.applied)).toString()
+  const edited = useRef(appliedKey)
+  useEffect(() => {
+    if (edited.current === appliedKey) return
+    edited.current = appliedKey
+    setDraft(initial.draft)
+    setFilterError(initial.error)
+    setPreview(null)
+  }, [appliedKey, initial])
   const [savedSearches, setSavedSearches] = useState<StoredSearch[]>(() => readSavedSearches(scope))
   const [saveLabel, setSaveLabel] = useState('')
   const [savedSearchesOpen, setSavedSearchesOpen] = useState(false)
@@ -116,13 +133,15 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   const query = useMemo<MergeRequestsQuery | null>(() => applied && session ? buildQuery(fixedAuthorId !== undefined ? { ...applied, authorId: fixedAuthorId } : applied, session.user.id) : null, [applied, fixedAuthorId, session])
   const result = useGitLabQuery(session?.id ?? null, query, { keepPrevious: true })
   // Pages after the first are loaded as the list is scrolled; while another query's rows are kept on screen, none.
-  const later = useLaterGitLabPages(session?.id ?? null, result.previous ? null : query, MAX_LOADED_PAGES - 1)
+  const later = useAccumulatedPages(session?.id ?? null, result.previous ? null : query, MAX_LOADED_PAGES - 1)
   const resultsRef = useRef<HTMLDivElement>(null)
 
-  useFocusSearchShortcut(searchInputRef)
+  useSearchTarget(searchInputRef)
 
   const emitApplied = (next: AppliedSearch) => {
-    onSearchStateChange?.(serializeSearch(next))
+    const conditions = serializeSearch(next)
+    edited.current = new URLSearchParams(conditions).toString()
+    onSearchStateChange?.(conditions)
   }
 
   const applyDraft = () => {
@@ -135,7 +154,6 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
     const next: AppliedSearch = { ...nextDraft, page: 1 }
     setDraft(nextDraft)
     setFilterError(null)
-    setApplied(next)
     emitApplied(next)
   }
 
@@ -192,12 +210,10 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
     setDraft(nextDraft)
     if (error) {
       setFilterError(error)
-      setApplied(null)
       return
     }
     const next: AppliedSearch = { ...nextDraft, page: 1 }
     setFilterError(null)
-    setApplied(next)
     emitApplied(next)
   }
 
@@ -216,7 +232,6 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
       return
     }
     setFilterError(null)
-    setApplied(next)
     emitApplied(next)
   }
   const closePreview = () => setPreview(null)
@@ -228,7 +243,6 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   const updatePage = (page: number) => {
     if (!applied) return
     const next = { ...applied, page }
-    setApplied(next)
     emitApplied(next)
   }
 
@@ -259,7 +273,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   }
 
   if (!session) {
-    return <PaneEmpty description={t('mrList.noSession.description')} title={t('mrList.noSession.title')}><ButtonLink href="#client/settings" kind="primary">{t('mrList.noSession.openSettings')}</ButtonLink></PaneEmpty>
+    return <Screen header={<TopBar />}><PaneEmpty description={t('mrList.noSession.description')} title={t('mrList.noSession.title')}><ButtonLink href="#client/settings" kind="primary">{t('mrList.noSession.openSettings')}</ButtonLink></PaneEmpty></Screen>
   }
 
   // Exactly one condition on the reader (with text, state and order) is a personal queue: it gets its title and grouping.
@@ -302,7 +316,6 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   })
   // The search word is the field's own text, so only the other conditions are tags in it.
   const fieldChips = chips.filter((chip) => chip.kind !== 'search')
-  const freshness = result.stale ? t('mrList.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt, t) }) : result.refreshing ? t('mrList.status.refreshing') : null
   const searchTarget = t('mrList.search.target')
   const defaults = defaultConditions(projectId, author?.id ?? '')
   const conditionsChanged = !sameConditions(applied ?? draft, defaults) || !sameConditions(draft, defaults)
@@ -310,7 +323,6 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
     const next: AppliedSearch = { ...defaults, page: 1 }
     setDraft(defaults)
     setFilterError(null)
-    setApplied(next)
     emitApplied(next)
   }
   const applyEdited = (kind: ConditionKind, patch: Partial<SearchDraft>, name?: string) => {
@@ -326,7 +338,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   }
 
   return (
-    <section className={styles.list}>
+    <Screen as="section" scroll={false} header={<>
       <PaneHeader
         actions={<>
           {actions}
@@ -373,7 +385,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             onClose={() => setEditing(null)}
             values={applied ?? draft}
           />
-          {filterError ? <Alert tone="error" className={alertPlace.marginTop8}>{filterError}</Alert> : null}
+          {filterError ? <Alert tone="error" className={styles.alertBelow}>{filterError}</Alert> : null}
         </form>
       </PaneHeader>
 
@@ -391,9 +403,9 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             <div>
               <GroupLabel className={styles.savedHeading}>{t('mrList.saved.listHeading', { count: savedSearches.length })}</GroupLabel>
               {savedSearches.length === 0 ? <StatusText>{t('mrList.saved.empty')}</StatusText> : (
-                <div className={`${panelFrame()} ${styles.savedList}`}>
+                <Surface outline="panel" className={styles.savedList}>
                   {savedSearches.map((saved, index) => <Fragment key={saved.id}>
-                    {index ? <hr className={`${hairline('top')} ${styles.savedDivider}`} /> : null}
+                    {index ? <Divider className={styles.savedDivider} /> : null}
                     <div className={styles.saved}>
                       <Row gap={4}>
                         <Pressable className={`${textClass('body', { weight: 'medium' })} ${styles.savedSearch}`} onClick={() => { applySavedSearch(saved); setSavedSearchesOpen(false) }}>
@@ -403,11 +415,11 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
                       </Row>
                       <Row gap={8}>
                         <Field><FieldLabel>{t('mrList.saved.name')}</FieldLabel><Input fill onChange={(event) => setRenameLabels((current) => ({ ...current, [saved.id]: event.target.value }))} value={renameLabels[saved.id] ?? saved.label} /></Field>
-                        <Button disabled={!cleanOptional(renameLabels[saved.id]) || (renameLabels[saved.id] ?? saved.label).trim() === saved.label} onClick={() => renameSavedSearch(saved)} icon={<EditOutlinedIcon />} className={place.noShrink}>{t('mrList.saved.rename')}</Button>
+                        <Button disabled={!cleanOptional(renameLabels[saved.id]) || (renameLabels[saved.id] ?? saved.label).trim() === saved.label} onClick={() => renameSavedSearch(saved)} icon={<EditOutlinedIcon />} className={styles.noShrink}>{t('mrList.saved.rename')}</Button>
                       </Row>
                     </div>
                   </Fragment>)}
-                </div>
+                </Surface>
               )}
             </div>
           </div>
@@ -415,32 +427,36 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
         <DialogActions><Button onClick={() => setSavedSearchesOpen(false)}>{t('mrList.saved.close')}</Button></DialogActions>
       </Dialog>
 
-      <PaneStatus announcement={result.data && !result.previous ? page > 1 ? t('mrList.status.announceFromPage', { count: rows.length, page }) : t('mrList.status.announce', { count: rows.length }) : null}>{result.data && !result.previous ? <>{page > 1 ? t('mrList.status.loadedFromPage', { count: rows.length, page }) : t('mrList.status.loaded', { count: rows.length })}{freshness ? ` · ${freshness}` : ''}</> : result.loading || result.previous ? t('mrList.status.loading') : result.error ? t('mrList.status.failed') : null}</PaneStatus>
+      <PaneStatus announcement={<>{result.data && !result.previous ? page > 1 ? t('mrList.status.announceFromPage', { count: rows.length, page }) : t('mrList.status.announce', { count: rows.length }) : null}<Freshness state={result} prefix=" · " /></>}>{result.data && !result.previous ? <>{page > 1 ? t('mrList.status.loadedFromPage', { count: rows.length, page }) : t('mrList.status.loaded', { count: rows.length })}<Freshness state={result} prefix=" · " /></> : result.loading || result.previous ? t('mrList.status.loading') : result.error ? t('mrList.status.failed') : null}</PaneStatus>
+    </>}>
       {/* The preview sits beside the results, so it hides none of them. */}
       <div className={styles.resultsArea}>
-      <div aria-busy={result.previous} className={paneResults(result.previous)} ref={resultsRef}>
-        {result.error && !result.data ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} tone="error" className={alertPlace.margin12}>{result.error.message}</Alert> : null}
-        {result.error && result.data ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} tone="warning" className={alertPlace.margin12}>{t('mrList.results.staleError', { error: result.error.message })}</Alert> : null}
-        {pipelineOpenError ? <Alert onClose={() => setPipelineOpenError(null)} tone="error" className={alertPlace.margin12}>{t('mrList.results.pipelineError', { error: pipelineOpenError })}</Alert> : null}
-        {result.loading && !result.data ? <LoadingRows /> : null}
+      <Scroll aria-busy={result.previous} className={paneResults(result.previous)} ref={resultsRef}>
+        {pipelineOpenError ? <Alert onClose={() => setPipelineOpenError(null)} tone="error" className={styles.paneAlert}>{t('mrList.results.pipelineError', { error: pipelineOpenError })}</Alert> : null}
         {!result.loading && !result.data && !result.error && !filterError ? <PaneEmpty description={t('mrList.empty.description', { target: searchTarget })} title={t('mrList.empty.title')} /> : null}
-        {result.data && result.data.length === 0 ? <PaneEmpty description={<>{t('mrList.empty.appliedConditions', { conditions: chips.length ? chips.map((chip) => chip.label).join(' · ') : t('mrList.empty.noConditions') })}<br />{searchTarget}</>} title={t('mrList.empty.noMatchTitle')}>{conditionsChanged ? <Button onClick={resetConditions} kind="secondary">{t('mrList.search.clear')}</Button> : null}</PaneEmpty> : null}
-        {page > 1 && rows.length ? <div className={`${hairline('bottom')} ${styles.fromFirstPage}`}><Button onClick={() => updatePage(1)}>{t('mrList.results.fromFirstPage')}</Button></div> : null}
-        {rows.length ? <MergeRequestResults currentUserId={session.user.id} grouping={personalQueue === 'waiting' ? 'mine' : personalQueue ? 'any' : null} pages={pages} onFocusRow={(next) => setPreview((current) => current ? next : current)} onOpenMergeRequest={openMergeRequest} onOpenPipeline={openPipeline} onPreview={(next) => setPreview((current) => current?.mergeRequest.id === next.mergeRequest.id ? null : next)} orderBy={applied?.orderBy ?? 'updated_at'} personalWorkspace={personalWorkspace} previewing={preview?.mergeRequest ?? null} recentMrId={recentMrId} selected={selected ?? null} sessionId={session.id} showProject={!projectName} /> : null}
-        {rows.length && (later.pages.length > 0 || hasNext) ? <MoreRows
-          capped={hasNext && loaded.length >= MAX_LOADED_PAGES}
-          count={rows.length}
-          error={last && !last.data ? last.error : null}
-          loading={Boolean(last?.loading && !last.data)}
-          onLoad={canLoadMore ? later.loadNext : undefined}
-          onRetry={() => last?.refresh()}
-          rootRef={resultsRef}
-        /> : null}
-      </div>
+        <ReadView state={result} loading={result.loading ? <LoadingSkeleton variant="rows" label={t('mrList.results.loading')} /> : null}
+          failed={error => <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} tone="error" className={styles.paneAlert}>{error.message}</Alert>}
+          warning={error => <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} tone="warning" className={styles.paneAlert}>{t('mrList.results.staleError', { error: error.message })}</Alert>}>
+          {() => <>
+            {result.data && result.data.length === 0 ? <PaneEmpty description={<>{t('mrList.empty.appliedConditions', { conditions: chips.length ? chips.map((chip) => chip.label).join(' · ') : t('mrList.empty.noConditions') })}<br />{searchTarget}</>} title={t('mrList.empty.noMatchTitle')}>{conditionsChanged ? <Button onClick={resetConditions} kind="secondary">{t('mrList.search.clear')}</Button> : null}</PaneEmpty> : null}
+            {page > 1 && rows.length ? <Surface divider="bottom" className={styles.fromFirstPage}><Button onClick={() => updatePage(1)}>{t('mrList.results.fromFirstPage')}</Button></Surface> : null}
+            {rows.length ? <MergeRequestResults currentUserId={session.user.id} grouping={personalQueue === 'waiting' ? 'mine' : personalQueue ? 'any' : null} pages={pages} onFocusRow={(next) => setPreview((current) => current ? next : current)} onOpenMergeRequest={openMergeRequest} onOpenPipeline={openPipeline} onPreview={(next) => setPreview((current) => current?.mergeRequest.id === next.mergeRequest.id ? null : next)} orderBy={applied?.orderBy ?? 'updated_at'} personalWorkspace={personalWorkspace} previewing={preview?.mergeRequest ?? null} recentMrId={recentMrId} selected={selected ?? null} sessionId={session.id} showProject={!projectName} /> : null}
+            {rows.length && (later.pages.length > 0 || hasNext) ? <MoreRows
+              capped={hasNext && loaded.length >= MAX_LOADED_PAGES}
+              count={rows.length}
+              error={last && !last.data ? last.error : null}
+              loading={Boolean(last?.loading && !last.data)}
+              onLoad={canLoadMore ? later.loadNext : undefined}
+              onRetry={() => last?.refresh()}
+              rootRef={resultsRef}
+            /> : null}
+          </>}
+        </ReadView>
+      </Scroll>
       {/* Under an open MR the list is out of sight, and Esc there is the MR's: the preview waits for the list to show again. */}
       {preview && !selected ? <MergeRequestPreview approval={preview.approval} closeAt={preview.closeAt} mergeRequest={preview.mergeRequest} onClose={closePreview} onOpen={() => openMergeRequest(preview.mergeRequest)} /> : null}
       </div>
-    </section>
+    </Screen>
   )
 }
 
@@ -460,22 +476,14 @@ interface PageResult { data: MergeRequest[] | null; error: GitLabCommandError | 
  */
 function MoreRows({ capped, count, error, loading, onLoad, onRetry, rootRef }: { capped: boolean; count: number; error: GitLabCommandError | null; loading: boolean; onLoad?: () => void; onRetry: () => void; rootRef: RefObject<HTMLDivElement | null> }) {
   const t = useT()
-  const sentinelRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const sentinel = sentinelRef.current
-    if (!onLoad || !sentinel || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) onLoad() }, { root: rootRef.current, rootMargin: '0px 0px 480px 0px' })
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [onLoad, rootRef])
   return (
-    <div className={styles.more} ref={sentinelRef}>
-      {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.results.retry')}</Button>} tone="error" className={alertPlace.grow}>{t('mrList.more.error', { error: error.message })}</Alert>
+    <LoadMore className={styles.more} rootRef={rootRef} rootMargin="0px 0px 480px 0px" onLoad={onLoad}>
+      {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.results.retry')}</Button>} tone="error" className={styles.inlineAlert}>{t('mrList.more.error', { error: error.message })}</Alert>
         : loading ? <StatusText as="span" role="status" size="sm">{t('mrList.more.loading')}</StatusText>
           : capped ? <StatusText as="span" size="sm">{t('mrList.more.capped', { count })}</StatusText>
             : onLoad ? <Button onClick={onLoad}>{t('mrList.more.load')}</Button>
               : <StatusText as="span" size="sm">{t('mrList.more.all')}</StatusText>}
-    </div>
+    </LoadMore>
   )
 }
 
@@ -574,7 +582,6 @@ interface RowApproval { byMe: boolean; count: number }
 interface RowPreview { approval: string | null; closeAt?: PointerSpot; mergeRequest: MergeRequest }
 
 function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeRequest, onOpenPipeline, onPreview, orderBy, pages, personalWorkspace, previewing, recentMrId, selected, sessionId, showProject }: { currentUserId: string; grouping: 'mine' | 'any' | null; onFocusRow: (preview: RowPreview) => void; onOpenMergeRequest: (mergeRequest: MergeRequest) => void; onOpenPipeline: (url: string) => Promise<void>; onPreview: (preview: RowPreview) => void; orderBy: OrderBy; pages: MergeRequest[][]; personalWorkspace: ReturnType<typeof usePersonalWorkspace>; previewing: MergeRequest | null; recentMrId: string | null; selected: MrRef | null; sessionId: string; showProject: boolean }) {
-  const listRows = useListRows<HTMLUListElement>()
   const t = useT()
   // Approvals come in one request per loaded page, as GitLab is asked for at most a page at once.
   // Sorted, so a page whose rows only change order keeps its approvals.
@@ -648,6 +655,7 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
   // Both are one list with the section headings among the rows, so rows keep their elements (and focus) when grouping starts or they move.
   const grouped = Boolean(grouping && approvalPages.get(pageKeys[0])?.data)
   let items: ReactNode[]
+  let order = mergeRequests
   if (!grouped) items = mergeRequests.map(row)
   else {
     const [waitingLabel, doneLabel] = grouping === 'mine' ? [t('mrList.sections.waitingMine'), t('mrList.sections.doneMine')] : [t('mrList.sections.waitingAny'), t('mrList.sections.doneAny')]
@@ -657,16 +665,17 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
       const done = approval && (grouping === 'mine' ? approval.byMe : approval.count > 0)
       sections[approval ? done ? 1 : 0 : approvalPending(mergeRequest) ? 2 : 3][1].push(mergeRequest)
     }
+    order = sections.flatMap(([, rows]) => rows)
     items = sections.filter(([label, rows]) => rows.length > 0 || label === waitingLabel || label === doneLabel).flatMap(([label, rows]) => [
       <li className={styles.sectionHeading} key={`section:${label}`}>
-        <GroupLabel as="h2" className={`${hairline('bottom')} ${styles.sectionHeadingText}`}>{t('mrList.sections.heading', { count: rows.length, label })}</GroupLabel>
+        <Surface renderAs={GroupLabel} divider="bottom" as="h2" className={styles.sectionHeadingText}>{t('mrList.sections.heading', { count: rows.length, label })}</Surface>
       </li>,
       ...rows.map(row),
     ])
   }
   return <>
     {approvalsError && !grouped ? <StatusText as="div" className={styles.approvalsError} size="sm">{t('mrList.results.approvalsError', { error: approvalsError.message })}</StatusText> : null}
-    <ul aria-label={t('mrList.results.aria')} className={styles.rows} {...listRows} onPointerLeave={() => { hoveredRow.current = undefined; prefetchSoon(undefined) }} onPointerOver={prefetchHovered} role="list">{items}</ul>
+    <RovingRows order={order.map(mr => mr.projectId + '-' + mr.iid)} aria-label={t('mrList.results.aria')} className={styles.rows} onPointerLeave={() => { hoveredRow.current = undefined; prefetchSoon(undefined) }} onPointerOver={prefetchHovered} role="list">{items}</RovingRows>
   </>
 }
 
@@ -772,10 +781,4 @@ function ApprovalStatus({ approval, pending, state }: { approval: RowApproval | 
   const label = approval.byMe ? t('mrList.approval.byMe') : t('mrList.approval.count', { count: approval.count })
   // A filled thumb is the user's own approval; the count is everyone's.
   return <StateIcon count={approval.count} icon={approval.byMe ? <ThumbUpRoundedIcon fontSize="inherit" /> : <ThumbUpOutlinedIcon fontSize="inherit" />} label={label} tone="success" />
-}
-
-function LoadingRows() {
-  const t = useT()
-  const bar = (width: string, height: number) => <div className={styles.loadingBar} style={{ height, width }} />
-  return <div aria-label={t('mrList.results.loading')} className={`${delayedReveal} ${styles.loadingRows}`} role="status"><div className={styles.loadingStack}>{[0, 1, 2, 3].map((index) => <div className={styles.loadingRow} key={index}>{bar('40%', 12)}{bar('90%', 16)}{bar('60%', 12)}</div>)}</div></div>
 }

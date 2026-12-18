@@ -1,13 +1,14 @@
+import { scrollController, type ScrollAnchor as ItemAnchor } from '../../ui/scrollController'
 /**
  * Scroll helpers for the discussion view. Every position is set directly
  * (no smooth scrolling) and before paint by the callers' layout effects, so
  * the reader never sees an intermediate position.
  *
- * The scroll box's `scroll-padding-top` is the sticky MR header's height, so `scrollIntoView` stops below it,
+ * The tab scrolls below the MR header. Its scroll padding sets where `scrollIntoView` stops,
  * and positions here are measured from the same place (`contentTopOf`).
  */
 
-import { contentTopOf } from '../shared/scrolling'
+import { contentTopOf, onReaderMove } from '../../components/scrolling'
 
 export function findNote(root: ParentNode, noteId: string | null | undefined): HTMLElement | null {
   if (!noteId) return null
@@ -36,10 +37,10 @@ export function positionAtLatest(host: HTMLElement, root: ParentNode, unreadNote
 /** A thread or comment with its current offset, to keep it still whatever else is in view. */
 export function anchorAt(host: HTMLElement, element: HTMLElement): ScrollAnchor | null {
   const id = element.closest<HTMLElement>('[data-discussion-id]')?.dataset.discussionId
-  return id ? { id, noteId: element.dataset.noteId, offset: element.getBoundingClientRect().top - contentTopOf(host) } : null
+  return id ? { ...scrollController(host).anchorAt(id, element), noteId: element.dataset.noteId } : null
 }
 
-export interface ScrollAnchor { id: string; offset: number; noteId?: string }
+export type ScrollAnchor = ItemAnchor & { noteId?: string }
 
 /**
  * The first thread whose bottom is below the header, with its current offset; used to keep it still.
@@ -54,9 +55,9 @@ export function captureAnchor(host: HTMLElement, root: ParentNode): ScrollAnchor
     const id = element.dataset.discussionId ?? ''
     for (const note of element.querySelectorAll<HTMLElement>('[data-note-id]')) {
       const noteRect = note.getBoundingClientRect()
-      if (noteRect.bottom > top) return { id, noteId: note.dataset.noteId, offset: noteRect.top - top }
+      if (noteRect.bottom > top) return { ...scrollController(host).anchorAt(id, note), noteId: note.dataset.noteId }
     }
-    return { id, offset: rect.top - top }
+    return scrollController(host).anchorAt(id, element)
   }
   return null
 }
@@ -85,6 +86,33 @@ export function restoreAnchor(host: HTMLElement, root: ParentNode, anchor: Scrol
   if (!thread) return
   // A comment folded away since leaves its thread as the anchor (not exact, but close).
   const element = (anchor.noteId ? findNote(thread, anchor.noteId) : null) ?? thread
-  const delta = element.getBoundingClientRect().top - contentTopOf(host) - anchor.offset
-  if (Math.abs(delta) >= 1) host.scrollTop += delta
+  scrollController(host).restoreElement(element, anchor)
+}
+
+export function pinComposer(host: HTMLElement, composer: HTMLElement, releaseComposer: () => void) {
+  const controller = scrollController(host)
+  const anchor = controller.anchorAt('composer', composer)
+  const align = () => controller.restoreElement(composer, anchor)
+  const stop = onReaderMove(host, releaseComposer)
+  // Rendering the new thread can resize it again after React's layout effects.
+  // Release the pin after a frame with no further layout change.
+  let frame = 0
+  const settle = () => {
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(releaseComposer) })
+  }
+  const observer = new ResizeObserver(() => {
+    align()
+    if (frame) settle()
+  })
+  const layout = composer.closest('[data-discussion-layout]')
+  if (layout) observer?.observe(layout)
+  return {
+    align, settle,
+    release: () => {
+      stop()
+      observer?.disconnect()
+      cancelAnimationFrame(frame)
+    },
+  }
 }

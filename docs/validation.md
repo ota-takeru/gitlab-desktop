@@ -1,5 +1,24 @@
 # Validation results
 
+## Review actions and input
+
+On 2026-12-17 the Edge fixture client opened MR !42 at 960×640 in the light theme and 1280×840 in the dark theme. In both cases the heading received focus. Text entered in Discussion survived a switch to Overview and back. Returning to the MR list worked. No comment was submitted.
+
+The shared read tests cover saved content, timestamps, failed refresh, recovery and retained input. The MR tests exercise description and draft edits. The action tests cover duplicate clicks, cancellation, failed writes and the order of cache updates, refresh and notification.
+
+The Rust tests selected by `cargo test --locked --manifest-path src-tauri/Cargo.toml --lib receipt` passed (11 tests). They cover cancellation after the request starts, refusal to resend, reopening the store, clearing a draft and rejecting an old receipt ID. The separate Rust test `cache_clear_and_prune_do_not_delete_local_drafts` also passed. It checks that clearing the cache leaves the draft and pending operation intact. The frontend mutation tests cover failed receipt loading, remounting and acknowledgement. These are simulated failures and storage tests. A forced shutdown of a packaged client during a live GitLab write remains untested.
+
+
+## Navigation and keyboard
+
+On 2026-12-16, the fixture client in Edge opened an MR, moved focus to its heading, returned focus to the originating row on one Escape and focused the search box on Ctrl+K. This worked in both themes at 960×640 and 1280×840. No screen stayed in the entering state and the document did not overflow horizontally. The Edge tests also cover keyboard resizing, dialog focus and independent discussion and diff scrolling.
+
+The screen stack tests cover interruptions while preparing and fading, Back during preparation, reads finishing out of order and the path without animation. The keyboard tests simulate composition events. Input with a Windows IME still needs a manual check.
+
+A separate WebView2 159 probe found `document.startViewTransition`, `window.navigation` and `CSSStartingStyleRule`. This only establishes API presence. Navigation in the packaged app and interception of mouse side buttons in Tauri remain unverified. The router uses the History API and keeps the 50 ms fallback. Screen activation follows CSS animation completion or cancellation and runs immediately when there is no animation.
+
+The focused Edge checks do not settle the 14 screenshot differences from the earlier full comparison.
+
 ## Validation of v0.15.5 to v0.15.7 and the next version (2026-10-27)
 
 - Automated tests: 88 frontend files with 699 tests, 12 release configuration tests and 145 Rust tests passed (7 tests that depend on a real device or the distributed build were excluded). Lint (0 warnings), design guard, TypeScript, the production build (no chunk over 500 kB), and Rust fmt and clippy passed.
@@ -345,7 +364,7 @@ Not checked:
 - Where the reader's place goes when threads above mount after the reader has scrolled.
 - How long a tab built again under memory pressure takes, as it mounts all its threads together.
 - How a tab built again under memory pressure behaves now that it first waits out of sight until its saved data is read. The checks above were made when such a tab showed at once. It still mounts its threads the same way.
-- Other numbers of threads. The values in the UI design (12 threads, 4 on each side, 110 px per row, 1,000 px from the view) were not derived from measurements.
+- Other numbers of threads. The values in [Long discussion rendering](performance.md#long-discussion-rendering) (12 threads, 4 on each side, 110 px per row, 1,000 px from the view) were not derived from measurements.
 - What the remaining longest task consists of.
 
 ## MR tabs kept under memory pressure
@@ -439,13 +458,15 @@ Not checked:
 
 ## Rendering only the diff rows near the view
 
+The measurements of this design were made before two adjustments described in [Diff rendering](performance.md#diff-rendering). One is that every scroll restarts the 0.4 s wait. The other is that a piece that holds the focus or a selection is not emptied. Three steps took less time than in v0.36.0, which rendered every row. They are returning to the Changes tab from another tab, returning to it a second time, and going back to the MR list. Scrolling the diff took more main thread CPU, as rows are made when their piece comes near the visible part. The runs below include the results of a shorter run of the code with those adjustments.
+
 Added 2026-12-10. After v0.36.0, switching tabs and MRs was slow, and so was showing a screen kept from before.
 
 The cause was the size of the Changes tab. It rendered every row of the diff, about 178,000 DOM nodes for the default data. It kept those nodes while the tab was hidden. Each time a kept screen was shown or hidden, the browser recalculated the style of all those nodes. Traces of v0.36.0 were taken on 2026-12-10 with `--trace` at CPU 1×. In the steps that switch tabs and MRs, this style recalculation (`UpdateLayoutTree`) took 200–330 ms per switch.
 
 The diff now renders only the pieces of 50 rows near the view. A piece starts rendering within 1,000 px of the view. Once the view has stayed still for 400 ms, the diff empties the pieces more than 2,500 px from the view. It empties them 2 at a time, while the browser is idle. An empty piece keeps the height its rows took, so the page keeps its length.
 
-Some pieces always render. The "Diff" paragraph of [UI design](ui-design.md) lists them, in the sentence that begins "Some pieces always render". For a line inside an empty piece, the marks beside the scrollbar work out its place from the height of the piece.
+Some pieces always render. [Diff rendering](performance.md#diff-rendering) lists them, in the sentence that begins "Some pieces always render". For a line inside an empty piece, the marks beside the scrollbar work out its place from the height of the piece.
 
 Measured on 2026-12-10 with `npm run perf -- --target HEAD --target worktree --runs 5 --cpu 1 --high-priority`. The data was the default: a 3,000-line first file shown as 3,600 rows, 40 more files and 60 threads. HEAD was 57e6c48 (v0.36.0 and the docs commits after it). The target was the same code with this change, before it was committed. The PC was 37–65% busy (median 44%), because other work could not be stopped. No run failed.
 
@@ -518,7 +539,7 @@ Not checked:
 
 Added 2026-12-11. Before this change, when the Changes tab opened, its first render colored the top 50,000 characters on each side of the first file. That coloring took 273 ms before the first rows showed. It was measured on a trace of e412a88 on 2026-12-11, with the default data and the CPU at 1×. The rest of the file was then colored on the page in tasks of about 35 to 150 ms. A click or a key press during the coloring waited for the task.
 
-The diff is now colored in a Web Worker, as described in the "**Diff.**" paragraph of [the UI design](ui-design.md), from the sentence that begins "Where a Web Worker can run". The page asks for the next coloring run while it puts the colors of the run that just came back into the rows. The worker starts when the review screen loads, so that it has loaded highlight.js before the first diff needs it.
+The diff is now colored in a Web Worker, as described in [Syntax highlighting](performance.md#syntax-highlighting), from the sentence that begins "Where a Web Worker can run". The page asks for the next coloring run while it puts the colors of the run that just came back into the rows. The worker starts when the review screen loads, so that it has loaded highlight.js before the first diff needs it.
 
 Two smaller changes came with it:
 
@@ -906,3 +927,36 @@ In the input check above, App Sans SC, TC and KR loaded when the picker opened, 
 - With the warm-up on, they loaded in all 9 rounds, 24–48 s after the page opened. The script did not record when the picker opened. But before it opened, the warm-up had measured only the closed pickers' 8 emoji. In the 4 rounds that logged every call over 16 ms, the fonts began to load 18–20 s after those 8 emoji. That gap is longer than the 12 s of step 3 between them. So the warm-up made them load as it measured the emoji of the other tabs, which include characters in their ranges.
 
 So opening the Discussion tab no longer loads them, where it did in 7 of 8 openings above. Pull request #129 made two changes that could each explain this: the `unicode-range`, and the closed pickers warming 8 emoji instead of about 1,600. Which of them did it was not separated. With the warm-up off, they loaded in 1 of 2 openings above and in 0 of 5 here. For what the page itself loaded, this points to the `unicode-range`, but these counts are small. Whether their loading after the picker opens lays the page out again was not measured.
+
+## Text alignment in Chromium
+
+The mixed-script checks in `tests/visual/text-centre.visual.ts` use the bundled fonts. Chrome puts baselines on whole pixels, so the text centre sits 0.1 to 0.6px from the exact middle depending on the size.
+
+## Layout components
+
+On 2026-12-15 the Edge checks in `tests/visual/layout.visual.ts` passed with light and dark themes and with reduced motion on and off. They cover dialog focus, Tab, Escape, keyboard resizing at 1280×840 and collapse at 960×640. A separate drag check moved the sample column from 240 to 280 CSS pixels at device scale factors 1 and 1.25.
+
+Replacing the catalog frames initially shortened seven samples. After restoring the inset space, their widths and heights matched the committed light 960×640 baselines at both scales. The samples were the empty state, MR tabs, page parts, project shortcuts, reaction bar, resolve toggle and sidebar. This check covered dimensions only. The full screenshot comparison remains open. The local MR captures differ in the window controls and discussion position, and one Changes capture still showed commits loading. The layout samples themselves have changed. No committed baseline was replaced.
+
+## Screen skeleton
+
+On 2026-12-15 a WebView2 158 test page used one scroll area with a zero-width vertical scrollbar and a 12px horizontal scrollbar. The measured scrollbar sizes were 0 and 12 CSS pixels. After hiding the element with display none, forcing layout and showing it again, the vertical and horizontal offsets were still 70 and 43 pixels.
+
+In Edge the ready MR, Settings and empty MR list fit 960×640 and 1280×840 in light and dark themes. At 960×640 the Changes tab had 404px of available height and a 520px body. The discussion stayed at 260px after switching to Changes, maximizing the diff, pressing Escape and switching back. With simulated desktop controls, the minimize click reached its handler. Hit testing found draggable header space. These checks did not move an actual Tauri window.
+
+The full local Playwright run passed 75 of 95 tests before corrections. Fourteen failures involved screenshot comparisons, including missing local baselines. The other six covered contrast in Changes, alignment of the warning for stale reactions, two checks tied to the old scrolling header and the position of the composer after a post. After the corrections, all 11 selected browser tests passed, including those six and the new two-axis scroll test. The screenshot baselines were left unchanged. The full run has not been repeated since the corrections.
+
+## Positions and highlighting
+
+On 2026-12-18, the stage 6 trial used the local stage 5 production build of the highlighting worker in headless Microsoft Edge. Each of five trials created a new module worker and sent 20 TypeScript lines (one exported numeric constant per line). The same worker then received the same input again. The measurement ends when tokens arrive on the page. It includes startup for the first request and excludes React rendering.
+
+| Request | Elapsed time in ms, in trial order | Animation frames before reply |
+| --- | --- | --- |
+| First | 165.5, 283.0, 432.5, 605.2, 186.2 | 11, 25, 42, 60, 19 |
+| Second | 1.9, 6.8, 14.5, 4.4, 2.8 | 0, 1, 1, 0, 0 |
+
+For D4, keep synchronous highlighting for small inputs. Waiting for a cold worker would leave the first lines without colour for several frames. This trial does not establish an optimal size threshold.
+
+For D3, the Edge trial opened the generated MR at 1280×840 with 60 generated threads (64 articles including the fixture). After a wheel event the trial aligned article 31 at the top. Its viewport coordinate was 184 px for 30 consecutive animation frames and 184 px after opening Changes and returning. The browser reported `content-visibility: auto`. Short discussions keep their normal layout. The six browser checks in `scroll.visual.ts` and `screen.visual.ts` passed, including the composer after posting and scrolling a maximized diff without losing the discussion position. The latter check now starts by scrolling into the middle. Opening the unchanged stage 5 fixture at the first unread thread gave a scroll offset of 52 px, below the test's former fixed minimum of 260 px.
+
+The controller tests cover a clipped right-edge commit and cancellation of a pending focus request. The viewer tests jump to each side of row 350 in a 400-pair split diff and check the logical ID and offset after switching to unified and back. These tests supply geometry in jsdom.

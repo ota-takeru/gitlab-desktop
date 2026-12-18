@@ -111,8 +111,3 @@ export const Code = memo(function Code({ size = 'inherit', ...props }: CodeProps
 export const IconCount = memo(function IconCount(props: TextProps) {
   return render('iconCount', { as: 'span' }, props)
 })
-
-/** The text of the mock screens (src/components/mock), at the lead size. */
-export const MockText = memo(function MockText(props: TextProps) {
-  return render('lead', { as: 'span' }, props)
-})

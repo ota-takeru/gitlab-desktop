@@ -1,16 +1,17 @@
+import { ReadView } from '../../components/ReadView'
 import { Alert } from '../../ui/Alert'
-import alertPlace from '../../ui/alertPlace.module.css'
 import { Button } from '../../ui/Button'
 import { useMemo, type ReactNode } from 'react'
 
-import { hairline, panelFrame } from '../../ui/lines'
-import place from '../../ui/place.module.css'
+import { Surface } from '../../ui/Surface'
 import { ListRow } from '../../components/ListRow'
-import { useListRows } from '../../components/listRows'
+import { RovingRows } from '../../app/commands/RovingRows'
 import { MergeRequestStateIcon } from '../../components/MergeRequestStateIcon'
+import { Screen } from '../../app/shell/Screen'
+import { Scroll } from '../../ui/Scroll'
 import { PaneHeader } from '../../components/Pane'
 import { RelativeTime } from '../../components/RelativeTime'
-import { Bar, Row } from '../../components/Row'
+import { Bar, Row } from '../../ui/Row'
 import { useT } from '../../i18n/useT'
 import { parseGitLabPageUrl } from '../../lib/gitlabPageUrl'
 import type { MergeRequestsQuery, ProjectLookupQuery, RepositoryCommitsQuery } from '../../types/gitlab'
@@ -51,11 +52,12 @@ export function ProjectOverview({ instanceUrl, navigation, onOpenCommit, onOpenM
   const mergeRequests = useGitLabQuery(sessionId, mergeRequestsQuery)
   const description = project.data?.description
 
-  return <section className={layout.screen}>
+  return <Screen as="section" scroll={false} header={
     <PaneHeader navigation={navigation} title={t('project.overview.title', { project: projectName })}>
       {description ? <Hint size="md" wrap="anywhere">{description}</Hint> : null}
     </PaneHeader>
-    <div className={styles.scroll}>
+  }>
+    <Scroll className={styles.scroll}>
       <div className={styles.columns}>
         <div className={styles.panels}>
           <OverviewPanel actionLabel={t('project.overview.showAll')} empty={t('project.overview.noCommits')} error={commits.error} hasData={Boolean(commits.data)} isEmpty={!commits.data?.length} loading={commits.loading} onAction={onShowHistory} title={t('project.overview.recentCommits')}>
@@ -64,8 +66,8 @@ export function ProjectOverview({ instanceUrl, navigation, onOpenCommit, onOpenM
           <OverviewPanel actionLabel={t('project.overview.showAll')} empty={t('project.overview.noMergeRequests')} error={mergeRequests.error} hasData={Boolean(mergeRequests.data)} isEmpty={!mergeRequests.data?.length} loading={mergeRequests.loading} onAction={onShowMergeRequests} title={t('project.overview.openMergeRequests')}>
             {mergeRequests.data?.slice(0, PANEL_ROWS).map((mergeRequest) => <ListRow key={mergeRequest.iid} leading={<MergeRequestStateIcon state={mergeRequest.state} />} onOpen={() => onOpenMergeRequest?.({ iid: mergeRequest.iid, projectId: mergeRequest.projectId })}>
               <ItemTitle size="sm" title={mergeRequest.title} truncate>{mergeRequest.title}</ItemTitle>
-              <Row className={place.shrinkable} gap={8}>
-                <Meta className={place.shrinkable} truncate>!{mergeRequest.iid} · {mergeRequest.author.name}</Meta>
+              <Row className={layout.shrinkable} gap={8}>
+                <Meta className={layout.shrinkable} truncate>!{mergeRequest.iid} · {mergeRequest.author.name}</Meta>
                 <RelativeTime value={mergeRequest.updatedAt} />
               </Row>
             </ListRow>)}
@@ -75,21 +77,23 @@ export function ProjectOverview({ instanceUrl, navigation, onOpenCommit, onOpenM
           <ProjectReadmePreview instanceUrl={instanceUrl} project={{ id: projectId, name: projectName, ...(projectUrl ? { webUrl: projectUrl } : {}) }} sessionId={sessionId} />
         </div>
       </div>
-    </div>
-  </section>
+    </Scroll>
+  </Screen>
 }
 
 function OverviewPanel({ actionLabel, children, empty, error, hasData, isEmpty, loading, onAction, title }: { actionLabel: string; children: ReactNode; empty: string; error: Error | null; hasData: boolean; isEmpty: boolean; loading: boolean; onAction?: () => void; title: string }) {
-  const listRows = useListRows<HTMLUListElement>()
   const t = useT()
-  return <section aria-label={title} className={`${panelFrame()} ${styles.panel}`}>
-    <Bar className={`${hairline('bottom')} ${styles.panelHeader}`} gap={8}>
+  return <Surface renderAs="section" outline="panel" aria-label={title} className={styles.panel}>
+    <Surface renderAs={Bar} divider="bottom" className={styles.panelHeader} gap={8}>
       <ItemTitle as="h2" className={styles.panelTitle} size="sm">{title}</ItemTitle>
       {onAction ? <Button onClick={onAction} compact>{actionLabel}</Button> : null}
-    </Bar>
-    {loading && !hasData ? <StatusText as="div" className={styles.panelNote} size="sm">{t('project.readme.loading')}</StatusText> : null}
-    {error ? <Alert tone="warning" className={alertPlace.margin8}>{t('project.overview.failed', { message: error.message })}</Alert> : null}
-    {hasData && isEmpty ? <StatusText as="div" className={styles.panelNote} size="sm">{empty}</StatusText> : null}
-    {hasData && !isEmpty ? <ul className={layout.list} {...listRows}>{children}</ul> : null}
-  </section>
+    </Surface>
+    <ReadView state={{ data: hasData ? children : null, error }}
+      loading={loading ? <StatusText as="div" className={styles.panelNote} size="sm">{t('project.readme.loading')}</StatusText> : null}
+      failed={error => <Alert tone="warning" className={layout.insetAlert}>{t('project.overview.failed', { message: error.message })}</Alert>}
+      warning={error => <Alert tone="warning" className={layout.insetAlert}>{t('project.overview.failed', { message: error.message })}</Alert>}
+      isEmpty={() => isEmpty} empty={<StatusText as="div" className={styles.panelNote} size="sm">{empty}</StatusText>}>
+      {() => <RovingRows className={layout.list}>{children}</RovingRows>}
+    </ReadView>
+  </Surface>
 }

@@ -1,9 +1,11 @@
+import { EditorSession } from './editorSelection'
+import { editorMode } from '../app/preferences/editor'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { Editor } from '@tiptap/core'
 import { Activity, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { MARKDOWN_EDITOR_MODE_KEY, MarkdownEditor, type MarkdownEditorHandle } from './MarkdownEditor'
+import { MarkdownEditor, type MarkdownEditorHandle } from './MarkdownEditor'
 
 function richEditor(label: string): Editor {
   const dom = screen.getByRole('textbox', { name: label }) as HTMLElement & { editor?: Editor }
@@ -13,7 +15,7 @@ function richEditor(label: string): Editor {
 
 describe('MarkdownEditor', () => {
   it('reports typed rich text as Markdown and follows outside changes', async () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
+    localStorage.setItem(editorMode.key, 'rich')
     const onChange = vi.fn()
     const view = render(<MarkdownEditor label="本文" onChange={onChange} value="" />)
 
@@ -30,7 +32,7 @@ describe('MarkdownEditor', () => {
   })
 
   it('opens bodies the rich editor would change as Markdown and keeps them unchanged', () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
+    localStorage.setItem(editorMode.key, 'rich')
     const onChange = vi.fn()
     render(<MarkdownEditor label="本文" onChange={onChange} value="<details><summary>詳細</summary>中身</details>" />)
 
@@ -42,12 +44,12 @@ describe('MarkdownEditor', () => {
   })
 
   it('remembers the chosen input mode', () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
+    localStorage.setItem(editorMode.key, 'rich')
     const view = render(<MarkdownEditor label="本文" onChange={() => undefined} value="**太字**" />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Markdown' }))
     expect(screen.getByRole('textbox', { name: '本文' })).toHaveValue('**太字**')
-    expect(localStorage.getItem(MARKDOWN_EDITOR_MODE_KEY)).toBe('source')
+    expect(localStorage.getItem(editorMode.key)).toBe('source')
 
     view.unmount()
     render(<MarkdownEditor label="本文" onChange={() => undefined} value="**太字**" />)
@@ -55,7 +57,7 @@ describe('MarkdownEditor', () => {
   })
 
   it('lets the caller handle keys and replaces a mention at the caret in rich mode', () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
+    localStorage.setItem(editorMode.key, 'rich')
     const onKeyDown = vi.fn((event: { ctrlKey: boolean; key: string }) => event.ctrlKey && event.key === 'Enter')
     const onMentionQueryChange = vi.fn()
     let handle: MarkdownEditorHandle | null = null
@@ -77,7 +79,7 @@ describe('MarkdownEditor', () => {
   })
 
   it('moves Up from the line after a leading line break to the empty line above', () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
+    localStorage.setItem(editorMode.key, 'rich')
     render(<MarkdownEditor label="本文" onChange={() => undefined} value="" />)
     const editor = richEditor('本文')
     act(() => { editor.chain().setHardBreak().insertContent('abc').setTextSelection(2).run() })
@@ -96,8 +98,8 @@ describe('MarkdownEditor', () => {
   })
 
   it('keeps the selection of a rich editor created again when a hidden screen shows', async () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
-    const screenWith = (mode: 'hidden' | 'visible') => <Activity mode={mode}><MarkdownEditor autoFocus label="本文" onChange={() => undefined} value="abcdefghij" /></Activity>
+    localStorage.setItem(editorMode.key, 'rich')
+    const screenWith = (mode: 'hidden' | 'visible') => <Activity mode={mode}><MarkdownEditor requestFocus label="本文" onChange={() => undefined} value="abcdefghij" /></Activity>
     const view = render(screenWith('visible'))
     const first = richEditor('本文')
     await waitFor(() => expect(first.state.selection.head).toBe(11))
@@ -112,7 +114,7 @@ describe('MarkdownEditor', () => {
   })
 
   it('leaves the editor options alone while typing, and a rich editor created again keeps the text typed since', async () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
+    localStorage.setItem(editorMode.key, 'rich')
     function Controlled({ mode }: { mode: 'hidden' | 'visible' }) {
       const [value, setValue] = useState('最初')
       return <Activity mode={mode}><MarkdownEditor label="本文" onChange={setValue} value={value} /></Activity>
@@ -136,7 +138,7 @@ describe('MarkdownEditor', () => {
   })
 
   it('reads pasted plain text as Markdown in rich mode', () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
+    localStorage.setItem(editorMode.key, 'rich')
     const onChange = vi.fn()
     render(<MarkdownEditor label="本文" onChange={onChange} value="" />)
     const clipboardData = { getData: (type: string) => (type === 'text/plain' ? '# 見出し\n- 項目' : ''), items: [] }
@@ -148,7 +150,7 @@ describe('MarkdownEditor', () => {
   it('applies a toolbar format once the IME has confirmed its text', () => {
     vi.useFakeTimers()
     try {
-      localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'source')
+      localStorage.setItem(editorMode.key, 'source')
       const onChange = vi.fn()
       render(<MarkdownEditor label="本文" onChange={onChange} value="日本" />)
       const textarea = screen.getByRole('textbox', { name: '本文' }) as HTMLTextAreaElement
@@ -166,7 +168,7 @@ describe('MarkdownEditor', () => {
   })
 
   it('keeps the place after a link and a selected range across a mode switch', async () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'source')
+    localStorage.setItem(editorMode.key, 'source')
     const value = '[A](https://example.com/long/path)BCDEFGHIJ'
     render(<MarkdownEditor label="本文" onChange={() => undefined} value={value} />)
     const textarea = screen.getByRole('textbox', { name: '本文' }) as HTMLTextAreaElement
@@ -182,7 +184,7 @@ describe('MarkdownEditor', () => {
   })
 
   it('carries the caret across a mode switch and closes mention candidates', async () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'source')
+    localStorage.setItem(editorMode.key, 'source')
     const onMentionQueryChange = vi.fn()
     render(<MarkdownEditor label="本文" onChange={() => undefined} onMentionQueryChange={onMentionQueryChange} value="abcdefghij" />)
     const textarea = screen.getByRole('textbox', { name: '本文' }) as HTMLTextAreaElement
@@ -199,9 +201,10 @@ describe('MarkdownEditor', () => {
     expect(source.selectionStart).toBe(2)
   })
 
-  it('hands caret and focus to the editor mounted again with the same restore key', async () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'source')
-    const editorWith = (layout: string, autoFocus = false) => <MarkdownEditor autoFocus={autoFocus} key={layout} label="本文" onChange={() => undefined} restoreKey="line-1" value="abcdefghij" />
+  it('hands caret and focus to the editor mounted again with the same editor session', async () => {
+    localStorage.setItem(editorMode.key, 'source')
+    const editorSession = new EditorSession()
+    const editorWith = (layout: string, requestFocus = false) => <MarkdownEditor requestFocus={requestFocus} key={layout} label="本文" onChange={() => undefined} editorSession={editorSession} value="abcdefghij" />
     const view = render(editorWith('split'))
     const first = screen.getByRole('textbox', { name: '本文' }) as HTMLTextAreaElement
     first.focus()
@@ -213,14 +216,14 @@ describe('MarkdownEditor', () => {
     expect(second).toHaveFocus()
     expect([second.selectionStart, second.selectionEnd]).toEqual([3, 5])
 
-    // Unfocused at unmount: the caret comes back, autoFocus does not take the focus to the end.
+    // Unfocused at unmount: the caret comes back, requestFocus does not take the focus to the end.
     act(() => { second.blur() })
     view.rerender(editorWith('split', true))
     const third = screen.getByRole('textbox', { name: '本文' }) as HTMLTextAreaElement
     expect(third).not.toHaveFocus()
     expect(third.selectionStart).toBe(3)
 
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
+    localStorage.setItem(editorMode.key, 'rich')
     view.unmount()
     const richView = render(editorWith('split'))
     act(() => { richEditor('本文').chain().setTextSelection(4).focus().run() })
@@ -231,7 +234,7 @@ describe('MarkdownEditor', () => {
   })
 
   it('closes mention candidates when the focus leaves the input', () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'source')
+    localStorage.setItem(editorMode.key, 'source')
     const onMentionQueryChange = vi.fn()
     render(<MarkdownEditor label="本文" onChange={() => undefined} onMentionQueryChange={onMentionQueryChange} value="hi @al" />)
     const textarea = screen.getByRole('textbox', { name: '本文' }) as HTMLTextAreaElement
@@ -245,7 +248,7 @@ describe('MarkdownEditor', () => {
   })
 
   it('offers mention candidates again when the rich editor is focused again with the caret in place', async () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
+    localStorage.setItem(editorMode.key, 'rich')
     const onMentionQueryChange = vi.fn()
     render(<MarkdownEditor label="本文" onChange={() => undefined} onMentionQueryChange={onMentionQueryChange} value="hi @al" />)
     act(() => { richEditor('本文').commands.focus('end') })
@@ -260,7 +263,7 @@ describe('MarkdownEditor', () => {
   })
 
   it('marks mentions of known and unknown users in rich mode, but not in code', async () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
+    localStorage.setItem(editorMode.key, 'rich')
     const statuses = new Map([['ota', 'resolved'], ['nobody', 'unresolved']] as const)
     const view = render(<MarkdownEditor label="本文" mentionStatuses={statuses} onChange={() => undefined} value="@Ota と @nobody、`@ota` と @sato" />)
     const textbox = screen.getByRole('textbox', { name: '本文' })
@@ -275,7 +278,7 @@ describe('MarkdownEditor', () => {
   })
 
   it('underlines mentions of known and unknown users over the Markdown input', () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'source')
+    localStorage.setItem(editorMode.key, 'source')
     const statuses = new Map([['ota', 'resolved'], ['nobody', 'unresolved']] as const)
     const view = render(<MarkdownEditor label="本文" mentionStatuses={statuses} onChange={() => undefined} value={'確認\n@ota と @nobody と @sato'} />)
 
@@ -289,7 +292,7 @@ describe('MarkdownEditor', () => {
   })
 
   it('hands a pasted image to the caller in rich mode', () => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, 'rich')
+    localStorage.setItem(editorMode.key, 'rich')
     const file = new File(['image'], 'clipboard.png', { type: 'image/png' })
     const onPasteImage = vi.fn()
     render(<MarkdownEditor label="本文" onChange={() => undefined} onPasteImage={onPasteImage} value="" />)
@@ -301,7 +304,7 @@ describe('MarkdownEditor', () => {
   })
 
   it.each(['source', 'rich'] as const)('puts a picked emoji at the caret in %s mode', async (mode) => {
-    localStorage.setItem(MARKDOWN_EDITOR_MODE_KEY, mode)
+    localStorage.setItem(editorMode.key, mode)
     function Stateful() {
       const [value, setValue] = useState('確認')
       return <MarkdownEditor label="本文" onChange={setValue} value={value} />

@@ -23,7 +23,7 @@ export interface ButtonLinkProps extends NativeProps {
 export function ButtonLink({ kind = 'plain', icon, endIcon, external, className, children, ...props }: ButtonLinkProps) {
   const look = buttonLook(kind, {})
   return (
-    <a className={className ? `${look.className} ${className}` : look.className} data-frameless={look.frameless ? '' : undefined} {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})} {...props}>
+    <a className={className ? `${look.className} ${className}` : look.className} {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})} {...props}>
       {buttonContent(icon, children, endIcon)}
     </a>
   )

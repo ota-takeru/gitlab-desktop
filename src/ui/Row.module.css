@@ -1,0 +1,45 @@
+@layer ui.defaults {
+/*
+ * Row and Bar (Row.tsx): a flex row aligned by the shared rule.
+ */
+.row {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+}
+
+.top { align-items: flex-start; } /* row-exempt: align="top", for a mark beside content that wraps, wrapped in Media */
+.stretch { align-items: stretch; }
+
+/* 2px only between items: the rows that use it do not wrap. */
+.gap2 { column-gap: 2px; }
+.gap4 { gap: 4px; }
+.gap8 { gap: 8px; }
+.gap12 { gap: 12px; }
+.gap16 { gap: 16px; }
+
+.trailing { margin-inline-start: auto; }
+
+.media {
+  flex-shrink: 0;
+  height: 1lh;
+  justify-content: center;
+}
+.body { line-height: var(--text-body-line); }
+.meta { line-height: var(--text-meta-line); }
+.lead { line-height: var(--text-lead-line); }
+.sectionHeading { line-height: var(--text-section-heading-line); }
+.controlLine { line-height: 24px; }
+
+.start > .edgeControl:first-child,
+.start > :first-child > .edgeControl:first-child,
+.start > :first-child > :first-child > .edgeControl:first-child {
+  margin-inline-start: calc(-1 * var(--edge-inset, 0px));
+}
+
+.end > .edgeControl:last-child,
+.end > :last-child > .edgeControl:last-child,
+.end > :last-child > :last-child > .edgeControl:last-child {
+  margin-inline-end: calc(-1 * var(--edge-inset, 0px));
+}
+}

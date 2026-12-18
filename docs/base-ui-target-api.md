@@ -100,7 +100,7 @@ Notes on the components:
 - `Tabs`: Base UI has no scroll buttons. `s2-navigation-internals` dropped them: no call site showed them, and `overflow="scroll"` scrolls the tabs with no buttons, bringing the selected tab into view. A `value` of `null` selects no tab. A `Tab` may leave out `label` when it has an `icon`.
 - `Tabs` `glyphs`: tabs that each show a single emoji or a single icon. They are 36 px tall with no side padding. An emoji is 18 px. An icon takes the size that its own `fontSize` prop sets. The icon on the picker's recent tab has a `fontSize` of `small`, which is 20 px.
 - `Tabs` in the emoji picker: the picker uses `glyphs` together with `fill`. It names each tab with `aria-label`. Its recent tab shows only an icon, with no `label`. While the picker shows search results, it sets `value` to `null`. No tab is then selected.
-- `Input` `value`: without it, the input keeps its own text. `Input` takes no `defaultValue`. Only the samples of the UI catalog (`src/pages/UiCatalogPage.tsx`) and the mock screens leave it out.
+- `Input` `value`: without it, the input keeps its own text. `Input` takes no `defaultValue`. Only the samples of the UI catalog (`src/pages/UiCatalogPage.tsx`) leave it out.
 - `Input` `fill` and `TextArea` `fill`: an exception to the rule above that `className` sets the width. `fill` makes the control take the width of its container (was `fullWidth`). Any other width still comes from `className`. It is a prop because 23 call sites in 18 files fill their container. A class in each file's CSS Module would repeat the same rule.
 - `Input` `tags?: ReactNode`: content after `leading` and before the text. With `tags`, the field wraps onto more rows. The typed text keeps a width of at least 160 px. Only `ConditionSearchField` uses it, for its applied conditions. `s2-inputs-internals` kept it: the field is built from this `Input` and `SuggestionList`.
 - `Input` `onChange` and `TextArea` `onChange`: receive the native change event. With both `onChange` and `onValueChange`, both are called.
@@ -142,7 +142,6 @@ Each role draws its type from a text look in the third column. A text look is a 
 | `TermValue` | body2 | `body` | Values of a definition list | `component="dd"` |
 | `Code` | code | None at `size="inherit"`; `code` at `size="md"` | Code fragments | `variant="code"` |
 | `IconCount` | iconCount | `iconCount` | A count over an icon | `variant="iconCount"` |
-| `MockText` | No variant (body1) | `lead` | Text of the mock screens | In `src/components/mock/` or a `Mock*.tsx` file. Not needed if the mock screens are removed before stage 3 |
 
 Where a Look cell lists more than one look, the first is the role's default. `Code` at `size="inherit"` keeps the size of the text around it.
 

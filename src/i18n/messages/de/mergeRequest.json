@@ -17,6 +17,7 @@
   "common.pin": "An Seitenleiste anheften",
   "common.unpin": "Lösen",
   "common.approvedBy": "{count, plural, one {Von # Person genehmigt ({names})} other {Von # Personen genehmigt ({names})}}",
+  "common.saved": "Gespeichert",
   "common.savedAt": "Gespeichert · {time}",
   "mergeStatus.approvalsSyncing": "Genehmigungen werden synchronisiert",
   "mergeStatus.checking": "Merge-Fähigkeit wird geprüft",

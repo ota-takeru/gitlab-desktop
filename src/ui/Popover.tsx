@@ -1,3 +1,4 @@
+import { isComposing } from '../lib/eventTargets'
 import { Popover as BasePopover } from '@base-ui/react/popover'
 import { createContext, type ReactElement, type ReactNode, type Ref, useContext, useRef } from 'react'
 
@@ -41,7 +42,10 @@ export function Popover({ open, onOpenChange, modal = true, returnFocus = true, 
       <BasePopover.Root
         modal={modal}
         // A popup that takes no focus, such as the candidates under the caret, is closed by its caller alone.
-        onOpenChange={(next) => { if (modal) onOpenChange?.(next) }}
+        onOpenChange={(next, details) => {
+          if (details.event instanceof KeyboardEvent && isComposing(details.event)) { details.cancel(); return }
+          if (modal || details.reason === 'escape-key') onOpenChange?.(next)
+        }}
         open={open}
       >
         {children}

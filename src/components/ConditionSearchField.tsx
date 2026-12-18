@@ -1,3 +1,6 @@
+import { useDismiss } from '../app/commands/useCommands'
+import { useRovingList } from '../app/commands/useRovingList'
+import { isComposing } from '../lib/eventTargets'
 import KeyboardReturnRoundedIcon from '../ui/icons/KeyboardReturnRounded'
 import SearchRoundedIcon from '../ui/icons/SearchRounded'
 import { Tag } from '../ui/Tag'
@@ -67,18 +70,20 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
     if (next && fieldRef.current?.contains(next)) return
     setOpened(null)
   }
+  useDismiss(() => setOpened(null), { when: !!opened, scope: fieldRef })
+  const nextOption = useRovingList(menu?.options ?? [], opened?.active ?? -1)
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) return
+    if (isComposing(event)) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
-      const step = event.key === 'ArrowDown' ? 1 : -1
-      if (!opened) open(step === 1 ? 0 : count - 1)
-      else setOpened({ active: (opened.active + step + count) % count })
+      const active = nextOption(event.key, true)
+      if (!opened) open(active)
+      else setOpened({ active })
     } else if (event.key === 'Enter' && opened && opened.active >= 0) {
       // Enter chooses the highlighted option instead of searching.
       event.preventDefault()
       choose(opened.active)
-    } else if (event.key === 'Escape' && opened) setOpened(null)
+    }
   }
   return <>
     {/* Clicking the field, but not a tag in it, lists the conditions that can be added. */}
@@ -106,7 +111,7 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
                 ? <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} onRemove={tag.onRemove} removeLabel={tag.removeLabel} tone="primary" />
                 : <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} />)}
             </div> : null}
-        trailing={<IconButton label={submitLabel} edge="end" type="submit" tooltip={submitTooltip}><KeyboardReturnRoundedIcon /></IconButton>}
+        trailing={<IconButton label={submitLabel} type="submit" tooltip={submitTooltip}><KeyboardReturnRoundedIcon /></IconButton>}
         value={value}
       />
     </div>
@@ -117,6 +122,7 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
       id={menu.id}
       label={menu.label}
       onChoose={choose}
+      onDismiss={() => setOpened(null)}
       open={Boolean(opened)}
       options={menu.options.map(({ kind, label: optionLabel }) => ({ key: kind, label: optionLabel }))}
     /> : null}

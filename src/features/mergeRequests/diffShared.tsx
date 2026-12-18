@@ -1,13 +1,15 @@
+import { scrollController } from '../../ui/scrollController'
 import { Fragment } from 'react'
 
 import type { SyntaxToken } from '../../lib/syntaxHighlight'
 import type { Position } from '../../types/gitlab'
 import type { DiffLineCounts, ParsedLine } from './diffParser'
 import styles from './diffShared.module.css'
-import { scrollContainerOf } from '../shared/scrolling'
 import { textClass } from '../../ui/textClass'
 
-export const FILE_PAGE_SIZE = 1000
+export function diffLineId(path: string, side: 'old' | 'new', line: number): string {
+  return `line:${path}:${side}:${line}`
+}
 
 const countsClass = `${textClass('meta', { mono: true })} ${styles.counts}`
 
@@ -39,17 +41,8 @@ export function firstVisibleFileLine(root: HTMLElement, top: number): { line: nu
   return partly
 }
 
-export function scrollNearestBy(node: HTMLElement, delta: number) {
-  // A row in a table that scrolls by itself comes up under the table's header first; the page then moves by what is left.
-  const table = node.closest<HTMLElement>('[data-table-scroll]')
-  if (table) {
-    const before = node.getBoundingClientRect().top
-    table.scrollTop += before - table.getBoundingClientRect().top - (table.querySelector('thead')?.getBoundingClientRect().height ?? 0)
-    delta += node.getBoundingClientRect().top - before
-  }
-  if (!delta) return
-  const container = scrollContainerOf(table ?? node, { overflowing: true }) ?? document.scrollingElement ?? document.documentElement
-  container.scrollTop += delta
+export function scrollNearestBy(host: HTMLElement | null | undefined, node: HTMLElement, delta: number) {
+  scrollController(host ?? document.scrollingElement as HTMLElement | null ?? document.documentElement).scrollNearestBy(node, delta)
 }
 
 export function matchesPosition(line: ParsedLine, position: Position | undefined): boolean {
@@ -93,6 +86,6 @@ export function renderCode(tokens: SyntaxToken[], query: string): React.ReactNod
     }
     if (cursor < end) parts.push(text.slice(cursor, end))
     offset = end
-    return token.className ? <span className={token.className} key={tokenIndex}>{parts}</span> : <Fragment key={tokenIndex}>{parts}</Fragment>
+    return token.className ? <span data-syntax={token.className === 'hljs-keyword' ? token.className : undefined} className={styles[token.className] ?? styles[token.className.split(' ', 1)[0]]} key={tokenIndex}>{parts}</span> : <Fragment key={tokenIndex}>{parts}</Fragment>
   })
 }

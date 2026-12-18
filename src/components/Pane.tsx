@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import { frame, hairline } from '../ui/lines'
-import { edgeRow } from '../ui/rows'
-import { Bar, Row } from './Row'
+import { TopBar } from '../app/shell/Screen'
+import { Surface } from '../ui/Surface'
+import { Bar, Row } from '../ui/Row'
 import { Hint, ItemTitle, Lead, Meta, PaneTitle, StatusText } from '../ui/Text'
 import { textClass } from '../ui/textClass'
 import styles from './Pane.module.css'
@@ -17,31 +17,31 @@ export function PaneHeader({ title, subtitle, actions, children, navigation }: {
   const titleRef = useFullTextTitle<HTMLHeadingElement>()
   const actionsGroup = actions ? <Row gap={2} className={styles.actions}>{actions}</Row> : null
   if (navigation) return <>
-    <div className={`${hairline('bottom')} ${styles.navigationHeader}`}>
-      <Bar align="top" gap={8} className={`${styles.navigation} ${styles.windowEdge}`} data-tauri-drag-region>
-        <div className={styles.titleBox}>
+    <Surface divider="bottom" className={styles.navigationHeader} data-tauri-drag-region>
+      <TopBar><Bar align="top" gap={8} className={styles.navigation} data-tauri-drag-region>
+        <div className={styles.titleBox} data-tauri-drag-region>
           <Lead as="h1" className={styles.visuallyHidden} tone="inherit">{title}</Lead>
           {navigation}
         </div>
         {actionsGroup}
-      </Bar>
-    </div>
-    {subtitle || children ? <div className={`${hairline('bottom')} ${styles.band}`}>
+      </Bar></TopBar>
+    </Surface>
+    {subtitle || children ? <Surface divider="bottom" className={styles.band}>
       {subtitle ? <Meta as="div">{subtitle}</Meta> : null}
       {children ? <div className={subtitle ? styles.belowSubtitle : undefined}>{children}</div> : null}
-    </div> : null}
+    </Surface> : null}
   </>
   return (
-    <div className={`${hairline('bottom')} ${styles.header}`}>
-      <Bar gap={8} className={`${styles.titleBar} ${styles.windowEdge}`} data-tauri-drag-region>
-        <div className={styles.titleBox}>
-          <PaneTitle ref={titleRef} truncate>{title}</PaneTitle>
+    <Surface divider="bottom" className={styles.header} data-tauri-drag-region>
+      <TopBar><Bar gap={8} className={styles.titleBar} data-tauri-drag-region>
+        <div className={styles.titleBox} data-tauri-drag-region>
+          <PaneTitle data-tauri-drag-region ref={titleRef} truncate>{title}</PaneTitle>
         </div>
         {actionsGroup}
-      </Bar>
+      </Bar></TopBar>
       {subtitle ? <Meta as="div">{subtitle}</Meta> : null}
       {children ? <div className={styles.content}>{children}</div> : null}
-    </div>
+    </Surface>
   )
 }
 
@@ -53,7 +53,7 @@ export function PaneHeader({ title, subtitle, actions, children, navigation }: {
 export function PaneNavigation({ heading, tabs }: { heading: ReactNode; tabs: ReactNode }) {
   return <div className={styles.navigation}>
     <Row gap={12} className={styles.titleBar}>{heading}</Row>
-    <div className={`${edgeRow} ${styles.tabs}`}>{tabs}</div>
+    <Bar className={styles.tabs}>{tabs}</Bar>
   </div>
 }
 
@@ -64,10 +64,10 @@ export function PaneNavigation({ heading, tabs }: { heading: ReactNode; tabs: Re
  * The strip itself is not a live region: auto refresh changes it every minute.
  * `announcement` is read out only when its text changes, such as a new count.
  */
-export function PaneStatus({ announcement, children }: { announcement?: string | null; children?: ReactNode }) {
+export function PaneStatus({ announcement, children }: { announcement?: ReactNode; children?: ReactNode }) {
   const statusRef = useFullTextTitle<HTMLDivElement>()
   return <>
-    <StatusText as="div" className={`${hairline('bottom')} ${styles.status}`} ref={statusRef} size="sm" truncate>{children}</StatusText>
+    <Surface renderAs={StatusText} divider="bottom" as="div" className={styles.status} ref={statusRef} size="sm" truncate>{children}</Surface>
     {announcement === undefined ? null : <div aria-live="polite" className={styles.visuallyHidden}>{announcement ?? ''}</div>}
   </>
 }
@@ -99,5 +99,5 @@ export function PaneEmpty({ icon, title, description, children }: { icon?: React
 
 /** Keyboard key rendered inline in help text. */
 export function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className={`${frame({ tone: 'strong' })} ${textClass('key')} ${styles.kbd}`}>{children}</kbd>
+  return <Surface renderAs="kbd" outline="inset" lineTone="strong" className={`${textClass('key')} ${styles.kbd}`}>{children}</Surface>
 }

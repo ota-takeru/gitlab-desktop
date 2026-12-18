@@ -24,7 +24,7 @@ function pageWithTable() {
 describe('positions in a table that scrolls by itself', () => {
   it('brings the row up in its table and moves the page by what is left', () => {
     const { page, rows, table } = pageWithTable()
-    scrollNearestBy(rows[2], 100)
+    scrollNearestBy(page, rows[2], 100)
     expect(table.scrollTop).toBe(80)
     // The row rose by 80px inside the table, leaving 20px of the 100px for the page.
     expect(page.scrollTop).toBe(20)

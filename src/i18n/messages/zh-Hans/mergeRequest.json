@@ -17,6 +17,7 @@
   "common.pin": "固定到侧边栏",
   "common.unpin": "取消固定",
   "common.approvedBy": "{count, plural, other {# 人已批准（{names}）}}",
+  "common.saved": "已保存",
   "common.savedAt": "已保存 · {time}",
   "mergeStatus.approvalsSyncing": "正在同步批准信息",
   "mergeStatus.checking": "正在检查是否可以合并",

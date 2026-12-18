@@ -1,0 +1,50 @@
+@layer ui {
+  .container {
+    container: split / inline-size;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .split {
+    composes: columns from './Scroll.module.css';
+    display: flex;
+    gap: var(--space-3);
+    height: 100%;
+  }
+
+  .column {
+    --resize-preview: initial;
+    flex: 0 0 var(--resize-preview, var(--column-width));
+    min-width: 0;
+    position: relative;
+  }
+
+  .main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  @container split (width < 1168px) {
+    .split:not([data-custom])[data-three] {
+      flex-direction: column;
+    }
+    .split:not([data-custom])[data-three] > .column {
+      flex-basis: auto;
+    }
+    .split:not([data-custom])[data-three] > .column > [role="separator"] {
+      display: none;
+    }
+  }
+
+  @container split (width < 960px) {
+    .split:not([data-custom]) {
+      flex-direction: column;
+    }
+    .split:not([data-custom]) > .column {
+      flex-basis: auto;
+    }
+    .split:not([data-custom]) > .column > [role="separator"] {
+      display: none;
+    }
+  }
+}

@@ -1,62 +1,44 @@
-import { frame, hairline, panelFrame } from '../ui/lines'
-import { markdownBody } from '../ui/markdownBody'
-import { delayedReveal, paneResults } from '../ui/pane'
-import { edgeRow, firstLine } from '../ui/rows'
+import { markdownBody } from '../components/markdownTypography'
+import { delayedReveal, paneResults } from '../components/paneMotion'
+import { createPreference, usePreference } from '../app/preferences/store'
+import { Bar, Media, Row } from '../ui/Row'
+import { Button } from '../ui/Button'
+import { Stack, Surface, Divider, VisuallyHidden } from '../ui/Surface'
+import { Scroll } from '../ui/Scroll'
+import { Split } from '../ui/Split'
 import styles from './StyleHelperSamples.module.css'
 
-/**
- * The CSS Modules style helpers of src/ui (s1-style-helpers), each drawn once, so their screenshots catch a change.
- * Stage 3 moves the screens from the sx helpers in src/components to these.
- */
+const sampleWidth = createPreference<number>('catalog-split-width', raw => {
+  const width = Number(raw)
+  return width >= 160 && width <= 400 ? width : undefined
+}, 240, { scope: 'device' })
+
 export function StyleHelperSamples() {
+  const [width, setWidth] = usePreference(sampleWidth)
   return (
     <div className={styles.grid}>
-      <div className={styles.sample}>
-        <span className={styles.label}>hairline</span>
-        <div className={styles.boxes}>
-          <div className={`${styles.box} ${hairline('bottom')}`}>bottom</div>
-          <div className={`${styles.box} ${hairline('top', { tone: 'strong' })}`}>top, strong</div>
-          <div className={`${styles.box} ${hairline('left', { tone: 'error', width: 3 })}`}>left, error, 3px</div>
-          <div className={`${styles.box} ${hairline(['top', 'right', 'bottom', 'left'])}`}>four sides</div>
-        </div>
-      </div>
-      <div className={styles.sample}>
-        <span className={styles.label}>frame</span>
-        <div className={styles.boxes}>
-          <div className={`${styles.box} ${frame()}`}>divider</div>
-          <div className={`${styles.box} ${frame({ tone: 'strong' })}`}>strong</div>
-          <div className={`${styles.box} ${frame({ tone: 'primary' })}`}>primary</div>
-          <div className={`${styles.box} ${frame({ tone: 'warning' })}`}>warning</div>
-        </div>
-      </div>
-      <div className={styles.sample}>
-        <span className={styles.label}>panelFrame</span>
-        <div className={`${styles.panel} ${panelFrame()}`}>
-          <div className={`${styles.panelRow} ${hairline('bottom')}`}>行がパネルの端まで届いても枠は上に描かれる</div>
-          <div className={styles.panelRow}>2行目</div>
-        </div>
-      </div>
-      <div className={styles.sample}>
-        <span className={styles.label}>edgeRow（破線が行の端）</span>
-        <div className={styles.edgeLines}>
-          <div className={`${styles.row} ${edgeRow}`}>
-            <button className={styles.frameless} data-frameless type="button">先頭</button>
-            <span>edgeRow あり</span>
-            <span><button className={styles.frameless} data-frameless type="button">末尾</button></span>
-          </div>
-          <div className={styles.row}>
-            <button className={styles.frameless} data-frameless type="button">先頭</button>
-            <span>edgeRow なし</span>
-            <button className={styles.frameless} data-frameless type="button">末尾</button>
-          </div>
-        </div>
-      </div>
-      <div className={styles.sample}>
-        <span className={styles.label}>firstLine</span>
-        <div className={styles.mark}>
-          <span className={firstLine('body')}><span className={styles.dot} /></span>
-          <span>印は折り返した文の1行目の中央に置かれる。2行目以降が増えても印の位置は変わらない。</span>
-        </div>
+      <Stack gap={8}>
+        <span className={styles.label}>Stack / Surface / Divider</span>
+        <Surface level="surface" radius="sm" outline="panel" padding={12}>
+          <Stack divided>
+            <Bar start={<Button>先頭</Button>} end={<Button>末尾</Button>}>Bar</Bar>
+            <Row align="top" gap={8}><Media line="body"><span className={styles.dot} /></Media><span>Media<br />複数行のテキスト</span></Row>
+          </Stack>
+          <Divider />
+        </Surface>
+      </Stack>
+      <Stack gap={8}>
+        <span className={styles.label}>Scroll / VisuallyHidden</span>
+        <Scroll className={styles.viewport}>
+          <VisuallyHidden>スクロール例</VisuallyHidden>
+          {Array.from({ length: 12 }, (_, index) => <div key={index}>項目 {index + 1}</div>)}
+        </Scroll>
+      </Stack>
+      <div className={styles.wide}>
+        <span className={styles.label}>Split / ResizeHandle</span>
+        <Split start={{ content: <span>一覧 ({width}px)</span>, label: '一覧の幅', width, min: 160, max: 400, defaultWidth: 240, onWidthChange: setWidth }}>
+          <span>詳細</span>
+        </Split>
       </div>
       <div className={styles.sample}>
         <span className={styles.label}>paneResults / delayedReveal</span>

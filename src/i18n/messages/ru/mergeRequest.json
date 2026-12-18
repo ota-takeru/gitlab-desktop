@@ -17,6 +17,7 @@
   "common.pin": "Закрепить на боковой панели",
   "common.unpin": "Открепить",
   "common.approvedBy": "{count, plural, one {Одобрил # человек ({names})} few {Одобрили # человека ({names})} many {Одобрили # человек ({names})} other {Одобрили # человека ({names})}}",
+  "common.saved": "Сохранено",
   "common.savedAt": "Сохранено · {time}",
   "mergeStatus.approvalsSyncing": "Синхронизация одобрений",
   "mergeStatus.checking": "Проверка возможности слияния",

@@ -10,7 +10,7 @@ vi.mock('../../lib/syntaxHighlight', async (original) => {
   const actual = await original<typeof import('../../lib/syntaxHighlight')>()
   return { ...actual, highlightLines: (...args: Parameters<typeof actual.highlightLines>) => { highlighted.calls += 1; return actual.highlightLines(...args) } }
 })
-import { clearDiffTokenCache, useDiffTokens } from './useDiffTokens'
+import { clearDiffTokenCache, useDiffTokenStore, useDiffTokens, useLineTokens } from './useDiffTokens'
 
 function contextLines(count: number): ParsedLine[] {
   return Array.from({ length: count }, (_, index) => ({ commentable: true, kind: 'context', newLine: index + 1, oldLine: index + 1, prefix: ' ', text: `const value${index} = 'padding padding padding padding padding'` }) as ParsedLine)
@@ -30,6 +30,22 @@ describe('useDiffTokens', () => {
     const lines = contextLines(10)
     const { result } = renderHook(() => useDiffTokens(lines, 'typescript', true))
     expect(result.current.at(-1)?.[0]).toEqual({ className: 'hljs-keyword', text: 'const' })
+  })
+
+  it('updates the subscribed line without re-rendering the file or unchanged rows', () => {
+    const lines = contextLines(5000)
+    const file = vi.fn(function useFile() { return useDiffTokenStore(lines, 'typescript', true) })
+    const { result } = renderHook(file)
+    const top = vi.fn(function useTop() { return useLineTokens(result.current, 0) })
+    const bottom = vi.fn(function useBottom() { return useLineTokens(result.current, 4999) })
+    renderHook(top)
+    const last = renderHook(bottom)
+    expect(last.result.current).toEqual([{ text: lines[4999].text }])
+    act(() => { vi.runAllTimers() })
+    expect(last.result.current[0]).toEqual({ className: 'hljs-keyword', text: 'const' })
+    expect(file).toHaveBeenCalledTimes(1)
+    expect(top).toHaveBeenCalledTimes(1)
+    expect(bottom).toHaveBeenCalledTimes(2)
   })
 
   it('shows the end of a long file as plain text until it has been coloured', () => {

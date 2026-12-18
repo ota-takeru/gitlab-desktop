@@ -1,3 +1,4 @@
+@layer ui.base {
 /*
  * The look of Tag, CountBadge and ToggleChip: a 20px label with 8px at the sides, outlined or filled with a tone.
  * The values are those the MUI theme drew for its small Chip before s2-actions-internals.
@@ -7,7 +8,7 @@
   appearance: none;
   background-color: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   box-sizing: border-box;
   color: var(--ink);
   cursor: default;
@@ -25,9 +26,10 @@
   white-space: nowrap;
 }
 
-/* In :where() so a margin the caller's className sets, such as place.pushEnd, wins whichever module loads last. */
-:where(.root) {
+@layer defaults {
+.root {
   margin: 0;
+}
 }
 
 .label {
@@ -131,4 +133,5 @@
   .pressable:focus-visible {
     outline-color: Highlight;
   }
+}
 }

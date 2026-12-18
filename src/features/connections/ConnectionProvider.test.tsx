@@ -333,6 +333,28 @@ describe('GitLab connection IPC and lifecycle', () => {
     expect(invokeMock.mock.calls.some(([command]) => command === 'connect_gitlab_from_glab')).toBe(false)
   })
 
+  it('allows only one credential change while logout is pending', async () => {
+    let finish!: () => void
+    const logout = new Promise<void>(resolve => { finish = resolve })
+    invokeMock.mockImplementation((command: string) => {
+      if (command === 'restore_session') return Promise.resolve(gitlabComSession)
+      if (command === 'verify_session') return Promise.resolve(undefined)
+      if (command === 'disconnect_gitlab') return logout
+      throw new Error(`Unexpected command: ${command}`)
+    })
+
+    render(<ConnectionProvider><ConnectionHarness /></ConnectionProvider>)
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent(/^connected$/u))
+    fireEvent.click(screen.getByRole('button', { name: 'disconnect' }))
+    fireEvent.click(screen.getByRole('button', { name: 'connect' }))
+    fireEvent.click(screen.getByRole('button', { name: 'disconnect' }))
+    expect(invokeMock.mock.calls.filter(([name]) => name === 'disconnect_gitlab')).toHaveLength(1)
+    expect(invokeMock.mock.calls.some(([name]) => name === 'connect_gitlab')).toBe(false)
+
+    await act(async () => { finish(); await logout })
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('disconnected'))
+  })
+
   it('keeps the current session and emits no logout event when disconnect is busy', async () => {
     const logoutListener = vi.fn()
     const busyError = { code: 'BUSY', message: '投稿処理中です。' }
@@ -663,7 +685,7 @@ describe('GitLab connection IPC and lifecycle', () => {
     fireEvent.submit(screen.getByLabelText('Personal Access Token').closest('form')!)
 
     await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('connect_gitlab', { input: { token: 'fixture-token', url: 'https://gitlab.example.com' } }))
-    await waitFor(() => expect(localStorage.getItem('gitlab-desktop:last-instance-url')).toBe('https://gitlab.example.com'))
+    await waitFor(() => expect(localStorage.getItem('gitlab-desktop:device:last-instance-url')).toBe('https://gitlab.example.com'))
     expect(Object.values(localStorage).join(' ')).not.toContain('fixture-token')
   })
 

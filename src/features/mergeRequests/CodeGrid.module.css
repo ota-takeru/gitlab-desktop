@@ -1,0 +1,692 @@
+@layer features.layout {
+/*
+ * The code view shared by the unified and side-by-side layouts (DiffRows.tsx). Rows are plain elements with
+ * fixed class names, as a file can hold many thousands of them, so they are styled from the view around them.
+ */
+.view {
+  /* Rows without code (empty split cells, omitted lines): a tone that stays visible on the dark theme too. */
+  --quiet-band: var(--hover);
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+:root[data-theme="dark"] .view {
+  --quiet-band: var(--list);
+}
+
+
+
+.unified,
+.split {
+  /* The fold toggle, after the line numbers' room for 5 digits. */
+  --fold-right: 25px;
+}
+
+.empty {
+  padding: 16px;
+}
+
+/* Unified: long code lines wrap, so the page stays the only scroll. */
+.unified .diffRows {
+  min-width: 0;
+}
+
+.unified .diffRow {
+  --row-bg: var(--surface);
+  align-items: stretch;
+  background-color: var(--row-bg);
+  color: var(--diff-text);
+  display: flex;
+  min-height: 20px;
+}
+
+.unified .diffRow[data-kind="add"] {
+  --row-bg: var(--diff-added-background);
+  color: var(--diff-added-text);
+}
+
+.unified .diffRow[data-kind="remove"] {
+  --row-bg: var(--diff-deleted-background);
+  color: var(--diff-deleted-text);
+}
+
+.unified .diffRow[data-selected="true"] {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.unified .diffRow[data-search-active="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.unified .diffGutter {
+  align-items: stretch;
+  background-color: var(--row-bg);
+  display: flex;
+  flex-shrink: 0;
+  /* grid-exempt: the room of the 16px fold toggle and the 26px comment button, which sit over it. */
+  padding-right: 42px;
+  position: relative;
+}
+
+/* Lines chosen for a multi-line comment: a bar and a tint on the gutter, keeping the add/remove colour of the code. */
+.unified .diffRow[data-range="true"] .diffGutter {
+  background-color: var(--selected);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.unified .diffNumber {
+  color: var(--ink-muted);
+  /* grid-exempt: the number column has a fixed width; its padding only keeps digits off the edges. */
+  padding: 0 6px;
+  text-align: right;
+  user-select: none;
+  width: 44px;
+}
+
+.unified :is(.diffRow:hover, .diffRow:focus-within, .diffRow[data-selected="true"]) .diffAction {
+  opacity: 1;
+}
+
+.unified .diffCode {
+  color: var(--diff-text);
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding-right: 24px;
+  white-space: pre-wrap;
+}
+
+.unified .diffRow[data-kind="add"] .diffPrefix {
+  color: var(--diff-added-text);
+}
+
+.unified .diffRow[data-kind="remove"] .diffPrefix {
+  color: var(--diff-deleted-text);
+}
+
+/*
+ * The diff body scrolls both ways. A thread
+ * under a line stays as wide as the view and in place, so its text is not spread over the width of the longest line.
+ */
+.unwrapped {
+  container-type: inline-size;
+}
+
+.unwrapped .diffThreads {
+  box-sizing: border-box;
+  left: 0;
+  position: sticky;
+  width: 100cqw;
+}
+
+.unified.unwrapped .diffRows {
+  min-width: var(--row-width);
+  width: max-content;
+}
+
+/* The line numbers stay in view over the code scrolling beneath them, so the tint of chosen lines must not let it show through. */
+.unified.unwrapped .diffGutter {
+  left: 0;
+  position: sticky;
+  z-index: var(--z-raised);
+}
+
+.unified.unwrapped .diffRow[data-range="true"] .diffGutter {
+  background-color: var(--row-bg);
+  box-shadow: inset 3px 0 0 var(--primary), inset 0 0 0 100px var(--selected);
+}
+
+.unified.unwrapped .diffCode {
+  flex: 1 0 auto;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+/*
+ * Side by side: each row is its own grid. Unwrapped, both sides take the width of their widest line
+ * (--left-width, --right-width, set by the view) to stay in line with the other rows.
+ */
+.split .splitRow {
+  display: grid;
+  grid-template-columns: 88px minmax(var(--left-width, 0px), 1fr) 88px minmax(var(--right-width, 0px), 1fr);
+  min-height: 20px;
+}
+
+.split.withBlame .splitRow {
+  grid-template-columns: 106px 88px minmax(var(--left-width, 0px), 1fr) 106px 88px minmax(var(--right-width, 0px), 1fr);
+}
+
+.split .splitRow .blameCell {
+  width: 106px;
+}
+
+.split .splitRow .blameAuthor {
+  display: none;
+}
+
+.split .splitRow[data-selected="true"] {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.split .splitRow[data-search-active="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* As in the unified view: room for a 5-digit number, then the 16px of the fold toggle and the 26px of the comment button. */
+.split .splitNumber {
+  background-color: var(--surface);
+  color: var(--ink-muted);
+  /* grid-exempt: the number column has a fixed width; its padding only keeps digits off the edges. */
+  padding: 0 42px 0 6px;
+  position: relative;
+  text-align: right;
+  user-select: none;
+}
+
+/* The line between the sides, drawn over the edge as ui/lines' hairline. */
+.split .splitNumber[data-side="new"]::after {
+  box-shadow: inset 1px 0 var(--border);
+  border-radius: 0;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.split .splitCode {
+  background-color: var(--surface);
+  color: var(--diff-text);
+  overflow-wrap: anywhere;
+  /* grid-exempt: the code's padding only keeps it off the line numbers and the edge. */
+  padding: 0 10px 0 6px;
+  white-space: pre-wrap;
+}
+
+/* After the cells, which they colour by the kind of line. */
+.split [data-kind="remove"] {
+  background-color: var(--diff-deleted-background);
+}
+
+.split .splitNumber[data-kind="remove"] {
+  color: var(--diff-deleted-text);
+}
+
+.split [data-kind="add"] {
+  background-color: var(--diff-added-background);
+}
+
+.split .splitNumber[data-kind="add"] {
+  color: var(--diff-added-text);
+}
+
+.split [data-kind="empty"] {
+  background-color: var(--quiet-band);
+}
+
+.split :is(.splitRow:hover, .splitRow:focus-within, .splitRow[data-selected="true"]) .diffAction {
+  opacity: 1;
+}
+
+.split .splitNumber[data-range="true"] {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.split .diffGap > span {
+  position: static;
+}
+
+.split.unwrapped .splitCode {
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+/* Opened unchanged lines are not in the width of the sides, so a long one wraps rather than being cut off. */
+.split.unwrapped [data-opened] .splitCode {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.split.unwrapped [data-window-piece] {
+  min-width: calc(var(--left-width) + var(--right-width) + 176px);
+}
+
+.split.unwrapped.withBlame [data-window-piece] {
+  min-width: calc(var(--left-width) + var(--right-width) + 388px);
+}
+
+/*
+ * The Blame gutter's look (BlamePanel.tsx's BlameCell), shared by every view that shows it. The cells are plain
+ * elements with fixed class names, one per row, so they are styled from the view around them.
+ */
+.blame .blameCell {
+  align-items: stretch;
+  background-color: var(--list);
+  color: var(--ink-muted);
+  display: inline-flex;
+  flex-shrink: 0;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  width: 132px;
+}
+
+/* The line on its right, drawn over the edge as ui/lines' hairline. */
+.blame .blameCell::after {
+  box-shadow: inset -1px 0 var(--border);
+  border-radius: 0;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.blame .blameCell[data-first="true"] {
+  box-shadow: inset 0 1px 0 var(--border);
+}
+
+.blame .blameAction {
+
+  align-items: flex-start;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 1;
+  font: inherit;
+  /* grid-exempt: the space between the commit and its author in one line. */
+  gap: 6px;
+  line-height: 20px;
+  min-width: 0;
+  padding: 0 4px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.blame .blameAction[data-continued="true"] {
+  opacity: 0.5;
+}
+
+.blame .blameAction:is(:hover, :focus-visible) {
+  background-color: var(--hover);
+  color: var(--primary);
+  opacity: 1;
+}
+
+.blame .blameAction:is(:hover, :focus-visible) .blameSha {
+  text-decoration: underline;
+}
+
+.blame .blameSha {
+  flex-shrink: 0;
+}
+
+.blame .blameAuthor {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blame .blameStatus {
+  align-items: center;
+  display: flex;
+  line-height: 20px;
+  padding: 0 4px;
+}
+
+/*
+ * The fold toggle and the summary of folded lines (LineFold.tsx), styled from the view around the rows. The
+ * toggle sits at --fold-right in a gutter that is `position: relative`; the view sets it.
+ */
+.folds .lineFold {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: flex;
+  height: 20px;
+  justify-content: center;
+  opacity: 0;
+  padding: 0;
+  position: absolute;
+  right: var(--fold-right, 0px);
+  top: 0;
+  width: 16px;
+}
+
+.folds .lineFold svg {
+  height: 14px;
+  transition: transform var(--motion-fast) var(--ease-enter);
+  width: 14px;
+}
+
+.folds .lineFold[data-folded="true"] {
+  color: var(--primary);
+  opacity: 1;
+}
+
+.folds .lineFold[data-folded="true"] svg {
+  transform: rotate(-90deg);
+}
+
+.folds .lineFold:hover {
+  background-color: var(--hover);
+}
+
+.folds .lineFold:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+}
+
+/* Like an editor, the toggles show while the pointer is over the code. */
+.folds:hover .lineFold {
+  opacity: 1;
+}
+
+.folds .lineFoldSummary {
+  background-color: var(--selected);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  cursor: pointer;
+  margin-left: 8px;
+  /* grid-exempt: a tag inside a line of code; its sides do not meet other edges. */
+  padding: 0 6px;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.folds .lineFoldSummary:hover {
+  background-color: var(--focus);
+  color: var(--ink);
+}
+
+.folds .lineFoldSummary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+/* A fragment names its commit in a compact Blame mark, not in the gutter of the code views. */
+.fragmentBlame .blameCell {
+  align-items: center;
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.fragmentBlame .blameAction {
+  background-color: transparent;
+  border: 0;
+  color: var(--ink-muted);
+  cursor: pointer;
+  font: inherit;
+  /* grid-exempt: the button keeps the browser's normal line, as it had before its cell took the code type. */
+  line-height: normal;
+  padding: 0 4px;
+}
+
+.fragmentBlame .blameAuthor {
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The source lines. The fold toggle sits just inside the line number's right edge. */
+.lines {
+  --fold-right: 2px;
+  padding: 4px 0;
+}
+
+.fileLine {
+  align-items: stretch;
+  display: flex;
+  min-height: 20px;
+}
+
+.fileLine[data-change="add"] {
+  background-color: var(--diff-added-background);
+  box-shadow: inset 3px 0 0 var(--success);
+}
+
+/* The line number, then the fold toggle. */
+.fileNumber {
+  flex: 0 0 68px;
+  margin: 0;
+  padding: 0 20px 0 8px;
+  text-align: right;
+  user-select: none;
+}
+
+.fileCode {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 0 8px;
+  white-space: pre-wrap;
+}
+
+/*
+ * Long lines kept on one line: the rows take the width of the longest one and scroll sideways, with the line
+ * numbers and Blame staying in view, and removed lines staying as wide as the view. The bar at the bottom edge scrolls them.
+ */
+.unwrapped {
+  container-type: inline-size;
+}
+
+.lines.unwrapped .fileRows {
+  min-width: 100%;
+  width: max-content;
+}
+
+.lines.unwrapped .fileCode {
+  flex: 1 0 auto;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+.lines.unwrapped .blameCell {
+  left: 0;
+  position: sticky;
+  z-index: var(--z-raised);
+}
+
+/* Beside Blame, the numbers stay just right of it (132px, the width of a Blame cell). */
+.lines.unwrapped .fileNumber {
+  background-color: var(--surface);
+  left: 0;
+  position: sticky;
+  z-index: var(--z-raised);
+}
+
+.lines.unwrapped.besideBlame .fileNumber {
+  left: 132px;
+}
+
+.lines.unwrapped [data-change="add"] .fileNumber {
+  background-image: linear-gradient(var(--diff-added-background), var(--diff-added-background));
+}
+
+.lines.unwrapped .deletion {
+  box-sizing: border-box;
+  left: 0;
+  position: sticky;
+  width: 100cqw;
+}
+
+/* Lines the diff removed, between the file's lines. */
+.deletion {
+  background-color: var(--diff-deleted-background);
+  flex: 1;
+  margin: 4px 0;
+  min-width: 0;
+  padding: 4px 12px;
+}
+
+.removedCode {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Beside Blame, the room of the line numbers, so removed code lines up with the file's code column. */
+.numberRoom {
+  flex: 0 0 68px;
+}
+
+.removedRow {
+  align-items: stretch;
+  display: flex;
+}
+/* The diff viewer's code: its type, 20px rows and 44px line-number columns. */
+.excerpt, .source {
+  color: var(--diff-text);
+  display: grid;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.excerpt {
+  grid-template-columns: 44px 44px 16px minmax(0, 1fr);
+}
+
+/* Only the background and the +/− mark take the diff colour, as in the diff viewer. */
+.excerpt[data-kind="add"] {
+  background-color: var(--diff-added-background);
+}
+
+.excerpt[data-kind="add"] .prefix {
+  color: var(--diff-added-text);
+}
+
+.excerpt[data-kind="remove"] {
+  background-color: var(--diff-deleted-background);
+}
+
+.excerpt[data-kind="remove"] .prefix {
+  color: var(--diff-deleted-text);
+}
+
+.excerpt[data-followed="true"],
+.excerpt[data-target="true"] {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.source {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+
+.source[data-target="true"] {
+  background-color: var(--selected);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.number {
+  color: var(--ink-muted);
+  padding: 0 4px;
+  text-align: right;
+  user-select: none;
+}
+
+.excerptCode {
+  padding-right: 8px;
+}
+
+.sourceCode {
+  padding: 0 8px;
+}
+
+.view .diffAction {
+  align-items: center;
+  background-color: var(--primary-fill);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--on-fill);
+  cursor: pointer;
+  height: 16px;
+  opacity: 0;
+  padding: 0;
+  position: absolute;
+  right: 3px;
+  text-align: center;
+  top: 2px;
+  width: 20px;
+}
+
+/* The visible mark stays small to fit the 20px row; the hit area around it is 26×24px. */
+.view .diffAction::before {
+  content: "";
+  inset: -4px -3px;
+  position: absolute;
+}
+
+.view .diffAction:hover {
+  background-color: var(--primary-fill-hover);
+}
+
+.view .diffAction:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.view mark {
+  background-color: var(--diff-search-match-background);
+  color: var(--diff-search-match-text);
+}
+
+/* The row of omitted lines (DiffGap.tsx). */
+.view .diffGap {
+  align-items: center;
+  background-color: var(--quiet-band);
+  color: var(--ink-muted);
+  column-gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 12px;
+}
+
+.view .diffGapToggle {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--primary);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  gap: 4px;
+  /* edge-exempt: the link's padding is only its hit area, so its text lines up with the text beside it. */
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.view .diffGapToggle:hover {
+  text-decoration: underline;
+}
+
+.view .diffGapToggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.view .diffGapError {
+  color: var(--error);
+}
+
+/* A piece off screen skips its layout and paint; one with threads never does, so their editors and menus are not clipped. */
+.view [data-window-piece]:not([data-threads]):not([data-empty]) {
+  content-visibility: auto;
+}
+
+/* Colours for highlight.js token classes. */
+}

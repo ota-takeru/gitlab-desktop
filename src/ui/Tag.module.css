@@ -1,20 +1,20 @@
+@layer ui {
 /*
  * Tag with wrap: the label wraps onto more lines, and the frame is an outline, so the taller box stays on the grid.
- * The classes are doubled to outrank the chip look's, whichever module loads first.
  */
-.wrap.wrap {
+.wrap {
   border: 0;
   height: auto;
   min-width: 0;
 }
 
-.wrapLabel.wrapLabel {
+.wrapLabel {
   line-height: 20px;
   overflow-wrap: anywhere;
   white-space: normal;
 }
 
-.mono.mono {
+.mono {
   font-family: var(--font-code);
 }
 
@@ -83,4 +83,5 @@
 /* A filled chip has no border, so its glyph sits 1px further in. */
 .remove.filledRemove {
   margin-inline-end: 4px;
+}
 }

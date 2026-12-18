@@ -1,5 +1,5 @@
 import { currentLocale, translate, type MessageKey } from '../../i18n/i18n'
-import type { MergeRequest } from '../../types/gitlab'
+import type { Approvals, MergeRequest } from '../../types/gitlab'
 
 /** GitLab's `detailed_merge_status` values, in the words the merge controls show. */
 const mergeStatusLabels: Record<string, MessageKey> = {
@@ -97,6 +97,39 @@ export function mergeResolution(mergeRequest: MergeRequest): MergeResolution | n
 }
 
 // GitLab treats these title prefixes as Draft, in any letter case.
+export type MergeView = ReturnType<typeof mergeView>
+
+/** The header and overview share the decision about the next step and its priority. */
+export function mergeView(mr: MergeRequest, approvals: Approvals | null | undefined, me: string | undefined, t = translate) {
+  const status = mergeReadiness(mr, t)
+  const opened = mr.state === 'opened'
+  const isReviewer = Boolean(me && mr.reviewers?.some(user => user.id === me))
+  const myApproved = Boolean(me && approvals?.approvedBy?.some(user => user.id === me))
+  const mergePrimary = (status.canMerge || status.canAutoMerge) && (myApproved || !isReviewer)
+  const behind = canRebase(mr)
+  const needsRebase = behind && mr.detailedMergeStatus === 'need_rebase'
+  const resolution = mergeResolution(mr)
+  function secondary() {
+    if (mergePrimary) return null
+    if (mr.state === 'closed') return 'reopen' as const
+    if (!opened) return null
+    if (mr.autoMerge) return 'cancelAutoMerge' as const
+    if (needsRebase) return 'rebase' as const
+    return 'merge' as const
+  }
+  return {
+    opened, isReviewer, myApproved, mergePrimary, status,
+    primary: mergePrimary ? 'merge' : myApproved ? null : 'approve',
+    secondary: secondary(),
+    menu: { rebase: behind && !needsRebase, close: opened, toggleDraft: opened },
+    panel: {
+      resolution: resolution === 'rebase' && !behind ? null : resolution,
+      showBehind: behind && !needsRebase && (mr.divergedCommitsCount ?? 0) > 0,
+      showOptions: mr.canMerge === true && !mr.autoMerge,
+    },
+  }
+}
+
 const draftPrefix = /^\s*(?:\[draft\]|\(draft\)|draft:)\s*/iu
 
 /** The title that makes an MR Draft or ready, the way GitLab reads titles. */

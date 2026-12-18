@@ -14,12 +14,11 @@ import { useReorder } from '../../components/useReorder'
 import { useT } from '../../i18n/useT'
 import { useConnection } from '../connections/connectionContext'
 import { mrRefKey, usePersonalWorkspace, type MrRef, type TabMeta } from '../shared/personalWorkspace'
-import { mrPlace, useIsShownPlace, useShownPlaceGo } from '../shownPlace'
+import { mrPlace, useIsSelected } from '../../app/router/navigation'
 import { useStableCallback } from '../shared/useStableCallback'
 import { memo } from 'react'
-import { Row } from '../../components/Row'
-import { hairline } from '../../ui/lines'
-import { firstLine } from '../../ui/rows'
+import { Media, Row } from '../../ui/Row'
+import { Surface } from '../../ui/Surface'
 import { GroupLabel, Body, Meta, StatusText } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
 
@@ -32,9 +31,7 @@ export function MergeRequestTabs({ collapsed, onOpen, selected }: { collapsed: b
   const { session } = useConnection()
   const workspace = usePersonalWorkspace(session)
   // The clicked tab is marked at once; the MR renders in a transition that a later click interrupts.
-  const go = useShownPlaceGo()
   const selectedKey = selected ? mrRefKey(selected) : null
-  const open = (ref: MrRef) => go(mrPlace(mrRefKey(ref)), () => onOpen(ref))
   const close = (ref: MrRef) => {
     // Closing the shown MR shows its neighbour, as a browser does.
     if (mrRefKey(ref) === selectedKey) {
@@ -44,7 +41,7 @@ export function MergeRequestTabs({ collapsed, onOpen, selected }: { collapsed: b
     workspace.closeTab(ref)
   }
   // The same functions on every render, so a tab whose own props stay renders only when its mark changes.
-  const openTab = useStableCallback((ref: MrRef) => open(ref))
+  const openTab = useStableCallback((ref: MrRef) => onOpen(ref))
   const closeTab = useStableCallback((ref: MrRef) => close(ref))
   const togglePin = useStableCallback((ref: MrRef, pinned: boolean) => pinned ? workspace.unpinToOpen(ref) : workspace.togglePinned(ref))
   if (!session) return null
@@ -53,7 +50,7 @@ export function MergeRequestTabs({ collapsed, onOpen, selected }: { collapsed: b
     workspace.closeAllTabs()
   }
   const tab = (ref: MrRef, pinned: boolean, reorder: Reorder) => <MarkedMergeRequestTab collapsed={collapsed} key={mrRefKey(ref)} meta={workspace.tabs[mrRefKey(ref)]} mrRef={ref} onClose={pinned ? undefined : closeTab} onOpen={openTab} onTogglePin={togglePin} pinned={pinned} reorder={reorder} />
-  const sectionLine = <li className={`${hairline('top')} ${styles.sectionLine}`} role="separator" />
+  const sectionLine = <Surface renderAs="li" divider="top" className={styles.sectionLine} role="separator" />
   return <div className={styles.scrollArea}>
     {workspace.pinned.length ? <TabSection items={workspace.pinned} label={t('mergeRequest.tabs.pinnedLabel')} onMove={workspace.moveTab} subheader={collapsed ? sectionLine : <SectionHeading>{t('mergeRequest.tabs.pinnedHeading')}</SectionHeading>}>{(reorder) => workspace.pinned.map((ref) => tab(ref, true, reorder))}</TabSection> : null}
     <TabSection items={workspace.open} label={t('mergeRequest.tabs.open')} onMove={workspace.moveTab} subheader={collapsed ? sectionLine : <SectionHeading action={workspace.open.length ? <Button onClick={closeAll}><Meta tone="inherit">{t('mergeRequest.tabs.closeAll')}</Meta></Button> : undefined}>{t('mergeRequest.tabs.open')}</SectionHeading>}>
@@ -83,7 +80,7 @@ function SectionHeading({ action, children }: { action?: React.ReactNode; childr
 
 /** A sidebar tab marked as the navigation marks it: a click renders again only the tabs whose mark changes. */
 const MarkedMergeRequestTab = memo(function MarkedMergeRequestTab({ onClose, onOpen, onTogglePin, ...props }: Omit<Parameters<typeof MergeRequestTab>[0], 'onClose' | 'onOpen' | 'onTogglePin' | 'selected'> & { onClose?: (ref: MrRef) => void; onOpen: (ref: MrRef) => void; onTogglePin: (ref: MrRef, pinned: boolean) => void }) {
-  const selected = useIsShownPlace(mrPlace(mrRefKey(props.mrRef)))
+  const selected = useIsSelected(mrPlace(mrRefKey(props.mrRef)))
   return <MergeRequestTab {...props} onClose={onClose ? () => onClose(props.mrRef) : undefined} onOpen={() => onOpen(props.mrRef)} onTogglePin={() => onTogglePin(props.mrRef, props.pinned)} selected={selected} />
 })
 
@@ -114,7 +111,7 @@ export function MergeRequestTab({ collapsed, meta, mrRef, onClose, onOpen, onTog
           <span className={`${textClass('key', { weight: selected ? 'bold' : 'medium', line: 20 })} ${styles.number}`}>{mrRef.iid}</span>
         </Pressable>
         : <Pressable aria-current={selected ? 'page' : undefined} aria-description={t('mergeRequest.tabs.reorderHint')} aria-label={expandedName} className={[navItem, styles.tab, reorder.draggingKey ? styles.grabbing : ''].join(' ')} data-selected={selected ? 'true' : undefined} onClick={onOpen} {...item}>
-          <div className={firstLine('body')}>{meta ? <MergeRequestStateIcon state={meta.state} /> : <div className={styles.noState} />}</div>
+          <Media line="body">{meta ? <MergeRequestStateIcon state={meta.state} /> : <div className={styles.noState} />}</Media>
           <div className={styles.text}>
             <Body lines={2} weight={selected ? 'bold' : 'medium'}>{name}</Body>
             {project ? <Meta className={`${styles.project}${onClose ? ` ${styles.closable}` : ''}`} truncate>{project} !{mrRef.iid}</Meta> : null}

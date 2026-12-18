@@ -1,3 +1,4 @@
+import { createPreference } from '../app/preferences/store'
 import { useEffect, useState } from 'react'
 
 import type { MessageKey } from '../i18n/i18n'
@@ -87,22 +88,18 @@ export function searchEmoji(choices: readonly EmojiChoice[], query: string): Emo
   return [...matches.filter(leading), ...matches.filter((choice) => !leading(choice))]
 }
 
-const RECENT_KEY = 'gitlab-desktop.recentReactions'
 const RECENT_LIMIT = 24
+const recentReactions = createPreference<string[]>('recent-reactions', raw => {
+  const stored: unknown = JSON.parse(raw)
+  return Array.isArray(stored) ? stored.filter((name): name is string => typeof name === 'string').slice(0, RECENT_LIMIT) : []
+}, [], { scope: 'device', legacy: 'gitlab-desktop.recentReactions' })
 
 /** The names the user picked most recently, newest first. */
-export function readRecentReactions(): string[] {
-  try {
-    const stored: unknown = JSON.parse(globalThis.localStorage?.getItem(RECENT_KEY) ?? '[]')
-    return Array.isArray(stored) ? stored.filter((name): name is string => typeof name === 'string').slice(0, RECENT_LIMIT) : []
-  } catch {
-    return []
-  }
-}
+export const readRecentReactions = recentReactions.get
 
 export function rememberRecentReaction(name: string) {
   const next = [name, ...readRecentReactions().filter((recent) => recent !== name)].slice(0, RECENT_LIMIT)
-  try { globalThis.localStorage?.setItem(RECENT_KEY, JSON.stringify(next)) } catch { /* Recent reactions are a convenience only. */ }
+  recentReactions.set(next)
 }
 
 /** Common GitLab emoji names, shown before the full list has loaded; any other name is shown as `:name:`. */

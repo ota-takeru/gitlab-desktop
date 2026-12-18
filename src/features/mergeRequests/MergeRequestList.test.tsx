@@ -52,7 +52,7 @@ const emptyResult = {
 }
 const projectCandidate: Project = { archived: false, description: '', id: '77', name: 'Desktop', pathWithNamespace: 'team/desktop', webUrl: 'https://gitlab.example/team/desktop' }
 const groupCandidate: GitLabGroup = { fullName: 'Team / Platform', fullPath: 'team/platform', id: '12', name: 'Platform', webUrl: 'https://gitlab.example/groups/team/platform' }
-const savedSearchKey = 'gitlab-desktop:preferences:https%3A%2F%2Fgitlab.example%2FGitLab:42:saved-searches'
+const savedSearchKey = 'gitlab-desktop:account:https%3A%2F%2Fgitlab.example%2FGitLab:42:saved-searches'
 
 function createMergeRequest(overrides: Partial<MergeRequest> = {}): MergeRequest {
   return {
@@ -440,7 +440,7 @@ describe('MergeRequestList search filters', () => {
   })
 
   it('applies a saved search including its project id', () => {
-    localStorage.setItem('gitlab-desktop:preferences:https%3A%2F%2Fgitlab.example%2FGitLab:42:saved-searches', JSON.stringify([{ assignee: 'self', id: 'saved-1', label: 'Project history', projectId: '77', query: 'history', state: 'merged' }]))
+    localStorage.setItem('gitlab-desktop:account:https%3A%2F%2Fgitlab.example%2FGitLab:42:saved-searches', JSON.stringify([{ assignee: 'self', id: 'saved-1', label: 'Project history', projectId: '77', query: 'history', state: 'merged' }]))
     const seen: unknown[] = []
     queryMock.mockImplementation((_sessionId: string, query: unknown) => {
       seen.push(query)
@@ -711,7 +711,7 @@ describe('MergeRequestList search filters', () => {
     queryMock.mockImplementation((_sessionId: string, query: { kind?: string } | null) => query?.kind === 'mrs'
       ? { ...emptyResult, data: [mergeRequest] }
       : emptyResult)
-    localStorage.setItem('gitlab-desktop:preferences:https%3A%2F%2Fgitlab.example%2FGitLab:42:personal-workspace', JSON.stringify({
+    localStorage.setItem('gitlab-desktop:account:https%3A%2F%2Fgitlab.example%2FGitLab:42:personal-workspace', JSON.stringify({
       pinned: [],
       recent: [],
       reading: { '77:3': { known: { '100': '2026-10-08T12:00:00.000Z' }, read: {} } },
@@ -731,7 +731,7 @@ describe('MergeRequestList search filters', () => {
     // A row pins its MR to the sidebar with the title it shows.
     fireEvent.click(screen.getByRole('button', { name: '!3をサイドバーに固定' }))
     expect(screen.getByRole('button', { name: '!3の固定を外す' })).toBeInTheDocument()
-    expect(JSON.parse(localStorage.getItem('gitlab-desktop:preferences:https%3A%2F%2Fgitlab.example%2FGitLab:42:personal-workspace') ?? '{}')).toMatchObject({ pinned: [{ iid: '3', projectId: '77' }], tabs: { '77:3': { state: 'opened', title: mergeRequest.title } } })
+    expect(JSON.parse(localStorage.getItem('gitlab-desktop:account:https%3A%2F%2Fgitlab.example%2FGitLab:42:personal-workspace') ?? '{}')).toMatchObject({ pinned: [{ iid: '3', projectId: '77' }], tabs: { '77:3': { state: 'opened', title: mergeRequest.title } } })
 
     fireEvent.click(screen.getByRole('button', { name: '!3のCIパイプラインを開く' }))
     await waitFor(() => expect(openGitLabUrlMock).toHaveBeenCalledWith('session-1', 'https://gitlab.example/team/desktop/-/pipelines/100'))

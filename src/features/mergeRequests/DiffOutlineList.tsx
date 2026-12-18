@@ -5,9 +5,9 @@ import { Meta, StatusText } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
 import { memo, useEffect, useRef, useState } from 'react'
 
-import { Row } from '../../components/Row'
+import { Row } from '../../ui/Row'
 import { useT } from '../../i18n/useT'
-import { onReaderMove } from '../shared/scrolling'
+import { onReaderMove } from '../../components/scrolling'
 import { LineCounts } from './diffShared'
 import type { DiffOutline, OutlineEntry } from './diffOutline'
 

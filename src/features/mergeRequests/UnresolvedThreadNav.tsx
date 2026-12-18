@@ -3,7 +3,7 @@ import KeyboardArrowUpRoundedIcon from '../../ui/icons/KeyboardArrowUpRounded'
 import { IconButton } from '../../ui/IconButton'
 
 import { useT } from '../../i18n/useT'
-import { Row } from '../../components/Row'
+import { Row } from '../../ui/Row'
 import { Meta } from '../../ui/Text'
 import styles from './UnresolvedThreadNav.module.css'
 

@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The rows of the Selects section, one above the other. */
 .rows {
   display: flex;
@@ -12,4 +13,5 @@
 /* Wide enough for two chips. */
 .combobox {
   width: 360px;
+}
 }

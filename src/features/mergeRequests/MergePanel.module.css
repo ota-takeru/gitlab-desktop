@@ -1,6 +1,7 @@
+@layer features.layout {
 /* The merge panel above the overview (MergePanel.tsx). */
 .panel {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   margin-bottom: 16px;
   max-width: 1200px;
   outline: none;
@@ -23,4 +24,5 @@
 .actions {
   flex-wrap: wrap;
   row-gap: 4px;
+}
 }

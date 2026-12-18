@@ -1,3 +1,4 @@
+@layer ui {
 /*
  * Alert (Alert.tsx) and the toasts that share its look (Toast.tsx). The values copy what MUI's Alert drew under
  * the app's theme: MUI mixed each tone's light shade (80% of the tone and 20% white) into the background (10%
@@ -11,7 +12,7 @@
   --tone-ink: black;
   align-items: center;
   background-color: color-mix(in srgb, var(--tone-light) 10%, var(--tone-paper));
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: color-mix(in srgb, var(--tone-light) 40%, var(--tone-ink));
   display: flex;
   font-size: var(--text-body-size);
@@ -78,16 +79,16 @@
 
 .message {
   min-width: 0;
-  overflow: auto;
+  composes: auto from './Scroll.module.css';
   padding: 8px 0;
 }
 
 .action {
-  /* row-exempt: a button 4px below the top stays level with the first line when the message wraps. */
   align-items: flex-start;
   display: flex;
   margin-left: auto;
   /* edge-exempt: the action's button reaches 8px into the alert's end padding, as MUI's Alert placed it. */
   margin-right: -8px;
   padding: 4px 0 0 16px;
+}
 }

@@ -1,6 +1,8 @@
+@layer features.layout {
 /* An option of a search picker (SearchPickers.tsx): the name over its detail. */
 .option {
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
 }

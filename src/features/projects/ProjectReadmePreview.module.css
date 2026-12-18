@@ -1,3 +1,4 @@
+@layer features.layout {
 .readme {
   padding-inline: 8px;
 }
@@ -9,4 +10,5 @@
 /* The README's text is indented under its file name. */
 .body {
   padding-left: 24px;
+}
 }

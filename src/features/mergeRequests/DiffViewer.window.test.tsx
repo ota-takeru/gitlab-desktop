@@ -29,8 +29,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const piece = (container: HTMLElement, index: number) => container.querySelector<HTMLElement>(`.diff-chunk[data-piece="${index}"]`)!
-const rowsIn = (element: HTMLElement) => element.querySelectorAll('.diff-row[data-line-index]').length
+const piece = (container: HTMLElement, index: number) => container.querySelector<HTMLElement>(`[data-window-piece][data-piece="${index}"]`)!
+const rowsIn = (element: HTMLElement) => element.querySelectorAll('[data-diff-row=unified][data-line-index]').length
 /** Reports pieces to the observer with the smaller margin (`near`) or the larger one (`far`). */
 function report(kind: 'near' | 'far', pieces: HTMLElement[], isIntersecting: boolean) {
   const margins = observers.map((observer) => parseInt(observer.margin, 10))
@@ -50,7 +50,7 @@ function view(selectedPosition?: Position) {
 describe('diff rows away from the view', () => {
   it('are not in the page: each piece keeps its element, and only the first pieces render until the view is known', () => {
     const { container } = render(view())
-    expect(container.querySelectorAll('.diff-chunk')).toHaveLength(10)
+    expect(container.querySelectorAll('[data-window-piece]')).toHaveLength(10)
     expect([0, 1, 2].map((index) => rowsIn(piece(container, index)))).toEqual([50, 50, 50])
     expect(rowsIn(piece(container, 3))).toBe(0)
     expect(piece(container, 3).dataset.empty).toBe('')
@@ -83,7 +83,7 @@ describe('diff rows away from the view', () => {
   it('wait for the view to stay still, and keep a piece that holds the focus', () => {
     vi.useFakeTimers()
     const { container } = render(view())
-    const focused = piece(container, 1).querySelector<HTMLElement>('.diff-row')!
+    const focused = piece(container, 1).querySelector<HTMLElement>('[data-diff-row=unified]')!
     focused.tabIndex = -1
     focused.focus()
     report('far', [piece(container, 0), piece(container, 1)], false)
@@ -104,7 +104,7 @@ describe('diff rows away from the view', () => {
     const { container } = render(view(position))
     // Line 420 is row 419, in piece 8.
     expect([7, 8, 9].map((index) => rowsIn(piece(container, index)))).toEqual([50, 50, 50])
-    expect(container.querySelector('.diff-row[data-selected="true"]')?.getAttribute('data-line-index')).toBe('419')
+    expect(container.querySelector('[data-diff-row=unified][data-selected="true"]')?.getAttribute('data-line-index')).toBe('419')
     expect(rowsIn(piece(container, 5))).toBe(0)
   })
 })

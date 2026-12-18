@@ -1,0 +1,19 @@
+@layer ui {
+.note {
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-meta-size);
+  font-weight: 400;
+  letter-spacing: var(--text-meta-spacing);
+  line-height: var(--text-meta-line);
+  margin: 0;
+}
+
+.code {
+  font-family: var(--font-code);
+  font-size: inherit;
+  line-height: var(--text-code-line);
+  margin: 0;
+  white-space: pre-wrap;
+}
+}

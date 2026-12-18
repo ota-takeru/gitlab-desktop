@@ -1,3 +1,4 @@
+import { accountStorage } from '../../app/preferences/store'
 import type { Project } from '../../types/gitlab'
 import { scopedKey, type PreferenceScope } from '../shared/preferences'
 
@@ -11,7 +12,7 @@ export interface ProjectLabel { name: string; pathWithNamespace: string }
  */
 export function readProjectLabels(scope: PreferenceScope): Record<string, ProjectLabel> {
   try {
-    const raw = globalThis.localStorage?.getItem(scopedKey(scope, 'project-labels'))
+    const raw = accountStorage.getItem(scopedKey(scope, 'project-labels'))
     const parsed: unknown = raw ? JSON.parse(raw) : {}
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
     return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, ProjectLabel] => {
@@ -30,7 +31,7 @@ export function writeProjectLabels(scope: PreferenceScope, current: Record<strin
   for (const project of projects) merged[project.id] = { name: project.name, pathWithNamespace: project.pathWithNamespace }
   const next = Object.fromEntries(Object.entries(merged).filter(([id]) => keep.has(id)))
   try {
-    globalThis.localStorage?.setItem(scopedKey(scope, 'project-labels'), JSON.stringify(next))
+    accountStorage.setItem(scopedKey(scope, 'project-labels'), JSON.stringify(next))
   } catch {
     // Names are a convenience; the shortcut still opens by id without them.
   }

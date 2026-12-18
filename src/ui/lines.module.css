@@ -1,3 +1,4 @@
+@layer ui {
 /*
  * Lines and frames; lines.ts composes the classes.
  * A CSS border adds its width to the box (one device pixel: 0.8px at 125% scaling), so every row after a
@@ -38,7 +39,10 @@
 
 .hairline.top::after { border-top-width: var(--line-width); }
 .hairline.right::after { border-right-width: var(--line-width); }
-.hairline.bottom::after { border-bottom-width: var(--line-width); }
+.hairline.bottom::after {
+  border-bottom-width: var(--line-bottom, var(--line-width));
+  border-left-width: var(--line-left, 0);
+}
 .hairline.left::after { border-left-width: var(--line-width); }
 
 /* Lines follow the corner radius only where two of them meet; a lone divider on a rounded box would bend down at its ends. */
@@ -68,5 +72,6 @@
 .panel::after {
   border-radius: inherit;
   border-width: var(--line-width);
-  z-index: 3;
+  z-index: var(--z-pane-overlay);
+}
 }

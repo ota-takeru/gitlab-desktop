@@ -1,3 +1,4 @@
+import { createPreference } from '../app/preferences/store'
 import CheckCircleOutlineRoundedIcon from '../ui/icons/CheckCircleOutlineRounded'
 import CloseRoundedIcon from '../ui/icons/CloseRounded'
 import DownloadOutlinedIcon from '../ui/icons/DownloadOutlined'
@@ -18,17 +19,17 @@ import { CURRENT_RELEASE_NOTES, releaseNoteLines } from '../lib/releaseNotes'
 import { getRuntimeInfo, isTauri } from '../lib/runtime'
 import { normalizeGitLabError } from '../lib/gitlab'
 import { isGitLabErrorShape } from '../types/gitlab'
-import { flushComposerBuffers } from '../features/mergeRequests/useComposerBuffer'
+import { useAction } from './useAction'
+import { flushComposerBuffers } from './useComposerBuffer'
 import { unsentItems, type UnsentTarget } from '../lib/windowSafety'
 import { useConfirm } from './feedbackContext'
 import { RelativeTime } from './RelativeTime'
-import { firstLine } from '../ui/rows'
-import { panelFrame } from '../ui/lines'
+import { Surface } from '../ui/Surface'
 import { Tag, type TagTone } from '../ui/Tag'
 import { UpdateNavButton } from './UpdateNavButton'
 import { withItems } from './withItems'
 import { Body, ItemTitle, Meta, StatusText } from '../ui/Text'
-import { Row } from './Row'
+import { Media, Row } from '../ui/Row'
 import styles from './UpdatePanel.module.css'
 
 export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
@@ -36,7 +37,7 @@ export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
 const RETURN_CHECK_AFTER_MS = 15 * 60 * 1000
 /** A dismissed check failure stays out of the footer this long, also across launches. */
 const CHECK_ERROR_DISMISS_MS = 24 * 60 * 60 * 1000
-const CHECK_ERROR_DISMISSED_KEY = 'gitlab-desktop:update-check-error-dismissed-at'
+const dismissedCheck = createPreference('update-check-error-dismissed-at', Number, 0, { scope: 'device' })
 
 type UpdateState =
   | { status: 'pending' }
@@ -72,6 +73,7 @@ function lastChecked({ dataUpdatedAt, errorUpdatedAt }: { dataUpdatedAt: number;
 }
 
 function useUpdater() {
+  const { run } = useAction()
   const t = useT()
   const client = useQueryClient()
   const inTauri = isTauri()
@@ -111,14 +113,14 @@ function useUpdater() {
   const { mutate: install } = useMutation({
     mutationKey: INSTALL_KEY,
     scope: OPERATION_SCOPE,
-    mutationFn: async () => {
+    mutationFn: () => run({ id: 'installUpdate', run: async () => {
       // A found update stays installable while it is checked again; that check finishes first.
       await client.getQueryCache().find({ queryKey: CHECK_KEY })?.promise?.catch(() => undefined)
       if (!await flushComposerBuffers()) {
         throw new Error(translate('common.update.saveDraftsFailed'))
       }
       await installAppUpdate()
-    },
+    } }),
   })
   const lastInstall = useMutationState({ filters: { mutationKey: INSTALL_KEY }, select: (mutation) => mutation.state }).at(-1)
 
@@ -162,7 +164,7 @@ function useUpdater() {
 
 function checkErrorDismissedRecently(): boolean {
   try {
-    const dismissedAt = Number(globalThis.localStorage?.getItem(CHECK_ERROR_DISMISSED_KEY))
+    const dismissedAt = dismissedCheck.get()
     return Number.isFinite(dismissedAt) && Date.now() - dismissedAt < CHECK_ERROR_DISMISS_MS
   } catch {
     return false
@@ -170,7 +172,7 @@ function checkErrorDismissedRecently(): boolean {
 }
 
 function rememberCheckErrorDismissed() {
-  try { globalThis.localStorage?.setItem(CHECK_ERROR_DISMISSED_KEY, String(Date.now())) } catch { /* Dismissed for this session only. */ }
+  dismissedCheck.set(Date.now())
 }
 
 /**
@@ -311,7 +313,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
 
   if (compact) {
     return <>
-      <section aria-label={t('common.update.label')} className={`${panelFrame()} ${styles.card}`}><div className={styles.content}>
+      <Surface renderAs="section" outline="panel" aria-label={t('common.update.label')} className={styles.card}><div className={styles.content}>
         <div className={styles.group}>
           <Row gap={8} className={styles.line}>
             <Tag label={copy.label} tone={copy.tone} />
@@ -322,7 +324,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
           {state.status === 'error' || state.status === 'installing' ? <StatusText as="span" size="sm">{copy.message}</StatusText> : null}
           {state.status === 'available' ? <StatusText as="span" size="sm" tone={state.download === 'failed' ? 'warning' : 'muted'}>{downloadStatus(state, t)}</StatusText> : null}
         </div>
-      </div></section>
+      </div></Surface>
       {installingDialog}
     </>
   }
@@ -331,7 +333,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
   return <>
     <div className={styles.settings}>
       <Row aria-atomic="true" aria-live="polite" align="top" gap={8}>
-        <div className={firstLine('body')}>{copy.icon}</div>
+        <Media line="body">{copy.icon}</Media>
         <div className={styles.summary}>
           <Row gap={8} className={styles.line}>
             <ItemTitle size="sm">{copy.title}</ItemTitle>

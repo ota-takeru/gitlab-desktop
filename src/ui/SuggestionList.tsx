@@ -31,12 +31,13 @@ export interface SuggestionListProps {
   options: readonly Suggestion[]
   /** The highlighted option, or -1 for none. */
   activeIndex: number
+  onDismiss?: () => void
   onChoose: (index: number) => void
 }
 
-export function SuggestionList({ open, anchor, id, label, heading, options, activeIndex, onChoose }: SuggestionListProps) {
+export function SuggestionList({ open, anchor, id, label, heading, options, activeIndex, onChoose, onDismiss }: SuggestionListProps) {
   return (
-    <Popover modal={false} open={open}>
+    <Popover modal={false} onOpenChange={next => { if (!next) onDismiss?.() }} open={open}>
       <PopoverPopup anchor={anchor} className={`${styles.panel} ${panelFrame()}`} sideOffset={4}>
         {heading ? <div className={styles.heading}>{heading}</div> : null}
         <ul aria-label={label} className={styles.list} id={id} role="listbox">

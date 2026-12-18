@@ -1,3 +1,4 @@
+@layer ui {
 /*
  * A field as MUI's outlined TextField drew it under the app's theme: a 32px frame (28px dense) on the raised surface
  * with a 1px line, the label on the line once the field has a value or the focus, and the description or error under
@@ -14,10 +15,11 @@
   vertical-align: top;
 }
 
-/* In :where(), so that the caller's className for the margins and the width wins. */
-:where(.root) {
+@layer defaults {
+.root {
   margin: 0;
   min-width: 0;
+}
 }
 
 /* A block that takes its container's width, as MUI's Autocomplete was around its field. */
@@ -46,10 +48,10 @@
   top: 0;
   transform: translate(14px, 9px) scale(1);
   transform-origin: top left;
-  transition: color 200ms cubic-bezier(0, 0, 0.2, 1), transform 200ms cubic-bezier(0, 0, 0.2, 1), max-width 200ms cubic-bezier(0, 0, 0.2, 1);
+  transition: color var(--motion-base) var(--ease-enter), transform var(--motion-base) var(--ease-enter), max-width var(--motion-base) var(--ease-enter);
   user-select: none;
   white-space: nowrap;
-  z-index: 1;
+  z-index: var(--z-raised);
 }
 
 .pinned > .label,
@@ -86,7 +88,7 @@
 .frame {
   align-items: center;
   background-color: var(--raised);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   box-sizing: border-box;
   color: var(--ink);
   cursor: text;
@@ -156,7 +158,7 @@
   max-width: 0.01px;
   overflow: hidden;
   padding: 0;
-  transition: max-width 50ms cubic-bezier(0, 0, 0.2, 1);
+  transition: max-width var(--motion-notch) var(--ease-enter);
   visibility: hidden;
   white-space: nowrap;
   width: auto;
@@ -176,7 +178,7 @@
 .root[data-filled] > .frame > .outline > .legend,
 .root[data-focused] > .frame > .outline > .legend {
   max-width: 100%;
-  transition: max-width 100ms cubic-bezier(0, 0, 0.2, 1) 50ms;
+  transition: max-width var(--motion-fast) var(--ease-enter) var(--motion-notch);
 }
 
 /* The description or the error under the frame. */
@@ -279,6 +281,7 @@
 }
 
 .end {
+  --icon-button-inset: 3px;
   margin-left: 8px;
 }
 
@@ -291,4 +294,5 @@
   flex: 1;
   min-width: 160px;
   width: auto;
+}
 }

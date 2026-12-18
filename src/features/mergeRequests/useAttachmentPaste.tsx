@@ -1,9 +1,9 @@
 import { Alert } from '../../ui/Alert'
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { MarkdownEditorHandle } from '../../components/MarkdownEditor'
 import { useT } from '../../i18n/useT'
 import { attachmentErrorMessage, MAX_GITLAB_ATTACHMENT_BYTES } from '../../lib/attachments'
-import { withCleanup } from '../../lib/withCleanup'
+import { useAction } from '../../components/useAction'
 import { StatusText } from '../../ui/Text'
 
 /**
@@ -11,37 +11,33 @@ import { StatusText } from '../../ui/Text'
  * the comment composer does. A link whose upload finished after the editor
  * closed goes to `onDetached`, since the file is already on GitLab.
  */
-export function useAttachmentPaste(editorRef: RefObject<MarkdownEditorHandle | null>, onUpload?: (file: File) => Promise<string | null>, onDetached?: (markdown: string) => void) {
+export function useAttachmentPaste(editorRef: RefObject<MarkdownEditorHandle | null>, onUpload?: (file: File) => Promise<string | null>, onDetached?: (markdown: string) => void, target?: unknown, composer = false) {
   const t = useT()
-  const [uploading, setUploading] = useState(false)
+  const { busy: uploading, run, isBusy } = useAction()
   const [error, setError] = useState<string | null>(null)
-  const uploadingRef = useRef(false)
+  const currentTarget = useRef(target)
+  useLayoutEffect(() => { currentTarget.current = target }, [target])
   const mountedRef = useRef(true)
-  useEffect(() => {
+  useLayoutEffect(() => {
     mountedRef.current = true
     return () => { mountedRef.current = false }
   }, [])
   const upload = async (file: File) => {
-    if (!onUpload || uploadingRef.current) return
+    if (!onUpload || isBusy()) return
     if (file.size > MAX_GITLAB_ATTACHMENT_BYTES) { setError(t('review.attachment.tooLarge')); return }
-    uploadingRef.current = true
-    setUploading(true)
     setError(null)
-    return await withCleanup(async () => {
+    return await run(async () => {
       const snippet = (await onUpload(file))?.trim()
       if (!snippet) return
-      if (mountedRef.current && editorRef.current) editorRef.current.insertBlock(snippet)
+      if (mountedRef.current && currentTarget.current === target && editorRef.current) editorRef.current.insertBlock(snippet)
       else onDetached?.(snippet)
-    }, () => {
-      uploadingRef.current = false
-      if (mountedRef.current) setUploading(false)
     }).catch((caught: unknown) => {
-      if (mountedRef.current) setError(attachmentErrorMessage(caught))
+      if (mountedRef.current && currentTarget.current === target) setError(attachmentErrorMessage(caught))
     })
   }
   const status = <>
-    {uploading ? <StatusText aria-live="polite" as="span" size="sm">{t('review.composer.attach.uploading')}</StatusText> : null}
+    {uploading ? <StatusText aria-live="polite" as="span" size="sm">{t(composer ? 'review.composer.attach.uploadingNotice' : 'review.composer.attach.uploading')}</StatusText> : null}
     {error ? <Alert onClose={() => setError(null)} tone="error">{error}</Alert> : null}
   </>
-  return { onPasteImage: onUpload ? (file: File) => { void upload(file) } : undefined, status, uploading }
+  return { onPasteImage: onUpload ? (file: File) => { void upload(file) } : undefined, status, uploading, isUploading: isBusy }
 }

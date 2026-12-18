@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { AutoUpdateSafetyProvider } from '../features/shared/AutoUpdateSafety'
-import { useAutoUpdateSafety } from '../features/shared/autoUpdateSafetyContext'
+import { useAutoUpdateSafety } from './autoUpdateSafetyContext'
 import { FeedbackProvider } from './Feedback'
 import { WindowCloseProtection } from './WindowCloseProtection'
 
@@ -19,7 +19,7 @@ const { destroyMock, discardMock, flushMock, isTauriMock, listenMock, listTarget
 
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: isTauriMock }))
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ destroy: destroyMock, onCloseRequested: listenMock }) }))
-vi.mock('../features/mergeRequests/useComposerBuffer', () => ({
+vi.mock('./useComposerBuffer', () => ({
   composerTargetName: (projectId: string, iid: string) => projectId === '7' && iid === '12' ? { projectPath: 'group/app', title: '検索を速くする' } : {},
   discardComposerBuffers: discardMock,
   flushComposerBuffers: flushMock,

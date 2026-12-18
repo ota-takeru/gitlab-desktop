@@ -396,8 +396,9 @@ export function useGitLabMutation(
     return retryReceiptLookup(current)
   }
 
-  const reset = useCallback((): Promise<boolean> | boolean => {
+  const reset = useCallback((expectedReceiptId?: string | null): Promise<boolean> | boolean => {
     const current = getEntry(sessionId, resourceKey)
+    if (expectedReceiptId !== undefined && (current.persistedReceipt?.id ?? null) !== expectedReceiptId) return false
     if (!current.durable) {
       if (current.snapshot.status === 'pending') return false
       publish(current, IDLE_SNAPSHOT)
@@ -455,6 +456,7 @@ export function useGitLabMutation(
     run,
     runDetailed,
     status: snapshot.status,
+    receiptId: entry.persistedReceipt?.id ?? null,
     unknownAction: snapshot.status === 'unknown' ? snapshot.action : null,
   }
 }

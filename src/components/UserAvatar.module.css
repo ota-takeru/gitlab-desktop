@@ -1,3 +1,4 @@
+@layer components {
 /* A user's avatar (UserAvatar.tsx): the GitLab image, or the initial on a quiet tint; the size comes from the caller. */
 .image {
   background-color: var(--hover);
@@ -24,3 +25,4 @@
 .tone2 { background-color: var(--avatar-2-background); color: var(--avatar-2-text); }
 .tone3 { background-color: var(--avatar-3-background); color: var(--avatar-3-text); }
 .tone4 { background-color: var(--avatar-4-background); color: var(--avatar-4-text); }
+}

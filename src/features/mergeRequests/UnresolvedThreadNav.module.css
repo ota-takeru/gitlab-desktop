@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The previous/next unresolved thread control (UnresolvedThreadNav.tsx). */
 .stepper {
   flex-shrink: 0;
@@ -5,4 +6,5 @@
 
 .count {
   padding-right: 2px;
+}
 }

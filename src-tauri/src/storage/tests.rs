@@ -382,6 +382,9 @@ fn pending_receipt_survives_reopen_is_account_scoped_and_rejects_duplicate_begin
     {
         let mut store = Store::open(&path).unwrap();
         store
+            .save_draft("account-a", "mr:1:comment", "未送信")
+            .unwrap();
+        store
             .begin_operation("account-a", "mr:1:comment", &action)
             .unwrap();
         assert_eq!(
@@ -404,6 +407,15 @@ fn pending_receipt_survives_reopen_is_account_scoped_and_rejects_duplicate_begin
     }
     {
         let mut store = Store::open(&path).unwrap();
+        store.clear_drafts("account-a").unwrap();
+        assert!(store.draft("account-a", "mr:1:comment").unwrap().is_none());
+        assert_eq!(
+            store
+                .begin_operation("account-a", "mr:1:comment", &action)
+                .unwrap_err()
+                .code,
+            "UNKNOWN_OUTCOME"
+        );
         assert_eq!(
             store
                 .pending_operation("account-a", "mr:1:comment")

@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { beforeEach } from 'vitest'
 
-import { MARKDOWN_EDITOR_MODE_KEY } from '../components/MarkdownEditor'
+import { editorMode } from '../app/preferences/editor'
 import { setLocalePreference } from '../i18n/i18n'
 
 // jsdom has no layout for ranges. The rich editor measures its selection when it scrolls it into
@@ -16,5 +16,22 @@ await setLocalePreference('ja')
 
 beforeEach(() => {
   // Most tests drive the plain Markdown input; rich editor tests opt in.
-  globalThis.localStorage?.setItem(MARKDOWN_EDITOR_MODE_KEY, 'source')
+  editorMode.set('source')
 })
+
+// jsdom has no layout engine. Tests exercising visibility supply their own callbacks.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.IntersectionObserver ??= class {
+  root = null
+  rootMargin = '0px'
+  scrollMargin = '0px'
+  thresholds = [0]
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() { return [] }
+}

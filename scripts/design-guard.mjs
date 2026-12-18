@@ -1,5 +1,6 @@
+import { domViolations } from './design-guard-dom.mjs'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { cssViolations } from './design-guard-css.mjs'
 
@@ -7,8 +8,8 @@ const projectRoot = join(fileURLToPath(new URL('.', import.meta.url)), '..')
 const sourceRoot = join(projectRoot, 'src')
 const colorPattern = /#[0-9a-f]{3,8}\b|\brgba?\s*\(/giu
 const networkPattern = /\b(?:fetch|XMLHttpRequest|WebSocket)\s*\(/gu
-// Development-only screens, loaded only in development builds; MockMarkdown is also used by the client.
-const typographyExempt = (path) => /\.test\.tsx?$/u.test(path) || path.startsWith(join('src', 'pages')) || (path.startsWith(join('src', 'components', 'mock')) && !path.endsWith('MockMarkdown.tsx'))
+// Development-only screens, loaded only in development builds.
+const typographyExempt = (path) => /\.test\.tsx?$/u.test(path) || path.startsWith(join('src', 'pages'))
 // Interface text lives in src/i18n/messages; Japanese left in code is text that skipped translation.
 // Development screens and fixtures stay Japanese. Comments are removed first; strings are matched
 // alongside them so a // inside a string does not start a comment.
@@ -29,8 +30,32 @@ function visit(directory) {
     }
     if (!/\.(?:ts|tsx|css)$/.test(entry)) continue
 
-    const source = readFileSync(path, 'utf8')
     const relativePath = relative(projectRoot, path)
+    const source = readFileSync(path, 'utf8')
+    if (relativePath.startsWith(join('src', 'ui')) && /\.tsx?$/u.test(entry)) {
+      for (const match of source.matchAll(/(?:from\s*|import\s*\(?\s*)['"](\.[^'"]+)['"]/gu)) {
+        const target = relative(sourceRoot, join(dirname(path), match[1])).replaceAll('\\', '/')
+        if (/^(?:app|components|features)\//u.test(target)) {
+          violations.push(`${relativePath}:${lineOf(source, match.index)}: UI primitives cannot depend on ${match[1]}`)
+        }
+      }
+    }
+    const file = relativePath.replaceAll('\\', '/')
+    if (/\.tsx?$/u.test(entry) && !/\.test\.tsx?$/u.test(entry) && !file.startsWith('src/test/')) {
+      violations.push(...domViolations(source, file))
+      if (file.startsWith('src/components/') || (file.startsWith('src/app/') && file !== 'src/app/screens.tsx')) {
+        for (const match of source.matchAll(/(?:from\s*|import\s*\(?\s*)['"](\.[^'"]+)['"]/gu)) {
+          const target = relative(sourceRoot, join(dirname(path), match[1])).replaceAll('\\', '/')
+          if (target.startsWith('features/')) violations.push(file + ': components and app modules other than screens.tsx cannot import features')
+        }
+      }
+      if (!['src/components/autoUpdateSafetyContext.ts', 'src/components/WindowCloseProtection.tsx', 'src/components/useAction.ts'].includes(file)
+        && /\buseAutoUpdateSafety\b/u.test(source)) violations.push(file + ': register writes and retained input through the action or editor session')
+      if (file !== 'src/app/preferences/store.ts' && /\blocalStorage\b/u.test(source)) violations.push(file + ': use the preference store')
+      if (file !== 'src/app/router/navigation.ts' && /\b(?:window|globalThis|document)\.(?:location|history)\b|(?:^|[ (])(?:location\.(?:hash|href|search|reload)|history\.(?:go|back|forward|pushState|replaceState|state))\b/mu.test(source)) violations.push(file + ': use the router')
+      if (!['src/app/commands/CommandRegistry.tsx', 'src/app/commands/standalone.ts', 'src/components/GridOverlay.tsx'].includes(file)
+        && /addEventListener\(\s*['"]keydown['"]/u.test(source)) violations.push(file + ': register a keyboard command')
+    }
     // The tokens define the literal colours and type sizes, their tests check them, and
     // src/ui/tokens.css is generated from the tokens (npm run tokens:css).
     if (!tokenFiles.has(relativePath)) {
@@ -73,5 +98,5 @@ if (violations.length > 0) {
   for (const violation of violations) console.error(`- ${violation}`)
   process.exitCode = 1
 } else {
-  console.log('Design guard passed: colors and type sizes stay in src/tokens.ts, text outside src/ui takes its type from the text roles, line boxes and rows stay on the 4px grid, edges, row alignment and icon sizes come from the shared rules, interface text is in the message files, and no direct network calls are present.')
+  console.log('Design guard passed: colors and type sizes stay in src/tokens.ts, text outside src/ui takes its type from the text roles, line boxes and rows stay on the 4px grid, edges, and icon sizes come from the shared rules, interface text is in the message files, and no direct network calls are present.')
 }

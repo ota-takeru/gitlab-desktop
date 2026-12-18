@@ -3,9 +3,9 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { GitLabSnapshot, Project, ProjectQuery } from '../../types/gitlab'
-import { ScreenReadinessContext } from '../../components/screenReadinessContext'
+import { ScreenReadinessContext } from '../../app/stack/context'
 import { applyConfirmedGitLabChange, gitLabQueryKey, prefetchGitLabQuery, useGitLabQuery } from './useGitLabQuery'
-import { useLaterGitLabPages } from './useLaterGitLabPages'
+import { useAccumulatedPages } from './usePagedRead'
 import { MemoryPressure } from './MemoryPressure'
 
 const { cancelMock, queryGitLabMock } = vi.hoisted(() => ({ cancelMock: vi.fn(), queryGitLabMock: vi.fn() }))
@@ -162,7 +162,7 @@ describe('useGitLabQuery', () => {
     function Probe() {
       useGitLabQuery('session-1', query, { refreshIntervalMs: false })
       useGitLabQuery('session-1', watched, { refreshIntervalMs: false, refetchOnWindowFocus: false })
-      const pages = useLaterGitLabPages('session-1', query)
+      const pages = useAccumulatedPages('session-1', query)
       return <button onClick={pages.refresh}>Refresh {pages.pages.length}</button>
     }
     render(<QueryClientProvider client={client}><Probe /></QueryClientProvider>)

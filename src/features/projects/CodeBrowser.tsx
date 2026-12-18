@@ -1,10 +1,12 @@
+import { Freshness } from '../../components/ReadView'
+import { usePagedRead } from '../shared/usePagedRead'
+import { ScreenStack } from '../../app/stack/ScreenStack'
 import ArrowUpwardRoundedIcon from '../../ui/icons/ArrowUpwardRounded'
 import FolderOutlinedIcon from '../../ui/icons/FolderOutlined'
 import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import LinkRoundedIcon from '../../ui/icons/LinkRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import { Breadcrumbs } from '../../ui/Breadcrumbs'
-import place from '../../ui/place.module.css'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { IconButton } from '../../ui/IconButton'
@@ -12,15 +14,16 @@ import { TextLink } from '../../ui/TextLink'
 import { Tooltip } from '../../ui/Tooltip'
 import { useMemo, useState, type ReactNode } from 'react'
 
-import { hairline } from '../../ui/lines'
-import { paneResults } from '../../ui/pane'
+import { Surface } from '../../ui/Surface'
+import { paneResults } from '../../components/paneMotion'
 import { ListRow } from '../../components/ListRow'
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
-import { useListRows } from '../../components/listRows'
+import { RovingRows } from '../../app/commands/RovingRows'
+import { Screen, TopBar } from '../../app/shell/Screen'
+import { Scroll } from '../../ui/Scroll'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { Pager } from '../../components/Pager'
 import { useT } from '../../i18n/useT'
-import { formatFetchedAt } from '../../lib/format'
 import { languageForPath } from '../../lib/syntaxHighlight'
 import type { BlobQuery, BranchesQuery, TreeEntry, TreeQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
@@ -29,9 +32,9 @@ import type { HistoryCursor } from '../mergeRequests/lineHistory'
 import { LineHistoryView } from '../mergeRequests/LineHistoryView'
 import { BranchSelect } from './BranchSelect'
 import { FullFileView } from '../mergeRequests/FullFileView'
-import { ProjectFetchAlerts } from './ProjectFetchAlerts'
+import { ProjectRead } from './ProjectRead'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
-import { Row } from '../../components/Row'
+import { Row } from '../../ui/Row'
 import styles from './CodeBrowser.module.css'
 import layout from './layout.module.css'
 import { Body, Meta } from '../../ui/Text'
@@ -50,17 +53,15 @@ export interface CodeLocation {
  * line numbers and highlighting. Read only, and fetched only when shown.
  */
 export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, projectId, projectName, projectUrl }: { location: CodeLocation; navigation?: ReactNode; onNavigate: (next: CodeLocation) => void; /** Shows the commits of the folder or file on screen. */ onShowHistory?: (path: string) => void; projectId: string; projectName: string; projectUrl?: string }) {
-  const listRows = useListRows<HTMLUListElement>()
   const { session } = useConnection()
   const t = useT()
   const { file, path, ref } = location
   // Pages of a large folder; a different folder or branch starts at its first page.
   const folderKey = `${ref ?? ''}\n${path}`
-  const [paging, setPaging] = useState({ folderKey, page: 1 })
+  const [page, setPage] = usePagedRead(folderKey)
   // Relative images in a Markdown file are read from the same branch.
   const filePath = file?.path
   const markdownRepository = filePath ? { projectId, path: filePath, ...(ref ? { ref } : {}) } : undefined
-  const page = paging.folderKey === folderKey ? paging.page : 1
   const treeQuery = useMemo<TreeQuery | null>(() => file ? null : { kind: 'tree', page, path, projectId, ...(ref ? { ref } : {}) }, [file, page, path, projectId, ref])
   const tree = useGitLabQuery(session?.id ?? null, session ? treeQuery : null, { keepPrevious: true })
   const blobQuery = useMemo<BlobQuery | null>(() => file ? { kind: 'blob', projectId, sha: file.sha } : null, [file, projectId])
@@ -72,11 +73,10 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   const [history, setHistory] = useState<{ fileKey: string; start: HistoryCursor } | null>(null)
 
   if (!session) {
-    return <PaneEmpty description={t('project.connect.code')} title={t('project.connect.title')}><ButtonLink href="#client/settings" kind="primary">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty>
+    return <Screen header={<TopBar />}><PaneEmpty description={t('project.connect.code')} title={t('project.connect.title')}><ButtonLink href="#client/settings" kind="primary">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty></Screen>
   }
 
   const shown = file ? blob : tree
-  const freshness = shown.stale ? ` · ${t('project.status.saved', { time: formatFetchedAt(shown.snapshot?.fetchedAt, t) })}` : shown.refreshing ? ` · ${t('project.status.refreshing')}` : ''
   const segments = path ? path.split('/') : []
   const openFolder = (folder: string) => onNavigate({ path: folder, ref })
   const entries = sortEntries(tree.data ?? [])
@@ -87,15 +87,15 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   const canBlame = Boolean(file && blameSha && blob.data)
 
   return (
-    <section className={layout.screen}>
+    <Screen as="section" scroll={false} header={<>
       <PaneHeader
         actions={<>{onShowHistory && (file || path) ? <Button onClick={() => onShowHistory(file?.path ?? path)}>{t(file ? 'project.history.ofFile' : 'project.history.ofFolder')}</Button> : null}{canBlame ? <Button kind="secondary" pressed={blameOpen} onClick={() => setBlameOpen((value) => !value)}>{t('review.diff.blame')}</Button> : null}<Tooltip content={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={shown.loading || shown.refreshing} onClick={shown.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip></>}
         navigation={navigation}
         title={t('project.code.title', { project: projectName })}
       >
-        <Row className={place.shrinkable} gap={8}>
+        <Row className={layout.shrinkable} gap={8}>
           <BranchSelect branches={branches.data} onChange={(next) => onNavigate({ path: '', ...(next ? { ref: next } : {}) })} value={ref} />
-          <Breadcrumbs label={t('project.code.location')} className={place.shrinkable} maxItems={6}>
+          <Breadcrumbs label={t('project.code.location')} className={layout.shrinkable} maxItems={6}>
             {segments.length || file ? <TextLink onClick={() => openFolder('')}>{projectName}</TextLink> : <Body tone="ink">{projectName}</Body>}
             {segments.map((segment, index) => {
               const folder = segments.slice(0, index + 1).join('/')
@@ -107,37 +107,40 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
           </Breadcrumbs>
         </Row>
       </PaneHeader>
-      <PaneStatus announcement={file ? null : tree.data && !tree.previous ? t('project.code.count', { count: entries.length }) : null}>
+      <PaneStatus announcement={<>{file ? null : tree.data && !tree.previous ? t('project.code.count', { count: entries.length }) : null}<Freshness state={shown} prefix=" · " /></>}>
         {file
-          ? <>{file.path}{freshness}</>
-          : tree.data && !tree.previous ? <>{t('project.code.count', { count: entries.length })}{page > 1 || tree.snapshot?.nextPage != null ? ` · ${t('project.status.page', { page })}` : ''}{freshness}</> : tree.loading || tree.previous ? t('project.code.loading') : null}
+          ? <>{file.path}<Freshness state={shown} prefix=" · " /></>
+          : tree.data && !tree.previous ? <>{t('project.code.count', { count: entries.length })}{page > 1 || tree.snapshot?.nextPage != null ? ` · ${t('project.status.page', { page })}` : ''}<Freshness state={shown} prefix=" · " /></> : tree.loading || tree.previous ? t('project.code.loading') : null}
       </PaneStatus>
-      <div aria-busy={!file && tree.previous} className={paneResults(!file && tree.previous)}>
-        <ProjectFetchAlerts error={shown.error} failed={shown.error ? errorMessage(shown.error, Boolean(file), path, t) : ''} hasData={Boolean(shown.data)} onRetry={shown.refresh} refreshFailed={t('project.code.refreshFailed', { message: shown.error?.message ?? '' })} />
-        {file
-          ? shown.error && !shown.data ? null : <>
-            {historyStart ? <LineHistoryView closeLabel={t('review.history.closeFile')} key={JSON.stringify(historyStart)} onClose={() => setHistory(null)} onRestart={(start) => setHistory({ fileKey, start })} projectId={projectId} projectUrl={projectUrl} sessionId={session.id} start={historyStart} /> : null}
-            {/* The file stays mounted under the history, so closing it keeps its place. */}
-            <div className={historyStart ? styles.hidden : undefined}>
-              <MarkdownLinkProvider instanceUrl={session.instanceUrl} projectUrl={projectUrl} repository={markdownRepository} sessionId={session.id}>
-                {canBlame && blameSha
-                  ? <BlameProvider enabled={blameOpen} key={`${blameSha}:${file.path}`} newPath={file.path} oldPath={file.path} onHistory={(start) => setHistory({ fileKey, start })} projectId={projectId} projectUrl={projectUrl} sessionId={session.id} sha={blameSha}>
-                    <FullFileView blameEnabled={blameOpen} content={blob.data?.content} key={`${file.path}:${file.sha}`} language={languageForPath(file.path)} loading={blob.loading} path={file.path} />
-                  </BlameProvider>
-                  : <FullFileView key={`${file.path}:${file.sha}`} content={blob.data?.content} language={languageForPath(file.path)} loading={blob.loading} path={file.path} />}
-              </MarkdownLinkProvider>
-            </div>
-          </>
-          : <>
-            {tree.data && entries.length === 0 && !path ? <PaneEmpty description={t('project.code.empty.description')} icon={<FolderOutlinedIcon fontSize="inherit" />} title={t('project.code.empty.title')} /> : null}
-            {tree.data && (entries.length || path) ? <ul aria-label={t('project.code.label')} className={layout.list} {...listRows}>
-              {path ? <ListRow ariaLabel={t('project.code.parentFolder')} leading={<ArrowUpwardRoundedIcon className={layout.rowIcon} />} onOpen={() => openFolder(segments.slice(0, -1).join('/'))}><Body>..</Body></ListRow> : null}
-              {entries.map((entry) => <TreeRow entry={entry} key={entry.path} onOpenFile={() => onNavigate({ file: { path: entry.path, sha: entry.id }, path, ref })} onOpenFolder={() => openFolder(entry.path)} />)}
-            </ul> : null}
-          </>}
+    </>} footer={!file && tree.data && (page > 1 || tree.snapshot?.nextPage != null) ? <Surface divider="top" className={layout.pager}><Pager disabled={tree.refreshing} hasNext={tree.snapshot?.nextPage != null} hasPrevious={page > 1} onNext={() => setPage(tree.snapshot!.nextPage!)} onPrevious={() => setPage(Math.max(1, page - 1))} page={page} /></Surface> : null}>
+      <div className={styles.stack}>
+      <ScreenStack activeKey={historyStart ? 'history' : file ? 'file' : 'tree'} className={styles.entry} max={2}>
+      {historyStart ? <Scroll className={paneResults(false)}><LineHistoryView closeLabel={t('review.history.closeFile')} key={JSON.stringify(historyStart)} onClose={() => setHistory(null)} onRestart={(start) => setHistory({ fileKey, start })} projectId={projectId} projectUrl={projectUrl} sessionId={session.id} start={historyStart} /></Scroll> :
+      <Scroll aria-busy={!file && tree.previous} className={paneResults(!file && tree.previous)}>
+        <ProjectRead state={shown} failed={shown.error ? errorMessage(shown.error, Boolean(file), path, t) : ''} refreshFailed={t('project.code.refreshFailed', { message: shown.error?.message ?? '' })}>
+          {file
+            ? <>
+
+                <MarkdownLinkProvider instanceUrl={session.instanceUrl} projectUrl={projectUrl} repository={markdownRepository} sessionId={session.id}>
+                  {canBlame && blameSha
+                    ? <BlameProvider enabled={blameOpen} key={`${blameSha}:${file.path}`} newPath={file.path} oldPath={file.path} onHistory={(start) => setHistory({ fileKey, start })} projectId={projectId} projectUrl={projectUrl} sessionId={session.id} sha={blameSha}>
+                      <FullFileView blameEnabled={blameOpen} content={blob.data?.content} key={`${file.path}:${file.sha}`} language={languageForPath(file.path)} loading={blob.loading} path={file.path} />
+                    </BlameProvider>
+                    : <FullFileView key={`${file.path}:${file.sha}`} content={blob.data?.content} language={languageForPath(file.path)} loading={blob.loading} path={file.path} />}
+                </MarkdownLinkProvider>
+            </>
+            : <>
+              {tree.data && entries.length === 0 && !path ? <PaneEmpty description={t('project.code.empty.description')} icon={<FolderOutlinedIcon fontSize="inherit" />} title={t('project.code.empty.title')} /> : null}
+              {tree.data && (entries.length || path) ? <RovingRows aria-label={t('project.code.label')} className={layout.list}>
+                {path ? <ListRow ariaLabel={t('project.code.parentFolder')} leading={<ArrowUpwardRoundedIcon className={layout.rowIcon} />} onOpen={() => openFolder(segments.slice(0, -1).join('/'))}><Body>..</Body></ListRow> : null}
+                {entries.map((entry) => <TreeRow entry={entry} key={entry.path} onOpenFile={() => onNavigate({ file: { path: entry.path, sha: entry.id }, path, ref })} onOpenFolder={() => openFolder(entry.path)} />)}
+              </RovingRows> : null}
+            </>}
+        </ProjectRead>
+      </Scroll>}
+      </ScreenStack>
       </div>
-      {!file && tree.data && (page > 1 || tree.snapshot?.nextPage != null) ? <div className={`${hairline('top')} ${layout.pager}`}><Pager disabled={tree.refreshing} hasNext={tree.snapshot?.nextPage != null} hasPrevious={page > 1} onNext={() => setPaging({ folderKey, page: tree.snapshot!.nextPage! })} onPrevious={() => setPaging({ folderKey, page: Math.max(1, page - 1) })} page={page} /></div> : null}
-    </section>
+    </Screen>
   )
 }
 
@@ -146,8 +149,8 @@ function TreeRow({ entry, onOpenFile, onOpenFolder }: { entry: TreeEntry; onOpen
   const icon = entry.type === 'tree' ? <FolderOutlinedIcon className={`${layout.rowIcon} ${layout.placeIcon}`} /> : entry.type === 'commit' ? <LinkRoundedIcon className={layout.rowIcon} /> : <InsertDriveFileOutlinedIcon className={layout.rowIcon} />
   // A submodule points at another repository, so it has nothing to open here.
   return <ListRow disabled={entry.type === 'commit'} leading={icon} onOpen={entry.type === 'tree' ? onOpenFolder : onOpenFile}>
-    <Row className={place.shrinkable} gap={8}>
-      <Body className={place.shrinkable} mono truncate>{entry.name}</Body>
+    <Row className={layout.shrinkable} gap={8}>
+      <Body className={layout.shrinkable} mono truncate>{entry.name}</Body>
       {entry.type === 'commit' ? <Meta>{t('project.code.submodule')}</Meta> : null}
     </Row>
   </ListRow>

@@ -1,39 +1,27 @@
-import ChevronLeftRoundedIcon from '../../ui/icons/ChevronLeftRounded'
+import { CommitRangePicker } from './CommitRangePicker'
+import { listRead } from '../../components/read'
+import { ReadView } from '../../components/ReadView'
 import ChevronRightRoundedIcon from '../../ui/icons/ChevronRightRounded'
 import ExpandMoreRoundedIcon from '../../ui/icons/ExpandMoreRounded'
-import HistoryRoundedIcon from '../../ui/icons/HistoryRounded'
-import LaptopRoundedIcon from '../../ui/icons/LaptopRounded'
-import VisibilityOutlinedIcon from '../../ui/icons/VisibilityOutlined'
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
-import { IconButton } from '../../ui/IconButton'
-import { Pressable } from '../../ui/Pressable'
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
-import { Toolbar, ToolbarItem } from '../../ui/Toolbar'
-import { Tooltip } from '../../ui/Tooltip'
-import { type CSSProperties, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { frame, hairline } from '../../ui/lines'
-import { dateTimeFormat, formatAbsoluteTime, shortSha } from '../../lib/format'
+import { useState } from 'react'
 import type { Commit, Diff, Discussion, Draft, MrVersion, Position } from '../../types/gitlab'
 import type { ThreadActions } from './DiffThreads'
 import { DiffViewer } from './DiffViewer'
-import { useHeldSuggestionActions, useHeldThreadActions } from './useHeldProps'
-import { DiffMaximizeContext, maximizedView } from './diffMaximize'
+import { useMaximize } from '../../app/shell/useMaximize'
 import { DiffShownPlacesContext, DiffViewPrefsContext, type ShownPlace, useDiffViewPrefsState } from './diffViewPrefs'
 import type { LocalScope } from '../../lib/localRepository'
-import { isInsideControlGroup } from '../../lib/eventTargets'
+import { useDismiss } from '../../app/commands/useCommands'
 import type { MoreCommits } from './useCommitPages'
 import type { ReviewedFileContext } from './useReviewedFiles'
 import type { SuggestionActions } from './SuggestionBlock'
-import { LoadingSkeleton } from './LoadingPanel'
-import { useFadeAfterLoading } from './useFadeAfterLoading'
-import { useT, type Translator } from '../../i18n/useT'
-import { KeyLayer } from '../shared/keyMap'
+import { LoadingSkeleton } from '../../components/LoadingPanel'
+import { useT } from '../../i18n/useT'
+import { CommandScope } from '../../app/commands/CommandRegistry'
 import { useStableCallback } from '../shared/useStableCallback'
-import { Row } from '../../components/Row'
 import styles from './MergeRequestChangesTab.module.css'
-import { Code, Meta, StatusText } from '../../ui/Text'
-import { textClass } from '../../ui/textClass'
+import { StatusText } from '../../ui/Text'
 
 /** The MR's versions, and the range the changes tab compares, if it shows one. */
 export interface VersionChoice {
@@ -55,8 +43,6 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
   const t = useT()
   const compareFrom = versions.compareFrom
   // Held, so the memoized diff renders only when what it shows changes, not each time MergeRequestDetail renders.
-  const diffThreadActions = useHeldThreadActions(threadActions)
-  const diffSuggestionActions = useHeldSuggestionActions(suggestionActions)
   const openDiscussion = useStableCallback(onOpenDiscussion)
   const comment = useStableCallback(onComment)
   const { instanceUrl, mergeRequestIid, projectId: reviewProjectId, revision: reviewRevision, userId } = reviewContext ?? {}
@@ -69,11 +55,9 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
   const showTimeline = !commitsError || commits.length > 0
   // Which diff is shown: a new one is drawn for each, and a file's place is kept for each.
   const revision = selectedCommit ?? (compareFrom ? `range:${compareFrom}:${versions.compareTo ?? ''}` : 'mr')
-  const diffsFade = useFadeAfterLoading(changesLoading && !diffs.length)
   // Maximized, the diff covers the window with the commit row folded above it; choosing another commit keeps it maximized.
-  const [maximized, setMaximized] = useState(false)
+  const { maximized, setMaximized } = useMaximize()
   const [commitsOpen, setCommitsOpen] = useState(false)
-  const maximize = { maximized, setMaximized }
   // Blame and the source/rendered choices stay when another commit, range or the local changes are shown.
   const viewPrefs = useDiffViewPrefsState()
   const [shownPlaces] = useState(() => new Map<string, ShownPlace>())
@@ -81,60 +65,45 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
   const commitRow = showTimeline || maximized
   // A shown diff's layer, inside this one, has its own Esc, which comes first; while none is drawn (loading, failed,
   // no local clone), Esc still restores.
-  const restoreOnEscape = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !maximized || isInsideControlGroup(event.target)) return false
-    setMaximized(false)
-    return true
-  }
+  useDismiss(() => setMaximized(false), { when: maximized })
   return (
-    <KeyLayer onKey={restoreOnEscape}>
-    <DiffMaximizeContext.Provider value={maximize}><DiffViewPrefsContext.Provider value={viewPrefs}><DiffShownPlacesContext.Provider value={shownPlaces}>
-    <div className={maximized ? `${styles.tab} ${maximizedView}` : styles.tab} data-diff-maximized={maximized ? 'true' : undefined}>
+    <CommandScope>
+    <DiffViewPrefsContext.Provider value={viewPrefs}><DiffShownPlacesContext.Provider value={shownPlaces}>
+    <div className={styles.tab} data-diff-maximized={maximized ? 'true' : undefined}>
       {commitsError && !commits.length ? <Alert tone="error">{t('review.changes.commitsError', { message: commitsError.message })}</Alert> : null}
       {commitsError && commits.length ? <Alert tone="warning">{t('review.changes.commitsStale', { message: commitsError.message })}</Alert> : null}
       {/* The tab takes the screen's height, so the commit row stays above the diff, whose code scrolls by itself. */}
       {commitRow ? <div className={styles.commitRow}>
         {maximized ? <Button aria-expanded={commitsOpen} onClick={() => setCommitsOpen((open) => !open)} icon={commitsOpen ? <ExpandMoreRoundedIcon /> : <ChevronRightRoundedIcon />}>{commitsOpen ? t('review.changes.hideCommits') : t('review.changes.showCommits')}</Button> : null}
-        {timelineShown ? <CommitTimeline baseSha={compareBaseSha} commits={commits} local={local && chosen ? { ...local, active: chosen.local, from: chosen.localFrom } : local} headSha={discussionHeadSha} loading={commitsLoading} more={moreCommits} onSelect={onSelectCommit} selected={chosen ? chosen.commit : selectedCommit} versions={chosen ? { ...versions, compareFrom: chosen.compareFrom, compareTo: chosen.compareTo } : versions} /> : null}
+        {timelineShown ? <CommitRangePicker baseSha={compareBaseSha} commits={commits} local={local && chosen ? { ...local, active: chosen.local, from: chosen.localFrom } : local} headSha={discussionHeadSha} loading={commitsLoading} more={moreCommits} onSelect={onSelectCommit} selected={chosen ? chosen.commit : selectedCommit} versions={chosen ? { ...versions, compareFrom: chosen.compareFrom, compareTo: chosen.compareTo } : versions} /> : null}
       </div> : null}
       <div className={styles.shown}>
       {showingLocal ? local?.content : <>
       {changesTruncated ? <Alert tone="warning">{t('review.changes.truncated')}</Alert> : null}
       {changesMissing ? <Alert tone="warning">{t('review.changes.filesMissing', { shown: diffs.length, total: changesMissing })}</Alert> : null}
-      {changesError && !diffs.length ? <Alert tone="error">{t('review.changes.diffError', { message: changesError.message })}</Alert> : null}
-      {changesError && diffs.length ? <Alert tone="warning">{t('review.changes.diffStale', { message: changesError.message })}</Alert> : null}
-      {changesLoading && !diffs.length ? <LoadingSkeleton label={t('review.changes.loading')} variant="changes" /> : null}
-      {!changesLoading && !changesError && compareFrom && !diffs.length ? <StatusText role="status">{t('review.changes.noChangesInRange')}</StatusText> : null}
-      {(!changesLoading || diffs.length) && (!changesError || diffs.length) ? <div className={diffsFade ? `${styles.diffs} ${diffsFade}` : styles.diffs}><DiffViewer threadActions={diffThreadActions} pendingDrafts={pendingDrafts} lineComposer={lineComposer} discussionHeadSha={discussionHeadSha} discussions={discussions} discussionsIncomplete={discussionsIncomplete} onOpenDiscussion={openDiscussion} reviewContext={!changesLoading && !changesError ? diffReviewContext : undefined} key={revision} revision={revision} showMissingSelection allowComments={allowComments} diffs={diffs} fileContent={fileResult.data?.content} fileLoading={fileResult.loading} fileSource={diffFileSource} onComment={comment} onSelectFile={onSelectFile} onViewChange={onViewChange} selectedFile={selectedFile} selectedPosition={selectedPosition} suggestionActions={diffSuggestionActions} view={fileView} /></div> : null}
+      <ReadView state={listRead(diffs, changesLoading, changesError)}
+        failed={error => <Alert tone="error">{t('review.changes.diffError', { message: error.message })}</Alert>}
+        warning={error => <Alert tone="warning">{t('review.changes.diffStale', { message: error.message })}</Alert>}
+        loading={<LoadingSkeleton label={t('review.changes.loading')} variant="changes" />}>
+        {() => <>
+          {compareFrom && !diffs.length ? <StatusText role="status">{t('review.changes.noChangesInRange')}</StatusText> : null}
+          <div className={styles.diffs}><DiffViewer threadActions={threadActions} pendingDrafts={pendingDrafts} lineComposer={lineComposer} discussionHeadSha={discussionHeadSha} discussions={discussions} discussionsIncomplete={discussionsIncomplete} onOpenDiscussion={openDiscussion} reviewContext={!changesLoading && !changesError ? diffReviewContext : undefined} key={revision} revision={revision} showMissingSelection allowComments={allowComments} diffs={diffs} fileContent={fileResult.data?.content} fileLoading={fileResult.loading} fileSource={diffFileSource} onComment={comment} onSelectFile={onSelectFile} onViewChange={onViewChange} selectedFile={selectedFile} selectedPosition={selectedPosition} suggestionActions={suggestionActions} view={fileView} /></div>
+        </>}
+      </ReadView>
       {fileResult.error ? <Alert tone="error">{t('review.changes.fileError', { message: fileResult.error.message })}</Alert> : null}
       </>}
       </div>
     </div>
-    </DiffShownPlacesContext.Provider></DiffViewPrefsContext.Provider></DiffMaximizeContext.Provider>
-    </KeyLayer>
+    </DiffShownPlacesContext.Provider></DiffViewPrefsContext.Provider>
+    </CommandScope>
   )
-}
-
-/** The left end of the commit row: older commits load as it comes near, or from the button for keyboard use. */
-function MoreCommitsEnd({ more, rootRef }: { more: MoreCommits; rootRef: React.RefObject<HTMLDivElement | null> }) {
-  const t = useT()
-  const { auto, onLoad } = more
-  const sentinelRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const sentinel = sentinelRef.current
-    if (!auto || !sentinel || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) onLoad() }, { root: rootRef.current, rootMargin: '0px 0px 0px 480px' })
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [auto, onLoad, rootRef])
-  return <div className={styles.moreEnd} ref={sentinelRef}>{more.loading ? <StatusText as="span" role="status" size="sm">{t('review.changes.loadingCommits')}</StatusText> : <Button onClick={onLoad}>{t('review.changes.nextCommits')}</Button>}</div>
 }
 
 /** What the commit row shows chosen: a commit, a compared range or the local changes. */
 interface ChosenChange { commit: string | null; compareFrom: string | null; compareTo: string | null; local: boolean; localFrom: string | null }
 
 /** The linked local clone as a comparison target, with the view that shows it. */
-interface LocalChoice {
+export interface LocalChoice {
   active: boolean
   /** The clone's state, read without opening the view. */
   badge?: React.ReactNode
@@ -144,492 +113,4 @@ interface LocalChoice {
   /** The part of the local work shown; with `from`, always all of it. */
   scope: LocalScope
   onSelect: (from?: string) => void
-}
-
-/** One place on the row: the versions before a rebase, older commits not read yet, a commit, or the local changes. */
-type RowCell = { kind: 'rebased' } | { kind: 'more' } | { kind: 'commit'; commit: Commit } | { kind: 'local' }
-
-/** Where a box or a run of boxes sits in the row, in px. */
-interface BandBox { height: number; left: number; top: number; width: number }
-
-/** The row's measured pieces: the range shown, where it parts between its commits (where one piece ends and the next starts, in px), and the range a button would give. */
-interface RowLayout { aimed: BandBox | null; hovered: BandBox | null; partings: [number, number][]; range: BandBox | null; width: number }
-
-/** A drag across boxes to choose them. */
-interface RowGesture { anchor: number; x: number; moved: boolean }
-
-// Every piece of the range, and the tint under the pointer, reaches this far past its box on both sides, so the
-// space between two pieces is the same as between a piece and a tinted box (8px in the 16px gap). At a growing end
-// it leaves room for the button, which sits midway between the piece's edge and the box's text (after the text
-// button's 12px inset). The range leans this far towards the end whose button is under the pointer (further while
-// it is pressed).
-const ROW_GAP = 16
-const GROW_REACH = 4
-const BOX_INSET = 12
-const GROW_PULL = 6
-const GROW_PULL_PRESSED = 10
-
-// A box has no frame of its own: the tinted pieces behind the range say what is chosen. Under the pointer, a box
-// outside the range is tinted; a box inside a range of several commits is outlined as the piece a click would leave
-// (that commit alone), the same outline a grow button shows, set 3px inside; the one commit shown alone does not
-// react. Both are drawn in the shape of a piece (the box and its reach past it on each side), so a tinted box sits in
-// the row exactly as a chosen one does. The look is `.box` in the CSS module; these are the attributes it reads.
-// A box the button would add turns as the range would reach it, nearest first: `--box-delay`, set on an element around it.
-function box(inBand: boolean, hover: 'tint' | 'outline' | 'none' = 'tint') {
-  return { 'data-hover': hover, 'data-in-band': inBand || undefined }
-}
-
-/**
- * The comparison row, oldest at the left. One tinted piece marks the commits whose changes are shown: one box is that commit alone, neighbouring boxes are their changes together. A click chooses one commit;
- * the buttons beside the piece take it to the first or the latest commit, and the same buttons beside a commit under
- * the pointer give the commits up to it or from it; a drag across boxes or a Shift+click
- * chooses the commits between.
- */
-function CommitTimeline({ baseSha, commits, local, headSha, loading, more, onSelect, selected, versions }: { baseSha?: string; commits: Commit[]; local?: LocalChoice; headSha?: string; loading: boolean; more: MoreCommits | null; onSelect: (sha: string | null) => void; selected: string | null; versions: VersionChoice }) {
-  const t = useT()
-  const showingLocal = Boolean(local?.active)
-  const head = headSha ?? commits[0]?.id
-  // GitLab lists commits newest first; the row reads from old to new.
-  const ordered = useMemo(() => commits.slice().reverse(), [commits])
-  // Numbered as GitLab does (oldest is 1) when every version is listed.
-  const versionLabel = (sha: string) => {
-    const index = versions.items.findIndex((version) => version.headCommitSha === sha)
-    if (index < 0) return undefined
-    return versions.more ? t('review.changes.versionPush') : t('review.changes.versionTag', { number: versions.items.length - index })
-  }
-  // Earlier versions whose head is not on the row: pushed before a rebase, or older than the commits read.
-  const rebased = versions.items.filter((version) => version.headCommitSha !== head && !ordered.some((commit) => commit.id === version.headCommitSha))
-  const cells: RowCell[] = []
-  if (rebased.length) cells.push({ kind: 'rebased' })
-  if (more && ordered.length) cells.push({ kind: 'more' })
-  for (const commit of ordered) cells.push({ commit, kind: 'commit' })
-  if (local) cells.push({ kind: 'local' })
-  const commitCell = (sha?: string | null) => sha ? cells.findIndex((cell) => cell.kind === 'commit' && cell.commit.id === sha) : -1
-  const rebasedCell = cells.findIndex((cell) => cell.kind === 'rebased')
-  const moreCell = cells.findIndex((cell) => cell.kind === 'more')
-  const firstCommit = cells.findIndex((cell) => cell.kind === 'commit')
-  const localCell = cells.findIndex((cell) => cell.kind === 'local')
-  const headCell = commitCell(head)
-  // A range from the target branch starts here; commits not read yet are in it too.
-  const baseCell = moreCell >= 0 ? moreCell : firstCommit
-  /** The first cell of a range compared from `from`. */
-  const startAt = (from: string) => {
-    if (from === baseSha) return baseCell
-    const after = commitCell(from)
-    if (after >= 0) return after + 1
-    if (moreCell >= 0 && ordered[0]?.parentIds?.[0] === from) return firstCommit
-    return rebasedCell
-  }
-  const shown: [number, number] | null = showingLocal ? [local?.from ? startAt(local.from) : localCell, localCell]
-    : selected ? [commitCell(selected), commitCell(selected)]
-    : versions.compareFrom ? [startAt(versions.compareFrom), versions.compareTo ? commitCell(versions.compareTo) : headCell]
-    : [baseCell, headCell]
-  const range = shown && shown[0] >= 0 && shown[1] >= shown[0] ? shown : null
-  const whole = !selected && !versions.compareFrom && !showingLocal
-
-  /** The commit the changes of a range starting at `cell` are compared from. */
-  const fromOf = (cell: number): string | undefined => {
-    const at = cells[cell]
-    if (at.kind === 'rebased') return versions.compareFrom ?? undefined
-    if (at.kind === 'more') return baseSha
-    if (at.kind !== 'commit') return undefined
-    const before = cells[cell - 1]
-    if (!before || before.kind === 'rebased') return baseSha
-    if (before.kind === 'commit') return before.commit.id
-    return at.commit.parentIds?.[0]
-  }
-  /** Shows the changes of the cells from `a` to `b`, in the view GitLab can give for them. */
-  const choose = (a: number, b: number) => {
-    if (a < 0 || b < a) return
-    const last = cells[b]
-    // The working tree is compared with the MR head only, so its box is chosen alone.
-    // The working tree alone is compared with the MR head; with commits before it, from the commit the range starts after.
-    if (last.kind === 'local') {
-      if (a === b) { local?.onSelect(); return }
-      const from = fromOf(a)
-      if (from) local?.onSelect(from)
-      return
-    }
-    if (last.kind !== 'commit') return
-    const first = cells[a]
-    if (a === b && first.kind === 'commit') { onSelect(first.commit.id); return }
-    if (a === baseCell && b === headCell) { onSelect(null); return }
-    const from = fromOf(a)
-    if (from) versions.onSelect(from, b === headCell ? null : last.commit.id)
-  }
-  /** Moves one end of the range to the end of the row. */
-  const extend = (side: 'start' | 'end') => { if (range) choose(side === 'start' ? baseCell : range[0], side === 'end' ? headCell : range[1]) }
-
-  // The commit chosen last: a range grows from it, and it stays marked inside the range.
-  const [chosenSha, setAnchorSha] = useState<string | null>(null)
-  const anchorSha = selected ?? chosenSha
-
-  // The range follows a drag; the diff changes once the pointer is let go.
-  const [preview, setPreview] = useState<[number, number] | null>(null)
-  const previewRef = useRef<[number, number] | null>(null)
-  const [start, end] = preview ?? range ?? [-1, -1]
-  const anchorCell = commitCell(anchorSha)
-  const anchorShown = anchorCell >= start && anchorCell <= end ? anchorCell : -1
-  // An end that can grow to the end of the row has a button just outside the range.
-  const growable = !preview && range !== null && (cells[range[1]]?.kind === 'commit' || cells[range[1]]?.kind === 'local')
-  const growStart = growable && range !== null && baseCell >= 0 && range[0] > baseCell
-  const growEnd = growable && range !== null && range[1] < headCell
-  // A commit under the pointer has the same buttons beside it, so the commits up to it or from it can be chosen
-  // without choosing it first. The one commit shown alone has them already, and an end of the range keeps its own.
-  // Local changes under the pointer get the left one: from the target branch to the working tree.
-  const [hoverCell, setHoverCell] = useState(-1)
-  const hovered = !preview && (cells[hoverCell]?.kind === 'commit' || cells[hoverCell]?.kind === 'local') &&!(range && range[0] === range[1] && hoverCell === range[0]) ? hoverCell : -1
-  const hoverStart = hovered >= 0 && baseCell >= 0 && hovered > baseCell && !(growStart && hovered === range?.[0])
-  const hoverEnd = hovered >= 0 && hovered < headCell && !(growEnd && hovered === range?.[1])
-  // The pointer (or focus) on one of those buttons: the range it would give is shown before anything changes.
-  const [aim, setAim] = useState<{ pressed: boolean; side: 'start' | 'end'; target: 'range' | 'hover' } | null>(null)
-  const activeAim = aim && (aim.target === 'range' ? (aim.side === 'start' ? growStart : growEnd) : (aim.side === 'start' ? hoverStart : hoverEnd)) ? aim : null
-  // The cells the aimed button grows from: the range, or the commit under the pointer.
-  const aimFrom: [number, number] | null = activeAim?.target === 'hover' ? [hovered, hovered] : activeAim ? range : null
-  const aimed: [number, number] | null = activeAim && aimFrom ? (activeAim.side === 'start' ? [baseCell, aimFrom[1]] : [aimFrom[0], headCell]) : null
-  const scrollerRef = useRef<HTMLDivElement>(null)
-  const rowRef = useRef<HTMLDivElement>(null)
-  const cellRefs = useRef(new Map<number, HTMLElement>())
-  const cellRef = (index: number) => (element: HTMLElement | null) => { if (element) cellRefs.current.set(index, element); else cellRefs.current.delete(index) }
-  // A commit's cell sets its own ref with this, so a cell that does not change keeps its ref and is not rendered again.
-  const registerCell = useStableCallback((index: number, element: HTMLElement | null) => { if (element) cellRefs.current.set(index, element); else cellRefs.current.delete(index) })
-  const gesture = useRef<RowGesture | null>(null)
-  // A Shift+click has already chosen the range, so the box's own click does not choose it alone.
-  const skipClick = useRef(false)
-  const pointerX = useRef(0)
-  const scrollFrame = useRef(0)
-  const nearestCommit = (x: number) => {
-    let nearest = -1
-    let distance = Infinity
-    cellRefs.current.forEach((element, index) => {
-      if (cells[index]?.kind !== 'commit' && cells[index]?.kind !== 'local') return
-      const box = element.getBoundingClientRect()
-      const away = Math.abs(box.left + box.width / 2 - x)
-      if (away < distance) { distance = away; nearest = index }
-    })
-    return nearest
-  }
-  const follow = (x: number) => {
-    const drag = gesture.current
-    if (!drag) return
-    const at = nearestCommit(x)
-    if (at < 0) return
-    const next: [number, number] = [Math.min(drag.anchor, at), Math.max(drag.anchor, at)]
-    if (previewRef.current && next[0] === previewRef.current[0] && next[1] === previewRef.current[1]) return
-    previewRef.current = next
-    setPreview(next)
-  }
-  // Near either side of the row, a drag turns it, so the range can reach commits out of view.
-  const scrollWhileDragging = () => {
-    cancelAnimationFrame(scrollFrame.current)
-    const step = () => {
-      const scroller = scrollerRef.current
-      if (!gesture.current?.moved || !scroller) return
-      const box = scroller.getBoundingClientRect()
-      const x = pointerX.current
-      const edge = 32
-      const speed = x < box.left + edge ? -Math.min(24, (box.left + edge - x) / 2 + 2) : x > box.right - edge ? Math.min(24, (x - box.right + edge) / 2 + 2) : 0
-      if (speed) { scroller.scrollLeft += speed; follow(x) }
-      scrollFrame.current = requestAnimationFrame(step)
-    }
-    scrollFrame.current = requestAnimationFrame(step)
-  }
-  const endGesture = (commit: boolean) => {
-    const drag = gesture.current
-    const next = previewRef.current
-    gesture.current = null
-    previewRef.current = null
-    cancelAnimationFrame(scrollFrame.current)
-    setPreview(null)
-    if (!commit || !drag?.moved || !next) return
-    const at = cells[drag.anchor]
-    if (at?.kind === 'commit') setAnchorSha(at.commit.id)
-    choose(next[0], next[1])
-  }
-  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return
-    const target = event.target as HTMLElement
-    pointerX.current = event.clientX
-    if (target.closest('[data-version-tag], [data-range-grow]')) return
-    const element = target.closest<HTMLElement>('[data-cell-index]')
-    const index = element ? Number(element.dataset.cellIndex) : -1
-    if (index < 0 || (cells[index]?.kind !== 'commit' && cells[index]?.kind !== 'local')) return
-    if (event.shiftKey && range && (cells[range[1]].kind === 'commit' || cells[range[1]].kind === 'local')) {
-      skipClick.current = true
-      // From the commit chosen last, when it is in the range; otherwise the range grows to the commit clicked.
-      const from = anchorShown >= 0 ? anchorShown : index < range[0] ? range[1] : range[0]
-      choose(Math.min(index, from), Math.max(index, from))
-      return
-    }
-    gesture.current = { anchor: index, moved: false, x: event.clientX }
-  }
-  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    pointerX.current = event.clientX
-    const drag = gesture.current
-    if (!drag) return
-    if (!drag.moved) {
-      // A few pixels first, so a click stays a click.
-      if (Math.abs(event.clientX - drag.x) < 4) return
-      drag.moved = true
-      event.currentTarget.setPointerCapture?.(event.pointerId)
-      scrollWhileDragging()
-    }
-    follow(event.clientX)
-  }
-
-  // The range and the range a button would give are drawn behind the boxes, measured once they are laid out.
-  const [layout, setLayout] = useState<RowLayout | null>(null)
-  const [aimStart, aimEnd] = aimed ?? [-1, -1]
-  const measureRef = useRef<() => void>(() => undefined)
-  useLayoutEffect(() => {
-    const row = rowRef.current
-    if (!row) return
-    const measure = () => {
-      // Measured against the row, since a box may sit in a wrapper of its own.
-      const origin = row.getBoundingClientRect()
-      const place = (from: number, to: number): BandBox | null => {
-        const a = cellRefs.current.get(from)?.getBoundingClientRect()
-        const b = cellRefs.current.get(to)?.getBoundingClientRect()
-        return a && b ? { height: Math.round(a.height), left: Math.round(a.left - origin.left), top: Math.round(a.top - origin.top), width: Math.round(b.right - a.left) } : null
-      }
-      const next: RowLayout = {
-        aimed: aimStart >= 0 ? place(aimStart, aimEnd) : null,
-        hovered: hovered >= 0 ? place(hovered, hovered) : null,
-        // Between each pair of neighbouring boxes in the range: one piece ends `GROW_REACH` past the first box and
-        // the next starts `GROW_REACH` before the second.
-        partings: start >= 0 ? Array.from({ length: Math.max(0, end - start) }, (_, offset): [number, number] | null => {
-          const a = cellRefs.current.get(start + offset)?.getBoundingClientRect()
-          const b = cellRefs.current.get(start + offset + 1)?.getBoundingClientRect()
-          return a && b ? [Math.round(a.right - origin.left) + GROW_REACH, Math.round(b.left - origin.left) - GROW_REACH] : null
-        }).filter((cut): cut is [number, number] => cut !== null) : [],
-        range: start >= 0 ? place(start, end) : null,
-        width: row.scrollWidth,
-      }
-      setLayout((current) => current && JSON.stringify(current) === JSON.stringify(next) ? current : next)
-    }
-    // Measured now, before the row is painted, and again whenever the row or a box changes size.
-    measureRef.current = measure
-    measure()
-  }, [start, end, aimStart, aimEnd, hovered, cells.length])
-  // Observed again only when the boxes change, not on every move of the pointer: a long row has hundreds of boxes.
-  useLayoutEffect(() => {
-    const row = rowRef.current
-    if (!row || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => measureRef.current())
-    observer.observe(row)
-    cellRefs.current.forEach((element) => observer.observe(element))
-    return () => observer.disconnect()
-  }, [ordered, cells.length])
-
-  // The row opens at its right end, the latest; older commits added at the left keep the view where it was.
-  const fromRight = useRef(0)
-  const [overflow, setOverflow] = useState({ left: false, right: false })
-  useEffect(() => {
-    const scroller = scrollerRef.current
-    if (!scroller || typeof ResizeObserver === 'undefined') return
-    const update = () => {
-      fromRight.current = Math.max(0, scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft)
-      setOverflow({ left: scroller.scrollLeft > 0, right: scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1 })
-    }
-    // The observer reports the first size as soon as it starts observing.
-    const observer = new ResizeObserver(update)
-    observer.observe(scroller)
-    if (scroller.firstElementChild) observer.observe(scroller.firstElementChild)
-    scroller.addEventListener('scroll', update, { passive: true })
-    // The mouse wheel turns the row; at either end it goes on to scroll the page.
-    const turnWheel = (event: WheelEvent) => {
-      if (event.shiftKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
-      const left = Math.min(scroller.scrollWidth - scroller.clientWidth, Math.max(0, scroller.scrollLeft + event.deltaY))
-      // scrollLeft is fractional at some widths while scrollWidth is rounded, so the end is within a pixel.
-      if (Math.abs(left - scroller.scrollLeft) < 1) return
-      event.preventDefault()
-      scroller.scrollLeft = left
-    }
-    scroller.addEventListener('wheel', turnWheel, { passive: false })
-    return () => { observer.disconnect(); scroller.removeEventListener('scroll', update); scroller.removeEventListener('wheel', turnWheel) }
-  }, [])
-  const hasLocal = Boolean(local)
-  useLayoutEffect(() => {
-    const scroller = scrollerRef.current
-    if (scroller) scroller.scrollLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth - fromRight.current)
-  }, [commits.length, loading, hasLocal, rebased.length])
-  useEffect(() => () => cancelAnimationFrame(scrollFrame.current), [])
-  const scrollBy = (direction: 1 | -1) => {
-    const scroller = scrollerRef.current
-    scroller?.scrollBy?.({ behavior: 'smooth', left: direction * scroller.clientWidth * 0.8 })
-  }
-  const scrollable = overflow.left || overflow.right
-  // A clicked box moves to the middle of the row, so the commits on both sides of it stay in view.
-  const centre = (element: HTMLElement) => {
-    const scroller = scrollerRef.current
-    if (!scroller) return
-    const view = scroller.getBoundingClientRect()
-    const box = element.getBoundingClientRect()
-    scroller.scrollBy?.({ behavior: 'smooth', left: box.left + box.width / 2 - (view.left + view.width / 2) })
-  }
-
-  // The range reaches past its boxes on both sides by the same amount as each piece inside it.
-  const bandOf = (box: BandBox) => ({ height: box.height, left: box.left - GROW_REACH, top: box.top, width: box.width + GROW_REACH * 2 })
-  const pull = activeAim ? (activeAim.pressed ? GROW_PULL_PRESSED : GROW_PULL) : 0
-  const rangeBand = layout?.range ? bandOf(layout.range) : null
-  // Over a button, the range leans a little towards the end it would reach.
-  const shownBand = rangeBand && activeAim?.target === 'range' ? { ...rangeBand, left: rangeBand.left - (activeAim.side === 'start' ? pull : 0), width: rangeBand.width + pull } : rangeBand
-  // The range split at the partings into one piece per commit; the outer ends keep the range's own reach and lean.
-  const pieces = (band: { left: number; width: number }) => {
-    const cuts = layout?.partings ?? []
-    const edges = [band.left, ...cuts.flat(), band.left + band.width]
-    return Array.from({ length: cuts.length + 1 }, (_, index) => ({ key: start + index, left: edges[index * 2], width: edges[index * 2 + 1] - edges[index * 2] }))
-  }
-  const aimedBand = layout?.aimed && activeAim ? bandOf(layout.aimed) : null
-  const growButton = (side: 'start' | 'end', target: 'range' | 'hover' = 'range') => {
-    const edges = target === 'range' ? layout?.range : layout?.hovered
-    const from = target === 'range' ? range : hovered >= 0 ? [hovered, hovered] : null
-    if (!from || !edges) return null
-    const on = activeAim?.side === side && activeAim.target === target
-    const single = from[0] === from[1]
-    const label = side === 'start' ? t(single ? 'review.changes.upToHere' : 'review.changes.extendToStart') : t(single ? 'review.changes.fromHere' : 'review.changes.extendToEnd')
-    const middle = side === 'start' ? edges.left + (BOX_INSET - GROW_REACH) / 2 : edges.left + edges.width - (BOX_INSET - GROW_REACH) / 2
-    const x = middle + (on ? (side === 'start' ? -pull : pull) / 2 : 0)
-    const Icon = side === 'start' ? ChevronLeftRoundedIcon : ChevronRightRoundedIcon
-    // Above the row, so the tip never covers the version marks under the boxes, and pulled close to the row so it
-    // stays clear of the tab names above.
-    const grow = () => {
-      if (target === 'range') { extend(side); return }
-      const at = cells[hovered]
-      setAnchorSha(at?.kind === 'commit' ? at.commit.id : null)
-      choose(side === 'start' ? baseCell : hovered, side === 'end' ? headCell : hovered)
-    }
-    // Its place is given through CSS variables on an element around it, which has no box of its own.
-    // The range's own arrows are items of the row; those that follow the pointer are reached by the pointer only.
-    const button = <Pressable
-        aria-label={label}
-        className={styles.grow}
-        data-on={on || undefined}
-        data-pressed={(on && activeAim?.pressed) || undefined}
-        data-range-grow={side}
-        onBlur={() => setAim(null)}
-        onClick={() => { setAim(null); grow() }}
-        onFocus={() => setAim({ pressed: false, side, target })}
-        onMouseEnter={() => setAim({ pressed: false, side, target })}
-        onMouseLeave={() => setAim(null)}
-        onPointerDown={() => setAim({ pressed: true, side, target })}
-        onPointerUp={() => setAim((current) => current && { ...current, pressed: false })}
-        {...(target === 'hover' ? { tabIndex: -1 } : null)}
-      ><Icon /></Pressable>
-    return <span className={styles.place} key={`grow-${target}-${side}`} style={{ '--grow-height': `${edges.height}px`, '--grow-left': `${x - 10}px`, '--grow-top': `${edges.top}px` } as CSSProperties}><Tooltip side="top" sideOffset={-10} content={label}>
-      {target === 'range' ? <ToolbarItem>{button}</ToolbarItem> : button}
-    </Tooltip></span>
-  }
-  // Stable, so a commit's cell renders again only when what it shows changes, not on every hover or page read.
-  const pickCommit = useStableCallback((commit: Commit, element: HTMLElement) => { if (skipClick.current) skipClick.current = false; else { centre(element); setAnchorSha(commit.id); onSelect(commit.id) } })
-  const pickVersion = useStableCallback((index: number) => { setAnchorSha(null); choose(index + 1, headCell) })
-  const cell = (index: number) => {
-    const at = cells[index]
-    const inBand = index >= start && index <= end
-    const wanted = aimed !== null && !inBand && index >= aimed[0] && index <= aimed[1]
-    const delay = wanted && aimFrom ? Math.max(0, (activeAim?.side === 'end' ? index - aimFrom[1] : aimFrom[0] - index) - 1) * 35 : 0
-    if (at.kind === 'rebased') return <div className={styles.aboveBand} key="rebased" ref={cellRef(index)}><RebasedVersions active={rebased.some((version) => version.headCommitSha === versions.compareFrom)} items={rebased} more={versions.more} numberOf={(version) => versions.more ? null : versions.items.length - versions.items.indexOf(version)} onPick={(sha) => versions.onSelect(sha, null)} /></div>
-    if (at.kind === 'more') return more ? <div className={styles.aboveBand} data-cell-index={index} key="more" ref={cellRef(index)}><MoreCommitsEnd more={more} rootRef={scrollerRef} /></div> : null
-    if (at.kind === 'local') return local ? [
-      // Apart from the commits: the working tree is not on GitLab.
-      <div aria-orientation="vertical" className={`${hairline('left')} ${styles.localDivider}`} key="local-divider" role="separator" />,
-      range && index === range[0] && growStart ? growButton('start') : null,
-      index === hovered && hoverStart ? growButton('start', 'hover') : null,
-      <Tooltip describes key="local" content={t('review.changes.localHint')}><ToolbarItem><Pressable aria-pressed={showingLocal} className={`${textClass('body')} ${styles.box} ${styles.local}`} data-cell-index={index} data-hovered={index === hovered || undefined} onMouseEnter={() => setHoverCell(index)} onClick={(event) => { if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} {...box(inBand, inBand ? (end > start ? 'outline' : 'none') : 'tint')}><span className={styles.startIcon}><LaptopRoundedIcon fontSize="small" /></span>{t('review.changes.local')}{local.badge}</Pressable></ToolbarItem></Tooltip>,
-    ] : null
-    const { commit } = at
-    const latest = commit.id === head
-    const tag = latest ? undefined : versionLabel(commit.id)
-    return [
-      range && index === range[0] && growStart ? growButton('start') : null,
-      index === hovered && hoverStart ? growButton('start', 'hover') : null,
-      <CommitCell commit={commit} delay={delay} hover={inBand ? (end > start ? 'outline' : 'none') : 'tint'} hovered={index === hovered} inBand={inBand} index={index} key={commit.id} marked={inBand || wanted} onHover={setHoverCell} onPick={pickCommit} onRegister={registerCell} onTag={pickVersion} tag={tag} />,
-      range && index === range[1] && growEnd ? growButton('end') : null,
-      index === hovered && hoverEnd ? growButton('end', 'hover') : null,
-    ]
-  }
-
-  const status = (() => {
-    if (whole) return `${baseSha ? `${t('review.changes.target')} ${shortSha(baseSha)}` : t('review.changes.target')} → ${t('review.changes.latest')}${head ? ` ${shortSha(head)}` : ''}`
-    if (showingLocal && local?.scope === 'uncommitted') return t('review.changes.localUncommitted')
-    if (showingLocal && typeof local?.scope === 'object') return t('review.changes.localCommit', { sha: shortSha(local.scope.commit) })
-    if (showingLocal && !local?.from) return `${t('review.changes.latest')}${head ? ` ${shortSha(head)}` : ''} → ${t('review.changes.workingTree')}`
-    if (showingLocal && local?.from) {
-      const to = t('review.changes.workingTree')
-      const first = range ? cells[range[0]] : undefined
-      if (first?.kind === 'commit' && range) return t('review.changes.rangeOfCommits', { count: range[1] - range[0], from: shortSha(first.commit.id), to })
-      return t('review.changes.rangeAfter', { from: local.from === baseSha ? `${t('review.changes.target')} ${shortSha(baseSha)}` : shortSha(local.from), to })
-    }
-    if (!versions.compareFrom) return ''
-    const to = shortSha(versions.compareTo ?? head ?? '')
-    const first = range ? cells[range[0]] : undefined
-    if (first?.kind === 'commit' && range) return t('review.changes.rangeOfCommits', { count: range[1] - range[0] + 1, from: shortSha(first.commit.id), to })
-    const from = versions.compareFrom === baseSha ? `${t('review.changes.target')} ${shortSha(baseSha)}` : first?.kind === 'rebased' ? t('review.changes.rebasedVersion', { sha: shortSha(versions.compareFrom) }) : shortSha(versions.compareFrom)
-    return t('review.changes.rangeAfter', { from, to })
-  })()
-  const selectedTitle = selected ? commits.find((commit) => commit.id === selected)?.title : undefined
-  const readOnlyNote = selected ? t('review.changes.commitNote') : showingLocal ? t(local?.scope === 'uncommitted' ? 'review.changes.localUncommittedNote' : typeof local?.scope === 'object' ? 'review.changes.localCommitNote' : local?.from ? 'review.changes.localRangeNote' : 'review.changes.localNote') : versions.compareFrom ? t('review.changes.rangeNote') : null
-  const hasTags = ordered.some((commit) => commit.id !== head && versionLabel(commit.id))
-  return <div className={styles.timeline}>
-    <Row className={styles.scrollLine} gap={4}>
-      {/* One tab stop for the row; ← and → move between its boxes. */}
-      <Toolbar className={styles.scroller} label={t('review.changes.compareTarget')} ref={scrollerRef}>
-        <Row onLostPointerCapture={() => endGesture(true)} onMouseLeave={() => setHoverCell(-1)} onPointerCancel={() => endGesture(false)} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => endGesture(true)} className={hasTags ? `${styles.row} ${styles.withTags}` : styles.row} ref={rowRef} gap={ROW_GAP}>
-          {/* One tinted piece per commit, 2px apart, each with the same corners, so even the whole MR reads as separate commits. */}
-          {shownBand && range && layout ? pieces(shownBand).map((piece) => <div aria-hidden className={preview ? `${styles.piece} ${styles.still}` : styles.piece} key={piece.key} style={{ clipPath: `inset(0 ${layout.width - piece.left - piece.width}px 0 ${piece.left}px round 4px)`, height: shownBand.height, left: 0, top: shownBand.top, width: layout.width }} />) : null}
-          {aimedBand ? <div aria-hidden className={`${styles.aimed} ${activeAim?.side === 'start' ? styles.growLeft : styles.growRight} ${frame({ tone: 'primary' })}`} key={activeAim?.side} style={{ height: aimedBand.height, left: aimedBand.left, top: aimedBand.top, width: aimedBand.width }} /> : null}
-          {loading && !ordered.length ? <StatusText as="span" className={styles.loading} size="sm">{t('review.changes.loadingCommits')}</StatusText> : cells.map((_, index) => cell(index))}
-        </Row>
-      </Toolbar>
-      {scrollable ? <Tooltip content={t('review.changes.scrollLeftTooltip')}><span><IconButton label={t('review.changes.scrollLeft')} disabled={!overflow.left} onClick={() => scrollBy(-1)}><ChevronLeftRoundedIcon /></IconButton></span></Tooltip> : null}
-      {scrollable ? <Tooltip content={t('review.changes.scrollRightTooltip')}><span><IconButton label={t('review.changes.scrollRight')} disabled={!overflow.right} onClick={() => scrollBy(1)}><ChevronRightRoundedIcon /></IconButton></span></Tooltip> : null}
-    </Row>
-    <Row className={styles.statusLine} gap={12}>
-      <Pressable aria-pressed={whole} className={`${textClass('body')} ${styles.box} ${styles.whole}`} onClick={() => { setAnchorSha(null); onSelect(null) }} {...box(false)}>{t('review.changes.wholeMr')}</Pressable>
-      <Meta>
-        {selected ? t('review.changes.showingCommit') : t('review.changes.showing')} <Code className={styles.showing}>{selected ? shortSha(selected) : status}</Code>
-        {/* The row shortens a long title; the commit shown has it in full here. */}
-        {selectedTitle ? <span className={styles.selectedTitle}>{selectedTitle}</span> : null}
-      </Meta>
-      {/* A view other than the whole MR cannot take comments: a short mark says so, and its tip (or a screen reader) has the whole note. */}
-      {readOnlyNote ? <Tooltip describes content={readOnlyNote}><StatusText as="span" className={styles.readOnly} role="note" size="sm" tabIndex={0}><VisibilityOutlinedIcon aria-hidden fontSize="small" />{t('review.changes.readOnly')}<span className={styles.visuallyHidden}>{readOnlyNote}</span></StatusText></Tooltip> : null}
-      {versions.error && !versions.items.length ? <StatusText as="span" size="sm" tone="error">{t('review.versions.error', { message: versions.error.message })}</StatusText> : null}
-    </Row>
-  </div>
-}
-
-/** One commit on the row; it renders again only when its own state changes, so a long row stays quick under the pointer. */
-const CommitCell = memo(function CommitCell({ commit, delay, hover, hovered, inBand, index, marked, onHover, onPick, onRegister, onTag, tag }: { commit: Commit; delay: number; hover: 'tint' | 'outline' | 'none'; hovered: boolean; inBand: boolean; index: number; marked: boolean; onHover: (index: number) => void; onPick: (commit: Commit, element: HTMLElement) => void; onRegister: (index: number, element: HTMLElement | null) => void; onTag: (index: number) => void; tag?: string }) {
-  const t = useT()
-  const cellRef = (element: HTMLElement | null) => onRegister(index, element)
-  const time = commit.committedAt || commit.createdAt
-  return <div className={styles.cell} style={{ '--box-delay': `${delay}ms` } as CSSProperties}>
-    {/* Above the row like the arrows' tips, and a little late, so passing over the row does not cover the tabs above. */}
-    <Tooltip describes delay="slow" side="top" content={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time, t.locale)}`}><ToolbarItem><Pressable aria-pressed={inBand} className={`${textClass('body')} ${styles.box} ${styles.commit}`} data-cell-index={index} data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} {...box(marked, hover)}><span className={`${textClass(undefined, { truncate: true })} ${styles.commitTitle}`}>{commit.title}</span></Pressable></ToolbarItem></Tooltip>
-    {tag ? <Tooltip content={t('review.changes.versionFrom', { version: tag })}><Pressable aria-label={t('review.changes.versionFrom', { version: tag })} className={`${textClass('meta', { line: 16 })} ${styles.tag}`} data-version-tag onClick={() => onTag(index)}>{tag}</Pressable></Tooltip> : null}
-  </div>
-})
-
-/** Versions whose head is not on the row (pushed before a rebase), as a start for the range. */
-function RebasedVersions({ active, items, more, numberOf, onPick }: { active: boolean; items: MrVersion[]; more: boolean; numberOf: (version: MrVersion) => number | null; onPick: (sha: string) => void }) {
-  const t = useT()
-  // The options are made only while the menu is open or closing: an MR pushed many times has hundreds of
-  // versions, and the row renders again on every page of the diff read.
-  const [listed, setListed] = useState(false)
-  return <Menu onOpenChange={(open) => { if (open) setListed(true) }} onOpenChangeComplete={(open) => { if (!open) setListed(false) }}>
-    <MenuTrigger><ToolbarItem><Pressable aria-pressed={active} className={`${textClass('body', { weight: 'medium' })} ${styles.rebased}`}><span className={styles.startIcon}><HistoryRoundedIcon fontSize="small" /></span>{t('review.changes.rebasedVersions')}<span className={styles.endIcon}><ExpandMoreRoundedIcon /></span></Pressable></ToolbarItem></MenuTrigger>
-    <MenuPopup>
-      {listed ? items.map((version) => {
-        const at = numberOf(version)
-        const values = { sha: shortSha(version.headCommitSha), time: formatVersionTime(version.createdAt, t) }
-        return <MenuItem key={version.id} onClick={() => onPick(version.headCommitSha)}>{at ? t('review.versions.optionNumbered', { ...values, number: at }) : t('review.versions.option', values)}</MenuItem>
-      }) : null}
-      {more ? <MenuItem disabled>{t('review.versions.older')}</MenuItem> : null}
-    </MenuPopup>
-  </Menu>
-}
-
-function formatVersionTime(value: string, t: Translator): string {
-  const time = Date.parse(value)
-  return Number.isNaN(time) ? t('review.versions.unknownTime') : dateTimeFormat({ day: 'numeric', hour: '2-digit', minute: '2-digit', month: 'numeric' }, t.locale).format(time)
 }

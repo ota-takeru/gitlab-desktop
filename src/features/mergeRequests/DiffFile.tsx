@@ -1,0 +1,226 @@
+import ErrorOutlineRoundedIcon from '../../ui/icons/ErrorOutlineRounded'
+import styles from './DiffViewer.module.css'
+import { Body, StatusText } from '../../ui/Text'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { FileQuery } from '../../types/gitlab'
+import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
+import type { GapExpansion } from './DiffGap'
+import { DiffRows, type RowSelection } from './DiffRows'
+import { diffGaps } from './diffGaps'
+import { lineHasThreads } from './diffLineThreads'
+import { foldRanges, useLineFolds } from './lineFolds'
+import { FullFileView } from './FullFileView'
+import { useDiffTokenStore } from './useDiffTokens'
+import { BlameProvider } from './BlamePanel'
+import { LineHistoryView } from './LineHistoryView'
+import { FetchedMarkdownDiffPreview, MarkdownDiffPreview } from './MarkdownDiffPreview'
+import { useDismiss } from '../../app/commands/useCommands'
+import { markdownDiffNeedsFile } from './markdownDiff'
+import { lineKey, pendingDraftsByLine, threadsByLine } from './diffLineThreads'
+import { languageForPath } from '../../lib/syntaxHighlight'
+import { type ParsedLine } from './diffParser'
+import { OmittedDiffReader } from './omittedDiff'
+import { positionLines } from './diffLineThreads'
+import { positionIndexRange, rangePosition } from './suggestions'
+import { useT } from '../../i18n/useT'
+import { Row } from '../../ui/Row'
+import { LineViewport } from './LineViewport'
+import { useDiffSession } from './DiffSession'
+
+const NO_SHOWN_GAPS: ReadonlyMap<string, number> = new Map()
+
+export function DiffFile() {
+  const t = useT()
+  const {
+    fileSource, fileContent, fileLoading = false, lineComposer, onComment, pendingDrafts, threadActions, suggestionActions,
+    onOpenDiscussion, discussionHeadSha, discussions, discussionsIncomplete, selectedFile, selectedPosition, view,
+    selectedDiff, displayedPath, displayLines, diffKey, markdownDiff, parsed, hunks, commentsEnabled, commentable,
+    searchMatches, searchQuery, currentSearchMatch, fileSearch, fileSearchMatches, selectedLineIndex, diffScrollRef,
+    setMaximized, fileFeatures: features, renderedMarkdownDiff, layout, wrapLines, blameOpen, canBlame,
+    openHistory, historyStart, closeHistory, setHistory, fileAnchor, viewPrefs, setViewPrefs, selectionMissing,
+    omitted, omittedKey, reportOmitted, comparedDiff, whitespaceOnlyFile, whitespaceIgnored,
+    shownOutlineTarget,
+  } = useDiffSession()
+  const language = displayedPath ? languageForPath(displayedPath) : null
+  // The diff key names the path, the diff text and the whitespace setting, which together decide the lines.
+  const rowTokens = useDiffTokenStore(displayLines, language, features.ruler, diffKey || null)
+  const pageSearchMatches = new Set(searchMatches.filter((match) => match.path === displayedPath).map((match) => match.lineIndex))
+  const lineThreads = threadsByLine(discussions, selectedDiff, discussionHeadSha)
+  const composer = useMemo(() => commentsEnabled && lineComposer ? { key: lineKey(lineComposer.position), node: lineComposer.node, position: lineComposer.position } : undefined, [commentsEnabled, lineComposer])
+  const draftsByLine = pendingDraftsByLine(pendingDrafts, selectedDiff, discussionHeadSha)
+  const threadSessionId = fileSource?.sessionId
+  // A discussion opens in the tab under the maximized diff.
+  const openDiscussion = onOpenDiscussion && ((id: string) => { setMaximized(false); onOpenDiscussion(id) })
+  const threadView = (discussions || composer || draftsByLine.size) && parsed.status === 'valid' ? { actions: threadActions, composer, drafts: draftsByLine, onOpen: openDiscussion, sessionId: threadSessionId, suggestionActions, threads: lineThreads.byLine } : undefined
+  // Which lines hold something below them, apart from the handlers: the caller passes new ones with every render, and folds
+  // or the ruler made from them would render every row again (all of a long file's, when a kept tab shows again).
+  const threadsShown = threadView !== undefined
+  const threadPlaces = useMemo(() => threadsShown ? { composer, drafts: draftsByLine, threads: lineThreads.byLine } : undefined, [composer, draftsByLine, lineThreads.byLine, threadsShown])
+
+  // Lines chosen for a comment: the open editor's lines, or a range being chosen
+  // with Shift+click, Shift+↑/↓ on the 「+」 buttons, or by dragging over the gutter.
+  const [lineChoice, setLineChoice] = useState<{ diffKey: string; anchor: number; focus: number | null } | null>(null)
+  const choice = lineChoice?.diffKey === diffKey ? lineChoice : null
+  const composerPosition = composer && selectedDiff && (composer.position.newPath === selectedDiff.newPath || composer.position.oldPath === selectedDiff.oldPath) ? composer.position : undefined
+  const composerRange = useMemo(() => composerPosition ? positionIndexRange(displayLines, composerPosition) : null, [composerPosition, displayLines])
+  const chosenRange: [number, number] | null = choice && choice.focus !== null ? [Math.min(choice.anchor, choice.focus), Math.max(choice.anchor, choice.focus)] : composerRange
+  const sameHunk = (first: number, second: number) => {
+    const left = displayLines[first]
+    const right = displayLines[second]
+    return Boolean(left?.commentable && right?.commentable && left.hunk !== undefined && left.hunk === right.hunk)
+  }
+  const commentOnLines = (first: number, second: number) => {
+    const position = rangePosition(displayLines, hunks, Math.min(first, second), Math.max(first, second))
+    if (position) onComment(position)
+  }
+  const dragStart = useRef<number | null>(null)
+  const focusAfterRender = useRef<number | null>(null)
+  const latestChoice = useRef({ choice, commentOnLines, diffKey })
+  useLayoutEffect(() => { latestChoice.current = { choice, commentOnLines, diffKey } })
+  useLayoutEffect(() => {
+    const target = focusAfterRender.current
+    if (target === null) return
+    focusAfterRender.current = null
+    diffScrollRef.current?.querySelector<HTMLElement>(`[data-line-action="${target}"]`)?.focus()
+  })
+  useEffect(() => {
+    // A drag over several lines comments on them when the button is released.
+    const finishDrag = () => {
+      const start = dragStart.current
+      dragStart.current = null
+      const { choice: current, commentOnLines: comment, diffKey: key } = latestChoice.current
+      if (start === null || !current || current.anchor !== start || current.focus === null || current.focus === start) return
+      setLineChoice({ anchor: start, diffKey: key, focus: null })
+      comment(start, current.focus)
+    }
+    window.addEventListener('mouseup', finishDrag)
+    return () => window.removeEventListener('mouseup', finishDrag)
+  }, [])
+  const rowSelection: RowSelection = {
+    onAction: (index, event) => {
+      // Enter on the last line of a range chosen with Shift+↑/↓ comments on the range.
+      if (choice && choice.focus === index && choice.anchor !== index && sameHunk(choice.anchor, index)) {
+        setLineChoice({ anchor: choice.anchor, diffKey, focus: null })
+        commentOnLines(choice.anchor, index)
+        return
+      }
+      const anchor = event.shiftKey ? choice?.anchor ?? composerRange?.[1] : undefined
+      if (anchor !== undefined && anchor !== index && sameHunk(anchor, index)) {
+        setLineChoice({ anchor, diffKey, focus: null })
+        commentOnLines(anchor, index)
+        return
+      }
+      setLineChoice({ anchor: index, diffKey, focus: null })
+      commentOnLines(index, index)
+    },
+    onDragStart: (index, event) => {
+      if (event.button !== 0 || event.shiftKey) return
+      // Dragging over the gutter must not select the code text.
+      event.preventDefault()
+      dragStart.current = index
+    },
+    onDragOver: (index) => {
+      const start = dragStart.current
+      if (start === null || !sameHunk(start, index)) return
+      if (choice?.anchor !== start || choice.focus !== index) setLineChoice({ anchor: start, diffKey, focus: index })
+    },
+    onKeyDown: (index, event) => {
+      if (!event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
+      event.preventDefault()
+      const anchor = choice && choice.focus === index ? choice.anchor : index
+      const next = index + (event.key === 'ArrowUp' ? -1 : 1)
+      if (!sameHunk(anchor, next)) return
+      setLineChoice({ anchor, diffKey, focus: next === anchor ? null : next })
+      focusAfterRender.current = next
+    },
+  }
+  const pendingRangeLabel = choice && choice.focus !== null ? rangePosition(displayLines, hunks, Math.min(choice.anchor, choice.focus), Math.max(choice.anchor, choice.focus)) : undefined
+  useDismiss(() => {
+    if (choice) setLineChoice({ anchor: choice.anchor, diffKey, focus: null })
+  }, { when: choice?.focus != null })
+
+  // Unchanged lines between hunks open from the shown version of the file.
+  const [shownGaps, setShownGaps] = useState<{ diffKey: string; shown: ReadonlyMap<string, number> }>({ diffKey: '', shown: NO_SHOWN_GAPS })
+  const sourceSessionId = fileSource?.sessionId
+  const sourceProjectId = fileSource?.projectId
+  const sourceSha = fileSource?.sha
+  // Relative images in rendered Markdown are read from the shown version.
+  const markdownRepository = sourceProjectId && sourceSha && displayedPath ? { projectId: sourceProjectId, path: displayedPath, ref: sourceSha } : undefined
+  // The same query as the whole-file view, so both share one cached read.
+  const gapQuery = useMemo<FileQuery | null>(() => sourceProjectId && sourceSha && displayedPath ? { kind: 'file', path: displayedPath, projectId: sourceProjectId, sha: sourceSha } : null, [displayedPath, sourceProjectId, sourceSha])
+  const gapsExpandable = features.gaps && Boolean(selectedDiff && !selectedDiff.deletedFile && (comparedDiff !== null || (!selectedDiff.collapsed && !selectedDiff.tooLarge)) && parsed.status === 'valid')
+  const expandGap = useCallback((key: string, shown: number) => setShownGaps((current) => ({ diffKey, shown: new Map(current.diffKey === diffKey ? current.shown : []).set(key, shown) })), [diffKey])
+  const gapShown = shownGaps.diffKey === diffKey ? shownGaps.shown : NO_SHOWN_GAPS
+  const gapReadable = Boolean(gapQuery && sourceSessionId)
+  const gapExpansion = useMemo<GapExpansion | undefined>(() => gapsExpandable && (gapReadable || typeof fileContent === 'string') ? {
+    content: gapReadable ? undefined : fileContent ?? undefined,
+    language,
+    onExpand: expandGap,
+    query: gapQuery,
+    sessionId: sourceSessionId,
+    shown: gapShown,
+  } : undefined, [expandGap, fileContent, gapQuery, gapReadable, gapShown, gapsExpandable, language, sourceSessionId])
+  // A rendered Markdown edit reads the lines before it (a table header, an open fence) from the whole new file,
+  // which is read only when the diff does not show them.
+  const markdownSource = parsed.status === 'valid' ? { content: fileContent, diffLines: parsed.lines } : undefined
+  const markdownNeedsFile = renderedMarkdownDiff && parsed.status === 'valid' && typeof fileContent !== 'string' && markdownDiffNeedsFile(displayLines, parsed.lines)
+  // The lines chosen for a comment, offered to Blame as a range to follow.
+  const blameSelection = chosenRange ? chosenLineRange(displayLines.slice(chosenRange[0], chosenRange[1] + 1)) : undefined
+  // Folds run within a hunk, as the lines GitLab left out between hunks could close any block.
+  const lineFoldRanges = useMemo(() => {
+    const gaps = diffGaps(displayLines, 0)
+    return foldRanges(displayLines.map((line) => line.text), markdownDiff, (index) => displayLines[index].hunk !== displayLines[index - 1].hunk || gaps[index].count > 0)
+  }, [displayLines, markdownDiff])
+  const lineHoldsThreads = (index: number) => lineHasThreads(displayLines[index], threadPlaces)
+  const folds = useLineFolds(lineFoldRanges, diffKey, [selectedLineIndex, currentSearchMatch, chosenRange?.[0] ?? -1, chosenRange?.[1] ?? -1, shownOutlineTarget?.lineIndex ?? -1], lineHoldsThreads)
+  const chosenFirst = chosenRange?.[0] ?? -1
+  const chosenLast = chosenRange?.[1] ?? -1
+  const keepRows = [chosenFirst, chosenLast].filter((index) => index >= 0)
+  const diffContent = renderedMarkdownDiff
+    ? <MarkdownLinkProvider repository={markdownRepository} sessionId={sourceSessionId}>{markdownNeedsFile && gapQuery && sourceSessionId && !selectedDiff?.deletedFile
+      ? <FetchedMarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} query={gapQuery} sessionId={sourceSessionId} source={markdownSource} />
+      : <MarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} source={markdownSource} />}</MarkdownLinkProvider>
+    : <DiffRows split={layout === 'split'} path={displayedPath ?? ''} key={displayedPath ?? ''} activeSearchMatch={currentSearchMatch} allowComments={commentsEnabled} blameEnabled={blameOpen && canBlame} chosenRange={chosenRange} keepRows={keepRows} folds={folds} lines={displayLines} selection={rowSelection} scrollRef={diffScrollRef} searchMatchIndices={pageSearchMatches} searchTerm={searchQuery.trim()} selectedPosition={selectedPosition} startIndex={0} threadView={threadView} tokens={rowTokens} gapExpansion={gapExpansion} wrap={wrapLines} />
+  return (
+    <LineViewport threadPlaces={threadPlaces} pageSearchMatches={pageSearchMatches}>
+      {fileSearch.trim() && fileSearchMatches.length === 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.fileTree.noMatch')}</StatusText> : null}
+      {omittedKey && selectedDiff && fileSource ? <OmittedDiffReader key={omittedKey} diff={selectedDiff} onRead={reportOmitted} source={fileSource} /> : null}
+      {omitted?.status === 'loading' ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="status">{t('review.diff.omitted.loading')}</StatusText> : null}
+      {omitted?.status === 'ready' ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="note">{t(omitted.diff ? 'review.diff.omitted.notice' : 'review.diff.omitted.noChange')}</StatusText> : null}
+      {selectedDiff?.tooLarge && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><Row gap={8}><ErrorOutlineRoundedIcon color="warning" fontSize="small" /><Body>{t('review.diff.tooLarge')}</Body></Row></div> : null}
+      {selectedDiff?.collapsed && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><StatusText>{t('review.diff.collapsed')}</StatusText></div> : null}
+      {omitted?.status === 'notComparable' ? <StatusText as="span" size="sm" className={styles.omittedFailure} role="status" tone="warning">{t('review.diff.omitted.notComparable')}</StatusText> : null}
+      {omitted?.status === 'failed' ? <StatusText as="span" size="sm" className={styles.omittedFailure} role="status" tone="warning">{t('review.diff.omitted.failed', { message: omitted.message })}</StatusText> : null}
+      {historyStart && fileSource ? <LineHistoryView key={JSON.stringify(historyStart)} iid={fileSource.iid} onClose={closeHistory} onRestart={(start) => setHistory({ path: displayedPath ?? '', start })} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} sessionId={fileSource.sessionId} start={historyStart} /> : null}
+      {/* The file stays mounted under the history, so closing it keeps its place, opened lines and editors. */}
+      <div className={historyStart ? styles.hidden : styles.contents}>
+      {selectionMissing ? <div className={styles.message}><StatusText role="status">{t('review.diff.notInChanges', { path: selectedFile ?? '' })}</StatusText></div> : view === 'file' ? <MarkdownLinkProvider repository={markdownRepository} sessionId={sourceSessionId}>{canBlame && fileSource && selectedDiff
+        ? <BlameProvider enabled={blameOpen} onHistory={openHistory} key={`${fileSource.sha}:${displayedPath}:full`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} sessionId={fileSource.sessionId} sha={fileSource.sha}>
+            <FullFileView blameEnabled={blameOpen} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} showSource={viewPrefs.fileSource} wrap={wrapLines} />
+          </BlameProvider>
+        : <FullFileView key={displayedPath ?? ''} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} showSource={viewPrefs.fileSource} wrap={wrapLines} />}</MarkdownLinkProvider> : <>
+        {parsed.status !== 'valid' ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="warning">{t('review.diff.invalid')}</StatusText> : null}
+        {whitespaceOnlyFile ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="inherit">{t('review.diff.whitespaceOnly')}</StatusText> : null}
+        {whitespaceIgnored && commentable ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.whitespace.ignoredNotice')}</StatusText> : null}
+        {pendingRangeLabel ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="primary">{t('review.diff.rangeSelected', { lines: positionLines(pendingRangeLabel, t) })}</StatusText> : null}
+        {threadView && lineThreads.outdated > 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.outdatedHidden', { count: lineThreads.outdated })}</StatusText> : null}
+        {threadView && discussionsIncomplete ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.discussionsIncomplete')}</StatusText> : null}
+        {searchQuery.trim() && searchMatches.length === 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.search.noMatch')}</StatusText> : null}
+        {/* Always wrapped while Blame can be shown, so toggling it does not remount the diff and an open comment editor in it. */}
+        {canBlame && fileSource && selectedDiff
+          ? <BlameProvider beforeSha={fileSource.beforeSha} enabled={blameOpen} onHistory={openHistory} key={`${fileSource.sha}:${fileSource.beforeSha ?? ''}:${displayedPath}`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} selectedLines={blameSelection} sessionId={fileSource.sessionId} sha={fileSource.sha}>{diffContent}</BlameProvider>
+          : diffContent}
+      </>}
+      </div>
+    </LineViewport>
+  )
+}
+
+/** The new-side lines among `lines`, or the removed ones when none are new. */
+function chosenLineRange(lines: ParsedLine[]): { side: 'old' | 'new'; range: { start: number; end: number } } | undefined {
+  for (const side of ['new', 'old'] as const) {
+    const numbers = lines.flatMap((line) => (side === 'new' ? line.newLine : line.kind === 'remove' ? line.oldLine : undefined) ?? [])
+    if (numbers.length) return { range: { end: Math.max(...numbers), start: Math.min(...numbers) }, side }
+  }
+  return undefined
+}

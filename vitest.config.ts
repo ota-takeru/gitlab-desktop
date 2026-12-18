@@ -3,6 +3,21 @@ import babel from '@rolldown/plugin-babel'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 
 export default defineConfig({
+  // jsdom ignores rules inside @layer when computing styles. Apply the declarations
+  // here and check the actual cascade in the browser tests.
+  css: {
+    postcss: {
+      plugins: [{
+        postcssPlugin: 'jsdom-layer-declarations',
+        AtRule: {
+          layer(rule) {
+            if (rule.nodes) rule.replaceWith(...rule.nodes)
+            else rule.remove()
+          },
+        },
+      }],
+    },
+  },
   // React Compiler memoizes each component's values and elements, so a parent rendering again does not render
   // children whose props did not change. Tests run the same compiled components as the app. The tests' own components
   // are left as written: some render for nothing on purpose, to check what counts renders.

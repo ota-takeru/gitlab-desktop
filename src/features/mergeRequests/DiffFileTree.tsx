@@ -6,10 +6,10 @@ import FolderOutlinedIcon from '../../ui/icons/FolderOutlined'
 import MarkChatUnreadOutlinedIcon from '../../ui/icons/MarkChatUnreadOutlined'
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
-import styles from './DiffFileTree.module.css'
+import styles from './FileNavigator.module.css'
 import { Body, Meta } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
-import { memo, useMemo, useState } from 'react'
+import { memo, useMemo } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 
 import { useT } from '../../i18n/useT'
@@ -17,6 +17,7 @@ import type { Diff } from '../../types/gitlab'
 import { fileRowLabel, fileRowNotes, sameThreadCount, threadLabel, type FileThreadCount } from './diffLineThreads'
 import { buildFileTree, type FileEntry, type TreeNode } from './diffFileOrder'
 import { sameLineCounts, type DiffLineCounts } from './diffParser'
+import { useDiffSession } from './DiffSession'
 import { LineCounts } from './diffShared'
 import { PathTooltip } from './PathTooltip'
 
@@ -27,7 +28,7 @@ import { PathTooltip } from './PathTooltip'
  */
 export const DiffFileTree = memo(function DiffFileTree({ displayedPath, entries, expandAll, fileMark, isReviewed, lineCounts, onSelect, threadCount }: { displayedPath: string | null; entries: FileEntry[]; expandAll: boolean; fileMark: (diff: Diff) => ReactNode; isReviewed: (path: string) => boolean; /** Null for a file whose diff GitLab left out. */ lineCounts?: ReadonlyMap<string, DiffLineCounts | null>; onSelect: (path: string) => void; threadCount?: (path: string) => FileThreadCount | undefined }) {
   const tree = useMemo(() => buildFileTree(entries), [entries])
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
+  const { collapsed, setCollapsed } = useDiffSession()
   const toggle = (path: string) => setCollapsed((current) => {
     const next = new Set(current)
     if (next.has(path)) next.delete(path)

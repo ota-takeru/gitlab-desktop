@@ -1,7 +1,8 @@
+@layer components {
 /* The Markdown editor (MarkdownEditor.tsx): a framed box with a sticky toolbar over the rich or the Markdown input. */
 .editor {
   background-color: var(--surface);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   min-width: 0;
 }
 
@@ -19,8 +20,8 @@
   flex-wrap: wrap;
   padding: 4px;
   position: sticky;
-  top: var(--composer-sticky-top, var(--detail-header-height, 0px));
-  z-index: 1;
+  top: 0;
+  z-index: var(--z-raised);
 }
 
 .blocked {
@@ -48,7 +49,6 @@
 
 /* The Markdown input's mentions, drawn on a copy of its text behind it (the textarea's text styles are copied to it). */
 .backdrop {
-  border-color: transparent;
   color: transparent;
   margin: 0;
   overflow: hidden;
@@ -88,7 +88,7 @@
 }
 
 .rich .prose ul[data-type="taskList"] li {
-  align-items: flex-start; /* row-exempt: a task's checkbox sits on the first line of its text */
+  align-items: flex-start;
   display: flex;
   gap: 8px;
 }
@@ -121,4 +121,9 @@
 
 .rich .prose :global(.selectedCell) {
   background-color: var(--selected);
+}
+
+.pushEnd {
+  margin-inline-start: auto;
+}
 }

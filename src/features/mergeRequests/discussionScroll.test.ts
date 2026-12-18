@@ -80,7 +80,7 @@ describe('discussion scroll positions', () => {
     const host = setup(threads)
     host.scrollTop = 350
     const anchor = captureAnchor(host, host)
-    expect(anchor).toEqual({ id: 'b', offset: -50 })
+    expect(anchor).toEqual({ edge: 'top', id: 'b', offset: -50 })
 
     // An older page adds 800px above both threads.
     threads[0].top += 800
@@ -101,7 +101,7 @@ describe('discussion scroll positions', () => {
     }
     host.scrollTop = 450
     const anchor = captureAnchor(host, host)
-    expect(anchor).toEqual({ id: 'a', noteId: 'n2', offset: -50 })
+    expect(anchor).toEqual({ edge: 'top', id: 'a', noteId: 'n2', offset: -50 })
 
     // An image in the first comment loads and pushes the second one down by 300px.
     notes[0].height += 300

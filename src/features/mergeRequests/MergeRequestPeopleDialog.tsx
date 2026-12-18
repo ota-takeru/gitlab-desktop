@@ -2,7 +2,6 @@ import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { Combobox } from '../../ui/Combobox'
 import { Field, FieldLabel } from '../../ui/Field'
-import place from '../../ui/place.module.css'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import { useMemo, useState } from 'react'
 
@@ -12,7 +11,7 @@ import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { useDebouncedValue } from '../shared/useDebouncedValue'
 import { matchesMention } from './matchesMention'
-import { withCleanup } from '../../lib/withCleanup'
+import { useAction } from '../../components/useAction'
 import styles from './MergeRequestPeopleDialog.module.css'
 import { Body, Hint, Meta } from '../../ui/Text'
 
@@ -31,7 +30,7 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
   const { session } = useConnection()
   const [selected, setSelected] = useState<GitLabUser[]>(current)
   const [searchText, setSearchText] = useState('')
-  const [saving, setSaving] = useState(false)
+  const { busy: saving, run: runSaving } = useAction()
   const [failed, setFailed] = useState(false)
 
   const debouncedSearch = useDebouncedValue(searchText.trim())
@@ -51,13 +50,10 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
 
   const save = async () => {
     if (busy || unchanged) return
-    setSaving(true)
     setFailed(false)
-    return await withCleanup(async () => {
+    return await runSaving(async () => {
       if (await onSave(selected)) onClose()
       else setFailed(true)
-    }, () => {
-      setSaving(false)
     })
   }
 
@@ -87,7 +83,7 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
               value={selected}
             />
           </Field>
-          {self && !selected.some((user) => user.id === self.id) ? <Button disabled={busy} onClick={() => setSelected((users) => [...users, self])} className={place.alignStart}>{t('mergeRequest.people.addSelf')}</Button> : null}
+          {self && !selected.some((user) => user.id === self.id) ? <Button disabled={busy} onClick={() => setSelected((users) => [...users, self])} className={styles.alignStart}>{t('mergeRequest.people.addSelf')}</Button> : null}
           <Hint as="span">{t('mergeRequest.people.limitNote')}</Hint>
           {failed ? <Alert tone="error">{t('mergeRequest.people.saveFailed', { label })}</Alert> : null}
         </div>

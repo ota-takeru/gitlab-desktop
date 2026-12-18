@@ -13,11 +13,11 @@ vi.mock('../connections/connectionContext', () => ({
 vi.mock('../shared/useGitLabQuery', () => ({ useGitLabQuery: queryMock }))
 
 vi.mock('../mergeRequests/MergeRequestList', () => ({
-  MergeRequestList: ({ author }: { author?: GitLabUser }) => <div data-author-id={author?.id} data-testid="user-mr-list" />,
+  MergeRequestList: ({ author, navigation }: { author?: GitLabUser; navigation?: React.ReactNode }) => <div data-author-id={author?.id} data-testid="user-mr-list">{navigation}</div>,
 }))
 
 vi.mock('../projects/ProjectView', () => ({
-  ProjectView: ({ user }: { user?: GitLabUser }) => <div data-testid="user-project-list" data-user-id={user?.id} />,
+  ProjectView: ({ user, navigation }: { user?: GitLabUser; navigation?: React.ReactNode }) => <div data-testid="user-project-list" data-user-id={user?.id}>{navigation}</div>,
 }))
 
 vi.mock('../shared/GitLabUserAvatar', () => ({ GitLabUserAvatar: () => <span aria-hidden="true" /> }))

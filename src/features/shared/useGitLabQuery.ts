@@ -2,7 +2,7 @@ import { hashKey, keepPreviousData, notifyManager, QueriesObserver, QueryObserve
 import { startTransition, useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from 'react'
 import { useQueryRefreshAllowed, useQueryRetention } from './QueryRefreshPolicy'
 import { useMemoryPressure } from './MemoryPressure'
-import { useScreenReadiness } from '../../components/screenReadinessContext'
+import { useScreenReady } from '../../app/stack/context'
 import { translate } from '../../i18n/i18n'
 
 import { cancelGitLabRequest, createRequestId, normalizeGitLabError, queryGitLab } from '../../lib/gitlab'
@@ -165,9 +165,9 @@ function useAuthRequiredNotice(sessionId: string | null, error: GitLabCommandErr
   }, [error, sessionId])
 }
 
-/** A screen waiting to show (see KeepAlive) stays out of sight while `waiting`. */
+/** A screen waiting to show (see ScreenStack) stays out of sight while `waiting`. */
 function useHoldScreen(waiting: boolean): void {
-  const holdScreen = useScreenReadiness()
+  const holdScreen = useScreenReady()
   useEffect(() => {
     if (waiting && holdScreen) return holdScreen()
   }, [holdScreen, waiting])
@@ -201,7 +201,7 @@ export function useGitLabQuery<Q extends GitLabQuery>(
   const { data, error, loading, previous, refreshing, snapshot, stale } = readState(loaded, hasQuery)
   useAuthRequiredNotice(sessionId, error)
 
-  // A screen waiting to show (see KeepAlive) stays out of sight until this read has checked the saved data.
+  // A screen waiting to show (see ScreenStack) stays out of sight until this read has checked the saved data.
   const checkKey = useMemo(() => (sessionId && query ? hashKey(gitLabQueryKey(sessionId, query)) : ''), [query, sessionId])
   // Followed only while nothing is shown yet: every read flips its key twice, and a change here renders the
   // screen at once, outside a transition, which a long diff read page by page felt as a stutter on each page.

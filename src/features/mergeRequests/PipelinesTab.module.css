@@ -1,3 +1,4 @@
+@layer features.layout {
 /* A pipeline in the list of the pipelines tab (PipelinesTab.tsx): its lines stacked at the start. */
 .pipeline {
   align-items: flex-start;
@@ -104,4 +105,5 @@
 
 .jobActions {
   flex-shrink: 0;
+}
 }

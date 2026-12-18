@@ -1,3 +1,7 @@
+@layer reset, tokens, ui, components, features;
+@layer ui.reset, ui.defaults, ui.base;
+
+@layer reset {
 /*
  * The page's global styles, which took the place of MUI's CssBaseline and the MUI theme's overrides of it.
  * Values come from src/ui/tokens.css; data-theme on the root element picks the mode.
@@ -99,4 +103,5 @@ p, li, dt, dd, h1, h2, h3, h4, h5, h6, blockquote, figcaption, td, th, textarea,
 
 .base-ui-disable-scrollbar::-webkit-scrollbar {
   display: none;
+}
 }

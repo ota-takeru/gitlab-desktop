@@ -1,4 +1,6 @@
+@layer features.layout {
 /* The menu of templates, no wider than 360px. */
 .popup {
   max-width: 360px;
+}
 }

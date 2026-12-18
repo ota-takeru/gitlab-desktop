@@ -1,3 +1,4 @@
+@layer ui {
 /*
  * The parts Checkbox, Switch and Radio share: the label around the control, and the 32px square of a checkbox or a
  * radio with its 18px glyph. The label pulls the control back by 8px, so the glyph sits on the column's edge and the
@@ -77,4 +78,5 @@
   .box:focus-visible {
     outline-color: Highlight;
   }
+}
 }

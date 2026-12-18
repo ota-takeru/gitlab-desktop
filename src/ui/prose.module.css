@@ -1,0 +1,63 @@
+@layer ui {
+
+/* Type and rules shared by rendered prose and the rich editor. */
+
+.markdown {
+  --md-size: var(--text-body-size);
+  --md-h1-size: var(--text-markdown-heading-size);
+  --md-h2-size: var(--text-markdown-section-size);
+  --md-h3-size: var(--text-item-title-size);
+  --md-h4-size: var(--text-lead-size);
+}
+
+.roomy {
+  --md-size: var(--text-lead-size);
+  --md-h1-size: var(--text-markdown-title-size);
+  --md-h2-size: var(--text-markdown-heading-size);
+  --md-h3-size: var(--text-markdown-section-size);
+  --md-h4-size: var(--text-item-title-size);
+}
+
+.markdown pre,
+.markdown :not(pre) > code {
+  font-family: var(--font-code);
+  font-size: var(--text-code-size);
+}
+
+.markdown pre,
+.markdown :not(pre) > code,
+.markdown table {
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+}
+
+/* Lines drawn over the edges, so no border moves a row. */
+.markdown blockquote::after,
+.markdown td::after,
+.markdown th::after,
+.markdown hr::after,
+.markdown h1::after,
+.markdown h2::after {
+  border: 0 solid var(--border);
+  border-radius: 0;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.markdown blockquote::after { border-color: var(--border-strong); border-left-width: 3px; }
+.markdown td::after { border-bottom-width: 1px; border-radius: inherit; border-right-width: 1px; }
+.markdown th::after { border-bottom-width: 1px; border-radius: inherit; border-right-width: 1px; border-top-width: 1px; }
+.markdown th:first-of-type::after { border-width: 1px; }
+
+.markdown table { border-collapse: collapse; }
+.markdown hr { border: 0; }
+
+.markdown hr::after { border-top-width: 1px; }
+
+.markdown h1::after { border-bottom-width: 1px; }
+
+.markdown h2::after { border-bottom-width: 1px; }
+
+}

@@ -1,7 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// Where the MR view scrolls things to, in the browser: below the sticky MR header, which is the MR screen's
-// scroll padding. jsdom has no layout, so these are checked here.
 // A short window, so the fixture's discussion scrolls.
 test.use({ viewport: { width: 1280, height: 520 }, colorScheme: 'light' })
 
@@ -12,23 +10,24 @@ async function openDiscussion(page: Page) {
   await expect(page.getByText('一覧キャッシュの期限が切れたあとも').filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 })
 }
 
-/** The bottom of the sticky MR header, where the content of the MR screen starts. */
-const headerBottom = (page: Page) => page.locator('[data-sticky-header="true"]').evaluate((header) => header.getBoundingClientRect().bottom)
+const discussionArea = (page: Page) => page.locator('[data-scroll-area]').filter({ has: page.locator('[data-discussion-layout]') })
+const headerBottom = (page: Page) => page.locator('main header').first().evaluate(header => header.getBoundingClientRect().bottom)
 
-test('the MR screen keeps what is scrolled to below its sticky header', async ({ page }) => {
+test('the MR header stays above the scrolling discussion', async ({ page }) => {
   await openDiscussion(page)
-  const { header, padding } = await page.locator('main').evaluate((main) => ({
-    header: main.querySelector<HTMLElement>('[data-sticky-header="true"]')!.offsetHeight,
-    padding: Number.parseFloat(getComputedStyle(main).scrollPaddingTop),
-  }))
-  expect(header).toBeGreaterThan(0)
-  expect(padding).toBe(header)
+  const area = discussionArea(page)
+  const bottom = await headerBottom(page)
+  expect(bottom).toBeGreaterThan(0)
+  expect(await area.evaluate(el => el.getBoundingClientRect().top)).toBe(bottom)
+  await area.evaluate(el => { el.scrollTop = 100 })
+  expect(await area.evaluate(el => el.scrollTop)).toBe(100)
+  expect(await headerBottom(page)).toBe(bottom)
 })
 
-test('N stops an unresolved thread 8px below the sticky header', async ({ page }) => {
+test('N stops an unresolved thread 8px below the header', async ({ page }) => {
   await openDiscussion(page)
   // From the top of the page, so each thread has room to come up to the header.
-  await page.locator('main').evaluate((main) => {
+  await discussionArea(page).evaluate((main) => {
     main.scrollTop = 0;
     (document.activeElement as HTMLElement | null)?.blur()
   })
@@ -59,7 +58,7 @@ test('a posted comment shows above the new-comment composer without moving it', 
   test.setTimeout(90_000)
   await openDiscussion(page)
   // Scrolled by the reader, to the end, where the composer is.
-  await page.locator('main').hover()
+  await discussionArea(page).hover()
   await page.mouse.wheel(0, 20_000)
   const editor = page.locator('[data-discussion-layout] [contenteditable="true"], [data-discussion-layout] textarea').last()
   await editor.click()

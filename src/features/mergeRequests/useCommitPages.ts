@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 
 import type { ReviewResourceQuery } from '../../types/gitlab'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
-import { useLaterGitLabPages } from '../shared/useLaterGitLabPages'
+import { useAccumulatedPages } from '../shared/usePagedRead'
 
 type CommitsQuery = ReviewResourceQuery & { kind: 'commits' }
 
@@ -17,13 +17,13 @@ export interface MoreCommits {
 
 /**
  * The MR's commits, newest first, as one list that grows by a page at a time. The pages after the first are those
- * held in the query cache (useLaterGitLabPages): they refresh with the first page's reload rather than every minute
+ * held in the query cache (useAccumulatedPages): they refresh with the first page's reload rather than every minute
  * on their own, and the list comes back as long as it was, so its scroll position holds, when the tab shows again.
  */
 export function useCommitPages(sessionId: string | null, projectId: string, iid: string, enabled: boolean) {
   const query = useMemo<CommitsQuery | null>(() => enabled ? { iid, kind: 'commits', page: 1, projectId } : null, [enabled, iid, projectId])
   const first = useGitLabQuery<CommitsQuery>(sessionId, query)
-  const later = useLaterGitLabPages(sessionId, query)
+  const later = useAccumulatedPages(sessionId, query)
   const last = later.pages.at(-1)
   const firstData = first.data
   // A push moves every commit down the pages, so one may come again on the next page.

@@ -1,15 +1,16 @@
+@layer ui {
 /*
- * IconButton: a 32px square around an 18px icon, 24px with compact. The padding is the inset that edgeRow takes back
- * at a row's ends (ui/rows), so the icon's ink meets the row's edge line.
+ * IconButton: a 32px square around an 18px icon, 24px with compact. The padding is the inset that Bar takes back
+ * at a row's ends, so the icon's ink meets the row's edge line.
  */
 .root {
-  --edge-inset: 7px;
+  --edge-inset: var(--icon-button-inset, 7px);
   --icon-size: 18px;
   align-items: center;
   appearance: none;
   background-color: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   box-sizing: border-box;
   color: var(--ink-muted);
   cursor: pointer;
@@ -21,14 +22,15 @@
   padding: 7px;
   position: relative;
   text-decoration: none;
-  transition: background-color 120ms cubic-bezier(0, 0, 0.2, 1), color 120ms cubic-bezier(0, 0, 0.2, 1);
+  transition: background-color var(--motion-fast) var(--ease-enter), color var(--motion-fast) var(--ease-enter);
   user-select: none;
   vertical-align: middle;
 }
 
-/* In :where() so a margin the caller's className sets, such as place.pushEnd, wins whichever module loads last. */
-:where(.root) {
+@layer defaults {
+.root {
   margin: 0;
+}
 }
 
 /* An icon at its own default or small size is drawn at 18px; compact icons follow the button's 16px font size. */
@@ -83,19 +85,9 @@
   background-color: var(--raised);
 }
 
-/* edge pulls the button out by 3px toward that end of a field's adornment, as MUI's small IconButton did. */
-.edgeStart {
-  /* edge-exempt: the button sits in a field's adornment, not at a row's edge */
-  margin-inline-start: -3px;
-}
-
-.edgeEnd {
-  /* edge-exempt: the button sits in a field's adornment, not at a row's edge */
-  margin-inline-end: -3px;
-}
-
 @media (forced-colors: active) {
   .root:focus-visible {
     outline-color: Highlight;
   }
+}
 }

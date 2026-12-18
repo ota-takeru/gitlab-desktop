@@ -1,3 +1,4 @@
+import { accountStorage } from '../../app/preferences/store'
 import { useMemo } from 'react'
 import type { GitLabSession, Note } from '../../types/gitlab'
 import { scopedKey, type PreferenceScope } from './preferences'
@@ -54,22 +55,38 @@ function tabMeta(value: unknown): Record<string, TabMeta> {
 }
 function key(scope: PreferenceScope) { return scopedKey(scope, 'personal-workspace') }
 function storedWorkspace(scope: PreferenceScope): string {
-  try { return localStorage.getItem(key(scope)) ?? '' } catch { return '' }
+  try { return accountStorage.getItem(key(scope)) ?? '' } catch { return '' }
 }
 /** A fresh copy that the caller may change and save; copied from the parsed snapshot, so writes do not validate every read marker again. */
 export function readWorkspace(scope: PreferenceScope): WorkspaceData {
   return structuredClone(readWorkspaceSnapshot(scope))
 }
-let snapshot: { key: string; raw: string; data: WorkspaceData } | null = null
+type WorkspaceTabs = Pick<WorkspaceData, 'open' | 'pinned'>
+
+function sameTabs(a: MrRef[], b: MrRef[]) {
+  return a.length === b.length && a.every((ref, i) => ref.projectId === b[i].projectId && ref.iid === b[i].iid)
+}
+
+let snapshot: { key: string; raw: string; data: WorkspaceData; tabs: WorkspaceTabs } | null = null
 /**
  * The stored workspace for reading only. Parsing validates every read marker
  * (up to 16,000), so it is parsed again only when the stored text changes.
  */
-function readWorkspaceSnapshot(scope: PreferenceScope): WorkspaceData {
+function workspaceSnapshot(scope: PreferenceScope) {
   const storageKey = key(scope)
   const raw = storedWorkspace(scope)
-  if (snapshot?.key !== storageKey || snapshot.raw !== raw) snapshot = { data: parseWorkspace(raw), key: storageKey, raw }
-  return snapshot.data
+  if (snapshot?.key !== storageKey || snapshot.raw !== raw) {
+    const data = parseWorkspace(raw)
+    const { open, pinned } = data
+    const previous = snapshot?.key === storageKey ? snapshot.tabs : null
+    const tabs = previous && sameTabs(open, previous.open) && sameTabs(pinned, previous.pinned) ? previous : { open, pinned }
+    snapshot = { data, key: storageKey, raw, tabs }
+  }
+  return snapshot
+}
+
+function readWorkspaceSnapshot(scope: PreferenceScope): WorkspaceData {
+  return workspaceSnapshot(scope).data
 }
 let rendered: { key: string; raw: string; version: string; data: WorkspaceData } | null = null
 /**
@@ -119,8 +136,8 @@ function save(scope: PreferenceScope, data: WorkspaceData) {
   data.shown = Object.fromEntries(Object.entries(data.shown).filter(([ref]) => open.has(ref)))
   const text = JSON.stringify(data)
   try {
-    if (localStorage.getItem(key(scope)) === text) return
-    localStorage.setItem(key(scope), text)
+    if (accountStorage.getItem(key(scope)) === text) return
+    accountStorage.setItem(key(scope), text)
     globalThis.dispatchEvent(new Event(changedEvent))
   } catch { /* Reading markers and shortcuts remain optional. */ }
 }
@@ -176,7 +193,7 @@ function screensKey(scope: PreferenceScope) { return scopedKey(scope, 'mr-screen
 const MAX_REMEMBERED_SCREENS = 200
 function readScreens(scope: PreferenceScope): Record<string, string> {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(screensKey(scope)) ?? 'null')
+    const value: unknown = JSON.parse(accountStorage.getItem(screensKey(scope)) ?? 'null')
     if (!value || typeof value !== 'object') return {}
     return Object.fromEntries(Object.entries(value).filter(([ref, screen]) => /^[1-9]\d*:[1-9]\d*$/u.test(ref) && typeof screen === 'string' && /^[a-z]{1,20}$/u.test(screen)))
   } catch { return {} }
@@ -194,7 +211,7 @@ export function rememberMergeRequestScreen(scope: PreferenceScope, ref: MrRef, s
   // Re-added last, so the most recently changed MRs are the ones kept.
   delete screens[refKey]
   screens[refKey] = screen
-  try { localStorage.setItem(screensKey(scope), JSON.stringify(Object.fromEntries(Object.entries(screens).slice(-MAX_REMEMBERED_SCREENS)))) } catch { /* Optional, like the workspace. */ }
+  try { accountStorage.setItem(screensKey(scope), JSON.stringify(Object.fromEntries(Object.entries(screens).slice(-MAX_REMEMBERED_SCREENS)))) } catch { /* Optional, like the workspace. */ }
 }
 /**
  * Whether an MR event is unread: newer than when events started being followed, and then a
@@ -280,6 +297,13 @@ function subscribe(listener: () => void) {
  * changes, not on every write (a recent MR, another MR's read markers); what it reads outside `watch`
  * may then be as old as that render.
  */
+/** Only changes to tab membership and order affect screen retention. */
+export function useWorkspaceTabs(session: GitLabSession | null) {
+  const instanceUrl = session?.instanceUrl ?? 'anonymous'
+  const userId = session?.user.id ?? 'anonymous'
+  return useStoreInTransition(subscribe, () => workspaceSnapshot({ instanceUrl, userId }).tabs)
+}
+
 export function usePersonalWorkspace(session: GitLabSession | null, watch?: (data: WorkspaceData) => string) {
   const instanceUrl = session?.instanceUrl ?? 'anonymous'
   const userId = session?.user.id ?? 'anonymous'

@@ -1,163 +1,183 @@
 {
   "load": {
-    "rendered": 411,
-    "wasted": 154,
-    "mounts": 692,
+    "rendered": 508,
+    "wasted": 201,
+    "mounts": 737,
     "components": {
       "TooltipTrigger": 77,
       "Button": 42,
-      "WatchedActivity": 27,
-      "Row": 18,
+      "Row": 24,
+      "WatchedActivity": 21,
+      "Surface": 15,
       "Pressable": 13,
-      "Tag": 13
+      "Tag": 13,
+      "Field": 12,
+      "FieldRootInner": 12,
+      "FieldRoot": 10,
+      "LabelableProvider": 10,
+      "SelectRoot": 10
     }
   },
   "openMr": {
-    "rendered": 376,
-    "wasted": 125,
-    "mounts": 291,
+    "rendered": 501,
+    "wasted": 184,
+    "mounts": 312,
     "components": {
-      "Button": 43,
-      "TooltipTrigger": 36,
-      "Row": 22,
-      "WatchedActivity": 14,
-      "KeepAlive": 13,
-      "Tooltip": 13,
-      "TooltipRoot": 13,
-      "ScreenActivity": 12,
-      "ScreenReadinessGate": 12,
-      "LastContent": 10
+      "Button": 46,
+      "TooltipTrigger": 38,
+      "Row": 34,
+      "Tooltip": 15,
+      "TooltipRoot": 15,
+      "Surface": 11,
+      "ScreenStack": 10
     }
   },
   "changes": {
-    "rendered": 666,
-    "wasted": 400,
-    "mounts": 518,
+    "rendered": 750,
+    "wasted": 296,
+    "mounts": 879,
     "components": {
-      "LineThreads": 150,
-      "Row": 45,
-      "TooltipTrigger": 40,
-      "Button": 36,
+      "Row": 54,
+      "TooltipTrigger": 43,
+      "Button": 40,
       "Pressable": 30,
       "CompositeList": 29,
-      "ScreenActivity": 29,
-      "ScreenReadinessGate": 29,
+      "Screen": 24,
+      "Scroll": 20,
+      "ScreenActivity": 18,
+      "ScreenBody": 18,
       "CompositeItem": 17,
       "CompositeRoot": 17,
-      "KeepAlive": 16,
-      "LastContent": 14,
-      "CommitTimeline": 13,
+      "FileSearch": 16,
+      "ScreenStack": 16,
+      "Preparation": 15,
+      "AppErrorBoundary": 14,
+      "CommitRangePicker": 13,
+      "Content": 13,
       "MarkdownLinkProvider": 13,
+      "ReadView": 13,
       "Toolbar": 13,
       "ToolbarRoot": 13,
-      "HeaderBar": 12,
-      "MergeRequestDetail": 12,
+      "CommandScope": 12,
+      "DiffScreen": 12,
+      "ReviewScreen": 12,
       "ChangesTab": 11,
-      "KeyLayer": 11,
+      "Toggle": 11,
       "ToolbarButton": 11,
-      "ToolbarItem": 11
+      "ToolbarItem": 11,
+      "Tooltip": 10,
+      "TooltipRoot": 10
     }
   },
   "scrollDiff": {
     "rendered": 1,
     "wasted": 0,
-    "mounts": 633,
+    "mounts": 2175,
     "components": {}
   },
   "discussion": {
-    "rendered": 201,
-    "wasted": 84,
-    "mounts": 535,
+    "rendered": 365,
+    "wasted": 194,
+    "mounts": 617,
     "components": {
-      "TooltipTrigger": 43,
-      "Button": 11,
-      "Row": 10,
-      "ScreenActivity": 10,
-      "ScreenReadinessGate": 10
+      "TooltipTrigger": 48,
+      "Row": 24,
+      "Button": 15,
+      "Surface": 12
     }
   },
   "scrollDiscussion": {
-    "rendered": 7,
+    "rendered": 5,
     "wasted": 0,
     "mounts": 0,
     "components": {}
   },
   "returnChanges": {
-    "rendered": 122,
-    "wasted": 62,
+    "rendered": 224,
+    "wasted": 123,
     "mounts": 0,
-    "components": {}
+    "components": {
+      "Row": 14,
+      "Button": 13
+    }
   },
   "returnDiscussion": {
-    "rendered": 122,
-    "wasted": 70,
+    "rendered": 217,
+    "wasted": 135,
     "mounts": 7,
     "components": {
-      "Button": 12
+      "Button": 15,
+      "Row": 14
     }
   },
   "changesAgain": {
-    "rendered": 121,
-    "wasted": 61,
-    "mounts": 0,
-    "components": {}
-  },
-  "backToList": {
-    "rendered": 103,
-    "wasted": 51,
+    "rendered": 223,
+    "wasted": 122,
     "mounts": 0,
     "components": {
-      "Button": 11
+      "Row": 14,
+      "Button": 13
+    }
+  },
+  "backToList": {
+    "rendered": 206,
+    "wasted": 105,
+    "mounts": 0,
+    "components": {
+      "Row": 13,
+      "Button": 12
     }
   },
   "openOtherMr": {
-    "rendered": 373,
-    "wasted": 157,
-    "mounts": 266,
+    "rendered": 455,
+    "wasted": 175,
+    "mounts": 286,
     "components": {
-      "Button": 47,
-      "TooltipTrigger": 35,
-      "ScreenActivity": 19,
-      "Row": 17,
-      "ScreenReadinessGate": 17,
-      "KeepAlive": 15,
-      "Tooltip": 15,
-      "TooltipRoot": 15,
-      "LastContent": 12,
-      "MarkdownLinkProvider": 10
+      "Button": 46,
+      "TooltipTrigger": 34,
+      "Row": 32,
+      "Tooltip": 14,
+      "TooltipRoot": 14,
+      "Surface": 11,
+      "ReadView": 10
     }
   },
   "switchMr": {
-    "rendered": 152,
-    "wasted": 73,
+    "rendered": 302,
+    "wasted": 154,
     "mounts": 0,
     "components": {
-      "Button": 18,
-      "Tooltip": 10,
-      "TooltipRoot": 10,
-      "TooltipTrigger": 10
+      "Row": 20,
+      "Button": 19,
+      "Tooltip": 11,
+      "TooltipRoot": 11,
+      "TooltipTrigger": 11,
+      "ScreenActivity": 10
     }
   },
   "switchOtherMr": {
-    "rendered": 152,
-    "wasted": 73,
+    "rendered": 256,
+    "wasted": 136,
     "mounts": 0,
     "components": {
-      "Button": 18,
+      "Button": 17,
+      "Row": 16,
       "Tooltip": 10,
       "TooltipRoot": 10,
       "TooltipTrigger": 10
     }
   },
   "switchMrAgain": {
-    "rendered": 152,
-    "wasted": 76,
+    "rendered": 302,
+    "wasted": 156,
     "mounts": 0,
     "components": {
-      "Button": 18,
-      "Tooltip": 10,
-      "TooltipRoot": 10,
-      "TooltipTrigger": 10
+      "Row": 20,
+      "Button": 19,
+      "Tooltip": 11,
+      "TooltipRoot": 11,
+      "TooltipTrigger": 11,
+      "ScreenActivity": 10
     }
   }
 }

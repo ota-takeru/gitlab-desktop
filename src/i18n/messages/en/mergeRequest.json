@@ -17,6 +17,7 @@
   "common.pin": "Pin to sidebar",
   "common.unpin": "Unpin",
   "common.approvedBy": "{count, plural, one {Approved by # person ({names})} other {Approved by # people ({names})}}",
+  "common.saved": "Saved",
   "common.savedAt": "Saved · {time}",
   "mergeStatus.approvalsSyncing": "Syncing approvals",
   "mergeStatus.checking": "Checking whether it can be merged",

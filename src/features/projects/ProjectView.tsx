@@ -1,3 +1,5 @@
+import { Freshness } from '../../components/ReadView'
+import { usePagedRead } from '../shared/usePagedRead'
 import StarBorderRoundedIcon from '../../ui/icons/StarBorderRounded'
 import StarRoundedIcon from '../../ui/icons/StarRounded'
 import Inventory2OutlinedIcon from '../../ui/icons/Inventory2Outlined'
@@ -5,7 +7,6 @@ import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import SourceOutlinedIcon from '../../ui/icons/SourceOutlined'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
-import place from '../../ui/place.module.css'
 import { Select } from '../../ui/Select'
 import { Tag } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
@@ -15,34 +16,32 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
 
 import { ConditionSearchField } from '../../components/ConditionSearchField'
-import { hairline } from '../../ui/lines'
-import { paneResults } from '../../ui/pane'
+import { Surface } from '../../ui/Surface'
+import { paneResults } from '../../components/paneMotion'
 import { ListRow } from '../../components/ListRow'
-import { useListRows } from '../../components/listRows'
+import { RovingRows } from '../../app/commands/RovingRows'
+import { Screen, TopBar } from '../../app/shell/Screen'
+import { Scroll } from '../../ui/Scroll'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { Pager } from '../../components/Pager'
 import { RelativeTime } from '../../components/RelativeTime'
 import { StateIcon } from '../../components/StateIcon'
 import type { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
-import { formatFetchedAt } from '../../lib/format'
 import type { GitLabUser, Project } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { preferenceScope, readPinnedProjectIds, readRecentProjectIds, writePinnedProjectIds, writeRecentProjectIds } from '../shared/preferences'
-import { ProjectFetchAlerts } from './ProjectFetchAlerts'
-import { useFocusSearchShortcut } from '../shared/useFocusSearchShortcut'
+import { ProjectRead } from './ProjectRead'
+import { useSearchTarget } from '../../app/router/focus'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
-import { useRememberedListState } from './listState'
+import { projectDefaults, userDefaults, useProjectConditions } from './useListConditions'
 import { ProjectConditionEditor } from './ProjectConditions'
 import { addableKinds, CONDITION_NAMES, defaultProjectFilters, isSwitchCondition, ORDER_NAMES, projectConditionChips, projectFilterQuery, type ProjectConditionKind, type ProjectFilterValues } from './projectFilters'
 import { type ProjectLabel, readProjectLabels, sameProjectLabel, writeProjectLabels } from './projectLabels'
-import { Row } from '../../components/Row'
+import { Row } from '../../ui/Row'
 import layout from './layout.module.css'
 import styles from './ProjectView.module.css'
 import { ItemTitle, Meta } from '../../ui/Text'
-
-const defaultConditions = { ...defaultProjectFilters, includeArchived: false, membershipOnly: true, page: 1, search: '', searchInput: '' }
-const userProjectDefaultConditions = { ...defaultConditions, membershipOnly: false }
 
 interface ProjectViewProps {
   onOpenProject: (project: Project) => void
@@ -52,23 +51,20 @@ interface ProjectViewProps {
 }
 
 export function ProjectView(props: ProjectViewProps) {
-  // Selecting another person starts with that person's own remembered conditions.
   return <ProjectViewContent key={props.user ? `user:${props.user.id}` : 'projects'} {...props} />
 }
 
 function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }: ProjectViewProps) {
-  const listRows = useListRows<HTMLUListElement>()
   const { session } = useConnection()
   const t = useT()
   const userId = user?.id
   const scope = useMemo(() => preferenceScope(session?.instanceUrl ?? 'anonymous', session?.user.id ?? 'anonymous'), [session?.instanceUrl, session?.user.id])
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [editing, setEditing] = useState<{ anchor: HTMLElement; kind: ProjectConditionKind } | null>(null)
-  // The conditions outlive the screen, so returning from a project shows the list as it was left.
-  const stateKey = userId !== undefined ? `${scope.instanceUrl}:${scope.userId}:user-projects:${userId}` : `${scope.instanceUrl}:${scope.userId}:projects`
-  const initialConditions = user ? userProjectDefaultConditions : defaultConditions
-  const [conditions, setConditions] = useRememberedListState(stateKey, initialConditions)
-  const { includeArchived, membershipOnly, page, search, searchInput } = conditions
+  const initialConditions = user ? userDefaults : projectDefaults
+  const [conditions, setConditions] = useProjectConditions(user?.username)
+  const { includeArchived, membershipOnly, search, searchInput } = conditions
+  const [page, setPage] = usePagedRead('', { page: conditions.page, change: next => setConditions({ page: next }) })
   const [pinned, setPinned] = useState(() => readPinnedProjectIds(scope))
   const [recent, setRecent] = useState(() => readRecentProjectIds(scope))
   const [labels, setLabels] = useState(() => readProjectLabels(scope))
@@ -99,7 +95,7 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
     if (projects.some((project) => keep.includes(project.id) && !sameProjectLabel(stored[project.id], project))) writeProjectLabels(scope, stored, projects, keep)
   }, [pinned, projects, recent, scope])
 
-  useFocusSearchShortcut(searchInputRef)
+  useSearchTarget(searchInputRef)
 
   const openProject = (project: Project) => {
     const nextRecent = [project.id, ...recent.filter((id) => id !== project.id)].slice(0, 20)
@@ -135,11 +131,11 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
   }
 
   if (!session) {
-    return <PaneEmpty description={t('project.connect.projects')} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.connect.title')}><ButtonLink href="#client/settings" kind="primary">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty>
+    return <Screen header={<TopBar />}><PaneEmpty description={t('project.connect.projects')} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.connect.title')}><ButtonLink href="#client/settings" kind="primary">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty></Screen>
   }
 
   return (
-    <section className={layout.screen}>
+    <Screen as="section" scroll={false} header={<>
       <PaneHeader actions={<Tooltip content={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={result.loading || result.refreshing} onClick={result.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip>} navigation={navigation} title={t('project.list.title')}>
         <form onSubmit={(event) => { event.preventDefault(); setConditions({ page: 1, search: searchInput.trim() }) }}>
           <ConditionSearchField
@@ -158,9 +154,9 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
           <Row className={styles.switches} gap={16}>
             {!user ? <Switch aria-label={t('project.list.membershipOnlyLabel')} checked={membershipOnly} compact disabled={byContributor} label={t('project.list.membershipOnly')} onCheckedChange={(checked) => setConditions({ membershipOnly: checked, page: 1 })} /> : null}
             <Switch aria-label={t('project.list.includeArchivedLabel')} checked={includeArchived} compact disabled={byContributor} label={t('project.list.archived')} onCheckedChange={(checked) => setConditions({ includeArchived: checked, page: 1 })} />
-            {conditionsChanged ? <Button className={user ? place.pushEnd : undefined} onClick={clearConditions}>{t('project.list.clearConditions')}</Button> : null}
+            {conditionsChanged ? <Button className={user ? layout.pushEnd : undefined} onClick={clearConditions}>{t('project.list.clearConditions')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the switches. */}
-            {!user ? <Row className={`${place.pushEnd} ${styles.order}`}>
+            {!user ? <Row className={`${layout.pushEnd} ${styles.order}`}>
               <Select<ProjectFilterValues['orderBy']> appearance="pill" items={(Object.keys(ORDER_NAMES) as ProjectFilterValues['orderBy'][]).map((orderBy) => ({ value: orderBy, label: t(ORDER_NAMES[orderBy]) }))} label={t('project.order.aria')} onValueChange={(orderBy) => applyFilters({ orderBy })} value={filters.orderBy} />
               <Select<ProjectFilterValues['sort']> appearance="pill" items={[{ value: 'desc', label: t('project.order.desc') }, { value: 'asc', label: t('project.order.asc') }]} label={t('project.order.directionAria')} onValueChange={(sort) => applyFilters({ sort })} value={filters.sort} />
             </Row> : null}
@@ -170,45 +166,46 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
       </PaneHeader>
 
       {!user && (pinned.length > 0 || recent.length > 0) ? <ProjectShortcuts ids={pinned} label={t('project.list.favourites')} labelOf={shortcutLabel} onOpen={openProjectId} secondaryIds={recent} secondaryLabel={t('project.list.recent')} /> : null}
-      <PaneStatus announcement={result.data && !result.previous ? t('project.list.announcement', { count: projects.length, page }) : null}>{result.data && !result.previous ? <>{t('project.status.fetched', { count: projects.length })} · {user ? t('project.order.lastActivity') : t(ORDER_NAMES[filters.orderBy])}{page > 1 || result.snapshot?.nextPage ? ` · ${t('project.status.page', { page })}` : ''}{result.stale ? ` · ${t('project.status.saved', { time: formatFetchedAt(result.snapshot?.fetchedAt, t) })}` : result.refreshing ? ` · ${t('project.status.refreshing')}` : ''}{result.snapshot?.completeness === 'truncated' ? ` · ${t('project.list.truncated')}` : ''}</> : result.loading || result.previous ? t('project.list.loading') : null}</PaneStatus>
+      <PaneStatus announcement={<>{result.data && !result.previous ? t('project.list.announcement', { count: projects.length, page }) : null}<Freshness state={result} prefix=" · " /></>}>{result.data && !result.previous ? <>{t('project.status.fetched', { count: projects.length })} · {user ? t('project.order.lastActivity') : t(ORDER_NAMES[filters.orderBy])}{page > 1 || result.snapshot?.nextPage ? ` · ${t('project.status.page', { page })}` : ''}<Freshness state={result} prefix=" · " />{result.snapshot?.completeness === 'truncated' ? ` · ${t('project.list.truncated')}` : ''}</> : result.loading || result.previous ? t('project.list.loading') : null}</PaneStatus>
 
-      <div aria-busy={result.previous} className={paneResults(result.previous)}>
-        <ProjectFetchAlerts error={result.error} failed={result.error?.message ?? ''} hasData={Boolean(result.data)} onRetry={result.refresh} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })} />
+    </>} footer={result.data && (page > 1 || result.snapshot?.nextPage) ? <Surface divider="top" className={layout.pager}><Pager disabled={result.refreshing} hasNext={(result.snapshot?.nextPage ?? null) !== null} hasPrevious={page > 1} onNext={() => setPage(page + 1)} onPrevious={() => setConditions({ page: Math.max(1, page - 1) })} page={page} /></Surface> : null}>
+      <Scroll aria-busy={result.previous} className={paneResults(result.previous)}>
         {!result.loading && !result.data && !result.error ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived, t) : t('project.list.empty.description')} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.empty.title')} /> : null}
-        {result.data && projects.length === 0 ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived, t) : t('project.conditions.applied', { conditions: [...(byContributor ? [] : [projectConditionSummary(search, membershipOnly, includeArchived, t)]), ...chips.map((chip) => chip.label)].join(' · ') })} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.noMatch.title')}>{conditionsChanged ? <Button onClick={clearConditions} kind="secondary">{t('project.list.clearConditions')}</Button> : null}</PaneEmpty> : null}
-        {projects.length ? <ul aria-label={t('project.list.label')} className={layout.list} {...listRows}>
-          {projects.map((project) => {
-            const isPinned = pinned.includes(project.id)
-            const favouriteButton = <IconButton label={isPinned ? t('project.list.favourite.removeNamed', { name: project.name }) : t('project.list.favourite.addNamed', { name: project.name })} tone={isPinned ? 'primary' : undefined} onClick={() => togglePinned(project)} tooltip={isPinned ? t('project.list.favourite.remove') : t('project.list.favourite.add')}>{isPinned ? <StarRoundedIcon /> : <StarBorderRoundedIcon />}</IconButton>
-            return (
-              <ListRow key={project.id}
-                actions={!isPinned ? favouriteButton : undefined}
-                // A favourite keeps its star in view: the mark and the button to remove it are one control.
-                stickyActions={isPinned ? favouriteButton : undefined}
-                leading={<SourceOutlinedIcon className={`${layout.rowIcon} ${layout.placeIcon}`} />}
-                onOpen={() => openProject(project)}
-              >
-                <Row className={place.shrinkable} gap={8}>
-                  <Tooltip delay="slow" content={project.name}><ItemTitle className={place.shrinkable} size="sm" truncate>{project.name}</ItemTitle></Tooltip>
-                  {project.archived ? <StateIcon icon={<Inventory2OutlinedIcon fontSize="inherit" />} label={t('project.list.archived')} /> : null}
-                  {project.lastActivityAt ? <RelativeTime prefix={t('project.list.activity')} value={project.lastActivityAt} /> : null}
-                </Row>
-                <Tooltip delay="slow" content={project.pathWithNamespace}><Meta as="div" truncate>{project.pathWithNamespace}</Meta></Tooltip>
-                {project.description ? <Meta as="div" title={project.description} truncate>{project.description}</Meta> : null}
-              </ListRow>
-            )
-          })}
-        </ul> : null}
-      </div>
-      {result.data && (page > 1 || result.snapshot?.nextPage) ? <div className={`${hairline('top')} ${layout.pager}`}><Pager hasNext={(result.snapshot?.nextPage ?? null) !== null} hasPrevious={page > 1} onNext={() => setConditions({ page: page + 1 })} onPrevious={() => setConditions({ page: Math.max(1, page - 1) })} page={page} /></div> : null}
-    </section>
+        <ProjectRead state={result} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })}>
+          {result.data && projects.length === 0 ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived, t) : t('project.conditions.applied', { conditions: [...(byContributor ? [] : [projectConditionSummary(search, membershipOnly, includeArchived, t)]), ...chips.map((chip) => chip.label)].join(' · ') })} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.noMatch.title')}>{conditionsChanged ? <Button onClick={clearConditions} kind="secondary">{t('project.list.clearConditions')}</Button> : null}</PaneEmpty> : null}
+          {projects.length ? <RovingRows aria-label={t('project.list.label')} className={layout.list}>
+            {projects.map((project) => {
+              const isPinned = pinned.includes(project.id)
+              const favouriteButton = <IconButton label={isPinned ? t('project.list.favourite.removeNamed', { name: project.name }) : t('project.list.favourite.addNamed', { name: project.name })} tone={isPinned ? 'primary' : undefined} onClick={() => togglePinned(project)} tooltip={isPinned ? t('project.list.favourite.remove') : t('project.list.favourite.add')}>{isPinned ? <StarRoundedIcon /> : <StarBorderRoundedIcon />}</IconButton>
+              return (
+                <ListRow key={project.id}
+                  actions={!isPinned ? favouriteButton : undefined}
+                  // A favourite keeps its star in view: the mark and the button to remove it are one control.
+                  stickyActions={isPinned ? favouriteButton : undefined}
+                  leading={<SourceOutlinedIcon className={`${layout.rowIcon} ${layout.placeIcon}`} />}
+                  onOpen={() => openProject(project)}
+                >
+                  <Row className={layout.shrinkable} gap={8}>
+                    <Tooltip delay="slow" content={project.name}><ItemTitle className={layout.shrinkable} size="sm" truncate>{project.name}</ItemTitle></Tooltip>
+                    {project.archived ? <StateIcon icon={<Inventory2OutlinedIcon fontSize="inherit" />} label={t('project.list.archived')} /> : null}
+                    {project.lastActivityAt ? <RelativeTime prefix={t('project.list.activity')} value={project.lastActivityAt} /> : null}
+                  </Row>
+                  <Tooltip delay="slow" content={project.pathWithNamespace}><Meta as="div" truncate>{project.pathWithNamespace}</Meta></Tooltip>
+                  {project.description ? <Meta as="div" title={project.description} truncate>{project.description}</Meta> : null}
+                </ListRow>
+              )
+            })}
+          </RovingRows> : null}
+        </ProjectRead>
+      </Scroll>
+    </Screen>
   )
 }
 
 /** Favourite and recent projects as chips above the project list. */
 export function ProjectShortcuts({ ids, label, labelOf, onOpen, secondaryIds, secondaryLabel }: { ids: string[]; label: string; labelOf: (id: string) => ProjectLabel | undefined; onOpen: (projectId: string) => void; secondaryIds: string[]; secondaryLabel: string }) {
   const t = useT()
-  return <section aria-label={t('project.shortcuts.label')} className={`${hairline('bottom')} ${layout.gutter} ${styles.shortcuts}`}><ShortcutGroup icon={<StarRoundedIcon color="primary" fontSize="inherit" />} ids={ids} label={label} labelOf={labelOf} onOpen={onOpen} /><ShortcutGroup ids={secondaryIds} label={secondaryLabel} labelOf={labelOf} onOpen={onOpen} /></section>
+  return <Surface renderAs="section" divider="bottom" aria-label={t('project.shortcuts.label')} className={`${layout.gutter} ${styles.shortcuts}`}><ShortcutGroup icon={<StarRoundedIcon color="primary" fontSize="inherit" />} ids={ids} label={label} labelOf={labelOf} onOpen={onOpen} /><ShortcutGroup ids={secondaryIds} label={secondaryLabel} labelOf={labelOf} onOpen={onOpen} /></Surface>
 }
 
 function ShortcutGroup({ icon, ids, label, labelOf, onOpen }: { icon?: React.ReactNode; ids: string[]; label: string; labelOf: (id: string) => ProjectLabel | undefined; onOpen: (projectId: string) => void }) {

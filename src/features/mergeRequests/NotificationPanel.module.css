@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The open button of a notification card: the card's padding, with its hover. */
 .open {
   align-items: stretch;
@@ -38,7 +39,7 @@
 .scroll {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  composes: auto from '../../ui/Scroll.module.css';
 }
 
 .cards {
@@ -66,14 +67,14 @@
 
 .behind {
   background-color: var(--raised);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   position: absolute;
   top: 8px;
 }
 
 .face {
   background-color: var(--raised);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -84,4 +85,13 @@
 .where {
   flex: 1;
   min-width: 0;
+}
+
+.insetAlert {
+  margin: var(--space-2);
+}
+
+.inlineAlert {
+  flex: 1;
+}
 }

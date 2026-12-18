@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { GitLabSession, GitLabUser, Project } from '../../types/gitlab'
-import { forgetRememberedListStates } from './listState'
+import { currentHash, navigate } from '../../app/router/navigation'
+import { parseLocation } from '../../app/router/location'
 import { ProjectView } from './ProjectView'
 
 const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }))
@@ -35,9 +36,23 @@ const emptyResult = {
 describe('ProjectView', () => {
   beforeEach(() => {
     localStorage.clear()
-    forgetRememberedListStates()
+    navigate(parseLocation('#client/projects'), { replace: true })
     queryMock.mockReset()
     queryMock.mockReturnValue(emptyResult)
+  })
+
+  it('updates conditions on a history change without a remount and ignores other places', () => {
+    render(<ProjectView onOpenProject={vi.fn()} />)
+    const field = screen.getByRole('combobox', { name: 'プロジェクトを検索' })
+    act(() => { navigate(parseLocation('#client/projects?search=old&page=3&membershipOnly=false&includeArchived=true')) })
+    expect(field).toHaveValue('old')
+    expect(queryMock).toHaveBeenLastCalledWith('session-projects', expect.objectContaining({ page: 3, search: 'old', membership: false, includeArchived: true }), { keepPrevious: true })
+    act(() => { navigate(parseLocation('#client/user?username=another&userTab=projects&search=another')) })
+    fireEvent.change(field, { target: { value: 'wrong' } })
+    expect(currentHash()).toContain('search=another')
+    expect(field).toHaveValue('old')
+    act(() => { navigate(parseLocation('#client/projects')) })
+    expect(field).toHaveValue('')
   })
 
   it('stages project search until Enter/search is submitted', () => {
@@ -58,10 +73,11 @@ describe('ProjectView', () => {
   it('queries a selected user without membership filtering, hides shortcuts, and keeps row favourites', () => {
     const user: GitLabUser = { id: '9', name: 'Target User', username: 'target' }
     const project: Project = { archived: false, description: '', id: '77', name: 'Desktop', pathWithNamespace: 'target/desktop', webUrl: '' }
-    localStorage.setItem('gitlab-desktop:preferences:https%3A%2F%2Fgitlab.example%2FGitLab:42:pinned', JSON.stringify(['77']))
-    localStorage.setItem('gitlab-desktop:preferences:https%3A%2F%2Fgitlab.example%2FGitLab:42:recent', JSON.stringify(['9002']))
+    localStorage.setItem('gitlab-desktop:account:https%3A%2F%2Fgitlab.example%2FGitLab:42:pinned', JSON.stringify(['77']))
+    localStorage.setItem('gitlab-desktop:account:https%3A%2F%2Fgitlab.example%2FGitLab:42:recent', JSON.stringify(['9002']))
     queryMock.mockReturnValue({ ...emptyResult, data: [project], snapshot: { ...emptyResult.snapshot, nextPage: 2 } })
 
+    navigate(parseLocation('#client/user?username=target&userTab=projects'))
     render(<ProjectView navigation={<div>Users</div>} onOpenProject={vi.fn()} user={user} />)
 
     expect(queryMock).toHaveBeenLastCalledWith('session-projects', { includeArchived: false, kind: 'userProjects', page: 1, search: '', userId: '9' }, { keepPrevious: true })
@@ -84,14 +100,18 @@ describe('ProjectView', () => {
   it('keeps each selected user project list state separate', () => {
     const alice: GitLabUser = { id: '9', name: 'Alice', username: 'alice' }
     const bob: GitLabUser = { id: '10', name: 'Bob', username: 'bob' }
+    navigate(parseLocation('#client/user?username=alice&userTab=projects'))
     const view = render(<ProjectView onOpenProject={vi.fn()} user={alice} />)
     fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクトを検索' }), { target: { value: 'platform' } })
     fireEvent.submit(screen.getByRole('button', { name: '検索' }).closest('form') as HTMLFormElement)
 
+    const aliceHash = currentHash()
+    act(() => { navigate(parseLocation('#client/user?username=bob&userTab=projects')) })
     view.rerender(<ProjectView onOpenProject={vi.fn()} user={bob} />)
     expect(screen.getByRole('textbox', { name: 'プロジェクトを検索' })).toHaveValue('')
     expect(queryMock).toHaveBeenLastCalledWith('session-projects', expect.objectContaining({ kind: 'userProjects', search: '', userId: '10' }), { keepPrevious: true })
 
+    act(() => { navigate(parseLocation(aliceHash)) })
     view.rerender(<ProjectView onOpenProject={vi.fn()} user={alice} />)
     expect(screen.getByRole('textbox', { name: 'プロジェクトを検索' })).toHaveValue('platform')
     expect(queryMock).toHaveBeenLastCalledWith('session-projects', expect.objectContaining({ kind: 'userProjects', search: 'platform', userId: '9' }), { keepPrevious: true })
@@ -104,8 +124,8 @@ describe('ProjectView', () => {
   })
 
   it('opens persisted pinned and recent ids without fabricating project data', () => {
-    localStorage.setItem('gitlab-desktop:preferences:https%3A%2F%2Fgitlab.example%2FGitLab:42:pinned', JSON.stringify(['9001']))
-    localStorage.setItem('gitlab-desktop:preferences:https%3A%2F%2Fgitlab.example%2FGitLab:42:recent', JSON.stringify(['9002']))
+    localStorage.setItem('gitlab-desktop:account:https%3A%2F%2Fgitlab.example%2FGitLab:42:pinned', JSON.stringify(['9001']))
+    localStorage.setItem('gitlab-desktop:account:https%3A%2F%2Fgitlab.example%2FGitLab:42:recent', JSON.stringify(['9002']))
     const onOpenProjectId = vi.fn()
     render(<ProjectView onOpenProject={vi.fn()} onOpenProjectId={onOpenProjectId} />)
 
@@ -117,7 +137,7 @@ describe('ProjectView', () => {
 
   it('keeps the name of a pinned project, and learns it for ids pinned before names were kept', () => {
     const desktop: Project = { archived: false, description: '', id: '77', name: 'Desktop', pathWithNamespace: 'team/desktop', webUrl: 'https://gitlab.example/team/desktop' }
-    localStorage.setItem('gitlab-desktop:preferences:https%3A%2F%2Fgitlab.example%2FGitLab:42:pinned', JSON.stringify(['77']))
+    localStorage.setItem('gitlab-desktop:account:https%3A%2F%2Fgitlab.example%2FGitLab:42:pinned', JSON.stringify(['77']))
     queryMock.mockReturnValue({ ...emptyResult, data: [desktop] })
     const view = render(<ProjectView onOpenProject={vi.fn()} />)
     expect(within(screen.getByLabelText('プロジェクトへのショートカット')).getByRole('button', { name: 'Desktop（team/desktop）' })).toBeInTheDocument()

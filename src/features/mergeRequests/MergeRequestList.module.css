@@ -1,6 +1,7 @@
+@layer features.layout {
 /* A saved search that applies itself: a text button whose label wraps. */
 .savedSearch {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--primary);
   flex: 1;
   justify-content: flex-start;
@@ -13,13 +14,6 @@
 
 .savedSearch:hover {
   background-color: var(--hover);
-}
-
-.list {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
 }
 
 .filters {
@@ -51,7 +45,7 @@
 }
 
 .savedList {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   display: flex;
   flex-direction: column;
 }
@@ -139,30 +133,25 @@
 
 .approvalPending {
   background-color: var(--hover);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   flex-shrink: 0;
   height: 10px;
   width: 24px;
 }
 
-.loadingRows {
-  padding: 12px;
+.alertBelow {
+  margin-top: var(--space-2);
 }
 
-.loadingStack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.noShrink {
+  flex-shrink: 0;
 }
 
-.loadingRow {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.paneAlert {
+  margin: var(--space-3);
 }
 
-/* A grey bar standing in for a line of a row; its width and height come from the caller. */
-.loadingBar {
-  background-color: var(--hover);
-  border-radius: 4px;
+.inlineAlert {
+  flex: 1;
+}
 }

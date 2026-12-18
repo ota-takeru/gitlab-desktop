@@ -1,16 +1,9 @@
+import type { MarkdownReview, RemovedFileLines } from '../../lib/markdownReview'
 import type { ParsedLine } from './diffParser'
 
-export interface RemovedFileLines {
-  /** One-based line of the current file BEFORE which the removed code belonged. */
-  anchorLine: number
-  oldStart: number
-  oldEnd: number
-  text: string
-}
+export type { RemovedFileLines }
 
-export interface FullFileDiffAnnotations {
-  addedLines: ReadonlySet<number>
-  removedByAnchor: ReadonlyMap<number, readonly RemovedFileLines[]>
+export interface FullFileDiffAnnotations extends MarkdownReview {
   /** Do not show inaccurate marks if the selected file does not match the diff. */
   consistent: boolean
 }
@@ -61,13 +54,6 @@ export function annotateFullFile(lines: readonly ParsedLine[], content: string):
   }
   flush()
   return { addedLines, removedByAnchor: removed, consistent }
-}
-
-/** Keep file paging in 1,000-line windows while opening the page of the
- * requested diff line rather than the first page. */
-export function filePageStart(line: number, totalLines: number, pageSize: number): number {
-  const actual = Math.max(1, Math.min(Math.max(1, totalLines), Math.floor(line) || 1))
-  return Math.floor((actual - 1) / pageSize) * pageSize
 }
 
 /** A deletion has no new-side line. Find the next surviving line, or the

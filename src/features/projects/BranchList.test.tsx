@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
 import type { GitLabBranch, GitLabSession } from '../../types/gitlab'
 import { BranchList } from './BranchList'
-import { forgetRememberedListStates } from './listState'
+import { currentHash, navigate } from '../../app/router/navigation'
+import { parseLocation } from '../../app/router/location'
 
 const { openGitLabUrlMock, queryMock } = vi.hoisted(() => ({ openGitLabUrlMock: vi.fn(), queryMock: vi.fn() }))
 
@@ -29,7 +30,7 @@ function result(data: GitLabBranch[] | null, extra: object = {}) {
 }
 
 beforeEach(() => {
-  forgetRememberedListStates()
+  navigate(parseLocation('#client/branches?projectId=7'), { replace: true })
   queryMock.mockReset().mockReturnValue(result([feature, main]))
   openGitLabUrlMock.mockReset().mockResolvedValue(undefined)
 })
@@ -87,9 +88,12 @@ it('keeps the search of each project when its branches are opened again', () => 
   fireEvent.click(screen.getByRole('button', { name: '検索' }))
   view.unmount()
 
+  const first = currentHash()
+  navigate(parseLocation('#client/branches?projectId=8'))
   const other = render(<BranchList onShowMergeRequests={vi.fn()} projectId="8" projectName="group/other" />)
   expect(screen.getByRole('textbox', { name: 'ブランチを検索' })).toHaveValue('')
   other.unmount()
+  navigate(parseLocation(first))
 
   render(<BranchList onShowMergeRequests={vi.fn()} projectId="7" projectName="group/project" />)
   expect(screen.getByRole('textbox', { name: 'ブランチを検索' })).toHaveValue('feat')
@@ -104,4 +108,38 @@ it('offers a branch\'s history as a row action, apart from its MRs', () => {
   fireEvent.click(screen.getByRole('button', { name: 'feature/searchの変更履歴を表示' }))
   expect(onShowHistory).toHaveBeenCalledWith('feature/search')
   expect(onShowMergeRequests).not.toHaveBeenCalled()
+})
+
+it('accepts history changes for this project only and never changes the URL under an MR', () => {
+  render(<BranchList onShowMergeRequests={vi.fn()} projectId="7" projectName="group/project" />)
+  const field = screen.getByRole('textbox', { name: 'ブランチを検索' })
+  act(() => { navigate(parseLocation('#client/branches?projectId=7&page=4&search=release')) })
+  expect(field).toHaveValue('release')
+  expect(queryMock).toHaveBeenLastCalledWith('session-1', { kind: 'branches', page: 4, projectId: '7', search: 'release' }, { keepPrevious: true })
+  act(() => { navigate(parseLocation('#client/branches?projectId=8&search=unrelated')) })
+  expect(field).toHaveValue('release')
+  act(() => { navigate(parseLocation('#client/branches?projectId=7&mr=7-1')) })
+  fireEvent.change(field, { target: { value: 'wrong' } })
+  expect(currentHash()).toBe('#client/branches?projectId=7&mr=7-1')
+})
+
+it('keeps saved branches and their timestamp through a failed refresh and lets the reader retry', () => {
+  const saved = result([feature], { stale: true })
+  const list = () => <BranchList onShowMergeRequests={vi.fn()} projectId="7" projectName="group/project" />
+  queryMock.mockReturnValue({ ...saved, refreshing: true })
+  const { rerender } = render(list())
+  const stamp = screen.getByText(/1件取得 · 保存済み · /u).textContent!.split(' · 更新中')[0]
+  expect(screen.getByRole('button', { name: '更新' })).toBeDisabled()
+  queryMock.mockReturnValue({ ...saved, error: new Error('offline') })
+  rerender(list())
+  expect(screen.getByText(stamp)).toBeInTheDocument()
+  expect(screen.getByText(/更新に失敗しました: offline/u)).toBeInTheDocument()
+  expect(screen.getByText(/Add search · Alice/u)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '更新' }))
+  expect(saved.refresh).toHaveBeenCalledTimes(1)
+  queryMock.mockReturnValue(result([main]))
+  rerender(list())
+  expect(screen.queryByText(/offline/u)).toBeNull()
+  expect(screen.queryByText(stamp)).toBeNull()
+  expect(screen.getByText('main')).toBeInTheDocument()
 })

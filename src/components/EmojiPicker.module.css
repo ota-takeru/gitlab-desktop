@@ -1,3 +1,4 @@
+@layer components {
 /*
  * The emoji picker (EmojiPicker.tsx). --emoji-cell is CELL in the component: nine cells and 40px wide, seven rows
  * and 16px tall in the grid.
@@ -17,7 +18,7 @@
 /* Scrolled by the compositor, which moves the rows' layers instead of painting the emoji again. */
 .scroller {
   height: calc(7 * var(--emoji-cell) + 16px);
-  overflow-y: auto;
+  composes: scrollY from '../ui/Scroll.module.css';
   padding: 8px 12px;
   scrollbar-gutter: stable;
   will-change: scroll-position;
@@ -45,7 +46,7 @@
   align-items: center;
   background-color: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   cursor: pointer;
   display: flex;
@@ -68,7 +69,7 @@
  */
 .highlight {
   background-color: var(--hover);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   height: var(--emoji-cell);
   left: 0;
   pointer-events: none;
@@ -76,7 +77,7 @@
   top: 0;
   width: var(--emoji-cell);
   will-change: transform;
-  z-index: -1;
+  z-index: var(--z-behind);
 }
 
 .keyboard {
@@ -121,4 +122,5 @@
 
 .shortcode {
   display: block;
+}
 }

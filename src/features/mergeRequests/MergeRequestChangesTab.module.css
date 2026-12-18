@@ -1,18 +1,19 @@
+@layer features.layout {
 /* The comparison row of the changes tab. */
 
 /* A box on the row: a commit, the working tree or the whole MR. */
 .box {
   --box-reach: 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink-muted);
   flex-shrink: 0;
   min-height: 32px;
   min-width: 0;
   padding: 4px 12px;
   position: relative;
-  transition: color 140ms var(--box-delay, 0ms);
+  transition: color var(--motion-base) var(--box-delay, var(--motion-instant));
   white-space: nowrap;
-  z-index: 2;
+  z-index: var(--z-sticky);
 }
 
 .box[data-in-band] {
@@ -25,7 +26,7 @@
 
 /* Drawn in the shape of a piece of the range: the box and its reach past it on each side. */
 .box::before {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   bottom: 0;
   content: "";
   left: calc(-1 * var(--box-reach));
@@ -35,8 +36,8 @@
   position: absolute;
   right: calc(-1 * var(--box-reach));
   top: 0;
-  transition: background-color 120ms, outline-color 120ms;
-  z-index: -1;
+  transition: background-color var(--motion-fast), outline-color var(--motion-fast);
+  z-index: var(--z-behind);
 }
 
 /* It stays tinted (or outlined) while the pointer is on one of its buttons. */
@@ -61,6 +62,7 @@
 }
 
 .local {
+  color: var(--ink);
   align-self: center;
 }
 
@@ -104,12 +106,12 @@
 
 /* The menu of the versions pushed before a rebase. */
 .rebased {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink-muted);
   min-height: 32px;
   min-width: 64px;
   padding: 4px 12px;
-  transition: background-color 120ms, color 120ms;
+  transition: background-color var(--motion-fast), color var(--motion-fast);
   white-space: nowrap;
 }
 
@@ -124,13 +126,13 @@
 
 /* A version's mark, under the right end of the commit it marks (the last commit of that push), so it reads as that box's own mark. */
 .tag {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink-muted);
   padding: 0 4px;
   position: absolute;
   right: 4px;
   top: 100%;
-  transition: color 120ms;
+  transition: color var(--motion-fast);
   white-space: nowrap;
 }
 
@@ -151,17 +153,17 @@
  * surface. The lighter blue stands out from the tinted range in the dark theme too.
  */
 .grow {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink-muted);
   height: var(--grow-height);
   left: 0;
   position: absolute;
   top: var(--grow-top);
   /* Moved by translate, not left, so it slides on the compositor while a new range's diff renders. */
-  transition: translate 160ms cubic-bezier(0.2, 0, 0, 1), background-color 120ms, color 120ms, transform 120ms cubic-bezier(0.2, 0, 0, 1);
+  transition: translate var(--motion-base) var(--ease-move), background-color var(--motion-fast), color var(--motion-fast), transform var(--motion-fast) var(--ease-move);
   translate: var(--grow-left) 0;
   width: 20px;
-  z-index: 3;
+  z-index: var(--z-pane-overlay);
 }
 
 .grow[data-on] {
@@ -197,7 +199,7 @@
 
 .grow svg {
   height: 16px;
-  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform var(--motion-base) var(--ease-move);
   width: 16px;
 }
 
@@ -209,16 +211,9 @@
   transform: translateX(2px);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .grow,
-  .grow svg {
-    transition: none;
-  }
-}
 
 /* The tab takes the screen's height, so the commit row stays above the diff, whose code scrolls by itself. */
 .tab {
-  --diff-panel-height: 0px;
   /* The summary over the files starts on the tab's edge, with the range above it and the panels' frames below. */
   --diff-summary-inset: 0px;
   display: flex;
@@ -263,7 +258,7 @@
 .scroller {
   flex: 1;
   min-width: 0;
-  overflow-x: auto;
+  composes: scrollX from '../../ui/Scroll.module.css';
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   /* The arrows beside the row and the mouse wheel move it, so no scrollbar takes room under the boxes. */
@@ -304,7 +299,7 @@
 }
 
 .aboveBand {
-  z-index: 2;
+  z-index: var(--z-sticky);
 }
 
 .moreEnd {
@@ -317,9 +312,8 @@
   min-width: 0;
 }
 
-/* The working tree, apart from the commits: it is not on GitLab. The line is drawn by hairline('left'); the class is
-   doubled to outrank the margins that the row (a Stack) resets on its items. */
-.localDivider.localDivider {
+/* The working tree, apart from the commits: it is not on GitLab. */
+.localDivider {
   align-self: stretch;
   flex-shrink: 0;
   margin: 12px 0;
@@ -334,8 +328,8 @@
   background-color: var(--selected);
   pointer-events: none;
   position: absolute;
-  transition: clip-path 160ms cubic-bezier(0.2, 0, 0, 1);
-  z-index: 1;
+  transition: clip-path var(--motion-base) var(--ease-move);
+  z-index: var(--z-raised);
 }
 
 .piece.still {
@@ -344,18 +338,18 @@
 
 /* The outline of the range a grow button would give, running out from the range towards the end it reaches. */
 .aimed {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   pointer-events: none;
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-raised);
 }
 
 .growRight {
-  animation: grow-right 240ms cubic-bezier(0.2, 0, 0, 1);
+  animation: grow-right var(--motion-slow) var(--ease-move);
 }
 
 .growLeft {
-  animation: grow-left 240ms cubic-bezier(0.2, 0, 0, 1);
+  animation: grow-left var(--motion-slow) var(--ease-move);
 }
 
 @keyframes grow-right {
@@ -368,16 +362,6 @@
   to { clip-path: inset(0); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .piece {
-    transition: none;
-  }
-
-  .growRight,
-  .growLeft {
-    animation: none;
-  }
-}
 
 .statusLine {
   flex-wrap: wrap;
@@ -411,4 +395,5 @@
   position: absolute;
   white-space: nowrap;
   width: 1px;
+}
 }

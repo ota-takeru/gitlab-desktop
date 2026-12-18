@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { GitLabSession, Note } from '../../types/gitlab'
 import { clearPreferences, preferenceScope, scopedKey } from './preferences'
-import { closeStaleTabs, lastMergeRequestScreen, markActivityRead, observeComments, openWorkspaceTab, readWorkspace, rememberMergeRequestScreen, STALE_TAB_MS, startActivity, unreadComments, usePersonalWorkspace, workspaceUnreadCount } from './personalWorkspace'
+import { closeStaleTabs, lastMergeRequestScreen, markActivityRead, observeComments, openWorkspaceTab, readWorkspace, rememberMergeRequestScreen, STALE_TAB_MS, startActivity, unreadComments, usePersonalWorkspace, useWorkspaceTabs, workspaceUnreadCount } from './personalWorkspace'
 
 const scope = preferenceScope('https://gitlab.example/GitLab', '42')
 const ref = { iid: '3', projectId: '77' }
@@ -180,6 +180,18 @@ describe('personal workspace pins and recents', () => {
 
 describe('open tabs', () => {
   beforeEach(() => clearPreferences(scope))
+
+  it('updates the retained screens for opening and pinning, but not for another visit', () => {
+    const { result } = renderHook(() => useWorkspaceTabs(session))
+    const workspace = renderHook(() => usePersonalWorkspace(session))
+    act(() => openWorkspaceTab(scope, ref))
+    const opened = result.current
+    expect(opened.open).toEqual([ref])
+    act(() => workspace.result.current.recordRecent(ref))
+    expect(result.current).toBe(opened)
+    act(() => workspace.result.current.togglePinned(ref))
+    expect(result.current.pinned).toEqual([ref])
+  })
 
   it('closes tabs not shown for three days, but not the MR on screen or a pinned one', () => {
     const start = Date.parse('2026-10-01T00:00:00.000Z')

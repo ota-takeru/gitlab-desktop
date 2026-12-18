@@ -1,3 +1,4 @@
+@layer features.layout {
 /* A whole path in a tooltip (PathTooltip.tsx). Long paths break anywhere, as they have no spaces. */
 .path {
   overflow-wrap: anywhere;
@@ -6,4 +7,5 @@
 /* The folders and the path before a rename, set back from the file's name. */
 .folder {
   opacity: 0.72;
+}
 }

@@ -1,4 +1,4 @@
-import { changeMarkerType } from './changeMarkerType'
+import { changeMarkerType } from '../../ui/changeMarkerType'
 import styles from './ChangeMarker.module.css'
 
 export type ChangeMarkerKind = 'add' | 'remove'

@@ -80,28 +80,28 @@
     tabContent: (index) => {
       const panel = activeTabPanel()
       if (!selectedTab(index) || !vis(panel)) return false
-      const hasViewer = !!panel.querySelector('[data-diff-viewer], .diff-rows')
+      const hasViewer = !!panel.querySelector('[data-diff-viewer], :is(.diff-rows, [data-diff-rows])')
       return index === config().changesTab ? hasViewer : !hasViewer && panel.textContent.length > 20
     },
-    changesShown: () => vis(viewer()?.querySelector('.diff-row')),
+    changesShown: () => vis(viewer()?.querySelector(':is(.diff-row, [data-diff-row=unified])')),
     // The first generated file is on view and its first and last rendered rows are highlighted. Older
     // commits that show a diff in pages render only the first page's rows; those whose rows carry no
     // data-line-index cannot tell: 'n/a' once their rows show.
     firstFileColored: () => {
       const v = viewer()
-      if (vis(v?.querySelector('.diff-row')) && !v.querySelector('.diff-row[data-line-index]')) return 'n/a'
-      const first = v?.querySelector('.diff-row[data-line-index="0"]')
-      if (!vis(first) || !(first.querySelector('.line-action')?.getAttribute('aria-label') ?? '').startsWith(config().firstFile)) return false
-      if (!first.querySelector('.hljs-keyword')) return false
+      if (vis(v?.querySelector(':is(.diff-row, [data-diff-row=unified])')) && !v.querySelector(':is(.diff-row, [data-diff-row=unified])[data-line-index]')) return 'n/a'
+      const first = v?.querySelector(':is(.diff-row, [data-diff-row=unified])[data-line-index="0"]')
+      if (!vis(first) || !(first.querySelector(':is(.line-action, [data-line-action])')?.getAttribute('aria-label') ?? '').startsWith(config().firstFile)) return false
+      if (!first.querySelector('.hljs-keyword, [data-syntax~="hljs-keyword"]')) return false
       // Commits before 2026-11-05 show a diff in pages of 600 rows, with page controls labelled 行ページ
       // (the runner uses the Japanese locale). Commits from then to 2026-12-10 render every row, in pieces;
       // later ones render only the pieces near the view, and an empty piece stands for each of the others.
       const paged = !!v.querySelector('[aria-label="行ページ"]')
-      const windowed = !!v.querySelector('.diff-chunk[data-empty]')
+      const windowed = !!v.querySelector(':is(.diff-chunk, [data-window-piece])[data-empty]')
       const last = paged || windowed
-        ? [...v.querySelectorAll('.diff-row[data-line-index]')].at(-1)
-        : v.querySelector(`.diff-row[data-line-index="${config().firstFileRows - 1}"]`)
-      return !!last?.querySelector('.hljs-keyword')
+        ? [...v.querySelectorAll(':is(.diff-row, [data-diff-row=unified])[data-line-index]')].at(-1)
+        : v.querySelector(`:is(.diff-row, [data-diff-row=unified])[data-line-index="${config().firstFileRows - 1}"]`)
+      return !!last?.querySelector('.hljs-keyword, [data-syntax~="hljs-keyword"]')
     },
     scrollDone: () => window.__scrollDone === true,
   }
@@ -126,7 +126,7 @@
     scroll: ({ steps, px, interval }) => {
       window.__scrollDone = false
       const panel = activeTabPanel()
-      const start = panel.querySelector('.diff-row') ?? panel.querySelector('article, li, p') ?? panel
+      const start = panel.querySelector(':is(.diff-row, [data-diff-row=unified])') ?? panel.querySelector('article, li, p') ?? panel
       const scroller = scrollerOf(start)
       let done = 0
       const step = () => {

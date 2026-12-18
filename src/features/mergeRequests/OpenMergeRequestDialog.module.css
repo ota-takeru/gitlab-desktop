@@ -1,7 +1,9 @@
+@layer features.layout {
 /* The form of the dialog that opens an MR or a GitLab page by URL (OpenMergeRequestDialog.tsx). */
 .form {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding-top: 4px;
+}
 }

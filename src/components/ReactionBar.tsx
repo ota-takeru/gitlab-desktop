@@ -9,7 +9,7 @@ import { applyOwnReaction, emojiForName, groupReactions, useEmojiCatalog } from 
 import type { AwardEmoji } from '../types/gitlab'
 import { EmojiPicker } from './EmojiPicker'
 import { textClass } from '../ui/textClass'
-import { Row } from './Row'
+import { Row } from '../ui/Row'
 import styles from './ReactionBar.module.css'
 
 interface SendingReaction {

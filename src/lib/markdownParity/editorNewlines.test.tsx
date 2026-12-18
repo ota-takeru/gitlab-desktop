@@ -2,7 +2,7 @@ import { Editor } from '@tiptap/core'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { MockMarkdown } from '../../components/mock/MockMarkdown'
+import { MarkdownBody } from '../../components/MarkdownBody'
 import type { DecorationSet } from '@tiptap/pm/view'
 
 import { canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, softLineBreaksKey } from '../richMarkdown'
@@ -44,7 +44,7 @@ function shown(): string {
 /** What the posted comment will show: the Markdown the editor writes, rendered. */
 function posted(): string {
   const root = document.createElement('div')
-  root.innerHTML = renderToStaticMarkup(<MockMarkdown body={getEditorMarkdown(editor!)} />)
+  root.innerHTML = renderToStaticMarkup(<MarkdownBody body={getEditorMarkdown(editor!)} />)
   return visualTree(root, { unwrapItemParagraphs: true })
 }
 

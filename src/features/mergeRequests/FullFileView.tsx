@@ -1,28 +1,30 @@
+import { scrollController } from '../../ui/scrollController'
+import { useScrollElement } from '../../ui/useScrollElement'
 import { Button } from '../../ui/Button'
-import { hairline } from '../../ui/lines'
+import { Surface } from '../../ui/Surface'
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { MockMarkdown } from '../../components/mock/MockMarkdown'
+import { MarkdownBody } from '../../components/MarkdownBody'
 import { useT } from '../../i18n/useT'
 import { isHtmlFilePath } from '../../lib/htmlFiles'
 import { isMarkdownFilePath } from '../../lib/markdownFiles'
-import { highlightLines } from '../../lib/syntaxHighlight'
+import { TokenCode } from './TokenCode'
+import { useDiffTokenStore } from './useDiffTokens'
 import { BlameCell } from './BlamePanel'
-import blameStyles from './blameLines.module.css'
+import grid from './CodeGrid.module.css'
+import { CodeGrid } from './CodeGrid'
 import { ChangeMarker } from './ChangeMarker'
 import markerStyles from './ChangeMarker.module.css'
-import { DiffScrollbar } from './DiffScrollbar'
-import { PageControls } from './DiffPageControls'
+import { WindowedList } from '../../components/WindowedList'
 import { splitFileLines, type ParsedLine } from './diffParser'
-import { FILE_PAGE_SIZE, firstVisibleFileLine, renderCode, scrollNearestBy } from './diffShared'
+import { diffLineId, firstVisibleFileLine, scrollNearestBy } from './diffShared'
 import shared from './diffShared.module.css'
 import styles from './FullFileView.module.css'
 import { foldSummary, foldToggle } from './LineFold'
-import foldStyles from './LineFold.module.css'
 import { StatusText } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
 import { foldRanges, useLineFolds } from './lineFolds'
-import { annotateFullFile, filePageStart, type FullFileDiffAnnotations, type RemovedFileLines } from './fullFileAnnotations'
+import { annotateFullFile, type FullFileDiffAnnotations, type RemovedFileLines } from './fullFileAnnotations'
 
 // Rendered Markdown without diff marks still labels its blocks with their source lines, so switching views keeps the place.
 const NO_FILE_ANNOTATIONS: FullFileDiffAnnotations = { addedLines: new Set(), consistent: true, removedByAnchor: new Map() }
@@ -30,13 +32,13 @@ const NO_FILE_ANNOTATIONS: FullFileDiffAnnotations = { addedLines: new Set(), co
 function RemovedFullFileLines({ blameEnabled = false, item }: { blameEnabled?: boolean; item: RemovedFileLines }) {
   const t = useT()
   const label = item.oldStart === item.oldEnd ? String(item.oldStart) : t('review.lineRange', { start: String(item.oldStart), end: String(item.oldEnd) })
-  const deletion = <div aria-label={t('review.fullFile.removedLines', { lines: label })} className={deletionClass} data-file-anchor={item.anchorLine} data-testid="file-deletion">
+  const deletion = <Surface divider="left" lineTone="error" lineWidth={3} aria-label={t('review.fullFile.removedLines', { lines: label })} className={grid.deletion} data-file-anchor={item.anchorLine} data-window-row={-item.oldStart} tabIndex={-1} data-testid="file-deletion">
     <ChangeMarker firstLine={item.oldStart} kind="remove" lastLine={item.oldEnd} title={t('review.fullFile.removedTitle', { lines: label })} />
     <pre className={removedCodeClass}>{item.text}</pre>
-  </div>
+  </Surface>
   // Keep the blame and line-number gutters continuous so removed code lines up with the file's code column.
   return blameEnabled
-    ? <div className={styles.removedRow}><span className="blame-cell" /><div className={numberRoomClass} />{deletion}</div>
+    ? <div className={grid.removedRow}><span className={grid.blameCell} data-blame-cell="" /><Surface divider="right" className={grid.numberRoom} />{deletion}</div>
     : deletion
 }
 
@@ -48,25 +50,19 @@ function HtmlPreview({ content, title }: { content: string; title: string }) {
   return <iframe className={styles.html} sandbox="" srcDoc={content} title={title} />
 }
 
-const deletionClass = `${hairline('left', { tone: 'error', width: 3 })} ${styles.deletion}`
-const numberRoomClass = `${hairline('right')} ${styles.numberRoom}`
 /** The line number, then the fold toggle. */
-const numberClass = `${hairline('right')} file-number ${textClass('code', { tone: 'muted' })} ${styles.number}`
-const codeClass = `file-code ${textClass('code')} ${styles.code}`
+const codeClass = `${textClass('code')} ${grid.fileCode}`
 
 export function FullFileView({ blameEnabled = false, content, diffLines, language, loading, onShowSourceChange, path, showSource: chosenSource, targetLine, targetTop, wrap = true }: { blameEnabled?: boolean; /** Whether a Markdown or HTML file shows its source, when the choice is held by the caller. */ showSource?: boolean; onShowSourceChange?: (source: boolean) => void; content?: string | null; diffLines?: ParsedLine[]; language: string | null; loading: boolean; path?: string | null; targetLine?: number; /** Where on screen `targetLine` is put, as it was in the view switched from; centred without it. */ targetTop?: number; /** Long lines wrap; otherwise the code scrolls sideways under the line numbers, as in the diff. */ wrap?: boolean }) {
   const t = useT()
-  const linesRef = useRef<HTMLDivElement>(null)
+  const scroll = useScrollElement()
   const lines = useMemo(() => content === null || content === undefined ? [] : splitFileLines(content), [content])
   const contentKey = content ?? '__missing__'
-  const focus = targetLine ?? 0
   const markdown = isMarkdownFilePath(path)
   const html = isHtmlFilePath(path)
   const renderable = markdown || html
   const annotations = useMemo(() => content !== null && content !== undefined && diffLines && diffLines.length ? annotateFullFile(diffLines, content) : null, [content, diffLines])
   const changeMarkers = annotations?.consistent ? annotations : null
-  const firstOffset = targetLine ? filePageStart(targetLine, lines.length, FILE_PAGE_SIZE) : 0
-  const [filePaging, setFilePaging] = useState({ contentKey: '', focus: 0, offset: 0 })
   const [ownSource, setOwnSource] = useState(false)
   const showSource = chosenSource ?? ownSource
   const setShowSource = onShowSourceChange ?? setOwnSource
@@ -74,24 +70,37 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
   const lastPositioned = useRef<{ content: string | null | undefined; line: number; source: boolean } | null>(null)
   // The line shown at the top when the Markdown source/render toggle was used, kept at that place after the switch.
   const keepVisible = useRef<{ line: number; top: number } | null>(null)
-  const offset = filePaging.contentKey === contentKey && filePaging.focus === focus ? filePaging.offset : firstOffset
-  const updateOffset = (update: (current: number) => number): void => {
-    setFilePaging((current) => {
-      const currentOffset = current.contentKey === contentKey && current.focus === focus ? current.offset : firstOffset
-      return { contentKey, focus, offset: update(currentOffset) }
-    })
-  }
-  const nextPage = () => updateOffset((current) => Math.min(current + FILE_PAGE_SIZE, Math.max(0, lines.length - 1)))
-  const previousPage = () => updateOffset((current) => Math.max(0, current - FILE_PAGE_SIZE))
-  // Turning the page from below its last line starts reading the new page at its top.
-  const turnPageFromBottom = (turn: () => void) => {
-    turn()
-    rootRef.current?.scrollIntoView?.({ behavior: 'auto', block: 'start' })
-  }
-  const visibleLines = lines.slice(offset, offset + FILE_PAGE_SIZE)
   const lineFoldRanges = useMemo(() => foldRanges(lines, markdown), [lines, markdown])
   const folds = useLineFolds(lineFoldRanges, `${path ?? ''}\0${contentKey}`, useMemo(() => targetLine ? [targetLine - 1] : [], [targetLine]))
-  const visibleTokens = useMemo(() => renderable && !showSource ? [] : highlightLines(visibleLines, language), [language, renderable, showSource, visibleLines])
+  const sourceLines = useMemo(() => renderable && !showSource ? [] : lines.map(text => ({ kind: 'context' as const, text })), [lines, renderable, showSource])
+  const visibleTokens = useDiffTokenStore(sourceLines, language, sourceLines.length > 0)
+  const oldLines = useMemo(() => {
+    const mapping = new Map<number, number>()
+    for (const line of diffLines ?? []) {
+      if (line.newLine && line.oldLine) mapping.set(line.newLine, line.oldLine)
+    }
+    return mapping
+  }, [diffLines])
+  const items = useMemo(() => Array.from({ length: Math.ceil(lines.length / 50) }, (_, i) => {
+    const start = i * 50
+    const count = Math.min(50, lines.length - start)
+    const rows = new Map<number, string[]>()
+    for (let j = start; j < start + count; j++) {
+      if (folds.hidden.has(j)) continue
+      const ids = [diffLineId(path ?? '', 'new', j + 1)]
+      const old = oldLines.get(j + 1)
+      if (old) ids.push(diffLineId(path ?? '', 'old', old))
+      rows.set(j + 1, ids)
+    }
+    const lastAnchor = start + count === lines.length ? lines.length + 1 : start + count
+    for (let anchor = start + 1; anchor <= lastAnchor; anchor++) {
+      if (folds.hidden.has(anchor - 1)) continue
+      for (const removed of changeMarkers?.removedByAnchor.get(anchor) ?? []) {
+        rows.set(-removed.oldStart, Array.from({ length: removed.oldEnd - removed.oldStart + 1 }, (_, n) => diffLineId(path ?? '', 'old', removed.oldStart + n)))
+      }
+    }
+    return { start, lines: count, rows }
+  }), [lines.length, folds.hidden, path, oldLines, changeMarkers])
 
   useLayoutEffect(() => {
     const kept = keepVisible.current
@@ -99,14 +108,26 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
     keepVisible.current = null
     // Takes the place of the move to `targetLine` below, which would undo it.
     if (targetLine) lastPositioned.current = { content, line: targetLine, source: showSource }
+    const host = scroll?.current
+    if (showSource && host) {
+      scrollController(host).reveal(diffLineId(path ?? '', 'new', kept.line), { offset: kept.top - host.getBoundingClientRect().top })
+      return
+    }
     const target = nearestFileLine(rootRef.current, kept.line)
-    if (target) scrollNearestBy(target, target.getBoundingClientRect().top - kept.top)
-  }, [content, offset, showSource, targetLine])
+    if (target) scrollNearestBy(scroll?.current, target, target.getBoundingClientRect().top - kept.top)
+  }, [content, path, scroll, showSource, targetLine])
 
   useLayoutEffect(() => {
     if (!content || !targetLine || !rootRef.current) return
     const previous = lastPositioned.current
     if (previous?.content === content && previous.line === targetLine && previous.source === showSource) return
+    const host = scroll?.current
+    if (host && (!renderable || showSource) && targetLine <= lines.length) {
+      lastPositioned.current = { content, line: targetLine, source: showSource }
+      scrollController(host).reveal(diffLineId(path ?? '', 'new', targetLine), targetTop === undefined
+        ? { align: 'center' } : { offset: targetTop - host.getBoundingClientRect().top })
+      return
+    }
     const candidates = Array.from(rootRef.current.querySelectorAll<HTMLElement>('[data-file-line], [data-file-anchor], [data-source-start]'))
     const rank = (element: HTMLElement): number => {
       const exactLine = Number(element.dataset.fileLine)
@@ -121,46 +142,46 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
     const target = candidates.reduce<HTMLElement | null>((best, element) => !best || rank(element) < rank(best) ? element : best, null)
     if (target) {
       lastPositioned.current = { content, line: targetLine, source: showSource }
-      if (targetTop !== undefined) scrollNearestBy(target, target.getBoundingClientRect().top - targetTop)
+      if (targetTop !== undefined) scrollNearestBy(scroll?.current, target, target.getBoundingClientRect().top - targetTop)
       else target.scrollIntoView?.({ behavior: 'auto', block: 'center' })
     }
-  }, [content, markdown, offset, showSource, targetLine, targetTop])
+  }, [content, lines.length, path, renderable, scroll, showSource, targetLine, targetTop])
 
   const toggleSource = () => {
     const root = rootRef.current
     const visible = root ? firstVisibleFileLine(root, Math.max(0, root.getBoundingClientRect().top)) : null
     keepVisible.current = visible
-    // A rendered line past the shown page of source lines opens that page.
-    if (visible && !showSource && (visible.line <= offset || visible.line > offset + FILE_PAGE_SIZE)) updateOffset(() => filePageStart(visible.line, lines.length, FILE_PAGE_SIZE))
     setShowSource(!showSource)
   }
 
   if (loading) return <StatusText className={styles.message}>{t('review.fullFile.loading')}</StatusText>
   if (content === null || content === undefined) return <StatusText className={styles.message}>{t('review.fullFile.notLoaded')}</StatusText>
 
-  return <div className={blameEnabled ? blameStyles.blame : undefined} ref={rootRef}>
-    {renderable ? <div className={`${hairline('bottom')} ${styles.toolbar}`}>
+  return <div className={blameEnabled ? grid.blame : undefined} ref={rootRef}>
+    {renderable ? <Surface divider="bottom" className={styles.toolbar}>
       <Button aria-label={html ? (showSource ? t('review.fullFile.renderHtml') : t('review.fullFile.showHtmlSource')) : showSource ? t('review.fullFile.renderMarkdown') : t('review.fullFile.showMarkdownSource')} onClick={toggleSource} kind="secondary">{showSource ? t(html ? 'review.fullFile.html' : 'review.fullFile.markdown') : t('review.fullFile.source')}</Button>
-    </div> : null}
+    </Surface> : null}
     {annotations && !annotations.consistent ? <StatusText as="span" className={styles.notice} role="status" size="sm" tone="warning">{t('review.fullFile.inconsistent')}</StatusText> : null}
     {!content ? <StatusText className={styles.message}>{t('review.fullFile.empty')}</StatusText>
       : html && !showSource ? <HtmlPreview content={content} title={t('review.fullFile.htmlPreview')} />
-      : markdown && !showSource ? <div aria-label={t('review.fullFile.markdownPreview')} className={`${styles.markdown} ${markerStyles.reviewMarkers}`}><MockMarkdown body={content} renderBlame={blameEnabled ? (line) => <BlameCell line={line} side="new" /> : undefined} review={changeMarkers ?? NO_FILE_ANNOTATIONS} size="body1" /></div>
+      : markdown && !showSource ? <div aria-label={t('review.fullFile.markdownPreview')} className={`${styles.markdown} ${markerStyles.reviewMarkers}`}><MarkdownBody body={content} renderBlame={blameEnabled ? (line) => <BlameCell line={line} side="new" /> : undefined} review={changeMarkers ?? NO_FILE_ANNOTATIONS} size="body1" /></div>
         : <>
-          <PageControls offset={offset} pageSize={FILE_PAGE_SIZE} total={lines.length} onNext={nextPage} onPrevious={previousPage} />
-          <div className={[shared.syntax, foldStyles.folds, styles.lines, !wrap && styles.unwrapped, !wrap && blameEnabled && styles.besideBlame].filter(Boolean).join(' ')} data-testid="file-lines" ref={linesRef}><div className="file-rows">{visibleLines.map((line, index) => {
-            const fileLine = offset + index + 1
-            if (folds.hidden.has(fileLine - 1)) return null
-            const additions = changeMarkers?.addedLines.has(fileLine)
-            return <Fragment key={fileLine}>
-              {(changeMarkers?.removedByAnchor.get(fileLine) ?? []).map((item, removedIndex) => <RemovedFullFileLines blameEnabled={blameEnabled} item={item} key={`${item.oldStart}:${removedIndex}`} />)}
-              <div className={styles.line} data-change={additions ? 'add' : undefined} data-file-line={fileLine} data-testid="file-line">{blameEnabled ? <BlameCell line={fileLine} side="new" /> : null}<span className={numberClass}>{fileLine}{foldToggle(fileLine - 1, folds, t)}</span><span className={codeClass}>{renderCode(visibleTokens[index] ?? [{ text: line }], '')}{foldSummary(fileLine - 1, folds, t)}</span></div>
-            </Fragment>
-          })}
-          {offset + visibleLines.length >= lines.length ? (changeMarkers?.removedByAnchor.get(lines.length + 1) ?? []).map((item, index) => <RemovedFullFileLines blameEnabled={blameEnabled} item={item} key={`last:${item.oldStart}:${index}`} />) : null}
-          </div></div>
-          {wrap ? null : <DiffScrollbar content={`${offset}:${contentKey.length}:${blameEnabled}`} target={linesRef} />}
-          <PageControls offset={offset} pageSize={FILE_PAGE_SIZE} total={lines.length} onNext={() => turnPageFromBottom(nextPage)} onPrevious={() => turnPageFromBottom(previousPage)} />
+          <div className={[shared.syntax, grid.folds, grid.lines, !wrap && grid.unwrapped, !wrap && blameEnabled && grid.besideBlame].filter(Boolean).join(' ')} data-testid="file-lines"><WindowedList className={grid.fileRows} items={items} heights={items.map(item => item.rows.size * 24)} keep={[]}>
+          {i => {
+            const { start, lines: count } = items[i]
+            return <>{lines.slice(start, start + count).map((line, index) => {
+                const fileLine = start + index + 1
+                if (folds.hidden.has(fileLine - 1)) return null
+                const additions = changeMarkers?.addedLines.has(fileLine)
+                return <Fragment key={fileLine}>
+                  {(changeMarkers?.removedByAnchor.get(fileLine) ?? []).map((item, removedIndex) => <RemovedFullFileLines blameEnabled={blameEnabled} item={item} key={`${item.oldStart}:${removedIndex}`} />)}
+                  <CodeGrid layout="file" data-change={additions ? 'add' : undefined} data-file-line={fileLine} data-window-row={fileLine} tabIndex={-1} data-testid="file-line">{blameEnabled ? <BlameCell line={fileLine} side="new" /> : null}<Surface renderAs="span" divider="right" data-file-number="" className={`${textClass('code', { tone: 'muted' })} ${grid.fileNumber}`}>{fileLine}{foldToggle(fileLine - 1, folds, t)}</Surface><span className={codeClass} data-file-code=""><TokenCode store={visibleTokens} index={start + index} text={line} />{foldSummary(fileLine - 1, folds, t)}</span></CodeGrid>
+                </Fragment>
+              })}
+          {i === items.length - 1 ? (changeMarkers?.removedByAnchor.get(lines.length + 1) ?? []).map((item, index) => <RemovedFullFileLines blameEnabled={blameEnabled} item={item} key={`last:${item.oldStart}:${index}`} />) : null}
+            </>
+          }}
+          </WindowedList></div>
         </>}
   </div>
 }
@@ -180,4 +201,4 @@ function nearestFileLine(root: HTMLElement, line: number): HTMLElement | null {
   return best
 }
 
-const removedCodeClass = `${textClass('code', { weight: 'regular', line: 24 })} ${styles.removedCode}`
+const removedCodeClass = `${textClass('code', { weight: 'regular', line: 24 })} ${grid.removedCode}`

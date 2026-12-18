@@ -25,7 +25,7 @@ export function Samples() {
         <Input aria-label="既定の大きさ" onValueChange={setWord} placeholder="既定 32px" value={word} />
         <Input aria-label="dense の大きさ" placeholder="dense 28px" size="dense" />
         <Input aria-label="無効" disabled placeholder="無効" />
-        <Input aria-label="検索" leading={<SearchRoundedIcon fontSize="small" />} placeholder="検索" trailing={<IconButton edge="end" label="検索する" type="submit"><KeyboardReturnRoundedIcon /></IconButton>} />
+        <Input aria-label="検索" leading={<SearchRoundedIcon fontSize="small" />} placeholder="検索" trailing={<IconButton label="検索する" type="submit"><KeyboardReturnRoundedIcon /></IconButton>} />
       </div>
       <div className={shared.row}>
         <span className={shared.label}>Field</span>

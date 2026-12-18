@@ -1,3 +1,4 @@
+import { isComposing } from '../lib/eventTargets'
 import HistoryRoundedIcon from '../ui/icons/HistoryRounded'
 import SearchRoundedIcon from '../ui/icons/SearchRounded'
 import { Spinner } from '../ui/Spinner'
@@ -7,11 +8,11 @@ import { Popover, PopoverPopup, PopoverTrigger } from '../ui/Popover'
 import { memo, useEffect, useMemo, useState, type ReactElement } from 'react'
 
 import { useT } from '../i18n/useT'
-import { hairline } from '../ui/lines'
+import { Surface } from '../ui/Surface'
 import { EMOJI_CATEGORIES, REACTION_CHOICES, readRecentReactions, rememberRecentReaction, searchEmoji, useEmojiCatalog, type EmojiCatalog, type EmojiChoice } from '../lib/awardEmoji'
-import { onReaderMove } from '../features/shared/scrolling'
+import { onReaderMove } from './scrolling'
 import { Body, Meta, StatusText } from '../ui/Text'
-import { Row } from './Row'
+import { Row } from '../ui/Row'
 import styles from './EmojiPicker.module.css'
 
 const COLUMNS = 9
@@ -97,7 +98,7 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
     <div className={styles.search}>
       <ChoiceGridInput autoFocus label={t('common.emoji.search')} leading={<SearchRoundedIcon fontSize="small" />} onKeyDown={(event) => {
         // Enter while an IME is converting confirms the conversion, not a pick.
-        if (event.nativeEvent.isComposing) event.preventBaseUIHandler()
+        if (isComposing(event)) event.preventBaseUIHandler()
         // With no cell highlighted, Enter picks the first search result.
         else if (event.key === 'Enter' && !highlighted && searching && shown[0]) {
           event.preventDefault()
@@ -105,7 +106,7 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
         }
       }} placeholder={t('common.emoji.searchPlaceholder')} />
     </div>
-    <div className={`${hairline('bottom')} ${styles.tabs}`}><Tabs
+    <Surface divider="bottom" className={styles.tabs}><Tabs
       fill
       glyphs
       label={t('common.emoji.categories')}
@@ -117,7 +118,7 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
     >
       <Tab aria-label={t('common.emoji.recent')} icon={<HistoryRoundedIcon fontSize="small" />} title={t('common.emoji.recent')} value={RECENT} />
       {EMOJI_CATEGORIES.map((name, index) => <Tab aria-label={t(name)} key={name} label={CATEGORY_ICONS[index]} title={t(name)} value={index} />)}
-    </Tabs></div>
+    </Tabs></Surface>
     {/* Scrolled by the compositor, which moves the rows' layers instead of painting the emoji again. */}
     <div className={styles.scroller}>
       {!catalog ? <div className={styles.status}>
@@ -131,7 +132,7 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
         <div aria-hidden className={highlighted?.reason === 'keyboard' ? `${styles.highlight} ${styles.keyboard}` : styles.highlight} style={highlightAt(highlightedAt)} />
       </ChoiceGridList>}
     </div>
-    <Row className={`${hairline('top')} ${styles.preview}`} gap={8}>
+    <Surface renderAs={Row} divider="top" className={styles.preview} gap={8}>
       {preview ? <>
         <div aria-hidden className={styles.previewEmoji}>{preview.emoji}</div>
         <div className={styles.previewText}>
@@ -139,7 +140,7 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
           <Meta className={styles.shortcode} mono truncate>:{preview.name}:</Meta>
         </div>
       </> : null}
-    </Row>
+    </Surface>
   </div></ChoiceGrid>
 }
 

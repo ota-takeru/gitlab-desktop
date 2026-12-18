@@ -7,7 +7,7 @@ import { markdownParser } from '../../lib/markdownParser'
 import type { Draft, GitLabUser, Note } from '../../types/gitlab'
 import { DiscussionList } from './DiscussionList'
 import { DraftList } from './DraftList'
-import { clearComposerBufferStore } from './useComposerBuffer'
+import { clearComposerBufferStore } from '../../components/useComposerBuffer'
 
 const { queryGitLab } = vi.hoisted(() => ({ queryGitLab: vi.fn() }))
 
@@ -29,7 +29,7 @@ describe('mentions while editing', () => {
   beforeEach(() => {
     clearComposerBufferStore()
     queryGitLab.mockReset()
-    globalThis.localStorage.setItem('gitlab-desktop.markdownEditorMode', 'source')
+    globalThis.localStorage.setItem('gitlab-desktop:device:markdown-editor-mode', 'source')
   })
 
   it('offers the MR participants in an own comment being edited', () => {

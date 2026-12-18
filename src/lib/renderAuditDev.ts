@@ -1,3 +1,4 @@
+import { queryParams } from '../app/router/navigation'
 // In development, the render audit is at window.__renderAudit. With ?renderAudit in the address it
 // records from the start; from the console, __renderAudit.start() records from then on. While it
 // records, the console gets each commit with wasted renders or needed renders of 1 ms or more, and
@@ -26,5 +27,5 @@ if (import.meta.env.DEV) {
   const audit = installRenderAudit(window, { onCommit: logCommit, onDiscard: logDiscard })
   // Paths name the app's components, not the libraries'.
   audit.setLibrary(LIBRARY_NAMES, LIBRARY_PREFIXES)
-  if (new URLSearchParams(window.location.search).has('renderAudit')) audit.start()
+  if (queryParams().has('renderAudit')) audit.start()
 }

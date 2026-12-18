@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { MergeRequest } from '../../types/gitlab'
-import { canRebase, mergeReadiness, mergeResolution, titleWithDraft } from './mergeActions'
+import { canRebase, mergeReadiness, mergeResolution, mergeView, titleWithDraft } from './mergeActions'
 
 const base: MergeRequest = {
   author: { id: '1', name: 'Author', username: 'author' },
@@ -20,6 +20,20 @@ const base: MergeRequest = {
   updatedAt: '2026-10-01T00:00:00Z',
   webUrl: 'https://gitlab.example/group/app/-/merge_requests/3',
 }
+
+describe('mergeView', () => {
+  it('prioritises approval for a reviewer until they have approved', () => {
+    const mr = { ...base, reviewers: [base.author] }
+    expect(mergeView(mr, null, base.author.id)).toMatchObject({ primary: 'approve', secondary: 'merge', isReviewer: true })
+    const approvals = { approved: true, approvedBy: [base.author] }
+    expect(mergeView(mr, approvals, base.author.id)).toMatchObject({ primary: 'merge', secondary: null, myApproved: true })
+  })
+
+  it('offers a required rebase as a step instead of repeating it in the menu', () => {
+    const mr = { ...base, detailedMergeStatus: 'need_rebase' }
+    expect(mergeView(mr, null, undefined)).toMatchObject({ secondary: 'rebase', menu: { rebase: false }, panel: { resolution: 'rebase' } })
+  })
+})
 
 describe('mergeReadiness', () => {
   it('allows a merge only when GitLab says the MR is mergeable and the user may merge', () => {

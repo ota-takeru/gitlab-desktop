@@ -1,6 +1,7 @@
 import { Alert } from '../../ui/Alert'
 import { Checkbox } from '../../ui/Checkbox'
-import { useEffect, useRef, useState } from 'react'
+import { useActionResult } from '../../components/useActionResult'
+import { useEffect, useRef } from 'react'
 import { useT } from '../../i18n/useT'
 import { enableDesktopNotifications } from '../../lib/notifications'
 import { usePersonalWorkspace, type WorkspaceSettings as Settings } from '../shared/personalWorkspace'
@@ -12,8 +13,7 @@ export function WorkspaceSettings() {
   const { session } = useConnection()
   const t = useT()
   const workspace = usePersonalWorkspace(session)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const { busy, result: error, run, clear } = useActionResult<string | null>()
   const watchAccount = useAccountWatch()
   const active = useRef(true)
   useEffect(() => {
@@ -23,12 +23,18 @@ export function WorkspaceSettings() {
   const toggleNotification = async (key: 'notifyComments' | 'notifyTodos', checked: boolean) => {
     if (!checked) { workspace.setSettings({ [key]: false }); return }
     const sameAccount = watchAccount()
-    setBusy(true); setError('')
-    const allowed = await enableDesktopNotifications().catch(() => null).finally(() => setBusy(false))
-    if (allowed === null) { setError(t('settings.workspace.enableFailed')); return }
-    if (!active.current || !sameAccount()) return
-    if (allowed) workspace.setSettings({ [key]: true } as Partial<Settings>)
-    else setError(t('settings.workspace.permissionDenied'))
+    clear()
+    return run({
+      id: key,
+      run: async () => {
+        const allowed = await enableDesktopNotifications().catch(() => null)
+        if (!active.current || !sameAccount()) return null
+        if (allowed === null) return t('settings.workspace.enableFailed')
+        if (!allowed) return t('settings.workspace.permissionDenied')
+        workspace.setSettings({ [key]: true } as Partial<Settings>)
+        return null
+      },
+    })
   }
   return <div><div className={styles.settings}>
     <Checkbox checked={workspace.settings.autoRefresh} disabled={!session} label={t('settings.workspace.autoRefresh')} onCheckedChange={(value) => workspace.setSettings({ autoRefresh: value })} />

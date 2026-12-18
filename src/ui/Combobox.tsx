@@ -1,3 +1,4 @@
+import { isComposing } from '../lib/eventTargets'
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
 import { useState, type ComponentPropsWithRef, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
 import { useT } from '../i18n/useT'
@@ -102,6 +103,7 @@ export function Combobox<Item>(props: ComboboxProps<Item>) {
       autoFocus={autoFocus}
       className={join(fieldStyles.control, styles.input)}
       onKeyDown={(event: KeyboardEvent<HTMLInputElement> & { preventBaseUIHandler: () => void }) => {
+        if (isComposing(event)) { event.preventBaseUIHandler(); return }
         onKeyDown?.(event)
         // Base UI clears the text and the value on Escape while the list is closed; MUI's Autocomplete left both and
         // let Escape reach the dialog around it.

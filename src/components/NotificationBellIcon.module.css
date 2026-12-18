@@ -1,10 +1,11 @@
+@layer components {
 /* The notification count's tag (NotificationBellIcon.tsx): a small quiet tag, narrow enough for "9+". */
 .tag {
   --count-icon-size: 14px;
 
   align-items: center;
   background-color: var(--selected);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: inline-flex;
   column-gap: 2px;
   height: 20px;
@@ -13,8 +14,7 @@
   padding: 0 4px;
 }
 
-/* Written twice, so the bell stays 14px inside a navigation row or a button that sizes its icon. */
-.tag.tag svg {
+.tag svg {
   font-size: var(--count-icon-size);
 }
 
@@ -23,6 +23,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-:where(.count) {
+@layer defaults {
+.count {
   margin: 0;
+}
+}
 }

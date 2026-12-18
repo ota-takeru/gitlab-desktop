@@ -3,7 +3,7 @@ import { act, render as renderView, waitFor } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ScreenReadinessContext } from '../../components/screenReadinessContext'
+import { ScreenReadinessContext } from '../../app/stack/context'
 import { GitLabCommandError, type Discussion } from '../../types/gitlab'
 import { OLDER_PAGE_REFRESH_MS, useDiscussionWindow, type DiscussionWindow } from './useDiscussionWindow'
 

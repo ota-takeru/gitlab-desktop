@@ -1,5 +1,4 @@
 import type { SyntaxToken } from '../../lib/syntaxHighlight'
-import type { ParsedLine } from './diffParser'
 
 // Apart from useDiffTokens, so the app can clear it without loading the highlighter.
 /** Files whose finished tokens are kept, so returning to a file or rebuilding the tab does not colour it again. */
@@ -13,7 +12,7 @@ export function clearDiffTokenCache(): void {
   finishedTokens.clear()
 }
 
-export function keepFinished(key: string, tokens: SyntaxToken[][], lines: ParsedLine[]): void {
+export function keepFinished(key: string, tokens: SyntaxToken[][], lines: { text: string }[]): void {
   const characters = lines.reduce((total, line) => total + line.text.length, 0)
   finishedTokens.delete(key)
   if (characters > FINISHED_CHARACTERS) return

@@ -75,6 +75,28 @@ export interface Tokens {
   place: PlacePalette
 }
 
+export const columnWidths = { navigator: 240, side: 340, sideNarrow: 280 } as const
+export const widthThresholds = {
+  windowSmall: 600, windowMedium: 900, windowLarge: 1200, navCollapse: 1000,
+  discussion: 960, discussionWide: 1168, overview: 1200,
+  diffTree: 820, diffTreeSplit: 1100, diffOutline: 952, diffOutlineSplit: 1080,
+} as const
+
+const motion = {
+  fast: 100, base: 160, slow: 240, notch: 50, instant: 0, stagger: 35,
+  celebration: 320, ring: 600, ringDelay: 120, flash: 2000,
+  spinner: 1400, stateSpin: 1600, cursor: 1100,
+}
+const easing = {
+  linear: 'linear', out: 'ease-out', inOut: 'ease-in-out',
+  enter: 'cubic-bezier(0, 0, 0.2, 1)', move: 'cubic-bezier(0.2, 0, 0, 1)',
+  bounce: 'cubic-bezier(0.34, 1.56, 0.64, 1)', blink: 'steps(2, start)',
+}
+const layers = {
+  behind: -1, raised: 1, sticky: 2, paneOverlay: 3, navOverlay: 1200, maximized: 1201,
+  popup: 1300, toast: 1400, tooltip: 1500, dev: 1501,
+}
+
 /**
  * The layout grid. Every line box, control height and gap is a whole number of steps, so rows built
  * from text, chips and buttons share the same pixel edges instead of drifting by fractions of a pixel.
@@ -86,7 +108,7 @@ export const gridLine = (steps: number) => `${steps * grid}px`
 /** The unread mark drawn over the taskbar button (lib/appBadge); the taskbar follows neither the app's light nor dark theme. */
 export const appBadgeColors = { fill: '#e01e5a', text: '#ffffff' } as const
 
-/** The line height of each text role, in grid steps, so a mark can be sized to a role's first line (ui/rows). */
+/** The line height of each text role, in grid steps, so a mark can be sized to a role's first line (ui/Row). */
 export const typeLines = { body: 5, code: 5, groupLabel: 4, iconCount: 4, itemTitle: 6, lead: 6, markdownHeading: 7, markdownSection: 6, markdownTitle: 9, meta: 5, paneTitle: 6, sectionHeading: 5, sectionSubheading: 5 } as const
 
 // GitHub-like token colours, readable on both the plain and the added/removed diff backgrounds.
@@ -126,6 +148,8 @@ export const tokens: Record<Mode, Tokens> = {
     place: { mergeRequests: '#7aa7ee', projects: '#4fbfa9', notifications: '#e0a650' },
   },
 }
+
+export const themeColors = { light: tokens.light.canvas, dark: tokens.dark.canvas } as const
 
 /** A colour at an opacity, written as MUI's alpha() writes it: `rgba(r, g, b, a)`. Takes #rrggbb. */
 export function alpha(hex: string, opacity: number) {
@@ -244,12 +268,30 @@ export function colorVariables(mode: Mode): Record<string, string> {
     variables[`avatar-${index + 1}-background`] = tone.background
     variables[`avatar-${index + 1}-text`] = tone.text
   })
+  variables.body = flat.inkBody
+  variables.muted = flat.inkMuted
+  variables['line-subtle'] = alpha(flat.ink, 0.08)
+  variables['line-default'] = flat.border
+  variables['line-strong'] = flat.borderStrong
+  variables.pressed = alpha(flat.ink, 0.16)
   return variables
 }
 
 /** The custom properties that do not change with the mode or the locale. */
 export function sharedVariables(): Record<string, string> {
-  const variables: Record<string, string> = { grid: `${grid}px`, 'font-code': codeFontFamily, 'text-base-size': baseText.fontSize, 'text-base-line': baseText.lineHeight, 'text-bold-weight': String(boldWeight) }
+  const variables: Record<string, string> = { ...motionVariables(false), 'font-code': codeFontFamily, 'text-base-size': baseText.fontSize, 'text-base-line': baseText.lineHeight, 'text-bold-weight': String(boldWeight) }
+  for (const [key, value] of Object.entries(layers)) variables['z-' + kebab(key)] = String(value)
+  for (const [key, value] of Object.entries(easing)) variables['ease-' + kebab(key)] = value
+  for (const [key, value] of Object.entries(columnWidths)) variables['size-column-' + kebab(key)] = value + 'px'
+  const sizes = {
+    'space-1': 4, 'space-2': 8, 'space-3': 12, 'space-4': 16, 'space-5': 24, 'space-6': 32,
+    'radius-sm': 4, 'radius-md': 8, 'size-control-sm': 24, 'size-control-md': 32, 'size-field-sm': 28,
+    'size-icon-xs': 14, 'size-icon-sm': 16, 'size-icon-md': 18, 'size-icon-lg': 20,
+    'size-icon-xl': 24, 'size-icon-2xl': 32, 'size-icon-3xl': 40,
+  }
+  for (const [key, value] of Object.entries(sizes)) variables[key] = value + 'px'
+  // This delay prevents placeholder flashes even when animations are disabled.
+  variables['delay-reveal'] = '200ms'
   for (const role of Object.keys(typeScale) as (keyof typeof typeLines)[]) {
     const { fontSize, fontWeight, letterSpacing } = typeScale[role]
     const name = kebab(role)
@@ -264,13 +306,35 @@ export function sharedVariables(): Record<string, string> {
 const block = (selector: string, variables: Record<string, string>) =>
   `${selector} {\n${Object.entries(variables).map(([name, value]) => `  --${name}: ${value};`).join('\n')}\n}\n`
 
+function motionVariables(reduced: boolean) {
+  const variables: Record<string, string> = {}
+  for (const [name, ms] of Object.entries(motion)) variables['motion-' + kebab(name)] = (reduced ? 0 : ms) + 'ms'
+  variables['motion-repeat'] = reduced ? '0' : 'infinite'
+  variables['motion-flash-end'] = reduced ? 'color-mix(in srgb, var(--primary) 12%, transparent)' : 'transparent'
+  return variables
+}
+
+const toneColors = { neutral: 'ink-muted', primary: 'primary', success: 'success', warning: 'warning', danger: 'error', info: 'info', merged: 'accent' }
+
 /** The text of src/ui/tokens.css. */
 export function tokensCss() {
   return [
     '/* Generated from src/tokens.ts by `npm run tokens:css`. Do not edit. */\n',
+    '@layer tokens {',
     block(':root', { ...sharedVariables(), 'font-sans': fontFamily('ja') }),
     ...cjkLocales.filter((locale) => locale !== 'ja').map((locale) => block(`:root:lang(${locale})`, { 'font-sans': fontFamily(locale) })),
     block(':root[data-theme="light"]', colorVariables('light')),
     block(':root[data-theme="dark"]', colorVariables('dark')),
+    ...Object.entries(toneColors).map(([tone, color]) => block('[data-tone="' + tone + '"]', {
+      'tone-fg': 'var(--' + color + ')',
+      'tone-soft': 'color-mix(in srgb, var(--tone-fg) 10%, transparent)',
+      'tone-line': 'color-mix(in srgb, var(--tone-fg) 32%, transparent)',
+      'tone-solid': tone === 'primary' ? 'var(--primary-fill)' : 'var(--tone-fg)',
+      'tone-on': tone === 'primary' ? 'var(--on-fill)' : 'var(--on-main)',
+    })),
+    '@media (prefers-reduced-motion: reduce) {',
+    block(':root', motionVariables(true)),
+    '}',
+    '}\n',
   ].join('\n')
 }

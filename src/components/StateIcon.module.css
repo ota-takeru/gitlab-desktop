@@ -1,3 +1,4 @@
+@layer components {
 /* A state shown by a 16px icon in the state's colour, with an optional count (StateIcon.tsx). */
 .state {
   --icon-size: 16px;
@@ -24,16 +25,11 @@
 }
 
 .spinning {
-  animation: state-icon-spin 1.6s linear infinite;
+  animation: state-icon-spin var(--motion-state-spin) var(--ease-linear) var(--motion-repeat);
 }
 
 @keyframes state-icon-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .spinning {
-    animation: none;
-  }
 }

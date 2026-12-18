@@ -1,3 +1,4 @@
+import { currentHash } from '../../app/router/navigation'
 import { useCallback, useLayoutEffect, useRef } from 'react'
 import { useNotify } from '../../components/feedbackContext'
 import { translate } from '../../i18n/i18n'
@@ -10,7 +11,8 @@ import { isTauri } from '../../lib/runtime'
 import type { GitLabUser } from '../../types/gitlab'
 import type { ReviewTab } from '../mergeRequests/MergeRequestDetail'
 import { useAccountWatch, useConnection } from '../connections/connectionContext'
-import { resolveGitLabPage, type GitLabPageLocation } from './gitlabPageLocation'
+import type { Location } from '../../app/router/location'
+import { locationFromGitLabUrl } from '../../app/router/gitlab'
 import type { MrRef } from './personalWorkspace'
 
 const RESERVED_PROFILE_PATHS = new Set([
@@ -58,7 +60,7 @@ function profileTarget(url: string, instanceUrl: string): ProfileTarget | null {
  * other GitLab pages and other sites open in the default browser. Outside the
  * desktop app links stay plain anchors.
  */
-export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: MergeRequestTarget) => void, onOpenUser: (user: GitLabUser) => void, onOpenPage?: (location: GitLabPageLocation) => void, onOpenAttachment?: (attachment: AttachmentLink) => void): ((url: string) => void) | undefined {
+export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: MergeRequestTarget) => void, onOpenUser: (user: GitLabUser) => void, onOpenPage?: (location: Location) => void, onOpenAttachment?: (attachment: AttachmentLink) => void): ((url: string) => void) | undefined {
   const { session } = useConnection()
   const watchAccount = useAccountWatch()
   const notify = useNotify()
@@ -94,9 +96,9 @@ export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: Me
     if (!sessionId || !instanceUrl) return
     const operation = ++operationRef.current
     // The app's own navigation (pushState) fires no event, so the location is compared as well.
-    const startHash = window.location.hash
+    const startHash = currentHash()
     const sameAccount = watchAccount()
-    const isCurrent = () => operationRef.current === operation && currentSessionRef.current === sessionId && window.location.hash === startHash && sameAccount()
+    const isCurrent = () => operationRef.current === operation && currentSessionRef.current === sessionId && currentHash() === startHash && sameAccount()
     await followLink(url, sessionId, instanceUrl, isCurrent, {
       openAttachment: () => openAttachmentRef.current,
       openMergeRequest: (ref, target) => target ? openMergeRequestRef.current(ref, target) : openMergeRequestRef.current(ref),
@@ -114,7 +116,7 @@ export function useOpenMarkdownLink(onOpenMergeRequest: (ref: MrRef, target?: Me
 interface LinkTargets {
   openAttachment: () => ((attachment: AttachmentLink) => void) | undefined
   openMergeRequest: (ref: MrRef, target: MergeRequestTarget | null) => void
-  openPage: () => ((location: GitLabPageLocation) => void) | undefined
+  openPage: () => ((location: Location) => void) | undefined
   openUser: (user: GitLabUser) => void
 }
 
@@ -134,7 +136,7 @@ async function followLink(url: string, sessionId: string, instanceUrl: string, i
   if (!mergeRequest) {
     const page = targets.openPage() ? parseGitLabPageUrl(url, instanceUrl) : null
     if (page) {
-      const location = await resolveGitLabPage(sessionId, page, isCurrent)
+      const location = await locationFromGitLabUrl(sessionId, page, isCurrent)
       if (!isCurrent()) return
       if (location) { targets.openPage()?.(location); return }
     }

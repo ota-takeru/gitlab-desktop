@@ -1,7 +1,9 @@
+import grid from './CodeGrid.module.css'
+import { CodeGrid } from './CodeGrid'
 import { useContext, useEffect, useMemo, type ReactNode } from 'react'
 
-import { useScreenReadiness } from '../../components/screenReadinessContext'
-import { delayedReveal } from '../../ui/pane'
+import { useScreenReady } from '../../app/stack/context'
+import { delayedReveal } from '../../components/paneMotion'
 import { highlightLines, languageForPath } from '../../lib/syntaxHighlight'
 import type { FileQuery, Position } from '../../types/gitlab'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
@@ -9,7 +11,6 @@ import { renderCode } from './diffShared'
 import shared from './diffShared.module.css'
 import { splitFileLines, type ParsedLine } from './diffParser'
 import { diffExcerpt, excerptTokens, LINES_AFTER, LINES_BEFORE } from './diffExcerpt'
-import { useFadeAfterLoading } from './useFadeAfterLoading'
 import { useT } from '../../i18n/useT'
 import { DiscussionCodeContext } from './discussionCodeContext'
 import styles from './DiscussionCode.module.css'
@@ -29,9 +30,8 @@ export function DiscussionCode({ position }: { position: Position }) {
   const current = state && position.headSha === state.headSha ? state : null
   const diff = current?.find(position.newPath || position.oldPath)
   const excerpt = useMemo(() => diff && !diff.tooLarge ? diffExcerpt(diff, position) : null, [diff, position])
-  const fade = useFadeAfterLoading(!excerpt && Boolean(current?.searching && !current.readingSaved))
   if (!state) return null
-  if (excerpt) return <div className={fade}><DiffExcerpt language={languageForPath(position.newPath || position.oldPath)} lines={excerpt.lines} target={excerpt.target} /></div>
+  if (excerpt) return <div><DiffExcerpt language={languageForPath(position.newPath || position.oldPath)} lines={excerpt.lines} target={excerpt.target} /></div>
   if (current?.searching) return <CodeLoading readingSaved={current.readingSaved} />
   return <FileExcerpt outdated={!current} position={position} projectId={state.projectId} sessionId={state.sessionId} />
 }
@@ -44,17 +44,17 @@ function DiffExcerpt({ language, lines, target }: { language: string | null; lin
   const tokens = useMemo(() => excerptTokens(lines, language), [language, lines])
   return <figure aria-label={t('review.code.diffLabel')} className={figureClass} role="group">
     {lines.map((line, index) => (
-      <div
-        className={`${textClass('code')} ${styles.line} ${styles.diffLine}`}
+      <CodeGrid
+        layout="excerpt" className={textClass('code')}
         data-kind={line.kind}
         data-target={index === target ? 'true' : undefined}
         key={`${line.oldLine ?? ''}:${line.newLine ?? ''}:${index}`}
       >
-        <span className={styles.number}>{line.oldLine ?? ''}</span>
-        <span className={styles.number}>{line.newLine ?? ''}</span>
-        <span aria-hidden className={styles.prefix}>{line.prefix}</span>
-        <span className={styles.diffCode}>{renderCode(tokens[index], '')}</span>
-      </div>
+        <span className={grid.number}>{line.oldLine ?? ''}</span>
+        <span className={grid.number}>{line.newLine ?? ''}</span>
+        <span aria-hidden className={grid.prefix}>{line.prefix}</span>
+        <span className={grid.excerptCode}>{renderCode(tokens[index], '')}</span>
+      </CodeGrid>
     ))}
   </figure>
 }
@@ -77,24 +77,23 @@ function FileExcerpt({ outdated, position, projectId, sessionId }: { outdated: b
     const from = Math.max(1, start - LINES_BEFORE_HIGHLIGHT)
     return highlightLines(lines.slice(from - 1, end), languageForPath(path)).slice(start - from)
   }, [end, lines, path, start])
-  const fade = useFadeAfterLoading(Boolean(query) && !lines && !result.error && !result.checkingSavedData)
   if (!query) return null
   if (result.error && !lines) return <CodeMessage>{t('review.code.error', { message: result.error.message })}</CodeMessage>
   if (!lines) return <CodeLoading />
   if (line < 1 || line > lines.length) return <CodeMessage>{t('review.code.lineMissing')}</CodeMessage>
-  return <div className={fade}>
+  return <div>
     {outdated ? <Hint as="div" className={styles.outdated}>{t('review.code.outdated', { sha: sha.slice(0, 8) })}</Hint> : null}
     <figure aria-label={t('review.code.label')} className={figureClass} role="group">
       {lines.slice(start - 1, end).map((content, index) => {
         const number = start + index
-        return <div
-          className={`${textClass('code')} ${styles.line} ${styles.fileLine}`}
+        return <CodeGrid
+          layout="source" className={textClass('code')}
           data-target={number === line ? 'true' : undefined}
           key={number}
         >
-          <span className={styles.number}>{number}</span>
-          <span className={styles.fileCode}>{renderCode(tokens[index] ?? [{ text: content }], '')}</span>
-        </div>
+          <span className={grid.number}>{number}</span>
+          <span className={grid.sourceCode}>{renderCode(tokens[index] ?? [{ text: content }], '')}</span>
+        </CodeGrid>
       })}
     </figure>
   </div>
@@ -106,7 +105,7 @@ function FileExcerpt({ outdated, position, projectId, sessionId }: { outdated: b
  */
 function CodeLoading({ readingSaved = false }: { readingSaved?: boolean }) {
   const t = useT()
-  const holdScreen = useScreenReadiness()
+  const holdScreen = useScreenReady()
   useEffect(() => {
     if (readingSaved && holdScreen) return holdScreen()
   }, [holdScreen, readingSaved])

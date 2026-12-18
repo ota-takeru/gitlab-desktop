@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The shortcut list of KeyboardShortcutsDialog.tsx: one group per section, keys beside what they do. */
 .group + .group {
   margin-top: 16px;
@@ -25,4 +26,5 @@
 
 .label {
   align-self: center;
+}
 }

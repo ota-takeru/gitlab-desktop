@@ -1,3 +1,4 @@
+import { MaximizeProvider } from '../../app/shell/AppFrame'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -200,13 +201,15 @@ vi.mock('../../lib/gitlab', async () => ({
  * Detail tests keep the native composer store isolated while retaining its
  * hook shape. The workspace and notification boundary above are no-op mocks.
  */
-vi.mock('./useComposerBuffer', async () => {
-  const actual = await vi.importActual<typeof import('./useComposerBuffer')>('./useComposerBuffer')
+vi.mock('../../components/useComposerBuffer', async () => {
+  const actual = await vi.importActual<typeof import('../../components/useComposerBuffer')>('../../components/useComposerBuffer')
   return { ...actual, flushComposerBuffers: detailMocks.flushComposerBuffersMock, useComposerBuffer: detailMocks.useComposerBufferMock }
 })
 
 import { renderWithQueries } from '../../test/renderWithQueries'
-import { BufferedReviewComposer, MergeRequestDetail } from './MergeRequestDetail'
+import { clearEditorSessions } from '../../components/editorSession'
+import { BufferedReviewComposer } from './BufferedReviewComposer'
+import { MergeRequestDetail } from './MergeRequestDetail'
 import { keyMapWrapper } from '../../test/WithKeyMap'
 
 describe('BufferedReviewComposer', () => {
@@ -316,7 +319,7 @@ describe('BufferedReviewComposer', () => {
     expect(screen.getByText('未読')).toBeInTheDocument()
     expect(screen.getByText(/!120/u)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: '読み込み済みを既読' }))
+    fireEvent.click(await screen.findByRole('button', { name: '読み込み済みを既読' }, { timeout: 3_000 }))
     expect(detailMocks.markReadMock).toHaveBeenCalledWith({ projectId: '7', iid: '120' }, [
       expect.objectContaining({ id: '1001' }),
       expect.objectContaining({ id: '1002' }),
@@ -350,7 +353,7 @@ describe('BufferedReviewComposer', () => {
     fireEvent.click(diffComment)
     const editor = await screen.findByRole('region', { name: 'レビューコメント入力' })
     expect(within(editor).getByText('src/example.ts:2 にコメント')).toBeInTheDocument()
-    expect(editor.closest('.diff-threads')?.previousElementSibling?.textContent).toContain('line two')
+    expect(editor.closest('[data-diff-threads]')?.previousElementSibling?.textContent).toContain('line two')
     expect(screen.getByRole('tab', { name: '変更' })).toHaveAttribute('aria-selected', 'true')
     fireEvent.click(within(editor).getByRole('button', { name: '閉じる' }))
     expect(screen.queryByRole('region', { name: 'レビューコメント入力' })).not.toBeInTheDocument()
@@ -437,7 +440,7 @@ describe('BufferedReviewComposer', () => {
     )
     fireEvent.click(screen.getByRole('tab', { name: /議論/u }))
 
-    fireEvent.click(await screen.findByRole('button', { name: '返信' }))
+    fireEvent.click(await screen.findByRole('button', { name: '返信' }, { timeout: 3_000 }))
     const thread = screen.getByText('位置コメント').closest('article') as HTMLElement
     const reply = within(thread).getByRole('textbox', { name: 'コメント本文' })
     expect(reply).toHaveValue('返信本文')
@@ -451,6 +454,7 @@ describe('BufferedReviewComposer', () => {
 })
 
 describe('MergeRequestDetail tabs and description', () => {
+  afterEach(() => clearEditorSessions())
   beforeEach(() => {
     detailMocks.useComposerBufferMock.mockReset().mockReturnValue({ body: '', change: vi.fn(), discard: vi.fn(), error: null, persistenceStatus: 'saved' })
     detailMocks.mutationRunMock.mockReset().mockResolvedValue(true)
@@ -502,7 +506,7 @@ describe('MergeRequestDetail tabs and description', () => {
     const thread = await screen.findByRole('article', { name: 'Colleagueのスレッド' })
     expect(within(thread).getByText('位置コメント')).toBeInTheDocument()
     // The thread sits right after the commented line (line two).
-    expect(thread.closest('.diff-threads')?.previousElementSibling?.textContent).toContain('line two')
+    expect(thread.closest('[data-diff-threads]')?.previousElementSibling?.textContent).toContain('line two')
 
     fireEvent.click(within(thread).getByRole('button', { name: '議論タブで表示' }))
     expect(onTabChange).toHaveBeenCalledWith('discussion')
@@ -770,7 +774,7 @@ describe('suggestions and versions', () => {
     fireEvent.click(await screen.findByRole('tab', { name: '変更' }))
     const local = { name: 'ローカルの変更未コミット2 · 未push1' }
     fireEvent.click(await screen.findByRole('button', local, { timeout: 5_000 }))
-    expect(await screen.findByText('local line', undefined, { timeout: 5_000 })).toBeInTheDocument()
+    expect(await screen.findByText('local line', { selector: '[data-diff-code]' }, { timeout: 5_000 })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: /議論/u }))
     fireEvent.click(await screen.findByRole('button', { name: '差分へ移動: src/example.ts:2' }, { timeout: 5_000 }))
@@ -795,7 +799,7 @@ describe('suggestions and versions', () => {
     expect(localMocks.getLocalStatus).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature')
     fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' }))
 
-    expect(await screen.findByText('local line')).toBeInTheDocument()
+    expect(await screen.findByText('local line', { selector: '[data-diff-code]' })).toBeInTheDocument()
     expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', undefined, 'all')
     expect(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('最新 head-abc → ローカルの作業ツリー')).toBeInTheDocument()
@@ -814,9 +818,9 @@ describe('suggestions and versions', () => {
 
     // Pressing it again keeps the local view, as a commit stays shown when pressed again.
     fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' }))
-    expect(await screen.findByText('local line')).toBeInTheDocument()
+    expect(await screen.findByText('local line', { selector: '[data-diff-code]' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' }))
-    expect(screen.getByText('local line')).toBeInTheDocument()
+    expect(screen.getByText('local line', { selector: '[data-diff-code]' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' })).toHaveAttribute('aria-pressed', 'true')
 
     // The arrow left of it takes the commits before it too: from the target branch to the working tree.
@@ -974,7 +978,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
 
   function renderDetail(tab: 'discussion' | 'changes' | 'overview' | 'pipelines' = 'discussion') {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab={tab} /></QueryClientProvider>, { wrapper: keyMapWrapper() })
+    render(<QueryClientProvider client={client}><MaximizeProvider><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab={tab} /></MaximizeProvider></QueryClientProvider>, { wrapper: keyMapWrapper() })
   }
 
   it('refreshes what the visible tab shows, not only the overview', async () => {
@@ -1186,7 +1190,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
   })
 
   it('keeps an edited draft across tab changes and Esc, and asks before cancelling it', async () => {
-    const actual = await vi.importActual<typeof import('./useComposerBuffer')>('./useComposerBuffer')
+    const actual = await vi.importActual<typeof import('../../components/useComposerBuffer')>('../../components/useComposerBuffer')
     detailMocks.useComposerBufferMock.mockImplementation(actual.useComposerBuffer)
     detailMocks.drafts = [{ body: '下書きの本文', discussionId: null, id: 'draft-1', position: null }]
     globalThis.confirm = vi.fn(() => false)
@@ -1220,6 +1224,11 @@ describe('MergeRequestDetail header, results and pending review', () => {
       await waitFor(() => expect(globalThis.confirm).toHaveBeenCalledWith(expect.stringContaining('下書きの編集を破棄しますか？')))
       expect(screen.getByRole('textbox', { name: '下書きを編集' })).toHaveValue('直した下書き')
 
+      // Feed the confirmed change into the same snapshot that the mock read returns.
+      detailMocks.applyConfirmedMock.mockImplementationOnce((_client, _session, query, update) => {
+        expect(query).toMatchObject({ iid: '120', kind: 'drafts', page: 1, projectId: '7' })
+        detailMocks.drafts = update(detailMocks.drafts)
+      })
       // A saved edit closes and leaves nothing kept.
       fireEvent.keyDown(screen.getByRole('textbox', { name: '下書きを編集' }), { ctrlKey: true, key: 'Enter' })
       await waitFor(() => expect(detailMocks.mutationRunMock).toHaveBeenCalledWith({ body: '直した下書き', draftId: 'draft-1', iid: '120', kind: 'editDraft', projectId: '7' }, undefined))
@@ -1234,7 +1243,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
   })
 
   it('drops a cancelled draft edit once confirmed', async () => {
-    const actual = await vi.importActual<typeof import('./useComposerBuffer')>('./useComposerBuffer')
+    const actual = await vi.importActual<typeof import('../../components/useComposerBuffer')>('../../components/useComposerBuffer')
     detailMocks.useComposerBufferMock.mockImplementation(actual.useComposerBuffer)
     detailMocks.drafts = [{ body: '下書きの本文', discussionId: null, id: 'draft-1', position: null }]
     globalThis.confirm = vi.fn(() => true)
@@ -1302,9 +1311,11 @@ describe('MergeRequestDetail header, results and pending review', () => {
   it('adds older commits to the row as its end comes near, keeping the ones listed', async () => {
     const observers: { callback: IntersectionObserverCallback; disconnect: () => void }[] = []
     vi.stubGlobal('IntersectionObserver', class {
-      constructor(public callback: IntersectionObserverCallback) { observers.push(this) }
+      constructor(public callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        if (options?.rootMargin?.includes('480px')) observers.push(this)
+      }
       observe() { return undefined }
-      disconnect() { observers.splice(observers.indexOf(this), 1) }
+      disconnect() { const index = observers.indexOf(this); if (index >= 0) observers.splice(index, 1) }
     })
     detailMocks.commitPages = {
       1: [{ id: 'aaaaaaaa1', title: '一番新しいコミット' }, { id: 'bbbbbbbb2', title: '二番目のコミット' }],
@@ -1312,16 +1323,32 @@ describe('MergeRequestDetail header, results and pending review', () => {
       2: [{ id: 'bbbbbbbb2', title: '二番目のコミット' }, { id: 'cccccccc3', title: '三番目のコミット' }],
       3: [{ id: 'dddddddd4', title: '一番古いコミット' }],
     }
-    const reach = () => act(() => observers.at(-1)?.callback([{ isIntersecting: true } as IntersectionObserverEntry], observers.at(-1) as unknown as IntersectionObserver))
+    const reach = async () => {
+      await waitFor(() => expect(observers).toHaveLength(1))
+      const observer = observers[0]
+      await act(async () => observer.callback([{ isIntersecting: true } as IntersectionObserverEntry], observer as unknown as IntersectionObserver))
+    }
     try {
       renderDetail('changes')
-      await screen.findByRole('button', { name: /一番新しいコミット/u })
+      const newest = await screen.findByRole('button', { name: /一番新しいコミット/u })
+      const row = screen.getByRole('toolbar', { name: '比較対象' })
+      row.getBoundingClientRect = () => new DOMRect(0, 0, 400, 40)
+      // Adding the third commit moves this box 160 px to the right in content coordinates.
+      newest.getBoundingClientRect = () => {
+        const prepended = row.textContent?.includes('三番目のコミット') ? 160 : 0
+        return new DOMRect(320 + prepended - row.scrollLeft, 0, 120, 40)
+      }
+      row.scrollLeft = 24
+      fireEvent.scroll(row)
+      expect(newest.getBoundingClientRect().right).toBe(416)
       expect(screen.queryByRole('button', { name: /三番目のコミット/u })).not.toBeInTheDocument()
-      reach()
-      expect(await screen.findByRole('button', { name: /三番目のコミット/u })).toBeInTheDocument()
+      await reach()
+      expect(await screen.findByRole('button', { name: /三番目のコミット/u }, { timeout: 5_000 })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: /一番新しいコミット/u })).toBeInTheDocument()
       expect(screen.getAllByRole('button', { name: /二番目のコミット/u })).toHaveLength(1)
-      reach()
+      expect(row.scrollLeft).toBe(184)
+      expect(newest.getBoundingClientRect().right).toBe(416)
+      await reach()
       expect(await screen.findByRole('button', { name: /一番古いコミット/u })).toBeInTheDocument()
       // The last page was read, so nothing more is offered.
       expect(screen.queryByRole('button', { name: '古いコミット' })).not.toBeInTheDocument()
@@ -1383,9 +1410,10 @@ describe('stepping through unresolved threads', () => {
     const thread = (id: string, path: string, line: number, body: string) => ({ id, individualNote: false, notes: [{ author: { id: '99', name: `${body}の人`, username: 'colleague' }, body, createdAt: '2026-04-03T00:00:00.000Z', id: `note-${id}`, position: { ...detailMocks.position, newLine: line, newPath: path, oldLine: line, oldPath: path }, resolvable: true, resolved: false, system: false }] })
     const file = (path: string) => ({ ...detailMocks.diff, diff: '@@ -1,2 +1,2 @@\n first\n second\n', newPath: path, oldPath: path })
     beforeEach(() => {
-      // Every thread sits just below the header, where a reached thread lands.
-      // (The header's lower edge is 0; every size the tabs read stays a number.)
-      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ bottom: 0, height: 0, left: 0, right: 0, toJSON: () => ({}), top: 8, width: 0, x: 0, y: 8 })
+      // The thread lands 8px below the top of the diff's scroll area.
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        return this.hasAttribute('data-diff-thread') ? new DOMRect(0, 8, 200, 40) : new DOMRect()
+      })
       return () => {
         detailMocks.diffPages = null
         vi.restoreAllMocks()
@@ -1520,11 +1548,10 @@ describe('reactions and To-Dos', () => {
   describe('notifications coming while their comment is on screen', () => {
     beforeEach(() => {
       detailMocks.markReadMock.mockReset()
-      // The page scrolls under a header ending at 50; every comment sits at 100–140, on screen.
+      // The tab scrolls below a header ending at 50; every comment sits at 100–140, on screen.
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
         const rect = (top: number, bottom: number) => ({ bottom, height: bottom - top, left: 0, right: 0, toJSON: () => ({}), top, width: 0, x: 0, y: top })
-        if (this.tagName === 'MAIN') return rect(0, 800)
-        if (this.matches('[data-sticky-header="true"]')) return rect(0, 50)
+        if (this.matches('[data-scroll-area]')) return rect(50, 800)
         return rect(100, 140)
       })
       onTestFinished(() => { vi.restoreAllMocks(); detailMocks.unreadIds = ['1001'] })

@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react'
-import { KeyMap } from '../features/shared/keyMap'
-import type { KeyHandler } from '../features/shared/keyLayers'
+import { CommandRegistry } from '../app/commands/CommandRegistry'
+import type { KeyHandler } from '../app/commands/useCommands'
 
 const noAppKeys: KeyHandler = () => false
 
@@ -12,6 +12,6 @@ const noAppKeys: KeyHandler = () => false
 export function keyMapWrapper(onKey: KeyHandler = noAppKeys) {
   return function WithKeyMap({ children }: { children: ReactNode }) {
     const scope = useRef<HTMLDivElement>(null)
-    return <KeyMap onKey={onKey} scope={scope}><div ref={scope} style={{ display: 'contents' }}>{children}</div></KeyMap>
+    return <CommandRegistry onKey={onKey} scope={scope}><div ref={scope} style={{ display: 'contents' }}>{children}</div></CommandRegistry>
   }
 }

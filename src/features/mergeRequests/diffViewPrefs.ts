@@ -35,6 +35,7 @@ export function useDiffViewPrefs(): DiffViewPrefsState {
 
 /** The new-side line shown at the top of a file and where on screen it was, to put the file back there when it is chosen again. */
 export interface ShownPlace {
+  anchor?: import('../../ui/scrollController').ScrollAnchor
   line: number
   top: number
 }

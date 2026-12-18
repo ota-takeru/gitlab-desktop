@@ -31,7 +31,7 @@ export interface ButtonProps extends NativeProps {
 export function Button({ kind = 'plain', danger, compact, pressed, tone, icon, endIcon, type = 'button', className, children, ...props }: ButtonProps) {
   const look = buttonLook(kind, { danger, compact, pressed, tone })
   return (
-    <BaseButton aria-pressed={pressed} className={className ? `${look.className} ${className}` : look.className} data-frameless={look.frameless ? '' : undefined} type={type} {...props}>
+    <BaseButton aria-pressed={pressed} className={className ? `${look.className} ${className}` : look.className} type={type} {...props}>
       {buttonContent(icon, children, endIcon)}
     </BaseButton>
   )

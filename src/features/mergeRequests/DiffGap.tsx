@@ -1,7 +1,9 @@
+import grid from './CodeGrid.module.css'
 import UnfoldMoreRoundedIcon from '../../ui/icons/UnfoldMoreRounded'
 import { useMemo, type ReactNode } from 'react'
 
-import { highlightLines, type SyntaxToken } from '../../lib/syntaxHighlight'
+import { useDiffTokens } from './useDiffTokens'
+import type { SyntaxToken } from '../../lib/syntaxHighlight'
 import type { FileQuery } from '../../types/gitlab'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import type { ParsedLine } from './diffParser'
@@ -41,8 +43,8 @@ export function DiffGap({ expansion, gap, renderLines }: { expansion?: GapExpans
 function GapButton({ count, error, onClick }: { count: number; error?: string; onClick: () => void }) {
   const t = useT()
   return <div className={gapClass}>
-    <button aria-label={t('review.gap.show', { count })} className="diff-gap-toggle" onClick={onClick} title={t('review.gap.showTitle')} type="button"><UnfoldMoreRoundedIcon aria-hidden fontSize="inherit" /><span>{t('review.gap.unchanged', { count })}</span></button>
-    {error ? <span className="diff-gap-error" role="status">{error}</span> : null}
+    <button aria-label={t('review.gap.show', { count })} className={grid.diffGapToggle} onClick={onClick} title={t('review.gap.showTitle')} type="button"><UnfoldMoreRoundedIcon aria-hidden fontSize="inherit" /><span>{t('review.gap.unchanged', { count })}</span></button>
+    {error ? <span className={grid.diffGapError} role="status">{error}</span> : null}
   </div>
 }
 
@@ -62,20 +64,19 @@ function GapLines({ content, gap, language, onMore, renderLines, shown }: { cont
   const nextText = gap.next?.text
   const startNew = gap.start?.newLine
   const startOld = gap.start?.oldLine
-  const lines = gapLines(content, {
+  const lines = useMemo(() => gapLines(content, {
     count,
     newPath,
     next: nextLine === undefined || nextText === undefined ? undefined : { newLine: nextLine, text: nextText },
     oldPath,
     start: startNew === undefined || startOld === undefined ? undefined : { newLine: startNew, oldLine: startOld },
-  }, shown)
-  const tokens = useMemo(() => lines ? highlightLines(lines.map((line) => line.text), language) : [], [language, lines])
-  if (!lines) return <div className={gapClass}><span>{t('review.gap.unchanged', { count })}</span><span className="diff-gap-error" role="status">{t('review.gap.mismatch')}</span></div>
+  }, shown), [content, count, newPath, nextLine, nextText, oldPath, shown, startNew, startOld])
+  const tokens = useDiffTokens(lines ?? [], language, Boolean(lines))
+  if (!lines) return <div className={gapClass}><span>{t('review.gap.unchanged', { count })}</span><span className={grid.diffGapError} role="status">{t('review.gap.mismatch')}</span></div>
   return <>
     {renderLines(lines, tokens)}
     {count > lines.length ? <GapButton count={count - lines.length} onClick={onMore} /> : null}
   </>
 }
 
-/* The global name is styled from the view (diffShared.module.css). */
-const gapClass = `diff-gap ${textClass('meta', { line: 24 })}`
+const gapClass = `${grid.diffGap} ${textClass('meta', { line: 24 })}`

@@ -6,7 +6,6 @@ import LogoutRoundedIcon from '../../ui/icons/LogoutRounded'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
-import place from '../../ui/place.module.css'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import { Radio, RadioGroup } from '../../ui/Radio'
 import { Field, FieldDescription, FieldLabel } from '../../ui/Field'
@@ -16,13 +15,13 @@ import { useState } from 'react'
 import { useConfirm } from '../../components/feedbackContext'
 import { listGlabConnections, normalizeGitLabError, openTokenCreationPage, type ConnectGitLabInput } from '../../lib/gitlab'
 import { useT } from '../../i18n/useT'
-import { useAutoUpdateSafety } from '../shared/autoUpdateSafetyContext'
+import { useInputSafety } from '../../components/useAction'
 import { useConnection } from './connectionContext'
 import { normalizeInstanceInput, readLastInstanceUrl, sameInstance } from './lastInstance'
-import { Row } from '../../components/Row'
+import { Media, Row } from '../../ui/Row'
 import { withCleanup } from '../../lib/withCleanup'
-import { hairline } from '../../ui/lines'
-import { firstLine } from '../../ui/rows'
+import { useActionResult } from '../../components/useActionResult'
+import { Divider } from '../../ui/Surface'
 import { Body, Hint, ItemTitle, StatusText, TermLabel, TermValue } from '../../ui/Text'
 import styles from './ConnectionView.module.css'
 
@@ -30,87 +29,78 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
   const { connect, connectFromGlab, disconnect, error, reauthRequired, refreshToken, restore, restoreFailed, session, status } = useConnection()
   const confirm = useConfirm()
   const t = useT()
-  const { setUnsafe: setPatUnsafe } = useAutoUpdateSafety('pat-form')
+  const setPatUnsafe = useInputSafety('pat-form')
   const [url, setUrl] = useState(() => reauthRequired?.instanceUrl ?? readLastInstanceUrl() ?? 'https://gitlab.com')
   const [token, setToken] = useState('')
   const [tokenFormOpen, setTokenFormOpen] = useState(false)
-  const [tokenLinkStatus, setTokenLinkStatus] = useState<string | null>(null)
-  const [validation, setValidation] = useState<string | null>(null)
+  const link = useActionResult<string | null>()
   const [glabDialogOpen, setGlabDialogOpen] = useState(false)
-  const [glabTargets, setGlabTargets] = useState<string[]>([])
-  const [selectedGlabTarget, setSelectedGlabTarget] = useState('')
-  const [glabListLoading, setGlabListLoading] = useState(false)
-  const [glabConnecting, setGlabConnecting] = useState(false)
-  const [glabListError, setGlabListError] = useState<string | null>(null)
-  const [glabNoConnections, setGlabNoConnections] = useState(false)
-  const [glabConnectAttempted, setGlabConnectAttempted] = useState(false)
+  const [targetChoice, setSelectedGlabTarget] = useState('')
+  const list = useActionResult<{ targets: string[]; error?: string }>()
+  const auth = useActionResult<'invalidUrl' | 'missingToken' | 'invalidTarget' | 'glabFailed' | null>()
+  const glabTargets = list.result?.targets ?? []
+  const selectedGlabTarget = targetChoice || (glabTargets.length === 1 ? glabTargets[0] : '')
+  const glabListLoading = list.busy
+  const glabConnecting = auth.active === 'glab'
+  const glabNoConnections = list.result && !list.result.error && !glabTargets.length
+  const glabListError = auth.result === 'invalidTarget' ? t('connection.glab.selectRequired') : list.result?.error
+  const validation = auth.result === 'invalidUrl' ? t('connection.connect.urlInvalid')
+    : auth.result === 'missingToken' ? t('connection.token.required') : null
 
-  const handleSubmit = async () => {
-    const normalizedUrl = normalizeInstanceInput(url)
-    if (!isHttpsUrl(normalizedUrl)) {
-      setValidation(t('connection.connect.urlInvalid'))
-      return
-    }
-    if (!token.trim()) {
-      setValidation(t('connection.token.required'))
-      return
-    }
-    setValidation(null)
-    const input: ConnectGitLabInput = { token: token.trim(), url: normalizedUrl }
-    return await withCleanup(async () => {
-      // The expired account's own instance reconnects in place, keeping its unsent input.
-      if (reauthRequired && sameInstance(normalizedUrl, reauthRequired.instanceUrl)) await refreshToken(input.token)
-      else await connect(input)
-    }, () => {
-      // The PAT is only a transient form value. Clear it regardless of the
-      // result so failures cannot leave a secret in the DOM longer than needed.
-      setToken('')
-      setPatUnsafe(false)
+  // A valid attempt always consumes the PAT, including failed glab imports.
+  const withTransientToken = (attempt: () => Promise<unknown>) => withCleanup(attempt, () => {
+    setToken('')
+    setPatUnsafe(false)
+  })
+  const handleSubmit = () => {
+    auth.clear()
+    return auth.run({
+      id: 'connect',
+      run: async () => {
+        const normalizedUrl = normalizeInstanceInput(url)
+        if (!isHttpsUrl(normalizedUrl)) return 'invalidUrl'
+        if (!token.trim()) return 'missingToken'
+        const input: ConnectGitLabInput = { token: token.trim(), url: normalizedUrl }
+        // Reconnect the expired account in place and retain its unsent input.
+        await withTransientToken(() => reauthRequired && sameInstance(normalizedUrl, reauthRequired.instanceUrl)
+          ? refreshToken(input.token) : connect(input))
+        return null
+      },
     })
   }
 
-  const handleOpenGlabDialog = async () => {
-    setValidation(null)
+  const handleOpenGlabDialog = () => {
+    auth.clear()
     setGlabDialogOpen(true)
-    setGlabTargets([])
     setSelectedGlabTarget('')
-    setGlabListError(null)
-    setGlabNoConnections(false)
-    setGlabConnectAttempted(false)
-    setGlabListLoading(true)
-    return await withCleanup(async () => {
-      try {
-        const savedUrls = await listGlabConnections()
-        const safeTargets = Array.from(new Set(savedUrls.filter(isSafeGlabUrl)))
-        setGlabTargets(safeTargets)
-        if (safeTargets.length === 1) setSelectedGlabTarget(safeTargets[0])
-        if (savedUrls.length === 0) setGlabNoConnections(true)
-        else if (safeTargets.length === 0) setGlabListError(t('connection.glab.noHttps'))
-      } catch {
-        setGlabListError(t('connection.glab.readFailed'))
-      }
-    }, () => {
-      setGlabListLoading(false)
+    list.clear()
+    return list.run({
+      id: 'listGlabConnections',
+      run: async () => {
+        try {
+          const savedUrls = await listGlabConnections()
+          const targets = Array.from(new Set(savedUrls.filter(isSafeGlabUrl)))
+          if (targets.length) return { targets }
+          if (!savedUrls.length) return { targets }
+          return { targets, error: t('connection.glab.noHttps') }
+        } catch {
+          return { targets: [], error: t('connection.glab.readFailed') }
+        }
+      },
     })
   }
 
-  const handleGlabConnect = async () => {
-    if (!glabTargets.includes(selectedGlabTarget) || !isSafeGlabUrl(selectedGlabTarget)) {
-      setGlabListError(t('connection.glab.selectRequired'))
-      return
-    }
-    setValidation(null)
-    setGlabConnectAttempted(true)
-    setGlabConnecting(true)
-    return await withCleanup(async () => {
-      const connected = await connectFromGlab(selectedGlabTarget)
-      if (connected) setGlabDialogOpen(false)
-    }, () => {
-      // Keep the manual PAT transient even when the glab lookup fails. This
-      // also removes the unsafe-update guard if the user entered a PAT first.
-      setToken('')
-      setPatUnsafe(false)
-      setGlabConnecting(false)
+  const handleGlabConnect = () => {
+    auth.clear()
+    return auth.run({
+      id: 'glab',
+      run: async () => {
+        if (!glabTargets.includes(selectedGlabTarget) || !isSafeGlabUrl(selectedGlabTarget)) return 'invalidTarget'
+        const connected = await withTransientToken(() => connectFromGlab(selectedGlabTarget))
+        if (!connected) return 'glabFailed'
+        setGlabDialogOpen(false)
+        return null
+      },
     })
   }
 
@@ -124,38 +114,35 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
     if (confirmed) void disconnect()
   }
 
-  const handleTokenRefresh = async () => {
-    if (!token.trim()) {
-      setValidation(t('connection.token.required'))
-      return
-    }
-    setValidation(null)
-    return await withCleanup(async () => {
-      if (await refreshToken(token.trim())) setTokenFormOpen(false)
-    }, () => {
-      setToken('')
-      setPatUnsafe(false)
+  const handleTokenRefresh = () => {
+    auth.clear()
+    return auth.run({
+      id: 'refreshToken',
+      run: async () => {
+        if (!token.trim()) return 'missingToken'
+        if (await withTransientToken(() => refreshToken(token.trim()))) setTokenFormOpen(false)
+        return null
+      },
     })
   }
 
-  // GitLab's own page for a new token, also before connecting. Rust validates
-  // the instance like a connection URL and opens only that page.
-  const openTokenPage = async (instanceUrl: string) => {
-    const normalized = normalizeInstanceInput(instanceUrl)
-    if (!isHttpsUrl(normalized)) {
-      setTokenLinkStatus(t('connection.token.urlFirst'))
-      return
-    }
-    try {
-      await openTokenCreationPage(normalized)
-      setTokenLinkStatus(null)
-    } catch (error) {
-      setTokenLinkStatus(normalizeGitLabError(error).message)
-    }
-  }
+  // Rust validates the instance URL and opens only GitLab's token page.
+  const openTokenPage = (instanceUrl: string) => link.run({
+    id: 'openTokenPage',
+    run: async () => {
+      const normalized = normalizeInstanceInput(instanceUrl)
+      if (!isHttpsUrl(normalized)) return t('connection.token.urlFirst')
+      try {
+        await openTokenCreationPage(normalized)
+        return null
+      } catch (error) {
+        return normalizeGitLabError(error).message
+      }
+    },
+  })
   const tokenPageLink = (instanceUrl: string) => <>
-    <Button onClick={() => void openTokenPage(instanceUrl)} className={place.alignStart} icon={<LaunchRoundedIcon />}>{t('connection.token.create')}</Button>
-    {tokenLinkStatus ? <StatusText as="span" role="status" size="sm" wrap="anywhere">{tokenLinkStatus}</StatusText> : null}
+    <Button onClick={() => void openTokenPage(instanceUrl)} className={styles.alignStart} icon={<LaunchRoundedIcon />}>{t('connection.token.create')}</Button>
+    {link.result ? <StatusText as="span" role="status" size="sm" wrap="anywhere">{link.result}</StatusText> : null}
   </>
 
   if (session) {
@@ -165,7 +152,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
           <div className={styles.stack}>
             <Row align="top" className={styles.connected} gap={12}>
               <Row align="top" className={styles.instance} gap={8}>
-                <div className={firstLine('lead')}><CheckCircleOutlineRoundedIcon color="success" /></div>
+                <Media line="lead"><CheckCircleOutlineRoundedIcon color="success" /></Media>
                 <div className={styles.instanceText}>
                   <ItemTitle as="h3" id="gitlab-connection-title" size="lead">
                     {t('connection.connected.title')}
@@ -175,26 +162,26 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
                   </Body>
                 </div>
               </Row>
-              <Row className={firstLine('lead')} gap={8}>
-                <Button disabled={status === 'checking' || tokenFormOpen} onClick={() => { setValidation(null); setTokenFormOpen(true) }} icon={<KeyRoundedIcon />} kind="secondary">
+              <Media line="lead" gap={8}>
+                <Button disabled={status === 'checking' || tokenFormOpen} onClick={() => { auth.clear(); setTokenFormOpen(true) }} icon={<KeyRoundedIcon />} kind="secondary">
                   {t('connection.token.update')}
                 </Button>
                 <Button kind="secondary" danger disabled={status === 'checking'} onClick={() => void handleDisconnect()} icon={<LogoutRoundedIcon />}>
                   {t('connection.disconnect.button')}
                 </Button>
-              </Row>
+              </Media>
             </Row>
             {tokenFormOpen ? <form className={styles.form} noValidate onSubmit={(event) => { event.preventDefault(); void handleTokenRefresh() }}>
               <Hint size="md">{t('connection.token.updateDescription', { username: session.user.username })}</Hint>
-              {validation ? <Alert onClose={() => setValidation(null)} tone="warning">{validation}</Alert> : null}
+              {validation ? <Alert onClose={() => auth.clear()} tone="warning">{validation}</Alert> : null}
               <Field><FieldLabel>{t('connection.token.newLabel')}</FieldLabel><Input autoComplete="off" autoFocus fill onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /><FieldDescription>{t('connection.token.scopeHint')}</FieldDescription></Field>
               {tokenPageLink(session.instanceUrl)}
               <Row className={styles.formActions} gap={8}>
-                <Button disabled={status === 'checking'} onClick={() => { setToken(''); setPatUnsafe(false); setValidation(null); setTokenFormOpen(false) }}>{t('connection.cancel')}</Button>
+                <Button disabled={status === 'checking'} onClick={() => { setToken(''); setPatUnsafe(false); auth.clear(); setTokenFormOpen(false) }}>{t('connection.cancel')}</Button>
                 <Button disabled={status === 'checking'} type="submit" kind="primary">{status === 'checking' ? t('connection.token.updating') : t('connection.token.update')}</Button>
               </Row>
             </form> : null}
-            <hr className={`${hairline('top')} ${styles.divider}`} />
+            <Divider className={styles.divider} />
             <div className={styles.values}>
               <ConnectionValue label={t('connection.connected.user')} value={`@${session.user.username}`} />
               <ConnectionValue label={t('connection.connected.name')} value={session.user.name} />
@@ -212,7 +199,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
       <div className={compact ? styles.compact : undefined}>
         <div className={styles.stack}>
           <Row align="top" gap={8}>
-            <div className={firstLine('lead')}><LoginRoundedIcon color="primary" /></div>
+            <Media line="lead"><LoginRoundedIcon color="primary" /></Media>
             <div>
               <ItemTitle as="h3" id="gitlab-connection-title" size="lead">
                 {reauthRequired ? t('connection.reauth.title') : t('connection.connect.title')}
@@ -227,19 +214,19 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
           {status === 'unsupported' ? (
             <Alert tone="warning">{t('connection.connect.unsupported')}</Alert>
           ) : null}
-          {validation ? <Alert onClose={() => setValidation(null)} tone="warning">{validation}</Alert> : null}
+          {validation ? <Alert onClose={() => auth.clear()} tone="warning">{validation}</Alert> : null}
           {error && !glabDialogOpen ? <ConnectionError error={error.message} /> : null}
           <form className={styles.form} noValidate onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
             <Button
               disabled={status === 'checking' || status === 'unsupported' || glabListLoading || glabConnecting}
               onClick={() => void handleOpenGlabDialog()}
               icon={<LoginRoundedIcon />}
-              kind="secondary" className={place.alignStart}
+              kind="secondary" className={styles.alignStart}
             >
               {glabListLoading ? t('connection.glab.checking') : t('connection.glab.connect')}
             </Button>
             <Hint as="span">{t('connection.glab.hint')}</Hint>
-            <hr className={`${hairline('top')} ${styles.divider}`} />
+            <Divider className={styles.divider} />
             <ItemTitle size="sm">{t('connection.connect.withToken')}</ItemTitle>
             <Field><FieldLabel>{t('connection.connect.urlLabel')}</FieldLabel><Input fill onChange={(event) => setUrl(event.target.value)} value={url} /><FieldDescription>{t('connection.connect.urlHint')}</FieldDescription></Field>
             <Field><FieldLabel>{t('connection.token.label')}</FieldLabel><Input fill autoComplete="off" onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /><FieldDescription>{t('connection.token.scopeHint')}</FieldDescription></Field>
@@ -275,7 +262,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             >
               {glabTargets.map((target) => <Radio disabled={glabConnecting} key={target} label={target} value={target} />)}
             </RadioGroup> : null}
-            {glabConnectAttempted && error ? <ConnectionError error={error.message} /> : null}
+            {auth.result === 'glabFailed' && error ? <ConnectionError error={error.message} /> : null}
           </div>
         </DialogBody>
         <DialogActions>

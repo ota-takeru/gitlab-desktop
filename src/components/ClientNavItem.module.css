@@ -1,3 +1,4 @@
+@layer components {
 /* A place in the client's navigation (ClientNavItem.tsx): a row of a navigation list in the muted text colour. */
 .item {
   color: var(--ink-muted);
@@ -89,4 +90,5 @@
   position: absolute;
   white-space: nowrap;
   width: 1px;
+}
 }

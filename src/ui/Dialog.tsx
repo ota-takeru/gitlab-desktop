@@ -1,3 +1,4 @@
+import { isComposing } from '../lib/eventTargets'
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import { type ReactNode, useRef } from 'react'
 
@@ -29,7 +30,10 @@ export function Dialog({ open, onOpenChange, size = 'sm', dismissible = true, 'a
   const canDismiss = onOpenChange !== undefined && dismissible
   const opener = useOpener(open)
   return (
-    <BaseDialog.Root disablePointerDismissal={!canDismiss} onOpenChange={(next) => { if (!next && canDismiss) onOpenChange(false) }} open={open}>
+    <BaseDialog.Root disablePointerDismissal={!canDismiss} onOpenChange={(next, details) => {
+      if (details.event instanceof KeyboardEvent && isComposing(details.event)) { details.cancel(); return }
+      if (!next && canDismiss) onOpenChange(false)
+    }} open={open}>
       <BaseDialog.Portal>
         <BaseDialog.Backdrop className={styles.backdrop} />
         <BaseDialog.Viewport className={styles.viewport}>

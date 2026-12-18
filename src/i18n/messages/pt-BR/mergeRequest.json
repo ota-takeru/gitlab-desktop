@@ -17,6 +17,7 @@
   "common.pin": "Fixar na barra lateral",
   "common.unpin": "Desafixar",
   "common.approvedBy": "{count, plural, one {Aprovado por # pessoa ({names})} other {Aprovado por # pessoas ({names})}}",
+  "common.saved": "Salvo",
   "common.savedAt": "Salvo · {time}",
   "mergeStatus.approvalsSyncing": "Sincronizando aprovações",
   "mergeStatus.checking": "Verificando se pode ser mesclado",

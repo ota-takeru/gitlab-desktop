@@ -1,9 +1,10 @@
+import { usePageWindow } from '../shared/usePagedRead'
 import type { Query } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { useScreenReadiness } from '../../components/screenReadinessContext'
+import { useScreenReady } from '../../app/stack/context'
 import type { Discussion, GitLabCommandError, GitLabSnapshot, ReviewResourceQuery } from '../../types/gitlab'
-import { heldGitLabRead, useGitLabQueries, type GitLabPageState, type GitLabQueryState, type GitLabRead } from '../shared/useGitLabQuery'
+import { heldGitLabRead, type GitLabQueryState, type GitLabRead } from '../shared/useGitLabQuery'
 import { useQueryCacheSubscription } from '../shared/useQueryCacheSubscription'
 import { useStoreValue } from '../shared/useStoreInTransition'
 
@@ -99,13 +100,13 @@ export function useDiscussionWindow(sessionId: string | null, projectId: string,
   const reads = useMemo<GitLabRead<DiscussionsQuery>[]>(() => active
     ? state.observed.map((page) => ({ query: { iid, kind: 'discussions', page, projectId }, ...page >= state.latestPage ? {} : { refreshIntervalMs: OLDER_PAGE_REFRESH_MS } }))
     : [], [active, iid, projectId, state.latestPage, state.observed])
-  const live = useGitLabQueries(sessionId, reads, keepPageStates)
+  const live = usePageWindow(sessionId, reads)
   // The refreshes find the page as it is read now, and stay the same functions while pages are read.
   const shown = useRef({ live, observed: state.observed })
   useLayoutEffect(() => { shown.current = { live, observed: state.observed } })
   const livePage = (page: number) => shown.current.live[shown.current.observed.indexOf(page)]
   // The threads render a commit after a page is read, so a screen waiting to show keeps waiting until they do.
-  const holdScreen = useScreenReadiness()
+  const holdScreen = useScreenReady()
   const waitingToShow = !state.ready && live.some((page) => page.data)
   useEffect(() => {
     if (waitingToShow && holdScreen) return holdScreen()
@@ -224,9 +225,4 @@ function heldDiscussionPages(queries: Query[]): HeldPages {
     held.set((query.queryKey[2] as DiscussionsQuery).page, heldGitLabRead<Discussion[]>(query))
   }
   return held
-}
-
-/** The pages read, as they are: the combined result stays the same until one of them changes. */
-function keepPageStates(pages: GitLabPageState<Discussion[]>[]): GitLabPageState<Discussion[]>[] {
-  return pages
 }

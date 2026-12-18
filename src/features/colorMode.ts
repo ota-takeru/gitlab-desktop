@@ -1,29 +1,15 @@
+import { createPreference } from '../app/preferences/store'
 import { useSyncExternalStore } from 'react'
 
 export type ColorMode = 'light' | 'dark'
 /** 'system' follows the OS appearance, also when it changes while the app is open. */
 export type ColorPreference = ColorMode | 'system'
 
-const colorModeKey = 'gitlab-desktop:color-mode'
 const lightQuery = '(prefers-color-scheme: light)'
 
-export function readColorPreference(): ColorPreference {
-  try {
-    const saved = globalThis.localStorage?.getItem(colorModeKey)
-    if (saved === 'light' || saved === 'dark' || saved === 'system') return saved
-  } catch {
-    // A locked down WebView follows the OS appearance.
-  }
-  return 'system'
-}
-
-export function saveColorPreference(preference: ColorPreference): void {
-  try {
-    globalThis.localStorage?.setItem(colorModeKey, preference)
-  } catch {
-    // The choice still applies for this session.
-  }
-}
+export const colorPreference = createPreference<ColorPreference>('color-mode', value => value === 'light' || value === 'dark' ? value : 'system', 'system', { scope: 'device' })
+export const readColorPreference = colorPreference.get
+export const saveColorPreference = colorPreference.set
 
 /** Without a media query API the app stays dark, as before. */
 export function systemColorMode(): ColorMode {

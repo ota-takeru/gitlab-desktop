@@ -1,9 +1,5 @@
-const preferencePrefix = 'gitlab-desktop:preferences:'
-
-export interface PreferenceScope {
-  instanceUrl: string
-  userId: string
-}
+import { accountStorage, scopedKey, type PreferenceScope } from '../../app/preferences/store'
+export { scopedKey, type PreferenceScope }
 
 export interface SavedMergeRequestSearch {
   assignee?: string
@@ -26,7 +22,7 @@ export interface SavedMergeRequestSearch {
 
 function readJson<T>(key: string, fallback: T): T {
   try {
-    const raw = globalThis.localStorage?.getItem(key)
+    const raw = accountStorage.getItem(key)
     return raw ? (JSON.parse(raw) as T) : fallback
   } catch {
     return fallback
@@ -35,28 +31,10 @@ function readJson<T>(key: string, fallback: T): T {
 
 function writeJson<T>(key: string, value: T): void {
   try {
-    globalThis.localStorage?.setItem(key, JSON.stringify(value))
+    accountStorage.setItem(key, JSON.stringify(value))
   } catch {
     // Preferences are optional. A locked down WebView should not prevent
     // browsing or connecting.
-  }
-}
-
-export function scopedKey(scope: PreferenceScope, name: string): string {
-  const normalizedUrl = normalizeInstanceUrl(scope.instanceUrl)
-  return `${preferencePrefix}${encodeURIComponent(normalizedUrl)}:${encodeURIComponent(scope.userId)}:${name}`
-}
-
-function normalizeInstanceUrl(value: string): string {
-  const trimmed = value.trim()
-  try {
-    const parsed = new URL(trimmed)
-    const pathname = parsed.pathname.replace(/\/+$/u, '') || '/'
-    // URL normalizes the case-insensitive scheme and host while preserving the
-    // case-sensitive Self-Managed base path (for example /GitLab).
-    return `${parsed.origin}${pathname}`
-  } catch {
-    return trimmed.replace(/\/+$/u, '')
   }
 }
 
@@ -113,12 +91,13 @@ export function writeSavedSearches(scope: PreferenceScope, searches: SavedMergeR
 
 export function clearPreferences(scope: PreferenceScope): void {
   try {
-    globalThis.localStorage?.removeItem(scopedKey(scope, 'pinned'))
-    globalThis.localStorage?.removeItem(scopedKey(scope, 'recent'))
-    globalThis.localStorage?.removeItem(scopedKey(scope, 'saved-searches'))
-    globalThis.localStorage?.removeItem(scopedKey(scope, 'reviewed-files'))
-    globalThis.localStorage?.removeItem(scopedKey(scope, 'personal-workspace'))
-    globalThis.localStorage?.removeItem(scopedKey(scope, 'mr-screens'))
+    accountStorage.removeItem(scopedKey(scope, 'project-labels'))
+    accountStorage.removeItem(scopedKey(scope, 'pinned'))
+    accountStorage.removeItem(scopedKey(scope, 'recent'))
+    accountStorage.removeItem(scopedKey(scope, 'saved-searches'))
+    accountStorage.removeItem(scopedKey(scope, 'reviewed-files'))
+    accountStorage.removeItem(scopedKey(scope, 'personal-workspace'))
+    accountStorage.removeItem(scopedKey(scope, 'mr-screens'))
     globalThis.dispatchEvent(new Event('gitlab-workspace-preferences-change'))
   } catch {
     // Optional local preferences should never block logout.

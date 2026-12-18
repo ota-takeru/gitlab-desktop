@@ -17,6 +17,7 @@
   "common.pin": "釘選到側邊欄",
   "common.unpin": "取消釘選",
   "common.approvedBy": "{count, plural, other {# 人已核准（{names}）}}",
+  "common.saved": "已儲存",
   "common.savedAt": "已儲存 · {time}",
   "mergeStatus.approvalsSyncing": "正在同步核准狀態",
   "mergeStatus.checking": "正在檢查是否可以合併",

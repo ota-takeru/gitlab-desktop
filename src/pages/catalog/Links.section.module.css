@@ -1,10 +1,11 @@
+@layer features.layout {
 .narrow {
   width: 160px;
 }
 
 /* The look a caller gives a Pressable: here, a framed card with a hover. */
 .pressableCard {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   display: block;
   outline: 1px solid var(--border);
   outline-offset: -1px;
@@ -15,4 +16,5 @@
 
 .pressableCard:hover {
   background-color: var(--hover);
+}
 }

@@ -1,11 +1,12 @@
+@layer features.layout {
 /*
  * A compact UI badge for changed lines (ChangeMarker.tsx), styled apart from rendered Markdown so it is not read
  * as document text. `reviewMarkers` gives the same look to the markers that rendered Markdown draws itself.
  */
 .marker,
-.reviewMarkers :global([data-review-marker="remove"]) {
+.reviewMarkers [data-review-marker="remove"] {
   align-items: center;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--marker-color);
   display: inline-flex;
   gap: 4px;
@@ -23,6 +24,7 @@
 }
 
 .remove,
-.reviewMarkers :global([data-review-marker="remove"]) {
+.reviewMarkers [data-review-marker="remove"] {
   --marker-color: var(--error);
+}
 }

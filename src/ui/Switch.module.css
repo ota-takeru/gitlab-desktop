@@ -1,3 +1,4 @@
+@layer ui {
 /*
  * Switch: a 26 x 10 track inside a 40 x 24 box, with a 16px thumb that moves 16px when checked. The box pads the
  * track by 7px, as a checkbox pads its glyph, so the label lines up the same way.
@@ -26,13 +27,13 @@
 
 .track {
   background-color: var(--ink);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   height: 10px;
   left: 7px;
   opacity: 0.38;
   position: absolute;
   top: 7px;
-  transition: opacity 80ms cubic-bezier(0, 0, 0.2, 1), background-color 80ms cubic-bezier(0, 0, 0.2, 1);
+  transition: opacity var(--motion-fast) var(--ease-enter), background-color var(--motion-fast) var(--ease-enter);
   width: 26px;
 }
 
@@ -44,7 +45,7 @@
   left: 4px;
   position: absolute;
   top: 4px;
-  transition: transform 80ms cubic-bezier(0, 0, 0.2, 1), background-color 80ms cubic-bezier(0, 0, 0.2, 1);
+  transition: transform var(--motion-fast) var(--ease-enter), background-color var(--motion-fast) var(--ease-enter);
   width: 16px;
 }
 
@@ -63,7 +64,7 @@
   opacity: 0.5;
 }
 
-.compactText.compactText {
+.compactText {
   font-size: var(--text-meta-size);
   line-height: var(--text-meta-line);
 }
@@ -81,4 +82,5 @@
   .root[data-checked] .thumb {
     background-color: Highlight;
   }
+}
 }

@@ -1,3 +1,4 @@
+@layer ui {
 /* TextLink: text in the primary colour, underlined on hover. As a <button>, it keeps the type of the text around it. */
 .root {
   color: var(--primary);
@@ -27,9 +28,10 @@
   vertical-align: middle;
 }
 
-/* In :where() so a margin the caller's className sets, such as place.pushEnd, wins whichever module loads last. */
-:where(.button) {
+@layer defaults {
+.button {
   margin: 0;
+}
 }
 
 .button:disabled {
@@ -55,4 +57,5 @@
   .root:focus-visible {
     outline-color: Highlight;
   }
+}
 }

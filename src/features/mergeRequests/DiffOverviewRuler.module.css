@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The diff's overview ruler (DiffOverviewRuler.tsx), which is also its scrollbar. */
 .ruler {
   background-color: var(--list);
@@ -52,8 +53,9 @@
 /* The part of the file on screen; at least 16px tall, so it can be grabbed in a long file. */
 .thumb {
   background-color: color-mix(in srgb, var(--ink) 16%, transparent);
-  border: 1px solid var(--ink-muted);
-  border-radius: 4px;
+  outline: 1px solid var(--ink-muted);
+  outline-offset: -1px;
+  border-radius: var(--radius-sm);
   box-sizing: border-box;
   cursor: grab;
   left: 0;
@@ -65,4 +67,5 @@
 .thumb:active {
   background-color: color-mix(in srgb, var(--ink) 28%, transparent);
   cursor: grabbing;
+}
 }

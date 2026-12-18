@@ -1,17 +1,9 @@
-/*
- * The frame shared by the project screens: a screen fills its pane as a column, its lists have no indent, and
- * the pager sits under a line at the foot.
- */
-.screen {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-:where(.list) {
+@layer features.layout {
+@layer defaults {
+.list {
   margin: 0;
   padding: 0;
+}
 }
 
 .pager {
@@ -44,4 +36,25 @@
 /* A short commit id inside a line of text, set on the line's top as the text beside it. */
 .sha {
   vertical-align: top;
+}
+
+.paneAlert {
+  margin: var(--space-3);
+}
+
+.shrinkable {
+  min-width: 0;
+}
+
+.pushEnd {
+  margin-inline-start: auto;
+}
+
+.alignStart {
+  align-self: flex-start;
+}
+
+.insetAlert {
+  margin: var(--space-2);
+}
 }

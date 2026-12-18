@@ -1,3 +1,4 @@
+@layer components {
 /* The update button fills the width of the navigation rail. */
 .wide {
   justify-content: flex-start;
@@ -16,4 +17,5 @@
   display: flex;
   flex-shrink: 0;
   margin-top: 8px;
+}
 }

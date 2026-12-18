@@ -17,6 +17,7 @@ import { clearPreferences } from '../shared/preferences'
 import { readLastInstanceUrl, writeLastInstanceUrl } from './lastInstance'
 import { AccountWatchContext, ConnectionContext, type ConnectionContextValue, type ConnectionStatus, type ReauthAccount, type WatchAccount } from './connectionContext'
 import { withCleanup } from '../../lib/withCleanup'
+import { useAction } from '../../components/useAction'
 
 export type { ConnectionStatus, ReauthAccount } from './connectionContext'
 
@@ -36,6 +37,7 @@ export function ConnectionProvider({ children, onAccountReset }: { children: Rea
   const [error, setError] = useState<GitLabCommandError | null>(null)
   const [reauthRequired, setReauthRequired] = useState<ReauthAccount | null>(null)
   const [restoreFailed, setRestoreFailed] = useState(false)
+  const { run } = useAction()
   const operationRef = useRef(0)
   const lastKnownAccountRef = useRef<AccountIdentity | null>(null)
   const accountGenerationRef = useRef(0)
@@ -140,39 +142,41 @@ export function ConnectionProvider({ children, onAccountReset }: { children: Rea
     return () => globalThis.removeEventListener('gitlab-auth-required', handleAuthRequired)
   }, [requireReauthentication, session])
 
-  const connectWith = useCallback(async (attempt: () => Promise<GitLabSession>) => {
-    const previousSession = session
-    if (!isTauri()) {
-      const unsupported = new Error(translate('connection.errors.browserPreview'))
-      setError(normalizeGitLabError(unsupported))
-      setStatus('unsupported')
+  const connectWith = useCallback(async (id: string, attempt: () => Promise<GitLabSession>) => {
+    return await run({ id, run: async () => {
+      const previousSession = session
+      if (!isTauri()) {
+        const unsupported = new Error(translate('connection.errors.browserPreview'))
+        setError(normalizeGitLabError(unsupported))
+        setStatus('unsupported')
+        return null
+      }
+
+      const operation = ++operationRef.current
+      setStatus('checking')
+      setError(null)
+      const outcome = await attempt().then(
+        (nextSession): { session: GitLabSession } | { caught: unknown } => isSessionShape(nextSession) ? { session: nextSession } : { caught: new Error(translate('connection.errors.invalidSession')) },
+        (caught: unknown) => ({ caught }),
+      )
+      if (operation !== operationRef.current) return null
+      if ('session' in outcome) {
+        adoptSession(outcome.session)
+        return outcome.session
+      }
+      const nextError = normalizeGitLabError(outcome.caught)
+      setSession(previousSession)
+      setError(nextError)
+      setStatus(previousSession ? 'connected' : nextError.code === 'AUTH_REQUIRED' || nextError.code === 'BUSY' ? 'disconnected' : 'error')
       return null
-    }
+    } }) ?? null
+  }, [adoptSession, run, session])
 
-    const operation = ++operationRef.current
-    setStatus('checking')
-    setError(null)
-    const outcome = await attempt().then(
-      (nextSession): { session: GitLabSession } | { caught: unknown } => isSessionShape(nextSession) ? { session: nextSession } : { caught: new Error(translate('connection.errors.invalidSession')) },
-      (caught: unknown) => ({ caught }),
-    )
-    if (operation !== operationRef.current) return null
-    if ('session' in outcome) {
-      adoptSession(outcome.session)
-      return outcome.session
-    }
-    const nextError = normalizeGitLabError(outcome.caught)
-    setSession(previousSession)
-    setError(nextError)
-    setStatus(previousSession ? 'connected' : nextError.code === 'AUTH_REQUIRED' || nextError.code === 'BUSY' ? 'disconnected' : 'error')
-    return null
-  }, [adoptSession, session])
-
-  const connect = useCallback((input: ConnectGitLabInput) => connectWith(() => connectGitLab(input)), [connectWith])
-  const connectFromGlab = useCallback((url: string) => connectWith(() => connectGitLabFromGlab(url)), [connectWith])
+  const connect = useCallback((input: ConnectGitLabInput) => connectWith('connect', () => connectGitLab(input)), [connectWith])
+  const connectFromGlab = useCallback((url: string) => connectWith('connectFromGlab', () => connectGitLabFromGlab(url)), [connectWith])
   // Rust reconnects the saved account and refuses another user's token before
   // changing anything, so unsent input and receipts are kept either way.
-  const refreshToken = useCallback((token: string) => connectWith(() => reauthenticateGitLab(token)), [connectWith])
+  const refreshToken = useCallback((token: string) => connectWith('refreshToken', () => reauthenticateGitLab(token)), [connectWith])
 
   const disconnect = useCallback(async () => {
     const current = session
@@ -180,44 +184,46 @@ export function ConnectionProvider({ children, onAccountReset }: { children: Rea
       setStatus(isTauri() ? 'disconnected' : 'unsupported')
       return
     }
-    const scope = { instanceUrl: current.instanceUrl, userId: current.user.id }
-    const operation = ++operationRef.current
-    let logoutAccepted = false
-    setStatus('checking')
-    setError(null)
-    return await withCleanup(async () => {
-      try {
-        await disconnectGitLab(current.id)
-        logoutAccepted = true
-        if (operation !== operationRef.current) return
-        setReauthRequired(null)
-        clearPreferences(scope)
-        setSession(null)
-        setStatus('disconnected')
-      } catch (caught) {
-        if (operation !== operationRef.current) return
-        const nextError = normalizeGitLabError(caught)
-        if (nextError.code === 'BUSY') {
+    return run({ id: 'disconnect', run: async () => {
+      const scope = { instanceUrl: current.instanceUrl, userId: current.user.id }
+      const operation = ++operationRef.current
+      let logoutAccepted = false
+      setStatus('checking')
+      setError(null)
+      return withCleanup(async () => {
+        try {
+          await disconnectGitLab(current.id)
+          logoutAccepted = true
+          if (operation !== operationRef.current) return
+          setReauthRequired(null)
+          clearPreferences(scope)
+          setSession(null)
+          setStatus('disconnected')
+        } catch (caught) {
+          if (operation !== operationRef.current) return
+          const nextError = normalizeGitLabError(caught)
+          if (nextError.code === 'BUSY') {
+            setError(nextError)
+            setStatus('connected')
+            return
+          }
+          logoutAccepted = true
+          setReauthRequired(null)
+          clearPreferences(scope)
+          setSession(null)
           setError(nextError)
-          setStatus('connected')
-          return
+          setStatus('error')
         }
-        logoutAccepted = true
-        setReauthRequired(null)
-        clearPreferences(scope)
-        setSession(null)
-        setError(nextError)
-        setStatus('error')
-      }
-    }, () => {
-      // Native refuses logout before touching private data while a write is
-      // in flight; that refusal must retain the current input and session.
-      if (logoutAccepted && operation === operationRef.current) {
-        lastKnownAccountRef.current = null
-        resetAccount()
-      }
-    })
-  }, [resetAccount, session])
+      }, () => {
+        // Native refuses logout before touching private data while a write is
+        // in flight; that refusal must retain the current input and session.
+        if (logoutAccepted && operation === operationRef.current) {
+          lastKnownAccountRef.current = null
+          resetAccount()
+        }
+      })
+    } })
+  }, [resetAccount, run, session])
 
   const value = useMemo<ConnectionContextValue>(() => ({
     connect,

@@ -1,13 +1,14 @@
+@layer ui {
 /* A menu, as MUI's Menu and MenuItem drew it under the app's theme. */
 .positioner {
   /* MUI's modal layer. */
-  z-index: 1300;
+  z-index: var(--z-popup);
 }
 
-/* In :where(), so that the caller's className for the width wins. */
-:where(.popup) {
+@layer defaults {
+.popup {
   background-color: var(--surface);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   box-shadow: var(--shadow-popup);
   box-sizing: border-box;
   color: var(--ink);
@@ -15,18 +16,19 @@
   font-size: var(--text-base-size);
   line-height: var(--text-base-line);
   max-height: min(var(--available-height), calc(100vh - 96px), var(--menu-max-height, 100vh));
-  overflow-y: auto;
+  composes: scrollY from './Scroll.module.css';
   padding: 8px 0;
-  transition: opacity 160ms cubic-bezier(0, 0, 0.2, 1);
+  transition: opacity var(--motion-base) var(--ease-enter);
+}
 }
 
-:where(.popup)[data-starting-style],
-:where(.popup)[data-ending-style] {
+.popup[data-starting-style],
+.popup[data-ending-style] {
   opacity: 0;
 }
 
-:where(.popup)[data-ending-style] {
-  transition-duration: 100ms;
+.popup[data-ending-style] {
+  transition-duration: var(--motion-fast);
 }
 
 /* The share of the main colour in a selected item, as MUI's selectedOpacity and its hover and focus steps. */
@@ -95,9 +97,4 @@
     outline-offset: -2px;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  :where(.popup) {
-    transition: none;
-  }
 }

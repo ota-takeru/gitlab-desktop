@@ -6,7 +6,7 @@ import { renderWithQueries as render } from '../../test/renderWithQueries'
 
 import { ReviewComposer } from '../mergeRequests/ReviewComposer'
 import { AutoUpdateSafetyProvider } from './AutoUpdateSafety'
-import { useAutoUpdateAllowed, useAutoUpdateSafety } from './autoUpdateSafetyContext'
+import { useAutoUpdateAllowed, useAutoUpdateSafety } from '../../components/autoUpdateSafetyContext'
 
 function SafetyIndicator() {
   return <output data-testid="safe">{useAutoUpdateAllowed() ? 'safe' : 'unsafe'}</output>

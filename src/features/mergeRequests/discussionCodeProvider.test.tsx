@@ -3,7 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import { memo } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
-import { ScreenReadinessContext } from '../../components/screenReadinessContext'
+import { ScreenReadinessContext } from '../../app/stack/context'
 import type { Diff, DiffsQuery, Discussion, GitLabSnapshot, Position } from '../../types/gitlab'
 import { diffExcerpt } from './diffExcerpt'
 import { DiscussionCodeProvider } from './discussionCodeProvider'

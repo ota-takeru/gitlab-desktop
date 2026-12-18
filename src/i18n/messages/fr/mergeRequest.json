@@ -17,6 +17,7 @@
   "common.pin": "Épingler à la barre latérale",
   "common.unpin": "Désépingler",
   "common.approvedBy": "{count, plural, one {Approuvée par # personne ({names})} many {Approuvée par # personnes ({names})} other {Approuvée par # personnes ({names})}}",
+  "common.saved": "Enregistré",
   "common.savedAt": "Enregistré · {time}",
   "mergeStatus.approvalsSyncing": "Synchronisation des approbations",
   "mergeStatus.checking": "Vérification de la possibilité de fusionner",

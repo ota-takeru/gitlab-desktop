@@ -158,7 +158,7 @@ describe('DiffViewer unchanged lines', () => {
   // Hunk 2 sits one line lower on the new side, so hidden lines differ by one between sides.
   const diff = makeDiff('@@ -3,2 +3,3 @@\n a\n-b\n+c\n+c2\n@@ -20,1 +21,2 @@\n d\n+e\n')
   const file = Array.from({ length: 22 }, (_, index) => ({ 3: 'a', 4: 'c', 5: 'c2', 21: 'd', 22: 'e' } as Record<number, string>)[index + 1] ?? `line ${index + 1}`).join('\n')
-  const numbers = (row: Element) => Array.from(row.querySelectorAll('.diff-number, .split-number'), (cell) => cell.textContent)
+  const numbers = (row: Element) => Array.from(row.querySelectorAll('[data-diff-number], [data-split-number]'), (cell) => cell.textContent)
 
   beforeEach(() => {
     localStorage.clear()
@@ -182,8 +182,8 @@ describe('DiffViewer unchanged lines', () => {
     const split = screen.getAllByTestId('diff-opened-line')
     expect(split).toHaveLength(17)
     expect(numbers(split[0])).toEqual(['1', '1'])
-    expect(Array.from(split[0].querySelectorAll('.split-code'), (cell) => cell.textContent)).toEqual(['line 1', 'line 1'])
-    localStorage.removeItem('gitlab-desktop:diff-layout')
+    expect(Array.from(split[0].querySelectorAll('[data-split-code]'), (cell) => cell.textContent)).toEqual(['line 1', 'line 1'])
+    localStorage.removeItem('gitlab-desktop:device:diff-layout')
   })
 
   it('keeps the row with a short error when the file does not match the diff', () => {

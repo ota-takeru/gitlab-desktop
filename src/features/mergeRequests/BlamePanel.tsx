@@ -1,8 +1,9 @@
+import grid from './CodeGrid.module.css'
+import { ReadView } from '../../components/ReadView'
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { TextLink } from '../../ui/TextLink'
-import place from '../../ui/place.module.css'
-import { hairline } from '../../ui/lines'
+import { Divider } from '../../ui/Surface'
 import { Popover, PopoverPopup } from '../../ui/Popover'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
@@ -181,13 +182,15 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
               {commitRun && commitRun.end > commitRun.start ? <Button onClick={() => followFrom(commitRun)} kind="secondary">{t('review.blame.historyRun', { start: String(commitRun.start), end: String(commitRun.end) })}</Button> : null}
               {chosen ? <Button onClick={() => followFrom(chosen)} kind="secondary">{t('review.blame.historySelected', { start: String(chosen.start), end: String(chosen.end) })}</Button> : null}
             </div> : null}
-            {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, selection.block.commitId); if (openInApp) { setSelection(null); openInApp(url) } else open(url) }} className={place.alignStart}>{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
-            <hr className={`${hairline('bottom')} ${styles.divider}`} />
+            {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, selection.block.commitId); if (openInApp) { setSelection(null); openInApp(url) } else open(url) }} className={styles.alignStart}>{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
+            <Divider className={styles.divider} />
             <Meta>{t('review.blame.relatedMrs')}</Meta>
-            {related.loading && !related.data ? <StatusText as="span" size="sm" tone="inherit">{t('review.blame.loading')}</StatusText> : null}
-            {related.error ? <Alert tone="warning">{t('review.blame.relatedError', { message: related.error.message })}</Alert> : null}
-            {related.data?.length === 0 ? <StatusText as="span" size="sm">{t('review.blame.noRelated')}</StatusText> : null}
-            {(related.data ?? []).map((mr) => <TextLink className={place.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)}>!{mr.iid} {mr.title}</TextLink>)}
+            <ReadView state={related} loading={<StatusText as="span" size="sm" tone="inherit">{t('review.blame.loading')}</StatusText>}
+              failed={error => <Alert tone="warning">{t('review.blame.relatedError', { message: error.message })}</Alert>}
+              warning={error => <Alert tone="warning">{t('review.blame.relatedError', { message: error.message })}</Alert>}
+              isEmpty={mrs => !mrs.length} empty={<StatusText as="span" size="sm">{t('review.blame.noRelated')}</StatusText>}>
+              {mrs => mrs.map((mr) => <TextLink className={styles.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)}>!{mr.iid} {mr.title}</TextLink>)}
+            </ReadView>
             {openError ? <Alert tone="warning">{openError}</Alert> : null}
           </div>
         </div> : null}
@@ -210,7 +213,7 @@ function BlameWindow({ id, onResult, query, sessionId }: { id: string; onResult:
  * commit, so a hunk that starts inside a run still shows whose lines it holds; the first line
  * of a run is drawn in full and the rest are muted. */
 /** The Blame cell's type: the code font at the meta size, on the line of the row it is in. */
-const blameCellClass = `blame-cell ${textClass('meta', { mono: true, line: 'inherit' })}`
+const blameCellClass = `${grid.blameCell} ${textClass('meta', { mono: true, line: 'inherit' })}`
 
 export function BlameCell({ line, side }: { line?: number; side: Side }) {
   const t = useT()
@@ -219,28 +222,28 @@ export function BlameCell({ line, side }: { line?: number; side: Side }) {
   useEffect(() => {
     if (want && line !== undefined) want(side, line)
   }, [line, side, want])
-  if (!context || line === undefined) return <span className={blameCellClass} />
+  if (!context || line === undefined) return <span className={blameCellClass} data-blame-cell="" />
   const state = context.cell(side, line)
-  if (state.kind === 'unavailable') return <span aria-label={t('review.blame.noHistory')} className={blameCellClass}><span className="blame-status">—</span></span>
-  if (state.kind === 'loading') return <span aria-busy="true" className={blameCellClass} data-side={side}><span className="blame-status" title={t('review.blame.loading')}>…</span></span>
-  if (state.kind === 'empty') return <span className={blameCellClass} data-side={side}><span className="blame-status">—</span></span>
+  if (state.kind === 'unavailable') return <span aria-label={t('review.blame.noHistory')} className={blameCellClass} data-blame-cell=""><span className={grid.blameStatus}>—</span></span>
+  if (state.kind === 'loading') return <span aria-busy="true" className={blameCellClass} data-blame-cell="" data-side={side}><span className={grid.blameStatus} title={t('review.blame.loading')}>…</span></span>
+  if (state.kind === 'empty') return <span className={blameCellClass} data-blame-cell="" data-side={side}><span className={grid.blameStatus}>—</span></span>
   if (state.kind === 'failed') {
-    return <span className={blameCellClass} data-side={side}>
-      <button aria-label={t('review.blame.retry', { line: String(line) })} className="blame-action" onClick={(event) => {
+    return <span className={blameCellClass} data-blame-cell="" data-side={side}>
+      <button aria-label={t('review.blame.retry', { line: String(line) })} className={grid.blameAction} data-blame-action="" onClick={(event) => {
         event.stopPropagation()
         state.retry()
-      }} title={t('review.blame.failed')} type="button"><span className="blame-sha">!</span></button>
+      }} title={t('review.blame.failed')} type="button"><span className={grid.blameSha}>!</span></button>
     </span>
   }
   const { attribution } = state
   const { block } = attribution
-  return <span className={blameCellClass} data-first={attribution.first ? 'true' : undefined} data-side={side}>
-    <button aria-label={t('review.blame.lineLabel', { line: String(line), sha: shortSha(block.commitId), author: block.authorName })} className="blame-action" data-continued={attribution.first ? undefined : 'true'} onClick={(event) => {
+  return <span className={blameCellClass} data-blame-cell="" data-first={attribution.first ? 'true' : undefined} data-side={side}>
+    <button aria-label={t('review.blame.lineLabel', { line: String(line), sha: shortSha(block.commitId), author: block.authorName })} className={grid.blameAction} data-blame-action="" data-continued={attribution.first ? undefined : 'true'} onClick={(event) => {
       event.stopPropagation()
       context.select(side, line, attribution, event.currentTarget)
     }} title={`${shortSha(block.commitId)} · ${block.authorName} · ${block.committedAt ? formatAbsoluteTime(block.committedAt, t.locale) : ''}\n${block.title}`} type="button">
-      <span className="blame-sha">{shortSha(block.commitId)}</span>
-      <span className="blame-author">{block.authorName}</span>
+      <span className={grid.blameSha}>{shortSha(block.commitId)}</span>
+      <span className={grid.blameAuthor}>{block.authorName}</span>
     </button>
   </span>
 }

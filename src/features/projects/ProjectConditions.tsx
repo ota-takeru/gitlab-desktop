@@ -1,10 +1,9 @@
 import { Button } from '../../ui/Button'
-import place from '../../ui/place.module.css'
 import { Field, FieldDescription, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { useState } from 'react'
 
-import { Row } from '../../components/Row'
+import { Row } from '../../ui/Row'
 import { Menu, MenuItem, MenuPopup } from '../../ui/Menu'
 import { Popover, PopoverPopup } from '../../ui/Popover'
 import styles from './ProjectConditions.module.css'
@@ -64,7 +63,7 @@ function EditorBody({ apply, currentUser, kind, values }: { apply: (patch: Parti
         selectedName={values.contributorId && !self ? values.contributorName : undefined}
         value={self ? '' : values.contributorId}
       />
-      <Button onClick={() => apply(contributorPatch(currentUser.id, currentUser.name))} kind={self ? 'primary' : 'secondary'} className={place.alignStart}>{t('project.editor.self')}</Button>
+      <Button onClick={() => apply(contributorPatch(currentUser.id, currentUser.name))} kind={self ? 'primary' : 'secondary'} className={styles.alignStart}>{t('project.editor.self')}</Button>
       <Hint as="span">{t('project.editor.contributorHelper')}</Hint>
     </div>
   }
@@ -96,6 +95,6 @@ function ActivityEditor({ apply, values }: { apply: (patch: Partial<ProjectFilte
       <Field><FieldLabel accessibleName={t('project.editor.activityFromAria')}>{t('project.editor.activityFrom')}</FieldLabel><Input autoFocus onChange={(event) => setAfter(event.target.value)} type="date" value={after} /></Field>
       <Field invalid={reversed}><FieldLabel accessibleName={t('project.editor.activityToAria')}>{t('project.editor.activityTo')}</FieldLabel><Input onChange={(event) => setBefore(event.target.value)} type="date" value={before} /></Field>
     </Row>
-    <Button disabled={(!after && !before) || reversed} kind="primary" className={place.alignEnd} type="submit">{t('project.editor.apply')}</Button>
+    <Button disabled={(!after && !before) || reversed} kind="primary" className={styles.alignEnd} type="submit">{t('project.editor.apply')}</Button>
   </form>
 }

@@ -1,7 +1,8 @@
+import grid from './CodeGrid.module.css'
 import { useMemo } from 'react'
 
-import { hairline, panelFrame } from '../../ui/lines'
-import { MockMarkdown } from '../../components/mock/MockMarkdown'
+import { Surface } from '../../ui/Surface'
+import { MarkdownBody } from '../../components/MarkdownBody'
 import { BlameCell } from './BlamePanel'
 import { ChangeMarker } from './ChangeMarker'
 import { markdownDiffChanges, type MarkdownChangeSide, type MarkdownDiffSource } from './markdownDiff'
@@ -9,7 +10,7 @@ import type { ParsedLine } from './diffParser'
 import { useT } from '../../i18n/useT'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import type { FileQuery } from '../../types/gitlab'
-import { Row } from '../../components/Row'
+import { Row } from '../../ui/Row'
 import styles from './MarkdownDiffPreview.module.css'
 import { Hint, Meta, StatusText } from '../../ui/Text'
 
@@ -26,19 +27,19 @@ interface MarkdownDiffPreviewProps {
 export function MarkdownDiffPreview({ blameEnabled = false, layout, lines, source }: MarkdownDiffPreviewProps) {
   const t = useT()
   const changes = useMemo(() => markdownDiffChanges(lines, source), [lines, source])
-  return <section aria-label={t('review.markdownDiff.label')} className={styles.preview}>
+  return <section aria-label={t('review.markdownDiff.label')} className={`${styles.preview} ${grid.fragmentBlame}`}>
     <Hint as="span">{t('review.markdownDiff.hint')}</Hint>
     {changes.length === 0 ? <StatusText role="status">{t('review.markdownDiff.empty')}</StatusText> : null}
     <div className={styles.changes}>
-      {changes.map((change, index) => <section aria-label={t('review.markdownDiff.block', { number: index + 1 })} className={changeClass} data-file-anchor={change.new?.firstLine ?? lines.find((line) => line.kind !== 'remove' && line.oldLine !== undefined && change.old && line.oldLine >= change.old.lastLine)?.newLine ?? change.old?.firstLine ?? 1} key={change.id}>
-        <div className={positionClass}>
+      {changes.map((change, index) => <Surface renderAs="section" outline="panel" aria-label={t('review.markdownDiff.block', { number: index + 1 })} className={styles.change} data-file-anchor={change.new?.firstLine ?? lines.find((line) => line.kind !== 'remove' && line.oldLine !== undefined && change.old && line.oldLine >= change.old.lastLine)?.newLine ?? change.old?.firstLine ?? 1} key={change.id}>
+        <Surface divider="bottom" className={styles.position}>
           <Meta>{t('review.markdownDiff.position', { number: index + 1, total: changes.length })}</Meta>
-        </div>
+        </Surface>
         <div className={layout === 'split' ? `${styles.fragments} ${styles.split}` : styles.fragments}>
           {change.old ? <ChangedFragment blameEnabled={blameEnabled} kind="remove" side={change.old} /> : layout === 'split' && change.new ? <div /> : null}
           {change.new ? <ChangedFragment blameEnabled={blameEnabled} kind="add" side={change.new} /> : null}
         </div>
-      </section>)}
+      </Surface>)}
     </div>
   </section>
 }
@@ -56,16 +57,11 @@ function ChangedFragment({ blameEnabled, kind, side }: { blameEnabled: boolean; 
   const removed = kind === 'remove'
   const sideType = removed ? 'old' : 'new'
   const lineLabel = side.firstLine === side.lastLine ? String(side.firstLine) : t('review.lineRange', { start: String(side.firstLine), end: String(side.lastLine) })
-  return <section aria-label={t(removed ? 'review.markdownDiff.removedLines' : 'review.markdownDiff.addedLines', { lines: lineLabel })} className={removed ? removedClass : addedClass} data-kind={kind}>
+  return <Surface renderAs="section" divider="left" lineTone={removed ? 'error' : 'success'} lineWidth={3} aria-label={t(removed ? 'review.markdownDiff.removedLines' : 'review.markdownDiff.addedLines', { lines: lineLabel })} className={styles.fragment} data-kind={kind}>
     <Row className={styles.fragmentHeading} gap={8}>
       <ChangeMarker firstLine={side.firstLine} kind={kind} lastLine={side.lastLine} title={t(removed ? 'review.markdownDiff.removeTitle' : 'review.markdownDiff.addTitle', { lines: lineLabel })} />
       {blameEnabled ? <BlameCell line={side.firstLine} side={sideType} /> : null}
     </Row>
-    <MockMarkdown body={side.text} size="body1" />
-  </section>
+    <MarkdownBody body={side.text} size="body1" />
+  </Surface>
 }
-
-const changeClass = `${panelFrame()} ${styles.change}`
-const positionClass = `${hairline('bottom')} ${styles.position}`
-const removedClass = `${hairline('left', { tone: 'error', width: 3 })} ${styles.fragment}`
-const addedClass = `${hairline('left', { tone: 'success', width: 3 })} ${styles.fragment}`

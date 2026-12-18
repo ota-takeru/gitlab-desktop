@@ -1,3 +1,4 @@
+@layer components {
 /* The error fallback (AppErrorBoundary.tsx): a framed panel in the middle of the window or of one pane. */
 .fallback {
   align-items: center;
@@ -14,7 +15,7 @@
 /* Paper outlined, as the theme drew it: the paper colour, 4px corners and the frame over the edge. */
 .panel {
   background-color: var(--surface);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   max-width: 600px;
   padding: 24px;
@@ -48,4 +49,5 @@
     flex-direction: row;
     align-items: center;
   }
+}
 }

@@ -1,3 +1,4 @@
+import { ScrollContext } from '../../ui/useScrollElement'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,7 +8,7 @@ import { DiffViewer } from './DiffViewer'
 import { FullFileView } from './FullFileView'
 import { parseDiff } from './diffParser'
 import { DiffShownPlacesContext, type ShownPlace } from './diffViewPrefs'
-import { ScreenActiveContext } from '../../components/screenActive'
+import { ScreenActiveContext } from '../../app/stack/context'
 
 function parsed(oldPath: string, diff: string) {
   const result = parseDiff(diff, oldPath, oldPath)
@@ -16,14 +17,13 @@ function parsed(oldPath: string, diff: string) {
 }
 
 describe('full-file wrapping', () => {
-  it('keeps long lines on one line with a sideways bar when wrapping is off', () => {
+  it('keeps long lines on one line with sticky numbers when wrapping is off', () => {
     const { container, rerender } = render(<FullFileView content={'const a = 1\n'} language="typescript" loading={false} path="a.ts" />)
-    const code = () => container.querySelector<HTMLElement>('[data-testid="file-line"] .file-code')!
+    const code = () => container.querySelector<HTMLElement>('[data-testid="file-line"] [data-file-code]')!
     expect(getComputedStyle(code()).whiteSpace).toBe('pre-wrap')
-    expect(screen.queryByTestId('diff-scrollbar')).toBeNull()
     rerender(<FullFileView content={'const a = 1\n'} language="typescript" loading={false} path="a.ts" wrap={false} />)
     expect(getComputedStyle(code()).whiteSpace).toBe('pre')
-    expect(screen.getByTestId('diff-scrollbar')).toBeInTheDocument()
+    expect(getComputedStyle(container.querySelector('[data-file-number]')!).position).toBe('sticky')
   })
 
   it('shows the source of a rendered file when the caller keeps that choice', () => {
@@ -137,6 +137,7 @@ describe('full-file diff context', () => {
   describe('keeping the line on screen', () => {
     // jsdom has no layout: whole-file lines are 20px apart, rendered blocks 40px and diff rows 30px, inside one scrolling box.
     let scroller: HTMLDivElement
+    const fileBody = () => scroller.querySelector<HTMLDivElement>('[data-diff-body]') ?? scroller
     beforeEach(() => {
       scroller = document.createElement('div')
       scroller.style.overflowY = 'auto'
@@ -146,7 +147,7 @@ describe('full-file diff context', () => {
       document.body.appendChild(scroller)
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
         const { fileAnchor, fileLine, sourceStart } = this.dataset
-        const top = (fileLine ? Number(fileLine) * 20 : sourceStart ? Number(sourceStart) * 40 : fileAnchor ? Number(fileAnchor) * 30 : 0) - scroller.scrollTop
+        const top = (fileLine ? Number(fileLine) * 20 : sourceStart ? Number(sourceStart) * 40 : fileAnchor ? Number(fileAnchor) * 30 : 0) - fileBody().scrollTop
         return { bottom: top + 20, height: 20, left: 0, right: 0, top, width: 0, x: 0, y: top, toJSON: () => ({}) } as DOMRect
       })
       Element.prototype.scrollIntoView = vi.fn()
@@ -160,7 +161,7 @@ describe('full-file diff context', () => {
     it('keeps the Markdown block or source line at the top in place when switching between them', () => {
       const content = Array.from({ length: 30 }, (_, index) => `para ${index * 2 + 1}`).join('\n\n')
       const lines = parsed('docs/guide.md', '@@ -1 +1 @@\n-old\n+para 1\n')
-      render(<FullFileView content={content} diffLines={lines} language="markdown" loading={false} path="docs/guide.md" targetLine={1} />, { container: scroller })
+      render(<ScrollContext value={{ current: scroller }}><FullFileView content={content} diffLines={lines} language="markdown" loading={false} path="docs/guide.md" targetLine={1} /></ScrollContext>, { container: scroller })
       vi.mocked(Element.prototype.scrollIntoView).mockClear()
 
       // Block 11 is the first one below the top (at 40px); its source line goes to the same place.
@@ -174,7 +175,7 @@ describe('full-file diff context', () => {
 
     it('keeps the place in rendered Markdown that has no diff marks or Blame', () => {
       const content = Array.from({ length: 30 }, (_, index) => `para ${index * 2 + 1}`).join('\n\n')
-      render(<FullFileView content={content} language="markdown" loading={false} path="README.md" />, { container: scroller })
+      render(<ScrollContext value={{ current: scroller }}><FullFileView content={content} language="markdown" loading={false} path="README.md" /></ScrollContext>, { container: scroller })
       expect(screen.getByText('para 11').closest('[data-source-start]')).toHaveAttribute('data-source-start', '11')
       expect(document.querySelector('[data-review-change]')).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: 'Markdownのソースを表示' }))
@@ -189,10 +190,11 @@ describe('full-file diff context', () => {
         return <DiffViewer diffs={[diff]} fileContent={content} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={setView} selectedFile="src/a.ts" selectedPosition={undefined} view={view} />
       }
       render(<Harness />, { container: scroller })
+      fileBody().scrollTop = 400
       vi.mocked(Element.prototype.scrollIntoView).mockClear()
       // Diff row 18 is the first on screen (at 140px); whole-file line 18 is put there rather than centred.
       fireEvent.click(screen.getByRole('button', { name: 'ファイル全体' }))
-      expect(scroller.scrollTop).toBe(220)
+      expect(fileBody().scrollTop).toBe(220)
       expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
     })
 
@@ -206,16 +208,17 @@ describe('full-file diff context', () => {
         return <DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={setFile} onViewChange={vi.fn()} selectedFile={file} selectedPosition={undefined} view="diff" />
       }
       render(<Harness />, { container: scroller })
+      fileBody().scrollTop = 400
       // Row 18 of a.ts is at the top (140px) when another file is chosen.
-      fireEvent.scroll(scroller)
+      fireEvent.scroll(fileBody())
       act(() => choose('src/b.ts'))
-      scroller.scrollTop = 0
-      fireEvent.scroll(scroller)
+      fileBody().scrollTop = 0
+      fireEvent.scroll(fileBody())
       act(() => choose('src/a.ts'))
-      expect(scroller.scrollTop).toBe(400)
+      expect(fileBody().scrollTop).toBe(400)
       // b.ts was left at its top, so it opens there.
       act(() => choose('src/b.ts'))
-      expect(scroller.scrollTop).toBe(0)
+      expect(fileBody().scrollTop).toBe(0)
     })
 
     it('opens a file where it was left when its diff is drawn anew for the same revision, but not in another revision', () => {
@@ -229,18 +232,19 @@ describe('full-file diff context', () => {
         return <DiffShownPlacesContext.Provider value={places}><DiffViewer key={revision} diffs={diffs} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} revision={revision} selectedFile="src/a.ts" selectedPosition={undefined} view="diff" /></DiffShownPlacesContext.Provider>
       }
       render(<Harness />, { container: scroller })
+      fileBody().scrollTop = 400
       // Row 18 is at the top (140px) of the whole MR's a.ts when a commit is shown.
-      fireEvent.scroll(scroller)
-      scroller.scrollTop = 0
+      fireEvent.scroll(fileBody())
+      fileBody().scrollTop = 0
       act(() => show('commit-b'))
       // The commit's a.ts has not been read, so it does not move to the line left in the whole MR.
-      expect(scroller.scrollTop).toBe(0)
-      fireEvent.scroll(scroller)
+      expect(fileBody().scrollTop).toBe(0)
+      fireEvent.scroll(fileBody())
       act(() => show('mr'))
-      expect(scroller.scrollTop).toBe(400)
+      expect(fileBody().scrollTop).toBe(400)
       // The commit's a.ts was left at its top, so it opens there again.
       act(() => show('commit-b'))
-      expect(scroller.scrollTop).toBe(0)
+      expect(fileBody().scrollTop).toBe(0)
     })
 
     it('does not note the line shown while its tab is left for another one fading in over it', () => {
@@ -248,11 +252,11 @@ describe('full-file diff context', () => {
       const places = new Map<string, ShownPlace>()
       const view = (active: boolean) => <DiffShownPlacesContext.Provider value={places}><ScreenActiveContext value={active}><DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/a.ts" selectedPosition={undefined} view="diff" /></ScreenActiveContext></DiffShownPlacesContext.Provider>
       const { rerender } = render(view(false), { container: scroller })
-      // The scroll is the other tab's, which shares the page's scroll.
-      fireEvent.scroll(scroller)
+      // A trailing scroll from a tab that is no longer active must not replace the saved position.
+      fireEvent.scroll(fileBody())
       expect(places.size).toBe(0)
       rerender(view(true))
-      fireEvent.scroll(scroller)
+      fireEvent.scroll(fileBody())
       expect(places.size).toBe(1)
     })
 
@@ -264,9 +268,10 @@ describe('full-file diff context', () => {
         return <DiffViewer diffs={[diff]} fileContent={content} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={setView} selectedFile="src/a.ts" selectedPosition={undefined} view={view} />
       }
       render(<Harness />, { container: scroller })
+      fileBody().scrollTop = 400
       // Line 20 is at the top of the whole file; its diff row (at 600px) is brought to the top.
       fireEvent.click(screen.getByRole('button', { name: /^差分$/u }))
-      expect(scroller.scrollTop).toBe(600)
+      expect(fileBody().scrollTop).toBe(600)
     })
   })
 })

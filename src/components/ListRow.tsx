@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
-import { hairline } from '../ui/lines'
+import { useRovingRow } from '../app/commands/rows'
+import { useRef, type ReactNode } from 'react'
+import { Surface } from '../ui/Surface'
 import { Pressable } from '../ui/Pressable'
 import styles from './ListRow.module.css'
-import { firstLine } from '../ui/rows'
-import { Row } from './Row'
+import { Media, Row } from '../ui/Row'
 
 interface ListRowProps {
   selected?: boolean
@@ -36,13 +36,15 @@ interface ListRowProps {
  * One row of a list pane. The whole row opens the item; trailing actions sit
  * outside the open button so they never trigger navigation.
  */
-const rowLine = hairline('bottom', { position: false })
 
 export function ListRow({ selected = false, disabled = false, onOpen, children, actions, stickyActions, onPreview, onFocus, previewing = false, leading, ariaLabel, mrId, reserveActionsSpace = true }: ListRowProps) {
+  const itemRef = useRef<HTMLLIElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  useRovingRow(itemRef, buttonRef, onOpen, disabled, selected, mrId)
   const reserve = reserveActionsSpace && Boolean(actions || stickyActions)
   return (
-    <li className={[styles.row, selected ? styles.selectedRow : '', previewing ? styles.previewingRow : ''].join(' ')}>
-      <Pressable
+    <li ref={itemRef} className={[styles.row, selected ? styles.selectedRow : '', previewing ? styles.previewingRow : ''].join(' ')}>
+      <Surface ref={buttonRef} renderAs={Pressable} divider="bottom" positioned
         aria-current={selected ? 'true' : undefined}
         aria-label={ariaLabel}
         data-list-row="true"
@@ -55,11 +57,11 @@ export function ListRow({ selected = false, disabled = false, onOpen, children, 
         // A button opens on the release of Space, so both halves of the key press are taken.
         onKeyDown={onPreview ? (event) => { if (event.key === ' ') { event.preventDefault(); onPreview() } } : undefined}
         onKeyUp={onPreview ? (event) => { if (event.key === ' ') event.preventDefault() } : undefined}
-        className={[styles.open, rowLine, selected ? styles.selected : previewing ? styles.previewing : ''].join(' ')}
+        className={[styles.open, selected ? styles.selected : previewing ? styles.previewing : ''].join(' ')}
       >
-        {leading ? <div className={firstLine('meta')}>{leading}</div> : null}
+        {leading ? <Media line="meta">{leading}</Media> : null}
         <div className={reserve ? `${styles.content} ${styles.reserve}` : styles.content}>{children}</div>
-      </Pressable>
+      </Surface>
       {actions || stickyActions ? (
         <Row className={styles.actions}>
           {/* Hidden by width rather than display, so keyboard focus can still reach them. */}

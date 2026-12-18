@@ -1,8 +1,10 @@
+import { widthThresholds } from '../src/tokens.ts'
+
 // The design guard's rules for CSS (the CSS Modules under src): type, radii, spacing, line heights, heights,
 // borders, negative side margins, icon sizes and row alignment. Raw colours are checked by design-guard.mjs
 // for every file.
 // A declaration is left alone when its line or the line before has the mark the rule names, with its reason:
-// `grid-exempt` (grid and border rules), `edge-exempt` (negative side margins), `row-exempt` (row alignment).
+// `grid-exempt` covers spacing and `edge-exempt` covers negative side margins. Neither allows a border.
 
 const iconSizes = new Set([14, 16, 18, 20, 24, 32, 40])
 const px = (token) => (/^-?\d+(?:\.\d+)?px$/u.test(token) ? Number.parseFloat(token) : undefined)
@@ -34,6 +36,26 @@ function declarations(block) {
  * `roles: true` is for a file outside src/ui: its text takes its type from the text roles (src/ui/Text.tsx,
  * src/ui/textClass.ts), so it may not use their custom properties (`--text-*`) or set a font family.
  */
+const layerFiles = new Set([
+  'src/components/EmojiPicker.module.css',
+  'src/components/GridOverlay.module.css',
+  'src/components/MarkdownEditor.module.css',
+  'src/components/WindowTitleBar.module.css',
+  'src/components/markdownTypography.module.css',
+  'src/app/shell/workspace.module.css',
+  'src/features/mergeRequests/CodeGrid.module.css',
+  'src/features/mergeRequests/DiscussionLayout.module.css',
+  'src/features/mergeRequests/DiscussionList.module.css',
+  'src/features/mergeRequests/FullFileView.module.css',
+  'src/features/mergeRequests/MergeRequestChangesTab.module.css',
+  'src/features/mergeRequests/MergeRequestOverviewTab.module.css',
+  'src/features/mergeRequests/MergeRequestPreview.module.css',
+  'src/features/mergeRequests/ThreadOutline.module.css',
+  'src/features/projects/CommitHistory.module.css',
+  'src/features/projects/ProjectOverview.module.css',
+  'src/pages/FixtureApp.module.css',
+])
+
 export function cssViolations(source, relativePath, { typography = true, roles = false } = {}) {
   // Comments are blanked so their text is not read as CSS; newlines stay, so lines keep their numbers.
   const code = source.replace(/\/\*[\s\S]*?\*\//gu, (comment) => comment.replace(/[^\n]/gu, ' '))
@@ -43,20 +65,28 @@ export function cssViolations(source, relativePath, { typography = true, roles =
     const lines = source.split('\n')
     return (lines[line - 1] ?? '').includes(mark) || (lines[line - 2] ?? '').includes(mark)
   }
+  const file = relativePath.replaceAll('\\', '/')
+  const allowsLayers = file.startsWith('src/ui/') || layerFiles.has(file)
   const violations = []
   const report = (index, message) => violations.push(`${relativePath}:${lineOf(index)}: ${message}`)
+
+  const widths = new Set(Object.values(widthThresholds))
+  for (const query of code.matchAll(/@(?:media|container)\b[^{]*/gu)) {
+    if (query[0].includes('prefers-reduced-motion')) report(query.index, 'handle reduced motion in tokens.css')
+    for (const width of query[0].matchAll(/(\d+(?:\.\d+)?)px/gu)) {
+      if (!widths.has(Number(width[1]))) report(query.index, 'unknown threshold ' + width[0] + ', use widthThresholds in tokens.ts')
+    }
+  }
 
   for (const block of blocks(code)) {
     if (block.selector.startsWith('@')) continue
     const list = declarations(block)
     const get = (property) => list.find((declaration) => declaration.property === property)?.value
     const icon = /svg|icon/iu.test(block.selector)
-    const column = /^column/u.test(get('flex-direction') ?? '')
     const centredRow = get('align-items') === 'center' && get('flex-wrap') !== 'wrap'
     const fixedHeight = px(get('height') ?? '') !== undefined
     const fixedWidth = px(get('width') ?? '') !== undefined
     const lineHeight = px(get('line-height') ?? '')
-    const outOfFlow = /::(?:after|before)/u.test(block.selector) || /^(?:absolute|fixed)$/u.test(get('position') ?? '')
 
     for (const { property, value, index } of list) {
       const tokens = tokensOf(value)
@@ -73,8 +103,18 @@ export function cssViolations(source, relativePath, { typography = true, roles =
         if (property === 'letter-spacing' && !(value === 'normal' || value === '0' || value.startsWith('var('))) report(index, `letter-spacing ${value}; use a text role's custom property (var(--…))`)
       }
 
-      if (property === 'border-radius' && !tokens.every((token) => ['0', '4px', '8px', '50%', 'inherit'].includes(token) || token.startsWith('var('))) {
-        report(index, `border-radius ${value}; use 4px, 8px or 50%`)
+      if (file !== 'src/ui/Scroll.module.css' && /^overflow(?:-[xy]|-inline|-block)?$/u.test(property) && /\b(auto|scroll)\b/iu.test(value)) {
+        report(index, 'Use src/ui/Scroll for scrolling')
+      }
+      if (!allowsLayers && ((property === 'position' && /^(sticky|fixed)$/iu.test(value)) || (property === 'z-index' && value.startsWith('var(--z-')))) {
+        report(index, property + ' is restricted to UI and named layer files')
+      }
+      if (property === 'z-index' && !/^var\(--z-[\w-]+\)$/u.test(value)) report(index, 'z-index ' + value + ', use a layer token')
+      if (/^(?:animation|transition)(?:-|$)/u.test(property) && /(?:\d(?:ms|s)\b|\b(?:cubic-bezier|steps)\(|(?:^|\s)(?:linear|ease(?:-in|-out|-in-out)?)(?:$|[\s,]))/u.test(value)) {
+        report(index, property + ' ' + value + ', use motion and easing tokens')
+      }
+      if (property === 'border-radius' && !tokens.every((token) => ['0', '50%', 'inherit'].includes(token) || token.startsWith('var('))) {
+        report(index, `border-radius ${value}; use a radius token or 50%`)
       }
 
       if (property === 'line-height' && !(value === '1' || value === 'inherit' || value.startsWith('var(') || (px(value) !== undefined && px(value) % 4 === 0)) && !marked(index, 'grid-exempt')) {
@@ -124,19 +164,12 @@ export function cssViolations(source, relativePath, { typography = true, roles =
 
       if (/^margin(?:-left|-right|-inline(?:-start|-end)?)?$/u.test(property) && !marked(index, 'edge-exempt')) {
         const horizontal = property === 'margin' ? [tokens[1] ?? tokens[0], tokens[3] ?? tokens[1] ?? tokens[0]] : tokens
-        if (horizontal.some((token) => token.startsWith('-'))) report(index, `${property} ${value} pulls a control by hand; give its row edgeRow from ui/rows (the control declares --edge-inset)`)
+        if (horizontal.some((token) => token.startsWith('-'))) report(index, `${property} ${value} pulls a control by hand; use Bar from ui/Row (the control declares --edge-inset)`)
       }
 
-      if (/^border(?:-(?:top|bottom|left|right|block|inline)(?:-(?:start|end))?)?(?:-width)?$/u.test(property) && /^(?:[1-9]|0?\.\d*[1-9]|thin|medium|thick)/u.test(value) && !outOfFlow && !marked(index, 'grid-exempt')) {
-        report(index, `${property} ${value}; a border adds to the box and moves the rows after it off the grid, so draw a divider on a pseudo-element (as hairline()) or a frame as an inset outline (as frame())`)
-      }
-
-      if (property === 'align-items' && value === 'baseline') report(index, 'baseline alignment; centre the row (align-items: center), see ui/rows')
-      if (property === 'align-items' && /^(?:flex-)?start$/u.test(value) && !column && !marked(index, 'row-exempt')) {
-        report(index, 'top alignment in a row; a mark beside content that wraps sits on its first line (ui/rows), so say so with a row-exempt mark and its reason')
-      }
-      if (property === 'display' && /^(?:inline-)?flex$/u.test(value) && !column && !get('align-items') && !marked(index, 'row-exempt')) {
-        report(index, `a flex box that leaves its alignment unsaid; say align-items (a row centres)`)
+      if (!/^src[\\/]ui[\\/]/u.test(relativePath) && /^border(?:-(?:top|bottom|left|right|block|inline)(?:-(?:start|end))?)?(?:-(?:width|style|color))?$/u.test(property)
+        && !tokens.every((token) => ['0', 'none', 'unset', 'initial', 'hidden'].includes(token))) {
+        report(index, `${property} ${value}; draw lines with Surface, Stack or Divider in src/ui`)
       }
     }
   }

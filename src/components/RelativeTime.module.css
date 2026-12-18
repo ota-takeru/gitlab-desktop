@@ -1,4 +1,6 @@
+@layer components {
 /* A relative time (RelativeTime.tsx) on one line; its type comes from textClass. */
 .time {
   white-space: nowrap;
+}
 }

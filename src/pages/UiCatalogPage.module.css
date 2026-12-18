@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The URL field of the Controls section takes the room the buttons beside it leave. */
 .grow {
   flex: 1;
@@ -79,9 +80,9 @@
 
 /* A sample list pane: the list colour in a framed box. */
 .listFrame {
+  padding: 1px; /* grid-exempt: keep the sample content inside the inset frame */
   background-color: var(--list);
-  border: 1px solid var(--border); /* grid-exempt: the catalog keeps the frame its samples were drawn with */
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .clip {
@@ -91,6 +92,11 @@
 .list {
   margin: 0;
   padding: 0;
+}
+
+.diffExample {
+  flex: none;
+  height: 520px;
 }
 
 .review {
@@ -105,16 +111,15 @@
 
 /* Sample sidebars side by side, each as tall as its items. */
 .navSamples {
-  align-items: flex-start; /* row-exempt: the two sidebars differ in height and start at the top */
+  align-items: flex-start;
   display: flex;
   gap: 16px;
 }
 
 .navFrame {
   background-color: var(--nav);
-  border: 1px solid var(--border); /* grid-exempt: the catalog keeps the frame its samples were drawn with */
-  border-radius: 4px;
-  padding: 8px;
+  border-radius: var(--radius-sm);
+  padding: 9px; /* grid-exempt: keep 8px inside the sample frame */
 }
 
 .navWide {
@@ -133,8 +138,7 @@
 .account,
 .settings {
   align-items: center;
-  border: 0 solid var(--border);
-  border-top-width: 1px; /* grid-exempt: the catalog keeps the line its samples were drawn with */
+  box-shadow: inset 0 1px var(--border);
   color: var(--ink-muted);
   display: flex;
   margin-top: 8px;
@@ -162,4 +166,5 @@
 
 .settingsIcon {
   font-size: 20px;
+}
 }

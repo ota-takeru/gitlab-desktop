@@ -1,18 +1,18 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useRef, useState, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { KeepAlive } from '../../components/KeepAlive'
+import { ScreenStack } from '../../app/stack/ScreenStack'
 import { Dialog, DialogBody, DialogTitle } from '../../ui/Dialog'
-import { useKeyLayer, type KeyHandler } from './keyLayers'
-import { KeyLayer, KeyMap } from './keyMap'
+import { useCommands, useDismiss, useRegistration, type KeyHandler } from '../../app/commands/useCommands'
+import { CommandScope, CommandRegistry } from '../../app/commands/CommandRegistry'
 
 function Workspace({ children, onKey }: { children: ReactNode; onKey: KeyHandler }) {
   const scope = useRef<HTMLDivElement>(null)
-  return <KeyMap onKey={onKey} scope={scope}><div ref={scope}>{children}</div></KeyMap>
+  return <CommandRegistry onKey={onKey} scope={scope}><div ref={scope}>{children}</div></CommandRegistry>
 }
 
 function Leaf({ onKey }: { onKey: KeyHandler }) {
-  useKeyLayer(onKey)
+  useRegistration(null, onKey)
   return null
 }
 
@@ -22,18 +22,39 @@ const escape = (calls: string[], name: string, uses = true): KeyHandler => (even
   return uses
 }
 
-describe('KeyMap', () => {
+describe('CommandRegistry', () => {
+  it('only dispatches to the focused pane and leaves composition to the input method', () => {
+    const first = vi.fn()
+    const second = vi.fn()
+    function Pane({ name, run }: { name: string; run: () => void }) {
+      const ref = useRef<HTMLDivElement>(null)
+      useCommands(ref, [{ id: 'nextThread', run }])
+      useDismiss(run, { scope: ref })
+      return <div ref={ref}><button>{name}</button></div>
+    }
+    render(<Workspace onKey={() => false}><Pane name="first" run={first} /><Pane name="second" run={second} /></Workspace>)
+    const button = screen.getByRole('button', { name: 'first' })
+    button.focus()
+    expect(fireEvent.keyDown(button, { isComposing: true, key: 'Escape' })).toBe(true)
+    expect(fireEvent.keyDown(button, { isComposing: true, key: 'n' })).toBe(true)
+    expect(first).not.toHaveBeenCalled()
+    expect(fireEvent.keyDown(button, { key: 'n' })).toBe(false)
+    expect(fireEvent.keyDown(button, { key: 'Escape' })).toBe(false)
+    expect(first).toHaveBeenCalledTimes(2)
+    expect(second).not.toHaveBeenCalled()
+  })
+
   it('gives a key to the top layer first and down only while no layer used it', () => {
     const calls: string[] = []
     const { rerender } = render(<Workspace onKey={escape(calls, 'app')}>
-      <KeyLayer onKey={escape(calls, 'tab', false)}><Leaf onKey={escape(calls, 'diff')} /></KeyLayer>
+      <CommandScope onKey={escape(calls, 'tab', false)}><Leaf onKey={escape(calls, 'diff')} /></CommandScope>
     </Workspace>)
 
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(calls).toEqual(['diff'])
 
     calls.length = 0
-    rerender(<Workspace onKey={escape(calls, 'app')}><KeyLayer onKey={escape(calls, 'tab', false)}><Leaf onKey={escape(calls, 'diff', false)} /></KeyLayer></Workspace>)
+    rerender(<Workspace onKey={escape(calls, 'app')}><CommandScope onKey={escape(calls, 'tab', false)}><Leaf onKey={escape(calls, 'diff', false)} /></CommandScope></Workspace>)
     const event = fireEvent.keyDown(window, { key: 'Escape' })
     expect(calls).toEqual(['diff', 'tab', 'app'])
     // The layer that used the key prevents its default.
@@ -87,11 +108,11 @@ describe('KeyMap', () => {
   it('leaves out layers in the screen underneath, even inside nested tabs', () => {
     const calls: string[] = []
     const view = (name: string) => <Workspace onKey={escape(calls, 'app')}>
-      <KeepAlive activeKey={name} max={2}>
-        <KeepAlive activeKey="tab" max={1}>
+      <ScreenStack activeKey={name} max={2}>
+        <ScreenStack activeKey="tab" max={1}>
           <Leaf onKey={escape(calls, name, false)} />
-        </KeepAlive>
-      </KeepAlive>
+        </ScreenStack>
+      </ScreenStack>
     </Workspace>
     const { rerender } = render(view('first'))
     rerender(view('second'))

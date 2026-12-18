@@ -1,10 +1,11 @@
+@layer ui {
 /*
  * The candidates under a field, drawn as the dense MenuList on a Paper that MUI drew there: a panel frame and
  * MUI's shadow 8.
  */
 .panel {
   background-color: var(--surface);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   box-shadow: var(--shadow-popover);
   box-sizing: border-box;
   color: var(--ink);
@@ -13,7 +14,7 @@
   line-height: var(--text-base-line);
   max-height: var(--available-height);
   max-width: calc(100vw - 16px);
-  overflow-y: auto;
+  composes: scrollY from './Scroll.module.css';
   padding: 4px 0;
   width: var(--anchor-width);
 }
@@ -66,4 +67,5 @@
   .option[data-highlighted] {
     outline-color: Highlight;
   }
+}
 }

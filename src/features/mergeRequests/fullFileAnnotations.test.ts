@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { annotateFullFile, filePageStart, firstChangedFileLine } from './fullFileAnnotations'
+import { annotateFullFile, firstChangedFileLine } from './fullFileAnnotations'
 import { parseDiff } from './diffParser'
 
 const parse = (diff: string) => {
@@ -25,13 +25,12 @@ describe('whole-file change annotations', () => {
     expect(firstChangedFileLine(lines)).toBe(4)
   })
 
-  it('supports insertions past a thousand lines and anchors the appropriate page', () => {
+  it('supports insertions past a thousand lines and anchors the first change', () => {
     const lines = parse('@@ -1200,0 +1201 @@\n+**important**\n')
     const content = [...Array.from({length:1200},(_,i)=>String(i)), '**important**'].join('\n')
     const annotations = annotateFullFile(lines, content)
     expect(annotations.addedLines.has(1201)).toBe(true)
-    expect(filePageStart(firstChangedFileLine(lines),1201,1000)).toBe(1000)
-    expect(filePageStart(2040,2040,1000)).toBe(2000)
+    expect(firstChangedFileLine(lines)).toBe(1201)
   })
 
   it('never highlights new-side lines if the file content does not match the diff', () => {

@@ -1,3 +1,5 @@
+import { useDismiss } from '../../app/commands/useCommands'
+import { useRovingList } from '../../app/commands/useRovingList'
 import { useContext, useId, useLayoutEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
 
 import type { MarkdownEditorHandle, MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
@@ -13,7 +15,8 @@ import { useMentionStatuses } from './useMentionStatuses'
  * `handleKeyDown` first in its onKeyDown, attach `containerRef` to the element
  * around it and render `popup`. Mentions in `value` show whether they name a user.
  */
-export function useMentionSuggestions({ disabled = false, editorRef, enabled, mentionRanges, participants = EMPTY_USERS, value }: {
+export function useMentionSuggestions({ dismiss, disabled = false, editorRef, enabled, mentionRanges, participants = EMPTY_USERS, value }: {
+  dismiss?: () => void
   disabled?: boolean
   editorRef: RefObject<MarkdownEditorHandle | null>
   enabled: boolean
@@ -32,7 +35,7 @@ export function useMentionSuggestions({ disabled = false, editorRef, enabled, me
   const [activeIndex, setActiveIndex] = useState(0)
   const listId = useId()
   // The candidates follow the `@` being typed; the container's scroll parents move them too.
-  const [{ anchor, follow, setContainer }] = useState(createMentionAnchor)
+  const [{ anchor, follow, setContainer, scope }] = useState(createMentionAnchor)
   useLayoutEffect(() => follow(() => editorRef.current?.mentionAnchorRect()), [editorRef, follow])
   const shown = enabled && query !== null
   // Editors outside a connection, as in tests of the lists alone, look nothing up.
@@ -56,17 +59,14 @@ export function useMentionSuggestions({ disabled = false, editorRef, enabled, me
     close()
   }
 
+  useDismiss(() => { if (shown) close(); else dismiss?.() }, { scope, when: shown || !!dismiss })
+  const nextOption = useRovingList(candidates, activeIndex)
   const handleKeyDown = (event: MarkdownEditorKeyEvent) => {
     if (!shown) return false
     if (candidates.length > 0) {
-      if (event.key === 'ArrowDown') {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()
-        setActiveIndex((current) => (current + 1) % candidates.length)
-        return true
-      }
-      if (event.key === 'ArrowUp') {
-        event.preventDefault()
-        setActiveIndex((current) => (current - 1 + candidates.length) % candidates.length)
+        setActiveIndex(nextOption(event.key, true))
         return true
       }
       // Tab takes the candidate too, so typing goes on after it without reaching for Enter.
@@ -75,11 +75,6 @@ export function useMentionSuggestions({ disabled = false, editorRef, enabled, me
         insert(candidates[activeIndex] ?? candidates[0])
         return true
       }
-    }
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      close()
-      return true
     }
     return false
   }
@@ -96,7 +91,7 @@ export function useMentionSuggestions({ disabled = false, editorRef, enabled, me
     handleKeyDown,
     popup: (
       // The candidates take no focus: the typing goes on in the editor, which moves through them with the arrow keys.
-      <Popover modal={false} open={shown && !disabled}>
+      <Popover modal={false} onOpenChange={next => { if (!next) close() }} open={shown && !disabled}>
         <PopoverPopup anchor={anchor} sideOffset={4}>
           <MentionSuggestions id={listId} onSelect={insert} onUsersChange={onCandidatesChange} optionId={(index) => mentionOptionId(listId, index)} participants={participants} search={query ?? ''} selectedIndex={activeIndex} />
         </PopoverPopup>
@@ -119,6 +114,7 @@ function createMentionAnchor() {
   let container: HTMLElement | null = null
   let caretRect: () => DOMRect | null | undefined = () => null
   return {
+    scope: { get current() { return container } },
     follow: (read: typeof caretRect) => { caretRect = read },
     anchor: {
       getBoundingClientRect: () => caretRect() ?? new DOMRect(),

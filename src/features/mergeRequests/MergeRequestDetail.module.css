@@ -1,4 +1,5 @@
-/* The MR screen (MergeRequestDetail.tsx): its sticky header, the tabs under it and the discussion's composer. */
+@layer features.layout {
+/* The MR screen (MergeRequestDetail.tsx): its header, the tabs under it and the discussion's composer. */
 
 /* Asked before a write to an MR the reader neither wrote, is assigned to nor reviews. */
 .outsiderNote {
@@ -17,34 +18,17 @@
   padding: 16px;
 }
 
-/* The other tabs scroll with the page. */
-.screen {
-  min-height: 100%;
-  width: 100%;
-}
-
-/* Changes takes the window's height below the header; below 520px, it stops shrinking and the page scrolls, so the diff keeps a few lines of code. */
-.screen.changes {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 520px;
-}
-
 .header {
   background-color: var(--canvas);
   flex-shrink: 0;
   padding: 12px 16px 0;
-  position: sticky;
-  top: 0;
-  z-index: 2;
 }
 
 .topBar {
   flex-wrap: wrap;
   justify-content: flex-end;
-  /* Stops 8px before the window's buttons, which lie over the page's corner (ClientApp's .page). */
-  margin-inline-end: calc(var(--window-controls-width) + 8px - 16px);
+  flex: 1;
+  min-width: 0;
   min-height: 32px;
   row-gap: 4px;
 }
@@ -96,19 +80,17 @@
 
 .body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 8px;
   padding: 16px;
 }
 
 .body.changes {
-  flex: 1;
   min-height: 0;
   padding: 8px 16px;
 }
 
-/* The kept tabs. Each fills what is below the header: only Changes gives that a height, and fills it with the diff.
-   Without weight, so KeepAlive's own styles (a hidden or arriving tab) win. */
 .screens {
   display: flex;
   flex: 1;
@@ -117,17 +99,13 @@
   position: relative;
 }
 
-:where(.screens > *) {
+@layer defaults {
+.screens > [data-screen-active] {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
 }
-
-/* In Changes, a tab left for it stays laid out under it while it fades in; clipped to Changes' height, it does not make the page scroll. */
-.screens.changes > [data-screen-active="false"] {
-  max-height: 100%;
-  overflow: clip;
 }
 
 .fullWidth {
@@ -184,4 +162,17 @@
   flex-wrap: wrap;
   margin-top: 4px;
   row-gap: 0;
+}
+
+.alignStart {
+  align-self: flex-start;
+}
+
+.alignEnd {
+  align-self: flex-end;
+}
+
+.pushEnd {
+  margin-inline-start: auto;
+}
 }

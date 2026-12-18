@@ -1,7 +1,6 @@
 import CheckCircleRoundedIcon from '../ui/icons/CheckCircleRounded'
 import RadioButtonUncheckedRoundedIcon from '../ui/icons/RadioButtonUncheckedRounded'
 import { Button } from '../ui/Button'
-import place from '../ui/place.module.css'
 import { Tooltip } from '../ui/Tooltip'
 
 import { useT } from '../i18n/useT'
@@ -20,7 +19,6 @@ export function ResolveToggle({ dense = false, disabled = false, onToggle, pendi
       <Button
         aria-busy={pending || undefined}
         aria-label={t('common.resolve.label', { state, action })}
-        className={place.noShrink}
         compact={dense}
         disabled={disabled || pending}
         icon={resolved ? <CheckCircleRoundedIcon /> : <RadioButtonUncheckedRoundedIcon />}

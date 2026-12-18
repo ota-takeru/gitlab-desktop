@@ -1,6 +1,18 @@
-import type { FullFileDiffAnnotations, RemovedFileLines } from '../features/mergeRequests/fullFileAnnotations'
 import { translate } from '../i18n/i18n'
-import { changeMarkerType } from '../features/mergeRequests/changeMarkerType'
+import { changeMarkerType } from '../ui/changeMarkerType'
+
+export interface RemovedFileLines {
+  /** One-based line of the current file BEFORE which the removed code belonged. */
+  anchorLine: number
+  oldStart: number
+  oldEnd: number
+  text: string
+}
+
+export interface MarkdownReview {
+  addedLines: ReadonlySet<number>
+  removedByAnchor: ReadonlyMap<number, readonly RemovedFileLines[]>
+}
 
 /** Minimal HAST structure used by the rehype plugin. No raw HTML or
  * user-controlled markup is introduced; deleted source becomes text nodes. */
@@ -50,7 +62,7 @@ function labelBlocks(node: ReviewNode, added: ReadonlySet<number>, parent: strin
 
 /** Annotate actual rendered Markdown blocks by their source positions, while
  * inserting explicit old-version deletion markers near the surviving text. */
-export function rehypeReviewDiff(annotations: FullFileDiffAnnotations, showBlame = false) {
+export function rehypeReviewDiff(annotations: MarkdownReview, showBlame = false) {
   return () => (root: ReviewNode) => {
     for (const child of root.children ?? []) labelBlocks(child, annotations.addedLines, undefined)
     if (!root.children) return

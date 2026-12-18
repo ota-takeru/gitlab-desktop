@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The threads of the discussion (DiscussionList.tsx). */
 .list {
   display: flex;
@@ -43,15 +44,15 @@
  */
 .thread {
   background-color: var(--raised);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   contain-intrinsic-size: auto 240px;
   min-width: 0;
   overflow: clip;
-  /* Scrolled to, a gap is kept below the sticky header (the scroll box's padding) and, at the end of the view, below the thread. */
+  /* Scrolled to, a gap is kept at the top of the tab and, at the end of the view, below the thread. */
   scroll-margin-block: 8px 24px;
 }
 
-.list[data-skip-offscreen="true"] > .thread {
+.list[data-settled] > .thread {
   content-visibility: auto;
 }
 
@@ -130,12 +131,13 @@
     grid-column: 2;
     grid-row: 1;
     position: sticky;
-    top: calc(var(--detail-header-height, 0px) + 8px);
+    top: 0;
   }
 
   /* The line beside the code instead of under it; three classes, to outrank the hairline's bottom line. */
   .threadGrid.withCode > .code::after {
-    border-width: 0 0 0 1px;
+    --line-bottom: 0;
+    --line-left: 1px;
   }
 
   .notes {
@@ -168,7 +170,7 @@
 
 .empty {
   background-color: var(--surface);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   padding: 24px;
   text-align: center;
@@ -208,7 +210,7 @@
  * with the line above the comment (ui/lines' hairline), so it fades its background rather than the whole ::after.
  */
 .flash::after {
-  animation: flash-fade 2000ms ease-out forwards;
+  animation: flash-fade var(--motion-flash) var(--ease-out) forwards;
   content: "";
   inset: 0;
   pointer-events: none;
@@ -217,15 +219,9 @@
 
 @keyframes flash-fade {
   from { background-color: color-mix(in srgb, var(--primary) 20%, transparent); }
-  to { background-color: transparent; }
+  to { background-color: var(--motion-flash-end); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .flash::after {
-    animation: none;
-    background-color: color-mix(in srgb, var(--primary) 12%, transparent);
-  }
-}
 
 .noteMain {
   min-width: 0;
@@ -247,7 +243,7 @@
 .noteActions {
   flex-shrink: 0;
   opacity: 0;
-  transition: opacity 100ms;
+  transition: opacity var(--motion-fast);
 }
 
 .noteActions.shown,
@@ -289,4 +285,5 @@
 
 .hint {
   margin-right: auto;
+}
 }

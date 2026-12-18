@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The discussion tab's layout (DiscussionLayout.tsx), measured against the detail pane's width. */
 .layout {
   container-type: inline-size;
@@ -24,6 +25,7 @@
 }
 
 .side {
+  composes: scrollY from '../../ui/Scroll.module.css';
   grid-area: side;
 }
 
@@ -40,19 +42,19 @@
 @container (min-width: 1168px) {
   .grid {
     grid-template-areas: "threads side" "composer side";
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1fr) var(--size-column-side);
     grid-template-rows: auto 1fr;
   }
 
   .side {
     align-self: start;
-    max-height: calc(100vh - var(--detail-header-height, 0px) - 48px);
-    overflow-y: auto;
+    max-height: calc(100cqh - 16px);
     position: sticky;
-    top: calc(var(--detail-header-height, 0px) + 8px);
+    top: 0;
   }
 
   .navigator {
     display: block;
   }
+}
 }

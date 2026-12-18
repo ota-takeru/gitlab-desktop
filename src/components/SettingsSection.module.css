@@ -1,3 +1,4 @@
+@layer components {
 /* A settings section (SettingsSection.tsx): the title beside the content from 900px, above it in a narrow window. */
 .section {
   display: grid;
@@ -19,4 +20,5 @@
 
 .content {
   min-width: 0;
+}
 }

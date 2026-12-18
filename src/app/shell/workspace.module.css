@@ -1,0 +1,225 @@
+@layer features.layout {
+/* The language setting, wide enough for the longest language name. */
+.language {
+  min-width: 240px;
+}
+
+/* The notifications sit a step below the MR tabs. */
+.notifications {
+  margin-top: 8px;
+}
+
+/* The account and settings entry at the foot of the navigation: a row of a navigation list in the muted text colour. */
+.settings {
+  color: var(--ink-muted);
+  flex-grow: 0;
+  gap: 8px;
+  margin-top: 8px;
+  min-height: 40px;
+}
+
+.settings:hover,
+.settings[data-selected] {
+  color: var(--ink);
+}
+
+.settingsExpanded {
+  justify-content: normal;
+}
+
+/* Collapsed, the avatar alone sits in the middle of the rail. */
+.settingsCollapsed {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+/* The kept screens of the list pane (ScreenStack), each a column filling the pane. */
+.listScreen {
+  background-color: var(--list);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.mrScreen {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* The navigation's header row with the fold button; centred when the navigation is folded. */
+.navHeader {
+  margin-bottom: 8px;
+  min-height: 36px;
+}
+
+.navHeaderCollapsed {
+  justify-content: center;
+}
+
+/* The data settings' buttons, wrapping in a narrow pane. */
+.dataActions {
+  flex-wrap: wrap;
+}
+
+/* The window: the workspace over the status bar. */
+.app {
+  background-color: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* The navigation's slot in the row; the navigation itself lies in it, over the page when it peeks or the window is narrow. */
+/*
+ * The slot changes its width in one step, not over the panel's animation: the page beside it is laid out again for
+ * each width, which takes the main thread from the frames. Expanding, it takes the width at once and the panel grows
+ * into it; folding, it keeps the width until the panel has shrunk, so the panel never lies over the page.
+ */
+.navSlot {
+  --resize-preview: initial;
+  width: var(--resize-preview, var(--column-width));
+  flex-shrink: 0;
+  position: relative;
+}
+
+.navSlot.folded {
+  transition: width var(--motion-instant) var(--motion-fast);
+}
+
+.navPanel {
+  width: var(--resize-preview, var(--column-width));
+  background-color: var(--nav);
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  left: 0;
+  overflow: hidden;
+  padding: 8px;
+  position: absolute;
+  top: 0;
+  transition: width var(--motion-fast);
+}
+
+.navSlot.lying {
+  z-index: var(--z-nav-overlay);
+}
+
+.lying .navPanel {
+  box-shadow: var(--shadow-popover);
+}
+
+.navSlot.resizing,
+.resizing .navPanel {
+  transition: none;
+}
+
+
+/* Only the tabs scroll, between the places and the settings entry. */
+.nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The avatar of the settings entry, or the settings icon when not connected. */
+.account {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+}
+
+.account svg {
+  --icon-size: 20px;
+
+  font-size: var(--icon-size);
+}
+
+/* The settings icon takes the avatar's 24px. */
+.account.iconOnly {
+  align-items: center;
+  padding: 2px;
+}
+
+.accountName {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings > svg {
+  --icon-size: 18px;
+
+  font-size: var(--icon-size);
+}
+
+/* The project's name over its tabs, cut before the tabs give way. */
+.projectName {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.panes {
+  align-items: stretch;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+/* The list pane while the session restores or waits for a new token. */
+.listPane {
+  background-color: var(--list);
+  flex: 1;
+  min-width: 0;
+}
+
+.codeLoading {
+  padding: 16px;
+}
+
+/* The settings: one scrolling page in a column of readable width. */
+.settingsPage {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 880px;
+  padding: 4px 16px 28px;
+}
+
+@media (min-width: 900px) {
+  .settingsPage {
+    padding-inline: 24px;
+  }
+}
+
+.settingsHeader {
+  padding: 12px 16px 0;
+  min-height: 44px;
+}
+
+.settingsDescription {
+  margin-bottom: 20px;
+}
+
+/* The shortcut hint over its button. */
+.shortcuts {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The data settings: the note, the buttons and what they did, one under another. */
+.data {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.noShrink {
+  flex-shrink: 0;
+}
+}

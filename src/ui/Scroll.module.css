@@ -1,0 +1,39 @@
+@layer ui.defaults {
+.scroll {
+  min-height: 0;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+.scroll,
+.auto,
+.markdown [data-table-scroll] {
+  overflow: auto;
+}
+.scrollX,
+.markdown pre {
+  overflow-x: auto;
+}
+.scrollY {
+  overflow-y: auto;
+}
+
+@container split (width < 1168px) {
+  .columns[data-three] { overflow: auto; }
+}
+@container split (width < 960px) {
+  .columns { overflow: auto; }
+}
+
+/* Chromium honours the per-axis sizes only when scrollbar-width is auto. */
+.horizontalBarOnly {
+  scrollbar-width: auto;
+}
+.horizontalBarOnly::-webkit-scrollbar {
+  width: 0;
+  height: 12px;
+}
+.horizontalBarOnly::-webkit-scrollbar-thumb {
+  background-color: var(--ink-muted);
+  border-radius: var(--radius-sm);
+}
+}

@@ -1,4 +1,12 @@
-/* The open file stays mounted under the history of its lines, so closing the history keeps its place. */
-.hidden {
-  display: none;
+@layer features.layout {
+.stack {
+  position: relative;
+  min-height: 0;
+}
+
+.entry {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
 }

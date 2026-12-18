@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
-import { MockMarkdown } from '../components/mock/MockMarkdown'
+import { MarkdownBody } from '../components/MarkdownBody'
 
 vi.mock('mermaid', () => ({ default: { initialize: vi.fn(), render: vi.fn() } }))
 
-const render = (body: string) => renderToStaticMarkup(<MockMarkdown body={body} />)
+const render = (body: string) => renderToStaticMarkup(<MarkdownBody body={body} />)
 
 describe('GitLab-only Markdown in a comment', () => {
   it('typesets inline math, without its dollar signs', () => {

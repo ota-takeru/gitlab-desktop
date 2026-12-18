@@ -1,9 +1,10 @@
+import { openSettings, reloadApp } from '../app/router/navigation'
 import { Alert } from '../ui/Alert'
 import { Button } from '../ui/Button'
 import { Component, Fragment, type ReactNode } from 'react'
 
 import { useT } from '../i18n/useT'
-import { panelFrame } from '../ui/lines'
+import { Surface } from '../ui/Surface'
 import { Lead, PaneTitle } from '../ui/Text'
 import styles from './AppErrorBoundary.module.css'
 
@@ -46,7 +47,7 @@ export class AppErrorBoundary extends Component<
   }
 
   private goToConnectionSettings = () => {
-    window.location.hash = '#client/settings'
+    openSettings()
     this.setState((state) => ({
       hasError: false,
       resetKey: state.resetKey + 1,
@@ -89,7 +90,7 @@ export function AppErrorFallback({
   const Wrapper = compact ? 'div' : 'main'
   return (
     <div aria-label={t('common.errorBoundary.label')} className={compact ? styles.fallback : `${styles.fallback} ${styles.window}`} role="alert">
-      <Wrapper className={`${panelFrame()} ${styles.panel}`}>
+      <Surface renderAs={Wrapper} outline="panel" className={styles.panel}>
         <div className={styles.content}>
           <PaneTitle>
             {t('common.errorBoundary.title')}
@@ -112,13 +113,13 @@ export function AppErrorFallback({
               {t('common.errorBoundary.goToSettings')}
             </Button>
             {compact ? null : (
-              <Button onClick={() => window.location.reload()}>
+              <Button onClick={reloadApp}>
                 {t('common.errorBoundary.reload')}
               </Button>
             )}
           </div>
         </div>
-      </Wrapper>
+      </Surface>
     </div>
   )
 }

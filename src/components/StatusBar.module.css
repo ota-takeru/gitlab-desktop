@@ -1,4 +1,5 @@
-/* The client's 24px bottom bar (StatusBar.tsx; statusBarHeight). */
+@layer components {
+/* The client's 24px bottom bar (StatusBar.tsx). */
 .bar {
   align-items: center;
   background-color: var(--nav);
@@ -28,4 +29,5 @@
 .trailing {
   min-width: 0;
   margin-left: auto;
+}
 }

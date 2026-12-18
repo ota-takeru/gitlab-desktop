@@ -1,11 +1,12 @@
+@layer ui {
 /* A dialog, as MUI's Dialog and its parts drew it under the app's theme. */
 .backdrop {
   background-color: var(--backdrop);
   inset: 0;
   position: fixed;
-  transition: opacity 160ms cubic-bezier(0, 0, 0.2, 1);
+  transition: opacity var(--motion-base) var(--ease-enter);
   /* MUI's modal layer. */
-  z-index: 1300;
+  z-index: var(--z-popup);
 }
 
 .viewport {
@@ -14,12 +15,12 @@
   inset: 0;
   justify-content: center;
   position: fixed;
-  z-index: 1300;
+  z-index: var(--z-popup);
 }
 
 .popup {
   background-color: var(--surface);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-dialog);
   box-sizing: border-box;
   color: var(--ink);
@@ -30,9 +31,9 @@
   line-height: var(--text-base-line);
   margin: 32px;
   max-height: calc(100% - 64px);
-  overflow-y: auto;
+  composes: scrollY from './Scroll.module.css';
   position: relative;
-  transition: opacity 160ms cubic-bezier(0, 0, 0.2, 1);
+  transition: opacity var(--motion-base) var(--ease-enter);
 }
 
 .backdrop[data-starting-style],
@@ -44,7 +45,7 @@
 
 .backdrop[data-ending-style],
 .popup[data-ending-style] {
-  transition-duration: 120ms;
+  transition-duration: var(--motion-fast);
 }
 
 .sm,
@@ -72,7 +73,7 @@
 
 .body {
   flex: 1 1 auto;
-  overflow-y: auto;
+  composes: scrollY from './Scroll.module.css';
   padding: 20px 24px;
 }
 
@@ -115,10 +116,4 @@
 .dividers + .actions::after {
   border-top-width: 1px;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .backdrop,
-  .popup {
-    transition: none;
-  }
 }

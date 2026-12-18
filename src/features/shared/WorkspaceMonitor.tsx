@@ -1,3 +1,5 @@
+import { parseLocation } from '../../app/router/location'
+import { currentHash } from '../../app/router/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { translate } from '../../i18n/i18n'
@@ -89,8 +91,8 @@ function WatchedActivity({ mergeRequest, notify }: { mergeRequest: MergeRequest;
       // Only newer than what was seen, so an older event coming onto the page is not new.
       const latest = Math.max(0, ...items.filter((item) => known.has(item.id)).map((item) => Date.parse(item.createdAt)))
       const added = items.filter((item) => !known.has(item.id) && Date.parse(item.createdAt) > latest)
-      const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '')
-      const currentlyOpen = window.location.hash.startsWith('#client/mr?') && params.get('projectId') === mergeRequest.projectId && params.get('iid') === mergeRequest.iid
+      const { mr } = parseLocation(currentHash())
+      const currentlyOpen = mr?.projectId === mergeRequest.projectId && mr.iid === mergeRequest.iid
       // A click opens the MR at the first of the new comments (items are newest first), or the MR itself for other events.
       const firstComment = added.filter((item) => item.kind === 'comment').at(-1)
       const url = firstComment ? `${mergeRequest.webUrl}#note_${firstComment.id}` : mergeRequest.webUrl

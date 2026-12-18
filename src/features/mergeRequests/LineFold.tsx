@@ -1,3 +1,4 @@
+import grid from './CodeGrid.module.css'
 import type { translate } from '../../i18n/i18n'
 import type { LineFolds } from './lineFolds'
 import { textClass } from '../../ui/textClass'
@@ -12,7 +13,7 @@ export function foldToggle(index: number, folds: LineFolds, t: typeof translate)
   if (end === undefined) return null
   const folded = folds.folded.has(index)
   const label = t(folded ? 'review.fold.expand' : 'review.fold.collapse', { count: end - index })
-  return <button aria-expanded={!folded} aria-label={label} className="line-fold" data-folded={folded ? 'true' : undefined} onClick={() => folds.toggle(index)} title={label} type="button">
+  return <button aria-expanded={!folded} aria-label={label} className={grid.lineFold} data-folded={folded ? 'true' : undefined} onClick={() => folds.toggle(index)} title={label} type="button">
     <svg aria-hidden focusable="false" viewBox="0 0 16 16"><path d="M4.5 6 8 9.5 11.5 6" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" /></svg>
   </button>
 }
@@ -27,5 +28,4 @@ export function foldSummary(index: number, folds: LineFolds, t: typeof translate
   </button>
 }
 
-/* The global name is styled from the view (LineFold.module.css). */
-const summaryClass = `line-fold-summary ${textClass('meta', { line: 16 })}`
+const summaryClass = `${grid.lineFoldSummary} ${textClass('meta', { line: 16 })}`

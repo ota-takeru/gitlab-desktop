@@ -1,0 +1,81 @@
+@layer features.layout {
+/* The placeholders of LoadingPanel.tsx while threads or diffs are read from GitLab. */
+.skeleton {
+  padding: 8px 0;
+}
+
+.header {
+  padding: 12px 16px;
+}
+
+@media (min-width: 900px) {
+  .header {
+    padding-inline: 24px;
+  }
+}
+
+.heading {
+  min-height: 32px;
+}
+
+.skeletonBars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.rows {
+  padding: 12px;
+}
+
+.loadingRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.diffCard {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.diffHeader {
+  padding: 8px 12px;
+}
+
+.diffLines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+/* A grey bar standing in for a line of text; its width and height come from the caller. */
+.bar {
+  background-color: var(--hover);
+  border-radius: var(--radius-sm);
+}
+
+.avatar {
+  background-color: var(--hover);
+  border-radius: 50%;
+  flex-shrink: 0;
+  height: 24px;
+  width: 24px;
+}
+}

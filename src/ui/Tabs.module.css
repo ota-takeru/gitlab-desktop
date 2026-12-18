@@ -1,10 +1,11 @@
+@layer ui {
 /*
  * Tabs (Tabs.tsx): the look MUI's Tabs and Tab had under the app's theme. A tab is 40px tall with 12px at
  * its sides, its label muted until it is selected; a 2px bar in the primary colour sits under the selected tab.
  */
 
 .root {
-  /* The first tab's label meets the edge line under edgeRow, as a text button's does. */
+  /* The first tab's label meets the edge line under Bar, as a text button's does. */
   --edge-inset: 12px;
   /* The list fills the bar's height, as the tabs fill the list's. */
   align-items: stretch;
@@ -23,7 +24,7 @@
 }
 
 .scroll {
-  overflow-x: auto;
+  composes: scrollX from './Scroll.module.css';
   scrollbar-width: none;
 }
 
@@ -108,17 +109,17 @@
  */
 .indicator {
   background-color: var(--primary);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   bottom: 0;
   height: 2px;
   left: 0;
   position: absolute;
   scale: calc(var(--active-tab-width) / 100px) 1;
   transform-origin: 0 0;
-  transition: translate 160ms cubic-bezier(0, 0, 0.2, 1), scale 160ms cubic-bezier(0, 0, 0.2, 1);
+  transition: translate var(--motion-base) var(--ease-enter), scale var(--motion-base) var(--ease-enter);
   translate: var(--active-tab-left) 0;
   width: 100px;
-  z-index: 1;
+  z-index: var(--z-raised);
 }
 
 /* The indicator moves on a layer of its own, so its frames do not repaint the glyphs in the tabs. */
@@ -126,15 +127,11 @@
   will-change: transform;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .indicator {
-    transition: none;
-  }
-}
 
 @media (forced-colors: active) {
   .indicator {
     background-color: Highlight;
     forced-color-adjust: none;
   }
+}
 }

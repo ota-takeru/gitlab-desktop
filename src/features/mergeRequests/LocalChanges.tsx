@@ -1,7 +1,6 @@
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
-import place from '../../ui/place.module.css'
 import { Select } from '../../ui/Select'
 import styles from './LocalChanges.module.css'
 import { IconButton } from '../../ui/IconButton'
@@ -13,14 +12,14 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { RelativeTime } from '../../components/RelativeTime'
-import { delayedReveal } from '../../ui/pane'
+import { delayedReveal } from '../../components/paneMotion'
 import { shortSha } from '../../lib/format'
 import { findLocalRepository, findOwnLocalRepositories, getLocalChanges, getLocalFile, getLocalRepository, getLocalScanFolders, getLocalStatus, linkLocalRepository, onOtherBranch, pickLocalRepositoryFolder, setLocalScanFolders, summarizeLocalStatus, unlinkLocalRepository, type LocalCommit, type LocalRepository, type LocalScope, type OwnProjectSearch } from '../../lib/localRepository'
 import { normalizeGitLabError } from '../../lib/gitlab'
 import { DiffViewer } from './DiffViewer'
 import { useT } from '../../i18n/useT'
-import { Row } from '../../components/Row'
-import { withCleanup } from '../../lib/withCleanup'
+import { Row } from '../../ui/Row'
+import { useAction } from '../../components/useAction'
 
 const NO_COMMENT = () => undefined
 
@@ -104,7 +103,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   const [ownView, setOwnView] = useState<'diff' | 'file'>('diff')
   const view = chosenView ?? ownView
   const shownView = oneCommit ? 'diff' : view
-  const [unlinking, setUnlinking] = useState(false)
+  const { busy: unlinking, run: runUnlinking } = useAction()
   const [unlinkError, setUnlinkError] = useState<string | null>(null)
   // Linking or unlinking replaces the focused control, so focus moves to its
   // counterpart as soon as that mounts.
@@ -133,9 +132,8 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   if (!linked) return <LinkRepository fieldRef={focusOnMount('unlinked')} onLinked={(next) => { focusAfter.current = 'linked'; client.setQueryData(repositoryKey, next) }} projectId={projectId} projectPath={projectPath} search={{ declined: Boolean(found.data?.declined), error: found.error ? normalizeGitLabError(found.error).message : null, notFound: found.data?.repository === null && !found.isFetching, onSearch: () => void searchNow(), searchedAt: found.dataUpdatedAt, searching: found.isFetching }} sessionId={sessionId} userId={userId} />
 
   const unlink = async () => {
-    setUnlinking(true)
     setUnlinkError(null)
-    return await withCleanup(async () => {
+    return await runUnlinking(async () => {
       try {
         await unlinkLocalRepository(sessionId, projectId)
         focusAfter.current = 'unlinked'
@@ -145,8 +143,6 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
       } catch (error) {
         setUnlinkError(normalizeGitLabError(error).message)
       }
-    }, () => {
-      setUnlinking(false)
     })
   }
   const data = changes.data
@@ -182,7 +178,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
     { value: 'uncommitted', label: t('review.local.scope.uncommitted') },
     ...(listedCommits.length ? [{ label: t('review.local.scope.commits'), items: commitOptions }] : commitOptions),
   ]
-  const scopeSelect = scopeOffered ? <Select<string> appearance="pill" className={`${place.noShrink} ${styles.scope}`} items={scopeItems} label={t('review.local.scope.label')} onValueChange={(next) => { setScope(next === 'all' || next === 'uncommitted' ? next : { commit: next }) }} value={scopeKey} /> : null
+  const scopeSelect = scopeOffered ? <Select<string> appearance="pill" className={`${styles.noShrink} ${styles.scope}`} items={scopeItems} label={t('review.local.scope.label')} onValueChange={(next) => { setScope(next === 'all' || next === 'uncommitted' ? next : { commit: next }) }} value={scopeKey} /> : null
   // With diffs, this line is the diff's summary line, which stays in view while the files scroll.
   const lead = <>
     {scopeSelect}
@@ -190,10 +186,10 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
     <Tooltip content={factsText}><Meta className={styles.facts} truncate>{facts.map((fact, index) => <span key={index}>{index ? ' · ' : ''}{fact}</span>)}</Meta></Tooltip>
   </>
   const end = <>
-        {data?.updatedAt ? <div className={place.noShrink}><RelativeTime prefix={t('review.local.updatedAt')} value={new Date(data.updatedAt).toISOString()} /></div> : null}
-        {changes.isFetching && data ? <StatusText as="span" className={place.noShrink} role="status" size="sm">{t('review.local.reloading')}</StatusText> : changes.dataUpdatedAt && data ? <div className={place.noShrink}><RelativeTime prefix={t('review.local.readAt')} value={new Date(changes.dataUpdatedAt).toISOString()} /></div> : null}
+        {data?.updatedAt ? <div className={styles.noShrink}><RelativeTime prefix={t('review.local.updatedAt')} value={new Date(data.updatedAt).toISOString()} /></div> : null}
+        {changes.isFetching && data ? <StatusText as="span" className={styles.noShrink} role="status" size="sm">{t('review.local.reloading')}</StatusText> : changes.dataUpdatedAt && data ? <div className={styles.noShrink}><RelativeTime prefix={t('review.local.readAt')} value={new Date(changes.dataUpdatedAt).toISOString()} /></div> : null}
         <Tooltip content={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} label={t('review.local.reload')} onClick={reload} ref={focusOnMount('linked')}><RefreshRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
-        <Button disabled={unlinking} onClick={() => void unlink()} className={place.noShrink}>{t('review.local.unlink')}</Button>
+        <Button disabled={unlinking} onClick={() => void unlink()} className={styles.noShrink}>{t('review.local.unlink')}</Button>
   </>
   return (
     <div className={styles.changes}>
@@ -217,20 +213,17 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
 function LinkRepository({ fieldRef, onLinked, projectId, projectPath, search, sessionId, userId }: { fieldRef: (node: HTMLElement | null) => void; onLinked: (repository: LocalRepository) => void; projectId: string; projectPath: string | null; search: ProjectSearch; sessionId: string; userId: string }) {
   const t = useT()
   const [path, setPath] = useState('')
-  const [linking, setLinking] = useState(false)
+  const { busy: linking, run: runLinking } = useAction()
   const [error, setError] = useState<string | null>(null)
   const submit = async (folder = path) => {
     if (!projectPath || !folder.trim()) return
-    setLinking(true)
     setError(null)
-    return await withCleanup(async () => {
+    return await runLinking(async () => {
       try {
         onLinked(await linkLocalRepository(sessionId, projectId, projectPath, folder))
       } catch (cause) {
         setError(normalizeGitLabError(cause).message)
       }
-    }, () => {
-      setLinking(false)
     })
   }
   const pick = async () => {
@@ -251,8 +244,8 @@ function LinkRepository({ fieldRef, onLinked, projectId, projectPath, search, se
       {projectPath ? null : <Alert tone="warning">{t('review.local.link.noProjectPath')}</Alert>}
       <Row align="top" gap={8}>
         <Input disabled={linking || !projectPath} fill onChange={(event) => setPath(event.target.value)} ref={fieldRef} placeholder={'C:\\path\\to\\repository'} aria-label={t('review.local.link.folder')} spellCheck={false} value={path} />
-        <Button disabled={linking || !projectPath} onClick={() => void pick()} kind="secondary" className={place.noShrink}>{t('review.local.link.pick')}</Button>
-        <Button disabled={linking || !projectPath || !path.trim()} kind="primary" className={place.noShrink} type="submit">{linking ? t('review.local.link.checking') : t('review.local.link.submit')}</Button>
+        <Button disabled={linking || !projectPath} onClick={() => void pick()} kind="secondary" className={styles.noShrink}>{t('review.local.link.pick')}</Button>
+        <Button disabled={linking || !projectPath || !path.trim()} kind="primary" className={styles.noShrink} type="submit">{linking ? t('review.local.link.checking') : t('review.local.link.submit')}</Button>
       </Row>
       {error ? <Alert tone="error">{error}</Alert> : null}
       <ScanFolders project={projectPath ? { path: projectPath, search } : undefined} sessionId={sessionId} userId={userId} />
@@ -281,23 +274,20 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
   const client = useQueryClient()
   const foldersKey = ['localScanFolders', sessionId]
   const folders = useQuery({ queryFn: () => getLocalScanFolders(sessionId), queryKey: foldersKey, staleTime: Infinity })
-  const [saving, setSaving] = useState(false)
+  const { busy: saving, run: runSaving } = useAction()
   const [error, setError] = useState<string | null>(null)
-  const [ownSearching, setOwnSearching] = useState(false)
+  const { busy: ownSearching, run: runOwnSearching } = useAction()
   const [ownResults, setOwnResults] = useState<OwnProjectSearch[] | null>(null)
   const saved = folders.data ?? []
   const save = async (next: string[]) => {
-    setSaving(true)
     setError(null)
-    return await withCleanup(async () => {
+    return await runSaving(async () => {
       try {
         client.setQueryData(foldersKey, await setLocalScanFolders(sessionId, next))
         await client.invalidateQueries({ queryKey: ['localRepositoryFind', sessionId] })
       } catch (cause) {
         setError(normalizeGitLabError(cause).message)
       }
-    }, () => {
-      setSaving(false)
     })
   }
   const add = async () => {
@@ -310,9 +300,8 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
     }
   }
   const searchOwn = async () => {
-    setOwnSearching(true)
     setError(null)
-    return await withCleanup(async () => {
+    return await runOwnSearching(async () => {
       try {
         setOwnResults(await findOwnLocalRepositories(sessionId, userId))
         // Open MRs show the clones linked here without searching again.
@@ -321,8 +310,6 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
       } catch (cause) {
         setError(normalizeGitLabError(cause).message)
       }
-    }, () => {
-      setOwnSearching(false)
     })
   }
   const search = project?.search
@@ -338,12 +325,12 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
       <Hint as="span">{t('review.local.scan.readOnly')}</Hint>
       {saved.map((folder) => <Row className={styles.line} key={folder} gap={8}>
         <Tooltip content={folder}><Meta className={`${styles.code} ${styles.facts}`} mono tone="ink" truncate>{folder}</Meta></Tooltip>
-        <Button aria-label={t('review.local.scan.removeLabel', { folder })} disabled={saving} onClick={() => void save(saved.filter((known) => known !== folder))} className={place.noShrink}>{t('review.local.scan.remove')}</Button>
+        <Button aria-label={t('review.local.scan.removeLabel', { folder })} disabled={saving} onClick={() => void save(saved.filter((known) => known !== folder))} className={styles.noShrink}>{t('review.local.scan.remove')}</Button>
       </Row>)}
       <Row className={styles.buttons} gap={8}>
-        <Button disabled={saving || folders.isPending} onClick={() => void add()} kind="secondary" className={place.noShrink}>{t('review.local.scan.add')}</Button>
-        {project && search ? <Button disabled={busy || !saved.length} onClick={search.onSearch} className={place.noShrink}>{t('review.local.scan.searchProject')}</Button> : null}
-        <Button disabled={busy || !saved.length} onClick={() => void searchOwn()} className={place.noShrink}>{t('review.local.scan.searchOwn')}</Button>
+        <Button disabled={saving || folders.isPending} onClick={() => void add()} kind="secondary" className={styles.noShrink}>{t('review.local.scan.add')}</Button>
+        {project && search ? <Button disabled={busy || !saved.length} onClick={search.onSearch} className={styles.noShrink}>{t('review.local.scan.searchProject')}</Button> : null}
+        <Button disabled={busy || !saved.length} onClick={() => void searchOwn()} className={styles.noShrink}>{t('review.local.scan.searchOwn')}</Button>
       </Row>
       {projectStatus ? <StatusText as="span" role="status" size="sm">{projectStatus}{!search?.searching && search?.searchedAt ? <> <RelativeTime prefix={t('review.local.scan.searchedAt')} value={new Date(search.searchedAt).toISOString()} /></> : null}</StatusText> : null}
       {search?.error ? <Alert tone="error">{t('review.local.scan.searchError', { message: search.error })}</Alert> : null}

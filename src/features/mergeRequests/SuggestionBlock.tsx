@@ -1,17 +1,17 @@
 import { Button } from '../../ui/Button'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import { Field, FieldLabel } from '../../ui/Field'
-import { hairline, panelFrame } from '../../ui/lines'
+import { Surface } from '../../ui/Surface'
 import { TextArea } from '../../ui/TextArea'
 import { useMemo, useState } from 'react'
 
-import { MockMarkdown } from '../../components/mock/MockMarkdown'
+import { MarkdownBody } from '../../components/MarkdownBody'
 import { shortSha } from '../../lib/format'
 import type { Note, Suggestion } from '../../types/gitlab'
 import { contentLines, hasSuggestionBlock, splitSuggestions } from './suggestions'
 import { useT } from '../../i18n/useT'
-import { Row } from '../../components/Row'
-import { withCleanup } from '../../lib/withCleanup'
+import { Row } from '../../ui/Row'
+import { useAction } from '../../components/useAction'
 import styles from './SuggestionBlock.module.css'
 import { Hint, Meta } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
@@ -33,7 +33,7 @@ export interface SuggestionActions {
  */
 export function NoteBody({ actions, note, size = 'body1' }: { actions?: SuggestionActions; note: Pick<Note, 'body' | 'suggestions'> & { author?: Note['author'] }; size?: 'body1' | 'body2' }) {
   const segments = useMemo(() => hasSuggestionBlock(note.body) ? splitSuggestions(note.body) : null, [note.body])
-  if (!segments) return <MockMarkdown body={note.body} size={size} />
+  if (!segments) return <MarkdownBody body={note.body} size={size} />
   const blocks = segments.filter((segment) => segment.kind === 'suggestion').length
   // GitLab lists a comment's suggestions in the order of its blocks.
   const suggestions = note.suggestions?.length === blocks ? note.suggestions : undefined
@@ -42,7 +42,7 @@ export function NoteBody({ actions, note, size = 'body1' }: { actions?: Suggesti
   const appliable = (suggestions ?? []).filter((suggestion) => suggestion.appliable && !suggestion.applied)
   return <div className={styles.segments}>
     {segments.map((segment, index) => {
-      if (segment.kind === 'markdown') return <MockMarkdown body={segment.text} key={index} size={size} />
+      if (segment.kind === 'markdown') return <MarkdownBody body={segment.text} key={index} size={size} />
       const suggestion = suggestions?.[segments.slice(0, index).filter((item) => item.kind === 'suggestion').length]
       return <SuggestionBlock actions={own ? undefined : actions} above={segment.above} below={segment.below} key={index} lines={segment.lines} suggestion={suggestion} unidentified={!suggestions} />
     })}
@@ -58,22 +58,22 @@ export function SuggestionBlock({ actions, above, below, lines, suggestion, unid
   const t = useT()
   const removed = suggestion ? contentLines(suggestion.fromContent) : null
   const scope = above || below ? t('review.suggestion.scopeRange', { above, below }) : t('review.suggestion.scope')
-  return <figure aria-label={t('review.suggestion.title')} className={blockClass}>
-    <Row className={headerClass} gap={8}>
+  return <Surface renderAs="figure" outline="panel" aria-label={t('review.suggestion.title')} className={styles.block}>
+    <Surface renderAs={Row} divider="bottom" className={styles.header} gap={8}>
       <Meta as="figcaption" className={styles.title} tone="inherit" weight="bold">{t('review.suggestion.title')}</Meta>
       <Meta className={styles.scope}>{scope}</Meta>
       {suggestion?.applied ? <Meta tone="success">{t('review.suggestion.applied')}</Meta>
         : suggestion && !suggestion.appliable ? <Meta>{t('review.suggestion.notAppliable')}</Meta>
           : suggestion && actions ? <ApplyButton actions={actions} count={1} suggestionIds={[suggestion.id]} />
             : unidentified && actions?.onOpenInGitLab ? <Button onClick={actions.onOpenInGitLab}>{t('review.suggestion.applyInGitLab')}</Button> : null}
-    </Row>
+    </Surface>
     <div className={`${textClass('code')} ${styles.lines}`}>
       {removed?.map((line, index) => <div className={styles.line} data-kind="remove" key={`r${index}`}><span aria-hidden className={styles.prefix}>−</span><span>{line}</span></div>)}
       {lines.map((line, index) => <div className={styles.line} data-kind="add" key={`a${index}`}><span aria-hidden className={styles.prefix}>+</span><span>{line}</span></div>)}
       {lines.length === 0 ? <Hint as="span" className={styles.removes}>{t('review.suggestion.removesLines')}</Hint> : null}
     </div>
-    {removed ? null : <Hint className={`${hairline('top')} ${styles.hint}`}>{t('review.suggestion.originalHint')}</Hint>}
-  </figure>
+    {removed ? null : <Surface renderAs={Hint} divider="top" className={styles.hint}>{t('review.suggestion.originalHint')}</Surface>}
+  </Surface>
 }
 
 function ApplyButton({ actions, count, suggestionIds }: { actions: SuggestionActions; count: number; suggestionIds: string[] }) {
@@ -90,14 +90,11 @@ function ApplyButton({ actions, count, suggestionIds }: { actions: SuggestionAct
 export function ApplySuggestionDialog({ count, headSha, onApply, onClose }: { count: number; headSha: string; onApply: (commitMessage?: string) => Promise<boolean>; onClose: () => void }) {
   const t = useT()
   const [message, setMessage] = useState('')
-  const [applying, setApplying] = useState(false)
+  const { busy: applying, run: runApplying } = useAction()
   const apply = async () => {
     if (applying) return
-    setApplying(true)
-    return await withCleanup(async () => {
+    return await runApplying(async () => {
       if (await onApply(message.trim() || undefined)) onClose()
-    }, () => {
-      setApplying(false)
     })
   }
   return <Dialog onOpenChange={() => { if (!applying) onClose() }} open>
@@ -114,6 +111,3 @@ export function ApplySuggestionDialog({ count, headSha, onApply, onClose }: { co
     </DialogActions>
   </Dialog>
 }
-
-const blockClass = `${panelFrame()} ${styles.block}`
-const headerClass = `${hairline('bottom')} ${styles.header}`

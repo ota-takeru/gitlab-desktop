@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import { frame } from '../ui/lines'
+import { Surface } from '../ui/Surface'
 import styles from './LabelSwatch.module.css'
 
 const labelColorPattern = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/iu
@@ -11,5 +11,5 @@ const labelColorPattern = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/iu
  */
 export function labelSwatch(color: string | null | undefined): ReactElement | undefined {
   if (!color || !labelColorPattern.test(color)) return undefined
-  return <span aria-hidden className={`${frame()} ${styles.swatch}`} style={{ backgroundColor: color }} />
+  return <Surface renderAs="span" outline="inset" aria-hidden className={styles.swatch} style={{ backgroundColor: color }} />
 }

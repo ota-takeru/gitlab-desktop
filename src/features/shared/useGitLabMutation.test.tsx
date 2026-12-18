@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { GitLabCommandError } from '../../types/gitlab'
 import { AutoUpdateSafetyProvider } from './AutoUpdateSafety'
-import { useAutoUpdateAllowed, useAutoUpdateSafety } from './autoUpdateSafetyContext'
+import { useAutoUpdateAllowed, useAutoUpdateSafety } from '../../components/autoUpdateSafetyContext'
 import { clearGitLabMutationStates, runGitLabMutation, useGitLabMutation } from './useGitLabMutation'
 
 const { acknowledgePendingOperationMock, getPendingOperationMock, isTauriMock, mutateGitLabMock } = vi.hoisted(() => ({ acknowledgePendingOperationMock: vi.fn(), getPendingOperationMock: vi.fn(), isTauriMock: vi.fn(() => false), mutateGitLabMock: vi.fn() }))
@@ -320,6 +320,10 @@ describe('useGitLabMutation', () => {
     expect(acknowledgePendingOperationMock).not.toHaveBeenCalled()
     expect(view.result.current.status).toBe('unknown')
     expect(view.result.current.unknownAction).toEqual(newerAction)
+    expect(view.result.current.receiptId).toBe(newerReceipt.id)
+    await act(async () => { expect(await view.result.current.reset(initialReceipt.id)).toBe(false) })
+    expect(view.result.current.isLocked).toBe(true)
+    expect(acknowledgePendingOperationMock).not.toHaveBeenCalled()
   })
 
   it('single-flights concurrent durable resets and acknowledges only once', async () => {

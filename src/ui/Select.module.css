@@ -1,3 +1,4 @@
+@layer ui {
 /*
  * Select's trigger, as MUI's Select drew it in the field frame (Field.module.css): 20px of text with 6px above and
  * below (4px dense) and room for the arrow at the end. The list is drawn as the app's menus (Menu.module.css).
@@ -6,7 +7,7 @@
   appearance: none;
   background: none;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   box-sizing: content-box;
   color: inherit;
   cursor: pointer;
@@ -86,4 +87,5 @@
 
 .mono {
   font-family: var(--font-code);
+}
 }

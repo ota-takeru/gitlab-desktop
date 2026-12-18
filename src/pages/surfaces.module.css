@@ -1,3 +1,4 @@
+@layer features.layout {
 /*
  * The cards, panels and dividers of the development pages, as MUI's Card, CardContent, Paper and Divider drew them
  * with the MUI theme: the paper colour, 4px corners, and the frame and line drawn over the edge
@@ -6,7 +7,7 @@
 .card,
 .panel {
   background-color: var(--surface);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
 }
 
@@ -41,9 +42,8 @@
 }
 
 .divider::after {
-  border-color: var(--border);
-  border-style: solid;
-  border-width: 1px 0 0;
+  background-color: var(--border);
+  height: 1px;
   content: "";
   left: 0;
   pointer-events: none;
@@ -77,4 +77,5 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
 }

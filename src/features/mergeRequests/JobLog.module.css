@@ -1,14 +1,17 @@
+@layer features.layout {
 /* A job's log (JobLog.tsx). */
 .lines {
   background-color: var(--raised);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   overflow-wrap: anywhere;
   padding: 8px 12px;
   white-space: pre-wrap;
 }
 
-:where(.lines) {
+@layer defaults {
+.lines {
   margin: 0;
+}
 }
 
 .lines:focus-visible {
@@ -54,4 +57,5 @@
 
 .range {
   margin-right: auto;
+}
 }

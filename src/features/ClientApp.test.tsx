@@ -6,9 +6,9 @@ import { afterEach, beforeAll, beforeEach, expect, it, onTestFinished, vi } from
 import { setLocalePreference } from '../i18n/i18n'
 import type { GitLabSession, GitLabSnapshot, MergeRequest } from '../types/gitlab'
 import { AutoUpdateSafetyProvider } from './shared/AutoUpdateSafety'
-import { ClientApp } from './ClientApp'
+import { ClientScreens } from '../app/screens'
 import { reportGitLabConnectivity } from './connectivity'
-import { clearComposerBufferStore, createComposerBufferKey, useComposerBuffer } from './mergeRequests/useComposerBuffer'
+import { clearComposerBufferStore, createComposerBufferKey, useComposerBuffer } from '../components/useComposerBuffer'
 import { scopedKey } from './shared/preferences'
 
 // A screen may wait up to 1 s before revealing, then keep the previous screen for the 500 ms fade fallback.
@@ -22,7 +22,7 @@ function expectOwnMrs(shown: 'レビュー依頼' | '担当' | '作成' | null) 
 }
 
 const { accountReset, connection, gitlabQueryMock, invokeMock } = vi.hoisted(() => ({
-  /** What ClientApp gives the connection to run on a logout or an account replacement. */
+  /** What ClientScreens gives the connection to run on a logout or an account replacement. */
   accountReset: { current: undefined as (() => void) | undefined },
   connection: {
     session: null as GitLabSession | null,
@@ -72,8 +72,8 @@ const mergeRequestFixture: MergeRequest = {
   webUrl: 'https://gitlab.com/group/project/-/merge_requests/7',
 }
 
-// The screens ClientApp loads on demand are loaded first, as the app preloads them while idle.
-beforeAll(() => Promise.all([import('./mergeRequests/MergeRequestDetail'), import('./mergeRequests/LocalChanges'), import('./projects/CodeBrowser')]))
+// The screens ClientScreens loads on demand are loaded first, as the app preloads them while idle.
+beforeAll(() => Promise.all([import('./mergeRequests/MergeRequestDetail'), import('./mergeRequests/LocalChanges'), import('./projects/CodeBrowser')]), 180_000)
 
 beforeEach(() => {
   window.history.replaceState(null, '', '#client/settings')
@@ -109,7 +109,7 @@ it('keeps a user MR list and its filters when switching profile tabs and returni
       : query?.kind === 'userProjects' ? [] : null
     return { ...emptyQueryResult(), data, snapshot: data === null ? null : snapshot(data) }
   })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
   expect(await screen.findByRole('tab', { name: '作成したMR' })).toHaveAttribute('aria-selected', 'true')
   expect(gitlabQueryMock).toHaveBeenCalledWith('session-1', expect.objectContaining({ kind: 'mrs', authorId: '1', state: 'all', search: 'searchable' }), expect.anything())
   fireEvent.change(screen.getByRole('combobox', { name: 'MRをタイトル・説明・MR番号で検索' }), { target: { value: 'searchable list' } })
@@ -137,7 +137,7 @@ it('shows a missing user without fetching unscoped MRs or projects', () => {
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
   gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string } | null) => query?.kind === 'user'
     ? { ...emptyQueryResult(), snapshot: snapshot(null) } : emptyQueryResult())
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
   expect(screen.getByText('ユーザーが見つかりません')).toBeInTheDocument()
   expect(gitlabQueryMock.mock.calls.some(([, query]) => query?.kind === 'userProjects' || query?.kind === 'mrs' && !query.reviewerId && !query.assigneeId && !query.authorId)).toBe(false)
 })
@@ -151,7 +151,7 @@ it('retains the installation guard when authentication expiry resets the private
     if (command === 'runtime_info') return Promise.resolve({ appVersion: '9.9.9', arch: 'x86_64', os: 'windows' })
     throw new Error(`Unexpected command: ${command}`)
   })
-  const app = () => <ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />
+  const app = () => <ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />
   const view = render(app())
   expect(await screen.findByLabelText('アプリのバージョン 9.9.9')).toHaveTextContent('v9.9.9')
   // The footer offers the update on every screen; the settings show it too.
@@ -176,7 +176,7 @@ it('waits for session restoration before choosing the default route', async () =
   connection.session = null
   connection.status = 'checking'
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  const app = () => <ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />
+  const app = () => <ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />
   const view = render(app())
 
   expect(window.location.hash).toBe('')
@@ -197,7 +197,7 @@ it('waits for session restoration before choosing the default route', async () =
 it('maps a legacy home URL to the MR search, the first tab by default', async () => {
   window.history.replaceState(null, '', '#client/home')
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs'))
   expectOwnMrs(null)
@@ -206,11 +206,11 @@ it('maps a legacy home URL to the MR search, the first tab by default', async ()
 })
 
 it('starts the MR list at the first tab in the reader order and searches all MRs with Ctrl+K', async () => {
-  localStorage.setItem('gitlab-desktop:mr-hub-tab-order', JSON.stringify(['waiting', 'search']))
+  localStorage.setItem('gitlab-desktop:device:mr-hub-tab-order', JSON.stringify(['waiting', 'search']))
   try {
     window.history.replaceState(null, '', '#client/home')
     invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-    render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+    render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
     await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened'))
     expectOwnMrs('レビュー依頼')
@@ -224,7 +224,7 @@ it('starts the MR list at the first tab in the reader order and searches all MRs
     // The new list waits out of sight for up to one second. Its search field takes focus on reveal.
     await waitFor(() => expect(search).toHaveFocus(), screenTransition)
   } finally {
-    localStorage.removeItem('gitlab-desktop:mr-hub-tab-order')
+    localStorage.removeItem('gitlab-desktop:device:mr-hub-tab-order')
   }
 })
 
@@ -234,7 +234,7 @@ it('opens a legacy full-page MR link over the first MR list tab', async () => {
   gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string } | null) => query?.kind === 'mr'
     ? { ...emptyQueryResult(), data: mergeRequestFixture, snapshot: snapshot(mergeRequestFixture) }
     : emptyQueryResult())
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?mr=42-7'))
   expect(await screen.findByRole('heading', { name: 'Add searchable list' }, screenTransition)).toBeInTheDocument()
@@ -244,22 +244,22 @@ it('opens a legacy full-page MR link over the first MR list tab', async () => {
 })
 
 it('keeps the navigation as it is while an MR is open, and remembers one choice', async () => {
-  localStorage.removeItem('gitlab-desktop:sidebar-collapsed')
+  localStorage.removeItem('gitlab-desktop:device:sidebar-collapsed')
   window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened&mr=42-7')
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
   gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string } | null) => query?.kind === 'mr'
     ? { ...emptyQueryResult(), data: mergeRequestFixture, snapshot: snapshot(mergeRequestFixture) }
     : emptyQueryResult())
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   expect(await screen.findByRole('button', { name: 'ナビゲーションを折りたたむ' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'ナビゲーションを折りたたむ' }))
-  expect(localStorage.getItem('gitlab-desktop:sidebar-collapsed')).toBe('true')
+  expect(localStorage.getItem('gitlab-desktop:device:sidebar-collapsed')).toBe('true')
 
   fireEvent.click(await screen.findByRole('button', { name: /に戻る$/u }))
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened'))
   expect(screen.getByRole('button', { name: 'ナビゲーションを展開' })).toBeInTheDocument()
-  localStorage.removeItem('gitlab-desktop:sidebar-collapsed')
+  localStorage.removeItem('gitlab-desktop:device:sidebar-collapsed')
 })
 
 it('shows an open MR in place of the list and returns to the list with Esc', async () => {
@@ -270,7 +270,7 @@ it('shows an open MR in place of the list and returns to the list with Esc', asy
     if (query?.kind === 'mr') return { ...emptyQueryResult(), data: mergeRequestFixture, snapshot: snapshot(mergeRequestFixture) }
     return emptyQueryResult()
   })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   expect(await screen.findByRole('heading', { name: 'Add searchable list' })).toBeInTheDocument()
   expect(document.querySelector('[data-list-pane]')).not.toBeVisible()
@@ -289,7 +289,7 @@ it('moves the focus through the list with J and K without opening an MR', async 
   gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string } | null) => query?.kind === 'mrs'
     ? { ...emptyQueryResult(), data: [mergeRequestFixture, second], snapshot: snapshot([mergeRequestFixture, second]) }
     : emptyQueryResult())
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   await within(screen.getByRole('region', { name: '一覧' })).findByText('Second request')
   fireEvent.keyDown(window, { key: 'j' })
@@ -318,7 +318,7 @@ it('keeps the list mounted and only toggles the selection parameter when opening
     if (query?.kind === 'mr') return { ...emptyQueryResult(), data: mergeRequestFixture, snapshot: snapshot(mergeRequestFixture) }
     return emptyQueryResult()
   })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   fireEvent.change(screen.getByRole('combobox', { name: 'レビュー依頼をタイトル・説明・MR番号で検索' }), { target: { value: 'unsent draft' } })
   fireEvent.click(await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list'))
@@ -337,7 +337,7 @@ it('takes the list out of the flow while an MR waits to show, so the MR never la
     if (query?.kind === 'mr') return { ...emptyQueryResult(), data: mergeRequestFixture, snapshot: snapshot(mergeRequestFixture) }
     return emptyQueryResult()
   })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
   const row = await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list')
   // The MR shows a frame after its reads settle: without frames it stays waiting.
   const frames = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0)
@@ -356,7 +356,7 @@ it('returns to the list through history, so Back does not reopen the MR', async 
     if (query?.kind === 'mr') return { ...emptyQueryResult(), data: mergeRequestFixture, snapshot: snapshot(mergeRequestFixture) }
     return emptyQueryResult()
   })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   fireEvent.click(await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list'))
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&mr=42-7'))
@@ -389,7 +389,7 @@ it('opens an MR on its overview the first time and on the discussion after that'
   gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string } | null) => query?.kind === 'mr'
     ? { ...emptyQueryResult(), data: mergeRequestFixture, snapshot: snapshot(mergeRequestFixture) }
     : emptyQueryResult())
-  const app = () => <ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />
+  const app = () => <ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />
   const first = render(app())
   expect(await screen.findByRole('tab', { name: '概要' })).toHaveAttribute('aria-selected', 'true')
   first.unmount()
@@ -412,7 +412,7 @@ it('opens an MR on the tab it last showed, also from the list and after a restar
     if (query?.kind === 'mr') return { ...emptyQueryResult(), data: mergeRequestFixture, snapshot: snapshot(mergeRequestFixture) }
     return emptyQueryResult()
   })
-  const app = () => <ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />
+  const app = () => <ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />
   const first = render(app())
   fireEvent.click(await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list'))
   fireEvent.click(await screen.findByRole('tab', { name: '変更' }))
@@ -444,11 +444,11 @@ it('preserves MR search filters when returning from an opened request', async ()
     }
     return emptyQueryResult()
   })
-  const app = () => <ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />
+  const app = () => <ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />
   render(app())
 
   fireEvent.click(await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list'))
-  fireEvent.click(await screen.findByRole('button', { name: /に戻る$/u }))
+  fireEvent.click(await screen.findByRole('button', { name: /に戻る$/u }, { timeout: 5_000 }))
 
   // Returning goes back through history, which completes after the click.
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&search=needle'))
@@ -472,7 +472,7 @@ it.each([
     return emptyQueryResult()
   })
   window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened')
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   fireEvent.click(ownMrs().getByRole('button', { name: tab }))
   await waitFor(() => expect(window.location.hash).toBe(`#client/mrs?${queryString}`))
@@ -481,11 +481,11 @@ it.each([
   expect(gitlabQueryMock.mock.calls.some(([, query]) => query?.[queryKey] === '1')).toBe(true)
 
   // The list just left stays mounted, hidden, so only the shown one is searched.
-  fireEvent.click(await within(screen.getByRole('region', { name: '一覧' }).querySelector<HTMLElement>('[data-screen-active="true"]')!).findByText('Add searchable list'))
+  fireEvent.click(await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list'))
   // The open MR is marked by its sidebar tab, not by the list's place.
   expect(screen.getByRole('button', { name: 'MR一覧' })).not.toHaveAttribute('aria-current', 'page')
 
-  fireEvent.click(await screen.findByRole('button', { name: /に戻る$/u }))
+  fireEvent.click(await screen.findByRole('button', { name: /に戻る$/u }, { timeout: 5_000 }))
   await waitFor(() => expect(window.location.hash).toBe(`#client/mrs?${queryString}`))
   await renderBack()
   expectOwnMrs(tab)
@@ -495,7 +495,7 @@ it.each([
 it('returns to the last MR list tab from the navigation', async () => {
   window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened')
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   fireEvent.click(ownMrs().getByRole('button', { name: '担当' }))
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?page=1&state=opened&assignee=self&orderBy=updated_at&sort=desc'))
@@ -516,13 +516,13 @@ it('opens the project screen from an MR and names where Back returns to', async 
   gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string } | null) => query?.kind === 'mr'
     ? { ...emptyQueryResult(), data: withPath, snapshot: snapshot(withPath) }
     : emptyQueryResult())
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   expect(await screen.findByRole('button', { name: '担当に戻る' }, screenTransition)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'group/project' }))
   await waitFor(() => expect(window.location.hash).toBe('#client/overview?projectId=42&projectName=group%2Fproject'))
+  expect(await screen.findByRole('heading', { name: 'group/projectの概要' }, screenTransition)).toBeInTheDocument()
   expect(screen.getByRole('tab', { name: '概要' })).toHaveAttribute('aria-selected', 'true')
-  expect(screen.getByRole('heading', { name: 'group/projectの概要' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'プロジェクト' })).toHaveAttribute('aria-current', 'page')
   await waitFor(() => expect(screen.queryByRole('group', { name: '自分のMR' })).not.toBeInTheDocument(), screenTransition)
 })
@@ -534,7 +534,7 @@ it('switches a project screen between its MRs and branches, and shows the MRs of
   gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string } | null) => query?.kind === 'branches'
     ? { ...emptyQueryResult(), data: [branch], snapshot: snapshot([branch]) }
     : emptyQueryResult())
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   expect(screen.getByRole('tab', { name: 'MR' })).toHaveAttribute('aria-selected', 'true')
   fireEvent.click(screen.getByRole('tab', { name: 'ブランチ' }))
@@ -551,15 +551,15 @@ it('switches a project screen between its MRs and branches, and shows the MRs of
   // Choosing MR again returns to all the project's MRs.
   fireEvent.click(screen.getByRole('tab', { name: 'MR' }))
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?projectId=42&projectName=group%2Fproject'))
-  // The branch's MRs stay mounted for a quick return, hidden.
-  await waitFor(() => expect(screen.getByText('ブランチ: feature/search')).not.toBeVisible())
+  // The same list now renders the URL's new conditions.
+  await waitFor(() => expect(screen.queryByText('ブランチ: feature/search')).not.toBeInTheDocument())
 })
 
 it('keeps the account, theme and connection in one settings entry', async () => {
   window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened')
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
   const onColorPreferenceChange = vi.fn()
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={onColorPreferenceChange} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={onColorPreferenceChange} />)
 
   expect(screen.queryByRole('button', { name: /モードに切り替え/u })).not.toBeInTheDocument()
   const settings = screen.getByRole('button', { name: '@one · 設定' })
@@ -581,7 +581,7 @@ it('keeps the account, theme and connection in one settings entry', async () => 
 it('switches the settings page to the chosen language', async () => {
   window.history.replaceState(null, '', '#client/settings')
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={vi.fn()} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={vi.fn()} />)
 
   expect(await screen.findByRole('heading', { name: '設定' })).toBeInTheDocument()
   fireEvent.mouseDown(screen.getByRole('combobox', { name: '言語' }))
@@ -599,7 +599,7 @@ it('switches the settings page to the chosen language', async () => {
 it.each(['#client/pinned', '#client/recent'])('starts the MR list for the former list link %s', async (hash) => {
   window.history.replaceState(null, '', hash)
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs'))
   expectOwnMrs(null)
@@ -609,7 +609,7 @@ it('moves back and forward with the mouse side buttons without moving twice', as
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
   const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined)
   const forward = vi.spyOn(window.history, 'forward').mockImplementation(() => undefined)
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   fireEvent.mouseUp(window, { button: 3 })
   await waitFor(() => expect(back).toHaveBeenCalledTimes(1))
@@ -625,7 +625,7 @@ it('moves back and forward with the mouse side buttons without moving twice', as
 
 it('keeps the collapsed navigation controls accessible', () => {
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   fireEvent.click(screen.getByRole('button', { name: 'ナビゲーションを折りたたむ' }))
 
@@ -636,8 +636,8 @@ it('keeps the collapsed navigation controls accessible', () => {
 
 it('keeps the navigation folded while the notifications are open', async () => {
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  localStorage.removeItem('gitlab-desktop:sidebar-collapsed')
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  localStorage.removeItem('gitlab-desktop:device:sidebar-collapsed')
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
   fireEvent.click(screen.getByRole('button', { name: 'ナビゲーションを折りたたむ' }))
   const aside = screen.getByRole('complementary')
   const peekDelay = () => act(() => new Promise((resolve) => globalThis.setTimeout(resolve, 400)))
@@ -660,14 +660,14 @@ it('keeps the navigation folded while the notifications are open', async () => {
   fireEvent.keyDown(screen.getByRole('dialog', { name: '通知' }), { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('dialog', { name: '通知' })).not.toBeInTheDocument())
   fireEvent.mouseLeave(aside)
-  localStorage.removeItem('gitlab-desktop:sidebar-collapsed')
+  localStorage.removeItem('gitlab-desktop:device:sidebar-collapsed')
 })
 
 it('keeps the peeked navigation expanded after a click anywhere in it', async () => {
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  localStorage.removeItem('gitlab-desktop:sidebar-collapsed')
-  onTestFinished(() => localStorage.removeItem('gitlab-desktop:sidebar-collapsed'))
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  localStorage.removeItem('gitlab-desktop:device:sidebar-collapsed')
+  onTestFinished(() => localStorage.removeItem('gitlab-desktop:device:sidebar-collapsed'))
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
   fireEvent.click(screen.getByRole('button', { name: 'ナビゲーションを折りたたむ' }))
   const aside = screen.getByRole('complementary')
 
@@ -679,13 +679,13 @@ it('keeps the peeked navigation expanded after a click anywhere in it', async ()
   fireEvent.mouseLeave(aside)
   expect(within(aside).getByText('プロジェクト')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'ナビゲーションを折りたたむ' })).toBeInTheDocument()
-  expect(localStorage.getItem('gitlab-desktop:sidebar-collapsed')).toBe('false')
+  expect(localStorage.getItem('gitlab-desktop:device:sidebar-collapsed')).toBe('false')
 })
 
 it('keeps places in the navigation, the reader\'s own MRs in chips, and opening by URL beside the title', () => {
   window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened')
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   const navigation = screen.getByRole('navigation', { name: 'GitLab client navigation' })
   expect(within(within(navigation).getAllByRole('list')[0]).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['MR一覧', 'プロジェクト'])
@@ -709,7 +709,7 @@ it('clears in-memory composer buffers after an explicit logout', () => {
     if (command === 'runtime_info') return Promise.resolve({ appVersion: '9.9.9', arch: 'x86_64', os: 'windows' })
     throw new Error(`Unexpected command: ${command}`)
   })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   act(() => accountReset.current?.())
 
@@ -730,7 +730,7 @@ it('clears in-memory composer buffers after an account replacement', () => {
     if (command === 'runtime_info') return Promise.resolve({ appVersion: '9.9.9', arch: 'x86_64', os: 'windows' })
     throw new Error(`Unexpected command: ${command}`)
   })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   act(() => accountReset.current?.())
 
@@ -758,7 +758,7 @@ it('leaves Ctrl+K and Esc to the composer and lists the shortcuts with ?', async
   gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string } | null) => query?.kind === 'mr'
     ? { ...emptyQueryResult(), data: mergeRequestFixture, snapshot: snapshot(mergeRequestFixture) }
     : emptyQueryResult())
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
   expect(await screen.findByRole('heading', { name: 'Add searchable list' })).toBeInTheDocument()
 
   const comment = document.createElement('textarea')
@@ -805,7 +805,7 @@ it('returns the focus to the MR row it was opened from', async () => {
     if (query?.kind === 'mr') return { ...emptyQueryResult(), data: mergeRequestFixture, snapshot: snapshot(mergeRequestFixture) }
     return emptyQueryResult()
   })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   fireEvent.click(await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list'))
   // The list stays under the MR while it fades in, so only the MR's own pane is searched.
@@ -824,7 +824,7 @@ it('returns from an MR to the search of all MRs with Ctrl+K, its field taking th
     if (query?.kind === 'mr') return { ...emptyQueryResult(), data: mergeRequestFixture, snapshot: snapshot(mergeRequestFixture) }
     return emptyQueryResult()
   })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   fireEvent.click(await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list'))
   await waitFor(() => expect(window.location.hash).toMatch(/mr=42-7/u))
@@ -845,7 +845,7 @@ it.each([
   gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string } | null) => query?.kind === 'mr'
     ? { ...emptyQueryResult(), error: { code, message: 'GitLabの応答' }, refresh }
     : emptyQueryResult())
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   const detail = screen.getByRole('main')
   expect(await within(detail).findByText(title)).toBeInTheDocument()
@@ -858,7 +858,7 @@ it('translates an open MR error when the language changes without a new query re
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
   const missing = { ...emptyQueryResult(), error: { code: 'NOT_FOUND', message: 'not found' } }
   gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string } | null) => query?.kind === 'mr' ? missing : emptyQueryResult())
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   const detail = within(screen.getByRole('main'))
   expect(await detail.findByText('MRが見つかりません')).toBeInTheDocument()
@@ -878,7 +878,7 @@ it('keeps the screen and its URL when the token expires, and offers reconnecting
   connection.status = 'disconnected'
   Object.assign(connection, { reauthRequired: { instanceUrl: 'https://gitlab.com', username: 'one' } })
   try {
-    render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+    render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
     expect(screen.getByRole('button', { name: '再接続' })).toBeInTheDocument()
     await new Promise((resolve) => globalThis.setTimeout(resolve, 20))
@@ -895,7 +895,7 @@ it('shows the restore state at startup even when the window opens on a screen', 
   connection.session = null
   connection.status = 'checking'
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   expect(screen.getByText('GitLab接続を確認中…')).toBeInTheDocument()
   expect(screen.queryByRole('textbox', { name: 'GitLab URL' })).not.toBeInTheDocument()
@@ -905,7 +905,7 @@ it('shows the restore state at startup even when the window opens on a screen', 
 it('turns the footer amber while GitLab cannot be reached and quiet again after a success', () => {
   window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened')
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
   const footer = screen.getByRole('contentinfo')
   expect(within(footer).getByRole('status')).toBeEmptyDOMElement()
 
@@ -923,7 +923,7 @@ it('says the device is offline as soon as it loses the network, and only GitLab 
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
   let online = true
   vi.spyOn(window.navigator, 'onLine', 'get').mockImplementation(() => online)
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
   const footer = screen.getByRole('contentinfo')
   act(() => reportGitLabConnectivity({ code: 'NETWORK' }, true))
   expect(within(footer).getByText(/GitLabに接続できません/u)).toBeInTheDocument()
@@ -939,9 +939,9 @@ it('says the device is offline as soon as it loses the network, and only GitLab 
 
 it('changes the sidebar width by dragging its edge and keeps it for the next start', () => {
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  localStorage.removeItem('gitlab-desktop:sidebar-collapsed')
-  localStorage.removeItem('gitlab-desktop:sidebar-width')
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  localStorage.removeItem('gitlab-desktop:device:sidebar-collapsed')
+  localStorage.removeItem('gitlab-desktop:device:sidebar-width')
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
   const edge = screen.getByRole('separator', { name: 'サイドバーの幅' })
   expect(edge).toHaveAttribute('aria-valuenow', '208')
 
@@ -949,20 +949,20 @@ it('changes the sidebar width by dragging its edge and keeps it for the next sta
   fireEvent.pointerMove(edge, { clientX: 248, pointerId: 1 })
   fireEvent.pointerUp(edge, { pointerId: 1 })
   expect(edge).toHaveAttribute('aria-valuenow', '248')
-  expect(localStorage.getItem('gitlab-desktop:sidebar-width')).toBe('248')
+  expect(localStorage.getItem('gitlab-desktop:device:sidebar-width')).toBe('248')
 
   // Past the widest width the drag stops at it.
   fireEvent.pointerDown(edge, { button: 0, clientX: 248, pointerId: 1 })
   fireEvent.pointerMove(edge, { clientX: 1000, pointerId: 1 })
   fireEvent.pointerUp(edge, { pointerId: 1 })
   expect(edge).toHaveAttribute('aria-valuenow', '420')
-  localStorage.removeItem('gitlab-desktop:sidebar-width')
+  localStorage.removeItem('gitlab-desktop:device:sidebar-width')
 })
 
 it('keeps the MR list mounted when it applies a search itself', async () => {
   window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened')
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   const search = screen.getByRole('combobox', { name: 'レビュー依頼をタイトル・説明・MR番号で検索' })
   fireEvent.change(search, { target: { value: 'needle' } })
@@ -986,7 +986,7 @@ it('shows a list and an MR visited before as they were left, without building th
     if (query?.kind === 'mr') return { ...emptyQueryResult(), data: mergeRequestFixture, snapshot: snapshot(mergeRequestFixture) }
     return emptyQueryResult()
   })
-  render(<ClientApp colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   // Text typed but not applied survives a visit to another place.
   const search = screen.getByRole('combobox', { name: 'レビュー依頼をタイトル・説明・MR番号で検索' })

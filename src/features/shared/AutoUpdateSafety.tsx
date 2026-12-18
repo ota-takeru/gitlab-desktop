@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 
-import { SafeContext, SetUnsafeContext, SourcesContext } from './autoUpdateSafetyContext'
+import { SafeContext, SetUnsafeContext, SourcesContext } from '../../components/autoUpdateSafetyContext'
 
 export function AutoUpdateSafetyProvider({ children }: { children: ReactNode }) {
   const [flags, setFlags] = useState<Record<string, boolean>>({})

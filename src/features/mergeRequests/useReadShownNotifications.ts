@@ -14,6 +14,7 @@ interface Options {
   /** The threads have been read, so the comments at hand are those shown at opening. */
   ready: boolean
   sectionRef: RefObject<HTMLElement | null>
+  scrollRef: RefObject<HTMLElement | null>
   notes: Note[]
   unreadNoteIds: string[]
   todos: GitLabTodo[]
@@ -34,7 +35,7 @@ interface Known {
  * someone else, or a To-Do (a mention) about a comment shown. The unread comments there when
  * the MR was opened stay unread, so the reader is still led to them.
  */
-export function useReadShownNotifications({ sessionId, scope, ready, sectionRef, notes, unreadNoteIds, todos, onReadNotes }: Options): void {
+export function useReadShownNotifications({ sessionId, scope, ready, sectionRef, scrollRef, notes, unreadNoteIds, todos, onReadNotes }: Options): void {
   const queryClient = useQueryClient()
   const notify = useNotify()
   const known = useRef<Known | null>(null)
@@ -46,7 +47,7 @@ export function useReadShownNotifications({ sessionId, scope, ready, sectionRef,
     known.current = { noteIds: new Set([...previous?.noteIds ?? [], ...notes.map((note) => note.id)]), scope, since, todoIds: new Set([...previous?.todoIds ?? [], ...todos.map((todo) => todo.id)]) }
     if (!previous || document.visibilityState !== 'visible') return
     const section = sectionRef.current
-    const host = section?.closest('main')
+    const host = scrollRef.current
     if (!section || !host) return
     const unread = new Set(unreadNoteIds)
     const arrived = [

@@ -1,10 +1,11 @@
+import { ReadView } from '../../components/ReadView'
 import { Alert } from '../../ui/Alert'
 import { lazy, Suspense, useMemo } from 'react'
 
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { useT } from '../../i18n/useT'
 import { isMarkdownFilePath } from '../../lib/markdownFiles'
-import { MockMarkdown } from '../../components/mock/MockMarkdown'
+import { MarkdownBody } from '../../components/MarkdownBody'
 import type { BlobQuery, Project, TreeQuery } from '../../types/gitlab'
 import styles from './ProjectReadmePreview.module.css'
 import { chooseReadmeFile } from './readmeFiles'
@@ -29,11 +30,17 @@ export function ProjectReadmePreview({ project, sessionId, instanceUrl }: { proj
   const markdown = Boolean(readme && (isMarkdownFilePath(readme.name) || /^readme$/iu.test(readme.name)))
   return <section aria-label={t('project.readme.label', { project: project.name })} className={styles.readme}>
     <ItemTitle as="h2" className={styles.title} weight="bold">{readme ? readme.name : t('project.overview.readme')}</ItemTitle>
-    {tree.loading || readme && blob.loading ? <StatusText>{t('project.readme.loading')}</StatusText> : null}
-    {tree.error ? <Alert tone="warning">{t('project.readme.listFailed', { message: tree.error.message })}</Alert> : null}
-    {readme && blob.error ? <Alert tone="warning">{t('project.readme.loadFailed', { message: blob.error.message })}</Alert> : null}
-    {tree.data && !readme ? <StatusText>{tree.snapshot?.nextPage ? t('project.readme.notInFirstPage') : t('project.readme.none')}</StatusText> : null}
-    {blob.data && markdown ? <MarkdownLinkProvider instanceUrl={instanceUrl} projectUrl={project.webUrl} repository={repository} sessionId={sessionId}><div className={styles.body}><MockMarkdown body={blob.data.content} size="body1" /></div></MarkdownLinkProvider> : null}
-    {blob.data && !markdown ? <Suspense fallback={null}><FullFileView content={blob.data.content} language="text" loading={false} /></Suspense> : null}
+    <ReadView state={tree} loading={<StatusText>{t('project.readme.loading')}</StatusText>}
+      failed={error => <Alert tone="error">{t('project.readme.listFailed', { message: error.message })}</Alert>}
+      warning={error => <Alert tone="warning">{t('project.readme.listFailed', { message: error.message })}</Alert>}
+      isEmpty={() => !readme} empty={<StatusText>{tree.snapshot?.nextPage ? t('project.readme.notInFirstPage') : t('project.readme.none')}</StatusText>}>
+      {() => <ReadView state={blob} loading={<StatusText>{t('project.readme.loading')}</StatusText>}
+        failed={error => <Alert tone="error">{t('project.readme.loadFailed', { message: error.message })}</Alert>}
+        warning={error => <Alert tone="warning">{t('project.readme.loadFailed', { message: error.message })}</Alert>}>
+        {data => markdown
+          ? <MarkdownLinkProvider instanceUrl={instanceUrl} projectUrl={project.webUrl} repository={repository} sessionId={sessionId}><div className={styles.body}><MarkdownBody body={data.content} size="body1" /></div></MarkdownLinkProvider>
+          : <Suspense fallback={null}><FullFileView content={data.content} language="text" loading={false} /></Suspense>}
+      </ReadView>}
+    </ReadView>
   </section>
 }

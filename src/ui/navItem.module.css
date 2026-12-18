@@ -1,10 +1,11 @@
+@layer ui {
 /*
  * A row of a navigation list: a Pressable that looks as MUI's ListItemButton did under the app's theme
  * (docs/base-ui-target-api.md, NavList). navItem.ts gives the class; the state is data-selected on the row.
  */
 .item {
   align-items: center;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   display: flex;
   flex-grow: 1;
   font: inherit; /* a <button> takes the control font otherwise */
@@ -13,7 +14,7 @@
   min-width: 0;
   padding: 4px 8px;
   text-align: left;
-  transition: background-color 80ms cubic-bezier(0, 0, 0.2, 1);
+  transition: background-color var(--motion-fast) var(--ease-enter);
   width: 100%; /* a <button> is as wide as its content otherwise */
 }
 
@@ -57,4 +58,5 @@
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+}
 }

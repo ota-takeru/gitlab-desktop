@@ -1,3 +1,4 @@
+@layer features.layout {
 /* The user's name and username in the header (UserView.tsx), shrinking before the avatar does. */
 .name {
   flex-shrink: 1;
@@ -12,10 +13,7 @@
   flex-shrink: 0;
 }
 
-/* The user's screen: a column filling the list pane. */
-.view {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
+.paneAlert {
+  margin: var(--space-3);
+}
 }

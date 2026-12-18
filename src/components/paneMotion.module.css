@@ -1,0 +1,39 @@
+@layer components {
+/*
+ * Pane motion and results.
+ */
+
+/* Loading placeholders appear only after a short wait: data read from the local cache arrives within it, and
+   the screen goes straight to the content instead of flashing a placeholder for one frame. */
+.delayedReveal {
+  animation: delayed-reveal var(--motion-instant) var(--ease-linear) var(--delay-reveal) both;
+}
+
+@keyframes delayed-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* A screen that comes into view, or content that replaces a placeholder, fades in over a moment instead of cutting to it. */
+.fadeIn {
+  animation: fade-in var(--motion-base) var(--ease-out);
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* The scrolling results of a list; rows of the previous page or conditions stay, dimmed, until the new ones arrive. */
+.results {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  opacity: 1;
+  transition: opacity var(--motion-fast);
+}
+
+.results.previous {
+  opacity: 0.6;
+}
+}

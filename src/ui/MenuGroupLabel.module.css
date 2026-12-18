@@ -1,3 +1,4 @@
+@layer ui {
 /* The small heading of a group in a menu, as MUI's ListSubheader drew it: it stays at the top while the list scrolls. */
 .label {
   background-color: var(--surface);
@@ -10,5 +11,6 @@
   padding: 0 16px;
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: var(--z-raised);
+}
 }

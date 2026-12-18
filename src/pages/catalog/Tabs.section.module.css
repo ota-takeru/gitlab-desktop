@@ -1,3 +1,4 @@
+@layer features.layout {
 /* Boxes that give the samples the widths of the places that use them. */
 .bar {
   width: 360px;
@@ -10,4 +11,5 @@
 .picker {
   padding: 0 8px;
   width: 320px;
+}
 }

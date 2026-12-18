@@ -1,3 +1,4 @@
+import { accountStorage } from '../../app/preferences/store'
 import { useMemo, useState } from 'react'
 
 import type { Diff } from '../../types/gitlab'
@@ -95,7 +96,7 @@ function diffFingerprint(revision: string, diff: string): string {
 
 function readState(key: string): StoredReviewState {
   try {
-    const parsed: unknown = JSON.parse(globalThis.localStorage?.getItem(key) ?? 'null')
+    const parsed: unknown = JSON.parse(accountStorage.getItem(key) ?? 'null')
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
     const state: StoredReviewState = {}
     for (const [mergeRequestKey, candidateFiles] of Object.entries(parsed).slice(-MAX_MERGE_REQUESTS)) {
@@ -113,7 +114,7 @@ function readState(key: string): StoredReviewState {
 
 function writeState(key: string, value: StoredReviewState): void {
   try {
-    globalThis.localStorage?.setItem(key, JSON.stringify(value))
+    accountStorage.setItem(key, JSON.stringify(value))
   } catch {
     // Review marks are optional and must not block reading a diff.
   }
