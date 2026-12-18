@@ -960,3 +960,37 @@ For D4, keep synchronous highlighting for small inputs. Waiting for a cold worke
 For D3, the Edge trial opened the generated MR at 1280×840 with 60 generated threads (64 articles including the fixture). After a wheel event the trial aligned article 31 at the top. Its viewport coordinate was 184 px for 30 consecutive animation frames and 184 px after opening Changes and returning. The browser reported `content-visibility: auto`. Short discussions keep their normal layout. The six browser checks in `scroll.visual.ts` and `screen.visual.ts` passed, including the composer after posting and scrolling a maximized diff without losing the discussion position. The latter check now starts by scrolling into the middle. Opening the unchanged stage 5 fixture at the first unread thread gave a scroll offset of 52 px, below the test's former fixed minimum of 260 px.
 
 The controller tests cover a clipped right-edge commit and cancellation of a pending focus request. The viewer tests jump to each side of row 350 in a 400-pair split diff and check the logical ID and offset after switching to unified and back. These tests supply geometry in jsdom.
+
+### Stage 6 paired measurement (2026-12-18)
+
+The baseline was a local snapshot of the uncommitted stage 5 files, built before the stage 6 edits. The second build used the clean working tree at `0c1eaf30eb`. The runner used the prebuilt snapshot for its first target. Both targets used the same Edge scenario and data (3,000 lines, 40 more files and 60 added threads), five pairs, CPU 1× and high priority. Machine use was 21–64% (median 43%). All ten runs finished. The local results are in `output/perf/s6-verified/`. An earlier run timed out looking for the old highlighting class. The readiness check now recognises the worker's keyword tokens in both builds.
+
+The table includes every metric that passed the [comparison rule](performance.md#measuring-screen-performance). Values are medians. The ratio is the median of the five individual ratios. Counts show lower, higher and total pairs for stage 6.
+
+| Step | Metric | Stage 5 | Stage 6 | Ratio (lower/higher/pairs) |
+| --- | --- | ---: | ---: | ---: |
+| `openMr` | long tasks, total (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `openMr` | LoAF blocking (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `scrollDiff` | layout (ms) | 151 | 117 | 0.76 (5/0/5) |
+| `discussion` | main thread busy (ms) | 740 | 513 | 0.73 (5/0/5) |
+| `discussion` | main thread CPU (ms) | 721 | 506 | 0.72 (5/0/5) |
+| `discussion` | renderer CPU (ms) | 1,100 | 828 | 0.81 (5/0/5) |
+| `discussion` | layout (ms) | 94.7 | 51.2 | 0.58 (5/0/5) |
+| `discussion` | style (ms) | 65.9 | 37.7 | 0.56 (5/0/5) |
+| `scrollDiscussion` | layout (ms) | 4.3 | 16.2 | 3.74 (0/5/5) |
+| `scrollDiscussion` | style (ms) | 3 | 13.5 | 4.48 (0/5/5) |
+| `backToList` | long tasks, total (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `backToList` | LoAF blocking (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `openOtherMr` | long tasks, total (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `openOtherMr` | LoAF blocking (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `switchMr` | long tasks, total (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `switchMr` | renderer CPU (ms) | 172 | 483 | 3.15 (0/5/5) |
+| `switchOtherMr` | long tasks, total (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `switchOtherMr` | LoAF blocking (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `switchOtherMr` | speed check just before (ms) | 4.1 | 14.1 | 3.36 (0/5/5) |
+| `switchOtherMr` | DOM nodes | 17,716 | 19,638 | 1.11 (0/5/5) |
+| `switchMrAgain` | long tasks, total (ms) | 0 | 0 | 0.00 (1/0/5) |
+| `switchMrAgain` | DOM nodes | 17,966 | 19,938 | 1.11 (0/5/5) |
+| `end` | DOM nodes | 17,116 | 19,634 | 1.15 (0/5/5) |
+
+Stage 6 remains open. Diff scrolling used less layout time. Discussion scrolling used more layout and style time, and switching back to the MR used more renderer CPU. More DOM nodes remained after garbage collection. The speed check before switching to the other MR was also slower. This check measures the environment. The run does not isolate the cause of the CPU change. Discussion opening took 409 ms and 623 ms respectively, but the pairs split 1/4/5. The five pairs do not establish a difference for that step.

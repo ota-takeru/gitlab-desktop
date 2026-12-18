@@ -1057,7 +1057,7 @@ Status: the controller, action executor, shared read components and editor sessi
 
 ### Stage 6: positions, windowing and the diff
 
-Status: in progress. The diff and whole-file source share a windowed list and logical line IDs. The commit row tracks its right edge. See [Validation](validation.md#positions-and-highlighting) for the discussion and highlighting trials.
+Status: in progress. The diff and whole-file source share a windowed list and logical line IDs. The commit row tracks its right edge. See [Validation](validation.md#positions-and-highlighting) for the discussion and highlighting trials. The [paired measurement](validation.md#stage-6-paired-measurement-2026-12-18) still shows regressions in discussion scrolling and MR switching. Discussion navigation, Markdown blocks and the overview ruler still use local DOM lookups.
 
 - Build:
   - The `ScrollController` API on `Scroll`, `ScrollAnchor` and `WindowedList`.

@@ -319,6 +319,10 @@ The file also keeps `mounts`, which the test does not compare.
 
 `npm test`, `npm run test:watch`, `npm run check`, and `npm run test:coverage` all include the test. CI runs `npm run test:coverage`. It is left out only when you name test files on the command line and this one is not among them. Run alone, it takes about 25 seconds.
 
+#### Stage 6 measurement (2026-12-18)
+
+The render budget for opening Changes moved from 844 repeated renders to 750 and from 436 wasted renders to 296. In the generated file, which has no threads, `LineThreads` had 150 repeated renders before and none after the change. Mounts are excluded. The diff viewer tests still exercise rows with threads. The new counts passed a separate run without recording enabled. Browser timing, including regressions still under investigation, is in [Validation](validation.md#stage-6-paired-measurement-2026-12-18).
+
 #### Stage 5 measurement (2026-12-17)
 
 The jsdom audit first counted 1,540 renders when opening Changes. After fixing React Compiler errors and sharing the MR commands, the recorded count was 844 (stage 4 reference 808). The header had received new open and refresh callbacks on each of 12 renders. The command context now dispatches to the last committed screen. Giving Discussion the same bindings reduced its return step from 384 to 222 renders (stage 4 reference 206).
