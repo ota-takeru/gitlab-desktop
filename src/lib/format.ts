@@ -5,6 +5,8 @@ import { currentLocale, translate } from '../i18n/i18n'
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
+/** How far ahead of now a time may be and still read as now: clock differences between GitLab and this computer. */
+const CLOCK_SKEW = 10 * MINUTE
 
 const dateTimeFormats = new Map<string, Intl.DateTimeFormat>()
 
@@ -42,7 +44,9 @@ export function formatRelativeTime(value: string | number, now = Date.now(), loc
   const timestamp = typeof value === 'number' ? value : Date.parse(value)
   if (Number.isNaN(timestamp)) return String(value)
   const elapsed = now - timestamp
-  if (elapsed < 0) return formatCalendarDate(timestamp, now, locale)
+  // A comment posted a moment ago can carry a server time a little ahead of this computer's clock, or of the minute
+  // RelativeTime last read. It reads 「今」, not today's date, which would look older than the comments before it.
+  if (elapsed <= -CLOCK_SKEW) return formatCalendarDate(timestamp, now, locale)
   const relative = relativeTimeFormat(locale)
   if (elapsed < MINUTE) return relative.format(0, 'second')
   if (elapsed < HOUR) return relative.format(-Math.floor(elapsed / MINUTE), 'minute')

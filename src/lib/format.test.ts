@@ -28,6 +28,12 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime('2026-10-20T12:00:00.000Z', now)).toBe('10/20')
   })
 
+  it('reads a time slightly ahead of this computer as now, so a new comment does not look older', () => {
+    expect(formatRelativeTime('2026-10-09T12:00:40.000Z', now)).toBe('今')
+    expect(formatRelativeTime('2026-10-09T12:09:00.000Z', now)).toBe('今')
+    expect(formatRelativeTime('2026-10-09T12:10:00.000Z', now)).toBe('10/9')
+  })
+
   it('keeps unparsable values visible instead of hiding them', () => {
     expect(formatRelativeTime('unknown', now)).toBe('unknown')
   })

@@ -34,6 +34,7 @@ import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRe
 import { ClientNavItem } from '../components/ClientNavItem'
 import { LocationTabs } from '../components/LocationTabs'
 import { PaneEmpty, PaneNavigation } from '../components/Pane'
+import { remeasureRelativeTimes } from '../components/relativeTimeClock'
 import { MarkdownLinkProvider } from '../components/MarkdownLinks'
 import { StatusBar } from '../components/StatusBar'
 import { UpdatePanel, UpdateSidebarButton } from '../components/UpdatePanel'
@@ -117,13 +118,17 @@ function hubTabLocation(tab: MergeRequestHubTab, userId: string | undefined): { 
 
 interface ColorPreferenceProps { colorPreference: ColorPreference; onColorPreferenceChange: (preference: ColorPreference) => void }
 
-/** Each finished GitLab query tells the footer whether GitLab was reachable; a refresh that failed but kept saved data still counts as unreachable. */
+/**
+ * Each finished GitLab query tells the footer whether GitLab was reachable; a refresh that failed but kept saved data
+ * still counts as unreachable. Data that arrives also re-measures the relative times, so a refresh shows current ones.
+ */
 function trackConnectivity() {
   return new QueryCache({
     onError: (error) => reportGitLabConnectivity(error as GitLabCommandError),
     onSuccess: (data) => {
       const loaded = data as { error?: GitLabCommandError | null; snapshot?: GitLabSnapshot<unknown> | null } | undefined
       reportGitLabConnectivity(loaded?.error ?? null, Boolean(loaded?.snapshot))
+      remeasureRelativeTimes()
     },
   })
 }

@@ -6,22 +6,7 @@ import { useLocale } from '../i18n/useT'
 import { formatAbsoluteTime, formatRelativeTime } from '../lib/format'
 import { textClass } from '../ui/textClass'
 import styles from './RelativeTime.module.css'
-
-const listeners = new Set<() => void>()
-let timer: ReturnType<typeof setInterval>
-
-function subscribeToMinute(listener: () => void) {
-  listeners.add(listener)
-  if (listeners.size === 1) {
-    timer = setInterval(() => {
-      for (const notify of listeners) notify()
-    }, 60_000)
-  }
-  return () => {
-    listeners.delete(listener)
-    if (!listeners.size) clearInterval(timer)
-  }
-}
+import { readRelativeTimeClock, subscribeToRelativeTimeClock } from './relativeTimeClock'
 
 interface RelativeTimeProps {
   value: string
@@ -35,7 +20,8 @@ interface RelativeTimeProps {
 export function RelativeTime({ value, prefix, color = 'textSecondary', variant = 'caption' }: RelativeTimeProps) {
   const locale = useLocale()
   const absolute = formatAbsoluteTime(value, locale)
-  const relative = useSyncExternalStore(subscribeToMinute, () => formatRelativeTime(value, Date.now(), locale))
+  // The text, not the moment, is the snapshot: a tick renders only the times whose text changes.
+  const relative = useSyncExternalStore(subscribeToRelativeTimeClock, () => formatRelativeTime(value, readRelativeTimeClock(), locale))
   return (
     <Tooltip content={absolute} describes>
       <time className={`${textClass(variant === 'body2' ? 'body' : 'meta', { tone: color === 'textPrimary' ? 'ink' : 'muted' })} ${styles.time}`} dateTime={value}>
