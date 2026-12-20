@@ -49,7 +49,7 @@ export const OverviewTab = memo(function OverviewTab({ approvedBy, approvalsErro
     [t('mergeRequest.overview.reviewers'), mergeRequest.reviewers?.length ? <span className={styles.reviewers} key="reviewers">{mergeRequest.reviewers.map((user) => (
       <Row as="span" key={user.id}>
         <span>{user.name}</span>
-        {canRerequest && user.id !== session?.user.id ? <Tooltip content={t('mergeRequest.overview.rerequestReview')}><span><IconButton label={t('mergeRequest.overview.rerequestReviewFrom', { name: user.name })} disabled={editDisabled} onClick={() => onRerequestReview(user)} className={styles.inline}><ReplayRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
+        {canRerequest && user.id !== session?.user.id ? <Tooltip content={t('mergeRequest.overview.rerequestReview')}><span><IconButton label={t('mergeRequest.overview.rerequestReviewFrom', { name: user.name })} disabled={editDisabled} onClick={() => onRerequestReview(user)} className={styles.inline}><ReplayRoundedIcon /></IconButton></span></Tooltip> : null}
       </Row>
     ))}</span> : t('mergeRequest.common.none')],
     [t('mergeRequest.overview.approvals'), <ReadView
@@ -75,7 +75,7 @@ export const OverviewTab = memo(function OverviewTab({ approvedBy, approvalsErro
         {descriptionEdit.expected !== (description ?? '') ? <Alert tone="warning">{t('mergeRequest.overview.descriptionChanged')}</Alert> : null}
         <Row className={styles.editActions} gap={8}>
           <Button onClick={() => void (async () => { if (descriptionEdit.body === descriptionEdit.expected || await confirm({ cancelLabel: t('mergeRequest.overview.discardKeepEditing'), confirmLabel: t('mergeRequest.overview.discardConfirm'), destructive: true, title: t('mergeRequest.overview.discardTitle') })) onCancelEdit() })()}>{t('mergeRequest.common.cancel')}</Button>
-          <Button disabled={editDisabled || uploading || descriptionEdit.body === descriptionEdit.expected} onClick={onSaveEdit} kind="primary">{t('mergeRequest.common.save')}</Button>
+          <Button disabled={editDisabled || uploading || descriptionEdit.body === descriptionEdit.expected} onClick={onSaveEdit} variant="solid">{t('mergeRequest.common.save')}</Button>
         </Row>
       </div> : <MarkdownBody body={description || t('mergeRequest.common.descriptionEmpty')} />}
       {reactions ? <div className={styles.reactions}>{reactions}</div> : null}
@@ -94,7 +94,7 @@ function useLabelChips(mergeRequest: MergeRequest): React.ReactNode {
   // Label colours come from the project's first page of labels; a label not on it shows without one.
   const labelsQuery = useMemo<LabelsQuery | null>(() => mergeRequest.labels?.length ? { kind: 'labels', page: 1, projectId: mergeRequest.projectId, search: '' } : null, [mergeRequest.labels?.length, mergeRequest.projectId])
   const labelColors = useGitLabQuery<LabelsQuery>(session?.id ?? null, labelsQuery)
-  return mergeRequest.labels?.length ? <Row className={styles.labels} key="labels" gap={4}>{mergeRequest.labels.map((label) => <Tag icon={labelSwatch(labelColors.data?.find((item) => item.name === label)?.color)} key={label} label={label} />)}</Row> : t('mergeRequest.common.none')
+  return mergeRequest.labels?.length ? <Row className={styles.labels} key="labels" gap={4}>{mergeRequest.labels.map((label) => <Tag icon={labelSwatch(labelColors.data?.find((item) => item.name === label)?.color)} key={label}>{label}</Tag>)}</Row> : t('mergeRequest.common.none')
 }
 
 function milestoneText(mergeRequest: MergeRequest, t: typeof translate): string {

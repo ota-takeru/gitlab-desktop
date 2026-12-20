@@ -4,8 +4,7 @@
  * InputBase in the code font with 8px around the text, inside an editor that draws its own frame.
  */
 .frame {
-  /* grid-exempt: MUI's 14px between the frame and the text */
-  padding: 6px 14px;
+  padding: calc(var(--space-1) + var(--space-half)) calc(var(--space-3) + var(--space-half));
 }
 
 /*
@@ -28,21 +27,22 @@
   resize: none;
 }
 
-.bare {
+.bare[data-field] {
+  background: transparent;
   align-items: center;
   box-sizing: border-box;
   color: var(--ink);
   cursor: text;
-  display: inline-flex;
+  display: flex;
   font-family: var(--font-code);
   font-size: var(--text-body-size);
   line-height: 20px;
-  padding: 8px;
+  padding: var(--space-2);
   position: relative;
 }
 
-.fill {
-  width: 100%;
+.bare[data-field]::after {
+  content: none;
 }
 
 .bareArea {
@@ -68,9 +68,6 @@
   opacity: 0.42;
 }
 
-:global(:root[data-theme="dark"]) .bareArea::placeholder {
-  opacity: 0.5;
-}
 
 .bareArea:disabled {
   -webkit-text-fill-color: currentColor;

@@ -40,14 +40,12 @@ const allowed = new Map([
   ['src/lib/gridAudit.ts', ['closest', 'getBoundingClientRect', 'querySelectorAll']],
   ['src/lib/highlightOffThread.ts', ['setTimeout']],
   ['src/ui/Breadcrumbs.tsx', ['querySelector']],
-  ['src/ui/ChoiceGrid.tsx', ['querySelector']],
-  ['src/ui/Input.tsx', ['querySelector']],
+  ['src/ui/InputFrame.tsx', ['querySelector']],
   ['src/ui/Menu.tsx', ['requestAnimationFrame']],
   ['src/ui/scrollController.ts', ['ResizeObserver', 'closest', 'getBoundingClientRect', 'querySelector', 'requestAnimationFrame']],
   ['src/ui/scrolling.ts', ['getBoundingClientRect']],
   ['src/ui/Tabs.tsx', ['querySelector']],
-  ['src/ui/TextArea.tsx', ['querySelector']],
-  ['src/ui/Tooltip.tsx', ['closest']],
+  ['src/ui/PathTooltip.tsx', ['closest']],
 ])
 
 const restricted = new Set(['getBoundingClientRect', 'ResizeObserver', 'IntersectionObserver', 'querySelector', 'querySelectorAll', 'closest', 'requestAnimationFrame', 'setTimeout'])
@@ -79,10 +77,17 @@ function restrictedCall(node) {
 }
 
 export function domViolations(source, file) {
-  if (!/getBoundingClientRect|ResizeObserver|IntersectionObserver|querySelector|closest|requestAnimationFrame|setTimeout|addEventListener/u.test(source)) return []
+  if (!/\bstyle\s*=|getBoundingClientRect|ResizeObserver|IntersectionObserver|querySelector|closest|requestAnimationFrame|setTimeout|addEventListener/u.test(source)) return []
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest)
   const violations = []
   function visit(node) {
+    if (!file.startsWith('src/ui/') && ts.isJsxAttribute(node) && node.name.getText(tree) === 'style') {
+      const value = node.initializer && ts.isJsxExpression(node.initializer) && node.initializer.expression
+      if (!value || !ts.isCallExpression(value) || !ts.isIdentifier(value.expression) || !['cssVars', 'columnStyle'].includes(value.expression.text)) {
+        const { line } = tree.getLineAndCharacterOfPosition(node.getStart(tree))
+        violations.push(`${file}:${line + 1}: pass only CSS variables through cssVars or columnStyle`)
+      }
+    }
     if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
       const api = restrictedCall(node)
       if (api && !allowed.get(file)?.includes(api)) {

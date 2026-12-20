@@ -51,8 +51,8 @@ function render(ui: ReactElement) {
 const checks = () => invokeMock.mock.calls.filter(([command]) => command === 'check_app_update')
 const returnToWindow = () => act(async () => { globalThis.dispatchEvent(new Event('visibilitychange')) })
 
-function renderPanel(autoInstallAllowed = false, compact = false, withBackgroundInput = false, notificationOnly = false) {
-  return render(withBackgroundInput ? <><input aria-label="background input" /><UpdatePanel autoInstallAllowed={autoInstallAllowed} compact={compact} notificationOnly={notificationOnly} /></> : <UpdatePanel autoInstallAllowed={autoInstallAllowed} compact={compact} notificationOnly={notificationOnly} />)
+function renderPanel(autoInstallAllowed = false, card = false, withBackgroundInput = false, notificationOnly = false) {
+  return render(withBackgroundInput ? <><input aria-label="background input" /><UpdatePanel autoInstallAllowed={autoInstallAllowed} layout={card ? 'card' : 'section'} notificationOnly={notificationOnly} /></> : <UpdatePanel autoInstallAllowed={autoInstallAllowed} layout={card ? 'card' : 'section'} notificationOnly={notificationOnly} />)
 }
 
 describe('UpdatePanel', () => {
@@ -161,9 +161,9 @@ describe('UpdatePanel', () => {
     expect(invokeMock).not.toHaveBeenCalledWith('install_app_update')
   })
 
-  it('lets a compact notification recover from an initial check failure', async () => {
+  it('lets a notification card recover from an initial check failure', async () => {
     invokeMock.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ configured: true, version: null, notes: null })
-    render(<UpdatePanel compact autoInstallAllowed />)
+    render(<UpdatePanel layout="card" autoInstallAllowed />)
     expect(await screen.findByText('offline')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '更新を確認' }))
     expect(await screen.findByText('最新バージョンです')).toBeInTheDocument()
@@ -306,7 +306,7 @@ describe('UpdatePanel', () => {
     expect(screen.queryByRole('textbox', { name: 'background input' })).not.toBeInTheDocument()
   })
 
-  it('closes the install guard after a compact install failure and restores background access', async () => {
+  it('closes the install guard after an install failure in the notification and restores background access', async () => {
     const install = createDeferred<void>()
     invokeMock.mockImplementation((command: string) => (
       command === 'check_app_update'
@@ -389,7 +389,7 @@ describe('UpdatePanel', () => {
     invokeMock.mockImplementation((command: string) => command === 'check_app_update'
       ? (checks().length === 1 ? first.promise : Promise.resolve({ configured: true, version: null, notes: null }))
       : Promise.resolve({ appVersion: '0.1.0' }))
-    render(<><UpdatePanel notificationOnly /><UpdatePanel /><UpdatePanel compact /><UpdateSidebarButton collapsed={false} /></>)
+    render(<><UpdatePanel notificationOnly /><UpdatePanel /><UpdatePanel layout="card" /><UpdateSidebarButton collapsed={false} /></>)
     await act(async () => { await vi.advanceTimersByTimeAsync(0) })
     expect(checks()).toHaveLength(1)
 

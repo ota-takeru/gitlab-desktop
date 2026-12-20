@@ -1,7 +1,6 @@
 import { Toast, type ToastObject } from '@base-ui/react/toast'
 import type { ReactNode } from 'react'
-import alert from './Alert.module.css'
-import { AlertParts, type AlertTone } from './Alert'
+import { Notice, type AlertTone } from './Alert'
 import { Button } from './Button'
 import styles from './Toast.module.css'
 import { useToastManager, type ToastData } from './toastContext'
@@ -35,16 +34,22 @@ export function ToastViewport({ label }: ToastViewportProps) {
 
 function ToastItem({ toast, close }: { toast: ToastObject<ToastData>; close: () => void }) {
   const tone = (toast.type ?? 'info') as AlertTone
-  const { action, icon, milestone } = toast.data ?? {}
+  const { action, icon, variant } = toast.data ?? {}
   return (
-    <Toast.Root className={[alert.alert, alert.floating, milestone && alert.filled, styles.toast].filter(Boolean).join(' ')} data-kind={milestone ? 'milestone' : 'ordinary'} data-tone={tone} swipeDirection={[]} toast={toast}>
-      <AlertParts
-        action={action ? <Button kind="neutral" onClick={() => { action.onClick(); close() }}>{action.label}</Button> : undefined}
+    <Toast.Root
+      className={styles.toast}
+      data-variant={variant ?? 'outline'}
+      swipeDirection={[]}
+      toast={toast}
+      render={<Notice
+        action={action ? <Button tone="neutral" onClick={() => { action.onClick(); close() }}>{action.label}</Button> : undefined}
         icon={icon}
-        message={<Toast.Description className={alert.message} render={<div />} />}
         onClose={close}
+        radius="sm"
         tone={tone}
-      />
-    </Toast.Root>
+      >
+        <Toast.Description render={<div />} />
+      </Notice>}
+    />
   )
 }

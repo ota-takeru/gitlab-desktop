@@ -1,8 +1,8 @@
 {
   "load": {
-    "rendered": 508,
-    "wasted": 201,
-    "mounts": 737,
+    "rendered": 467,
+    "wasted": 171,
+    "mounts": 725,
     "components": {
       "TooltipTrigger": 77,
       "Button": 42,
@@ -11,31 +11,27 @@
       "Surface": 15,
       "Pressable": 13,
       "Tag": 13,
-      "Field": 12,
-      "FieldRootInner": 12,
-      "FieldRoot": 10,
-      "LabelableProvider": 10,
       "SelectRoot": 10
     }
   },
   "openMr": {
-    "rendered": 501,
-    "wasted": 184,
-    "mounts": 312,
+    "rendered": 504,
+    "wasted": 183,
+    "mounts": 320,
     "components": {
       "Button": 46,
       "TooltipTrigger": 38,
       "Row": 34,
       "Tooltip": 15,
       "TooltipRoot": 15,
-      "Surface": 11,
+      "Surface": 12,
       "ScreenStack": 10
     }
   },
   "changes": {
-    "rendered": 750,
+    "rendered": 736,
     "wasted": 296,
-    "mounts": 879,
+    "mounts": 884,
     "components": {
       "Row": 54,
       "TooltipTrigger": 43,
@@ -72,56 +68,58 @@
   "scrollDiff": {
     "rendered": 1,
     "wasted": 0,
-    "mounts": 2175,
+    "mounts": 1873,
     "components": {}
   },
   "discussion": {
-    "rendered": 365,
-    "wasted": 194,
-    "mounts": 617,
+    "rendered": 371,
+    "wasted": 199,
+    "mounts": 621,
     "components": {
       "TooltipTrigger": 48,
       "Row": 24,
-      "Button": 15,
-      "Surface": 12
+      "Button": 19,
+      "Surface": 13
     }
   },
   "scrollDiscussion": {
-    "rendered": 5,
+    "rendered": 6,
     "wasted": 0,
     "mounts": 0,
     "components": {}
   },
   "returnChanges": {
-    "rendered": 224,
-    "wasted": 123,
+    "rendered": 217,
+    "wasted": 119,
     "mounts": 0,
     "components": {
       "Row": 14,
-      "Button": 13
+      "Button": 13,
+      "TooltipRoot": 10
     }
   },
   "returnDiscussion": {
-    "rendered": 217,
-    "wasted": 135,
+    "rendered": 220,
+    "wasted": 138,
     "mounts": 7,
     "components": {
-      "Button": 15,
+      "Button": 19,
       "Row": 14
     }
   },
   "changesAgain": {
-    "rendered": 223,
-    "wasted": 122,
+    "rendered": 216,
+    "wasted": 118,
     "mounts": 0,
     "components": {
       "Row": 14,
-      "Button": 13
+      "Button": 13,
+      "TooltipRoot": 10
     }
   },
   "backToList": {
-    "rendered": 206,
-    "wasted": 105,
+    "rendered": 197,
+    "wasted": 96,
     "mounts": 0,
     "components": {
       "Row": 13,
@@ -129,22 +127,22 @@
     }
   },
   "openOtherMr": {
-    "rendered": 455,
-    "wasted": 175,
-    "mounts": 286,
+    "rendered": 464,
+    "wasted": 168,
+    "mounts": 292,
     "components": {
       "Button": 46,
       "TooltipTrigger": 34,
       "Row": 32,
       "Tooltip": 14,
       "TooltipRoot": 14,
-      "Surface": 11,
+      "Surface": 12,
       "ReadView": 10
     }
   },
   "switchMr": {
-    "rendered": 302,
-    "wasted": 154,
+    "rendered": 293,
+    "wasted": 145,
     "mounts": 0,
     "components": {
       "Row": 20,
@@ -156,8 +154,8 @@
     }
   },
   "switchOtherMr": {
-    "rendered": 256,
-    "wasted": 136,
+    "rendered": 247,
+    "wasted": 127,
     "mounts": 0,
     "components": {
       "Button": 17,
@@ -168,8 +166,8 @@
     }
   },
   "switchMrAgain": {
-    "rendered": 302,
-    "wasted": 156,
+    "rendered": 293,
+    "wasted": 147,
     "mounts": 0,
     "components": {
       "Row": 20,

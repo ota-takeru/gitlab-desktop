@@ -13,7 +13,7 @@ import { LineCounts } from './diffShared'
 import type { DiffOutline, OutlineEntry } from './diffOutline'
 
 const LINE_MARK ={ add: '+', remove: '−', context: '' } as const
-const LINE_COLOR = { add: textClass(undefined, { tone: 'success' }), remove: textClass(undefined, { tone: 'error' }), context: textClass(undefined, { tone: 'muted' }) } as const
+const LINE_COLOR = { add: textClass(undefined, { tone: 'success' }), remove: textClass(undefined, { tone: 'danger' }), context: textClass(undefined, { tone: 'muted' }) } as const
 
 /**
  * The table of contents of a file's diff. It follows the page by asking `locate` for the entry at the

@@ -20,6 +20,10 @@
 }
 
 .mark {
+  height: var(--mark-height);
+  left: var(--mark-left);
+  top: var(--mark-top);
+  width: var(--mark-width);
   outline: 2px solid var(--warning);
   outline-offset: -1px;
   position: absolute;

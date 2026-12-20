@@ -1,7 +1,7 @@
 @layer components {
 .searchIcon {
   color: var(--ink-muted);
-  --icon-size: 18px;
+  --icon-size: var(--size-icon-md);
 
   font-size: var(--icon-size);
 }
@@ -10,10 +10,10 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-1);
   max-width: 100%;
-  margin-right: 4px;
-  padding-top: 4px;
-  padding-bottom: 4px;
+  margin-right: var(--space-1);
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
 }
 }

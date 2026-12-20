@@ -1,4 +1,5 @@
 import { createPreference } from '../app/preferences/store'
+import iconStyles from '../ui/icon.module.css'
 import CheckCircleOutlineRoundedIcon from '../ui/icons/CheckCircleOutlineRounded'
 import CloseRoundedIcon from '../ui/icons/CloseRounded'
 import DownloadOutlinedIcon from '../ui/icons/DownloadOutlined'
@@ -232,21 +233,21 @@ function useOwnsInstallingDialog(): boolean {
 export interface UpdatePanelProps {
   /** Whether nothing unsent holds the app back; otherwise installing asks first. */
   autoInstallAllowed?: boolean
-  compact?: boolean
+  layout?: 'section' | 'card'
   /** A small indicator for the window's footer: only an available update or a failure shows. */
   notificationOnly?: boolean
   /** Goes to a screen the install confirmation names. */
   onOpenUnsent?: (target: UnsentTarget) => void
 }
 
-export function UpdatePanel({ autoInstallAllowed = false, compact = false, notificationOnly = false, onOpenUnsent }: UpdatePanelProps) {
+export function UpdatePanel({ autoInstallAllowed = false, layout = 'section', notificationOnly = false, onOpenUnsent }: UpdatePanelProps) {
   const t = useT()
   const inTauri = isTauri()
   const updater = useUpdater()
   const { lastCheckedAt, state } = updater
   const [dismissedError, setDismissedError] = useState<UpdateState | null>(null)
   const [currentVersion, setCurrentVersion] = useState<string | null>(null)
-  const showsVersion = inTauri && !compact && !notificationOnly
+  const showsVersion = inTauri && layout === 'section' && !notificationOnly
   useEffect(() => {
     if (!showsVersion) return undefined
     let active = true
@@ -261,7 +262,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
   const isBusy = state.status === 'pending' || state.status === 'installing'
   const ownsDialog = useOwnsInstallingDialog()
   const installingDialog = state.status === 'installing' && ownsDialog ? (
-    <Dialog open size="fit">
+    <Dialog open width="fit">
       <DialogTitle>{t('common.update.installingTitle')}</DialogTitle>
       <DialogBody>
         <Body tone="muted">
@@ -270,10 +271,10 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
       </DialogBody>
     </Dialog>
   ) : null
-  const installButton = (size: 'small' | 'medium') => (
+  const installButton = (size: 'sm' | 'md') => (
     <Tooltip content={t('common.update.installHint')}>
       <span className={styles.installSlot}>
-        <Button compact={size === 'small'} disabled={isBusy} icon={size === 'medium' ? <DownloadOutlinedIcon /> : undefined} kind={size === 'small' ? 'plain' : 'primary'} onClick={() => void install()}>
+        <Button size={size} disabled={isBusy} icon={size === 'md' ? <DownloadOutlinedIcon /> : undefined} variant={size === 'sm' ? 'ghost' : 'solid'} onClick={() => void install()}>
           {t('common.update.restartAndUpdate')}
         </Button>
       </span>
@@ -285,10 +286,10 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
     const hiddenError = state.status === 'error' && (state === dismissedError || (state.source === 'check' && checkErrorDismissedRecently()))
     const errorNotice = (message: string, onClose: () => void) => <>
       <Row aria-label={t('common.update.label')} as="section" gap={4} className={styles.notice}>
-        <WarningAmberRoundedIcon color="warning" fontSize="inherit" />
+        <WarningAmberRoundedIcon className={iconStyles.warning} />
         <StatusText as="span" className={styles.noticeText} role="status" size="sm" title={message} tone="warning" truncate>{message}</StatusText>
-        <IconButton label={t('common.update.closeNotice')} onClick={onClose} compact tooltip={t('common.update.close')}>
-            <CloseRoundedIcon fontSize="inherit" />
+        <IconButton label={t('common.update.closeNotice')} onClick={onClose} size="sm" tooltip={t('common.update.close')}>
+            <CloseRoundedIcon />
           </IconButton>
       </Row>
       {installingDialog}
@@ -300,7 +301,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
       return <>
         <Row aria-label={t('common.update.label')} as="section" gap={4} className={styles.notice}>
           <StatusText as="span" className={styles.noticeText} size="sm" title={availableNotice} truncate>{availableNotice}</StatusText>
-          {installButton('small')}
+          {installButton('sm')}
         </Row>
         {installingDialog}
       </>
@@ -311,15 +312,15 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
     return installingDialog
   }
 
-  if (compact) {
+  if (layout === 'card') {
     return <>
       <Surface renderAs="section" outline="panel" aria-label={t('common.update.label')} className={styles.card}><div className={styles.content}>
         <div className={styles.group}>
           <Row gap={8} className={styles.line}>
-            <Tag label={copy.label} tone={copy.tone} />
+            <Tag tone={copy.tone}>{copy.label}</Tag>
             <StatusText aria-live="polite" as="span" className={styles.title} size="sm" tone="inherit">{copy.title}{availableVersion ? ` · v${availableVersion}` : ''}</StatusText>
             {inTauri ? <Button disabled={isBusy} onClick={check}>{t('common.update.check')}</Button> : null}
-            {state.status === 'available' ? installButton('small') : null}
+            {state.status === 'available' ? installButton('sm') : null}
           </Row>
           {state.status === 'error' || state.status === 'installing' ? <StatusText as="span" size="sm">{copy.message}</StatusText> : null}
           {state.status === 'available' ? <StatusText as="span" size="sm" tone={state.download === 'failed' ? 'warning' : 'muted'}>{downloadStatus(state, t)}</StatusText> : null}
@@ -337,7 +338,7 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
         <div className={styles.summary}>
           <Row gap={8} className={styles.line}>
             <ItemTitle size="sm">{copy.title}</ItemTitle>
-            <Tag label={copy.label} tone={copy.tone} />
+            <Tag tone={copy.tone}>{copy.label}</Tag>
           </Row>
           {state.status === 'available' ? <ItemTitle size="sm">v{state.update.version}</ItemTitle> : null}
           {state.status === 'available' ? <StatusText as="span" size="sm" tone={state.download === 'failed' ? 'warning' : 'muted'}>{downloadStatus(state, t)}</StatusText> : null}
@@ -349,8 +350,8 @@ export function UpdatePanel({ autoInstallAllowed = false, compact = false, notif
         {lastCheckedAt ? <RelativeTime prefix={t('common.update.lastChecked')} value={new Date(lastCheckedAt).toISOString()} /> : <Meta>{t('common.update.lastCheckedNever')}</Meta>}
       </Row> : null}
       <Row gap={8} className={styles.actions}>
-        {inTauri ? <Button disabled={isBusy} onClick={check} kind="secondary">{t('common.update.check')}</Button> : null}
-        {state.status === 'available' ? installButton('medium') : null}
+        {inTauri ? <Button disabled={isBusy} onClick={check} variant="outline">{t('common.update.check')}</Button> : null}
+        {state.status === 'available' ? installButton('md') : null}
       </Row>
       {state.status === 'available' ? <ReleaseNotes notes={state.update.notes} title={t('common.update.changesIn', { version: `v${state.update.version}` })} /> : null}
       {currentVersion ? <ReleaseNotes notes={CURRENT_RELEASE_NOTES} title={t('common.update.changesIn', { version: `v${currentVersion}` })} /> : null}
@@ -390,7 +391,7 @@ function getCopy(state: UpdateState, inTauri: boolean, t: typeof translate): {
       tone: 'warning',
       title: t('common.update.preview.title'),
       message: t('common.update.preview.message'),
-      icon: <ScheduleRoundedIcon color="warning" fontSize="small" />,
+      icon: <ScheduleRoundedIcon className={`${iconStyles.lg} ${iconStyles.warning}`} />,
     }
   }
   if (state.status === 'pending') {
@@ -399,7 +400,7 @@ function getCopy(state: UpdateState, inTauri: boolean, t: typeof translate): {
       tone: 'info',
       title: t('common.update.pending.title'),
       message: t('common.update.pending.message'),
-      icon: <ScheduleRoundedIcon color="info" fontSize="small" />,
+      icon: <ScheduleRoundedIcon className={`${iconStyles.lg} ${iconStyles.info}`} />,
     }
   }
   if (state.status === 'available') {
@@ -408,7 +409,7 @@ function getCopy(state: UpdateState, inTauri: boolean, t: typeof translate): {
       tone: 'success',
       title: t('common.update.available.title'),
       message: t('common.update.available.message'),
-      icon: <DownloadOutlinedIcon color="success" fontSize="small" />,
+      icon: <DownloadOutlinedIcon className={`${iconStyles.lg} ${iconStyles.success}`} />,
     }
   }
   if (state.status === 'installing') {
@@ -417,7 +418,7 @@ function getCopy(state: UpdateState, inTauri: boolean, t: typeof translate): {
       tone: 'info',
       title: t('common.update.installing.title'),
       message: t('common.update.installing.message'),
-      icon: <ScheduleRoundedIcon color="info" fontSize="small" />,
+      icon: <ScheduleRoundedIcon className={`${iconStyles.lg} ${iconStyles.info}`} />,
     }
   }
   if (state.status === 'installed') {
@@ -426,7 +427,7 @@ function getCopy(state: UpdateState, inTauri: boolean, t: typeof translate): {
       tone: 'success',
       title: t('common.update.installed.title'),
       message: t('common.update.installed.message'),
-      icon: <CheckCircleOutlineRoundedIcon color="success" fontSize="small" />,
+      icon: <CheckCircleOutlineRoundedIcon className={`${iconStyles.lg} ${iconStyles.success}`} />,
     }
   }
   if (state.status === 'current') {
@@ -435,16 +436,16 @@ function getCopy(state: UpdateState, inTauri: boolean, t: typeof translate): {
       tone: 'success',
       title: t('common.update.current.title'),
       message: t('common.update.current.message'),
-      icon: <CheckCircleOutlineRoundedIcon color="success" fontSize="small" />,
+      icon: <CheckCircleOutlineRoundedIcon className={`${iconStyles.lg} ${iconStyles.success}`} />,
     }
   }
   if (state.status === 'error') {
     return {
       label: state.source === 'install' ? t('common.update.error.installLabel') : t('common.update.error.checkLabel'),
-      tone: 'error',
+      tone: 'danger',
       title: state.source === 'install' ? t('common.update.error.installTitle') : t('common.update.error.checkTitle'),
       message: state.message,
-      icon: <ErrorOutlineRoundedIcon color="error" fontSize="small" />,
+      icon: <ErrorOutlineRoundedIcon className={`${iconStyles.lg} ${iconStyles.error}`} />,
     }
   }
   return {
@@ -452,6 +453,6 @@ function getCopy(state: UpdateState, inTauri: boolean, t: typeof translate): {
     tone: 'neutral',
     title: t('common.update.unconfigured.title'),
     message: t('common.update.unconfigured.message'),
-    icon: <ScheduleRoundedIcon color="disabled" fontSize="small" />,
+    icon: <ScheduleRoundedIcon className={`${iconStyles.lg} ${iconStyles.disabled}`} />,
   }
 }

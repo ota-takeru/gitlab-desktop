@@ -28,8 +28,21 @@
 
 /* Fades in and out, as MUI's Fade did with the theme's durations. */
 .toast {
+  box-shadow: var(--shadow-toast);
   pointer-events: auto;
   transition: opacity var(--motion-base) var(--ease-enter);
+}
+
+/* Keep content behind the floating notice out of view. */
+.toast[data-variant='outline'] {
+  background-color: var(--raised);
+}
+
+.toast[data-variant='solid'] {
+  background-color: var(--tone-solid);
+  color: var(--tone-on);
+  font-weight: 500;
+  outline-color: var(--tone-solid);
 }
 
 .toast[data-starting-style],

@@ -4,7 +4,7 @@
   background-color: var(--raised);
   border-radius: var(--radius-sm);
   overflow-wrap: anywhere;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   white-space: pre-wrap;
 }
 
@@ -14,9 +14,8 @@
 }
 }
 
-.lines:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: -2px;
+.lines {
+  --focus-offset: -2px;
 }
 
 .line {
@@ -36,7 +35,7 @@
 .log {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .header {

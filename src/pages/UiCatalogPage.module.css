@@ -7,11 +7,11 @@
 /* Two cards side by side from 900px. */
 .pair {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
   grid-template-columns: 1fr;
 }
 
-@media (min-width: 900px) {
+@container (min-width: 900px) {
   .pair {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -22,25 +22,25 @@
   align-items: normal;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .sampleColumn {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* The URL field and its buttons: stacked on a narrow window, in a row from 600px. */
 .fieldRow {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
-@media (min-width: 600px) {
+@container (min-width: 600px) {
   .fieldRow {
-    align-items: normal;
+    align-items: flex-end;
     flex-direction: row;
   }
 }
@@ -53,10 +53,10 @@
   display: flex;
 }
 
-.stateRow { gap: 4px; }
-.badgeRow { gap: 6px; } /* grid-exempt: the catalog keeps the spacing its samples were drawn with */
-.controlRow { gap: 8px; }
-.avatarRow { gap: 12px; }
+.stateRow { gap: var(--space-1); }
+.badgeRow { gap: calc(var(--space-1) + var(--space-half)); }
+.controlRow { gap: var(--space-2); }
+.avatarRow { gap: var(--space-3); }
 
 .wrap {
   flex-wrap: wrap;
@@ -64,23 +64,23 @@
 
 .marks {
   align-items: center;
-  column-gap: 12px;
+  column-gap: var(--space-3);
   display: flex;
   flex-wrap: wrap;
-  row-gap: 4px;
+  row-gap: var(--space-1);
 }
 
 .states {
   align-items: center;
-  column-gap: 16px;
+  column-gap: var(--space-4);
   display: flex;
   flex-wrap: wrap;
-  row-gap: 8px;
+  row-gap: var(--space-2);
 }
 
 /* A sample list pane: the list colour in a framed box. */
 .listFrame {
-  padding: 1px; /* grid-exempt: keep the sample content inside the inset frame */
+  padding: var(--space-line);
   background-color: var(--list);
   border-radius: var(--radius-sm);
 }
@@ -102,7 +102,7 @@
 .review {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .note {
@@ -113,13 +113,13 @@
 .navSamples {
   align-items: flex-start;
   display: flex;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .navFrame {
   background-color: var(--nav);
   border-radius: var(--radius-sm);
-  padding: 9px; /* grid-exempt: keep 8px inside the sample frame */
+  padding: calc(var(--space-2) + var(--space-line));
 }
 
 .navWide {
@@ -141,13 +141,13 @@
   box-shadow: inset 0 1px var(--border);
   color: var(--ink-muted);
   display: flex;
-  margin-top: 8px;
+  margin-top: var(--space-2);
   min-height: 40px;
 }
 
 .account {
-  gap: 8px;
-  padding: 0 8px;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
 }
 
 .settings {

@@ -4,7 +4,7 @@
   align-items: stretch;
   display: flex;
   flex-direction: column;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   text-align: left;
   width: 100%;
 }
@@ -13,22 +13,22 @@
   background-color: var(--hover);
 }
 
-.open:focus-visible {
-  outline-offset: -2px;
+.open {
+  --focus-offset: -2px;
 }
 
 /* The notification panel, opened beside the navigation and rising from the bell's row. */
 .panel {
   display: flex;
   flex-direction: column;
-  margin-left: 8px;
+  margin-left: var(--space-2);
   max-height: min(560px, calc(100vh - 32px));
   width: 380px;
 }
 
 .header {
   flex-shrink: 0;
-  padding: 4px 4px 4px 12px;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
 }
 
 .count {
@@ -45,9 +45,9 @@
 .cards {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
-  padding: 8px;
+  padding: var(--space-2);
 }
 
 /* The end of the stack; its height stays the same while loading so the cards do not move. */
@@ -56,16 +56,19 @@
   display: flex;
   justify-content: center;
   min-height: 48px;
-  padding: 0 8px 8px;
+  padding: 0 var(--space-2) var(--space-2);
 }
 
 /* A card, with the cards behind it as edges below (their padding and places come from the count behind). */
 .card {
+  padding-bottom: calc(var(--stack-depth) * var(--space-1));
   list-style: none;
   position: relative;
 }
 
 .behind {
+  bottom: calc((var(--stack-depth) - var(--card-index)) * var(--space-1));
+  inset-inline: calc(var(--card-index) * (var(--space-1) + var(--space-half)));
   background-color: var(--raised);
   border-radius: var(--radius-md);
   position: absolute;

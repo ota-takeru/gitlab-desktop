@@ -5,7 +5,7 @@
 
 /* The content of a sample row: an icon before the text. */
 .row {
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* A frame standing for the menu's popup, as MUI's Menu pads it. */
@@ -14,11 +14,11 @@
   margin: 0;
   outline: 1px solid var(--border);
   outline-offset: -1px;
-  padding: 8px 0;
+  padding: var(--space-2) 0;
   width: 240px;
 }
 
 .menuItem {
-  padding: 4px 16px;
+  padding: var(--space-1) var(--space-4);
 }
 }

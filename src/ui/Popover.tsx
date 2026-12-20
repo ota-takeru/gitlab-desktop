@@ -1,9 +1,9 @@
 import { isComposing } from '../lib/eventTargets'
 import { Popover as BasePopover } from '@base-ui/react/popover'
-import { createContext, type ReactElement, type ReactNode, type Ref, useContext, useRef } from 'react'
+import { createContext, type ReactElement, type ReactNode, type Ref, type RefObject, useContext, useRef } from 'react'
 
 import { useT } from '../i18n/useT'
-import { type Align, type Anchor, popupFocus, type Side, useOpener } from './overlayPlace'
+import { type Align, type Anchor, popupFocus, type Side } from './overlayPlace'
 import styles from './Popover.module.css'
 
 /*
@@ -14,11 +14,10 @@ import styles from './Popover.module.css'
 
 interface PopoverState {
   modal: boolean
-  returnFocus: boolean
-  opener: () => HTMLElement | true
+  returnFocus: boolean | RefObject<HTMLElement | null>
 }
 
-const PopoverContext = createContext<PopoverState>({ modal: true, opener: () => true, returnFocus: true })
+const PopoverContext = createContext<PopoverState>({ modal: true, returnFocus: true })
 
 export interface PopoverProps {
   /** Without it the popover opens and closes by its trigger. */
@@ -30,15 +29,14 @@ export interface PopoverProps {
    * under the caret while typing; only the caller closes the popup then, through `open`.
    */
   modal?: boolean
-  /** `false` leaves the focus where the content put it when the popup closes, instead of on the trigger. */
-  returnFocus?: boolean
+  /** Supply the destination ref when there is no trigger. `false` leaves the focus where the content put it when the popup closes, instead of on the trigger. */
+  returnFocus?: PopoverState['returnFocus']
   children: ReactNode
 }
 
 export function Popover({ open, onOpenChange, modal = true, returnFocus = true, children }: PopoverProps) {
-  const opener = useOpener(open ?? false)
   return (
-    <PopoverContext value={{ modal, opener, returnFocus }}>
+    <PopoverContext value={{ modal, returnFocus }}>
       <BasePopover.Root
         modal={modal}
         // A popup that takes no focus, such as the candidates under the caret, is closed by its caller alone.
@@ -81,13 +79,8 @@ export interface PopoverPopupProps {
 
 export function PopoverPopup({ anchor, side = 'bottom', align = 'start', sideOffset = 0, label, className, children }: PopoverPopupProps) {
   const t = useT()
-  const { modal, opener, returnFocus } = useContext(PopoverContext)
+  const { modal, returnFocus } = useContext(PopoverContext)
   const popupRef = useRef<HTMLDivElement>(null)
-  // Base UI gives the focus back to the trigger. A popover opened for an element, without a trigger, gives it back to
-  // the element that had it when the popover opened: Base UI would take a field inside the popup that took the focus
-  // on mounting. A box such as the caret's only places the popup, which a trigger may still have opened.
-  const openedFor = anchor instanceof Element || (anchor != null && 'current' in anchor)
-  const finalFocus = !modal || !returnFocus ? false : openedFor ? opener : true
   return (
     <BasePopover.Portal>
       <BasePopover.Positioner
@@ -103,7 +96,7 @@ export function PopoverPopup({ anchor, side = 'bottom', align = 'start', sideOff
           aria-label={label}
           // A popup that takes no focus is a bare box, as MUI's Popper was: its content draws its own surface.
           className={[modal && styles.popup, className].filter(Boolean).join(' ') || undefined}
-          finalFocus={finalFocus}
+          finalFocus={modal && returnFocus}
           initialFocus={modal ? () => popupFocus(popupRef.current) : false}
           ref={popupRef}
           role={modal ? 'dialog' : undefined}

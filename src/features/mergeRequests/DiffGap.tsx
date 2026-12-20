@@ -1,3 +1,4 @@
+import { ActionLink } from '../../ui/TextLink'
 import grid from './CodeGrid.module.css'
 import UnfoldMoreRoundedIcon from '../../ui/icons/UnfoldMoreRounded'
 import { useMemo, type ReactNode } from 'react'
@@ -43,7 +44,7 @@ export function DiffGap({ expansion, gap, renderLines }: { expansion?: GapExpans
 function GapButton({ count, error, onClick }: { count: number; error?: string; onClick: () => void }) {
   const t = useT()
   return <div className={gapClass}>
-    <button aria-label={t('review.gap.show', { count })} className={grid.diffGapToggle} onClick={onClick} title={t('review.gap.showTitle')} type="button"><UnfoldMoreRoundedIcon aria-hidden fontSize="inherit" /><span>{t('review.gap.unchanged', { count })}</span></button>
+    <ActionLink aria-label={t('review.gap.show', { count })} onClick={onClick} title={t('review.gap.showTitle')}><UnfoldMoreRoundedIcon aria-hidden /><span>{t('review.gap.unchanged', { count })}</span></ActionLink>
     {error ? <span className={grid.diffGapError} role="status">{error}</span> : null}
   </div>
 }

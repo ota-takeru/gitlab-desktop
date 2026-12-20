@@ -68,7 +68,7 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
   }
 
   if (!session) {
-    return <Screen header={<TopBar />}><PaneEmpty description={t('project.connect.branches')} title={t('project.connect.title')}><ButtonLink href="#client/settings" kind="primary">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty></Screen>
+    return <Screen header={<TopBar />}><PaneEmpty description={t('project.connect.branches')} title={t('project.connect.title')}><ButtonLink href="#client/settings" variant="solid">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty></Screen>
   }
 
   const clearSearch = () => setConditions({ page: 1, search: '', searchInput: '' })
@@ -81,15 +81,15 @@ export function BranchList({ navigation, onShowHistory, onShowMergeRequests, pro
         title={t('project.branches.title', { project: projectName })}
       >
         <form onSubmit={(event) => { event.preventDefault(); setConditions({ page: 1, search: searchInput.trim() }) }}>
-          <Input fill ref={searchInputRef} onChange={(event) => setConditions({ searchInput: event.target.value })} placeholder={t('project.branches.searchPlaceholder')} aria-label={t('project.branches.searchLabel')} leading={<SearchRoundedIcon className={layout.searchIcon} />} trailing={<IconButton label={t('project.search.submit')} type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton>} value={searchInput} />
+          <Input ref={searchInputRef} onValueChange={(value) => setConditions({ searchInput: value })} placeholder={t('project.branches.searchPlaceholder')} aria-label={t('project.branches.searchLabel')} leading={<SearchRoundedIcon className={layout.searchIcon} />} trailing={<IconButton label={t('project.search.submit')} type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton>} value={searchInput} />
         </form>
       </PaneHeader>
       <PaneStatus announcement={<>{result.data && !result.previous ? t('project.branches.announcement', { count: result.data.length, page }) : null}<Freshness state={result} prefix=" · " /></>}>{result.data && !result.previous ? <>{t('project.status.fetched', { count: result.data.length })}{page > 1 || result.snapshot?.nextPage != null ? ` · ${t('project.status.page', { page })}` : ''}<Freshness state={result} prefix=" · " /></> : result.loading || result.previous ? t('project.branches.loading') : null}</PaneStatus>
     </>} footer={result.data && (page > 1 || result.snapshot?.nextPage != null) ? <Surface divider="top" className={layout.pager}><Pager disabled={result.refreshing} hasNext={result.snapshot?.nextPage != null} hasPrevious={page > 1} onNext={() => setPage(result.snapshot!.nextPage!)} onPrevious={() => setConditions({ page: Math.max(1, page - 1) })} page={page} /></Surface> : null}>
       <Scroll aria-busy={result.previous} className={paneResults(result.previous)}>
         <ProjectRead state={result} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })}>
-          {openError ? <Alert onClose={() => setOpenError(null)} tone="error" className={layout.paneAlert}>{t('project.branches.openFailed', { message: openError })}</Alert> : null}
-          {result.data && result.data.length === 0 ? <PaneEmpty description={search ? t('project.branches.appliedSearch', { search }) : t('project.branches.empty.description')} icon={<AltRouteRoundedIcon fontSize="inherit" />} title={search ? t('project.branches.noMatch.title') : t('project.branches.empty.title')}>{search ? <Button onClick={clearSearch} kind="secondary">{t('project.branches.clearSearch')}</Button> : null}</PaneEmpty> : null}
+          {openError ? <Alert onClose={() => setOpenError(null)} tone="danger" className={layout.paneAlert}>{t('project.branches.openFailed', { message: openError })}</Alert> : null}
+          {result.data && result.data.length === 0 ? <PaneEmpty description={search ? t('project.branches.appliedSearch', { search }) : t('project.branches.empty.description')} icon={<AltRouteRoundedIcon />} title={search ? t('project.branches.noMatch.title') : t('project.branches.empty.title')}>{search ? <Button onClick={clearSearch} variant="outline">{t('project.branches.clearSearch')}</Button> : null}</PaneEmpty> : null}
           {result.data?.length ? <RovingRows aria-label={t('project.branches.label')} className={layout.list}>{result.data.map((branch) => <BranchRow branch={branch} key={branch.name} onOpenInGitLab={openInGitLab} onShowHistory={onShowHistory} onShowMergeRequests={onShowMergeRequests} />)}</RovingRows> : null}
         </ProjectRead>
       </Scroll>
@@ -107,9 +107,9 @@ function BranchRow({ branch, onOpenInGitLab, onShowHistory, onShowMergeRequests 
     <Row className={layout.shrinkable} gap={8}>
       {/* The name takes only its own width, so its marks and time follow it instead of the row's far edge. */}
       <Tooltip delay="slow" content={branch.name}><ItemTitle className={layout.shrinkable} mono size="sm" truncate>{branch.name}</ItemTitle></Tooltip>
-      {branch.default ? <StateIcon icon={<HomeRoundedIcon fontSize="inherit" />} label={t('project.branches.default')} tone="info" /> : null}
-      {branch.protected ? <StateIcon icon={<LockRoundedIcon fontSize="inherit" />} label={t('project.branches.protected')} tone="warning" /> : null}
-      {branch.merged ? <StateIcon icon={<CallMergeRoundedIcon fontSize="inherit" />} label={t('project.branches.merged')} tone="secondary" /> : null}
+      {branch.default ? <StateIcon icon={<HomeRoundedIcon />} label={t('project.branches.default')} tone="info" /> : null}
+      {branch.protected ? <StateIcon icon={<LockRoundedIcon />} label={t('project.branches.protected')} tone="warning" /> : null}
+      {branch.merged ? <StateIcon icon={<CallMergeRoundedIcon />} label={t('project.branches.merged')} tone="secondary" /> : null}
       {branch.commit?.committedDate ? <RelativeTime value={branch.commit.committedDate} /> : null}
     </Row>
     {branch.commit ? <Meta as="div" title={`${branch.commit.shortId} ${branch.commit.title}${branch.commit.authorName ? ` · ${branch.commit.authorName}` : ''}`} truncate>

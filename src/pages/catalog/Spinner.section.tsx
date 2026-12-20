@@ -10,7 +10,7 @@ export function Samples() {
   return (
     <div className={shared.row}>
       <span className={shared.label}>16, 20</span>
-      <Spinner label="読み込み中" size={16} />
+      <Spinner label="読み込み中" size="sm" />
       <Spinner label="読み込み中" />
     </div>
   )

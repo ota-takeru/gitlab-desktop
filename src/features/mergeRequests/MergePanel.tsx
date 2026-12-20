@@ -83,10 +83,10 @@ export function MergePanel({ view, canApprove, disabled, focusRequested, mergeRe
   }
   const showResolution = resolution !== null && (resolution !== 'approve' || canApprove)
   const statusAction = mergeRequest.autoMerge
-    ? <Button kind="neutral" disabled={busy} onClick={onCancelAutoMerge}>{t('mergeRequest.autoMerge.cancel')}</Button>
+    ? <Button tone="neutral" disabled={busy} onClick={onCancelAutoMerge}>{t('mergeRequest.autoMerge.cancel')}</Button>
     : showResolution
       // Going to another tab or to GitLab writes nothing, so a locked client still offers it.
-      ? <Button kind="neutral" disabled={busy && (resolution === 'approve' || resolution === 'markReady' || resolution === 'rebase')} onClick={() => onResolve(resolution)}>{resolutionLabel[resolution]}</Button>
+      ? <Button tone="neutral" disabled={busy && (resolution === 'approve' || resolution === 'markReady' || resolution === 'rebase')} onClick={() => onResolve(resolution)}>{resolutionLabel[resolution]}</Button>
       : undefined
 
   return (
@@ -99,9 +99,9 @@ export function MergePanel({ view, canApprove, disabled, focusRequested, mergeRe
         </Row> : null}
         {showOptions ? <>
           <Row className={styles.options}>
-            <Checkbox checked={removeSourceBranch} disabled={busy} label={t('mergeRequest.mergeDialog.removeSourceBranch')} onCheckedChange={setRemoveSourceBranch} />
-            <Checkbox checked={squash} disabled={busy || squashFixed || squashPending} label={t('mergeRequest.mergeDialog.squash')} onCheckedChange={setSquashChoice} />
-            <Checkbox checked={editMessage} disabled={busy} label={t('mergeRequest.mergePanel.editMessage')} onCheckedChange={setEditMessage} />
+            <Checkbox checked={removeSourceBranch} disabled={busy} onCheckedChange={setRemoveSourceBranch}>{t('mergeRequest.mergeDialog.removeSourceBranch')}</Checkbox>
+            <Checkbox checked={squash} disabled={busy || squashFixed || squashPending} onCheckedChange={setSquashChoice}>{t('mergeRequest.mergeDialog.squash')}</Checkbox>
+            <Checkbox checked={editMessage} disabled={busy} onCheckedChange={setEditMessage}>{t('mergeRequest.mergePanel.editMessage')}</Checkbox>
           </Row>
           <Hint as="span">{squashPending ? t('mergeRequest.mergeDialog.squashChecking')
             : squashOption === 'always' ? t('mergeRequest.mergeDialog.squashAlways')
@@ -111,10 +111,10 @@ export function MergePanel({ view, canApprove, disabled, focusRequested, mergeRe
           {editMessage ? <Field><FieldLabel>{t('mergeRequest.mergeDialog.message')}</FieldLabel><BufferedEditor plain disabled={busy} minRows={2} onChange={setMessage} placeholder={t('mergeRequest.mergeDialog.messagePlaceholder')} value={message} /></Field> : null}
           <Row className={styles.actions} gap={8}>
             {readiness.canAutoMerge ? <>
-              <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(true)} kind="primary">{t('mergeRequest.mergeDialog.submitAuto')}</Button>
-              {readiness.canMerge ? <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(false)} kind="secondary">{t('mergeRequest.mergeDialog.now')}</Button> : null}
+              <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(true)} variant="solid">{t('mergeRequest.mergeDialog.submitAuto')}</Button>
+              {readiness.canMerge ? <Button disabled={busy || !mergeRequest.headSha} onClick={() => void submit(false)} variant="outline">{t('mergeRequest.mergeDialog.now')}</Button> : null}
               <Hint as="span">{t('mergeRequest.mergeDialog.auto')}</Hint>
-            </> : <Button disabled={busy || !mergeRequest.headSha || !readiness.canMerge} onClick={() => void submit(false)} kind="primary">{t('mergeRequest.mergeDialog.submit')}</Button>}
+            </> : <Button disabled={busy || !mergeRequest.headSha || !readiness.canMerge} onClick={() => void submit(false)} variant="solid">{t('mergeRequest.mergeDialog.submit')}</Button>}
           </Row>
         </> : null}
       </div>

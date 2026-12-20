@@ -47,7 +47,7 @@ export function TemplateMenu({ disabled = false, onInsert, query }: {
         {t('review.template.button')}
       </Button>
     </MenuTrigger>
-    <MenuPopup className={styles.popup} maxHeight={360}>
+    <MenuPopup className={styles.popup}>
       {status ? <MenuItem disabled>{status}</MenuItem> : null}
       {grouped
         ? SCOPES.flatMap((scope) => {

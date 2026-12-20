@@ -184,7 +184,7 @@ export const reviewShortcutHint = `import KeyboardOutlinedIcon from '../ui/icons
 export function ReviewShortcutHint() {
   return (
     <span aria-label="レビューショートカット">
-      <KeyboardOutlinedIcon fontSize="small" />
+      <KeyboardOutlinedIcon />
       j / k で議論を移動
     </span>
   )

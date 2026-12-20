@@ -70,7 +70,7 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
     <CommandScope>
     <DiffViewPrefsContext.Provider value={viewPrefs}><DiffShownPlacesContext.Provider value={shownPlaces}>
     <div className={styles.tab} data-diff-maximized={maximized ? 'true' : undefined}>
-      {commitsError && !commits.length ? <Alert tone="error">{t('review.changes.commitsError', { message: commitsError.message })}</Alert> : null}
+      {commitsError && !commits.length ? <Alert tone="danger">{t('review.changes.commitsError', { message: commitsError.message })}</Alert> : null}
       {commitsError && commits.length ? <Alert tone="warning">{t('review.changes.commitsStale', { message: commitsError.message })}</Alert> : null}
       {/* The tab takes the screen's height, so the commit row stays above the diff, whose code scrolls by itself. */}
       {commitRow ? <div className={styles.commitRow}>
@@ -82,7 +82,7 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
       {changesTruncated ? <Alert tone="warning">{t('review.changes.truncated')}</Alert> : null}
       {changesMissing ? <Alert tone="warning">{t('review.changes.filesMissing', { shown: diffs.length, total: changesMissing })}</Alert> : null}
       <ReadView state={listRead(diffs, changesLoading, changesError)}
-        failed={error => <Alert tone="error">{t('review.changes.diffError', { message: error.message })}</Alert>}
+        failed={error => <Alert tone="danger">{t('review.changes.diffError', { message: error.message })}</Alert>}
         warning={error => <Alert tone="warning">{t('review.changes.diffStale', { message: error.message })}</Alert>}
         loading={<LoadingSkeleton label={t('review.changes.loading')} variant="changes" />}>
         {() => <>
@@ -90,7 +90,7 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
           <div className={styles.diffs}><DiffViewer threadActions={threadActions} pendingDrafts={pendingDrafts} lineComposer={lineComposer} discussionHeadSha={discussionHeadSha} discussions={discussions} discussionsIncomplete={discussionsIncomplete} onOpenDiscussion={openDiscussion} reviewContext={!changesLoading && !changesError ? diffReviewContext : undefined} key={revision} revision={revision} showMissingSelection allowComments={allowComments} diffs={diffs} fileContent={fileResult.data?.content} fileLoading={fileResult.loading} fileSource={diffFileSource} onComment={comment} onSelectFile={onSelectFile} onViewChange={onViewChange} selectedFile={selectedFile} selectedPosition={selectedPosition} suggestionActions={suggestionActions} view={fileView} /></div>
         </>}
       </ReadView>
-      {fileResult.error ? <Alert tone="error">{t('review.changes.fileError', { message: fileResult.error.message })}</Alert> : null}
+      {fileResult.error ? <Alert tone="danger">{t('review.changes.fileError', { message: fileResult.error.message })}</Alert> : null}
       </>}
       </div>
     </div>

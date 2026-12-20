@@ -66,6 +66,7 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
   const [wanted, setWanted] = useState<string[]>([])
   const wantedKeys = useRef(new Set<string>())
   const [results, setResults] = useState<Readonly<Record<string, WindowResult>>>({})
+  const opener = useRef<HTMLElement>(null)
   const [selection, setSelection] = useState<{ anchor: HTMLElement; block: BlameBlock; line: number; side: Side } | null>(null)
   const [openError, setOpenError] = useState<string | null>(null)
 
@@ -131,6 +132,7 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
       return result?.data ? { kind: 'empty' } : { kind: 'loading' }
     },
     select: (side, line, attribution, anchor) => {
+      opener.current = anchor
       setSelection({ anchor, block: attribution.block, line, side })
       setOpenError(null)
     },
@@ -169,7 +171,7 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
       const revision = side === 'old' ? beforeSha : sha
       return revision && path ? <BlameWindow id={key} key={key} onResult={report} query={{ kind: 'blame', projectId, path, sha: revision, startLine: Number(start), endLine: Number(start) + BLAME_WINDOW - 1 }} sessionId={sessionId} /> : null
     }) : null}
-    <Popover onOpenChange={(open) => { if (!open) setSelection(null) }} open={enabled && Boolean(selection)}>
+    <Popover returnFocus={opener} onOpenChange={(open) => { if (!open) setSelection(null) }} open={enabled && Boolean(selection)}>
       <PopoverPopup anchor={selection?.anchor ?? null} className={styles.details} label={t('review.blame.details')}>
         {selection ? <div>
           <div className={styles.stack}>
@@ -178,9 +180,9 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
             <Body wrap="anywhere">{selection.block.title || t('review.blame.noMessage')}</Body>
             {onHistory ? <div className={styles.follow}>
               <Meta>{t('review.blame.followHeading')}</Meta>
-              <Button onClick={() => followFrom({ end: selection.line, start: selection.line })} kind="secondary">{t('review.blame.historyLine', { line: String(selection.line) })}</Button>
-              {commitRun && commitRun.end > commitRun.start ? <Button onClick={() => followFrom(commitRun)} kind="secondary">{t('review.blame.historyRun', { start: String(commitRun.start), end: String(commitRun.end) })}</Button> : null}
-              {chosen ? <Button onClick={() => followFrom(chosen)} kind="secondary">{t('review.blame.historySelected', { start: String(chosen.start), end: String(chosen.end) })}</Button> : null}
+              <Button onClick={() => followFrom({ end: selection.line, start: selection.line })} variant="outline">{t('review.blame.historyLine', { line: String(selection.line) })}</Button>
+              {commitRun && commitRun.end > commitRun.start ? <Button onClick={() => followFrom(commitRun)} variant="outline">{t('review.blame.historyRun', { start: String(commitRun.start), end: String(commitRun.end) })}</Button> : null}
+              {chosen ? <Button onClick={() => followFrom(chosen)} variant="outline">{t('review.blame.historySelected', { start: String(chosen.start), end: String(chosen.end) })}</Button> : null}
             </div> : null}
             {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, selection.block.commitId); if (openInApp) { setSelection(null); openInApp(url) } else open(url) }} className={styles.alignStart}>{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
             <Divider className={styles.divider} />

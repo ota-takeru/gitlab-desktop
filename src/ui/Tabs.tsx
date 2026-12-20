@@ -1,6 +1,6 @@
 import rowStyles from './Row.module.css'
 import { Tabs as BaseTabs } from '@base-ui/react/tabs'
-import { useLayoutEffect, useRef, type ComponentPropsWithRef, type ReactElement, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ComponentPropsWithRef, type ReactElement, type ReactNode, type Ref } from 'react'
 
 import styles from './Tabs.module.css'
 
@@ -22,16 +22,37 @@ export interface TabsProps<V extends TabValue> extends NativeTabsProps {
   label: string
   /** Scrolls the tabs sideways when they do not fit, with no scroll buttons. */
   overflow?: 'scroll'
-  /** The tabs share the whole width. */
-  fill?: boolean
-  /** Moving the focus with the arrow keys also selects the tab. */
-  activateOnFocus?: boolean
-  /** Tabs that each show one glyph (an emoji or an icon): 36 px tall, no side padding, an emoji 18 px; an icon keeps its own size. */
-  glyphs?: boolean
   children: ReactNode
 }
 
-export function Tabs<V extends TabValue>({ value, onValueChange, label, overflow, fill, activateOnFocus, glyphs, className, children, ...props }: TabsProps<V>) {
+export function EmojiTabs<V extends TabValue>({ children, label, value, onValueChange, onIndicatorSettled }: Pick<TabsProps<V>, 'children' | 'label' | 'value' | 'onValueChange'> & { onIndicatorSettled?: (value: V) => void }) {
+  const indicator = useRef<HTMLSpanElement>(null)
+  const settled = useRef(onIndicatorSettled)
+  useLayoutEffect(() => { settled.current = onIndicatorSettled }, [onIndicatorSettled])
+  useLayoutEffect(() => {
+    if (value === null) return
+    let cancelled = false
+    const wait = () => {
+      const animations = indicator.current?.getAnimations?.().filter(animation => animation.playState === 'running' || animation.pending) ?? []
+      if (!animations.length) { if (!cancelled) settled.current?.(value); return }
+      // A cancelled transition may have been replaced while the selected tab stayed the same.
+      void Promise.allSettled(animations.map(animation => animation.finished)).then(results => {
+        if (cancelled) return
+        if (results.some(result => result.status === 'rejected')) wait()
+        else settled.current?.(value)
+      })
+    }
+    wait()
+    return () => { cancelled = true }
+  }, [value])
+  return <TabsRoot indicatorRef={indicator} className={styles.glyphs} label={label} value={value} onValueChange={onValueChange}>{children}</TabsRoot>
+}
+
+export function Tabs<V extends TabValue>(props: TabsProps<V>) {
+  return <TabsRoot {...props} />
+}
+
+function TabsRoot<V extends TabValue>({ value, onValueChange, label, overflow, className, children, indicatorRef, ...props }: TabsProps<V> & { indicatorRef?: Ref<HTMLSpanElement> }) {
   const list = useRef<HTMLDivElement>(null)
   // Scrolling tabs bring the selected one into view, when it is chosen from elsewhere too (as MUI's did).
   useLayoutEffect(() => {
@@ -45,14 +66,14 @@ export function Tabs<V extends TabValue>({ value, onValueChange, label, overflow
   }, [overflow, value])
   return (
     <BaseTabs.Root
-      className={[styles.root, rowStyles.edgeControl, glyphs ? styles.glyphs : '', fill ? styles.fill : '', className ?? ''].filter(Boolean).join(' ')}
+      className={[styles.root, rowStyles.edgeControl, className ?? ''].filter(Boolean).join(' ')}
       onValueChange={(next: V) => onValueChange?.(next)}
       value={value}
       {...props}
     >
-      <BaseTabs.List activateOnFocus={activateOnFocus} aria-label={label} className={overflow === 'scroll' ? `${styles.list} ${styles.scroll}` : styles.list} ref={list}>
+      <BaseTabs.List aria-label={label} className={overflow === 'scroll' ? `${styles.list} ${styles.scroll}` : styles.list} ref={list}>
         {children}
-        <BaseTabs.Indicator className={styles.indicator} />
+        <BaseTabs.Indicator className={styles.indicator} ref={indicatorRef} />
       </BaseTabs.List>
     </BaseTabs.Root>
   )

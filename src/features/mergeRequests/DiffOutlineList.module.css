@@ -7,19 +7,19 @@
   align-items: stretch;
   flex-direction: column;
   justify-content: flex-start;
-  padding: 0 4px 0 8px;
+  padding: 0 var(--space-1) 0 var(--space-2);
 }
 
 /* An entry inside another, such as a method in a class, sits a step further in. */
 .nested {
-  padding-left: 16px;
+  padding-left: var(--space-4);
 }
 
 /* The list scrolls by itself, beside the diff or in its popup. */
 .list {
   min-height: 0;
   composes: scrollY from '../../ui/Scroll.module.css';
-  padding: 4px;
+  padding: var(--space-1);
 }
 
 .line {
@@ -38,6 +38,6 @@
 }
 
 .omitted {
-  padding: 0 8px;
+  padding: 0 var(--space-2);
 }
 }

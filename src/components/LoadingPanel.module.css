@@ -1,16 +1,16 @@
 @layer features.layout {
 /* The placeholders of LoadingPanel.tsx while threads or diffs are read from GitLab. */
 .skeleton {
-  padding: 8px 0;
+  padding: var(--space-2) 0;
 }
 
 .header {
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
 }
 
-@media (min-width: 900px) {
+@container (min-width: 900px) {
   .header {
-    padding-inline: 24px;
+    padding-inline: var(--space-5);
   }
 }
 
@@ -21,32 +21,32 @@
 .skeletonBars {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 8px;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .rows {
-  padding: 12px;
+  padding: var(--space-3);
 }
 
 .loadingRow {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .card {
   border-radius: var(--radius-sm);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: var(--space-2);
+  padding: var(--space-3);
 }
 
 .diffCard {
@@ -55,18 +55,20 @@
 }
 
 .diffHeader {
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
 }
 
 .diffLines {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
 }
 
 /* A grey bar standing in for a line of text; its width and height come from the caller. */
 .bar {
+  height: var(--bar-height);
+  width: var(--bar-width);
   background-color: var(--hover);
   border-radius: var(--radius-sm);
 }

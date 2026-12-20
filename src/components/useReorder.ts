@@ -1,5 +1,6 @@
+import type { CSSVariables } from '../ui/cssVars'
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react'
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 
 const DRAG_THRESHOLD = 4
 const SLIDE = 'transform var(--motion-base) var(--ease-move)'
@@ -127,20 +128,21 @@ export function useReorder({ axis, keys, onMove }: { axis: 'x' | 'y'; keys: stri
 
   // With reduced motion the others still move aside, without sliding.
   const slide = (drag || held) && prefersReducedMotion() ? 'none' : SLIDE
-  const styleFor = (key: string): CSSProperties | undefined => {
+  const styleFor = (key: string): CSSVariables | undefined => {
     const shown = drag ?? held?.drag
-    if (!shown) return settling ? { transition: 'none' } : undefined
+    if (!shown) return settling ? { '--reorder-slide': 'none' } : undefined
     const index = keys.indexOf(key)
     const translate = (distance: number) => axis === 'y' ? `translateY(${distance}px)` : `translateX(${distance}px)`
     // Dropped, the item slides from the pointer into its new place.
-    if (key === shown.key) return drag ? { position: 'relative', transform: translate(drag.offset), transition: 'none', zIndex: 'var(--z-sticky)' } : { position: 'relative', transform: translate(droppedOffset(shown)), transition: slide, zIndex: 'var(--z-sticky)' }
+    if (key === shown.key) return { '--reorder-transform': translate(drag ? drag.offset : droppedOffset(shown)), '--reorder-slide': drag ? 'none' : slide }
     const shift = shown.from < shown.to && index > shown.from && index <= shown.to ? -shown.step : shown.to < shown.from && index >= shown.to && index < shown.from ? shown.step : 0
-    return { transform: shift ? translate(shift) : 'none', transition: slide }
+    return { '--reorder-transform': shift ? translate(shift) : 'none', '--reorder-slide': slide }
   }
 
   return {
     /** The key being dragged, while a drag is in progress. */
     draggingKey: drag?.key ?? null,
+    liftedKey: drag?.key ?? held?.drag.key,
     containerProps: {
       ref: (element: HTMLElement | null) => { containerRef.current = element },
       // A drag ends with a click on the item it started on; that click must not open it.

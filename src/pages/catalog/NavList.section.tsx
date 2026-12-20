@@ -1,3 +1,4 @@
+import iconStyles from '../../ui/icon.module.css'
 import RateReviewOutlinedIcon from '../../ui/icons/RateReviewOutlined'
 import SourceOutlinedIcon from '../../ui/icons/SourceOutlined'
 import WidgetsOutlinedIcon from '../../ui/icons/WidgetsOutlined'
@@ -20,9 +21,9 @@ export function Samples() {
       <div className={shared.row}>
         <span className={shared.label}>NavList</span>
         <NavList className={styles.list} label="ナビゲーションの例">
-          <li><Pressable className={`${navItem} ${styles.row}`} onClick={() => undefined}><RateReviewOutlinedIcon fontSize="small" />MR一覧</Pressable></li>
-          <li><Pressable aria-current="page" className={`${navItem} ${styles.row}`} data-selected="true" onClick={() => undefined}><SourceOutlinedIcon fontSize="small" />プロジェクト（選択中）</Pressable></li>
-          <li><Pressable className={`${navItem} ${styles.row}`} disabled onClick={() => undefined}><WidgetsOutlinedIcon fontSize="small" />押せない</Pressable></li>
+          <li><Pressable className={`${navItem} ${styles.row}`} onClick={() => undefined}><RateReviewOutlinedIcon className={iconStyles.lg} />MR一覧</Pressable></li>
+          <li><Pressable aria-current="page" className={`${navItem} ${styles.row}`} data-selected="true" onClick={() => undefined}><SourceOutlinedIcon className={iconStyles.lg} />プロジェクト（選択中）</Pressable></li>
+          <li><Pressable className={`${navItem} ${styles.row}`} disabled onClick={() => undefined}><WidgetsOutlinedIcon className={iconStyles.lg} />押せない</Pressable></li>
         </NavList>
       </div>
       <div className={shared.row}>

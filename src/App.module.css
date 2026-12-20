@@ -1,7 +1,7 @@
 @layer App.module.css {
 /* The development screens' loading notice: its line (StatusText) 64px above and below. */
 .loading {
-  padding-block: 64px;
+  padding-block: calc(2 * var(--space-6));
   text-align: center;
 }
 }

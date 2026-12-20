@@ -68,7 +68,7 @@ export function JobLog({ job, onOpenUrl, projectId, sessionId }: { job: Pipeline
   const end = latest ? lines.length : pinnedEnd - offset > 0 ? pinnedEnd - offset : Math.min(lines.length, LOG_PAGE_LINES)
   const start = Math.max(0, end - LOG_PAGE_LINES)
   const shown = lines.slice(start, end)
-  const openButton = job.webUrl ? <Button kind="neutral" onClick={() => onOpenUrl(job.webUrl)}>{t('mergeRequest.common.openInGitLab')}</Button> : undefined
+  const openButton = job.webUrl ? <Button tone="neutral" onClick={() => onOpenUrl(job.webUrl)}>{t('mergeRequest.common.openInGitLab')}</Button> : undefined
   return (
     <section aria-label={t('mergeRequest.jobLog.label', { name: job.name })} className={styles.log}>
       <Row className={styles.header} gap={8}>
@@ -82,7 +82,7 @@ export function JobLog({ job, onOpenUrl, projectId, sessionId }: { job: Pipeline
       </Row>
       {active ? <Hint as="span">{autoRefresh ? t('mergeRequest.jobLog.autoRefreshOn') : t('mergeRequest.jobLog.autoRefreshOff')}</Hint> : null}
       <ReadView state={result}
-        failed={error => <Alert action={openButton} tone="error">{t('mergeRequest.jobLog.loadFailed', { error: error.message })}</Alert>}
+        failed={error => <Alert action={openButton} tone="danger">{t('mergeRequest.jobLog.loadFailed', { error: error.message })}</Alert>}
         warning={error => <Alert tone="warning">{t('mergeRequest.jobLog.refreshFailed', { error: error.message })}</Alert>}
         loading={<StatusText role="status">{t('mergeRequest.jobLog.loading')}</StatusText>}>
         {() => <>

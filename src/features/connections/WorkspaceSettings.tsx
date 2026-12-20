@@ -37,11 +37,11 @@ export function WorkspaceSettings() {
     })
   }
   return <div><div className={styles.settings}>
-    <Checkbox checked={workspace.settings.autoRefresh} disabled={!session} label={t('settings.workspace.autoRefresh')} onCheckedChange={(value) => workspace.setSettings({ autoRefresh: value })} />
+    <Checkbox checked={workspace.settings.autoRefresh} disabled={!session} onCheckedChange={(value) => workspace.setSettings({ autoRefresh: value })}>{t('settings.workspace.autoRefresh')}</Checkbox>
     <Hint as="span" className={`${styles.hint} ${styles.hintBeforeNext}`}>{t('settings.workspace.autoRefreshHint')}</Hint>
-    <Checkbox checked={workspace.settings.showActivity} disabled={!session} label={t('settings.workspace.showActivity')} onCheckedChange={(value) => workspace.setSettings({ showActivity: value })} />
-    <Checkbox checked={workspace.settings.notifyComments} disabled={!session || busy} label={t('settings.workspace.notifyComments')} onCheckedChange={(value) => void toggleNotification('notifyComments', value)} />
-    <Checkbox checked={workspace.settings.notifyTodos} disabled={!session || busy} label={t('settings.workspace.notifyTodos')} onCheckedChange={(value) => void toggleNotification('notifyTodos', value)} />
+    <Checkbox checked={workspace.settings.showActivity} disabled={!session} onCheckedChange={(value) => workspace.setSettings({ showActivity: value })}>{t('settings.workspace.showActivity')}</Checkbox>
+    <Checkbox checked={workspace.settings.notifyComments} disabled={!session || busy} onCheckedChange={(value) => void toggleNotification('notifyComments', value)}>{t('settings.workspace.notifyComments')}</Checkbox>
+    <Checkbox checked={workspace.settings.notifyTodos} disabled={!session || busy} onCheckedChange={(value) => void toggleNotification('notifyTodos', value)}>{t('settings.workspace.notifyTodos')}</Checkbox>
     <Hint as="span" className={styles.hint}>{t('settings.workspace.notifyHint')}</Hint>
     {error ? <Alert tone="warning">{error}</Alert> : null}
   </div></div>

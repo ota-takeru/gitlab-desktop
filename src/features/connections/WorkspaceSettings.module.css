@@ -3,16 +3,16 @@
 .settings {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .hint {
-  margin-top: -4px;
-  padding-left: 24px;
+  margin-top: calc(-1 * var(--space-1));
+  padding-left: var(--space-5);
 }
 
 /* A hint followed by another setting keeps a step of room before it. */
 .hintBeforeNext {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 }

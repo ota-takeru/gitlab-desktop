@@ -1,7 +1,7 @@
 import { Button } from '../../ui/Button'
 import { Field, FieldDescription, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
-import { useState } from 'react'
+import { type RefObject, useState } from 'react'
 
 import { Row } from '../../ui/Row'
 import { Menu, MenuItem, MenuPopup } from '../../ui/Menu'
@@ -18,9 +18,10 @@ import { ACCESS_NAMES, CONDITION_NAMES, contributorPatch, isSwitchCondition, typ
  * the visibility or access level from a menu there, as the MR list's does. The editor renders inside the list's search form in the React
  * tree, so its own forms stop their submit from also submitting the search text.
  */
-export function ProjectConditionEditor({ anchor, currentUser, kind, onApply, onClose, values }: {
+export function ProjectConditionEditor({ anchor, returnFocus, currentUser, kind, onApply, onClose, values }: {
   /** The tag or the field the editor opens under; without it the editor is closed. */
   anchor: HTMLElement | null
+  returnFocus: RefObject<HTMLElement | null>
   currentUser: GitLabUser
   kind: ProjectConditionKind | null
   onApply: (patch: Partial<ProjectFilterValues>) => void
@@ -43,7 +44,7 @@ export function ProjectConditionEditor({ anchor, currentUser, kind, onApply, onC
       </MenuPopup>
     </Menu>
   }
-  return <Popover onOpenChange={openChange} open={Boolean(anchor && kind)}>
+  return <Popover returnFocus={returnFocus} onOpenChange={openChange} open={Boolean(anchor && kind)}>
     <PopoverPopup anchor={anchor} className={styles.editor} label={label} sideOffset={4}>
       {kind ? <EditorBody apply={apply} currentUser={currentUser} kind={kind} values={values} /> : null}
     </PopoverPopup>
@@ -63,7 +64,7 @@ function EditorBody({ apply, currentUser, kind, values }: { apply: (patch: Parti
         selectedName={values.contributorId && !self ? values.contributorName : undefined}
         value={self ? '' : values.contributorId}
       />
-      <Button onClick={() => apply(contributorPatch(currentUser.id, currentUser.name))} kind={self ? 'primary' : 'secondary'} className={styles.alignStart}>{t('project.editor.self')}</Button>
+      <Button onClick={() => apply(contributorPatch(currentUser.id, currentUser.name))} variant={self ? 'solid' : 'outline'} className={styles.alignStart}>{t('project.editor.self')}</Button>
       <Hint as="span">{t('project.editor.contributorHelper')}</Hint>
     </div>
   }
@@ -80,8 +81,8 @@ function TextEditor({ apply, field, values }: { apply: (patch: Partial<ProjectFi
   const t = useT()
   const [value, setValue] = useState(values[field])
   return <Row as="form" align="top" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ [field]: value.trim() }) }} gap={8}>
-    <Field><FieldLabel accessibleName={t('project.editor.field', { condition: t(CONDITION_NAMES[field]) })}>{t(CONDITION_NAMES[field])}</FieldLabel><Input autoFocus fill onChange={(event) => setValue(event.target.value)} value={value} /><FieldDescription>{t(field === 'topics' ? 'project.editor.topicsHelper' : 'project.editor.languageHelper')}</FieldDescription></Field>
-    <Button disabled={!value.trim()} type="submit" kind="primary">{t('project.editor.apply')}</Button>
+    <Field><FieldLabel accessibleName={t('project.editor.field', { condition: t(CONDITION_NAMES[field]) })}>{t(CONDITION_NAMES[field])}</FieldLabel><Input autoFocus onValueChange={setValue} value={value} /><FieldDescription>{t(field === 'topics' ? 'project.editor.topicsHelper' : 'project.editor.languageHelper')}</FieldDescription></Field>
+    <Button disabled={!value.trim()} type="submit" variant="solid">{t('project.editor.apply')}</Button>
   </Row>
 }
 
@@ -92,9 +93,9 @@ function ActivityEditor({ apply, values }: { apply: (patch: Partial<ProjectFilte
   const reversed = Boolean(after && before && after > before)
   return <form className={styles.stack} onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ activityAfter: after, activityBefore: before }) }}>
     <Row gap={8}>
-      <Field><FieldLabel accessibleName={t('project.editor.activityFromAria')}>{t('project.editor.activityFrom')}</FieldLabel><Input autoFocus onChange={(event) => setAfter(event.target.value)} type="date" value={after} /></Field>
-      <Field invalid={reversed}><FieldLabel accessibleName={t('project.editor.activityToAria')}>{t('project.editor.activityTo')}</FieldLabel><Input onChange={(event) => setBefore(event.target.value)} type="date" value={before} /></Field>
+      <Field><FieldLabel accessibleName={t('project.editor.activityFromAria')}>{t('project.editor.activityFrom')}</FieldLabel><Input autoFocus onValueChange={setAfter} type="date" value={after} /></Field>
+      <Field invalid={reversed}><FieldLabel accessibleName={t('project.editor.activityToAria')}>{t('project.editor.activityTo')}</FieldLabel><Input onValueChange={setBefore} type="date" value={before} /></Field>
     </Row>
-    <Button disabled={(!after && !before) || reversed} kind="primary" className={styles.alignEnd} type="submit">{t('project.editor.apply')}</Button>
+    <Button disabled={(!after && !before) || reversed} variant="solid" className={styles.alignEnd} type="submit">{t('project.editor.apply')}</Button>
   </form>
 }

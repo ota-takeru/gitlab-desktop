@@ -14,7 +14,7 @@
 }
 
 .content {
-  padding: 12px;
+  padding: var(--space-3);
 }
 
 .installSlot {
@@ -32,12 +32,12 @@
 .group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .line {
   flex-wrap: wrap;
-  row-gap: 4px;
+  row-gap: var(--space-1);
 }
 
 .title {
@@ -47,7 +47,7 @@
 .settings {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .summary {
@@ -58,10 +58,10 @@
 
 .actions {
   flex-wrap: wrap;
-  row-gap: 8px;
+  row-gap: var(--space-2);
 }
 
 .notes {
-  padding-left: 20px;
+  padding-left: calc(var(--space-4) + var(--space-1));
 }
 }

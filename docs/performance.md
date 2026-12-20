@@ -478,7 +478,9 @@ Content replacing a loading placeholder fades only where it calls `useFadeAfterL
 
 ### Long discussion rendering
 
-The Discussion tab mounts all threads that pass its filters together. Once the list has settled, a list with more than 12 threads uses `content-visibility: auto` so the browser can skip layout and paint for offscreen threads. React still pays the cost of mounting them.
+The Discussion tab uses one `WindowedList` item per thread. Up to 12 filtered threads stay mounted together. For longer lists, the first three threads render before the viewport is known. The list also keeps the latest and first unread threads, explicit jump targets, a separately loaded thread and any thread being edited or replied to. Focus and text selection delay removal.
+
+The placeholder uses the discussion ID, so prepending older threads preserves the measured heights of existing threads. Before measurement, a folded thread takes 40 px. An open one adds 160 px per estimated comment, up to four comments with replies folded or one page with replies expanded. See the [Discussion opening comparison](validation.md#windowed-discussion-opening) for the measured effect.
 
 Threads and notes register with the tab's scroll controller. It holds the opening position while content changes and releases it when the reader takes over. Loading an older page uses a visible item to preserve the reading position.
 

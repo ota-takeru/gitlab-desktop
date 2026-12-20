@@ -9,7 +9,7 @@
 }
 
 .picker {
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   width: 320px;
 }
 }

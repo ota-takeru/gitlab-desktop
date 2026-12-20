@@ -73,7 +73,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   const [history, setHistory] = useState<{ fileKey: string; start: HistoryCursor } | null>(null)
 
   if (!session) {
-    return <Screen header={<TopBar />}><PaneEmpty description={t('project.connect.code')} title={t('project.connect.title')}><ButtonLink href="#client/settings" kind="primary">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty></Screen>
+    return <Screen header={<TopBar />}><PaneEmpty description={t('project.connect.code')} title={t('project.connect.title')}><ButtonLink href="#client/settings" variant="solid">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty></Screen>
   }
 
   const shown = file ? blob : tree
@@ -89,7 +89,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   return (
     <Screen as="section" scroll={false} header={<>
       <PaneHeader
-        actions={<>{onShowHistory && (file || path) ? <Button onClick={() => onShowHistory(file?.path ?? path)}>{t(file ? 'project.history.ofFile' : 'project.history.ofFolder')}</Button> : null}{canBlame ? <Button kind="secondary" pressed={blameOpen} onClick={() => setBlameOpen((value) => !value)}>{t('review.diff.blame')}</Button> : null}<Tooltip content={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={shown.loading || shown.refreshing} onClick={shown.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip></>}
+        actions={<>{onShowHistory && (file || path) ? <Button onClick={() => onShowHistory(file?.path ?? path)}>{t(file ? 'project.history.ofFile' : 'project.history.ofFolder')}</Button> : null}{canBlame ? <Button variant="outline" pressed={blameOpen} onClick={() => setBlameOpen((value) => !value)}>{t('review.diff.blame')}</Button> : null}<Tooltip content={t('project.refresh')}><span><IconButton label={t('project.refresh')} disabled={shown.loading || shown.refreshing} onClick={shown.refresh}><RefreshRoundedIcon /></IconButton></span></Tooltip></>}
         navigation={navigation}
         title={t('project.code.title', { project: projectName })}
       >
@@ -130,7 +130,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
                 </MarkdownLinkProvider>
             </>
             : <>
-              {tree.data && entries.length === 0 && !path ? <PaneEmpty description={t('project.code.empty.description')} icon={<FolderOutlinedIcon fontSize="inherit" />} title={t('project.code.empty.title')} /> : null}
+              {tree.data && entries.length === 0 && !path ? <PaneEmpty description={t('project.code.empty.description')} icon={<FolderOutlinedIcon />} title={t('project.code.empty.title')} /> : null}
               {tree.data && (entries.length || path) ? <RovingRows aria-label={t('project.code.label')} className={layout.list}>
                 {path ? <ListRow ariaLabel={t('project.code.parentFolder')} leading={<ArrowUpwardRoundedIcon className={layout.rowIcon} />} onOpen={() => openFolder(segments.slice(0, -1).join('/'))}><Body>..</Body></ListRow> : null}
                 {entries.map((entry) => <TreeRow entry={entry} key={entry.path} onOpenFile={() => onNavigate({ file: { path: entry.path, sha: entry.id }, path, ref })} onOpenFolder={() => openFolder(entry.path)} />)}

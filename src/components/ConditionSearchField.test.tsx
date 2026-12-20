@@ -50,7 +50,14 @@ describe('ConditionSearchField', () => {
     expect(document.activeElement).toBe(input)
   })
 
-  it('leaves the arrows, Enter and Escape to the IME while composing', () => {
+  it.each([true, false])('prevents implicit form submission only for a composing Enter (menu=%s)', menu => {
+    render(<Field menu={menu} />)
+    const input = screen.getByLabelText('search')
+    expect(fireEvent.keyDown(input, { isComposing: true, key: 'Enter' })).toBe(false)
+    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(true)
+  })
+
+  it('keeps the same suggestion while composing', () => {
     render(<Field menu />)
     const input = screen.getByRole('combobox', { name: 'search' })
     input.focus()
@@ -60,7 +67,7 @@ describe('ConditionSearchField', () => {
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     const author = screen.getByRole('option', { name: 'Author' })
     for (const key of ['ArrowUp', 'Enter', 'Escape']) {
-      expect(fireEvent.keyDown(input, { isComposing: true, key })).toBe(true)
+      expect(fireEvent.keyDown(input, { isComposing: true, key })).toBe(key !== 'Enter')
     }
     expect(input).toHaveFocus()
     expect(input).toHaveAttribute('aria-activedescendant', author.id)
@@ -114,6 +121,14 @@ describe('ConditionSearchField', () => {
     expect(onRemove).toHaveBeenCalledOnce()
     fireEvent.keyDown(edit, { key: 'Backspace' })
     expect(onRemove).toHaveBeenCalledTimes(2)
+  })
+
+  it('places applied conditions inside the search frame before the text', () => {
+    render(<Field tags={[{ key: 'fixed', label: 'Fixed' }]} />)
+    const input = screen.getByRole('textbox', { name: 'search' })
+    const conditions = screen.getByRole('group', { name: 'applied' })
+    expect(conditions.parentElement).toBe(input.parentElement)
+    expect(conditions.nextElementSibling).toBe(input)
   })
 
   it('removes a tag that can be removed and keeps a fixed one', () => {

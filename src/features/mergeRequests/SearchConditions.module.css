@@ -1,13 +1,13 @@
 @layer features.layout {
 /* A condition's editor under its tag. */
 .editor {
-  padding: 12px;
+  padding: var(--space-3);
   width: 360px;
 }
 
 /* The menu of states under the state tag. */
 .choices {
-  padding: 4px;
+  padding: var(--space-1);
   width: 200px;
 }
 
@@ -15,7 +15,7 @@
 .fields {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .alignStart {

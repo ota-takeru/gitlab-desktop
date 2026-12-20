@@ -1,3 +1,4 @@
+import iconStyles from '../ui/icon.module.css'
 import RestartAltRoundedIcon from '../ui/icons/RestartAltRounded'
 import { Button } from '../ui/Button'
 import styles from './UpdateNavButton.module.css'
@@ -23,10 +24,10 @@ export function UpdateNavButton({ collapsed, onClick, version }: UpdateNavButton
           aria-label={t('common.update.navAriaLabel', { version })}
           className={collapsed ? styles.iconOnly : styles.wide}
           icon={collapsed ? undefined : <RestartAltRoundedIcon />}
-          kind="primary"
+          variant="solid"
           onClick={onClick}
         >
-          {collapsed ? <RestartAltRoundedIcon fontSize="small" /> : label}
+          {collapsed ? <RestartAltRoundedIcon className={iconStyles.lg} /> : label}
         </Button>
       </span>
     </Tooltip>

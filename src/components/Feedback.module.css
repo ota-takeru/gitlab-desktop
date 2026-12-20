@@ -11,7 +11,7 @@
 }
 
 .celebration::after {
-  animation: celebration-ring var(--motion-ring) var(--ease-out) var(--motion-ring-delay) both;
+  animation: celebration-ring var(--motion-ring) var(--ease-enter) var(--motion-ring-delay) both;
   box-shadow: inset 0 0 0 2px currentcolor;
   border-radius: 50%;
   content: "";

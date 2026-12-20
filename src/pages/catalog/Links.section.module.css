@@ -9,7 +9,7 @@
   display: block;
   outline: 1px solid var(--border);
   outline-offset: -1px;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   text-align: start;
   width: 240px;
 }

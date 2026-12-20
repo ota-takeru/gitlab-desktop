@@ -7,14 +7,14 @@
   display: inline-block;
 }
 
-.size16 {
-  height: 16px;
-  width: 16px;
+.sm {
+  height: var(--size-icon-sm);
+  width: var(--size-icon-sm);
 }
 
-.size20 {
-  height: 20px;
-  width: 20px;
+.md {
+  height: var(--size-icon-lg);
+  width: var(--size-icon-lg);
 }
 
 .ring {

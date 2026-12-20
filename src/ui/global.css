@@ -51,6 +51,7 @@ body::backdrop {
 
 /* Base UI's popups render in a portal beside the app, so the app is its own stacking context. */
 #root {
+  container-type: inline-size;
   isolation: isolate;
 }
 
@@ -70,10 +71,23 @@ p, li, dt, dd, h1, h2, h3, h4, h5, h6, blockquote, figcaption, td, th, textarea,
   unicode-bidi: plaintext;
 }
 
+/* The field frame already marks its focused control. Buttons in its slots keep their own ring. */
+@layer reset {
+  * {
+    --focus-offset: 1px;
+    --focus-color: var(--primary);
+  }
+}
+
+:focus-visible:not(:where([data-field] input, [data-field] textarea, [data-field] > [role="combobox"])) {
+  outline: 2px solid var(--forced-focus-color, var(--focus-color));
+  outline-offset: var(--focus-offset);
+}
+
 /* High contrast replaces background colours, so states drawn only with a fill or a bar need a shape. */
 @media (forced-colors: active) {
-  :focus-visible {
-    outline-color: Highlight;
+  :root {
+    --forced-focus-color: Highlight;
   }
 
   [aria-current="true"],
@@ -83,12 +97,10 @@ p, li, dt, dd, h1, h2, h3, h4, h5, h6, blockquote, figcaption, td, th, textarea,
   }
 
   [data-kind="add"]:not(.split-number) {
-    /* grid-exempt: only in high contrast, where the bar replaces the fill. */
     border-inline-start: 3px solid CanvasText;
   }
 
   [data-kind="remove"]:not(.split-number) {
-    /* grid-exempt: only in high contrast, where the bar replaces the fill. */
     border-inline-start: 3px dashed CanvasText;
   }
 }

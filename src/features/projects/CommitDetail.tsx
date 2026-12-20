@@ -128,12 +128,12 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
       <div className={maximized ? styles.maximized : `${layout.gutter} ${styles.changes}`}>
         {diffs.snapshot?.completeness === 'truncated' ? <Alert tone="warning">{t('review.changes.truncated')}</Alert> : null}
         <ReadView state={{ ...diffs, data: selectionPending ? null : diffs.data }}
-          failed={error => <Alert tone="error">{t('review.changes.diffError', { message: error.message })}</Alert>}
+          failed={error => <Alert tone="danger">{t('review.changes.diffError', { message: error.message })}</Alert>}
           warning={error => <Alert tone="warning">{t('review.changes.diffStale', { message: error.message })}</Alert>}
           loading={<LoadingSkeleton label={t('review.changes.loading')} variant="changes" />} isEmpty={() => !diffList.length} empty={<StatusText role="status">{t('project.history.noChanges')}</StatusText>}>
           {() => <DiffViewer allowComments={false} diffs={diffList} fileContent={file.data?.content} fileLoading={file.loading} fileSource={fileSource} key={sha} revision={sha} showMissingSelection onComment={noComment} onSelectFile={setSelectedFile} onViewChange={setView} selectedFile={selectedFile} selectedPosition={undefined} view={view} />}
         </ReadView>
-        {file.error ? <Alert tone="error">{t('review.changes.fileError', { message: file.error.message })}</Alert> : null}
+        {file.error ? <Alert tone="danger">{t('review.changes.fileError', { message: file.error.message })}</Alert> : null}
       </div>
     </Scroll>
   </Screen>

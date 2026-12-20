@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Button } from '../../ui/Button'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
+import { Input } from '../../ui/Input'
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
 import { Popover, PopoverPopup, PopoverTrigger } from '../../ui/Popover'
 import { SuggestionList } from '../../ui/SuggestionList'
+import { PathTooltip, PathTooltipGroup } from '../../ui/PathTooltip'
+import { Scroll } from '../../ui/Scroll'
 import { Tooltip } from '../../ui/Tooltip'
 import shared from './samples.module.css'
 import styles from './Overlays.section.module.css'
@@ -17,6 +20,7 @@ export const order = 60
  * popups are modal and would cover the page, so they open only on a press.
  */
 export function Samples() {
+  const [editing, setEditing] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   // A state, not a ref, so that the list, open from the start, renders again once its field is there.
   const [menuAnchor, setMenuAnchor] = useState<HTMLDivElement | null>(null)
@@ -28,16 +32,31 @@ export function Samples() {
         <Tooltip content="下書きのまま保存します" describes side="right"><Button>説明する</Button></Tooltip>
       </div>
       <div className={shared.row}>
+        <span className={shared.label}>PathTooltip</span>
+        <Scroll className={styles.paths} aria-label="ファイル一覧のサンプル">
+          <PathTooltipGroup>
+            {['Input', 'Select', 'TextArea', 'Button'].map(name =>
+              <PathTooltip directory="src/ui" name={name + '.tsx'} key={name}>
+                <Button>{name}.tsx</Button>
+              </PathTooltip>)}
+          </PathTooltipGroup>
+        </Scroll>
+      </div>
+      <div className={shared.row}>
         <span className={shared.label}>Menu</span>
         <Menu>
           <MenuTrigger><Button>その他の操作</Button></MenuTrigger>
           <MenuPopup align="end" side="bottom">
-            <MenuItem onClick={() => undefined}>タイトルを編集</MenuItem>
+            <MenuItem onClick={() => setEditing(true)}>タイトルを編集</MenuItem>
             <MenuItem selected onClick={() => undefined}>選んでいる項目</MenuItem>
             <MenuItem disabled>使えない項目</MenuItem>
-            <MenuItem danger onClick={() => undefined}>MRを閉じる</MenuItem>
+            <MenuItem tone="danger" onClick={() => undefined}>MRを閉じる</MenuItem>
           </MenuPopup>
         </Menu>
+        <Dialog open={editing} onOpenChange={setEditing} width="xs">
+          <DialogTitle>タイトルを編集</DialogTitle>
+          <DialogBody><Input aria-label="タイトル" autoFocus /></DialogBody>
+        </Dialog>
       </div>
       <div className={shared.row}>
         <span className={shared.label}>Popover</span>
@@ -51,12 +70,12 @@ export function Samples() {
       <div className={shared.row}>
         <span className={shared.label}>Dialog</span>
         <Button onClick={() => setDialogOpen(true)}>ダイアログを開く</Button>
-        <Dialog onOpenChange={setDialogOpen} open={dialogOpen} size="xs">
+        <Dialog onOpenChange={setDialogOpen} open={dialogOpen} width="xs">
           <DialogTitle>レビューを破棄しますか？</DialogTitle>
           <DialogBody>保留中のコメントを破棄します。</DialogBody>
           <DialogActions>
             <Button onClick={() => setDialogOpen(false)}>キャンセル</Button>
-            <Button danger kind="primary" onClick={() => setDialogOpen(false)}>破棄する</Button>
+            <Button tone="danger" variant="solid" onClick={() => setDialogOpen(false)}>破棄する</Button>
           </DialogActions>
         </Dialog>
       </div>

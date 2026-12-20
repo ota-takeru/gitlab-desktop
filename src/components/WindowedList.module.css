@@ -1,0 +1,4 @@
+@layer components {
+.piece[data-empty] { height: var(--piece-height); }
+.piece:not([data-empty]) { contain-intrinsic-size: auto 0px auto var(--piece-height); }
+}

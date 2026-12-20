@@ -3,6 +3,6 @@
   background-color: var(--hover);
   border-radius: var(--radius-sm);
   height: 48px;
-  padding: 8px;
+  padding: var(--space-2);
 }
 }

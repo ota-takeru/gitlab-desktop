@@ -1,0 +1,24 @@
+@layer ui {
+.path {
+  overflow-wrap: anywhere;
+}
+
+.folder {
+  opacity: 0.72;
+}
+
+/* Leave room for long paths within the window. */
+.wide {
+  --tooltip-max-width: min(640px, 80vw);
+}
+
+/* A scroll passes the popup between rows immediately. */
+.instant {
+  --tooltip-transition: none;
+}
+
+/* The previous row may have moved before its popup finishes closing. */
+.hidden {
+  visibility: hidden;
+}
+}

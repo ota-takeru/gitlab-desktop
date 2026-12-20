@@ -1,8 +1,8 @@
 @layer components {
 .reactions {
-  column-gap: 4px;
+  column-gap: var(--space-1);
   flex-wrap: wrap;
-  row-gap: 4px;
+  row-gap: var(--space-1);
 }
 
 /* The count in the body type (textClass), its digits of one width. */

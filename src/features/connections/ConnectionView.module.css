@@ -17,22 +17,18 @@
   min-width: 0;
 }
 
-/* The compact view keeps 16px of room around it. */
-.compact {
-  padding: 16px;
-}
-
 /* The view's blocks, one under another. */
 .stack {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 /* A divider that takes no room: its line is drawn over the edge. */
@@ -47,10 +43,10 @@
 .values {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
-@media (min-width: 900px) {
+@container (min-width: 900px) {
   .values {
     flex-direction: row;
   }
@@ -66,11 +62,11 @@
 .submitActions {
   display: flex;
   flex-direction: column-reverse;
-  gap: 8px;
+  gap: var(--space-2);
   justify-content: flex-end;
 }
 
-@media (min-width: 600px) {
+@container (min-width: 600px) {
   .submitActions {
     flex-direction: row;
   }
@@ -80,8 +76,8 @@
 .glabTargets {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding-top: 4px;
+  gap: var(--space-3);
+  padding-top: var(--space-1);
 }
 
 .alignStart {

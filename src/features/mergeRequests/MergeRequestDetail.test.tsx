@@ -382,7 +382,7 @@ describe('BufferedReviewComposer', () => {
     const dialog = await screen.findByRole('dialog', { name: 'レビュアーを変更' })
     expect(within(dialog).getByRole('button', { name: '変更する' })).toBeDisabled()
     fireEvent.click(within(dialog).getByRole('button', { name: '自分を追加' }))
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'レビュアー' }), { target: { value: 'al' } })
+    fireEvent.input(within(dialog).getByRole('combobox', { name: 'レビュアー' }), { inputType: 'insertText', target: { value: 'al' } })
     fireEvent.click(await screen.findByRole('option', { name: /Alice Example/u }, { timeout: 2_000 }))
     fireEvent.click(within(dialog).getByRole('button', { name: '変更する' }))
 

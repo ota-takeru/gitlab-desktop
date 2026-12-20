@@ -1,19 +1,19 @@
 @layer components {
 /* A state shown by a 16px icon in the state's colour, with an optional count (StateIcon.tsx). */
 .state {
-  --icon-size: 16px;
+  --icon-size: var(--size-icon-sm);
 
   align-items: center;
   display: inline-flex;
   flex-shrink: 0;
   font-size: var(--icon-size);
-  column-gap: 2px;
+  column-gap: var(--space-half);
   white-space: nowrap;
 }
 
 .success { color: var(--success); }
 .warning { color: var(--warning); }
-.error { color: var(--error); }
+.danger { color: var(--error); }
 .info { color: var(--info); }
 .secondary { color: var(--accent); }
 .primary { color: var(--primary); }

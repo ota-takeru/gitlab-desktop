@@ -13,7 +13,7 @@ import styles from './KeyboardShortcutsDialog.module.css'
 export const KeyboardShortcutsDialog = memo(function KeyboardShortcutsDialog({ onClose, open }: { onClose: () => void; open: boolean }) {
   const t = useT()
   return (
-    <Dialog size="xs" onOpenChange={onClose} open={open}>
+    <Dialog width="xs" onOpenChange={onClose} open={open}>
       <DialogTitle>{t('shortcuts.title')}</DialogTitle>
       <DialogBody dividers>
         {shortcutGroups.map((group) => (

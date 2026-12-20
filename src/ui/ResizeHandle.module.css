@@ -30,11 +30,11 @@
     width: 2px;
   }
 
-  .handle:is(:hover, :focus-visible)::after {
+  .handle:is(:hover, :focus)::after {
     background-color: var(--primary);
   }
 
-  .handle[data-overlap]:is(:hover, :focus-visible) {
+  .handle[data-overlap]:is(:hover, :focus) {
     background-color: var(--primary);
     opacity: 0.4;
   }

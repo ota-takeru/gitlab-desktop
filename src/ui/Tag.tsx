@@ -6,65 +6,79 @@ import CancelRoundedIcon from './icons/CancelRounded'
 import { frame } from './lines'
 import styles from './Tag.module.css'
 
-/*
- * A small label for a state or a piece of metadata (docs/base-ui-target-api.md, Tag): the app's own chip. A tag
- * with onClick is pressable through Base UI's Button. A tag with onRemove has a remove <button> after its label;
- * when it is pressable too, its label is a button of its own beside the remove button.
- */
-
 export type TagTone = ChipTone
 
 type NativeProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'color' | 'onClick' | 'style'>
 
-interface TagBaseProps extends NativeProps {
-  label: string | number
+export interface TagProps extends NativeProps {
+  children: string | number
   /** Before the label: the shape of a state, so it never reads by colour alone. */
   icon?: ReactElement
   tone?: TagTone
   /** Filled with the tone's colour instead of outlined. */
-  filled?: boolean
+  variant?: 'outline' | 'solid'
   /** The label in the code font, for a SHA or a search term. */
   mono?: boolean
-  /** Lets a long label wrap onto more lines, for a comment's target. */
-  wrap?: boolean
-  /** Makes the tag pressable. */
-  onClick?: MouseEventHandler<HTMLElement>
-  disabled?: boolean
 }
 
-export type TagProps = TagBaseProps & ({ onRemove?: undefined; removeRender?: undefined; removeLabel?: undefined } | {
-  /** Shows a remove button after the label. Backspace or Delete on a pressable tag's label removes it too. */
-  onRemove?: (event: SyntheticEvent) => void
-  /** The element the remove button renders as, such as Combobox's ChipRemove (ComboboxChipProps). */
-  removeRender?: ReactElement
+type Press = MouseEventHandler<HTMLElement>
+
+export type ChipProps = TagProps & { disabled?: boolean } & ({
+  onClick: Press
+  onRemove?: undefined
+  removeRender?: undefined
+  removeLabel?: undefined
+} | {
+  onClick?: Press
   /** The remove button's name. */
   removeLabel: string
-})
+} & ({ onRemove: (event: SyntheticEvent) => void; removeRender?: undefined } | { onRemove?: undefined; removeRender: ReactElement }))
 
 const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ')
 
-export function Tag({ label, icon, tone = 'neutral', filled = false, mono, wrap, onClick, disabled, onRemove, removeRender, removeLabel, onKeyDown, className, ...props }: TagProps) {
+function tagContent(label: string | number, icon?: ReactElement, wrap?: boolean) {
+  return <>
+    {icon ? <span className={chipStyles.icon}>{icon}</span> : null}
+    <span className={join(chipStyles.label, wrap && styles.wrapLabel, typeof label === 'number' && chipStyles.number)}>{label}</span>
+  </>
+}
+
+function tagLook(filled: boolean, pressable: boolean, mono?: boolean, wrap?: boolean, className?: string) {
+  return chipLook(filled && !wrap, pressable, mono && styles.mono, wrap && styles.wrap, wrap && frame({ tone: 'strong' }), className)
+}
+
+export function Tag({ children, icon, tone = 'neutral', variant, mono, className, ...props }: TagProps) {
+  return <div className={tagLook(variant === 'solid', false, mono, false, className)} data-tone={tone} data-tag="" {...props}>
+    {tagContent(children, icon)}
+  </div>
+}
+
+export function Chip(props: ChipProps) {
+  return <ChipControl {...props} />
+}
+
+/** A removable comment target, whose path can wrap onto multiple lines. */
+export function TargetChip(props: { children: string; disabled?: boolean; onRemove: (event: SyntheticEvent) => void; removeLabel: string }) {
+  return <ChipControl {...props} target />
+}
+
+function ChipControl({ children, icon, tone = 'neutral', variant, mono, target = false, onClick, disabled, onRemove, removeRender, removeLabel, onKeyDown, className, ...props }: ChipProps & { target?: boolean }) {
   const removable = onRemove !== undefined || removeRender !== undefined
-  const names = chipLook(tone, filled && !wrap, onClick !== undefined, mono && styles.mono, wrap && styles.wrap, wrap && frame({ tone: 'strong' }), className)
+  const filled = variant === 'solid'
+  const names = tagLook(filled, onClick !== undefined, mono, target, className)
   const remove = useRender({
     enabled: removable,
     render: removeRender ?? <button type="button" />,
     props: {
       'aria-label': removeLabel,
-      className: join(styles.remove, tone === 'neutral' && styles.neutralRemove, filled && !wrap && styles.filledRemove),
+      className: join(styles.remove, tone === 'neutral' && styles.neutralRemove, filled && !target && styles.filledRemove),
       disabled,
       onClick: onRemove ? (event: MouseEvent) => { event.stopPropagation(); onRemove(event) } : undefined,
       children: <CancelRoundedIcon aria-hidden />,
     },
   })
-  const content = (
-    <>
-      {icon ? <span className={chipStyles.icon}>{icon}</span> : null}
-      <span className={wrap ? `${chipStyles.label} ${styles.wrapLabel}` : typeof label === 'number' ? `${chipStyles.label} ${chipStyles.number}` : chipStyles.label}>{label}</span>
-    </>
-  )
-  const press = onClick ? (event: MouseEvent<HTMLElement>) => onClick(event) : undefined
-  if (onClick === undefined || removable) {
+  const content = tagContent(children, icon, target)
+  if (removable) {
     // The tag itself is no control: a pressable one's label is a button, and the remove button sits beside it.
     const keyDown = (event: KeyboardEvent<HTMLElement>) => {
       if (onRemove && (event.key === 'Backspace' || event.key === 'Delete')) {
@@ -73,8 +87,8 @@ export function Tag({ label, icon, tone = 'neutral', filled = false, mono, wrap,
       }
     }
     return (
-      <div className={names} data-disabled={disabled ? '' : undefined} data-tag="" onKeyDown={onKeyDown} {...props}>
-        {onClick === undefined ? content : <BaseButton className={styles.press} disabled={disabled} onClick={press} onKeyDown={keyDown}>{content}</BaseButton>}
+      <div className={names} data-tone={tone} data-disabled={disabled ? '' : undefined} data-tag="" onKeyDown={onKeyDown} {...props}>
+        {onClick === undefined ? content : <BaseButton className={styles.press} disabled={disabled} onClick={onClick} onKeyDown={keyDown}>{content}</BaseButton>}
         {remove}
       </div>
     )
@@ -82,10 +96,11 @@ export function Tag({ label, icon, tone = 'neutral', filled = false, mono, wrap,
   return (
     <BaseButton
       className={names}
+      data-tone={tone}
       data-tag=""
       disabled={disabled}
       nativeButton={false}
-      onClick={press}
+      onClick={onClick}
       onKeyDown={onKeyDown ? (event) => onKeyDown(event as unknown as KeyboardEvent<HTMLDivElement>) : undefined}
       render={<div />}
       {...(props as Omit<ComponentPropsWithRef<typeof BaseButton>, 'render'>)}

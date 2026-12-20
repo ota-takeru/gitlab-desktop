@@ -29,7 +29,7 @@
   font-family: var(--font-sans);
   font-size: var(--text-base-size);
   line-height: var(--text-base-line);
-  margin: 32px;
+  margin: var(--space-6);
   max-height: calc(100% - 64px);
   composes: scrollY from './Scroll.module.css';
   position: relative;
@@ -68,13 +68,13 @@
   font-weight: var(--text-item-title-weight);
   line-height: var(--text-item-title-line);
   margin: 0;
-  padding: 16px 24px 8px;
+  padding: var(--space-4) var(--space-5) var(--space-2);
 }
 
 .body {
   flex: 1 1 auto;
   composes: scrollY from './Scroll.module.css';
-  padding: 20px 24px;
+  padding: calc(var(--space-4) + var(--space-1)) var(--space-5);
 }
 
 .title + .body {
@@ -82,16 +82,16 @@
 }
 
 .body.dividers {
-  padding: 16px 24px;
+  padding: var(--space-4) var(--space-5);
 }
 
 .actions {
   align-items: center;
   display: flex;
   flex: 0 0 auto;
-  gap: 8px;
+  gap: var(--space-2);
   justify-content: flex-end;
-  padding: 8px;
+  padding: var(--space-2);
 }
 
 /* The lines around a body with dividers are drawn by the title above it and the actions below it. */

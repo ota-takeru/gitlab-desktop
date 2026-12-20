@@ -166,12 +166,12 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
         setSelected(base.keep)
         history.follow(cursor, base.keep)
       }}>
-        <Field className={styles.rangeField}><FieldLabel>{t('review.history.rangeStart')}</FieldLabel><Input inputMode="numeric" onChange={(event) => setRangeDraft((draft) => ({ ...draft, start: event.target.value }))} ref={startFieldRef} value={rangeDraft.start} /></Field>
-        <Field className={styles.rangeField}><FieldLabel>{t('review.history.rangeEnd')}</FieldLabel><Input inputMode="numeric" onChange={(event) => setRangeDraft((draft) => ({ ...draft, end: event.target.value }))} value={rangeDraft.end} /></Field>
-        <Button disabled={!draftValid} kind="secondary" type="submit">{t('review.history.restart')}</Button>
+        <Field className={styles.rangeField}><FieldLabel>{t('review.history.rangeStart')}</FieldLabel><Input inputMode="numeric" onValueChange={(value) => setRangeDraft((draft) => ({ ...draft, start: value }))} ref={startFieldRef} value={rangeDraft.start} /></Field>
+        <Field className={styles.rangeField}><FieldLabel>{t('review.history.rangeEnd')}</FieldLabel><Input inputMode="numeric" onValueChange={(value) => setRangeDraft((draft) => ({ ...draft, end: value }))} value={rangeDraft.end} /></Field>
+        <Button disabled={!draftValid} variant="outline" type="submit">{t('review.history.restart')}</Button>
         {fromStart ? null : <Button onClick={() => editRangeFrom(start, 0)}>{t('review.history.base.reset')}</Button>}
       </Row>
-      <Button onClick={onClose} kind="secondary">{closeLabel ?? t('review.history.close')}</Button>
+      <Button onClick={onClose} variant="outline">{closeLabel ?? t('review.history.close')}</Button>
     </Surface>
     <div className={styles.body}>
       <Surface divider="right" aria-label={t('review.history.steps')} className={styles.steps} role="list">
@@ -196,14 +196,14 @@ export function LineHistoryView({ closeLabel, iid, onClose, onRestart, projectId
         })}
         <div className={styles.stepsEnd}>
           {history.loading ? <StatusText as="span" role="status" size="sm">{t('review.history.loading')}</StatusText> : null}
-          {history.error ? <Alert action={<Button kind="neutral" onClick={history.retry}>{t('review.history.retry')}</Button>} tone="warning">{t('review.history.error', { message: history.error })}</Alert> : null}
+          {history.error ? <Alert action={<Button tone="neutral" onClick={history.retry}>{t('review.history.retry')}</Button>} tone="warning">{t('review.history.error', { message: history.error })}</Alert> : null}
           {history.stop ? <StatusText as="span" role="status" size="sm">{t(`review.history.stop.${history.stop}`)}</StatusText> : null}
-          {history.stop === 'tooWide' && history.pending ? <Button onClick={() => editRangeFrom(history.pending!, history.steps.length)} kind="secondary" className={styles.alignStart}>{t('review.history.narrow', { start: String(history.pending.range.start), end: String(history.pending.range.end) })}</Button> : null}
+          {history.stop === 'tooWide' && history.pending ? <Button onClick={() => editRangeFrom(history.pending!, history.steps.length)} variant="outline" className={styles.alignStart}>{t('review.history.narrow', { start: String(history.pending.range.start), end: String(history.pending.range.end) })}</Button> : null}
           {history.canLoadMore && history.steps.length ? <Button onClick={() => {
             // The first step asked for is shown as soon as it arrives.
             setSelected(history.steps.length)
             history.loadMore()
-          }} kind="secondary" className={styles.alignStart}>{t('review.history.older')}</Button> : null}
+          }} variant="outline" className={styles.alignStart}>{t('review.history.older')}</Button> : null}
         </div>
       </Surface>
       <div className={styles.detail}>
@@ -230,7 +230,7 @@ function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { o
     <Meta><Code>{shortSha(step.commit.commitId)}</Code> · {step.commit.authorName || t('review.blame.unknownAuthor')} · {step.commit.committedAt ? formatAbsoluteTime(step.commit.committedAt, t.locale) : t('review.blame.unknownTime')}</Meta>
     <Meta mono wrap="anywhere">{t('review.history.where', { path: step.path, start: String(step.range.start), end: String(step.range.end) })}</Meta>
     <Row className={styles.actions} gap={8}>
-      {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, step.commit.commitId); if (openInApp) openInApp(url); else open(url) }} kind="secondary">{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
+      {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, step.commit.commitId); if (openInApp) openInApp(url); else open(url) }} variant="outline">{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
       <Button onClick={onEditRange}>{t('review.history.editRange')}</Button>
     </Row>
     {related.data?.length ? <div className={styles.related}>

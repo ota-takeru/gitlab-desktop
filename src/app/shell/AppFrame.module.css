@@ -11,7 +11,7 @@
 
 .frame[data-desktop] {
   --window-controls-width: 120px;
-  --window-drag-gap: 16px;
+  --window-drag-gap: var(--space-4);
 }
 
 .sidebar {
@@ -28,6 +28,7 @@
 }
 
 .page {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   grid-column: 2;

@@ -9,7 +9,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 0;
 }
 
@@ -27,7 +27,7 @@
 }
 
 .sha {
-  margin-right: 8px;
+  margin-right: var(--space-2);
 }
 
 /* The path read, kept at least a few characters wide beside the facts about the clone. */
@@ -43,16 +43,15 @@
 
 /* A note shown while the link or the changes are read. */
 .waiting {
-  padding: 16px 0;
+  padding: var(--space-4) 0;
 }
 
 /* The local state beside the tab's name. */
 .status {
   background-color: var(--selected);
   border-radius: var(--radius-md);
-  margin-left: 8px;
-  /* grid-exempt: the pill's side room around caption text, as before; it does not move other rows */
-  padding: 0 6px;
+  margin-left: var(--space-2);
+  padding: 0 calc(var(--space-1) + var(--space-half));
   white-space: nowrap;
 }
 
@@ -74,23 +73,23 @@
 .link {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .scan,
 .ownResults {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .scan {
-  padding-top: 8px;
+  padding-top: var(--space-2);
 }
 
 .buttons {
   flex-wrap: wrap;
-  row-gap: 4px;
+  row-gap: var(--space-1);
 }
 
 .noShrink {

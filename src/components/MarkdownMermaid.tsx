@@ -1,3 +1,4 @@
+import { cssVars } from '../ui/cssVars'
 import { useEffect, useState, useSyncExternalStore, type ComponentProps } from 'react'
 
 import { useT } from '../i18n/useT'
@@ -29,7 +30,7 @@ export function MarkdownMermaid({ source, ...blockProps }: { source: string } & 
   }, [dark, source])
   // A wide diagram scrolls by itself at its full size, because shrinking it to fit makes its text unreadable.
   if (image) {
-    return <div {...blockProps as ComponentProps<'div'>} className={styles.diagram} data-mermaid-diagram style={{ marginBottom: rest }}>
+    return <div {...blockProps as ComponentProps<'div'>} className={styles.diagram} data-mermaid-diagram style={cssVars({ '--grid-rest': `${rest}px` })}>
       <img className={styles.image} alt={source} onLoad={(event) => { const { height } = event.currentTarget; setRest(Math.ceil(height / grid) * grid - height) }} src={image} />
     </div>
   }

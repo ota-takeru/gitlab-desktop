@@ -85,12 +85,12 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
           </Field>
           {self && !selected.some((user) => user.id === self.id) ? <Button disabled={busy} onClick={() => setSelected((users) => [...users, self])} className={styles.alignStart}>{t('mergeRequest.people.addSelf')}</Button> : null}
           <Hint as="span">{t('mergeRequest.people.limitNote')}</Hint>
-          {failed ? <Alert tone="error">{t('mergeRequest.people.saveFailed', { label })}</Alert> : null}
+          {failed ? <Alert tone="danger">{t('mergeRequest.people.saveFailed', { label })}</Alert> : null}
         </div>
       </DialogBody>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
-        <Button disabled={busy || unchanged} onClick={() => void save()} kind="primary">{saving ? t('mergeRequest.people.saving') : t('mergeRequest.people.save')}</Button>
+        <Button disabled={busy || unchanged} onClick={() => void save()} variant="solid">{saving ? t('mergeRequest.people.saving') : t('mergeRequest.people.save')}</Button>
       </DialogActions>
     </Dialog>
   )

@@ -14,10 +14,10 @@ import styles from './MergeRequestStateIcon.module.css'
  */
 export function MergeRequestStateGlyph({ state, className }: { state: string; className?: string }) {
   const opened = state === 'opened' || state === 'open'
-  if (opened) return <CallSplitRoundedIcon className={className ? `${className} ${styles.turned}` : styles.turned} fontSize="inherit" />
-  if (state === 'merged') return <CallMergeRoundedIcon className={className} fontSize="inherit" />
-  if (state === 'closed') return <DoNotDisturbAltRoundedIcon className={className} fontSize="inherit" />
-  return <HelpOutlineRoundedIcon className={className} fontSize="inherit" />
+  if (opened) return <CallSplitRoundedIcon className={className ? `${className} ${styles.turned}` : styles.turned} />
+  if (state === 'merged') return <CallMergeRoundedIcon className={className} />
+  if (state === 'closed') return <DoNotDisturbAltRoundedIcon className={className} />
+  return <HelpOutlineRoundedIcon className={className} />
 }
 
 /** Compact MR state marker for list rows. The state name is the accessible label and tooltip. */

@@ -1,3 +1,5 @@
+import { cssVars } from '../../ui/cssVars'
+import { Scroll } from '../../ui/Scroll'
 import CloseRoundedIcon from '../../ui/icons/CloseRounded'
 import PushPinIcon from '../../ui/icons/PushPin'
 import PushPinOutlinedIcon from '../../ui/icons/PushPinOutlined'
@@ -51,7 +53,7 @@ export function MergeRequestTabs({ collapsed, onOpen, selected }: { collapsed: b
   }
   const tab = (ref: MrRef, pinned: boolean, reorder: Reorder) => <MarkedMergeRequestTab collapsed={collapsed} key={mrRefKey(ref)} meta={workspace.tabs[mrRefKey(ref)]} mrRef={ref} onClose={pinned ? undefined : closeTab} onOpen={openTab} onTogglePin={togglePin} pinned={pinned} reorder={reorder} />
   const sectionLine = <Surface renderAs="li" divider="top" className={styles.sectionLine} role="separator" />
-  return <div className={styles.scrollArea}>
+  return <Scroll focusGutter className={styles.scrollArea}>
     {workspace.pinned.length ? <TabSection items={workspace.pinned} label={t('mergeRequest.tabs.pinnedLabel')} onMove={workspace.moveTab} subheader={collapsed ? sectionLine : <SectionHeading>{t('mergeRequest.tabs.pinnedHeading')}</SectionHeading>}>{(reorder) => workspace.pinned.map((ref) => tab(ref, true, reorder))}</TabSection> : null}
     <TabSection items={workspace.open} label={t('mergeRequest.tabs.open')} onMove={workspace.moveTab} subheader={collapsed ? sectionLine : <SectionHeading action={workspace.open.length ? <Button onClick={closeAll}><Meta tone="inherit">{t('mergeRequest.tabs.closeAll')}</Meta></Button> : undefined}>{t('mergeRequest.tabs.open')}</SectionHeading>}>
       {(reorder) => <>
@@ -59,7 +61,7 @@ export function MergeRequestTabs({ collapsed, onOpen, selected }: { collapsed: b
         {!collapsed && workspace.open.length === 0 ? <StatusText as="li" className={styles.empty} size="sm">{t('mergeRequest.tabs.empty')}</StatusText> : null}
       </>}
     </TabSection>
-  </div>
+  </Scroll>
 }
 
 export type Reorder = ReturnType<typeof useReorder>
@@ -100,7 +102,7 @@ export function MergeRequestTab({ collapsed, meta, mrRef, onClose, onOpen, onTog
   const { style, ...item } = reorder.itemProps(key)
   const dragging = !collapsed && reorder.draggingKey === key
   // Collapsed and expanded (and so a peek at the folded sidebar) keep one element tree, so the focused tab stays focused.
-  return <li className={dragging ? `${styles.tabItem} ${styles.dragging}` : styles.tabItem} style={collapsed ? undefined : style}>
+  return <li data-lifted={!collapsed && reorder.liftedKey === key || undefined} className={dragging ? `${styles.tabItem} ${styles.dragging}` : styles.tabItem} style={cssVars(collapsed ? undefined : style)}>
     <Tooltip delay={collapsed ? 'normal' : 'slow'} side="right" content={fullName}>
       {collapsed
         ? <Pressable aria-current={selected ? 'page' : undefined} aria-label={pinned ? t('mergeRequest.tabs.pinnedName', { name: fullName }) : fullName} className={`${navItem} ${styles.collapsedTab}`} data-selected={selected ? 'true' : undefined} onClick={onOpen}>
@@ -119,8 +121,8 @@ export function MergeRequestTab({ collapsed, meta, mrRef, onClose, onOpen, onTog
         </Pressable>}
     </Tooltip>
     {collapsed ? null : <Row className={selected || pinned ? `${styles.actions} ${styles.shown}` : styles.actions} data-no-reorder>
-      <IconButton label={pinned ? t('mergeRequest.tabs.unpinTab', { iid: mrRef.iid }) : t('mergeRequest.tabs.pinTab', { iid: mrRef.iid })} tone={pinned ? 'primary' : undefined} onClick={onTogglePin} compact tooltip={pinned ? t('mergeRequest.common.unpin') : t('mergeRequest.common.pin')}>{pinned ? <PushPinIcon className={styles.actionIcon} fontSize="inherit" /> : <PushPinOutlinedIcon className={styles.actionIcon} fontSize="inherit" />}</IconButton>
-      {onClose ? <IconButton label={t('mergeRequest.tabs.closeTab', { iid: mrRef.iid })} onClick={onClose} compact tooltip={t('mergeRequest.common.close')}><CloseRoundedIcon className={styles.actionIcon} fontSize="inherit" /></IconButton> : null}
+      <IconButton label={pinned ? t('mergeRequest.tabs.unpinTab', { iid: mrRef.iid }) : t('mergeRequest.tabs.pinTab', { iid: mrRef.iid })} tone={pinned ? 'primary' : undefined} onClick={onTogglePin} size="sm" tooltip={pinned ? t('mergeRequest.common.unpin') : t('mergeRequest.common.pin')}>{pinned ? <PushPinIcon className={styles.actionIcon} /> : <PushPinOutlinedIcon className={styles.actionIcon} />}</IconButton>
+      {onClose ? <IconButton label={t('mergeRequest.tabs.closeTab', { iid: mrRef.iid })} onClick={onClose} size="sm" tooltip={t('mergeRequest.common.close')}><CloseRoundedIcon className={styles.actionIcon} /></IconButton> : null}
     </Row>}
   </li>
 }

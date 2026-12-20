@@ -16,15 +16,15 @@ export function CodeGrid({ layout, className, ...props }: ComponentProps<'div'> 
 }
 
 // Subgrid cannot size a column from lines absent from the DOM.
-export function gridWidths(rows: { left?: ParsedLine; right?: ParsedLine }[], split: boolean, wrap: boolean, blame: boolean) {
+export function gridWidths(rows: { left?: ParsedLine; right?: ParsedLine }[], split: boolean, wrap: boolean, blame: boolean): Record<`--${string}`, string> | undefined {
   if (wrap) return undefined
   const left = longestLine(rows.map(row => row.left))
-  return (split ? {
+  return split ? {
     '--left-width': `${left + 3}ch`,
     '--right-width': `${longestLine(rows.map(row => row.right)) + 3}ch`,
   } : {
-    '--row-width': `max(100%, calc(${left + 2}ch + ${154 + (blame ? 106 : 0)}px))`,
-  }) as React.CSSProperties & Record<`--${string}`, string>
+    '--row-width': `max(100%, calc(${left + 2}ch + var(--size-column-line-pair) + 66px${blame ? ' + var(--size-column-blame)' : ''}))`,
+  }
 }
 
 function longestLine(lines: Array<ParsedLine | undefined>): number {

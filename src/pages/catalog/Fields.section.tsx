@@ -1,10 +1,11 @@
+import iconStyles from '../../ui/icon.module.css'
 import KeyboardReturnRoundedIcon from '../../ui/icons/KeyboardReturnRounded'
 import SearchRoundedIcon from '../../ui/icons/SearchRounded'
 import { useState } from 'react'
 import { Field, FieldDescription, FieldError, FieldLabel } from '../../ui/Field'
 import { IconButton } from '../../ui/IconButton'
 import { Input } from '../../ui/Input'
-import { TextArea } from '../../ui/TextArea'
+import { EditorTextArea, TextArea } from '../../ui/TextArea'
 import shared from './samples.module.css'
 import styles from './Fields.section.module.css'
 
@@ -12,7 +13,7 @@ export const id = 'fields'
 export const title = 'Field, Input and TextArea'
 export const order = 70
 
-/** Input in its sizes and with its adornments, Field with a description and an error, and TextArea framed and bare. */
+/** Input in its sizes and with its adornments, Field with a description and an error, and text areas. */
 export function Samples() {
   const [word, setWord] = useState('')
   const [url, setUrl] = useState('https://gitlab.example.com')
@@ -23,11 +24,11 @@ export function Samples() {
       <div className={shared.row}>
         <span className={shared.label}>Input</span>
         <Input aria-label="既定の大きさ" onValueChange={setWord} placeholder="既定 32px" value={word} />
-        <Input aria-label="dense の大きさ" placeholder="dense 28px" size="dense" />
+        <Input aria-label="sm の大きさ" placeholder="sm 28px" size="sm" />
         <Input aria-label="無効" disabled placeholder="無効" />
-        <Input aria-label="検索" leading={<SearchRoundedIcon fontSize="small" />} placeholder="検索" trailing={<IconButton label="検索する" type="submit"><KeyboardReturnRoundedIcon /></IconButton>} />
+        <Input aria-label="検索" leading={<SearchRoundedIcon className={iconStyles.lg} />} placeholder="検索" trailing={<IconButton label="検索する" type="submit"><KeyboardReturnRoundedIcon /></IconButton>} />
       </div>
-      <div className={shared.row}>
+      <div className={`${shared.row} ${styles.fields}`}>
         <span className={shared.label}>Field</span>
         <Field><FieldLabel>GitLab URL</FieldLabel><Input onValueChange={setUrl} value={url} /><FieldDescription>https:// から始まる URL</FieldDescription></Field>
         <Field invalid><FieldLabel>アクセストークン</FieldLabel><Input type="password" value="" onValueChange={() => undefined} /><FieldError>トークンを入力してください</FieldError></Field>
@@ -36,7 +37,7 @@ export function Samples() {
       <div className={shared.row}>
         <span className={shared.label}>TextArea</span>
         <Field><FieldLabel>マージコミットのメッセージ</FieldLabel><TextArea minRows={2} onValueChange={setComment} value={comment} /></Field>
-        <div className={styles.bare}><TextArea appearance="bare" aria-label="コメント" fill minRows={2} placeholder="枠なし（エディターの中）" value="" onValueChange={() => undefined} /></div>
+        <div className={styles.bare}><EditorTextArea aria-label="コメント" minRows={2} placeholder="枠なし（エディターの中）" value="" onValueChange={() => undefined} /></div>
       </div>
     </div>
   )

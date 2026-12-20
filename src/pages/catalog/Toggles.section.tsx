@@ -13,9 +13,9 @@ export const order = 40
 
 /** ToggleGroup, Checkbox, Switch and RadioGroup, each chosen and not, enabled and disabled. */
 export function Samples() {
-  const [scheme, setScheme] = useState('light')
-  const [mode, setMode] = useState('tree')
-  const [layout, setLayout] = useState('unified')
+  const [scheme, setScheme] = useState<string | null>('light')
+  const [mode, setMode] = useState<string | null>('tree')
+  const [layout, setLayout] = useState<string | null>('unified')
   const [target, setTarget] = useState('gitlab.example.com')
   return (
     <div>
@@ -26,9 +26,9 @@ export function Samples() {
           <ToggleGroupItem value="light">ライト</ToggleGroupItem>
           <ToggleGroupItem value="dark">ダーク</ToggleGroupItem>
         </ToggleGroup>
-        <ToggleGroup dense label="ファイルの並べ方" onValueChange={setMode} value={mode}>
-          <ToggleGroupItem label="ツリー" value="tree"><AccountTreeOutlinedIcon fontSize="small" /></ToggleGroupItem>
-          <ToggleGroupItem label="一覧" value="list"><ViewListOutlinedIcon fontSize="small" /></ToggleGroupItem>
+        <ToggleGroup size="sm" label="ファイルの並べ方" onValueChange={setMode} value={mode}>
+          <ToggleGroupItem label="ツリー" value="tree"><AccountTreeOutlinedIcon /></ToggleGroupItem>
+          <ToggleGroupItem label="一覧" value="list"><ViewListOutlinedIcon /></ToggleGroupItem>
         </ToggleGroup>
         <ToggleGroup disabled label="差分の表示" onValueChange={setLayout} value={layout}>
           <ToggleGroupItem value="unified">統合</ToggleGroupItem>
@@ -37,23 +37,23 @@ export function Samples() {
       </div>
       <div className={shared.row}>
         <span className={shared.label}>Checkbox</span>
-        <Checkbox checked label="ソースブランチを削除" onCheckedChange={() => undefined} />
-        <Checkbox checked={false} label="コミットをスカッシュ" onCheckedChange={() => undefined} />
-        <Checkbox checked disabled label="変更できない" onCheckedChange={() => undefined} />
+        <Checkbox checked onCheckedChange={() => undefined}>ソースブランチを削除</Checkbox>
+        <Checkbox checked={false} onCheckedChange={() => undefined}>コミットをスカッシュ</Checkbox>
+        <Checkbox checked disabled onCheckedChange={() => undefined}>変更できない</Checkbox>
         <Checkbox aria-label="下書きを選ぶ" checked={false} onCheckedChange={() => undefined} />
       </div>
       <div className={shared.row}>
         <span className={shared.label}>Switch</span>
-        <Switch checked label="自動で更新" onCheckedChange={() => undefined} />
-        <Switch aria-label="アーカイブ済みを含める" checked={false} compact label="アーカイブ済み" onCheckedChange={() => undefined} />
-        <Switch checked compact disabled label="参加中だけ" onCheckedChange={() => undefined} />
+        <Switch checked onCheckedChange={() => undefined}>自動で更新</Switch>
+        <Switch aria-label="アーカイブ済みを含める" checked={false} size="sm" onCheckedChange={() => undefined}>アーカイブ済み</Switch>
+        <Switch checked size="sm" disabled onCheckedChange={() => undefined}>参加中だけ</Switch>
       </div>
       <div className={shared.row}>
         <span className={shared.label}>RadioGroup</span>
         <RadioGroup label="接続先" onValueChange={setTarget} value={target}>
-          <Radio label="gitlab.example.com" value="gitlab.example.com" />
-          <Radio label="gitlab.internal.example.org" value="gitlab.internal.example.org" />
-          <Radio disabled label="選べない接続先" value="disabled" />
+          <Radio value="gitlab.example.com">gitlab.example.com</Radio>
+          <Radio value="gitlab.internal.example.org">gitlab.internal.example.org</Radio>
+          <Radio disabled value="disabled">選べない接続先</Radio>
         </RadioGroup>
       </div>
     </div>

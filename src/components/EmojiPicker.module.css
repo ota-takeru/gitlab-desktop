@@ -1,6 +1,6 @@
 @layer components {
 /*
- * The emoji picker (EmojiPicker.tsx). --emoji-cell is CELL in the component: nine cells and 40px wide, seven rows
+ * The emoji picker (EmojiPicker.tsx). Nine cells and 40px wide, seven rows
  * and 16px tall in the grid.
  */
 .picker {
@@ -12,14 +12,14 @@
 }
 
 .tabs {
-  padding-inline: 8px;
+  padding-inline: var(--space-2);
 }
 
 /* Scrolled by the compositor, which moves the rows' layers instead of painting the emoji again. */
 .scroller {
   height: calc(7 * var(--emoji-cell) + 16px);
   composes: scrollY from '../ui/Scroll.module.css';
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   scrollbar-gutter: stable;
   will-change: scroll-position;
 }
@@ -68,6 +68,7 @@
  * in the search box, so a cell reached by the arrow keys takes the focus ring here.
  */
 .highlight {
+  transform: translate(calc(var(--highlight-column) * var(--emoji-cell)), calc(var(--highlight-row) * var(--emoji-cell)));
   background-color: var(--hover);
   border-radius: var(--radius-sm);
   height: var(--emoji-cell);
@@ -86,13 +87,13 @@
 
 .preview {
   min-height: 48px;
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
 }
 
 .search {
-  padding-top: 12px;
-  padding-left: 12px;
-  padding-right: 12px;
+  padding-top: var(--space-3);
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
 }
 
 .status {
@@ -101,11 +102,11 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .empty {
-  padding-top: 16px;
+  padding-top: var(--space-4);
   text-align: center;
 }
 
@@ -123,4 +124,6 @@
 .shortcode {
   display: block;
 }
+
+.highlight[data-inactive] { opacity: 0; }
 }

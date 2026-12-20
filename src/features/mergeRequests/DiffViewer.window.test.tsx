@@ -55,7 +55,7 @@ describe('diff rows away from the view', () => {
     expect(rowsIn(piece(container, 3))).toBe(0)
     expect(piece(container, 3).dataset.empty).toBe('')
     // An empty piece holds the room its rows are estimated to take, so the page keeps its length.
-    expect(piece(container, 3).style.height).toBe('1000px')
+    expect(piece(container, 3).style.getPropertyValue('--piece-height')).toBe('1000px')
   })
 
   it('render as they come near the view, and empty again once the view has stayed away from them for a moment', () => {

@@ -1,3 +1,4 @@
+import { cssVars } from '../ui/cssVars'
 import { queryParams } from '../app/router/navigation'
 import { useEffect, useState } from 'react'
 
@@ -59,7 +60,7 @@ export function GridOverlay() {
   return (
     <div aria-hidden className={styles.overlay} data-grid-exempt>
       <div className={styles.lines} />
-      {marks.map(({ key, label, rect }) => <div className={styles.mark} key={key} style={{ height: rect.height, left: rect.left, top: rect.top, width: rect.width }} title={label} />)}
+      {marks.map(({ key, label, rect }) => <div className={styles.mark} key={key} style={cssVars({ '--mark-height': `${rect.height}px`, '--mark-left': `${rect.left}px`, '--mark-top': `${rect.top}px`, '--mark-width': `${rect.width}px` })} title={label} />)}
     </div>
   )
 }

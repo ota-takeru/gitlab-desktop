@@ -6,7 +6,7 @@
 
 /* The compact marker of list rows: a 16px glyph in the state's colour. */
 .marker {
-  --icon-size: 16px;
+  --icon-size: var(--size-icon-sm);
 
   align-items: center;
   display: inline-flex;

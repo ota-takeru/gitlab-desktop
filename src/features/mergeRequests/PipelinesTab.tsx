@@ -111,7 +111,7 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
         <div className={styles.spacer} />
         <Tooltip content={t('mergeRequest.pipelines.refreshTooltip')}><span><IconButton label={t('mergeRequest.pipelines.refresh')} disabled={list.loading || list.refreshing} onClick={refreshAll}><RefreshRoundedIcon /></IconButton></span></Tooltip>
       </Bar>
-      <ReadView state={list} failed={error => <Alert tone="error">{t('mergeRequest.pipelines.loadFailed', { error: error.message })}</Alert>}
+      <ReadView state={list} failed={error => <Alert tone="danger">{t('mergeRequest.pipelines.loadFailed', { error: error.message })}</Alert>}
         warning={error => <Alert tone="warning">{t('mergeRequest.pipelines.refreshFailed', { error: error.message })}</Alert>}
         loading={<StatusText role="status">{t('mergeRequest.pipelines.loading')}</StatusText>}>
         {() => <>
@@ -142,8 +142,8 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
                     <ItemTitle as="h3">{t('mergeRequest.pipelines.title', { id: pipeline.id })}</ItemTitle>
                     <PipelineStatus status={pipeline.status} />
                     <div className={styles.spacer} />
-                    {canRetryPipeline(pipeline.status) ? <Button disabled={writesDisabled} onClick={() => void run('retry-pipeline', pipelineAction('retryPipeline', pipeline), { confirmLabel: t('mergeRequest.pipelines.retryConfirm'), message: t('mergeRequest.pipelines.retryMessage'), title: t('mergeRequest.pipelines.retryTitle', { id: pipeline.id }) })} kind="secondary" icon={<ReplayRoundedIcon />}>{busy === 'retry-pipeline' ? t('mergeRequest.pipelines.retrying') : t('mergeRequest.pipelines.retry')}</Button> : null}
-                    {canCancel(pipeline.status) ? <Button kind="secondary" danger disabled={writesDisabled} onClick={() => void run('cancel-pipeline', pipelineAction('cancelPipeline', pipeline), { cancelLabel: t('mergeRequest.pipelines.cancelKeepRunning'), confirmLabel: t('mergeRequest.pipelines.cancelConfirm'), destructive: true, message: t('mergeRequest.pipelines.cancelMessage'), title: t('mergeRequest.pipelines.cancelTitle', { id: pipeline.id }) })} icon={<DoNotDisturbAltRoundedIcon />}>{busy === 'cancel-pipeline' ? t('mergeRequest.pipelines.canceling') : t('mergeRequest.pipelines.cancel')}</Button> : null}
+                    {canRetryPipeline(pipeline.status) ? <Button disabled={writesDisabled} onClick={() => void run('retry-pipeline', pipelineAction('retryPipeline', pipeline), { confirmLabel: t('mergeRequest.pipelines.retryConfirm'), message: t('mergeRequest.pipelines.retryMessage'), title: t('mergeRequest.pipelines.retryTitle', { id: pipeline.id }) })} variant="outline" icon={<ReplayRoundedIcon />}>{busy === 'retry-pipeline' ? t('mergeRequest.pipelines.retrying') : t('mergeRequest.pipelines.retry')}</Button> : null}
+                    {canCancel(pipeline.status) ? <Button variant="outline" tone="danger" disabled={writesDisabled} onClick={() => void run('cancel-pipeline', pipelineAction('cancelPipeline', pipeline), { cancelLabel: t('mergeRequest.pipelines.cancelKeepRunning'), confirmLabel: t('mergeRequest.pipelines.cancelConfirm'), destructive: true, message: t('mergeRequest.pipelines.cancelMessage'), title: t('mergeRequest.pipelines.cancelTitle', { id: pipeline.id }) })} icon={<DoNotDisturbAltRoundedIcon />}>{busy === 'cancel-pipeline' ? t('mergeRequest.pipelines.canceling') : t('mergeRequest.pipelines.cancel')}</Button> : null}
                     {pipeline.webUrl ? <IconButton label={t('mergeRequest.pipelines.openInGitLab')} onClick={() => onOpenUrl(pipeline.webUrl)} tooltip><LaunchRoundedIcon /></IconButton> : null}
                   </Bar>
                   <Row className={styles.detailMeta}>
@@ -154,7 +154,7 @@ export function PipelinesTab({ disabled, iid, onOpenUrl, onRunAction, onShownUrl
                   </Row>
                   {active ? <Hint as="span">{autoRefresh ? t('mergeRequest.pipelines.autoRefreshOn') : t('mergeRequest.pipelines.autoRefreshOff')}</Hint> : null}
                   {detail.error ? <Alert tone="warning">{t('mergeRequest.pipelines.detailFailed', { error: detail.error.message })}</Alert> : null}
-                  <ReadView state={jobsResult} failed={error => <Alert tone="error">{t('mergeRequest.pipelines.jobsFailed', { error: error.message })}</Alert>}
+                  <ReadView state={jobsResult} failed={error => <Alert tone="danger">{t('mergeRequest.pipelines.jobsFailed', { error: error.message })}</Alert>}
                     warning={error => <Alert tone="warning">{t('mergeRequest.pipelines.jobsRefreshFailed', { error: error.message })}</Alert>}
                     loading={<StatusText role="status">{t('mergeRequest.pipelines.jobsLoading')}</StatusText>}>
                     {() => <>
@@ -202,8 +202,8 @@ function JobRow({ disabled, job, onCancel, onOpenUrl, onPlay, onRetry, onSelect,
     <>
       <PipelineStatus prefix="" status={job.status} />
       <Body className={styles.jobName} mono truncate>{job.name}</Body>
-      {job.allowFailure && job.status === 'failed' ? <Tag label={t('mergeRequest.jobs.allowFailure')} /> : null}
-      {bridge ? <Tag label={t('mergeRequest.jobs.downstream')} /> : null}
+      {job.allowFailure && job.status === 'failed' ? <Tag>{t('mergeRequest.jobs.allowFailure')}</Tag> : null}
+      {bridge ? <Tag>{t('mergeRequest.jobs.downstream')}</Tag> : null}
       {duration ? <Meta className={styles.jobDuration}>{duration}</Meta> : null}
     </>
   )
@@ -215,11 +215,11 @@ function JobRow({ disabled, job, onCancel, onOpenUrl, onPlay, onRetry, onSelect,
       <Row className={styles.jobActions}>
         {bridge && job.downstreamPipeline ? <>
           <PipelineStatus prefix={t('mergeRequest.jobs.downstreamPrefix')} status={job.downstreamPipeline.status} />
-          {job.downstreamPipeline.webUrl ? <IconButton label={t('mergeRequest.jobs.openDownstreamOf', { name: job.name })} onClick={() => onOpenUrl(job.downstreamPipeline!.webUrl)} tooltip={t('mergeRequest.jobs.openDownstream')}><LaunchRoundedIcon fontSize="small" /></IconButton> : null}
+          {job.downstreamPipeline.webUrl ? <IconButton label={t('mergeRequest.jobs.openDownstreamOf', { name: job.name })} onClick={() => onOpenUrl(job.downstreamPipeline!.webUrl)} tooltip={t('mergeRequest.jobs.openDownstream')}><LaunchRoundedIcon /></IconButton> : null}
         </> : null}
-        {canPlayJob(job) ? <Tooltip content={t('mergeRequest.jobs.play')}><span><IconButton label={t('mergeRequest.jobs.playJob', { name: job.name })} disabled={disabled} onClick={onPlay}><PlayArrowRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
-        {canRetryJob(job) ? <Tooltip content={t('mergeRequest.jobs.retry')}><span><IconButton label={t('mergeRequest.jobs.retryJob', { name: job.name })} disabled={disabled} onClick={onRetry}><ReplayRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
-        {canCancel(job.status) ? <Tooltip content={t('mergeRequest.jobs.cancel')}><span><IconButton label={t('mergeRequest.jobs.cancelJob', { name: job.name })} disabled={disabled} onClick={onCancel}><DoNotDisturbAltRoundedIcon fontSize="small" /></IconButton></span></Tooltip> : null}
+        {canPlayJob(job) ? <Tooltip content={t('mergeRequest.jobs.play')}><span><IconButton label={t('mergeRequest.jobs.playJob', { name: job.name })} disabled={disabled} onClick={onPlay}><PlayArrowRoundedIcon /></IconButton></span></Tooltip> : null}
+        {canRetryJob(job) ? <Tooltip content={t('mergeRequest.jobs.retry')}><span><IconButton label={t('mergeRequest.jobs.retryJob', { name: job.name })} disabled={disabled} onClick={onRetry}><ReplayRoundedIcon /></IconButton></span></Tooltip> : null}
+        {canCancel(job.status) ? <Tooltip content={t('mergeRequest.jobs.cancel')}><span><IconButton label={t('mergeRequest.jobs.cancelJob', { name: job.name })} disabled={disabled} onClick={onCancel}><DoNotDisturbAltRoundedIcon /></IconButton></span></Tooltip> : null}
       </Row>
     </Bar>
   )

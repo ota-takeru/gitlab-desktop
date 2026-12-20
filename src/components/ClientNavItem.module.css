@@ -47,11 +47,12 @@
   align-items: center;
   display: flex;
   flex-shrink: 0;
-  margin-left: 8px;
+  margin-left: var(--space-2);
 }
 
 /* The icon: in the place's colour, or the primary colour when selected; 30px wide beside the label, alone in the middle when collapsed. */
 .icon {
+  --icon-size: var(--size-icon-md);
   align-items: center;
   color: inherit;
   display: inline-flex;
@@ -63,12 +64,6 @@
 .collapsed .icon {
   justify-content: center;
   min-width: 0;
-}
-
-.icon svg {
-  --icon-size: 18px;
-
-  font-size: var(--icon-size);
 }
 
 .placeIcon {

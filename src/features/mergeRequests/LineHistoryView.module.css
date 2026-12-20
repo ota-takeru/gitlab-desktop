@@ -5,6 +5,7 @@
 }
 
 .view {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -12,7 +13,7 @@
 
 .header {
   flex-wrap: wrap;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
 }
 
 .heading {
@@ -34,13 +35,13 @@
   width: 100%;
 }
 
-@media (min-width: 900px) {
+@container (min-width: 900px) {
   .body {
     flex-direction: row;
   }
 
   .steps {
-    width: 280px;
+    width: var(--size-column-side-narrow);
   }
 }
 
@@ -51,7 +52,7 @@
   cursor: pointer;
   display: block;
   font: inherit;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   text-align: left;
   width: 100%;
 }
@@ -67,8 +68,8 @@
 .stepsEnd {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
 }
 
 .detail {
@@ -79,8 +80,8 @@
 .stepDetail {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: var(--space-2);
+  padding: var(--space-3);
 }
 
 .actions {

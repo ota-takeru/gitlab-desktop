@@ -44,7 +44,7 @@ export function ReviewOverview({ view, approvalsError, approvalsLoading, approve
       <ReadView state={{ data: mrAwards, error: mrAwardsError }}
         loading={mrAwardsLoading ? <StatusText as="span" role="status" size="sm">{t('mergeRequest.reactions.loading')}</StatusText> : undefined}
         warning={error => <StatusText as="span" size="sm" tone="muted">{t('mergeRequest.reactions.refreshFailed', { error: error.message })}</StatusText>}
-        failed={error => <StatusText as="span" size="sm" tone="error">{t('mergeRequest.reactions.loadFailed', { error: error.message })}</StatusText>}>
+        failed={error => <StatusText as="span" size="sm" tone="danger">{t('mergeRequest.reactions.loadFailed', { error: error.message })}</StatusText>}>
         {() => null}
       </ReadView>
     </div>

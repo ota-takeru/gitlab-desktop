@@ -10,7 +10,7 @@ import { useT } from '../i18n/useT'
  * 「未解決」 resolves the thread, 「解決済み」 reopens it. The accessible name is
  * the visible state followed by the action the button takes.
  */
-export function ResolveToggle({ dense = false, disabled = false, onToggle, pending = false, resolved }: { dense?: boolean; disabled?: boolean; onToggle: (resolve: boolean) => void; pending?: boolean; resolved: boolean }) {
+export function ResolveToggle({ size = 'md', disabled = false, onToggle, pending = false, resolved }: { size?: 'sm' | 'md'; disabled?: boolean; onToggle: (resolve: boolean) => void; pending?: boolean; resolved: boolean }) {
   const t = useT()
   const action = resolved ? t('common.resolve.unresolve') : t('common.resolve.resolve')
   const state = pending ? t('common.resolve.updating') : resolved ? t('common.resolve.resolved') : t('common.resolve.unresolved')
@@ -19,12 +19,12 @@ export function ResolveToggle({ dense = false, disabled = false, onToggle, pendi
       <Button
         aria-busy={pending || undefined}
         aria-label={t('common.resolve.label', { state, action })}
-        compact={dense}
+        size={size}
         disabled={disabled || pending}
         icon={resolved ? <CheckCircleRoundedIcon /> : <RadioButtonUncheckedRoundedIcon />}
-        kind="secondary"
+        variant="outline"
         onClick={() => onToggle(!resolved)}
-        tone={resolved ? 'success' : 'muted'}
+        tone={resolved ? 'success' : 'neutral'}
       >{state}</Button>
     </span>
   </Tooltip>

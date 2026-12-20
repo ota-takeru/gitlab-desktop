@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
 import { loadEmojiCatalog, readRecentReactions, searchEmoji } from '../lib/awardEmoji'
@@ -89,6 +89,80 @@ it('shows a category and moves a highlight through the grid with the arrow keys,
   fireEvent.keyDown(search, { key: 'Enter' })
   expect(onPick).toHaveBeenCalledOnce()
   expect(onPick).toHaveBeenLastCalledWith(nameOf(cells[1]!))
+})
+
+/** A controllable indicator transition. */
+function transition() {
+  let finish!: () => void
+  let cancel!: () => void
+  const animation: { playState: string; pending: boolean; finished: Promise<void> } = {
+    playState: 'running',
+    pending: false,
+    finished: new Promise<void>((resolve, reject) => {
+      finish = () => { animation.playState = 'finished'; resolve() }
+      cancel = () => { animation.playState = 'idle'; reject(new Error('cancelled')) }
+    }),
+  }
+  return { animation: animation as unknown as Animation, finish, cancel }
+}
+
+it('shows only the latest tab after its indicator finishes, including after a cancelled transition', async () => {
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'getAnimations')
+  let animations: Animation[] = []
+  Object.defineProperty(HTMLElement.prototype, 'getAnimations', {
+    configurable: true,
+    value(this: HTMLElement) { return this.getAttribute('role') === 'presentation' ? animations : [] },
+  })
+  try {
+    const { picker } = renderPicker()
+    await within(picker).findByRole('grid', { name: 'よく使う' })
+    const first = transition()
+    animations = [first.animation]
+    fireEvent.click(within(picker).getByRole('tab', { name: '食べ物' }))
+    expect(within(picker).getByRole('grid', { name: 'よく使う' })).toBeInTheDocument()
+
+    const second = transition()
+    animations = [second.animation]
+    fireEvent.click(within(picker).getByRole('tab', { name: '動物と自然' }))
+    await act(async () => { first.cancel() })
+    expect(within(picker).getByRole('grid', { name: 'よく使う' })).toBeInTheDocument()
+    const replacement = transition()
+    animations = [replacement.animation]
+    await act(async () => { second.cancel() })
+    expect(within(picker).getByRole('grid', { name: 'よく使う' })).toBeInTheDocument()
+    await act(async () => { replacement.finish() })
+    expect(within(picker).getByRole('grid', { name: '動物と自然' })).toBeInTheDocument()
+    expect(within(picker).queryByRole('grid', { name: '食べ物' })).not.toBeInTheDocument()
+  } finally {
+    if (original) Object.defineProperty(HTMLElement.prototype, 'getAnimations', original)
+    else Reflect.deleteProperty(HTMLElement.prototype, 'getAnimations')
+  }
+})
+
+it('keeps search results when a pending tab transition finishes', async () => {
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'getAnimations')
+  const moving = transition()
+  let animations: Animation[] = []
+  Object.defineProperty(HTMLElement.prototype, 'getAnimations', {
+    configurable: true,
+    value(this: HTMLElement) { return this.getAttribute('role') === 'presentation' ? animations : [] },
+  })
+  try {
+    const { picker } = renderPicker()
+    await within(picker).findByRole('grid', { name: 'よく使う' })
+    animations = [moving.animation]
+    fireEvent.click(within(picker).getByRole('tab', { name: '食べ物' }))
+    const search = within(picker).getByRole('combobox', { name: '絵文字を検索' })
+    fireEvent.change(search, { target: { value: 'ロケット' } })
+    await act(async () => { moving.finish() })
+    expect(within(picker).getByRole('grid', { name: '検索結果' })).toBeInTheDocument()
+    animations = []
+    fireEvent.change(search, { target: { value: '' } })
+    expect(within(picker).getByRole('grid', { name: '食べ物' })).toBeInTheDocument()
+  } finally {
+    if (original) Object.defineProperty(HTMLElement.prototype, 'getAnimations', original)
+    else Reflect.deleteProperty(HTMLElement.prototype, 'getAnimations')
+  }
 })
 
 it('picks an emoji with a click', async () => {

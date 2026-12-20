@@ -8,7 +8,7 @@
   --quiet-band: var(--hover);
   flex: 1;
   min-width: 0;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 
 :root[data-theme="dark"] .view {
@@ -24,7 +24,7 @@
 }
 
 .empty {
-  padding: 16px;
+  padding: var(--space-4);
 }
 
 /* Unified: long code lines wrap, so the page stays the only scroll. */
@@ -66,8 +66,7 @@
   background-color: var(--row-bg);
   display: flex;
   flex-shrink: 0;
-  /* grid-exempt: the room of the 16px fold toggle and the 26px comment button, which sit over it. */
-  padding-right: 42px;
+  padding-right: calc(var(--space-6) + var(--space-2) + var(--space-half));
   position: relative;
 }
 
@@ -79,11 +78,10 @@
 
 .unified .diffNumber {
   color: var(--ink-muted);
-  /* grid-exempt: the number column has a fixed width; its padding only keeps digits off the edges. */
-  padding: 0 6px;
+  padding: 0 calc(var(--space-1) + var(--space-half));
   text-align: right;
   user-select: none;
-  width: 44px;
+  width: var(--size-column-line-number);
 }
 
 .unified :is(.diffRow:hover, .diffRow:focus-within, .diffRow[data-selected="true"]) .diffAction {
@@ -95,7 +93,7 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
-  padding-right: 24px;
+  padding-right: var(--space-5);
   white-space: pre-wrap;
 }
 
@@ -151,20 +149,12 @@
  */
 .split .splitRow {
   display: grid;
-  grid-template-columns: 88px minmax(var(--left-width, 0px), 1fr) 88px minmax(var(--right-width, 0px), 1fr);
+  grid-template-columns: var(--size-column-line-pair) minmax(var(--left-width, 0px), 1fr) var(--size-column-line-pair) minmax(var(--right-width, 0px), 1fr);
   min-height: 20px;
 }
 
 .split.withBlame .splitRow {
-  grid-template-columns: 106px 88px minmax(var(--left-width, 0px), 1fr) 106px 88px minmax(var(--right-width, 0px), 1fr);
-}
-
-.split .splitRow .blameCell {
-  width: 106px;
-}
-
-.split .splitRow .blameAuthor {
-  display: none;
+  grid-template-columns: var(--size-column-blame) var(--size-column-line-pair) minmax(var(--left-width, 0px), 1fr) var(--size-column-blame) var(--size-column-line-pair) minmax(var(--right-width, 0px), 1fr);
 }
 
 .split .splitRow[data-selected="true"] {
@@ -181,8 +171,7 @@
 .split .splitNumber {
   background-color: var(--surface);
   color: var(--ink-muted);
-  /* grid-exempt: the number column has a fixed width; its padding only keeps digits off the edges. */
-  padding: 0 42px 0 6px;
+  padding: 0 calc(var(--space-6) + var(--space-2) + var(--space-half)) 0 calc(var(--space-1) + var(--space-half));
   position: relative;
   text-align: right;
   user-select: none;
@@ -202,8 +191,7 @@
   background-color: var(--surface);
   color: var(--diff-text);
   overflow-wrap: anywhere;
-  /* grid-exempt: the code's padding only keeps it off the line numbers and the edge. */
-  padding: 0 10px 0 6px;
+  padding: 0 calc(var(--space-2) + var(--space-half)) 0 calc(var(--space-1) + var(--space-half));
   white-space: pre-wrap;
 }
 
@@ -252,11 +240,11 @@
 }
 
 .split.unwrapped [data-window-piece] {
-  min-width: calc(var(--left-width) + var(--right-width) + 176px);
+  min-width: calc(var(--left-width) + var(--right-width) + 2 * var(--size-column-line-pair));
 }
 
 .split.unwrapped.withBlame [data-window-piece] {
-  min-width: calc(var(--left-width) + var(--right-width) + 388px);
+  min-width: calc(var(--left-width) + var(--right-width) + 2 * (var(--size-column-line-pair) + var(--size-column-blame)));
 }
 
 /*
@@ -272,7 +260,7 @@
   min-width: 0;
   overflow: hidden;
   position: relative;
-  width: 132px;
+  width: var(--size-column-blame);
 }
 
 /* The line on its right, drawn over the edge as ui/lines' hairline. */
@@ -299,11 +287,10 @@
   display: flex;
   flex: 1;
   font: inherit;
-  /* grid-exempt: the space between the commit and its author in one line. */
-  gap: 6px;
+  gap: calc(var(--space-1) + var(--space-half));
   line-height: 20px;
   min-width: 0;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   text-align: left;
   white-space: nowrap;
 }
@@ -312,13 +299,13 @@
   opacity: 0.5;
 }
 
-.blame .blameAction:is(:hover, :focus-visible) {
+.blame .blameAction:is(:hover, :focus) {
   background-color: var(--hover);
   color: var(--primary);
   opacity: 1;
 }
 
-.blame .blameAction:is(:hover, :focus-visible) .blameSha {
+.blame .blameAction:is(:hover, :focus) .blameSha {
   text-decoration: underline;
 }
 
@@ -337,7 +324,7 @@
   align-items: center;
   display: flex;
   line-height: 20px;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
 }
 
 /*
@@ -363,9 +350,9 @@
 }
 
 .folds .lineFold svg {
-  height: 14px;
+  height: var(--size-icon-xs);
   transition: transform var(--motion-fast) var(--ease-enter);
-  width: 14px;
+  width: var(--size-icon-xs);
 }
 
 .folds .lineFold[data-folded="true"] {
@@ -381,10 +368,12 @@
   background-color: var(--hover);
 }
 
-.folds .lineFold:focus-visible {
+.folds .lineFold {
+  --focus-offset: -1px;
+}
+
+.folds .lineFold:focus {
   opacity: 1;
-  outline: 2px solid var(--primary);
-  outline-offset: -1px;
 }
 
 /* Like an editor, the toggles show while the pointer is over the code. */
@@ -398,9 +387,8 @@
   border-radius: var(--radius-sm);
   color: var(--ink-muted);
   cursor: pointer;
-  margin-left: 8px;
-  /* grid-exempt: a tag inside a line of code; its sides do not meet other edges. */
-  padding: 0 6px;
+  margin-left: var(--space-2);
+  padding: 0 calc(var(--space-1) + var(--space-half));
   user-select: none;
   white-space: nowrap;
 }
@@ -410,10 +398,6 @@
   color: var(--ink);
 }
 
-.folds .lineFoldSummary:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
-}
 /* A fragment names its commit in a compact Blame mark, not in the gutter of the code views. */
 .fragmentBlame .blameCell {
   align-items: center;
@@ -428,9 +412,8 @@
   color: var(--ink-muted);
   cursor: pointer;
   font: inherit;
-  /* grid-exempt: the button keeps the browser's normal line, as it had before its cell took the code type. */
-  line-height: normal;
-  padding: 0 4px;
+  line-height: inherit;
+  padding: 0 var(--space-1);
 }
 
 .fragmentBlame .blameAuthor {
@@ -443,7 +426,7 @@
 /* The source lines. The fold toggle sits just inside the line number's right edge. */
 .lines {
   --fold-right: 2px;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 
 .fileLine {
@@ -461,7 +444,7 @@
 .fileNumber {
   flex: 0 0 68px;
   margin: 0;
-  padding: 0 20px 0 8px;
+  padding: 0 calc(var(--space-4) + var(--space-1)) 0 var(--space-2);
   text-align: right;
   user-select: none;
 }
@@ -471,7 +454,7 @@
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   white-space: pre-wrap;
 }
 
@@ -500,7 +483,7 @@
   z-index: var(--z-raised);
 }
 
-/* Beside Blame, the numbers stay just right of it (132px, the width of a Blame cell). */
+/* Beside Blame, the numbers stay just right of it. */
 .lines.unwrapped .fileNumber {
   background-color: var(--surface);
   left: 0;
@@ -509,7 +492,7 @@
 }
 
 .lines.unwrapped.besideBlame .fileNumber {
-  left: 132px;
+  left: var(--size-column-blame);
 }
 
 .lines.unwrapped [data-change="add"] .fileNumber {
@@ -527,9 +510,9 @@
 .deletion {
   background-color: var(--diff-deleted-background);
   flex: 1;
-  margin: 4px 0;
+  margin: var(--space-1) 0;
   min-width: 0;
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
 }
 
 .removedCode {
@@ -556,7 +539,7 @@
 }
 
 .excerpt {
-  grid-template-columns: 44px 44px 16px minmax(0, 1fr);
+  grid-template-columns: var(--size-column-line-number) var(--size-column-line-number) var(--size-column-fold) minmax(0, 1fr);
 }
 
 /* Only the background and the +/− mark take the diff colour, as in the diff viewer. */
@@ -582,7 +565,7 @@
 }
 
 .source {
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: var(--size-column-line-number) minmax(0, 1fr);
 }
 
 .source[data-target="true"] {
@@ -592,17 +575,17 @@
 
 .number {
   color: var(--ink-muted);
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   text-align: right;
   user-select: none;
 }
 
 .excerptCode {
-  padding-right: 8px;
+  padding-right: var(--space-2);
 }
 
 .sourceCode {
-  padding: 0 8px;
+  padding: 0 var(--space-2);
 }
 
 .view .diffAction {
@@ -633,10 +616,8 @@
   background-color: var(--primary-fill-hover);
 }
 
-.view .diffAction:focus-visible {
+.view .diffAction:focus {
   opacity: 1;
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
 }
 
 .view mark {
@@ -649,34 +630,10 @@
   align-items: center;
   background-color: var(--quiet-band);
   color: var(--ink-muted);
-  column-gap: 12px;
+  column-gap: var(--space-3);
   display: flex;
   flex-wrap: wrap;
-  padding: 0 12px;
-}
-
-.view .diffGapToggle {
-  align-items: center;
-  background: none;
-  border: 0;
-  border-radius: var(--radius-sm);
-  color: var(--primary);
-  cursor: pointer;
-  display: inline-flex;
-  font: inherit;
-  gap: 4px;
-  /* edge-exempt: the link's padding is only its hit area, so its text lines up with the text beside it. */
-  margin: 0 -4px;
-  padding: 0 4px;
-}
-
-.view .diffGapToggle:hover {
-  text-decoration: underline;
-}
-
-.view .diffGapToggle:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
+  padding: 0 var(--space-3);
 }
 
 .view .diffGapError {

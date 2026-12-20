@@ -18,7 +18,7 @@ export default function FixtureApp({ mode, onModeChange }: { mode: 'light' | 'da
     <>
       <ClientScreens mode={mode} onModeChange={onModeChange} />
       <div className={styles.badge}>
-        <Tag label={`固定データ · GitLab未接続 · ${state}`} tone="warning" />
+        <Tag tone="warning">{`固定データ · GitLab未接続 · ${state}`}</Tag>
       </div>
     </>
   )

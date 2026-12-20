@@ -16,6 +16,6 @@
   align-items: center;
   display: flex;
   flex-shrink: 0;
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 }

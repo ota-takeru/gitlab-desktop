@@ -68,7 +68,7 @@ export function WindowCloseProtection() {
   return <Alert live="polite" tone="warning">
     <Row gap={8} className={styles.failure}>
       <Body>{t('common.closeProtection.enableFailed')}</Body>
-      <Button onClick={() => { setStatus('starting'); setRetry((current) => current + 1) }} kind="secondary">{t('common.closeProtection.retry')}</Button>
+      <Button onClick={() => { setStatus('starting'); setRetry((current) => current + 1) }} variant="outline">{t('common.closeProtection.retry')}</Button>
     </Row>
   </Alert>
 }

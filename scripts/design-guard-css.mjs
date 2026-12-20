@@ -1,15 +1,36 @@
-import { widthThresholds } from '../src/tokens.ts'
+import { sharedVariables, widthThresholds } from '../src/tokens.ts'
 
 // The design guard's rules for CSS (the CSS Modules under src): type, radii, spacing, line heights, heights,
 // borders, negative side margins, icon sizes and row alignment. Raw colours are checked by design-guard.mjs
 // for every file.
-// A declaration is left alone when its line or the line before has the mark the rule names, with its reason:
-// `grid-exempt` covers spacing and `edge-exempt` covers negative side margins. Neither allows a border.
-
-const iconSizes = new Set([14, 16, 18, 20, 24, 32, 40])
+const iconTokens = Object.entries(sharedVariables()).filter(([name]) => name.startsWith('size-icon-'))
+const iconVariables = new Set(iconTokens.map(([name]) => `var(--${name})`))
 const px = (token) => (/^-?\d+(?:\.\d+)?px$/u.test(token) ? Number.parseFloat(token) : undefined)
-const isFree = (token) => token === '0' || token === 'auto' || token === 'inherit' || token.startsWith('var(')
-const tokensOf = (value) => value.replace(/!important/u, '').trim().split(/\s+(?![^(]*\))/u)
+const spaces = new Set(Object.keys(sharedVariables()).filter(name => name.startsWith('space-')))
+// Keep calc() and var() intact, including nested fallback values.
+function tokensOf(value) {
+  const tokens = []
+  let depth = 0
+  let current = ''
+  for (const char of value.replace(/!important/u, '').trim()) {
+    if (char === '(') depth++
+    if (char === ')') depth--
+    if (!depth && /\s/u.test(char)) {
+      if (current) tokens.push(current)
+      current = ''
+    } else current += char
+  }
+  if (current) tokens.push(current)
+  return tokens
+}
+
+const layoutSpace = /^(?:grid-rest|md-gap|md-heading-top|md-major-top|md-major-bottom|window-drag-gap|edge-inset|diff-summary-inset|indent)$/u
+function validSpace(token) {
+  if (['0', 'auto', 'inherit', 'calc(var(--stack-depth) * var(--space-1))'].includes(token)) return true
+  const expression = token.replace(/var\(--([\w-]+)\)/gu, (_, name) => spaces.has(name) || layoutSpace.test(name) ? 'S' : '?')
+    .replace(/var\(--([\w-]+),\s*(?:0px|S)\)/gu, (_, name) => layoutSpace.test(name) ? 'S' : '?')
+  return expression === 'S' || (/^calc\([S\d\s+*/.-]+\)$/u.test(expression) && expression.includes('S'))
+}
 
 /** Each innermost `selector { declarations }` block, with the index where its declarations start. */
 function blocks(code) {
@@ -37,6 +58,8 @@ function declarations(block) {
  * src/ui/textClass.ts), so it may not use their custom properties (`--text-*`) or set a font family.
  */
 const layerFiles = new Set([
+  'src/app/stack/ScreenStack.module.css',
+  'src/features/mergeRequests/MergeRequestTabs.module.css',
   'src/components/EmojiPicker.module.css',
   'src/components/GridOverlay.module.css',
   'src/components/MarkdownEditor.module.css',
@@ -60,18 +83,22 @@ export function cssViolations(source, relativePath, { typography = true, roles =
   // Comments are blanked so their text is not read as CSS; newlines stay, so lines keep their numbers.
   const code = source.replace(/\/\*[\s\S]*?\*\//gu, (comment) => comment.replace(/[^\n]/gu, ' '))
   const lineOf = (index) => source.slice(0, index).split('\n').length
-  const marked = (index, mark) => {
-    const line = lineOf(index)
-    const lines = source.split('\n')
-    return (lines[line - 1] ?? '').includes(mark) || (lines[line - 2] ?? '').includes(mark)
-  }
   const file = relativePath.replaceAll('\\', '/')
   const allowsLayers = file.startsWith('src/ui/') || layerFiles.has(file)
   const violations = []
   const report = (index, message) => violations.push(`${relativePath}:${lineOf(index)}: ${message}`)
 
+  const rings = [...code.matchAll(/:focus-visible\b/gu)]
+  for (const match of rings.slice(file === 'src/ui/global.css' ? 1 : 0)) {
+    report(match.index, 'keep the focus ring in src/ui/global.css and set --focus-offset on the control')
+  }
+  if (file.startsWith('src/ui/') && file.endsWith('.module.css')) {
+    for (const match of code.matchAll(/color-mix\(|\[data-theme\b/gu)) report(match.index, 'use the theme and tone tokens in tokens.css')
+  }
+
   const widths = new Set(Object.values(widthThresholds))
   for (const query of code.matchAll(/@(?:media|container)\b[^{]*/gu)) {
+    if (!file.startsWith('src/ui/') && /^@media\b.*\bwidth\b/su.test(query[0])) report(query.index, 'use @container for available width outside src/ui')
     if (query[0].includes('prefers-reduced-motion')) report(query.index, 'handle reduced motion in tokens.css')
     for (const width of query[0].matchAll(/(\d+(?:\.\d+)?)px/gu)) {
       if (!widths.has(Number(width[1]))) report(query.index, 'unknown threshold ' + width[0] + ', use widthThresholds in tokens.ts')
@@ -81,14 +108,9 @@ export function cssViolations(source, relativePath, { typography = true, roles =
   for (const block of blocks(code)) {
     if (block.selector.startsWith('@')) continue
     const list = declarations(block)
-    const get = (property) => list.find((declaration) => declaration.property === property)?.value
     const icon = /svg|icon/iu.test(block.selector)
-    const centredRow = get('align-items') === 'center' && get('flex-wrap') !== 'wrap'
-    const fixedHeight = px(get('height') ?? '') !== undefined
-    const fixedWidth = px(get('width') ?? '') !== undefined
-    const lineHeight = px(get('line-height') ?? '')
-
     for (const { property, value, index } of list) {
+      if (property === '--icon-size' && !iconVariables.has(value)) report(index, `--icon-size ${value}; use a size-icon token`)
       const tokens = tokensOf(value)
 
       if (typography && roles) {
@@ -117,54 +139,28 @@ export function cssViolations(source, relativePath, { typography = true, roles =
         report(index, `border-radius ${value}; use a radius token or 50%`)
       }
 
-      if (property === 'line-height' && !(value === '1' || value === 'inherit' || value.startsWith('var(') || (px(value) !== undefined && px(value) % 4 === 0)) && !marked(index, 'grid-exempt')) {
+      if (property === 'line-height' && !(value === '1' || value === 'inherit' || value.startsWith('var(') || (px(value) !== undefined && px(value) % 4 === 0))) {
         report(index, `line-height ${value}; use px in 4px steps (or 1 for a lone glyph)`)
       }
 
       if (/^(?:min-|max-)?(?:height|width)$/u.test(property) && icon && /^(?:height|width)$/u.test(property)) {
-        const size = px(value)
-        if (size !== undefined && !iconSizes.has(size)) report(index, `icon ${property} ${value}; use one of the icon sizes ${[...iconSizes].join(', ')}`)
+        if (px(value) !== undefined) report(index, 'icon ' + property + ' ' + value + '; use a size-icon token')
         continue
       }
-      if (/^(?:min-|max-)?(?:height|block-size)$/u.test(property) && !marked(index, 'grid-exempt')) {
+      if (/^(?:min-|max-)?(?:height|block-size)$/u.test(property)) {
         const size = px(value)
         if (/r?em$/u.test(value) || (size !== undefined && size >= 16 && size % 4 !== 0)) report(index, `${property} ${value}; use px in 4px steps (marks under 16px may be any size)`)
       }
 
-      // Vertical and horizontal sides of the spacing properties.
+      if (property === 'grid-template-columns' && /\b[1-9]\d*px\b/u.test(value)) report(index, 'use column width tokens for grid tracks')
+      if (file.startsWith('src/ui/') && /^(?:min-)?height$/u.test(property) && px(value) >= 20) report(index, 'use a size token for control height')
       const sides = spacingSides(property, tokens)
-      if (sides && !marked(index, 'grid-exempt')) {
-        const isPadding = property.startsWith('padding')
-        const verticalPadding = isPadding ? sides.vertical.reduce((sum, token) => sum + (px(token) ?? 0), 0) : 0
-        // Padding inside a fixed height cannot move the rows after it, nor can padding that completes a
-        // grid-sized line box (6px + 20px + 6px).
-        const verticalFree = isPadding && (fixedHeight || (lineHeight !== undefined && lineHeight % 4 === 0 && sides.vertical.length === 2 && (lineHeight + verticalPadding) % 4 === 0))
-        let reported = false
-        for (const token of sides.vertical) {
-          if (isFree(token)) continue
-          const size = px(token)
-          const off = /r?em$|^calc\(/u.test(token) || (size !== undefined && Math.abs(size) % 4 !== 0 && !(Math.abs(size) === 2 && isPadding && centredRow))
-          if (off && !verticalFree) {
-            report(index, `${property} ${value}; vertical lengths are px in 4px steps (2px padding only in a centred row that does not wrap)`)
-            reported = true
-            break
-          }
+      if (sides) {
+        if (!file.startsWith('src/ui/') && property.startsWith('margin') && sides.horizontal.some(token => /^-|^calc\(\s*-|\s-\s/u.test(token))) {
+          report(index, property + ' ' + value + ' pulls a control by hand; keep negative side margins in src/ui')
+        } else if (!tokens.every(validSpace)) {
+          report(index, property + ' ' + value + '; use spacing tokens from var(--space-…)')
         }
-        for (const token of reported ? [] : sides.horizontal) {
-          if (isFree(token)) continue
-          const size = px(token)
-          if (size !== undefined && size < 0) continue
-          const off = /r?em$/u.test(token) || (size !== undefined && size % 4 !== 0 && size !== 2)
-          if (off && !(isPadding && fixedWidth)) {
-            report(index, `${property} ${value}; horizontal lengths are px in 4px steps, or 2px`)
-            break
-          }
-        }
-      }
-
-      if (/^margin(?:-left|-right|-inline(?:-start|-end)?)?$/u.test(property) && !marked(index, 'edge-exempt')) {
-        const horizontal = property === 'margin' ? [tokens[1] ?? tokens[0], tokens[3] ?? tokens[1] ?? tokens[0]] : tokens
-        if (horizontal.some((token) => token.startsWith('-'))) report(index, `${property} ${value} pulls a control by hand; use Bar from ui/Row (the control declares --edge-inset)`)
       }
 
       if (!/^src[\\/]ui[\\/]/u.test(relativePath) && /^border(?:-(?:top|bottom|left|right|block|inline)(?:-(?:start|end))?)?(?:-(?:width|style|color))?$/u.test(property)

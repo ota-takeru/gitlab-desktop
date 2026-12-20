@@ -1,8 +1,9 @@
+import { cssVars } from '../../ui/cssVars'
 import CloseRoundedIcon from '../../ui/icons/CloseRounded'
 import OpenInFullRoundedIcon from '../../ui/icons/OpenInFullRounded'
 import { Button } from '../../ui/Button'
 import { Tag } from '../../ui/Tag'
-import { IconButton } from '../../ui/IconButton'
+import { FloatingIconButton, IconButton } from '../../ui/IconButton'
 import { Tooltip } from '../../ui/Tooltip'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useDismiss } from '../../app/commands/useCommands'
@@ -53,23 +54,23 @@ export function MergeRequestPreview({ approval, closeAt, mergeRequest, onClose, 
   return (
     <Surface renderAs="aside" divider="left" positioned aria-label={t('mergeRequest.preview.label', { iid: mergeRequest.iid })} className={styles.preview} ref={rootRef}>
       {/* Keyboard and screen reader users close with Esc or the header's button; this one only saves pointer travel. */}
-      {closeSpot ? <div className={styles.closeSpot} style={{ left: closeSpot.left, top: closeSpot.top }}><IconButton aria-hidden floating label={t('mergeRequest.preview.close')} onClick={onClose} tabIndex={-1} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton></div> : null}
+      {closeSpot ? <div className={styles.closeSpot} style={cssVars({ '--close-left': `${closeSpot.left}px`, '--close-top': `${closeSpot.top}px` })}><FloatingIconButton aria-hidden label={t('mergeRequest.preview.close')} onClick={onClose} tabIndex={-1} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></FloatingIconButton></div> : null}
       <Surface renderAs={Row} divider="bottom" className={styles.header} ref={headerRef} gap={4}>
         <Tooltip content={`${mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })} !${mergeRequest.iid}`}><Meta className={styles.reference} truncate>{mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })} !{mergeRequest.iid}</Meta></Tooltip>
-        <Button onClick={onOpen} kind="primary" icon={<OpenInFullRoundedIcon />}>{t('mergeRequest.preview.open')}</Button>
+        <Button onClick={onOpen} variant="solid" icon={<OpenInFullRoundedIcon />}>{t('mergeRequest.preview.open')}</Button>
         <IconButton label={t('mergeRequest.preview.close')} onClick={onClose} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton>
       </Surface>
       <div className={styles.body}>
         <SectionHeading wrap="anywhere">{mergeRequest.title}</SectionHeading>
         <Row className={styles.meta}>
-          <Tag icon={<MergeRequestStateGlyph state={mergeRequest.state} />} label={formatMergeRequestState(mergeRequest.state, t)} tone={mergeRequestStateTone(mergeRequest.state)} />
+          <Tag icon={<MergeRequestStateGlyph state={mergeRequest.state} />} tone={mergeRequestStateTone(mergeRequest.state)}>{formatMergeRequestState(mergeRequest.state, t)}</Tag>
           {approval ? <Meta>{approval}</Meta> : null}
           <Meta tone="inherit" weight="medium">{mergeRequest.author.name}</Meta>
           <RelativeTime prefix={t('mergeRequest.common.updated')} value={mergeRequest.updatedAt} />
         </Row>
         <Meta as="div" className={styles.branches} mono wrap="anywhere">{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</Meta>
         {people.length ? <Meta as="div">{people.join(' · ')}</Meta> : null}
-        {mergeRequest.labels?.length ? <Row className={styles.labels}>{mergeRequest.labels.map((label) => <Tag key={label} label={label} />)}</Row> : null}
+        {mergeRequest.labels?.length ? <Row className={styles.labels}>{mergeRequest.labels.map((label) => <Tag key={label}>{label}</Tag>)}</Row> : null}
         <Surface divider="top" className={styles.description}>
           <MarkdownLinkProvider projectUrl={projectUrlOf(mergeRequest.webUrl)}><MarkdownBody body={mergeRequest.description || t('mergeRequest.common.descriptionEmpty')} /></MarkdownLinkProvider>
         </Surface>

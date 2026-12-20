@@ -10,9 +10,16 @@ test('keeps the discussion position while the diff scrolls on both axes', async 
   const area = page.locator('[data-scroll-area]:visible').filter({ has: page.locator('[data-discussion-layout]') })
   // The first unread thread and the latest one can open at opposite ends of the list.
   await expect(area.locator('[data-discussion-id]').last()).toBeVisible()
+  const firstPiece = area.locator('[data-window-piece]:not([data-empty])').first()
+  await expect.poll(() => firstPiece.evaluate(el => {
+    const css = getComputedStyle(el)
+    return css.containIntrinsicHeight === 'auto ' + el.getAttribute('data-estimate') + 'px'
+  })).toBe(true)
   await area.hover()
-  const atStart = await area.evaluate(el => el.scrollTop < (el.scrollHeight - el.clientHeight) / 2)
+  const { atStart, before } = await area.evaluate(el => ({ atStart: el.scrollTop < (el.scrollHeight - el.clientHeight) / 2, before: el.scrollTop }))
   await page.mouse.wheel(0, atStart ? 360 : -360)
+  // The opening offset can already be more than 200px from both ends before Edge delivers the wheel event.
+  await expect.poll(() => area.evaluate(el => el.scrollTop)).toBe(before + (atStart ? 360 : -360))
   await expect.poll(() => area.evaluate(el => Math.min(el.scrollTop, el.scrollHeight - el.scrollTop - el.clientHeight))).toBeGreaterThan(200)
   const position = await area.evaluate(el => el.scrollTop)
   const top = await discussion.evaluate(el => el.getBoundingClientRect().top)

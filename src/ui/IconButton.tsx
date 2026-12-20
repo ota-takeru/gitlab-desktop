@@ -21,28 +21,29 @@ export interface IconButtonProps extends NativeProps {
   tone?: 'primary' | 'danger'
   /** Sets `aria-pressed`, for a button that toggles. */
   pressed?: boolean
-  /** 24 px, for a caption row or a tab; an icon that inherits the font size is 16 px. */
-  compact?: boolean
-  /** Raised over the content beneath it, with a frame and a shadow; not with compact. */
-  floating?: boolean
+  /** sm is 24 px, for a caption row or a tab; an icon that inherits the font size is 16 px. */
+  size?: 'sm' | 'md'
   type?: 'button' | 'submit'
-  /** Makes the button open the file picker: the props of its hidden file input. The button is then a label and takes no type. */
-  fileInput?: Omit<ComponentPropsWithRef<'input'>, 'hidden' | 'type'>
 }
 
-export function IconButton({ label, tooltip, tone, pressed, compact, floating, fileInput, type = 'button', className, children, ...props }: IconButtonProps) {
-  const names = [styles.root, rowStyles.edgeControl, tone === 'primary' && styles.primary, tone === 'danger' && styles.danger, compact && styles.compact, !compact && floating && styles.floating, className]
+export function IconButton({ label, tooltip, tone, pressed, size, type = 'button', className, children, ...props }: IconButtonProps) {
+  const names = [styles.root, rowStyles.edgeControl, size === 'sm' && styles.sm, className]
   const button = (
     <BaseButton
       aria-label={label}
       aria-pressed={pressed}
+      data-tone={tone}
       className={names.filter(Boolean).join(' ')}
-      {...(fileInput ? { nativeButton: false, render: <label /> } : { type })}
+      type={type}
       {...props}
     >
       {children}
-      {fileInput ? <input hidden type="file" {...fileInput} /> : null}
     </BaseButton>
   )
   return tooltip === undefined ? button : <Tooltip content={tooltip === true ? label : tooltip}>{button}</Tooltip>
+}
+
+/** An icon button raised over the content beneath it. */
+export function FloatingIconButton({ className, ...props }: Omit<IconButtonProps, 'size'>) {
+  return <IconButton className={[styles.floating, className].filter(Boolean).join(' ')} {...props} />
 }

@@ -1,22 +1,22 @@
 @layer features.layout {
 .treeHeader {
   flex-shrink: 0;
-  padding: 4px 4px 4px 12px;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
 }
 
 .reviewedCount {
   flex-shrink: 0;
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
 }
 
 .treeFilter {
   flex-shrink: 0;
-  padding: 4px;
+  padding: var(--space-1);
 }
 
 /* The rows are buttons, not list items. */
 .treeRows {
-  padding: 4px;
+  padding: var(--space-1);
   position: relative;
 }
 
@@ -33,7 +33,7 @@
 
 .fileListFolder {
   display: block;
-  padding-left: 16px;
+  padding-left: var(--space-4);
 }
 
 /* A file's kind as a letter, drawn from `data-kind`. */
@@ -54,15 +54,15 @@
 /* The rows of the changed files' tree (DiffFileTree.tsx), indented by `--indent`, set on an element around each row. */
 .folder {
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px 2px var(--indent);
+  gap: var(--space-1);
+  padding: var(--space-half) var(--space-2) var(--space-half) var(--indent);
 }
 
 /* A file's mark sits a half step further in than a folder's chevron. */
 .file {
   align-items: center;
-  gap: 8px;
-  padding: 2px 8px 2px calc(var(--indent) + 4px);
+  gap: var(--space-2);
+  padding: var(--space-half) var(--space-2) var(--space-half) calc(var(--indent) + var(--space-1));
 }
 
 .chevron {
@@ -82,8 +82,7 @@
   align-items: center;
   display: inline-flex;
   flex-shrink: 0;
-  /* grid-exempt: a half step between the icon and the number inside one line, as before */
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 /* The number is drawn from `data-count`, so a row's name is not given a stray digit. */

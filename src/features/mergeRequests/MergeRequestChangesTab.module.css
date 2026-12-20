@@ -9,7 +9,7 @@
   flex-shrink: 0;
   min-height: 32px;
   min-width: 0;
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
   position: relative;
   transition: color var(--motion-base) var(--box-delay, var(--motion-instant));
   white-space: nowrap;
@@ -79,30 +79,8 @@
   color: var(--ink);
 }
 
-/* The icons beside a label, where src/ui's Button puts them (ui/buttonLook.module.css): 2px past the padding on the outer side. */
-.startIcon {
-  align-items: center;
-  display: inherit;
-  margin-left: -2px; /* edge-exempt: the place of a start icon in src/ui's Button, so these items match the buttons */
-  margin-right: 8px;
-}
-
-.startIcon > :first-child {
-  height: 16px;
-  width: 16px;
-}
-
-.endIcon {
-  align-items: center;
-  display: inherit;
-  margin-left: 8px;
-  margin-right: -2px; /* edge-exempt: the place of an end icon in src/ui's Button, so these items match the buttons */
-}
-
-.endIcon > :first-child {
-  height: 18px;
-  width: 18px;
-}
+.startIcon { composes: startIcon from '../../ui/buttonLook.module.css'; }
+.endIcon { composes: endIcon from '../../ui/buttonLook.module.css'; }
 
 /* The menu of the versions pushed before a rebase. */
 .rebased {
@@ -110,7 +88,7 @@
   color: var(--ink-muted);
   min-height: 32px;
   min-width: 64px;
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
   transition: background-color var(--motion-fast), color var(--motion-fast);
   white-space: nowrap;
 }
@@ -128,7 +106,7 @@
 .tag {
   border-radius: var(--radius-sm);
   color: var(--ink-muted);
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   position: absolute;
   right: 4px;
   top: 100%;
@@ -137,7 +115,7 @@
 }
 
 .tag:hover,
-.tag:focus-visible {
+.tag:focus {
   color: var(--primary);
   text-decoration: underline;
 }
@@ -198,9 +176,9 @@
 }
 
 .grow svg {
-  height: 16px;
+  height: var(--size-icon-sm);
   transition: transform var(--motion-base) var(--ease-move);
-  width: 16px;
+  width: var(--size-icon-sm);
 }
 
 .grow[data-on][data-range-grow="start"] svg {
@@ -219,13 +197,13 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: 0;
 }
 
 .commitRow {
   flex-shrink: 0;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 
 /* The diff shown, with its notices above it. */
@@ -233,7 +211,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 0;
 }
 
@@ -248,7 +226,7 @@
 .timeline {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .scrollLine {
@@ -276,18 +254,18 @@
 .row {
   min-height: 32px;
   min-width: max-content;
-  padding: 4px;
+  padding: var(--space-1);
   position: relative;
   touch-action: pan-x;
   user-select: none;
 }
 
 .row.withTags {
-  padding-bottom: 20px;
+  padding-bottom: calc(var(--space-4) + var(--space-1));
 }
 
 .loading {
-  padding: 0 8px;
+  padding: 0 var(--space-2);
 }
 
 /* A cell around a box. The versions before a rebase and the older commits sit above the tinted range. */
@@ -305,7 +283,7 @@
 .moreEnd {
   align-self: center;
   flex-shrink: 0;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
 }
 
 .commitTitle {
@@ -316,7 +294,7 @@
 .localDivider {
   align-self: stretch;
   flex-shrink: 0;
-  margin: 12px 0;
+  margin: var(--space-3) 0;
   width: 0;
 }
 
@@ -325,6 +303,8 @@
  * and resizes on the compositor while a new range's diff renders; left and width would wait for the main thread.
  */
 .piece {
+  clip-path: inset(0 var(--clip-right) 0 var(--clip-left) round var(--radius-sm));
+  left: 0;
   background-color: var(--selected);
   pointer-events: none;
   position: absolute;
@@ -338,6 +318,7 @@
 
 /* The outline of the range a grow button would give, running out from the range towards the end it reaches. */
 .aimed {
+  left: var(--band-left);
   border-radius: var(--radius-sm);
   pointer-events: none;
   position: absolute;
@@ -365,7 +346,7 @@
 
 .statusLine {
   flex-wrap: wrap;
-  row-gap: 4px;
+  row-gap: var(--space-1);
 }
 
 /* What is shown, in the main text colour. */
@@ -376,7 +357,7 @@
 
 .selectedTitle {
   color: var(--ink);
-  margin-left: 8px;
+  margin-left: var(--space-2);
 }
 
 /* A short mark that the view takes no comments; its tip has the whole note. */
@@ -384,7 +365,7 @@
   align-items: center;
   cursor: help;
   display: inline-flex;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 /* Read by screen readers only. */
@@ -395,5 +376,11 @@
   position: absolute;
   white-space: nowrap;
   width: 1px;
+}
+
+.piece, .aimed {
+  height: var(--band-height);
+  top: var(--band-top);
+  width: var(--band-width);
 }
 }

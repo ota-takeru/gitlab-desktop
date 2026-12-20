@@ -1,11 +1,11 @@
 @layer ui {
 /*
- * IconButton: a 32px square around an 18px icon, 24px with compact. The padding is the inset that Bar takes back
+ * IconButton: a 32px square around an 18px icon, 24px with sm. The padding is the inset that Bar takes back
  * at a row's ends, so the icon's ink meets the row's edge line.
  */
 .root {
-  --edge-inset: var(--icon-button-inset, 7px);
-  --icon-size: 18px;
+  --edge-inset: var(--icon-button-inset, calc(var(--space-2) - var(--space-line)));
+  --icon-size: var(--size-icon-md);
   align-items: center;
   appearance: none;
   background-color: transparent;
@@ -18,8 +18,7 @@
   flex: 0 0 auto;
   font-size: var(--icon-size);
   justify-content: center;
-  /* grid-exempt: 7px around the 18px icon makes the 32px button */
-  padding: 7px;
+  padding: calc(var(--space-2) - var(--space-line));
   position: relative;
   text-decoration: none;
   transition: background-color var(--motion-fast) var(--ease-enter), color var(--motion-fast) var(--ease-enter);
@@ -33,20 +32,9 @@
 }
 }
 
-/* An icon at its own default or small size is drawn at 18px; compact icons follow the button's 16px font size. */
-.root:not(.compact) > svg {
-  height: 18px;
-  width: 18px;
-}
-
 .root:hover {
-  background-color: color-mix(in srgb, var(--ink) 7%, transparent);
+  background-color: var(--icon-hover);
   color: var(--ink);
-}
-
-.root:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
 }
 
 .root:disabled,
@@ -56,27 +44,26 @@
   pointer-events: none;
 }
 
-.primary {
-  color: var(--primary);
+.root[data-tone="primary"] {
+  color: var(--tone-fg);
 }
 
-.danger:hover {
-  background-color: var(--error);
-  color: var(--on-main);
+.root[data-tone="danger"]:hover {
+  background-color: var(--tone-solid);
+  color: var(--tone-on);
 }
 
-.compact {
-  --edge-inset: 4px;
-  --icon-size: 16px;
-  height: 24px;
+.sm {
+  --edge-inset: var(--space-1);
+  --icon-size: var(--size-icon-sm);
+  height: var(--size-control-sm);
   padding: 0;
-  width: 24px;
+  width: var(--size-control-sm);
 }
 
 /* floating: raised over the content beneath it. */
 .floating {
   background-color: var(--raised);
-  /* grid-exempt: as above, the frame of a button placed over the content */
   border: 1px solid var(--border);
   box-shadow: var(--shadow-raised);
 }
@@ -85,9 +72,4 @@
   background-color: var(--raised);
 }
 
-@media (forced-colors: active) {
-  .root:focus-visible {
-    outline-color: Highlight;
-  }
-}
 }

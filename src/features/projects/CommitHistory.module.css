@@ -11,13 +11,13 @@
 
 /* The text while the commit's view loads. */
 .loading {
-  padding: 16px;
+  padding: var(--space-4);
 }
 
 /* A day's heading stays at the top of the list while its commits scroll under it. */
 .day {
   background-color: var(--canvas);
-  padding-block: 4px;
+  padding-block: var(--space-1);
   position: sticky;
   top: 0;
   z-index: var(--z-raised);

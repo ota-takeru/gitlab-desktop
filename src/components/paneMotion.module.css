@@ -16,7 +16,7 @@
 
 /* A screen that comes into view, or content that replaces a placeholder, fades in over a moment instead of cutting to it. */
 .fadeIn {
-  animation: fade-in var(--motion-base) var(--ease-out);
+  animation: fade-in var(--motion-base) var(--ease-enter);
 }
 
 @keyframes fade-in {

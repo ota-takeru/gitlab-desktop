@@ -50,7 +50,6 @@ export function FileToolbar() {
   const toggleBlame = () => setViewPrefs({ blame: !blameOpen })
   const t = useT()
   // Diff-only controls keep their place in the whole-file view, so the header does not rewrap and move the content and the view switch under the pointer.
-  const diffOnlySx = view === 'diff' ? undefined : { visibility: 'hidden' } as const
   return (
     <Surface renderAs={Row} divider="bottom" positioned className={styles.fileHeader} gap={8}>
       <IconButton className={styles.treeDock} label={treeHidden ? t('review.fileTree.show') : t('review.fileTree.hide')} pressed={!treeHidden} onClick={toggleTree} tooltip><ViewSidebarOutlinedIcon /></IconButton>
@@ -61,25 +60,25 @@ export function FileToolbar() {
         <HeadingPath path={path ?? t('review.diff.selectFile')} />
         {count > 1 ? <Meta className={styles.noShrink}>{index + 1}/{count}</Meta> : null}
         {/* Nothing to count until a diff GitLab left out has been compared here. */}
-        {lineCounts ? <LineCounts {...lineCounts} label={t('review.diff.lineCounts', { added: lineCounts.added, removed: lineCounts.removed })} style={diffOnlySx} /> : null}
+        {lineCounts ? <LineCounts {...lineCounts} label={t('review.diff.lineCounts', { added: lineCounts.added, removed: lineCounts.removed })} className={view === 'diff' ? undefined : styles.hiddenInPlace} /> : null}
       </Row></PathTooltip>
-      {reviewed !== null ? <Tooltip describes content={t('review.diff.markReviewedHint')}><Button kind="secondary" onClick={toggleReviewed} pressed={reviewed}>{reviewed ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</Button></Tooltip> : null}
+      {reviewed !== null ? <Tooltip describes content={t('review.diff.markReviewedHint')}><Button variant="outline" onClick={toggleReviewed} pressed={reviewed}>{reviewed ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</Button></Tooltip> : null}
       <Tooltip describes content={whitespaceIgnored ? t('review.diff.whitespace.ignoredHint') : t('review.diff.whitespace.hint')}><Toggle className={view === 'diff' ? styles.noShrink : `${styles.noShrink} ${styles.hiddenInPlace}`} onPressedChange={toggleWhitespace} pressed={whitespaceIgnored}>{t('review.diff.whitespace.toggle')}</Toggle></Tooltip>
       {/* The rendered Markdown preview has no code rows to wrap. */}
-      <Tooltip describes content={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><Toggle className={!features.wrap ? `${styles.noShrink} ${styles.hiddenInPlace}` : styles.noShrink} label={t('review.diff.wrap.toggle')} onPressedChange={toggleWrapLines} pressed={wrapLines}><WrapTextRoundedIcon fontSize="small" /></Toggle></Tooltip>
+      <Tooltip describes content={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><Toggle className={!features.wrap ? `${styles.noShrink} ${styles.hiddenInPlace}` : styles.noShrink} label={t('review.diff.wrap.toggle')} onPressedChange={toggleWrapLines} pressed={wrapLines}><WrapTextRoundedIcon /></Toggle></Tooltip>
       {/* The whole file has one column, so the layout stays in view but cannot be changed there. */}
-      <Tooltip content={view === 'diff' ? '' : t('review.diff.layoutFileHint')} describes><ToggleGroup className={styles.noShrink} disabled={view !== 'diff'} label={t('review.diff.layout')} onValueChange={changeLayout} value={layout}>
-        <ToggleGroupItem label={t('review.diff.unified')} tooltip={view === 'diff' ? t('review.diff.unifiedTooltip') : ''} value="unified"><ViewStreamOutlinedIcon fontSize="small" /></ToggleGroupItem>
-        <ToggleGroupItem label={t('review.diff.split')} tooltip={view === 'diff' ? t('review.diff.splitTooltip') : ''} value="split"><VerticalSplitOutlinedIcon fontSize="small" /></ToggleGroupItem>
+      <Tooltip content={view === 'diff' ? '' : t('review.diff.layoutFileHint')} describes><ToggleGroup required className={styles.noShrink} disabled={view !== 'diff'} label={t('review.diff.layout')} onValueChange={changeLayout} value={layout}>
+        <ToggleGroupItem label={t('review.diff.unified')} tooltip={view === 'diff' ? t('review.diff.unifiedTooltip') : ''} value="unified"><ViewStreamOutlinedIcon /></ToggleGroupItem>
+        <ToggleGroupItem label={t('review.diff.split')} tooltip={view === 'diff' ? t('review.diff.splitTooltip') : ''} value="split"><VerticalSplitOutlinedIcon /></ToggleGroupItem>
       </ToggleGroup></Tooltip>
-      {features.blame && canBlame ? <Button kind="secondary" pressed={blameOpen} onClick={toggleBlame}>{t('review.diff.blame')}</Button> : null}
-      {markdownToggle ? <Button aria-label={renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')} onClick={toggleMarkdown} kind="secondary">{renderedMarkdownDiff ? t('review.diff.markdown.source') : t('review.diff.markdown.preview')}</Button> : null}
-       {allowFileView ? <ToggleGroup className={styles.noShrink} label={t('review.diff.viewToggle')} onValueChange={changeFileView} value={view}>
+      {features.blame && canBlame ? <Button variant="outline" pressed={blameOpen} onClick={toggleBlame}>{t('review.diff.blame')}</Button> : null}
+      {markdownToggle ? <Button aria-label={renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')} onClick={toggleMarkdown} variant="outline">{renderedMarkdownDiff ? t('review.diff.markdown.source') : t('review.diff.markdown.preview')}</Button> : null}
+       {allowFileView ? <ToggleGroup required className={styles.noShrink} label={t('review.diff.viewToggle')} onValueChange={changeFileView} value={view}>
         <ToggleGroupItem value="diff">{t('review.diff.view.diff')}</ToggleGroupItem>
         <ToggleGroupItem value="file">{t('review.diff.view.file')}</ToggleGroupItem>
       </ToggleGroup> : null}
       <IconButton aria-keyshortcuts={maximized ? 'Escape' : undefined} label={maximized ? t('review.diff.restore') : t('review.diff.maximize')} pressed={maximized} onClick={toggleMaximized} tooltip>{maximized ? <CloseFullscreenRoundedIcon /> : <OpenInFullRoundedIcon />}</IconButton>
-      <span style={{ marginLeft: 'auto', visibility: outlineAvailable ? undefined : 'hidden' }}>
+      <span className={outlineAvailable ? styles.outlineSlot : `${styles.outlineSlot} ${styles.hiddenInPlace}`}>
         <IconButton className={styles.outlineDock} label={outlineHidden ? t('review.diff.outline.show') : t('review.diff.outline.hide')} pressed={!outlineHidden} onClick={toggleOutline} tooltip><TocRoundedIcon /></IconButton>
         <IconButton className={styles.outlineOverlay} aria-expanded={outlinePopoverOpen} aria-haspopup="dialog" label={t('review.diff.outline.show')} onClick={() => setOutlineOpened(true)} ref={outlineButtonRef} tooltip><TocRoundedIcon /></IconButton>
       </span>

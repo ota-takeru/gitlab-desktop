@@ -9,7 +9,7 @@ import styles from './Text.module.css'
 export type TextLook = 'paneTitle' | 'sectionHeading' | 'sectionSubheading' | 'groupLabel' | 'itemTitle' | 'lead' | 'body' | 'meta' | 'code' | 'key' | 'iconCount'
 
 /** The colour: `inherit` keeps the colour of the text around it. */
-export type TextTone = 'inherit' | 'ink' | 'muted' | 'disabled' | 'primary' | 'error' | 'warning' | 'success'
+export type TextTone = 'inherit' | 'ink' | 'muted' | 'disabled' | 'primary' | 'danger' | 'warning' | 'success'
 
 export interface TextOptions {
   tone?: TextTone

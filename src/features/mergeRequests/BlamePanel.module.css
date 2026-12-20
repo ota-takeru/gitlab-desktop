@@ -2,14 +2,14 @@
 /* The popover with a blame line's commit: as wide as the window allows, up to 440px. */
 .details {
   max-width: 440px;
-  padding: 12px;
+  padding: var(--space-3);
   width: min(440px, calc(100vw - 24px));
 }
 
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* The ways to follow the line's history, under their heading. */
@@ -17,7 +17,7 @@
   align-items: flex-start;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 /*

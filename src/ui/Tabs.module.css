@@ -6,11 +6,11 @@
 
 .root {
   /* The first tab's label meets the edge line under Bar, as a text button's does. */
-  --edge-inset: 12px;
+  --edge-inset: var(--space-3);
   /* The list fills the bar's height, as the tabs fill the list's. */
   align-items: stretch;
   display: flex;
-  min-height: 40px;
+  min-height: var(--size-tab);
   overflow: hidden;
 }
 
@@ -50,11 +50,11 @@
   line-height: var(--text-body-line);
   margin: 0;
   max-width: 360px;
-  min-height: 40px;
+  min-height: var(--size-tab);
   min-width: 0;
   outline: 0;
   overflow: hidden;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   position: relative;
   text-align: center;
   text-decoration: none;
@@ -75,17 +75,16 @@
 }
 
 /* Inside the ring of the tab, so the scrolling tab bar does not clip it. */
-.tab:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: -2px;
+.tab {
+  --focus-offset: -2px;
 }
 
 /* The icon before a label. */
 .labelled > :first-child {
-  margin-inline-end: 8px;
+  margin-inline-end: var(--space-2);
 }
 
-.fill .tab {
+.glyphs .tab {
   flex: 1 1 0;
   max-width: none;
 }
@@ -93,12 +92,12 @@
 .glyphs {
   /* An emoji's size in a glyph tab. */
   --glyph-size: 18px;
-  min-height: 36px;
+  min-height: var(--size-tab-emoji);
 }
 
 .glyphs .tab {
   font-size: var(--glyph-size);
-  min-height: 36px;
+  min-height: var(--size-tab-emoji);
   padding-inline: 0;
 }
 

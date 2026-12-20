@@ -19,7 +19,7 @@ interface ReadViewProps<T> {
 
 export function ReadView<T>({ state, loading, failed, warning, isEmpty, empty, children }: ReadViewProps<T>) {
   const read = readOf(state)
-  if (read.phase === 'failed') return failed ? failed(read.error) : <Alert tone="error">{read.error.message}</Alert>
+  if (read.phase === 'failed') return failed ? failed(read.error) : <Alert tone="danger">{read.error.message}</Alert>
   if (read.phase !== 'ready') {
     if (loading == null) return null
     return typeof loading === 'string' ? <span className={delayedReveal}>{loading}</span> : <div className={delayedReveal}>{loading}</div>

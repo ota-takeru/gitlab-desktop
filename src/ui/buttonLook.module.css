@@ -1,8 +1,4 @@
 @layer ui {
-/*
- * The look of Button and ButtonLink (docs/base-ui-target-api.md, "Buttons"). The values are those the MUI theme drew
- * before s2-actions-internals: 32px buttons with 12px at the sides, 24px with compact, and quiet text at 24px.
- */
 .root {
   align-items: center;
   appearance: none;
@@ -18,9 +14,9 @@
   font-weight: 500;
   justify-content: center;
   line-height: 20px;
-  min-height: 32px;
+  min-height: var(--size-control-md);
   min-width: 64px;
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
   position: relative;
   text-decoration: none;
   transition: background-color var(--motion-fast) var(--ease-enter), border-color var(--motion-fast) var(--ease-enter), color var(--motion-fast) var(--ease-enter);
@@ -35,11 +31,6 @@
 }
 }
 
-.root:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
-}
-
 .root:disabled,
 .root[aria-disabled='true'] {
   color: var(--disabled);
@@ -47,133 +38,83 @@
   pointer-events: none;
 }
 
-/* primary: filled. The ring sits apart from the fill in the text colour, so it shows even on the focus colour. */
-.filled {
-  background-color: var(--primary-fill);
-  color: var(--on-fill);
+.solid {
+  background-color: var(--tone-solid);
+  color: var(--tone-on);
 }
 
-.filled:hover {
-  background-color: var(--primary-fill-hover);
+.solid:hover::before {
+  background-color: var(--hover);
+  border-radius: inherit;
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
 }
 
-.filled:focus-visible {
-  outline-color: var(--ink);
-  outline-offset: 2px;
+.solid {
+  --focus-color: var(--ink);
 }
 
-.filled.danger {
-  background-color: var(--error);
-  color: var(--on-main);
-}
-
-.filled.danger:hover {
-  background-color: color-mix(in srgb, var(--error) 85%, var(--ink));
-}
-
-.filled:disabled,
-.filled[aria-disabled='true'] {
+.solid:disabled,
+.solid[aria-disabled='true'] {
   background-color: var(--disabled-background);
   color: var(--disabled);
 }
 
-/* secondary: a frame. The border sits inside the 32px min-height, so it moves no row. */
-.framed {
-  /* grid-exempt: the 1px frame sits inside the button's 32px min-height */
-  border: 1px solid var(--border-strong);
-  color: var(--ink);
+.outline {
+  border: 1px solid var(--tone-line);
+  color: var(--tone-fg);
 }
 
-.framed:hover {
-  background-color: var(--hover);
+.outline:hover {
+  background-color: var(--tone-soft);
+  border-color: var(--tone-fg);
 }
 
-.framed.danger {
-  border-color: color-mix(in srgb, var(--error) 50%, transparent);
-  color: var(--error);
-}
-
-.framed.danger:hover {
-  background-color: color-mix(in srgb, var(--error) 4%, transparent);
-  border-color: var(--error);
-}
-
-.framed.muted {
-  color: var(--ink-muted);
-}
-
-.framed.success {
-  border-color: color-mix(in srgb, var(--success) 50%, transparent);
-  color: var(--success);
-}
-
-.framed.success:hover {
-  background-color: color-mix(in srgb, var(--success) 4%, transparent);
-  border-color: var(--success);
-}
-
-.framed:disabled,
-.framed[aria-disabled='true'] {
+.outline:disabled,
+.outline[aria-disabled='true'] {
   border-color: var(--disabled-background);
   color: var(--disabled);
 }
 
-/* plain and neutral: no frame. The 12px padding is what Bar takes back at a row's ends. */
-.frameless {
-  --edge-inset: 12px;
+.ghost {
+  --edge-inset: var(--space-3);
+  color: var(--tone-fg);
 }
 
-.plain {
-  color: var(--primary);
+.ghost[data-tone='neutral'] {
+  color: inherit;
 }
 
-:global(:root[data-theme='dark']) .plain:not(.danger) {
-  color: var(--primary-strong);
+.ghost:hover {
+  background-color: var(--tone-soft);
 }
 
-.plain:hover {
-  background-color: color-mix(in srgb, var(--primary) 4%, transparent);
-}
-
-.plain.danger {
-  color: var(--error);
-}
-
-.plain.danger:hover {
-  background-color: color-mix(in srgb, var(--error) 4%, transparent);
-}
-
-.neutral:hover {
-  background-color: var(--hover);
-}
-
-.frameless:disabled,
-.frameless[aria-disabled='true'] {
-  color: var(--disabled);
-}
-
-.root.compact {
-  --edge-inset: 8px;
+.root.sm {
+  --edge-inset: var(--space-2);
   font-size: var(--text-meta-size);
-  min-height: 24px;
-  padding: 0 8px;
+  min-height: var(--size-control-sm);
+  padding: 0 var(--space-2);
 }
 
-/* quiet: secondary text that is also an action, with a pencil after it. */
-.root.quiet {
+.root.text {
   --edge-inset: 0px;
-  color: var(--ink-muted);
-  font-size: var(--text-meta-size);
+  color: var(--tone-fg);
   font-weight: 400;
-  min-height: 24px;
   min-width: 0;
   padding: 0;
   text-align: left;
   white-space: normal;
 }
 
-.quiet:hover {
+.text:hover {
   color: var(--ink);
+}
+
+.root:is(.ghost, .text):disabled,
+.root:is(.ghost, .text)[aria-disabled='true'] {
+  color: var(--disabled);
 }
 
 .startIcon,
@@ -183,57 +124,47 @@
 }
 
 .startIcon {
-  margin-inline-end: 8px;
-  /* edge-exempt: MUI's small button pulled its icon 2px into the padding, and the label stays where it was */
-  margin-inline-start: -2px;
+  margin-inline-end: var(--space-2);
+  margin-inline-start: calc(-1 * var(--space-half));
 }
 
 .endIcon {
-  /* edge-exempt: as the start icon, 2px into the padding */
-  margin-inline-end: -2px;
-  margin-inline-start: 8px;
+  margin-inline-end: calc(-1 * var(--space-half));
+  margin-inline-start: var(--space-2);
 }
 
 .startIcon > svg {
-  height: 16px;
-  width: 16px;
+  --icon-size: var(--size-icon-sm);
 }
 
 .endIcon > svg {
-  height: 18px;
-  width: 18px;
+  --icon-size: var(--size-icon-md);
 }
 
-.compact .startIcon {
-  margin-inline-end: 4px;
+.sm .startIcon {
+  margin-inline-end: var(--space-1);
 }
 
-.compact .endIcon {
-  margin-inline-start: 4px;
+.sm .endIcon {
+  margin-inline-start: var(--space-1);
 }
 
-.compact .startIcon > svg,
-.compact .endIcon > svg,
-.quiet .endIcon > svg {
-  height: 14px;
-  width: 14px;
+.sm .startIcon > svg,
+.sm .endIcon > svg,
+.text .endIcon > svg {
+  --icon-size: var(--size-icon-xs);
 }
 
-.quiet .endIcon {
+.text .endIcon {
   color: var(--ink-muted);
   margin-inline-end: 0;
-  margin-inline-start: 4px;
+  margin-inline-start: var(--space-1);
   opacity: 0.6;
 }
 
-.quiet:hover .endIcon {
+.text:hover .endIcon {
   color: var(--ink);
   opacity: 1;
 }
 
-@media (forced-colors: active) {
-  .root:focus-visible {
-    outline-color: Highlight;
-  }
-}
 }

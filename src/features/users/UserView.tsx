@@ -58,11 +58,11 @@ export function UserView({ initialParams, onOpenMergeRequest, onOpenProject, onO
   const user = result.data
   const tab: UserTab = initialParams.userTab === 'projects' ? 'projects' : 'mrs'
   if (!user) return <Screen header={<PaneHeader title={`@${username}`} />}>
-    <ReadView state={{ ...result, data: result.snapshot }} loading={result.loading ? <PaneStatus announcement={t('user.loading')}>{t('user.loading')}</PaneStatus> : null} failed={error => <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('user.retry')}</Button>} tone="error" className={styles.paneAlert}>{error.message}</Alert>}>{() => <PaneEmpty description={t('user.notFound.description')} title={t('user.notFound.title')} />}</ReadView>
+    <ReadView state={{ ...result, data: result.snapshot }} loading={result.loading ? <PaneStatus announcement={t('user.loading')}>{t('user.loading')}</PaneStatus> : null} failed={error => <Alert action={<Button tone="neutral" onClick={result.refresh}>{t('user.retry')}</Button>} tone="danger" className={styles.paneAlert}>{error.message}</Alert>}>{() => <PaneEmpty description={t('user.notFound.description')} title={t('user.notFound.title')} />}</ReadView>
   </Screen>
   const navigation = <>
     <UserNavigation onTabChange={onTabChange} sessionId={session?.id} status={<Freshness state={result} prefix=" · " />} tab={tab} user={user} />
-    {result.error ? <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('user.retry')}</Button>} tone="warning" className={styles.paneAlert}>{t('user.refreshFailed', { message: result.error.message })}</Alert> : null}
+    {result.error ? <Alert action={<Button tone="neutral" onClick={result.refresh}>{t('user.retry')}</Button>} tone="warning" className={styles.paneAlert}>{t('user.refreshFailed', { message: result.error.message })}</Alert> : null}
   </>
   return tab === 'projects'
     ? <ProjectView key={user.id} navigation={navigation} onOpenProject={onOpenProject} onOpenProjectId={onOpenProjectId} user={user} />

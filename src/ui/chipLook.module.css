@@ -16,7 +16,7 @@
   font-family: var(--font-sans);
   font-size: var(--text-group-label-size);
   font-weight: 500;
-  height: 20px;
+  height: var(--size-chip);
   justify-content: center;
   line-height: 16px;
   max-width: 100%;
@@ -35,7 +35,7 @@
 .label {
   line-height: 16px;
   overflow: hidden;
-  padding-inline: 8px;
+  padding-inline: var(--space-2);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -46,6 +46,8 @@
  * centres the digits themselves. Nothing is cut off, as a count is short.
  */
 .number {
+  align-content: center;
+  height: var(--text-group-label-line);
   overflow: visible;
   text-box: trim-both cap alphabetic;
 }
@@ -56,54 +58,33 @@
   color: inherit;
   display: inline-flex;
   flex-shrink: 0;
-  /* edge-exempt: the label's padding starts under the icon, as MUI's Chip placed it */
-  margin-inline: 4px -4px;
+  margin-inline: var(--space-1) calc(-1 * var(--space-1));
 }
 
 .icon > svg {
-  height: 14px;
-  width: 14px;
+  --icon-size: var(--size-icon-xs);
 }
 
 /* Outlined chips frame the label; the 1px border sits inside the fixed 20px height. */
 .outlined {
-  /* grid-exempt: the frame sits inside the chip's fixed 20px height */
   border: 1px solid var(--border-strong);
+  color: var(--tone-fg);
 }
 
-.outlined.neutral {
-  color: var(--ink-muted);
-  font-weight: 400;
+.filled {
+  background-color: var(--tone-solid);
+  color: var(--tone-on);
 }
 
-.outlined.neutral .icon,
-.filled.neutral .icon {
-  color: var(--ink-muted);
-}
-
-.outlined.primary { color: var(--primary); }
-.outlined.success { color: var(--success); }
-.outlined.warning { color: var(--warning); }
-.outlined.error { color: var(--error); }
-.outlined.info { color: var(--info); }
-.outlined.merged { color: var(--accent); }
-
-.filled.neutral {
+.filled[data-tone="neutral"] {
   background-color: var(--selected);
+  color: var(--ink);
 }
 
-.filled.primary {
-  background-color: var(--primary-fill);
-  color: var(--on-fill);
+.filled[data-tone="neutral"] .icon {
+  color: var(--tone-fg);
 }
 
-.filled.success { background-color: var(--success); color: var(--on-main); }
-.filled.warning { background-color: var(--warning); color: var(--on-main); }
-.filled.error { background-color: var(--error); color: var(--on-main); }
-.filled.info { background-color: var(--info); color: var(--on-main); }
-.filled.merged { background-color: var(--accent); color: var(--on-main); }
-
-/* A pressable chip. */
 .pressable {
   cursor: pointer;
   user-select: none;
@@ -113,13 +94,8 @@
   background-color: var(--hover);
 }
 
-.pressable.filled.primary:hover {
+.pressable.filled[data-tone="primary"]:hover {
   background-color: var(--primary-fill-hover);
-}
-
-.pressable:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
 }
 
 .root:disabled,
@@ -129,9 +105,4 @@
   pointer-events: none;
 }
 
-@media (forced-colors: active) {
-  .pressable:focus-visible {
-    outline-color: Highlight;
-  }
-}
 }

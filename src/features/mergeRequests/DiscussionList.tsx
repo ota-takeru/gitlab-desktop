@@ -41,7 +41,7 @@ const NOTES_PER_PAGE = 50
 /** Replies kept in view at the end of a long thread while the ones before them are folded. */
 const LATEST_REPLIES_SHOWN = 3
 
-export type DiscussionFilter = 'all' | 'unresolved'
+export type DiscussionFilter = 'all' | 'unresolved' | null
 
 interface DiscussionListProps {
   projectId?: string
@@ -130,7 +130,7 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
   const confirm = useConfirm()
   const [notePages, setNotePages] = useState<Record<string, number>>({})
   const [localFilter, setLocalFilter] = useState<DiscussionFilter>('all')
-  const filter = onFilterChange ? filterProp ?? 'all' : localFilter
+  const filter = onFilterChange ? filterProp ?? null : localFilter
   const setFilter = onFilterChange ?? setLocalFilter
   const [collapsedThreads, setCollapsedThreads] = useState<Record<string, boolean>>({})
   const [expandedReplies, setExpandedReplies] = useState<Record<string, boolean>>({})
@@ -326,7 +326,7 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
   const olderRow = older && (older.hasOlder || older.loading || older.limitReached || older.error) ? (
     <Row className={styles.olderRow} gap={8}>
       {older.loading ? <StatusText as="span" role="status" size="sm">{t('review.discussion.older.loading')}</StatusText>
-        : older.error ? <><StatusText as="span" size="sm" tone="error">{t('review.discussion.older.error', { message: older.error })}</StatusText><Button onClick={older.onRetry}>{t('review.discussion.older.retry')}</Button></>
+        : older.error ? <><StatusText as="span" size="sm" tone="danger">{t('review.discussion.older.error', { message: older.error })}</StatusText><Button onClick={older.onRetry}>{t('review.discussion.older.retry')}</Button></>
           : older.hasOlder ? <Button onClick={() => { const host = scrollRef?.current; if (host && listRef.current) anchorRef.current = captureAnchor(host); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
             : <StatusText as="span" size="sm">{t('review.discussion.older.limit')}</StatusText>}
     </Row>
@@ -479,7 +479,7 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
       {isThreadCollapsible(notes) ? (
         <Surface renderAs={Bar} divider={!isCollapsed ? 'bottom' : undefined} className={styles.threadHeader} gap={8}>
           <Row className={styles.threadTitle} gap={8}>
-            {position ? <InsertDriveFileOutlinedIcon className={styles.threadIcon} fontSize="inherit" /> : <ForumOutlinedIcon className={styles.threadIcon} fontSize="inherit" />}
+            {position ? <InsertDriveFileOutlinedIcon className={styles.threadIcon} /> : <ForumOutlinedIcon className={styles.threadIcon} />}
             {/* A long path gives way with an ellipsis (full path in the tooltip) rather than run under the controls. */}
             {position && positionLabel ? <Tooltip describes content={positionLabel}>{onOpenPosition ? (
               <Code className={styles.positionLink} size="md" weight="medium">

@@ -1,8 +1,7 @@
 import { Autocomplete } from '@base-ui/react/autocomplete'
 import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react'
-import { InField } from './Field'
+import { InputFrame } from './InputFrame'
 import fieldStyles from './Field.module.css'
-import { FieldOutline } from './FieldOutline'
 
 /*
  * A search box over a grid of choices, such as the emoji picker's (docs/base-ui-target-api.md, ChoiceGrid): Base UI's
@@ -51,17 +50,12 @@ export interface ChoiceGridInputProps {
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement> & { preventBaseUIHandler: () => void }) => void
 }
 
-/** The search box, drawn as `Input` with `leading` and `fill`. */
+/** The search box, using the same leading slot as Input. */
 export function ChoiceGridInput({ autoFocus, label, leading, onKeyDown, placeholder }: ChoiceGridInputProps) {
   return (
-    <InField>
-      {/* A press on the frame around the text puts the focus in the text, as Input does. */}
-      <div className={`${fieldStyles.frame} ${fieldStyles.leading}`} data-field="" onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.querySelector('input')?.focus() }}>
-        {leading === undefined ? null : <div className={`${fieldStyles.adornment} ${fieldStyles.start}`}>{leading}</div>}
-        <Autocomplete.Input aria-label={label} autoFocus={autoFocus} className={fieldStyles.control} onKeyDown={onKeyDown} placeholder={placeholder} />
-        <FieldOutline fill pinned />
-      </div>
-    </InField>
+    <InputFrame leading={leading}>
+      <Autocomplete.Input aria-label={label} autoFocus={autoFocus} className={fieldStyles.control} onKeyDown={onKeyDown} placeholder={placeholder} />
+    </InputFrame>
   )
 }
 

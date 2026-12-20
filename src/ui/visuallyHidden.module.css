@@ -1,5 +1,4 @@
 @layer ui {
-/* The badge's label, read by assistive technology in place of the number. */
 .visuallyHidden {
   clip: rect(0 0 0 0);
   height: 1px;

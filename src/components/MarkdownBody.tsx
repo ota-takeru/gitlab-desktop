@@ -1,3 +1,4 @@
+import { cssVars } from '../ui/cssVars'
 import { TextLink } from '../ui/TextLink'
 import { memo, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import Markdown, { type Components } from 'react-markdown'
@@ -17,6 +18,7 @@ import { MarkdownMermaid } from './MarkdownMermaid'
 import { parsedBodies } from './parsedMarkdown'
 import { markdownBody } from './markdownTypography'
 import { markdownCode, markdownNote } from '../ui/markdownParts'
+import hidden from '../ui/visuallyHidden.module.css'
 import styles from './MarkdownBody.module.css'
 
 interface MarkdownNode { type: string; value?: string; children?: MarkdownNode[] }
@@ -99,7 +101,7 @@ function GridImage({ alt, src }: { alt: string; src: string }) {
     observer.observe(image)
     return () => observer.disconnect()
   }, [])
-  return <img className={styles.image} alt={alt} loading="lazy" ref={ref} src={src} style={{ marginBottom: rest }} />
+  return <img className={styles.image} alt={alt} loading="lazy" ref={ref} src={src} style={cssVars({ '--grid-rest': `${rest}px` })} />
 }
 
 /** Up to this many characters a table cell keeps one line, so an ID or a date is not split to make room for a sentence. */
@@ -138,7 +140,7 @@ function mathSource(node: { children?: unknown[] } | undefined): string | null {
 }
 
 /** GitLab keeps the footnotes' heading for screen readers only. */
-const remarkRehypeOptions = { footnoteLabelProperties: { style: 'position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap' } }
+const remarkRehypeOptions = { footnoteLabelProperties: { className: [hidden.visuallyHidden] } }
 
 const MAX_PARSED_BODIES = 2000
 

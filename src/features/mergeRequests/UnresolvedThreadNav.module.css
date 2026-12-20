@@ -5,6 +5,6 @@
 }
 
 .count {
-  padding-right: 2px;
+  padding-right: var(--space-half);
 }
 }

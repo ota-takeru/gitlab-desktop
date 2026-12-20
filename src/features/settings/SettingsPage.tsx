@@ -33,7 +33,7 @@ export function SettingsPage({ autoInstallAllowed, colorPreference, onColorPrefe
     <Hint className={styles.settingsDescription} size="md">{t('settings.description')}</Hint>
     <SettingsSection description={t('settings.connection.description')} id="settings-connection" title={t('settings.connection.title')}><ConnectionView /></SettingsSection>
     <SettingsSection description={t('settings.display.description')} id="settings-display" title={t('settings.display.title')}>
-      <ToggleGroup label={t('settings.display.colorScheme')} onValueChange={onColorPreferenceChange} value={colorPreference}>
+      <ToggleGroup required label={t('settings.display.colorScheme')} onValueChange={onColorPreferenceChange} value={colorPreference}>
         <ToggleGroupItem value="system">{t('settings.display.system')}</ToggleGroupItem>
         <ToggleGroupItem value="light">{t('settings.display.light')}</ToggleGroupItem>
         <ToggleGroupItem value="dark">{t('settings.display.dark')}</ToggleGroupItem>
@@ -46,7 +46,7 @@ export function SettingsPage({ autoInstallAllowed, colorPreference, onColorPrefe
     <SettingsSection description={t('settings.shortcuts.description')} id="settings-shortcuts" title={t('settings.shortcuts.title')}>
       <div className={styles.shortcuts}>
         <Hint size="md">{t('settings.shortcuts.hint')}</Hint>
-        <Button onClick={onShowShortcuts} kind="secondary">{t('settings.shortcuts.show')}</Button>
+        <Button onClick={onShowShortcuts} variant="outline">{t('settings.shortcuts.show')}</Button>
       </div>
     </SettingsSection>
     <SettingsSection description={t('settings.data.description')} id="settings-data" title={t('settings.data.title')}><CacheSettings sessionId={session?.id ?? null} /></SettingsSection>
@@ -101,11 +101,11 @@ export function CacheSettings({ sessionId }: { sessionId: string | null }) {
     })
   }
   return <div className={styles.data}>
-    <Dialog size="fit" open={discarding}><DialogTitle>{t('settings.data.discard.progressTitle')}</DialogTitle><DialogBody><Body>{t('settings.data.discard.progress')}</Body></DialogBody></Dialog>
+    <Dialog width="fit" open={discarding}><DialogTitle>{t('settings.data.discard.progressTitle')}</DialogTitle><DialogBody><Body>{t('settings.data.discard.progress')}</Body></DialogBody></Dialog>
     <Hint size="md">{t('settings.data.note')}</Hint>
     <Row className={styles.dataActions} gap={8}>
-      <Button disabled={busy || !sessionId} onClick={() => void clear()} kind="secondary">{t('settings.data.clearCache')}</Button>
-      <Button kind="secondary" danger disabled={busy} onClick={() => void discardInputs()}>{t('settings.data.discard.button')}</Button>
+      <Button disabled={busy || !sessionId} onClick={() => void clear()} variant="outline">{t('settings.data.clearCache')}</Button>
+      <Button variant="outline" tone="danger" disabled={busy} onClick={() => void discardInputs()}>{t('settings.data.discard.button')}</Button>
     </Row>
     {status ? <StatusText as="span" role="status" size="sm">{status}</StatusText> : null}
   </div>

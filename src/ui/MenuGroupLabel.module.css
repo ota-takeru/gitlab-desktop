@@ -8,7 +8,7 @@
   font-weight: 500;
   line-height: 48px;
   list-style: none;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   position: sticky;
   top: 0;
   z-index: var(--z-raised);

@@ -2,7 +2,7 @@ import { scrollController } from '../ui/scrollController'
 import { keepCaret, takeCaret, type EditorSession, type KeptCaret } from './editorSelection'
 import { isComposing } from '../lib/eventTargets'
 import { editorMode, type MarkdownEditorMode } from '../app/preferences/editor'
-import { TextArea } from '../ui/TextArea'
+import { EditorTextArea } from '../ui/TextArea'
 import { ToggleGroup, ToggleGroupItem } from '../ui/ToggleGroup'
 import type { Editor, EditorOptions } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
@@ -155,9 +155,9 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
           onFormat={applyFormat}
         />
         {toolbarEnd}
-        <ToggleGroup
+        <ToggleGroup required
           className={styles.pushEnd}
-          dense
+          size="sm"
           disabled={disabled}
           label={t('common.markdownEditor.mode')}
           onValueChange={changeMode}
@@ -512,11 +512,9 @@ function SourceInput({ activeDescendantId, requestFocus, controlsId, disabled = 
 
   return (
     <div className={styles.source}>
-      <TextArea
-        appearance="bare"
+      <EditorTextArea
         disabled={disabled}
-        fill
-        // TextArea calls this without an event when it is disabled while focused.
+        // EditorTextArea calls this without an event when disabled while focused.
         onBlur={(event?: ReactFocusEvent) => { if (!event || leftForElsewhere(event.nativeEvent, controlsId)) onMentionQueryChange?.(null) }}
         aria-activedescendant={activeDescendantId ?? undefined}
         aria-controls={controlsId ?? undefined}
@@ -525,8 +523,8 @@ function SourceInput({ activeDescendantId, requestFocus, controlsId, disabled = 
         onCompositionStart={() => { composingRef.current = true }}
         ref={inputRef}
         minRows={2}
-        onChange={(event) => {
-          updateValue(event.target.value)
+        onValueChange={(value) => {
+          updateValue(value)
           reportMention()
         }}
         onClick={reportMention}

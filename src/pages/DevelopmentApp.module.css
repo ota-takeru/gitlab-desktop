@@ -1,15 +1,16 @@
 @layer features.layout {
 /* The page around the UI catalog. */
 .main {
+  container-type: inline-size;
   background-color: var(--canvas);
   min-height: 100vh;
-  padding: 24px 16px;
+  padding: var(--space-5) var(--space-4);
   position: relative;
 }
-@media (min-width: 900px) {
+@container (min-width: 900px) {
   .main {
-    padding-left: 24px;
-    padding-right: 24px;
+    padding-left: var(--space-5);
+    padding-right: var(--space-5);
   }
 }
 
@@ -22,6 +23,6 @@
 
 /* The status shown while a development page loads. */
 .loading {
-  padding: 24px;
+  padding: var(--space-5);
 }
 }

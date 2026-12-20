@@ -30,6 +30,8 @@ for (const theme of themes) {
 
       // Every element with a `catalog-*` id is captured, so new catalog sections are covered automatically.
       test('UI catalog sections', async ({ page }) => {
+        // A single test captures every section, including the controls added in stage 7.
+        test.slow()
         const sections = page.locator('[id^="catalog-"]')
         await open(page, `/#foundation/catalog?theme=${theme}`, () => sections.first())
         // A section taller than the window is captured scrolled, where a sticky bar would cover its neighbours' text in a different place per run.
@@ -91,6 +93,16 @@ for (const theme of themes) {
       test(`client ${state}`, async ({ page }) => {
         // The list kept under an open MR is hidden; look only at what is shown.
         await open(page, `/?fixture=${state}&theme=${theme}${url}`, (p) => p.getByText(text, { exact: false }).filter({ visible: true }).first())
+        if (state === 'stale') {
+          // The reactions warning arrives separately. Show both warnings instead of capturing a moving unread anchor.
+          await expect(page.getByText('保存済みのリアクションを表示中です。', { exact: false }).first()).toBeVisible()
+          const area = page.locator('[data-scroll-area]:visible').filter({ has: page.locator('[data-discussion-layout]') })
+          await expect(area.locator('[data-discussion-id]').first()).toBeVisible()
+          await area.hover()
+          await page.mouse.wheel(0, -10000)
+          await expect.poll(() => area.evaluate(el => el.scrollTop)).toBe(0)
+          await expect(area.getByText(text, { exact: false }).first()).toBeInViewport()
+        }
         await expect(page).toHaveScreenshot(`client-${state}-${theme}-1280x840.png`)
       })
     }

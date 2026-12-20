@@ -1,8 +1,10 @@
+import { cssVars } from '../ui/cssVars'
 import { isComposing } from '../lib/eventTargets'
+import iconStyles from '../ui/icon.module.css'
 import HistoryRoundedIcon from '../ui/icons/HistoryRounded'
 import SearchRoundedIcon from '../ui/icons/SearchRounded'
 import { Spinner } from '../ui/Spinner'
-import { Tab, Tabs } from '../ui/Tabs'
+import { EmojiTabs, Tab } from '../ui/Tabs'
 import { ChoiceGrid, ChoiceGridInput, ChoiceGridItem, ChoiceGridList, ChoiceGridRow, type ChoiceGridHighlightReason } from '../ui/ChoiceGrid'
 import { Popover, PopoverPopup, PopoverTrigger } from '../ui/Popover'
 import { memo, useEffect, useMemo, useState, type ReactElement } from 'react'
@@ -16,10 +18,6 @@ import { Row } from '../ui/Row'
 import styles from './EmojiPicker.module.css'
 
 const COLUMNS = 9
-/** A cell's size in pixels; EmojiPicker.module.css sizes the picker from the same value (--emoji-cell). */
-const CELL = 34
-/** How long the grid waits for the tab indicator before it draws a new tab: MUI's standard duration, which it took before. */
-const TAB_SWITCH_MS = 300
 /** The cells a tab shows before it is scrolled: the grid's seven visible rows and one more. */
 const FIRST_CELLS = COLUMNS * 8
 /** One emoji per category for its tab, in EMOJI_CATEGORIES order. */
@@ -68,14 +66,8 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
   const t = useT()
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<number | typeof RECENT>(RECENT)
-  // The grid takes a new tab once the indicator has moved to it: drawing a tab's emoji holds the next frames,
-  // and the indicator would otherwise jump instead of moving.
+  // Drawing the new tab's emoji can hold the main thread while the indicator moves.
   const [shownTab, setShownTab] = useState(tab)
-  useEffect(() => {
-    if (shownTab === tab) return
-    const timer = setTimeout(() => setShownTab(tab), TAB_SWITCH_MS)
-    return () => clearTimeout(timer)
-  }, [shownTab, tab])
   // The cell under the pointer or reached by the arrow keys; the focus stays in the search box.
   const [highlighted, setHighlighted] = useState<{ choice: EmojiChoice; reason: ChoiceGridHighlightReason } | null>(null)
   const recent = useMemo(() => [...new Set([...readRecentReactions(), ...REACTION_CHOICES])], [])
@@ -96,7 +88,7 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
 
   return <ChoiceGrid<EmojiChoice> onHighlight={(choice, reason) => setHighlighted(choice ? { choice, reason } : null)} onValueChange={setQuery} value={query}><div className={styles.picker}>
     <div className={styles.search}>
-      <ChoiceGridInput autoFocus label={t('common.emoji.search')} leading={<SearchRoundedIcon fontSize="small" />} onKeyDown={(event) => {
+      <ChoiceGridInput autoFocus label={t('common.emoji.search')} leading={<SearchRoundedIcon className={iconStyles.lg} />} onKeyDown={(event) => {
         // Enter while an IME is converting confirms the conversion, not a pick.
         if (isComposing(event)) event.preventBaseUIHandler()
         // With no cell highlighted, Enter picks the first search result.
@@ -106,30 +98,29 @@ function PickerBody({ mine, onPick }: { mine: ReadonlySet<string>; onPick: (name
         }
       }} placeholder={t('common.emoji.searchPlaceholder')} />
     </div>
-    <Surface divider="bottom" className={styles.tabs}><Tabs
-      fill
-      glyphs
+    <Surface divider="bottom" className={styles.tabs}><EmojiTabs
       label={t('common.emoji.categories')}
+      onIndicatorSettled={setShownTab}
       onValueChange={(value: number | typeof RECENT) => {
         setTab(value)
         setQuery('')
       }}
       value={searching ? null : tab}
     >
-      <Tab aria-label={t('common.emoji.recent')} icon={<HistoryRoundedIcon fontSize="small" />} title={t('common.emoji.recent')} value={RECENT} />
+      <Tab aria-label={t('common.emoji.recent')} icon={<HistoryRoundedIcon className={iconStyles.lg} />} title={t('common.emoji.recent')} value={RECENT} />
       {EMOJI_CATEGORIES.map((name, index) => <Tab aria-label={t(name)} key={name} label={CATEGORY_ICONS[index]} title={t(name)} value={index} />)}
-    </Tabs></Surface>
+    </EmojiTabs></Surface>
     {/* Scrolled by the compositor, which moves the rows' layers instead of painting the emoji again. */}
     <div className={styles.scroller}>
       {!catalog ? <div className={styles.status}>
         {failed
-          ? <StatusText tone="error">{t('common.emoji.loadFailed')}</StatusText>
+          ? <StatusText tone="danger">{t('common.emoji.loadFailed')}</StatusText>
           : <><Spinner /><StatusText as="span" size="sm">{t('common.emoji.loading')}</StatusText></>}
       </div> : shown.length === 0 ? <StatusText className={styles.empty}>
         {t('common.emoji.noResults', { query: query.trim() })}
       </StatusText> : <ChoiceGridList className={styles.grid} label={searching ? t('common.emoji.results') : shownTab === RECENT ? t('common.emoji.recent') : t(EMOJI_CATEGORIES[shownTab])}>
         <EmojiCells mine={mine} onPick={onPick} shown={shown} />
-        <div aria-hidden className={highlighted?.reason === 'keyboard' ? `${styles.highlight} ${styles.keyboard}` : styles.highlight} style={highlightAt(highlightedAt)} />
+        <div aria-hidden className={highlighted?.reason === 'keyboard' ? `${styles.highlight} ${styles.keyboard}` : styles.highlight} data-inactive={highlightedAt < 0 || undefined} style={cssVars(highlightAt(highlightedAt))} />
       </ChoiceGridList>}
     </div>
     <Surface renderAs={Row} divider="top" className={styles.preview} gap={8}>
@@ -228,4 +219,4 @@ const EmojiCells = memo(function EmojiCells({ mine, onPick, shown }: {
   return rows
 })
 
-const highlightAt = (index: number) => index < 0 ? { opacity: 0 } : { transform: `translate(${(index % COLUMNS) * CELL}px, ${Math.floor(index / COLUMNS) * CELL}px)` }
+const highlightAt = (index: number) => index < 0 ? undefined : ({ '--highlight-column': index % COLUMNS, '--highlight-row': Math.floor(index / COLUMNS) })

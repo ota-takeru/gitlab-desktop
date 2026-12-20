@@ -50,10 +50,10 @@ export function OpenMergeRequestDialog({ open, onClose, onOpen, onOpenPage }: { 
   return <Dialog open={open} dismissible={!pending} onOpenChange={onClose}>
     <DialogTitle>{onOpenPage ? t('mergeRequest.openDialog.titlePage') : t('mergeRequest.openDialog.title')}</DialogTitle>
     <DialogBody><form className={styles.form} id="open-mr-form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
-      <Field><FieldLabel>{onOpenPage ? t('mergeRequest.openDialog.urlLabelPage') : t('mergeRequest.openDialog.urlLabel')}</FieldLabel><Input autoFocus disabled={pending} fill onChange={(event) => setUrl(event.target.value)} placeholder={`${session?.instanceUrl ?? 'https://gitlab.example'}/group/project/-/merge_requests/123`} value={url} /></Field>
-      {error ? <Alert tone="error">{error}</Alert> : null}
+      <Field><FieldLabel>{onOpenPage ? t('mergeRequest.openDialog.urlLabelPage') : t('mergeRequest.openDialog.urlLabel')}</FieldLabel><Input autoFocus disabled={pending} onValueChange={setUrl} placeholder={`${session?.instanceUrl ?? 'https://gitlab.example'}/group/project/-/merge_requests/123`} value={url} /></Field>
+      {error ? <Alert tone="danger">{error}</Alert> : null}
     </form></DialogBody>
-    <DialogActions><Button disabled={pending} onClick={onClose}>{t('mergeRequest.common.close')}</Button><Button disabled={!session || !url.trim() || pending} form="open-mr-form" type="submit" kind="primary">{pending ? t('mergeRequest.common.checking') : t('mergeRequest.openDialog.submit')}</Button></DialogActions>
+    <DialogActions><Button disabled={pending} onClick={onClose}>{t('mergeRequest.common.close')}</Button><Button disabled={!session || !url.trim() || pending} form="open-mr-form" type="submit" variant="solid">{pending ? t('mergeRequest.common.checking') : t('mergeRequest.openDialog.submit')}</Button></DialogActions>
   </Dialog>
 }
 

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 
+import iconStyles from '../../ui/icon.module.css'
 import ForumOutlinedIcon from '../../ui/icons/ForumOutlined'
 import HistoryRoundedIcon from '../../ui/icons/HistoryRounded'
-import { Tab, Tabs } from '../../ui/Tabs'
+import { EmojiTabs, Tab, Tabs } from '../../ui/Tabs'
 import shared from './samples.module.css'
 import styles from './Tabs.section.module.css'
 
@@ -29,8 +30,8 @@ export function Samples() {
         <span className={shared.label}>icon</span>
         <div className={styles.bar}>
           <Tabs label="アイコン付きのタブ（サンプル）" value="discussion">
-            <Tab icon={<ForumOutlinedIcon />} label="議論" value="discussion" />
-            <Tab icon={<HistoryRoundedIcon />} label="履歴" value="history" />
+            <Tab icon={<ForumOutlinedIcon className={iconStyles.xl} />} label="議論" value="discussion" />
+            <Tab icon={<HistoryRoundedIcon className={iconStyles.xl} />} label="履歴" value="history" />
           </Tabs>
         </div>
       </div>
@@ -47,24 +48,24 @@ export function Samples() {
         </div>
       </div>
       <div className={shared.row}>
-        <span className={shared.label}>fill glyphs</span>
+        <span className={shared.label}>EmojiTabs</span>
         <div className={styles.picker}>
-          <Tabs fill glyphs label="絵文字の分類（サンプル）" value="recent">
-            <Tab aria-label="最近" icon={<HistoryRoundedIcon fontSize="small" />} title="最近" value="recent" />
+          <EmojiTabs label="絵文字の分類（サンプル）" value="recent">
+            <Tab aria-label="最近" icon={<HistoryRoundedIcon className={iconStyles.lg} />} title="最近" value="recent" />
             <Tab aria-label="顔" label="😀" title="顔" value="faces" />
             <Tab aria-label="動物" label="🐶" title="動物" value="animals" />
             <Tab aria-label="食べ物" label="🍎" title="食べ物" value="food" />
-          </Tabs>
+          </EmojiTabs>
         </div>
       </div>
       <div className={shared.row}>
         <span className={shared.label}>none selected</span>
         <div className={styles.picker}>
-          <Tabs fill glyphs label="選択のない絵文字の分類（サンプル）" value={null}>
-            <Tab aria-label="最近" icon={<HistoryRoundedIcon fontSize="small" />} title="最近" value="recent" />
+          <EmojiTabs label="選択のない絵文字の分類（サンプル）" value={null}>
+            <Tab aria-label="最近" icon={<HistoryRoundedIcon className={iconStyles.lg} />} title="最近" value="recent" />
             <Tab aria-label="顔" label="😀" title="顔" value="faces" />
             <Tab aria-label="動物" label="🐶" title="動物" value="animals" />
-          </Tabs>
+          </EmojiTabs>
         </div>
       </div>
     </div>

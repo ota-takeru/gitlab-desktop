@@ -1,39 +1,24 @@
 @layer ui.defaults {
-/*
- * The generated icons of src/ui/icons, as MUI's SvgIcon drew them with the app's theme: a 1em square in the current
- * colour, 24px by default and 20px small (--icon-glyph-size, a name of its own: a caller's `font-size: var(--icon-size)`
- * on the icon reads its parent's value).
- */
 .icon {
   display: inline-block;
   fill: currentColor;
   flex-shrink: 0;
-  height: 1em;
+  height: var(--icon-size, 1em);
   transition: fill var(--motion-fast) var(--ease-enter);
   user-select: none;
-  width: 1em;
+  width: var(--icon-size, 1em);
 }
 
-.medium {
-  --icon-glyph-size: 24px;
-  font-size: var(--icon-glyph-size);
+.lg {
+  --icon-size: var(--size-icon-lg);
 }
 
-.small {
-  --icon-glyph-size: 20px;
-  font-size: var(--icon-glyph-size);
-}
-
-.inherit {
-  font-size: inherit;
+.xl {
+  --icon-size: var(--size-icon-xl);
 }
 
 .primary {
   color: var(--primary);
-}
-
-.secondary {
-  color: var(--accent);
 }
 
 .success {

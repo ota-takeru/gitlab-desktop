@@ -16,7 +16,7 @@ interface Person {
 
 const people: Person[] = [{ id: '1', name: '検証ユーザー @sample' }, { id: '2', name: 'レビュアー @reviewer' }]
 
-/** Select framed, with items in the code font, as a pill, dense and disabled; Combobox with one value, with chips and disabled. */
+/** Select framed, with items in the code font, as a pill, sm and disabled; Combobox with one value, with chips and disabled. */
 export function Samples() {
   const [language, setLanguage] = useState('ja')
   const [branch, setBranch] = useState('main')
@@ -30,7 +30,7 @@ export function Samples() {
         <Field className={styles.select}><FieldLabel>表示言語</FieldLabel><Select items={[{ value: 'ja', label: '日本語' }, { value: 'en', label: 'English' }]} onValueChange={setLanguage} value={language} /></Field>
         <Select items={[{ value: 'main', label: 'main', mono: true }, { value: 'develop', label: 'develop', mono: true }]} label="ブランチ" onValueChange={setBranch} value={branch} />
         <Select appearance="pill" label="並び順" items={[{ value: 'updated_at', label: '更新日' }, { value: 'created_at', label: '作成日' }]} onValueChange={setOrder} value={order} />
-        <Select label="dense" items={[{ value: 'updated_at', label: '更新日' }, { value: 'created_at', label: '作成日' }]} onValueChange={setOrder} size="dense" value={order} />
+        <Select label="sm" items={[{ value: 'updated_at', label: '更新日' }, { value: 'created_at', label: '作成日' }]} onValueChange={setOrder} size="sm" value={order} />
         <Select disabled label="無効" items={[{ value: 'updated_at', label: '更新日' }, { value: 'created_at', label: '作成日' }]} onValueChange={setOrder} value={order} />
       </div>
       <div className={shared.row}>

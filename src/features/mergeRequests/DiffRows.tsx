@@ -1,3 +1,4 @@
+import { cssVars } from '../../ui/cssVars'
 import { registerScrollItem } from '../../ui/scrollController'
 import { TokenCode } from './TokenCode'
 import type { DiffTokenStore } from './diffTokenStore'
@@ -169,7 +170,7 @@ export function DiffRows({ split, path, activeSearchMatch, allowComments, blameE
   const widths = useMemo(() => gridWidths(rows, split, wrap, blameEnabled), [rows, split, wrap, blameEnabled])
   const heights = useMemo(() => pieces.map((piece) => piece.reduce((sum, row) => rowHidden(row, folds) ? sum : sum + (split ? Math.max(row.left ? wrappedLines(row.left.text, columns) : 1, row.right ? wrappedLines(row.right.text, columns) : 1) : wrappedLines(row.left!.text, columns, 2)) * ROW_HEIGHT + (row.gap && row.gap.count > 0 ? GAP_HEIGHT : 0), 0)), [columns, folds, pieces, split])
   return (
-    <div data-diff-rows="" className={[viewBase, split ? styles.split : styles.unified, blameEnabled && styles.withBlame, !wrap && styles.unwrapped].filter(Boolean).join(' ')} onMouseOver={allowComments ? dragOver(selection) : undefined} ref={scrollRef} style={widths}>
+    <div data-diff-rows="" className={[viewBase, split ? styles.split : styles.unified, blameEnabled && styles.withBlame, !wrap && styles.unwrapped].filter(Boolean).join(' ')} onMouseOver={allowComments ? dragOver(selection) : undefined} ref={scrollRef} style={cssVars(widths)}>
       {rows.length === 0 ? <StatusText className={styles.empty}>{t('review.diff.empty')}</StatusText> : null}
       <WindowedList className={styles.diffRows} items={items} heights={heights} keep={kept} threaded={pinned}>
       {(pieceIndex) => {

@@ -1,0 +1,14 @@
+@layer features {
+.hidden { display: none; }
+.preparing, .entering, .under {
+  position: absolute;
+  inset: 0;
+}
+.preparing { opacity: 0; }
+.under { isolation: isolate; }
+.entering {
+  background-color: var(--canvas);
+  z-index: var(--z-raised);
+}
+.entering[data-list-background] { background-color: var(--list); }
+}

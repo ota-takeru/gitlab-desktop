@@ -1,3 +1,5 @@
+import hidden from '../ui/visuallyHidden.module.css'
+
 /**
  * What a reader sees in rendered Markdown, as text: the blocks, inline formats, links and line breaks,
  * without the attributes, wrappers and whitespace that do not change it. GitLab's HTML, the app's
@@ -146,6 +148,7 @@ function skipped(element: Element, tag: string): boolean {
   if (tag === 'a' && element.classList.contains('anchor') && !element.textContent?.trim()) return true
   if (element.getAttribute('aria-hidden') === 'true' && !element.textContent?.trim()) return true
   // Text for screen readers only, such as the editor's label for a task checkbox.
+  if (element.classList.contains(hidden.visuallyHidden)) return true
   if (/clip:\s*rect\(0/u.test(element.getAttribute('style') ?? '')) return true
   return element.classList.contains('ProseMirror-trailingBreak') || element.classList.contains('ProseMirror-separator')
 }

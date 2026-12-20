@@ -4,6 +4,7 @@ import { panelFrame } from './lines'
 import { type Anchor } from './overlayPlace'
 import { Popover, PopoverPopup } from './Popover'
 import styles from './SuggestionList.module.css'
+import optionStyles from './Option.module.css'
 import { suggestionId } from './suggestionIds'
 
 /*
@@ -44,7 +45,7 @@ export function SuggestionList({ open, anchor, id, label, heading, options, acti
           {options.map((option, index) => (
             <li
               aria-selected={index === activeIndex}
-              className={styles.option}
+              className={optionStyles.suggestion}
               data-highlighted={index === activeIndex ? '' : undefined}
               id={suggestionId(id, index)}
               key={option.key}

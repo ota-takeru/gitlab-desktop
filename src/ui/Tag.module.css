@@ -34,11 +34,6 @@
   padding: 0;
 }
 
-.press:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
-}
-
 /* The remove button after the label: a 16px glyph, faint until pointed at. */
 .remove {
   align-items: center;
@@ -46,42 +41,41 @@
   background: none;
   border: 0;
   border-radius: 50%;
-  color: color-mix(in srgb, currentColor 70%, transparent);
+  color: inherit;
+  opacity: 0.7;
   cursor: pointer;
   display: inline-flex;
   flex-shrink: 0;
-  height: 16px;
+  height: var(--size-icon-sm);
   justify-content: center;
-  /* edge-exempt grid-exempt: the label's padding ends under the glyph, and 3px inside the 1px frame is 4px from the edge, as MUI's Chip placed it */
-  margin: 0 3px 0 -4px;
+  margin: 0 calc(var(--space-1) - var(--space-line)) 0 calc(-1 * var(--space-1));
   padding: 0;
-  width: 16px;
+  width: var(--size-icon-sm);
 }
 
 .remove > svg {
-  height: 16px;
-  width: 16px;
+  --icon-size: var(--size-icon-sm);
 }
 
 .remove.neutralRemove {
-  color: color-mix(in srgb, var(--ink) 26%, transparent);
+  color: var(--ink);
+  opacity: 0.26;
 }
 
 .remove:hover {
-  color: currentColor;
+  opacity: 1;
 }
 
 .remove.neutralRemove:hover {
-  color: color-mix(in srgb, var(--ink) 40%, transparent);
+  opacity: 0.4;
 }
 
-.remove:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 0;
+.remove {
+  --focus-offset: 0px;
 }
 
 /* A filled chip has no border, so its glyph sits 1px further in. */
 .remove.filledRemove {
-  margin-inline-end: 4px;
+  margin-inline-end: var(--space-1);
 }
 }

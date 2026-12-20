@@ -48,9 +48,9 @@ it('moves an item dragged past the middle of another, sliding the others aside m
   pointer('pointermove', { clientY: 15 + 45 })
   expect(screen.getByTestId('dragging')).toHaveTextContent('a')
   expect(row('a')).toHaveAttribute('data-reorder-dragging', 'true')
-  expect(row('a').style.transform).toBe('translateY(45px)')
-  expect(row('b').style.transform).toBe(`translateY(${-(ROW + GAP)}px)`)
-  expect(row('c').style.transform).toBe('none')
+  expect(row('a').style.getPropertyValue('--reorder-transform')).toBe('translateY(45px)')
+  expect(row('b').style.getPropertyValue('--reorder-transform')).toBe(`translateY(${-(ROW + GAP)}px)`)
+  expect(row('c').style.getPropertyValue('--reorder-transform')).toBe('none')
 
   pointer('pointerup', { clientY: 60 })
   expect(onMove).toHaveBeenCalledWith('a', 1)

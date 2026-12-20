@@ -43,7 +43,7 @@ export const MergeRequestRoute = memo(function MergeRequestRoute({ backLabel, fo
     const failure = describeMergeRequestFailure(lookup.error, t)
     return <Screen header={<TopBar />}><PaneEmpty description={failure.description} title={failure.title}>
       <Row gap={8}>
-        {failure.retry ? <Button onClick={lookup.refresh} kind="secondary">{t('app.mergeRequest.retry')}</Button> : null}
+        {failure.retry ? <Button onClick={lookup.refresh} variant="outline">{t('app.mergeRequest.retry')}</Button> : null}
         <Button onClick={onBack} icon={<ArrowBackRoundedIcon />}>{backLabel}</Button>
       </Row>
     </PaneEmpty></Screen>

@@ -226,7 +226,7 @@ const keyboardDiff: MockChangedFile = {
     { kind: 'addition', newLine: 3, code: 'export function ReviewShortcutHint() {' },
     { kind: 'addition', newLine: 4, code: '  return (' },
     { kind: 'addition', newLine: 5, code: '    <span aria-label="レビューショートカット">' },
-    { kind: 'addition', newLine: 6, code: '      <KeyboardOutlinedIcon fontSize="small" />' },
+    { kind: 'addition', newLine: 6, code: '      <KeyboardOutlinedIcon />' },
     { kind: 'addition', newLine: 7, code: '      j / k で議論を移動' },
     { kind: 'addition', newLine: 8, code: '    </span>' },
     { kind: 'addition', newLine: 9, code: '  )' },

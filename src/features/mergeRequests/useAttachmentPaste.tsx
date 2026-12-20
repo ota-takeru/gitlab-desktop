@@ -37,7 +37,7 @@ export function useAttachmentPaste(editorRef: RefObject<MarkdownEditorHandle | n
   }
   const status = <>
     {uploading ? <StatusText aria-live="polite" as="span" size="sm">{t(composer ? 'review.composer.attach.uploadingNotice' : 'review.composer.attach.uploading')}</StatusText> : null}
-    {error ? <Alert onClose={() => setError(null)} tone="error">{error}</Alert> : null}
+    {error ? <Alert onClose={() => setError(null)} tone="danger">{error}</Alert> : null}
   </>
   return { onPasteImage: onUpload ? (file: File) => { void upload(file) } : undefined, status, uploading, isUploading: isBusy }
 }

@@ -17,19 +17,19 @@
 
 /* CardContent: 16px around, and 24px under it as the last child, which a caller's padding did not override. */
 .content {
-  padding: 16px;
+  padding: var(--space-4);
 }
 
 .content:last-child {
-  padding-bottom: 24px;
+  padding-bottom: var(--space-5);
 }
 
 .contentWide {
-  padding: 20px;
+  padding: calc(var(--space-4) + var(--space-1));
 }
 
 .contentWide:last-child {
-  padding-bottom: 24px;
+  padding-bottom: var(--space-5);
 }
 
 /* A divider takes no room: its line is drawn over the edge, as the MUI theme drew MUI's Divider. */
@@ -56,7 +56,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: calc(var(--space-5) + var(--space-1));
   margin-inline: auto;
   max-width: 1120px;
 }
@@ -65,7 +65,7 @@
 .heading {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .lead {
@@ -76,6 +76,6 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 }

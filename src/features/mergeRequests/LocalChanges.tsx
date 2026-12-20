@@ -128,7 +128,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   useWindowFocus(() => { if (linked) reload() })
 
   if (repository.isPending) return <StatusText className={`${delayedReveal} ${styles.waiting}`} role="status">{t('review.local.checkingLink')}</StatusText>
-  if (repository.error) return <Alert tone="error">{t('review.local.linkReadError', { message: normalizeGitLabError(repository.error).message })}</Alert>
+  if (repository.error) return <Alert tone="danger">{t('review.local.linkReadError', { message: normalizeGitLabError(repository.error).message })}</Alert>
   if (!linked) return <LinkRepository fieldRef={focusOnMount('unlinked')} onLinked={(next) => { focusAfter.current = 'linked'; client.setQueryData(repositoryKey, next) }} projectId={projectId} projectPath={projectPath} search={{ declined: Boolean(found.data?.declined), error: found.error ? normalizeGitLabError(found.error).message : null, notFound: found.data?.repository === null && !found.isFetching, onSearch: () => void searchNow(), searchedAt: found.dataUpdatedAt, searching: found.isFetching }} sessionId={sessionId} userId={userId} />
 
   const unlink = async () => {
@@ -188,14 +188,14 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   const end = <>
         {data?.updatedAt ? <div className={styles.noShrink}><RelativeTime prefix={t('review.local.updatedAt')} value={new Date(data.updatedAt).toISOString()} /></div> : null}
         {changes.isFetching && data ? <StatusText as="span" className={styles.noShrink} role="status" size="sm">{t('review.local.reloading')}</StatusText> : changes.dataUpdatedAt && data ? <div className={styles.noShrink}><RelativeTime prefix={t('review.local.readAt')} value={new Date(changes.dataUpdatedAt).toISOString()} /></div> : null}
-        <Tooltip content={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} label={t('review.local.reload')} onClick={reload} ref={focusOnMount('linked')}><RefreshRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
+        <Tooltip content={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} label={t('review.local.reload')} onClick={reload} ref={focusOnMount('linked')}><RefreshRoundedIcon /></IconButton></span></Tooltip>
         <Button disabled={unlinking} onClick={() => void unlink()} className={styles.noShrink}>{t('review.local.unlink')}</Button>
   </>
   return (
     <div className={styles.changes}>
       {data?.diffs.length ? null : <Row className={styles.line} gap={8}>{lead}<div className={styles.spacer} />{end}</Row>}
-      {unlinkError ? <Alert tone="error">{t('review.local.unlinkError', { message: unlinkError })}</Alert> : null}
-      {error && !data ? <Alert tone="error">{t('review.local.readError', { message: error.message })}</Alert> : null}
+      {unlinkError ? <Alert tone="danger">{t('review.local.unlinkError', { message: unlinkError })}</Alert> : null}
+      {error && !data ? <Alert tone="danger">{t('review.local.readError', { message: error.message })}</Alert> : null}
       {error && data ? <Alert tone="warning">{t('review.local.staleError', { message: error.message })}</Alert> : null}
       {changes.isPending && !error ? <StatusText className={`${delayedReveal} ${styles.waiting}`} role="status">{t('review.local.loading')}</StatusText> : null}
       {data && otherBranch ? <Alert tone="warning">{t('review.local.otherBranch', { branch: data.branch ?? '', source: sourceBranch ?? '' })}</Alert> : null}
@@ -205,7 +205,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
       {data && !data.diffs.length && !data.truncated ? <StatusText role="status">{t('review.local.noDiff')}</StatusText> : null}
       {data?.diffs.length ? <DiffViewer allowComments={false} diffs={data.diffs} fileContent={readable ? file.data?.content : null} fileLoading={file.isLoading} key={`local:${fromSha ?? headSha}:${scopeKey}`} revision={`local:${fromSha ?? headSha}:${scopeKey}`} showMissingSelection onComment={NO_COMMENT} onSelectFile={onSelectFile} allowFileView={!oneCommit} onViewChange={onViewChange ?? setOwnView} selectedFile={selectedFile} selectedPosition={undefined} summaryEnd={end} summaryLead={lead} view={shownView} /> : null}
       {shownView === 'file' && shown?.deletedFile ? <StatusText role="status">{t('review.local.fileDeleted')}</StatusText> : null}
-      {shownView === 'file' && file.error ? <Alert tone="error">{t('review.local.fileReadError', { message: normalizeGitLabError(file.error).message })}</Alert> : null}
+      {shownView === 'file' && file.error ? <Alert tone="danger">{t('review.local.fileReadError', { message: normalizeGitLabError(file.error).message })}</Alert> : null}
     </div>
   )
 }
@@ -243,11 +243,11 @@ function LinkRepository({ fieldRef, onLinked, projectId, projectPath, search, se
       <Hint as="span">{t('review.local.link.readOnly', { project: projectPath ?? t('review.local.link.thisProject') })}</Hint>
       {projectPath ? null : <Alert tone="warning">{t('review.local.link.noProjectPath')}</Alert>}
       <Row align="top" gap={8}>
-        <Input disabled={linking || !projectPath} fill onChange={(event) => setPath(event.target.value)} ref={fieldRef} placeholder={'C:\\path\\to\\repository'} aria-label={t('review.local.link.folder')} spellCheck={false} value={path} />
-        <Button disabled={linking || !projectPath} onClick={() => void pick()} kind="secondary" className={styles.noShrink}>{t('review.local.link.pick')}</Button>
-        <Button disabled={linking || !projectPath || !path.trim()} kind="primary" className={styles.noShrink} type="submit">{linking ? t('review.local.link.checking') : t('review.local.link.submit')}</Button>
+        <Input disabled={linking || !projectPath} onValueChange={setPath} ref={fieldRef} placeholder={'C:\\path\\to\\repository'} aria-label={t('review.local.link.folder')} spellCheck={false} value={path} />
+        <Button disabled={linking || !projectPath} onClick={() => void pick()} variant="outline" className={styles.noShrink}>{t('review.local.link.pick')}</Button>
+        <Button disabled={linking || !projectPath || !path.trim()} variant="solid" className={styles.noShrink} type="submit">{linking ? t('review.local.link.checking') : t('review.local.link.submit')}</Button>
       </Row>
-      {error ? <Alert tone="error">{error}</Alert> : null}
+      {error ? <Alert tone="danger">{error}</Alert> : null}
       <ScanFolders project={projectPath ? { path: projectPath, search } : undefined} sessionId={sessionId} userId={userId} />
     </form>
   )
@@ -328,15 +328,15 @@ export function ScanFolders({ project, sessionId, userId }: { project?: { path: 
         <Button aria-label={t('review.local.scan.removeLabel', { folder })} disabled={saving} onClick={() => void save(saved.filter((known) => known !== folder))} className={styles.noShrink}>{t('review.local.scan.remove')}</Button>
       </Row>)}
       <Row className={styles.buttons} gap={8}>
-        <Button disabled={saving || folders.isPending} onClick={() => void add()} kind="secondary" className={styles.noShrink}>{t('review.local.scan.add')}</Button>
+        <Button disabled={saving || folders.isPending} onClick={() => void add()} variant="outline" className={styles.noShrink}>{t('review.local.scan.add')}</Button>
         {project && search ? <Button disabled={busy || !saved.length} onClick={search.onSearch} className={styles.noShrink}>{t('review.local.scan.searchProject')}</Button> : null}
         <Button disabled={busy || !saved.length} onClick={() => void searchOwn()} className={styles.noShrink}>{t('review.local.scan.searchOwn')}</Button>
       </Row>
       {projectStatus ? <StatusText as="span" role="status" size="sm">{projectStatus}{!search?.searching && search?.searchedAt ? <> <RelativeTime prefix={t('review.local.scan.searchedAt')} value={new Date(search.searchedAt).toISOString()} /></> : null}</StatusText> : null}
-      {search?.error ? <Alert tone="error">{t('review.local.scan.searchError', { message: search.error })}</Alert> : null}
+      {search?.error ? <Alert tone="danger">{t('review.local.scan.searchError', { message: search.error })}</Alert> : null}
       {ownSearching ? <StatusText as="span" role="status" size="sm">{t('review.local.scan.searchingOwn')}</StatusText> : ownResults ? <OwnSearchResults results={ownResults} /> : null}
-      {folders.error ? <Alert tone="error">{t('review.local.scan.readError', { message: normalizeGitLabError(folders.error).message })}</Alert> : null}
-      {error ? <Alert tone="error">{error}</Alert> : null}
+      {folders.error ? <Alert tone="danger">{t('review.local.scan.readError', { message: normalizeGitLabError(folders.error).message })}</Alert> : null}
+      {error ? <Alert tone="danger">{error}</Alert> : null}
     </section>
   )
 }
@@ -351,7 +351,7 @@ function OwnSearchResults({ results }: { results: OwnProjectSearch[] }) {
       <StatusText as="span" role="status" size="sm">{t('review.local.scan.ownSummary', { count: results.length, linked })}</StatusText>
       {results.map((item) => <Meta key={item.projectId} tone="inherit" truncate>
         <Code className={styles.code} tone="ink">{item.projectPath}</Code>{' — '}
-        <span className={textClass(undefined, { tone: item.error ? 'error' : item.result?.repository ? 'ink' : 'muted' })}>
+        <span className={textClass(undefined, { tone: item.error ? 'danger' : item.result?.repository ? 'ink' : 'muted' })}>
           {item.error ? t('review.local.scan.ownError', { message: item.error })
             : item.result?.repository ? item.result.repository.path
             : item.result?.declined ? t('review.local.scan.ownDeclined')

@@ -35,11 +35,11 @@ describe('SearchPickers', () => {
     render(<UserSearchPicker ariaLabel="MRの作者" label="作者" onChange={onChange} value="" />)
     const input = screen.getByRole('combobox', { name: 'MRの作者' })
 
-    fireEvent.change(input, { target: { value: 'A' } })
+    fireEvent.input(input, { inputType: 'insertText', target: { value: 'A' } })
     await new Promise((resolve) => globalThis.setTimeout(resolve, 400))
     expect(queryMock.mock.calls.some(([, query]) => query?.kind === 'users')).toBe(false)
 
-    fireEvent.change(input, { target: { value: 'Al' } })
+    fireEvent.input(input, { inputType: 'insertText', target: { value: 'Al' } })
     await waitFor(() => expect(queryMock).toHaveBeenCalledWith('session-1', expect.objectContaining({ kind: 'users', page: 1, search: 'Al' })))
     fireEvent.click(screen.getByRole('option', { name: /Alice Example/ }))
 
@@ -71,11 +71,11 @@ describe('SearchPickers', () => {
 
     fireEvent.mouseDown(input)
     expect(await screen.findByText('2文字以上入力してください')).toBeInTheDocument()
-    fireEvent.change(input, { target: { value: 'p' } })
+    fireEvent.input(input, { inputType: 'insertText', target: { value: 'p' } })
     await new Promise((resolve) => globalThis.setTimeout(resolve, 400))
     expect(queryMock.mock.calls.some(([, query]) => query?.kind === 'groups')).toBe(false)
 
-    fireEvent.change(input, { target: { value: 'pl' } })
+    fireEvent.input(input, { inputType: 'insertText', target: { value: 'pl' } })
     await waitFor(() => expect(queryMock).toHaveBeenCalledWith('session-1', { kind: 'groups', page: 1, search: 'pl' }))
     fireEvent.click(screen.getByRole('option', { name: /team\/platform · ID 12/u }))
 
@@ -85,13 +85,13 @@ describe('SearchPickers', () => {
   it('reports group search states while loading and after a failure', async () => {
     queryMock.mockImplementation((_sessionId: string, query: { kind?: string } | null) => ({ ...emptyResult, loading: query?.kind === 'groups' }))
     const view = render(<GroupSearchPicker ariaLabel="MRのグループ" label="グループ" onChange={vi.fn()} value="" />)
-    fireEvent.change(screen.getByRole('combobox', { name: 'MRのグループ' }), { target: { value: 'pl' } })
+    fireEvent.input(screen.getByRole('combobox', { name: 'MRのグループ' }), { inputType: 'insertText', target: { value: 'pl' } })
     expect(await screen.findByText('検索中…')).toBeInTheDocument()
     view.unmount()
 
     queryMock.mockImplementation((_sessionId: string, query: { kind?: string } | null) => ({ ...emptyResult, error: query?.kind === 'groups' ? new Error('権限がありません') : null }))
     render(<GroupSearchPicker ariaLabel="MRのグループ" label="グループ" onChange={vi.fn()} value="" />)
-    fireEvent.change(screen.getByRole('combobox', { name: 'MRのグループ' }), { target: { value: 'pl' } })
+    fireEvent.input(screen.getByRole('combobox', { name: 'MRのグループ' }), { inputType: 'insertText', target: { value: 'pl' } })
     expect(await screen.findByText('グループ候補を取得できませんでした')).toBeInTheDocument()
     expect(screen.getByText('権限がありません')).toBeInTheDocument()
   })

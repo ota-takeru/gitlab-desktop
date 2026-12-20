@@ -2,8 +2,8 @@
 /* A thread in the outline of the discussion (ThreadOutline.tsx). */
 .row {
   align-items: flex-start;
-  column-gap: 8px;
-  padding: 4px 8px 4px 12px;
+  column-gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
 }
 
 /* The thread shown is marked by a bar at its start. */
@@ -27,7 +27,7 @@
 }
 
 .header {
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
 }
 
 .summary {
@@ -35,17 +35,17 @@
 }
 
 .empty {
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
 }
 
 .list {
   composes: scrollY from '../../ui/Scroll.module.css';
   max-height: min(60vh, 640px);
-  padding-bottom: 4px;
+  padding-bottom: var(--space-1);
 }
 
 .olderNotLoaded {
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
 }
 
 /* A file's heading, kept at the top of the list while its threads scroll under it. */
@@ -53,7 +53,7 @@
   align-items: center; /* as Row centres it; the 2px under the heading is a nudge in a row that does not wrap */
   background-color: var(--raised);
   min-width: 0;
-  padding: 8px 12px 2px;
+  padding: var(--space-2) var(--space-3) var(--space-half);
   position: sticky;
   top: 0;
   z-index: var(--z-raised);
@@ -62,8 +62,8 @@
 .groupIcon {
   color: var(--ink-muted);
   flex-shrink: 0;
-  height: 14px;
-  width: 14px;
+  height: var(--size-icon-xs);
+  width: var(--size-icon-xs);
 }
 
 .path {
@@ -83,8 +83,8 @@
 }
 
 .statusIcon {
-  height: 14px;
-  width: 14px;
+  height: var(--size-icon-xs);
+  width: var(--size-icon-xs);
 }
 
 .statusIcon.comment {
@@ -105,6 +105,6 @@
   height: 16px;
   justify-content: center;
   min-width: 16px;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
 }
 }

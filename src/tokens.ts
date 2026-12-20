@@ -75,7 +75,10 @@ export interface Tokens {
   place: PlacePalette
 }
 
-export const columnWidths = { navigator: 240, side: 340, sideNarrow: 280 } as const
+export const columnWidths = {
+  navigator: 240, side: 340, sideNarrow: 280, settings: 220, thread: 28,
+  blame: 120, lineNumber: 44, linePair: 88, fold: 16,
+} as const
 export const widthThresholds = {
   windowSmall: 600, windowMedium: 900, windowLarge: 1200, navCollapse: 1000,
   discussion: 960, discussionWide: 1168, overview: 1200,
@@ -83,12 +86,12 @@ export const widthThresholds = {
 } as const
 
 const motion = {
-  fast: 100, base: 160, slow: 240, notch: 50, instant: 0, stagger: 35,
+  fast: 100, base: 160, slow: 240, instant: 0, stagger: 35,
   celebration: 320, ring: 600, ringDelay: 120, flash: 2000,
   spinner: 1400, stateSpin: 1600, cursor: 1100,
 }
 const easing = {
-  linear: 'linear', out: 'ease-out', inOut: 'ease-in-out',
+  linear: 'linear', inOut: 'ease-in-out',
   enter: 'cubic-bezier(0, 0, 0.2, 1)', move: 'cubic-bezier(0.2, 0, 0, 1)',
   bounce: 'cubic-bezier(0.34, 1.56, 0.64, 1)', blink: 'steps(2, start)',
 }
@@ -168,6 +171,9 @@ export function derivedTokens(mode: Mode) {
     selectedHover: dark ? alpha(palette.ink, 0.12) : alpha(palette.primary, 0.14),
     hover: alpha(palette.ink, dark ? 0.05 : 0.04),
     focus: alpha(palette.primary, 0.2),
+    choiceHover: alpha(palette.primary, 0.04),
+    iconHover: alpha(palette.ink, 0.07),
+    togglePressed: alpha(palette.ink, 0.1),
     disabled: alpha(palette.ink, 0.38),
     disabledBackground: alpha(palette.ink, 0.1),
     inkDisabled: alpha(palette.ink, 0.42),
@@ -284,8 +290,10 @@ export function sharedVariables(): Record<string, string> {
   for (const [key, value] of Object.entries(easing)) variables['ease-' + kebab(key)] = value
   for (const [key, value] of Object.entries(columnWidths)) variables['size-column-' + kebab(key)] = value + 'px'
   const sizes = {
+    'space-line': 1, 'space-half': 2,
     'space-1': 4, 'space-2': 8, 'space-3': 12, 'space-4': 16, 'space-5': 24, 'space-6': 32,
     'radius-sm': 4, 'radius-md': 8, 'size-control-sm': 24, 'size-control-md': 32, 'size-field-sm': 28,
+    'size-chip': 20, 'size-tab': 40, 'size-tab-emoji': 36, 'size-reaction': 28,
     'size-icon-xs': 14, 'size-icon-sm': 16, 'size-icon-md': 18, 'size-icon-lg': 20,
     'size-icon-xl': 24, 'size-icon-2xl': 32, 'size-icon-3xl': 40,
   }

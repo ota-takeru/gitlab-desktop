@@ -9,12 +9,12 @@
   border-radius: var(--radius-sm);
   color: var(--marker-color);
   display: inline-flex;
-  gap: 4px;
+  gap: var(--space-1);
   height: 20px;
   /* A frame drawn as an inset outline, as ui/lines' frame. */
   outline: 1px solid var(--marker-color);
   outline-offset: -1px;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   user-select: none;
   white-space: nowrap;
 }

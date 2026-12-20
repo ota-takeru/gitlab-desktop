@@ -16,8 +16,8 @@
 .tab {
   align-items: flex-start;
   color: var(--ink-muted);
-  gap: 8px;
-  padding: 4px 4px 4px 8px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
 }
 
 .tab:hover,
@@ -30,16 +30,12 @@
   cursor: grabbing;
 }
 
-/* edge-exempt: the scroll area reaches 8px past the column and pads it back, so the tabs' focus rings are not clipped. */
 .scrollArea {
   display: flex;
   flex: 1;
   flex-direction: column;
-  margin: 0 -8px; /* edge-exempt: see above */
   min-height: 0;
   overflow-x: hidden;
-  composes: scrollY from '../../ui/Scroll.module.css';
-  padding: 0 8px;
 }
 
 /* Collapsed, a line takes the place of a section's heading. It is drawn over the edge, so the tabs stay on the grid. */
@@ -47,21 +43,23 @@
   border: 0;
   flex-shrink: 0;
   height: 0;
-  margin: 8px 0;
+  margin: var(--space-2) 0;
 }
 
 .sectionHeading {
   justify-content: space-between;
   min-height: 24px;
-  padding: 12px 0 0 8px;
+  padding: var(--space-3) 0 0 var(--space-2);
 }
 
 .empty {
   display: block;
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
 }
 
 .tabItem {
+  transform: var(--reorder-transform, none);
+  transition: var(--reorder-slide, none);
   border-radius: var(--radius-sm);
   list-style: none;
   position: relative;
@@ -101,16 +99,16 @@
 
 /* The project line leaves room for the buttons over its end. */
 .project {
-  padding-right: 24px;
+  padding-right: var(--space-5);
 }
 
 .project.closable {
-  padding-right: 48px;
+  padding-right: calc(2 * var(--space-5));
 }
 
 /* Pin and close, over the end of the tab: shown on hover and focus, and always on the selected or a pinned tab. */
 .actions {
-  bottom: 1px; /* grid-exempt: the 24px buttons sit 1px above the tab's bottom edge */
+  bottom: 1px;
   opacity: 0;
   position: absolute;
   right: 2px;
@@ -131,7 +129,9 @@
 
 
 .actionIcon {
-  height: 14px;
-  width: 14px;
+  height: var(--size-icon-xs);
+  width: var(--size-icon-xs);
 }
+
+.tabItem[data-lifted] { z-index: var(--z-sticky); }
 }

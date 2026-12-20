@@ -14,12 +14,12 @@
   font-size: var(--text-meta-size);
   font-weight: 400;
   line-height: 16px;
-  max-width: 300px;
+  max-width: var(--tooltip-max-width, 300px);
   outline: 1px solid var(--border-strong);
   outline-offset: -1px;
   overflow-wrap: break-word;
-  padding: 4px 8px;
-  transition: opacity var(--motion-fast) var(--ease-enter);
+  padding: var(--space-1) var(--space-2);
+  transition: var(--tooltip-transition, opacity var(--motion-fast) var(--ease-enter));
 }
 
 .popup[data-starting-style],
@@ -27,18 +27,4 @@
   opacity: 0;
 }
 
-/* For a long path. */
-.wide {
-  max-width: min(640px, 80vw);
-}
-
-/* Handed on by a scroll: the tooltip comes and goes at once. */
-.instant {
-  transition: none;
-}
-
-/* Closed by a scroll, the tooltip would be placed once more by its row, already scrolled away. */
-.hidden {
-  visibility: hidden;
-}
 }

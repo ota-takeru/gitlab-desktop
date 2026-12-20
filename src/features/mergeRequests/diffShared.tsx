@@ -16,8 +16,8 @@ const countsClass = `${textClass('meta', { mono: true })} ${styles.counts}`
  * Added and removed lines; `label` says them in words where nothing around the marks does.
  * The numbers are drawn from `data-count`, so a file row, whose name says them in words, is not given stray digits.
  */
-export function LineCounts({ added, className, label, removed, style }: DiffLineCounts & { className?: string; label?: string; style?: React.CSSProperties }) {
-  return <span aria-hidden={label ? undefined : true} aria-label={label} className={className ? `${countsClass} ${className}` : countsClass} role={label ? 'img' : undefined} style={style}><span className={styles.added} data-count={`+${added}`} /> <span className={styles.removed} data-count={`−${removed}`} /></span>
+export function LineCounts({ added, className, label, removed }: DiffLineCounts & { className?: string; label?: string }) {
+  return <span aria-hidden={label ? undefined : true} aria-label={label} className={className ? `${countsClass} ${className}` : countsClass} role={label ? 'img' : undefined}><span className={styles.added} data-count={`+${added}`} /> <span className={styles.removed} data-count={`−${removed}`} /></span>
 }
 
 export function matchesPosition(line: ParsedLine, position: Position | undefined): boolean {

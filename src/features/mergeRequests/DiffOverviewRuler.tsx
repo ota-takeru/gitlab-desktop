@@ -1,3 +1,4 @@
+import { cssVars } from '../../ui/cssVars'
 import { scrollController } from '../../ui/scrollController'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -53,8 +54,8 @@ export const DiffOverviewRuler = memo(function DiffOverviewRuler({ activeSearchM
   }
   return <Surface divider="left" positioned aria-hidden className={styles.ruler} data-testid="diff-overview-ruler" onPointerDown={startDrag}>
     <div className={styles.track} ref={trackRef}>
-      {marks.map((mark) => <span data-mark={mark.kind} key={`${mark.kind}:${mark.start}`} style={{ height: `${(mark.count / total) * 100}%`, top: `${(mark.start / total) * 100}%` }} />)}
-      <div className={styles.thumb} data-ruler-thumb data-testid="diff-overview-thumb" style={{ height: `${((shown.end - shown.start) / total) * 100}%`, top: `${(shown.start / total) * 100}%` }} />
+      {marks.map((mark) => <span data-mark={mark.kind} key={`${mark.kind}:${mark.start}`} style={cssVars({ '--ruler-height': `${(mark.count / total) * 100}%`, '--ruler-top': `${(mark.start / total) * 100}%` })} />)}
+      <div className={styles.thumb} data-ruler-thumb data-testid="diff-overview-thumb" style={cssVars({ '--ruler-height': `${((shown.end - shown.start) / total) * 100}%`, '--ruler-top': `${(shown.start / total) * 100}%` })} />
     </div>
   </Surface>
 })

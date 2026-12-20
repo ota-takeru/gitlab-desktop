@@ -273,7 +273,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   }
 
   if (!session) {
-    return <Screen header={<TopBar />}><PaneEmpty description={t('mrList.noSession.description')} title={t('mrList.noSession.title')}><ButtonLink href="#client/settings" kind="primary">{t('mrList.noSession.openSettings')}</ButtonLink></PaneEmpty></Screen>
+    return <Screen header={<TopBar />}><PaneEmpty description={t('mrList.noSession.description')} title={t('mrList.noSession.title')}><ButtonLink href="#client/settings" variant="solid">{t('mrList.noSession.openSettings')}</ButtonLink></PaneEmpty></Screen>
   }
 
   // Exactly one condition on the reader (with text, state and order) is a personal queue: it gets its title and grouping.
@@ -366,7 +366,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
           />
           <Row className={styles.filters}>
             {queueSwitches.length ? <Row aria-label={t('mrList.queue.group')} className={styles.queues} role="group">
-              {queueSwitches.map(({ active, label, patch }) => <ToggleChip key={label} label={label} onPressedChange={() => applyConditions(patch)} pressed={active} />)}
+              {queueSwitches.map(({ active, label, patch }) => <ToggleChip key={label} onPressedChange={() => applyConditions(patch)} pressed={active}>{label}</ToggleChip>)}
             </Row> : null}
             {conditionsChanged ? <Button onClick={resetConditions}>{t('mrList.search.clear')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the field. */}
@@ -376,6 +376,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             </Row>
           </Row>
           <ConditionEditor
+            returnFocus={searchInputRef}
             anchor={editing?.anchor ?? null}
             currentUserId={session.user.id}
             groupPath={groupPaths[draft.groupId]}
@@ -385,7 +386,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             onClose={() => setEditing(null)}
             values={applied ?? draft}
           />
-          {filterError ? <Alert tone="error" className={styles.alertBelow}>{filterError}</Alert> : null}
+          {filterError ? <Alert tone="danger" className={styles.alertBelow}>{filterError}</Alert> : null}
         </form>
       </PaneHeader>
 
@@ -396,8 +397,8 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             <div>
               <GroupLabel className={styles.savedHeading}>{t('mrList.saved.saveCurrent')}</GroupLabel>
               <Row gap={8}>
-                <Field><FieldLabel>{t('mrList.saved.nameOptional')}</FieldLabel><Input fill onChange={(event) => setSaveLabel(event.target.value)} value={saveLabel} /></Field>
-                <Button onClick={() => { if (saveSearch()) setSavedSearchesOpen(false) }} icon={<SaveRoundedIcon />} type="button" kind="primary">{t('mrList.saved.save')}</Button>
+                <Field><FieldLabel>{t('mrList.saved.nameOptional')}</FieldLabel><Input onValueChange={setSaveLabel} value={saveLabel} /></Field>
+                <Button onClick={() => { if (saveSearch()) setSavedSearchesOpen(false) }} icon={<SaveRoundedIcon />} type="button" variant="solid">{t('mrList.saved.save')}</Button>
               </Row>
             </div>
             <div>
@@ -414,7 +415,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
                         <IconButton label={t('mrList.saved.deleteAria', { name: saved.label })} onClick={() => deleteSavedSearch(saved.id)} tooltip={t('mrList.saved.delete')}><DeleteOutlineRoundedIcon /></IconButton>
                       </Row>
                       <Row gap={8}>
-                        <Field><FieldLabel>{t('mrList.saved.name')}</FieldLabel><Input fill onChange={(event) => setRenameLabels((current) => ({ ...current, [saved.id]: event.target.value }))} value={renameLabels[saved.id] ?? saved.label} /></Field>
+                        <Field><FieldLabel>{t('mrList.saved.name')}</FieldLabel><Input onValueChange={(value) => setRenameLabels((current) => ({ ...current, [saved.id]: value }))} value={renameLabels[saved.id] ?? saved.label} /></Field>
                         <Button disabled={!cleanOptional(renameLabels[saved.id]) || (renameLabels[saved.id] ?? saved.label).trim() === saved.label} onClick={() => renameSavedSearch(saved)} icon={<EditOutlinedIcon />} className={styles.noShrink}>{t('mrList.saved.rename')}</Button>
                       </Row>
                     </div>
@@ -432,13 +433,13 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
       {/* The preview sits beside the results, so it hides none of them. */}
       <div className={styles.resultsArea}>
       <Scroll aria-busy={result.previous} className={paneResults(result.previous)} ref={resultsRef}>
-        {pipelineOpenError ? <Alert onClose={() => setPipelineOpenError(null)} tone="error" className={styles.paneAlert}>{t('mrList.results.pipelineError', { error: pipelineOpenError })}</Alert> : null}
+        {pipelineOpenError ? <Alert onClose={() => setPipelineOpenError(null)} tone="danger" className={styles.paneAlert}>{t('mrList.results.pipelineError', { error: pipelineOpenError })}</Alert> : null}
         {!result.loading && !result.data && !result.error && !filterError ? <PaneEmpty description={t('mrList.empty.description', { target: searchTarget })} title={t('mrList.empty.title')} /> : null}
         <ReadView state={result} loading={result.loading ? <LoadingSkeleton variant="rows" label={t('mrList.results.loading')} /> : null}
-          failed={error => <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} tone="error" className={styles.paneAlert}>{error.message}</Alert>}
-          warning={error => <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} tone="warning" className={styles.paneAlert}>{t('mrList.results.staleError', { error: error.message })}</Alert>}>
+          failed={error => <Alert action={<Button tone="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} tone="danger" className={styles.paneAlert}>{error.message}</Alert>}
+          warning={error => <Alert action={<Button tone="neutral" onClick={result.refresh}>{t('mrList.results.retry')}</Button>} tone="warning" className={styles.paneAlert}>{t('mrList.results.staleError', { error: error.message })}</Alert>}>
           {() => <>
-            {result.data && result.data.length === 0 ? <PaneEmpty description={<>{t('mrList.empty.appliedConditions', { conditions: chips.length ? chips.map((chip) => chip.label).join(' · ') : t('mrList.empty.noConditions') })}<br />{searchTarget}</>} title={t('mrList.empty.noMatchTitle')}>{conditionsChanged ? <Button onClick={resetConditions} kind="secondary">{t('mrList.search.clear')}</Button> : null}</PaneEmpty> : null}
+            {result.data && result.data.length === 0 ? <PaneEmpty description={<>{t('mrList.empty.appliedConditions', { conditions: chips.length ? chips.map((chip) => chip.label).join(' · ') : t('mrList.empty.noConditions') })}<br />{searchTarget}</>} title={t('mrList.empty.noMatchTitle')}>{conditionsChanged ? <Button onClick={resetConditions} variant="outline">{t('mrList.search.clear')}</Button> : null}</PaneEmpty> : null}
             {page > 1 && rows.length ? <Surface divider="bottom" className={styles.fromFirstPage}><Button onClick={() => updatePage(1)}>{t('mrList.results.fromFirstPage')}</Button></Surface> : null}
             {rows.length ? <MergeRequestResults currentUserId={session.user.id} grouping={personalQueue === 'waiting' ? 'mine' : personalQueue ? 'any' : null} pages={pages} onFocusRow={(next) => setPreview((current) => current ? next : current)} onOpenMergeRequest={openMergeRequest} onOpenPipeline={openPipeline} onPreview={(next) => setPreview((current) => current?.mergeRequest.id === next.mergeRequest.id ? null : next)} orderBy={applied?.orderBy ?? 'updated_at'} personalWorkspace={personalWorkspace} previewing={preview?.mergeRequest ?? null} recentMrId={recentMrId} selected={selected ?? null} sessionId={session.id} showProject={!projectName} /> : null}
             {rows.length && (later.pages.length > 0 || hasNext) ? <MoreRows
@@ -478,7 +479,7 @@ function MoreRows({ capped, count, error, loading, onLoad, onRetry, rootRef }: {
   const t = useT()
   return (
     <LoadMore className={styles.more} rootRef={rootRef} rootMargin="0px 0px 480px 0px" onLoad={onLoad}>
-      {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.results.retry')}</Button>} tone="error" className={styles.inlineAlert}>{t('mrList.more.error', { error: error.message })}</Alert>
+      {error ? <Alert action={<Button tone="neutral" onClick={onRetry}>{t('mrList.results.retry')}</Button>} tone="danger" className={styles.inlineAlert}>{t('mrList.more.error', { error: error.message })}</Alert>
         : loading ? <StatusText as="span" role="status" size="sm">{t('mrList.more.loading')}</StatusText>
           : capped ? <StatusText as="span" size="sm">{t('mrList.more.capped', { count })}</StatusText>
             : onLoad ? <Button onClick={onLoad}>{t('mrList.more.load')}</Button>
@@ -757,13 +758,13 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
       <ItemTitle as="h6" lines={2}>{listTitle(mergeRequest)}</ItemTitle>
       <Row className={styles.rowMeta}>
         {/* States first, as icons with counts; their names are in the tooltips. */}
-        {mergeRequest.draft ? <StateIcon icon={<EditNoteRoundedIcon fontSize="inherit" />} label={t('mrList.row.draft')} /> : null}
-        {pipeline ? <PipelineStatus compact status={pipeline.status} /> : null}
+        {mergeRequest.draft ? <StateIcon icon={<EditNoteRoundedIcon />} label={t('mrList.row.draft')} /> : null}
+        {pipeline ? <PipelineStatus iconOnly status={pipeline.status} /> : null}
         <ApprovalStatus approval={approval} pending={approvalPending} state={mergeRequest.state} />
         {hasUnread ? <Tooltip content={t('mrList.row.unread', { count: unread })} describes><CountBadge label={t('mrList.row.unreadAria', { count: unread })} icon={<MarkChatUnreadRoundedIcon />} count={unread} /></Tooltip> : null}
         <Meta tone="inherit" weight="medium">{mergeRequest.author.name}</Meta>
-        {labels.slice(0, ROW_LABELS).map((label) => <Tag key={label} label={label} />)}
-        {hiddenLabels.length ? <Tooltip content={hiddenLabels.join(', ')}><Tag aria-label={t('mrList.row.moreLabels', { count: hiddenLabels.length, labels: hiddenLabels.join(', ') })} label={`+${hiddenLabels.length}`} /></Tooltip> : null}
+        {labels.slice(0, ROW_LABELS).map((label) => <Tag key={label}>{label}</Tag>)}
+        {hiddenLabels.length ? <Tooltip content={hiddenLabels.join(', ')}><Tag aria-label={t('mrList.row.moreLabels', { count: hiddenLabels.length, labels: hiddenLabels.join(', ') })}>{`+${hiddenLabels.length}`}</Tag></Tooltip> : null}
       </Row>
     </ListRow>
   )
@@ -776,9 +777,9 @@ function ApprovalStatus({ approval, pending, state }: { approval: RowApproval | 
   if (!approval) return null
   if (approval.count === 0) {
     if (state !== 'opened') return null
-    return <StateIcon count={0} icon={<ThumbUpOutlinedIcon fontSize="inherit" />} label={t('mrList.approval.none')} />
+    return <StateIcon count={0} icon={<ThumbUpOutlinedIcon />} label={t('mrList.approval.none')} />
   }
   const label = approval.byMe ? t('mrList.approval.byMe') : t('mrList.approval.count', { count: approval.count })
   // A filled thumb is the user's own approval; the count is everyone's.
-  return <StateIcon count={approval.count} icon={approval.byMe ? <ThumbUpRoundedIcon fontSize="inherit" /> : <ThumbUpOutlinedIcon fontSize="inherit" />} label={label} tone="success" />
+  return <StateIcon count={approval.count} icon={approval.byMe ? <ThumbUpRoundedIcon /> : <ThumbUpOutlinedIcon />} label={label} tone="success" />
 }

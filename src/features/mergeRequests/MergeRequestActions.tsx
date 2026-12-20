@@ -18,7 +18,7 @@ import { Tooltip } from '../../ui/Tooltip'
 import { memo, useMemo, useState } from 'react'
 
 import { labelSwatch } from '../../components/LabelSwatch'
-import { Tag } from '../../ui/Tag'
+import { Tag, Chip } from '../../ui/Tag'
 import { StateIcon } from '../../components/StateIcon'
 import { useT } from '../../i18n/useT'
 import type { GitLabLabel, LabelsQuery, MergeRequest, Milestone, MilestonesQuery } from '../../types/gitlab'
@@ -59,20 +59,20 @@ export const MergeRequestActions = memo(function MergeRequestActions({ actions, 
   const step = view.primary === 'merge' ? 'merge' : view.secondary
   const nextStep = () => {
     switch (step) {
-      case 'reopen': return <Button disabled={busy} onClick={() => void setState('reopen')} kind="secondary">{t('mergeRequest.menu.reopen')}</Button>
-      case 'cancelAutoMerge': return <Button disabled={busy} onClick={() => void cancelAutoMerge()} kind="secondary">{t('mergeRequest.autoMerge.cancel')}</Button>
-      case 'rebase': return <Button disabled={busy} onClick={() => void rebase()} kind="secondary">{t('mergeRequest.menu.rebase')}</Button>
-      case 'merge': return <Button disabled={busy} onClick={onOpenMerge} data-kind={mergePrimary ? 'primary' : 'secondary'} icon={<CallMergeRoundedIcon />} kind={mergePrimary ? 'primary' : 'secondary'}>{readiness.canAutoMerge ? t('mergeRequest.mergeDialog.submitAuto') : t('mergeRequest.menu.merge')}</Button>
+      case 'reopen': return <Button disabled={busy} onClick={() => void setState('reopen')} variant="outline">{t('mergeRequest.menu.reopen')}</Button>
+      case 'cancelAutoMerge': return <Button disabled={busy} onClick={() => void cancelAutoMerge()} variant="outline">{t('mergeRequest.autoMerge.cancel')}</Button>
+      case 'rebase': return <Button disabled={busy} onClick={() => void rebase()} variant="outline">{t('mergeRequest.menu.rebase')}</Button>
+      case 'merge': return <Button disabled={busy} onClick={onOpenMerge} data-kind={mergePrimary ? 'primary' : 'secondary'} icon={<CallMergeRoundedIcon />} variant={mergePrimary ? 'solid' : 'outline'}>{readiness.canAutoMerge ? t('mergeRequest.mergeDialog.submitAuto') : t('mergeRequest.menu.merge')}</Button>
       case null: return null
     }
   }
 
   return (
     <>
-      {opened && isReviewer ? <Button disabled={busy || !mergeRequest.projectPath} onClick={() => void requestChanges()} kind="secondary">{t('mergeRequest.menu.requestChanges')}</Button> : null}
+      {opened && isReviewer ? <Button disabled={busy || !mergeRequest.projectPath} onClick={() => void requestChanges()} variant="outline">{t('mergeRequest.menu.requestChanges')}</Button> : null}
       {step ? <Tooltip describes content={opened ? readiness.summary : ''}><span>{nextStep()}</span></Tooltip> : null}
       <Menu>
-        <MenuTrigger><Button kind="neutral" disabled={busy} endIcon={<ExpandMoreRoundedIcon />}>{t('mergeRequest.menu.more')}</Button></MenuTrigger>
+        <MenuTrigger><Button tone="neutral" disabled={busy} endIcon={<ExpandMoreRoundedIcon />}>{t('mergeRequest.menu.more')}</Button></MenuTrigger>
         <MenuPopup align="end" side="bottom">
           {view.menu.rebase ? [
             <MenuItem key="rebase" onClick={() => void rebase()}><MenuItemText primary={t('mergeRequest.menu.rebase')} secondary={mergeRequest.divergedCommitsCount ? t('mergeRequest.menu.behind', { count: mergeRequest.divergedCommitsCount }) : undefined} /></MenuItem>,
@@ -83,7 +83,7 @@ export const MergeRequestActions = memo(function MergeRequestActions({ actions, 
           <MenuItem onClick={() => setEditor('labels')}>{t('mergeRequest.menu.editLabels')}</MenuItem>
           <MenuItem onClick={() => setEditor('milestone')}>{t('mergeRequest.menu.changeMilestone')}</MenuItem>
           {opened ? <Divider className={styles.menuLine} /> : null}
-          {view.menu.close ? <MenuItem danger onClick={() => void setState('close')}>{t('mergeRequest.menu.close')}</MenuItem> : null}
+          {view.menu.close ? <MenuItem tone="danger" onClick={() => void setState('close')}>{t('mergeRequest.menu.close')}</MenuItem> : null}
         </MenuPopup>
       </Menu>
       {editor === 'title' ? <TitleDialog disabled={busy} mergeRequest={mergeRequest} onClose={() => setEditor(null)} onSave={(title, expectedTitle) => run({ ...target, expectedTitle, kind: 'setTitle', title }, t('mergeRequest.titleDialog.saved'))} /> : null}
@@ -97,7 +97,7 @@ export const MergeRequestActions = memo(function MergeRequestActions({ actions, 
 export function MergeStatusText({ view, onOpen }: { view: MergeView; onOpen: () => void }) {
   if (!view.opened) return null
   const readiness = view.status
-  const icon = readiness.tone === 'success' ? <CheckCircleOutlineRoundedIcon fontSize="inherit" /> : readiness.tone === 'warning' ? <WarningAmberRoundedIcon fontSize="inherit" /> : <InfoOutlinedIcon fontSize="inherit" />
+  const icon = readiness.tone === 'success' ? <CheckCircleOutlineRoundedIcon /> : readiness.tone === 'warning' ? <WarningAmberRoundedIcon /> : <InfoOutlinedIcon />
   // The icon tells mergeable, blocked and waiting apart at a glance; the reason is the tooltip, and the panel says what to do.
   return <Pressable aria-label={readiness.summary} className={styles.readiness} onClick={onOpen}><StateIcon icon={icon} label={readiness.summary} tone={readiness.tone === 'success' ? 'success' : readiness.tone === 'warning' ? 'warning' : 'neutral'} /></Pressable>
 }
@@ -120,14 +120,14 @@ function TitleDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: bo
       <DialogTitle>{t('mergeRequest.titleDialog.title')}</DialogTitle>
       <DialogBody>
         <div className={styles.dialogBody}>
-          <Field><FieldLabel>{t('mergeRequest.titleDialog.label')}</FieldLabel><Input autoFocus disabled={busy} onChange={(event) => setTitle(event.target.value.replace(/[\r\n]+/gu, ' '))} onKeyDown={(event) => { if (event.key === 'Enter' && !isComposing(event)) { event.preventDefault(); void save() } }} maxLength={255} value={title} /></Field>
+          <Field><FieldLabel>{t('mergeRequest.titleDialog.label')}</FieldLabel><Input autoFocus disabled={busy} onValueChange={(value) => setTitle(value.replace(/[\r\n]+/gu, ' '))} onKeyDown={(event) => { if (event.key === 'Enter' && !isComposing(event)) { event.preventDefault(); void save() } }} maxLength={255} value={title} /></Field>
           <Hint as="span">{t('mergeRequest.titleDialog.draftHint')}</Hint>
           {mergeRequest.title !== expected ? <Alert tone="warning">{t('mergeRequest.titleDialog.changed')}</Alert> : null}
         </div>
       </DialogBody>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
-        <Button disabled={busy || !trimmed || trimmed === expected} onClick={() => void save()} kind="primary">{saving ? t('mergeRequest.common.saving') : t('mergeRequest.common.save')}</Button>
+        <Button disabled={busy || !trimmed || trimmed === expected} onClick={() => void save()} variant="solid">{saving ? t('mergeRequest.common.saving') : t('mergeRequest.common.save')}</Button>
       </DialogActions>
     </Dialog>
   )
@@ -176,10 +176,10 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
               onInputValueChange={(value) => setSearchText(value)}
               onValueChange={(labels) => setSelected(labels)}
               placeholder={t('mergeRequest.labelsDialog.placeholder')}
-              renderChip={(name, { key, ...chipProps }) => <Tag key={key} {...chipProps} icon={labelSwatch(known.get(name)?.color)} label={name} removeLabel={t('mergeRequest.labelsDialog.remove', { name })} />}
+              renderChip={(name, { key, ...chipProps }) => <Chip key={key} {...chipProps} icon={labelSwatch(known.get(name)?.color)} removeLabel={t('mergeRequest.labelsDialog.remove', { name })}>{name}</Chip>}
               renderItem={(name) => {
                 const label = known.get(name)
-                return <div className={styles.option}><Tag icon={labelSwatch(label?.color)} label={name} />{label?.description ? <Meta>{label.description}</Meta> : null}</div>
+                return <div className={styles.option}><Tag icon={labelSwatch(label?.color)}>{name}</Tag>{label?.description ? <Meta>{label.description}</Meta> : null}</div>
               }}
               serverFiltered
               value={selected}
@@ -190,7 +190,7 @@ function LabelsDialog({ disabled, mergeRequest, onClose, onSave }: { disabled: b
       </DialogBody>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
-        <Button disabled={busy || (!add.length && !remove.length)} onClick={() => void save()} kind="primary">{saving ? t('mergeRequest.common.saving') : t('mergeRequest.common.save')}</Button>
+        <Button disabled={busy || (!add.length && !remove.length)} onClick={() => void save()} variant="solid">{saving ? t('mergeRequest.common.saving') : t('mergeRequest.common.save')}</Button>
       </DialogActions>
     </Dialog>
   )
@@ -246,7 +246,7 @@ function MilestoneDialog({ disabled, mergeRequest, onClose, onSave }: { disabled
       </DialogBody>
       <DialogActions>
         <Button disabled={saving} onClick={onClose}>{t('mergeRequest.common.cancel')}</Button>
-        <Button disabled={busy || unchanged} onClick={() => void save()} kind="primary">{saving ? t('mergeRequest.common.saving') : selected ? t('mergeRequest.common.save') : t('mergeRequest.milestoneDialog.remove')}</Button>
+        <Button disabled={busy || unchanged} onClick={() => void save()} variant="solid">{saving ? t('mergeRequest.common.saving') : selected ? t('mergeRequest.common.save') : t('mergeRequest.milestoneDialog.remove')}</Button>
       </DialogActions>
     </Dialog>
   )

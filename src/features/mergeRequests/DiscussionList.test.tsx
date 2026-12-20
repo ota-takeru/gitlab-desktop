@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Discussion, GitLabUser, Note } from '../../types/gitlab'
 import type { Position } from '../../types/gitlab'
+import { revealThread } from './discussionScroll'
 import { DiscussionList, type NoteReactions, type OlderDiscussions } from './DiscussionList'
 import { clearComposerBufferStore } from '../../components/useComposerBuffer'
 
@@ -775,14 +776,17 @@ describe('DiscussionList code beside line comments', () => {
       expect(document.activeElement?.tagName).toBe('LI')
     })
 
-    it('focuses an offscreen comment directly', () => {
-      renderLong(threads(20), { settled: false })
-      const thread = document.querySelector<HTMLElement>('[data-discussion-id="long-discussion-1"]')
-      const target = thread?.querySelector<HTMLElement>('[data-note-id]')
-      expect(target?.tagName).toBe('LI')
-      act(() => target?.focus())
-      expect(document.activeElement?.tagName).toBe('LI')
-      expect(document.activeElement).toHaveAttribute('data-note-id', 'long-1')
+    it('mounts a distant thread on demand and keeps focus on its comment after a prepend', () => {
+      const discussions = threads(20)
+      const view = renderLong(discussions)
+      const host = view.container.querySelector<HTMLElement>('[data-scroll-area]')!
+      expect(mountedNotes()).not.toContain('long-14')
+      act(() => { expect(revealThread(host, 'long-discussion-14')).toBe(true) })
+      const focused = document.activeElement
+      expect(focused).toHaveAttribute('data-note-id', 'long-14')
+      const older = createDiscussion([createNote('older', otherUser)], 'older-discussion')
+      view.rerender(<DiscussionList currentUserId={currentUser.id} discussions={[older, ...discussions]} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} settled />)
+      expect(document.activeElement).toBe(focused)
     })
 
     it('does not answer for a comment of a folded thread, which is not on the page once mounted', () => {

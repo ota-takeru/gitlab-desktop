@@ -25,4 +25,9 @@
 .tone2 { background-color: var(--avatar-2-background); color: var(--avatar-2-text); }
 .tone3 { background-color: var(--avatar-3-background); color: var(--avatar-3-text); }
 .tone4 { background-color: var(--avatar-4-background); color: var(--avatar-4-text); }
+
+.image, .initial {
+  height: var(--avatar-size);
+  width: var(--avatar-size);
+}
 }

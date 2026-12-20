@@ -1,9 +1,7 @@
 import { Select as BaseSelect } from '@base-ui/react/select'
 import type { ReactNode } from 'react'
-import { InField } from './Field'
 import fieldStyles from './Field.module.css'
-import { useField } from './fieldParts'
-import { FieldOutline } from './FieldOutline'
+import optionStyles from './Option.module.css'
 import ArrowDropDownIcon from './icons/ArrowDropDown'
 import { frame } from './lines'
 import menuStyles from './Menu.module.css'
@@ -13,9 +11,7 @@ import styles from './Select.module.css'
 /*
  * A pull-down that chooses one of its items (docs/base-ui-target-api.md, Select): Base UI's Select, its trigger in
  * the app's field frame and its list drawn as the app's menus are (Menu.module.css), as MUI's Select opened a Menu.
- * Base UI's Select gets the items, and its Value shows the label of the chosen one. Inside a Field
- * (src/ui/Field.tsx) its FieldLabel names it, and its className goes on the frame; outside one, `label` names it,
- * and its className goes on the Field of its own.
+ * Base UI's Select gets the items, and its Value shows the label of the chosen one.
  */
 
 export interface SelectOption<Value extends string> {
@@ -42,8 +38,8 @@ export interface SelectProps<Value extends string> {
   items: readonly (SelectOption<Value> | SelectGroup<Value>)[]
   /** field (default): framed like an Input. pill: on the pane's own surface, beside switches and chips. */
   appearance?: 'field' | 'pill'
-  /** 28 px, for a toolbar. */
-  size?: 'dense'
+  /** sm is 28 px for a toolbar. md is the default. */
+  size?: 'sm' | 'md'
   /** The name of the pull-down when it is not in a Field with a visible label (its `aria-label`). */
   label?: string
   disabled?: boolean
@@ -57,46 +53,41 @@ const isGroup = <Value extends string>(entry: SelectOption<Value> | SelectGroup<
 
 function Item<Value extends string>({ option }: { option: SelectOption<Value> }) {
   return (
-    <BaseSelect.Item className={join(menuStyles.item, option.mono && styles.mono)} render={<li lang={option.lang} />} value={option.value}>
+    <BaseSelect.Item className={join(optionStyles.menu, option.mono && styles.mono)} render={<li lang={option.lang} />} value={option.value}>
       {option.label}
     </BaseSelect.Item>
   )
 }
 
 export function Select<Value extends string>({ value, onValueChange, items, appearance = 'field', size, label, disabled, className }: SelectProps<Value>) {
-  const field = useField()
-  const off = Boolean(disabled ?? field?.disabled)
-  const names = join(fieldStyles.frame, appearance === 'pill' && styles.pill, size === 'dense' && styles.dense, field ? className : undefined)
+  const names = join(fieldStyles.frame, appearance === 'pill' && styles.pill, size === 'sm' && styles.sm, className)
   const options = items.flatMap((entry) => isGroup(entry) ? entry.items : [entry]).map((option) => ({ value: option.value, label: option.selectedLabel ?? option.label }))
   return (
-    <InField className={className}>
-      <BaseSelect.Root<Value> disabled={off} items={options} onValueChange={(next) => { if (next !== null) onValueChange(next) }} value={value}>
-        <div className={names} data-field="">
-          <BaseSelect.Trigger aria-label={label} className={styles.trigger}>
-            <BaseSelect.Value />
-            <ArrowDropDownIcon aria-hidden className={styles.icon} />
-          </BaseSelect.Trigger>
-          <FieldOutline disabled={off} />
-        </div>
-        <BaseSelect.Portal>
-          <BaseSelect.Positioner
-            align="start"
-            alignItemWithTrigger={false}
-            className={menuStyles.positioner}
-            // MUI's Menu kept 16 px from the window's edges.
-            collisionPadding={16}
-            side="bottom"
-          >
-            <BaseSelect.Popup className={join(menuStyles.popup, frame(), styles.popup)}>
-              <BaseSelect.List render={<ul className={styles.list} />}>
-                {items.map((entry, index) => isGroup(entry)
-                  ? [<MenuGroupLabel key={`group-${index}`}>{entry.label}</MenuGroupLabel>, ...entry.items.map((option) => <Item key={option.value} option={option} />)]
-                  : <Item key={entry.value} option={entry} />)}
-              </BaseSelect.List>
-            </BaseSelect.Popup>
-          </BaseSelect.Positioner>
-        </BaseSelect.Portal>
-      </BaseSelect.Root>
-    </InField>
+    <BaseSelect.Root<Value> disabled={disabled} items={options} onValueChange={(next) => { if (next !== null) onValueChange(next) }} value={value}>
+      <div className={names} data-field="">
+        <BaseSelect.Trigger aria-label={label} className={styles.trigger}>
+          <BaseSelect.Value />
+          <ArrowDropDownIcon aria-hidden className={styles.icon} />
+        </BaseSelect.Trigger>
+      </div>
+      <BaseSelect.Portal>
+        <BaseSelect.Positioner
+          align="start"
+          alignItemWithTrigger={false}
+          className={menuStyles.positioner}
+          // MUI's Menu kept 16 px from the window's edges.
+          collisionPadding={16}
+          side="bottom"
+        >
+          <BaseSelect.Popup className={join(menuStyles.popup, frame(), styles.popup)}>
+            <BaseSelect.List render={<ul className={styles.list} />}>
+              {items.map((entry, index) => isGroup(entry)
+                ? [<MenuGroupLabel key={`group-${index}`}>{entry.label}</MenuGroupLabel>, ...entry.items.map((option) => <Item key={option.value} option={option} />)]
+                : <Item key={entry.value} option={entry} />)}
+            </BaseSelect.List>
+          </BaseSelect.Popup>
+        </BaseSelect.Positioner>
+      </BaseSelect.Portal>
+    </BaseSelect.Root>
   )
 }

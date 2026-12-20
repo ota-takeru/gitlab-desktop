@@ -4,9 +4,9 @@
   align-items: flex-start;
   background-color: transparent;
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   justify-content: flex-start;
-  padding: 8px 16px;
+  padding: var(--space-2) var(--space-4);
   text-align: left;
   transition: background-color var(--motion-fast);
   width: 100%;
@@ -23,8 +23,8 @@
   background-color: var(--selected);
 }
 
-.open:focus-visible {
-  outline-offset: -2px;
+.open {
+  --focus-offset: -2px;
 }
 
 .open:disabled {
@@ -66,7 +66,7 @@
 
 /* One 32px action button with its border and the 8px inset, less the row's own 16px padding, plus a gap. */
 .reserve {
-  padding-right: 36px;
+  padding-right: calc(var(--space-6) + var(--space-1));
 }
 
 .actions {

@@ -16,16 +16,16 @@
   background-color: var(--surface);
   border-top-left-radius: inherit;
   border-top-right-radius: inherit;
-  column-gap: 4px;
+  column-gap: var(--space-1);
   flex-wrap: wrap;
-  padding: 4px;
+  padding: var(--space-1);
   position: sticky;
   top: 0;
   z-index: var(--z-raised);
 }
 
 .blocked {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
 }
 
 .source {
@@ -67,7 +67,7 @@
   outline: none;
   /* Over ProseMirror's own break-word: a long word or URL still breaks, as in a posted comment. */
   overflow-wrap: anywhere;
-  padding: 8px;
+  padding: var(--space-2);
 }
 
 .rich .prose :global(.mention-resolved) {
@@ -84,13 +84,13 @@
 
 .rich .prose ul[data-type="taskList"] {
   list-style: none;
-  padding-left: 4px;
+  padding-left: var(--space-1);
 }
 
 .rich .prose ul[data-type="taskList"] li {
   align-items: flex-start;
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .rich .prose ul[data-type="taskList"] li > div {
@@ -100,7 +100,7 @@
 
 .rich .prose ul[data-type="taskList"] li > label {
   line-height: 1;
-  padding-top: 4px;
+  padding-top: var(--space-1);
 }
 
 .rich .prose ul[data-type="taskList"] li p,

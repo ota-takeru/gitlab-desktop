@@ -45,23 +45,23 @@ function FeedbackState({ children }: { children: ReactNode }) {
     action: onAction ? { label: actionLabel ?? t('common.feedback.undo'), onClick: onAction } : undefined,
     icon: celebrate && severity === 'success' ? <CelebrationMark /> : undefined,
     message,
-    milestone: celebrate,
     timeout: onAction ? 8000 : 4000,
-    tone: severity,
+    tone: severity === 'error' ? 'danger' : severity,
+    variant: celebrate ? 'solid' : 'outline',
   }), [t, toasts])
   const value = useMemo(() => ({ choose, confirm, notify }), [choose, confirm, notify])
 
   return (
     <FeedbackContext.Provider value={value}>
       {children}
-      <Dialog size="xs" onOpenChange={() => settle('cancel')} open={pending !== null}>
+      <Dialog width="xs" onOpenChange={() => settle('cancel')} open={pending !== null}>
         <DialogTitle>{pending?.title}</DialogTitle>
         {pending?.message ? <DialogBody><Body as="div" tone="muted"><ConfirmMessage cancel={() => settle('cancel')} message={pending.message} /></Body></DialogBody> : null}
         <DialogActions>
           <Button autoFocus onClick={() => settle('cancel')}>{pending?.cancelLabel ?? t('common.feedback.cancel')}</Button>
           {/* The alternative gives something up, so it reads as a warning beside the main action. */}
-          {pending?.alternativeLabel ? <Button danger onClick={() => settle('alternative')}>{pending.alternativeLabel}</Button> : null}
-          <Button kind="primary" danger={pending?.destructive} onClick={() => settle('confirm')}>{pending?.confirmLabel}</Button>
+          {pending?.alternativeLabel ? <Button tone="danger" onClick={() => settle('alternative')}>{pending.alternativeLabel}</Button> : null}
+          <Button variant="solid" tone={pending?.destructive ? 'danger' : undefined} onClick={() => settle('confirm')}>{pending?.confirmLabel}</Button>
         </DialogActions>
       </Dialog>
       <ToastViewport label={t('common.ui.notifications')} />
@@ -76,5 +76,5 @@ function ConfirmMessage({ cancel, message }: { cancel: () => void; message: Conf
 
 /** The check of a milestone notice pops in while a ring spreads from it; still when the system asks for less motion. */
 function CelebrationMark() {
-  return <span className={styles.celebration}><CheckCircleRoundedIcon fontSize="inherit" /></span>
+  return <span className={styles.celebration}><CheckCircleRoundedIcon /></span>
 }

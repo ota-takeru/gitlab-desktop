@@ -9,6 +9,10 @@
 .markdown [data-table-scroll] {
   overflow: auto;
 }
+.focusGutter {
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
+}
 .scrollX,
 .markdown pre {
   overflow-x: auto;

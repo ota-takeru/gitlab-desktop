@@ -1,7 +1,13 @@
 @layer features.layout {
+.paths {
+  display: grid;
+  height: calc(2 * var(--size-control-md));
+  width: var(--size-column-navigator);
+}
+
 /* The popover's sample content. */
 .popover {
-  padding: 12px;
+  padding: var(--space-3);
   width: 240px;
 }
 

@@ -1,3 +1,4 @@
+import { cssVars } from '../../ui/cssVars'
 import { useAccumulatedPages } from '../shared/usePagedRead'
 import { Freshness, ReadView } from '../../components/ReadView'
 import { LoadMore } from '../../components/LoadMore'
@@ -59,14 +60,14 @@ import { ItemTitle, Meta, SectionHeading, StatusText } from '../../ui/Text'
 
 const actionLabels: Record<string, MessageKey> = { assigned: 'mrList.notifications.action.assigned', mentioned: 'mrList.notifications.action.mentioned', directly_addressed: 'mrList.notifications.action.directlyAddressed', approval_required: 'mrList.notifications.action.approvalRequired', marked: 'mrList.notifications.action.marked', build_failed: 'mrList.notifications.action.buildFailed', unmergeable: 'mrList.notifications.action.unmergeable', merge_train_removed: 'mrList.notifications.action.mergeTrainRemoved', review_requested: 'mrList.notifications.action.reviewRequested' }
 // What blocks the MR stands out from requests and mentions.
-const actionTones: Record<string, StateIconTone> = { build_failed: 'error', unmergeable: 'error', merge_train_removed: 'warning' }
+const actionTones: Record<string, StateIconTone> = { build_failed: 'danger', unmergeable: 'danger', merge_train_removed: 'warning' }
 // Each request has its own shape, so a stack of notifications can be scanned without reading; the name is the tooltip.
-const actionIcons: Record<string, ReactElement> = { assigned: <AssignmentIndOutlinedIcon fontSize="inherit" />, mentioned: <AlternateEmailRoundedIcon fontSize="inherit" />, directly_addressed: <AlternateEmailRoundedIcon fontSize="inherit" />, approval_required: <HowToRegOutlinedIcon fontSize="inherit" />, marked: <BookmarkBorderRoundedIcon fontSize="inherit" />, build_failed: <ErrorOutlineRoundedIcon fontSize="inherit" />, unmergeable: <BlockRoundedIcon fontSize="inherit" />, merge_train_removed: <WarningAmberRoundedIcon fontSize="inherit" />, review_requested: <PersonSearchOutlinedIcon fontSize="inherit" /> }
+const actionIcons: Record<string, ReactElement> = { assigned: <AssignmentIndOutlinedIcon />, mentioned: <AlternateEmailRoundedIcon />, directly_addressed: <AlternateEmailRoundedIcon />, approval_required: <HowToRegOutlinedIcon />, marked: <BookmarkBorderRoundedIcon />, build_failed: <ErrorOutlineRoundedIcon />, unmergeable: <BlockRoundedIcon />, merge_train_removed: <WarningAmberRoundedIcon />, review_requested: <PersonSearchOutlinedIcon /> }
 // A mention carries the comment that made it; for the other events the text only repeats the MR.
 const quotesComment = new Set(['mentioned', 'directly_addressed'])
 const activityLabels: Record<Exclude<ActivityKind, 'pushed'>, MessageKey> = { comment: 'mrList.notifications.activity.comment', approved: 'mrList.notifications.activity.approved', unapproved: 'mrList.notifications.activity.unapproved', merged: 'mrList.notifications.activity.merged', closed: 'mrList.notifications.activity.closed', reopened: 'mrList.notifications.activity.reopened' }
 const activityTones: Partial<Record<ActivityKind, StateIconTone>> = { approved: 'success', merged: 'success', unapproved: 'warning', closed: 'neutral' }
-const activityIcons: Record<ActivityKind, ReactElement> = { comment: <ChatBubbleOutlineRoundedIcon fontSize="inherit" />, pushed: <CommitRoundedIcon fontSize="inherit" />, approved: <CheckCircleOutlineRoundedIcon fontSize="inherit" />, unapproved: <RemoveCircleOutlineRoundedIcon fontSize="inherit" />, merged: <MergeRoundedIcon fontSize="inherit" />, closed: <CancelOutlinedIcon fontSize="inherit" />, reopened: <ReplayRoundedIcon fontSize="inherit" /> }
+const activityIcons: Record<ActivityKind, ReactElement> = { comment: <ChatBubbleOutlineRoundedIcon />, pushed: <CommitRoundedIcon />, approved: <CheckCircleOutlineRoundedIcon />, unapproved: <RemoveCircleOutlineRoundedIcon />, merged: <MergeRoundedIcon />, closed: <CancelOutlinedIcon />, reopened: <ReplayRoundedIcon /> }
 
 /**
  * The MR events shown beside the To-Dos: unread ones, or with `read` the read ones. A comment
@@ -270,7 +271,7 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
   return <>
     <Surface renderAs={Row} divider="bottom" className={styles.header} gap={8}>
       <SectionHeading>{t('mrList.notifications.title')}</SectionHeading>
-      <ToggleGroup dense disabled={marking !== null} label={t('mrList.notifications.show')} onValueChange={(next) => showRead(next === 'read')} value={read ? 'read' : 'unread'}>
+      <ToggleGroup required size="sm" disabled={marking !== null} label={t('mrList.notifications.show')} onValueChange={(next) => showRead(next === 'read')} value={read ? 'read' : 'unread'}>
         <ToggleGroupItem value="unread">{t('mrList.notifications.unread')}</ToggleGroupItem>
         <ToggleGroupItem value="read">{t('mrList.notifications.read')}</ToggleGroupItem>
       </ToggleGroup>
@@ -282,12 +283,12 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
     </Surface>
     <div className={styles.scroll} ref={scrollRef}>
       <ReadView state={result}
-        failed={error => <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} tone="error" className={styles.insetAlert}>{error.message}</Alert>}
-        warning={error => <Alert action={<Button kind="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} tone="warning" className={styles.insetAlert}>{t('mrList.notifications.staleError', { error: error.message })}</Alert>}>
+        failed={error => <Alert action={<Button tone="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} tone="danger" className={styles.insetAlert}>{error.message}</Alert>}
+        warning={error => <Alert action={<Button tone="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} tone="warning" className={styles.insetAlert}>{t('mrList.notifications.staleError', { error: error.message })}</Alert>}>
         {() => <>
           {entries.length === 0 && nextPage === null ? read
-            ? <PaneEmpty description={t('mrList.notifications.emptyReadDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyReadTitle')} />
-            : <PaneEmpty description={t('mrList.notifications.emptyDescription')} icon={<NotificationsNoneRoundedIcon fontSize="inherit" />} title={t('mrList.notifications.emptyTitle')} /> : null}
+            ? <PaneEmpty description={t('mrList.notifications.emptyReadDescription')} icon={<NotificationsNoneRoundedIcon />} title={t('mrList.notifications.emptyReadTitle')} />
+            : <PaneEmpty description={t('mrList.notifications.emptyDescription')} icon={<NotificationsNoneRoundedIcon />} title={t('mrList.notifications.emptyTitle')} /> : null}
           {groups.length ? <RovingRows aria-label={t('mrList.notifications.title')} className={styles.cards} order={groups.map(group => group.key)}>
             {groups.map((group) => <NotificationCard disabled={marking !== null} group={group} key={group.key} onOpen={() => open(group)} />)}
           </RovingRows> : null}
@@ -306,7 +307,7 @@ function MoreNotifications({ capped, cappedNote, error, loading, onLoad, onRetry
   const t = useT()
   return (
     <LoadMore className={styles.more} rootRef={rootRef} rootMargin="0px 0px 240px 0px" onLoad={onLoad}>
-      {error ? <Alert action={<Button kind="neutral" onClick={onRetry}>{t('mrList.notifications.retry')}</Button>} tone="error" className={styles.inlineAlert}>{t('mrList.notifications.more.error', { error: error.message })}</Alert>
+      {error ? <Alert action={<Button tone="neutral" onClick={onRetry}>{t('mrList.notifications.retry')}</Button>} tone="danger" className={styles.inlineAlert}>{t('mrList.notifications.more.error', { error: error.message })}</Alert>
         : loading ? <StatusText as="span" role="status" size="sm">{t('mrList.notifications.more.loading')}</StatusText>
           : capped ? <StatusText as="span" size="sm">{t('mrList.notifications.more.capped', { count: MAX_PAGES * 100, note: cappedNote })}</StatusText>
             : onLoad ? <Button onClick={onLoad}>{t('mrList.notifications.more.load')}</Button>
@@ -334,12 +335,12 @@ function NotificationCard({ disabled, group, onOpen }: { disabled: boolean; grou
   const itemRef = useRef<HTMLLIElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   useRovingRow(itemRef, buttonRef, onOpen, disabled, false, group.key)
-  return <li ref={itemRef} className={styles.card} style={{ paddingBottom: behind * 4 }}>
-    {Array.from({ length: behind }, (_, index) => <Surface outline="inset" aria-hidden className={styles.behind} key={index} style={{ bottom: (behind - 1 - index) * 4, left: (index + 1) * 6, right: (index + 1) * 6 }} />)}
+  return <li ref={itemRef} className={styles.card} style={cssVars({ '--stack-depth': behind })}>
+    {Array.from({ length: behind }, (_, index) => <Surface outline="inset" aria-hidden className={styles.behind} key={index} style={cssVars({ '--card-index': index + 1 })} />)}
     <Surface outline="panel" className={styles.face}>
       <Pressable ref={buttonRef} className={styles.open} data-list-row="true" disabled={disabled} onClick={onOpen}>
         <Row className={styles.cardHeading} gap={4}>
-          <StateIcon icon={todo ? actionIcons[todo.actionName] ?? <NotificationsNoneRoundedIcon fontSize="inherit" /> : activityIcons[activity.kind]} label={label} tone={(todo ? actionTones[todo.actionName] : activityTones[activity.kind]) ?? 'info'} />
+          <StateIcon icon={todo ? actionIcons[todo.actionName] ?? <NotificationsNoneRoundedIcon /> : activityIcons[activity.kind]} label={label} tone={(todo ? actionTones[todo.actionName] : activityTones[activity.kind]) ?? 'info'} />
           <Meta aria-hidden tone="inherit" weight="bold">{label}</Meta>
           <Meta aria-hidden>·</Meta>
           <Meta className={styles.where} truncate>{todo ? todo.projectName : activity.projectLabel} !{item.iid}</Meta>
@@ -368,7 +369,7 @@ export function MarkNotificationReadButton({ sessionId, todo }: { sessionId: str
       if (await markNotificationRead(notify, sessionId, todo, true)) forgetDoneTodos(queryClient, sessionId, [todo.id])
     })
   }
-  return <Button disabled={mutation.isLocked || sending} onClick={() => void markRead()} icon={<DoneRoundedIcon />} kind="secondary">{sending ? t('mrList.notifications.markingOne') : t('mrList.notifications.markOne')}</Button>
+  return <Button disabled={mutation.isLocked || sending} onClick={() => void markRead()} icon={<DoneRoundedIcon />} variant="outline">{sending ? t('mrList.notifications.markingOne') : t('mrList.notifications.markOne')}</Button>
 }
 
 /** Every To-Do shown as a notification, page after page up to MAX_PAGES. */

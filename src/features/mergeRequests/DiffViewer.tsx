@@ -61,14 +61,14 @@ export const DiffViewer = memo(function DiffWorkspace(props: DiffViewerProps) {
           </Surface>}
         </div>
       </Split>
-      <Popover onOpenChange={setTreeOpened} open={treePopoverOpen}>
+      <Popover onOpenChange={setTreeOpened} open={treePopoverOpen} returnFocus={treeButtonRef}>
         <PopoverPopup anchor={treeButtonRef} label={t('review.fileTree.title')}>
           <nav aria-label={t('review.fileTree.title')} className={styles.treePopup}>
             {treePopoverOpen ? navigator : null}
           </nav>
         </PopoverPopup>
       </Popover>
-      <Popover onOpenChange={setOutlineOpened} open={outlinePopoverOpen}>
+      <Popover onOpenChange={setOutlineOpened} open={outlinePopoverOpen} returnFocus={outlineButtonRef}>
         <PopoverPopup align="end" anchor={outlineButtonRef} label={t('review.diff.outline.title')}>
           <nav aria-label={t('review.diff.outline.title')} className={styles.outlinePopup}>
             {outlinePopoverOpen ? contents : null}
@@ -85,7 +85,7 @@ function SearchBar() {
   const t = useT()
   return (
     <Surface divider="bottom" className={styles.searchBar}>
-      <Tooltip describes side="bottom" align="start" content={t('review.diff.search.hint')}><Input fill onChange={(event) => { setDiffSearch(event.target.value); setActiveSearch(null) }} placeholder={t('review.diff.search.placeholder')} size="dense" value={diffSearch} aria-label={t('review.diff.search.placeholder')} trailing={<><Meta aria-live="polite" className={styles.matchCount}>{searchQuery.trim() ? `${activeSearchResultIndex >= 0 ? activeSearchResultIndex + 1 : 0}/${searchMatches.length}` : ''}</Meta><Tooltip content={t('review.diff.search.previousTooltip')}><span><IconButton label={t('review.diff.search.previous')} disabled={searchMatches.length === 0} onClick={() => navigateSearch(-1)}><KeyboardArrowUpRoundedIcon /></IconButton></span></Tooltip><Tooltip content={t('review.diff.search.nextTooltip')}><span><IconButton label={t('review.diff.search.next')} disabled={searchMatches.length === 0} onClick={() => navigateSearch(1)}><KeyboardArrowDownRoundedIcon /></IconButton></span></Tooltip></>} /></Tooltip>
+      <Tooltip describes side="bottom" align="start" content={t('review.diff.search.hint')}><Input onValueChange={(value) => { setDiffSearch(value); setActiveSearch(null) }} placeholder={t('review.diff.search.placeholder')} size="sm" value={diffSearch} aria-label={t('review.diff.search.placeholder')} trailing={<><Meta aria-live="polite" className={styles.matchCount}>{searchQuery.trim() ? `${activeSearchResultIndex >= 0 ? activeSearchResultIndex + 1 : 0}/${searchMatches.length}` : ''}</Meta><Tooltip content={t('review.diff.search.previousTooltip')}><span><IconButton label={t('review.diff.search.previous')} disabled={searchMatches.length === 0} onClick={() => navigateSearch(-1)}><KeyboardArrowUpRoundedIcon /></IconButton></span></Tooltip><Tooltip content={t('review.diff.search.nextTooltip')}><span><IconButton label={t('review.diff.search.next')} disabled={searchMatches.length === 0} onClick={() => navigateSearch(1)}><KeyboardArrowDownRoundedIcon /></IconButton></span></Tooltip></>} /></Tooltip>
       <div className={treeHidden ? styles.fill : styles.treeOverlay}><FileSearch inTree={false} /></div>
     </Surface>
   )

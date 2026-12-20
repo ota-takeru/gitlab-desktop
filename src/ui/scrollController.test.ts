@@ -105,3 +105,21 @@ it('leaves a scroll made without pointer or key events where it landed', () => {
   expect(controller.holding).toBe(false)
   expect(host.scrollTop).toBe(100)
 })
+
+it('keeps the end when placeholders grow unless the reader has moved away', () => {
+  const host = box(0, 0)
+  let height = 1000
+  Object.defineProperties(host, { clientHeight: { value: 200 }, scrollHeight: { get: () => height } })
+  const controller = scrollController(host)
+  host.scrollTop = 800
+  const restore = controller.keepEnd()
+  height = 1200
+  restore?.()
+  expect(host.scrollTop).toBe(1000)
+  const interrupted = controller.keepEnd()
+  host.scrollTop = 900
+  height = 1400
+  interrupted?.()
+  expect(host.scrollTop).toBe(900)
+  expect(controller.keepEnd()).toBeUndefined()
+})

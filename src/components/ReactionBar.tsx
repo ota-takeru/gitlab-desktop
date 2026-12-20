@@ -1,5 +1,5 @@
 import AddReactionOutlinedIcon from '../ui/icons/AddReactionOutlined'
-import { ToggleChip } from '../ui/ToggleChip'
+import { ReactionChip } from '../ui/ToggleChip'
 import { IconButton } from '../ui/IconButton'
 import { Tooltip } from '../ui/Tooltip'
 import { useState } from 'react'
@@ -60,26 +60,23 @@ export function ReactionBar({ awards, currentUserId, disabled = false, label, on
       const chipText = textClass('body', { weight: group.mine ? 'medium' : 'regular' })
       const isSending = pending?.name === group.name && !pending.accepted
       return <Tooltip describes key={group.name} content={group.mine ? t('common.reactions.clickToRemove', { names }) : t('common.reactions.clickToAdd', { names })}>
-        <ToggleChip
+        <ReactionChip
           aria-label={t('common.reactions.chip', { emoji, count: group.users.length })}
           busy={isSending}
           disabled={disabled}
-          label={<>
+          onPressedChange={(pressed) => toggle(group.name, pressed)}
+          pressed={group.mine}>{<>
             {/* A custom emoji without a glyph stays as its `:name:` text, at text size. */}
             <span aria-hidden className={emoji.startsWith(':') ? chipText : styles.emoji}>{emoji}</span>
             <span aria-hidden className={`${chipText} ${styles.count}`}>{group.users.length}</span>
-          </>}
-          onPressedChange={(pressed) => toggle(group.name, pressed)}
-          pressed={group.mine}
-          reaction
-        />
+          </>}</ReactionChip>
       </Tooltip>
     })}
     <Tooltip content={t('common.reactions.add')}>
       <span>
         <EmojiPicker label={label} mine={mine} onPick={choose}>
           <IconButton label={t('common.reactions.addTo', { label })} disabled={disabled}>
-            <AddReactionOutlinedIcon fontSize="small" />
+            <AddReactionOutlinedIcon />
           </IconButton>
         </EmojiPicker>
       </span>

@@ -8,7 +8,7 @@ type Props = ({ plain?: false } & ComponentProps<typeof MarkdownEditor>)
 export function BufferedEditor(props: Props) {
   if (props.plain) {
     const { onChange, value, placeholder, minRows, disabled } = props
-    return <TextArea disabled={disabled} value={value} minRows={minRows} placeholder={placeholder} onChange={event => onChange(event.target.value)} />
+    return <TextArea disabled={disabled} value={value} minRows={minRows} placeholder={placeholder} onValueChange={onChange} />
   }
   return <MarkdownEditor {...props} />
 }

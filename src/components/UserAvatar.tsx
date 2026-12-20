@@ -1,3 +1,4 @@
+import { cssVars } from '../ui/cssVars'
 import { textClass } from '../ui/textClass'
 import styles from './UserAvatar.module.css'
 
@@ -11,7 +12,7 @@ const tones = [styles.tone1, styles.tone2, styles.tone3, styles.tone4]
  */
 export function UserAvatar({ id, name, size = 28, src }: { id: string; name: string; size?: number; src?: string | null }) {
   if (src) {
-    return <img alt="" aria-hidden className={styles.image} src={src} style={{ height: size, width: size }} />
+    return <img alt="" aria-hidden className={styles.image} src={src} style={cssVars({ '--avatar-size': `${size}px` })} />
   }
   const hash = Array.from(id).reduce((sum, char) => sum + char.charCodeAt(0), 0)
   const initial = Array.from(name.trim() || '?')[0].toUpperCase()
@@ -20,6 +21,6 @@ export function UserAvatar({ id, name, size = 28, src }: { id: string; name: str
   return (
     // The letter is drawn from `data-initial`, so it never becomes part of a surrounding control's name.
     // Avatar tones are quiet tints that never read as a state colour.
-    <div aria-hidden className={`${styles.initial} ${tones[hash % tones.length]} ${text}`} data-initial={initial} style={{ height: size, width: size }} />
+    <div aria-hidden className={`${styles.initial} ${tones[hash % tones.length]} ${text}`} data-initial={initial} style={cssVars({ '--avatar-size': `${size}px` })} />
   )
 }

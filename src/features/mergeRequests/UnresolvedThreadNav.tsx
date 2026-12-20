@@ -14,8 +14,8 @@ export function UnresolvedThreadStepper({ count, onStep }: { count: number; onSt
   return (
     <Row aria-label={t('review.unresolved.navigate')} className={styles.stepper} role="group">
       <Meta className={styles.count} truncate>{t('review.unresolved.stepperCount', { count })}</Meta>
-      <IconButton label={t('review.unresolved.previous')} aria-keyshortcuts="P" onClick={() => onStep(-1)} compact tooltip={t('review.unresolved.previousTooltip')}><KeyboardArrowUpRoundedIcon fontSize="inherit" /></IconButton>
-      <IconButton label={t('review.unresolved.next')} aria-keyshortcuts="N" onClick={() => onStep(1)} compact tooltip={t('review.unresolved.nextTooltip')}><KeyboardArrowDownRoundedIcon fontSize="inherit" /></IconButton>
+      <IconButton label={t('review.unresolved.previous')} aria-keyshortcuts="P" onClick={() => onStep(-1)} size="sm" tooltip={t('review.unresolved.previousTooltip')}><KeyboardArrowUpRoundedIcon /></IconButton>
+      <IconButton label={t('review.unresolved.next')} aria-keyshortcuts="N" onClick={() => onStep(1)} size="sm" tooltip={t('review.unresolved.nextTooltip')}><KeyboardArrowDownRoundedIcon /></IconButton>
     </Row>
   )
 }

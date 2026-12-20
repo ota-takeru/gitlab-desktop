@@ -4,7 +4,7 @@ import { createServer } from 'node:net'
 // Every Playwright check CI runs on the client, against the committed baselines, for a local run before a push:
 // a failure in any of them stops CI, and stops a rebuild of the baselines too.
 // One retry absorbs a busy machine missing a timed wait; a changed image fails both tries.
-const CHECKS = ['a11y', 'grid', 'text-centre', 'scroll', 'preview', 'catalog', 'user'].map((name) => `tests/visual/${name}.visual.ts`)
+const CHECKS = ['a11y', 'grid', 'text-centre', 'scroll', 'screen', 'layout', 'overlay-focus', 'preview', 'catalog', 'user'].map((name) => `tests/visual/${name}.visual.ts`)
 
 const head = () => spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim()
 

@@ -1,14 +1,14 @@
 @layer features.layout {
 .readme {
-  padding-inline: 8px;
+  padding-inline: var(--space-2);
 }
 
 .title {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 /* The README's text is indented under its file name. */
 .body {
-  padding-left: 24px;
+  padding-left: var(--space-5);
 }
 }

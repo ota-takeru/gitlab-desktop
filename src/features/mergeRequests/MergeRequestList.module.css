@@ -8,7 +8,7 @@
   min-height: 32px;
   min-width: 0;
   overflow-wrap: anywhere;
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
   text-align: left;
 }
 
@@ -18,17 +18,17 @@
 
 .filters {
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 8px;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .queues {
-  gap: 4px;
-  margin-right: 4px;
+  gap: var(--space-1);
+  margin-right: var(--space-1);
 }
 
 .order {
-  gap: 4px;
+  gap: var(--space-1);
   margin-left: auto;
 }
 
@@ -36,12 +36,12 @@
 .savedSections {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .savedHeading {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 .savedList {
@@ -53,8 +53,8 @@
 .saved {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px;
+  gap: var(--space-2);
+  padding: var(--space-2);
 }
 
 /* A line between saved searches, drawn over the edge so the rows stay on the grid. */
@@ -75,7 +75,7 @@
 }
 
 .fromFirstPage {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
 }
 
 /* The end of the results: more rows loading, a button to load them, or that all are shown. */
@@ -84,7 +84,7 @@
   display: flex;
   justify-content: center;
   min-height: 48px;
-  padding: 8px 16px;
+  padding: var(--space-2) var(--space-4);
 }
 
 .sectionHeading {
@@ -94,11 +94,11 @@
 .sectionHeadingText {
   background-color: var(--nav);
   display: block;
-  padding: 4px 16px;
+  padding: var(--space-1) var(--space-4);
 }
 
 .approvalsError {
-  padding: 8px 16px;
+  padding: var(--space-2) var(--space-4);
 }
 
 /* Rows far from the viewport skip layout and paint, so a list grown by scrolling stays as quick to scroll and resize as one page. */
@@ -123,12 +123,12 @@
 
 /* The row's last line keeps room for its buttons (preview, CI, pin), so they never cover a label. */
 .rowMeta {
-  column-gap: 8px;
+  column-gap: var(--space-2);
   flex-wrap: wrap;
-  margin-top: 4px;
+  margin-top: var(--space-1);
   min-width: 0;
-  padding-right: 96px;
-  row-gap: 4px;
+  padding-right: calc(3 * var(--space-6));
+  row-gap: var(--space-1);
 }
 
 .approvalPending {

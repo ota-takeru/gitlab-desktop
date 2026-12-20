@@ -20,20 +20,10 @@
   vertical-align: middle;
 }
 
-.root:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
-}
-
 .root:disabled,
 .root[aria-disabled='true'] {
   cursor: default;
   pointer-events: none;
 }
 
-@media (forced-colors: active) {
-  .root:focus-visible {
-    outline-color: Highlight;
-  }
-}
 }

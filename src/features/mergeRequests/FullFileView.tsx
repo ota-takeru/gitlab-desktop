@@ -133,7 +133,7 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
 
   return <div className={blameEnabled ? grid.blame : undefined} ref={rootRef}>
     {renderable ? <Surface divider="bottom" className={styles.toolbar}>
-      <Button aria-label={html ? (showSource ? t('review.fullFile.renderHtml') : t('review.fullFile.showHtmlSource')) : showSource ? t('review.fullFile.renderMarkdown') : t('review.fullFile.showMarkdownSource')} onClick={toggleSource} kind="secondary">{showSource ? t(html ? 'review.fullFile.html' : 'review.fullFile.markdown') : t('review.fullFile.source')}</Button>
+      <Button aria-label={html ? (showSource ? t('review.fullFile.renderHtml') : t('review.fullFile.showHtmlSource')) : showSource ? t('review.fullFile.renderMarkdown') : t('review.fullFile.showMarkdownSource')} onClick={toggleSource} variant="outline">{showSource ? t(html ? 'review.fullFile.html' : 'review.fullFile.markdown') : t('review.fullFile.source')}</Button>
     </Surface> : null}
     {annotations && !annotations.consistent ? <StatusText as="span" className={styles.notice} role="status" size="sm" tone="warning">{t('review.fullFile.inconsistent')}</StatusText> : null}
     {!content ? <StatusText className={styles.message}>{t('review.fullFile.empty')}</StatusText>

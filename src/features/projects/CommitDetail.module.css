@@ -8,8 +8,8 @@
 .message {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-block: 12px;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
 }
 
 /* The rest of the message, as it was written. */
@@ -19,7 +19,7 @@
 
 .related {
   flex-wrap: wrap;
-  row-gap: 4px;
+  row-gap: var(--space-1);
 }
 
 /* The changes under the message. */
@@ -28,10 +28,10 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .changes {
-  padding-block: 12px;
+  padding-block: var(--space-3);
 }
 }

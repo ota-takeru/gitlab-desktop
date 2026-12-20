@@ -1,3 +1,4 @@
+import iconStyles from '../../ui/icon.module.css'
 import CheckCircleOutlineRoundedIcon from '../../ui/icons/CheckCircleOutlineRounded'
 import KeyRoundedIcon from '../../ui/icons/KeyRounded'
 import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
@@ -25,7 +26,7 @@ import { Divider } from '../../ui/Surface'
 import { Body, Hint, ItemTitle, StatusText, TermLabel, TermValue } from '../../ui/Text'
 import styles from './ConnectionView.module.css'
 
-export function ConnectionView({ compact = false }: { compact?: boolean }) {
+export function ConnectionView() {
   const { connect, connectFromGlab, disconnect, error, reauthRequired, refreshToken, restore, restoreFailed, session, status } = useConnection()
   const confirm = useConfirm()
   const t = useT()
@@ -148,11 +149,11 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
   if (session) {
     return (
       <section aria-labelledby="gitlab-connection-title">
-        <div className={compact ? styles.compact : undefined}>
+        <div>
           <div className={styles.stack}>
             <Row align="top" className={styles.connected} gap={12}>
               <Row align="top" className={styles.instance} gap={8}>
-                <Media line="lead"><CheckCircleOutlineRoundedIcon color="success" /></Media>
+                <Media line="lead"><CheckCircleOutlineRoundedIcon className={`${iconStyles.xl} ${iconStyles.success}`} /></Media>
                 <div className={styles.instanceText}>
                   <ItemTitle as="h3" id="gitlab-connection-title" size="lead">
                     {t('connection.connected.title')}
@@ -163,10 +164,10 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
                 </div>
               </Row>
               <Media line="lead" gap={8}>
-                <Button disabled={status === 'checking' || tokenFormOpen} onClick={() => { auth.clear(); setTokenFormOpen(true) }} icon={<KeyRoundedIcon />} kind="secondary">
+                <Button disabled={status === 'checking' || tokenFormOpen} onClick={() => { auth.clear(); setTokenFormOpen(true) }} icon={<KeyRoundedIcon />} variant="outline">
                   {t('connection.token.update')}
                 </Button>
-                <Button kind="secondary" danger disabled={status === 'checking'} onClick={() => void handleDisconnect()} icon={<LogoutRoundedIcon />}>
+                <Button variant="outline" tone="danger" disabled={status === 'checking'} onClick={() => void handleDisconnect()} icon={<LogoutRoundedIcon />}>
                   {t('connection.disconnect.button')}
                 </Button>
               </Media>
@@ -174,11 +175,11 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
             {tokenFormOpen ? <form className={styles.form} noValidate onSubmit={(event) => { event.preventDefault(); void handleTokenRefresh() }}>
               <Hint size="md">{t('connection.token.updateDescription', { username: session.user.username })}</Hint>
               {validation ? <Alert onClose={() => auth.clear()} tone="warning">{validation}</Alert> : null}
-              <Field><FieldLabel>{t('connection.token.newLabel')}</FieldLabel><Input autoComplete="off" autoFocus fill onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /><FieldDescription>{t('connection.token.scopeHint')}</FieldDescription></Field>
+              <Field><FieldLabel>{t('connection.token.newLabel')}</FieldLabel><Input autoComplete="off" autoFocus onValueChange={(value) => { setToken(value); setPatUnsafe(Boolean(value)) }} type="password" value={token} /><FieldDescription>{t('connection.token.scopeHint')}</FieldDescription></Field>
               {tokenPageLink(session.instanceUrl)}
               <Row className={styles.formActions} gap={8}>
                 <Button disabled={status === 'checking'} onClick={() => { setToken(''); setPatUnsafe(false); auth.clear(); setTokenFormOpen(false) }}>{t('connection.cancel')}</Button>
-                <Button disabled={status === 'checking'} type="submit" kind="primary">{status === 'checking' ? t('connection.token.updating') : t('connection.token.update')}</Button>
+                <Button disabled={status === 'checking'} type="submit" variant="solid">{status === 'checking' ? t('connection.token.updating') : t('connection.token.update')}</Button>
               </Row>
             </form> : null}
             <Divider className={styles.divider} />
@@ -196,10 +197,10 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
 
   return (
     <section aria-labelledby="gitlab-connection-title">
-      <div className={compact ? styles.compact : undefined}>
+      <div>
         <div className={styles.stack}>
           <Row align="top" gap={8}>
-            <Media line="lead"><LoginRoundedIcon color="primary" /></Media>
+            <Media line="lead"><LoginRoundedIcon className={`${iconStyles.xl} ${iconStyles.primary}`} /></Media>
             <div>
               <ItemTitle as="h3" id="gitlab-connection-title" size="lead">
                 {reauthRequired ? t('connection.reauth.title') : t('connection.connect.title')}
@@ -221,15 +222,15 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
               disabled={status === 'checking' || status === 'unsupported' || glabListLoading || glabConnecting}
               onClick={() => void handleOpenGlabDialog()}
               icon={<LoginRoundedIcon />}
-              kind="secondary" className={styles.alignStart}
+              variant="outline" className={styles.alignStart}
             >
               {glabListLoading ? t('connection.glab.checking') : t('connection.glab.connect')}
             </Button>
             <Hint as="span">{t('connection.glab.hint')}</Hint>
             <Divider className={styles.divider} />
             <ItemTitle size="sm">{t('connection.connect.withToken')}</ItemTitle>
-            <Field><FieldLabel>{t('connection.connect.urlLabel')}</FieldLabel><Input fill onChange={(event) => setUrl(event.target.value)} value={url} /><FieldDescription>{t('connection.connect.urlHint')}</FieldDescription></Field>
-            <Field><FieldLabel>{t('connection.token.label')}</FieldLabel><Input fill autoComplete="off" onChange={(event) => { setToken(event.target.value); setPatUnsafe(Boolean(event.target.value)) }} type="password" value={token} /><FieldDescription>{t('connection.token.scopeHint')}</FieldDescription></Field>
+            <Field><FieldLabel>{t('connection.connect.urlLabel')}</FieldLabel><Input onValueChange={setUrl} value={url} /><FieldDescription>{t('connection.connect.urlHint')}</FieldDescription></Field>
+            <Field><FieldLabel>{t('connection.token.label')}</FieldLabel><Input autoComplete="off" onValueChange={(value) => { setToken(value); setPatUnsafe(Boolean(value)) }} type="password" value={token} /><FieldDescription>{t('connection.token.scopeHint')}</FieldDescription></Field>
             {tokenPageLink(url)}
             <Hint as="span">{t('connection.connect.storage')}</Hint>
             <div className={styles.submitActions}>
@@ -237,7 +238,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
               {restoreFailed ? <Button disabled={status === 'checking'} onClick={() => void restore()} icon={<RefreshRoundedIcon />}>
                 {t('connection.connect.retryRestore')}
               </Button> : null}
-              <Button disabled={status === 'checking' || status === 'unsupported'} icon={<LoginRoundedIcon />} type="submit" kind="primary">
+              <Button disabled={status === 'checking' || status === 'unsupported'} icon={<LoginRoundedIcon />} type="submit" variant="solid">
                 {status === 'checking' ? t('connection.connect.connecting') : t('connection.connect.submit')}
               </Button>
             </div>
@@ -260,7 +261,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
               onValueChange={setSelectedGlabTarget}
               value={selectedGlabTarget}
             >
-              {glabTargets.map((target) => <Radio disabled={glabConnecting} key={target} label={target} value={target} />)}
+              {glabTargets.map((target) => <Radio disabled={glabConnecting} key={target} value={target}>{target}</Radio>)}
             </RadioGroup> : null}
             {auth.result === 'glabFailed' && error ? <ConnectionError error={error.message} /> : null}
           </div>
@@ -270,7 +271,7 @@ export function ConnectionView({ compact = false }: { compact?: boolean }) {
           <Button
             disabled={!selectedGlabTarget || glabListLoading || glabConnecting || status === 'checking'}
             onClick={() => void handleGlabConnect()}
-            kind="primary"
+            variant="solid"
           >
             {glabConnecting ? t('connection.connect.connecting') : t('connection.glab.connectTarget')}
           </Button>
@@ -290,7 +291,7 @@ function ConnectionValue({ label, value }: { label: string; value: string }) {
 }
 
 function ConnectionError({ error }: { error: string }) {
-  return <Alert tone="error">{error}</Alert>
+  return <Alert tone="danger">{error}</Alert>
 }
 
 function isHttpsUrl(value: string): boolean {

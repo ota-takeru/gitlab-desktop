@@ -81,7 +81,7 @@ function ApplyButton({ actions, count, suggestionIds }: { actions: SuggestionAct
   const [open, setOpen] = useState(false)
   const label = count > 1 ? t('review.suggestion.applyBatch', { count }) : t('review.suggestion.apply')
   return <>
-    <Button disabled={actions.disabled || !actions.headSha} onClick={() => setOpen(true)} kind="secondary">{label}</Button>
+    <Button disabled={actions.disabled || !actions.headSha} onClick={() => setOpen(true)} variant="outline">{label}</Button>
     {open ? <ApplySuggestionDialog count={count} headSha={actions.headSha ?? ''} onApply={(message) => actions.onApply(suggestionIds, message)} onClose={() => setOpen(false)} /> : null}
   </>
 }
@@ -102,12 +102,12 @@ export function ApplySuggestionDialog({ count, headSha, onApply, onClose }: { co
     <DialogBody>
       <div className={styles.dialogBody}>
         <Hint size="md">{t(count > 1 ? 'review.suggestion.dialog.descriptionBatch' : 'review.suggestion.dialog.description', { sha: shortSha(headSha) })}</Hint>
-        <Field><FieldLabel>{t('review.suggestion.dialog.message')}</FieldLabel><TextArea disabled={applying} minRows={2} onChange={(event) => setMessage(event.target.value)} placeholder={t('review.suggestion.dialog.messagePlaceholder')} value={message} /></Field>
+        <Field><FieldLabel>{t('review.suggestion.dialog.message')}</FieldLabel><TextArea disabled={applying} minRows={2} onValueChange={setMessage} placeholder={t('review.suggestion.dialog.messagePlaceholder')} value={message} /></Field>
       </div>
     </DialogBody>
     <DialogActions>
       <Button autoFocus disabled={applying} onClick={onClose}>{t('review.suggestion.dialog.cancel')}</Button>
-      <Button disabled={applying} onClick={() => void apply()} kind="primary">{applying ? t('review.suggestion.dialog.applying') : count > 1 ? t('review.suggestion.dialog.applyBatch', { count }) : t('review.suggestion.dialog.apply')}</Button>
+      <Button disabled={applying} onClick={() => void apply()} variant="solid">{applying ? t('review.suggestion.dialog.applying') : count > 1 ? t('review.suggestion.dialog.applyBatch', { count }) : t('review.suggestion.dialog.apply')}</Button>
     </DialogActions>
   </Dialog>
 }

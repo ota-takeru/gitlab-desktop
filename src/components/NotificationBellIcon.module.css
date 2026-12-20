@@ -1,21 +1,16 @@
 @layer components {
 /* The notification count's tag (NotificationBellIcon.tsx): a small quiet tag, narrow enough for "9+". */
 .tag {
-  --count-icon-size: 14px;
-
+  --icon-size: var(--size-icon-xs);
   align-items: center;
   background-color: var(--selected);
   border-radius: var(--radius-md);
   display: inline-flex;
-  column-gap: 2px;
+  column-gap: var(--space-half);
   height: 20px;
   justify-content: center;
   min-width: 20px;
-  padding: 0 4px;
-}
-
-.tag svg {
-  font-size: var(--count-icon-size);
+  padding: 0 var(--space-1);
 }
 
 /* The count, in the iconCount type (IconCount), its digits of one width. */

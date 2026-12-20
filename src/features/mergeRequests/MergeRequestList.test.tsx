@@ -353,7 +353,7 @@ describe('MergeRequestList search filters', () => {
 
     addCondition('グループ')
     const picker = screen.getByRole('combobox', { name: 'MRのグループ' })
-    fireEvent.change(picker, { target: { value: 'pl' } })
+    fireEvent.input(picker, { inputType: 'insertText', target: { value: 'pl' } })
     passSearchPause()
     expect(queryMock).toHaveBeenCalledWith('session-1', { kind: 'groups', page: 1, search: 'pl' })
     // Choosing the group applies it at once.
@@ -406,7 +406,7 @@ describe('MergeRequestList search filters', () => {
     queryMock.mockImplementation((_sessionId: string, query: { kind?: string } | null) => query?.kind === 'groups' ? { ...emptyResult, data: [groupCandidate] } : emptyResult)
     render(<MergeRequestList onOpenMergeRequest={vi.fn()} />)
     addCondition('グループ')
-    fireEvent.change(screen.getByRole('combobox', { name: 'MRのグループ' }), { target: { value: 'plat' } })
+    fireEvent.input(screen.getByRole('combobox', { name: 'MRのグループ' }), { inputType: 'insertText', target: { value: 'plat' } })
     passSearchPause()
     fireEvent.click(screen.getByRole('option', { name: /team\/platform/u }))
     for (const [name, value] of [['ラベル', 'bug, ready'], ['ソースブランチ', 'feature/cache'], ['ターゲットブランチ', 'main']]) {
@@ -543,7 +543,7 @@ describe('MergeRequestList search filters', () => {
     expect(picker).toHaveValue('')
     expect(latestHookMrsQuery()).not.toHaveProperty('reviewerId')
 
-    fireEvent.change(picker, { target: { value: 'Al' } })
+    fireEvent.input(picker, { inputType: 'insertText', target: { value: 'Al' } })
     passSearchPause()
     fireEvent.click(screen.getByRole('option', { name: /Alice Example/u }))
     expect(latestHookMrsQuery()).toMatchObject({ reviewerId: '17' })
@@ -643,7 +643,7 @@ describe('MergeRequestList search filters', () => {
     })
     render(<MergeRequestList onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
     addCondition('プロジェクト')
-    fireEvent.change(screen.getByRole('combobox', { name: 'MRのプロジェクト' }), { target: { value: 'Desk' } })
+    fireEvent.input(screen.getByRole('combobox', { name: 'MRのプロジェクト' }), { inputType: 'insertText', target: { value: 'Desk' } })
     passSearchPause()
     fireEvent.click(screen.getByRole('option', { name: /Desktop/ }))
     expect(onSearchStateChange).toHaveBeenCalledWith(expect.objectContaining({ projectId: '77' }))

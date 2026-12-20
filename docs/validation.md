@@ -13,7 +13,9 @@ The Rust tests selected by `cargo test --locked --manifest-path src-tauri/Cargo.
 
 On 2026-12-16, the fixture client in Edge opened an MR, moved focus to its heading, returned focus to the originating row on one Escape and focused the search box on Ctrl+K. This worked in both themes at 960×640 and 1280×840. No screen stayed in the entering state and the document did not overflow horizontally. The Edge tests also cover keyboard resizing, dialog focus and independent discussion and diff scrolling.
 
-The screen stack tests cover interruptions while preparing and fading, Back during preparation, reads finishing out of order and the path without animation. The keyboard tests simulate composition events. Input with a Windows IME still needs a manual check.
+The screen stack tests cover interruptions while preparing and fading, Back during preparation, reads finishing out of order and the path without animation. Unit tests simulate composition events. Four additional Edge tests use Chromium’s `Input.imeSetComposition` and check that ArrowDown, Escape and Enter arrive with `isComposing` set. The MR list used to submit its search form on that Enter even though the suggestion handler skipped it. The shared search field now prevents that implicit submission. In the focused rerun, the first Enter left the URL unchanged and Enter after conversion applied the search. The reply editor retained the text, the emoji picker stayed open until the next Enter and the title dialog stayed open until the next Escape.
+
+These checks exercise the browser’s composition state. The Windows IME candidate window and native window dragging still need an unlocked desktop. The isolated Tauri debug build opened the disconnected settings screen, but Windows denied pointer and keyboard input while locked.
 
 A separate WebView2 159 probe found `document.startViewTransition`, `window.navigation` and `CSSStartingStyleRule`. This only establishes API presence. Navigation in the packaged app and interception of mouse side buttons in Tauri remain unverified. The router uses the History API and keeps the 50 ms fallback. Screen activation follows CSS animation completion or cancellation and runs immediately when there is no animation.
 
@@ -1028,3 +1030,61 @@ The table includes metrics that moved in the same direction in all five pairs wi
 | `switchMrAgain` | long tasks, total (ms) | 0 | 0 | 0.00 (1/0/5) |
 | `switchMrAgain` | DOM nodes | 17,700 | 19,938 | 1.13 (0/5/5) |
 | `end` | DOM nodes | 17,116 | 19,634 | 1.15 (0/5/5) |
+
+### Windowed Discussion opening
+
+D3 is decided. Rendering only the nearby threads and navigation targets reduced the time to open Discussion in both comparisons. Each used five pairs in headless Edge at 1280×840, high priority and CPU rate 1. The fixture added 60 threads of three comments each, a 3,000-line first diff and 40 more files. Each run started in a fresh context and followed the usual scenario through the first Discussion opening. We stopped before scrolling the discussion. The times below are medians from the click until the active panel met the content and settling checks.
+
+| Comparison | All threads | Windowed | Faster with windowing | Median paired ratio |
+| --- | ---: | ---: | ---: | ---: |
+| Dec 18, 2026, saved pre-windowing build and first windowed build | 899 ms | 380 ms | 5 of 5 | 0.46 |
+| Dec 19, 2026, same build with only the keep rule changed | 717 ms | 408 ms | 5 of 5 | 0.58 |
+
+The speed check before the click favoured the windowed build in the first comparison (median paired ratio 0.64). To isolate windowing, the second comparison used the same production fixture build for both targets. The local server forced the 12-thread keep rule to apply at every list size for the control. The median paired speed check ratio was 1.00. At the end of the step, the active panel contained 184 comment elements in the control and 10 with windowing in every pair. Median script time for the step fell from 361 to 106 ms. The local results are in `output/perf/disc-window-result/results.jsonl` and `output/perf/disc-control-result/results.jsonl`. These measurements cover generated data and exclude GitLab network latency.
+
+At 960×640 and 1280×840, a separate Edge check moved to the middle of the list, focused the next unresolved thread with N, went to the end and returned to the top. Initially, replacing estimated heights left the last thread below the viewport. After preserving the end during that update, the remaining distance to the bottom was zero at both sizes.
+
+## Stage 7 keyboard and focus
+
+In Edge, the menu-to-dialog test in `tests/visual/overlay-focus.visual.ts` typed immediately after opening the editor. The field received all three characters and kept focus. Escape closed the dialog and returned focus to the menu trigger. This passed with normal and reduced motion. The same suite checked that Escape clears a closed single-value combobox and that choosing a reviewer leaves the multiple-choice list open.
+
+Two focus overrides remain. After a menu selection, `Menu.tsx` waits one frame and restores focus only if nothing else took it. This gives the dialog time to focus its field even when the menu has no exit animation. For modal popovers, `popupFocus` in `overlayPlace.ts` focuses the popup only if no child already has focus.
+
+`src/ui/choice.test.tsx` checks that pressing an active toggle again clears an optional selection and keeps a required mode selected. The catalog check covered light and dark themes at 960×640 and 1280×840. Tabbing to the next toggle showed a 2 px focus outline in all four combinations.
+
+## Stage 7 layout and spacing
+
+In Edge, the catalog showed two cards side by side at 960×640 and 1280×840 in both themes. Constraining the main content to 800px without resizing the window stacked the cards in all four cases. In each case Enter opened the file picker twice and selecting the same file triggered both change events.
+
+Nine grid checks initially reported a 7.70px box for a numeric chip label. Trimming the line to the font's cap height and baseline had left the label as tall as the digits. Centring that text inside a 16px box preserved the measured text position in Edge. All 65 checks across the grid, layout, accessibility, overlay focus and screen suites then passed. This run did not update the screenshot baselines.
+
+After the JSX style migration, all 28 Edge checks across the scroll, screen, layout, overlay focus and accessibility suites passed. The screen test checked the computed intrinsic height against the Discussion row estimate and verified the saved position after visiting Changes. The scroll suite also checked that posting a comment leaves the composer in place.
+
+## Stage 7 field and column sizes
+
+The Edge comparison used the catalog's small input and fixture MR 101-42. Both 24px and 28px inputs displayed the sample Japanese text. The 28px field leaves more space around the text and a trailing action.
+
+In the split diff, the available width per code column depended on the Blame width. The table uses CSS pixels with wrapping on.
+
+| Window | 106px Blame | 120px Blame | 132px Blame |
+| --- | ---: | ---: | ---: |
+| 960×640 | 236 | 222 | 210 |
+| 1280×840 | 318 | 304 | 292 |
+
+The sample author needed 43px beside the short commit ID. At 106px only 36px remained. Both wider options showed the full sample name. The 120px choice keeps 12px more code per side than 132px.
+
+At 1440px window width, increasing overview details from 280px to 340px reduced the description width from 888px to 828px. Neither size clipped the sample details or changed their height. Discussion had the same count of overflowing descendants at both sizes. Increasing the file navigator from 240px to 340px reduced the code area from 932px to 832px. These observations describe the fixture and do not guarantee that every path or name fits.
+
+### Stage 7 local screenshot checks
+
+The first comparison passed 31 of 32 Edge tests across the catalog, user navigation, overlays and previews. In the light stale-data capture the thread position differed by 36px. The check now waits for the separate reaction warning, scrolls to the top and checks that the discussion warning is in view. Both themes and the dark 1280×840 catalog passed twice after the change. The catalog test gets extra time because it captures every section in one test. The image difference tolerance is unchanged.
+
+The subsequent full Edge run passed all 104 tests across 10 files in 6.5 minutes with local baselines and two workers. Both `ui:check` and the UI preview workflow now include the screen, layout and overlay focus tests.
+
+Use `npm run ui:snap:update -- catalog.visual.ts user.visual.ts` to update local baselines. The script specifies the update mode so Playwright treats the first file name as a test filter. The committed images still require the [CI baseline workflow](../README.md#after-a-visual-change).
+
+### Stage 7 regression checks
+
+The emoji picker kept the previous grid visible while the tab indicator moved and switched immediately with reduced motion. Edge covered both settings. Unit tests also covered replacing a cancelled transition and typing during a switch.
+
+All 1,261 unit tests and 75 release checks passed locally. The build passed and lint reported seven Fast Refresh warnings. The Discussion loading check now reads the height variable, and the Markdown comparison recognises the shared class that hides footnote labels visually. The initial load test counted 171 wasted renders against the previous baseline of 201. The repeat run passed with the new baseline and unchanged tolerance. These are render counts, not elapsed times.

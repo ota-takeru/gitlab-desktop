@@ -1,15 +1,15 @@
 @layer features.layout {
 /* The whole file (FullFileView.tsx): its source lines, or its rendered Markdown or HTML. */
 .message {
-  padding: 16px;
+  padding: var(--space-4);
 }
 
 .notice {
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
 }
 
 .toolbar {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
 }
 
 /* The file's own HTML, on the white a page has by default. */
@@ -24,20 +24,20 @@
 /* Rendered Markdown, with what the diff added and removed marked in it. */
 .markdown {
   min-width: 0;
-  padding: 12px 16px 12px 32px;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-6);
 }
 
 .markdown [data-review-change="add"] {
   background-color: var(--diff-added-background);
   border-radius: var(--radius-sm);
   box-shadow: inset 3px 0 0 var(--success);
-  padding: 0 4px;
+  padding: 0 var(--space-1);
 }
 
 .markdown [data-review-deleted="true"] {
   background-color: var(--diff-deleted-background);
-  margin: 8px 0;
-  padding: 8px 12px;
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
   position: relative;
 }
 

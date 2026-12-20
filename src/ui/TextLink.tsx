@@ -29,3 +29,7 @@ export function TextLink({ href, external, tone, truncate, className, children, 
   }
   return <button className={names(styles.button)} type="button" {...props}>{children}</button>
 }
+
+export function ActionLink(props: Omit<TextLinkProps, 'href' | 'external' | 'className' | 'truncate'>) {
+  return <TextLink {...props} className={styles.action} />
+}

@@ -60,7 +60,7 @@ export function LineThreads({ line, view }: { line?: ParsedLine; view?: ThreadVi
       {threads.map((discussion) => <DiffThread actions={view?.actions} discussion={discussion} key={discussion.id} onOpen={view?.onOpen} sessionId={view?.sessionId} suggestionActions={view?.suggestionActions} />)}
       {drafts.map((draft) => <article aria-label={t('review.thread.draft')} className={styles.draft} key={draft.id}>
         <Row gap={8}>
-          <StateIcon icon={<ScheduleSendOutlinedIcon fontSize="inherit" />} label={t('review.thread.draftState')} tone="warning" />
+          <StateIcon icon={<ScheduleSendOutlinedIcon />} label={t('review.thread.draftState')} tone="warning" />
           {draft.position?.lineRange ? <Meta>{t('review.thread.lines', { lines: positionLines(draft.position, t) })}</Meta> : null}
         </Row>
         <NoteBody note={{ body: draft.body }} size="body2" />
@@ -104,12 +104,12 @@ function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions 
       </Surface>)}
     </div> : null}
     <Surface renderAs={Bar} divider={expanded ? 'top' : undefined} className={styles.bar} gap={8}>
-      {actions && resolvable.length > 0 ? <ResolveToggle dense disabled={actions.disabled} onToggle={(resolve) => { setFolded(resolve); actions.onResolve(discussion, resolve) }} resolved={resolved} /> : null}
+      {actions && resolvable.length > 0 ? <ResolveToggle size="sm" disabled={actions.disabled} onToggle={(resolve) => { setFolded(resolve); actions.onResolve(discussion, resolve) }} resolved={resolved} /> : null}
       {!expanded ? <Meta className={styles.summary} title={notes[0] ? plainExcerpt(notes[0].body, 200) : undefined} truncate>{rangeLabel ? `${rangeLabel} · ` : ''}{notes.length > 1 ? t('review.thread.summaryMore', { author: notes[0]?.author.name ?? '', count: notes.length - 1 }) : t('review.thread.summary', { author: notes[0]?.author.name ?? '' })}</Meta>
         : <Meta className={styles.summary} truncate>{rangeLabel}</Meta>}
-      {resolved && !replying ? <Button onClick={() => setFolded(expanded)} compact>{expanded ? t('review.discussion.collapse') : t('review.thread.show')}</Button> : null}
-      {actions && !replying ? <Button disabled={actions.disabled} onClick={() => actions.onReply(discussion)} compact>{t('review.discussion.reply')}</Button> : null}
-      {onOpen ? <Button onClick={() => onOpen(discussion.id)} compact>{actions ? t('review.thread.openInDiscussions') : t('review.thread.replyInDiscussions')}</Button> : null}
+      {resolved && !replying ? <Button onClick={() => setFolded(expanded)} size="sm">{expanded ? t('review.discussion.collapse') : t('review.thread.show')}</Button> : null}
+      {actions && !replying ? <Button disabled={actions.disabled} onClick={() => actions.onReply(discussion)} size="sm">{t('review.discussion.reply')}</Button> : null}
+      {onOpen ? <Button onClick={() => onOpen(discussion.id)} size="sm">{actions ? t('review.thread.openInDiscussions') : t('review.thread.replyInDiscussions')}</Button> : null}
     </Surface>
     {replying ? <Surface divider="top" className={styles.reply}>{actions?.replyComposer}</Surface> : null}
   </Surface>

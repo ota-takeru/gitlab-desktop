@@ -31,11 +31,11 @@ export function ProjectReadmePreview({ project, sessionId, instanceUrl }: { proj
   return <section aria-label={t('project.readme.label', { project: project.name })} className={styles.readme}>
     <ItemTitle as="h2" className={styles.title} weight="bold">{readme ? readme.name : t('project.overview.readme')}</ItemTitle>
     <ReadView state={tree} loading={<StatusText>{t('project.readme.loading')}</StatusText>}
-      failed={error => <Alert tone="error">{t('project.readme.listFailed', { message: error.message })}</Alert>}
+      failed={error => <Alert tone="danger">{t('project.readme.listFailed', { message: error.message })}</Alert>}
       warning={error => <Alert tone="warning">{t('project.readme.listFailed', { message: error.message })}</Alert>}
       isEmpty={() => !readme} empty={<StatusText>{tree.snapshot?.nextPage ? t('project.readme.notInFirstPage') : t('project.readme.none')}</StatusText>}>
       {() => <ReadView state={blob} loading={<StatusText>{t('project.readme.loading')}</StatusText>}
-        failed={error => <Alert tone="error">{t('project.readme.loadFailed', { message: error.message })}</Alert>}
+        failed={error => <Alert tone="danger">{t('project.readme.loadFailed', { message: error.message })}</Alert>}
         warning={error => <Alert tone="warning">{t('project.readme.loadFailed', { message: error.message })}</Alert>}>
         {data => markdown
           ? <MarkdownLinkProvider instanceUrl={instanceUrl} projectUrl={project.webUrl} repository={repository} sessionId={sessionId}><div className={styles.body}><MarkdownBody body={data.content} size="body1" /></div></MarkdownLinkProvider>

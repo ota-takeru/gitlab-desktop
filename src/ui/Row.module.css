@@ -12,11 +12,11 @@
 .stretch { align-items: stretch; }
 
 /* 2px only between items: the rows that use it do not wrap. */
-.gap2 { column-gap: 2px; }
-.gap4 { gap: 4px; }
-.gap8 { gap: 8px; }
-.gap12 { gap: 12px; }
-.gap16 { gap: 16px; }
+.gap2 { column-gap: var(--space-half); }
+.gap4 { gap: var(--space-1); }
+.gap8 { gap: var(--space-2); }
+.gap12 { gap: var(--space-3); }
+.gap16 { gap: var(--space-4); }
 
 .trailing { margin-inline-start: auto; }
 

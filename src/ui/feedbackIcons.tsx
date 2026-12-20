@@ -13,4 +13,4 @@ const InfoIcon = createIcon(<path d="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,
 
 export const CloseIcon = createIcon(<path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />, 'Close')
 
-export const toneIcons = { error: ErrorIcon, info: InfoIcon, success: SuccessIcon, warning: WarningIcon } as const
+export const toneIcons = { danger: ErrorIcon, info: InfoIcon, success: SuccessIcon, warning: WarningIcon } as const

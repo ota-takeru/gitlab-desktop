@@ -2,12 +2,12 @@
 /* The switches, the clear button and the order under the search field; they wrap when narrow. */
 .switches {
   flex-wrap: wrap;
-  margin-top: 8px;
-  row-gap: 4px;
+  margin-top: var(--space-2);
+  row-gap: var(--space-1);
 }
 
 .order {
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 /* Favourite and recent projects above the list. */
@@ -15,8 +15,8 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  gap: 8px;
-  padding-block: 8px;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
 }
 
 /* A group's label sits on the first row of its chips. */
@@ -24,13 +24,13 @@
   align-items: center;
   display: inline-flex;
   flex: 0 0 auto;
-  gap: 4px;
+  gap: var(--space-1);
   min-height: 24px;
   min-width: 32px;
 }
 
 .chips {
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-1);
 }
 }

@@ -1,7 +1,9 @@
+import { cssVars } from '../../ui/cssVars'
 import { LoadMore } from '../../components/LoadMore'
 import { Button } from '../../ui/Button'
 import type { LocalChoice, VersionChoice } from './MergeRequestChangesTab'
 import { scrollController, type ScrollAnchor } from '../../ui/scrollController'
+import iconStyles from '../../ui/icon.module.css'
 import ChevronLeftRoundedIcon from '../../ui/icons/ChevronLeftRounded'
 import ChevronRightRoundedIcon from '../../ui/icons/ChevronRightRounded'
 import ExpandMoreRoundedIcon from '../../ui/icons/ExpandMoreRounded'
@@ -13,7 +15,7 @@ import { Pressable } from '../../ui/Pressable'
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
 import { Toolbar, ToolbarItem } from '../../ui/Toolbar'
 import { Tooltip } from '../../ui/Tooltip'
-import { type CSSProperties, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Divider, Surface } from '../../ui/Surface'
 import { dateTimeFormat, formatAbsoluteTime, shortSha } from '../../lib/format'
 import type { Commit, MrVersion } from '../../types/gitlab'
@@ -404,7 +406,7 @@ export function CommitRangePicker({ baseSha, commits, local, headSha, loading, m
         onPointerUp={() => setAim((current) => current && { ...current, pressed: false })}
         {...(target === 'hover' ? { tabIndex: -1 } : null)}
       ><Icon /></Pressable>
-    return <span className={styles.place} key={`grow-${target}-${side}`} style={{ '--grow-height': `${edges.height}px`, '--grow-left': `${x - 10}px`, '--grow-top': `${edges.top}px` } as CSSProperties}><Tooltip side="top" sideOffset={-10} content={label}>
+    return <span className={styles.place} key={`grow-${target}-${side}`} style={cssVars({ '--grow-height': `${edges.height}px`, '--grow-left': `${x - 10}px`, '--grow-top': `${edges.top}px` })}><Tooltip side="top" sideOffset={-10} content={label}>
       {target === 'range' ? <ToolbarItem>{button}</ToolbarItem> : button}
     </Tooltip></span>
   }
@@ -423,7 +425,7 @@ export function CommitRangePicker({ baseSha, commits, local, headSha, loading, m
       <Divider vertical className={styles.localDivider} key="local-divider" />,
       range && index === range[0] && growStart ? growButton('start') : null,
       index === hovered && hoverStart ? growButton('start', 'hover') : null,
-      <Tooltip describes key="local" content={t('review.changes.localHint')}><ToolbarItem><Pressable aria-pressed={showingLocal} className={`${textClass('body')} ${styles.box} ${styles.local}`} data-cell-index={index} data-hovered={index === hovered || undefined} onMouseEnter={() => setHoverCell(index)} onClick={(event) => { if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} {...box(inBand, inBand ? (end > start ? 'outline' : 'none') : 'tint')}><span className={styles.startIcon}><LaptopRoundedIcon fontSize="small" /></span>{t('review.changes.local')}{local.badge}</Pressable></ToolbarItem></Tooltip>,
+      <Tooltip describes key="local" content={t('review.changes.localHint')}><ToolbarItem><Pressable aria-pressed={showingLocal} className={`${textClass('body')} ${styles.box} ${styles.local}`} data-cell-index={index} data-hovered={index === hovered || undefined} onMouseEnter={() => setHoverCell(index)} onClick={(event) => { if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} {...box(inBand, inBand ? (end > start ? 'outline' : 'none') : 'tint')}><span className={styles.startIcon}><LaptopRoundedIcon /></span>{t('review.changes.local')}{local.badge}</Pressable></ToolbarItem></Tooltip>,
     ] : null
     const { commit } = at
     const latest = commit.id === head
@@ -464,8 +466,8 @@ export function CommitRangePicker({ baseSha, commits, local, headSha, loading, m
       <Toolbar className={styles.scroller} label={t('review.changes.compareTarget')} ref={scrollerRef}>
         <Row onLostPointerCapture={() => endGesture(true)} onMouseLeave={() => setHoverCell(-1)} onPointerCancel={() => endGesture(false)} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => endGesture(true)} className={hasTags ? `${styles.row} ${styles.withTags}` : styles.row} ref={rowRef} gap={ROW_GAP}>
           {/* One tinted piece per commit, 2px apart, each with the same corners, so even the whole MR reads as separate commits. */}
-          {shownBand && range && layout ? pieces(shownBand).map((piece) => <div aria-hidden className={preview ? `${styles.piece} ${styles.still}` : styles.piece} key={piece.key} style={{ clipPath: `inset(0 ${layout.width - piece.left - piece.width}px 0 ${piece.left}px round 4px)`, height: shownBand.height, left: 0, top: shownBand.top, width: layout.width }} />) : null}
-          {aimedBand ? <Surface outline="inset" lineTone="primary" aria-hidden className={`${styles.aimed} ${activeAim?.side === 'start' ? styles.growLeft : styles.growRight}`} key={activeAim?.side} style={{ height: aimedBand.height, left: aimedBand.left, top: aimedBand.top, width: aimedBand.width }} /> : null}
+          {shownBand && range && layout ? pieces(shownBand).map((piece) => <div aria-hidden className={preview ? `${styles.piece} ${styles.still}` : styles.piece} key={piece.key} style={cssVars({ '--clip-right': `${layout.width - piece.left - piece.width}px`, '--clip-left': `${piece.left}px`, '--band-height': `${shownBand.height}px`, '--band-top': `${shownBand.top}px`, '--band-width': `${layout.width}px` })} />) : null}
+          {aimedBand ? <Surface outline="inset" lineTone="primary" aria-hidden className={`${styles.aimed} ${activeAim?.side === 'start' ? styles.growLeft : styles.growRight}`} key={activeAim?.side} style={cssVars({ '--band-height': `${aimedBand.height}px`, '--band-left': `${aimedBand.left}px`, '--band-top': `${aimedBand.top}px`, '--band-width': `${aimedBand.width}px` })} /> : null}
           {loading && !ordered.length ? <StatusText as="span" className={styles.loading} size="sm">{t('review.changes.loadingCommits')}</StatusText> : cells.flatMap((_, index) => cell(index))}
         </Row>
       </Toolbar>
@@ -480,8 +482,8 @@ export function CommitRangePicker({ baseSha, commits, local, headSha, loading, m
         {selectedTitle ? <span className={styles.selectedTitle}>{selectedTitle}</span> : null}
       </Meta>
       {/* A view other than the whole MR cannot take comments: a short mark says so, and its tip (or a screen reader) has the whole note. */}
-      {readOnlyNote ? <Tooltip describes content={readOnlyNote}><StatusText as="span" className={styles.readOnly} role="note" size="sm" tabIndex={0}><VisibilityOutlinedIcon aria-hidden fontSize="small" />{t('review.changes.readOnly')}<span className={styles.visuallyHidden}>{readOnlyNote}</span></StatusText></Tooltip> : null}
-      {versions.error && !versions.items.length ? <StatusText as="span" size="sm" tone="error">{t('review.versions.error', { message: versions.error.message })}</StatusText> : null}
+      {readOnlyNote ? <Tooltip describes content={readOnlyNote}><StatusText as="span" className={styles.readOnly} role="note" size="sm" tabIndex={0}><VisibilityOutlinedIcon className={iconStyles.lg} aria-hidden />{t('review.changes.readOnly')}<span className={styles.visuallyHidden}>{readOnlyNote}</span></StatusText></Tooltip> : null}
+      {versions.error && !versions.items.length ? <StatusText as="span" size="sm" tone="danger">{t('review.versions.error', { message: versions.error.message })}</StatusText> : null}
     </Row>
   </div>
 }
@@ -491,7 +493,7 @@ const CommitCell = memo(function CommitCell({ commit, delay, hover, hovered, inB
   const t = useT()
   const cellRef = (element: HTMLElement | null) => onRegister(index, element)
   const time = commit.committedAt || commit.createdAt
-  return <div className={styles.cell} style={{ '--box-delay': `calc(${delay} * var(--motion-stagger))` } as CSSProperties}>
+  return <div className={styles.cell} style={cssVars({ '--box-delay': `calc(${delay} * var(--motion-stagger))` })}>
     {/* Above the row like the arrows' tips, and a little late, so passing over the row does not cover the tabs above. */}
     <Tooltip describes delay="slow" side="top" content={`${shortSha(commit.id)} ${commit.title}\n${formatAbsoluteTime(time, t.locale)}`}><ToolbarItem><Pressable aria-pressed={inBand} className={`${textClass('body')} ${styles.box} ${styles.commit}`} data-cell-index={index} data-hovered={hovered || undefined} onMouseEnter={() => onHover(index)} onClick={(event) => onPick(commit, event.currentTarget)} ref={cellRef} {...box(marked, hover)}><span className={`${textClass(undefined, { truncate: true })} ${styles.commitTitle}`}>{commit.title}</span></Pressable></ToolbarItem></Tooltip>
     {tag ? <Tooltip content={t('review.changes.versionFrom', { version: tag })}><Pressable aria-label={t('review.changes.versionFrom', { version: tag })} className={`${textClass('meta', { line: 16 })} ${styles.tag}`} data-version-tag onClick={() => onTag(index)}>{tag}</Pressable></Tooltip> : null}
@@ -505,7 +507,7 @@ function RebasedVersions({ active, items, more, numberOf, onPick }: { active: bo
   // versions, and the row renders again on every page of the diff read.
   const [listed, setListed] = useState(false)
   return <Menu onOpenChange={(open) => { if (open) setListed(true) }} onOpenChangeComplete={(open) => { if (!open) setListed(false) }}>
-    <MenuTrigger><ToolbarItem><Pressable aria-pressed={active} className={`${textClass('body', { weight: 'medium' })} ${styles.rebased}`}><span className={styles.startIcon}><HistoryRoundedIcon fontSize="small" /></span>{t('review.changes.rebasedVersions')}<span className={styles.endIcon}><ExpandMoreRoundedIcon /></span></Pressable></ToolbarItem></MenuTrigger>
+    <MenuTrigger><ToolbarItem><Pressable aria-pressed={active} className={`${textClass('body', { weight: 'medium' })} ${styles.rebased}`}><span className={styles.startIcon}><HistoryRoundedIcon /></span>{t('review.changes.rebasedVersions')}<span className={styles.endIcon}><ExpandMoreRoundedIcon /></span></Pressable></ToolbarItem></MenuTrigger>
     <MenuPopup>
       {listed ? items.map((version) => {
         const at = numberOf(version)

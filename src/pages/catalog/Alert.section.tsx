@@ -1,5 +1,5 @@
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
-import { Alert } from '../../ui/Alert'
+import { Alert, Banner } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import styles from './Alert.section.module.css'
 
@@ -14,11 +14,11 @@ export function Samples() {
       <Alert tone="info">接続設定を確認しています。</Alert>
       <Alert tone="success">Rust runtime に接続できました。</Alert>
       <Alert tone="warning">一部の情報を読み込めませんでした。</Alert>
-      <Alert tone="error">接続先を確認できませんでした。</Alert>
-      <Alert action={<Button icon={<RefreshRoundedIcon />} kind="neutral">再試行</Button>} tone="error">一覧を読み込めませんでした。</Alert>
+      <Alert tone="danger">接続先を確認できませんでした。</Alert>
+      <Alert action={<Button icon={<RefreshRoundedIcon />} tone="neutral">再試行</Button>} tone="danger">一覧を読み込めませんでした。</Alert>
       <Alert onClose={() => undefined} tone="warning">位置を合わせられなかったコメントがあります。</Alert>
-      <Alert icon={false} live="polite" tone="info">アイコンのない通知です。</Alert>
-      <Alert banner tone="warning">GitLab への再接続が必要です。</Alert>
+      <Alert live="polite" tone="info">バックグラウンドで更新しています。</Alert>
+      <Banner tone="warning">GitLab への再接続が必要です。</Banner>
     </div>
   )
 }

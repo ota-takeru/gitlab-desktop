@@ -1,7 +1,8 @@
 @layer components {
-/* A Mermaid diagram in Markdown (MarkdownMermaid.tsx). Its bottom margin, set inline, fills the image's height up to the grid. */
+/* A Mermaid diagram in Markdown (MarkdownMermaid.tsx). Its bottom margin fills the image's height up to the grid. */
 .diagram {
-  margin-top: 8px;
+  margin-bottom: var(--grid-rest);
+  margin-top: var(--space-2);
   composes: scrollX from '../ui/Scroll.module.css';
 }
 

@@ -1,5 +1,6 @@
 @layer components {
 .screen {
+  container-type: inline-size;
   display: grid;
   flex: 1;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -27,4 +28,9 @@
   min-width: 0;
 }
 .topBar:empty { min-height: 44px; }
+
+.body[data-sized] {
+  height: 100%;
+  min-height: var(--body-min);
+}
 }

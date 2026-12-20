@@ -1,3 +1,4 @@
+import styles from './ScreenStack.module.css'
 import { ListOwner } from '../commands/rows'
 import { Activity, memo, useEffectEvent, useLayoutEffect, useReducer, useRef, type Dispatch, type ReactNode } from 'react'
 import { AppErrorBoundary } from '../../components/AppErrorBoundary'
@@ -130,17 +131,13 @@ export function ScreenStack(props: ScreenStackProps) {
     const interactive = state === 'active'
     const hidden = state === 'hidden' || (state === 'covered' && !under)
     const Root = list && listClassName !== undefined ? 'section' : listClassName !== undefined ? 'main' : component
-    const backgroundColor = list || arrivalBackground === 'surface.list' ? 'var(--list)' : 'var(--canvas)'
-    const style = hidden ? { display: 'none' } : state === 'preparing'
-      ? { position: 'absolute', inset: 0, opacity: 0 } as const
-      : state === 'entering'
-        ? { position: 'absolute', inset: 0, zIndex: 'var(--z-raised)', backgroundColor } as const
-        : under ? { position: 'absolute', inset: 0, isolation: 'isolate' } as const : undefined
+    const layer = hidden ? styles.hidden : state === 'preparing' ? styles.preparing
+      : state === 'entering' ? styles.entering : under ? styles.under : undefined
     return <Root key={key} data-state={state} data-screen-active={interactive ? 'true' : 'false'}
       aria-label={list && listClassName !== undefined ? props.listLabel : undefined}
       data-list-pane={list && listClassName !== undefined ? 'true' : undefined}
-      className={[list ? listClassName ?? className : className, state === 'entering' && fadeIn].filter(Boolean).join(' ')}
-      ref={state === 'entering' ? arriving : undefined} inert={!interactive} aria-hidden={!interactive || undefined} style={style}>
+      className={[list ? listClassName ?? className : className, layer, state === 'entering' && fadeIn].filter(Boolean).join(' ')}
+      ref={state === 'entering' ? arriving : undefined} inert={!interactive} aria-hidden={!interactive || undefined} data-list-background={list || arrivalBackground === 'surface.list' || undefined}>
       <ScreenBody active={interactive} hidden={state === 'hidden'} waiting={state === 'preparing'}
         generation={state === 'preparing' ? generation : 0} dispatch={dispatch} timeoutMs={timeoutMs}
         retained={!current && key !== coveredKey}>
@@ -157,7 +154,7 @@ const ScreenBody = memo(function ScreenBody({ active, hidden, waiting, generatio
   return <ScreenActivity active={active}>
     <Activity mode={hidden ? 'hidden' : 'visible'}>
       <Preparation waiting={waiting} timeoutMs={timeoutMs} onReady={() => dispatch({ generation, event: 'ready' })}>
-        <AppErrorBoundary compact>
+        <AppErrorBoundary embedded>
           <ListOwner value={!retained}>
             <Content retained={retained}>{children}</Content>
           </ListOwner>

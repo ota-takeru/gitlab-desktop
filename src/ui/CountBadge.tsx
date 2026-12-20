@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef, ReactElement } from 'react'
 import { chipLook, chipStyles } from './chipLook'
-import styles from './CountBadge.module.css'
+import styles from './visuallyHidden.module.css'
 
 /*
  * A count that asks for attention, such as unread comments (docs/base-ui-target-api.md, CountBadge): the app's own
@@ -19,7 +19,7 @@ export interface CountBadgeProps extends NativeProps {
 export function CountBadge({ count, label, icon, className, ...props }: CountBadgeProps) {
   // A div has no role that takes a name, so the label is text read in place of the number, which is hidden from it.
   return (
-    <div className={chipLook('primary', true, false, className)} {...props}>
+    <div data-tone="primary" className={chipLook(true, false, className)} {...props}>
       {icon ? <span aria-hidden className={chipStyles.icon}>{icon}</span> : null}
       <span aria-hidden className={`${chipStyles.label} ${chipStyles.number}`}>{count}</span>
       <span className={styles.visuallyHidden}>{label}</span>

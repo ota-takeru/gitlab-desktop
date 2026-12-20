@@ -11,25 +11,34 @@ const one = (css, pattern) => {
 }
 
 test('rejects off-grid vertical lengths, line heights and heights', () => {
-  one('.a { align-items: center; display: flex; padding: 6px 8px; }', /x\.module\.css:1: padding 6px 8px; vertical/)
+  one('.a { align-items: center; display: flex; padding: 6px 8px; }', /x\.module\.css:1: padding 6px 8px; use spacing/)
   one('.a {\n  margin-top: 1.5rem;\n}', /:2: margin-top 1\.5rem/)
   one('.a { gap: 10px; }', /gap 10px/)
   one('.a { line-height: 1.45; }', /line-height 1\.45/)
   one('.a { height: 30px; }', /height 30px/)
-  assert.deepEqual(check('.a { line-height: 20px; height: 32px; min-height: 12px; padding: 4px 0; gap: 4px 2px; }'), [])
+  assert.deepEqual(check('.a { line-height: 20px; height: 32px; min-height: 12px; padding: var(--space-1) 0; gap: var(--space-1) var(--space-half); }'), [])
 })
 
-test('allows 2px padding in a centred row, padding inside a fixed height, and padding that completes a line box', () => {
-  assert.deepEqual(check('.a { align-items: center; display: flex; padding: 2px 0; }'), [])
-  one('.a { align-items: center; display: flex; flex-wrap: wrap; padding: 2px 0; }', /padding 2px 0/)
-  assert.deepEqual(check('.a { height: 32px; padding: 7px; width: 32px; }'), [])
-  assert.deepEqual(check('.a { line-height: 20px; padding: 6px 16px; }'), [])
+test('checks spacing tokens inside fixed controls and wrapping rows too', () => {
+  one('.a { display: flex; align-items: center; padding: 2px 0; }', /padding 2px/)
+  one('.a { height: 32px; padding: 7px; width: 32px; }', /padding 7px/)
+  one('.a { line-height: 20px; padding: 6px 16px; }', /padding 6px/)
+  one('.a { gap: var(--space-77); }', /gap/)
+  one('.a { gap: calc(var(--space-1) + 2px); }', /gap/)
+  assert.deepEqual(check('.a { padding: calc(var(--space-2) - var(--space-line)) 0; }'), [])
 })
 
-test('rejects off-grid horizontal lengths and negative side margins', () => {
-  one('.a { padding: 0 6px; }', /horizontal/)
-  one('.a { margin-left: -4px; }', /pulls a control by hand/)
-  assert.deepEqual(check('.a {\n  /* edge-exempt: meets the card edge */\n  margin-left: -4px;\n}'), [])
+test('only UI primitives can pull a control past a side edge', () => {
+  one('.a { padding: 0 6px; }', /spacing/)
+  one('.a { margin-left: -4px; /* edge-exempt */ }', /pulls a control by hand/)
+  const css = '.a { margin: 0 calc(-1 * var(--space-1)); }'
+  one(css, /pulls a control by hand/)
+  assert.deepEqual(cssViolations(css, 'src/ui/Test.module.css'), [])
+})
+
+test('uses the available width outside UI primitives', () => {
+  one('@media (min-width: 900px) { .a {} }', /@container/)
+  assert.deepEqual(check('@container (width < 900px) { .a {} }'), [])
 })
 
 test('only UI primitives can draw a border, even on a pseudo-element or with an exemption', () => {
@@ -41,13 +50,25 @@ test('only UI primitives can draw a border, even on a pseudo-element or with an 
   assert.deepEqual(check('.a { border: 0; }'), [])
 })
 
+test('uses tokens for control heights, icon dimensions and grid tracks', () => {
+  assert.match(cssViolations('.a { min-height: 32px; }', 'src/ui/Button.module.css').join(''), /control height/)
+  one('.icon { width: 16px; }', /size-icon/)
+  one('.a { grid-template-columns: minmax(0, 1fr) 280px; }', /column width/)
+})
+
+test('checks icon slots against the shared icon tokens', () => {
+  one('.slot { --icon-size: 16px; }', /use a size-icon token/)
+  one('.slot { --icon-size: var(--size-icon-missing); }', /use a size-icon token/)
+  assert.deepEqual(check('.slot { --icon-size: var(--size-icon-2xl); }'), [])
+})
+
 test('rejects raw type, other radii and other icon sizes', () => {
   one('.a { font-size: 13px; }', /font-size 13px/)
   one('.a { font-family: Consolas; }', /font-family/)
   one('.a { font-weight: 800; }', /font-weight 800/)
   one('.a { border-radius: 6px; }', /border-radius 6px/)
-  one('.icon { height: 22px; width: 18px; }', /icon height 22px/)
-  assert.deepEqual(check('.a { font-size: var(--text-body); border-radius: var(--radius-sm) var(--radius-sm) 0 0; } .b svg { height: 18px; width: 18px; }'), [])
+  one('.icon { height: 22px; width: var(--size-icon-md); }', /icon height 22px/)
+  assert.deepEqual(check('.a { font-size: var(--text-body); border-radius: var(--radius-sm) var(--radius-sm) 0 0; } .b svg { height: var(--size-icon-md); width: var(--size-icon-md); }'), [])
   assert.deepEqual(check('.a { font-size: 13px; }', { typography: false }), [])
 })
 
@@ -70,7 +91,7 @@ test('reads past comments and media queries, and keeps line numbers', () => {
 })
 
 test('uses named thresholds, layers, motion, easing and radii', () => {
-  one('@media (min-width: 923px) { .a {} }', /unknown threshold/)
+  one('@container (min-width: 923px) { .a {} }', /unknown threshold/)
   one('@container (min-width: 321px) { .a {} }', /unknown threshold/)
   one('@media (prefers-reduced-motion: reduce) { .a {} }', /reduced motion/)
   one('.a { z-index: 1; }', /z-index/)
@@ -125,4 +146,22 @@ test('allows event target classification and ignores unrelated listeners, types,
   `, file), [])
   assert.equal(domViolations('target.closest("aside")', file).length, 1)
   assert.equal(domViolations('event.target.querySelector("button")', file).length, 1)
+})
+
+test('keeps the focus ring global and theme decisions out of UI modules', () => {
+  const rule = '.item:focus-visible { outline-offset: -2px; }'
+  one(rule, /keep the focus ring/)
+  assert.deepEqual(cssViolations(rule, 'src/ui/global.css'), [])
+  assert.equal(cssViolations(rule + rule, 'src/ui/global.css').length, 1)
+  assert.equal(cssViolations('[data-theme="dark"] .item { color: color-mix(in srgb, var(--ink) 50%, transparent); }', 'src/ui/Option.module.css').length, 2)
+})
+
+test('limits inline layout to CSS variables outside UI', () => {
+  const file = 'src/components/Example.tsx'
+  for (const value of ['{{ height: 12 }}', '{other}', '{active ? box : undefined}']) {
+    assert.match(domViolations('<div style=' + value + ' />', file).join(''), /CSS variables/)
+  }
+  assert.deepEqual(domViolations('<div style={cssVars({ "--offset": offset })} />', file), [])
+  assert.deepEqual(domViolations('<div style={columnStyle(width)} />', file), [])
+  assert.deepEqual(domViolations('<div style={{ height: 12 }} />', 'src/ui/Example.tsx'), [])
 })

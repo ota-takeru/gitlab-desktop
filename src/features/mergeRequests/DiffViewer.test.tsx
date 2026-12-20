@@ -225,7 +225,7 @@ describe('DiffViewer', () => {
     hover(row)
     expect((await screen.findByRole('tooltip')).textContent).toBe(path)
     // A scroll brings another row under the pointer, and the tooltip goes to it rather than following the row away.
-    const next = screen.getAllByRole('button', { hidden: true }).find((button) => button !== row && button.closest('[data-scroll-tooltip]') === button)!
+    const next = screen.getAllByRole('button', { hidden: true }).find((button) => button !== row && button.hasAttribute('data-path-tooltip-group'))!
     const elementFromPoint = vi.fn(() => next)
     Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: elementFromPoint })
     try {
@@ -431,7 +431,7 @@ describe('DiffViewer', () => {
     const visible = vi.spyOn(controller, 'visibleRange').mockReturnValue({ first: id(1), last: id(25) })
     try {
       fireEvent.scroll(host)
-      await waitFor(() => expect(thumb.style.height).toBe('5%'))
+      await waitFor(() => expect(thumb.style.getPropertyValue('--ruler-height')).toBe('5%'))
       expect(controller.element(id(201))).toBeNull()
       fireEvent.pointerDown(thumb, { button: 0, clientY: 0 })
       fireEvent.pointerMove(thumb, { clientY: 40 })

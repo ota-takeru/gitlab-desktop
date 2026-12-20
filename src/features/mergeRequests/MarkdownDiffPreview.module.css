@@ -2,19 +2,19 @@
 /* Only the edited fragments of a Markdown file, rendered (MarkdownDiffPreview.tsx). */
 .preview {
   min-width: 0;
-  padding: 12px 8px;
+  padding: var(--space-3) var(--space-2);
 }
 
-@media (min-width: 600px) {
+@container (min-width: 600px) {
   .preview {
-    padding: 12px 16px;
+    padding: var(--space-3) var(--space-4);
   }
 }
 
 .changes {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .change {
@@ -25,17 +25,17 @@
 
 .position {
   background-color: var(--list);
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
 }
 
 .fragments {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
   grid-template-columns: minmax(0, 1fr);
-  padding: 4px;
+  padding: var(--space-1);
 }
 
-@media (min-width: 900px) {
+@container (min-width: 900px) {
   .fragments.split {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -43,7 +43,7 @@
 
 .fragment {
   min-width: 0;
-  padding: 8px 12px 8px 24px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
 }
 
 .fragment[data-kind="remove"] {
@@ -56,6 +56,6 @@
 
 .fragmentHeading {
   flex-wrap: wrap;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 }

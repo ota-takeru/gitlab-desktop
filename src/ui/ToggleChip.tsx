@@ -14,21 +14,27 @@ export interface ToggleChipProps extends NativeProps {
   pressed: boolean
   /** Called with the state the chip asks for, the opposite of pressed. */
   onPressedChange: (pressed: boolean) => void
-  label: ReactNode
+  children: ReactNode
   icon?: ReactElement
   disabled?: boolean
   /** The change is being sent: sets `aria-busy`. */
   busy?: boolean
-  /** An emoji reaction: 28 px, with the emoji and its count as the label; pressed shows in the primary colour, not filled. */
-  reaction?: boolean
 }
 
-export function ToggleChip({ pressed, onPressedChange, label, icon, busy, reaction, className, ...props }: ToggleChipProps) {
-  const names = chipLook(pressed ? 'primary' : 'neutral', pressed && !reaction, true, reaction && styles.reaction, className)
+export function ToggleChip(props: ToggleChipProps) {
+  return <ChipToggle {...props} reaction={false} />
+}
+
+export function ReactionChip(props: ToggleChipProps) {
+  return <ChipToggle {...props} reaction />
+}
+
+function ChipToggle({ pressed, onPressedChange, children, icon, busy, reaction, className, ...props }: ToggleChipProps & { reaction: boolean }) {
+  const names = chipLook(pressed && !reaction, true, reaction && styles.reaction, className)
   return (
-    <Toggle aria-busy={busy || undefined} className={names} onPressedChange={onPressedChange} pressed={pressed} {...props}>
+    <Toggle data-tone={pressed ? 'primary' : 'neutral'} aria-busy={busy || undefined} className={names} onPressedChange={onPressedChange} pressed={pressed} {...props}>
       {icon ? <span className={chipStyles.icon}>{icon}</span> : null}
-      <span className={reaction ? `${chipStyles.label} ${styles.reactionLabel}` : chipStyles.label}>{label}</span>
+      <span className={reaction ? `${chipStyles.label} ${styles.reactionLabel}` : chipStyles.label}>{children}</span>
     </Toggle>
   )
 }

@@ -1,3 +1,5 @@
+import { gridLine, typeLines } from '../../tokens'
+import { cssVars } from '../../ui/cssVars'
 import grid from './CodeGrid.module.css'
 import { CodeGrid } from './CodeGrid'
 import { useContext, useEffect, useMemo, type ReactNode } from 'react'
@@ -109,7 +111,7 @@ function CodeLoading({ readingSaved = false }: { readingSaved?: boolean }) {
   useEffect(() => {
     if (readingSaved && holdScreen) return holdScreen()
   }, [holdScreen, readingSaved])
-  return <div className={delayedReveal} style={{ minHeight: (LINES_BEFORE + 1 + LINES_AFTER) * 20 }}><CodeMessage>{t('review.code.loading')}</CodeMessage></div>
+  return <div className={`${delayedReveal} ${styles.loading}`} style={cssVars({ '--loading-height': gridLine((LINES_BEFORE + 1 + LINES_AFTER) * typeLines.code) })}><CodeMessage>{t('review.code.loading')}</CodeMessage></div>
 }
 
 function CodeMessage({ children }: { children: ReactNode }) {

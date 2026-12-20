@@ -1,8 +1,9 @@
 @layer components {
 /* Parts of rendered Markdown (MarkdownBody.tsx); the body's typography is src/components/markdownTypography. */
 
-/* An image. Its bottom margin, set inline, fills its height up to the grid. */
+/* An image. Its bottom margin fills its height up to the grid. */
 .image {
+  margin-bottom: var(--grid-rest);
   display: block;
   height: auto;
   max-height: 480px;
@@ -12,8 +13,8 @@
 
 /* A block of math scrolls by itself when it is wide. */
 .displayMath {
-  margin-bottom: 8px;
-  margin-top: 8px;
+  margin-bottom: var(--space-2);
+  margin-top: var(--space-2);
   composes: scrollX from '../ui/Scroll.module.css';
 }
 
@@ -21,12 +22,13 @@
 .blameLine {
   align-items: flex-start;
   display: grid;
-  gap: 8px;
-  grid-template-columns: minmax(110px, 132px) minmax(0, 1fr);
+  gap: var(--space-2);
+  grid-template-columns: var(--size-column-blame) minmax(0, 1fr);
   min-width: 0;
 }
 
 .blameCell {
   min-width: 0;
 }
+
 }

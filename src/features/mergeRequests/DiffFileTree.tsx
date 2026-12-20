@@ -1,3 +1,5 @@
+import { cssVars } from '../../ui/cssVars'
+import iconStyles from '../../ui/icon.module.css'
 import ChatBubbleOutlineRoundedIcon from '../../ui/icons/ChatBubbleOutlineRounded'
 import ChevronRightRoundedIcon from '../../ui/icons/ChevronRightRounded'
 import DoneRoundedIcon from '../../ui/icons/DoneRounded'
@@ -10,7 +12,7 @@ import styles from './FileNavigator.module.css'
 import { Body, Meta } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
 import { memo, useMemo } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { useT } from '../../i18n/useT'
 import type { Diff } from '../../types/gitlab'
@@ -60,15 +62,15 @@ export const DiffFileTree = memo(function DiffFileTree({ displayedPath, entries,
 
 const FolderRow = memo(function FolderRow({ indent, name, onToggle, open, path }: { indent: number; name: string; onToggle: (path: string) => void; open: boolean; path: string }) {
   const t = useT()
-  return <div style={indentStyle(indent)}><PathTooltip path={path}><Pressable aria-expanded={open} aria-label={t('review.fileTree.folder', { path })} className={`${navItem} ${styles.folder}`} onClick={() => onToggle(path)}>
-    <span className={styles.chevron}>{open ? <ExpandMoreRoundedIcon fontSize="inherit" /> : <ChevronRightRoundedIcon fontSize="inherit" />}</span>
-    <FolderOutlinedIcon className={textClass(undefined, { tone: 'muted' })} fontSize="inherit" />
+  return <div style={cssVars(indentStyle(indent))}><PathTooltip path={path}><Pressable aria-expanded={open} aria-label={t('review.fileTree.folder', { path })} className={`${navItem} ${styles.folder}`} onClick={() => onToggle(path)}>
+    <span className={styles.chevron}>{open ? <ExpandMoreRoundedIcon /> : <ChevronRightRoundedIcon />}</span>
+    <FolderOutlinedIcon className={textClass(undefined, { tone: 'muted' })} />
     <Body as="span" className={styles.name} tone="muted" truncate>{name}</Body>
   </Pressable></PathTooltip></div>
 })
 
 /** A row's indent by its depth, in grid steps, as `--indent` on an element around the row. */
-const indentStyle = (indent: number) => ({ '--indent': `${indent * 8}px` }) as CSSProperties
+const indentStyle = (indent: number) => ({ '--indent': `${indent * 8}px` })
 
 interface FileTreeRowProps {
   diff: Diff
@@ -85,12 +87,12 @@ interface FileTreeRowProps {
 
 const FileTreeRow = memo(function FileTreeRow({ diff, fileMark, indent, lines, name, onSelect, path, reviewed, selected, threads }: FileTreeRowProps) {
   const t = useT()
-  return <div style={indentStyle(indent)}><PathTooltip notes={fileRowNotes(threads, reviewed, t)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-current={selected || undefined} aria-label={fileRowLabel(path, threads, reviewed, lines, t)} className={`${navItem} ${styles.file}`} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}>
+  return <div style={cssVars(indentStyle(indent))}><PathTooltip notes={fileRowNotes(threads, reviewed, t)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-current={selected || undefined} aria-label={fileRowLabel(path, threads, reviewed, lines, t)} className={`${navItem} ${styles.file}`} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}>
     {fileMark(diff)}
     <Body as="span" className={styles.name} truncate weight={selected ? 'bold' : undefined}>{name}</Body>
     {lines ? <LineCounts {...lines} /> : null}
     <FileThreadMark count={threads} />
-    {reviewed ? <DoneRoundedIcon aria-label={t('review.fileTree.reviewed')} color="success" fontSize="small" /> : null}
+    {reviewed ? <DoneRoundedIcon className={`${iconStyles.lg} ${iconStyles.success}`} aria-label={t('review.fileTree.reviewed')} /> : null}
   </Pressable></PathTooltip></div>
 }, (previous, next) => previous.diff === next.diff && previous.fileMark === next.fileMark && previous.indent === next.indent && previous.name === next.name && previous.onSelect === next.onSelect && previous.path === next.path && previous.reviewed === next.reviewed && previous.selected === next.selected && sameLineCounts(previous.lines, next.lines) && sameThreadCount(previous.threads, next.threads))
 
@@ -99,7 +101,7 @@ export function FileThreadMark({ count }: { count?: FileThreadCount }) {
   const t = useT()
   if (!count?.total) return null
   return <Meta aria-label={threadLabel(count, t)} className={styles.threadMark} data-unresolved={count.unresolved > 0 ? 'true' : undefined} role="img" tone={count.unresolved ? 'warning' : 'muted'}>
-    {count.unresolved ? <MarkChatUnreadOutlinedIcon fontSize="inherit" /> : <ChatBubbleOutlineRoundedIcon fontSize="inherit" />}
+    {count.unresolved ? <MarkChatUnreadOutlinedIcon /> : <ChatBubbleOutlineRoundedIcon />}
     {/* The number is drawn from `data-count`; the label above says it, so a row's name is not given a stray digit. */}
     <span className={styles.count} data-count={count.unresolved || count.total} />
   </Meta>

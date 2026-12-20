@@ -227,6 +227,8 @@ describe('MergeRequestActions', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'wip を外す' }))
     fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: 'ラベル' }))
     fireEvent.click(await screen.findByRole('option', { name: /review/ }))
+    expect(within(dialog).getByRole('combobox')).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.keyDown(within(dialog).getByRole('combobox'), { key: 'Escape' })
     fireEvent.click(within(dialog).getByRole('button', { name: '保存' }))
     await waitFor(() => expect(onRun).toHaveBeenCalledWith({ addLabels: ['review'], iid: '3', kind: 'setLabels', projectId: '7', removeLabels: ['wip'] }))
   })

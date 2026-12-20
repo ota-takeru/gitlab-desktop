@@ -1,3 +1,5 @@
+import { cssVars } from '../ui/cssVars'
+import styles from './WindowedList.module.css'
 import { startTransition, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useScrollElement } from '../ui/useScrollElement'
 import { scrollController } from '../ui/scrollController'
@@ -93,6 +95,11 @@ function usePiecesNearView(rowsRef: React.RefObject<HTMLDivElement | null>, item
   const scroll = useScrollElement()
   const [near, setNear] = useState<ReadonlySet<PieceKey>>(() => new Set(Array.from({ length: FIRST_CHUNKS }, (_, i) => items[i]?.slotId ?? i)))
   const slots = items[0]?.slotId ? items : items.length
+  const restoreEnd = useRef<(() => void) | undefined>(undefined)
+  useLayoutEffect(() => {
+    restoreEnd.current?.()
+    restoreEnd.current = undefined
+  }, [near])
   useLayoutEffect(() => {
     const rows = rowsRef.current
     if (!rows) return
@@ -133,6 +140,9 @@ function usePiecesNearView(rowsRef: React.RefObject<HTMLDivElement | null>, item
     const pieceOf = (entry: IntersectionObserverEntry) => pieceKey(entry.target as HTMLElement)
     const nearObserver = new IntersectionObserver((entries) => {
       const coming = entries.filter((entry) => entry.isIntersecting).map(pieceOf).filter(key => !Number.isNaN(key))
+      if (root && typeof slots !== 'number' && coming.some(key => elements.get(key)?.dataset.empty !== undefined)) {
+        restoreEnd.current = scrollController(root).keepEnd()
+      }
       // In a transition, so making the rows' elements is split between frames instead of holding up the scroll;
       // NEAR_MARGIN gives it time to finish before the piece comes into view.
       if (coming.length) startTransition(() => setNear((current) => {
@@ -224,6 +234,7 @@ function usePieceHeights(rowsRef: React.RefObject<HTMLDivElement | null>): Piece
 function pieceProps(key: PieceKey, index: number, start: number, lines: number, estimate: number, rendered: boolean, measured: PieceHeights) {
   const last = measured.get(key)
   return {
+    className: styles.piece,
     'data-window-piece': '',
     'data-empty': rendered ? undefined : '',
     'data-estimate': estimate,
@@ -231,7 +242,7 @@ function pieceProps(key: PieceKey, index: number, start: number, lines: number, 
     'data-piece-lines': lines,
     'data-piece-start': start,
     // Rendered, it holds its estimated room while it skips its layout off screen, and its own height once laid out.
-    style: rendered ? { containIntrinsicSize: `auto 0px auto ${estimate}px` } : { height: last && last.estimate === estimate ? last.height : estimate },
+    style: cssVars({ '--piece-height': `${!rendered && last?.estimate === estimate ? last.height : estimate}px` }),
   }
 }
 

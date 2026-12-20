@@ -1,13 +1,10 @@
 import type { ReactElement } from 'react'
 
 import type { Align, Side } from '../../ui/overlayPlace'
-import { Tooltip } from '../../ui/Tooltip'
+import { PathTooltip as PathPopup } from '../../ui/PathTooltip'
 import { splitPath } from './diffFileOrder'
-import { textClass } from '../../ui/textClass'
-import styles from './PathTooltip.module.css'
 
-/** A whole path on hover, with the file's name set apart from its folders. Long paths break anywhere, as they have no spaces. */
-export function PathTooltip({ children, notes, oldPath, path, side = 'right', align }: {
+interface PathTooltipProps {
   children: ReactElement
   /** What else there is to know about the row, such as its threads. */
   notes?: string[]
@@ -16,16 +13,14 @@ export function PathTooltip({ children, notes, oldPath, path, side = 'right', al
   path: string | null
   side?: Side
   align?: Align
-}) {
-  if (!path) return children
+}
+
+/** A whole path on hover, with the file's name set apart from its folders. Long paths break anywhere, as they have no spaces. */
+export function PathTooltip(props: PathTooltipProps) {
+  return props.path ? <PathTooltipContent {...props} path={props.path} /> : props.children
+}
+
+function PathTooltipContent({ children, notes, oldPath, path, side = 'right', align }: PathTooltipProps & { path: string }) {
   const { directory, name } = splitPath(path)
-  // A scroll under a still pointer hands the tooltip to the row now under the pointer, keeping up with the rows passing by.
-  return <Tooltip align={align} describes scrollHandoff side={side} wide content={<>
-    <div className={`${textClass(undefined, { mono: true })} ${styles.path}`} dir="ltr">
-      {oldPath ? <div className={styles.folder}>{oldPath} →</div> : null}
-      {directory ? <div className={styles.folder}>{directory}/</div> : null}
-      <div className={textClass(undefined, { weight: 'bold' })}>{name}</div>
-    </div>
-    {notes?.map((note) => <div key={note}>{note}</div>)}
-  </>}>{children}</Tooltip>
+  return <PathPopup align={align} directory={directory} name={name} notes={notes} oldPath={oldPath} side={side}>{children}</PathPopup>
 }

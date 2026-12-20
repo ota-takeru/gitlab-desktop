@@ -16,7 +16,7 @@ import RateReviewOutlinedIcon from '../ui/icons/RateReviewOutlined'
 import SettingsOutlinedIcon from '../ui/icons/SettingsOutlined'
 import SourceOutlinedIcon from '../ui/icons/SourceOutlined'
 import LinkRoundedIcon from '../ui/icons/LinkRounded'
-import { Alert } from '../ui/Alert'
+import { Banner } from '../ui/Alert'
 import { Button } from '../ui/Button'
 import { Dialog, DialogBody } from '../ui/Dialog'
 import { IconButton } from '../ui/IconButton'
@@ -595,9 +595,9 @@ function ReconnectNotice() {
   const t = useT()
   const [open, setOpen] = useState(false)
   return <>
-    <Alert action={<Button kind="neutral" onClick={() => setOpen(true)}>{t('app.reauth.reconnect')}</Button>} tone="warning" banner className={styles.noShrink}>
+    <Banner action={<Button tone="neutral" onClick={() => setOpen(true)}>{t('app.reauth.reconnect')}</Button>} tone="warning" className={styles.noShrink}>
       {t('app.reauth.alert')}
-    </Alert>
+    </Banner>
     <Dialog aria-labelledby="gitlab-connection-title" onOpenChange={setOpen} open={open}>
       <DialogBody><ConnectionView /></DialogBody>
     </Dialog>

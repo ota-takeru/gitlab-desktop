@@ -1,5 +1,6 @@
 import { Freshness } from '../../components/ReadView'
 import { usePagedRead } from '../shared/usePagedRead'
+import iconStyles from '../../ui/icon.module.css'
 import StarBorderRoundedIcon from '../../ui/icons/StarBorderRounded'
 import StarRoundedIcon from '../../ui/icons/StarRounded'
 import Inventory2OutlinedIcon from '../../ui/icons/Inventory2Outlined'
@@ -8,7 +9,7 @@ import SourceOutlinedIcon from '../../ui/icons/SourceOutlined'
 import { Button } from '../../ui/Button'
 import { ButtonLink } from '../../ui/ButtonLink'
 import { Select } from '../../ui/Select'
-import { Tag } from '../../ui/Tag'
+import { Chip } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import { Switch } from '../../ui/Switch'
 import { Tooltip } from '../../ui/Tooltip'
@@ -131,7 +132,7 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
   }
 
   if (!session) {
-    return <Screen header={<TopBar />}><PaneEmpty description={t('project.connect.projects')} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.connect.title')}><ButtonLink href="#client/settings" kind="primary">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty></Screen>
+    return <Screen header={<TopBar />}><PaneEmpty description={t('project.connect.projects')} icon={<SourceOutlinedIcon />} title={t('project.connect.title')}><ButtonLink href="#client/settings" variant="solid">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty></Screen>
   }
 
   return (
@@ -152,8 +153,8 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
             value={searchInput}
           />
           <Row className={styles.switches} gap={16}>
-            {!user ? <Switch aria-label={t('project.list.membershipOnlyLabel')} checked={membershipOnly} compact disabled={byContributor} label={t('project.list.membershipOnly')} onCheckedChange={(checked) => setConditions({ membershipOnly: checked, page: 1 })} /> : null}
-            <Switch aria-label={t('project.list.includeArchivedLabel')} checked={includeArchived} compact disabled={byContributor} label={t('project.list.archived')} onCheckedChange={(checked) => setConditions({ includeArchived: checked, page: 1 })} />
+            {!user ? <Switch aria-label={t('project.list.membershipOnlyLabel')} checked={membershipOnly} size="sm" disabled={byContributor} onCheckedChange={(checked) => setConditions({ membershipOnly: checked, page: 1 })}>{t('project.list.membershipOnly')}</Switch> : null}
+            <Switch aria-label={t('project.list.includeArchivedLabel')} checked={includeArchived} size="sm" disabled={byContributor} onCheckedChange={(checked) => setConditions({ includeArchived: checked, page: 1 })}>{t('project.list.archived')}</Switch>
             {conditionsChanged ? <Button className={user ? layout.pushEnd : undefined} onClick={clearConditions}>{t('project.list.clearConditions')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the switches. */}
             {!user ? <Row className={`${layout.pushEnd} ${styles.order}`}>
@@ -161,7 +162,7 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
               <Select<ProjectFilterValues['sort']> appearance="pill" items={[{ value: 'desc', label: t('project.order.desc') }, { value: 'asc', label: t('project.order.asc') }]} label={t('project.order.directionAria')} onValueChange={(sort) => applyFilters({ sort })} value={filters.sort} />
             </Row> : null}
           </Row>
-          {!user ? <ProjectConditionEditor anchor={editing?.anchor ?? null} currentUser={session.user} kind={editing?.kind ?? null} onApply={applyFilters} onClose={() => setEditing(null)} values={filters} /> : null}
+          {!user ? <ProjectConditionEditor returnFocus={searchInputRef} anchor={editing?.anchor ?? null} currentUser={session.user} kind={editing?.kind ?? null} onApply={applyFilters} onClose={() => setEditing(null)} values={filters} /> : null}
         </form>
       </PaneHeader>
 
@@ -170,9 +171,9 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
 
     </>} footer={result.data && (page > 1 || result.snapshot?.nextPage) ? <Surface divider="top" className={layout.pager}><Pager disabled={result.refreshing} hasNext={(result.snapshot?.nextPage ?? null) !== null} hasPrevious={page > 1} onNext={() => setPage(page + 1)} onPrevious={() => setConditions({ page: Math.max(1, page - 1) })} page={page} /></Surface> : null}>
       <Scroll aria-busy={result.previous} className={paneResults(result.previous)}>
-        {!result.loading && !result.data && !result.error ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived, t) : t('project.list.empty.description')} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.empty.title')} /> : null}
+        {!result.loading && !result.data && !result.error ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived, t) : t('project.list.empty.description')} icon={<SourceOutlinedIcon />} title={t('project.list.empty.title')} /> : null}
         <ProjectRead state={result} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })}>
-          {result.data && projects.length === 0 ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived, t) : t('project.conditions.applied', { conditions: [...(byContributor ? [] : [projectConditionSummary(search, membershipOnly, includeArchived, t)]), ...chips.map((chip) => chip.label)].join(' · ') })} icon={<SourceOutlinedIcon fontSize="inherit" />} title={t('project.list.noMatch.title')}>{conditionsChanged ? <Button onClick={clearConditions} kind="secondary">{t('project.list.clearConditions')}</Button> : null}</PaneEmpty> : null}
+          {result.data && projects.length === 0 ? <PaneEmpty description={user ? userProjectEmptyDescription(search, includeArchived, t) : t('project.conditions.applied', { conditions: [...(byContributor ? [] : [projectConditionSummary(search, membershipOnly, includeArchived, t)]), ...chips.map((chip) => chip.label)].join(' · ') })} icon={<SourceOutlinedIcon />} title={t('project.list.noMatch.title')}>{conditionsChanged ? <Button onClick={clearConditions} variant="outline">{t('project.list.clearConditions')}</Button> : null}</PaneEmpty> : null}
           {projects.length ? <RovingRows aria-label={t('project.list.label')} className={layout.list}>
             {projects.map((project) => {
               const isPinned = pinned.includes(project.id)
@@ -187,7 +188,7 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
                 >
                   <Row className={layout.shrinkable} gap={8}>
                     <Tooltip delay="slow" content={project.name}><ItemTitle className={layout.shrinkable} size="sm" truncate>{project.name}</ItemTitle></Tooltip>
-                    {project.archived ? <StateIcon icon={<Inventory2OutlinedIcon fontSize="inherit" />} label={t('project.list.archived')} /> : null}
+                    {project.archived ? <StateIcon icon={<Inventory2OutlinedIcon />} label={t('project.list.archived')} /> : null}
                     {project.lastActivityAt ? <RelativeTime prefix={t('project.list.activity')} value={project.lastActivityAt} /> : null}
                   </Row>
                   <Tooltip delay="slow" content={project.pathWithNamespace}><Meta as="div" truncate>{project.pathWithNamespace}</Meta></Tooltip>
@@ -205,7 +206,7 @@ function ProjectViewContent({ navigation, onOpenProject, onOpenProjectId, user }
 /** Favourite and recent projects as chips above the project list. */
 export function ProjectShortcuts({ ids, label, labelOf, onOpen, secondaryIds, secondaryLabel }: { ids: string[]; label: string; labelOf: (id: string) => ProjectLabel | undefined; onOpen: (projectId: string) => void; secondaryIds: string[]; secondaryLabel: string }) {
   const t = useT()
-  return <Surface renderAs="section" divider="bottom" aria-label={t('project.shortcuts.label')} className={`${layout.gutter} ${styles.shortcuts}`}><ShortcutGroup icon={<StarRoundedIcon color="primary" fontSize="inherit" />} ids={ids} label={label} labelOf={labelOf} onOpen={onOpen} /><ShortcutGroup ids={secondaryIds} label={secondaryLabel} labelOf={labelOf} onOpen={onOpen} /></Surface>
+  return <Surface renderAs="section" divider="bottom" aria-label={t('project.shortcuts.label')} className={`${layout.gutter} ${styles.shortcuts}`}><ShortcutGroup icon={<StarRoundedIcon className={iconStyles.primary} />} ids={ids} label={label} labelOf={labelOf} onOpen={onOpen} /><ShortcutGroup ids={secondaryIds} label={secondaryLabel} labelOf={labelOf} onOpen={onOpen} /></Surface>
 }
 
 function ShortcutGroup({ icon, ids, label, labelOf, onOpen }: { icon?: React.ReactNode; ids: string[]; label: string; labelOf: (id: string) => ProjectLabel | undefined; onOpen: (projectId: string) => void }) {
@@ -214,8 +215,8 @@ function ShortcutGroup({ icon, ids, label, labelOf, onOpen }: { icon?: React.Rea
   return <Row align="top" gap={8}><Meta className={styles.groupLabel}>{icon}{label}</Meta><Row className={styles.chips}>{ids.map((id) => {
     const project = labelOf(id)
     // A shortcut saved before names were kept shows its id until the project is listed again.
-    if (!project) return <Tag key={`${label}:${id}`} label={t('project.fallbackName', { id })} onClick={() => onOpen(id)} />
-    return <Tooltip key={`${label}:${id}`} content={project.pathWithNamespace}><Tag aria-label={t('project.shortcuts.chip', { name: project.name, path: project.pathWithNamespace })} label={project.name} onClick={() => onOpen(id)} /></Tooltip>
+    if (!project) return <Chip key={`${label}:${id}`} onClick={() => onOpen(id)}>{t('project.fallbackName', { id })}</Chip>
+    return <Tooltip key={`${label}:${id}`} content={project.pathWithNamespace}><Chip aria-label={t('project.shortcuts.chip', { name: project.name, path: project.pathWithNamespace })} onClick={() => onOpen(id)}>{project.name}</Chip></Tooltip>
   })}</Row></Row>
 }
 

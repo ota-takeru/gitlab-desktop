@@ -53,9 +53,20 @@ test('preview Blame inside both sides of a split diff', async ({ page }, testInf
   await page.getByRole('button', { name: '左右に並べて比較' }).click()
   const rows = page.getByTestId('diff-split-row')
   await expect(rows.first()).toBeVisible()
-  await expect(rows.first().locator('[data-blame-cell]')).toHaveCount(2)
+  const cells = rows.first().locator('[data-blame-cell]')
+  await expect(cells).toHaveCount(2)
+  await expect(cells.first()).toHaveCSS('width', '120px')
+  await expect(cells.last()).toHaveCSS('width', '120px')
+  await expect(rows.locator('[data-blame-action] > span:nth-child(2)').first()).toBeVisible()
   await expect(page.getByRole('region', { name: 'Blameの行履歴' })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('06-blame-split.png'), animations: 'disabled' })
+  await page.getByRole('button', { name: '長い行を折り返す' }).click()
+  const body = page.locator('[data-diff-body]:visible')
+  await expect.poll(() => body.evaluate(el => {
+    el.scrollLeft = 32
+    return el.scrollLeft
+  })).toBe(32)
+  await expect(cells.last()).toHaveCSS('width', '120px')
 })
 
 test('preview Markdown review diff with rendered, colored changed text only', async ({ page }, testInfo) => {
@@ -116,6 +127,7 @@ test('preview Blame in rendered Markdown full-file view and its source rows', as
   await expect(markdown.locator('[data-review-blame-line]').first()).toBeVisible()
   const attribution = markdown.getByRole('button', { name: /1行のBlame:/u })
   await expect(attribution).toBeVisible()
+  await expect(markdown.locator('[data-review-blame-line]').first().locator(':scope > :first-child')).toHaveCSS('width', '120px')
   await attribution.click()
   await expect(page.getByRole('dialog', { name: 'Blameのコミット詳細' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('10-full-file-markdown-blame.png'), animations: 'disabled' })
@@ -123,7 +135,7 @@ test('preview Blame in rendered Markdown full-file view and its source rows', as
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Markdownのソースを表示' }).click()
   const source = page.getByTestId('file-line').first()
-  await expect(source.locator('[data-blame-cell]')).toBeVisible()
+  await expect(source.locator('[data-blame-cell]')).toHaveCSS('width', '120px')
   await expect(source.getByRole('button', { name: /1行のBlame:/u })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('11-full-file-source-blame.png'), animations: 'disabled' })
   await page.getByRole('button', { name: 'Blame', exact: true }).click()

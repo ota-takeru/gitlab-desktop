@@ -3,12 +3,13 @@ import { useT } from '../i18n/useT'
 import styles from './Alert.module.css'
 import { CloseIcon, toneIcons } from './feedbackIcons'
 import { IconButton } from './IconButton'
+import { Surface } from './Surface'
 
 /* A message about the state of a screen or an action (docs/base-ui-target-api.md, Alert). */
 
 type NativeProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'color' | 'role' | 'style'>
 
-export type AlertTone = 'info' | 'success' | 'warning' | 'error'
+export type AlertTone = 'info' | 'success' | 'warning' | 'danger'
 
 export interface AlertProps extends NativeProps {
   tone: AlertTone
@@ -16,38 +17,37 @@ export interface AlertProps extends NativeProps {
   action?: ReactNode
   /** Adds a close button, named from the app's messages. */
   onClose?: () => void
-  /** Replaces the tone's icon; false shows none. */
-  icon?: ReactNode | false
+  /** Replaces the tone's icon. */
+  icon?: ReactElement
   /** How a screen reader announces it: assertive (role="alert", the default) or polite (role="status"). */
   live?: 'assertive' | 'polite'
-  /** Square corners, for a bar across the full width of its container, such as the top of the window. */
-  banner?: boolean
   children: ReactNode
 }
 
-export function Alert({ tone, action, onClose, icon, live, banner, className, children, ...props }: AlertProps) {
-  return (
-    <div className={[styles.alert, banner && styles.banner, className].filter(Boolean).join(' ')} data-tone={tone} role={live === 'polite' ? 'status' : 'alert'} {...props}>
-      <AlertParts action={action} icon={icon} message={<div className={styles.message}>{children}</div>} onClose={onClose} tone={tone} />
-    </div>
-  )
+export function Alert({ live, ...props }: AlertProps) {
+  return <Notice radius="sm" role={live === 'polite' ? 'status' : 'alert'} {...props} />
 }
 
-interface AlertPartsProps extends Pick<AlertProps, 'tone' | 'action' | 'onClose' | 'icon'> {
-  /** The message, already in an element with the message class. */
-  message: ReactElement
+/** A full-width alert with square corners. */
+export function Banner({ live, ...props }: AlertProps) {
+  return <Notice role={live === 'polite' ? 'status' : 'alert'} {...props} />
 }
 
-/** The icon, the message and the action or close button, inside an alert or a toast (Toast.tsx). */
-export function AlertParts({ tone, action, onClose, icon, message }: AlertPartsProps) {
+type NoticeProps = Omit<AlertProps, 'live'> & {
+  radius?: 'sm'
+  role?: ComponentPropsWithRef<'div'>['role']
+}
+
+/** Toast.Root supplies the semantics and ref when it renders this surface. */
+export function Notice({ tone, action, onClose, icon, className, children, ...props }: NoticeProps) {
   const t = useT()
   const ToneIcon = toneIcons[tone]
-  const end = action ?? (onClose ? <IconButton label={t('common.ui.close')} onClick={onClose} title={t('common.ui.close')}><CloseIcon /></IconButton> : null)
+  const end = action ?? (onClose ? <IconButton label={t('common.ui.close')} onClick={onClose} tooltip><CloseIcon /></IconButton> : null)
   return (
-    <>
-      {icon === false ? null : <div className={styles.icon}>{icon ?? <ToneIcon fontSize="inherit" />}</div>}
-      {message}
+    <Surface className={[styles.alert, className].filter(Boolean).join(' ')} data-tone={tone} {...props}>
+      <div className={styles.icon}>{icon ?? <ToneIcon />}</div>
+      <div className={styles.message}>{children}</div>
       {end === null ? null : <div className={styles.action}>{end}</div>}
-    </>
+    </Surface>
   )
 }

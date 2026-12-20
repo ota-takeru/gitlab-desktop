@@ -2,20 +2,20 @@
 /* A settings section (SettingsSection.tsx): the title beside the content from 900px, above it in a narrow window. */
 .section {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
   grid-template-columns: 1fr;
-  padding: 24px 0;
+  padding: var(--space-5) 0;
 }
 
-@media (min-width: 900px) {
+@container (min-width: 900px) {
   .section {
-    gap: 32px;
-    grid-template-columns: 220px minmax(0, 1fr);
+    gap: var(--space-6);
+    grid-template-columns: var(--size-column-settings) minmax(0, 1fr);
   }
 }
 
 .description {
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 
 .content {

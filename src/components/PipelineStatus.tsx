@@ -14,38 +14,38 @@ import { Meta } from '../ui/Text'
 import { Row } from '../ui/Row'
 import styles from './PipelineStatus.module.css'
 
-type Tone = 'success' | 'error' | 'info' | 'warning' | 'neutral'
+type Tone = 'success' | 'danger' | 'info' | 'warning' | 'neutral'
 
 const statuses: Record<string, { label: MessageKey; tone: Tone; icon: ReactElement }> = {
-  success: { label: 'common.pipeline.success', tone: 'success', icon: <CheckCircleOutlineRoundedIcon fontSize="inherit" /> },
-  failed: { label: 'common.pipeline.failed', tone: 'error', icon: <HighlightOffRoundedIcon fontSize="inherit" /> },
-  running: { label: 'common.pipeline.running', tone: 'info', icon: <SyncRoundedIcon fontSize="inherit" /> },
-  pending: { label: 'common.pipeline.pending', tone: 'info', icon: <ScheduleRoundedIcon fontSize="inherit" /> },
-  created: { label: 'common.pipeline.pending', tone: 'info', icon: <ScheduleRoundedIcon fontSize="inherit" /> },
-  preparing: { label: 'common.pipeline.preparing', tone: 'info', icon: <ScheduleRoundedIcon fontSize="inherit" /> },
-  waiting_for_resource: { label: 'common.pipeline.waitingForResource', tone: 'info', icon: <ScheduleRoundedIcon fontSize="inherit" /> },
-  scheduled: { label: 'common.pipeline.scheduled', tone: 'info', icon: <ScheduleRoundedIcon fontSize="inherit" /> },
-  waiting_for_callback: { label: 'common.pipeline.waitingForCallback', tone: 'info', icon: <ScheduleRoundedIcon fontSize="inherit" /> },
-  canceling: { label: 'common.pipeline.canceling', tone: 'warning', icon: <DoNotDisturbAltRoundedIcon fontSize="inherit" /> },
-  manual: { label: 'common.pipeline.manual', tone: 'warning', icon: <PauseCircleOutlineRoundedIcon fontSize="inherit" /> },
-  canceled: { label: 'common.pipeline.canceled', tone: 'warning', icon: <DoNotDisturbAltRoundedIcon fontSize="inherit" /> },
-  skipped: { label: 'common.pipeline.skipped', tone: 'neutral', icon: <DoNotDisturbAltRoundedIcon fontSize="inherit" /> },
+  success: { label: 'common.pipeline.success', tone: 'success', icon: <CheckCircleOutlineRoundedIcon /> },
+  failed: { label: 'common.pipeline.failed', tone: 'danger', icon: <HighlightOffRoundedIcon /> },
+  running: { label: 'common.pipeline.running', tone: 'info', icon: <SyncRoundedIcon /> },
+  pending: { label: 'common.pipeline.pending', tone: 'info', icon: <ScheduleRoundedIcon /> },
+  created: { label: 'common.pipeline.pending', tone: 'info', icon: <ScheduleRoundedIcon /> },
+  preparing: { label: 'common.pipeline.preparing', tone: 'info', icon: <ScheduleRoundedIcon /> },
+  waiting_for_resource: { label: 'common.pipeline.waitingForResource', tone: 'info', icon: <ScheduleRoundedIcon /> },
+  scheduled: { label: 'common.pipeline.scheduled', tone: 'info', icon: <ScheduleRoundedIcon /> },
+  waiting_for_callback: { label: 'common.pipeline.waitingForCallback', tone: 'info', icon: <ScheduleRoundedIcon /> },
+  canceling: { label: 'common.pipeline.canceling', tone: 'warning', icon: <DoNotDisturbAltRoundedIcon /> },
+  manual: { label: 'common.pipeline.manual', tone: 'warning', icon: <PauseCircleOutlineRoundedIcon /> },
+  canceled: { label: 'common.pipeline.canceled', tone: 'warning', icon: <DoNotDisturbAltRoundedIcon /> },
+  skipped: { label: 'common.pipeline.skipped', tone: 'neutral', icon: <DoNotDisturbAltRoundedIcon /> },
 }
 
 /**
  * Pipeline or job state as icon plus text, so the state never depends on color alone.
  * `prefix` names what the state belongs to; a job list leaves it empty.
- * `compact` drops the text for dense rows: the icon's shape and colour carry the state,
+ * `iconOnly` drops the text for dense rows: the icon's shape and colour carry the state,
  * and the name stays in the tooltip and the accessible name.
  */
-export function PipelineStatus({ compact = false, prefix = 'CI', status }: { compact?: boolean; prefix?: string; status: string | null }) {
+export function PipelineStatus({ iconOnly = false, prefix = 'CI', status }: { iconOnly?: boolean; prefix?: string; status: string | null }) {
   const t = useT()
   const known = status ? statuses[status] : undefined
   const state = known ? t(known.label) : status || t('common.pipeline.unknown')
   const label = prefix ? t('common.pipeline.withPrefix', { prefix, state }) : state
-  const icon = known?.icon ?? <HelpOutlineRoundedIcon fontSize="inherit" />
+  const icon = known?.icon ?? <HelpOutlineRoundedIcon />
   const tone = known?.tone ?? 'neutral'
-  if (compact) return <StateIcon icon={icon} label={label} spinning={status === 'running'} tone={tone} />
+  if (iconOnly) return <StateIcon icon={icon} label={label} spinning={status === 'running'} tone={tone} />
   return (
     <Row aria-label={label} className={`${styles.status} ${styles[tone]}`} as="span" role="img" gap={4}>
       {icon}

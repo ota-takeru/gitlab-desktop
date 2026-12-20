@@ -4,13 +4,13 @@
   background-color: var(--raised);
   border-radius: var(--radius-sm);
   color: var(--ink);
-  padding: 12px;
+  padding: var(--space-3);
 }
 
 .body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .publishAll {
@@ -23,7 +23,7 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  padding: 8px 0;
+  padding: var(--space-2) 0;
   position: relative;
   text-align: left;
   text-decoration: none;
@@ -50,7 +50,7 @@
   max-width: 100%;
   min-height: 32px;
   min-width: 0;
-  padding: 0 12px;
+  padding: 0 var(--space-3);
 }
 
 .actions {
@@ -69,7 +69,7 @@
 .editor {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 4px 0 8px;
+  gap: var(--space-2);
+  padding: var(--space-1) 0 var(--space-2);
 }
 }

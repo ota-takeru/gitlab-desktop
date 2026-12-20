@@ -5,7 +5,6 @@
   --motion-fast: 100ms;
   --motion-base: 160ms;
   --motion-slow: 240ms;
-  --motion-notch: 50ms;
   --motion-instant: 0ms;
   --motion-stagger: 35ms;
   --motion-celebration: 320ms;
@@ -32,7 +31,6 @@
   --z-tooltip: 1500;
   --z-dev: 1501;
   --ease-linear: linear;
-  --ease-out: ease-out;
   --ease-in-out: ease-in-out;
   --ease-enter: cubic-bezier(0, 0, 0.2, 1);
   --ease-move: cubic-bezier(0.2, 0, 0, 1);
@@ -41,6 +39,14 @@
   --size-column-navigator: 240px;
   --size-column-side: 340px;
   --size-column-side-narrow: 280px;
+  --size-column-settings: 220px;
+  --size-column-thread: 28px;
+  --size-column-blame: 120px;
+  --size-column-line-number: 44px;
+  --size-column-line-pair: 88px;
+  --size-column-fold: 16px;
+  --space-line: 1px;
+  --space-half: 2px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -52,6 +58,10 @@
   --size-control-sm: 24px;
   --size-control-md: 32px;
   --size-field-sm: 28px;
+  --size-chip: 20px;
+  --size-tab: 40px;
+  --size-tab-emoji: 36px;
+  --size-reaction: 28px;
   --size-icon-xs: 14px;
   --size-icon-sm: 16px;
   --size-icon-md: 18px;
@@ -141,6 +151,9 @@
   --selected-hover: rgba(40, 96, 196, 0.14);
   --hover: rgba(27, 31, 36, 0.04);
   --focus: rgba(40, 96, 196, 0.2);
+  --choice-hover: rgba(40, 96, 196, 0.04);
+  --icon-hover: rgba(27, 31, 36, 0.07);
+  --toggle-pressed: rgba(27, 31, 36, 0.1);
   --disabled: rgba(27, 31, 36, 0.38);
   --disabled-background: rgba(27, 31, 36, 0.1);
   --ink-disabled: rgba(27, 31, 36, 0.42);
@@ -216,6 +229,9 @@
   --selected-hover: rgba(236, 238, 241, 0.12);
   --hover: rgba(236, 238, 241, 0.05);
   --focus: rgba(122, 167, 238, 0.2);
+  --choice-hover: rgba(122, 167, 238, 0.04);
+  --icon-hover: rgba(236, 238, 241, 0.07);
+  --toggle-pressed: rgba(236, 238, 241, 0.1);
   --disabled: rgba(236, 238, 241, 0.38);
   --disabled-background: rgba(236, 238, 241, 0.1);
   --ink-disabled: rgba(236, 238, 241, 0.42);
@@ -326,7 +342,6 @@
   --motion-fast: 0ms;
   --motion-base: 0ms;
   --motion-slow: 0ms;
-  --motion-notch: 0ms;
   --motion-instant: 0ms;
   --motion-stagger: 0ms;
   --motion-celebration: 0ms;

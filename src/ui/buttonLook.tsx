@@ -1,36 +1,26 @@
-// The kinds of Button and ButtonLink (docs/base-ui-target-api.md, "Buttons"), and the classes that show them.
 import type { ReactNode } from 'react'
 import styles from './buttonLook.module.css'
 import rowStyles from './Row.module.css'
 
-export type ButtonKind = 'primary' | 'secondary' | 'plain' | 'neutral' | 'quiet'
-
-interface Look {
-  danger?: boolean
-  compact?: boolean
-  pressed?: boolean
-  tone?: 'muted' | 'success'
+export interface ButtonLook {
+  variant?: 'solid' | 'outline' | 'ghost' | 'text'
+  tone?: 'primary' | 'neutral' | 'success' | 'danger'
+  size?: 'sm' | 'md'
 }
 
-export function buttonLook(kind: ButtonKind, { danger, compact, pressed, tone }: Look) {
-  // A pressed secondary button fills, and a pressed neutral one takes the primary colour, as the switches did.
-  const shown = kind === 'secondary' && pressed ? 'primary' : kind === 'neutral' && pressed ? 'plain' : kind
-  const frameless = shown === 'plain' || shown === 'neutral' || shown === 'quiet'
+export function buttonLook({ variant = 'ghost', tone, size, pressed }: ButtonLook & { pressed?: boolean }) {
+  const shown = pressed && variant === 'outline' ? 'solid' : variant
+  const accent = tone ?? (shown === 'outline' || shown === 'text' ? 'neutral' : 'primary')
   const names = [
     styles.root,
-    shown === 'primary' && styles.filled,
-    shown === 'secondary' && styles.framed,
-    frameless && styles.frameless,
-    frameless && rowStyles.edgeControl,
-    shown === 'plain' && styles.plain,
-    shown === 'neutral' && styles.neutral,
-    shown === 'quiet' && styles.quiet,
-    danger && styles.danger,
-    tone === 'muted' && styles.muted,
-    tone === 'success' && styles.success,
-    compact && styles.compact,
+    styles[shown],
+    (shown === 'ghost' || shown === 'text') && rowStyles.edgeControl,
+    size === 'sm' && styles.sm,
   ]
-  return { className: names.filter(Boolean).join(' ') }
+  return {
+    className: names.filter(Boolean).join(' '),
+    tone: pressed && shown === 'ghost' && accent === 'neutral' ? 'primary' : accent,
+  }
 }
 
 /** The label with its icons, as the look places them. */

@@ -1,3 +1,4 @@
+import { cssVars } from '../ui/cssVars'
 import type { ReactElement } from 'react'
 
 import { Surface } from '../ui/Surface'
@@ -11,5 +12,5 @@ const labelColorPattern = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/iu
  */
 export function labelSwatch(color: string | null | undefined): ReactElement | undefined {
   if (!color || !labelColorPattern.test(color)) return undefined
-  return <Surface renderAs="span" outline="inset" aria-hidden className={styles.swatch} style={{ backgroundColor: color }} />
+  return <Surface renderAs="span" outline="inset" aria-hidden className={styles.swatch} style={cssVars({ '--label-color': color })} />
 }

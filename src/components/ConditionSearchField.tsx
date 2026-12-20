@@ -3,9 +3,9 @@ import { useRovingList } from '../app/commands/useRovingList'
 import { isComposing } from '../lib/eventTargets'
 import KeyboardReturnRoundedIcon from '../ui/icons/KeyboardReturnRounded'
 import SearchRoundedIcon from '../ui/icons/SearchRounded'
-import { Tag } from '../ui/Tag'
+import { Tag, Chip } from '../ui/Tag'
 import { IconButton } from '../ui/IconButton'
-import { Input } from '../ui/Input'
+import { ConditionInput } from './ConditionInput'
 import { useRef, useState } from 'react'
 import type { FocusEvent, KeyboardEvent, MouseEvent, RefObject } from 'react'
 
@@ -73,7 +73,12 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
   useDismiss(() => setOpened(null), { when: !!opened, scope: fieldRef })
   const nextOption = useRovingList(menu?.options ?? [], opened?.active ?? -1)
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (isComposing(event)) return
+    if (isComposing(event)) {
+      // A composing Enter can still trigger implicit submission of the enclosing form.
+      if (event.key === 'Enter') event.preventDefault()
+      return
+    }
+    if (!menu) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       const active = nextOption(event.key, true)
@@ -88,12 +93,11 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
   return <>
     {/* Clicking the field, but not a tag in it, lists the conditions that can be added. */}
     <div onClick={menu ? (event) => { if (!opened && !(event.target as Element).closest('[data-tag], button')) open(-1) } : undefined} ref={fieldRef}>
-      <Input
-        fill
+      <ConditionInput
         ref={inputRef}
-        onChange={(event) => {
+        onValueChange={(value) => {
           setOpened(null)
-          onChange(event.target.value)
+          onChange(value)
         }}
         placeholder={placeholder}
         // A text field that lists the conditions to add under it: a combobox with a listbox.
@@ -104,12 +108,13 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
         aria-label={label}
         readOnly={menu ? readOnly : undefined}
         onBlur={menu ? closeOnBlur : undefined}
-        onKeyDown={menu ? onKeyDown : undefined}
+        onKeyDown={onKeyDown}
         leading={<SearchRoundedIcon className={styles.searchIcon} />}
-        tags={tags.length ? <div aria-label={appliedLabel} role="group" className={styles.tags}>
+        conditions={tags.length ? <div aria-label={appliedLabel} role="group" className={styles.tags}>
               {tags.map((tag) => tag.onRemove
-                ? <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} onRemove={tag.onRemove} removeLabel={tag.removeLabel} tone="primary" />
-                : <Tag key={tag.key} label={tag.label} mono={tag.code} onClick={tag.onOpen} />)}
+                ? <Chip key={tag.key} mono={tag.code} onClick={tag.onOpen} onRemove={tag.onRemove} removeLabel={tag.removeLabel} tone="primary">{tag.label}</Chip>
+                : tag.onOpen ? <Chip key={tag.key} mono={tag.code} onClick={tag.onOpen}>{tag.label}</Chip>
+                  : <Tag key={tag.key} mono={tag.code}>{tag.label}</Tag>)}
             </div> : null}
         trailing={<IconButton label={submitLabel} type="submit" tooltip={submitTooltip}><KeyboardReturnRoundedIcon /></IconButton>}
         value={value}

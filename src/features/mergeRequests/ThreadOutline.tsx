@@ -1,5 +1,6 @@
 import { registerScrollItem, scrollController } from '../../ui/scrollController'
 import { threadsInOrder } from './discussionScroll'
+import iconStyles from '../../ui/icon.module.css'
 import ChatBubbleOutlineRoundedIcon from '../../ui/icons/ChatBubbleOutlineRounded'
 import CheckCircleRoundedIcon from '../../ui/icons/CheckCircleRounded'
 import ForumOutlinedIcon from '../../ui/icons/ForumOutlined'
@@ -87,7 +88,7 @@ const GroupHeading = memo(function GroupHeading({ path }: { path: string }) {
   const slash = path.lastIndexOf('/')
   return (
     <Row className={styles.groupHeading} data-outline-heading ref={element => registerScrollItem(element, 'heading:' + path)} gap={4}>
-      {path ? <InsertDriveFileOutlinedIcon className={styles.groupIcon} fontSize="inherit" /> : <ForumOutlinedIcon className={styles.groupIcon} fontSize="inherit" />}
+      {path ? <InsertDriveFileOutlinedIcon className={styles.groupIcon} /> : <ForumOutlinedIcon className={styles.groupIcon} />}
       {path ? (
         <Tooltip side="left" content={path}>
           <Row className={styles.path} gap={4}>
@@ -119,9 +120,9 @@ const OutlineRow = memo(function OutlineRow({ active, onSelect, thread }: { acti
     >
       <Tooltip content={statusLabel}>
         <Media as="span" aria-label={statusLabel} line="body" role="img">
-          {thread.status === 'unresolved' ? <RadioButtonUncheckedRoundedIcon className={styles.statusIcon} color="warning" fontSize="inherit" />
-            : thread.status === 'resolved' ? <CheckCircleRoundedIcon className={styles.statusIcon} color="success" fontSize="inherit" />
-              : <ChatBubbleOutlineRoundedIcon className={`${styles.statusIcon} ${styles.comment}`} fontSize="inherit" />}
+          {thread.status === 'unresolved' ? <RadioButtonUncheckedRoundedIcon className={`${styles.statusIcon} ${iconStyles.warning}`} />
+            : thread.status === 'resolved' ? <CheckCircleRoundedIcon className={`${styles.statusIcon} ${iconStyles.success}`} />
+              : <ChatBubbleOutlineRoundedIcon className={`${styles.statusIcon} ${styles.comment}`} />}
         </Media>
       </Tooltip>
       <div className={styles.excerpt}>

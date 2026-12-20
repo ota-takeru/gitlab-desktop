@@ -9,15 +9,15 @@
 .job {
   align-items: center;
   flex: 1;
-  gap: 8px;
-  padding: 2px 8px;
+  gap: var(--space-2);
+  padding: var(--space-half) var(--space-2);
 }
 
 /* The overview's reading width, so on a wide window a job's duration and actions stay near its name. */
 .tab {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   max-width: 1200px;
 }
 
@@ -32,20 +32,20 @@
 /* The list of pipelines beside the selected one on a wide window; under it on a narrow one. */
 .columns {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
   grid-template-columns: 1fr;
 }
 
-@media (min-width: 1200px) {
+@container (min-width: 1200px) {
   .columns {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: var(--size-column-navigator) minmax(0, 1fr);
   }
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -60,20 +60,20 @@
 .detail {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
 }
 
 .detailHeader {
-  column-gap: 12px;
+  column-gap: var(--space-3);
   flex-wrap: wrap;
-  row-gap: 4px;
+  row-gap: var(--space-1);
 }
 
 .detailMeta {
-  column-gap: 12px;
+  column-gap: var(--space-3);
   flex-wrap: wrap;
-  row-gap: 4px;
+  row-gap: var(--space-1);
 }
 
 .detailRef {
@@ -82,7 +82,7 @@
 }
 
 .jobRow {
-  gap: 4px;
+  gap: var(--space-1);
   list-style: none;
 }
 
@@ -100,7 +100,7 @@
   flex: 1;
   min-height: 32px;
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
 }
 
 .jobActions {

@@ -1,0 +1,96 @@
+@layer ui {
+/* The host keeps its native role and keyboard handling. */
+.row {
+  --focus-offset: -2px;
+  align-items: center;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  justify-content: flex-start;
+  min-height: var(--size-control-md);
+  padding: var(--space-1) var(--space-4);
+  user-select: none;
+}
+
+/* Combobox moves the highlight with the keyboard even under a stationary pointer. */
+.row:where(:not(.combobox)):hover,
+.combobox[data-highlighted] {
+  background-color: var(--hover);
+}
+
+.row[data-selected] {
+  background-color: var(--selected);
+}
+
+.row[data-selected]:where(:not(.combobox)):hover,
+.combobox[data-selected][data-highlighted] {
+  background-color: var(--selected-hover);
+}
+
+.row:disabled,
+.row[data-disabled] {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.popup {
+  composes: row;
+  line-height: var(--text-lead-line);
+  min-height: calc(var(--size-control-md) + var(--space-1));
+}
+
+.menu {
+  composes: popup;
+  position: relative;
+  white-space: nowrap;
+}
+
+.menu[data-tone='danger'] {
+  color: var(--tone-fg);
+}
+
+.combobox {
+  composes: popup;
+  overflow: hidden;
+}
+
+.suggestion {
+  composes: row;
+  line-height: var(--text-base-line);
+  position: relative;
+  white-space: nowrap;
+}
+
+/* The active suggestion needs a visible marker while focus stays in the input. */
+.suggestion[data-highlighted] {
+  background-color: var(--focus);
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.navigation {
+  composes: row;
+  border-radius: var(--radius-sm);
+  flex-grow: 1;
+  font: inherit;
+  min-width: 0;
+  padding-inline: var(--space-2);
+  text-align: left;
+  transition: background-color var(--motion-fast) var(--ease-enter);
+  width: 100%;
+}
+
+@media (hover: none) {
+  .navigation:hover:not([data-selected]) {
+    background-color: transparent;
+  }
+}
+
+@media (forced-colors: active) {
+  .row[data-selected],
+  .row[data-highlighted] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+}

@@ -111,7 +111,7 @@
   color: var(--primary);
 }
 
-.error {
+.danger {
   color: var(--error);
 }
 

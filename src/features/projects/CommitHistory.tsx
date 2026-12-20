@@ -87,7 +87,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
   useSearchTarget(inputRef)
 
   if (!session) {
-    return <Screen header={<TopBar />}><PaneEmpty description={t('project.connect.history')} title={t('project.connect.title')}><ButtonLink href="#client/settings" kind="primary">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty></Screen>
+    return <Screen header={<TopBar />}><PaneEmpty description={t('project.connect.history')} title={t('project.connect.title')}><ButtonLink href="#client/settings" variant="solid">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty></Screen>
   }
 
   const commits = result.data ?? []
@@ -110,7 +110,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
     </>} footer={result.data && hasPages ? <Surface divider="top" className={layout.pager}><Pager disabled={result.refreshing} hasNext={result.snapshot?.nextPage != null} hasPrevious={page > 1} onNext={() => setPage(result.snapshot?.nextPage ?? page + 1)} onPrevious={() => setPage(Math.max(1, page - 1))} page={page} /></Surface> : null}>
       <Scroll aria-busy={result.previous} className={paneResults(result.previous)}>
         <ProjectRead state={result} refreshFailed={t('project.status.refreshFailed', { message: result.error?.message ?? '' })}>
-          {result.data && commits.length === 0 ? <PaneEmpty description={path ? t('project.history.noMatch.description', { path }) : t('project.history.empty.description')} icon={<HistoryRoundedIcon fontSize="inherit" />} title={path ? t('project.history.noMatch.title') : t('project.history.empty.title')}>{path ? <Button onClick={() => onNavigate({ ref })} kind="secondary">{t('project.history.clearPath')}</Button> : null}</PaneEmpty> : null}
+          {result.data && commits.length === 0 ? <PaneEmpty description={path ? t('project.history.noMatch.description', { path }) : t('project.history.empty.description')} icon={<HistoryRoundedIcon />} title={path ? t('project.history.noMatch.title') : t('project.history.empty.title')}>{path ? <Button onClick={() => onNavigate({ ref })} variant="outline">{t('project.history.clearPath')}</Button> : null}</PaneEmpty> : null}
           {commits.length ? <RovingRows as="div" aria-label={t('project.history.label')} role="group">
             {groupByDay(commits, t.locale).map((group) => <section aria-label={group.label} key={group.commits[0].id}>
               <Surface renderAs={Meta} divider="bottom" positioned as="div" className={`${layout.gutter} ${styles.day}`}>{group.label}</Surface>
@@ -145,7 +145,7 @@ function PathFilter({ inputRef, onApply, path }: { inputRef: React.RefObject<HTM
   const t = useT()
   const [draft, setDraft] = useState(path ?? '')
   return <form className={styles.pathFilter} onSubmit={(event) => { event.preventDefault(); onApply(draft.trim().replace(/^\/+|\/+$/gu, '')) }}>
-    <Input fill ref={inputRef} onChange={(event) => setDraft(event.target.value)} placeholder={t('project.history.pathPlaceholder')} aria-label={t('project.history.pathLabel')} trailing={<IconButton label={t('project.search.submit')} type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton>} value={draft} />
+    <Input ref={inputRef} onValueChange={setDraft} placeholder={t('project.history.pathPlaceholder')} aria-label={t('project.history.pathLabel')} trailing={<IconButton label={t('project.search.submit')} type="submit" tooltip={t('project.search.submitTooltip')}><KeyboardReturnRoundedIcon /></IconButton>} value={draft} />
   </form>
 }
 

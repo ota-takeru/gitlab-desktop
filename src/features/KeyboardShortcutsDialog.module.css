@@ -1,19 +1,19 @@
 @layer features.layout {
 /* The shortcut list of KeyboardShortcutsDialog.tsx: one group per section, keys beside what they do. */
 .group + .group {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 .groupTitle {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 .list {
-  column-gap: 16px;
+  column-gap: var(--space-4);
   display: grid;
   grid-template-columns: max-content 1fr;
   margin: 0;
-  row-gap: 8px;
+  row-gap: var(--space-2);
 }
 
 /* The keys of one shortcut, wrapping when there are several. */
@@ -21,7 +21,7 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .label {

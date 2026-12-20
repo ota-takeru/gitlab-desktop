@@ -8,9 +8,8 @@
   align-items: center;
   cursor: pointer;
   display: inline-flex;
-  margin-inline-end: 16px;
-  /* edge-exempt: the control's 7px padding is pulled back, so its glyph meets the column's edge */
-  margin-inline-start: -8px;
+  margin-inline-end: var(--space-4);
+  margin-inline-start: calc(-1 * var(--space-2));
   vertical-align: middle;
 }
 
@@ -39,17 +38,17 @@
   cursor: pointer;
   display: inline-flex;
   flex: 0 0 auto;
-  height: 32px;
+  height: var(--size-control-md);
   justify-content: center;
   margin: 0;
   padding: 0;
   position: relative;
   vertical-align: middle;
-  width: 32px;
+  width: var(--size-control-md);
 }
 
 .box:hover {
-  background-color: color-mix(in srgb, var(--primary) 4%, transparent);
+  background-color: var(--choice-hover);
 }
 
 .box[data-checked] {
@@ -62,21 +61,10 @@
   cursor: default;
 }
 
-.box:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
-}
-
 .icon {
   display: block;
   fill: currentColor;
-  height: 18px;
-  width: 18px;
-}
-
-@media (forced-colors: active) {
-  .box:focus-visible {
-    outline-color: Highlight;
-  }
+  height: var(--size-icon-md);
+  width: var(--size-icon-md);
 }
 }

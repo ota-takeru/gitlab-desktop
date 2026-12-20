@@ -15,7 +15,7 @@
   max-height: var(--available-height);
   max-width: calc(100vw - 16px);
   composes: scrollY from './Scroll.module.css';
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   width: var(--anchor-width);
 }
 
@@ -26,7 +26,7 @@
   font-weight: var(--text-group-label-weight);
   letter-spacing: var(--text-group-label-spacing);
   line-height: var(--text-group-label-line);
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   text-transform: uppercase;
 }
 
@@ -34,38 +34,6 @@
   list-style: none;
   margin: 0;
   outline: 0;
-  padding: 8px 0;
-}
-
-.option {
-  align-items: center;
-  box-sizing: border-box;
-  cursor: pointer;
-  display: flex;
-  justify-content: flex-start;
-  line-height: var(--text-base-line);
-  min-height: 32px;
-  outline: 0;
-  padding: 4px 16px;
-  position: relative;
-  user-select: none;
-  white-space: nowrap;
-}
-
-.option:hover {
-  background-color: var(--hover);
-}
-
-/* The highlighted option is drawn as a focused item, as the focus stays in the field. */
-.option[data-highlighted] {
-  background-color: var(--focus);
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
-}
-
-@media (forced-colors: active) {
-  .option[data-highlighted] {
-    outline-color: Highlight;
-  }
+  padding: var(--space-2) 0;
 }
 }

@@ -139,7 +139,7 @@ Colour has two layers. The first is the values: one palette for each mode. The s
 | Tone, five variables for each tone | `--tone-fg`, `--tone-soft`, `--tone-line`, `--tone-solid`, `--tone-on` |
 | State overlay | hover, selected, pressed |
 
-The tones are neutral, primary, success, warning, danger, info and merged. The name of the tone for error and danger is decided under D2. A component selects a tone with `data-tone` and reads only the generic `--tone-*` variables. Its CSS then contains no `color-mix` and no branch on the theme.
+The tones are neutral, primary, success, warning, danger, info and merged. D2 uses `danger` for errors and destructive actions. A component selects a tone with `data-tone` and reads only the generic `--tone-*` variables. Its CSS then contains no `color-mix` and no branch on the theme.
 
 The roles and tones come in two steps. Stage 2 adds their variables to `tokens.css`, and no component reads them yet. Stage 7 makes the components read them, together with the `tone` prop of [Component axes](#component-axes). The colours can shift slightly, so this belongs to the stage that changes the look.
 
@@ -147,15 +147,15 @@ Stage 2 adds the other axes with the names and values below. The values are toda
 
 | Axis | Tokens and values |
 | --- | --- |
-| Spacing | `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24, `--space-6` 32 |
-| Control height | `--size-control-sm` 24, `--size-control-md` 32, `--size-field-sm` 28 |
+| Spacing | `--space-line` 1 for frame adjustments, `--space-half` 2 for half steps, `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24, `--space-6` 32 |
+| Control height | `--size-control-sm` 24, `--size-control-md` 32, `--size-field-sm` 28, `--size-chip` 20, `--size-reaction` 28, `--size-tab` 40, `--size-tab-emoji` 36 |
 | Icon size | `--size-icon-xs` 14, `--size-icon-sm` 16, `--size-icon-md` 18, `--size-icon-lg` 20, `--size-icon-xl` 24, `--size-icon-2xl` 32, `--size-icon-3xl` 40. These are the seven sizes that today's design guard allows. [Component axes](#component-axes) says how an icon gets one of them |
 | Radius | `--radius-sm` 4, `--radius-md` 8. The guard also allows `0`, `inherit` and `50%` (a circle) written directly |
 | Layer inside content | `--z-raised` 1, `--z-sticky` 2, `--z-pane-overlay` 3 |
 | Layer of the app | `--z-nav-overlay` 1200, `--z-maximized` 1201, `--z-popup` 1300, `--z-toast` 1400, `--z-tooltip` 1500, and `--z-dev` 1501 for development |
 | Motion | `--motion-fast` 100ms, `--motion-base` 160ms, `--motion-slow` 240ms |
-| Easing | `--ease-*`. Today's six easings each get a name. The names are chosen during implementation |
-| Column width | `--size-column-navigator` 240, `--size-column-side` 340, `--size-column-side-narrow` 280 |
+| Easing | `--ease-*`. Six timing functions cover entry and fade, movement, continuous rotation, the spinner dash, celebration and cursor blinking |
+| Column width | `--size-column-navigator` 240, `--size-column-side` 340, `--size-column-side-narrow` 280, `--size-column-blame` 120 |
 | Width threshold | A named list of today's values: window widths 600, 900 and 1200, pane widths 960, 1168 and 1200, and the JS values 1000, 848, 720 and 568. The names are chosen during implementation |
 
 Three axes need more than a new name for today's value:
@@ -396,7 +396,7 @@ Decision that touches this section: D3, whether the discussion list goes on `Win
 
 ### Not verified
 
-Whether the discussion list needs only `content-visibility: auto` and `contain-intrinsic-size` once positions are held as a `ScrollAnchor`. Checked in stage 6, as D3. If that is not enough, the list goes on `WindowedList`, and the height estimate stays as its argument.
+D3 used the [Discussion opening trial](validation.md#windowed-discussion-opening) to choose `WindowedList`. Each thread supplies a stable ID and an estimated height.
 
 ## Router and screen stack
 
@@ -1057,13 +1057,13 @@ Status: the controller, action executor, shared read components and editor sessi
 
 ### Stage 6: positions, windowing and the diff
 
-Status: in progress. The diff and whole-file source share a windowed list and logical line IDs. Discussion navigation, Markdown blocks and the overview ruler now use the shared scroll controller. The commit row tracks its right edge. See [Validation](validation.md#positions-and-highlighting) for earlier trials. The [latest comparison](validation.md#stage-6-shared-scroll-controller-2026-12-18) still shows higher renderer CPU time when returning to an MR and more DOM nodes after garbage collection.
+Status: in progress. Discussion, the diff and whole-file source share `WindowedList`. The diff and whole-file source share logical line IDs. Discussion navigation, Markdown blocks and the overview ruler now use the shared scroll controller. The commit row tracks its right edge. See [Validation](validation.md#positions-and-highlighting) for earlier trials. The [earlier comparison](validation.md#stage-6-shared-scroll-controller-2026-12-18) still shows higher renderer CPU time when returning to an MR and more DOM nodes after garbage collection.
 
 - Build:
   - The `ScrollController` API on `Scroll`, `ScrollAnchor` and `WindowedList`.
   - `DiffSession`, the split of `DiffViewer.tsx` into the parts of [Diff view](#diff-view), `CodeGrid`, `FileDisplay` with its table, and the store of highlighting tokens.
   - `Split` and container queries in place of the JS width thresholds of the diff.
-  - The discussion list, on `content-visibility` alone or on `WindowedList`, as D3 decides.
+  - The discussion list uses `WindowedList` after the [D3 trial](validation.md#windowed-discussion-opening).
 - Done when:
   - Jump to an unmounted line on each side of a split diff, switch to unified and back, then leave and return. Check the logical target, saved offset and requested focus. Prepend older commits and verify the right-edge commit and offset stay fixed.
   - No position is saved or restored outside `ScrollController`.
@@ -1074,7 +1074,7 @@ Status: in progress. The diff and whole-file source share a windowed list and lo
   - No width threshold is left in the JS of the diff.
   - The measurements of `docs/validation.md`, under "Rendering only the diff rows near the view", are taken again by the same procedure. No item that the five runs claim as a difference has got worse.
 - Until a later stage:
-  - A file that uses a means restricted here, and that another stage removes, stays on the list allowed by name until that stage: `KeepAlive.tsx`, `listRows.ts` and `listRowFocus.ts` (stage 4), the `setTimeout` of the rebase (stage 5) and the timer of `EmojiPicker.tsx` (stage 7).
+  - A file that uses a means restricted here, and that another stage removes, stays on the list allowed by name until that stage: `KeepAlive.tsx`, `listRows.ts` and `listRowFocus.ts` (stage 4), the `setTimeout` of the rebase (stage 5) and the tab switch timer in `EmojiPicker.tsx` (stage 7). The picker still uses a timer to defer glyph warm-up until input has been idle for a second.
   - The 7 `grid-exempt` marks on the diff rows, the blame, the line fold and the file tree move into the CSS of `CodeGrid` and `FileNavigator` and stay until stage 7.
 - Guard and lint:
   - Added: `getBoundingClientRect`, `ResizeObserver` and `IntersectionObserver` are used only in modules allowed by name.
@@ -1084,6 +1084,8 @@ Status: in progress. The diff and whole-file source share a windowed list and lo
 - Sections to read: [Items and positions](#items-and-positions), [Diff view](#diff-view), [Who owns state](#who-owns-state), [Screen skeleton](#screen-skeleton), [Tokens](#tokens).
 
 ### Stage 7: component axes
+
+Status: in progress. Controls use `sm` and `md`, Dialog uses `width`, and Input and TextArea report text through `onValueChange`. Generated icons inherit colour and use the slot size. The [target API](base-ui-target-api.md) records these changes. Buttons use `variant` and `tone`. Static tags and interactive chips are separate. Input and TextArea share the frame with the emoji search, and labels sit above the control. Option rows and choice labels are shared. The global focus rule and [keyboard changes](#d1-what-changes-for-the-user) are in place. Layouts now use container queries outside `src/ui`. `FileButton`, `EmojiTabs` and `ActionLink` own the file picker, emoji categories and the hit area around the diff link. The emoji grid follows the tab indicator without the old 300ms delay. The CSS guard checks spacing, icon sizes, grid columns and control heights. See the [layout checks](validation.md#stage-7-layout-and-spacing). Outside `src/ui`, JSX passes CSS variables through `cssVars` or `columnStyle`. The guard checks explicit JSX style attributes. Direct DOM writes for text measurement and selection during dragging are outside that check. The file list now shares a single path tooltip. The search field, comment target, editor, floating close button and emoji tabs each compose the parts they need. Toast uses the outline and solid variants. The D5 choices and their [measurements](validation.md#stage-7-field-and-column-sizes) are recorded below. The [local screenshot checks](validation.md#stage-7-local-screenshot-checks) passed in the full 104-test Edge run. The CI screenshot baselines still need to be regenerated.
 
 - Build:
   - The axes of [Component axes](#component-axes): `size`, `variant` and `tone`, `Field`, icons, and the props with one use.
@@ -1133,7 +1135,7 @@ Seven points needed a decision from the repository owner. Each has a recommendat
 
 Decided on 2026-12-15: the recommendation for every point, D1 to D7. The alternatives stay in the table as a record of what was not chosen. Four of the recommendations settle a point only later, and those steps are still ahead:
 
-- D3: stage 6 runs the trial and writes its result in `docs/validation.md`. If the position jumps, the list goes on `WindowedList`.
+- D3 is decided. [Windowing the discussion](validation.md#windowed-discussion-opening) reduced the time to open it compared with mounting all filtered threads.
 - D4: stage 6 first measures whether the colours of a small file appear late.
 - D5: stage 7 decides the values, side by side in the UI catalog.
 - D6: after stage 1 has moved out what production uses, the repository owner judges whether the mock app is still used.
@@ -1142,7 +1144,7 @@ Decided on 2026-12-15: the recommendation for every point, D1 to D7. The alterna
 | --- | --- | --- | --- | --- | --- | --- |
 | D1 | Whether to follow Base UI's defaults for where focus returns, for Escape and for pressing a toggle again | [Commands and keyboard](#commands-and-keyboard), [Component axes](#component-axes) | Follow them with the focus exceptions below | Stage 7 removes redundant overrides and preserves focus across overlays. Some operations change for the user, listed below | Keep the behaviour that MUI had | The overrides and `overlayPlace.ts` |
 | D2 | The name of the tone for error and danger | [Tokens](#tokens), [Component axes](#component-axes) | Use `danger` everywhere | `tone="error"`, `danger` and `color="error"` become one name | Use `error` everywhere | Nothing. Only the name differs |
-| D3 | Whether the discussion list goes on `WindowedList` | [Items and positions](#items-and-positions) | In stage 6, first try `ScrollAnchor` with `content-visibility` alone, and write the result of the trial in `docs/validation.md` | The position is held as a `ScrollAnchor`. `DeferredThread`, `threadRevealQueue` and the height formula go away. If the position jumps, the alternative applies | Put the list on `WindowedList` from the start, without the trial | The discussion is windowed as the diff is, and the height estimate stays as an argument |
+| D3 | Decided after the trial. The discussion list uses `WindowedList` | [Items and positions](#items-and-positions) | In stage 6, first try `ScrollAnchor` with `content-visibility` alone, and write the result of the trial in `docs/validation.md` | The position is held as a `ScrollAnchor`. `DeferredThread`, `threadRevealQueue` and the height formula go away. If the position jumps, the alternative applies | Put the list on `WindowedList` from the start, without the trial | The discussion is windowed as the diff is, and the height estimate stays as an argument |
 | D4 | Whether highlighting always goes to the worker | [Diff view](#diff-view) | Send it. First measure whether the colours of a small file appear late | Four paths become one | Keep today's four paths | The choice between the paths, and a threshold with no measurement behind it |
 | D5 | The values of the look: whether the `sm` field stays 28px or becomes 24px, whether the 280px side column becomes 340px, the 340px and 240px columns, which of the three widths of the blame column is kept, and how many easings there are | [Tokens](#tokens), [Layout components](#layout-components), [Component axes](#component-axes), [Diff view](#diff-view) | Decide them in stage 7, side by side in the UI catalog | Stages 2 to 6 keep today's values | Change no value in stage 7 | The 28px field, the 280px column, the three blame widths, six easings, and values that only gained a name |
 | D6 | The development screens: whether the mock app is removed | [Enforcement by the design guard and lint](#enforcement-by-the-design-guard-and-lint), [Scope and what is not verified](#scope-and-what-is-not-verified) | Remove it if it is no longer used, after stage 1 has moved out what production uses | 174 `grid-exempt` marks and about 2,740 lines of CSS go away | Keep the mock app and leave it out of the checks by path | The 174 marks, and reworking the mock each time a foundation changes |
@@ -1150,20 +1152,27 @@ Decided on 2026-12-15: the recommendation for every point, D1 to D7. The alterna
 
 ### D1: what changes for the user
 
-The list comes from the overrides in `overlayPlace.ts`, `Menu.tsx`, `Popover.tsx`, `Combobox.tsx` and `ToggleGroup.tsx` and from their comments.
+The starting behaviour comes from the overrides in `overlayPlace.ts`, `Menu.tsx`, `Popover.tsx`, `Combobox.tsx` and `ToggleGroup.tsx` and from their comments.
 
 | Operation | Today | Stage 7 outcome |
 | --- | --- | --- |
 | Escape in a `Combobox` whose list is closed | The text and the value stay, and Escape reaches the dialog around the field | The text and the value are cleared |
 | Choosing an item in a `Combobox` that takes several values | The list closes | The list stays open |
-| Pressing the chosen item of a `ToggleGroup` again | The value stays | The value is emptied, and no item is chosen |
+| Pressing the chosen item of a `ToggleGroup` again | The value stays | Optional groups clear the selection. Required groups keep the active mode |
 | Choosing a menu item that opens a dialog | Focus stays in the field that the dialog focused | Keep focus in the dialog. On dismissal return it to the original menu trigger or the caller's fallback |
 | Closing a `Popover` opened without a trigger | Focus returns to the element that had it when the popover opened | The caller supplies the return target so focus cannot return to a field inside the closing popup |
 
-Two more overrides are compared in the UI catalog in stage 7, because their comments do not say what Base UI does by default:
+Two additional behaviours matter when changing the defaults:
 
 - Opening a modal `Popover` puts focus on the popup itself, unless a field inside took it (`popupFocus` in `overlayPlace.ts`).
 - In a `Combobox`, typing opens the list, emptying the text of a single-value field clears its value, and the clear button shows once there is something to clear.
+
+### D5 sizing and motion choices
+
+- Keep small Input and Select controls at 28px. A 20px text line leaves 4px on each side. At 24px it would leave 2px, and a 24px trailing action would have no room above or below it.
+- Keep 240px as the default for the resizable file navigator. Use 280px for overview details and line history, and 340px for the Discussion and project side columns.
+- Use 120px for the Blame column in unified, split, source and rendered Markdown views. Both split columns show the author. Longer names still truncate and the button's accessible name includes the full author.
+- Use `--ease-enter` for fades, including the screen transition, discussion highlight and celebration ring. Keep separate functions for movement, rotation, the spinner dash, the bouncing mark and the blinking cursor. This leaves six timing functions, down from seven in the token file.
 
 ### D6: the development screens
 

@@ -12,17 +12,12 @@
   cursor: pointer;
   display: inline-block;
   flex-shrink: 0;
-  height: 24px;
+  height: var(--size-control-sm);
   margin: 0;
   padding: 0;
   position: relative;
   vertical-align: middle;
   width: 40px;
-}
-
-.root:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
 }
 
 .track {
@@ -64,16 +59,12 @@
   opacity: 0.5;
 }
 
-.compactText {
+.smallText {
   font-size: var(--text-meta-size);
   line-height: var(--text-meta-line);
 }
 
 @media (forced-colors: active) {
-  .root:focus-visible {
-    outline-color: Highlight;
-  }
-
   .track {
     background-color: CanvasText;
   }

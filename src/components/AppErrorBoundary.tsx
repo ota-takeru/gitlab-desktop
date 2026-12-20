@@ -11,7 +11,7 @@ import styles from './AppErrorBoundary.module.css'
 interface AppErrorBoundaryProps {
   children: ReactNode
   /** Fills one pane instead of the window, so the rest of the shell keeps working. */
-  compact?: boolean
+  embedded?: boolean
 }
 
 interface AppErrorBoundaryState {
@@ -59,7 +59,7 @@ export class AppErrorBoundary extends Component<
     if (this.state.hasError) {
       return (
         <AppErrorFallback
-          compact={this.props.compact}
+          embedded={this.props.embedded}
           onGoToConnectionSettings={this.goToConnectionSettings}
           onRetry={this.retry}
           retryCount={this.state.retryCount}
@@ -77,19 +77,19 @@ interface AppErrorFallbackProps {
   onGoToConnectionSettings: () => void
   onRetry: () => void
   retryCount: number
-  compact?: boolean
+  embedded?: boolean
 }
 
 export function AppErrorFallback({
   onGoToConnectionSettings,
   onRetry,
   retryCount,
-  compact = false,
+  embedded = false,
 }: AppErrorFallbackProps) {
   const t = useT()
-  const Wrapper = compact ? 'div' : 'main'
+  const Wrapper = embedded ? 'div' : 'main'
   return (
-    <div aria-label={t('common.errorBoundary.label')} className={compact ? styles.fallback : `${styles.fallback} ${styles.window}`} role="alert">
+    <div aria-label={t('common.errorBoundary.label')} className={embedded ? styles.fallback : `${styles.fallback} ${styles.window}`} role="alert">
       <Surface renderAs={Wrapper} outline="panel" className={styles.panel}>
         <div className={styles.content}>
           <PaneTitle>
@@ -106,13 +106,13 @@ export function AppErrorFallback({
           <div
             className={styles.actions}
           >
-            <Button onClick={onRetry} kind="primary">
+            <Button onClick={onRetry} variant="solid">
               {t('common.errorBoundary.retry')}
             </Button>
-            <Button onClick={onGoToConnectionSettings} kind="secondary">
+            <Button onClick={onGoToConnectionSettings} variant="outline">
               {t('common.errorBoundary.goToSettings')}
             </Button>
-            {compact ? null : (
+            {embedded ? null : (
               <Button onClick={reloadApp}>
                 {t('common.errorBoundary.reload')}
               </Button>

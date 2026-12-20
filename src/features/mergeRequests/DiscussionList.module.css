@@ -5,21 +5,21 @@
 .threads > [data-window-piece] {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   overflow-anchor: none;
 }
 
 /* The filter and the jumps above the threads: stacked in a narrow window, one row from 600px. */
 .toolbar {
-  column-gap: 8px;
+  column-gap: var(--space-2);
   display: flex;
   flex-direction: column;
   flex-wrap: wrap;
   justify-content: space-between;
-  row-gap: 4px;
+  row-gap: var(--space-1);
 }
 
-@media (min-width: 600px) {
+@container (min-width: 600px) {
   .toolbar {
     align-items: center;
     flex-direction: row;
@@ -32,7 +32,7 @@
 
 /* The unread count in the button that jumps to the first unread comment, a small gap after the button's text. */
 .unreadCount {
-  margin-inline-start: 4px;
+  margin-inline-start: var(--space-1);
 }
 
 .olderRow {
@@ -52,7 +52,7 @@
 .threadHeader {
   justify-content: space-between;
   min-height: 36px;
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
 }
 
 .threadTitle {
@@ -63,8 +63,8 @@
 .threadIcon {
   color: var(--ink-muted);
   flex-shrink: 0;
-  height: 16px;
-  width: 16px;
+  height: var(--size-icon-sm);
+  width: var(--size-icon-sm);
 }
 
 /* A long path gives way with an ellipsis rather than run under the controls. */
@@ -74,7 +74,7 @@
   flex: 0 1 auto;
   min-height: 32px;
   min-width: 0;
-  padding: 0 12px;
+  padding: 0 var(--space-3);
 }
 
 .positionLabel {
@@ -140,15 +140,15 @@
 }
 
 .fold {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
 }
 
 .replyBar {
   background-color: var(--hover);
   flex-wrap: wrap;
   justify-content: space-between;
-  padding: 4px 8px;
-  row-gap: 4px;
+  padding: var(--space-1) var(--space-2);
+  row-gap: var(--space-1);
 }
 
 .replyComposer {
@@ -165,17 +165,17 @@
   background-color: var(--surface);
   border-radius: var(--radius-sm);
   color: var(--ink);
-  padding: 24px;
+  padding: var(--space-5);
   text-align: center;
 }
 
 /* One comment. */
 .note {
-  column-gap: 12px;
+  column-gap: var(--space-3);
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-columns: var(--size-column-thread) minmax(0, 1fr);
   min-width: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   position: relative;
   scroll-margin-block: 12px;
 }
@@ -184,8 +184,8 @@
   outline: none;
 }
 
-.note:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--primary);
+.note {
+  --focus-offset: -2px;
 }
 
 .unreadNote::before {
@@ -203,7 +203,7 @@
  * with the line above the comment (ui/lines' hairline), so it fades its background rather than the whole ::after.
  */
 .flash::after {
-  animation: flash-fade var(--motion-flash) var(--ease-out) forwards;
+  animation: flash-fade var(--motion-flash) var(--ease-enter) forwards;
   content: "";
   inset: 0;
   pointer-events: none;
@@ -253,7 +253,7 @@
 
 .noteBody {
   color: var(--ink);
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 
 .noteBody :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
@@ -261,15 +261,15 @@
 }
 
 .reactions {
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 
 /* The editor of an own comment. */
 .editor {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .editorActions {

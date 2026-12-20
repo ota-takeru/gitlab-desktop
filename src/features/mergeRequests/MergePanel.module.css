@@ -2,10 +2,10 @@
 /* The merge panel above the overview (MergePanel.tsx). */
 .panel {
   border-radius: var(--radius-sm);
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
   max-width: 1200px;
   outline: none;
-  padding: 12px;
+  padding: var(--space-3);
   /* Scrolled to, it stops a little below the sticky header (the scroll box's padding). */
   scroll-margin-top: 16px;
 }
@@ -13,16 +13,16 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .options {
-  column-gap: 16px;
+  column-gap: var(--space-4);
   flex-wrap: wrap;
 }
 
 .actions {
   flex-wrap: wrap;
-  row-gap: 4px;
+  row-gap: var(--space-1);
 }
 }

@@ -66,7 +66,7 @@ export function CommentEditor({ bufferKey, disabled, original, kind, mentionPart
     <Row className={kind === 'note' ? notes.editorActions : styles.endRow} gap={8}>
       <Hint as="span" className={kind === 'note' ? notes.hint : styles.pushRest}>{t('review.editor.hint')}</Hint>
       <Button disabled={saving} onClick={() => void cancel()}>{t('review.editor.cancel')}</Button>
-      <Button disabled={disabled || saving || uploading || !changed || !body.trim()} onClick={() => void save()} kind="primary">{saving ? t('review.editor.saving') : t('review.editor.save')}</Button>
+      <Button disabled={disabled || saving || uploading || !changed || !body.trim()} onClick={() => void save()} variant="solid">{saving ? t('review.editor.saving') : t('review.editor.save')}</Button>
     </Row>
   </div>
 }

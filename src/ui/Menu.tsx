@@ -1,9 +1,10 @@
 import { Menu as BaseMenu } from '@base-ui/react/menu'
-import { createContext, type CSSProperties, type ReactElement, type ReactNode, type RefObject, useContext, useRef } from 'react'
+import { createContext, type ReactElement, type ReactNode, type RefObject, useContext, useRef } from 'react'
 
 import { frame } from './lines'
 import styles from './Menu.module.css'
-import { type Align, type Anchor, type Side } from './overlayPlace'
+import optionStyles from './Option.module.css'
+import { type Align, type Anchor, registerMenuOpener, type Side } from './overlayPlace'
 
 /*
  * A menu of actions, opened by its trigger (docs/base-ui-target-api.md, Menu): Base UI's Menu. It takes the focus,
@@ -36,7 +37,7 @@ export function Menu({ open, onOpenChange, onOpenChangeComplete, children }: Men
       <BaseMenu.Root
         onOpenChange={(next, details) => {
           if (!next) closeReason.current = details.reason
-          else opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+          else opener.current = details.trigger instanceof HTMLElement ? details.trigger : document.activeElement instanceof HTMLElement ? document.activeElement : null
           onOpenChange?.(next)
         }}
         onOpenChangeComplete={onOpenChangeComplete}
@@ -82,17 +83,16 @@ export interface MenuPopupProps {
   align?: Align
   /** The distance from the anchor in px, along `side`. */
   sideOffset?: number
-  /** In px. */
-  maxHeight?: number
   /** The menu's name, when it has no trigger to name it. */
   label?: string
-  /** For layout only: the popup's width. */
+  /** For layout only, such as the popup's width and maximum height. */
   className?: string
   children: ReactNode
 }
 
-export function MenuPopup({ anchor, side = 'bottom', align = 'start', sideOffset = 0, maxHeight, label, className, children }: MenuPopupProps) {
+export function MenuPopup({ anchor, side = 'bottom', align = 'start', sideOffset = 0, label, className, children }: MenuPopupProps) {
   const finalFocus = useFinalFocus()
+  const { opener } = useContext(MenuContext)
   return (
     <BaseMenu.Portal>
       <BaseMenu.Positioner
@@ -105,10 +105,10 @@ export function MenuPopup({ anchor, side = 'bottom', align = 'start', sideOffset
         sideOffset={sideOffset}
       >
         <BaseMenu.Popup
+          ref={element => registerMenuOpener(element, opener)}
           aria-label={label}
           className={[styles.popup, frame(), className].filter(Boolean).join(' ')}
           finalFocus={finalFocus}
-          style={maxHeight === undefined ? undefined : { '--menu-max-height': `${maxHeight}px` } as CSSProperties}
         >
           {children}
         </BaseMenu.Popup>
@@ -120,21 +120,19 @@ export function MenuPopup({ anchor, side = 'bottom', align = 'start', sideOffset
 export interface MenuItemProps {
   onClick?: () => void
   disabled?: boolean
-  /** `false` keeps the menu open after the item is chosen. */
-  closeOnClick?: boolean
   /** Marks the item that is the current choice. */
   selected?: boolean
   /** An item that destroys or closes something, in the error colour. */
-  danger?: boolean
+  tone?: 'danger'
   lang?: string
   children: ReactNode
 }
 
-export function MenuItem({ onClick, disabled, closeOnClick = true, selected, danger, lang, children }: MenuItemProps) {
+export function MenuItem({ onClick, disabled, selected, tone, lang, children }: MenuItemProps) {
   return (
     <BaseMenu.Item
-      className={danger ? `${styles.item} ${styles.danger}` : styles.item}
-      closeOnClick={closeOnClick}
+      className={optionStyles.menu}
+      data-tone={tone}
       data-selected={selected ? '' : undefined}
       disabled={disabled}
       lang={lang}

@@ -83,11 +83,11 @@ type CatalogSection = {
 const catalogSections = Object.values(import.meta.glob<CatalogSection>('./catalog/*.section.tsx', { eager: true }))
   .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
 
-/** A section of the catalog on a card: CardContent's padding (20px, or 16px with `dense`), with the items in a column 16px apart unless `flat`. */
-function CatalogCard({ children, dense = false, flat = false, id }: { children: ReactNode; dense?: boolean; flat?: boolean; id: string }) {
+/** A section of the catalog on a card: CardContent's padding (20px, or 16px with `size="sm"`), with the items in a column 16px apart unless `flat`. */
+function CatalogCard({ children, size = 'md', flat = false, id }: { children: ReactNode; size?: 'sm' | 'md'; flat?: boolean; id: string }) {
   return (
     <Surface renderAs="section" outline="panel" className={surfaces.card} id={id}>
-      <div className={dense ? surfaces.content : surfaces.contentWide}>
+      <div className={size === 'sm' ? surfaces.content : surfaces.contentWide}>
         {flat ? children : <div className={surfaces.stack}>{children}</div>}
       </div>
     </Surface>
@@ -119,11 +119,11 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
           </h2>
           <hr className={divider} />
           <div className={styles.wrapRow}>
-            <Tag label="未確認" />
-            <Tag label="接続済み" tone="success" />
-            <Tag label="確認中" tone="info" />
-            <Tag label="未接続" />
-            <Tag label="エラー" tone="error" />
+            <Tag>未確認</Tag>
+            <Tag tone="success">接続済み</Tag>
+            <Tag tone="info">確認中</Tag>
+            <Tag>未接続</Tag>
+            <Tag tone="danger">エラー</Tag>
           </div>
         </CatalogCard>
 
@@ -133,13 +133,13 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
           </h2>
           <hr className={divider} />
           <div className={styles.sampleColumn}>
-            <Alert icon={<CheckCircleOutlineRoundedIcon fontSize="inherit" />} tone="success">
+            <Alert icon={<CheckCircleOutlineRoundedIcon />} tone="success">
               Rust runtime に接続できました。
             </Alert>
-            <Alert icon={<ScheduleRoundedIcon fontSize="inherit" />} tone="info">
+            <Alert icon={<ScheduleRoundedIcon />} tone="info">
               接続設定を確認しています。
             </Alert>
-            <Alert icon={<ErrorOutlineRoundedIcon fontSize="inherit" />} tone="error">
+            <Alert icon={<ErrorOutlineRoundedIcon />} tone="danger">
               接続先を確認できませんでした。
             </Alert>
             <CatalogFeedbackActions />
@@ -157,16 +157,16 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
         <hr className={divider} />
         <div className={styles.fieldRow}>
           <Field className={styles.grow}><FieldLabel>GitLab URL</FieldLabel><Input disabled placeholder="接続後に設定" /></Field>
-          <Button disabled kind="primary">
+          <Button disabled variant="solid">
             保存
           </Button>
-          <Button disabled kind="secondary">
+          <Button disabled variant="outline">
             キャンセル
           </Button>
         </div>
         <Field><FieldLabel>ユーザー候補（サンプル）</FieldLabel><Combobox disabled itemToString={(option) => option.name} items={[{ id: '42', name: '検証ユーザー @sample' }]} onValueChange={() => undefined} value={null} /></Field>
-        <div className={styles.badgeRow}><CountBadge label="未読 3" icon={<MarkChatUnreadRoundedIcon />} count={3} /><Tag icon={<EditNoteRoundedIcon />} label="Draft" /><Tag icon={<MergeRequestStateGlyph state="opened" />} label="Open" tone="success" /></div>
-        <div className={`${styles.badgeRow} ${styles.wrap}`}>{/* Label colours are GitLab data; theme colours stand in for them here. */}<Tag icon={labelSwatch(tokens[mode].error)} label="bug" /><Tag icon={labelSwatch(tokens[mode].info)} label="review" /><Tag label="色不明のラベル" /></div>
+        <div className={styles.badgeRow}><CountBadge label="未読 3" icon={<MarkChatUnreadRoundedIcon />} count={3} /><Tag icon={<EditNoteRoundedIcon />}>Draft</Tag><Tag icon={<MergeRequestStateGlyph state="opened" />} tone="success">Open</Tag></div>
+        <div className={`${styles.badgeRow} ${styles.wrap}`}>{/* Label colours are GitLab data; theme colours stand in for them here. */}<Tag icon={labelSwatch(tokens[mode].error)}>bug</Tag><Tag icon={labelSwatch(tokens[mode].info)}>review</Tag><Tag>色不明のラベル</Tag></div>
       </CatalogCard>
 
       <SearchFieldSamples />
@@ -216,25 +216,25 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
         <span className={textClass('meta', { tone: 'muted' })}>一覧の行では状態を文字ではなく形・色・数で示す（名前はツールチップ）</span>
         <div className={styles.marks}>
           <MergeRequestStateIcon state="opened" />
-          <StateIcon icon={<EditNoteRoundedIcon fontSize="inherit" />} label="Draft" />
-          <PipelineStatus compact status="success" />
-          <PipelineStatus compact status="failed" />
-          <PipelineStatus compact status="running" />
-          <PipelineStatus compact status="manual" />
-          <StateIcon count={0} icon={<ThumbUpOutlinedIcon fontSize="inherit" />} label="未承認" />
-          <StateIcon count={2} icon={<ThumbUpOutlinedIcon fontSize="inherit" />} label="2人が承認済み" tone="success" />
-          <StateIcon count={2} icon={<ThumbUpRoundedIcon fontSize="inherit" />} label="自分が承認済み" tone="success" />
-          <StateIcon icon={<HomeRoundedIcon fontSize="inherit" />} label="デフォルト" tone="info" />
-          <StateIcon icon={<LockRoundedIcon fontSize="inherit" />} label="保護" tone="warning" />
-          <StateIcon icon={<CallMergeRoundedIcon fontSize="inherit" />} label="マージ済み" tone="secondary" />
-          <StateIcon icon={<Inventory2OutlinedIcon fontSize="inherit" />} label="アーカイブ済み" />
+          <StateIcon icon={<EditNoteRoundedIcon />} label="Draft" />
+          <PipelineStatus iconOnly status="success" />
+          <PipelineStatus iconOnly status="failed" />
+          <PipelineStatus iconOnly status="running" />
+          <PipelineStatus iconOnly status="manual" />
+          <StateIcon count={0} icon={<ThumbUpOutlinedIcon />} label="未承認" />
+          <StateIcon count={2} icon={<ThumbUpOutlinedIcon />} label="2人が承認済み" tone="success" />
+          <StateIcon count={2} icon={<ThumbUpRoundedIcon />} label="自分が承認済み" tone="success" />
+          <StateIcon icon={<HomeRoundedIcon />} label="デフォルト" tone="info" />
+          <StateIcon icon={<LockRoundedIcon />} label="保護" tone="warning" />
+          <StateIcon icon={<CallMergeRoundedIcon />} label="マージ済み" tone="secondary" />
+          <StateIcon icon={<Inventory2OutlinedIcon />} label="アーカイブ済み" />
         </div>
         <Pager hasNext hasPrevious onNext={() => undefined} onPrevious={() => undefined} page={2} summary="20件取得" />
       </CatalogCard>
 
-      <CatalogCard dense flat id="catalog-error-recovery">
+      <CatalogCard size="sm" flat id="catalog-error-recovery">
         <h2 className={textClass('sectionHeading')}>画面エラーからの復旧</h2>
-        <AppErrorFallback compact onGoToConnectionSettings={() => undefined} onRetry={() => undefined} retryCount={1} />
+        <AppErrorFallback embedded onGoToConnectionSettings={() => undefined} onRetry={() => undefined} retryCount={1} />
       </CatalogCard>
       <div className={styles.review} id="catalog-review">
         <h2 className={textClass('sectionHeading')}>レビュー入力と差分</h2>
@@ -255,8 +255,8 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
         <span className={textClass('meta', { tone: 'muted' })}>一覧ペインが空・未選択のときの表示（サンプル）</span>
         <hr className={divider} />
         <Surface outline="inset" className={styles.listFrame}>
-          <PaneEmpty description="検索条件を変えるか、別のページを取得してください。" icon={<SourceOutlinedIcon fontSize="inherit" />} title="表示するデータがありません">
-            <Button kind="secondary">条件をクリア</Button>
+          <PaneEmpty description="検索条件を変えるか、別のページを取得してください。" icon={<SourceOutlinedIcon />} title="表示するデータがありません">
+            <Button variant="outline">条件をクリア</Button>
           </PaneEmpty>
         </Surface>
       </CatalogCard>
@@ -264,13 +264,13 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
       <CatalogFrameParts />
 
       {catalogSections.map(({ id, Samples, title }) => (
-        <CatalogCard dense id={`catalog-${id}`} key={id}>
+        <CatalogCard size="sm" id={`catalog-${id}`} key={id}>
           <h2 className={textClass('sectionHeading')}>{title}</h2>
           <Samples />
         </CatalogCard>
       ))}
 
-      <CatalogCard dense id="catalog-style-helpers">
+      <CatalogCard size="sm" id="catalog-style-helpers">
         <h2 className={textClass('sectionHeading')}>Style helpers (CSS Modules)</h2>
         <StyleHelperSamples />
       </CatalogCard>
@@ -300,7 +300,7 @@ function SearchFieldSamples() {
       <div className={styles.controlRow}>
         <Select appearance="pill" items={[{ value: 'updated_at', label: '更新日' }, { value: 'created_at', label: '作成日' }]} label="並び順" onValueChange={setOrder} value={order} />
         <Input placeholder="size small" />
-        <Input placeholder="size dense" size="dense" />
+        <Input placeholder="size sm" size="sm" />
       </div>
     </CatalogCard>
   )
@@ -347,9 +347,9 @@ function CatalogFeedbackActions() {
   const [shortcuts, setShortcuts] = useState(false)
   return (
     <div className={styles.wrapRow}>
-      <Button onClick={() => void confirm({ confirmLabel: '破棄する', destructive: true, message: '確認ダイアログの表示例です。', title: '入力を破棄しますか？' })} kind="secondary">確認ダイアログ</Button>
-      <Button onClick={() => notify({ actionLabel: '元に戻す', message: '入力を破棄しました', onAction: () => undefined })} kind="secondary">元に戻す通知</Button>
-      <Button onClick={() => setShortcuts(true)} kind="secondary">ショートカット一覧</Button>
+      <Button onClick={() => void confirm({ confirmLabel: '破棄する', destructive: true, message: '確認ダイアログの表示例です。', title: '入力を破棄しますか？' })} variant="outline">確認ダイアログ</Button>
+      <Button onClick={() => notify({ actionLabel: '元に戻す', message: '入力を破棄しました', onAction: () => undefined })} variant="outline">元に戻す通知</Button>
+      <Button onClick={() => setShortcuts(true)} variant="outline">ショートカット一覧</Button>
       <KeyboardShortcutsDialog onClose={() => setShortcuts(false)} open={shortcuts} />
     </div>
   )

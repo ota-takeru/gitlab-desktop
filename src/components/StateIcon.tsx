@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Meta } from '../ui/Text'
 import styles from './StateIcon.module.css'
 
-export type StateIconTone = 'success' | 'warning' | 'error' | 'info' | 'secondary' | 'primary' | 'neutral'
+export type StateIconTone = 'success' | 'warning' | 'danger' | 'info' | 'secondary' | 'primary' | 'neutral'
 
 /**
  * A state shown by shape and colour instead of words: a 16px icon, and an optional

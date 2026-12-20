@@ -1,3 +1,4 @@
+import iconStyles from '../../ui/icon.module.css'
 import KeyboardArrowDownRoundedIcon from '../../ui/icons/KeyboardArrowDownRounded'
 import KeyboardArrowUpRoundedIcon from '../../ui/icons/KeyboardArrowUpRounded'
 import DoneRoundedIcon from '../../ui/icons/DoneRounded'
@@ -20,6 +21,7 @@ import { DiffFileTree, FileThreadMark } from './DiffFileTree'
 import { splitPath } from './diffFileOrder'
 import { LineCounts } from './diffShared'
 import { PathTooltip } from './PathTooltip'
+import { PathTooltipGroup } from '../../ui/PathTooltip'
 import { fileRowLabel, fileRowNotes, sameThreadCount, type FileThreadCount } from './diffLineThreads'
 import { sameLineCounts, type DiffLineCounts } from './diffParser'
 import { useT } from '../../i18n/useT'
@@ -30,7 +32,7 @@ import { useDiffSession } from './DiffSession'
 export function FileSearch({ inTree }: { inTree: boolean }) {
   const t = useT()
   const { fileSearch, setFileSearch, displayedFileMatchIndex, fileSearchMatches, navigateFileSearch } = useDiffSession()
-  return <Input fill onChange={(event) => setFileSearch(event.target.value)} placeholder={inTree ? t('review.fileTree.filter') : t('review.fileTree.search')} size="dense" value={fileSearch} aria-label={t('review.fileTree.search')} trailing={inTree ? undefined : <><Meta aria-live="polite" className={viewer.matchCount}>{fileSearch.trim() ? `${displayedFileMatchIndex >= 0 ? displayedFileMatchIndex + 1 : 0}/${fileSearchMatches.length}` : ''}</Meta><Tooltip content={t('review.fileTree.previousMatch')}><span><IconButton label={t('review.fileTree.previousMatch')} disabled={!fileSearch.trim() || fileSearchMatches.length === 0} onClick={() => navigateFileSearch(-1)}><KeyboardArrowUpRoundedIcon /></IconButton></span></Tooltip><Tooltip content={t('review.fileTree.nextMatch')}><span><IconButton label={t('review.fileTree.nextMatch')} disabled={!fileSearch.trim() || fileSearchMatches.length === 0} onClick={() => navigateFileSearch(1)}><KeyboardArrowDownRoundedIcon /></IconButton></span></Tooltip></>} />
+  return <Input onValueChange={setFileSearch} placeholder={inTree ? t('review.fileTree.filter') : t('review.fileTree.search')} size="sm" value={fileSearch} aria-label={t('review.fileTree.search')} trailing={inTree ? undefined : <><Meta aria-live="polite" className={viewer.matchCount}>{fileSearch.trim() ? `${displayedFileMatchIndex >= 0 ? displayedFileMatchIndex + 1 : 0}/${fileSearchMatches.length}` : ''}</Meta><Tooltip content={t('review.fileTree.previousMatch')}><span><IconButton label={t('review.fileTree.previousMatch')} disabled={!fileSearch.trim() || fileSearchMatches.length === 0} onClick={() => navigateFileSearch(-1)}><KeyboardArrowUpRoundedIcon /></IconButton></span></Tooltip><Tooltip content={t('review.fileTree.nextMatch')}><span><IconButton label={t('review.fileTree.nextMatch')} disabled={!fileSearch.trim() || fileSearchMatches.length === 0} onClick={() => navigateFileSearch(1)}><KeyboardArrowDownRoundedIcon /></IconButton></span></Tooltip></>} />
 }
 
 export function FileNavigator() {
@@ -41,19 +43,19 @@ export function FileNavigator() {
       <GroupLabel>{t('review.fileTree.title')}</GroupLabel>
       {/* The files that match the filter out of all, only while filtering: without it, one number, apart from the reviewed count below. */}
       <Meta className={viewer.fill}>{fileSearch.trim() ? `${fileSearchMatches.length}/${diffs.length}` : diffs.length}</Meta>
-      <ToggleGroup dense label={t('review.fileTree.mode')} onValueChange={changeFileListMode} value={fileListMode}>
-        <ToggleGroupItem label={t('review.fileTree.tree')} tooltip={t('review.fileTree.treeTooltip')} value="tree"><AccountTreeOutlinedIcon fontSize="small" /></ToggleGroupItem>
-        <ToggleGroupItem label={t('review.fileTree.list')} tooltip={t('review.fileTree.listTooltip')} value="list"><ViewListOutlinedIcon fontSize="small" /></ToggleGroupItem>
+      <ToggleGroup required size="sm" label={t('review.fileTree.mode')} onValueChange={changeFileListMode} value={fileListMode}>
+        <ToggleGroupItem label={t('review.fileTree.tree')} tooltip={t('review.fileTree.treeTooltip')} value="tree"><AccountTreeOutlinedIcon /></ToggleGroupItem>
+        <ToggleGroupItem label={t('review.fileTree.list')} tooltip={t('review.fileTree.listTooltip')} value="list"><ViewListOutlinedIcon /></ToggleGroupItem>
       </ToggleGroup>
     </Surface>
     {reviewState.enabled ? <Surface renderAs={Meta} divider="bottom" as="div" className={styles.reviewedCount}>{t('review.fileTree.reviewedCount', { reviewed: reviewedCount, total: diffs.length })}</Surface> : null}
     {/* The file-name search filters the tree, so it sits on top of it. */}
     <Surface divider="bottom" className={styles.treeFilter}><FileSearch inTree /></Surface>
     {/* The rows are buttons, not list items. */}
-    <Scroll className={styles.treeRows}>
+    <PathTooltipGroup><Scroll className={styles.treeRows}>
       {fileListMode === 'tree' ? <DiffFileTree displayedPath={displayedPath} entries={fileSearchMatches} expandAll={Boolean(fileSearch.trim())} fileMark={fileKindMark} isReviewed={isReviewed} lineCounts={fileLineCounts} onSelect={selectFile} threadCount={threadCount} /> : <FileList displayedPath={displayedPath} entries={fileSearchMatches} isReviewed={isReviewed} lineCounts={fileLineCounts} onSelect={selectFile} threadCount={threadCount} />}
       {fileSearchMatches.length === 0 ? <div className={viewer.message}><StatusText as="span" size="sm">{diffs.length === 0 ? t('review.fileTree.empty') : t('review.fileTree.noMatch')}</StatusText></div> : null}
-    </Scroll>
+    </Scroll></PathTooltipGroup>
   </>
 }
 
@@ -77,7 +79,7 @@ const FileListRow = memo(function FileListRow({ diff, lines, onSelect, path, rev
   const t = useT()
   const { directory, name } = splitPath(path)
   const kind = diff.tooLarge ? t('review.fileTree.kind.tooLarge') : diff.untracked ? t('review.fileTree.kind.untracked') : diff.newFile ? t('review.fileTree.kind.new') : diff.deletedFile ? t('review.fileTree.kind.deleted') : diff.renamedFile ? t('review.fileTree.kind.renamed', { path: diff.oldPath }) : null
-  return <PathTooltip notes={fileRowNotes(threads, reviewed, t)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-label={fileRowLabel(path, threads, reviewed, lines, t)} className={navItem} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}><div className={styles.fileListText}><span className={`${textClass('lead')} ${viewer.block}`}><Row className={styles.fileListLine} gap={8}><FileKindMark diff={diff} /><Body as="span" className={viewer.fill} truncate weight={selected ? 'bold' : undefined}>{name}</Body>{lines ? <LineCounts {...lines} /> : null}<FileThreadMark count={threads} />{reviewed ? <DoneRoundedIcon aria-label={t('review.fileTree.reviewed')} color="success" fontSize="small" /> : null}</Row></span><Meta className={styles.fileListFolder} truncate>{[kind, directory].filter(Boolean).join(' · ') || '/'}</Meta></div></Pressable></PathTooltip>
+  return <PathTooltip notes={fileRowNotes(threads, reviewed, t)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-label={fileRowLabel(path, threads, reviewed, lines, t)} className={navItem} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}><div className={styles.fileListText}><span className={`${textClass('lead')} ${viewer.block}`}><Row className={styles.fileListLine} gap={8}><FileKindMark diff={diff} /><Body as="span" className={viewer.fill} truncate weight={selected ? 'bold' : undefined}>{name}</Body>{lines ? <LineCounts {...lines} /> : null}<FileThreadMark count={threads} />{reviewed ? <DoneRoundedIcon className={`${iconStyles.lg} ${iconStyles.success}`} aria-label={t('review.fileTree.reviewed')} /> : null}</Row></span><Meta className={styles.fileListFolder} truncate>{[kind, directory].filter(Boolean).join(' · ') || '/'}</Meta></div></Pressable></PathTooltip>
 }, (previous, next) => previous.diff === next.diff && previous.onSelect === next.onSelect && previous.path === next.path && previous.reviewed === next.reviewed && previous.selected === next.selected && sameLineCounts(previous.lines, next.lines) && sameThreadCount(previous.threads, next.threads))
 const fileKindMark = (diff: Diff) => <FileKindMark diff={diff} />
 

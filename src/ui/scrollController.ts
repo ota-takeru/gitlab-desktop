@@ -257,6 +257,16 @@ export class ScrollController {
     this.host.scrollTop += delta
   }
 
+  // A jump to the end can reach placeholders before their actual height is known.
+  keepEnd() {
+    const host = this.host
+    const top = host.scrollTop
+    if (top <= 0 || host.scrollHeight - host.clientHeight - top > 1) return
+    return () => {
+      if (host.scrollTop === top && !this.held && !this.pending) host.scrollTop = host.scrollHeight - host.clientHeight
+    }
+  }
+
   snapshot() {
     const { scrollTop, scrollLeft } = this.host
     return () => {

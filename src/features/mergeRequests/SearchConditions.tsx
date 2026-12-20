@@ -1,7 +1,7 @@
 import { Button } from '../../ui/Button'
 import { Field, FieldDescription, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
-import { useState } from 'react'
+import { type RefObject, useState } from 'react'
 
 import { useT } from '../../i18n/useT'
 import type { MergeRequestState } from '../../types/gitlab'
@@ -34,9 +34,10 @@ export interface ConditionValues {
  * renders inside the list's search form in the React tree, so its own forms
  * stop their submit from also submitting the search text.
  */
-export function ConditionEditor({ anchor, currentUserId, groupPath, kind, nameOf, onApply, onClose, values }: {
+export function ConditionEditor({ anchor, returnFocus, currentUserId, groupPath, kind, nameOf, onApply, onClose, values }: {
   /** The tag or the field the editor opens under; without it the editor is closed. */
   anchor: HTMLElement | null
+  returnFocus: RefObject<HTMLElement | null>
   currentUserId: string
   /** The full path of the selected group, when known. */
   groupPath?: string
@@ -61,7 +62,7 @@ export function ConditionEditor({ anchor, currentUserId, groupPath, kind, nameOf
       </MenuPopup>
     </Menu>
   }
-  return <Popover onOpenChange={openChange} open={Boolean(anchor && kind)}>
+  return <Popover returnFocus={returnFocus} onOpenChange={openChange} open={Boolean(anchor && kind)}>
     <PopoverPopup anchor={anchor} className={styles.editor} label={label} sideOffset={4}>
       {kind ? <EditorBody apply={apply} currentUserId={currentUserId} groupPath={groupPath} kind={kind} nameOf={nameOf} values={values} /> : null}
     </PopoverPopup>
@@ -90,7 +91,7 @@ function EditorBody({ apply, currentUserId, groupPath, kind, nameOf, values }: {
         selectedName={current && current !== self ? nameOf?.(kind, current) : undefined}
         value={current === self ? '' : current}
       />
-      <Button onClick={() => apply({ [field]: self })} kind={current === self ? 'primary' : 'secondary'} className={styles.alignStart}>{t('mrList.editor.self')}</Button>
+      <Button onClick={() => apply({ [field]: self })} variant={current === self ? 'solid' : 'outline'} className={styles.alignStart}>{t('mrList.editor.self')}</Button>
     </div>
   }
   if (kind === 'project') {
@@ -114,8 +115,8 @@ function TextEditor({ apply, kind, values }: { apply: (patch: Partial<ConditionV
   const { field, helper } = TEXT_FIELDS[kind]
   const [value, setValue] = useState(values[field])
   return <Row as="form" align="top" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ [field]: value.trim() }) }} gap={8}>
-    <Field><FieldLabel accessibleName={t('mrList.editor.field', { condition: t(CONDITION_NAMES[kind]) })}>{t(CONDITION_NAMES[kind])}</FieldLabel><Input autoFocus fill onChange={(event) => setValue(event.target.value)} value={value} /><FieldDescription>{t(helper)}</FieldDescription></Field>
-    <Button disabled={!value.trim()} type="submit" kind="primary">{t('mrList.editor.apply')}</Button>
+    <Field><FieldLabel accessibleName={t('mrList.editor.field', { condition: t(CONDITION_NAMES[kind]) })}>{t(CONDITION_NAMES[kind])}</FieldLabel><Input autoFocus onValueChange={setValue} value={value} /><FieldDescription>{t(helper)}</FieldDescription></Field>
+    <Button disabled={!value.trim()} type="submit" variant="solid">{t('mrList.editor.apply')}</Button>
   </Row>
 }
 
@@ -125,9 +126,9 @@ function UpdatedEditor({ apply, values }: { apply: (patch: Partial<ConditionValu
   const [before, setBefore] = useState(values.updatedBefore.slice(0, 10))
   return <form className={styles.fields} onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ updatedAfter: after, updatedBefore: before }) }}>
     <Row gap={8}>
-      <Field><FieldLabel accessibleName={t('mrList.editor.updatedFromAria')}>{t('mrList.editor.updatedFrom')}</FieldLabel><Input autoFocus onChange={(event) => setAfter(event.target.value)} type="date" value={after} /></Field>
-      <Field><FieldLabel accessibleName={t('mrList.editor.updatedToAria')}>{t('mrList.editor.updatedTo')}</FieldLabel><Input onChange={(event) => setBefore(event.target.value)} type="date" value={before} /></Field>
+      <Field><FieldLabel accessibleName={t('mrList.editor.updatedFromAria')}>{t('mrList.editor.updatedFrom')}</FieldLabel><Input autoFocus onValueChange={setAfter} type="date" value={after} /></Field>
+      <Field><FieldLabel accessibleName={t('mrList.editor.updatedToAria')}>{t('mrList.editor.updatedTo')}</FieldLabel><Input onValueChange={setBefore} type="date" value={before} /></Field>
     </Row>
-    <Button disabled={!after && !before} kind="primary" className={styles.alignEnd} type="submit">{t('mrList.editor.apply')}</Button>
+    <Button disabled={!after && !before} variant="solid" className={styles.alignEnd} type="submit">{t('mrList.editor.apply')}</Button>
   </form>
 }

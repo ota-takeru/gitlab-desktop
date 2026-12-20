@@ -1,0 +1,12 @@
+@layer components {
+/* Applied conditions can wrap while the text keeps at least 160px. */
+.frame {
+  flex-wrap: wrap;
+}
+
+.frame > input {
+  flex: 1;
+  min-width: 160px;
+  width: auto;
+}
+}

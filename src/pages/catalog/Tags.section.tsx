@@ -1,6 +1,6 @@
 import { CountBadge } from '../../ui/CountBadge'
-import { Tag, type TagTone } from '../../ui/Tag'
-import { ToggleChip } from '../../ui/ToggleChip'
+import { Tag, Chip, TargetChip, type TagTone } from '../../ui/Tag'
+import { ToggleChip, ReactionChip } from '../../ui/ToggleChip'
 import ContentCopyRoundedIcon from '../../ui/icons/ContentCopyRounded'
 import EditNoteRoundedIcon from '../../ui/icons/EditNoteRounded'
 import MarkChatUnreadRoundedIcon from '../../ui/icons/MarkChatUnreadRounded'
@@ -13,27 +13,27 @@ export const order = 40
 
 /** The tones and states of Tag, CountBadge and ToggleChip. */
 export function Samples() {
-  const tones: TagTone[] = ['neutral', 'primary', 'success', 'warning', 'error', 'info', 'merged']
+  const tones: TagTone[] = ['neutral', 'primary', 'success', 'warning', 'danger', 'info', 'merged']
   return (
     <div>
       <div className={shared.row}>
         <span className={shared.label}>Tag</span>
-        {tones.map((tone) => <Tag key={tone} label={tone} tone={tone} />)}
+        {tones.map((tone) => <Tag key={tone} tone={tone}>{tone}</Tag>)}
       </div>
       <div className={shared.row}>
         <span className={shared.label}>filled</span>
-        {tones.map((tone) => <Tag filled key={tone} label={tone} tone={tone} />)}
+        {tones.map((tone) => <Tag variant="solid" key={tone} tone={tone}>{tone}</Tag>)}
       </div>
       <div className={shared.row}>
         <span className={shared.label}>icon, mono</span>
-        <Tag icon={<EditNoteRoundedIcon />} label="Draft" />
-        <Tag icon={<ContentCopyRoundedIcon />} label="1a2b3c4d" mono onClick={() => undefined} />
-        <Tag label="作成者: 検証ユーザー" onRemove={() => undefined} removeLabel="作成者を外す" tone="primary" />
-        <Tag disabled label="押せない" onClick={() => undefined} />
+        <Tag icon={<EditNoteRoundedIcon />}>Draft</Tag>
+        <Chip icon={<ContentCopyRoundedIcon />} mono onClick={() => undefined}>1a2b3c4d</Chip>
+        <Chip onRemove={() => undefined} removeLabel="作成者を外す" tone="primary">作成者: 検証ユーザー</Chip>
+        <Chip disabled onClick={() => undefined}>押せない</Chip>
       </div>
       <div className={shared.row}>
-        <span className={shared.label}>wrap</span>
-        <span className={styles.narrow}><Tag label="src/features/mergeRequests/MergeRequestDetail.tsx:120" onRemove={() => undefined} removeLabel="コメント先を外す" wrap /></span>
+        <span className={shared.label}>TargetChip</span>
+        <span className={styles.narrow}><TargetChip onRemove={() => undefined} removeLabel="コメント先を外す">src/features/mergeRequests/MergeRequestDetail.tsx:120</TargetChip></span>
       </div>
       <div className={shared.row}>
         <span className={shared.label}>CountBadge</span>
@@ -42,11 +42,11 @@ export function Samples() {
       </div>
       <div className={shared.row}>
         <span className={shared.label}>ToggleChip</span>
-        <ToggleChip label="レビュー依頼" onPressedChange={() => undefined} pressed />
-        <ToggleChip label="担当" onPressedChange={() => undefined} pressed={false} />
-        <ToggleChip disabled label="作成" onPressedChange={() => undefined} pressed={false} />
-        <ToggleChip aria-label="👍 2" label={<><span aria-hidden>👍</span><span aria-hidden>2</span></>} onPressedChange={() => undefined} pressed reaction />
-        <ToggleChip aria-label="🎉 1" busy label={<><span aria-hidden>🎉</span><span aria-hidden>1</span></>} onPressedChange={() => undefined} pressed={false} reaction />
+        <ToggleChip onPressedChange={() => undefined} pressed>レビュー依頼</ToggleChip>
+        <ToggleChip onPressedChange={() => undefined} pressed={false}>担当</ToggleChip>
+        <ToggleChip disabled onPressedChange={() => undefined} pressed={false}>作成</ToggleChip>
+        <ReactionChip aria-label="👍 2" onPressedChange={() => undefined} pressed>{<><span aria-hidden>👍</span><span aria-hidden>2</span></>}</ReactionChip>
+        <ReactionChip aria-label="🎉 1" busy onPressedChange={() => undefined} pressed={false}>{<><span aria-hidden>🎉</span><span aria-hidden>1</span></>}</ReactionChip>
       </div>
     </div>
   )

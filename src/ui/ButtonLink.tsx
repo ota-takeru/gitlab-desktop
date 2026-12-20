@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react'
-import { buttonContent, buttonLook, type ButtonKind } from './buttonLook'
+import { buttonContent, buttonLook, type ButtonLook } from './buttonLook'
 
 /*
  * A link that looks like a button (docs/base-ui-target-api.md, ButtonLink). It is a plain <a> with the look of
@@ -8,9 +8,8 @@ import { buttonContent, buttonLook, type ButtonKind } from './buttonLook'
 
 type NativeProps = Omit<ComponentPropsWithRef<'a'>, 'children' | 'color' | 'href' | 'rel' | 'style' | 'target'>
 
-export interface ButtonLinkProps extends NativeProps {
+export interface ButtonLinkProps extends NativeProps, ButtonLook {
   href: string
-  kind?: Exclude<ButtonKind, 'quiet'>
   /** The icon before the label. */
   icon?: ReactNode
   /** The icon after the label. */
@@ -20,10 +19,10 @@ export interface ButtonLinkProps extends NativeProps {
   children: ReactNode
 }
 
-export function ButtonLink({ kind = 'plain', icon, endIcon, external, className, children, ...props }: ButtonLinkProps) {
-  const look = buttonLook(kind, {})
+export function ButtonLink({ variant, tone, size, icon, endIcon, external, className, children, ...props }: ButtonLinkProps) {
+  const look = buttonLook({ variant, tone, size })
   return (
-    <a className={className ? `${look.className} ${className}` : look.className} {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})} {...props}>
+    <a data-tone={look.tone} className={className ? `${look.className} ${className}` : look.className} {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})} {...props}>
       {buttonContent(icon, children, endIcon)}
     </a>
   )

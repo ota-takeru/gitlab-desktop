@@ -1,3 +1,4 @@
+import { cssVars } from '../../ui/cssVars'
 import type { HTMLAttributes, ReactNode, Ref, RefObject } from 'react'
 import { Scroll } from '../../ui/Scroll'
 import { useMaximize } from './useMaximize'
@@ -22,7 +23,7 @@ export function Screen({ as: Root = 'div', header, footer, children, scroll = tr
     <div className={styles.header} hidden={hide || header == null}>{header}</div>
     {scroll || minBodyHeight !== undefined
       ? <Scroll ref={scrollRef} className={styles.viewport} position={position}>
-          <div className={styles.body} style={minBodyHeight === undefined ? undefined : { height: '100%', minHeight: minBodyHeight }}>{children}</div>
+          <div className={styles.body} data-sized={minBodyHeight !== undefined || undefined} style={cssVars(minBodyHeight === undefined ? undefined : { '--body-min': `${minBodyHeight}px` })}>{children}</div>
         </Scroll>
       : children}
     {footer}

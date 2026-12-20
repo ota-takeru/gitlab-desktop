@@ -1,5 +1,5 @@
 import { Pressable } from '../../ui/Pressable'
-import { TextLink } from '../../ui/TextLink'
+import { ActionLink, TextLink } from '../../ui/TextLink'
 import shared from './samples.module.css'
 import styles from './Links.section.module.css'
 
@@ -15,6 +15,7 @@ export function Samples() {
         <span className={shared.label}>TextLink</span>
         <TextLink onClick={() => undefined}>desktop-client</TextLink>
         <span>担当: <TextLink href="#catalog" tone="inherit">高橋 明里</TextLink></span>
+        <ActionLink onClick={() => undefined}>変更のない行を表示</ActionLink>
         <TextLink external href="https://example.com/">外部のリンク</TextLink>
         <span className={styles.narrow}><TextLink truncate onClick={() => undefined}>src/features/mergeRequests/MergeRequestDetail.tsx</TextLink></span>
       </div>

@@ -2,26 +2,26 @@
 /* The pane header (Pane.tsx): 16px gutters, so a list and the MR it opens start on the same edge. */
 .header {
   flex-shrink: 0;
-  padding: 12px 16px 8px;
+  padding: var(--space-3) var(--space-4) var(--space-2);
 }
 
 .navigationHeader {
   flex-shrink: 0;
-  padding: 12px 16px 0;
+  padding: var(--space-3) var(--space-4) 0;
 }
 
 /* The context and search under a header with navigation, in their own band. */
 .band {
   flex-shrink: 0;
-  padding: 8px 16px;
+  padding: var(--space-2) var(--space-4);
 }
 
 .belowSubtitle {
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 
 .tabs {
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 
 .tabs > * {
@@ -33,7 +33,7 @@
 .status {
   flex-shrink: 0;
   height: 28px;
-  padding: 4px 16px;
+  padding: var(--space-1) var(--space-4);
 }
 
 /* Read by assistive technology only. */
@@ -60,7 +60,7 @@
   color: var(--ink);
   display: inline-block;
   min-width: 18px;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   text-align: center;
 }
 
@@ -84,7 +84,7 @@
 }
 
 .content {
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 
 .empty {
@@ -94,22 +94,22 @@
   color: var(--ink-muted);
   justify-content: center;
   min-height: 240px;
-  padding-left: 24px;
-  padding-right: 24px;
-  padding-top: 48px;
-  padding-bottom: 48px;
+  padding-left: var(--space-5);
+  padding-right: var(--space-5);
+  padding-top: calc(2 * var(--space-5));
+  padding-bottom: calc(2 * var(--space-5));
   text-align: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .emptyIcon {
-  --icon-size: 40px;
+  --icon-size: var(--size-icon-3xl);
 
   align-items: center;
   color: var(--ink-disabled);
   display: flex;
   font-size: var(--icon-size);
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 .description {

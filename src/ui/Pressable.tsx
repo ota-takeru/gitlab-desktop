@@ -10,8 +10,6 @@ import styles from './Pressable.module.css'
 type NativeProps = Omit<ComponentPropsWithRef<'button'>, 'color' | 'style'>
 
 export interface PressableProps extends NativeProps {
-  /** Keeps the area in the tab order while disabled. */
-  focusableWhenDisabled?: boolean
   children: ReactNode
 }
 

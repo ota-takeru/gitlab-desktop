@@ -78,12 +78,12 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
       )}
       navigator={discussions.length ? <ThreadOutline discussions={discussions} filter={filter} olderNotLoaded={older.hasOlder} onSelect={openThread} unreadNoteIds={unreadNoteIds} /> : null}
       side={<ReadView state={listRead(drafts, draftLoading, draftError)}
-        failed={error => <Alert tone="error">{t('mergeRequest.drafts.loadFailed', { error: error.message })}</Alert>}
+        failed={error => <Alert tone="danger">{t('mergeRequest.drafts.loadFailed', { error: error.message })}</Alert>}
         warning={error => <Alert tone="warning">{t('mergeRequest.drafts.refreshFailed', { error: error.message })}</Alert>}>
         {() => <DraftList disabled={mutationDisabled} onUploadAttachment={onUploadAttachment} draftEditBufferKey={draftEditBufferKey} draftEditId={draftEditId} mentionParticipants={mentionParticipants} drafts={drafts} nextPage={draftNextPage} page={draftPage} publishingAll={publishingAll} statuses={draftStatuses} selected={selectedDrafts} confirmDelete={confirmDelete} onDelete={onDeleteDraft} onEdit={onEditDraft} onNextPage={onNextDraftPage} onOpenPosition={onOpenPosition} onPrevPage={onPrevDraftPage} onPublish={onPublishDraft} onPublishAll={onPublishAllDrafts} onPublishSelected={onPublishSelectedDrafts} onSelect={onSelectDraft} onSetEdit={onSetDraftEdit} sessionId={session?.id ?? null} />}
       </ReadView>}
       threads={<ReadView state={listRead(discussions, loading, discussionError)}
-        failed={error => <Alert tone="error">{error.message}</Alert>}
+        failed={error => <Alert tone="danger">{error.message}</Alert>}
         warning={error => <Alert tone="warning">{t('mergeRequest.detail.discussionRefreshFailed', { error: error.message })}</Alert>}
         loading={<LoadingSkeleton label={t('mergeRequest.detail.discussionLoading')} readingSaved={readingSaved} variant="discussion" />}>
         {() => <div><DiscussionList settled={settled} openingRef={openingRef} filter={filter} onFilterChange={setFilter} focusNoteId={focusNoteId} detachedDiscussionId={detachedDiscussionId} onFocusNoteDone={onFocusNoteDone} onUploadAttachment={onUploadAttachment} projectId={projectId} iid={iid} headSha={headSha} reactions={reactions} editingNoteId={editingNoteId} mentionParticipants={mentionParticipants} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={onEditingNoteChange} older={listOlder} renderCodeContext={renderCodeContext} sessionId={session?.id ?? null} unreadNoteIds={unreadNoteIds} onMarkRead={onMarkRead} onOpenPosition={onOpenPosition} replyComposer={replyComposer} replyDiscussionId={replyDiscussion?.id} currentUserId={currentUserId} disabled={mutationDisabled} discussions={discussions} confirmDelete={confirmDelete} onDelete={onDeleteNote} onEdit={onEditNote} onReply={onReply} onResolve={onResolve} suggestionActions={listSuggestionActions} /></div>}

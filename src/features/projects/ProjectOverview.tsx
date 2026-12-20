@@ -86,7 +86,7 @@ function OverviewPanel({ actionLabel, children, empty, error, hasData, isEmpty, 
   return <Surface renderAs="section" outline="panel" aria-label={title} className={styles.panel}>
     <Surface renderAs={Bar} divider="bottom" className={styles.panelHeader} gap={8}>
       <ItemTitle as="h2" className={styles.panelTitle} size="sm">{title}</ItemTitle>
-      {onAction ? <Button onClick={onAction} compact>{actionLabel}</Button> : null}
+      {onAction ? <Button onClick={onAction} size="sm">{actionLabel}</Button> : null}
     </Surface>
     <ReadView state={{ data: hasData ? children : null, error }}
       loading={loading ? <StatusText as="div" className={styles.panelNote} size="sm">{t('project.readme.loading')}</StatusText> : null}

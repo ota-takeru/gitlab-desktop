@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import { Button } from './Button'
@@ -32,6 +32,28 @@ describe('Popover', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await waitFor(() => expect(document.activeElement).toBe(trigger))
+  })
+
+  it('returns to the supplied field when there is no trigger', async () => {
+    function Search() {
+      const [open, setOpen] = useState(false)
+      const field = useRef<HTMLInputElement>(null)
+      return <>
+        <Input ref={field} aria-label="検索" />
+        <Button onClick={() => setOpen(true)}>条件を追加</Button>
+        <Popover open={open} onOpenChange={setOpen} returnFocus={field}>
+          <PopoverPopup anchor={field} label="条件"><Input aria-label="条件の値" autoFocus /></PopoverPopup>
+        </Popover>
+      </>
+    }
+    render(<Search />)
+    const add = screen.getByRole('button', { name: '条件を追加' })
+    add.focus()
+    fireEvent.click(add)
+    const value = await screen.findByRole('textbox', { name: '条件の値' })
+    await waitFor(() => expect(value).toHaveFocus())
+    fireEvent.keyDown(value, { key: 'Escape' })
+    await waitFor(() => expect(screen.getByRole('textbox', { name: '検索' })).toHaveFocus())
   })
 
   it('gives the focus back to the trigger after a field inside took it on opening', async () => {
@@ -112,8 +134,9 @@ describe('Menu', () => {
     fireEvent.click(item)
     const field = await screen.findByRole('textbox', { name: 'タイトル' })
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
-    await new Promise((resolve) => setTimeout(resolve, 50))
     expect(document.activeElement).toBe(field)
+    fireEvent.keyDown(field, { key: 'Escape' })
+    await waitFor(() => expect(trigger).toHaveFocus())
   })
 })
 

@@ -22,7 +22,7 @@
 .separator {
   align-items: center;
   display: flex;
-  margin-inline: 8px;
+  margin-inline: var(--space-2);
   user-select: none;
 }
 
@@ -36,34 +36,18 @@
   cursor: pointer;
   display: flex;
   justify-content: center;
-  margin: 0 4px;
+  margin: 0 var(--space-1);
   padding: 0;
   user-select: none;
 }
 
 .expand:hover,
-.expand:focus-visible {
+.expand:focus {
   background-color: var(--disabled-background);
 }
 
-/* MUI's greys, stronger in the dark theme, from the nearest tokens. */
-:global(:root[data-theme="dark"]) .expand {
-  background-color: var(--border-strong);
-  color: var(--ink);
-}
-
-:global(:root[data-theme="dark"]) .expand:hover,
-:global(:root[data-theme="dark"]) .expand:focus-visible {
-  background-color: var(--input-border);
-}
-
-.expand:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
-}
-
 .expand > svg {
-  height: 16px;
-  width: 24px;
+  height: var(--size-icon-sm);
+  width: var(--size-icon-xl);
 }
 }

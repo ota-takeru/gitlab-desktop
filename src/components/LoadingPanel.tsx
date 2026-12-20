@@ -1,3 +1,4 @@
+import { cssVars } from '../ui/cssVars'
 import { StatusText } from '../ui/Text'
 import { delayedReveal } from './paneMotion'
 import { useEffect } from 'react'
@@ -7,7 +8,7 @@ import { useScreenReady } from '../app/stack/context'
 import { Surface } from '../ui/Surface'
 import styles from './LoadingPanel.module.css'
 
-const bar = (width: string, height = 12) => <div className={styles.bar} style={{ height, width }} />
+const bar = (width: string, height = 12) => <div className={styles.bar} style={cssVars({ '--bar-height': `${height}px`, '--bar-width': width })} />
 
 /**
  * The shape of threads or diffs while they are read from GitLab, shown after a short delay: a screen

@@ -9,9 +9,9 @@
 .icons {
   align-items: center;
   display: flex;
-  height: 18px;
+  height: var(--size-icon-md);
   position: relative;
-  width: 18px;
+  width: var(--size-icon-md);
 }
 
 .dot {

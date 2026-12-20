@@ -2,14 +2,14 @@
 /* Layout of the UI catalog's style helper samples. The helpers under test come from src/ui. */
 .grid {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .sample {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -47,7 +47,7 @@
   grid-column: 1 / -1;
 }
 
-@media (width < 900px) {
+@container (width < 900px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }

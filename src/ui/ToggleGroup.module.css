@@ -10,10 +10,10 @@
 }
 
 .item {
+  --icon-size: var(--size-icon-lg);
   align-items: center;
   appearance: none;
   background-color: transparent;
-  /* grid-exempt: the 1px frame sits inside the item's 32px min-height */
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   box-sizing: border-box;
@@ -26,8 +26,8 @@
   justify-content: center;
   line-height: 20px;
   margin: 0;
-  min-height: 32px;
-  padding: 4px 12px;
+  min-height: var(--size-control-md);
+  padding: var(--space-1) var(--space-3);
   transition: background-color var(--motion-fast) var(--ease-enter);
   user-select: none;
   vertical-align: middle;
@@ -37,13 +37,8 @@
   background-color: var(--hover);
 }
 
-.item:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
-}
-
 .item[data-pressed] {
-  background-color: color-mix(in srgb, var(--ink) 10%, transparent);
+  background-color: var(--toggle-pressed);
   box-shadow: inset 0 -2px 0 var(--primary);
   color: var(--ink);
   font-weight: 600;
@@ -59,8 +54,8 @@
   color: var(--disabled);
 }
 
-.dense {
-  padding-inline: 8px;
+.sm {
+  padding-inline: var(--space-2);
 }
 
 /* In a group the items share their frames: each after the first overlaps the one before by its border. */
@@ -68,8 +63,7 @@
   border-bottom-left-radius: 0;
   border-left-color: transparent;
   border-top-left-radius: 0;
-  /* edge-exempt: the item overlaps the frame of the item before it */
-  margin-left: -1px;
+  margin-left: calc(-1 * var(--space-line));
 }
 
 .group > .item:not(:last-child) {
@@ -83,8 +77,5 @@
     outline-offset: -2px;
   }
 
-  .item:focus-visible {
-    outline-color: Highlight;
-  }
 }
 }

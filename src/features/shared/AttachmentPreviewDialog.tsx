@@ -46,7 +46,7 @@ export function AttachmentPreviewDialog({ attachment, onClose }: { attachment: A
     <DialogTitle>{shown?.name}</DialogTitle>
     <DialogBody dividers>
       {text.isPending ? <Spinner label={t('common.attachmentPreview.loading')} /> : null}
-      {text.isError ? <Alert tone="error">{t('common.attachmentPreview.failed', { message: normalizeGitLabError(text.error).message })}</Alert> : null}
+      {text.isError ? <Alert tone="danger">{t('common.attachmentPreview.failed', { message: normalizeGitLabError(text.error).message })}</Alert> : null}
       {text.isSuccess && text.data ? <pre className={`${textClass('code', { wrap: 'anywhere' })} ${styles.text}`}>{text.data}</pre> : null}
       {text.isSuccess && !text.data ? <Meta>{t('common.attachmentPreview.empty')}</Meta> : null}
     </DialogBody>

@@ -3,7 +3,7 @@
 .badge {
   background-color: var(--surface);
   bottom: 0;
-  padding: 2px 8px; /* grid-exempt: fixed in the corner, it moves no rows; the development-only note keeps its size */
+  padding: var(--space-half) var(--space-2);
   pointer-events: none;
   position: fixed;
   right: 0;

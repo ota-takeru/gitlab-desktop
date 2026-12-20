@@ -1,94 +1,44 @@
 @layer ui {
-/*
- * Alert (Alert.tsx) and the toasts that share its look (Toast.tsx). The values copy what MUI's Alert drew under
- * the app's theme: MUI mixed each tone's light shade (80% of the tone and 20% white) into the background (10%
- * of it) and the text (40% of it), toward white and black in the light theme and the other way in the dark one.
- */
-
 .alert {
-  --tone: var(--info);
-  --tone-light: color-mix(in srgb, var(--tone) 80%, white);
-  --tone-paper: white;
-  --tone-ink: black;
   align-items: center;
-  background-color: color-mix(in srgb, var(--tone-light) 10%, var(--tone-paper));
-  border-radius: var(--radius-sm);
-  color: color-mix(in srgb, var(--tone-light) 40%, var(--tone-ink));
+  background-color: var(--tone-soft);
+  color: var(--ink);
   display: flex;
   font-size: var(--text-body-size);
   line-height: var(--text-body-line);
-  outline: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  outline: 1px solid var(--tone-line);
   outline-offset: -1px;
-  padding: 0 12px;
-}
-
-:root[data-theme="dark"] .alert {
-  --tone-paper: black;
-  --tone-ink: white;
-}
-
-.alert[data-tone="success"] {
-  --tone: var(--success);
-}
-
-.alert[data-tone="warning"] {
-  --tone: var(--warning);
-}
-
-.alert[data-tone="error"] {
-  --tone: var(--error);
-}
-
-/* A bar across the full width of its container: square corners leave no gaps at its ends. */
-.banner {
-  border-radius: 0;
-}
-
-/* A toast floats over lists and diffs, so it has its own opaque surface. */
-.floating {
-  background-color: var(--raised);
-  box-shadow: var(--shadow-toast);
-}
-
-/* A milestone toast is filled with its tone's colour. */
-.filled {
-  background-color: var(--tone);
-  color: var(--on-main);
-  font-weight: 500;
-  outline-color: var(--tone);
+  padding: 0 var(--space-3);
 }
 
 .icon {
   align-items: center;
-  color: var(--tone);
+  color: var(--tone-fg);
   display: flex;
-  margin-right: 12px;
+  margin-right: var(--space-3);
   opacity: 0.9;
-  padding: 8px 0;
+  padding: var(--space-2) 0;
 }
 
-.filled .icon {
+.alert[data-variant='solid'] .icon {
   color: inherit;
 }
 
 /* The tone's icon, or one the caller gives, at 18px whatever its own font size. */
 .icon svg {
-  height: 18px;
-  width: 18px;
+  --icon-size: var(--size-icon-md);
 }
 
 .message {
   min-width: 0;
   composes: auto from './Scroll.module.css';
-  padding: 8px 0;
+  padding: var(--space-2) 0;
 }
 
 .action {
   align-items: flex-start;
   display: flex;
   margin-left: auto;
-  /* edge-exempt: the action's button reaches 8px into the alert's end padding, as MUI's Alert placed it. */
-  margin-right: -8px;
-  padding: 4px 0 0 16px;
+  padding-left: var(--space-3);
 }
 }

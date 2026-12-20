@@ -16,9 +16,9 @@ interface ProjectReadProps {
 
 export function ProjectRead({ state, failed, refreshFailed, children }: ProjectReadProps) {
   const t = useT()
-  const retry = <Button disabled={state.refreshing} kind="neutral" onClick={state.refresh}>{t('project.retry')}</Button>
+  const retry = <Button disabled={state.refreshing} tone="neutral" onClick={state.refresh}>{t('project.retry')}</Button>
   return <ReadView state={state}
-    failed={error => <Alert action={retry} tone="error" className={layout.paneAlert}>{failed ?? error.message}</Alert>}
+    failed={error => <Alert action={retry} tone="danger" className={layout.paneAlert}>{failed ?? error.message}</Alert>}
     warning={() => <Alert action={retry} tone="warning" className={layout.paneAlert}>{refreshFailed}</Alert>}>
     {() => children}
   </ReadView>
