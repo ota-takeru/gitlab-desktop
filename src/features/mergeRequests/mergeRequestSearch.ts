@@ -7,6 +7,11 @@ import { STATE_NAMES } from './conditionNames'
 
 export type OrderBy = NonNullable<MergeRequestsQuery['orderBy']>
 export type SortDirection = NonNullable<MergeRequestsQuery['sort']>
+/**
+ * Which approval section of the reader's own queue the list shows: all of them, or only the MRs waiting for
+ * approval or only those with one. The app sorts the loaded rows by approval, so it is not part of the query.
+ */
+export type ApprovalView = 'all' | 'waiting' | 'done'
 
 export interface SearchDraft {
   assignee: string
@@ -23,6 +28,7 @@ export interface SearchDraft {
   targetBranch: string
   orderBy: OrderBy
   sort: SortDirection
+  approval: ApprovalView
 }
 
 export interface AppliedSearch extends SearchDraft {
@@ -79,6 +85,7 @@ export function serializeSearch(filters: AppliedSearch): Record<string, string> 
   addParam(params, 'targetBranch', filters.targetBranch)
   addParam(params, 'orderBy', filters.orderBy)
   addParam(params, 'sort', filters.sort)
+  if (filters.approval !== 'all') params.approval = filters.approval
   return params
 }
 
@@ -100,6 +107,7 @@ export function makeInitialState(params: Record<string, string>, initialQuery: s
     updatedBefore: params.updatedBefore ?? '',
     orderBy: validOrderBy(params.orderBy) ? params.orderBy : 'updated_at',
     sort: validSort(params.sort) ? params.sort : 'desc',
+    approval: validApprovalView(params.approval) ? params.approval : 'all',
   }
   const page = parsePage(params.page)
   const error = validateDraft(draft, currentUserId)
@@ -198,6 +206,7 @@ export function sameSavedSearch(left: SavedMergeRequestSearch, right: SavedMerge
     && left.reviewer === right.reviewer
     && (left.orderBy ?? 'updated_at') === (right.orderBy ?? 'updated_at')
     && (left.sort ?? 'desc') === (right.sort ?? 'desc')
+    && (left.approval ?? 'all') === (right.approval ?? 'all')
     && left.updatedAfter === right.updatedAfter
     && left.updatedBefore === right.updatedBefore
 }
@@ -214,4 +223,8 @@ export function validOrderBy(value: string | undefined): value is OrderBy {
 
 export function validSort(value: string | undefined): value is SortDirection {
   return value === 'asc' || value === 'desc'
+}
+
+export function validApprovalView(value: string | undefined): value is ApprovalView {
+  return value === 'all' || value === 'waiting' || value === 'done'
 }

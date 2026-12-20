@@ -462,11 +462,12 @@ describe('MergeRequestList search filters', () => {
     }
     queryMock.mockImplementation((_sessionId: string, query: { kind?: string; page?: number } | null) => query?.kind === 'mrs' ? pageResults[query.page ?? 1] : emptyResult)
 
-    render(<MergeRequestList initialParams={{ assignee: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
+    // Merged MRs are not grouped by approval, so their pages wait for the reader.
+    render(<MergeRequestList initialParams={{ assignee: 'self', state: 'merged' }} onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
     fireEvent.click(screen.getByRole('button', { name: 'さらに読み込む' }))
 
     expect(await screen.findByText('すべて表示しました')).toBeInTheDocument()
-    expect(requestedMrsQueries()).toContainEqual(expect.objectContaining({ assigneeId: '42', page: 2, state: 'opened' }))
+    expect(requestedMrsQueries()).toContainEqual(expect.objectContaining({ assigneeId: '42', page: 2, state: 'merged' }))
     const rows = within(screen.getByRole('list', { name: 'MR検索結果' })).getAllByRole('listitem')
     expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining('First page MR'), expect.stringContaining('Second page MR')])
     expect(screen.getByText('すべて表示しました')).toBeInTheDocument()
@@ -850,6 +851,68 @@ describe('MergeRequestList search filters', () => {
     expect(screen.getByLabelText('未承認')).toBeInTheDocument()
   })
 
+  it('loads every page of an open queue without scrolling, counting each section as a lower bound until the last page is in', async () => {
+    const first = createMergeRequest({ id: 'mr-3', iid: '3', projectPath: 'team/desktop', title: 'Waiting on page 1' })
+    const second = createMergeRequest({ id: 'mr-4', iid: '4', projectPath: 'team/desktop', title: 'Approved on page 2' })
+    const pageResults: Record<number, object> = {
+      1: { ...emptyResult, data: [first], snapshot: { completeness: 'complete' as const, data: [first], fetchedAt: 1, nextPage: 2, source: 'network' as const } },
+      2: { ...emptyResult, loading: true },
+    }
+    const approvals = [{ approvedBy: [], iid: '3', projectPath: 'team/desktop' }, { approvedBy: ['9'], iid: '4', projectPath: 'team/desktop' }]
+    queryMock.mockImplementation((_sessionId: string, query: { kind?: string; page?: number } | null) => query?.kind === 'mrs'
+      ? pageResults[query.page ?? 1]
+      : query?.kind === 'mrApprovals' ? { ...emptyResult, data: approvals } : emptyResult)
+    const view = render(<MergeRequestList initialParams={{ assignee: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} />)
+
+    // No scroll and no button press: the next page is asked for once the first is in.
+    await waitFor(() => expect(requestedMrsQueries()).toContainEqual(expect.objectContaining({ assigneeId: '42', page: 2, state: 'opened' })))
+    const headings = () => Array.from(screen.getByRole('list', { name: 'MR検索結果' }).querySelectorAll('h2'), (heading) => heading.textContent)
+    expect(headings()).toEqual(['承認待ち · 1件以上', '承認あり · 0件以上'])
+
+    pageResults[2] = { ...emptyResult, data: [second], snapshot: { completeness: 'complete' as const, data: [second], fetchedAt: 1, nextPage: null, source: 'network' as const } }
+    view.rerender(<MergeRequestList initialParams={{ assignee: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} />)
+    expect(await screen.findByText('すべて表示しました')).toBeInTheDocument()
+    expect(headings()).toEqual(['承認待ち · 1件', '承認あり · 1件'])
+  })
+
+  it('shows one approval section of a queue from the start, keeps the choice in the list state, and offers all when it is empty', () => {
+    const onSearchStateChange = vi.fn()
+    const mergeRequests = [
+      createMergeRequest({ id: 'mr-3', iid: '3', projectPath: 'team/desktop', title: 'Waiting MR' }),
+      createMergeRequest({ id: 'mr-4', iid: '4', projectPath: 'team/desktop', title: 'Approved MR' }),
+    ]
+    let approvals = [{ approvedBy: [], iid: '3', projectPath: 'team/desktop' }, { approvedBy: ['9'], iid: '4', projectPath: 'team/desktop' }]
+    queryMock.mockImplementation((_sessionId: string, query: { kind?: string } | null) => query?.kind === 'mrs'
+      ? { ...emptyResult, data: mergeRequests }
+      : query?.kind === 'mrApprovals' ? { ...emptyResult, data: approvals } : emptyResult)
+    const view = render(<MergeRequestList initialParams={{ approval: 'done', assignee: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
+
+    // Opened on the approved MRs: only they show, with no heading of their own.
+    const views = screen.getByRole('group', { name: '承認で絞り込む' })
+    expect(within(views).getByRole('button', { name: '承認あり · 1件' })).toHaveAttribute('aria-pressed', 'true')
+    let list = screen.getByRole('list', { name: 'MR検索結果' })
+    expect(within(list).getByText('Approved MR')).toBeInTheDocument()
+    expect(within(list).queryByText('Waiting MR')).not.toBeInTheDocument()
+    expect(list.querySelectorAll('h2')).toHaveLength(0)
+    // The queue's search stays the queue's, so its title and chips stay.
+    expect(screen.getByRole('heading', { name: '担当しているMR' })).toBeInTheDocument()
+
+    fireEvent.click(within(views).getByRole('button', { name: 'すべて · 2件' }))
+    expect(onSearchStateChange).toHaveBeenLastCalledWith({ assignee: 'self', orderBy: 'updated_at', page: '1', sort: 'desc', state: 'opened' })
+    list = screen.getByRole('list', { name: 'MR検索結果' })
+    expect(Array.from(list.querySelectorAll('h2'), (heading) => heading.textContent)).toEqual(['承認待ち · 1件', '承認あり · 1件'])
+
+    fireEvent.click(within(views).getByRole('button', { name: '承認待ち · 1件' }))
+    expect(onSearchStateChange).toHaveBeenLastCalledWith(expect.objectContaining({ approval: 'waiting' }))
+    expect(within(screen.getByRole('list', { name: 'MR検索結果' })).queryByText('Approved MR')).not.toBeInTheDocument()
+
+    approvals = approvals.map((item) => ({ ...item, approvedBy: ['9'] }))
+    view.rerender(<MergeRequestList initialParams={{ approval: 'done', assignee: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
+    expect(screen.getByText('承認待ちのMRはありません')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'すべてを表示' }))
+    expect(within(screen.getByRole('group', { name: '承認で絞り込む' })).getByRole('button', { name: 'すべて · 2件' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('shows rows while approvals load, groups them once approvals arrive, and falls back to a flat list when they fail', () => {
     const mergeRequests = [createMergeRequest({ projectPath: 'team/desktop' })]
     let approvals: object = { ...emptyResult, loading: true }
@@ -993,15 +1056,15 @@ describe('MergeRequestList search filters', () => {
 
 describe('buildQuery', () => {
   it('keeps the default state explicit for project history', () => {
-    expect(buildQuery({ assignee: '', authorId: '', groupId: '', labels: '', orderBy: 'updated_at', page: 1, projectId: '12', reviewer: '', search: '', sourceBranch: '', sort: 'desc', state: 'all', targetBranch: '', updatedAfter: '', updatedBefore: '' }, '42')).toEqual({ kind: 'mrs', orderBy: 'updated_at', page: 1, projectId: '12', search: '', sort: 'desc', state: 'all' })
+    expect(buildQuery({ approval: 'all', assignee: '', authorId: '', groupId: '', labels: '', orderBy: 'updated_at', page: 1, projectId: '12', reviewer: '', search: '', sourceBranch: '', sort: 'desc', state: 'all', targetBranch: '', updatedAfter: '', updatedBefore: '' }, '42')).toEqual({ kind: 'mrs', orderBy: 'updated_at', page: 1, projectId: '12', search: '', sort: 'desc', state: 'all' })
   })
 
   it('does not drop a self-assignee filter without the user id', () => {
-    expect(() => buildQuery({ assignee: 'self', authorId: '', groupId: '', labels: '', orderBy: 'updated_at', page: 1, projectId: '', reviewer: '', search: '', sourceBranch: '', sort: 'desc', state: 'opened', targetBranch: '', updatedAfter: '', updatedBefore: '' })).toThrow('自分の担当MRを検索できません')
+    expect(() => buildQuery({ approval: 'all', assignee: 'self', authorId: '', groupId: '', labels: '', orderBy: 'updated_at', page: 1, projectId: '', reviewer: '', search: '', sourceBranch: '', sort: 'desc', state: 'opened', targetBranch: '', updatedAfter: '', updatedBefore: '' })).toThrow('自分の担当MRを検索できません')
   })
 
   it('matches all comma-separated labels and includes exact branch filters', () => {
-    expect(buildQuery({ assignee: '', authorId: '', groupId: 'team/platform', labels: 'bug, ready,bug', orderBy: 'updated_at', page: 1, projectId: '', reviewer: '', search: '', sourceBranch: 'feature/search', sort: 'desc', state: 'opened', targetBranch: 'main', updatedAfter: '', updatedBefore: '' }, '42')).toEqual({
+    expect(buildQuery({ approval: 'all', assignee: '', authorId: '', groupId: 'team/platform', labels: 'bug, ready,bug', orderBy: 'updated_at', page: 1, projectId: '', reviewer: '', search: '', sourceBranch: 'feature/search', sort: 'desc', state: 'opened', targetBranch: 'main', updatedAfter: '', updatedBefore: '' }, '42')).toEqual({
       groupId: 'team/platform',
       kind: 'mrs',
       labels: ['bug', 'ready'],
@@ -1016,6 +1079,6 @@ describe('buildQuery', () => {
   })
 
   it('rejects a query that scopes to both a group and a project', () => {
-    expect(() => buildQuery({ assignee: '', authorId: '', groupId: 'team/platform', labels: '', orderBy: 'updated_at', page: 1, projectId: '12', reviewer: '', search: '', sourceBranch: '', sort: 'desc', state: 'all', targetBranch: '', updatedAfter: '', updatedBefore: '' }, '42')).toThrow('グループとプロジェクトは同時に指定できません。')
+    expect(() => buildQuery({ approval: 'all', assignee: '', authorId: '', groupId: 'team/platform', labels: '', orderBy: 'updated_at', page: 1, projectId: '12', reviewer: '', search: '', sourceBranch: '', sort: 'desc', state: 'all', targetBranch: '', updatedAfter: '', updatedBefore: '' }, '42')).toThrow('グループとプロジェクトは同時に指定できません。')
   })
 })

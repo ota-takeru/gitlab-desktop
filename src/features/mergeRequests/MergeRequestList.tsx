@@ -29,6 +29,7 @@ import { IconButton } from '../../ui/IconButton'
 import { Field, FieldLabel } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
+import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
@@ -58,7 +59,7 @@ import { MergeRequestPreview, type PointerSpot } from './MergeRequestPreview'
 import { personalQueueFor, type PersonalQueue } from './personalQueue'
 import { CONDITION_KINDS, CONDITION_NAMES, STATE_NAMES, type ConditionKind } from './conditionNames'
 import { ConditionEditor } from './SearchConditions'
-import { type AppliedSearch, buildQuery, canonicalLabels, cleanOptional, defaultSearchLabel, makeInitialState, type OrderBy, parseLabels, sameSavedSearch, type SearchDraft, serializeSearch, type SortDirection, toDateInputValue, validateDraft, validOrderBy, validSort } from './mergeRequestSearch'
+import { type AppliedSearch, type ApprovalView, buildQuery, canonicalLabels, cleanOptional, defaultSearchLabel, makeInitialState, type OrderBy, parseLabels, sameSavedSearch, type SearchDraft, serializeSearch, type SortDirection, toDateInputValue, validateDraft, validOrderBy, validSort } from './mergeRequestSearch'
 import { Row } from '../../ui/Row'
 import { Divider, Surface } from '../../ui/Surface'
 import { paneResults } from '../../components/paneMotion'
@@ -175,6 +176,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
       query: applied.search.trim(),
       reviewer: cleanOptional(applied.reviewer),
       sort: applied.sort,
+      approval: applied.approval === 'all' ? undefined : applied.approval,
       sourceBranch: cleanOptional(applied.sourceBranch),
       state: applied.state,
       targetBranch: cleanOptional(applied.targetBranch),
@@ -205,6 +207,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
       updatedBefore: saved.updatedBefore ?? '',
       orderBy: validOrderBy(saved.orderBy) ? saved.orderBy : 'updated_at',
       sort: validSort(saved.sort) ? saved.sort : 'desc',
+      approval: saved.approval ?? 'all',
     }
     const error = validateDraft(nextDraft, session?.user.id)
     setDraft(nextDraft)
@@ -300,6 +303,9 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   const last = loaded.at(-1)
   const hasNext = Boolean(last?.data && last.nextPage !== null)
   const canLoadMore = hasNext && !result.previous && loaded.length < MAX_LOADED_PAGES
+  // A queue of open MRs is grouped by approval, and a section is whole only once every page is in,
+  // so its pages load one after another without scrolling (up to MAX_LOADED_PAGES).
+  const loadsEveryPage = Boolean(personalQueue) && applied?.state === 'opened'
   const chips = applied ? conditionChips(t, applied, { conditionNames, currentUserId: session.user.id, fixedAuthor: author, fixedProjectId: projectId, groupPaths, rows }) : []
   // A project's list keeps its project.
   const addableKinds = CONDITION_KINDS.filter((kind) => !(projectName && (kind === 'project' || kind === 'group')) && !(author && kind === 'author'))
@@ -441,10 +447,11 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
           {() => <>
             {result.data && result.data.length === 0 ? <PaneEmpty description={<>{t('mrList.empty.appliedConditions', { conditions: chips.length ? chips.map((chip) => chip.label).join(' · ') : t('mrList.empty.noConditions') })}<br />{searchTarget}</>} title={t('mrList.empty.noMatchTitle')}>{conditionsChanged ? <Button onClick={resetConditions} variant="outline">{t('mrList.search.clear')}</Button> : null}</PaneEmpty> : null}
             {page > 1 && rows.length ? <Surface divider="bottom" className={styles.fromFirstPage}><Button onClick={() => updatePage(1)}>{t('mrList.results.fromFirstPage')}</Button></Surface> : null}
-            {rows.length ? <MergeRequestResults currentUserId={session.user.id} grouping={personalQueue === 'waiting' ? 'mine' : personalQueue ? 'any' : null} pages={pages} onFocusRow={(next) => setPreview((current) => current ? next : current)} onOpenMergeRequest={openMergeRequest} onOpenPipeline={openPipeline} onPreview={(next) => setPreview((current) => current?.mergeRequest.id === next.mergeRequest.id ? null : next)} orderBy={applied?.orderBy ?? 'updated_at'} personalWorkspace={personalWorkspace} previewing={preview?.mergeRequest ?? null} recentMrId={recentMrId} selected={selected ?? null} sessionId={session.id} showProject={!projectName} /> : null}
+            {rows.length ? <MergeRequestResults complete={Boolean(last?.data && last.nextPage === null)} currentUserId={session.user.id} approvalView={applied?.approval ?? 'all'} onApprovalViewChange={(approval) => applyConditions({ approval })} pages={pages} onFocusRow={(next) => setPreview((current) => current ? next : current)} onOpenMergeRequest={openMergeRequest} onOpenPipeline={openPipeline} onPreview={(next) => setPreview((current) => current?.mergeRequest.id === next.mergeRequest.id ? null : next)} orderBy={applied?.orderBy ?? 'updated_at'} personalWorkspace={personalWorkspace} previewing={preview?.mergeRequest ?? null} queue={personalQueue} recentMrId={recentMrId} selected={selected ?? null} sessionId={session.id} showProject={!projectName} /> : null}
             {rows.length && (later.pages.length > 0 || hasNext) ? <MoreRows
               capped={hasNext && loaded.length >= MAX_LOADED_PAGES}
               count={rows.length}
+              eager={loadsEveryPage}
               error={last && !last.data ? last.error : null}
               loading={Boolean(last?.loading && !last.data)}
               onLoad={canLoadMore ? later.loadNext : undefined}
@@ -472,13 +479,17 @@ interface PageResult { data: MergeRequest[] | null; error: GitLabCommandError | 
 
 /**
  * The end of the list: the next page loads when it comes near the bottom of
- * the pane, or from the button for keyboard use. Its height stays the same
- * while loading so the rows above do not move.
+ * the pane, or from the button for keyboard use; an eager list loads it at
+ * once. Its height stays the same while loading so the rows above do not move.
  */
-function MoreRows({ capped, count, error, loading, onLoad, onRetry, rootRef }: { capped: boolean; count: number; error: GitLabCommandError | null; loading: boolean; onLoad?: () => void; onRetry: () => void; rootRef: RefObject<HTMLDivElement | null> }) {
+function MoreRows({ capped, count, eager, error, loading, onLoad, onRetry, rootRef }: { capped: boolean; count: number; eager: boolean; error: GitLabCommandError | null; loading: boolean; onLoad?: () => void; onRetry: () => void; rootRef: RefObject<HTMLDivElement | null> }) {
   const t = useT()
+  // An eager list reads its next page as soon as the last one is in; a read already under way is not started twice.
+  useEffect(() => {
+    if (eager && onLoad && !loading && !error) onLoad()
+  }, [eager, error, loading, onLoad])
   return (
-    <LoadMore className={styles.more} rootRef={rootRef} rootMargin="0px 0px 480px 0px" onLoad={onLoad}>
+    <LoadMore className={styles.more} rootRef={rootRef} rootMargin="0px 0px 480px 0px" onLoad={eager ? undefined : onLoad}>
       {error ? <Alert action={<Button tone="neutral" onClick={onRetry}>{t('mrList.results.retry')}</Button>} tone="danger" className={styles.inlineAlert}>{t('mrList.more.error', { error: error.message })}</Alert>
         : loading ? <StatusText as="span" role="status" size="sm">{t('mrList.more.loading')}</StatusText>
           : capped ? <StatusText as="span" size="sm">{t('mrList.more.capped', { count })}</StatusText>
@@ -563,7 +574,7 @@ function ownCondition(queue: PersonalQueue, currentUserId: string): { key: 'revi
 
 /** What 「条件をクリア」 returns to: every MR, keeping a project's scope. */
 function defaultConditions(projectId: string | undefined, authorId = ''): SearchDraft {
-  return { assignee: '', authorId, groupId: '', labels: '', orderBy: 'updated_at', projectId: projectId ?? '', reviewer: '', search: '', sort: 'desc', sourceBranch: '', state: 'all', targetBranch: '', updatedAfter: '', updatedBefore: '' }
+  return { approval: 'all', assignee: '', authorId, groupId: '', labels: '', orderBy: 'updated_at', projectId: projectId ?? '', reviewer: '', search: '', sort: 'desc', sourceBranch: '', state: 'all', targetBranch: '', updatedAfter: '', updatedBefore: '' }
 }
 
 function sameConditions(left: SearchDraft, right: SearchDraft): boolean {
@@ -582,8 +593,14 @@ interface RowApproval { byMe: boolean; count: number }
 /** `closeAt` is where the pointer opened the preview, so a second click there closes it. */
 interface RowPreview { approval: string | null; closeAt?: PointerSpot; mergeRequest: MergeRequest }
 
-function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeRequest, onOpenPipeline, onPreview, orderBy, pages, personalWorkspace, previewing, recentMrId, selected, sessionId, showProject }: { currentUserId: string; grouping: 'mine' | 'any' | null; onFocusRow: (preview: RowPreview) => void; onOpenMergeRequest: (mergeRequest: MergeRequest) => void; onOpenPipeline: (url: string) => Promise<void>; onPreview: (preview: RowPreview) => void; orderBy: OrderBy; pages: MergeRequest[][]; personalWorkspace: ReturnType<typeof usePersonalWorkspace>; previewing: MergeRequest | null; recentMrId: string | null; selected: MrRef | null; sessionId: string; showProject: boolean }) {
+/** The sections of a grouped queue, in their order on screen. */
+const SECTION_IDS = ['waiting', 'done', 'pending', 'unknown'] as const
+type SectionId = typeof SECTION_IDS[number]
+
+function MergeRequestResults({ approvalView, complete, currentUserId, onApprovalViewChange, onFocusRow, onOpenMergeRequest, onOpenPipeline, onPreview, orderBy, pages, personalWorkspace, previewing, queue, recentMrId, selected, sessionId, showProject }: { approvalView: ApprovalView; complete: boolean; currentUserId: string; onApprovalViewChange: (view: ApprovalView) => void; onFocusRow: (preview: RowPreview) => void; onOpenMergeRequest: (mergeRequest: MergeRequest) => void; onOpenPipeline: (url: string) => Promise<void>; onPreview: (preview: RowPreview) => void; orderBy: OrderBy; pages: MergeRequest[][]; personalWorkspace: ReturnType<typeof usePersonalWorkspace>; previewing: MergeRequest | null; queue: PersonalQueue | null; recentMrId: string | null; selected: MrRef | null; sessionId: string; showProject: boolean }) {
   const t = useT()
+  // The review queue is split by your own approval, the other queues by anyone's.
+  const grouping = queue === 'waiting' ? 'mine' : queue ? 'any' : null
   // Approvals come in one request per loaded page, as GitLab is asked for at most a page at once.
   // Sorted, so a page whose rows only change order keeps its approvals.
   const pageKeys = pages.map((items) => items.filter((mergeRequest) => mergeRequest.projectPath).map((mergeRequest) => `${mergeRequest.projectPath}!${mergeRequest.iid}`).sort().join(' '))
@@ -652,31 +669,51 @@ function MergeRequestResults({ currentUserId, grouping, onFocusRow, onOpenMergeR
       prefetchSoon(id ? rowsById.get(id) : undefined)
     }
   }
-  // The queues group once the first page's approvals are known; until then, or when they fail, the list stays flat.
-  // Both are one list with the section headings among the rows, so rows keep their elements (and focus) when grouping starts or they move.
+  // The queues are split by approval once the first page's approvals are known; until then, or when they fail,
+  // the full list stays flat. Every view is one list with the section headings among the rows, so rows keep their
+  // elements (and focus) when grouping starts or they move.
   const grouped = Boolean(grouping && approvalPages.get(pageKeys[0])?.data)
-  let items: ReactNode[]
-  let order = mergeRequests
-  if (!grouped) items = mergeRequests.map(row)
-  else {
-    const [waitingLabel, doneLabel] = grouping === 'mine' ? [t('mrList.sections.waitingMine'), t('mrList.sections.doneMine')] : [t('mrList.sections.waitingAny'), t('mrList.sections.doneAny')]
-    const sections: Array<[string, MergeRequest[]]> = [[waitingLabel, []], [doneLabel, []], [t('mrList.sections.pending'), []], [t('mrList.sections.unknown'), []]]
-    for (const mergeRequest of mergeRequests) {
-      const approval = approvalOf(mergeRequest)
-      const done = approval && (grouping === 'mine' ? approval.byMe : approval.count > 0)
-      sections[approval ? done ? 1 : 0 : approvalPending(mergeRequest) ? 2 : 3][1].push(mergeRequest)
-    }
-    order = sections.flatMap(([, rows]) => rows)
-    items = sections.filter(([label, rows]) => rows.length > 0 || label === waitingLabel || label === doneLabel).flatMap(([label, rows]) => [
-      <li className={styles.sectionHeading} key={`section:${label}`}>
-        <Surface renderAs={GroupLabel} divider="bottom" as="h2" className={styles.sectionHeadingText}>{t('mrList.sections.heading', { count: rows.length, label })}</Surface>
-      </li>,
-      ...rows.map(row),
-    ])
+  const labels: Record<SectionId, string> = grouping === 'mine'
+    ? { done: t('mrList.sections.doneMine'), pending: t('mrList.sections.pending'), unknown: t('mrList.sections.unknown'), waiting: t('mrList.sections.waitingMine') }
+    : { done: t('mrList.sections.doneAny'), pending: t('mrList.sections.pending'), unknown: t('mrList.sections.unknown'), waiting: t('mrList.sections.waitingAny') }
+  const sections: Record<SectionId, MergeRequest[]> = { done: [], pending: [], unknown: [], waiting: [] }
+  for (const mergeRequest of mergeRequests) {
+    const approval = approvalOf(mergeRequest)
+    const done = approval && (grouping === 'mine' ? approval.byMe : approval.count > 0)
+    sections[approval ? done ? 'done' : 'waiting' : approvalPending(mergeRequest) ? 'pending' : 'unknown'].push(mergeRequest)
   }
+  // A view of one section shows it from the start, then the rows whose approval is still loading or unknown.
+  const view: ApprovalView = grouping ? approvalView : 'all'
+  const shown: SectionId[] | null = view === 'all'
+    ? grouped ? SECTION_IDS.filter((id) => sections[id].length > 0 || id === 'waiting' || id === 'done') : null
+    : SECTION_IDS.filter((id) => id === view || ((id === 'pending' || id === 'unknown') && sections[id].length > 0))
+  // With pages still to load, more MRs can join a section, so its count is shown as a lower bound.
+  const countLabel = (label: string, count: number, atLeast: boolean) => t(atLeast ? 'mrList.sections.headingAtLeast' : 'mrList.sections.heading', { count, label })
+  const sectionCount = (id: SectionId) => countLabel(labels[id], sections[id].length, !complete || (id !== 'pending' && sections.pending.length > 0))
+  const order = shown ? shown.flatMap(id => sections[id]) : mergeRequests
+  const items: ReactNode[] = shown ? shown.flatMap((id) => [
+    // The chosen section is the view's name, so only the others get a heading.
+    ...(view === 'all' || id !== view ? [<li className={styles.sectionHeading} key={`section:${id}`}>
+      <Surface renderAs={GroupLabel} divider="bottom" as="h2" className={styles.sectionHeadingText}>{sectionCount(id)}</Surface>
+    </li>] : []),
+    ...sections[id].map(row),
+  ]) : mergeRequests.map(row)
+  const viewIsEmpty = view !== 'all' && sections[view].length === 0 && complete && sections.pending.length === 0
+  const option = (id: Exclude<ApprovalView, 'all'>) => grouped ? sectionCount(id) : labels[id]
   return <>
+    {grouping ? <div className={styles.approvalBar}>
+      <ToggleGroup<ApprovalView> required size="sm" label={t('mrList.approvalView.aria')} onValueChange={onApprovalViewChange} value={view}>
+        <ToggleGroupItem value="all">{countLabel(t('mrList.approvalView.all'), mergeRequests.length, !complete)}</ToggleGroupItem>
+        <ToggleGroupItem value="waiting">{option('waiting')}</ToggleGroupItem>
+        <ToggleGroupItem value="done">{option('done')}</ToggleGroupItem>
+      </ToggleGroup>
+    </div> : null}
     {approvalsError && !grouped ? <StatusText as="div" className={styles.approvalsError} size="sm">{t('mrList.results.approvalsError', { error: approvalsError.message })}</StatusText> : null}
     <RovingRows order={order.map(mr => mr.projectId + '-' + mr.iid)} aria-label={t('mrList.results.aria')} className={styles.rows} onPointerLeave={() => { hoveredRow.current = undefined; prefetchSoon(undefined) }} onPointerOver={prefetchHovered} role="list">{items}</RovingRows>
+    {viewIsEmpty ? <div className={styles.approvalEmpty}>
+      <StatusText>{t('mrList.approvalView.empty', { label: labels[view] })}</StatusText>
+      <Button onClick={() => onApprovalViewChange('all')}>{t('mrList.approvalView.showAll')}</Button>
+    </div> : null}
   </>
 }
 

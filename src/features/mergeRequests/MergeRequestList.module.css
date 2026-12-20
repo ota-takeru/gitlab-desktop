@@ -97,6 +97,24 @@
   padding: var(--space-1) var(--space-4);
 }
 
+/* The approval views of a queue stay at the top of the results while its rows scroll under them. */
+.approvalBar {
+  background-color: var(--canvas);
+  padding: var(--space-2) var(--space-4);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+}
+
+/* A view with no MRs says so and offers the whole queue. */
+.approvalEmpty {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+}
+
 .approvalsError {
   padding: var(--space-2) var(--space-4);
 }

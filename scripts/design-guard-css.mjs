@@ -71,6 +71,7 @@ const layerFiles = new Set([
   'src/features/mergeRequests/DiscussionList.module.css',
   'src/features/mergeRequests/FullFileView.module.css',
   'src/features/mergeRequests/MergeRequestChangesTab.module.css',
+  'src/features/mergeRequests/MergeRequestList.module.css', // Sticky approval filter above the rows.
   'src/features/mergeRequests/MergeRequestOverviewTab.module.css',
   'src/features/mergeRequests/MergeRequestPreview.module.css',
   'src/features/mergeRequests/ThreadOutline.module.css',

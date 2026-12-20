@@ -18,6 +18,7 @@ export interface SavedMergeRequestSearch {
   updatedBefore?: string
   orderBy?: 'updated_at' | 'created_at'
   sort?: 'asc' | 'desc'
+  approval?: 'waiting' | 'done'
 }
 
 function readJson<T>(key: string, fallback: T): T {
@@ -78,6 +79,7 @@ export function readSavedSearches(scope: PreferenceScope): SavedMergeRequestSear
       && optionalString(candidate.updatedBefore)
       && (candidate.orderBy === undefined || candidate.orderBy === 'updated_at' || candidate.orderBy === 'created_at')
       && (candidate.sort === undefined || candidate.sort === 'asc' || candidate.sort === 'desc')
+      && (candidate.approval === undefined || candidate.approval === 'waiting' || candidate.approval === 'done')
   }).slice(0, 20)
 }
 
