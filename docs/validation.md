@@ -938,7 +938,7 @@ The mixed-script checks in `tests/visual/text-centre.visual.ts` use the bundled 
 
 On 2026-12-15 the Edge checks in `tests/visual/layout.visual.ts` passed with light and dark themes and with reduced motion on and off. They cover dialog focus, Tab, Escape, keyboard resizing at 1280×840 and collapse at 960×640. A separate drag check moved the sample column from 240 to 280 CSS pixels at device scale factors 1 and 1.25.
 
-Replacing the catalog frames initially shortened seven samples. After restoring the inset space, their widths and heights matched the committed light 960×640 baselines at both scales. The samples were the empty state, MR tabs, page parts, project shortcuts, reaction bar, resolve toggle and sidebar. This check covered dimensions only. The full screenshot comparison remains open. The local MR captures differ in the window controls and discussion position, and one Changes capture still showed commits loading. The layout samples themselves have changed. No committed baseline was replaced.
+Replacing the catalog frames initially shortened seven samples. After restoring the inset space, their widths and heights matched the committed light 960×640 baselines at both scales. The samples were the empty state, MR tabs, page parts, project shortcuts, reaction bar, resolve toggle and sidebar. This check covered dimensions only. At that point, the full screenshot comparison was pending. The local MR captures differed in the window controls and discussion position, and one Changes capture still showed commits loading. The layout samples themselves had changed. See the [integrated comparison](#integrated-ui-checks) for the later baseline update.
 
 ## Screen skeleton
 
@@ -946,7 +946,7 @@ On 2026-12-15 a WebView2 158 test page used one scroll area with a zero-width ve
 
 In Edge the ready MR, Settings and empty MR list fit 960×640 and 1280×840 in light and dark themes. At 960×640 the Changes tab had 404px of available height and a 520px body. The discussion stayed at 260px after switching to Changes, maximizing the diff, pressing Escape and switching back. With simulated desktop controls, the minimize click reached its handler. Hit testing found draggable header space. These checks did not move an actual Tauri window.
 
-The full local Playwright run passed 75 of 95 tests before corrections. Fourteen failures involved screenshot comparisons, including missing local baselines. The other six covered contrast in Changes, alignment of the warning for stale reactions, two checks tied to the old scrolling header and the position of the composer after a post. After the corrections, all 11 selected browser tests passed, including those six and the new two-axis scroll test. The screenshot baselines were left unchanged. The full run has not been repeated since the corrections.
+The full local Playwright run passed 75 of 95 tests before corrections. Fourteen failures involved screenshot comparisons, including missing local baselines. The other six covered contrast in Changes, alignment of the warning for stale reactions, two checks tied to the old scrolling header and the position of the composer after a post. After the corrections, all 11 selected browser tests passed, including those six and the new two-axis scroll test. The screenshot baselines were left unchanged. The [later full run](#stage-7-local-screenshot-checks) passed.
 
 ## Positions and highlighting
 
@@ -1081,10 +1081,18 @@ The first comparison passed 31 of 32 Edge tests across the catalog, user navigat
 
 The subsequent full Edge run passed all 104 tests across 10 files in 6.5 minutes with local baselines and two workers. Both `ui:check` and the UI preview workflow now include the screen, layout and overlay focus tests.
 
-Use `npm run ui:snap:update -- catalog.visual.ts user.visual.ts` to update local baselines. The script specifies the update mode so Playwright treats the first file name as a test filter. The committed images still require the [CI baseline workflow](../README.md#after-a-visual-change).
+Use `npm run ui:snap:update -- catalog.visual.ts user.visual.ts` to update local baselines. The script specifies the update mode so Playwright treats the first file name as a test filter. Use the [CI baseline workflow](../README.md#after-a-visual-change) for the committed images.
 
 ### Stage 7 regression checks
 
 The emoji picker kept the previous grid visible while the tab indicator moved and switched immediately with reduced motion. Edge covered both settings. Unit tests also covered replacing a cancelled transition and typing during a switch.
 
 All 1,261 unit tests and 75 release checks passed locally. The build passed and lint reported seven Fast Refresh warnings. The Discussion loading check now reads the height variable, and the Markdown comparison recognises the shared class that hides footnote labels visually. The initial load test counted 171 wasted renders against the previous baseline of 201. The repeat run passed with the new baseline and unchanged tolerance. These are render counts, not elapsed times.
+
+## Integrated UI checks
+
+The two local branches were integrated at `cf908a3`. The MR list uses the shared scrolling and keyboard navigation components with the rows in the order shown by the approval filter. Each MR tab already had an independent scroll area, so the integration retained that implementation. In Edge at 960×640 in light mode and 1280×840 in dark mode, the approved view showed an empty queue and switching back to all five MRs removed the approval filter from the URL.
+
+[UI Preview](https://github.com/ota-takeru/gitlab-desktop/actions/runs/50568289434) passed the preview and accessibility/layout jobs and regenerated 164 baselines. The regeneration job did not compare against the previous images. All 20 catalog and user tests then passed locally in Edge against the new images in `e4ab7fb`.
+
+The integrated build, 1,265 unit tests and 75 release checks passed. Lint reported seven Fast Refresh warnings. The native checks passed with 197 Rust tests and seven ignored. Native window dragging and Windows IME input were excluded from acceptance. The browser checks above do not verify those interactions.

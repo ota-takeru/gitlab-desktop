@@ -245,4 +245,3 @@ function pieceProps(key: PieceKey, index: number, start: number, lines: number, 
     style: cssVars({ '--piece-height': `${!rendered && last?.estimate === estimate ? last.height : estimate}px` }),
   }
 }
-

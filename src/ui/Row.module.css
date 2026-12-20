@@ -8,7 +8,7 @@
   flex-direction: row;
 }
 
-.top { align-items: flex-start; } /* row-exempt: align="top", for a mark beside content that wraps, wrapped in Media */
+.top { align-items: flex-start; } /* Align a mark in Media with the top of wrapping content. */
 .stretch { align-items: stretch; }
 
 /* 2px only between items: the rows that use it do not wrap. */
