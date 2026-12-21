@@ -15,6 +15,8 @@
 
 const UNIT_PX = 2
 const VIEW_PX = 700
+/** ScreenStack lays out a screen while it prepares it and fades it in, so a browser reports its elements before it is active. */
+const UNSEEN = '[data-screen-active="false"]:not([data-state="preparing"], [data-state="entering"]), [hidden]'
 
 interface Watch {
   callback: IntersectionObserverCallback
@@ -76,7 +78,7 @@ export function installFakeIntersectionObserver(): FakeIntersectionObserver {
         const offset = Math.min(offsets.get(root) ?? 0, Math.max(0, layout.height - VIEW_PX))
         const at = layout.order.get(target)
         let now = false
-        if (at !== undefined && !target.closest('[data-screen-active="false"], [hidden]')) {
+        if (at !== undefined && !target.closest(UNSEEN)) {
           const top = at * UNIT_PX
           const bottom = top + (target.querySelectorAll('*').length + 1) * UNIT_PX
           now = bottom > offset - watch.above && top < offset + VIEW_PX + watch.below
