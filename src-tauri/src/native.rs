@@ -52,6 +52,8 @@ pub struct LiveSession {
     writes: Arc<Semaphore>,
     drafts: Arc<Semaphore>,
     local_reads: Arc<Semaphore>,
+    local_checks: Mutex<Vec<Weak<LocalCheck>>>,
+    local_patch: Mutex<Arc<local_git::PatchCache>>,
     mutation_lock: AsyncMutex<()>,
     retry_at: AtomicU64,
     /// Avatar images already fetched for this session, as data URLs. `None`
@@ -554,6 +556,8 @@ fn make_session(
         writes: Arc::new(Semaphore::new(16)),
         drafts: Arc::new(Semaphore::new(16)),
         local_reads: Arc::new(Semaphore::new(16)),
+        local_checks: Mutex::default(),
+        local_patch: Mutex::default(),
         mutation_lock: AsyncMutex::new(()),
         retry_at: AtomicU64::new(0),
         avatars: Mutex::new(ImageCache::new(AVATAR_CACHE_LIMIT)),
@@ -935,6 +939,7 @@ impl NativeState {
 
     pub async fn clear_cache(&self, id: String) -> Result<(), AppError> {
         let session = self.active(&id)?;
+        *session.local_patch.lock().map_err(|_| storage_error())? = Arc::default();
         session.invalidate_reads(None)?;
         self.blocking(move |inner| {
             ensure_active(inner, &session)?;
@@ -1712,6 +1717,7 @@ impl NativeState {
     ) -> Result<LocalRepository, AppError> {
         validate_project_id(&project)?;
         let session = self.active(&id)?;
+        *session.local_patch.lock().map_err(|_| storage_error())? = Arc::default();
         let root = local_git::repository_root(&path).await?;
         let remotes = local_git::remote_urls(&root).await?;
         // The project's path comes from GitLab, so a stale or wrong path from
@@ -1774,6 +1780,7 @@ impl NativeState {
     ) -> Result<(), AppError> {
         validate_project_id(&project)?;
         let session = self.active(&id)?;
+        *session.local_patch.lock().map_err(|_| storage_error())? = Arc::default();
         self.blocking(move |inner| {
             ensure_active(inner, &session)?;
             let mut repositories = local_repositories(&inner.store, &session.account)?;
@@ -1796,8 +1803,8 @@ impl NativeState {
     }
 
     /// The linked clone's working tree against the MR head, or against the
-    /// commit a range starts after (`from_sha`). It is read fresh each time and
-    /// never saved: it is the user's local source, not GitLab data.
+    /// commit a range starts after (`from_sha`). Working files are always read fresh.
+    #[allow(clippy::too_many_arguments)]
     pub async fn local_changes(
         &self,
         id: String,
@@ -1806,13 +1813,14 @@ impl NativeState {
         source_branch: Option<String>,
         from_sha: Option<String>,
         scope: Option<String>,
+        force_refresh: bool,
     ) -> Result<serde_json::Value, AppError> {
         self.read_linked(
             id,
             project,
             head_sha,
             source_branch,
-            LocalRead::Changes(from_sha, scope),
+            LocalRead::Changes(from_sha, scope, force_refresh),
         )
         .await
     }
@@ -1854,29 +1862,53 @@ impl NativeState {
             .clone()
             .try_acquire_owned()
             .map_err(|_| queue_busy())?;
-        let root = PathBuf::from(&linked.path);
-        // The folder may have been re-pointed since it was linked.
-        let instance = normalize_instance(&session.public.instance_url)?;
+        let check = LocalCheck::acquire(&session.local_checks, linked, source_branch, head_sha)?;
+        let head_sha = &check.head_sha;
         let result = async {
-            // The work tree is looked up while the remotes are read; a mismatch
-            // is still reported before anything about the work tree.
-            let (remotes, worktree) = tokio::join!(
-                local_git::remote_urls(&root),
-                worktree_on(root.clone(), source_branch.as_deref())
-            );
-            if !remotes?
-                .iter()
-                .any(|remote| local_git::remote_matches(remote, &instance, &linked.project_path))
-            {
-                return Err(AppError::new("INVALID_INPUT", &format!("紐付けたフォルダのgitリモートが {} を指していません。紐付けをやり直してください。", linked.project_path)).key("native.localGit.linkedRemoteMismatch").value("projectPath", &linked.project_path));
-            }
-            let root = worktree?;
-            match read {
-                LocalRead::Changes(from_sha, scope) => {
-                    let scope = local_git::LocalScope::parse(scope.as_deref())?;
-                    local_git::local_changes(&root, &head_sha, from_sha.as_deref(), scope).await
+            let root = check.root.get_or_try_init(|| async {
+                let root = PathBuf::from(&check.linked.path);
+                let instance = normalize_instance(&session.public.instance_url)?;
+                // The work tree is looked up while the remotes are read; a mismatch
+                // is still reported before anything about the work tree.
+                let (remotes, worktree) = tokio::join!(
+                    local_git::remote_urls(&root),
+                    worktree_on(root.clone(), check.source_branch.as_deref())
+                );
+                if !remotes?
+                    .iter()
+                    .any(|remote| local_git::remote_matches(remote, &instance, &check.linked.project_path))
+                {
+                    return Err(AppError::new("INVALID_INPUT", &format!("紐付けたフォルダのgitリモートが {} を指していません。紐付けをやり直してください。", check.linked.project_path)).key("native.localGit.linkedRemoteMismatch").value("projectPath", &check.linked.project_path));
                 }
-                LocalRead::Status => local_git::local_status(&root, &head_sha).await,
+                worktree
+            }).await?;
+            match read {
+                LocalRead::Changes(from_sha, scope, force_refresh) => {
+                    let scope = local_git::LocalScope::parse(scope.as_deref())?;
+                    let cache = {
+                        let mut slot = session.local_patch.lock().map_err(|_| storage_error())?;
+                        if force_refresh {
+                            *slot = Arc::default();
+                        }
+                        slot.clone()
+                    };
+                    local_git::local_changes(
+                        &cache,
+                        &check.head,
+                        root,
+                        head_sha,
+                        from_sha.as_deref(),
+                        scope,
+                    )
+                    .await
+                }
+                LocalRead::Status => {
+                    // Let the diff claim a Git slot before the badge starts its status scan.
+                    if Arc::strong_count(&check) > 1 {
+                        tokio::task::yield_now().await;
+                    }
+                    local_git::local_status(&check.head, root, head_sha).await
+                }
             }
         };
         tokio::select! {
@@ -2026,10 +2058,50 @@ async fn worktree_on(root: PathBuf, source_branch: Option<&str>) -> Result<PathB
     }
 }
 
+/// A badge and diff may join the same verification while it is in flight.
+/// Once the folder has been verified, a new read must verify it again.
+struct LocalCheck {
+    linked: LocalRepository,
+    source_branch: Option<String>,
+    head_sha: String,
+    root: tokio::sync::OnceCell<PathBuf>,
+    head: local_git::HeadRead,
+}
+
+impl LocalCheck {
+    fn acquire(
+        checks: &Mutex<Vec<Weak<Self>>>,
+        linked: LocalRepository,
+        source_branch: Option<String>,
+        head_sha: String,
+    ) -> Result<Arc<Self>, AppError> {
+        let mut checks = checks.lock().map_err(|_| storage_error())?;
+        checks.retain(|check| check.strong_count() > 0);
+        if let Some(check) = checks.iter().filter_map(Weak::upgrade).find(|check| {
+            !check.root.initialized()
+                && check.linked.path == linked.path
+                && check.linked.project_path == linked.project_path
+                && check.source_branch == source_branch
+                && check.head_sha == head_sha
+        }) {
+            return Ok(check);
+        }
+        let check = Arc::new(Self {
+            linked,
+            source_branch,
+            head_sha,
+            root: Default::default(),
+            head: Default::default(),
+        });
+        checks.push(Arc::downgrade(&check));
+        Ok(check)
+    }
+}
+
 /// What is read from a linked clone.
 enum LocalRead {
     /// From the commit a range starts after, and the part of the local work read.
-    Changes(Option<String>, Option<String>),
+    Changes(Option<String>, Option<String>, bool),
     Status,
 }
 

@@ -20,6 +20,7 @@ import { DiffViewer } from './DiffViewer'
 import { useT } from '../../i18n/useT'
 import { Row } from '../../ui/Row'
 import { useAction } from '../../components/useAction'
+import { consumeLocalPrefetch, localPrefetchAttempt, localChangesQuery } from './localChangesQuery'
 
 const NO_COMMENT = () => undefined
 
@@ -95,7 +96,16 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   const setScope = onScopeChange ?? setOwnScope
   // A commit's files are not read as they were then, so its whole file and the lines between hunks are not offered.
   const oneCommit = typeof scope === 'object'
-  const changes = useQuery({ enabled: Boolean(linked), queryFn: () => getLocalChanges(sessionId, projectId, headSha, sourceBranch, fromSha, scope), queryKey: ['localChanges', sessionId, projectId, headSha, sourceBranch, fromSha, scope, linked?.path], staleTime: 0 })
+  const target = { sessionId, projectId, headSha, sourceBranch }
+  const [warmed] = useState(() => localPrefetchAttempt(client, target, linked?.path, fromSha, scope))
+  useEffect(() => { if (warmed) consumeLocalPrefetch(warmed) }, [warmed])
+  const forceRefresh = useRef(false)
+  const query = localChangesQuery(target, linked?.path, fromSha, scope)
+  const changes = useQuery({ ...query, queryFn: () => {
+    if (!forceRefresh.current) return query.queryFn()
+    forceRefresh.current = false
+    return getLocalChanges(sessionId, projectId, headSha, sourceBranch, fromSha, scope, true)
+  }, enabled: Boolean(linked), refetchOnMount: warmed ? false : undefined, staleTime: 0 })
   // The commits last listed stay to choose from while another part is read, or when it could not be read.
   const [listedCommits, setListedCommits] = useState<LocalCommit[]>([])
   const listed = changes.data?.localCommits
@@ -120,8 +130,9 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   const readable = Boolean(shown && !shown.deletedFile && !shown.tooLarge && !oneCommit)
   // One query per file, read again with the changes, so a refresh keeps showing the current body until the new one arrives.
   const file = useQuery({ enabled: readable, queryFn: () => getLocalFile(sessionId, projectId, shown?.newPath ?? '', sourceBranch), queryKey: ['localFile', sessionId, projectId, sourceBranch, shown?.newPath, linked?.path], staleTime: 0 })
-  const reload = () => {
+  const reload = (force = false) => {
     if (changes.isFetching) return
+    forceRefresh.current = force
     void changes.refetch()
     if (readable) void file.refetch()
   }
@@ -188,7 +199,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   const end = <>
         {data?.updatedAt ? <div className={styles.noShrink}><RelativeTime prefix={t('review.local.updatedAt')} value={new Date(data.updatedAt).toISOString()} /></div> : null}
         {changes.isFetching && data ? <StatusText as="span" className={styles.noShrink} role="status" size="sm">{t('review.local.reloading')}</StatusText> : changes.dataUpdatedAt && data ? <div className={styles.noShrink}><RelativeTime prefix={t('review.local.readAt')} value={new Date(changes.dataUpdatedAt).toISOString()} /></div> : null}
-        <Tooltip content={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} label={t('review.local.reload')} onClick={reload} ref={focusOnMount('linked')}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+        <Tooltip content={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} label={t('review.local.reload')} onClick={() => reload(true)} ref={focusOnMount('linked')}><RefreshRoundedIcon /></IconButton></span></Tooltip>
         <Button disabled={unlinking} onClick={() => void unlink()} className={styles.noShrink}>{t('review.local.unlink')}</Button>
   </>
   return (

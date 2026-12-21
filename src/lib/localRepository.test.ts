@@ -57,4 +57,11 @@ describe('getLocalChanges', () => {
       ['get_local_changes', 'abc123', undefined],
     ])
   })
+
+  it('requests a cache bypass only when explicitly refreshing', async () => {
+    invokeMock.mockResolvedValue({ diffs: [] })
+    await getLocalChanges('s1', '8', 'head')
+    await getLocalChanges('s1', '8', 'head', undefined, undefined, 'all', true)
+    expect(invokeMock.mock.calls.map(([, args]) => args.forceRefresh)).toEqual([undefined, true])
+  })
 })

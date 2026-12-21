@@ -121,5 +121,7 @@ export interface LocalChoice {
   from: string | null
   /** The part of the local work shown; with `from`, always all of it. */
   scope: LocalScope
+  /** Warm the ordinary comparison when the local button is approached. */
+  onPrefetch?: () => void
   onSelect: (from?: string) => void
 }

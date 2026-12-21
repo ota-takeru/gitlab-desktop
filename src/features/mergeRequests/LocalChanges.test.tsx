@@ -21,6 +21,7 @@ vi.mock('../../lib/localRepository', async () => ({ ...await vi.importActual<typ
 
 import { summarizeLocalStatus, type LocalStatus } from '../../lib/localRepository'
 import { LocalChanges, LocalStatusBadge } from './LocalChanges'
+import { localChangesQuery, prefetchLocalChanges } from './localChangesQuery'
 
 const changes = { aheadCount: 0, branch: 'feature', comparedSha: 'a'.repeat(40), containsMrHead: true, diffs: [{ collapsed: false, deletedFile: false, diff: '@@ -1 +1,2 @@\n one\n+two\n', newFile: false, newPath: 'a.txt', oldPath: 'a.txt', renamedFile: false, tooLarge: false }], localHead: 'b'.repeat(40), repositoryPath: 'C:/repos/app', truncated: false, untrackedCount: 0, untrackedIncluded: 0, untrackedMore: false, updatedAt: null }
 
@@ -35,6 +36,26 @@ describe('LocalChanges', () => {
     mocks.getLocalFile.mockResolvedValue({ content: 'one\ntwo\n' })
     mocks.findLocalRepository.mockResolvedValue({ declined: false, repository: null })
     mocks.getLocalScanFolders.mockResolvedValue([])
+  })
+
+  it('shares an in-flight prefetch with the view and ignores unlinked repositories', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const target = { sessionId: 's1', projectId: '7', headSha: 'a'.repeat(40), sourceBranch: 'feature' }
+    prefetchLocalChanges(client, target)
+    expect(mocks.getLocalChanges).not.toHaveBeenCalled()
+    client.setQueryData(['localRepository', 's1', '7'], { path: 'C:/repos/app', projectPath: 'group/app' })
+    let finish!: (value: typeof changes) => void
+    mocks.getLocalChanges.mockImplementation(() => new Promise(resolve => { finish = resolve }))
+    prefetchLocalChanges(client, target)
+    prefetchLocalChanges(client, target)
+    expect(mocks.getLocalChanges).toHaveBeenCalledTimes(1)
+    const view = render(<QueryClientProvider client={client}><LocalChanges headSha={target.headSha} onSelectFile={vi.fn()} projectId="7" projectPath="group/app" selectedFile={null} sessionId="s1" sourceBranch="feature" userId="u1" /></QueryClientProvider>)
+    expect(mocks.getLocalChanges).toHaveBeenCalledTimes(1)
+    await act(async () => { finish(changes) })
+    expect(await screen.findByText('two')).toBeInTheDocument()
+    expect(client.getQueryData(localChangesQuery(target, 'C:/repos/app').queryKey)).toEqual(changes)
+    view.unmount()
+    client.clear()
   })
 
   it('links a folder through the native check and then reads its changes', async () => {
@@ -113,7 +134,10 @@ describe('LocalChanges', () => {
     expect(await screen.findByText(/git fetchしてから再読み込みしてください/u)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更を読み直す' }))
     expect(await screen.findByText('two')).toBeInTheDocument()
+    expect(mocks.getLocalChanges).toHaveBeenLastCalledWith('s1', '7', 'a'.repeat(40), 'feature', undefined, 'all', true)
     expect(screen.queryByText(/git fetchしてから/u)).not.toBeInTheDocument()
+    fireEvent.focus(window)
+    await waitFor(() => expect(mocks.getLocalChanges).toHaveBeenLastCalledWith('s1', '7', 'a'.repeat(40), 'feature', undefined, 'all'))
   })
 
   it('warns when the clone is on another branch that contains the MR head', async () => {

@@ -84,8 +84,8 @@ export function pickLocalRepositoryFolder(): Promise<string | null> {
  * The working tree against the MR head, or against `fromSha` when the local changes end a range of the MR's commits.
  * With `scope`, only the uncommitted work against the local HEAD, or one local commit against its parent; `fromSha` is then not used.
  */
-export function getLocalChanges(sessionId: string, projectId: string, headSha: string, sourceBranch?: string, fromSha?: string, scope: LocalScope = 'all'): Promise<LocalChanges> {
-  return call('get_local_changes', { fromSha, headSha, projectId, scope: scope === 'all' ? undefined : scope === 'uncommitted' ? 'uncommitted' : scope.commit, sessionId, sourceBranch })
+export function getLocalChanges(sessionId: string, projectId: string, headSha: string, sourceBranch?: string, fromSha?: string, scope: LocalScope = 'all', forceRefresh = false): Promise<LocalChanges> {
+  return call('get_local_changes', { forceRefresh: forceRefresh || undefined, fromSha, headSha, projectId, scope: scope === 'all' ? undefined : scope === 'uncommitted' ? 'uncommitted' : scope.commit, sessionId, sourceBranch })
 }
 
 /** A short summary of the linked clone against the MR head, read without a diff. */

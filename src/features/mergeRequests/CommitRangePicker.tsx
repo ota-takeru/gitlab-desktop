@@ -15,6 +15,7 @@ import { Pressable } from '../../ui/Pressable'
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
 import { Toolbar, ToolbarItem } from '../../ui/Toolbar'
 import { Tooltip } from '../../ui/Tooltip'
+import { useDebouncedValue } from '../shared/useDebouncedValue'
 import { memo, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Divider, Surface } from '../../ui/Surface'
 import { dateTimeFormat, formatAbsoluteTime, shortSha } from '../../lib/format'
@@ -107,6 +108,13 @@ export function CommitRangePicker({ selection }: { selection: CommitRange }) {
   const { baseSha, local, loading, more, onSelect, selected, versions } = selection
   const t = useT()
   const { baseCell, cells, commitCell, firstCommit, head, headCell, ordered, range, rebased, showingLocal, versionLabel, whole } = selection
+  const localPointerDown = useRef(false)
+  const [localHover, setLocalHover] = useState<{ prefetch: () => void } | null>(null)
+  const settledHover = useDebouncedValue(localHover, 120)
+  const clearLocalHover = () => setLocalHover(null)
+  useEffect(() => {
+    if (localHover && localHover === settledHover && localHover.prefetch === local?.onPrefetch && !showingLocal) localHover.prefetch()
+  }, [localHover, settledHover, local?.onPrefetch, showingLocal])
   /** The commit the changes of a range starting at `cell` are compared from. */
   const fromOf = (cell: number): string | undefined => {
     const at = cells[cell]
@@ -425,7 +433,23 @@ export function CommitRangePicker({ selection }: { selection: CommitRange }) {
       <Divider vertical className={styles.localDivider} key="local-divider" />,
       range && index === range[0] && growStart ? growButton('start') : null,
       index === hovered && hoverStart ? growButton('start', 'hover') : null,
-      <Tooltip describes key="local" content={t('review.changes.localHint')}><ToolbarItem><Pressable aria-pressed={showingLocal} className={`${textClass('body')} ${styles.box} ${styles.local}`} data-cell-index={index} data-hovered={index === hovered || undefined} onMouseEnter={() => setHoverCell(index)} onClick={(event) => { if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} {...box(inBand, inBand ? (end > start ? 'outline' : 'none') : 'tint')}><span className={styles.startIcon}><LaptopRoundedIcon /></span>{t('review.changes.local')}{local.badge}</Pressable></ToolbarItem></Tooltip>,
+      <Tooltip describes key="local" content={t('review.changes.localHint')}><ToolbarItem><Pressable aria-pressed={showingLocal} className={`${textClass('body')} ${styles.box} ${styles.local}`} data-cell-index={index} data-hovered={index === hovered || undefined}
+        onMouseEnter={() => {
+          setHoverCell(index)
+          if (!showingLocal && local.onPrefetch) setLocalHover({ prefetch: local.onPrefetch })
+        }}
+        onMouseLeave={clearLocalHover}
+        onPointerDown={() => { clearLocalHover(); localPointerDown.current = true }}
+        onPointerUp={() => { localPointerDown.current = false }}
+        onPointerCancel={() => { localPointerDown.current = false }}
+        onBlur={() => { localPointerDown.current = false }}
+        onFocus={(event) => {
+          if (!localPointerDown.current && !showingLocal && event.currentTarget.matches(':focus-visible')) {
+            clearLocalHover()
+            local.onPrefetch?.()
+          }
+        }}
+        onClick={(event) => { clearLocalHover(); if (skipClick.current) skipClick.current = false; else { centre(event.currentTarget); setAnchorSha(null); local.onSelect() } }} ref={cellRef(index)} {...box(inBand, inBand ? (end > start ? 'outline' : 'none') : 'tint')}><span className={styles.startIcon}><LaptopRoundedIcon /></span>{t('review.changes.local')}{local.badge}</Pressable></ToolbarItem></Tooltip>,
     ] : null
     const { commit } = at
     const latest = commit.id === head

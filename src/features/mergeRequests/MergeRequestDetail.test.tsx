@@ -783,6 +783,35 @@ describe('suggestions and versions', () => {
     expect(screen.getByRole('button', local)).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it('warms the local comparison after a hover and uses it once when opened', async () => {
+    localMocks.getLocalChanges.mockReset()
+    localMocks.getLocalRepository.mockResolvedValue({ path: 'C:/repos/project', projectPath: 'group/project' })
+    localMocks.getLocalStatus.mockResolvedValue({ aheadCount: 1, branch: 'feature', changedCount: 0, containsMrHead: true, countMore: false, localHead: 'c'.repeat(40), mrHeadPresent: true, untrackedCount: 2 })
+    const changes = { aheadCount: 1, branch: 'feature', comparedSha: 'head-abc', containsMrHead: true, diffs: [{ ...detailMocks.diff, diff: '@@ -1,2 +1,3 @@\n line one\n line two\n+local line\n' }], localHead: 'c'.repeat(40), repositoryPath: 'C:/repos/project', truncated: false, untrackedCount: 0, untrackedIncluded: 0, untrackedMore: false }
+    localMocks.getLocalChanges.mockResolvedValue(changes)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const view = render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></QueryClientProvider>, { wrapper: keyMapWrapper() })
+    const button = await screen.findByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' })
+    fireEvent.mouseEnter(button)
+    fireEvent.mouseLeave(button)
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 160)) })
+    expect(localMocks.getLocalChanges).not.toHaveBeenCalled()
+    fireEvent.mouseEnter(button)
+    await waitFor(() => expect(localMocks.getLocalChanges).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(client.getQueryData(['localChanges', 'session-42', '7', 'head-abc', 'feature', undefined, 'all', 'C:/repos/project'])).toEqual(changes))
+    fireEvent.mouseLeave(button)
+    fireEvent.mouseEnter(button)
+    fireEvent.click(button)
+    expect(await screen.findByText('local line', { selector: '[data-diff-code]' })).toBeInTheDocument()
+    expect(localMocks.getLocalChanges).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'MR全体' }))
+    await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })
+    fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' }))
+    await waitFor(() => expect(localMocks.getLocalChanges).toHaveBeenCalledTimes(2))
+    view.unmount()
+    client.clear()
+  })
+
   it('shows the linked clone against the MR head read-only, without loading the MR diff', async () => {
     detailMocks.commits = [{ id: 'head-abc', title: '最新のコミット' }]
     onTestFinished(() => { detailMocks.commits = [] })
