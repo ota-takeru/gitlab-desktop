@@ -22,10 +22,10 @@
 }
 
 @container split (width < 1168px) {
-  .columns[data-three] { overflow: auto; }
+  .columns[data-three]:not([data-custom]) { overflow: auto; }
 }
 @container split (width < 960px) {
-  .columns { overflow: auto; }
+  .columns:not([data-custom]) { overflow: auto; }
 }
 
 /* Chromium honours the per-axis sizes only when scrollbar-width is auto. */

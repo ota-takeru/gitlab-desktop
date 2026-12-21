@@ -7,13 +7,15 @@ import ViewSidebarOutlinedIcon from '../../ui/icons/ViewSidebarOutlined'
 import TocRoundedIcon from '../../ui/icons/TocRounded'
 import CloseFullscreenRoundedIcon from '../../ui/icons/CloseFullscreenRounded'
 import OpenInFullRoundedIcon from '../../ui/icons/OpenInFullRounded'
+import MoreHorizIcon from '../../ui/icons/MoreHoriz'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { Toggle, ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import styles from './DiffViewer.module.css'
+import toolbar from './FileToolbar.module.css'
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
 import { Tooltip } from '../../ui/Tooltip'
 import { Body, ItemTitle, Meta } from '../../ui/Text'
-import { Surface } from '../../ui/Surface'
 import { splitPath } from './diffFileOrder'
 import { LineCounts } from './diffShared'
 import { PathTooltip } from './PathTooltip'
@@ -49,39 +51,58 @@ export function FileToolbar() {
   const markdownToggle = features.markdown && markdownDiff && !diffSearch.trim()
   const toggleBlame = () => setViewPrefs({ blame: !blameOpen })
   const t = useT()
-  // Diff-only controls keep their place in the whole-file view, so the header does not rewrap and move the content and the view switch under the pointer.
   return (
-    <Surface renderAs={Row} divider="bottom" positioned className={styles.fileHeader} gap={8}>
+    <Row className={toolbar.header}>
       <IconButton className={styles.treeDock} label={treeHidden ? t('review.fileTree.show') : t('review.fileTree.hide')} pressed={!treeHidden} onClick={toggleTree} tooltip><ViewSidebarOutlinedIcon /></IconButton>
       <IconButton className={styles.treeOverlay} aria-expanded={treePopoverOpen} aria-haspopup="dialog" label={t('review.fileTree.show')} onClick={() => setTreeOpened(true)} ref={treeButtonRef} tooltip><ViewSidebarOutlinedIcon /></IconButton>
-      <Tooltip content={t('review.diff.previousFileTooltip')}><span><IconButton aria-keyshortcuts="[" label={t('review.diff.previousFile')} disabled={index <= 0} onClick={() => selectRelative(-1)}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
-      <Tooltip content={t('review.diff.nextFileTooltip')}><span><IconButton aria-keyshortcuts="]" label={t('review.diff.nextFile')} disabled={index < 0 || index >= count - 1} onClick={() => selectRelative(1)}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip>
-      <PathTooltip align="start" path={path} side="bottom"><Row className={styles.headingLine} gap={8}>
+      <span className={toolbar.navigation}><Tooltip content={t('review.diff.previousFileTooltip')}><span><IconButton aria-keyshortcuts="[" label={t('review.diff.previousFile')} disabled={index <= 0} onClick={() => selectRelative(-1)}><KeyboardArrowLeftRoundedIcon /></IconButton></span></Tooltip>
+      <Tooltip content={t('review.diff.nextFileTooltip')}><span><IconButton aria-keyshortcuts="]" label={t('review.diff.nextFile')} disabled={index < 0 || index >= count - 1} onClick={() => selectRelative(1)}><KeyboardArrowRightRoundedIcon /></IconButton></span></Tooltip></span>
+      <PathTooltip align="start" path={path} side="bottom"><Row className={toolbar.heading} gap={4}>
         <HeadingPath path={path ?? t('review.diff.selectFile')} />
-        {count > 1 ? <Meta className={styles.noShrink}>{index + 1}/{count}</Meta> : null}
+        {count > 1 ? <Meta className={toolbar.count}>{index + 1}/{count}</Meta> : null}
         {/* Nothing to count until a diff GitLab left out has been compared here. */}
-        {lineCounts ? <LineCounts {...lineCounts} label={t('review.diff.lineCounts', { added: lineCounts.added, removed: lineCounts.removed })} className={view === 'diff' ? undefined : styles.hiddenInPlace} /> : null}
+        {lineCounts && view === 'diff' ? <span className={toolbar.lineCounts}><LineCounts {...lineCounts} label={t('review.diff.lineCounts', { added: lineCounts.added, removed: lineCounts.removed })} /></span> : null}
       </Row></PathTooltip>
-      {reviewed !== null ? <Tooltip describes content={t('review.diff.markReviewedHint')}><Button variant="outline" onClick={toggleReviewed} pressed={reviewed}>{reviewed ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</Button></Tooltip> : null}
-      <Tooltip describes content={whitespaceIgnored ? t('review.diff.whitespace.ignoredHint') : t('review.diff.whitespace.hint')}><Toggle className={view === 'diff' ? styles.noShrink : `${styles.noShrink} ${styles.hiddenInPlace}`} onPressedChange={toggleWhitespace} pressed={whitespaceIgnored}>{t('review.diff.whitespace.toggle')}</Toggle></Tooltip>
+      {reviewed !== null ? <span className={toolbar.reviewed}><Tooltip describes content={t('review.diff.markReviewedHint')}><Button variant="outline" onClick={toggleReviewed} pressed={reviewed}>{reviewed ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</Button></Tooltip></span> : null}
+      <span className={view === 'diff' ? toolbar.whitespace : toolbar.hidden}><Tooltip describes content={whitespaceIgnored ? t('review.diff.whitespace.ignoredHint') : t('review.diff.whitespace.hint')}><Toggle onPressedChange={toggleWhitespace} pressed={whitespaceIgnored}>{t('review.diff.whitespace.toggle')}</Toggle></Tooltip></span>
       {/* The rendered Markdown preview has no code rows to wrap. */}
-      <Tooltip describes content={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><Toggle className={!features.wrap ? `${styles.noShrink} ${styles.hiddenInPlace}` : styles.noShrink} label={t('review.diff.wrap.toggle')} onPressedChange={toggleWrapLines} pressed={wrapLines}><WrapTextRoundedIcon /></Toggle></Tooltip>
-      {/* The whole file has one column, so the layout stays in view but cannot be changed there. */}
-      <Tooltip content={view === 'diff' ? '' : t('review.diff.layoutFileHint')} describes><ToggleGroup required className={styles.noShrink} disabled={view !== 'diff'} label={t('review.diff.layout')} onValueChange={changeLayout} value={layout}>
+      <span className={features.wrap ? toolbar.wrap : toolbar.hidden}><Tooltip describes content={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><Toggle label={t('review.diff.wrap.toggle')} onPressedChange={toggleWrapLines} pressed={wrapLines}><WrapTextRoundedIcon /></Toggle></Tooltip></span>
+      {/* The whole file has one column, so the layout cannot be changed there. */}
+      <span className={view === 'diff' ? toolbar.layout : toolbar.hidden}><ToggleGroup required disabled={view !== 'diff'} label={t('review.diff.layout')} onValueChange={changeLayout} value={layout}>
         <ToggleGroupItem label={t('review.diff.unified')} tooltip={view === 'diff' ? t('review.diff.unifiedTooltip') : ''} value="unified"><ViewStreamOutlinedIcon /></ToggleGroupItem>
         <ToggleGroupItem label={t('review.diff.split')} tooltip={view === 'diff' ? t('review.diff.splitTooltip') : ''} value="split"><VerticalSplitOutlinedIcon /></ToggleGroupItem>
-      </ToggleGroup></Tooltip>
-      {features.blame && canBlame ? <Button variant="outline" pressed={blameOpen} onClick={toggleBlame}>{t('review.diff.blame')}</Button> : null}
-      {markdownToggle ? <Button aria-label={renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')} onClick={toggleMarkdown} variant="outline">{renderedMarkdownDiff ? t('review.diff.markdown.source') : t('review.diff.markdown.preview')}</Button> : null}
-       {allowFileView ? <ToggleGroup required className={styles.noShrink} label={t('review.diff.viewToggle')} onValueChange={changeFileView} value={view}>
+      </ToggleGroup></span>
+      {features.blame && canBlame ? <span className={toolbar.blame}><Button variant="outline" pressed={blameOpen} onClick={toggleBlame}>{t('review.diff.blame')}</Button></span> : null}
+      {markdownToggle ? <span className={toolbar.markdown}><Button aria-label={renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')} onClick={toggleMarkdown} variant="outline">{renderedMarkdownDiff ? t('review.diff.markdown.source') : t('review.diff.markdown.preview')}</Button></span> : null}
+      {allowFileView ? <span className={toolbar.fileView}><ToggleGroup required size="sm" label={t('review.diff.viewToggle')} onValueChange={changeFileView} value={view}>
         <ToggleGroupItem value="diff">{t('review.diff.view.diff')}</ToggleGroupItem>
         <ToggleGroupItem value="file">{t('review.diff.view.file')}</ToggleGroupItem>
-      </ToggleGroup> : null}
+      </ToggleGroup></span> : null}
+      <Menu>
+        <MenuTrigger><IconButton className={toolbar.more} label={`${t('review.diff.view.diff')} · ${t('mergeRequest.menu.more')}`} tooltip><MoreHorizIcon /></IconButton></MenuTrigger>
+        <MenuPopup align="end">
+          <MenuItem disabled={index <= 0} onClick={() => selectRelative(-1)}>{t('review.diff.previousFile')}</MenuItem>
+          <MenuItem disabled={index < 0 || index >= count - 1} onClick={() => selectRelative(1)}>{t('review.diff.nextFile')}</MenuItem>
+          {reviewed !== null ? <MenuItem selected={reviewed} onClick={toggleReviewed}>{reviewed ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</MenuItem> : null}
+          {view === 'diff' ? <>
+            <MenuItem selected={whitespaceIgnored} onClick={toggleWhitespace}>{t('review.diff.whitespace.toggle')}</MenuItem>
+            <MenuItem selected={layout === 'unified'} onClick={() => changeLayout('unified')}>{t('review.diff.unified')}</MenuItem>
+            <MenuItem selected={layout === 'split'} onClick={() => changeLayout('split')}>{t('review.diff.split')}</MenuItem>
+          </> : null}
+          {features.wrap ? <MenuItem selected={wrapLines} onClick={toggleWrapLines}>{t('review.diff.wrap.toggle')}</MenuItem> : null}
+          {features.blame && canBlame ? <MenuItem selected={blameOpen} onClick={toggleBlame}>{t('review.diff.blame')}</MenuItem> : null}
+          {markdownToggle ? <MenuItem onClick={toggleMarkdown}>{renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')}</MenuItem> : null}
+          {allowFileView ? <>
+            <MenuItem selected={view === 'diff'} onClick={() => changeFileView('diff')}>{t('review.diff.view.diff')}</MenuItem>
+            <MenuItem selected={view === 'file'} onClick={() => changeFileView('file')}>{t('review.diff.view.file')}</MenuItem>
+          </> : null}
+        </MenuPopup>
+      </Menu>
       <IconButton aria-keyshortcuts={maximized ? 'Escape' : undefined} label={maximized ? t('review.diff.restore') : t('review.diff.maximize')} pressed={maximized} onClick={toggleMaximized} tooltip>{maximized ? <CloseFullscreenRoundedIcon /> : <OpenInFullRoundedIcon />}</IconButton>
       <span className={outlineAvailable ? styles.outlineSlot : `${styles.outlineSlot} ${styles.hiddenInPlace}`}>
         <IconButton className={styles.outlineDock} label={outlineHidden ? t('review.diff.outline.show') : t('review.diff.outline.hide')} pressed={!outlineHidden} onClick={toggleOutline} tooltip><TocRoundedIcon /></IconButton>
         <IconButton className={styles.outlineOverlay} aria-expanded={outlinePopoverOpen} aria-haspopup="dialog" label={t('review.diff.outline.show')} onClick={() => setOutlineOpened(true)} ref={outlineButtonRef} tooltip><TocRoundedIcon /></IconButton>
       </span>
-    </Surface>
+    </Row>
   )
 }

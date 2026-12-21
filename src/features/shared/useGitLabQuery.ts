@@ -2,7 +2,7 @@ import { hashKey, keepPreviousData, notifyManager, QueriesObserver, QueryObserve
 import { startTransition, useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from 'react'
 import { useQueryRefreshAllowed, useQueryRetention } from './QueryRefreshPolicy'
 import { useMemoryPressure } from './MemoryPressure'
-import { useScreenReady } from '../../app/stack/context'
+import { useScreenReads, useScreenReady } from '../../app/stack/context'
 import { translate } from '../../i18n/i18n'
 
 import { cancelGitLabRequest, createRequestId, normalizeGitLabError, queryGitLab } from '../../lib/gitlab'
@@ -102,6 +102,7 @@ function gitLabReadOptions<Q extends GitLabQuery>(
       const failure = current.state.error ?? current.state.data?.error
       if (isAccessDenied(failure)) return false
       const interval = refreshIntervalMs || 60_000
+      if (failure?.code === 'QUEUE_BUSY') return 3000
       if (failure) return Math.max(interval, FAILED_REFRESH_INTERVAL_MS, failure.retryAfterMs ?? 0)
       return memoryConstrained ? interval * CONSTRAINED_REFRESH_FACTOR : interval
     },
@@ -291,12 +292,14 @@ function useTransitionQuery<T, E>(options: UseQueryOptions<T, E, T, QueryKey>): 
   const [observer] = useState(() => new QueryObserver<T, E, T, T, QueryKey>(client, defaultedOptions))
   const result = observer.getOptimisticResult(defaultedOptions)
   const [, renderAgain] = useReducer((count: number) => count + 1, 0)
+  const reads = useScreenReads()
   useEffect(() => {
+    if (!reads) return
     const unsubscribe = observer.subscribe(notifyManager.batchCalls(() => startTransition(renderAgain)))
     // A change between rendering and subscribing would otherwise be missed; it notifies the new subscriber.
     observer.updateResult()
     return unsubscribe
-  }, [observer])
+  }, [observer, reads])
   useEffect(() => {
     observer.setOptions(defaultedOptions)
   }, [defaultedOptions, observer])
@@ -321,7 +324,8 @@ function useTransitionQueries<T, E, R>(queries: UseQueryOptions<T, E, T, QueryKe
   const [observer] = useState(() => new QueriesObserver<R>(client, defaultedQueries, { combine: combineAny }))
   const [, getCombinedResult, trackResult] = observer.getOptimisticResult(defaultedQueries, combineAny)
   const [, renderAgain] = useReducer((count: number) => count + 1, 0)
-  useEffect(() => observer.subscribe(notifyManager.batchCalls(() => startTransition(renderAgain))), [observer])
+  const reads = useScreenReads()
+  useEffect(() => reads ? observer.subscribe(notifyManager.batchCalls(() => startTransition(renderAgain))) : undefined, [observer, reads])
   useEffect(() => {
     observer.setQueries(defaultedQueries, { combine: combineAny })
   }, [combineAny, defaultedQueries, observer])
@@ -391,7 +395,7 @@ async function fetchGitLabQuery<Q extends GitLabQuery>(
 
     throwIfAborted(signal)
     try {
-      const fresh = await queryGitLab({ background, mode: 'network', query, requestId, sessionId })
+      const fresh = await queryGitLab({ background, mode: 'network', query, requestId, sessionId, signal })
       throwIfAborted(signal)
       return { error: null, snapshot: fresh ?? cached }
     } catch (caught) {

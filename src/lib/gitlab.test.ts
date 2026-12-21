@@ -48,6 +48,37 @@ describe('queryGitLab', () => {
     isTauriMock.mockReturnValue(true)
   })
 
+  it('recovers from native queue pressure without repeating a write or a GitLab rate limit', async () => {
+    const busy = { code: 'QUEUE_BUSY', message: 'busy' }
+    invokeMock.mockRejectedValueOnce(busy).mockResolvedValueOnce(saved)
+      .mockRejectedValueOnce({ code: 'RATE_LIMITED', message: 'wait' }).mockRejectedValueOnce(busy)
+    const input = { mode: 'network', query, sessionId: 'session-1' } as const
+    await expect(queryGitLab(input)).resolves.toEqual(saved)
+    await expect(queryGitLab(input)).rejects.toMatchObject({ code: 'RATE_LIMITED' })
+    await expect(mutateGitLab({ action, sessionId: input.sessionId })).rejects.toMatchObject({ code: 'QUEUE_BUSY' })
+    expect(invokeMock).toHaveBeenCalledTimes(4)
+  })
+
+  it('stops waiting when a tab leaves and bounds retries under sustained pressure', async () => {
+    vi.useFakeTimers()
+    try {
+      invokeMock.mockRejectedValue({ code: 'QUEUE_BUSY', message: 'busy' })
+      const controller = new AbortController()
+      const input = { mode: 'network', query, sessionId: 'session-1' } as const
+      const read = queryGitLab({ ...input, signal: controller.signal })
+      await vi.advanceTimersByTimeAsync(1)
+      controller.abort()
+      await expect(read).rejects.toMatchObject({ code: 'CANCELLED' })
+      expect(invokeMock).toHaveBeenCalledTimes(1)
+      const result = expect(queryGitLab(input)).rejects.toMatchObject({ code: 'QUEUE_BUSY' })
+      await vi.advanceTimersByTimeAsync(3000)
+      await result
+      expect(invokeMock).toHaveBeenCalledTimes(6)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('marks an answer read from the saved data as cached', async () => {
     invokeMock.mockResolvedValue(saved)
     await expect(queryGitLab({ mode: 'cache', query, sessionId: 'session-1' })).resolves.toEqual({ ...saved, source: 'cache' })

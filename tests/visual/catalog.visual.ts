@@ -67,7 +67,7 @@ for (const theme of themes) {
         await expect(page.getByTestId('diff-overview-ruler')).toBeVisible()
         await expect.soft(page).toHaveScreenshot(`client-mr-changes-${suffix}.png`)
 
-        await open(page, `/?fixture=ready&theme=${theme}#client/branches?projectId=101&projectName=platform%2Fdesktop-client`, (p) => p.getByText('feat/reuse-mr-cache').first())
+        await open(page, `/?fixture=ready&theme=${theme}#client/branches?projectId=101&projectName=platform%2Fdesktop-client`, (p) => p.locator('[data-screen-active="true"]').getByText('feat/reuse-mr-cache').filter({ visible: true }).first())
         await expect.soft(page).toHaveScreenshot(`client-project-branches-${suffix}.png`)
 
         await open(page, `/?fixture=ready&theme=${theme}#client/settings`, (p) => p.getByRole('heading', { name: '設定' }))

@@ -93,7 +93,7 @@ The MR header stays visible while the reader scrolls. Each tab keeps its own scr
 
 Below the file heading and the diff search, the code area scrolls vertically and, when wrapping is off, horizontally. The diff, the whole-file view and line history all scroll in the code area. The file list and the column of a file's table of contents fill the tab's remaining height. Each scrolls on its own.
 
-When the details pane is shorter than 520px, the Changes tab stops shrinking. The pane then scrolls as well. The MR header stays at the top. The commit timeline and everything below it scroll away with the pane. Over the code area, the mouse wheel scrolls the code first. When the code reaches its end, the wheel goes on to scroll the pane.
+A single divider separates adjacent panes, with no gap. In a short window, the panes shrink to fit. Scrolling past the last line of code leaves the tab in place.
 
 Unlike the Changes tab, the commit details screen scrolls with the page. Its file list and diff are as tall as the window below the header. Its code scrolls in a code area, as in the Changes tab.
 

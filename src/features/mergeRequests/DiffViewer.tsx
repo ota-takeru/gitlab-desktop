@@ -20,13 +20,14 @@ import { DEFAULT_TREE_WIDTH, MAX_TREE_WIDTH, MIN_TREE_WIDTH, DiffSession, useSes
 
 export const DiffViewer = memo(function DiffWorkspace(props: DiffViewerProps) {
   const session = useSessionState(props)
-  const { maximized, summaryPinned, summaryEnd, summaryLead, diffs, lineTotals, layout, view, treeHidden,
+  const { maximized, summaryPinned, summaryEnd, summaryLead, reviewState, reviewedCount, diffs, lineTotals, layout, view, treeHidden,
     treePopoverOpen, treeWidth, commitTreeWidth, setTreeOpened, treeButtonRef, fileTopRef, bodyRef, displayedPath,
     outlineAvailable, outlineHidden, outlinePopoverOpen, setOutlineOpened, outlineButtonRef, locateOutlineEntry,
     outline, selectOutlineEntry } = session
   const t = useT()
   const summaryCounts = <>
     <Meta>{t('review.diff.summary.files', { count: diffs.length })}</Meta>
+    {reviewState.enabled && <Meta>{t('review.fileTree.reviewedCount', { reviewed: reviewedCount, total: diffs.length })}</Meta>}
     <LineCounts added={lineTotals.added} label={t('review.diff.lineCounts', { added: lineTotals.added, removed: lineTotals.removed })} removed={lineTotals.removed} />
     {lineTotals.uncounted ? <Meta>{t('review.diff.summary.uncounted', { count: lineTotals.uncounted })}</Meta> : null}
   </>
@@ -43,19 +44,19 @@ export const DiffViewer = memo(function DiffWorkspace(props: DiffViewerProps) {
           {summaryEnd}
         </Row>
         : <Row className={styles.summaryWrapped} gap={8}>{summaryCounts}</Row> : null}
-      <Split responsive="custom" className={styles.panels} start={{
+      <Split joined responsive="custom" className={styles.panels} start={{
         className: treeHidden || treePopoverOpen ? styles.hidden : styles.navigator,
         defaultWidth: DEFAULT_TREE_WIDTH, hint: t('review.fileTree.resizeHint'), label: t('review.fileTree.resize'),
         max: MAX_TREE_WIDTH, min: MIN_TREE_WIDTH, onWidthChange: commitTreeWidth, width: treeWidth,
-        content: !treeHidden && !treePopoverOpen && <Surface renderAs="nav" outline="panel" aria-label={t('review.fileTree.title')} className={styles.tree}>{navigator}</Surface>,
+        content: !treeHidden && !treePopoverOpen && <Surface renderAs="nav" divider="right" aria-label={t('review.fileTree.title')} className={styles.tree}>{navigator}</Surface>,
       }}>
         <div className={styles.readingPane}>
-          <Surface outline="panel" className={styles.file} ref={fileTopRef}>
+          <div className={styles.file} ref={fileTopRef}>
             <FileToolbar />
             <SearchBar />
             <DiffFile key={displayedPath} />
-          </Surface>
-          {outlineAvailable && !outlineHidden && !outlinePopoverOpen && <Surface renderAs="nav" outline="panel" aria-label={t('review.diff.outline.title')} className={styles.outline}>
+          </div>
+          {outlineAvailable && !outlineHidden && !outlinePopoverOpen && <Surface renderAs="nav" divider="left" aria-label={t('review.diff.outline.title')} className={styles.outline}>
           <Surface renderAs={GroupLabel} divider="bottom" as="div" className={styles.outlineTitle}>{t('review.diff.outline.title')}</Surface>
             <DockedOutline>{contents}</DockedOutline>
           </Surface>}

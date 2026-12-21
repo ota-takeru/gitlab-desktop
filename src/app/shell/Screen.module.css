@@ -29,8 +29,4 @@
 }
 .topBar:empty { min-height: 44px; }
 
-.body[data-sized] {
-  height: 100%;
-  min-height: var(--body-min);
-}
 }

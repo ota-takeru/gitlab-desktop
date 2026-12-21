@@ -37,6 +37,7 @@ const allowed = new Map([
   ['src/features/mergeRequests/useDiscussionWindow.tsx', ['setTimeout']],
   ['src/features/shared/useDebouncedValue.ts', ['setTimeout']],
   ['src/lib/eventTargets.ts', ['closest']],
+  ['src/lib/gitlab.ts', ['setTimeout']], // Abortable backoff for native read admission.
   ['src/lib/gridAudit.ts', ['closest', 'getBoundingClientRect', 'querySelectorAll']],
   ['src/lib/highlightOffThread.ts', ['setTimeout']],
   ['src/ui/Breadcrumbs.tsx', ['querySelector']],

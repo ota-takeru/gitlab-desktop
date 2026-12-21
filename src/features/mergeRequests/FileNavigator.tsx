@@ -37,18 +37,17 @@ export function FileSearch({ inTree }: { inTree: boolean }) {
 
 export function FileNavigator() {
   const t = useT()
-  const { diffs, fileSearch, fileSearchMatches, changeFileListMode, fileListMode, reviewState, reviewedCount, displayedPath, isReviewed, fileLineCounts, selectFile, threadCount } = useDiffSession()
+  const { diffs, fileSearch, fileSearchMatches, changeFileListMode, fileListMode, displayedPath, isReviewed, fileLineCounts, selectFile, threadCount } = useDiffSession()
   return <>
-    <Surface renderAs={Row} divider="bottom" className={styles.treeHeader} gap={8}>
+    <Row className={styles.treeHeader} gap={8}>
       <GroupLabel>{t('review.fileTree.title')}</GroupLabel>
-      {/* The files that match the filter out of all, only while filtering: without it, one number, apart from the reviewed count below. */}
+      {/* The files that match the filter out of all, only while filtering: without it, one number, apart from the reviewed count in the summary. */}
       <Meta className={viewer.fill}>{fileSearch.trim() ? `${fileSearchMatches.length}/${diffs.length}` : diffs.length}</Meta>
       <ToggleGroup required size="sm" label={t('review.fileTree.mode')} onValueChange={changeFileListMode} value={fileListMode}>
         <ToggleGroupItem label={t('review.fileTree.tree')} tooltip={t('review.fileTree.treeTooltip')} value="tree"><AccountTreeOutlinedIcon /></ToggleGroupItem>
         <ToggleGroupItem label={t('review.fileTree.list')} tooltip={t('review.fileTree.listTooltip')} value="list"><ViewListOutlinedIcon /></ToggleGroupItem>
       </ToggleGroup>
-    </Surface>
-    {reviewState.enabled ? <Surface renderAs={Meta} divider="bottom" as="div" className={styles.reviewedCount}>{t('review.fileTree.reviewedCount', { reviewed: reviewedCount, total: diffs.length })}</Surface> : null}
+    </Row>
     {/* The file-name search filters the tree, so it sits on top of it. */}
     <Surface divider="bottom" className={styles.treeFilter}><FileSearch inTree /></Surface>
     {/* The rows are buttons, not list items. */}

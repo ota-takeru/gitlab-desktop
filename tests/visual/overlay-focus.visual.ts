@@ -1,5 +1,62 @@
 import { expect, test, type Locator } from '@playwright/test'
 
+// Measure the outline's outer edge, including a negative offset, against its clipping container.
+async function expectInsetFocusRing(control: Locator, container: Locator) {
+  await expect(control).toBeFocused()
+  await expect(control).toHaveCSS('outline-style', 'solid')
+  await expect(control).toHaveCSS('outline-width', '2px')
+  expect(await control.evaluate(el => el.matches(':focus-visible'))).toBe(true)
+  const ring = await control.evaluate(el => {
+    const style = getComputedStyle(el)
+    const rect = el.getBoundingClientRect()
+    const inset = -(parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth))
+    return { left: rect.left + inset, top: rect.top + inset, right: rect.right - inset, bottom: rect.bottom - inset }
+  })
+  const bounds = await container.boundingBox()
+  expect(bounds).not.toBeNull()
+  if (!bounds) return
+  expect(ring.left).toBeGreaterThanOrEqual(bounds.x)
+  expect(ring.top).toBeGreaterThanOrEqual(bounds.y)
+  expect(ring.right).toBeLessThanOrEqual(bounds.x + bounds.width)
+  expect(ring.bottom).toBeLessThanOrEqual(bounds.y + bounds.height)
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`keyboard focus replaces the job log and card frames (${theme})`, async ({ page }) => {
+    await page.goto(`/#foundation/catalog?theme=${theme}`)
+    const log = page.getByLabel('ジョブログ（サンプル）')
+    const card = page.getByRole('button', { name: 'MR 一覧を開く', exact: true })
+    for (const control of [log, card]) {
+      await expect(control).toHaveCSS('outline-width', '1px')
+      await control.focus()
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Tab')
+      await expectInsetFocusRing(control, control)
+      await page.keyboard.press('Tab')
+      await expect(control).toHaveCSS('outline-width', '1px')
+    }
+  })
+
+  test(`search submit and tabs keep their keyboard focus rings inside (${theme})`, async ({ page }) => {
+    await page.goto(`/#foundation/catalog?theme=${theme}`)
+    const search = page.locator('#catalog-search-field')
+    const input = search.getByRole('combobox', { name: '検索' })
+    const submit = search.getByRole('button', { name: '検索する' })
+    await input.focus({ timeout: 30_000 })
+    await page.keyboard.press('Tab')
+    await expectInsetFocusRing(submit, search.locator('[data-field]').filter({ has: page.getByRole('combobox', { name: '検索' }) }))
+
+    const tabs = page.getByRole('tablist', { name: '並列の一覧（サンプル）' })
+    const first = tabs.getByRole('tab', { name: '一覧A' })
+    await first.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expectInsetFocusRing(first, tabs)
+    await page.keyboard.press('ArrowRight')
+    await expectInsetFocusRing(tabs.getByRole('tab', { name: '一覧B' }), tabs)
+  })
+}
+
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`emoji categories follow the indicator (${reducedMotion})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion })

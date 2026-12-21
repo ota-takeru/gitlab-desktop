@@ -4,7 +4,7 @@ import { Activity, memo, useEffectEvent, useLayoutEffect, useReducer, useRef, ty
 import { AppErrorBoundary } from '../../components/AppErrorBoundary'
 import { fadeIn } from '../../components/paneMotion'
 import { Preparation } from './Preparation'
-import { ScreenActiveContext, ScreenActiveRefContext, useScreenActive } from './context'
+import { ScreenActiveContext, ScreenActiveRefContext, ScreenReadsContext, useScreenActive, useScreenReads } from './context'
 
 function ScreenActivity({ active, children }: { active: boolean; children: ReactNode }) {
   const parentActive = useScreenActive()
@@ -151,12 +151,15 @@ const ScreenBody = memo(function ScreenBody({ active, hidden, waiting, generatio
   active: boolean; hidden: boolean; waiting: boolean; generation: number; dispatch: Dispatch<Action>
   timeoutMs: number; retained: boolean; children: ReactNode
 }) {
+  const parentReads = useScreenReads()
   return <ScreenActivity active={active}>
     <Activity mode={hidden ? 'hidden' : 'visible'}>
       <Preparation waiting={waiting} timeoutMs={timeoutMs} onReady={() => dispatch({ generation, event: 'ready' })}>
         <AppErrorBoundary embedded>
           <ListOwner value={!retained}>
-            <Content retained={retained}>{children}</Content>
+            <ScreenReadsContext value={parentReads && !retained}>
+              <Content retained={retained}>{children}</Content>
+            </ScreenReadsContext>
           </ListOwner>
         </AppErrorBoundary>
       </Preparation>

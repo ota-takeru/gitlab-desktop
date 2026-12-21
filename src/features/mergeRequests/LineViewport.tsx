@@ -1,3 +1,5 @@
+import { useContext, useImperativeHandle } from 'react'
+import { DiffViewportContext } from './diffViewPrefs'
 import styles from './DiffViewer.module.css'
 import { DiffOverviewRuler } from './DiffOverviewRuler'
 import { lineHasThreads } from './diffLineThreads'
@@ -11,12 +13,14 @@ export function LineViewport({ children, threadPlaces, pageSearchMatches }: {
   pageSearchMatches: Set<number>
 }) {
   const { features, displayLines, lineIndices, wrapLines, bodyRef, jumpToLine, currentSearchMatch } = useDiffSession()
+  const tabViewport = useContext(DiffViewportContext)
+  useImperativeHandle(tabViewport, () => bodyRef.current!, [bodyRef])
   const rulerShown = features.ruler && displayLines.length > 0
   const sideways = !wrapLines && features.wrap
   const rulerLines = rulerShown ? new Set(displayLines.flatMap((line, index) => lineHasThreads(line, threadPlaces) ? [index] : [])) : null
   return (
     <Row align="stretch" className={styles.bodyLine}>
-      <Scroll itemId="diff-body" className={sideways ? styles.body : `${styles.body} ${styles.wrapped}`} horizontalBarOnly={rulerShown} data-diff-body ref={bodyRef}>
+      <Scroll className={sideways ? styles.body : `${styles.body} ${styles.wrapped}`} horizontalBarOnly={rulerShown} data-diff-body ref={bodyRef}>
         {children}
       </Scroll>
       {rulerLines ? <DiffOverviewRuler activeSearchMatch={currentSearchMatch} lines={displayLines} lineIndices={lineIndices} onJump={jumpToLine} scroller={bodyRef} searchMatches={pageSearchMatches} threadLines={rulerLines} /> : null}

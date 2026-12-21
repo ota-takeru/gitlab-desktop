@@ -3,6 +3,11 @@ import { createContext, useContext, type RefObject } from 'react'
 /** Provided by ScreenStack for each screen; a test may provide it around content of its own. */
 export const ScreenActiveContext = createContext(true)
 
+// The incoming screen needs data before it becomes interactive. The outgoing
+// screen can already give up its reads while its last frame is still visible.
+export const ScreenReadsContext = createContext(true)
+export function useScreenReads() { return useContext(ScreenReadsContext) }
+
 /** Key handlers check the screen at dispatch, without rendering the whole MR when it fades out. */
 export const ScreenActiveRefContext = createContext<RefObject<boolean> | null>(null)
 

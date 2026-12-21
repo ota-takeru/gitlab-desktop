@@ -25,6 +25,7 @@ export interface QueryGitLabInput<Q extends GitLabQuery> {
   sessionId: string
   query: Q
   mode: GitLabQueryMode
+  signal?: AbortSignal
   requestId?: string
   /** A read no screen waits for; Rust runs it after the screen's own reads. */
   background?: boolean
@@ -93,13 +94,39 @@ export async function queryGitLab<Q extends GitLabQuery>({
   query,
   requestId = createRequestId('query'),
   sessionId,
+  signal,
 }: QueryGitLabInput<Q>): Promise<GitLabSnapshot<GitLabQueryData<Q>> | null> {
-  const snapshot = await call<GitLabSnapshot<GitLabQueryData<Q>> | null>('query_gitlab', {
+  const read = () => call<GitLabSnapshot<GitLabQueryData<Q>> | null>('query_gitlab', {
     input: { background, mode, query, requestId, sessionId },
   })
+  const snapshot = mode === 'network' ? await readWhenAvailable(read, signal) : await read()
   if (snapshot?.saveFailed) reportSaveFailure()
   // Rust sends a saved answer as it was saved, still marked with where it first came from.
   return snapshot && mode === 'cache' ? { ...snapshot, source: 'cache' } : snapshot
+}
+
+// Only native read admission failures are safe to repeat here. GitLab 429s
+// keep their server-provided delay, and mutations never enter this path.
+async function readWhenAvailable<T>(read: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  const delays = [150, 350, 750, 1500]
+  for (let attempt = 0; ; attempt++) {
+    if (signal?.aborted) throw new GitLabCommandError({ code: 'CANCELLED', message: translate('common.gitlab.requestCancelled') })
+    try {
+      return await read()
+    } catch (error) {
+      if (!(error instanceof GitLabCommandError) || error.code !== 'QUEUE_BUSY' || attempt >= delays.length) throw error
+      await new Promise<void>((resolve) => {
+        const finish = () => {
+          clearTimeout(timer)
+          signal?.removeEventListener('abort', finish)
+          resolve()
+        }
+        const timer = setTimeout(finish, delays[attempt])
+        if (signal?.aborted) finish()
+        else signal?.addEventListener('abort', finish, { once: true })
+      })
+    }
+  }
 }
 
 export async function mutateGitLab({
@@ -212,6 +239,7 @@ function normalizeErrorCode(code: string): GitLabErrorCode {
     'NETWORK',
     'TIMEOUT',
     'RATE_LIMITED',
+    'QUEUE_BUSY',
     'BUSY',
     'INVALID_INPUT',
     'STORAGE',

@@ -321,6 +321,9 @@ async fn mutation_persists_receipt_before_write_and_clears_after_known_success()
 async fn successful_mutation_atomically_removes_matching_local_draft() {
     let (api, started, release, server) = spawn_http_response("200 OK", r#"{"id":1}"#);
     let (state, session) = test_state(api);
+    // Reading a burst of tabs must not block saving the text or submitting it.
+    let _reads = session.reads.pending.acquire_many(16).await.unwrap();
+    let _waiting = session.reads.waiting.acquire_many(48).await.unwrap();
     state
         .save_local_draft(
             session.public.id.clone(),
@@ -951,20 +954,87 @@ async fn cancelled_requests_release_queue_and_deny_invalid_session() {
     assert!(RequestRegistration::new(session.clone(), "request".into()).is_err());
     drop(registration);
     assert!(session.requests.lock().unwrap().is_empty());
-    let _permits = session
-        .pending
-        .clone()
-        .acquire_many_owned(16)
+    let _permits = session.reads.pending.acquire_many(16).await.unwrap();
+    let input = projects_input(&session, ReadMode::NetworkOnly);
+    let id = input.request_id.clone();
+    let worker = state.clone();
+    let queued = tokio::spawn(async move { worker.query(input).await });
+    available_becomes(&session.reads.waiting, 47).await;
+    state
+        .save_local_draft(session.public.id.clone(), "composer".into(), "text".into())
         .await
         .unwrap();
+    let overflow = session.reads.waiting.try_acquire_many(47).unwrap();
     assert_eq!(
         state
             .query(projects_input(&session, ReadMode::NetworkOnly))
             .await
             .unwrap_err()
             .code,
-        "RATE_LIMITED"
+        "QUEUE_BUSY"
     );
+    drop(overflow);
+    state.cancel_request(&session.public.id, &id).unwrap();
+    assert_eq!(queued.await.unwrap().unwrap_err().code, "CANCELLED");
+    assert_eq!(session.reads.waiting.available_permits(), 48);
+    assert!(session.requests.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn switching_away_releases_both_waiting_and_admitted_reads_for_the_last_tab() {
+    let (api, started, release, server) = spawn_http_response("200 OK", "[]");
+    let (state, session) = test_state(api);
+    let held = session.slots.acquire_many(8).await.unwrap();
+    let mut tasks = Vec::new();
+    for number in 1..=32 {
+        let mut input = projects_input(&session, ReadMode::NetworkOnly);
+        let Query::Projects { page, .. } = &mut input.query else {
+            unreachable!()
+        };
+        *page = number;
+        let id = input.request_id.clone();
+        let worker = state.clone();
+        tasks.push((id, tokio::spawn(async move { worker.query(input).await })));
+    }
+    available_becomes(&session.reads.pending, 0).await;
+    available_becomes(&session.reads.waiting, 32).await;
+    let (_, last) = tasks.pop().unwrap();
+    for (id, task) in tasks {
+        state.cancel_request(&session.public.id, &id).unwrap();
+        assert_eq!(task.await.unwrap().unwrap_err().code, "CANCELLED");
+    }
+    drop(held);
+    started.await.unwrap();
+    release.send(()).unwrap();
+    assert!(last.await.unwrap().unwrap().is_some());
+    server.join().unwrap();
+    assert_eq!(session.slots.available_permits(), 8);
+    assert_eq!(session.reads.pending.available_permits(), 16);
+    assert_eq!(session.reads.waiting.available_permits(), 48);
+}
+
+#[tokio::test]
+async fn duplicate_reads_share_one_admission_after_a_burst() {
+    let (api, started, release, server) = spawn_http_response("200 OK", "[]");
+    let (state, session) = test_state(api);
+    let held = session.reads.pending.acquire_many(16).await.unwrap();
+    let mut tasks = Vec::new();
+    for _ in 0..24 {
+        let input = projects_input(&session, ReadMode::NetworkOnly);
+        let worker = state.clone();
+        tasks.push(tokio::spawn(async move { worker.query(input).await }));
+    }
+    available_becomes(&session.reads.waiting, 24).await;
+    drop(held);
+    started.await.unwrap();
+    assert_eq!(session.reads.pending.available_permits(), 15);
+    release.send(()).unwrap();
+    for task in tasks {
+        assert!(task.await.unwrap().unwrap().is_some());
+    }
+    server.join().unwrap();
+    assert_eq!(session.reads.pending.available_permits(), 16);
+    assert_eq!(session.reads.waiting.available_permits(), 48);
 }
 
 #[tokio::test]

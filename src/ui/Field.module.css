@@ -127,6 +127,15 @@
   white-space: nowrap;
 }
 
+/* Keep the button ring inside the focused frame, even in a 28px field with a 32px button. */
+.adornment button {
+  --focus-offset: -5px;
+}
+
+.sm .adornment button {
+  --focus-offset: -6px;
+}
+
 .leading {
   padding-left: var(--space-3);
 }

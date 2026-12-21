@@ -51,16 +51,6 @@
 }
 
 /*
- * A frame for a box whose content never paints over its edge (a code block, a chip, a button), drawn as an
- * inset outline. It follows the corner radius, works on scrolling and inline boxes, and a focus ring simply
- * takes its place.
- */
-.frame {
-  outline: var(--line-width) solid var(--line-color);
-  outline-offset: calc(-1 * var(--line-width));
-}
-
-/*
  * A frame for a card or panel whose rows reach its edges. Browsers paint positioned rows (and sticky ones with
  * a z-index) over an outline, so the frame is a line of its own, kept above the panel's content: the panel is
  * its own stacking context, so the line never rises above anything outside it.
@@ -74,4 +64,12 @@
   border-width: var(--line-width);
   z-index: var(--z-pane-overlay);
 }
+}
+
+/* Keep the inset outline below the keyboard focus ring in the parent reset layer. */
+@layer reset.frames {
+  .frame {
+    outline: var(--line-width) solid var(--line-color);
+    outline-offset: calc(-1 * var(--line-width));
+  }
 }

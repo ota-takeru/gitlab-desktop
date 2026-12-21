@@ -12,6 +12,10 @@
     height: 100%;
   }
 
+  .split[data-joined] {
+    gap: 0;
+  }
+
   .column {
     --resize-preview: initial;
     flex: 0 0 var(--resize-preview, var(--column-width));

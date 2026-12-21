@@ -1,4 +1,3 @@
-import { cssVars } from '../../ui/cssVars'
 import type { HTMLAttributes, ReactNode, Ref, RefObject } from 'react'
 import { Scroll } from '../../ui/Scroll'
 import { useMaximize } from './useMaximize'
@@ -12,18 +11,17 @@ type ScreenProps = HTMLAttributes<HTMLDivElement> & {
   scroll?: boolean
   scrollRef?: Ref<HTMLDivElement>
   position?: RefObject<number | null>
-  minBodyHeight?: number
   hideHeaderOnMaximize?: boolean
 }
 
-export function Screen({ as: Root = 'div', header, footer, children, scroll = true, scrollRef, position, minBodyHeight, hideHeaderOnMaximize, className, ...props }: ScreenProps) {
+export function Screen({ as: Root = 'div', header, footer, children, scroll = true, scrollRef, position, hideHeaderOnMaximize, className, ...props }: ScreenProps) {
   const { maximized } = useMaximize()
   const hide = maximized && hideHeaderOnMaximize
   return <Root {...props} className={[styles.screen, className].filter(Boolean).join(' ')} data-screen="">
     <div className={styles.header} hidden={hide || header == null}>{header}</div>
-    {scroll || minBodyHeight !== undefined
+    {scroll
       ? <Scroll ref={scrollRef} className={styles.viewport} position={position}>
-          <div className={styles.body} data-sized={minBodyHeight !== undefined || undefined} style={cssVars(minBodyHeight === undefined ? undefined : { '--body-min': `${minBodyHeight}px` })}>{children}</div>
+          <div className={styles.body}>{children}</div>
         </Scroll>
       : children}
     {footer}

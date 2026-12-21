@@ -47,8 +47,11 @@ pub struct LiveSession {
     /// Reads the screen did not ask for (the workspace monitor) run in their own
     /// slots and queue, so they never delay or crowd out what is on screen.
     background_slots: Arc<Semaphore>,
-    background_pending: Arc<Semaphore>,
-    pending: Arc<Semaphore>,
+    background_reads: ReadQueue,
+    reads: ReadQueue,
+    writes: Arc<Semaphore>,
+    drafts: Arc<Semaphore>,
+    local_reads: Arc<Semaphore>,
     mutation_lock: AsyncMutex<()>,
     retry_at: AtomicU64,
     /// Avatar images already fetched for this session, as data URLs. `None`
@@ -114,6 +117,25 @@ impl Reduction {
 
 /// Only live reads need a revision. Waiters for the same key share it and
 /// sample it after acquiring their slot, just before starting the request.
+struct ReadQueue {
+    pending: Semaphore,
+    // Bound callers waiting for a duplicate or for admission, even if GitLab stalls.
+    waiting: Semaphore,
+}
+
+impl ReadQueue {
+    fn new(capacity: usize) -> Self {
+        Self {
+            pending: Semaphore::new(capacity),
+            waiting: Semaphore::new(48),
+        }
+    }
+}
+
+fn queue_busy() -> AppError {
+    AppError::new("QUEUE_BUSY", "処理待ちが多すぎます。").key("native.queue.busy")
+}
+
 #[derive(Default)]
 struct QueryLock {
     gate: AsyncMutex<()>,
@@ -527,8 +549,11 @@ fn make_session(
         external_avatar_slots: Arc::new(Semaphore::new(2)),
         image_slots: Arc::new(Semaphore::new(4)),
         background_slots: Arc::new(Semaphore::new(2)),
-        background_pending: Arc::new(Semaphore::new(32)),
-        pending: Arc::new(Semaphore::new(16)),
+        background_reads: ReadQueue::new(32),
+        reads: ReadQueue::new(16),
+        writes: Arc::new(Semaphore::new(16)),
+        drafts: Arc::new(Semaphore::new(16)),
+        local_reads: Arc::new(Semaphore::new(16)),
         mutation_lock: AsyncMutex::new(()),
         retry_at: AtomicU64::new(0),
         avatars: Mutex::new(ImageCache::new(AVATAR_CACHE_LIMIT)),
@@ -924,9 +949,11 @@ impl NativeState {
         key: String,
     ) -> Result<Option<LocalDraft>, AppError> {
         let session = self.active(&id)?;
-        let _pending = session.pending.clone().try_acquire_owned().map_err(|_| {
-            AppError::new("RATE_LIMITED", "処理待ちが多すぎます。").key("native.queue.busy")
-        })?;
+        let _pending = session
+            .drafts
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| queue_busy())?;
         self.blocking(move |inner| {
             ensure_active(inner, &session)?;
             inner.store.draft(&session.account, &key)
@@ -941,9 +968,11 @@ impl NativeState {
         body: String,
     ) -> Result<(), AppError> {
         let session = self.active(&id)?;
-        let _pending = session.pending.clone().try_acquire_owned().map_err(|_| {
-            AppError::new("RATE_LIMITED", "処理待ちが多すぎます。").key("native.queue.busy")
-        })?;
+        let _pending = session
+            .drafts
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| queue_busy())?;
         self.blocking(move |inner| {
             ensure_active(inner, &session)?;
             inner.store.save_draft(&session.account, &key, &body)
@@ -1112,15 +1141,14 @@ impl NativeState {
     async fn reply(&self, input: QueryInput) -> Result<Option<Reply>, AppError> {
         let session = self.active(&input.session_id)?;
         let key = query_key(&input.query)?;
-        let (pending, slots) = if input.background {
-            (&session.background_pending, &session.background_slots)
+        let (queue, slots) = if input.background {
+            (&session.background_reads, &session.background_slots)
         } else {
-            (&session.pending, &session.slots)
+            (&session.reads, &session.slots)
         };
-        let slots = slots.clone();
-        let _pending = pending.clone().try_acquire_owned().map_err(|_| {
+        let waiting = queue.waiting.try_acquire().map_err(|_| {
             AppError::new(
-                "RATE_LIMITED",
+                "QUEUE_BUSY",
                 "処理待ちが多すぎます。少し待って再試行してください。",
             )
             .key("native.queue.busyRetry")
@@ -1155,7 +1183,10 @@ impl NativeState {
                 snapshot.source = "network".into();
                 return Ok(Some(Reply::Snapshot(snapshot)));
             }
-            let slot = slots.acquire_owned().await.map_err(|_| cancelled())?;
+            // Only a distinct read that still needs GitLab uses admission capacity.
+            let _pending = queue.pending.acquire().await.map_err(|_| cancelled())?;
+            drop(waiting);
+            let slot = slots.acquire().await.map_err(|_| cancelled())?;
             check_cooldown(&session)?;
             let revision = query_lock.revision.load(Ordering::SeqCst);
             let started_at = now_ms();
@@ -1330,9 +1361,11 @@ impl NativeState {
             action_value["projectId"].as_str().unwrap_or_default(),
             action_value["iid"].as_str().unwrap_or_default(),
         )?;
-        let _pending = session.pending.clone().try_acquire_owned().map_err(|_| {
-            AppError::new("RATE_LIMITED", "処理待ちが多すぎます。").key("native.queue.busy")
-        })?;
+        let _pending = session
+            .writes
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| queue_busy())?;
         let registration = RequestRegistration::new(session.clone(), input.request_id)?;
         let work = async {
             // Before a receipt exists, cancelling a queued operation is known
@@ -1816,9 +1849,11 @@ impl NativeState {
                 .key("native.localGit.notLinked")
             })?;
         let session = self.active(&id)?;
-        let _pending = session.pending.clone().try_acquire_owned().map_err(|_| {
-            AppError::new("RATE_LIMITED", "処理待ちが多すぎます。").key("native.queue.busy")
-        })?;
+        let _pending = session
+            .local_reads
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| queue_busy())?;
         let root = PathBuf::from(&linked.path);
         // The folder may have been re-pointed since it was linked.
         let instance = normalize_instance(&session.public.instance_url)?;
@@ -2019,9 +2054,11 @@ impl NativeState {
                 .key("native.localGit.notLinked")
             })?;
         let session = self.active(&id)?;
-        let _pending = session.pending.clone().try_acquire_owned().map_err(|_| {
-            AppError::new("RATE_LIMITED", "処理待ちが多すぎます。").key("native.queue.busy")
-        })?;
+        let _pending = session
+            .local_reads
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| queue_busy())?;
         let root = worktree_on(PathBuf::from(&linked.path), source_branch.as_deref()).await?;
         let file = tauri::async_runtime::spawn_blocking(move || {
             local_git::read_worktree_file(&root, &path)
