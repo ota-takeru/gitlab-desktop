@@ -1,5 +1,6 @@
 import { Pressable } from '../../ui/Pressable'
 import { ActionLink, TextLink } from '../../ui/TextLink'
+import { frame } from '../../ui/lines'
 import shared from './samples.module.css'
 import styles from './Links.section.module.css'
 
@@ -9,6 +10,7 @@ export const order = 10
 
 /** TextLink as a button and as a link, and a Pressable with the look its caller gives it. */
 export function Samples() {
+  const card = `${frame()} ${styles.pressableCard}`
   return (
     <div>
       <div className={shared.row}>
@@ -21,8 +23,8 @@ export function Samples() {
       </div>
       <div className={shared.row}>
         <span className={shared.label}>Pressable</span>
-        <Pressable className={styles.pressableCard} onClick={() => undefined}>MR 一覧を開く</Pressable>
-        <Pressable className={styles.pressableCard} disabled onClick={() => undefined}>押せない</Pressable>
+        <Pressable className={card} onClick={() => undefined}>MR 一覧を開く</Pressable>
+        <Pressable className={card} disabled onClick={() => undefined}>押せない</Pressable>
       </div>
     </div>
   )
