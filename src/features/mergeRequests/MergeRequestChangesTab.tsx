@@ -1,5 +1,5 @@
 import { CommitRangePicker, CommitRangeSummary } from './CommitRangePicker'
-import { useCommitRange } from './useCommitRange'
+import { CommitRangeContext, useCommitRange } from './useCommitRange'
 import { listRead } from '../../components/read'
 import { ReadView } from '../../components/ReadView'
 import ChevronRightRoundedIcon from '../../ui/icons/ChevronRightRounded'
@@ -69,14 +69,14 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
     selected: chosen ? chosen.commit : selectedCommit,
     versions: chosen ? { ...versions, compareFrom: chosen.compareFrom, compareTo: chosen.compareTo } : versions,
   })
-  const summary = timelineShown ? <CommitRangeSummary selection={range} /> : null
+  const summary = timelineShown ? <CommitRangeSummary /> : null
   const commitRow = showTimeline || maximized
   // A shown diff's layer, inside this one, has its own Esc, which comes first; while none is drawn (loading, failed,
   // no local clone), Esc still restores.
   useDismiss(() => setMaximized(false), { when: maximized })
   return (
     <CommandScope>
-    <DiffViewPrefsContext.Provider value={viewPrefs}><DiffShownPlacesContext.Provider value={shownPlaces}>
+    <DiffViewPrefsContext.Provider value={viewPrefs}><DiffShownPlacesContext.Provider value={shownPlaces}><CommitRangeContext value={range}>
     <div className={styles.tab} data-diff-maximized={maximized ? 'true' : undefined}>
       {commitsError && !commits.length ? <Alert tone="danger">{t('review.changes.commitsError', { message: commitsError.message })}</Alert> : null}
       {commitsError && commits.length ? <Alert tone="warning">{t('review.changes.commitsStale', { message: commitsError.message })}</Alert> : null}
@@ -103,7 +103,7 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
       </>}
       </div>
     </div>
-    </DiffShownPlacesContext.Provider></DiffViewPrefsContext.Provider>
+    </CommitRangeContext></DiffShownPlacesContext.Provider></DiffViewPrefsContext.Provider>
     </CommandScope>
   )
 }

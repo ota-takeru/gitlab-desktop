@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { createContext, useMemo } from 'react'
 import { useT } from '../../i18n/useT'
 import type { Commit } from '../../types/gitlab'
 import type { LocalChoice, VersionChoice } from './MergeRequestChangesTab'
@@ -57,3 +57,6 @@ export function useCommitRange(props: RangeProps) {
 }
 
 export type CommitRange = ReturnType<typeof useCommitRange>
+
+/** For the summary inside the diff: the range is new on each render of the tab, and passed as a prop it would render the memoized diff each time. */
+export const CommitRangeContext = createContext<CommitRange | null>(null)

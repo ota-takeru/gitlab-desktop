@@ -1,7 +1,7 @@
 import { cssVars } from '../../ui/cssVars'
 import { LoadMore } from '../../components/LoadMore'
 import { Button } from '../../ui/Button'
-import type { CommitRange } from './useCommitRange'
+import { CommitRangeContext, type CommitRange } from './useCommitRange'
 import { scrollController, type ScrollAnchor } from '../../ui/scrollController'
 import iconStyles from '../../ui/icon.module.css'
 import ChevronLeftRoundedIcon from '../../ui/icons/ChevronLeftRounded'
@@ -15,7 +15,7 @@ import { Pressable } from '../../ui/Pressable'
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
 import { Toolbar, ToolbarItem } from '../../ui/Toolbar'
 import { Tooltip } from '../../ui/Tooltip'
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Divider, Surface } from '../../ui/Surface'
 import { dateTimeFormat, formatAbsoluteTime, shortSha } from '../../lib/format'
 import type { Commit, MrVersion } from '../../types/gitlab'
@@ -57,7 +57,12 @@ function box(inBand: boolean, hover: 'tint' | 'outline' | 'none' = 'tint') {
   return { 'data-hover': hover, 'data-in-band': inBand || undefined }
 }
 
-export function CommitRangeSummary({ selection }: { selection: CommitRange }) {
+export function CommitRangeSummary() {
+  const selection = useContext(CommitRangeContext)
+  return selection && <RangeSummary selection={selection} />
+}
+
+function RangeSummary({ selection }: { selection: CommitRange }) {
   const t = useT()
   const { baseSha, cells, commits, head, local, range, selected, showingLocal, versions, whole } = selection
   const status = (() => {
