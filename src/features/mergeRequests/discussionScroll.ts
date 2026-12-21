@@ -21,10 +21,6 @@ function orderedItems(host: HTMLElement, prefix: string) {
     .map(([key, element]) => ({ id: key.slice(prefix.length), element }))
 }
 
-export function diffBody(host: HTMLElement | null) {
-  return host && scrollController(host).element('diff-body')
-}
-
 export function revealThread(host: HTMLElement, id: string, inDiff = false) {
   const controller = scrollController(host)
   const key = (inDiff ? 'diff-thread:' : 'thread:') + id

@@ -1,7 +1,7 @@
 import { cssVars } from '../../ui/cssVars'
 import { LoadMore } from '../../components/LoadMore'
 import { Button } from '../../ui/Button'
-import type { LocalChoice, VersionChoice } from './MergeRequestChangesTab'
+import type { CommitRange } from './useCommitRange'
 import { scrollController, type ScrollAnchor } from '../../ui/scrollController'
 import iconStyles from '../../ui/icon.module.css'
 import ChevronLeftRoundedIcon from '../../ui/icons/ChevronLeftRounded'
@@ -15,7 +15,7 @@ import { Pressable } from '../../ui/Pressable'
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
 import { Toolbar, ToolbarItem } from '../../ui/Toolbar'
 import { Tooltip } from '../../ui/Tooltip'
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Divider, Surface } from '../../ui/Surface'
 import { dateTimeFormat, formatAbsoluteTime, shortSha } from '../../lib/format'
 import type { Commit, MrVersion } from '../../types/gitlab'
@@ -26,9 +26,6 @@ import { Row } from '../../ui/Row'
 import styles from './MergeRequestChangesTab.module.css'
 import { Code, Meta, StatusText } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
-
-/** One place on the row: the versions before a rebase, older commits not read yet, a commit, or the local changes. */
-type RowCell = { kind: 'rebased' } | { kind: 'more' } | { kind: 'commit'; commit: Commit } | { kind: 'local' }
 
 /** Where a box or a run of boxes sits in the row, in px. */
 interface BandBox { height: number; left: number; top: number; width: number }
@@ -60,54 +57,51 @@ function box(inBand: boolean, hover: 'tint' | 'outline' | 'none' = 'tint') {
   return { 'data-hover': hover, 'data-in-band': inBand || undefined }
 }
 
+export function CommitRangeSummary({ selection }: { selection: CommitRange }) {
+  const t = useT()
+  const { baseSha, cells, commits, head, local, range, selected, showingLocal, versions, whole } = selection
+  const status = (() => {
+    if (whole) return `${baseSha ? `${t('review.changes.target')} ${shortSha(baseSha)}` : t('review.changes.target')} → ${t('review.changes.latest')}${head ? ` ${shortSha(head)}` : ''}`
+    if (showingLocal && local?.scope === 'uncommitted') return t('review.changes.localUncommitted')
+    if (showingLocal && typeof local?.scope === 'object') return t('review.changes.localCommit', { sha: shortSha(local.scope.commit) })
+    if (showingLocal && !local?.from) return `${t('review.changes.latest')}${head ? ` ${shortSha(head)}` : ''} → ${t('review.changes.workingTree')}`
+    if (showingLocal && local?.from) {
+      const to = t('review.changes.workingTree')
+      const first = range ? cells[range[0]] : undefined
+      if (first?.kind === 'commit' && range) return t('review.changes.rangeOfCommits', { count: range[1] - range[0], from: shortSha(first.commit.id), to })
+      return t('review.changes.rangeAfter', { from: local.from === baseSha ? `${t('review.changes.target')} ${shortSha(baseSha)}` : shortSha(local.from), to })
+    }
+    if (!versions.compareFrom) return ''
+    const to = shortSha(versions.compareTo ?? head ?? '')
+    const first = range ? cells[range[0]] : undefined
+    if (first?.kind === 'commit' && range) return t('review.changes.rangeOfCommits', { count: range[1] - range[0] + 1, from: shortSha(first.commit.id), to })
+    const from = versions.compareFrom === baseSha ? `${t('review.changes.target')} ${shortSha(baseSha)}` : first?.kind === 'rebased' ? t('review.changes.rebasedVersion', { sha: shortSha(versions.compareFrom) }) : shortSha(versions.compareFrom)
+    return t('review.changes.rangeAfter', { from, to })
+  })()
+  const selectedTitle = selected ? commits.find((commit) => commit.id === selected)?.title : undefined
+  const readOnlyNote = selected ? t('review.changes.commitNote') : showingLocal ? t(local?.scope === 'uncommitted' ? 'review.changes.localUncommittedNote' : typeof local?.scope === 'object' ? 'review.changes.localCommitNote' : local?.from ? 'review.changes.localRangeNote' : 'review.changes.localNote') : versions.compareFrom ? t('review.changes.rangeNote') : null
+  return (
+    <Row className={styles.statusLine} gap={8}>
+      <Meta className={styles.statusText} title={selectedTitle ? `${shortSha(selected ?? '')} ${selectedTitle}` : status}>
+        {selected ? t('review.changes.showingCommit') : t('review.changes.showing')} <Code className={styles.showing}>{selected ? shortSha(selected) : status}</Code>
+        {selectedTitle ? <span className={styles.selectedTitle}>{selectedTitle}</span> : null}
+      </Meta>
+      {/* A view other than the whole MR cannot take comments: a short mark says so, and its tip (or a screen reader) has the whole note. */}
+      {readOnlyNote ? <Tooltip describes content={readOnlyNote}><StatusText as="span" className={styles.readOnly} role="note" size="sm" tabIndex={0}><VisibilityOutlinedIcon className={iconStyles.lg} aria-hidden />{t('review.changes.readOnly')}<span className={styles.visuallyHidden}>{readOnlyNote}</span></StatusText></Tooltip> : null}
+    </Row>
+  )
+}
+
 /**
  * The comparison row, oldest at the left. One tinted piece marks the commits whose changes are shown: one box is that commit alone, neighbouring boxes are their changes together. A click chooses one commit;
  * the buttons beside the piece take it to the first or the latest commit, and the same buttons beside a commit under
  * the pointer give the commits up to it or from it; a drag across boxes or a Shift+click
  * chooses the commits between.
  */
-export function CommitRangePicker({ baseSha, commits, local, headSha, loading, more, onSelect, selected, versions }: { baseSha?: string; commits: Commit[]; local?: LocalChoice; headSha?: string; loading: boolean; more: MoreCommits | null; onSelect: (sha: string | null) => void; selected: string | null; versions: VersionChoice }) {
+export function CommitRangePicker({ selection }: { selection: CommitRange }) {
+  const { baseSha, local, loading, more, onSelect, selected, versions } = selection
   const t = useT()
-  const showingLocal = Boolean(local?.active)
-  const head = headSha ?? commits[0]?.id
-  // GitLab lists commits newest first; the row reads from old to new.
-  const ordered = useMemo(() => commits.slice().reverse(), [commits])
-  // Numbered as GitLab does (oldest is 1) when every version is listed.
-  const versionLabel = (sha: string) => {
-    const index = versions.items.findIndex((version) => version.headCommitSha === sha)
-    if (index < 0) return undefined
-    return versions.more ? t('review.changes.versionPush') : t('review.changes.versionTag', { number: versions.items.length - index })
-  }
-  // Earlier versions whose head is not on the row: pushed before a rebase, or older than the commits read.
-  const rebased = versions.items.filter((version) => version.headCommitSha !== head && !ordered.some((commit) => commit.id === version.headCommitSha))
-  const cells: RowCell[] = []
-  if (rebased.length) cells.push({ kind: 'rebased' })
-  if (more && ordered.length) cells.push({ kind: 'more' })
-  for (const commit of ordered) cells.push({ commit, kind: 'commit' })
-  if (local) cells.push({ kind: 'local' })
-  const commitCell = (sha?: string | null) => sha ? cells.findIndex((cell) => cell.kind === 'commit' && cell.commit.id === sha) : -1
-  const rebasedCell = cells.findIndex((cell) => cell.kind === 'rebased')
-  const moreCell = cells.findIndex((cell) => cell.kind === 'more')
-  const firstCommit = cells.findIndex((cell) => cell.kind === 'commit')
-  const localCell = cells.findIndex((cell) => cell.kind === 'local')
-  const headCell = commitCell(head)
-  // A range from the target branch starts here; commits not read yet are in it too.
-  const baseCell = moreCell >= 0 ? moreCell : firstCommit
-  /** The first cell of a range compared from `from`. */
-  const startAt = (from: string) => {
-    if (from === baseSha) return baseCell
-    const after = commitCell(from)
-    if (after >= 0) return after + 1
-    if (moreCell >= 0 && ordered[0]?.parentIds?.[0] === from) return firstCommit
-    return rebasedCell
-  }
-  const shown: [number, number] | null = showingLocal ? [local?.from ? startAt(local.from) : localCell, localCell]
-    : selected ? [commitCell(selected), commitCell(selected)]
-    : versions.compareFrom ? [startAt(versions.compareFrom), versions.compareTo ? commitCell(versions.compareTo) : headCell]
-    : [baseCell, headCell]
-  const range = shown && shown[0] >= 0 && shown[1] >= shown[0] ? shown : null
-  const whole = !selected && !versions.compareFrom && !showingLocal
-
+  const { baseCell, cells, commitCell, firstCommit, head, headCell, ordered, range, rebased, showingLocal, versionLabel, whole } = selection
   /** The commit the changes of a range starting at `cell` are compared from. */
   const fromOf = (cell: number): string | undefined => {
     const at = cells[cell]
@@ -284,7 +278,8 @@ export function CommitRangePicker({ baseSha, commits, local, headSha, loading, m
           return a && b ? [Math.round(a.right - origin.left) + GROW_REACH, Math.round(b.left - origin.left) - GROW_REACH] : null
         }).filter((cut): cut is [number, number] => cut !== null) : [],
         range: start >= 0 ? place(start, end) : null,
-        width: row.scrollWidth,
+        // The previous highlight can still extend beyond the row during a resize.
+        width: row.clientWidth,
       }
       setLayout((current) => current && JSON.stringify(current) === JSON.stringify(next) ? current : next)
     }
@@ -439,28 +434,9 @@ export function CommitRangePicker({ baseSha, commits, local, headSha, loading, m
     ]
   }
 
-  const status = (() => {
-    if (whole) return `${baseSha ? `${t('review.changes.target')} ${shortSha(baseSha)}` : t('review.changes.target')} → ${t('review.changes.latest')}${head ? ` ${shortSha(head)}` : ''}`
-    if (showingLocal && local?.scope === 'uncommitted') return t('review.changes.localUncommitted')
-    if (showingLocal && typeof local?.scope === 'object') return t('review.changes.localCommit', { sha: shortSha(local.scope.commit) })
-    if (showingLocal && !local?.from) return `${t('review.changes.latest')}${head ? ` ${shortSha(head)}` : ''} → ${t('review.changes.workingTree')}`
-    if (showingLocal && local?.from) {
-      const to = t('review.changes.workingTree')
-      const first = range ? cells[range[0]] : undefined
-      if (first?.kind === 'commit' && range) return t('review.changes.rangeOfCommits', { count: range[1] - range[0], from: shortSha(first.commit.id), to })
-      return t('review.changes.rangeAfter', { from: local.from === baseSha ? `${t('review.changes.target')} ${shortSha(baseSha)}` : shortSha(local.from), to })
-    }
-    if (!versions.compareFrom) return ''
-    const to = shortSha(versions.compareTo ?? head ?? '')
-    const first = range ? cells[range[0]] : undefined
-    if (first?.kind === 'commit' && range) return t('review.changes.rangeOfCommits', { count: range[1] - range[0] + 1, from: shortSha(first.commit.id), to })
-    const from = versions.compareFrom === baseSha ? `${t('review.changes.target')} ${shortSha(baseSha)}` : first?.kind === 'rebased' ? t('review.changes.rebasedVersion', { sha: shortSha(versions.compareFrom) }) : shortSha(versions.compareFrom)
-    return t('review.changes.rangeAfter', { from, to })
-  })()
-  const selectedTitle = selected ? commits.find((commit) => commit.id === selected)?.title : undefined
-  const readOnlyNote = selected ? t('review.changes.commitNote') : showingLocal ? t(local?.scope === 'uncommitted' ? 'review.changes.localUncommittedNote' : typeof local?.scope === 'object' ? 'review.changes.localCommitNote' : local?.from ? 'review.changes.localRangeNote' : 'review.changes.localNote') : versions.compareFrom ? t('review.changes.rangeNote') : null
   const hasTags = ordered.some((commit) => commit.id !== head && versionLabel(commit.id))
-  return <div className={styles.timeline}>
+  return <div className={styles.timeline} data-version-tags={hasTags || undefined}>
+    <Pressable aria-pressed={whole} className={`${textClass('body')} ${styles.box} ${styles.whole}`} onClick={() => { setAnchorSha(null); onSelect(null) }} {...box(false)}>{t('review.changes.wholeMr')}</Pressable>
     <Row className={styles.scrollLine} gap={4}>
       {/* One tab stop for the row; ← and → move between its boxes. */}
       <Toolbar className={styles.scroller} label={t('review.changes.compareTarget')} ref={scrollerRef}>
@@ -474,17 +450,7 @@ export function CommitRangePicker({ baseSha, commits, local, headSha, loading, m
       {scrollable ? <Tooltip content={t('review.changes.scrollLeftTooltip')}><span><IconButton label={t('review.changes.scrollLeft')} disabled={!overflow.left} onClick={() => scrollBy(-1)}><ChevronLeftRoundedIcon /></IconButton></span></Tooltip> : null}
       {scrollable ? <Tooltip content={t('review.changes.scrollRightTooltip')}><span><IconButton label={t('review.changes.scrollRight')} disabled={!overflow.right} onClick={() => scrollBy(1)}><ChevronRightRoundedIcon /></IconButton></span></Tooltip> : null}
     </Row>
-    <Row className={styles.statusLine} gap={12}>
-      <Pressable aria-pressed={whole} className={`${textClass('body')} ${styles.box} ${styles.whole}`} onClick={() => { setAnchorSha(null); onSelect(null) }} {...box(false)}>{t('review.changes.wholeMr')}</Pressable>
-      <Meta>
-        {selected ? t('review.changes.showingCommit') : t('review.changes.showing')} <Code className={styles.showing}>{selected ? shortSha(selected) : status}</Code>
-        {/* The row shortens a long title; the commit shown has it in full here. */}
-        {selectedTitle ? <span className={styles.selectedTitle}>{selectedTitle}</span> : null}
-      </Meta>
-      {/* A view other than the whole MR cannot take comments: a short mark says so, and its tip (or a screen reader) has the whole note. */}
-      {readOnlyNote ? <Tooltip describes content={readOnlyNote}><StatusText as="span" className={styles.readOnly} role="note" size="sm" tabIndex={0}><VisibilityOutlinedIcon className={iconStyles.lg} aria-hidden />{t('review.changes.readOnly')}<span className={styles.visuallyHidden}>{readOnlyNote}</span></StatusText></Tooltip> : null}
-      {versions.error && !versions.items.length ? <StatusText as="span" size="sm" tone="danger">{t('review.versions.error', { message: versions.error.message })}</StatusText> : null}
-    </Row>
+    {versions.error && !versions.items.length ? <StatusText as="span" className={styles.timelineError} size="sm" tone="danger">{t('review.versions.error', { message: versions.error.message })}</StatusText> : null}
   </div>
 }
 

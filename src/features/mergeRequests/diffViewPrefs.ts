@@ -1,4 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, type RefObject, useCallback, useContext, useMemo, useState } from 'react'
+
+/** The Changes tab navigates threads in the active code viewport, including local and range views. */
+export const DiffViewportContext = createContext<RefObject<HTMLDivElement | null> | null>(null)
 
 /**
  * How the shown file is read, chosen by the reader: kept when another file is chosen, and, held above the diff,

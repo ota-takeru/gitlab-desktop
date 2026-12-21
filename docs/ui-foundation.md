@@ -282,10 +282,10 @@ AppFrame   grid: columns [sidebar | main area], rows [band auto | main area 1fr 
 - **R1** Every screen is built with `Screen`. The header is outside the scroll area.
 - **R2** Only `Scroll` writes `overflow: auto` or `overflow: scroll`.
 - **R3** `position: sticky` has one use: keeping a heading at `top: 0` inside its own `Scroll`. No height variable is made to stack one sticky element under another component's sticky element.
-- **R4** Each tab has its own body and its own `Scroll`. The body stays mounted when the tab changes and keeps its own `scrollTop`. From stage 6, the position is saved as a `ScrollAnchor`, an item and an offset, as [Items and positions](#items-and-positions) describes.
+- **R4** Each tab has its own body. Except for Changes (R7), each tab has its own body `Scroll`. Each body `Scroll` keeps its own `scrollTop`. From stage 6, the position is saved as a `ScrollAnchor`, an item and an offset, as [Items and positions](#items-and-positions) describes.
 - **R5** `TopBar` reserves the width of the window buttons in the last column of its grid. Outside Tauri, in a browser, there are no window buttons, and that column is 0 wide. The empty part of the bar is the window's drag region. Every screen uses the same `TopBar`, including the settings page and the empty state.
 - **R6** Maximize is a state of `AppFrame`. It is `maximized` in the shell's store, read and written through `useMaximize()` and put out as `data-maximized`. It collapses the sidebar's column and the row of the screen header. No other component holds it.
-- **R7** `Screen` accepts `minBodyHeight`. When it is passed, `Screen` wraps the body in a `Scroll` and gives the content that height as its minimum. The header stays outside the scroll area, as R1 says. The `Scroll` of each pane inside is unchanged. Only the Changes tab passes a value, 520px. The rule that Changes stops shrinking below 520px is in `docs/ui-design.md`, under "Screen layout of the implemented client".
+- **R7** The Changes tab passes `scroll={false}` to `Screen`. With this setting, `Screen` omits the body `Scroll`. See “Changes tab scrolling” in [UI design](ui-design.md) for how the panes scroll.
 
 The shell decides what the session changes on screen. Stage 4 moves these decisions there.
 
@@ -312,7 +312,7 @@ The shell decides what the session changes on screen. Stage 4 moves these decisi
 
 ## Items and positions
 
-Depends on: [Layout components](#layout-components) for `Scroll`, and [Screen skeleton](#screen-skeleton) for one `Scroll` in each tab.
+Depends on: [Layout components](#layout-components) for `Scroll`, and [Screen skeleton](#screen-skeleton) for the scrolling rules for tabs (R4 and R7).
 
 A scroll area uses one API to reveal an item and to save its position relative to a visible edge. Vertical lists use the top edge. The horizontal commit row uses the right edge.
 
@@ -984,7 +984,7 @@ Status: implemented. The [integrated comparison](validation.md#integrated-ui-che
 
 Status: implemented. [Validation](validation.md#screen-skeleton) records the browser and WebView2 checks. The [screenshot comparison](validation.md#integrated-ui-checks) passed. Native window dragging was outside the final checks.
 
-- Build: `AppFrame`, `Screen` and `TopBar`, in `src/app/shell`. This starts `src/app`, and `ClientApp.tsx` uses the three until stage 4 splits it. Each tab gets its own body and `Scroll`. Maximize moves to `AppFrame`. The callers of `scrollContainerOf` read the scrolling element from `Scroll`. The diff's vertical and horizontal scrolling go into one container, if the check of [Screen skeleton](#screen-skeleton) passes.
+- Build: `AppFrame`, `Screen` and `TopBar`, in `src/app/shell`. This starts `src/app`, and `ClientApp.tsx` uses the three until stage 4 splits it. Each tab gets its own body. Add a body `Scroll` except on Changes (R7). Maximize moves to `AppFrame`. The callers of `scrollContainerOf` read the scrolling element from `Scroll`. The diff's vertical and horizontal scrolling go into one container, if the check of [Screen skeleton](#screen-skeleton) passes.
 - Done when:
   - At 960×640 and 1280×840, check headers, settings and empty screens in both themes. Window buttons leave the title and actions accessible. Dragging the empty header moves the window and clicking a control performs only its action.
   - `--detail-header-height`, `--composer-sticky-top` and `--diff-panel-height` are gone.
@@ -996,7 +996,7 @@ Status: implemented. [Validation](validation.md#screen-skeleton) records the bro
   - `statusBarHeight` is not passed as a TS constant.
   - `DiffScrollbar` is gone, if the check passed.
 - Until a later stage:
-  - The body of each tab stays mounted and keeps its own `scrollTop`. Saving the position as a `ScrollAnchor` arrives in stage 6.
+  - Each body `Scroll` keeps its own `scrollTop` (R4). Changes follows R7. Saving the position as a `ScrollAnchor` arrives in stage 6.
   - The decisions about the session stay where they are until stage 4 moves them into the shell.
 - Guard and lint:
   - Added: `overflow: auto` and `overflow: scroll`, `position: sticky` and `position: fixed`, and `z-index` are written only in `src/ui` and in files allowed by name. The shell of `src/app` is among those files.

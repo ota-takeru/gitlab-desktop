@@ -1,4 +1,5 @@
-import { CommitRangePicker } from './CommitRangePicker'
+import { CommitRangePicker, CommitRangeSummary } from './CommitRangePicker'
+import { useCommitRange } from './useCommitRange'
 import { listRead } from '../../components/read'
 import { ReadView } from '../../components/ReadView'
 import ChevronRightRoundedIcon from '../../ui/icons/ChevronRightRounded'
@@ -62,6 +63,13 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
   const viewPrefs = useDiffViewPrefsState()
   const [shownPlaces] = useState(() => new Map<string, ShownPlace>())
   const timelineShown = showTimeline && (!maximized || commitsOpen)
+  const range = useCommitRange({
+    baseSha: compareBaseSha, commits, headSha: discussionHeadSha, loading: commitsLoading, more: moreCommits, onSelect: onSelectCommit,
+    local: local && chosen ? { ...local, active: chosen.local, from: chosen.localFrom } : local,
+    selected: chosen ? chosen.commit : selectedCommit,
+    versions: chosen ? { ...versions, compareFrom: chosen.compareFrom, compareTo: chosen.compareTo } : versions,
+  })
+  const summary = timelineShown ? <CommitRangeSummary selection={range} /> : null
   const commitRow = showTimeline || maximized
   // A shown diff's layer, inside this one, has its own Esc, which comes first; while none is drawn (loading, failed,
   // no local clone), Esc still restores.
@@ -75,7 +83,8 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
       {/* The tab takes the screen's height, so the commit row stays above the diff, whose code scrolls by itself. */}
       {commitRow ? <div className={styles.commitRow}>
         {maximized ? <Button aria-expanded={commitsOpen} onClick={() => setCommitsOpen((open) => !open)} icon={commitsOpen ? <ExpandMoreRoundedIcon /> : <ChevronRightRoundedIcon />}>{commitsOpen ? t('review.changes.hideCommits') : t('review.changes.showCommits')}</Button> : null}
-        {timelineShown ? <CommitRangePicker baseSha={compareBaseSha} commits={commits} local={local && chosen ? { ...local, active: chosen.local, from: chosen.localFrom } : local} headSha={discussionHeadSha} loading={commitsLoading} more={moreCommits} onSelect={onSelectCommit} selected={chosen ? chosen.commit : selectedCommit} versions={chosen ? { ...versions, compareFrom: chosen.compareFrom, compareTo: chosen.compareTo } : versions} /> : null}
+        {timelineShown && <CommitRangePicker selection={range} />}
+        {(showingLocal || !diffs.length) && summary}
       </div> : null}
       <div className={styles.shown}>
       {showingLocal ? local?.content : <>
@@ -87,7 +96,7 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
         loading={<LoadingSkeleton label={t('review.changes.loading')} variant="changes" />}>
         {() => <>
           {compareFrom && !diffs.length ? <StatusText role="status">{t('review.changes.noChangesInRange')}</StatusText> : null}
-          <div className={styles.diffs}><DiffViewer threadActions={threadActions} pendingDrafts={pendingDrafts} lineComposer={lineComposer} discussionHeadSha={discussionHeadSha} discussions={discussions} discussionsIncomplete={discussionsIncomplete} onOpenDiscussion={openDiscussion} reviewContext={!changesLoading && !changesError ? diffReviewContext : undefined} key={revision} revision={revision} showMissingSelection allowComments={allowComments} diffs={diffs} fileContent={fileResult.data?.content} fileLoading={fileResult.loading} fileSource={diffFileSource} onComment={comment} onSelectFile={onSelectFile} onViewChange={onViewChange} selectedFile={selectedFile} selectedPosition={selectedPosition} suggestionActions={suggestionActions} view={fileView} /></div>
+          <div className={styles.diffs}><DiffViewer summaryEnd={summary} threadActions={threadActions} pendingDrafts={pendingDrafts} lineComposer={lineComposer} discussionHeadSha={discussionHeadSha} discussions={discussions} discussionsIncomplete={discussionsIncomplete} onOpenDiscussion={openDiscussion} reviewContext={!changesLoading && !changesError ? diffReviewContext : undefined} key={revision} revision={revision} showMissingSelection allowComments={allowComments} diffs={diffs} fileContent={fileResult.data?.content} fileLoading={fileResult.loading} fileSource={diffFileSource} onComment={comment} onSelectFile={onSelectFile} onViewChange={onViewChange} selectedFile={selectedFile} selectedPosition={selectedPosition} suggestionActions={suggestionActions} view={fileView} /></div>
         </>}
       </ReadView>
       {fileResult.error ? <Alert tone="danger">{t('review.changes.fileError', { message: fileResult.error.message })}</Alert> : null}

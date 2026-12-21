@@ -1,0 +1,68 @@
+@layer features.layout {
+.header {
+  background-color: var(--list);
+  align-items: center;
+  display: flex;
+  flex: 0 0 40px;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  height: 40px;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+}
+
+.navigation,
+.reviewed,
+.whitespace,
+.wrap,
+.layout,
+.blame,
+.markdown,
+.fileView,
+.lineCounts,
+.more {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.heading {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.count {
+  flex: 0 0 auto;
+}
+
+.hidden {
+  display: none;
+}
+
+/* Keep the file name and the tree, outline and maximize buttons in view.
+ * The options menu provides the controls that no longer fit in the row. */
+@container file-toolbar (width < 1100px) {
+  .reviewed { display: none; }
+}
+
+@container file-toolbar (width < 1000px) {
+  .whitespace { display: none; }
+}
+
+@container file-toolbar (width < 900px) {
+  .lineCounts { display: none; }
+}
+
+@container file-toolbar (width < 820px) {
+  .markdown { display: none; }
+  .fileView { display: none; }
+  .blame { display: none; }
+}
+
+@container file-toolbar (width < 600px) {
+  .count { display: none; }
+  .layout { display: none; }
+  .wrap { display: none; }
+  .navigation { display: none; }
+}
+}

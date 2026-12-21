@@ -55,7 +55,7 @@ export function LineThreads({ line, view }: { line?: ParsedLine; view?: ThreadVi
   const drafts = keys.flatMap((at) => view?.drafts?.get(at) ?? [])
   const composer = lineComposer(line, view)
   if (!threads.length && !drafts.length && !composer) return null
-  return <Surface data-diff-threads="" divider={['top', 'bottom']} className={`${grid.diffThreads} ${textClass('body')} ${styles.threads}`}>
+  return <div data-diff-threads="" className={`${grid.diffThreads} ${textClass('body')} ${styles.threads}`}>
     <div className={styles.stack}>
       {threads.map((discussion) => <DiffThread actions={view?.actions} discussion={discussion} key={discussion.id} onOpen={view?.onOpen} sessionId={view?.sessionId} suggestionActions={view?.suggestionActions} />)}
       {drafts.map((draft) => <article aria-label={t('review.thread.draft')} className={styles.draft} key={draft.id}>
@@ -67,7 +67,7 @@ export function LineThreads({ line, view }: { line?: ParsedLine; view?: ThreadVi
       </article>)}
       {composer}
     </div>
-  </Surface>
+  </div>
 }
 
 function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions }: { actions?: ThreadActions; discussion: Discussion; onOpen?: (discussionId: string) => void; sessionId?: string | null; suggestionActions?: SuggestionActions }) {

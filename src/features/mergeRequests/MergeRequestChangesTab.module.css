@@ -192,18 +192,19 @@
 
 /* The tab takes the screen's height, so the commit row stays above the diff, whose code scrolls by itself. */
 .tab {
-  /* The summary over the files starts on the tab's edge, with the range above it and the panels' frames below. */
-  --diff-summary-inset: 0px;
+  --diff-summary-inset: var(--space-4);
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-1);
   min-height: 0;
 }
 
 .commitRow {
+  composes: scrollY from '../../ui/Scroll.module.css';
   flex-shrink: 0;
-  padding: var(--space-1) 0;
+  max-height: 35vh;
+  padding: var(--space-1) var(--space-4);
 }
 
 /* The diff shown, with its notices above it. */
@@ -222,14 +223,21 @@
   min-height: 0;
 }
 
-/* The comparison row and the line that says what is shown under it. */
+/* The commit strip takes the full width beside the whole MR button. */
 .timeline {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
+/* Align the actions with the commits above the version labels. */
+.timeline[data-version-tags] > .whole {
+  margin-bottom: var(--space-4);
+}
+
 .scrollLine {
+  flex: 1 1 120px;
   min-width: 0;
 }
 
@@ -253,7 +261,7 @@
  */
 .row {
   min-height: 32px;
-  min-width: max-content;
+  width: max-content;
   padding: var(--space-1);
   position: relative;
   touch-action: pan-x;
@@ -345,8 +353,20 @@
 
 
 .statusLine {
-  flex-wrap: wrap;
-  row-gap: var(--space-1);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.statusText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timelineError {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* What is shown, in the main text colour. */
@@ -366,6 +386,7 @@
   cursor: help;
   display: inline-flex;
   gap: var(--space-1);
+  flex-shrink: 0;
 }
 
 /* Read by screen readers only. */
