@@ -234,7 +234,7 @@ Data is stored in the app's directory under the user profile, not inside a Git r
 | --- | --- | --- |
 | OS credential store | Secret values of PAT/OAuth and proxy | Until explicitly updated or deleted |
 | `settings` table of `workspace.sqlite3` | Connection in use, with its URL, user and credential key. Per account, linked local clones and the folders searched for clones | Until logout. Unlike a cache, never recreated |
-| WebView `localStorage` | Theme | Until changed |
+| WebView `localStorage` | Theme, zoom | Until changed |
 | WebView `localStorage` | Pinned IDs, saved search conditions | Until logout, or until the app asks the user to sign in again |
 | `cache` table of `workspace.sqlite3`, rows per account | Lists, search pages, MR overviews, fetched discussions and diffs | Can be fetched again. Deleted by capacity and expiry |
 | `local_drafts` table of `workspace.sqlite3`, rows per account | Unsent text of comments | Until explicitly discarded or published, logout or account replacement. Kept when the cache is deleted |

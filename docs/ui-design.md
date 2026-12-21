@@ -333,6 +333,7 @@ During IME composition, Enter confirms the text, the arrows move within the conv
 
 - Ctrl+K: the entry for navigation/search. Esc: close a panel and return focus to the original control.
 - Enter: apply the search term, or open the selected item. Conditions other than the search term (state, person, label, branch, updated date, project, group) are edited from "+ Add condition" or the tags and applied the moment they are chosen. Applied conditions, including the search term, are all shown as removable tags, and the sort order is not a condition, so it is chosen with a dropdown, not a tag. Global shortcuts (including Ctrl+K and Ctrl+O) are not intercepted while typing in a text input.
+- Ctrl+wheel: zoom the whole window from 50% to 200%. Ctrl+0: back to 100%. Both also work while typing and in dialogs, and the zoom is saved on this device (`src/app/preferences/zoom.ts`).
 - ?: the shortcut list. In an MR, N/P move between unresolved threads and ]/[ between files.
 - Tab moves through visible controls in logical order. The focus ring comes from `src/ui/global.css`. A field marks focus on its frame. Controls inside clipped rows use a negative ring offset.
 - Escape closes an open combobox list. When the list is closed it clears the text and selection. A multiple selection leaves the list open for another choice.
