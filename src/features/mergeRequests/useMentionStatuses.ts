@@ -35,7 +35,7 @@ async function lookup(sessionId: string, username: string, signal: AbortSignal):
     const cancel = () => { void cancelGitLabRequest(sessionId, requestId) }
     signal.addEventListener('abort', cancel, { once: true })
     try {
-      const answer = await queryGitLab({ background: true, mode: 'network', query: { kind: 'user', username }, requestId, sessionId })
+      const answer = await queryGitLab({ background: true, mode: 'network', query: { kind: 'user', username }, requestId, sessionId, signal })
       return answer?.data ? 'resolved' : 'unresolved'
     } finally {
       signal.removeEventListener('abort', cancel)

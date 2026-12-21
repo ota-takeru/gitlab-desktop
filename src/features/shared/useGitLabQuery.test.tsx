@@ -3,7 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { GitLabSnapshot, Project, ProjectQuery } from '../../types/gitlab'
-import { ScreenReadinessContext } from '../../app/stack/context'
+import { ScreenReadinessContext, ScreenReadsContext } from '../../app/stack/context'
 import { applyConfirmedGitLabChange, gitLabQueryKey, prefetchGitLabQuery, useGitLabQuery } from './useGitLabQuery'
 import { useAccumulatedPages } from './usePagedRead'
 import { MemoryPressure } from './MemoryPressure'
@@ -39,6 +39,24 @@ describe('useGitLabQuery', () => {
   beforeEach(() => {
     queryGitLabMock.mockReset()
     cancelMock.mockReset()
+  })
+
+  it('releases an outgoing screen’s network read only after the last subscribing screen leaves', async () => {
+    const client = new QueryClient()
+    queryGitLabMock.mockResolvedValueOnce(null).mockReturnValueOnce(new Promise(() => {}))
+    const view = (first: boolean, second: boolean) => <QueryClientProvider client={client}>
+      <ScreenReadsContext value={first}><QueryProbe /></ScreenReadsContext>
+      <ScreenReadsContext value={second}><QueryProbe /></ScreenReadsContext>
+    </QueryClientProvider>
+    const { rerender } = render(view(true, true))
+    await waitFor(() => expect(queryGitLabMock).toHaveBeenCalledTimes(2))
+    rerender(view(false, true))
+    expect(cancelMock).not.toHaveBeenCalled()
+    rerender(view(false, false))
+    expect(cancelMock).toHaveBeenCalledTimes(1)
+    queryGitLabMock.mockResolvedValueOnce(null).mockResolvedValueOnce(snapshot('network'))
+    rerender(view(true, false))
+    await waitFor(() => expect(screen.getAllByTestId('query-state')[0]).toHaveTextContent('network:idle:ok'))
   })
 
   it('does not run or report anything for a hook without a query, even when refreshed', async () => {
@@ -191,6 +209,7 @@ describe('useGitLabQuery', () => {
     const cached = queryClient.getQueryCache().find({ queryKey: ['gitlab', 'session-1', mrQuery] })!
     const interval = cached.observers[0].options.refetchInterval as (current: unknown) => number | false
     expect(interval(cached)).toBe(5 * 60_000)
+    expect(interval({ state: { data: { error: { code: 'QUEUE_BUSY' } }, error: null } })).toBe(3000)
     expect(interval({ state: { data: undefined, error: { code: 'RATE_LIMITED', retryAfterMs: 10 * 60_000 } } })).toBe(10 * 60_000)
     expect(interval({ state: { data: undefined, error: { code: 'FORBIDDEN' } } })).toBe(false)
     expect(interval({ state: { data: { error: null, snapshot: null }, error: null } })).toBe(60_000)

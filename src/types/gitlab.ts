@@ -28,6 +28,7 @@ export type GitLabErrorCode =
   | 'NETWORK'
   | 'TIMEOUT'
   | 'RATE_LIMITED'
+  | 'QUEUE_BUSY'
   | 'BUSY'
   | 'INVALID_INPUT'
   | 'STORAGE'
