@@ -147,8 +147,13 @@
   background-color: var(--hover);
   flex-wrap: wrap;
   justify-content: space-between;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2);
   row-gap: var(--space-1);
+}
+
+/* Beside the pager of a long thread it takes the rest of the row; in a narrow thread the pager wraps under it. */
+.replyField {
+  flex: 1 1 240px;
 }
 
 .replyComposer {

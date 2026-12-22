@@ -78,6 +78,7 @@
 }
 
 .reply {
+  background-color: var(--hover);
   padding: var(--space-2);
 }
 }

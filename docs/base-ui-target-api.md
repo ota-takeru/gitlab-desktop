@@ -18,7 +18,7 @@ Base UI's portals need `isolation: isolate` on the root element. `s1-global-css`
 
 ## Components
 
-A set of parts that work together, such as the Dialog parts, counts as one component. Of the 35 components, 23 wrap Base UI and 12 are the app's own.
+A set of parts that work together, such as the Dialog parts, counts as one component. Of the 36 components, 24 wrap Base UI and 12 are the app's own.
 
 | # | `src/ui` component | Replaces | Built on | Props |
 |---|---|---|---|---|
@@ -57,6 +57,7 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | 33 | `Toolbar`, `ToolbarItem` | A row with its own arrow-key movement (the commit row of the changes tab) | Base UI `Toolbar` | Toolbar: `label` (becomes `aria-label`); ← and → move the focus, which stops at the ends, and the row has one tab stop. ToolbarItem: its child, a button, becomes an item; a `Tooltip` or `MenuTrigger` goes around the ToolbarItem |
 | 34 | `SuggestionList` | Menu with `modal={false}` under the search field with chips | Own, on `Popover` with `modal={false}` | `open`, `anchor`, `id`, `label`, `heading?`, `options: { key, label }[]`, `activeIndex`, `onChoose`; `suggestionId(listId, index)` in `suggestionIds.ts` gives an option's id |
 | 35 | `ChoiceGrid`, `ChoiceGridInput`, `ChoiceGridList`, `ChoiceGridRow`, `ChoiceGridItem` | The emoji picker's own arrow-key movement in its grid. Use it for a search box over a grid of choices that the arrow keys move through while the focus stays in the box. For a one-column list in a popup, use `SuggestionList` | Base UI `Autocomplete`, shown in place (`inline`) with `grid` | `value` and `onValueChange` control the search text. In `onHighlight?: (item, reason) => void`, `item` is the highlighted choice's `value`, or `undefined` when none is highlighted. The `reason` is `'keyboard'`, `'pointer'` or `'none'`. <br> **ChoiceGridInput** takes `label` (used as `aria-label`), `placeholder?`, `autoFocus?`, `leading?` (such as a search icon before the text) and `onKeyDown?`. <br> **ChoiceGridList** takes `label`. **ChoiceGridRow** takes the items of one row as `children`. The grid counts its columns from the rows. <br> Give each `ChoiceGridItem` a `value` and an `index`. Number visible choices from 0 across all rows. Clicking a choice calls its `onClick` handler. Pressing Enter calls the highlighted choice's handler. <br> Until a choice is highlighted, ← and → edit the text. Press ↓ to highlight the first choice. The arrow keys then move the highlight through the rows and stop at the edges. Typing clears the highlight. The caller filters the choices. It styles the highlighted choice with `data-highlighted`, or uses `onHighlight` to show the highlighted choice elsewhere, such as a preview |
+| 36 | `FieldButton` | Nothing (new) | Base UI `Button` | `icon?`, `disabled?`, `onClick?`, `children` |
 
 Notes on the components:
 
@@ -77,6 +78,7 @@ Notes on the components:
 - `navItem`: the look of a row in a navigation, inside a `NavList` or outside one, such as the settings row under the places. The caller puts its own class after `navItem` in `className`. That class changes the parts its row needs to differ, such as the padding. The caller imports `navItem` before its own CSS module. The two classes have the same specificity, so the class loaded later wins.
 - `MenuGroupLabel` in a Select: the app uses ListSubheader in two places. One heads a group in a menu, and one heads a group in a Select's list. Both are `MenuGroupLabel`. `Select` draws its list as a `<ul>` of `<li>` items, so `MenuGroupLabel`, an `<li>`, still heads a group in it. `Select` draws a group's `label` with it.
 - `FileButton` opens the file picker from a native button. Pass `label` for the button, `inputLabel` for the hidden input, an icon as `children` and `onSelect(file)`. The input resets after selection so the same file can be chosen again.
+- `FieldButton` looks like an empty input, 32 px tall and as wide as its container, and is a button. Use it where pressing it opens an editor in its place, such as the reply field of a thread. For any other action use `Button`.
 - `ToggleGroup` selects at most one item. Press the selected item again to clear the selection. Both `value` and `onValueChange` use `null` for no selection. Set `required` for a mode that always has a current value.
 - `ToggleGroupItem` `tooltip`: shows src/ui's `Tooltip` on the item, and the `label` stays the item's name. An empty tooltip shows nothing. `s2-overlays-internals` added the prop when src/ui had its own `Tooltip`, in place of the four Tooltips around items in the diff viewer.
 - `ToggleGroup` `size="sm"`: for a group in a header row or a toolbar, such as the file list's header row and the toolbar of the notification list.
