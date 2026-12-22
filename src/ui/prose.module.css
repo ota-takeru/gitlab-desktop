@@ -19,12 +19,14 @@
 }
 
 .markdown pre,
+.markdown kbd,
 .markdown :not(pre) > code {
   font-family: var(--font-code);
   font-size: var(--text-code-size);
 }
 
 .markdown pre,
+.markdown kbd,
 .markdown :not(pre) > code,
 .markdown table {
   outline: 1px solid var(--border);
@@ -33,6 +35,7 @@
 
 /* Lines drawn over the edges, so no border moves a row. */
 .markdown blockquote::after,
+.markdown [data-alert]::after,
 .markdown td::after,
 .markdown th::after,
 .markdown hr::after,
@@ -47,6 +50,12 @@
 }
 
 .markdown blockquote::after { border-color: var(--border-strong); border-left-width: 3px; }
+/* An alert, `> [!note]`: a quote's line in the colour of its kind. */
+.markdown [data-alert]::after { border-color: var(--info); border-left-width: 3px; }
+.markdown [data-alert="tip"]::after { border-color: var(--success); }
+.markdown [data-alert="important"]::after { border-color: var(--primary); }
+.markdown [data-alert="warning"]::after { border-color: var(--warning); }
+.markdown [data-alert="caution"]::after { border-color: var(--error); }
 .markdown td::after { border-bottom-width: 1px; border-radius: inherit; border-right-width: 1px; }
 .markdown th::after { border-bottom-width: 1px; border-radius: inherit; border-right-width: 1px; border-top-width: 1px; }
 .markdown th:first-of-type::after { border-width: 1px; }
@@ -59,5 +68,16 @@
 .markdown h1::after { border-bottom-width: 1px; }
 
 .markdown h2::after { border-bottom-width: 1px; }
+
+/* A changed line of code fills the width of its block, through the space at the block's sides. */
+.markdown :is(ins, del)[data-change] {
+  display: block;
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
+  text-decoration: none;
+}
+
+/* A change in a whole file fills the width of the view, through the space FullFileView has at the text's sides. */
+.markdown > section[data-change] { margin-inline: calc(-1 * var(--space-4)); }
 
 }

@@ -3,7 +3,7 @@ import { isMarkdownFilePath } from './markdownFiles'
 
 describe('Markdown path detection', () => {
   it('supports Markdown extensions in every case', () => {
-    for (const path of ['README.md', 'notes/decision.MD', 'docs/design.markdown', 'docs/spec.mdown']) {
+    for (const path of ['README.md', 'notes/decision.MD', 'docs/design.markdown', 'docs/spec.mdown', 'a.mkd', 'a.mkdn', 'a.Rmd']) {
       expect(isMarkdownFilePath(path)).toBe(true)
     }
   })

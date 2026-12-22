@@ -52,6 +52,8 @@ pub struct LiveSession {
     writes: Arc<Semaphore>,
     drafts: Arc<Semaphore>,
     local_reads: Arc<Semaphore>,
+    /// Images of the linked clone wait here, a few files at a time.
+    local_image_slots: Arc<Semaphore>,
     local_checks: Mutex<Vec<Weak<LocalCheck>>>,
     local_patch: Mutex<Arc<local_git::PatchCache>>,
     mutation_lock: AsyncMutex<()>,
@@ -556,6 +558,7 @@ fn make_session(
         writes: Arc::new(Semaphore::new(16)),
         drafts: Arc::new(Semaphore::new(16)),
         local_reads: Arc::new(Semaphore::new(16)),
+        local_image_slots: Arc::new(Semaphore::new(4)),
         local_checks: Mutex::default(),
         local_patch: Mutex::default(),
         mutation_lock: AsyncMutex::new(()),
@@ -1596,7 +1599,9 @@ impl NativeState {
         Ok(fetched.flatten())
     }
 
-    /// Only uploads served by the connected GitLab origin may be embedded.
+    /// Only uploads and repository files served by the connected GitLab origin may be embedded.
+    /// `None`: the address does not name such an image, or the server's answer is not one that can
+    /// be shown. A failure that may pass is an error, so the image is asked for again later.
     pub async fn markdown_image(
         &self,
         id: String,
@@ -1615,29 +1620,22 @@ impl NativeState {
         {
             return Ok(hit.clone());
         }
-        if check_cooldown(&session).is_err() {
-            return Ok(None);
-        }
+        check_cooldown(&session)?;
         let api_url = project_upload_api_url(&session.public.instance_url, &url);
         let fetched = tokio::select! {
             fetched = async {
                 let _slot = session.image_slots.clone().acquire_owned().await.ok()?;
-                // The web route of a project upload signs in through the browser and
-                // ignores the token; GitLab 17.4+ serves the same file through the API.
-                if let Some(api_url) = api_url {
-                    if let Some(Some(image)) = fetch_image_data(&session.client, api_url, MARKDOWN_IMAGE_MAX_BYTES).await {
-                        return Some(Some(image));
-                    }
-                }
-                fetch_image_data(&session.client, url, MARKDOWN_IMAGE_MAX_BYTES).await
+                fetch_markdown_image(&session.client, api_url, url).await
             } => fetched,
             _ = session.cancelled.cancelled() => return Err(cancelled()),
         };
-        if let Some(image) = &fetched {
-            let mut images = session.images.lock().map_err(|_| storage_error())?;
-            images.insert(key, image.clone());
-        }
-        Ok(fetched.flatten())
+        let image = fetched.ok_or_else(|| {
+            AppError::new("UNKNOWN", "画像を取得できませんでした。")
+                .key("native.link.imageFetchFailed")
+        })?;
+        let mut images = session.images.lock().map_err(|_| storage_error())?;
+        images.insert(key, image.clone());
+        Ok(image)
     }
 
     /// A text file attached to a comment or description, for showing in the app.
@@ -2162,6 +2160,48 @@ impl NativeState {
             .key("native.localGit.fileTooLarge")),
         }
     }
+
+    /// An image of the linked clone as a `data:` URL: from its working tree, or with `revision`
+    /// (the changes' `comparedSha`) as it was before them. `None` when it is not an image that
+    /// can be shown. Read fresh, never saved.
+    pub async fn local_image(
+        &self,
+        id: String,
+        project: String,
+        path: String,
+        source_branch: Option<String>,
+        revision: Option<String>,
+    ) -> Result<Option<String>, AppError> {
+        let linked = self
+            .local_repository(id.clone(), project)
+            .await?
+            .ok_or_else(|| {
+                AppError::new(
+                    "NOT_FOUND",
+                    "このプロジェクトにはローカルリポジトリが紐付けられていません。",
+                )
+                .key("native.localGit.notLinked")
+            })?;
+        let session = self.active(&id)?;
+        // A document can show many images at once, so they wait for a slot rather than being refused.
+        let _slot = session
+            .local_image_slots
+            .clone()
+            .acquire_owned()
+            .await
+            .map_err(|_| cancelled())?;
+        let root = worktree_on(PathBuf::from(&linked.path), source_branch.as_deref()).await?;
+        let bytes = local_git::read_image_bytes(
+            &root,
+            &path,
+            revision.as_deref(),
+            MARKDOWN_IMAGE_MAX_BYTES,
+        )
+        .await?;
+        Ok(bytes.and_then(|bytes| {
+            sniff_image_type(&bytes).map(|content_type| image_data_url(content_type, &bytes))
+        }))
+    }
 }
 
 const MAX_LOCAL_REPOSITORIES: usize = 500;
@@ -2416,13 +2456,51 @@ async fn fetch_avatar(client: &reqwest::Client, url: Url) -> Option<Option<Strin
     fetch_image_data(client, url, AVATAR_MAX_BYTES).await
 }
 
+/// The web route of a project upload signs in through the browser and ignores the token;
+/// GitLab 17.4+ serves the same file through the API, which is asked first.
+async fn fetch_markdown_image(
+    client: &reqwest::Client,
+    api_url: Option<Url>,
+    url: Url,
+) -> Option<Option<String>> {
+    let mut api_failed = false;
+    if let Some(api_url) = api_url {
+        match fetch_image_data(client, api_url, MARKDOWN_IMAGE_MAX_BYTES).await {
+            Some(Some(image)) => return Some(Some(image)),
+            Some(None) => {}
+            None => api_failed = true,
+        }
+    }
+    let fetched = fetch_image_data(client, url, MARKDOWN_IMAGE_MAX_BYTES).await;
+    // The web route's sign-in page says nothing about an image the API could not serve just now.
+    if api_failed && fetched == Some(None) {
+        None
+    } else {
+        fetched
+    }
+}
+
+/// Whether the same request may be answered differently a moment later: an overloaded or
+/// restarting server, a rate limit, a timeout or a sign-in that is being renewed.
+fn may_pass(status: reqwest::StatusCode) -> bool {
+    status.is_server_error()
+        || matches!(
+            status,
+            reqwest::StatusCode::UNAUTHORIZED
+                | reqwest::StatusCode::REQUEST_TIMEOUT
+                | reqwest::StatusCode::TOO_MANY_REQUESTS
+        )
+}
+
 async fn fetch_image_data(
     client: &reqwest::Client,
     url: Url,
     max_bytes: usize,
 ) -> Option<Option<String>> {
-    use base64::Engine as _;
     let mut response = client.get(url).send().await.ok()?;
+    if may_pass(response.status()) {
+        return None;
+    }
     if !response.status().is_success() {
         return Some(None);
     }
@@ -2447,7 +2525,15 @@ async fn fetch_image_data(
     if !sniff
         && !matches!(
             content_type.as_str(),
-            "image/png" | "image/jpeg" | "image/gif" | "image/webp" | "image/svg+xml"
+            "image/png"
+                | "image/jpeg"
+                | "image/gif"
+                | "image/webp"
+                | "image/svg+xml"
+                | "image/avif"
+                | "image/bmp"
+                | "image/x-icon"
+                | "image/vnd.microsoft.icon"
         )
     {
         return Some(None);
@@ -2467,10 +2553,15 @@ async fn fetch_image_data(
     } else {
         content_type
     };
-    Some(Some(format!(
+    Some(Some(image_data_url(&content_type, &body)))
+}
+
+fn image_data_url(content_type: &str, body: &[u8]) -> String {
+    use base64::Engine as _;
+    format!(
         "data:{content_type};base64,{}",
         base64::engine::general_purpose::STANDARD.encode(body)
-    )))
+    )
 }
 
 /// SVG is text: an `<svg` root, optionally after a BOM, an XML declaration, comments
@@ -2494,6 +2585,15 @@ fn sniff_image_type(body: &[u8]) -> Option<&'static str> {
         Some("image/gif")
     } else if body.len() >= 12 && &body[..4] == b"RIFF" && &body[8..12] == b"WEBP" {
         Some("image/webp")
+    } else if body.len() >= 12
+        && &body[4..8] == b"ftyp"
+        && matches!(&body[8..12], b"avif" | b"avis")
+    {
+        Some("image/avif")
+    } else if body.len() >= 26 && body.starts_with(b"BM") && body[6..10] == [0; 4] {
+        Some("image/bmp")
+    } else if body.len() >= 22 && body.starts_with(&[0, 0, 1, 0]) {
+        Some("image/x-icon")
     } else if looks_like_svg(body) {
         Some("image/svg+xml")
     } else {

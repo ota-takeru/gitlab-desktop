@@ -24,6 +24,13 @@ import { useT } from '../../i18n/useT'
 import { Row } from '../../ui/Row'
 import { useDiffSession } from './DiffSession'
 
+/** What the button that switches a diff between its rendered and source forms says. */
+const PREVIEW_LABELS = {
+  html: { preview: 'review.fullFile.html', showPreview: 'review.fullFile.renderHtml', showSource: 'review.fullFile.showHtmlSource' },
+  markdown: { preview: 'review.diff.markdown.preview', showPreview: 'review.diff.markdown.showPreview', showSource: 'review.diff.markdown.showSource' },
+  svg: { preview: 'review.fullFile.image', showPreview: 'review.fullFile.renderImage', showSource: 'review.fullFile.showImageSource' },
+} as const
+
 /**
  * A path on one line. Its folders give way first and its file name last, so a long path keeps the name in view.
  * Two parts rather than a right-to-left line: such a line's text stays where it was when the width changes.
@@ -39,16 +46,18 @@ function HeadingPath({ path }: { path: string }) {
 export function FileToolbar() {
   const {
     allowFileView, blameOpen, canBlame, diffs, displayedIndex: index, layout, selectedDiff, comparedDiff, lineCounts: counts,
-    markdownDiff, diffSearch, maximized, changeFileView, changeLayout, selectRelative, setViewPrefs,
-    toggleMarkdown, toggleMaximized, toggleOutline, toggleReviewed, toggleTree, toggleWhitespace, toggleWrapLines,
+    previewSwitch, maximized, previewed, toggleDiffPreview, changeFileView, changeLayout, selectRelative, setViewPrefs,
+    toggleMaximized, toggleOutline, toggleReviewed, toggleTree, toggleWhitespace, toggleWrapLines,
     outlineAvailable, outlineButtonRef, outlinePopoverOpen, outlineHidden, setOutlineOpened, displayedPath: path,
-    renderedMarkdownDiff, reviewState, parsed, treeButtonRef, treePopoverOpen, treeHidden, setTreeOpened, view,
+    reviewState, parsed, treeButtonRef, treePopoverOpen, treeHidden, setTreeOpened, view,
     whitespaceIgnored, wrapLines, features,
   } = useDiffSession()
   const count = diffs.length
   const lineCounts = selectedDiff && (comparedDiff || !isDiffOmitted(selectedDiff)) ? counts : null
   const reviewed = reviewState.enabled && selectedDiff && !isDiffOmitted(selectedDiff) && parsed.status === 'valid' ? reviewState.isReviewed(path ?? '') : null
-  const markdownToggle = features.markdown && markdownDiff && !diffSearch.trim()
+  const previewToggle = previewSwitch && PREVIEW_LABELS[previewSwitch]
+  // Rendered pages and images have no lines to lay out side by side or whose whitespace to hide.
+  const lineOptions = view === 'diff' && features.layout
   const toggleBlame = () => setViewPrefs({ blame: !blameOpen })
   const t = useT()
   return (
@@ -64,16 +73,16 @@ export function FileToolbar() {
         {lineCounts && view === 'diff' ? <span className={toolbar.lineCounts}><LineCounts {...lineCounts} label={t('review.diff.lineCounts', { added: lineCounts.added, removed: lineCounts.removed })} /></span> : null}
       </Row></PathTooltip>
       {reviewed !== null ? <span className={toolbar.reviewed}><Tooltip describes content={t('review.diff.markReviewedHint')}><Button variant="outline" onClick={toggleReviewed} pressed={reviewed}>{reviewed ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</Button></Tooltip></span> : null}
-      <span className={view === 'diff' ? toolbar.whitespace : toolbar.hidden}><Tooltip describes content={whitespaceIgnored ? t('review.diff.whitespace.ignoredHint') : t('review.diff.whitespace.hint')}><Toggle onPressedChange={toggleWhitespace} pressed={whitespaceIgnored}>{t('review.diff.whitespace.toggle')}</Toggle></Tooltip></span>
+      <span className={lineOptions ? toolbar.whitespace : toolbar.hidden}><Tooltip describes content={whitespaceIgnored ? t('review.diff.whitespace.ignoredHint') : t('review.diff.whitespace.hint')}><Toggle onPressedChange={toggleWhitespace} pressed={whitespaceIgnored}>{t('review.diff.whitespace.toggle')}</Toggle></Tooltip></span>
       {/* The rendered Markdown preview has no code rows to wrap. */}
       <span className={features.wrap ? toolbar.wrap : toolbar.hidden}><Tooltip describes content={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><Toggle label={t('review.diff.wrap.toggle')} onPressedChange={toggleWrapLines} pressed={wrapLines}><WrapTextRoundedIcon /></Toggle></Tooltip></span>
       {/* The whole file has one column, so the layout cannot be changed there. */}
-      <span className={view === 'diff' ? toolbar.layout : toolbar.hidden}><ToggleGroup required disabled={view !== 'diff'} label={t('review.diff.layout')} onValueChange={changeLayout} value={layout}>
+      <span className={lineOptions ? toolbar.layout : toolbar.hidden}><ToggleGroup required disabled={!lineOptions} label={t('review.diff.layout')} onValueChange={changeLayout} value={layout}>
         <ToggleGroupItem label={t('review.diff.unified')} tooltip={view === 'diff' ? t('review.diff.unifiedTooltip') : ''} value="unified"><ViewStreamOutlinedIcon /></ToggleGroupItem>
         <ToggleGroupItem label={t('review.diff.split')} tooltip={view === 'diff' ? t('review.diff.splitTooltip') : ''} value="split"><VerticalSplitOutlinedIcon /></ToggleGroupItem>
       </ToggleGroup></span>
       {features.blame && canBlame ? <span className={toolbar.blame}><Button variant="outline" pressed={blameOpen} onClick={toggleBlame}>{t('review.diff.blame')}</Button></span> : null}
-      {markdownToggle ? <span className={toolbar.markdown}><Button aria-label={renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')} onClick={toggleMarkdown} variant="outline">{renderedMarkdownDiff ? t('review.diff.markdown.source') : t('review.diff.markdown.preview')}</Button></span> : null}
+      {previewToggle ? <span className={toolbar.markdown}><Button aria-label={t(previewed ? previewToggle.showSource : previewToggle.showPreview)} onClick={toggleDiffPreview} variant="outline">{t(previewed ? 'review.diff.markdown.source' : previewToggle.preview)}</Button></span> : null}
       {allowFileView ? <span className={toolbar.fileView}><ToggleGroup required size="sm" label={t('review.diff.viewToggle')} onValueChange={changeFileView} value={view}>
         <ToggleGroupItem value="diff">{t('review.diff.view.diff')}</ToggleGroupItem>
         <ToggleGroupItem value="file">{t('review.diff.view.file')}</ToggleGroupItem>
@@ -84,14 +93,14 @@ export function FileToolbar() {
           <MenuItem disabled={index <= 0} onClick={() => selectRelative(-1)}>{t('review.diff.previousFile')}</MenuItem>
           <MenuItem disabled={index < 0 || index >= count - 1} onClick={() => selectRelative(1)}>{t('review.diff.nextFile')}</MenuItem>
           {reviewed !== null ? <MenuItem selected={reviewed} onClick={toggleReviewed}>{reviewed ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</MenuItem> : null}
-          {view === 'diff' ? <>
+          {lineOptions ? <>
             <MenuItem selected={whitespaceIgnored} onClick={toggleWhitespace}>{t('review.diff.whitespace.toggle')}</MenuItem>
             <MenuItem selected={layout === 'unified'} onClick={() => changeLayout('unified')}>{t('review.diff.unified')}</MenuItem>
             <MenuItem selected={layout === 'split'} onClick={() => changeLayout('split')}>{t('review.diff.split')}</MenuItem>
           </> : null}
           {features.wrap ? <MenuItem selected={wrapLines} onClick={toggleWrapLines}>{t('review.diff.wrap.toggle')}</MenuItem> : null}
           {features.blame && canBlame ? <MenuItem selected={blameOpen} onClick={toggleBlame}>{t('review.diff.blame')}</MenuItem> : null}
-          {markdownToggle ? <MenuItem onClick={toggleMarkdown}>{renderedMarkdownDiff ? t('review.diff.markdown.showSource') : t('review.diff.markdown.showPreview')}</MenuItem> : null}
+          {previewToggle ? <MenuItem onClick={toggleDiffPreview}>{t(previewed ? previewToggle.showSource : previewToggle.showPreview)}</MenuItem> : null}
           {allowFileView ? <>
             <MenuItem selected={view === 'diff'} onClick={() => changeFileView('diff')}>{t('review.diff.view.diff')}</MenuItem>
             <MenuItem selected={view === 'file'} onClick={() => changeFileView('file')}>{t('review.diff.view.file')}</MenuItem>

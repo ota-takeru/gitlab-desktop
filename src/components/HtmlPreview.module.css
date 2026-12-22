@@ -1,0 +1,10 @@
+@layer components {
+/* A file's own HTML (HtmlPreview.tsx), on the white a page has by default. */
+.html {
+  background-color: white;
+  border: 0;
+  display: block;
+  height: 70vh;
+  width: 100%;
+}
+}

@@ -21,8 +21,8 @@ describe('MarkdownDiffPreview', () => {
     expect(within(newPart).getByText('After').closest('strong')).not.toBeNull()
     expect(within(preview).queryByText('Context title')).not.toBeInTheDocument()
     expect(within(preview).queryByText('unchanged body')).not.toBeInTheDocument()
-    expect(oldPart).toHaveAttribute('data-kind', 'remove')
-    expect(newPart).toHaveAttribute('data-kind', 'add')
+    expect(oldPart).toHaveAttribute('data-change', 'remove')
+    expect(newPart).toHaveAttribute('data-change', 'add')
   })
 
   it('renders an insertion without duplicating whole-file content', () => {

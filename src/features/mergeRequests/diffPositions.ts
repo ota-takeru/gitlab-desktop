@@ -31,7 +31,7 @@ export function revealMarkdown(host: HTMLElement, kind: 'change' | 'block', line
   for (const [id] of controller.entries()) {
     if (!id.startsWith(kind + ':')) continue
     const start = anchorLine(id)
-    const end = kind === 'block' ? Number(id.split(':')[2]) : start
+    const end = Number(id.split(':')[2])
     const gap = line === null ? -start : Math.max(start - line, line - end, 0)
     if (gap < distance || (gap === distance && end - start < span)) {
       best = id

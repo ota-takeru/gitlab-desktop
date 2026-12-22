@@ -344,6 +344,20 @@ async fn get_local_file(
         .local_file(session_id, project_id, path, source_branch)
         .await
 }
+#[tauri::command]
+async fn get_local_image(
+    state: tauri::State<'_, ApplicationState>,
+    session_id: String,
+    project_id: String,
+    path: String,
+    source_branch: Option<String>,
+    revision: Option<String>,
+) -> Result<Option<String>, AppError> {
+    state
+        .native()?
+        .local_image(session_id, project_id, path, source_branch, revision)
+        .await
+}
 /// Shows the system folder picker. The dialog plugin's own commands are not
 /// granted to the window; only this fixed folder choice is. The frontend
 /// passes the title in the interface language.
@@ -517,6 +531,7 @@ pub fn run() {
             set_local_scan_folders,
             find_local_repository,
             get_local_file,
+            get_local_image,
             pick_local_repository_folder,
             set_text_language,
             updates::check_app_update,

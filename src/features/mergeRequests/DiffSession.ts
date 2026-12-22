@@ -10,8 +10,8 @@ import { firstVisibleFileLine, anchorLine, revealMarkdown } from './diffPosition
 import type { HistoryCursor } from './lineHistory'
 import { useCommands, useDismiss } from '../../app/commands/useCommands'
 import { useScreenActive } from '../../app/stack/context'
-import { isHtmlFilePath } from '../../lib/htmlFiles'
-import { isMarkdownFilePath } from '../../lib/markdownFiles'
+import type { MarkdownRepositoryFile } from '../../lib/markdownLinks'
+import { renderedFileKind } from '../../lib/renderedFiles'
 import { firstChangedFileLine } from './fullFileAnnotations'
 import type { ThreadActions } from './DiffThreads'
 import { threadCountsByFile } from './diffLineThreads'
@@ -21,7 +21,7 @@ import type { SuggestionActions } from './SuggestionBlock'
 import { useReviewedFiles, type ReviewedFileContext } from './useReviewedFiles'
 import { scrollController, type ScrollAnchor } from '../../ui/scrollController'
 import { useMaximize } from '../../app/shell/useMaximize'
-import { type ShownPlace, useDiffShownPlaces, useDiffViewPrefs } from './diffViewPrefs'
+import { type ShownPlace, useDiffShownPlaces, useDiffViewPrefs, type DiffViewPrefs } from './diffViewPrefs'
 import { displayFeatures, type FileDisplay } from './fileDisplay'
 
 const EMPTY_PARSED_DIFF: ParsedDiff = { lines: [], status: 'valid' }
@@ -58,6 +58,11 @@ export interface DiffViewerProps {
    * from `fileContent`.
    */
   fileSource?: { sessionId: string; projectId: string; sha: string; beforeSha?: string; /** The MR's; line history reads commit diffs through it. */ iid?: string; /** The project's GitLab page, for opening a commit there. */ projectUrl?: string }
+  /**
+   * The linked clone, for a diff of its local changes: images of the two versions are read from it. `before` is the
+   * commit compared from, `after` a commit; without it the changes end in the working tree.
+   */
+  localSource?: { sessionId: string; projectId: string; sourceBranch?: string; before?: string; after?: string }
   /** Applying the suggestions in the threads shown under the lines. */
   suggestionActions?: SuggestionActions
   /** Shown before the file and line counts; with it or `summaryEnd`, the summary line stays in view above the files. */
@@ -71,7 +76,7 @@ export interface DiffViewerProps {
 }
 
 export function useSessionState(props: DiffViewerProps) {
-  const { allowComments = true, diffs, discussions, fileSource, lineComposer, onSelectFile, onViewChange, reviewContext, revision = '', selectedFile, selectedPosition, showMissingSelection = false, view } = props
+  const { allowComments = true, diffs, discussions, fileContent, fileLoading, fileSource, lineComposer, localSource, onSelectFile, onViewChange, reviewContext, revision = '', selectedFile, selectedPosition, showMissingSelection = false, view } = props
   const selectedDiffIndex = diffs.findIndex((diff) => (diff.newPath || diff.oldPath) === selectedFile)
   const selectionMissing = showMissingSelection && selectedFile !== null && selectedDiffIndex < 0 && diffs.length > 0
   const displayedIndex = selectedDiffIndex >= 0 ? selectedDiffIndex : diffs.length > 0 && !selectionMissing ? 0 : -1
@@ -89,7 +94,16 @@ export function useSessionState(props: DiffViewerProps) {
   const [placeToRestore, setPlaceToRestore] = useState<({ path: string } & ShownPlace) | null>(null)
   const restoredPlace = useRef<object | null>(null)
   // A file GitLab left the diff of out is compared here from its two versions. It stays read-only: GitLab has not stored these lines.
-  const omittedKey = selectedDiff && isDiffOmitted(selectedDiff) && canReadOmittedDiff(selectedDiff, fileSource) ? `${fileSource?.sessionId}\0${fileSource?.projectId}\0${fileSource?.beforeSha ?? ''}\0${fileSource?.sha}\0${selectedDiff.oldPath}\0${selectedDiff.newPath}` : null
+  const renderedKind = renderedFileKind(displayedPath)
+  // Compared here and not passed on: React Compiler would not keep an object made from the call's result.
+  const imageOnly = renderedKind === 'image'
+  const svgFile = renderedKind === 'svg'
+  const htmlFile = renderedKind === 'html'
+  const markdownDiff = renderedKind === 'markdown'
+  const versions = selectedDiff ? fileVersionSources(selectedDiff, fileSource, localSource) : NO_VERSIONS
+  const imageReadable = Boolean(versions.before || versions.after)
+  // An image other than an SVG is not text, so there is nothing to compare its lines from.
+  const omittedKey = selectedDiff && !(imageOnly && imageReadable) && isDiffOmitted(selectedDiff) && canReadOmittedDiff(selectedDiff, fileSource) ? `${fileSource?.sessionId}\0${fileSource?.projectId}\0${fileSource?.beforeSha ?? ''}\0${fileSource?.sha}\0${selectedDiff.oldPath}\0${selectedDiff.newPath}` : null
   const [omittedRead, setOmittedRead] = useState<{ key: string; read: OmittedDiffRead } | null>(null)
   const omitted: OmittedDiffRead | null = omittedKey ? omittedRead?.key === omittedKey ? omittedRead.read : OMITTED_LOADING : null
   const reportOmitted = (read: OmittedDiffRead) => { if (omittedKey) setOmittedRead({ key: omittedKey, read }) }
@@ -144,7 +158,9 @@ export function useSessionState(props: DiffViewerProps) {
   // A short fingerprint of the text stands for it, so the key does not copy the whole diff on every render.
   const shownDiffId = shownDiffText === null ? '' : textFingerprint(shownDiffText)
   const diffKey = selectedDiff ? `${displayedPath}\0${shownDiffId}\0${whitespaceIgnored}` : ''
-  const markdownDiff = Boolean(displayedPath && isMarkdownFilePath(displayedPath))
+  // The rendered form this diff can be switched to and from; another image is always shown as one.
+  const htmlReadable = Boolean(fileSource || typeof fileContent === 'string' || fileLoading || selectedDiff?.newFile || selectedDiff?.deletedFile)
+  const diffPreview: DiffPreviewKind | null = markdownDiff ? 'markdown' : htmlFile && htmlReadable ? 'html' : svgFile && imageReadable ? 'svg' : null
   const [markdownModes, setMarkdownModes] = useState(() => new Map<string, 'preview' | 'source'>())
   const [collapsed, setCollapsed] = useState(() => new Set<string>())
   const [diffSearch, setDiffSearch] = useState('')
@@ -154,8 +170,11 @@ export function useSessionState(props: DiffViewerProps) {
   const markdownMode = markdownModes.get(markdownModeKey)
   // An incoming line-comment link opens the source diff; normal Markdown files
   // open a rendered, change-only preview. Explicit mode choices take precedence.
-  const renderedMarkdownDiff = markdownDiff && parsed.status === 'valid' && !diffSearch.trim()
-    && (markdownMode ? markdownMode === 'preview' : !commentTargetsFile && !viewPrefs.markdownSource)
+  const previewed = diffPreview !== null && !diffSearch.trim()
+    && (markdownMode ? markdownMode === 'preview' : !commentTargetsFile && !prefersSource(viewPrefs, diffPreview))
+  const renderedMarkdownDiff = markdownDiff && previewed && parsed.status === 'valid'
+  const renderedImageDiff = imageReadable && (imageOnly || (svgFile && previewed))
+  const renderedHtmlDiff = htmlFile && previewed && parsed.status === 'valid' && (comparedDiff !== null || !isDiffOmitted(selectedDiff))
   const selectedLineIndex = parsed.status === 'valid' && selectedPosition ? displayLines.findIndex((line) => matchesPosition(line, selectedPosition)) : -1
   const [fileSearch, setFileSearch] = useState('')
   const [activeSearch, setActiveSearch] = useState<{ query: string; path: string; lineIndex: number } | null>(null)
@@ -231,17 +250,21 @@ export function useSessionState(props: DiffViewerProps) {
   }, [displayLines, displayedPath])
   const [fileListMode, changeFileListMode] = usePreference(fileListPreference)
   const fileDisplay: FileDisplay = !selectedDiff ? { kind: 'unavailable', reason: 'none-selected' }
-    : view === 'file' ? { kind: 'file', render: viewPrefs.fileSource ? 'source' : markdownDiff ? 'markdown' : displayedPath && isHtmlFilePath(displayedPath) ? 'html' : 'source' }
+    : view === 'file' ? { kind: 'file', render: imageOnly ? 'image' : viewPrefs.fileSource ? 'source' : markdownDiff ? 'markdown' : htmlFile ? 'html' : svgFile ? 'image' : 'source' }
+    : renderedImageDiff ? { kind: 'diff', render: 'image' }
     : comparedDiff === null && isDiffOmitted(selectedDiff) ? { kind: 'unavailable', reason: selectedDiff.tooLarge ? 'too-large' : 'omitted' }
     : parsed.status !== 'valid' ? { kind: 'unavailable', reason: 'unparsed' }
-    : renderedMarkdownDiff ? { kind: 'diff', render: 'markdown' } : { kind: 'diff', render: 'lines', layout }
+    : renderedMarkdownDiff ? { kind: 'diff', render: 'markdown' } : renderedHtmlDiff ? { kind: 'diff', render: 'html' } : { kind: 'diff', render: 'lines', layout }
   const display: FileDisplay = historyStart ? { kind: 'history', start: historyStart } : fileDisplay
   const features = displayFeatures(display)
   // The file stays mounted behind history with its editors and blame provider intact.
   const fileFeatures = displayFeatures(fileDisplay)
-  const toggleMarkdown = () => {
-    setMarkdownModes(current => new Map(current).set(markdownModeKey, renderedMarkdownDiff ? 'source' : 'preview'))
-    setViewPrefs({ markdownSource: renderedMarkdownDiff })
+  // Which switch the heading has. A string, so that the heading keeps its buttons while the display is worked out again.
+  const previewSwitch = display.kind === 'diff' && !diffSearch.trim() ? diffPreview : null
+  const toggleDiffPreview = () => {
+    if (!diffPreview) return
+    setMarkdownModes(current => new Map(current).set(markdownModeKey, previewed ? 'source' : 'preview'))
+    setViewPrefs(sourceChoice(diffPreview, previewed))
   }
   const canBlame = fileFeatures.blame && Boolean(fileSource && displayedPath && selectedDiff && !selectedDiff.collapsed && !selectedDiff.tooLarge && (!selectedDiff.deletedFile || fileSource?.beforeSha))
   const lineCounts = linesCounted(displayLines)
@@ -503,7 +526,7 @@ export function useSessionState(props: DiffViewerProps) {
     outline, outlineAvailable, outlineButtonRef, outlinePopoverOpen, setOutlineOpened, toggleOutline, outlineHidden,
     selectOutlineEntry, locateOutlineEntry, shownOutlineTarget, jumpToLine, fileTopRef, bodyRef, lineIndices,
     display, features, fileFeatures, layout, changeLayout, wrapLines, toggleWrapLines, whitespaceIgnored, toggleWhitespace,
-    renderedMarkdownDiff, markdownDiff, toggleMarkdown, viewPrefs, setViewPrefs, canBlame, blameOpen,
+    renderedMarkdownDiff, renderedImageDiff, renderedHtmlDiff, markdownDiff, previewSwitch, previewed, toggleDiffPreview, versions, viewPrefs, setViewPrefs, canBlame, blameOpen,
     openHistory, closeHistory, historyStart, setHistory, maximized, setMaximized, toggleMaximized, toggleReviewed, changeFileView,
     diffSearch, setDiffSearch, searchQuery, searchMatches, activeSearchResultIndex, setActiveSearch, navigateSearch,
     currentSearchMatch, selectedLineIndex, diffKey, displayLines, parsed, hunks, fileAnchor,
@@ -520,6 +543,33 @@ export function useDiffSession() {
 }
 
 const NO_HUNKS: DiffHunk[] = []
+
+/** The kinds of file whose diff has both a rendered and a source form, and where the reader's choice is kept. */
+type DiffPreviewKind = 'markdown' | 'html' | 'svg'
+const SOURCE_PREFERENCE = { html: 'htmlSource', markdown: 'markdownSource', svg: 'svgSource' } as const
+const prefersSource = (prefs: DiffViewPrefs, kind: DiffPreviewKind) => prefs[SOURCE_PREFERENCE[kind]]
+/** Apart from the hook, as React Compiler does not compile one that computes a property's name. */
+const sourceChoice = (kind: DiffPreviewKind, source: boolean) => ({ [SOURCE_PREFERENCE[kind]]: source })
+
+interface FileVersionSources { before?: MarkdownRepositoryFile; after?: MarkdownRepositoryFile }
+const NO_VERSIONS: FileVersionSources = {}
+
+/** Where the two versions of a changed file are read from; a new file has no earlier one and a deleted file no later one. */
+function fileVersionSources(diff: Diff, source: DiffViewerProps['fileSource'], local: DiffViewerProps['localSource']): FileVersionSources {
+  const oldPath = diff.oldPath || diff.newPath
+  const newPath = diff.newPath || diff.oldPath
+  if (source) return {
+    before: !diff.newFile && source.beforeSha ? { path: oldPath, projectId: source.projectId, ref: source.beforeSha } : undefined,
+    after: diff.deletedFile ? undefined : { path: newPath, projectId: source.projectId, ref: source.sha },
+  }
+  if (!local) return NO_VERSIONS
+  const { after, before, projectId, sourceBranch } = local
+  return {
+    before: !diff.newFile && before ? { local: { revision: before, sourceBranch }, path: oldPath, projectId, ref: sourceBranch } : undefined,
+    after: diff.deletedFile ? undefined : { local: { revision: after, sourceBranch }, path: newPath, projectId, ref: sourceBranch },
+  }
+}
+
 const NO_OUTLINE: DiffOutline = { entries: [], omitted: 0 }
 /** One object: one made in the render would leave React Compiler unable to keep the memos that read the diff. */
 const OMITTED_LOADING: OmittedDiffRead = { status: 'loading' }

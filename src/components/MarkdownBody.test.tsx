@@ -40,7 +40,7 @@ describe('local Markdown preview', () => {
   it('draws a mermaid block as an image, keeping its source lines for a reviewed file', async () => {
     mermaidRender.mockResolvedValueOnce({ svg: '<svg><text>確認</text></svg>' })
     const source = 'graph TD\n    A["軽量版"] -->|読む| B[("Sp")]'
-    const review = { addedLines: new Set<number>(), removedByAnchor: new Map(), consistent: true }
+    const review = { changes: [], oldBody: '' }
     const { container } = render(<MarkdownBody body={`\`\`\`mermaid\n${source}\n\`\`\``} review={review} />)
     expect(container.querySelector('pre code')).toHaveTextContent('graph TD')
     const image = await screen.findByRole('img')
@@ -85,12 +85,12 @@ describe('local Markdown preview', () => {
   })
 
   it('keeps the source lines of a table in a reviewed file', () => {
-    const review = { addedLines: new Set<number>(), removedByAnchor: new Map(), consistent: true }
+    const review = { changes: [], oldBody: '' }
     const { container } = render(<MarkdownBody body={'| ID |\n| --- |\n| PO-19 |'} review={review} />)
     expect(container.querySelector('[data-table-scroll] > table')).toHaveAttribute('data-source-start', '1')
   })
 
-  it('does not render raw HTML, executable links or remote image requests', () => {
+  it('does not run HTML, executable links or remote image requests', () => {
     const { container } = render(<MarkdownBody body={'<script>alert(1)</script>\n\n[unsafe](javascript:alert)\n\n![private](https://example.test/private.png)\n\n[docs](https://docs.gitlab.com/)'} />)
     expect(container.querySelector('script')).toBeNull()
     expect(container.querySelector('img')).toBeNull()

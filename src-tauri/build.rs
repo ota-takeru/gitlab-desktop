@@ -35,6 +35,7 @@ fn main() {
             "set_local_scan_folders",
             "find_local_repository",
             "get_local_file",
+            "get_local_image",
             "pick_local_repository_folder",
             "set_text_language",
             "check_app_update",

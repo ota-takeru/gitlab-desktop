@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Diff } from '../../types/gitlab'
 import { DiffViewer } from './DiffViewer'
 import { FullFileView } from './FullFileView'
+import { MarkdownDiffPreview } from './MarkdownDiffPreview'
 import { parseDiff } from './diffParser'
 import { DiffShownPlacesContext, type ShownPlace } from './diffViewPrefs'
 import { ScreenActiveContext } from '../../app/stack/context'
@@ -53,6 +54,66 @@ describe('full-file wrapping', () => {
   })
 })
 
+describe('a Markdown change in the preview and in the whole file', () => {
+  const file = [
+    '# Guide', '', 'First line,', 'old text', 'and the rest.', '', '1. one', '2. two', '3. three', '   - kept', '   - old child', '',
+    'Kept.', '', '- gone', '', 'Gone too.', '', 'End.', '',
+  ]
+  const diff = ['@@ -1,19 +1,22 @@', ...[
+    ' # Guide', ' ', ' First line,', '-old text', '+new text', ' and the rest.', ' ', ' 1. one', '-2. two', '+2. TWO', ' 3. three', '    - kept', '-   - old child', '+   - new child', ' ',
+    ' Kept.', ' ', '-- gone', ' ', '-Gone too.', '+New here.', '+', '+> quoted', '+', '+- new', ' ', ' End.', ''].slice(0, -1)].join('\n') + '\n'
+  const lines = parsed('docs/guide.md', diff)
+  const content = lines.filter((line) => line.kind !== 'remove').map((line) => `${line.text}\n`).join('')
+  const bands = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('section[data-change]')].map((band) => ({ label: band.getAttribute('aria-label'), text: band.firstElementChild!.textContent!.replace(/\s+/gu, ' ').trim() }))
+
+  it('is divided, filled and numbered the same', () => {
+    expect(lines.filter((line) => line.kind !== 'add').map((line) => line.text)).toEqual(file.slice(0, -1))
+    const preview = render(<MarkdownDiffPreview layout="unified" lines={lines} source={{ content, diffLines: lines }} />)
+    const shown = bands(preview.container)
+    preview.unmount()
+    const whole = render(<FullFileView content={content} diffLines={lines} language="markdown" loading={false} path="docs/guide.md" />)
+    expect(bands(whole.container)).toEqual(shown)
+    expect(shown).toEqual([
+      { label: '削除 4行', text: 'First line, old text and the rest.' }, { label: '追加 4行', text: 'First line, new text and the rest.' },
+      { label: '削除 8行', text: 'two' }, { label: '追加 8行', text: 'TWO' },
+      { label: '削除 11行', text: 'old child' }, { label: '追加 11行', text: 'new child' },
+      { label: '削除 15〜17行', text: 'gone Gone too.' }, { label: '追加 16〜20行', text: 'New here. quoted new' },
+    ])
+  })
+
+  it('keeps the lists it is in going in the whole file', () => {
+    const { container } = render(<FullFileView content={content} diffLines={lines} language="markdown" loading={false} path="docs/guide.md" />)
+    const numbered = [...container.querySelectorAll('ol')].map((list) => [list.getAttribute('start') ?? '1', list.textContent!.replace(/\s+/gu, ' ').trim()])
+    // Each version of an item keeps its number, and an item parted from its start is not counted again.
+    expect(numbered).toEqual([['1', 'one'], ['2', 'two'], ['2', 'TWO'], ['3', 'three kept'], ['3', 'old child'], ['3', 'new child']])
+    expect(container.querySelectorAll('ol > li[data-continued]')).toHaveLength(2)
+  })
+
+  it('marks the changed rows and lines of a table and a code block in place', () => {
+    const before = ['| A | B |', '| - | - |', '| one | 1 |', '| two | 2 |', '| three | 3 |', '', '```ts', 'const a = 1', 'const b = 2', 'const c = 3', '```']
+    const table = parsed('docs/guide.md', `@@ -1,11 +1,11 @@\n${before.flatMap((line, index) => index === 3 ? [`-${line}`, '+| two | 22 |'] : index === 8 ? [`-${line}`, '+const b = 22'] : [` ${line}`]).join('\n')}\n`)
+    const { container } = render(<FullFileView content={table.filter((line) => line.kind !== 'remove').map((line) => line.text).join('\n')} diffLines={table} language="markdown" loading={false} path="docs/guide.md" />)
+    expect(container.querySelector('section[data-change]')).toBeNull()
+    expect([...container.querySelectorAll('tr')].map((row) => [row.dataset.change, row.textContent, row.title])).toEqual([
+      [undefined, 'AB', ''], [undefined, 'one1', ''], ['remove', 'two2', '旧版の4行を削除'], ['add', 'two22', '4行を追加'], [undefined, 'three3', ''],
+    ])
+    expect(container.querySelector('pre')!.textContent).toBe('const a = 1\nconst b = 2\nconst b = 22\nconst c = 3\n')
+    expect([...container.querySelectorAll('pre [data-change]')].map((line) => [line.tagName, line.textContent])).toEqual([['DEL', 'const b = 2\n'], ['INS', 'const b = 22\n']])
+  })
+
+  it('shows the source of a change that draws nothing', () => {
+    const link = parsed('docs/guide.md', '@@ -1,3 +1,3 @@\n See the [guide].\n \n-[guide]: https://gitlab.example/old\n+[guide]: https://gitlab.example/new\n')
+    const next = 'See the [guide].\n\n[guide]: https://gitlab.example/new\n'
+    const preview = render(<MarkdownDiffPreview layout="unified" lines={link} source={{ content: next, diffLines: link }} />)
+    const shown = bands(preview.container)
+    preview.unmount()
+    const whole = render(<FullFileView content={next} diffLines={link} language="markdown" loading={false} path="docs/guide.md" />)
+    expect(shown).toEqual([{ label: '削除 3行', text: '[guide]: https://gitlab.example/old' }, { label: '追加 3行', text: '[guide]: https://gitlab.example/new' }])
+    expect(bands(whole.container)).toEqual(shown)
+    expect(screen.getByRole('link', { name: 'guide' })).toHaveAttribute('href', 'https://gitlab.example/new')
+  })
+})
+
 describe('full-file diff context', () => {
   it('keeps rendered Markdown, highlights added text and shows old deletions at the edit', () => {
     const content = '# Guide\n\n## **New section**\n\nKeep this paragraph\n\n## Other section\n\nUnchanged'
@@ -60,9 +121,9 @@ describe('full-file diff context', () => {
     render(<FullFileView content={content} diffLines={lines} language="markdown" loading={false} path="docs/guide.md" targetLine={3} />)
     const area = screen.getByLabelText('Markdownプレビュー')
     const added = within(area).getByRole('heading', { name: 'New section' })
-    expect(added).toHaveAttribute('data-review-change', 'add')
-    const old = within(area).getByText('## Old section')
-    expect(old.closest('[data-review-deleted="true"]')).not.toBeNull()
+    expect(added.closest('[data-change]')).toHaveAttribute('data-change', 'add')
+    const old = within(area).getByRole('heading', { name: 'Old section' })
+    expect(old.closest('[data-change]')).toHaveAttribute('data-change', 'remove')
     expect(within(area).getByText('Unchanged')).toBeInTheDocument()
     expect(within(area).queryByTestId('file-line')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Markdownのソースを表示' }))
@@ -193,7 +254,7 @@ describe('full-file diff context', () => {
       const content = Array.from({ length: 30 }, (_, index) => `para ${index * 2 + 1}`).join('\n\n')
       render(<ScrollContext value={{ current: scroller }}><FullFileView content={content} language="markdown" loading={false} path="README.md" /></ScrollContext>, { container: scroller })
       expect(screen.getByText('para 11').closest('[data-source-start]')).toHaveAttribute('data-source-start', '11')
-      expect(document.querySelector('[data-review-change]')).toBeNull()
+      expect(document.querySelector('[data-change]')).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: 'Markdownのソースを表示' }))
       expect(scroller.scrollTop).toBe(180)
     })

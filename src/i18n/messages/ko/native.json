@@ -91,6 +91,7 @@
   "jobLog.tooLarge": "작업 로그가 너무 커서 표시할 수 없습니다. GitLab에서 여세요.",
   "link.browserFailed": "기본 브라우저에서 열 수 없습니다.",
   "link.httpOnly": "http 및 https 링크만 열 수 있습니다.",
+  "link.imageFetchFailed": "이미지를 가져올 수 없습니다.",
   "link.invalidInstanceUrl": "GitLab URL이 올바르지 않습니다.",
   "link.invalidUrl": "URL이 올바르지 않습니다.",
   "link.notAttachment": "연결된 GitLab의 첨부 파일만 읽을 수 있습니다.",

@@ -80,10 +80,26 @@ test('preview Markdown review diff with rendered, colored changed text only', as
   await expect(preview.getByText('Review only')).toBeVisible()
   await expect(preview.getByText('Manual review')).toBeVisible()
   await expect(preview.getByText('Unrelated background')).toHaveCount(0)
-  await expect(preview.locator('[data-kind="add"]').first()).toBeVisible()
-  await expect(preview.locator('[data-kind="remove"]').first()).toBeVisible()
+  await expect(preview.locator('[data-change="add"]').first()).toBeVisible()
+  await expect(preview.locator('[data-change="remove"]').first()).toBeVisible()
   await expect(page.getByRole('button', { name: '差分', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  // The bands reach both edges of the view and touch each other, and the line numbers stay beside the text.
+  const view = (await preview.boundingBox())!
+  const removed = (await preview.locator('[data-change="remove"]').first().boundingBox())!
+  const added = (await preview.locator('[data-change="add"]').first().boundingBox())!
+  expect([removed.x, removed.width]).toEqual([view.x, view.width])
+  expect(added.y).toBe(removed.y + removed.height)
+  const text = (await preview.getByRole('heading', { name: 'Fast review' }).boundingBox())!
+  // The heading and the list item after it changed with only a blank line between them, so they are one change.
+  const lines = (await preview.getByText('L3–5', { exact: true }).last().boundingBox())!
+  expect(lines.x).toBeGreaterThanOrEqual(text.x + text.width)
   await page.screenshot({ path: testInfo.outputPath('07-markdown-review-diff.png'), animations: 'disabled' })
+
+  await page.getByRole('button', { name: 'Blame', exact: true }).click()
+  const blame = (await preview.locator('[data-blame-action]').first().boundingBox())!
+  const heading = (await preview.getByRole('heading', { name: 'Manual review' }).boundingBox())!
+  expect(blame.x).toBeGreaterThanOrEqual(heading.x + heading.width)
+  await page.screenshot({ path: testInfo.outputPath('07b-markdown-review-diff-blame.png'), animations: 'disabled' })
 
   await page.getByRole('button', { name: 'Markdown差分のソースを表示' }).click()
   await expect(page.getByTestId('diff-line').first()).toBeVisible()
@@ -96,14 +112,18 @@ test('preview full-file Markdown annotations and keep the viewed diff section', 
   await page.getByRole('button', { name: /docs\/review-guide\.md/ }).first().click()
   const changeOnly = page.getByRole('region', { name: 'Markdown差分プレビュー' })
   await expect(changeOnly).toBeVisible()
-  await changeOnly.getByRole('region', { name: '変更ブロック3' }).scrollIntoViewIfNeeded()
+  await changeOnly.getByRole('region', { name: '変更ブロック2' }).scrollIntoViewIfNeeded()
 
   await page.getByRole('button', { name: 'ファイル全体' }).click()
   const full = page.getByLabel('Markdownプレビュー')
   await expect(full).toBeVisible()
   await expect(full.getByText('Unrelated background')).toBeVisible()
-  await expect(full.locator('[data-review-change="add"]').first()).toBeVisible()
-  await expect(full.locator('[data-review-deleted="true"]').first()).toBeVisible()
+  // A change fills the width of the view here too, its added side right under the removed one.
+  const view = (await full.boundingBox())!
+  const removed = (await full.locator('[data-change="remove"]').first().boundingBox())!
+  const added = (await full.locator('[data-change="add"]').first().boundingBox())!
+  expect([removed.x, removed.width]).toEqual([view.x, view.width])
+  expect(added.y).toBe(removed.y + removed.height)
   await page.screenshot({ path: testInfo.outputPath('08-markdown-full-file-highlights.png'), animations: 'disabled' })
 
   await page.getByRole('button', { name: 'Markdownのソースを表示' }).click()
@@ -127,7 +147,7 @@ test('preview Blame in rendered Markdown full-file view and its source rows', as
   await expect(markdown.locator('[data-review-blame-line]').first()).toBeVisible()
   const attribution = markdown.getByRole('button', { name: /1行のBlame:/u })
   await expect(attribution).toBeVisible()
-  await expect(markdown.locator('[data-review-blame-line]').first().locator(':scope > :first-child')).toHaveCSS('width', '120px')
+  await expect(markdown.locator('[data-review-blame-line]').first().locator(':scope > :last-child')).toHaveCSS('width', '120px')
   await attribution.click()
   await expect(page.getByRole('dialog', { name: 'Blameのコミット詳細' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('10-full-file-markdown-blame.png'), animations: 'disabled' })

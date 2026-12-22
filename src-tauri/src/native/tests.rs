@@ -1269,6 +1269,17 @@ fn svg_images_are_recognised_from_their_text() {
         sniff_image_type(b"<html><body><svg></svg></body></html>"),
         None
     );
+    assert_eq!(
+        sniff_image_type(b"\0\0\0\x1cftypavif\0\0\0\0"),
+        Some("image/avif")
+    );
+    let mut bitmap = b"BM".to_vec();
+    bitmap.resize(26, 0);
+    assert_eq!(sniff_image_type(&bitmap), Some("image/bmp"));
+    let mut icon = vec![0, 0, 1, 0];
+    icon.resize(22, 0);
+    assert_eq!(sniff_image_type(&icon), Some("image/x-icon"));
+    assert_eq!(sniff_image_type(b"BMW is a car maker, not a bitmap"), None);
     assert_eq!(sniff_image_type(b"plain text"), None);
 }
 
@@ -1624,4 +1635,55 @@ async fn slots_come_back_when_memory_recovers_before_reads_finish() {
     tokio::time::sleep(Duration::from_millis(20)).await;
     drop(busy);
     assert_eq!(slots.available_permits(), 8);
+}
+
+/// Answers each connection with the next of `answers` (a status line and a body), then stops.
+fn image_server(answers: Vec<(&'static str, &'static [u8])>) -> Url {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = Url::parse(&format!("http://{}/", listener.local_addr().unwrap())).unwrap();
+    std::thread::spawn(move || {
+        for (status, body) in answers {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0u8; 4096];
+            let _ = stream.read(&mut request);
+            write!(stream, "HTTP/1.1 {status}\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).unwrap();
+            stream.write_all(body).unwrap();
+        }
+    });
+    base
+}
+
+#[tokio::test]
+async fn images_that_fail_for_a_moment_are_not_taken_for_missing_ones() {
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let gif: &[u8] = b"GIF89a";
+    for status in [
+        "500 Internal Server Error",
+        "502 Bad Gateway",
+        "429 Too Many Requests",
+        "401 Unauthorized",
+    ] {
+        let url = image_server(vec![(status, b"")]);
+        assert_eq!(fetch_image_data(&client, url, 100).await, None, "{status}");
+    }
+    let url = image_server(vec![("404 Not Found", b"")]);
+    assert_eq!(fetch_image_data(&client, url, 100).await, Some(None));
+    let url = image_server(vec![("200 OK", gif)]);
+    assert!(matches!(
+        fetch_image_data(&client, url, 100).await,
+        Some(Some(image)) if image.starts_with("data:image/gif;base64,")
+    ));
+
+    // The upload's API fails for a moment and its web route answers with the sign-in page.
+    let url = image_server(vec![("503 Service Unavailable", b""), ("302 Found", b"")]);
+    let api = Some(url.join("api").unwrap());
+    assert_eq!(fetch_markdown_image(&client, api, url).await, None);
+    // The API answers that there is no such file (GitLab before 17.4), and so does the web route.
+    let url = image_server(vec![("404 Not Found", b""), ("302 Found", b"")]);
+    let api = Some(url.join("api").unwrap());
+    assert_eq!(fetch_markdown_image(&client, api, url).await, Some(None));
 }

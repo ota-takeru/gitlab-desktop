@@ -192,20 +192,21 @@ async fn load(program: &Path, root: &Path, files: &[File]) -> Option<Vec<Signatu
         .collect();
     git_blob_batch(program, root, &input, move |pipe| {
         let mut reader = BufReader::new(pipe);
-        let mut buf = Vec::new();
-        let mut result = Vec::new();
+        // Reuse one bounded buffer. Resizing it down to the next header
+        // would zero-fill almost the entire blob just before read_exact.
+        let capacity = expected.iter().map(|(h, n)| h.len().max(n + 1)).max()?;
+        let mut buf = vec![0; capacity];
+        let mut result = Vec::with_capacity(expected.len());
         for (header, size) in expected {
-            buf.resize(header.len(), 0);
-            reader.read_exact(&mut buf).ok()?;
-            if buf != header.as_bytes() {
+            reader.read_exact(&mut buf[..header.len()]).ok()?;
+            if &buf[..header.len()] != header.as_bytes() {
                 return None;
             }
-            buf.resize(size + 1, 0);
-            reader.read_exact(&mut buf).ok()?;
-            if buf.pop() != Some(b'\n') {
+            reader.read_exact(&mut buf[..=size]).ok()?;
+            if buf[size] != b'\n' {
                 return None;
             }
-            result.push(Signature::binary(&buf));
+            result.push(Signature::binary(&buf[..size]));
         }
         reader.fill_buf().ok()?.is_empty().then_some(result)
     })
