@@ -404,6 +404,96 @@ fn delete_credential(key: &str) -> Result<(), AppError> {
     }
 }
 
+/// Saves a verified connection and makes it the active one. The replaced account's unsent
+/// comments and write receipts go last, together with the saved connection, so a failure
+/// leaves that account as it was.
+fn install_connection(
+    inner: &mut Inner,
+    saved: SavedConnection,
+    session: Arc<LiveSession>,
+    token: &str,
+) -> Result<(), AppError> {
+    let previous: Option<SavedConnection> = inner.store.setting("connection")?;
+    let replacing = previous
+        .as_ref()
+        .filter(|previous| previous.credential_key != saved.credential_key);
+    let new_credential = credential_password(&saved.credential_key)?;
+    let previous_credential = replacing
+        .map(|previous| credential_password(&previous.credential_key))
+        .transpose()?;
+    // Puts both Windows credentials back and gives the error to report.
+    let undo = |error: AppError, failed: AppError| {
+        let new_rollback = restore_credential(&saved.credential_key, new_credential.as_deref());
+        let previous_rollback =
+            replacing
+                .zip(previous_credential.as_ref())
+                .map_or(Ok(()), |(previous, password)| {
+                    restore_credential(&previous.credential_key, password.as_deref())
+                });
+        if new_rollback.is_err() || previous_rollback.is_err() {
+            failed
+        } else {
+            error
+        }
+    };
+
+    if credential_entry(&saved.credential_key)?
+        .set_password(token)
+        .is_err()
+    {
+        return Err(undo(
+            AppError::new(
+                "STORAGE",
+                "Windows資格情報ストアへ保存できません。接続は保存されませんでした。",
+            )
+            .key("native.connection.credentialSaveFailed"),
+            AppError::new(
+                "STORAGE",
+                "接続を保存できず、Windows資格情報の復元にも失敗しました。資格情報マネージャーを確認してください。",
+            )
+            .key("native.connection.saveRestoreFailed"),
+        ));
+    }
+    if let Some(Err(error)) = replacing.map(|previous| delete_credential(&previous.credential_key))
+    {
+        return Err(undo(
+            error,
+            AppError::new(
+                "STORAGE",
+                "以前のWindows資格情報を削除できず、復元にも失敗しました。資格情報マネージャーを確認してください。",
+            )
+            .key("native.connection.oldCredentialRestoreFailed"),
+        ));
+    }
+    // The previous account's linked clones and folders go as on disconnect.
+    let settings = replacing.map(|previous| {
+        [
+            local_repositories_key(&previous.credential_key),
+            local_scan_folders_key(&previous.credential_key),
+            local_scan_declined_key(&previous.credential_key),
+        ]
+    });
+    let replaced = replacing
+        .zip(settings.as_ref())
+        .map(|(previous, settings)| (previous.credential_key.as_str(), settings.as_slice()));
+    if let Err(error) = inner.store.switch_connection(&saved, replaced) {
+        return Err(undo(
+            error,
+            AppError::new(
+                "STORAGE",
+                "接続設定を保存できず、Windows資格情報の復元にも失敗しました。資格情報マネージャーを確認してください。",
+            )
+            .key("native.connection.settingsRestoreFailed"),
+        ));
+    }
+    if let Some(old) = inner.active.take() {
+        old.cancelled.cancel();
+    }
+    session.limit_for_memory(inner.memory_constrained);
+    inner.active = Some(session);
+    Ok(())
+}
+
 fn credential_headers(token: &str, bearer: bool) -> Result<HeaderMap, AppError> {
     if token.is_empty() || token.len() > 4096 {
         return Err(AppError::new(
@@ -753,101 +843,8 @@ impl NativeState {
         };
         let session = make_session(saved.clone(), client)?;
         let public = session.public.clone();
-        self.blocking(move |inner| {
-            let previous: Option<SavedConnection> = inner.store.setting("connection")?;
-            let replacing = previous
-                .as_ref()
-                .filter(|previous| previous.credential_key != saved.credential_key);
-            // Snapshot both entries before any destructive step. If installing
-            // the new connection fails, the previously saved connection stays
-            // truthful and restorable even though its private cache was cleared.
-            let new_credential = credential_password(&saved.credential_key)?;
-            let previous_credential = replacing
-                .map(|previous| credential_password(&previous.credential_key))
-                .transpose()?;
-
-            if let Some(previous) = replacing {
-                inner
-                    .store
-                    .clear_private_account(&previous.credential_key)?;
-                // The previous account's linked clones and folders go as on disconnect.
-                for key in [
-                    local_repositories_key(&previous.credential_key),
-                    local_scan_folders_key(&previous.credential_key),
-                    local_scan_declined_key(&previous.credential_key),
-                ] {
-                    inner.store.delete_setting(&key)?;
-                }
-                if let Err(error) = delete_credential(&previous.credential_key) {
-                    let rollback = previous_credential.as_ref().map_or(Ok(()), |password| {
-                        restore_credential(&previous.credential_key, password.as_deref())
-                    });
-                    if rollback.is_err() {
-                        return Err(AppError::new(
-                            "STORAGE",
-                            "以前のWindows資格情報を削除できず、復元にも失敗しました。資格情報マネージャーを確認してください。",
-                        ).key("native.connection.oldCredentialRestoreFailed"));
-                    }
-                    return Err(error);
-                }
-            }
-
-            if credential_entry(&saved.credential_key)?
-                .set_password(&input.token)
-                .is_err()
-            {
-                let new_rollback = restore_credential(
-                    &saved.credential_key,
-                    new_credential.as_deref(),
-                );
-                let previous_rollback = replacing
-                    .zip(previous_credential.as_ref())
-                    .map(|(previous, previous_credential)| {
-                        restore_credential(
-                            &previous.credential_key,
-                            previous_credential.as_deref(),
-                        )
-                    })
-                    .transpose();
-                if new_rollback.is_err() || previous_rollback.is_err() {
-                    return Err(AppError::new(
-                        "STORAGE",
-                        "接続を保存できず、Windows資格情報の復元にも失敗しました。資格情報マネージャーを確認してください。",
-                    ).key("native.connection.saveRestoreFailed"));
-                }
-                return Err(AppError::new(
-                    "STORAGE",
-                    "Windows資格情報ストアへ保存できません。接続は保存されませんでした。",
-                ).key("native.connection.credentialSaveFailed"));
-            }
-            if let Err(error) = inner.store.set_setting("connection", &saved) {
-                let new_rollback =
-                    restore_credential(&saved.credential_key, new_credential.as_deref());
-                let previous_rollback = replacing
-                    .zip(previous_credential.as_ref())
-                    .map(|(previous, previous_credential)| {
-                        restore_credential(
-                            &previous.credential_key,
-                            previous_credential.as_deref(),
-                        )
-                    })
-                    .transpose();
-                if new_rollback.is_err() || previous_rollback.is_err() {
-                    return Err(AppError::new(
-                        "STORAGE",
-                        "接続設定を保存できず、Windows資格情報の復元にも失敗しました。資格情報マネージャーを確認してください。",
-                    ).key("native.connection.settingsRestoreFailed"));
-                }
-                return Err(error);
-            }
-            if let Some(old) = inner.active.take() {
-                old.cancelled.cancel();
-            }
-            session.limit_for_memory(inner.memory_constrained);
-            inner.active = Some(session);
-            Ok(())
-        })
-        .await?;
+        self.blocking(move |inner| install_connection(inner, saved, session, &input.token))
+            .await?;
         Ok(public)
     }
 

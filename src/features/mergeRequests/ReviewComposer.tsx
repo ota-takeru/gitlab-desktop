@@ -44,6 +44,8 @@ interface ReviewComposerProps {
   onCancelReply: () => void
   onClearPosition: () => void
   onChange: (body: string) => void
+  /** Removes the posted text from an input whose text can change while it is being sent; without it the input is emptied. */
+  onSent?: (body: string) => void
   onSaveDraft: (body: string, position?: Position) => Promise<boolean>
   onSubmitComment: (body: string, thread: boolean, position?: Position) => Promise<boolean>
   onUploadAttachment?: (file: File) => Promise<string | null>
@@ -72,6 +74,7 @@ export function ReviewComposer({
   onChange,
   onClearPosition,
   onSaveDraft,
+  onSent,
   onSubmitComment,
   onUploadAttachment,
   onDetachedAttachment,
@@ -112,7 +115,9 @@ export function ReviewComposer({
       const success = submitKind === 'draft'
         ? await onSaveDraft(trimmed, targetPosition)
         : await onSubmitComment(trimmed, thread || Boolean(replyDiscussionId), targetPosition)
-      if (success) updateValue('')
+      if (!success) return
+      if (onSent) onSent(trimmed)
+      else updateValue('')
     })
   }
   const controlsDisabled = disabled || (pending && !uploading) || submitting

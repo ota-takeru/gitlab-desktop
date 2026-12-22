@@ -8,6 +8,8 @@
   "disconnect.title": "Disconnect from GitLab?",
   "disconnect.message": "Your GitLab credentials, cache, unsent comments saved on this device, and records of posts with unconfirmed results will be deleted. To replace only the token, use \"Update token\".",
   "disconnect.confirm": "Disconnect",
+  "replace.title": "Connect as a different account?",
+  "replace.message": "If this is not the saved account, the saved account's unsent comments and its records of posts with unconfirmed results will be deleted from this device. For the same account, they are kept.",
   "token.update": "Update token",
   "token.updating": "Updating…",
   "token.updateDescription": "Reconnect with a new token for the same account (@{username}). Unsent comments and the records used to confirm sent comments are kept. A token for another account can't be used.",

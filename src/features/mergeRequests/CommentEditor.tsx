@@ -27,7 +27,7 @@ export function CommentEditor({ bufferKey, disabled, original, kind, mentionPart
   const seededRef = useRef(false)
   const editorRef = useRef<MarkdownEditorHandle | null>(null)
   const { containerRef: mentionContainerRef, editorProps: mentionEditorProps, handleKeyDown: handleMentionKeyDown, popup: mentionPopup } = useMentionSuggestions({ dismiss: () => close(), disabled: disabled || saving, editorRef, enabled: Boolean(sessionId), participants: mentionParticipants, value: body })
-  const { onPasteImage, status: attachmentStatus, uploading } = useAttachmentPaste(editorRef, onUploadAttachment, (markdown) => { appendComposerBuffer(bufferKey, markdown) })
+  const { onPasteImage, status: attachmentStatus, uploading } = useAttachmentPaste(editorRef, onUploadAttachment, (markdown) => { appendComposerBuffer(bufferKey, markdown, sessionId) })
   useEffect(() => {
     // Start from the draft, or from the text kept when the edit was last closed.
     if (seededRef.current || persistenceStatus === 'hydrating') return

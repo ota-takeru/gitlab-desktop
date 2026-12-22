@@ -8,6 +8,8 @@
   "disconnect.title": "Desconectar do GitLab?",
   "disconnect.message": "Suas credenciais do GitLab, o cache, os comentários não enviados salvos neste dispositivo e os registros de publicações com resultado não confirmado serão excluídos. Para substituir apenas o token, use \"Atualizar token\".",
   "disconnect.confirm": "Desconectar",
+  "replace.title": "Conectar com outra conta?",
+  "replace.message": "Se não for a conta salva, os comentários não enviados da conta salva e seus registros de publicações com resultado não confirmado serão excluídos deste dispositivo. Se for a mesma conta, eles são mantidos.",
   "token.update": "Atualizar token",
   "token.updating": "Atualizando…",
   "token.updateDescription": "Reconecte com um novo token para a mesma conta (@{username}). Os comentários não enviados e os registros usados para confirmar comentários enviados são mantidos. Um token de outra conta não pode ser usado.",

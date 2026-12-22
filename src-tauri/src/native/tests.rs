@@ -1591,3 +1591,213 @@ async fn slots_come_back_when_memory_recovers_before_reads_finish() {
     drop(busy);
     assert_eq!(slots.available_permits(), 8);
 }
+
+/// Only reads the Windows credential store: it refuses a token this long before writing it.
+#[cfg(windows)]
+#[test]
+fn a_connection_that_cannot_be_saved_keeps_the_previous_accounts_text_and_receipts() {
+    let (state, live) = test_state(Url::parse("http://127.0.0.1:9/").unwrap());
+    let saved = |credential_key: String| SavedConnection {
+        instance_url: "https://fixture.invalid/".into(),
+        user: live.public.user.clone(),
+        server_version: None,
+        credential_key,
+        bearer: false,
+    };
+    let previous = saved(live.account.clone());
+    let next = saved(uuid::Uuid::new_v4().to_string());
+    let session = make_session(next.clone(), reqwest::Client::new()).unwrap();
+    let mut inner = state.inner.lock().unwrap();
+    inner.store.set_setting("connection", &previous).unwrap();
+    inner
+        .store
+        .save_draft(&live.account, "draft", "unsent")
+        .unwrap();
+    inner
+        .store
+        .begin_operation(&live.account, "1:2", &serde_json::json!({"id": "unknown"}))
+        .unwrap();
+
+    let error = install_connection(&mut inner, next, session, &"x".repeat(3000)).unwrap_err();
+
+    assert_eq!(error.code, "STORAGE");
+    let kept: SavedConnection = inner.store.setting("connection").unwrap().unwrap();
+    assert_eq!(kept.credential_key, live.account);
+    assert_eq!(
+        inner
+            .store
+            .draft(&live.account, "draft")
+            .unwrap()
+            .unwrap()
+            .body,
+        "unsent"
+    );
+    assert!(inner
+        .store
+        .pending_operation(&live.account, "1:2")
+        .unwrap()
+        .is_some());
+}
+
+/// Saves the comment's text as its composer does, then posts it.
+async fn post_saved_comment(
+    state: &Arc<NativeState>,
+    session: &LiveSession,
+) -> tokio::task::JoinHandle<Result<(), AppError>> {
+    let id = session.public.id.clone();
+    state
+        .save_local_draft(id.clone(), "composer".into(), "テストコメント".into())
+        .await
+        .unwrap();
+    let worker = state.clone();
+    tokio::spawn(async move {
+        worker
+            .mutate(MutationInput {
+                session_id: id,
+                request_id: uuid::Uuid::new_v4().to_string(),
+                action: comment_action(),
+                local_draft_key: Some("composer".into()),
+            })
+            .await
+    })
+}
+
+/// Whether the comment's text and its receipt are on disk.
+fn kept(state: &NativeState, session: &LiveSession) -> (bool, bool) {
+    let inner = state.inner.lock().unwrap();
+    (
+        inner
+            .store
+            .draft(&session.account, "composer")
+            .unwrap()
+            .is_some(),
+        inner
+            .store
+            .pending_operation(&session.account, &operation_resource("7", "1").unwrap())
+            .unwrap()
+            .is_some(),
+    )
+}
+
+#[tokio::test]
+async fn a_refused_comment_keeps_its_text_and_can_be_posted_again() {
+    let (api, started, release, server) =
+        spawn_http_response("422 Unprocessable Entity", r#"{"message":"refused"}"#);
+    let (state, session) = test_state(api);
+    let pending = post_saved_comment(&state, &session).await;
+    started.await.unwrap();
+    release.send(()).unwrap();
+    assert_eq!(pending.await.unwrap().unwrap_err().code, "INVALID_INPUT");
+    assert_eq!(kept(&state, &session), (true, false));
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn a_session_that_ends_while_posting_leaves_the_result_unknown() {
+    let (api, started, release, server) = spawn_http_response("200 OK", r#"{"id":1}"#);
+    let (state, session) = test_state(api);
+    let pending = post_saved_comment(&state, &session).await;
+    started.await.unwrap();
+    session.cancelled.cancel();
+    assert_eq!(pending.await.unwrap().unwrap_err().code, "UNKNOWN_OUTCOME");
+    assert_eq!(kept(&state, &session), (true, true));
+    release.send(()).unwrap();
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn a_post_whose_record_cannot_be_updated_is_not_reported_as_done() {
+    let (api, started, release, server) = spawn_http_response("200 OK", r#"{"id":1}"#);
+    let (state, session) = test_state(api);
+    let pending = post_saved_comment(&state, &session).await;
+    started.await.unwrap();
+    state
+        .inner
+        .lock()
+        .unwrap()
+        .store
+        .finish_operation(&session.account, &operation_resource("7", "1").unwrap())
+        .unwrap();
+    release.send(()).unwrap();
+    assert_eq!(pending.await.unwrap().unwrap_err().code, "UNKNOWN_OUTCOME");
+    assert!(kept(&state, &session).0);
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn nothing_is_sent_without_a_receipt_or_the_saved_text() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let address = listener.local_addr().unwrap();
+    let (state, session) = test_state(Url::parse(&format!("http://{address}/api/v4/")).unwrap());
+    let input = |local_draft_key: Option<String>| MutationInput {
+        session_id: session.public.id.clone(),
+        request_id: uuid::Uuid::new_v4().to_string(),
+        action: comment_action(),
+        local_draft_key,
+    };
+    let missing = state.mutate(input(Some("composer".into()))).await;
+    assert_eq!(missing.unwrap_err().code, "INVALID_INPUT");
+    // An earlier write of this MR is still unknown.
+    state
+        .inner
+        .lock()
+        .unwrap()
+        .store
+        .begin_operation(
+            &session.account,
+            &operation_resource("7", "1").unwrap(),
+            &serde_json::json!({"id": "earlier"}),
+        )
+        .unwrap();
+    let refused = state.mutate(input(None)).await;
+    assert_eq!(refused.unwrap_err().code, "UNKNOWN_OUTCOME");
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
+
+#[tokio::test]
+async fn a_receipt_cannot_be_acknowledged_while_its_write_is_being_sent() {
+    let (api, started, release, server) = spawn_http_response("500 Internal Server Error", "{}");
+    let (state, session) = test_state(api);
+    let pending = post_saved_comment(&state, &session).await;
+    started.await.unwrap();
+    let id = session.public.id.clone();
+    let receipt = state
+        .pending_operation(id.clone(), "7".into(), "1".into())
+        .await
+        .unwrap()
+        .unwrap();
+    let acknowledged = tokio::time::timeout(
+        Duration::from_millis(200),
+        state.acknowledge_pending_operation(id, "7".into(), "1".into(), receipt.id),
+    )
+    .await;
+    assert!(acknowledged.is_err(), "it waits for the write to end");
+    release.send(()).unwrap();
+    assert_eq!(pending.await.unwrap().unwrap_err().code, "UNKNOWN_OUTCOME");
+    assert_eq!(kept(&state, &session), (true, true));
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn an_upload_without_a_readable_answer_keeps_its_receipt() {
+    let (api, started, release, server) = spawn_http_response("201 Created", "<html>login</html>");
+    let (state, session) = test_state(api);
+    release.send(()).unwrap();
+    let error = state.upload_attachment(upload_input(&session)).await;
+    assert_eq!(error.unwrap_err().code, "UNKNOWN_OUTCOME");
+    assert!(kept(&state, &session).1);
+    started.await.unwrap();
+    server.join().unwrap();
+
+    let (api, started, server) = spawn_transport_failure();
+    let (state, session) = test_state(api);
+    let error = state.upload_attachment(upload_input(&session)).await;
+    assert_eq!(error.unwrap_err().code, "UNKNOWN_OUTCOME");
+    assert!(kept(&state, &session).1);
+    started.await.unwrap();
+    server.join().unwrap();
+}

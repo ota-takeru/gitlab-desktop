@@ -672,3 +672,97 @@ fn an_answer_that_could_not_be_saved_is_marked_for_the_screen() {
     assert!(fits_saving(&marked));
     assert!(!fits_saving(&"x".repeat(8 * 1024 * 1024 + 1)));
 }
+#[test]
+fn records_that_guard_a_post_are_synced_and_cache_saves_are_not() {
+    let path = temporary_path("synced-records");
+    let mut store = Store::open(&path).unwrap();
+    // The sync level each insert is written under: 1 is NORMAL, 2 is FULL.
+    store
+        .0
+        .execute_batch(
+            "CREATE TEMP TABLE levels(name TEXT, level INTEGER);
+             CREATE TEMP TRIGGER receipt AFTER INSERT ON main.pending_operations BEGIN INSERT INTO levels SELECT 'receipt', synchronous FROM pragma_synchronous; END;
+             CREATE TEMP TRIGGER draft AFTER INSERT ON main.local_drafts BEGIN INSERT INTO levels SELECT 'draft', synchronous FROM pragma_synchronous; END;
+             CREATE TEMP TRIGGER cached AFTER INSERT ON main.cache BEGIN INSERT INTO levels SELECT 'cache', synchronous FROM pragma_synchronous; END;",
+        )
+        .unwrap();
+    let snapshot = Snapshot {
+        data: serde_json::json!([]),
+        fetched_at: now_ms(),
+        source: "network".into(),
+        next_page: None,
+        total_pages: None,
+        completeness: "complete".into(),
+    };
+    store.save_draft("a", "draft", "unsent").unwrap();
+    store
+        .begin_operation("a", "1:2", &serde_json::json!({"id": "one"}))
+        .unwrap();
+    // A refused write must not leave the connection syncing every cache save.
+    assert!(store
+        .begin_operation("a", "1:2", &serde_json::json!({"id": "two"}))
+        .is_err());
+    store.put("a", "query", &snapshot).unwrap();
+    let levels: Vec<(String, i64)> = store
+        .0
+        .prepare("SELECT name, level FROM levels ORDER BY rowid")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(
+        levels,
+        [
+            ("draft".to_owned(), 2),
+            ("receipt".to_owned(), 2),
+            ("cache".to_owned(), 1)
+        ]
+    );
+    drop(store);
+    fs::remove_file(path).unwrap();
+}
+#[test]
+fn a_replaced_account_is_removed_only_together_with_the_new_connection() {
+    let mut store = Store::memory();
+    let fill = |store: &mut Store| {
+        store.set_setting("connection", &"old").unwrap();
+        store.set_setting("folders:old", &"kept").unwrap();
+        for account in ["old", "other"] {
+            store.save_draft(account, "draft", "unsent").unwrap();
+            store
+                .begin_operation(account, "1:2", &serde_json::json!({"id": "one"}))
+                .unwrap();
+        }
+    };
+    fill(&mut store);
+    let settings = ["folders:old".to_owned()];
+    // The last removal fails, so the ones before it are undone too.
+    store
+        .0
+        .execute_batch("CREATE TEMP TRIGGER refuse BEFORE DELETE ON main.settings BEGIN SELECT RAISE(ABORT, 'refused'); END;")
+        .unwrap();
+    assert!(store
+        .switch_connection(&"new", Some(("old", &settings)))
+        .is_err());
+    assert_eq!(
+        store.setting::<String>("connection").unwrap().unwrap(),
+        "old"
+    );
+    assert!(store.draft("old", "draft").unwrap().is_some());
+    assert!(store.pending_operation("old", "1:2").unwrap().is_some());
+
+    store.0.execute_batch("DROP TRIGGER refuse").unwrap();
+    store
+        .switch_connection(&"new", Some(("old", &settings)))
+        .unwrap();
+    assert_eq!(
+        store.setting::<String>("connection").unwrap().unwrap(),
+        "new"
+    );
+    assert!(store.setting::<String>("folders:old").unwrap().is_none());
+    assert!(store.draft("old", "draft").unwrap().is_none());
+    assert!(store.pending_operation("old", "1:2").unwrap().is_none());
+    assert!(store.draft("other", "draft").unwrap().is_some());
+    assert!(store.pending_operation("other", "1:2").unwrap().is_some());
+}
