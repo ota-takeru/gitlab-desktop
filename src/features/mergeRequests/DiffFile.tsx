@@ -16,6 +16,7 @@ import { useDiffTokenStore } from './useDiffTokens'
 import { BlameProvider } from './BlamePanel'
 import { LineHistoryView } from './LineHistoryView'
 import { FetchedMarkdownDiffPreview, MarkdownDiffPreview } from './MarkdownDiffPreview'
+import { FetchedHtmlDiff, HtmlDiff, ImageDiff } from './RenderedDiff'
 import { useDismiss } from '../../app/commands/useCommands'
 import { markdownDiffNeedsFile } from './markdownDiff'
 import { lineKey, pendingDraftsByLine, threadsByLine } from './diffLineThreads'
@@ -38,7 +39,7 @@ export function DiffFile() {
     onOpenDiscussion, discussionHeadSha, discussions, discussionsIncomplete, selectedFile, selectedPosition, view,
     selectedDiff, displayedPath, displayLines, diffKey, markdownDiff, parsed, hunks, commentsEnabled, commentable,
     searchMatches, searchQuery, currentSearchMatch, fileSearch, fileSearchMatches, selectedLineIndex, bodyRef,
-    setMaximized, fileFeatures: features, renderedMarkdownDiff, layout, wrapLines, blameOpen, canBlame,
+    setMaximized, fileFeatures: features, renderedMarkdownDiff, renderedImageDiff, renderedHtmlDiff, versions, localSource, layout, wrapLines, blameOpen, canBlame,
     openHistory, historyStart, closeHistory, setHistory, fileAnchor, viewPrefs, setViewPrefs, selectionMissing,
     omitted, omittedKey, reportOmitted, comparedDiff, whitespaceOnlyFile, whitespaceIgnored,
     shownOutlineTarget,
@@ -146,8 +147,9 @@ export function DiffFile() {
   const sourceSessionId = fileSource?.sessionId
   const sourceProjectId = fileSource?.projectId
   const sourceSha = fileSource?.sha
-  // Relative images in rendered Markdown are read from the shown version.
-  const markdownRepository = sourceProjectId && sourceSha && displayedPath ? { projectId: sourceProjectId, path: displayedPath, ref: sourceSha } : undefined
+  // Images are read from the shown version, and those of removed Markdown lines from the version before it.
+  const imageSessionId = sourceSessionId ?? localSource?.sessionId
+  const markdownRepository = versions.after ?? versions.before
   // The same query as the whole-file view, so both share one cached read.
   const gapQuery = useMemo<FileQuery | null>(() => sourceProjectId && sourceSha && displayedPath ? { kind: 'file', path: displayedPath, projectId: sourceProjectId, sha: sourceSha } : null, [displayedPath, sourceProjectId, sourceSha])
   const gapsExpandable = features.gaps && Boolean(selectedDiff && !selectedDiff.deletedFile && (comparedDiff !== null || (!selectedDiff.collapsed && !selectedDiff.tooLarge)) && parsed.status === 'valid')
@@ -175,10 +177,14 @@ export function DiffFile() {
   }, [displayLines, markdownDiff])
   const lineHoldsThreads = (index: number) => lineHasThreads(displayLines[index], threadPlaces)
   const folds = useLineFolds(lineFoldRanges, diffKey, [selectedLineIndex, currentSearchMatch, chosenRange?.[0] ?? -1, chosenRange?.[1] ?? -1, shownOutlineTarget?.lineIndex ?? -1], lineHoldsThreads)
+  const renderedHtml = (isNew: boolean, deleted: boolean) => gapQuery && sourceSessionId && typeof fileContent !== 'string' && !isNew && !deleted
+    ? <FetchedHtmlDiff deleted={deleted} isNew={isNew} lines={parsed.lines} query={gapQuery} sessionId={sourceSessionId} />
+    : <HtmlDiff content={fileContent} deleted={deleted} isNew={isNew} lines={parsed.lines} loading={fileLoading} />
   const diffContent = renderedMarkdownDiff
-    ? <MarkdownLinkProvider repository={markdownRepository} sessionId={sourceSessionId}>{markdownNeedsFile && gapQuery && sourceSessionId && !selectedDiff?.deletedFile
-      ? <FetchedMarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} query={gapQuery} sessionId={sourceSessionId} source={markdownSource} />
-      : <MarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} source={markdownSource} />}</MarkdownLinkProvider>
+    ? <MarkdownLinkProvider repository={markdownRepository} sessionId={imageSessionId}>{markdownNeedsFile && gapQuery && sourceSessionId && !selectedDiff?.deletedFile
+      ? <FetchedMarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} oldRepository={versions.before} query={gapQuery} sessionId={sourceSessionId} source={markdownSource} />
+      : <MarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} oldRepository={versions.before} source={markdownSource} />}</MarkdownLinkProvider>
+    : renderedHtmlDiff && selectedDiff ? renderedHtml(selectedDiff.newFile, selectedDiff.deletedFile)
     : <DiffRows split={layout === 'split'} path={displayedPath ?? ''} key={displayedPath ?? ''} activeSearchMatch={currentSearchMatch} allowComments={commentsEnabled} blameEnabled={blameOpen && canBlame} chosenRange={chosenRange} folds={folds} lines={displayLines} selection={rowSelection} searchMatchIndices={pageSearchMatches} searchTerm={searchQuery.trim()} selectedPosition={selectedPosition} startIndex={0} threadView={threadView} tokens={rowTokens} gapExpansion={gapExpansion} wrap={wrapLines} />
   return (
     <LineViewport threadPlaces={threadPlaces} pageSearchMatches={pageSearchMatches}>
@@ -186,18 +192,19 @@ export function DiffFile() {
       {omittedKey && selectedDiff && fileSource ? <OmittedDiffReader key={omittedKey} diff={selectedDiff} onRead={reportOmitted} source={fileSource} /> : null}
       {omitted?.status === 'loading' ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="status">{t('review.diff.omitted.loading')}</StatusText> : null}
       {omitted?.status === 'ready' ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="note">{t(omitted.diff ? 'review.diff.omitted.notice' : 'review.diff.omitted.noChange')}</StatusText> : null}
-      {selectedDiff?.tooLarge && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><Row gap={8}><ErrorOutlineRoundedIcon className={`${iconStyles.lg} ${iconStyles.warning}`} /><Body>{t('review.diff.tooLarge')}</Body></Row></div> : null}
-      {selectedDiff?.collapsed && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><StatusText>{t('review.diff.collapsed')}</StatusText></div> : null}
+      {selectedDiff?.tooLarge && !renderedImageDiff && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><Row gap={8}><ErrorOutlineRoundedIcon className={`${iconStyles.lg} ${iconStyles.warning}`} /><Body>{t('review.diff.tooLarge')}</Body></Row></div> : null}
+      {selectedDiff?.collapsed && !renderedImageDiff && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><StatusText>{t('review.diff.collapsed')}</StatusText></div> : null}
       {omitted?.status === 'notComparable' ? <StatusText as="span" size="sm" className={styles.omittedFailure} role="status" tone="warning">{t('review.diff.omitted.notComparable')}</StatusText> : null}
       {omitted?.status === 'failed' ? <StatusText as="span" size="sm" className={styles.omittedFailure} role="status" tone="warning">{t('review.diff.omitted.failed', { message: omitted.message })}</StatusText> : null}
       {historyStart && fileSource ? <LineHistoryView key={JSON.stringify(historyStart)} iid={fileSource.iid} onClose={closeHistory} onRestart={(start) => setHistory({ path: displayedPath ?? '', start })} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} sessionId={fileSource.sessionId} start={historyStart} /> : null}
       {/* The file stays mounted under the history, so closing it keeps its place, opened lines and editors. */}
       <div className={historyStart ? styles.hidden : styles.contents}>
-      {selectionMissing ? <div className={styles.message}><StatusText role="status">{t('review.diff.notInChanges', { path: selectedFile ?? '' })}</StatusText></div> : view === 'file' ? <MarkdownLinkProvider repository={markdownRepository} sessionId={sourceSessionId}>{canBlame && fileSource && selectedDiff
+      {selectionMissing ? <div className={styles.message}><StatusText role="status">{t('review.diff.notInChanges', { path: selectedFile ?? '' })}</StatusText></div> : view === 'file' ? <MarkdownLinkProvider repository={versions.after} sessionId={imageSessionId}>{canBlame && fileSource && selectedDiff
         ? <BlameProvider enabled={blameOpen} onHistory={openHistory} key={`${fileSource.sha}:${displayedPath}:full`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} sessionId={fileSource.sessionId} sha={fileSource.sha}>
-            <FullFileView blameEnabled={blameOpen} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} showSource={viewPrefs.fileSource} wrap={wrapLines} />
+            <FullFileView blameEnabled={blameOpen} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} showSource={viewPrefs.fileSource} wrap={wrapLines} />
           </BlameProvider>
-        : <FullFileView key={displayedPath ?? ''} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} showSource={viewPrefs.fileSource} wrap={wrapLines} />}</MarkdownLinkProvider> : <>
+        : <FullFileView key={displayedPath ?? ''} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} showSource={viewPrefs.fileSource} wrap={wrapLines} />}</MarkdownLinkProvider>
+        : renderedImageDiff ? <MarkdownLinkProvider sessionId={imageSessionId}><ImageDiff after={versions.after} before={versions.before} /></MarkdownLinkProvider> : <>
         {parsed.status !== 'valid' ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="warning">{t('review.diff.invalid')}</StatusText> : null}
         {whitespaceOnlyFile ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="inherit">{t('review.diff.whitespaceOnly')}</StatusText> : null}
         {whitespaceIgnored && commentable ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.whitespace.ignoredNotice')}</StatusText> : null}

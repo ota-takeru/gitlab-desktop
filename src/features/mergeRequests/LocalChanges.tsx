@@ -22,6 +22,8 @@ import navigatorStyles from './FileNavigator.module.css'
 import { Scroll } from '../../ui/Scroll'
 import { Surface } from '../../ui/Surface'
 import { GroupLabel } from '../../ui/Text'
+import { localImagesKey } from '../../components/useGitLabImage'
+import { isImageOnlyPath } from '../../lib/renderedFiles'
 import { useT } from '../../i18n/useT'
 import { Row } from '../../ui/Row'
 import { useAction } from '../../components/useAction'
@@ -134,13 +136,15 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   // The shown file as it is now, for the whole-file view and for opening the lines between hunks.
   // A chosen file not in these changes shows none: the diff says it is missing.
   const shown = selectedFile === null ? changes.data?.diffs[0] : changes.data?.diffs.find((diff) => (diff.newPath || diff.oldPath) === selectedFile)
-  const readable = Boolean(shown && !shown.deletedFile && !shown.tooLarge && !oneCommit)
+  // An image other than an SVG has no text to read; it is shown from the clone's file.
+  const readable = Boolean(shown && !shown.deletedFile && !shown.tooLarge && !oneCommit && !isImageOnlyPath(shown.newPath))
   // One query per file, read again with the changes, so a refresh keeps showing the current body until the new one arrives.
   const file = useQuery({ enabled: readable, queryFn: () => getLocalFile(sessionId, projectId, shown?.newPath ?? '', sourceBranch), queryKey: ['localFile', sessionId, projectId, sourceBranch, shown?.newPath, linked?.path], staleTime: 0 })
   const reload = (force = false) => {
     if (changes.isFetching) return
     forceRefresh.current = force
     void changes.refetch()
+    void client.invalidateQueries({ queryKey: localImagesKey(sessionId, projectId) })
     if (readable) void file.refetch()
   }
   useWindowFocus(() => { if (linked) reload() })
@@ -164,6 +168,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
     })
   }
   const data = changes.data
+  const imageSource = data ? { after: typeof scope === 'object' ? scope.commit : undefined, before: data.comparedSha || undefined, projectId, sessionId, sourceBranch } : undefined
   const error = changes.error ? normalizeGitLabError(changes.error) : null
   const otherBranch = data ? onOtherBranch(data.branch, sourceBranch) : false
   // The work tree read: a `git worktree` of the linked clone when that one is on the MR's branch.
@@ -226,7 +231,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
       {data?.truncated ? <Alert tone="warning">{t('review.local.truncated')}</Alert> : null}
       {data && (data.untrackedCount > data.untrackedIncluded || data.untrackedMore) ? <Alert tone="warning">{t(data.untrackedMore ? 'review.local.untrackedOmittedMore' : 'review.local.untrackedOmitted', { count: data.untrackedCount - data.untrackedIncluded })}</Alert> : null}
       {data && !data.diffs.length && !data.truncated ? <StatusText role="status">{t('review.local.noDiff')}</StatusText> : null}
-      {data?.diffs.length ? <DiffViewer allowComments={false} diffs={data.diffs} fileContent={readable ? file.data?.content : null} fileLoading={file.isLoading} key={`local:${fromSha ?? headSha}:${scopeKey}`} revision={`local:${fromSha ?? headSha}:${scopeKey}`} showMissingSelection onComment={NO_COMMENT} onSelectFile={onSelectFile} allowFileView={!oneCommit} onViewChange={onViewChange ?? setOwnView} selectedFile={selectedFile} selectedPosition={undefined} summaryEnd={end} summaryLead={lead} view={shownView} /> : null}
+      {data?.diffs.length ? <DiffViewer allowComments={false} diffs={data.diffs} fileContent={readable ? file.data?.content : null} fileLoading={file.isLoading} localSource={imageSource} key={`local:${fromSha ?? headSha}:${scopeKey}`} revision={`local:${fromSha ?? headSha}:${scopeKey}`} showMissingSelection onComment={NO_COMMENT} onSelectFile={onSelectFile} allowFileView={!oneCommit} onViewChange={onViewChange ?? setOwnView} selectedFile={selectedFile} selectedPosition={undefined} summaryEnd={end} summaryLead={lead} view={shownView} /> : null}
       {shownView === 'file' && shown?.deletedFile ? <StatusText role="status">{t('review.local.fileDeleted')}</StatusText> : null}
       {shownView === 'file' && file.error ? <Alert tone="danger">{t('review.local.fileReadError', { message: normalizeGitLabError(file.error).message })}</Alert> : null}
     </div>

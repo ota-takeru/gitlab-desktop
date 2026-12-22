@@ -29,6 +29,12 @@ export function parseFixtureState(value: string | null): FixtureState {
 const networkError: GitLabErrorShape = { code: 'NETWORK', message: '固定データ: 接続エラーの表示を確認するための応答です。' }
 const STALE_AGE_MS = 2 * 60 * 60 * 1000
 
+/** A picture whose colour tells the versions of a file apart. */
+function sampleImage(version: string): string {
+  const hue = [...version].reduce((sum, character) => (sum * 31 + character.charCodeAt(0)) % 360, 200)
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="hsl(${hue} 60% 45%)"/><circle cx="160" cy="90" r="50" fill="white"/></svg>`)}`
+}
+
 interface QueryInput { mode: 'cache' | 'network'; query: GitLabQuery }
 interface MutateInput { action: GitLabAction }
 
@@ -42,6 +48,8 @@ export function installFixtureIpc(state: FixtureState): void {
   const localRepositories = new Map<string, { path: string; projectPath: string }>()
   let localScanFolders: string[] = []
   const localFiles: Record<string, string> = {
+    'assets/logo.svg': '<svg width="80" />\n',
+    'docs/report.html': '<h1>Report</h1>\n<p>Final</p>\n',
     'notes/todo.md': '# 手元のメモ\n未追跡のファイルです。\n',
     'src/config.ts': '// 固定データ: ローカルの作業ツリー\nexport const name = \'fixture\'\nexport const region = \'jp\'\nexport const debug = false\n\nexport const enabled = true\nexport const limit = 20\nexport const local = true\nexport const retries = 3\n',
   }
@@ -99,6 +107,11 @@ export function installFixtureIpc(state: FixtureState): void {
         // The untracked note is the uncommitted work; the config change is the one local commit.
         const untracked = { collapsed: false, deletedFile: false, diff: '@@ -0,0 +1,2 @@\n+# 手元のメモ\n+未追跡のファイルです。\n', newFile: true, newPath: 'notes/todo.md', oldPath: 'notes/todo.md', renamedFile: false, tooLarge: false, untracked: true }
         const committed = { collapsed: false, deletedFile: false, diff: '@@ -6,3 +6,4 @@\n export const enabled = true\n-export const limit = 10\n+export const limit = 20\n+export const local = true\n export const retries = 3\n', newFile: false, newPath: 'src/config.ts', oldPath: 'src/config.ts', renamedFile: false, tooLarge: false }
+        // One file for each form a diff is shown in other than as lines or Markdown.
+        const image = { ...committed, diff: 'Binary files a/assets/screen.png and b/assets/screen.png differ\n', newPath: 'assets/screen.png', oldPath: 'assets/screen.png' }
+        const svg = { ...committed, diff: '@@ -1 +1 @@\n-<svg width="40" />\n+<svg width="80" />\n', newPath: 'assets/logo.svg', oldPath: 'assets/logo.svg' }
+        const page = { ...committed, diff: '@@ -1,2 +1,2 @@\n <h1>Report</h1>\n-<p>Draft</p>\n+<p>Final</p>\n', newPath: 'docs/report.html', oldPath: 'docs/report.html' }
+        const rendered = [image, svg, page]
         const scope = payload.scope === undefined ? null : String(payload.scope)
         const oneCommit = scope !== null && scope !== 'uncommitted'
         return {
@@ -106,7 +119,7 @@ export function installFixtureIpc(state: FixtureState): void {
           branch: payload.sourceBranch ? String(payload.sourceBranch) : 'feature/local-fixture',
           comparedSha: String(payload.fromSha ?? payload.headSha),
           containsMrHead: true,
-          diffs: scope === 'uncommitted' ? [untracked] : oneCommit ? [committed] : [untracked, committed],
+          diffs: scope === 'uncommitted' ? [untracked, ...rendered] : oneCommit ? [committed] : [untracked, committed, ...rendered],
           localCommits: [{ committedAt: Date.UTC(2026, 0, 5), sha: 'e'.repeat(40), title: '上限を手元で引き上げる' }],
           localHead: 'f'.repeat(40),
           repositoryPath: linked.path,
@@ -138,8 +151,10 @@ export function installFixtureIpc(state: FixtureState): void {
       case 'check_app_update': return { configured: false, downloaded: false, notes: null, version: null }
       case 'download_app_update': return null
       case 'get_pending_operation':
-      case 'get_gitlab_avatar':
-      case 'get_gitlab_image': return null
+      case 'get_gitlab_avatar': return null
+      // Only the files of a repository have a picture; an upload shows as one that cannot be read.
+      case 'get_gitlab_image': return String(payload.url).includes('/repository/files/') ? sampleImage(String(payload.url)) : null
+      case 'get_local_image': return sampleImage(String(payload.revision ?? ''))
       case 'get_gitlab_attachment_text': return 'build started\nbuild finished\n'
       case 'plugin:notification|is_permission_granted': return false
       case 'plugin:notification|request_permission': return 'denied'
@@ -458,7 +473,7 @@ export function installFixtureIpc(state: FixtureState): void {
 
   function projectFiles(projectId: string): Record<string, string> {
     const previewReadme = projectId === '101' ? {
-      'README.md': '# Desktop Client\n\nGitLabのマージリクエストをレビューする、Windows向けデスクトップクライアントです。\n\n## 主な機能\n\n- **差分レビュー**：変更と関連スレッドを同じ画面で閲覧\n- **Blame**：行の変更コミットと関連MRを確認\n- **キャッシュ**：表示済みの情報を再利用\n\n## 技術スタック\n\nTypeScript / React / Tauri / Rust\n\n> 開発用の固定データによる表示です。\n',
+      'README.md': '# Desktop Client\n\nGitLabのマージリクエストをレビューする、Windows向けデスクトップクライアントです。\n\n## 主な機能\n\n- **差分レビュー**：変更と関連スレッドを同じ画面で閲覧\n- **Blame**：行の変更コミットと関連MRを確認\n- **キャッシュ**：表示済みの情報を再利用\n\n## 技術スタック\n\nTypeScript / React / Tauri / Rust\n\n> [!note]\n> 開発用の固定データによる表示です。\n\n<p align="center"><img src="assets/logo.png" alt="ロゴ" width="160"></p>\n\n<details>\n<summary>詳しい設定</summary>\n\n中の **Markdown** も表示します。\n\n</details>\n',
     } : {}
     return Object.assign({}, previewReadme, ...data.mergeRequests.filter(({ mergeRequest }) => mergeRequest.projectId === projectId).map((item) => item.files))
   }

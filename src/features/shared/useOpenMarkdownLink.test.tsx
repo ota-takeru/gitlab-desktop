@@ -75,7 +75,7 @@ describe('useOpenMarkdownLink', () => {
     const text = 'https://gitlab.example/gitlab/team/desktop/uploads/0123abcd/build.log'
     const { rerender } = render(<LinkProbe onOpenAttachment={onOpenAttachment} onOpenPage={onOpenPage} url={text} />)
     fireEvent.click(screen.getByRole('button', { name: 'open' }))
-    await waitFor(() => expect(onOpenAttachment).toHaveBeenCalledWith({ url: text, name: 'build.log', text: true }))
+    await waitFor(() => expect(onOpenAttachment).toHaveBeenCalledWith({ url: text, name: 'build.log', image: false, text: true }))
     expect(mocks.openGitLabUrl).not.toHaveBeenCalled()
 
     const archive = 'https://gitlab.example/gitlab/team/desktop/uploads/0123abcd/logs.zip'

@@ -38,7 +38,7 @@ Request changes and re-requesting review are implemented. Neither has a matching
 
 The mock's short SHA and single path are a simplified model for display checks, not a request type that can be sent to the Discussions API as is. Whether the approve button publishes drafts automatically differs between GitLab versions, so approval and publishing stay separate until the server is checked.
 
-Markdown does not insert raw HTML and does not turn executable URLs into links. The unconnected mock does not fetch image URLs automatically. Network handling, credentials and persistent caches for posted content follow the existing Rust boundary.
+Markdown shows only the display tags of the HTML written in it, drops everything that can run or restyle the page, and does not turn executable URLs into links. The unconnected mock does not fetch image URLs automatically. Network handling, credentials and persistent caches for posted content follow the existing Rust boundary.
 
 ## References
 

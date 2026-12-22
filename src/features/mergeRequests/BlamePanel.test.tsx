@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { ScrollContext } from '../../ui/useScrollElement'
 import { FullFileView } from './FullFileView'
+import { parseDiff } from './diffParser'
 import { BlameCell, BlameProvider } from './BlamePanel'
 
 const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }))
@@ -88,6 +89,18 @@ it('annotates rendered Markdown blocks with Blame and keeps the original text on
   fireEvent.click(within(line).getByRole('button', { name: /1行のBlame:/u }))
   expect(screen.getByRole('dialog', { name: 'Blameのコミット詳細' })).toBeInTheDocument()
   expect(queryMock).toHaveBeenCalledWith('session1', { kind: 'commitMergeRequests', projectId: '7', sha: newSha })
+})
+
+it('blames each block of an added part of a Markdown file, and the first line of a removed one', () => {
+  const parsed = parseDiff('@@ -1,3 +1,5 @@\n # Guide\n \n-Old text.\n+New text.\n+\n+- added\n', 'docs/guide.md', 'docs/guide.md')
+  render(<BlameProvider newPath="docs/guide.md" oldPath="docs/guide.md" projectId="7" sessionId="session1" sha={newSha}>
+    <FullFileView blameEnabled content={'# Guide\n\nNew text.\n\n- added\n'} diffLines={parsed.lines} language="markdown" loading={false} path="docs/guide.md" />
+  </BlameProvider>)
+  const added = screen.getByRole('region', { name: '追加 3〜5行' })
+  expect([...added.querySelectorAll<HTMLElement>('[data-review-blame-line]')].map((row) => row.dataset.reviewBlameLine)).toEqual(['3', '5'])
+  expect(added.querySelectorAll('[data-blame-cell]')).toHaveLength(2)
+  expect(within(added).getByRole('button', { name: /3行のBlame/u })).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: '削除 3行' })).getByLabelText('このリビジョンの変更前の履歴はありません')).toBeInTheDocument()
 })
 
 it('blames every line in the page of a long file, reading only their windows, a few at a time', () => {

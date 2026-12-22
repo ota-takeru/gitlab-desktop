@@ -91,6 +91,7 @@
   "jobLog.tooLarge": "Журнал задания слишком большой для показа. Откройте его в GitLab.",
   "link.browserFailed": "Не удалось открыть в браузере по умолчанию.",
   "link.httpOnly": "Можно открывать только ссылки http и https.",
+  "link.imageFetchFailed": "Не удалось получить изображение.",
   "link.invalidInstanceUrl": "Недопустимый URL GitLab.",
   "link.invalidUrl": "Недопустимый URL.",
   "link.notAttachment": "Можно читать только вложения подключённого GitLab.",

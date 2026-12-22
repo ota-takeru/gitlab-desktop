@@ -1411,23 +1411,53 @@ fn read_inside(
     base: &std::cell::OnceCell<Option<PathBuf>>,
     relative: &str,
 ) -> Result<WorktreeFile, AppError> {
-    let invalid = || {
-        AppError::new(
-            "INVALID_INPUT",
-            "リポジトリ内のファイルを指定してください。",
-        )
-        .key("native.localGit.pathOutside")
-    };
-    if relative.is_empty()
-        || relative.len() > 4096
-        || relative
+    Ok(
+        match read_bytes_inside(root, base, relative, MAX_FILE_BYTES)? {
+            // git records a link as the text of its target, so it is shown the same way.
+            WorktreeBytes::Link(target) => WorktreeFile::Text(target),
+            WorktreeBytes::TooLarge => WorktreeFile::TooLarge,
+            WorktreeBytes::File(bytes) => {
+                decode_text(&bytes).map_or(WorktreeFile::Binary, WorktreeFile::Text)
+            }
+        },
+    )
+}
+
+/// The bytes of a working-tree file, read without following a symbolic link.
+enum WorktreeBytes {
+    Link(String),
+    File(Vec<u8>),
+    TooLarge,
+}
+
+fn path_outside() -> AppError {
+    AppError::new(
+        "INVALID_INPUT",
+        "リポジトリ内のファイルを指定してください。",
+    )
+    .key("native.localGit.pathOutside")
+}
+
+/// Whether `relative` is a git path (with `/` separators) that stays inside a repository.
+fn valid_relative_path(relative: &str) -> bool {
+    !relative.is_empty()
+        && relative.len() <= 4096
+        && !relative
             .chars()
             .any(|c| c.is_control() || c == '\\' || c == ':')
-        || relative
+        && !relative
             .split('/')
             .any(|part| part.is_empty() || part == "." || part == "..")
-    {
-        return Err(invalid());
+}
+
+fn read_bytes_inside(
+    root: &Path,
+    base: &std::cell::OnceCell<Option<PathBuf>>,
+    relative: &str,
+    limit: u64,
+) -> Result<WorktreeBytes, AppError> {
+    if !valid_relative_path(relative) {
+        return Err(path_outside());
     }
     let path = relative
         .split('/')
@@ -1446,26 +1476,63 @@ fn read_inside(
         .and_then(|parent| parent.canonicalize().ok())
         .ok_or_else(missing)?;
     if !parent.starts_with(base) {
-        return Err(invalid());
+        return Err(path_outside());
     }
-    // git records a link as the text of its target, so it is shown the same way.
     if metadata.file_type().is_symlink() {
         let target = std::fs::read_link(&path).map_err(|_| missing())?;
-        return Ok(WorktreeFile::Text(
+        return Ok(WorktreeBytes::Link(
             target.to_string_lossy().replace('\\', "/"),
         ));
     }
     if !metadata.is_file() {
         return Err(missing());
     }
-    if metadata.len() > MAX_FILE_BYTES {
-        return Ok(WorktreeFile::TooLarge);
+    if metadata.len() > limit {
+        return Ok(WorktreeBytes::TooLarge);
     }
     let bytes = std::fs::read(&path).map_err(|_| missing())?;
-    if bytes.len() as u64 > MAX_FILE_BYTES {
-        return Ok(WorktreeFile::TooLarge);
+    if bytes.len() as u64 > limit {
+        return Ok(WorktreeBytes::TooLarge);
     }
-    Ok(decode_text(&bytes).map_or(WorktreeFile::Binary, WorktreeFile::Text))
+    Ok(WorktreeBytes::File(bytes))
+}
+
+/// The bytes of a file for showing it as an image: from the working tree, or as it was in
+/// `revision`, the `comparedSha` of the local changes (a commit, or a commit's parent as `<sha>^`).
+/// `None` when it is larger than `limit`, a link, or not in that commit.
+pub async fn read_image_bytes(
+    root: &Path,
+    relative: &str,
+    revision: Option<&str>,
+    limit: usize,
+) -> Result<Option<Vec<u8>>, AppError> {
+    if !valid_relative_path(relative) {
+        return Err(path_outside());
+    }
+    let Some(revision) = revision else {
+        let root = root.to_path_buf();
+        let relative = relative.to_owned();
+        return tokio::task::spawn_blocking(move || {
+            read_bytes_inside(&root, &std::cell::OnceCell::new(), &relative, limit as u64)
+        })
+        .await
+        .map_err(|_| git_failed())?
+        .map(|read| match read {
+            WorktreeBytes::File(bytes) => Some(bytes),
+            WorktreeBytes::Link(_) | WorktreeBytes::TooLarge => None,
+        });
+    };
+    if !valid_sha(revision.strip_suffix('^').unwrap_or(revision)) {
+        return Err(
+            AppError::new("INVALID_INPUT", "比較の起点のコミットが正しくありません。")
+                .key("native.localGit.invalidStart"),
+        );
+    }
+    let program = resolve_program()?;
+    // `cat-file` runs no filter and no textconv, so nothing configured in the clone is started.
+    let object = format!("{revision}:{relative}");
+    let output = run(&program, root, &["cat-file", "blob", &object], limit).await?;
+    Ok((output.success && !output.truncated).then_some(output.stdout))
 }
 
 /// An untracked file as a new-file diff, in git's format. `Err` once the
@@ -2398,5 +2465,67 @@ detached
         assert_eq!(feature, expected_feature);
         assert_eq!(main, expected_main);
         assert_eq!(missing, None);
+    }
+
+    #[tokio::test]
+    async fn reads_an_image_from_the_work_tree_and_from_before_the_changes() {
+        let root =
+            std::env::temp_dir().join(format!("gitlab-desktop-image-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(root.join("img")).unwrap();
+        let git = |args: &[&str]| {
+            let output = std::process::Command::new("git")
+                .arg("-C")
+                .arg(&root)
+                .args(["-c", "user.name=t", "-c", "user.email=t@example.test"])
+                .args(["-c", "core.autocrlf=false", "-c", "commit.gpgsign=false"])
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{args:?}");
+            String::from_utf8(output.stdout).unwrap().trim().to_owned()
+        };
+        git(&["init", "-q"]);
+        std::fs::write(root.join("img/a.gif"), b"GIF89a\0old").unwrap();
+        git(&["add", "."]);
+        git(&["commit", "-q", "-m", "first"]);
+        let first = git(&["rev-parse", "HEAD"]);
+        std::fs::write(root.join("img/a.gif"), b"GIF89a\0new").unwrap();
+        git(&["commit", "-q", "-am", "second"]);
+        let parent = format!("{}^", git(&["rev-parse", "HEAD"]));
+        std::fs::write(root.join("img/a.gif"), b"GIF89a\0now").unwrap();
+
+        let read = async |path: &str, revision: Option<&str>, limit: usize| {
+            read_image_bytes(&root, path, revision, limit).await
+        };
+        let bytes = |text: &[u8]| Some(text.to_vec());
+        assert_eq!(
+            read("img/a.gif", None, 100).await.unwrap(),
+            bytes(b"GIF89a\0now")
+        );
+        assert_eq!(
+            read("img/a.gif", Some(&first), 100).await.unwrap(),
+            bytes(b"GIF89a\0old")
+        );
+        assert_eq!(
+            read("img/a.gif", Some(&parent), 100).await.unwrap(),
+            bytes(b"GIF89a\0old")
+        );
+        // Too large, or not in that commit.
+        assert_eq!(read("img/a.gif", None, 5).await.unwrap(), None);
+        assert_eq!(read("img/a.gif", Some(&first), 5).await.unwrap(), None);
+        assert_eq!(read("img/b.gif", Some(&first), 100).await.unwrap(), None);
+        for (path, revision) in [
+            ("../a.gif", None),
+            ("../a.gif", Some(first.as_str())),
+            ("img/a.gif", Some("HEAD")),
+            ("img/a.gif", Some("--help")),
+            ("img/a.gif", Some("")),
+        ] {
+            assert!(
+                read(path, revision, 100).await.is_err(),
+                "{path} {revision:?}"
+            );
+        }
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }

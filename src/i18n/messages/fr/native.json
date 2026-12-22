@@ -91,6 +91,7 @@
   "jobLog.tooLarge": "Le journal du job est trop volumineux pour être affiché. Ouvrez-le dans GitLab.",
   "link.browserFailed": "Impossible de l’ouvrir dans le navigateur par défaut.",
   "link.httpOnly": "Seuls les liens http et https peuvent être ouverts.",
+  "link.imageFetchFailed": "L’image n’a pas pu être récupérée.",
   "link.invalidInstanceUrl": "L’URL GitLab n’est pas valide.",
   "link.invalidUrl": "L’URL n’est pas valide.",
   "link.notAttachment": "Seules les pièces jointes du GitLab connecté peuvent être lues.",

@@ -16,6 +16,22 @@ export interface MarkdownRepositoryFile {
   ref?: string
   /** The file's path in the repository, e.g. `docs/guide.md`. */
   path: string
+  /** Read from the linked clone on this computer instead of GitLab. */
+  local?: LocalVersion
+}
+
+/** Which version of the linked clone's files is read. */
+export interface LocalVersion {
+  /** The MR's source branch: the clone's work tree with it checked out is read. */
+  sourceBranch?: string
+  /** A commit (`<sha>`) or a commit's parent (`<sha>^`); the working tree when omitted. */
+  revision?: string
+}
+
+/** An image file of the linked clone. */
+export interface LocalImage extends LocalVersion {
+  projectId: string
+  path: string
 }
 
 const trimSlash = (url: string) => url.replace(/\/+$/u, '')
@@ -38,8 +54,9 @@ export function resolveMarkdownUrl(url: string, base: MarkdownLinkBase, key?: st
   if (/^(https?:\/\/|mailto:)/iu.test(url)) return url
   // A heading or footnote of the same body.
   if (key === 'href' && url.startsWith('#')) return url
-  if (key === 'src' && base.repository && base.instanceUrl && !url.startsWith('/uploads/') && !url.startsWith('//') && !/^[a-z][a-z\d+.-]*:/iu.test(url)) {
-    return repositoryImageUrl(url, base.repository, base.instanceUrl)
+  if (key === 'src' && base.repository && (base.instanceUrl || base.repository.local) && !url.startsWith('/uploads/') && !url.startsWith('//') && !/^[a-z][a-z\d+.-]*:/iu.test(url)) {
+    const path = repositoryPath(url, base.repository)
+    return path ? repositoryImageAddress({ ...base.repository, path }, base.instanceUrl) ?? '' : ''
   }
   if (key === 'href' && base.repository && base.projectUrl && !url.startsWith('#') && !url.startsWith('/uploads/') && !url.startsWith('//') && !/^[a-z][a-z\d+.-]*:/iu.test(url)) {
     return repositoryFileUrl(url, base.repository, base.projectUrl)
@@ -75,15 +92,25 @@ function repositoryFileUrl(url: string, repository: MarkdownRepositoryFile, proj
   return `${trimSlash(projectUrl)}/-/blob/${encode(repository.ref || 'HEAD')}/${encode(path)}${section}`
 }
 
+/** Marks an image of the linked clone in rendered Markdown; `imageSource` turns it back into the file. */
+const LOCAL_IMAGE = 'local-image:'
+
 /**
- * An image path in a repository file, as GitLab resolves it: relative to the file's folder,
- * or to the repository root when it starts with `/`. It is read through the repository files API.
+ * Where an image file of a repository is read. A path in a Markdown file is resolved as GitLab does, relative to the
+ * file's folder, or to the repository root when it starts with `/`. GitLab serves the file through the repository
+ * files API. Undefined when the instance is not known.
  */
-function repositoryImageUrl(url: string, repository: MarkdownRepositoryFile, instanceUrl: string): string {
-  const path = repositoryPath(url, repository)
-  if (!path) return ''
-  const ref = encodeURIComponent(repository.ref || 'HEAD')
-  return `${trimSlash(instanceUrl)}/api/v4/projects/${encodeURIComponent(repository.projectId)}/repository/files/${encodeURIComponent(path)}/raw?ref=${ref}`
+export function repositoryImageAddress(file: MarkdownRepositoryFile, instanceUrl: string | undefined): string | undefined {
+  if (file.local) return LOCAL_IMAGE + encodeURIComponent(file.path)
+  if (!instanceUrl) return undefined
+  const ref = encodeURIComponent(file.ref || 'HEAD')
+  return `${trimSlash(instanceUrl)}/api/v4/projects/${encodeURIComponent(file.projectId)}/repository/files/${encodeURIComponent(file.path)}/raw?ref=${ref}`
+}
+
+/** What an image's address in rendered Markdown names: a file of the linked clone, or an address on GitLab. */
+export function imageSource(address: string, repository: MarkdownRepositoryFile | undefined): string | LocalImage | undefined {
+  if (!address.startsWith(LOCAL_IMAGE)) return address
+  return repository?.local && { ...repository.local, path: decodeURIComponent(address.slice(LOCAL_IMAGE.length)), projectId: repository.projectId }
 }
 
 interface MarkdownNode { type: string; value?: string; url?: string; children?: MarkdownNode[] }

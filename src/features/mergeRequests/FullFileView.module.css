@@ -1,5 +1,5 @@
 @layer features.layout {
-/* The whole file (FullFileView.tsx): its source lines, or its rendered Markdown or HTML. */
+/* The whole file (FullFileView.tsx): its source lines, or its rendered Markdown, HTML or image. */
 .message {
   padding: var(--space-4);
 }
@@ -12,49 +12,32 @@
   padding: var(--space-1) var(--space-2);
 }
 
-/* The file's own HTML, on the white a page has by default. */
-.html {
-  background-color: white;
-  border: 0;
-  display: block;
-  height: 70vh;
-  width: 100%;
+/* A file that is an image. */
+.image {
+  padding: var(--space-3) var(--space-4);
 }
 
-/* Rendered Markdown, with what the diff added and removed marked in it. */
+/* Rendered Markdown. The space at its sides is inside the body, so that a change in it fills the whole width. */
 .markdown {
   min-width: 0;
-  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-6);
+  padding-block: var(--space-3);
 }
 
-.markdown [data-review-change="add"] {
-  background-color: var(--diff-added-background);
-  border-radius: var(--radius-sm);
-  box-shadow: inset 3px 0 0 var(--success);
-  padding: 0 var(--space-1);
+.markdown > [data-markdown-root] {
+  padding-inline: var(--space-4);
 }
 
-.markdown [data-review-deleted="true"] {
-  background-color: var(--diff-deleted-background);
-  margin: var(--space-2) 0;
-  padding: var(--space-2) var(--space-3);
-  position: relative;
+.markdown section[data-change] {
+  margin-block: var(--space-3);
 }
 
-/* The bar on its left, drawn over the edge as ui/lines' hairline. */
-.markdown [data-review-deleted="true"]::after {
-  box-shadow: inset 3px 0 var(--error);
-  border-radius: 0;
-  content: "";
-  inset: 0;
-  pointer-events: none;
-  position: absolute;
-}
-
-.markdown [data-review-deleted="true"] pre {
+/* What replaces removed text follows it directly. */
+.markdown section[data-change]:has(+ section[data-change]) {
   margin-bottom: 0;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
+}
+
+.markdown section[data-change] + section[data-change] {
+  margin-top: 0;
 }
 
 }

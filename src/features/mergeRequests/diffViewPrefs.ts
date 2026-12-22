@@ -11,13 +11,17 @@ export interface DiffViewPrefs {
   blame: boolean
   /** Markdown diffs show their source rather than the rendered preview. */
   markdownSource: boolean
-  /** The whole Markdown or HTML file shows its source rather than the rendered page. */
+  /** HTML diffs show their source rather than the two rendered pages. */
+  htmlSource: boolean
+  /** SVG diffs show their source rather than the two images. */
+  svgSource: boolean
+  /** The whole Markdown, HTML or SVG file shows its source rather than the rendered page. */
   fileSource: boolean
 }
 
 export type DiffViewPrefsState = [DiffViewPrefs, (update: Partial<DiffViewPrefs>) => void]
 
-export const DEFAULT_DIFF_VIEW_PREFS: DiffViewPrefs = { blame: false, fileSource: false, markdownSource: false }
+export const DEFAULT_DIFF_VIEW_PREFS: DiffViewPrefs = { blame: false, fileSource: false, htmlSource: false, markdownSource: false, svgSource: false }
 
 /** Choices held above the diff, so a diff that replaces another keeps them. */
 export const DiffViewPrefsContext = createContext<DiffViewPrefsState | null>(null)

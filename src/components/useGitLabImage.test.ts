@@ -4,11 +4,13 @@ import { createElement, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getGitLabImage = vi.hoisted(() => vi.fn((_session: string, url: string) => Promise.resolve(`data:${url}`)))
+const getLocalImage = vi.hoisted(() => vi.fn((_session: string, image: { path: string }) => Promise.resolve(`data:${image.path}`)))
 vi.mock('../lib/gitlab', () => ({ getGitLabImage }))
+vi.mock('../lib/localRepository', () => ({ getLocalImage }))
 
 import { useGitLabImage } from './useGitLabImage'
 
-async function show(client: QueryClient, session: string, url: string) {
+async function show(client: QueryClient, session: string, url: Parameters<typeof useGitLabImage>[1]) {
   const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children)
   const { result, unmount } = renderHook(() => useGitLabImage(session, url), { wrapper })
   await waitFor(() => expect(result.current.ready).toBe(true))
@@ -45,9 +47,27 @@ describe('GitLab image cache', () => {
     expect(getGitLabImage).toHaveBeenCalledTimes(3)
   })
 
+  it('asks again by itself for an image that failed for a moment', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
+    getGitLabImage.mockRejectedValueOnce(new Error('busy')).mockRejectedValueOnce(new Error('busy'))
+    expect(await show(client, 's', 'a')).toBe('data:a')
+    expect(getGitLabImage).toHaveBeenCalledTimes(3)
+  })
+
+  it('reads an image of the work tree each time it is shown, and one of a commit once', async () => {
+    const client = new QueryClient()
+    for (const revision of [undefined, 'a'.repeat(40)]) {
+      getLocalImage.mockClear()
+      await show(client, 's', { path: 'a.png', projectId: '7', revision })
+      await show(client, 's', { path: 'a.png', projectId: '7', revision })
+      expect(getLocalImage).toHaveBeenCalledTimes(revision ? 1 : 2)
+    }
+    expect(getGitLabImage).not.toHaveBeenCalled()
+  })
+
   it('asks again for an image that failed when it is shown again', async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    getGitLabImage.mockRejectedValueOnce(new Error('offline'))
+    const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
+    for (let attempt = 0; attempt < 3; attempt += 1) getGitLabImage.mockRejectedValueOnce(new Error('offline'))
     expect(await show(client, 's', 'a')).toBeNull()
     expect(await show(client, 's', 'a')).toBe('data:a')
   })

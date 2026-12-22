@@ -40,7 +40,7 @@ The GitLab.com public project search succeeded as a real-network test using Rust
 - Windows installation, the native quit event, and updating and restarting from an installed older version. These are separate from the signature verification of the distribution file and the update manifest verification.
 - Light and dark themes, real screens at 960×640 / 1280×840, and keyboard operation. Under the condition of not using Computer Use, verification by screen operation was not done.
 - Performance measurement on real data that separates network wait, cache fetch and render time. Having confirmed the DOM count limits alone does not support a claim about perceived speed or reaching the p95 target.
-- On real GitLab, matching relative-path images (including SVG) and relative links in Markdown inside the repository, and matching outdated comments on renamed files.
+- On real GitLab, matching relative-path images (including SVG) and relative links in Markdown inside the repository, image files in diffs before and after the change, and matching outdated comments on renamed files.
 - After installation, registration of `gitlab-desktop://open?url=…` and handing off to a running window.
 
 Implementation, automated tests and the public distribution check are in progress. The "final product quality pass", meaning completion of the real-device checks above, has not been recorded yet.

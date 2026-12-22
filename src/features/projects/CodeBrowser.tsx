@@ -24,6 +24,7 @@ import { Scroll } from '../../ui/Scroll'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { Pager } from '../../components/Pager'
 import { useT } from '../../i18n/useT'
+import { isImageOnlyPath, renderedFileKind } from '../../lib/renderedFiles'
 import { languageForPath } from '../../lib/syntaxHighlight'
 import type { BlobQuery, BranchesQuery, TreeEntry, TreeQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
@@ -59,12 +60,10 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   // Pages of a large folder; a different folder or branch starts at its first page.
   const folderKey = `${ref ?? ''}\n${path}`
   const [page, setPage] = usePagedRead(folderKey)
-  // Relative images in a Markdown file are read from the same branch.
-  const filePath = file?.path
-  const markdownRepository = filePath ? { projectId, path: filePath, ...(ref ? { ref } : {}) } : undefined
+  const imageOnly = isImageOnlyPath(file?.path)
   const treeQuery = useMemo<TreeQuery | null>(() => file ? null : { kind: 'tree', page, path, projectId, ...(ref ? { ref } : {}) }, [file, page, path, projectId, ref])
   const tree = useGitLabQuery(session?.id ?? null, session ? treeQuery : null, { keepPrevious: true })
-  const blobQuery = useMemo<BlobQuery | null>(() => file ? { kind: 'blob', projectId, sha: file.sha } : null, [file, projectId])
+  const blobQuery = useMemo<BlobQuery | null>(() => file && !imageOnly ? { kind: 'blob', projectId, sha: file.sha } : null, [file, imageOnly, projectId])
   const blob = useGitLabQuery(session?.id ?? null, session ? blobQuery : null)
   const branchesQuery = useMemo<BranchesQuery>(() => ({ kind: 'branches', page: 1, projectId, search: '' }), [projectId])
   const branches = useGitLabQuery(session?.id ?? null, session ? branchesQuery : null)
@@ -76,12 +75,18 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
     return <Screen header={<TopBar />}><PaneEmpty description={t('project.connect.code')} title={t('project.connect.title')}><ButtonLink href="#client/settings" variant="solid">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty></Screen>
   }
 
-  const shown = file ? blob : tree
+  // An image is no text to read: once its version is known, or cannot be, the image reads itself.
+  const imageRead = { ...branches, data: branches.data ?? (branches.error ? [] : null), error: null }
+  const shown = !file ? tree : imageOnly ? imageRead : blob
   const segments = path ? path.split('/') : []
   const openFolder = (folder: string) => onNavigate({ path: folder, ref })
   const entries = sortEntries(tree.data ?? [])
   // Blame needs the commit the file was read at: the branch's latest, when the listing has it.
   const blameSha = branches.data?.find((branch) => ref ? branch.name === ref : branch.default)?.commit?.id
+  // Relative images in a Markdown file are read from the same branch. An image file is read at the branch's latest
+  // commit when that is known, so that a newer version is not hidden by the one kept under the branch's name.
+  const imageRef = renderedFileKind(file?.path) === 'markdown' ? ref : blameSha ?? ref
+  const markdownRepository = file ? { projectId, path: file.path, ...(imageRef ? { ref: imageRef } : {}) } : undefined
   const fileKey = file ? `${ref ?? ''}\n${file.path}\n${file.sha}` : ''
   const historyStart = history && history.fileKey === fileKey ? history.start : null
   const canBlame = Boolean(file && blameSha && blob.data)

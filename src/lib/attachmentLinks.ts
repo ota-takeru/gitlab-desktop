@@ -1,4 +1,5 @@
 import { gitLabUrlOnInstance } from './instanceUrl'
+import { renderedFileKind } from './renderedFiles'
 
 /** A file attached to a comment or description, as its link names it. */
 export interface AttachmentLink {
@@ -6,13 +7,15 @@ export interface AttachmentLink {
   url: string
   /** The file's name. */
   name: string
-  /** Whether the app shows the file itself: a text file, by its extension. */
+  /** Whether the app shows the file's text, by its extension. */
   text: boolean
+  /** Whether the app shows the file as an image. */
+  image: boolean
 }
 
 // Files that are text by their extension: notes and logs, data, settings, scripts and source code.
 const TEXT_EXTENSIONS = new Set([
-  'txt', 'text', 'log', 'md', 'markdown', 'rst', 'adoc',
+  'txt', 'text', 'log', 'md', 'markdown', 'mdown', 'mkd', 'mkdn', 'rmd', 'rst', 'adoc',
   'csv', 'tsv', 'json', 'jsonl', 'ndjson', 'xml', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf', 'properties',
   'sql', 'diff', 'patch', 'sh', 'bash', 'bat', 'cmd', 'ps1',
   'c', 'h', 'cpp', 'hpp', 'cs', 'css', 'go', 'html', 'htm', 'java', 'js', 'jsx', 'kt', 'php', 'py', 'rb', 'rs', 'scss', 'swift', 'ts', 'tsx', 'vb', 'vue',
@@ -36,5 +39,6 @@ export function attachmentLink(url: string, instanceUrl: string): AttachmentLink
   let name: string
   try { name = decodeURIComponent(file) } catch { return null }
   const extension = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : ''
-  return { url: onInstance.url.href, name, text: TEXT_EXTENSIONS.has(extension) }
+  const kind = renderedFileKind(name)
+  return { url: onInstance.url.href, name, image: kind === 'image' || kind === 'svg', text: TEXT_EXTENSIONS.has(extension) }
 }

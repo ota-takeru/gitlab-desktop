@@ -161,6 +161,53 @@ fn binary_data(mut seed: u32) -> Vec<u8> {
 }
 
 #[tokio::test]
+async fn load_reads_each_blob_in_a_batch() {
+    let Ok(program) = resolve_program() else {
+        return;
+    };
+    let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+    std::fs::create_dir(&root).unwrap();
+    let _repo = TempRepo(root.clone());
+    git(&root, &["init", "--template="]);
+    let blobs = [
+        b"\n".to_vec(),
+        binary_data(7),
+        b"\0ab".to_vec(),
+        b"\0ab\n".to_vec(),
+        Vec::new(),
+        binary_data(9)[..513].to_vec(),
+        b"\0x".to_vec(),
+    ];
+    let files: Vec<_> = blobs
+        .iter()
+        .enumerate()
+        .map(|(position, data)| {
+            std::fs::write(root.join("blob"), data).unwrap();
+            let oid = git(&root, &["hash-object", "-w", "--no-filters", "blob"])
+                .trim()
+                .to_owned();
+            File {
+                oid,
+                path: "blob".into(),
+                size: data.len(),
+                position,
+            }
+        })
+        .collect();
+    let loaded = load(&program, &root, &files).await.unwrap();
+    assert_eq!(loaded.len(), blobs.len());
+    for (signature, data) in loaded.iter().zip(&blobs) {
+        let expected = Signature::binary(data);
+        let matched = binary_renames::matches(
+            std::slice::from_ref(signature),
+            &[0],
+            std::slice::from_ref(&expected),
+        );
+        assert_eq!(matched, vec![(!data.is_empty()).then_some((0, 100))]);
+    }
+}
+
+#[tokio::test]
 async fn partition_requires_binary_attributes_and_a_strict_size_gap() {
     let Ok(program) = resolve_program() else {
         return;

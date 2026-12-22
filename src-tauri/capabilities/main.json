@@ -44,6 +44,7 @@
     "allow-set-local-scan-folders",
     "allow-find-local-repository",
     "allow-get-local-file",
+    "allow-get-local-image",
     "allow-pick-local-repository-folder",
     "allow-set-text-language",
     "core:event:allow-listen",

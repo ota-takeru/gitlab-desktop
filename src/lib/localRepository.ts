@@ -2,6 +2,7 @@ import { Channel } from '@tauri-apps/api/core'
 import { translate } from '../i18n/i18n'
 import { GitLabCommandError, type Diff, type GitLabSnapshot, type MergeRequest } from '../types/gitlab'
 import { call as callGitLab, normalizeGitLabError, queryGitLab } from './gitlab'
+import type { LocalImage } from './markdownLinks'
 import { isTauri } from './runtime'
 
 /** A project's clone on this computer, linked by the user. */
@@ -74,6 +75,12 @@ export function unlinkLocalRepository(sessionId: string, projectId: string): Pro
 /** One file of the linked clone's working tree, as it is now. */
 export function getLocalFile(sessionId: string, projectId: string, path: string, sourceBranch?: string): Promise<{ content: string }> {
   return call('get_local_file', { path, projectId, sessionId, sourceBranch })
+}
+
+/** An image of the linked clone as a `data:` URL; null when it is not an image the app shows. */
+export async function getLocalImage(sessionId: string, { path, projectId, revision, sourceBranch }: LocalImage): Promise<string | null> {
+  if (!isTauri()) return null
+  return call<string | null>('get_local_image', { path, projectId, revision, sessionId, sourceBranch })
 }
 
 /** The folder chosen in the system folder picker, or null when cancelled. */

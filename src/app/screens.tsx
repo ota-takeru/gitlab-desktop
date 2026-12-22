@@ -472,7 +472,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   </QueryRefreshPolicy>
   return (
     <MemoryPressure value={memoryConstrained}>
-    <MarkdownLinkProvider instanceUrl={session?.instanceUrl} open={openMarkdownLink}>
+    <MarkdownLinkProvider instanceUrl={session?.instanceUrl} open={openMarkdownLink} sessionId={session?.id}>
     <CommandRegistry scope={workspaceRef} workspace={{
       openUrl: session ? () => setOpenUrlDialog(true) : undefined,
       searchAll: session ? searchAll : undefined, help: () => setShortcutsOpen(true),
