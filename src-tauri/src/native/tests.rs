@@ -661,6 +661,11 @@ async fn local_drafts_deny_invalid_sessions_survive_auth_deactivation_and_clear_
         .await
         .unwrap_err();
     assert_eq!(invalid.code, "AUTH_REQUIRED");
+    let unlisted = state
+        .local_drafts("invalid-session".into(), "7".into(), "1".into())
+        .await
+        .unwrap_err();
+    assert_eq!(unlisted.code, "AUTH_REQUIRED");
 
     state
         .save_local_draft(session.public.id.clone(), "composer".into(), "本文".into())

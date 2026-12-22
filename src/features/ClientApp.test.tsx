@@ -49,7 +49,11 @@ vi.mock('./shared/useGitLabQuery', async () => {
   const actual = await vi.importActual<typeof import('./shared/useGitLabQuery')>('./shared/useGitLabQuery')
   return { gitLabQueryKey: actual.gitLabQueryKey, heldGitLabRead: actual.heldGitLabRead, prefetchGitLabQuery: vi.fn(), useGitLabQueries: fakeGitLabQueries(gitlabQueryMock), useGitLabQuery: gitlabQueryMock }
 })
-vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock, isTauri: () => true }))
+vi.mock('@tauri-apps/api/core', () => ({
+  // An opened MR lists its unsent line comments; none are saved here.
+  invoke: (command: string, ...rest: unknown[]) => command === 'list_local_drafts' ? Promise.resolve([]) : invokeMock(command, ...rest),
+  isTauri: () => true,
+}))
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ destroy: async () => undefined, isMaximized: async () => false, onCloseRequested: async () => () => undefined, onResized: async () => () => undefined }) }))
 vi.mock('../lib/localRepository', async () => ({ ...await vi.importActual<typeof import('../lib/localRepository')>('../lib/localRepository'), getLocalScanFolders: async () => [] }))
 

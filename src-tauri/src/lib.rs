@@ -17,7 +17,7 @@ use native::{
     ConnectInput, LocalRepository, LocalRepositorySearch, MutationInput, NativeState,
     PendingOperation, QueryInput,
 };
-use storage::LocalDraft;
+use storage::{KeyedLocalDraft, LocalDraft};
 
 // A damaged/newer database must leave a usable error screen instead of
 // aborting the process or silently replacing private data with an empty DB.
@@ -179,6 +179,18 @@ async fn get_local_draft(
     key: String,
 ) -> Result<Option<LocalDraft>, AppError> {
     state.native()?.local_draft(session_id, key).await
+}
+#[tauri::command]
+async fn list_local_drafts(
+    state: tauri::State<'_, ApplicationState>,
+    session_id: String,
+    project_id: String,
+    iid: String,
+) -> Result<Vec<KeyedLocalDraft>, AppError> {
+    state
+        .native()?
+        .local_drafts(session_id, project_id, iid)
+        .await
 }
 #[tauri::command]
 async fn set_local_draft(
@@ -504,6 +516,7 @@ pub fn run() {
             get_gitlab_image,
             get_gitlab_attachment_text,
             get_local_draft,
+            list_local_drafts,
             set_local_draft,
             clear_local_drafts,
             get_pending_operation,

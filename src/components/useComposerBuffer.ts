@@ -52,11 +52,13 @@ const MAX_COMPOSER_TARGET_LABELS = 200
 const composerBuffers = new Map<string, BufferEntry>()
 /** Titles of opened MRs by account and MR, since buffer keys only hold their ids. */
 const composerTargetLabels = new Map<string, { projectPath: string; title: string }>()
+/** Line comments emptied since the store was last cleared, so a list read from the device before does not show them. */
+const emptiedLineComments = new Set<string>()
 const composerStoreListeners = new Set<() => void>()
 let composerStoreGeneration = 0
 let retainedComposerUnsafe = false
 
-function subscribeComposerStore(listener: () => void): () => void {
+export function subscribeComposerStore(listener: () => void): () => void {
   composerStoreListeners.add(listener)
   return () => composerStoreListeners.delete(listener)
 }
@@ -115,6 +117,66 @@ export function createComposerBackendKey(bufferKey: string): string {
     // Tests and callers may use opaque non-JSON keys for memory-only buffers.
     return bufferKey
   }
+}
+
+/** The versions an MR's diff is between; a line comment belongs to the versions it was written on. */
+export type DiffVersions = Pick<Position, 'baseSha' | 'headSha' | 'startSha'>
+
+/** Unsent text on a line of a diff, under the key of its input. */
+export interface LineCommentText {
+  body: string
+  key: string
+  position: Position
+}
+
+/** The key of the input whose saved text the native side lists under `backendKey`. */
+export function composerBufferKeyOf(session: GitLabSession, backendKey: string): string {
+  const target = JSON.parse(backendKey) as Record<string, unknown>
+  return JSON.stringify({ account: { instanceUrl: session.instanceUrl, userId: session.user.id }, ...target })
+}
+
+/** The line a new line comment's input is on, or null for any other input. */
+export function lineCommentPosition(key: string): Position | null {
+  return parseLineComment(key)?.position ?? null
+}
+
+function parseLineComment(key: string): { position: Position; target: Record<string, unknown> } | null {
+  let target: unknown
+  try {
+    target = JSON.parse(key)
+  } catch {
+    return null
+  }
+  if (!isRecord(target) || target.replyId !== 'new' || !isRecord(target.position)) return null
+  const { baseSha, headSha, newLine, newPath, oldLine, oldPath, positionType, startSha } = target.position
+  if (typeof baseSha !== 'string' || typeof headSha !== 'string' || typeof startSha !== 'string' || typeof newPath !== 'string' || typeof oldPath !== 'string') return null
+  return {
+    position: {
+      baseSha, headSha, newPath, oldPath, startSha,
+      positionType: positionType === 'file' ? 'file' : 'text',
+      ...(typeof newLine === 'number' ? { newLine } : {}),
+      ...(typeof oldLine === 'number' ? { oldLine } : {}),
+    },
+    target,
+  }
+}
+
+export function isOnVersions(position: Position, versions: DiffVersions): boolean {
+  return position.baseSha === versions.baseSha && position.headSha === versions.headSha && position.startSha === versions.startSha
+}
+
+/**
+ * What the inputs of this run hold for an MR's lines of other versions than `versions`, as JSON so that
+ * useSyncExternalStore compares it by value: typing in any other input leaves it as it was.
+ */
+export function outdatedLineCommentsSnapshot(session: GitLabSession, projectId: string, iid: string, versions: DiffVersions): string {
+  const outdated = (key: string) => {
+    const line = parseLineComment(key)
+    return Boolean(line && line.target.projectId === projectId && line.target.iid === iid && isRecord(line.target.account)
+      && line.target.account.instanceUrl === session.instanceUrl && line.target.account.userId === session.user.id && !isOnVersions(line.position, versions))
+  }
+  const kept = [...composerBuffers.values()].filter((entry) => entry.body && outdated(entry.bufferKey)).map((entry) => [entry.bufferKey, entry.body])
+  return JSON.stringify({ emptied: [...emptiedLineComments].filter(outdated), generation: composerStoreGeneration, kept })
 }
 
 /** Remember how an opened MR is named, so the close confirmation can list it. */
@@ -195,6 +257,7 @@ export function clearComposerBufferStore(): void {
 /** Settings can discard local comments without discarding edits to the MR itself. */
 export function clearCommentBuffers(): void {
   composerTargetLabels.clear()
+  emptiedLineComments.clear()
   composerStoreGeneration += 1
   const entries = [...composerBuffers.entries()]
   for (const [key, entry] of entries) {
@@ -356,6 +419,28 @@ export async function moveComposerBuffer(fromKey: string, toKey: string): Promis
 }
 
 /**
+ * Moves text whose input may not have been opened since the app started, so it can be only on the device.
+ * Returns false, with the text where it was, unless the other input has it.
+ */
+export async function moveSavedComposerBuffer(fromKey: string, toKey: string, sessionId: string | null): Promise<boolean> {
+  const source = getOrCreateEntry(fromKey)
+  updateSession(source, sessionId)
+  await hydrateEntry(source, sessionId)
+  if (!composerBuffers.get(fromKey)?.body || !await moveComposerBuffer(fromKey, toKey)) return false
+  // The old copy is removed now rather than after the save delay, as it counts toward the limit.
+  await flushComposerBuffers(fromKey)
+  return true
+}
+
+/** Empties an input that may not have been opened since the app started, and its copy on the device. */
+export async function discardSavedComposerBuffer(bufferKey: string, sessionId: string | null): Promise<boolean> {
+  const entry = getOrCreateEntry(bufferKey)
+  updateSession(entry, sessionId)
+  setComposerBody(bufferKey, '')
+  return composerBuffers.has(bufferKey) ? flushComposerBuffers(bufferKey) : true
+}
+
+/**
  * Sets the initial text of an input that starts from existing content, unless it already holds text.
  * Returns false while the kept text is still being read (checked on the store, not a render's
  * snapshot), so the caller seeds again once hydration has finished instead of overwriting it.
@@ -390,6 +475,8 @@ function setComposerBody(bufferKey: string, nextBody: string): boolean {
   currentEntry.persistFailed = false
   currentEntry.revision += 1
   currentEntry.unsaved = true
+  if (nextBody) emptiedLineComments.delete(bufferKey)
+  else if (lineCommentPosition(bufferKey)) emptiedLineComments.add(bufferKey)
   if (canPersist(currentEntry)) {
     currentEntry.status = 'saving'
     scheduleEntrySave(currentEntry)
@@ -541,6 +628,8 @@ function enqueuePersist(entry: BufferEntry, sessionId: string, body: string, rev
       }
       return true
     } catch {
+      // The copy on the device is still there.
+      if (!body) emptiedLineComments.delete(entry.bufferKey)
       if (isActiveEntry(entry, generation) && entry.sessionId === sessionId && entry.revision === revision) {
         entry.status = 'error'
         entry.error = translate('review.input.saveFailed')

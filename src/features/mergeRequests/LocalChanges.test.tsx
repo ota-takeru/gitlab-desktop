@@ -389,10 +389,10 @@ describe('local changes found without opening the view', () => {
     mocks.getLocalStatus.mockResolvedValueOnce({ ...status, changedCount: 1 }).mockResolvedValueOnce({ ...status, aheadCount: 1, changedCount: 2 })
     renderBadge()
 
-    expect(await screen.findByRole('button', { name: 'ローカルの変更 未コミット1' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'ローカルの変更未コミット1' })).toBeInTheDocument()
     expect(mocks.getLocalStatus).toHaveBeenCalledWith('s1', '7', 'a'.repeat(40), 'feature')
     fireEvent.focus(window)
-    expect(await screen.findByRole('button', { name: 'ローカルの変更 未コミット2 · 未push1' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' })).toBeInTheDocument()
     expect(mocks.findLocalRepository).not.toHaveBeenCalled()
   })
 

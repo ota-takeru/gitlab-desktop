@@ -66,7 +66,7 @@ export function TimingDialog({ onClose }: { onClose: () => void }) {
         </ToggleGroup>
         <Button disabled={!data} onClick={() => { if (data) void copy(data) }} variant="outline">{t('settings.timings.copy')}</Button>
       </Row>
-      <ReadView state={{ data, error: read.error, loading: read.isPending }} loading={<StatusText role="status">{t('app.loading')}</StatusText>}
+      <ReadView state={{ data, error: read.error }} loading={<StatusText role="status">{t('app.loading')}</StatusText>}
         failed={() => <StatusText role="status">{t('settings.timings.readFailed')}</StatusText>}
         isEmpty={(shown) => !shown.records.length && !shown.days.length} empty={<StatusText role="status">{t('settings.timings.empty')}</StatusText>}>
         {(shown) => <TimingTables data={shown} />}

@@ -317,6 +317,15 @@ The normal review operations are overall/line comments, replies, editing and del
 
 The draft list distinguishes local saves from server saves. The body and count to publish can be checked, and drafts created on the web are not published implicitly. A partial success of publishing several is shown per item. An unknown post result is distinguished from a failure, and the reader is not led to resend before checking.
 
+**Unsent line comments of older versions.** The unsent text of a line comment belongs to the line of the version it was written on (the base, start and head SHAs). After a push, the same line opens an empty input. The Discussion tab lists the text left on other versions in "Unsent comments on lines of older versions", above the pending review, with the place and the short SHA of the version. The Changes tab shows how many there are and leads to that list. Nothing in the list is sent or deleted by itself. Each item has four actions:
+
+- **Copy text** copies the whole text and leaves the item.
+- **Move to the current line** finds where the line is now from GitLab's comparison of the two versions, then opens the input under that line in Changes with the text and the caret in it. The app never takes an equal line number or equal text elsewhere for the same line. When the line was changed or removed, is not in the current diff, or cannot be determined, a notice says which and the text stays in the list. The moved comment is on one line, the last one of a multi-line choice, because the saved text does not hold the first line.
+- **Move to a new comment** puts the text in the new-comment input and moves the caret there.
+- **Discard** asks first, then deletes the text from the device.
+
+Moving saves the text in its new place before it deletes the old copy, and text already in the target input comes first. When the save fails, for example at the limit of 100 unsent comments, the text stays where it was. When the list cannot be read from the device, a notice with "Retry" takes its place.
+
 With a cache, the content is shown immediately, and a full-screen Skeleton does not return during updating. Only the threads changed by a post or resolve are updated, and the list position and input text are kept. When permission expires, the cached display continues and is not bypassed.
 
 No list or discussion is virtualized, so its rendered rows stay in the DOM. Off-screen MR list rows and discussion threads skip layout and paint with `content-visibility: auto`. A diff is handled differently. [Diff rendering](performance.md#diff-rendering) describes which of its rows are in the DOM. Check that the scroll position does not jump even with variable-height bodies, that the keyboard can move to items not yet rendered, and that a draft being edited does not disappear. Detailed performance targets and load sizes follow section 14 of [Architecture](architecture.md).

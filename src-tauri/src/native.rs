@@ -3,8 +3,8 @@ use crate::gitlab_api;
 use crate::local_git;
 use crate::storage::{
     add_timing, check_snapshot, encoded_text, fits_saving, mark_save_failed, now_ms,
-    parse_snapshot, storage_error, too_large_to_save, CacheRule, EncodedSnapshot, LocalDraft,
-    ReadTiming, Snapshot, Store,
+    parse_snapshot, storage_error, too_large_to_save, CacheRule, EncodedSnapshot, KeyedLocalDraft,
+    LocalDraft, ReadTiming, Snapshot, Store,
 };
 use reqwest::header::{HeaderMap, HeaderValue};
 use serde::{Deserialize, Serialize};
@@ -964,6 +964,25 @@ impl NativeState {
         self.blocking(move |inner| {
             ensure_active(inner, &session)?;
             inner.store.draft(&session.account, &key)
+        })
+        .await
+    }
+
+    pub async fn local_drafts(
+        &self,
+        id: String,
+        project_id: String,
+        iid: String,
+    ) -> Result<Vec<KeyedLocalDraft>, AppError> {
+        let session = self.active(&id)?;
+        let _pending = session
+            .drafts
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| queue_busy())?;
+        self.blocking(move |inner| {
+            ensure_active(inner, &session)?;
+            inner.store.drafts_of(&session.account, &project_id, &iid)
         })
         .await
     }

@@ -40,6 +40,7 @@ export interface MarkdownEditorKeyEvent {
 }
 
 export interface MarkdownEditorHandle {
+  focus: () => void
   /** Inserts Markdown such as an attachment link on its own line at the caret. */
   insertBlock: (markdown: string) => void
   /** Replaces the `@query` last reported through onMentionQueryChange. */
@@ -364,6 +365,8 @@ function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = fa
   }, [editor, onUnsupported, value])
 
   useImperativeHandle(handleRef, () => ({
+    // Effects can run again after the editor is destroyed (StrictMode, remounts); there is nothing to focus then.
+    focus: () => { if (editor && !editor.isDestroyed) editor.commands.focus('end') },
     insertBlock: (markdown) => { editor?.chain().focus().insertContent(markdown, { contentType: 'markdown' }).run() },
     insertMention: (text) => {
       const range = mentionRef.current
@@ -482,6 +485,7 @@ function SourceInput({ activeDescendantId, requestFocus, controlsId, disabled = 
   }
 
   useImperativeHandle(handleRef, () => ({
+    focus: () => { inputRef.current?.focus() },
     insertBlock: (markdown) => {
       const textarea = inputRef.current
       const currentValue = valueRef.current

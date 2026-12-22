@@ -38,7 +38,7 @@ import { listMissesFiles } from './omittedDiff'
 import { diffFileOrder } from './diffFileOrder'
 import { LocalChanges, LocalStatusBadge } from './LocalChanges'
 import { prefetchLocalChanges } from './localChangesQuery'
-import { lineKey, threadsByLine } from './diffLineThreads'
+import { lineKey, positionLabel, threadsByLine } from './diffLineThreads'
 import { isUnresolvedDiscussion } from './discussionStatus'
 import { plainExcerpt } from './discussionText'
 import { MergeRequestPeopleDialog } from './MergeRequestPeopleDialog'
@@ -48,7 +48,7 @@ import type { SuggestionActions } from './SuggestionBlock'
 import { suggestionSourceLines } from './suggestions'
 import { useLoadedMergeRequestNotifications } from './todoCache'
 import { useReadShownNotifications } from './useReadShownNotifications'
-import { clearComposerBuffer, createComposerBackendKey, createComposerBufferKey, moveComposerBuffer, flushComposerBuffers } from '../../components/useComposerBuffer'
+import { clearComposerBuffer, createComposerBackendKey, createComposerBufferKey, discardSavedComposerBuffer, moveComposerBuffer, moveSavedComposerBuffer, flushComposerBuffers, type LineCommentText } from '../../components/useComposerBuffer'
 import { ChangesTab } from './MergeRequestChangesTab'
 import { type DraftStatus } from './DraftList'
 import { usePagedRead } from '../shared/usePagedRead'
@@ -65,6 +65,8 @@ import { ReviewOverview } from './ReviewOverview'
 import { useChangesState } from './useChangesState'
 import { useReviewActivity, compareNotesByTime } from './useReviewActivity'
 import { useWriteVerification } from './useWriteVerification'
+import { findCurrentLine, type CurrentLine } from './currentLine'
+import { useOutdatedLineComments } from './useOutdatedLineComments'
 
 export type ReviewTab = 'discussion' | 'changes' | 'overview' | 'pipelines'
 type DraftsQuery = ReviewResourceQuery & { kind: 'drafts' }
@@ -741,10 +743,17 @@ function ReviewScreen({ mergeRequest, backLabel: providedBackLabel, focusNote, i
     // Focus left with the closed editor goes back to the line button that opened it, without scrolling to it.
     requestAnimationFrame(() => returnFocus(opener))
   }
+  const lineComposerInput = useRef<{ focus: () => void } | null>(null)
+  const focusMovedLine = useRef(false)
+  // The input under the line opens while the tab is still inert, when it cannot take the focus.
+  const focusLineComposer = (tab: string) => {
+    if (tab === 'changes' && focusMovedLine.current) lineComposerInput.current?.focus()
+    focusMovedLine.current = false
+  }
   const lineComposerKey = commentPosition ? createComposerBufferKey(session, resourceId, iid, 'new', commentPosition) : null
   const lineComposer = commentPosition && lineComposerKey && !readOnlyChanges ? {
     position: commentPosition,
-    node: <BufferedReviewComposer attachmentTargetKey={`${attachmentScope}:${lineComposerKey}`} bufferKey={lineComposerKey} disabled={mutation.isLocked || movingLine} enableMentions={Boolean(session)} inlineTarget key={lineComposerKey} mentionParticipants={mentionParticipants} templateProjectPath={projectPath ?? undefined} onCancelReply={() => undefined} onClearPosition={closeLineComposer} onAddReviewers={addReviewers} onSaveDraft={saveDraft} onSetReviewers={setReviewers} onSubmitComment={submitComment} onUploadAttachment={uploadAttachment} pending={mutation.isPending} suggestionLines={commentPosition.newLine === undefined ? null : () => suggestionSourceLines(diffs, commentPosition)} targetPosition={commentPosition} />,
+    node: <BufferedReviewComposer focusRef={lineComposerInput} attachmentTargetKey={`${attachmentScope}:${lineComposerKey}`} bufferKey={lineComposerKey} disabled={mutation.isLocked || movingLine} enableMentions={Boolean(session)} inlineTarget key={lineComposerKey} mentionParticipants={mentionParticipants} templateProjectPath={projectPath ?? undefined} onCancelReply={() => undefined} onClearPosition={closeLineComposer} onAddReviewers={addReviewers} onSaveDraft={saveDraft} onSetReviewers={setReviewers} onSubmitComment={submitComment} onUploadAttachment={uploadAttachment} pending={mutation.isPending} suggestionLines={commentPosition.newLine === undefined ? null : () => suggestionSourceLines(diffs, commentPosition)} targetPosition={commentPosition} />,
   } : undefined
   const commentOnLines = async (nextPosition: Position) => {
     if (movingLine || mutation.isPending) return
@@ -766,6 +775,59 @@ function ReviewScreen({ mergeRequest, backLabel: providedBackLabel, focusNote, i
     setViewPosition(undefined)
     setPosition(next)
     setPositionError(null)
+  }
+  // Unsent line comments of older versions: nothing sends or removes them but the reader.
+  const outdated = useOutdatedLineComments(session, mergeRequest, activeTab === 'discussion' || activeTab === 'changes')
+  const copyOutdatedComment = async (comment: LineCommentText) => {
+    try {
+      await navigator.clipboard.writeText(comment.body)
+      notify({ message: t('review.outdated.copied'), severity: 'success' })
+    } catch {
+      notify({ message: t('review.outdated.copyFailed'), severity: 'error' })
+    }
+  }
+  const moveOutdatedCommentToLine = async (comment: LineCommentText) => {
+    const { versions } = outdated
+    if (!session || !versions || mutation.isPending) return
+    await runMovingLine(async () => {
+      setPositionError(null)
+      const place = positionLabel(comment.position, t)
+      let line: CurrentLine
+      try {
+        line = await findCurrentLine({ iid, position: comment.position, projectId: resourceId, sessionId: session.id, versions })
+      } catch (caught) {
+        setPositionError(t('review.outdated.lineFailed', { error: normalizeGitLabError(caught).message, place }))
+        return
+      }
+      if (line.state !== 'found') {
+        setPositionError(t(line.state === 'changed' ? 'review.outdated.lineChanged' : line.state === 'notInDiff' ? 'review.outdated.lineNotInDiff' : 'review.outdated.lineUnknown', { place }))
+        return
+      }
+      if (!await moveSavedComposerBuffer(comment.key, createComposerBufferKey(session, resourceId, iid, 'new', line.position), session.id)) {
+        setPositionError(t('review.outdated.moveFailed'))
+        return
+      }
+      lineOpenerRef.current = null
+      setLocalChanges(false); setLocalFrom(null); setSelectedCommit(null); setCompareVersion(null); setCompareTo(null); setFileView('diff')
+      const path = line.position.newPath || line.position.oldPath
+      setSelectedFile(path)
+      setPendingFileTarget(path)
+      setViewPosition(undefined)
+      setPosition(line.position)
+      focusMovedLine.current = true
+      setActiveTab('changes')
+    })
+  }
+  const moveOutdatedCommentToNew = async (comment: LineCommentText) => await runMovingLine(async () => {
+    setPositionError(null)
+    const moved = await moveSavedComposerBuffer(comment.key, createComposerBufferKey(session, resourceId, iid, 'new'), session?.id ?? null)
+    if (moved) notify({ message: t('review.outdated.movedToNew'), severity: 'success' })
+    else setPositionError(t('review.outdated.moveFailed'))
+    return moved
+  }) ?? false
+  const discardOutdatedComment = async (comment: LineCommentText) => {
+    if (!await confirm({ cancelLabel: t('review.drafts.delete.cancel'), confirmLabel: t('review.outdated.discardConfirm'), destructive: true, message: plainExcerpt(comment.body, 120), title: t('review.outdated.discardTitle') })) return
+    if (!await discardSavedComposerBuffer(comment.key, session?.id ?? null)) notify({ message: t('review.outdated.discardFailed'), severity: 'error' })
   }
   const saveDescription = async () => {
     if (!descriptionEdit) return
@@ -841,12 +903,13 @@ function ReviewScreen({ mergeRequest, backLabel: providedBackLabel, focusNote, i
         {noteAwardsQuery && noteAwardsResult.snapshot?.completeness === 'truncated' ? <Alert tone="info">{t('mergeRequest.reactions.truncated')}</Alert> : null}
         {/* Visited tabs stay mounted, hidden, so switching back shows them at once with their scroll, input and highlighted code.
             A tab opened for the first time shows once its saved data is read; the tab before it stays until then. */}
-        <ScreenStack activeKey={activeTab} max={memoryConstrained ? 1 : 4} revealWhenReady>
+        <ScreenStack activeKey={activeTab} max={memoryConstrained ? 1 : 4} onActivate={focusLineComposer} revealWhenReady>
           <Screen {...tabs[activeTab]} scroll={activeTab !== 'changes'}>
             <div className={activeTab === 'changes' ? `${styles.body} ${styles.changes}` : styles.body}>
-              {activeTab === 'discussion' ? <div className={styles.fullWidth}><DiscussionTab confirmDelete={confirmWithOutsideNote} settled={discussionViewSettled} openingRef={openingRef} focusNoteId={discussionViewSettled && focusNote && (focusNoteShown || focusRead === focusNote && linkedSettled) ? focusNote.noteId : undefined} detachedDiscussionId={detachedDiscussion?.id} projectId={resourceId} templateProjectPath={projectPath ?? undefined} iid={iid} headSha={mergeRequestHeadSha} suggestionUserId={suggestionActions?.currentUserId} renderCodeContext={renderCodeContext} attachmentTargetKey={attachmentScope} composerKey={createComposerBufferKey(session, resourceId, iid, 'new')} replyComposer={replyComposer} currentUserId={session?.user.id ?? ''} discussions={discussions} mentionParticipants={mentionParticipants} unreadNoteIds={unreadNoteIds} discussionError={discussionWindow.error} older={{ error: discussionWindow.olderError?.message ?? null, hasOlder: discussionWindow.hasOlder, limitReached: discussionWindow.limitReached, loading: discussionWindow.loadingOlder, reading: discussionWindow.reading }} draftEditBufferKey={draftEditBufferKey} draftEditId={draftEditId} draftError={draftsResult.error} draftLoading={draftsResult.loading} draftNextPage={draftsResult.snapshot?.nextPage ?? null} draftPage={draftPage} draftStatuses={draftStatuses} editingNoteId={editingNoteId} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={setEditingNoteId} onPrevDraftPage={() => setDraftPage(Math.max(1, draftPage - 1))} publishingAll={publishingAll} drafts={drafts} loading={discussionWindow.loading} readingSaved={discussionWindow.readingSaved} mutationLocked={mutation.isLocked} mutationPending={mutation.isPending} onDeleteDraft={deleteDraft} onEditDraft={editDraft} onNextDraftPage={() => setDraftPage(draftPage + 1)} onPublishDraft={publishDraft} onPublishAllDrafts={publishAllDrafts} onPublishSelectedDrafts={publishSelectedDrafts} onReply={setReplyDiscussion} awardsByNote={awardsByNote} editedAtByNote={editedAtByNote} reactionsDisabled={reactionsDisabled} onAddReviewers={addReviewers} onSaveDraft={saveDraft} onSetReviewers={setReviewers} onSelectDraft={(id) => setSelectedDrafts((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onSetDraftEdit={setDraftEditId} onSubmitComment={submitComment} onCancelReply={() => setReplyDiscussion(null)} replyDiscussion={replyDiscussion} selectedDrafts={selectedDrafts} /></div> : null}
+              {activeTab === 'discussion' ? <div className={styles.fullWidth}><DiscussionTab confirmDelete={confirmWithOutsideNote} settled={discussionViewSettled} openingRef={openingRef} focusNoteId={discussionViewSettled && focusNote && (focusNoteShown || focusRead === focusNote && linkedSettled) ? focusNote.noteId : undefined} detachedDiscussionId={detachedDiscussion?.id} projectId={resourceId} templateProjectPath={projectPath ?? undefined} iid={iid} headSha={mergeRequestHeadSha} suggestionUserId={suggestionActions?.currentUserId} renderCodeContext={renderCodeContext} attachmentTargetKey={attachmentScope} composerKey={createComposerBufferKey(session, resourceId, iid, 'new')} replyComposer={replyComposer} currentUserId={session?.user.id ?? ''} discussions={discussions} mentionParticipants={mentionParticipants} unreadNoteIds={unreadNoteIds} discussionError={discussionWindow.error} older={{ error: discussionWindow.olderError?.message ?? null, hasOlder: discussionWindow.hasOlder, limitReached: discussionWindow.limitReached, loading: discussionWindow.loadingOlder, reading: discussionWindow.reading }} draftEditBufferKey={draftEditBufferKey} draftEditId={draftEditId} draftError={draftsResult.error} draftLoading={draftsResult.loading} draftNextPage={draftsResult.snapshot?.nextPage ?? null} draftPage={draftPage} draftStatuses={draftStatuses} editingNoteId={editingNoteId} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={setEditingNoteId} onPrevDraftPage={() => setDraftPage(Math.max(1, draftPage - 1))} publishingAll={publishingAll} drafts={drafts} loading={discussionWindow.loading} readingSaved={discussionWindow.readingSaved} mutationLocked={mutation.isLocked} mutationPending={mutation.isPending} onDeleteDraft={deleteDraft} onEditDraft={editDraft} onNextDraftPage={() => setDraftPage(draftPage + 1)} onPublishDraft={publishDraft} onPublishAllDrafts={publishAllDrafts} onPublishSelectedDrafts={publishSelectedDrafts} onReply={setReplyDiscussion} awardsByNote={awardsByNote} editedAtByNote={editedAtByNote} reactionsDisabled={reactionsDisabled} onAddReviewers={addReviewers} onSaveDraft={saveDraft} onSetReviewers={setReviewers} onSelectDraft={(id) => setSelectedDrafts((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onSetDraftEdit={setDraftEditId} onSubmitComment={submitComment} outdatedComments={{ comments: outdated.comments, disabled: movingLine || mutation.isPending, failed: outdated.failed, onCopy: (comment) => void copyOutdatedComment(comment), onDiscard: (comment) => void discardOutdatedComment(comment), onMoveToLine: (comment) => void moveOutdatedCommentToLine(comment), onMoveToNewComment: moveOutdatedCommentToNew, onRetry: () => void outdated.retry() }} onCancelReply={() => setReplyDiscussion(null)} replyDiscussion={replyDiscussion} selectedDrafts={selectedDrafts} /></div> : null}
               {activeTab === 'changes' ? <DiffScreen><DiffViewportContext value={scrollRef}><div className={styles.changesTab}>
               {drafts.length ? <Alert action={<Button tone="neutral" onClick={() => setActiveTab('discussion')}>{t('mergeRequest.drafts.publishInDiscussion')}</Button>} tone="info">{t('mergeRequest.drafts.pending', { count: drafts.length })}</Alert> : null}
+              {outdated.comments.length ? <Alert action={<Button tone="neutral" onClick={() => setActiveTab('discussion')}>{t('review.outdated.openInDiscussion')}</Button>} tone="info">{t('review.outdated.pending', { count: outdated.comments.length })}</Alert> : null}
               <ChangesTab fileSource={session && fileSha ? { projectId: resourceId, sessionId: session.id, sha: fileSha, beforeSha: beforeFileSha, iid, projectUrl: projectUrlOf(mergeRequest.webUrl) } : undefined} threadActions={readOnlyChanges ? undefined : {
                 disabled: mutation.isLocked || mutation.isPending,
                 onReply: setReplyDiscussion,
