@@ -35,8 +35,8 @@
   --md-h2-line: 28px;
 }
 
-.markdown > :first-child { margin-top: 0; }
-.markdown > :last-child { margin-bottom: 0; }
+.markdown > :first-child:first-child { margin-top: 0; }
+.markdown > :last-child:last-child { margin-bottom: 0; }
 .markdown p { margin-block: var(--md-gap); }
 
 .markdown ul,
@@ -99,6 +99,44 @@
 
 .markdown blockquote > :first-child { margin-top: 0; }
 .markdown blockquote > :last-child { margin-bottom: 0; }
+
+/* An alert, `> [!note]`: laid out as a quote, in the text's own colour. Its title takes the colour of its line. */
+.markdown [data-alert] {
+  background-color: var(--hover);
+  margin-block: var(--md-gap);
+  padding: var(--space-2) var(--space-3);
+  position: relative;
+}
+
+.markdown [data-alert] > :last-child { margin-bottom: 0; }
+
+.markdown [data-alert-title] {
+  color: var(--info);
+  font-weight: 600;
+  margin-block: 0 var(--space-1);
+}
+
+.markdown [data-alert-title] + * { margin-top: 0; }
+.markdown [data-alert-title="tip"] { color: var(--success); }
+.markdown [data-alert-title="important"] { color: var(--primary); }
+.markdown [data-alert-title="warning"] { color: var(--warning); }
+.markdown [data-alert-title="caution"] { color: var(--error); }
+
+.markdown details { margin-block: var(--md-gap); }
+
+.markdown summary {
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.markdown details > :last-child:not(summary) { margin-bottom: 0; }
+
+/* The edge of a key, as GitLab draws one. */
+.markdown kbd {
+  background-color: var(--hover);
+  border-radius: var(--radius-sm);
+  padding: var(--space-half) var(--space-1);
+}
 
 .markdown :not(pre) > code {
   background-color: var(--hover);
@@ -211,19 +249,28 @@
   margin-top: 0;
 }
 
+/* The rest of a list item whose start is in an earlier piece of a reviewed file. */
+.markdown li[data-continued] { list-style: none; }
+.markdown li[data-continued] > :first-child { margin-top: 0; }
+
+/* Changed rows and lines in a table or a code block that did not change as a whole. */
+.markdown [data-change="add"]:is(ins, tr) { background-color: var(--diff-added-background); }
+.markdown [data-change="remove"]:is(del, tr) { background-color: var(--diff-deleted-background); }
+.markdown tr[data-change] > th { background-color: inherit; }
+
 /* Blame puts each block in a grid row beside its author, so the gaps go on the rows to keep the two level. */
-.markdown [data-review-blame-line] > :last-child > * {
+.markdown [data-review-blame-line] > :first-child > * {
   margin-bottom: 0;
   margin-top: 0;
 }
 
 .markdown > * + [data-review-blame-line] { margin-top: var(--md-gap); }
-.markdown > * + [data-review-blame-line]:has(> :last-child > :is(h3, h4, h5, h6)) { margin-top: var(--md-heading-top); }
+.markdown > * + [data-review-blame-line]:has(> :first-child > :is(h3, h4, h5, h6)) { margin-top: var(--md-heading-top); }
 
-.markdown > * + [data-review-blame-line]:has(> :last-child > :is(h1, h2, hr)),
-.markdown > [data-review-blame-line]:has(> :last-child > hr) + [data-review-blame-line] {
+.markdown > * + [data-review-blame-line]:has(> :first-child > :is(h1, h2, hr)),
+.markdown > [data-review-blame-line]:has(> :first-child > hr) + [data-review-blame-line] {
   margin-top: var(--md-major-top);
 }
 
-.markdown > [data-review-blame-line]:has(> :last-child > :is(h1, h2, h3, h4, h5, h6)) + [data-review-blame-line] { margin-top: var(--space-2); }
+.markdown > [data-review-blame-line]:has(> :first-child > :is(h1, h2, h3, h4, h5, h6)) + [data-review-blame-line] { margin-top: var(--space-2); }
 }

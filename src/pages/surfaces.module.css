@@ -4,8 +4,7 @@
  * with the MUI theme: the paper colour, 4px corners, and the frame and line drawn over the edge
  * (panelFrame of src/ui/lines for the frame), so the rows inside and after them stay on the grid.
  */
-.card,
-.panel {
+.card {
   background-color: var(--surface);
   border-radius: var(--radius-sm);
   color: var(--ink);

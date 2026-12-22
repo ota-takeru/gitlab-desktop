@@ -1,61 +1,31 @@
 @layer features.layout {
-/* Only the edited fragments of a Markdown file, rendered (MarkdownDiffPreview.tsx). */
+/*
+ * Only the changes of a Markdown file, rendered (MarkdownDiffPreview.tsx). Space alone parts them, where the file
+ * has unchanged text between them; MarkdownChange draws each.
+ */
 .preview {
   min-width: 0;
-  padding: var(--space-3) var(--space-2);
 }
 
-@container (min-width: 600px) {
-  .preview {
-    padding: var(--space-3) var(--space-4);
-  }
+.note {
+  padding: var(--space-2) var(--space-4);
 }
 
 .changes {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-}
-
-.change {
-  border-radius: var(--radius-sm);
-  min-width: 0;
-  overflow: hidden;
-}
-
-.position {
-  background-color: var(--list);
-  padding: var(--space-1) var(--space-3);
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
 }
 
 .fragments {
   display: grid;
-  gap: var(--space-1);
   grid-template-columns: minmax(0, 1fr);
-  padding: var(--space-1);
 }
 
 @container (min-width: 900px) {
   .fragments.split {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-.fragment {
-  min-width: 0;
-  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
-}
-
-.fragment[data-kind="remove"] {
-  background-color: var(--diff-deleted-background);
-}
-
-.fragment[data-kind="add"] {
-  background-color: var(--diff-added-background);
-}
-
-.fragmentHeading {
-  flex-wrap: wrap;
-  margin-bottom: var(--space-1);
 }
 }

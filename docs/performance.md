@@ -22,7 +22,7 @@ When the run ends, the report is in `output/perf/<time>/report.md`. Git ignores 
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--target <ref>` | `worktree` | A git ref, or `worktree` for this checkout with its uncommitted changes. Give it more than once to compare. The first target is the base. |
+| `--target <ref>` | `worktree` | A git ref, or `worktree` for this checkout with its uncommitted changes. Give it more than once to compare. The first target is the base. `<ref>+untimed` measures the same build with the app's own record of operation times switched off. |
 | `--runs <n>` | 5 | Number of rounds, each measuring every target once. |
 | `--cpu <rate>` | 4 | How many times slower the CPU runs, 1 being full speed. |
 | `--low-memory` | off | Starts the app with memory pressure simulated (`&lowMemory`). |
@@ -446,13 +446,62 @@ Timed out steps: "step … timed out" means a step from `openMr` to `switchMrAga
 
 ## What it does not measure
 
-- WebView2, which the product runs on, and the native side. The client runs in Edge on fixed data, with no GitLab connection and no Tauri.
+- WebView2, which the product runs on, and the native side. The client runs in Edge on fixed data, with no GitLab connection and no Tauri. The [record in the installed app](#the-record-in-the-installed-app) covers daily use there.
 - Memory pressure from the system. `--low-memory` only switches the app's own memory-pressure rules on.
 - Whether the users' WebView2 has web accessibility on. Whenever Edge had web accessibility on, the numbers include the time spent updating the accessibility tree.
 - Rapid clicks, and switching between more than two open MRs. To measure them, add steps to `runOnce` in `scripts/perf/run.mjs`, and conditions and actions to `scripts/perf/inpage.js`.
 - Frames during page load.
 
 `npm run test:release` tests the calculations in `scripts/perf/stats.mjs`. It does not test the report's layout or run the measurement.
+
+## The record in the installed app
+
+The app times operations as it is used, so that slow ones can be found later with numbers. "Settings" → "Operation times" switches the record on or off (it is on by default), shows it, copies it as JSON and deletes it. The record stays on the PC.
+
+### What is recorded
+
+| Operation | From | Until | Step of `npm run perf` |
+| --- | --- | --- | --- |
+| `openMr` | The click or key press that opens an MR | Its title shows | `openMr`, and `openOtherMr`; kept: `switchMr` |
+| `openMrChanges`, `openMrDiscussion` | The same click or key press | The tab the MR opened on shows its first rows or its threads | None |
+| `changes` | The click or key press that switches to the tab | The first rows of the diff show | `changes` cond1; kept: `returnChanges` cond1 |
+| `discussion` | The same, for the Discussion tab | The threads show | `discussion`; kept: `returnDiscussion` |
+
+"Kept" means the screen was still in the page from an earlier visit. The two kinds are never added together. The times end once the frame that shows the content is drawn, so they do not include highlighting (cond2 of `changes`).
+
+Each of these records is split into parts that add up to its time:
+
+- `before`: until the last read the content waited for began
+- `saved`: that read's look at the saved data
+- `network`: its request to GitLab, as the screen waited for it. Rust times three parts of it: `wait` (the queue), `http` (GitLab's answer) and `save` (saving the answer). The rest is the transfer to the screen
+- `render`: from the data's arrival until the content shows
+
+`from` says whether the content came from memory, from the saved data or from GitLab. A refresh behind content already on screen is not counted.
+
+The record also has:
+
+- Each click or key press that took 104 ms or longer until the next frame, with the parts Event Timing gives. Shorter ones are only counted. Event Timing rounds to 8 ms.
+- For both kinds of record, the blocking, script and layout times of the long animation frames that overlap it.
+- Per screen and day, the number of clicks and key presses, of operations left before their content showed, and of long animation frames outside every operation, such as while scrolling.
+
+"Like INP" in the dialog is the longest click or key press once one is left out for every 50, as for Interaction to Next Paint. It covers the days chosen, not one page visit.
+
+A record holds times, counts, the app's version and names from fixed lists. It has no title, project, URL, text, user or element name. `src/lib/timings/record.ts` lists the fields, and drops every other field before saving.
+
+### Where it is kept
+
+IndexedDB in the WebView's profile, at most 5,000 records and 30 days. What was noted is saved while the page is idle, at most every 10 seconds. Logging out deletes the record. Windows may end the app before the last seconds are saved.
+
+### What it does not show
+
+- Operations other than those above, such as opening a project or showing search results, have only the time to the next frame.
+- Leaving a tab and returning before the other tab showed changes nothing on screen, so no time is recorded. The next navigation counts it as left.
+- When the location names no tab and the MR opens on Overview or Pipelines, its clicks count under "MR".
+- An opening that takes over 60 seconds, or that ends while the window is hidden, is left out.
+- A minimised WebView2 window can still report itself as visible, so an opening may be timed while the window is minimised.
+- `openMr` reads the saved data before the screen shows even when the title is already known. That look counts as `saved`, and `from` is then `memory`.
+
+The cost of recording is in the [validation record](validation.md#the-record-of-operation-times).
 
 ## UI implementation limits
 

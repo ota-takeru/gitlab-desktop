@@ -53,7 +53,10 @@ function visit(directory) {
         && /\buseAutoUpdateSafety\b/u.test(source)) violations.push(file + ': register writes and retained input through the action or editor session')
       if (file !== 'src/app/preferences/store.ts' && /\blocalStorage\b/u.test(source)) violations.push(file + ': use the preference store')
       if (file !== 'src/app/router/navigation.ts' && /\b(?:window|globalThis|document)\.(?:location|history)\b|(?:^|[ (])(?:location\.(?:hash|href|search|reload)|history\.(?:go|back|forward|pushState|replaceState|state))\b/mu.test(source)) violations.push(file + ': use the router')
-      if (!['src/app/commands/CommandRegistry.tsx', 'src/app/commands/standalone.ts', 'src/components/GridOverlay.tsx'].includes(file)
+      // Ctrl+0 of the zoom also works while typing and in dialogs, where the registry leaves the keys alone.
+      if (!['src/app/preferences/zoom.ts', 'src/app/commands/CommandRegistry.tsx', 'src/app/commands/standalone.ts', 'src/components/GridOverlay.tsx',
+        // Counts key presses, and handles none.
+        'src/lib/timings/recorder.ts'].includes(file)
         && /addEventListener\(\s*['"]keydown['"]/u.test(source)) violations.push(file + ': register a keyboard command')
     }
     // The tokens define the literal colours and type sizes, their tests check them, and

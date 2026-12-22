@@ -17,8 +17,6 @@
   "search.submit": "Suchen",
   "search.submitTooltip": "Suchen (Enter)",
   "status.page": "Seite {page}",
-  "status.saved": "Gespeichert · {time}",
-  "status.refreshing": "Wird aktualisiert…",
   "status.fetched": "{count} abgerufen",
   "status.refreshFailed": "Gespeicherte Liste wird angezeigt. Aktualisierung fehlgeschlagen: {message}",
   "list.title": "Projekte",

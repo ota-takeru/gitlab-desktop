@@ -16,10 +16,13 @@ import { DiscussionLayout } from './DiscussionLayout'
 import { ThreadOutline } from './ThreadOutline'
 import type { SuggestionActions } from './SuggestionBlock'
 import { DraftList, type DraftStatus } from './DraftList'
+import { OutdatedLineComments, type OutdatedLineCommentsProps } from './OutdatedLineComments'
 import { LoadingSkeleton } from '../../components/LoadingPanel'
+import { ScreenShown } from '../../app/timing/ScreenShown'
 import { BufferedReviewComposer } from './BufferedReviewComposer'
+import type { LineCommentText } from '../../components/useComposerBuffer'
 
-export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId, detachedDiscussionId, projectId, iid, headSha, suggestionUserId, renderCodeContext, awardsByNote, editedAtByNote, reactionsDisabled, attachmentTargetKey, composerKey, replyComposer, currentUserId, mentionParticipants, templateProjectPath, unreadNoteIds, discussionError, older, discussions, draftEditBufferKey, draftEditId, draftError, draftLoading, draftNextPage, draftPage, draftStatuses, drafts, editingNoteId, loading, readingSaved, mutationLocked, mutationPending, noteEditBufferKey, onCancelReply, onDeleteDraft, onEditDraft, onEditingNoteChange, onNextDraftPage, onPrevDraftPage, onPublishAllDrafts, onPublishDraft, onPublishSelectedDrafts, onReply, onSaveDraft, onSelectDraft, onAddReviewers, onSetReviewers, onSetDraftEdit, onSubmitComment, publishingAll, replyDiscussion, selectedDrafts }: DiscussionTabProps) {
+export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId, detachedDiscussionId, projectId, iid, headSha, suggestionUserId, renderCodeContext, awardsByNote, editedAtByNote, reactionsDisabled, attachmentTargetKey, composerKey, replyComposer, currentUserId, mentionParticipants, templateProjectPath, unreadNoteIds, discussionError, older, discussions, draftEditBufferKey, draftEditId, draftError, draftLoading, draftNextPage, draftPage, draftStatuses, drafts, editingNoteId, loading, readingSaved, mutationLocked, mutationPending, noteEditBufferKey, onCancelReply, onDeleteDraft, onEditDraft, onEditingNoteChange, onNextDraftPage, onPrevDraftPage, onPublishAllDrafts, onPublishDraft, onPublishSelectedDrafts, onReply, onSaveDraft, onSelectDraft, onAddReviewers, onSetReviewers, onSetDraftEdit, onSubmitComment, outdatedComments, publishingAll, replyDiscussion, selectedDrafts }: DiscussionTabProps) {
   const t = useT()
   const { session } = useConnection()
   const { onMarkRead, onOpenPosition, onDeleteNote, onEditNote, onResolve, onUploadAttachment, onFocusNoteDone,
@@ -32,6 +35,7 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
   // A failed post, or the reader scrolling meanwhile, releases it too.
   const composerRef = useRef<HTMLDivElement | null>(null)
   const composerScroll = useScrollElement()
+  const composerInput = useRef<{ focus: () => void } | null>(null)
   const composerPinRef = useRef<{ release: () => void; noteIds: Set<string> } | null>(null)
   const releaseComposer = () => {
     composerPinRef.current?.release()
@@ -70,23 +74,25 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
     const host = composerScroll?.current
     if (host) revealThread(host, discussionId)
   }
+  // Outside the render callback below, so it stays the same function between renders.
+  const shownSize = () => ({ threads: discussions.length })
   return (
     <DiscussionCodeProvider discussions={discussions} headSha={headSha} iid={iid} projectId={projectId} sessionId={session?.id ?? null}>
     <DiscussionLayout
       composer={(
-        <div ref={composerRef}><BufferedReviewComposer onUploadAttachment={onUploadAttachment} attachmentTargetKey={`${attachmentTargetKey}:${composerKey}`} enableMentions={Boolean(currentUserId)} key={composerKey} mentionParticipants={mentionParticipants} templateProjectPath={templateProjectPath} bufferKey={composerKey} disabled={mutationLocked} onCancelReply={onCancelReply} onClearPosition={() => undefined} onAddReviewers={onAddReviewers} onSaveDraft={onSaveDraft} onSetReviewers={onSetReviewers} onSubmitComment={submitFromComposer} pending={mutationPending} /></div>
+        <div ref={composerRef}><BufferedReviewComposer focusRef={composerInput} onUploadAttachment={onUploadAttachment} attachmentTargetKey={`${attachmentTargetKey}:${composerKey}`} enableMentions={Boolean(currentUserId)} key={composerKey} mentionParticipants={mentionParticipants} templateProjectPath={templateProjectPath} bufferKey={composerKey} disabled={mutationLocked} onCancelReply={onCancelReply} onClearPosition={() => undefined} onAddReviewers={onAddReviewers} onSaveDraft={onSaveDraft} onSetReviewers={onSetReviewers} onSubmitComment={submitFromComposer} pending={mutationPending} /></div>
       )}
       navigator={discussions.length ? <ThreadOutline discussions={discussions} filter={filter} olderNotLoaded={older.hasOlder} onSelect={openThread} unreadNoteIds={unreadNoteIds} /> : null}
-      side={<ReadView state={listRead(drafts, draftLoading, draftError)}
+      side={<><OutdatedLineComments {...outdatedComments} onMoveToNewComment={(comment) => void outdatedComments.onMoveToNewComment(comment).then((moved) => { if (moved) composerInput.current?.focus() })} /><ReadView state={listRead(drafts, draftLoading, draftError)}
         failed={error => <Alert tone="danger">{t('mergeRequest.drafts.loadFailed', { error: error.message })}</Alert>}
         warning={error => <Alert tone="warning">{t('mergeRequest.drafts.refreshFailed', { error: error.message })}</Alert>}>
         {() => <DraftList disabled={mutationDisabled} onUploadAttachment={onUploadAttachment} draftEditBufferKey={draftEditBufferKey} draftEditId={draftEditId} mentionParticipants={mentionParticipants} drafts={drafts} nextPage={draftNextPage} page={draftPage} publishingAll={publishingAll} statuses={draftStatuses} selected={selectedDrafts} confirmDelete={confirmDelete} onDelete={onDeleteDraft} onEdit={onEditDraft} onNextPage={onNextDraftPage} onOpenPosition={onOpenPosition} onPrevPage={onPrevDraftPage} onPublish={onPublishDraft} onPublishAll={onPublishAllDrafts} onPublishSelected={onPublishSelectedDrafts} onSelect={onSelectDraft} onSetEdit={onSetDraftEdit} sessionId={session?.id ?? null} />}
-      </ReadView>}
+      </ReadView></>}
       threads={<ReadView state={listRead(discussions, loading, discussionError)}
         failed={error => <Alert tone="danger">{error.message}</Alert>}
         warning={error => <Alert tone="warning">{t('mergeRequest.detail.discussionRefreshFailed', { error: error.message })}</Alert>}
         loading={<LoadingSkeleton label={t('mergeRequest.detail.discussionLoading')} readingSaved={readingSaved} variant="discussion" />}>
-        {() => <div><DiscussionList settled={settled} openingRef={openingRef} filter={filter} onFilterChange={setFilter} focusNoteId={focusNoteId} detachedDiscussionId={detachedDiscussionId} onFocusNoteDone={onFocusNoteDone} onUploadAttachment={onUploadAttachment} projectId={projectId} iid={iid} headSha={headSha} reactions={reactions} editingNoteId={editingNoteId} mentionParticipants={mentionParticipants} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={onEditingNoteChange} older={listOlder} renderCodeContext={renderCodeContext} sessionId={session?.id ?? null} unreadNoteIds={unreadNoteIds} onMarkRead={onMarkRead} onOpenPosition={onOpenPosition} replyComposer={replyComposer} replyDiscussionId={replyDiscussion?.id} currentUserId={currentUserId} disabled={mutationDisabled} discussions={discussions} confirmDelete={confirmDelete} onDelete={onDeleteNote} onEdit={onEditNote} onReply={onReply} onResolve={onResolve} suggestionActions={listSuggestionActions} /></div>}
+        {() => <div><ScreenShown content="discussion" size={shownSize} /><DiscussionList settled={settled} openingRef={openingRef} filter={filter} onFilterChange={setFilter} focusNoteId={focusNoteId} detachedDiscussionId={detachedDiscussionId} onFocusNoteDone={onFocusNoteDone} onUploadAttachment={onUploadAttachment} projectId={projectId} iid={iid} headSha={headSha} reactions={reactions} editingNoteId={editingNoteId} mentionParticipants={mentionParticipants} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={onEditingNoteChange} older={listOlder} renderCodeContext={renderCodeContext} sessionId={session?.id ?? null} unreadNoteIds={unreadNoteIds} onMarkRead={onMarkRead} onOpenPosition={onOpenPosition} replyComposer={replyComposer} replyDiscussionId={replyDiscussion?.id} currentUserId={currentUserId} disabled={mutationDisabled} discussions={discussions} confirmDelete={confirmDelete} onDelete={onDeleteNote} onEdit={onEditNote} onReply={onReply} onResolve={onResolve} suggestionActions={listSuggestionActions} /></div>}
       </ReadView>}
     />
     </DiscussionCodeProvider>
@@ -137,6 +143,8 @@ interface DiscussionTabProps {
   noteEditBufferKey: (note: Note) => string
   onEditingNoteChange: (noteId: string | null) => void
   onPrevDraftPage: () => void
+  /** The unsent line comments of older versions; moving one to the new comment leaves the caret there. */
+  outdatedComments: Omit<OutdatedLineCommentsProps, 'onMoveToNewComment'> & { onMoveToNewComment: (comment: LineCommentText) => Promise<boolean> }
   publishingAll: boolean
   loading: boolean
   readingSaved: boolean

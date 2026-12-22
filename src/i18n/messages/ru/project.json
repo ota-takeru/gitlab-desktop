@@ -17,8 +17,6 @@
   "search.submit": "Найти",
   "search.submitTooltip": "Найти (Enter)",
   "status.page": "Страница {page}",
-  "status.saved": "Сохранено · {time}",
-  "status.refreshing": "Обновление…",
   "status.fetched": "Получено: {count}",
   "status.refreshFailed": "Показан сохранённый список. Не удалось обновить: {message}",
   "list.title": "Проекты",

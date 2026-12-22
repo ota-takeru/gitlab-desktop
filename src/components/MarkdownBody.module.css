@@ -5,10 +5,22 @@
 .image {
   margin-bottom: var(--grid-rest);
   display: block;
-  height: auto;
+  height: var(--image-height, auto);
   max-height: 480px;
   max-width: 100%;
   object-fit: contain;
+}
+
+/* Placed as an `<img align>`, or the block around it, asks. */
+.image[data-align="center"],
+:is(div, p, h1, h2, h3, h4, h5, h6, td, th)[align="center"] .image {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.image[data-align="right"],
+:is(div, p, h1, h2, h3, h4, h5, h6, td, th)[align="right"] .image {
+  margin-left: auto;
 }
 
 /* A block of math scrolls by itself when it is wide. */
@@ -18,16 +30,16 @@
   composes: scrollX from '../ui/Scroll.module.css';
 }
 
-/* A line of a reviewed file with its blame beside it, both from the top. */
+/* A block of a reviewed file with its blame at the right edge, both from the top. */
 .blameLine {
   align-items: flex-start;
+  column-gap: var(--space-4);
   display: grid;
-  gap: var(--space-2);
-  grid-template-columns: var(--size-column-blame) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) var(--size-column-blame);
   min-width: 0;
 }
 
-.blameCell {
+.blameText {
   min-width: 0;
 }
 

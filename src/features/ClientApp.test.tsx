@@ -3,6 +3,7 @@ import { focusManager } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 
+import * as timings from '../lib/timings/recorder'
 import { setLocalePreference } from '../i18n/i18n'
 import type { GitLabSession, GitLabSnapshot, MergeRequest } from '../types/gitlab'
 import { AutoUpdateSafetyProvider } from './shared/AutoUpdateSafety'
@@ -48,7 +49,11 @@ vi.mock('./shared/useGitLabQuery', async () => {
   const actual = await vi.importActual<typeof import('./shared/useGitLabQuery')>('./shared/useGitLabQuery')
   return { gitLabQueryKey: actual.gitLabQueryKey, heldGitLabRead: actual.heldGitLabRead, prefetchGitLabQuery: vi.fn(), useGitLabQueries: fakeGitLabQueries(gitlabQueryMock), useGitLabQuery: gitlabQueryMock }
 })
-vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock, isTauri: () => true }))
+vi.mock('@tauri-apps/api/core', () => ({
+  // An opened MR lists its unsent line comments; none are saved here.
+  invoke: (command: string, ...rest: unknown[]) => command === 'list_local_drafts' ? Promise.resolve([]) : invokeMock(command, ...rest),
+  isTauri: () => true,
+}))
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ destroy: async () => undefined, isMaximized: async () => false, onCloseRequested: async () => () => undefined, onResized: async () => () => undefined }) }))
 vi.mock('../lib/localRepository', async () => ({ ...await vi.importActual<typeof import('../lib/localRepository')>('../lib/localRepository'), getLocalScanFolders: async () => [] }))
 
@@ -153,9 +158,8 @@ it('retains the installation guard when authentication expiry resets the private
   })
   const app = () => <ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />
   const view = render(app())
-  expect(await screen.findByLabelText('アプリのバージョン 9.9.9')).toHaveTextContent('v9.9.9')
-  // The footer offers the update on every screen; the settings show it too.
-  fireEvent.click(await within(screen.getByRole('contentinfo')).findByRole('button', { name: '再起動して更新' }))
+  // The sidebar offers the update on every screen; the settings show it too.
+  fireEvent.click(await screen.findByRole('button', { name: '再起動して v0.2.0 に更新' }))
   expect(await screen.findByRole('dialog')).toBeInTheDocument()
 
   connection.session = null
@@ -720,6 +724,20 @@ it('clears in-memory composer buffers after an explicit logout', () => {
   clearComposerBufferStore()
 })
 
+it('removes the record of operation times on a logout or an account replacement', () => {
+  const clear = vi.spyOn(timings, 'clearTimings').mockResolvedValue()
+  invokeMock.mockImplementation((command: string) => {
+    if (command === 'check_app_update') return Promise.resolve({ configured: false, version: null, notes: null })
+    if (command === 'runtime_info') return Promise.resolve({ appVersion: '9.9.9', arch: 'x86_64', os: 'windows' })
+    throw new Error(`Unexpected command: ${command}`)
+  })
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  expect(clear).not.toHaveBeenCalled()
+  act(() => accountReset.current?.())
+  expect(clear).toHaveBeenCalledOnce()
+  clear.mockRestore()
+})
+
 it('clears in-memory composer buffers after an account replacement', () => {
   clearComposerBufferStore()
   const probe = render(<AutoUpdateSafetyProvider><ComposerProbe /></AutoUpdateSafetyProvider>)
@@ -884,7 +902,7 @@ it('keeps the screen and its URL when the token expires, and offers reconnecting
     await new Promise((resolve) => globalThis.setTimeout(resolve, 20))
     expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&mr=42-7')
     expect(screen.getByRole('button', { name: 'MR一覧' })).toBeDisabled()
-    expect(within(screen.getByRole('contentinfo')).getByText(/再認証が必要です/u)).toBeInTheDocument()
+    expect(screen.getByText(/GitLabのトークンが使えなくなりました/u)).toBeInTheDocument()
   } finally {
     Object.assign(connection, { reauthRequired: null })
   }

@@ -398,12 +398,11 @@ function CatalogFrameParts() {
 
       <CatalogCard id="catalog-status-bar">
         <h2 className={textClass('sectionHeading')}>ステータスバー</h2>
-        <span className={textClass('meta', { tone: 'muted' })}>24px高の下部ステータスバー。接続済み・接続の問題・未接続（サンプル）</span>
+        <span className={textClass('meta', { tone: 'muted' })}>接続や更新の問題があるときだけ出る24px高の下部ステータスバー。知らせることがなければ高さは0（サンプル）</span>
         <hr className={divider} />
         <div className={styles.sampleColumn}>
-          <StatusBar tone="connected" trailing={<span className={textClass('meta', { tone: 'muted', truncate: true })}>v0.7.0</span>} />
-          <StatusBar tone="warning">GitLabに接続できません · 保存済みデータを表示中 · https://gitlab.example.com</StatusBar>
-          <StatusBar tone="disconnected">未接続 · データは表示していません</StatusBar>
+          <StatusBar>GitLabに接続できません · 保存済みデータを表示中 · https://gitlab.example.com</StatusBar>
+          <StatusBar trailing={<span className={textClass('meta', { tone: 'muted', truncate: true })}>更新を確認できませんでした</span>} />
         </div>
       </CatalogCard>
 

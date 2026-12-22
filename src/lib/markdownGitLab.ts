@@ -1,9 +1,9 @@
 /**
  * GitLab Flavored Markdown beyond GFM, as GitLab renders it: front matter, the table of contents, inapplicable tasks,
- * inline diffs, math and audio or video links. The rich editor cannot show these, so `hasGitLabOnlySyntax` tells
+ * inline diffs, math, alerts and audio or video links. The rich editor cannot show these, so `hasGitLabOnlySyntax` tells
  * it to leave such a body to the Markdown input.
  */
-import type { Heading, Link, List, ListItem, Nodes, Paragraph, PhrasingContent, Root, RootContent, Text } from 'mdast'
+import type { Blockquote, Heading, Link, List, ListItem, Nodes, Paragraph, PhrasingContent, Root, RootContent, Text } from 'mdast'
 import { toString } from 'mdast-util-to-string'
 
 import { markdownParser as parser } from './markdownParser'
@@ -70,6 +70,7 @@ export function remarkGitLabMarkdown() {
       }
       if (node.type === 'paragraph' && parent?.type === 'root' && TABLE_OF_CONTENTS.test(sourceOf(node, body))) contents.push(node)
       if (node.type === 'listItem') inapplicable(node)
+      if (node.type === 'blockquote') alert(node, body)
       if ('children' in node) {
         const children = node.children as Nodes[]
         for (let index = 0; index < children.length; index += 1) {
@@ -108,6 +109,51 @@ function tableOfContentsList(headings: { depth: number; slug: string; text: Phra
     stack.push({ depth: heading.depth, item, list: { type: 'list', ordered: false, spread: false, children: [] } })
   }
   return root
+}
+
+export const ALERT_KINDS = ['note', 'tip', 'important', 'caution', 'warning'] as const
+export type AlertKind = (typeof ALERT_KINDS)[number]
+
+/** `[!note]` at the start of a quote makes it an alert; what follows on the line replaces its title. */
+const ALERT = new RegExp(String.raw`^\[!(${ALERT_KINDS.join('|')})\][ \t]*`, 'iu')
+
+/** The kind of alert a quote is, with the text that starts it. */
+function alertStart(quote: Blockquote): { kind: AlertKind; paragraph: Paragraph; text: Text; marker: string } | null {
+  const paragraph = quote.children[0]
+  const text = paragraph?.type === 'paragraph' ? paragraph.children[0] : undefined
+  const match = text?.type === 'text' ? ALERT.exec(text.value) : null
+  if (!match || paragraph?.type !== 'paragraph' || text?.type !== 'text') return null
+  return { kind: match[1].toLowerCase() as AlertKind, marker: match[0], paragraph, text }
+}
+
+/** Turns such a quote into an alert: its title, empty when the kind names it, and the rest of the quote. */
+function alert(quote: Blockquote, body: string) {
+  const start = alertStart(quote)
+  if (!start) return
+  const { kind, marker, paragraph, text } = start
+  text.value = text.value.slice(marker.length)
+  const title: PhrasingContent[] = []
+  let rest: PhrasingContent[] = []
+  for (const [index, child] of paragraph.children.entries()) {
+    const newline = child.type === 'text' ? child.value.indexOf('\n') : -1
+    if (child.type === 'text' && newline >= 0) {
+      title.push({ type: 'text', value: child.value.slice(0, newline) })
+      rest = [{ ...child, value: child.value.slice(newline + 1) }, ...paragraph.children.slice(index + 1)]
+      break
+    }
+    if (child.type === 'break') { rest = paragraph.children.slice(index + 1); break }
+    title.push(child)
+  }
+  // Each part keeps its own lines, for the review marks of a repository file.
+  const { start: from, end: to } = paragraph.position ?? {}
+  const first = from?.offset === undefined ? 0 : body.indexOf('\n', from.offset) + 1
+  const heading: Paragraph = {
+    children: title.filter((child) => child.type !== 'text' || child.value.trim()), data: { hProperties: { dataAlertTitle: kind } }, type: 'paragraph',
+    ...(from ? { position: { end: from, start: from } } : {}),
+  }
+  const content = rest.filter((child) => child.type !== 'text' || child.value)
+  quote.data = { ...quote.data, hName: 'div', hProperties: { dataAlert: kind } }
+  quote.children.splice(0, 1, heading, ...(content.length ? [{ ...paragraph, children: content, ...(from && to ? { position: { end: to, start: { column: 1, line: from.line + 1, offset: first } } } : {}) }] : []))
 }
 
 /** `[~]` starts a task that no longer applies: an unchecked box and its text struck through. */
@@ -184,7 +230,7 @@ function inlineDiffs(node: Text): Nodes[] {
 
 /**
  * True when `body` uses GitLab-only Markdown that the rich editor would show as plain text: front matter, a table
- * of contents, an inapplicable task, an inline diff, inline math or image attributes.
+ * of contents, an inapplicable task, an alert, an inline diff, inline math or image attributes.
  */
 export function hasGitLabOnlySyntax(body: string): boolean {
   if (FRONT_MATTER.test(body)) return true
@@ -194,6 +240,7 @@ export function hasGitLabOnlySyntax(body: string): boolean {
     if (found) return
     if (node.type === 'paragraph' && TABLE_OF_CONTENTS.test(sourceOf(node, body))) found = true
     else if (node.type === 'listItem' && (node.checked === null || node.checked === undefined) && node.children[0]?.type === 'paragraph' && node.children[0].children[0]?.type === 'text' && INAPPLICABLE_TASK.test(node.children[0].children[0].value)) found = true
+    else if (node.type === 'blockquote' && alertStart(node)) found = true
     else if (node.type === 'text' && new RegExp(INLINE_DIFF.source, 'u').test(node.value)) found = true
     else if (node.type === 'inlineCode' && body[(node.position?.start.offset ?? 0) - 1] === '$' && body[node.position?.end.offset ?? -1] === '$') found = true
     else if (node.type === 'image' && body[node.position?.end.offset ?? -1] === '{') found = true

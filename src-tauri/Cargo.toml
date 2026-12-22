@@ -1,6 +1,6 @@
 [package]
 name = "gitlab-desktop"
-version = "0.39.1"
+version = "0.40.0"
 description = "Personal GitLab desktop client"
 edition = "2021"
 rust-version = "1.98"
@@ -39,6 +39,7 @@ tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 chardetng = "1"
 
 [target.'cfg(windows)'.dependencies]
+binary-renames = { path = "binary-renames" }
 # The same versions Tauri's WebView2 backend uses, for the memory target and the system memory load.
 webview2-com = "0.39"
 windows = { version = "0.62", features = ["Win32_System_SystemInformation"] }
@@ -50,3 +51,7 @@ minisign-verify = "0.3"
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+# The inner similarity loop also runs on large blobs in development builds.
+[profile.dev.package.binary-renames]
+opt-level = 3

@@ -10,7 +10,7 @@ import { TargetChip } from '../../ui/Tag'
 import { Hint, ItemTitle } from '../../ui/Text'
 import { FileButton } from '../../ui/FileButton'
 import { Tooltip } from '../../ui/Tooltip'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 
 import { type MarkdownEditorHandle, type MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
 import { useAttachmentPaste } from './useAttachmentPaste'
@@ -29,6 +29,8 @@ import { useAction } from '../../components/useAction'
 
 interface ReviewComposerProps {
   editorSession?: EditorSession
+  /** Lets the screen put the caret in the input, such as after moving text into it. */
+  focusRef?: Ref<{ focus: () => void }>
   attachmentTargetKey?: string
   disabled?: boolean
   enableMentions?: boolean
@@ -44,6 +46,8 @@ interface ReviewComposerProps {
   onCancelReply: () => void
   onClearPosition: () => void
   onChange: (body: string) => void
+  /** Removes the posted text from an input whose text can change while it is being sent; without it the input is emptied. */
+  onSent?: (body: string) => void
   onSaveDraft: (body: string, position?: Position) => Promise<boolean>
   onSubmitComment: (body: string, thread: boolean, position?: Position) => Promise<boolean>
   onUploadAttachment?: (file: File) => Promise<string | null>
@@ -63,6 +67,7 @@ interface ReviewComposerProps {
 export function ReviewComposer({
   attachmentTargetKey,
   editorSession,
+  focusRef,
   disabled = false,
   enableMentions = false,
   inlineTarget = false,
@@ -72,6 +77,7 @@ export function ReviewComposer({
   onChange,
   onClearPosition,
   onSaveDraft,
+  onSent,
   onSubmitComment,
   onUploadAttachment,
   onDetachedAttachment,
@@ -88,6 +94,7 @@ export function ReviewComposer({
   const { busy: submitting, run, isBusy: isSubmitting } = useAction()
   const [suggestionError, setSuggestionError] = useState<string | null>(null)
   const editorRef = useRef<MarkdownEditorHandle | null>(null)
+  useImperativeHandle(focusRef, () => ({ focus: () => editorRef.current?.focus() }), [])
   const valueRef = useRef(value)
   const onChangeRef = useRef(onChange)
   const fallbackTargetKey = JSON.stringify({ discussionId: replyDiscussionId ?? '', position: targetPosition ?? null })
@@ -112,7 +119,9 @@ export function ReviewComposer({
       const success = submitKind === 'draft'
         ? await onSaveDraft(trimmed, targetPosition)
         : await onSubmitComment(trimmed, thread || Boolean(replyDiscussionId), targetPosition)
-      if (success) updateValue('')
+      if (!success) return
+      if (onSent) onSent(trimmed)
+      else updateValue('')
     })
   }
   const controlsDisabled = disabled || (pending && !uploading) || submitting

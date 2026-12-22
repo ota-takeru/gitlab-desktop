@@ -8,6 +8,8 @@
   "disconnect.title": "要中斷與 GitLab 的連線嗎？",
   "disconnect.message": "您的 GitLab 認證資訊、快取、儲存在此裝置上的未送出留言，以及結果尚未確認的發布紀錄都會被刪除。若只要更換權杖，請使用「更新權杖」。",
   "disconnect.confirm": "中斷連線",
+  "replace.title": "要以其他帳號連線嗎？",
+  "replace.message": "如果這不是已儲存的帳號，已儲存帳號的未送出留言以及結果尚未確認的發布紀錄將從此裝置刪除。如果是同一個帳號，則會保留。",
   "token.update": "更新權杖",
   "token.updating": "更新中…",
   "token.updateDescription": "使用同一帳號（@{username}）的新權杖重新連線。未送出的留言與用來確認已送出留言的紀錄會保留。無法使用其他帳號的權杖。",

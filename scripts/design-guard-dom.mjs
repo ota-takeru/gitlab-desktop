@@ -4,6 +4,7 @@ import ts from 'typescript'
 // module needs review so a wait for layout cannot masquerade as a user delay.
 const allowed = new Map([
   ['src/app/router/focus.ts', ['querySelector']],
+  ['src/app/preferences/zoom.ts', ['window pointer listener']],
   ['src/app/router/navigation.ts', ['setTimeout', 'window pointer listener']],
   ['src/app/screens.tsx', ['setTimeout']],
   ['src/app/shell/sidebar.tsx', ['setTimeout']],
@@ -40,6 +41,8 @@ const allowed = new Map([
   ['src/lib/gitlab.ts', ['setTimeout']], // Abortable backoff for native read admission.
   ['src/lib/gridAudit.ts', ['closest', 'getBoundingClientRect', 'querySelectorAll']],
   ['src/lib/highlightOffThread.ts', ['setTimeout']],
+  // Times operations and never acts on them: the pause between saves, and the frame that shows the content.
+  ['src/lib/timings/recorder.ts', ['requestAnimationFrame', 'setTimeout', 'window pointer listener']],
   ['src/ui/Breadcrumbs.tsx', ['querySelector']],
   ['src/ui/InputFrame.tsx', ['querySelector']],
   ['src/ui/Menu.tsx', ['requestAnimationFrame']],

@@ -1,0 +1,75 @@
+@layer features.layout {
+/*
+ * One side of a change in rendered Markdown (MarkdownChange.tsx). The fill alone says what changed: it has no frame,
+ * bar or corner, and nothing parts the blocks in it.
+ */
+.band {
+  column-gap: var(--space-4);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.band[data-change="remove"] {
+  background-color: var(--diff-deleted-background);
+}
+
+.band[data-change="add"] {
+  background-color: var(--diff-added-background);
+}
+
+/* As wide as the blame beside unchanged blocks, so the text keeps its right edge. */
+.first,
+.blocks {
+  grid-template-columns: minmax(0, 1fr) var(--size-column-blame);
+}
+
+/* The rows of the blocks have the column of the blame themselves. The line numbers are over the first one's. */
+.blocks > .text {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.blocks > .lines {
+  align-self: start;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.blocks [data-review-blame-line]:first-child > :last-child {
+  padding-top: var(--space-5);
+}
+
+.text {
+  min-width: 0;
+}
+
+/* The line under a heading parts the sections of a document; here it would part one change. */
+.text :is(h1, h2) {
+  padding-bottom: 0;
+}
+
+.text :is(h1, h2)::after {
+  content: none;
+}
+
+/* The fill goes through quotes, code and table headers, which have a surface of their own elsewhere. */
+.text :is(blockquote, pre, th, [data-alert]) {
+  background-color: inherit;
+}
+
+.text :is(table, thead, tr, [data-table-scroll]),
+.text,
+.text > * {
+  background-color: inherit;
+}
+
+.lines {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+}

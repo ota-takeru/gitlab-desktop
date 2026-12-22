@@ -121,17 +121,17 @@ describe('UpdatePanel', () => {
     expect(within(notes).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['通知をアイコンに表示', 'メンション候補を Tab で選択'])
   })
 
-  it('keeps available updates and their install guard actionable in notification-only mode', async () => {
+  it('leaves an available update to the sidebar button and still shows the install guard in notification-only mode', async () => {
     const installation = createDeferred<void>()
     invokeMock.mockImplementation((command: string) => command === 'install_app_update'
       ? installation.promise
       : Promise.resolve({ configured: true, version: '0.2.0', notes: '改善と修正' }))
-    const panel = renderPanel(true, true, false, true)
+    const panel = render(<><UpdatePanel notificationOnly /><UpdateSidebarButton autoInstallAllowed collapsed={false} /></>)
 
     await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('check_app_update'))
-    const region = await screen.findByRole('region', { name: 'アプリの更新' })
-    await waitFor(() => expect(region).toHaveTextContent('v0.2.0 ダウンロード済み ·'))
-    fireEvent.click(screen.getByRole('button', { name: '再起動して更新' }))
+    const button = await screen.findByRole('button', { name: '再起動して v0.2.0 に更新' })
+    expect(screen.queryByRole('region', { name: 'アプリの更新' })).not.toBeInTheDocument()
+    fireEvent.click(button)
     expect(await screen.findByRole('dialog')).toHaveTextContent('更新中…完了後再起動')
     await act(async () => installation.resolve(undefined))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -222,23 +222,21 @@ describe('UpdatePanel', () => {
     invokeMock.mockImplementation((command: string) => (
       command === 'download_app_update' ? download.promise : Promise.resolve({ configured: true, version: '0.2.0', notes: null })
     ))
-    renderPanel(true, false, false, true)
+    renderPanel(true)
 
-    const region = await screen.findByRole('region', { name: 'アプリの更新' })
     await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('download_app_update'))
-    expect(region).toHaveTextContent('v0.2.0 に更新できます')
+    expect(screen.queryByText('ダウンロード済み')).not.toBeInTheDocument()
     await act(async () => download.resolve(undefined))
-    await waitFor(() => expect(region).toHaveTextContent('v0.2.0 ダウンロード済み ·再起動して更新'))
+    expect(await screen.findByText('ダウンロード済み')).toBeInTheDocument()
     expect(invokeMock).not.toHaveBeenCalledWith('install_app_update')
     expect(invokeMock.mock.calls.filter(([command]) => command === 'download_app_update')).toHaveLength(1)
   })
 
   it('skips the download when Rust already holds the package of the found version', async () => {
     invokeMock.mockResolvedValue({ configured: true, version: '0.2.0', notes: null, downloaded: true })
-    renderPanel(true, false, false, true)
+    renderPanel(true)
 
-    const region = await screen.findByRole('region', { name: 'アプリの更新' })
-    expect(region).toHaveTextContent('v0.2.0 ダウンロード済み ·')
+    expect(await screen.findByText('ダウンロード済み')).toBeInTheDocument()
     await act(async () => { await new Promise((resolve) => globalThis.setTimeout(resolve, 0)) })
     expect(invokeMock).not.toHaveBeenCalledWith('download_app_update')
   })
@@ -249,14 +247,14 @@ describe('UpdatePanel', () => {
         ? Promise.reject({ code: 'NETWORK', message: '署名付き更新をダウンロードできませんでした。現在のバージョンは引き続き使用できます。' })
         : Promise.resolve({ configured: true, version: '0.2.0', notes: null })
     ))
-    renderPanel(true, false, false, true)
+    render(<><UpdatePanel notificationOnly /><UpdateSidebarButton autoInstallAllowed collapsed={false} /></>)
 
     expect(await screen.findByText('署名付き更新をダウンロードできませんでした。現在のバージョンは引き続き使用できます。')).toBeInTheDocument()
     expect(invokeMock).not.toHaveBeenCalledWith('install_app_update')
     fireEvent.click(screen.getByRole('button', { name: '更新の通知を閉じる' }))
     expect(screen.queryByText(/ダウンロードできませんでした/u)).not.toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'アプリの更新' })).toHaveTextContent('v0.2.0 に更新できます')
-    expect(screen.getByRole('button', { name: '再起動して更新' })).toBeEnabled()
+    expect(screen.queryByRole('region', { name: 'アプリの更新' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '再起動して v0.2.0 に更新' })).toBeEnabled()
   })
 
   it('shows a failed check as a dismissible footer notice with the message Tauri sent', async () => {
@@ -313,9 +311,9 @@ describe('UpdatePanel', () => {
         ? Promise.resolve({ configured: true, version: '0.2.0', notes: null })
         : install.promise
     ))
-    renderPanel(true, true, true, true)
+    render(<><input aria-label="background input" /><UpdatePanel notificationOnly /><UpdateSidebarButton autoInstallAllowed collapsed={false} /></>)
 
-    fireEvent.click(await screen.findByRole('button', { name: '再起動して更新' }))
+    fireEvent.click(await screen.findByRole('button', { name: '再起動して v0.2.0 に更新' }))
     expect(await screen.findByRole('dialog')).toHaveTextContent('更新中…完了後再起動')
 
     await act(async () => {

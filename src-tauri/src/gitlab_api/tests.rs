@@ -1748,6 +1748,37 @@ fn ambiguous_success_and_timeout_never_confirm_or_retry_a_write() {
 }
 
 #[test]
+fn a_write_without_a_whole_answer_leaves_the_outcome_unknown() {
+    let send = |client: Client, url: Url| {
+        runtime()
+            .block_on(send_mutation(
+                &client,
+                Method::POST,
+                url,
+                json!({"body":"fixture"}),
+                false,
+                |_| None,
+                false,
+            ))
+            .unwrap_err()
+    };
+    // The connection is accepted, but no answer comes.
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = Url::parse(&format!("http://{}/", silent.local_addr().unwrap())).unwrap();
+    let client = Client::builder()
+        .timeout(Duration::from_millis(300))
+        .build()
+        .unwrap();
+    assert_eq!(send(client, url).code, "UNKNOWN_OUTCOME");
+
+    // The answer ends in the middle of its body.
+    let cut = "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: 500\r\nConnection: close\r\n\r\n{\"id\":1}";
+    let fixture = Fixture::new(vec![cut.to_owned()]);
+    assert_eq!(send(Client::new(), fixture.url()).code, "UNKNOWN_OUTCOME");
+    assert_eq!(fixture.requests.lock().unwrap().len(), 1);
+}
+
+#[test]
 fn write_confirmation_requires_identified_json_or_expected_no_content() {
     for (status, body, allows_empty) in [
         ("201 Created", "{\"id\":42}", false),

@@ -2,6 +2,40 @@ use super::*;
 use std::io::{Read, Write};
 
 #[test]
+fn local_reads_share_only_the_same_pending_verification() {
+    let checks = Mutex::default();
+    let acquire = |path: &str, project: &str, branch: &str, head: &str| {
+        LocalCheck::acquire(
+            &checks,
+            LocalRepository {
+                path: path.into(),
+                project_path: project.into(),
+            },
+            Some(branch.into()),
+            head.into(),
+        )
+        .unwrap()
+    };
+    let first = acquire("clone", "group/project", "main", "a");
+    let same = || acquire("clone", "group/project", "main", "a");
+    assert!(Arc::ptr_eq(&first, &same()));
+    for other in [
+        acquire("other", "group/project", "main", "a"),
+        acquire("clone", "group/other", "main", "a"),
+        acquire("clone", "group/project", "feature", "a"),
+        acquire("clone", "group/project", "main", "b"),
+    ] {
+        assert!(!Arc::ptr_eq(&first, &other));
+    }
+    first.root.set("verified".into()).unwrap();
+    assert!(!Arc::ptr_eq(&first, &same()));
+    drop(first);
+    let fresh = same();
+    assert_eq!(checks.lock().unwrap().len(), 1);
+    assert!(!fresh.root.initialized());
+}
+
+#[test]
 fn imported_bearer_headers_are_sensitive_and_old_connections_remain_compatible() {
     let headers = credential_headers("fake-token-only", true).unwrap();
     assert_eq!(headers["Authorization"], "Bearer fake-token-only");
@@ -627,6 +661,11 @@ async fn local_drafts_deny_invalid_sessions_survive_auth_deactivation_and_clear_
         .await
         .unwrap_err();
     assert_eq!(invalid.code, "AUTH_REQUIRED");
+    let unlisted = state
+        .local_drafts("invalid-session".into(), "7".into(), "1".into())
+        .await
+        .unwrap_err();
+    assert_eq!(unlisted.code, "AUTH_REQUIRED");
 
     state
         .save_local_draft(session.public.id.clone(), "composer".into(), "本文".into())
@@ -721,6 +760,33 @@ async fn a_saved_answer_goes_to_the_screen_as_it_was_saved() {
         .await
         .unwrap();
     assert_eq!(state.answer(input).await.unwrap_err().code, "AUTH_REQUIRED");
+}
+
+#[tokio::test]
+async fn an_answer_from_gitlab_carries_its_timing_but_the_saved_copy_does_not() {
+    let (api, started, release, server) = spawn_http_response("200 OK", "[]");
+    let (state, session) = test_state(api);
+    let input = projects_input(&session, ReadMode::NetworkOnly);
+    let key = serde_json::to_string(&input.query).unwrap();
+    let worker = state.clone();
+    let pending = tokio::spawn(async move { worker.answer(input).await });
+    started.await.unwrap();
+    tokio::time::sleep(Duration::from_millis(60)).await;
+    release.send(()).unwrap();
+    let answer: serde_json::Value = serde_json::from_str(&pending.await.unwrap().unwrap()).unwrap();
+    server.join().unwrap();
+    assert_eq!(answer["data"], serde_json::json!([]));
+    let timing = answer["timing"].as_object().unwrap();
+    assert_eq!(timing.len(), 3);
+    assert!(timing["httpMs"].as_u64().unwrap() >= 50);
+    assert!(timing["waitMs"].is_u64() && timing["saveMs"].is_u64());
+    let account = session.account.clone();
+    let saved = state
+        .blocking(move |inner| inner.store.saved_text(&account, &key))
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(!saved.contains("timing"));
 }
 
 #[tokio::test]
@@ -1235,6 +1301,17 @@ fn svg_images_are_recognised_from_their_text() {
         sniff_image_type(b"<html><body><svg></svg></body></html>"),
         None
     );
+    assert_eq!(
+        sniff_image_type(b"\0\0\0\x1cftypavif\0\0\0\0"),
+        Some("image/avif")
+    );
+    let mut bitmap = b"BM".to_vec();
+    bitmap.resize(26, 0);
+    assert_eq!(sniff_image_type(&bitmap), Some("image/bmp"));
+    let mut icon = vec![0, 0, 1, 0];
+    icon.resize(22, 0);
+    assert_eq!(sniff_image_type(&icon), Some("image/x-icon"));
+    assert_eq!(sniff_image_type(b"BMW is a car maker, not a bitmap"), None);
     assert_eq!(sniff_image_type(b"plain text"), None);
 }
 
@@ -1590,4 +1667,265 @@ async fn slots_come_back_when_memory_recovers_before_reads_finish() {
     tokio::time::sleep(Duration::from_millis(20)).await;
     drop(busy);
     assert_eq!(slots.available_permits(), 8);
+}
+
+/// Only reads the Windows credential store: it refuses a token this long before writing it.
+#[cfg(windows)]
+#[test]
+fn a_connection_that_cannot_be_saved_keeps_the_previous_accounts_text_and_receipts() {
+    let (state, live) = test_state(Url::parse("http://127.0.0.1:9/").unwrap());
+    let saved = |credential_key: String| SavedConnection {
+        instance_url: "https://fixture.invalid/".into(),
+        user: live.public.user.clone(),
+        server_version: None,
+        credential_key,
+        bearer: false,
+    };
+    let previous = saved(live.account.clone());
+    let next = saved(uuid::Uuid::new_v4().to_string());
+    let session = make_session(next.clone(), reqwest::Client::new()).unwrap();
+    let mut inner = state.inner.lock().unwrap();
+    inner.store.set_setting("connection", &previous).unwrap();
+    inner
+        .store
+        .save_draft(&live.account, "draft", "unsent")
+        .unwrap();
+    inner
+        .store
+        .begin_operation(&live.account, "1:2", &serde_json::json!({"id": "unknown"}))
+        .unwrap();
+
+    let error = install_connection(&mut inner, next, session, &"x".repeat(3000)).unwrap_err();
+
+    assert_eq!(error.code, "STORAGE");
+    let kept: SavedConnection = inner.store.setting("connection").unwrap().unwrap();
+    assert_eq!(kept.credential_key, live.account);
+    assert_eq!(
+        inner
+            .store
+            .draft(&live.account, "draft")
+            .unwrap()
+            .unwrap()
+            .body,
+        "unsent"
+    );
+    assert!(inner
+        .store
+        .pending_operation(&live.account, "1:2")
+        .unwrap()
+        .is_some());
+}
+
+/// Saves the comment's text as its composer does, then posts it.
+async fn post_saved_comment(
+    state: &Arc<NativeState>,
+    session: &LiveSession,
+) -> tokio::task::JoinHandle<Result<(), AppError>> {
+    let id = session.public.id.clone();
+    state
+        .save_local_draft(id.clone(), "composer".into(), "テストコメント".into())
+        .await
+        .unwrap();
+    let worker = state.clone();
+    tokio::spawn(async move {
+        worker
+            .mutate(MutationInput {
+                session_id: id,
+                request_id: uuid::Uuid::new_v4().to_string(),
+                action: comment_action(),
+                local_draft_key: Some("composer".into()),
+            })
+            .await
+    })
+}
+
+/// Whether the comment's text and its receipt are on disk.
+fn kept(state: &NativeState, session: &LiveSession) -> (bool, bool) {
+    let inner = state.inner.lock().unwrap();
+    (
+        inner
+            .store
+            .draft(&session.account, "composer")
+            .unwrap()
+            .is_some(),
+        inner
+            .store
+            .pending_operation(&session.account, &operation_resource("7", "1").unwrap())
+            .unwrap()
+            .is_some(),
+    )
+}
+
+#[tokio::test]
+async fn a_refused_comment_keeps_its_text_and_can_be_posted_again() {
+    let (api, started, release, server) =
+        spawn_http_response("422 Unprocessable Entity", r#"{"message":"refused"}"#);
+    let (state, session) = test_state(api);
+    let pending = post_saved_comment(&state, &session).await;
+    started.await.unwrap();
+    release.send(()).unwrap();
+    assert_eq!(pending.await.unwrap().unwrap_err().code, "INVALID_INPUT");
+    assert_eq!(kept(&state, &session), (true, false));
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn a_session_that_ends_while_posting_leaves_the_result_unknown() {
+    let (api, started, release, server) = spawn_http_response("200 OK", r#"{"id":1}"#);
+    let (state, session) = test_state(api);
+    let pending = post_saved_comment(&state, &session).await;
+    started.await.unwrap();
+    session.cancelled.cancel();
+    assert_eq!(pending.await.unwrap().unwrap_err().code, "UNKNOWN_OUTCOME");
+    assert_eq!(kept(&state, &session), (true, true));
+    release.send(()).unwrap();
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn a_post_whose_record_cannot_be_updated_is_not_reported_as_done() {
+    let (api, started, release, server) = spawn_http_response("200 OK", r#"{"id":1}"#);
+    let (state, session) = test_state(api);
+    let pending = post_saved_comment(&state, &session).await;
+    started.await.unwrap();
+    state
+        .inner
+        .lock()
+        .unwrap()
+        .store
+        .finish_operation(&session.account, &operation_resource("7", "1").unwrap())
+        .unwrap();
+    release.send(()).unwrap();
+    assert_eq!(pending.await.unwrap().unwrap_err().code, "UNKNOWN_OUTCOME");
+    assert!(kept(&state, &session).0);
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn nothing_is_sent_without_a_receipt_or_the_saved_text() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let address = listener.local_addr().unwrap();
+    let (state, session) = test_state(Url::parse(&format!("http://{address}/api/v4/")).unwrap());
+    let input = |local_draft_key: Option<String>| MutationInput {
+        session_id: session.public.id.clone(),
+        request_id: uuid::Uuid::new_v4().to_string(),
+        action: comment_action(),
+        local_draft_key,
+    };
+    let missing = state.mutate(input(Some("composer".into()))).await;
+    assert_eq!(missing.unwrap_err().code, "INVALID_INPUT");
+    // An earlier write of this MR is still unknown.
+    state
+        .inner
+        .lock()
+        .unwrap()
+        .store
+        .begin_operation(
+            &session.account,
+            &operation_resource("7", "1").unwrap(),
+            &serde_json::json!({"id": "earlier"}),
+        )
+        .unwrap();
+    let refused = state.mutate(input(None)).await;
+    assert_eq!(refused.unwrap_err().code, "UNKNOWN_OUTCOME");
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
+
+#[tokio::test]
+async fn a_receipt_cannot_be_acknowledged_while_its_write_is_being_sent() {
+    let (api, started, release, server) = spawn_http_response("500 Internal Server Error", "{}");
+    let (state, session) = test_state(api);
+    let pending = post_saved_comment(&state, &session).await;
+    started.await.unwrap();
+    let id = session.public.id.clone();
+    let receipt = state
+        .pending_operation(id.clone(), "7".into(), "1".into())
+        .await
+        .unwrap()
+        .unwrap();
+    let acknowledged = tokio::time::timeout(
+        Duration::from_millis(200),
+        state.acknowledge_pending_operation(id, "7".into(), "1".into(), receipt.id),
+    )
+    .await;
+    assert!(acknowledged.is_err(), "it waits for the write to end");
+    release.send(()).unwrap();
+    assert_eq!(pending.await.unwrap().unwrap_err().code, "UNKNOWN_OUTCOME");
+    assert_eq!(kept(&state, &session), (true, true));
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn an_upload_without_a_readable_answer_keeps_its_receipt() {
+    let (api, started, release, server) = spawn_http_response("201 Created", "<html>login</html>");
+    let (state, session) = test_state(api);
+    release.send(()).unwrap();
+    let error = state.upload_attachment(upload_input(&session)).await;
+    assert_eq!(error.unwrap_err().code, "UNKNOWN_OUTCOME");
+    assert!(kept(&state, &session).1);
+    started.await.unwrap();
+    server.join().unwrap();
+
+    let (api, started, server) = spawn_transport_failure();
+    let (state, session) = test_state(api);
+    let error = state.upload_attachment(upload_input(&session)).await;
+    assert_eq!(error.unwrap_err().code, "UNKNOWN_OUTCOME");
+    assert!(kept(&state, &session).1);
+    started.await.unwrap();
+    server.join().unwrap();
+}
+
+/// Answers each connection with the next of `answers` (a status line and a body), then stops.
+fn image_server(answers: Vec<(&'static str, &'static [u8])>) -> Url {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = Url::parse(&format!("http://{}/", listener.local_addr().unwrap())).unwrap();
+    std::thread::spawn(move || {
+        for (status, body) in answers {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0u8; 4096];
+            let _ = stream.read(&mut request);
+            write!(stream, "HTTP/1.1 {status}\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).unwrap();
+            stream.write_all(body).unwrap();
+        }
+    });
+    base
+}
+
+#[tokio::test]
+async fn images_that_fail_for_a_moment_are_not_taken_for_missing_ones() {
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let gif: &[u8] = b"GIF89a";
+    for status in [
+        "500 Internal Server Error",
+        "502 Bad Gateway",
+        "429 Too Many Requests",
+        "401 Unauthorized",
+    ] {
+        let url = image_server(vec![(status, b"")]);
+        assert_eq!(fetch_image_data(&client, url, 100).await, None, "{status}");
+    }
+    let url = image_server(vec![("404 Not Found", b"")]);
+    assert_eq!(fetch_image_data(&client, url, 100).await, Some(None));
+    let url = image_server(vec![("200 OK", gif)]);
+    assert!(matches!(
+        fetch_image_data(&client, url, 100).await,
+        Some(Some(image)) if image.starts_with("data:image/gif;base64,")
+    ));
+
+    // The upload's API fails for a moment and its web route answers with the sign-in page.
+    let url = image_server(vec![("503 Service Unavailable", b""), ("302 Found", b"")]);
+    let api = Some(url.join("api").unwrap());
+    assert_eq!(fetch_markdown_image(&client, api, url).await, None);
+    // The API answers that there is no such file (GitLab before 17.4), and so does the web route.
+    let url = image_server(vec![("404 Not Found", b""), ("302 Found", b"")]);
+    let api = Some(url.join("api").unwrap());
+    assert_eq!(fetch_markdown_image(&client, api, url).await, Some(None));
 }

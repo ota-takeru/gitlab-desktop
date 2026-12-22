@@ -91,6 +91,7 @@
   "jobLog.tooLarge": "ジョブログが大きすぎるため表示できません。GitLabで開いてください。",
   "link.browserFailed": "既定のブラウザーで開けませんでした。",
   "link.httpOnly": "http/httpsのリンクだけを開けます。",
+  "link.imageFetchFailed": "画像を取得できませんでした。",
   "link.invalidInstanceUrl": "GitLab URLが正しくありません。",
   "link.invalidUrl": "URLが正しくありません。",
   "link.notAttachment": "接続先GitLabの添付ファイルだけを読めます。",

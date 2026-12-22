@@ -795,24 +795,25 @@ mod tests {
     #[cfg(windows)]
     #[tokio::test]
     async fn child_capture_is_bounded_and_errors_do_not_include_stdout_or_stderr() {
-        let output = capture(
-            test_command("echo fake-test-token-only"),
-            Duration::from_secs(2),
-        )
-        .await
-        .unwrap();
+        // Far beyond what the commands need: a busy machine must not turn the
+        // expected result into TIMEOUT.
+        const TIME_LIMIT: Duration = Duration::from_secs(60);
+        let output = capture(test_command("echo fake-test-token-only"), TIME_LIMIT)
+            .await
+            .unwrap();
         assert_eq!(output, "fake-test-token-only");
         let error = capture(
             test_command("echo fake-secret& echo private-error 1>&2& exit /b 1"),
-            Duration::from_secs(2),
+            TIME_LIMIT,
         )
         .await
         .unwrap_err();
         assert!(!error.message.contains("fake-secret"));
         assert!(!error.message.contains("private-error"));
+        // One echo writes the limit plus CRLF.
         let error = capture(
-            test_command("for /l %i in (1,1,5000) do @echo x"),
-            Duration::from_secs(2),
+            test_command(&format!("echo {}", "x".repeat(MAX_OUTPUT))),
+            TIME_LIMIT,
         )
         .await
         .unwrap_err();

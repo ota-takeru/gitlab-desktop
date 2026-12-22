@@ -2,19 +2,24 @@ import { scrollController } from '../../ui/scrollController'
 import { useScrollElement } from '../../ui/useScrollElement'
 import { Button } from '../../ui/Button'
 import { Surface } from '../../ui/Surface'
-import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { MarkdownBody } from '../../components/MarkdownBody'
+import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
+import { markdownBody } from '../../components/markdownTypography'
 import { useT } from '../../i18n/useT'
-import { isHtmlFilePath } from '../../lib/htmlFiles'
-import { isMarkdownFilePath } from '../../lib/markdownFiles'
+import { RepositoryImage } from '../../components/FileImage'
+import { HtmlPreview } from '../../components/HtmlPreview'
+import { useMarkdownLinks } from '../../components/markdownLinksContext'
+import { renderedFileKind } from '../../lib/renderedFiles'
 import { TokenCode } from './TokenCode'
 import { useDiffTokenStore } from './useDiffTokens'
 import { BlameCell } from './BlamePanel'
 import grid from './CodeGrid.module.css'
 import { CodeGrid } from './CodeGrid'
 import { ChangeMarker } from './ChangeMarker'
-import markerStyles from './ChangeMarker.module.css'
+import { MarkdownChange } from './MarkdownChange'
+import { markdownReview } from './markdownDiff'
 import { WindowedList } from '../../components/WindowedList'
 import { splitFileLines, type ParsedLine } from './diffParser'
 import { diffLineId } from './diffShared'
@@ -25,10 +30,19 @@ import { foldSummary, foldToggle } from './LineFold'
 import { StatusText } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
 import { foldRanges, useLineFolds } from './lineFolds'
-import { annotateFullFile, type FullFileDiffAnnotations, type RemovedFileLines } from './fullFileAnnotations'
+import { annotateFullFile, type RemovedFileLines } from './fullFileAnnotations'
+import type { ChangeBand, MarkdownReview } from '../../lib/markdownReview'
+import type { MarkdownRepositoryFile } from '../../lib/markdownLinks'
 
 // Rendered Markdown without diff marks still labels its blocks with their source lines, so switching views keeps the place.
-const NO_FILE_ANNOTATIONS: FullFileDiffAnnotations = { addedLines: new Set(), consistent: true, removedByAnchor: new Map() }
+const NO_CHANGES: MarkdownReview = { changes: [], oldBody: '' }
+
+/** The blocks of a change keep the type of the text around them. */
+const markdownChange = (blameEnabled: boolean) => (change: ChangeBand, children: ReactNode) =>
+  <MarkdownChange {...change} blame={!blameEnabled ? undefined : change.kind === 'add' ? 'blocks' : 'first'}><div className={markdownBody('body1')}>{children}</div></MarkdownChange>
+const plainChange = markdownChange(false)
+const blamedChange = markdownChange(true)
+const lineBlame = (line: number) => <BlameCell line={line} side="new" />
 
 function RemovedFullFileLines({ blameEnabled = false, item }: { blameEnabled?: boolean; item: RemovedFileLines }) {
   const t = useT()
@@ -43,29 +57,34 @@ function RemovedFullFileLines({ blameEnabled = false, item }: { blameEnabled?: b
     : deletion
 }
 
-/**
- * The file's own HTML in a sandbox without scripts, same-origin access, forms or navigation of the app.
- * The frame also keeps the app's CSP, so remote images, stylesheets and scripts are not loaded.
- */
-function HtmlPreview({ content, title }: { content: string; title: string }) {
-  return <iframe className={styles.html} sandbox="" srcDoc={content} title={title} />
-}
+/** What the button between a file's rendered and source forms says. */
+const SOURCE_TOGGLE = {
+  html: { render: 'review.fullFile.renderHtml', rendered: 'review.fullFile.html', showSource: 'review.fullFile.showHtmlSource' },
+  markdown: { render: 'review.fullFile.renderMarkdown', rendered: 'review.fullFile.markdown', showSource: 'review.fullFile.showMarkdownSource' },
+  svg: { render: 'review.fullFile.renderImage', rendered: 'review.fullFile.image', showSource: 'review.fullFile.showImageSource' },
+} as const
 
 /** The line number, then the fold toggle. */
 const codeClass = `${textClass('code')} ${grid.fileCode}`
 
-export function FullFileView({ blameEnabled = false, content, diffLines, language, loading, onShowSourceChange, path, showSource: chosenSource, targetLine, targetTop, wrap = true }: { blameEnabled?: boolean; /** Whether a Markdown or HTML file shows its source, when the choice is held by the caller. */ showSource?: boolean; onShowSourceChange?: (source: boolean) => void; content?: string | null; diffLines?: ParsedLine[]; language: string | null; loading: boolean; path?: string | null; targetLine?: number; /** Where on screen `targetLine` is put, as it was in the view switched from; centred without it. */ targetTop?: number; /** Long lines wrap; otherwise the code scrolls sideways under the line numbers, as in the diff. */ wrap?: boolean }) {
+export function FullFileView({ blameEnabled = false, content, diffLines, language, loading, oldRepository, onShowSourceChange, path, showSource: chosenSource, targetLine, targetTop, wrap = true }: { blameEnabled?: boolean; /** Whether a Markdown, HTML or SVG file shows its source, when the choice is held by the caller. */ showSource?: boolean; onShowSourceChange?: (source: boolean) => void; content?: string | null; diffLines?: ParsedLine[]; language: string | null; loading: boolean; /** The version before the change, for the links and images of removed text. */ oldRepository?: MarkdownRepositoryFile; path?: string | null; targetLine?: number; /** Where on screen `targetLine` is put, as it was in the view switched from; centred without it. */ targetTop?: number; /** Long lines wrap; otherwise the code scrolls sideways under the line numbers, as in the diff. */ wrap?: boolean }) {
   const t = useT()
   const scroll = useScrollElement()
   const lines = useMemo(() => content === null || content === undefined ? [] : splitFileLines(content), [content])
   const contentKey = content ?? '__missing__'
-  const markdown = isMarkdownFilePath(path)
-  const html = isHtmlFilePath(path)
-  const renderable = markdown || html
+  const kind = renderedFileKind(path)
+  const { repository } = useMarkdownLinks()
+  const markdown = kind === 'markdown'
+  const html = kind === 'html'
+  const svg = kind === 'svg' && repository !== undefined
+  const renderable = markdown || html || svg
   const annotations = useMemo(() => content !== null && content !== undefined && diffLines && diffLines.length ? annotateFullFile(diffLines, content) : null, [content, diffLines])
   const changeMarkers = annotations?.consistent ? annotations : null
   const [ownSource, setOwnSource] = useState(false)
   const showSource = chosenSource ?? ownSource
+  const renderedMarkdown = markdown && !showSource
+  // Null when the file is not the one the diff was made from.
+  const review = useMemo(() => renderedMarkdown && content && diffLines?.length ? markdownReview(diffLines, content) : NO_CHANGES, [content, diffLines, renderedMarkdown])
   const setShowSource = onShowSourceChange ?? setOwnSource
   const rootRef = useRef<HTMLDivElement>(null)
   const lastPositioned = useRef<{ content: string | null | undefined; line: number; source: boolean } | null>(null)
@@ -128,20 +147,24 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
     setShowSource(!showSource)
   }
 
+  // Not text, so its lines are never read.
+  if (kind === 'image') return <div className={styles.image}><RepositoryImage file={repository} /></div>
   if (loading) return <StatusText className={styles.message}>{t('review.fullFile.loading')}</StatusText>
   if (content === null || content === undefined) return <StatusText className={styles.message}>{t('review.fullFile.notLoaded')}</StatusText>
 
-  return <div className={blameEnabled ? grid.blame : undefined} ref={rootRef}>
+  const labels = SOURCE_TOGGLE[html ? 'html' : svg ? 'svg' : 'markdown']
+  return <div className={!blameEnabled ? undefined : renderedMarkdown ? grid.fragmentBlame : grid.blame} ref={rootRef}>
     {renderable ? <Surface divider="bottom" className={styles.toolbar}>
-      <Button aria-label={html ? (showSource ? t('review.fullFile.renderHtml') : t('review.fullFile.showHtmlSource')) : showSource ? t('review.fullFile.renderMarkdown') : t('review.fullFile.showMarkdownSource')} onClick={toggleSource} variant="outline">{showSource ? t(html ? 'review.fullFile.html' : 'review.fullFile.markdown') : t('review.fullFile.source')}</Button>
+      <Button aria-label={t(showSource ? labels.render : labels.showSource)} onClick={toggleSource} variant="outline">{t(showSource ? labels.rendered : 'review.fullFile.source')}</Button>
     </Surface> : null}
-    {annotations && !annotations.consistent ? <StatusText as="span" className={styles.notice} role="status" size="sm" tone="warning">{t('review.fullFile.inconsistent')}</StatusText> : null}
+    {annotations && (!annotations.consistent || !review) ? <StatusText as="span" className={styles.notice} role="status" size="sm" tone="warning">{t('review.fullFile.inconsistent')}</StatusText> : null}
     {!content ? <StatusText className={styles.message}>{t('review.fullFile.empty')}</StatusText>
+      : svg && !showSource ? <div className={styles.image}><RepositoryImage file={repository} /></div>
       : html && !showSource ? <HtmlPreview content={content} title={t('review.fullFile.htmlPreview')} />
-      : markdown && !showSource ? <div aria-label={t('review.fullFile.markdownPreview')} className={`${styles.markdown} ${markerStyles.reviewMarkers}`}><MarkdownBody registerBlocks={nodes => {
+      : renderedMarkdown ? <MarkdownLinkProvider oldRepository={oldRepository}><div aria-label={t('review.fullFile.markdownPreview')} className={styles.markdown}><MarkdownBody registerBlocks={nodes => {
         const host = scroll?.current ?? nodes[0]?.closest<HTMLElement>('[data-scroll-area]')
         if (host) return registerMarkdownBlocks(host, nodes)
-      }} body={content} renderBlame={blameEnabled ? (line) => <BlameCell line={line} side="new" /> : undefined} review={changeMarkers ?? NO_FILE_ANNOTATIONS} size="body1" /></div>
+      }} body={content} renderBlame={blameEnabled ? lineBlame : undefined} renderChange={blameEnabled ? blamedChange : plainChange} review={review ?? NO_CHANGES} size="body1" /></div></MarkdownLinkProvider>
         : <>
           <div className={[shared.syntax, grid.folds, grid.lines, !wrap && grid.unwrapped, !wrap && blameEnabled && grid.besideBlame].filter(Boolean).join(' ')} data-testid="file-lines"><WindowedList className={grid.fileRows} items={items} heights={items.map(item => item.rows.size * 24)} keep={[]}>
           {i => {

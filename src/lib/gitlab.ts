@@ -3,6 +3,7 @@ import { invoke, type InvokeArgs } from '@tauri-apps/api/core'
 import { hasMessage, translate } from '../i18n/i18n'
 import { isTauri } from './runtime'
 import { reportSaveFailure } from './saveFailures'
+import { noteRead, type NativeTiming } from './timings/recorder'
 import {
   GitLabCommandError,
   isGitLabErrorShape,
@@ -88,6 +89,9 @@ export async function disconnectGitLab(sessionId: string): Promise<void> {
   await call<void>('disconnect_gitlab', { sessionId })
 }
 
+/** An answer as Rust sends it: one read from GitLab has its timing. */
+type TimedSnapshot<T> = GitLabSnapshot<T> & { timing?: NativeTiming }
+
 export async function queryGitLab<Q extends GitLabQuery>({
   background = false,
   mode,
@@ -96,10 +100,15 @@ export async function queryGitLab<Q extends GitLabQuery>({
   sessionId,
   signal,
 }: QueryGitLabInput<Q>): Promise<GitLabSnapshot<GitLabQueryData<Q>> | null> {
-  const read = () => call<GitLabSnapshot<GitLabQueryData<Q>> | null>('query_gitlab', {
+  const read = () => call<TimedSnapshot<GitLabQueryData<Q>> | null>('query_gitlab', {
     input: { background, mode, query, requestId, sessionId },
   })
-  const snapshot = mode === 'network' ? await readWhenAvailable(read, signal) : await read()
+  const start = performance.now()
+  const answer = mode === 'network' ? await readWhenAvailable(read, signal) : await read()
+  noteRead({ end: performance.now(), hit: Boolean(answer), kind: query.kind, mode, requestId, start, timing: answer?.timing })
+  // Rust times each network read; the screens get the answer without it.
+  if (answer) delete answer.timing
+  const snapshot: GitLabSnapshot<GitLabQueryData<Q>> | null = answer
   if (snapshot?.saveFailed) reportSaveFailure()
   // Rust sends a saved answer as it was saved, still marked with where it first came from.
   return snapshot && mode === 'cache' ? { ...snapshot, source: 'cache' } : snapshot

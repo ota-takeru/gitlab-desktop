@@ -3,9 +3,9 @@ import type { Diff } from '../../types/gitlab'
 
 export interface FileEntry { diff: Diff; path: string }
 
-export interface DirectoryNode { kind: 'directory'; name: string; path: string; children: TreeNode[] }
-export interface FileNode { kind: 'file'; name: string; entry: FileEntry }
-export type TreeNode = DirectoryNode | FileNode
+export interface DirectoryNode<T extends { path: string } = FileEntry> { kind: 'directory'; name: string; path: string; children: TreeNode<T>[] }
+export interface FileNode<T extends { path: string } = FileEntry> { kind: 'file'; name: string; entry: T }
+export type TreeNode<T extends { path: string } = FileEntry> = DirectoryNode<T> | FileNode<T>
 
 /** The files in the order the tree lists them: folders first, then by name. */
 export function fileTreeOrder(entries: FileEntry[]): FileEntry[] {
@@ -20,14 +20,14 @@ export function fileTreeOrder(entries: FileEntry[]): FileEntry[] {
   return files
 }
 
-export function buildFileTree(entries: FileEntry[]): TreeNode[] {
-  const root: DirectoryNode = { children: [], kind: 'directory', name: '', path: '' }
+export function buildFileTree<T extends { path: string }>(entries: T[]): TreeNode<T>[] {
+  const root: DirectoryNode<T> = { children: [], kind: 'directory', name: '', path: '' }
   for (const entry of entries) {
     const parts = entry.path.split('/')
     let directory = root
     for (const part of parts.slice(0, -1)) {
       const path = directory.path ? `${directory.path}/${part}` : part
-      let child = directory.children.find((node): node is DirectoryNode => node.kind === 'directory' && node.path === path)
+      let child = directory.children.find((node): node is DirectoryNode<T> => node.kind === 'directory' && node.path === path)
       if (!child) {
         child = { children: [], kind: 'directory', name: part, path }
         directory.children.push(child)
@@ -39,12 +39,12 @@ export function buildFileTree(entries: FileEntry[]): TreeNode[] {
   return finish(root.children)
 }
 
-function finish(nodes: TreeNode[]): TreeNode[] {
+function finish<T extends { path: string }>(nodes: TreeNode<T>[]): TreeNode<T>[] {
   return nodes.map((node) => {
     if (node.kind === 'file') return node
     let directory = node
     while (directory.children.length === 1 && directory.children[0].kind === 'directory') {
-      const only: DirectoryNode = directory.children[0]
+      const only: DirectoryNode<T> = directory.children[0]
       directory = { ...only, name: `${directory.name}/${only.name}` }
     }
     return { ...directory, children: finish(directory.children) }

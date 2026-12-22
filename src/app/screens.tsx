@@ -4,6 +4,8 @@ import { useWorkspaceLists, ListRowsProvider } from './commands/rows'
 import { PeekingNavigation } from './shell/sidebar'
 import { useSidebar, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from './shell/useSidebar'
 import { ScreenStack } from './stack/ScreenStack'
+import { TimingRecorder } from './timing/TimingRecorder'
+import { clearTimings } from '../lib/timings/recorder'
 import { useSessionLocation } from './session/useSessionLocation'
 import { back, currentHash, navigate as navigateTo, takeFocus, useIsSelected } from './router/navigation'
 import { destination, locationFor, parseLocation, parseSelection, parseTab, screenKey, withoutSelection, type Params, type Route } from './router/location'
@@ -40,7 +42,6 @@ import { StatusBar } from '../components/StatusBar'
 import { UpdatePanel, UpdateSidebarButton } from '../components/UpdatePanel'
 import { translate, type MessageKey } from '../i18n/i18n'
 import { useT } from '../i18n/useT'
-import { getRuntimeInfo, isTauri } from '../lib/runtime'
 import type { UnsentTarget } from '../lib/windowSafety'
 import type { GitLabCommandError, GitLabSnapshot, MergeRequest, Project } from '../types/gitlab'
 import type { ColorMode, ColorPreference } from '../features/colorMode'
@@ -176,8 +177,10 @@ export function ClientScreens(props: ClientScreensProps) {
     clearParsedMarkdown()
     clearMermaidDiagrams()
     queryClient.removeQueries({ queryKey: ['gitlab'] })
+    // The timings name no account, but when and how much it was used goes with it.
+    void clearTimings().catch(() => undefined)
   }
-  return <QueryClientProvider client={queryClient}><AutoUpdateSafetyProvider><ConnectionProvider onAccountReset={resetAccount}><SessionScopedWorkspace colorPreference={colorPreference} onColorPreferenceChange={onColorPreferenceChange} /></ConnectionProvider></AutoUpdateSafetyProvider></QueryClientProvider>
+  return <QueryClientProvider client={queryClient}><TimingRecorder /><AutoUpdateSafetyProvider><ConnectionProvider onAccountReset={resetAccount}><SessionScopedWorkspace colorPreference={colorPreference} onColorPreferenceChange={onColorPreferenceChange} /></ConnectionProvider></AutoUpdateSafetyProvider></QueryClientProvider>
 }
 
 function SessionScopedWorkspace({ colorPreference, onColorPreferenceChange }: ColorPreferenceProps) {
@@ -469,7 +472,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   </QueryRefreshPolicy>
   return (
     <MemoryPressure value={memoryConstrained}>
-    <MarkdownLinkProvider instanceUrl={session?.instanceUrl} open={openMarkdownLink}>
+    <MarkdownLinkProvider instanceUrl={session?.instanceUrl} open={openMarkdownLink} sessionId={session?.id}>
     <CommandRegistry scope={workspaceRef} workspace={{
       openUrl: session ? () => setOpenUrlDialog(true) : undefined,
       searchAll: session ? searchAll : undefined, help: () => setShortcutsOpen(true),
@@ -506,10 +509,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
       }
       band={awaitingReauth ? <ReconnectNotice /> : null}
       status={
-        <ConnectionStatusBar awaitingReauth={awaitingReauth} trailing={<>
-          <UpdatePanel autoInstallAllowed={autoInstallAllowed} notificationOnly onOpenUnsent={openUnsent} />
-          <AppVersionLabel />
-        </>} />
+        <ConnectionStatusBar trailing={<UpdatePanel notificationOnly />} />
       }
     >
           <KeyboardShortcutsDialog onClose={closeShortcuts} open={shortcutsOpen} />
@@ -556,39 +556,19 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
     </MemoryPressure>
   )
 }
-/** The footer's account line: silent while GitLab answers, amber when requests fail or the token expired, grey when not connected. */
-function ConnectionStatusBar({ awaitingReauth, trailing }: { awaitingReauth: boolean; trailing: React.ReactNode }) {
+/** The footer's connection line, only while requests to GitLab fail. A missing connection shows on the page itself. */
+function ConnectionStatusBar({ trailing }: { trailing: React.ReactNode }) {
   const { session } = useConnection()
   const t = useT()
   const connectivity = useGitLabConnectivity()
   const offline = useDeviceOffline()
-  const warning = awaitingReauth || Boolean(session && connectivity.failing)
-  const text = awaitingReauth
-    ? t('app.status.reauth')
-    : !session
-      ? t('app.status.disconnected')
-      : connectivity.failing
-        ? offline
-          ? t('app.status.offline', { instanceUrl: session.instanceUrl })
-          : t(connectivity.showingCache ? 'app.status.unreachableCached' : 'app.status.unreachable', { instanceUrl: session.instanceUrl })
-        : null
-  return <StatusBar tone={warning ? 'warning' : session ? 'connected' : 'disconnected'} trailing={trailing}>
-    {!isTauri() ? t('app.status.browserPreview', { status: text ?? t('app.status.connected', { instanceUrl: session?.instanceUrl ?? '', username: session?.user.username ?? '' }) }) : text}
+  return <StatusBar trailing={trailing}>
+    {session && connectivity.failing
+      ? offline
+        ? t('app.status.offline', { instanceUrl: session.instanceUrl })
+        : t(connectivity.showingCache ? 'app.status.unreachableCached' : 'app.status.unreachable', { instanceUrl: session.instanceUrl })
+      : null}
   </StatusBar>
-}
-
-/** The version of the running desktop app; nothing in the browser preview, which has no native side. */
-function AppVersionLabel() {
-  const t = useT()
-  const [version, setVersion] = useState<string | null>(null)
-  useEffect(() => {
-    if (!isTauri()) return
-    let active = true
-    getRuntimeInfo().then((info) => { if (active) setVersion(info.appVersion) }).catch(() => undefined)
-    return () => { active = false }
-  }, [])
-  if (!version) return null
-  return <Meta aria-label={t('app.version', { version })} className={styles.noShrink} truncate>v{version}</Meta>
 }
 
 function ReconnectNotice() {

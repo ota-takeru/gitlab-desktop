@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { renderWithQueries as render } from '../../test/renderWithQueries'
 
-const mocks = vi.hoisted(() => ({ getGitLabAttachmentText: vi.fn(), notify: vi.fn(), openGitLabUrl: vi.fn() }))
+const mocks = vi.hoisted(() => ({ getGitLabAttachmentText: vi.fn(), getGitLabImage: vi.fn(), notify: vi.fn(), openGitLabUrl: vi.fn() }))
 
 vi.mock('../../components/feedbackContext', () => ({ useNotify: () => mocks.notify }))
 vi.mock('../../lib/gitlab', () => ({
   getGitLabAttachmentText: mocks.getGitLabAttachmentText,
+  getGitLabImage: mocks.getGitLabImage,
   normalizeGitLabError: (error: unknown) => error instanceof Error ? error : new Error('GitLab error'),
   openGitLabUrl: mocks.openGitLabUrl,
 }))
@@ -15,7 +16,7 @@ vi.mock('../connections/connectionContext', () => ({ useConnection: () => ({ ses
 
 import { AttachmentPreviewDialog } from './AttachmentPreviewDialog'
 
-const attachment = { url: 'https://gitlab.example/team/desktop/uploads/0123abcd/build.log', name: 'build.log', text: true }
+const attachment = { url: 'https://gitlab.example/team/desktop/uploads/0123abcd/build.log', name: 'build.log', image: false, text: true }
 
 describe('AttachmentPreviewDialog', () => {
   beforeEach(() => {
@@ -32,6 +33,29 @@ describe('AttachmentPreviewDialog', () => {
     expect(screen.getByRole('progressbar', { name: '添付ファイルを読み込み中…' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText(/ビルド開始/u).textContent).toBe('ビルド開始\n  step 1\n'))
     expect(mocks.getGitLabAttachmentText).toHaveBeenCalledWith('session-1', attachment.url)
+  })
+
+  it('renders Markdown and HTML, and switches to the source', async () => {
+    mocks.getGitLabAttachmentText.mockResolvedValue('# Title')
+    const { rerender } = render(<AttachmentPreviewDialog attachment={{ ...attachment, name: 'notes.md', url: `${attachment.url}.md` }} onClose={vi.fn()} />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Title' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'ソースを表示' }))
+    expect(screen.getByText('# Title').tagName).toBe('PRE')
+    fireEvent.click(screen.getByRole('button', { name: 'レンダリングして表示' }))
+    expect(screen.queryByText('# Title')).toBeNull()
+
+    mocks.getGitLabAttachmentText.mockResolvedValue('<p>report</p><script>alert(1)</script>')
+    rerender(<AttachmentPreviewDialog attachment={{ ...attachment, name: 'report.html', url: `${attachment.url}.html` }} onClose={vi.fn()} />)
+    expect(await screen.findByTitle('report.html')).toHaveAttribute('sandbox', '')
+  })
+
+  it('shows an image, reading no text', async () => {
+    mocks.getGitLabImage.mockResolvedValue('data:image/png;base64,AA==')
+    const url = 'https://gitlab.example/team/desktop/uploads/0123abcd/shot.png'
+    render(<AttachmentPreviewDialog attachment={{ image: true, name: 'shot.png', text: false, url }} onClose={vi.fn()} />)
+    expect(await screen.findByRole('img', { name: 'shot.png' })).toHaveAttribute('src', 'data:image/png;base64,AA==')
+    expect(mocks.getGitLabImage).toHaveBeenCalledWith('session-1', url)
+    expect(mocks.getGitLabAttachmentText).not.toHaveBeenCalled()
   })
 
   it('says so when the file is empty', async () => {

@@ -234,7 +234,7 @@ export interface UpdatePanelProps {
   /** Whether nothing unsent holds the app back; otherwise installing asks first. */
   autoInstallAllowed?: boolean
   layout?: 'section' | 'card'
-  /** A small indicator for the window's footer: only an available update or a failure shows. */
+  /** A small notice for the window's footer: only a failure shows. The sidebar's button offers an available update. */
   notificationOnly?: boolean
   /** Goes to a screen the install confirmation names. */
   onOpenUnsent?: (target: UnsentTarget) => void
@@ -282,7 +282,6 @@ export function UpdatePanel({ autoInstallAllowed = false, layout = 'section', no
   )
 
   if (notificationOnly) {
-    // The footer keeps its height whatever shows here, so the page never shifts.
     const hiddenError = state.status === 'error' && (state === dismissedError || (state.source === 'check' && checkErrorDismissedRecently()))
     const errorNotice = (message: string, onClose: () => void) => <>
       <Row aria-label={t('common.update.label')} as="section" gap={4} className={styles.notice}>
@@ -294,17 +293,9 @@ export function UpdatePanel({ autoInstallAllowed = false, layout = 'section', no
       </Row>
       {installingDialog}
     </>
-    if (state.status === 'available') {
-      // A failed background download is a notice; the update stays installable, downloading on install.
-      if (state.download === 'failed' && state !== dismissedError) return errorNotice(state.downloadError ?? t('common.update.downloadFailed'), () => setDismissedError(state))
-      const availableNotice = state.download === 'ready' ? t('common.update.noticeDownloaded', { version: String(availableVersion) }) : t('common.update.noticeAvailable', { version: String(availableVersion) })
-      return <>
-        <Row aria-label={t('common.update.label')} as="section" gap={4} className={styles.notice}>
-          <StatusText as="span" className={styles.noticeText} size="sm" title={availableNotice} truncate>{availableNotice}</StatusText>
-          {installButton('sm')}
-        </Row>
-        {installingDialog}
-      </>
+    // A failed background download is a notice; the update stays installable, downloading on install.
+    if (state.status === 'available' && state.download === 'failed' && state !== dismissedError) {
+      return errorNotice(state.downloadError ?? t('common.update.downloadFailed'), () => setDismissedError(state))
     }
     if (state.status === 'error' && !hiddenError) {
       return errorNotice(state.message, () => { setDismissedError(state); if (state.source === 'check') rememberCheckErrorDismissed() })

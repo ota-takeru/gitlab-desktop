@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client'
 import './ui/global.css'
 import './ui/tokens.css'
 import App from './App'
+import { installZoom } from './app/preferences/zoom'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { readColorPreference, resolveColorMode } from './features/colorMode'
 import { currentLocale, subscribeToLocale } from './i18n/i18n'
@@ -32,6 +33,9 @@ subscribeToLocale(syncTextLanguage)
 
 // The global CSS takes its colours from data-theme, so it is set before the first render; App keeps it up to date.
 document.documentElement.dataset.theme = resolveColorMode(readColorPreference())
+
+// Before the first render, so the app starts at the saved zoom.
+installZoom()
 
 void localeReady.then(() => createRoot(rootElement, {
   onCaughtError: ignoreReactError,

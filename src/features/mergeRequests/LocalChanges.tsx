@@ -14,12 +14,20 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { RelativeTime } from '../../components/RelativeTime'
 import { delayedReveal } from '../../components/paneMotion'
 import { shortSha } from '../../lib/format'
-import { findLocalRepository, findOwnLocalRepositories, getLocalChanges, getLocalFile, getLocalRepository, getLocalScanFolders, getLocalStatus, linkLocalRepository, onOtherBranch, pickLocalRepositoryFolder, setLocalScanFolders, summarizeLocalStatus, unlinkLocalRepository, type LocalCommit, type LocalRepository, type LocalScope, type OwnProjectSearch } from '../../lib/localRepository'
+import { findLocalRepository, findOwnLocalRepositories, getLocalFile, getLocalRepository, getLocalScanFolders, getLocalStatus, linkLocalRepository, onOtherBranch, pickLocalRepositoryFolder, setLocalScanFolders, summarizeLocalStatus, unlinkLocalRepository, type LocalCommit, type LocalRepository, type LocalScope, type OwnProjectSearch } from '../../lib/localRepository'
 import { normalizeGitLabError } from '../../lib/gitlab'
 import { DiffViewer } from './DiffViewer'
+import { PreviewFileTree } from './DiffFileTree'
+import navigatorStyles from './FileNavigator.module.css'
+import { Scroll } from '../../ui/Scroll'
+import { Surface } from '../../ui/Surface'
+import { GroupLabel } from '../../ui/Text'
+import { localImagesKey } from '../../components/useGitLabImage'
+import { isImageOnlyPath } from '../../lib/renderedFiles'
 import { useT } from '../../i18n/useT'
 import { Row } from '../../ui/Row'
 import { useAction } from '../../components/useAction'
+import { consumeLocalPrefetch, localPrefetchAttempt, localChangesQuery, localPreviewKey } from './localChangesQuery'
 
 const NO_COMMENT = () => undefined
 
@@ -95,7 +103,18 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   const setScope = onScopeChange ?? setOwnScope
   // A commit's files are not read as they were then, so its whole file and the lines between hunks are not offered.
   const oneCommit = typeof scope === 'object'
-  const changes = useQuery({ enabled: Boolean(linked), queryFn: () => getLocalChanges(sessionId, projectId, headSha, sourceBranch, fromSha, scope), queryKey: ['localChanges', sessionId, projectId, headSha, sourceBranch, fromSha, scope, linked?.path], staleTime: 0 })
+  const target = { sessionId, projectId, headSha, sourceBranch }
+  const [warmed] = useState(() => localPrefetchAttempt(client, target, linked?.path, fromSha, scope))
+  useEffect(() => { if (warmed) consumeLocalPrefetch(warmed) }, [warmed])
+  const forceRefresh = useRef(false)
+  const query = localChangesQuery(target, linked?.path, fromSha, scope)
+  const changes = useQuery({ ...query, queryFn: (context) => {
+    if (!forceRefresh.current) return query.queryFn(context)
+    forceRefresh.current = false
+    return query.queryFn(context, true)
+  }, enabled: Boolean(linked), refetchOnMount: warmed ? false : undefined, staleTime: 0 })
+  const preview = useQuery<string[] | null>({ queryKey: localPreviewKey(query.queryKey), queryFn: () => null, enabled: false })
+  const previewPaths = changes.isPending && !changes.error ? preview.data : null
   // The commits last listed stay to choose from while another part is read, or when it could not be read.
   const [listedCommits, setListedCommits] = useState<LocalCommit[]>([])
   const listed = changes.data?.localCommits
@@ -117,12 +136,15 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   // The shown file as it is now, for the whole-file view and for opening the lines between hunks.
   // A chosen file not in these changes shows none: the diff says it is missing.
   const shown = selectedFile === null ? changes.data?.diffs[0] : changes.data?.diffs.find((diff) => (diff.newPath || diff.oldPath) === selectedFile)
-  const readable = Boolean(shown && !shown.deletedFile && !shown.tooLarge && !oneCommit)
+  // An image other than an SVG has no text to read; it is shown from the clone's file.
+  const readable = Boolean(shown && !shown.deletedFile && !shown.tooLarge && !oneCommit && !isImageOnlyPath(shown.newPath))
   // One query per file, read again with the changes, so a refresh keeps showing the current body until the new one arrives.
   const file = useQuery({ enabled: readable, queryFn: () => getLocalFile(sessionId, projectId, shown?.newPath ?? '', sourceBranch), queryKey: ['localFile', sessionId, projectId, sourceBranch, shown?.newPath, linked?.path], staleTime: 0 })
-  const reload = () => {
+  const reload = (force = false) => {
     if (changes.isFetching) return
+    forceRefresh.current = force
     void changes.refetch()
+    void client.invalidateQueries({ queryKey: localImagesKey(sessionId, projectId) })
     if (readable) void file.refetch()
   }
   useWindowFocus(() => { if (linked) reload() })
@@ -146,6 +168,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
     })
   }
   const data = changes.data
+  const imageSource = data ? { after: typeof scope === 'object' ? scope.commit : undefined, before: data.comparedSha || undefined, projectId, sessionId, sourceBranch } : undefined
   const error = changes.error ? normalizeGitLabError(changes.error) : null
   const otherBranch = data ? onOtherBranch(data.branch, sourceBranch) : false
   // The work tree read: a `git worktree` of the linked clone when that one is on the MR's branch.
@@ -188,7 +211,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   const end = <>
         {data?.updatedAt ? <div className={styles.noShrink}><RelativeTime prefix={t('review.local.updatedAt')} value={new Date(data.updatedAt).toISOString()} /></div> : null}
         {changes.isFetching && data ? <StatusText as="span" className={styles.noShrink} role="status" size="sm">{t('review.local.reloading')}</StatusText> : changes.dataUpdatedAt && data ? <div className={styles.noShrink}><RelativeTime prefix={t('review.local.readAt')} value={new Date(changes.dataUpdatedAt).toISOString()} /></div> : null}
-        <Tooltip content={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} label={t('review.local.reload')} onClick={reload} ref={focusOnMount('linked')}><RefreshRoundedIcon /></IconButton></span></Tooltip>
+        <Tooltip content={t('review.local.reloadTooltip')}><span><IconButton aria-disabled={changes.isFetching} label={t('review.local.reload')} onClick={() => reload(true)} ref={focusOnMount('linked')}><RefreshRoundedIcon /></IconButton></span></Tooltip>
         <Button disabled={unlinking} onClick={() => void unlink()} className={styles.noShrink}>{t('review.local.unlink')}</Button>
   </>
   return (
@@ -197,13 +220,18 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
       {unlinkError ? <Alert tone="danger">{t('review.local.unlinkError', { message: unlinkError })}</Alert> : null}
       {error && !data ? <Alert tone="danger">{t('review.local.readError', { message: error.message })}</Alert> : null}
       {error && data ? <Alert tone="warning">{t('review.local.staleError', { message: error.message })}</Alert> : null}
-      {changes.isPending && !error ? <StatusText className={`${delayedReveal} ${styles.waiting}`} role="status">{t('review.local.loading')}</StatusText> : null}
+      {changes.isPending && !error ? <StatusText className={previewPaths ? undefined : `${delayedReveal} ${styles.waiting}`} role="status">{t(previewPaths ? 'review.local.previewLoading' : 'review.local.loading')}</StatusText> : null}
+      {previewPaths ? <Surface renderAs="nav" divider="right" aria-label={t('review.fileTree.title')} className={styles.previewTree}>
+        <Row className={navigatorStyles.treeHeader} gap={8}><GroupLabel>{t('review.fileTree.title')}</GroupLabel></Row>
+        {selectedFile ? <Code className={styles.previewPath} tone="ink">{selectedFile}</Code> : null}
+        <Scroll className={navigatorStyles.treeRows}><PreviewFileTree displayedPath={selectedFile} paths={previewPaths} onSelect={onSelectFile} /></Scroll>
+      </Surface> : null}
       {data && otherBranch ? <Alert tone="warning">{t('review.local.otherBranch', { branch: data.branch ?? '', source: sourceBranch ?? '' })}</Alert> : null}
       {data && !data.containsMrHead ? <Alert tone="warning">{t('review.local.missingMrHead', { sha: shortSha(headSha) })}</Alert> : null}
       {data?.truncated ? <Alert tone="warning">{t('review.local.truncated')}</Alert> : null}
       {data && (data.untrackedCount > data.untrackedIncluded || data.untrackedMore) ? <Alert tone="warning">{t(data.untrackedMore ? 'review.local.untrackedOmittedMore' : 'review.local.untrackedOmitted', { count: data.untrackedCount - data.untrackedIncluded })}</Alert> : null}
       {data && !data.diffs.length && !data.truncated ? <StatusText role="status">{t('review.local.noDiff')}</StatusText> : null}
-      {data?.diffs.length ? <DiffViewer allowComments={false} diffs={data.diffs} fileContent={readable ? file.data?.content : null} fileLoading={file.isLoading} key={`local:${fromSha ?? headSha}:${scopeKey}`} revision={`local:${fromSha ?? headSha}:${scopeKey}`} showMissingSelection onComment={NO_COMMENT} onSelectFile={onSelectFile} allowFileView={!oneCommit} onViewChange={onViewChange ?? setOwnView} selectedFile={selectedFile} selectedPosition={undefined} summaryEnd={end} summaryLead={lead} view={shownView} /> : null}
+      {data?.diffs.length ? <DiffViewer allowComments={false} diffs={data.diffs} fileContent={readable ? file.data?.content : null} fileLoading={file.isLoading} localSource={imageSource} key={`local:${fromSha ?? headSha}:${scopeKey}`} revision={`local:${fromSha ?? headSha}:${scopeKey}`} showMissingSelection onComment={NO_COMMENT} onSelectFile={onSelectFile} allowFileView={!oneCommit} onViewChange={onViewChange ?? setOwnView} selectedFile={selectedFile} selectedPosition={undefined} summaryEnd={end} summaryLead={lead} view={shownView} /> : null}
       {shownView === 'file' && shown?.deletedFile ? <StatusText role="status">{t('review.local.fileDeleted')}</StatusText> : null}
       {shownView === 'file' && file.error ? <Alert tone="danger">{t('review.local.fileReadError', { message: normalizeGitLabError(file.error).message })}</Alert> : null}
     </div>

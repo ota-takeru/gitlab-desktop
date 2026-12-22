@@ -10,6 +10,7 @@ import { useState } from 'react'
 import type { Commit, Diff, Discussion, Draft, MrVersion, Position } from '../../types/gitlab'
 import type { ThreadActions } from './DiffThreads'
 import { DiffViewer } from './DiffViewer'
+import { ScreenShown } from '../../app/timing/ScreenShown'
 import { useMaximize } from '../../app/shell/useMaximize'
 import { DiffShownPlacesContext, DiffViewPrefsContext, type ShownPlace, useDiffViewPrefsState } from './diffViewPrefs'
 import type { LocalScope } from '../../lib/localRepository'
@@ -74,6 +75,8 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
   // A shown diff's layer, inside this one, has its own Esc, which comes first; while none is drawn (loading, failed,
   // no local clone), Esc still restores.
   useDismiss(() => setMaximized(false), { when: maximized })
+  // Held, so noting the size does not render again when the diffs are read anew.
+  const shownSize = useStableCallback(() => diffSize(diffs))
   return (
     <CommandScope>
     <DiffViewPrefsContext.Provider value={viewPrefs}><DiffShownPlacesContext.Provider value={shownPlaces}><CommitRangeContext value={range}>
@@ -95,6 +98,7 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
         warning={error => <Alert tone="warning">{t('review.changes.diffStale', { message: error.message })}</Alert>}
         loading={<LoadingSkeleton label={t('review.changes.loading')} variant="changes" />}>
         {() => <>
+          <ScreenShown content="changes" size={shownSize} />
           {compareFrom && !diffs.length ? <StatusText role="status">{t('review.changes.noChangesInRange')}</StatusText> : null}
           <div className={styles.diffs}><DiffViewer summaryEnd={summary} threadActions={threadActions} pendingDrafts={pendingDrafts} lineComposer={lineComposer} discussionHeadSha={discussionHeadSha} discussions={discussions} discussionsIncomplete={discussionsIncomplete} onOpenDiscussion={openDiscussion} reviewContext={!changesLoading && !changesError ? diffReviewContext : undefined} key={revision} revision={revision} showMissingSelection allowComments={allowComments} diffs={diffs} fileContent={fileResult.data?.content} fileLoading={fileResult.loading} fileSource={diffFileSource} onComment={comment} onSelectFile={onSelectFile} onViewChange={onViewChange} selectedFile={selectedFile} selectedPosition={selectedPosition} suggestionActions={suggestionActions} view={fileView} /></div>
         </>}
@@ -106,6 +110,13 @@ export function ChangesTab({ chosen, compareBaseSha, local, fileSource, threadAc
     </CommitRangeContext></DiffShownPlacesContext.Provider></DiffViewPrefsContext.Provider>
     </CommandScope>
   )
+}
+
+/** How much a diff holds, for the record of how long it took to show. */
+function diffSize(diffs: readonly Diff[]) {
+  let lines = 0
+  for (const { diff } of diffs) for (let at = diff.indexOf('\n'); at !== -1; at = diff.indexOf('\n', at + 1)) lines += 1
+  return { files: diffs.length, lines }
 }
 
 /** What the commit row shows chosen: a commit, a compared range or the local changes. */
@@ -121,5 +132,7 @@ export interface LocalChoice {
   from: string | null
   /** The part of the local work shown; with `from`, always all of it. */
   scope: LocalScope
+  /** Warm the ordinary comparison when the local button is approached. */
+  onPrefetch?: () => void
   onSelect: (from?: string) => void
 }

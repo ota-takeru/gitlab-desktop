@@ -2,8 +2,9 @@ use crate::dto::{Action, AppError, Query, Session, User};
 use crate::gitlab_api;
 use crate::local_git;
 use crate::storage::{
-    check_snapshot, encoded_text, fits_saving, mark_save_failed, now_ms, parse_snapshot,
-    storage_error, too_large_to_save, CacheRule, EncodedSnapshot, LocalDraft, Snapshot, Store,
+    add_timing, check_snapshot, encoded_text, fits_saving, mark_save_failed, now_ms,
+    parse_snapshot, storage_error, too_large_to_save, CacheRule, EncodedSnapshot, KeyedLocalDraft,
+    LocalDraft, ReadTiming, Snapshot, Store,
 };
 use reqwest::header::{HeaderMap, HeaderValue};
 use serde::{Deserialize, Serialize};
@@ -12,7 +13,7 @@ use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::sync::{Mutex as AsyncMutex, Semaphore};
 use tokio_util::sync::CancellationToken;
 use url::Url;
@@ -52,6 +53,10 @@ pub struct LiveSession {
     writes: Arc<Semaphore>,
     drafts: Arc<Semaphore>,
     local_reads: Arc<Semaphore>,
+    /// Images of the linked clone wait here, a few files at a time.
+    local_image_slots: Arc<Semaphore>,
+    local_checks: Mutex<Vec<Weak<LocalCheck>>>,
+    local_patch: Mutex<Arc<local_git::PatchCache>>,
     mutation_lock: AsyncMutex<()>,
     retry_at: AtomicU64,
     /// Avatar images already fetched for this session, as data URLs. `None`
@@ -404,6 +409,96 @@ fn delete_credential(key: &str) -> Result<(), AppError> {
     }
 }
 
+/// Saves a verified connection and makes it the active one. The replaced account's unsent
+/// comments and write receipts go last, together with the saved connection, so a failure
+/// leaves that account as it was.
+fn install_connection(
+    inner: &mut Inner,
+    saved: SavedConnection,
+    session: Arc<LiveSession>,
+    token: &str,
+) -> Result<(), AppError> {
+    let previous: Option<SavedConnection> = inner.store.setting("connection")?;
+    let replacing = previous
+        .as_ref()
+        .filter(|previous| previous.credential_key != saved.credential_key);
+    let new_credential = credential_password(&saved.credential_key)?;
+    let previous_credential = replacing
+        .map(|previous| credential_password(&previous.credential_key))
+        .transpose()?;
+    // Puts both Windows credentials back and gives the error to report.
+    let undo = |error: AppError, failed: AppError| {
+        let new_rollback = restore_credential(&saved.credential_key, new_credential.as_deref());
+        let previous_rollback =
+            replacing
+                .zip(previous_credential.as_ref())
+                .map_or(Ok(()), |(previous, password)| {
+                    restore_credential(&previous.credential_key, password.as_deref())
+                });
+        if new_rollback.is_err() || previous_rollback.is_err() {
+            failed
+        } else {
+            error
+        }
+    };
+
+    if credential_entry(&saved.credential_key)?
+        .set_password(token)
+        .is_err()
+    {
+        return Err(undo(
+            AppError::new(
+                "STORAGE",
+                "Windows資格情報ストアへ保存できません。接続は保存されませんでした。",
+            )
+            .key("native.connection.credentialSaveFailed"),
+            AppError::new(
+                "STORAGE",
+                "接続を保存できず、Windows資格情報の復元にも失敗しました。資格情報マネージャーを確認してください。",
+            )
+            .key("native.connection.saveRestoreFailed"),
+        ));
+    }
+    if let Some(Err(error)) = replacing.map(|previous| delete_credential(&previous.credential_key))
+    {
+        return Err(undo(
+            error,
+            AppError::new(
+                "STORAGE",
+                "以前のWindows資格情報を削除できず、復元にも失敗しました。資格情報マネージャーを確認してください。",
+            )
+            .key("native.connection.oldCredentialRestoreFailed"),
+        ));
+    }
+    // The previous account's linked clones and folders go as on disconnect.
+    let settings = replacing.map(|previous| {
+        [
+            local_repositories_key(&previous.credential_key),
+            local_scan_folders_key(&previous.credential_key),
+            local_scan_declined_key(&previous.credential_key),
+        ]
+    });
+    let replaced = replacing
+        .zip(settings.as_ref())
+        .map(|(previous, settings)| (previous.credential_key.as_str(), settings.as_slice()));
+    if let Err(error) = inner.store.switch_connection(&saved, replaced) {
+        return Err(undo(
+            error,
+            AppError::new(
+                "STORAGE",
+                "接続設定を保存できず、Windows資格情報の復元にも失敗しました。資格情報マネージャーを確認してください。",
+            )
+            .key("native.connection.settingsRestoreFailed"),
+        ));
+    }
+    if let Some(old) = inner.active.take() {
+        old.cancelled.cancel();
+    }
+    session.limit_for_memory(inner.memory_constrained);
+    inner.active = Some(session);
+    Ok(())
+}
+
 fn credential_headers(token: &str, bearer: bool) -> Result<HeaderMap, AppError> {
     if token.is_empty() || token.len() > 4096 {
         return Err(AppError::new(
@@ -554,6 +649,9 @@ fn make_session(
         writes: Arc::new(Semaphore::new(16)),
         drafts: Arc::new(Semaphore::new(16)),
         local_reads: Arc::new(Semaphore::new(16)),
+        local_image_slots: Arc::new(Semaphore::new(4)),
+        local_checks: Mutex::default(),
+        local_patch: Mutex::default(),
         mutation_lock: AsyncMutex::new(()),
         retry_at: AtomicU64::new(0),
         avatars: Mutex::new(ImageCache::new(AVATAR_CACHE_LIMIT)),
@@ -588,6 +686,10 @@ fn query_key(query: &Query) -> Result<String, AppError> {
 enum Reply {
     Snapshot(Snapshot),
     Text(String),
+}
+
+fn millis(duration: Duration) -> u64 {
+    u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
 }
 
 /// In development builds, how long each GitLab read waited for a slot and took,
@@ -753,101 +855,8 @@ impl NativeState {
         };
         let session = make_session(saved.clone(), client)?;
         let public = session.public.clone();
-        self.blocking(move |inner| {
-            let previous: Option<SavedConnection> = inner.store.setting("connection")?;
-            let replacing = previous
-                .as_ref()
-                .filter(|previous| previous.credential_key != saved.credential_key);
-            // Snapshot both entries before any destructive step. If installing
-            // the new connection fails, the previously saved connection stays
-            // truthful and restorable even though its private cache was cleared.
-            let new_credential = credential_password(&saved.credential_key)?;
-            let previous_credential = replacing
-                .map(|previous| credential_password(&previous.credential_key))
-                .transpose()?;
-
-            if let Some(previous) = replacing {
-                inner
-                    .store
-                    .clear_private_account(&previous.credential_key)?;
-                // The previous account's linked clones and folders go as on disconnect.
-                for key in [
-                    local_repositories_key(&previous.credential_key),
-                    local_scan_folders_key(&previous.credential_key),
-                    local_scan_declined_key(&previous.credential_key),
-                ] {
-                    inner.store.delete_setting(&key)?;
-                }
-                if let Err(error) = delete_credential(&previous.credential_key) {
-                    let rollback = previous_credential.as_ref().map_or(Ok(()), |password| {
-                        restore_credential(&previous.credential_key, password.as_deref())
-                    });
-                    if rollback.is_err() {
-                        return Err(AppError::new(
-                            "STORAGE",
-                            "以前のWindows資格情報を削除できず、復元にも失敗しました。資格情報マネージャーを確認してください。",
-                        ).key("native.connection.oldCredentialRestoreFailed"));
-                    }
-                    return Err(error);
-                }
-            }
-
-            if credential_entry(&saved.credential_key)?
-                .set_password(&input.token)
-                .is_err()
-            {
-                let new_rollback = restore_credential(
-                    &saved.credential_key,
-                    new_credential.as_deref(),
-                );
-                let previous_rollback = replacing
-                    .zip(previous_credential.as_ref())
-                    .map(|(previous, previous_credential)| {
-                        restore_credential(
-                            &previous.credential_key,
-                            previous_credential.as_deref(),
-                        )
-                    })
-                    .transpose();
-                if new_rollback.is_err() || previous_rollback.is_err() {
-                    return Err(AppError::new(
-                        "STORAGE",
-                        "接続を保存できず、Windows資格情報の復元にも失敗しました。資格情報マネージャーを確認してください。",
-                    ).key("native.connection.saveRestoreFailed"));
-                }
-                return Err(AppError::new(
-                    "STORAGE",
-                    "Windows資格情報ストアへ保存できません。接続は保存されませんでした。",
-                ).key("native.connection.credentialSaveFailed"));
-            }
-            if let Err(error) = inner.store.set_setting("connection", &saved) {
-                let new_rollback =
-                    restore_credential(&saved.credential_key, new_credential.as_deref());
-                let previous_rollback = replacing
-                    .zip(previous_credential.as_ref())
-                    .map(|(previous, previous_credential)| {
-                        restore_credential(
-                            &previous.credential_key,
-                            previous_credential.as_deref(),
-                        )
-                    })
-                    .transpose();
-                if new_rollback.is_err() || previous_rollback.is_err() {
-                    return Err(AppError::new(
-                        "STORAGE",
-                        "接続設定を保存できず、Windows資格情報の復元にも失敗しました。資格情報マネージャーを確認してください。",
-                    ).key("native.connection.settingsRestoreFailed"));
-                }
-                return Err(error);
-            }
-            if let Some(old) = inner.active.take() {
-                old.cancelled.cancel();
-            }
-            session.limit_for_memory(inner.memory_constrained);
-            inner.active = Some(session);
-            Ok(())
-        })
-        .await?;
+        self.blocking(move |inner| install_connection(inner, saved, session, &input.token))
+            .await?;
         Ok(public)
     }
 
@@ -935,6 +944,7 @@ impl NativeState {
 
     pub async fn clear_cache(&self, id: String) -> Result<(), AppError> {
         let session = self.active(&id)?;
+        *session.local_patch.lock().map_err(|_| storage_error())? = Arc::default();
         session.invalidate_reads(None)?;
         self.blocking(move |inner| {
             ensure_active(inner, &session)?;
@@ -957,6 +967,25 @@ impl NativeState {
         self.blocking(move |inner| {
             ensure_active(inner, &session)?;
             inner.store.draft(&session.account, &key)
+        })
+        .await
+    }
+
+    pub async fn local_drafts(
+        &self,
+        id: String,
+        project_id: String,
+        iid: String,
+    ) -> Result<Vec<KeyedLocalDraft>, AppError> {
+        let session = self.active(&id)?;
+        let _pending = session
+            .drafts
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| queue_busy())?;
+        self.blocking(move |inner| {
+            ensure_active(inner, &session)?;
+            inner.store.drafts_of(&session.account, &project_id, &iid)
         })
         .await
     }
@@ -1101,10 +1130,10 @@ impl NativeState {
             return Ok(saved.unwrap_or_else(|| "null".into()));
         }
         match self.reply(input).await? {
-            Some(Reply::Text(text)) => Ok(text),
-            Some(Reply::Snapshot(snapshot)) => {
-                serde_json::to_string(&snapshot).map_err(|_| storage_error())
-            }
+            Some((Reply::Text(text), timing)) => Ok(add_timing(text, timing)),
+            Some((Reply::Snapshot(snapshot), timing)) => serde_json::to_string(&snapshot)
+                .map(|text| add_timing(text, timing))
+                .map_err(|_| storage_error()),
             None => Ok("null".into()),
         }
     }
@@ -1132,13 +1161,13 @@ impl NativeState {
     #[cfg(test)]
     pub async fn query(&self, input: QueryInput) -> Result<Option<Snapshot>, AppError> {
         match self.reply(input).await? {
-            Some(Reply::Text(text)) => parse_snapshot(&text).map(Some),
-            Some(Reply::Snapshot(snapshot)) => Ok(Some(snapshot)),
+            Some((Reply::Text(text), _)) => parse_snapshot(&text).map(Some),
+            Some((Reply::Snapshot(snapshot), _)) => Ok(Some(snapshot)),
             None => Ok(None),
         }
     }
 
-    async fn reply(&self, input: QueryInput) -> Result<Option<Reply>, AppError> {
+    async fn reply(&self, input: QueryInput) -> Result<Option<(Reply, ReadTiming)>, AppError> {
         let session = self.active(&input.session_id)?;
         let key = query_key(&input.query)?;
         let (queue, slots) = if input.background {
@@ -1154,6 +1183,8 @@ impl NativeState {
             .key("native.queue.busyRetry")
         })?;
         let queued_at = now_ms();
+        // The clock of the durations; the times above and below are compared with saved answers.
+        let queued = Instant::now();
         let registration = RequestRegistration::new(session.clone(), input.request_id)?;
         let query_lock = session.query_lock(&key)?;
         let work = async {
@@ -1181,7 +1212,11 @@ impl NativeState {
                         .await
                         .map_err(|_| storage_error())??;
                 snapshot.source = "network".into();
-                return Ok(Some(Reply::Snapshot(snapshot)));
+                let timing = ReadTiming {
+                    wait_ms: millis(queued.elapsed()),
+                    ..ReadTiming::default()
+                };
+                return Ok(Some((Reply::Snapshot(snapshot), timing)));
             }
             // Only a distinct read that still needs GitLab uses admission capacity.
             let _pending = queue.pending.acquire().await.map_err(|_| cancelled())?;
@@ -1190,6 +1225,8 @@ impl NativeState {
             check_cooldown(&session)?;
             let revision = query_lock.revision.load(Ordering::SeqCst);
             let started_at = now_ms();
+            let wait_ms = millis(queued.elapsed());
+            let started = Instant::now();
             let result = gitlab_api::fetch_with_checks(
                 &session.client,
                 &session.api_base,
@@ -1198,6 +1235,13 @@ impl NativeState {
             )
             .await;
             log_query_timing(&input.query, queued_at, started_at, result.is_ok());
+            let http_ms = millis(started.elapsed());
+            let answered = Instant::now();
+            let timing = || ReadTiming {
+                wait_ms,
+                http_ms,
+                save_ms: millis(answered.elapsed()),
+            };
             let mut result = match result {
                 Ok(value) => value,
                 Err(error) => {
@@ -1262,7 +1306,7 @@ impl NativeState {
             };
             if !persist {
                 self.blocking(move |inner| save(inner, None)).await?;
-                return Ok(Some(Reply::Snapshot(snapshot)));
+                return Ok(Some((Reply::Snapshot(snapshot), timing())));
             }
             // Written out before the store is locked, so a large answer does not
             // hold back the saved answers other screens are waiting for.
@@ -1283,11 +1327,11 @@ impl NativeState {
                 (Err(too_large_to_save()), text)
             };
             match saved {
-                Ok(()) => Ok(Some(Reply::Text(text))),
+                Ok(()) => Ok(Some((Reply::Text(text), timing()))),
                 // A full disk or the store's size limit does not hide what GitLab
                 // answered; the screen shows it and says that it was not saved.
                 Err(error) if matches!(error.code.as_str(), "STORAGE" | "TOO_LARGE") => {
-                    Ok(Some(Reply::Text(mark_save_failed(text))))
+                    Ok(Some((Reply::Text(mark_save_failed(text)), timing())))
                 }
                 // A session that ended or changed its data meanwhile drops the answer.
                 Err(error) => Err(error),
@@ -1591,7 +1635,9 @@ impl NativeState {
         Ok(fetched.flatten())
     }
 
-    /// Only uploads served by the connected GitLab origin may be embedded.
+    /// Only uploads and repository files served by the connected GitLab origin may be embedded.
+    /// `None`: the address does not name such an image, or the server's answer is not one that can
+    /// be shown. A failure that may pass is an error, so the image is asked for again later.
     pub async fn markdown_image(
         &self,
         id: String,
@@ -1610,29 +1656,22 @@ impl NativeState {
         {
             return Ok(hit.clone());
         }
-        if check_cooldown(&session).is_err() {
-            return Ok(None);
-        }
+        check_cooldown(&session)?;
         let api_url = project_upload_api_url(&session.public.instance_url, &url);
         let fetched = tokio::select! {
             fetched = async {
                 let _slot = session.image_slots.clone().acquire_owned().await.ok()?;
-                // The web route of a project upload signs in through the browser and
-                // ignores the token; GitLab 17.4+ serves the same file through the API.
-                if let Some(api_url) = api_url {
-                    if let Some(Some(image)) = fetch_image_data(&session.client, api_url, MARKDOWN_IMAGE_MAX_BYTES).await {
-                        return Some(Some(image));
-                    }
-                }
-                fetch_image_data(&session.client, url, MARKDOWN_IMAGE_MAX_BYTES).await
+                fetch_markdown_image(&session.client, api_url, url).await
             } => fetched,
             _ = session.cancelled.cancelled() => return Err(cancelled()),
         };
-        if let Some(image) = &fetched {
-            let mut images = session.images.lock().map_err(|_| storage_error())?;
-            images.insert(key, image.clone());
-        }
-        Ok(fetched.flatten())
+        let image = fetched.ok_or_else(|| {
+            AppError::new("UNKNOWN", "画像を取得できませんでした。")
+                .key("native.link.imageFetchFailed")
+        })?;
+        let mut images = session.images.lock().map_err(|_| storage_error())?;
+        images.insert(key, image.clone());
+        Ok(image)
     }
 
     /// A text file attached to a comment or description, for showing in the app.
@@ -1712,6 +1751,7 @@ impl NativeState {
     ) -> Result<LocalRepository, AppError> {
         validate_project_id(&project)?;
         let session = self.active(&id)?;
+        *session.local_patch.lock().map_err(|_| storage_error())? = Arc::default();
         let root = local_git::repository_root(&path).await?;
         let remotes = local_git::remote_urls(&root).await?;
         // The project's path comes from GitLab, so a stale or wrong path from
@@ -1774,6 +1814,7 @@ impl NativeState {
     ) -> Result<(), AppError> {
         validate_project_id(&project)?;
         let session = self.active(&id)?;
+        *session.local_patch.lock().map_err(|_| storage_error())? = Arc::default();
         self.blocking(move |inner| {
             ensure_active(inner, &session)?;
             let mut repositories = local_repositories(&inner.store, &session.account)?;
@@ -1796,8 +1837,8 @@ impl NativeState {
     }
 
     /// The linked clone's working tree against the MR head, or against the
-    /// commit a range starts after (`from_sha`). It is read fresh each time and
-    /// never saved: it is the user's local source, not GitLab data.
+    /// commit a range starts after (`from_sha`). Working files are always read fresh.
+    #[allow(clippy::too_many_arguments)]
     pub async fn local_changes(
         &self,
         id: String,
@@ -1806,13 +1847,15 @@ impl NativeState {
         source_branch: Option<String>,
         from_sha: Option<String>,
         scope: Option<String>,
+        force_refresh: bool,
+        on_preview: Option<tauri::ipc::Channel<Vec<String>>>,
     ) -> Result<serde_json::Value, AppError> {
         self.read_linked(
             id,
             project,
             head_sha,
             source_branch,
-            LocalRead::Changes(from_sha, scope),
+            LocalRead::Changes(from_sha, scope, force_refresh, on_preview),
         )
         .await
     }
@@ -1854,29 +1897,58 @@ impl NativeState {
             .clone()
             .try_acquire_owned()
             .map_err(|_| queue_busy())?;
-        let root = PathBuf::from(&linked.path);
-        // The folder may have been re-pointed since it was linked.
-        let instance = normalize_instance(&session.public.instance_url)?;
+        let check = LocalCheck::acquire(&session.local_checks, linked, source_branch, head_sha)?;
+        let head_sha = &check.head_sha;
         let result = async {
-            // The work tree is looked up while the remotes are read; a mismatch
-            // is still reported before anything about the work tree.
-            let (remotes, worktree) = tokio::join!(
-                local_git::remote_urls(&root),
-                worktree_on(root.clone(), source_branch.as_deref())
-            );
-            if !remotes?
-                .iter()
-                .any(|remote| local_git::remote_matches(remote, &instance, &linked.project_path))
-            {
-                return Err(AppError::new("INVALID_INPUT", &format!("紐付けたフォルダのgitリモートが {} を指していません。紐付けをやり直してください。", linked.project_path)).key("native.localGit.linkedRemoteMismatch").value("projectPath", &linked.project_path));
-            }
-            let root = worktree?;
-            match read {
-                LocalRead::Changes(from_sha, scope) => {
-                    let scope = local_git::LocalScope::parse(scope.as_deref())?;
-                    local_git::local_changes(&root, &head_sha, from_sha.as_deref(), scope).await
+            let root = check.root.get_or_try_init(|| async {
+                let root = PathBuf::from(&check.linked.path);
+                let instance = normalize_instance(&session.public.instance_url)?;
+                // The work tree is looked up while the remotes are read; a mismatch
+                // is still reported before anything about the work tree.
+                let (remotes, worktree) = tokio::join!(
+                    local_git::remote_urls(&root),
+                    worktree_on(root.clone(), check.source_branch.as_deref())
+                );
+                if !remotes?
+                    .iter()
+                    .any(|remote| local_git::remote_matches(remote, &instance, &check.linked.project_path))
+                {
+                    return Err(AppError::new("INVALID_INPUT", &format!("紐付けたフォルダのgitリモートが {} を指していません。紐付けをやり直してください。", check.linked.project_path)).key("native.localGit.linkedRemoteMismatch").value("projectPath", &check.linked.project_path));
                 }
-                LocalRead::Status => local_git::local_status(&root, &head_sha).await,
+                worktree
+            }).await?;
+            match read {
+                LocalRead::Changes(from_sha, scope, force_refresh, on_preview) => {
+                    let scope = local_git::LocalScope::parse(scope.as_deref())?;
+                    let cache = {
+                        let mut slot = session.local_patch.lock().map_err(|_| storage_error())?;
+                        if force_refresh {
+                            *slot = Arc::default();
+                        }
+                        slot.clone()
+                    };
+                    local_git::local_changes(
+                        &cache,
+                        &check.head,
+                        root,
+                        head_sha,
+                        from_sha.as_deref(),
+                        scope,
+                        Some(&|paths| {
+                            if let Some(channel) = &on_preview {
+                                let _ = channel.send(paths);
+                            }
+                        }),
+                    )
+                    .await
+                }
+                LocalRead::Status => {
+                    // Let the diff claim a Git slot before the badge starts its status scan.
+                    if Arc::strong_count(&check) > 1 {
+                        tokio::task::yield_now().await;
+                    }
+                    local_git::local_status(&check.head, root, head_sha).await
+                }
             }
         };
         tokio::select! {
@@ -2026,10 +2098,55 @@ async fn worktree_on(root: PathBuf, source_branch: Option<&str>) -> Result<PathB
     }
 }
 
+/// A badge and diff may join the same verification while it is in flight.
+/// Once the folder has been verified, a new read must verify it again.
+struct LocalCheck {
+    linked: LocalRepository,
+    source_branch: Option<String>,
+    head_sha: String,
+    root: tokio::sync::OnceCell<PathBuf>,
+    head: local_git::HeadRead,
+}
+
+impl LocalCheck {
+    fn acquire(
+        checks: &Mutex<Vec<Weak<Self>>>,
+        linked: LocalRepository,
+        source_branch: Option<String>,
+        head_sha: String,
+    ) -> Result<Arc<Self>, AppError> {
+        let mut checks = checks.lock().map_err(|_| storage_error())?;
+        checks.retain(|check| check.strong_count() > 0);
+        if let Some(check) = checks.iter().filter_map(Weak::upgrade).find(|check| {
+            !check.root.initialized()
+                && check.linked.path == linked.path
+                && check.linked.project_path == linked.project_path
+                && check.source_branch == source_branch
+                && check.head_sha == head_sha
+        }) {
+            return Ok(check);
+        }
+        let check = Arc::new(Self {
+            linked,
+            source_branch,
+            head_sha,
+            root: Default::default(),
+            head: Default::default(),
+        });
+        checks.push(Arc::downgrade(&check));
+        Ok(check)
+    }
+}
+
 /// What is read from a linked clone.
 enum LocalRead {
     /// From the commit a range starts after, and the part of the local work read.
-    Changes(Option<String>, Option<String>),
+    Changes(
+        Option<String>,
+        Option<String>,
+        bool,
+        Option<tauri::ipc::Channel<Vec<String>>>,
+    ),
     Status,
 }
 
@@ -2078,6 +2195,48 @@ impl NativeState {
             )
             .key("native.localGit.fileTooLarge")),
         }
+    }
+
+    /// An image of the linked clone as a `data:` URL: from its working tree, or with `revision`
+    /// (the changes' `comparedSha`) as it was before them. `None` when it is not an image that
+    /// can be shown. Read fresh, never saved.
+    pub async fn local_image(
+        &self,
+        id: String,
+        project: String,
+        path: String,
+        source_branch: Option<String>,
+        revision: Option<String>,
+    ) -> Result<Option<String>, AppError> {
+        let linked = self
+            .local_repository(id.clone(), project)
+            .await?
+            .ok_or_else(|| {
+                AppError::new(
+                    "NOT_FOUND",
+                    "このプロジェクトにはローカルリポジトリが紐付けられていません。",
+                )
+                .key("native.localGit.notLinked")
+            })?;
+        let session = self.active(&id)?;
+        // A document can show many images at once, so they wait for a slot rather than being refused.
+        let _slot = session
+            .local_image_slots
+            .clone()
+            .acquire_owned()
+            .await
+            .map_err(|_| cancelled())?;
+        let root = worktree_on(PathBuf::from(&linked.path), source_branch.as_deref()).await?;
+        let bytes = local_git::read_image_bytes(
+            &root,
+            &path,
+            revision.as_deref(),
+            MARKDOWN_IMAGE_MAX_BYTES,
+        )
+        .await?;
+        Ok(bytes.and_then(|bytes| {
+            sniff_image_type(&bytes).map(|content_type| image_data_url(content_type, &bytes))
+        }))
     }
 }
 
@@ -2333,13 +2492,51 @@ async fn fetch_avatar(client: &reqwest::Client, url: Url) -> Option<Option<Strin
     fetch_image_data(client, url, AVATAR_MAX_BYTES).await
 }
 
+/// The web route of a project upload signs in through the browser and ignores the token;
+/// GitLab 17.4+ serves the same file through the API, which is asked first.
+async fn fetch_markdown_image(
+    client: &reqwest::Client,
+    api_url: Option<Url>,
+    url: Url,
+) -> Option<Option<String>> {
+    let mut api_failed = false;
+    if let Some(api_url) = api_url {
+        match fetch_image_data(client, api_url, MARKDOWN_IMAGE_MAX_BYTES).await {
+            Some(Some(image)) => return Some(Some(image)),
+            Some(None) => {}
+            None => api_failed = true,
+        }
+    }
+    let fetched = fetch_image_data(client, url, MARKDOWN_IMAGE_MAX_BYTES).await;
+    // The web route's sign-in page says nothing about an image the API could not serve just now.
+    if api_failed && fetched == Some(None) {
+        None
+    } else {
+        fetched
+    }
+}
+
+/// Whether the same request may be answered differently a moment later: an overloaded or
+/// restarting server, a rate limit, a timeout or a sign-in that is being renewed.
+fn may_pass(status: reqwest::StatusCode) -> bool {
+    status.is_server_error()
+        || matches!(
+            status,
+            reqwest::StatusCode::UNAUTHORIZED
+                | reqwest::StatusCode::REQUEST_TIMEOUT
+                | reqwest::StatusCode::TOO_MANY_REQUESTS
+        )
+}
+
 async fn fetch_image_data(
     client: &reqwest::Client,
     url: Url,
     max_bytes: usize,
 ) -> Option<Option<String>> {
-    use base64::Engine as _;
     let mut response = client.get(url).send().await.ok()?;
+    if may_pass(response.status()) {
+        return None;
+    }
     if !response.status().is_success() {
         return Some(None);
     }
@@ -2364,7 +2561,15 @@ async fn fetch_image_data(
     if !sniff
         && !matches!(
             content_type.as_str(),
-            "image/png" | "image/jpeg" | "image/gif" | "image/webp" | "image/svg+xml"
+            "image/png"
+                | "image/jpeg"
+                | "image/gif"
+                | "image/webp"
+                | "image/svg+xml"
+                | "image/avif"
+                | "image/bmp"
+                | "image/x-icon"
+                | "image/vnd.microsoft.icon"
         )
     {
         return Some(None);
@@ -2384,10 +2589,15 @@ async fn fetch_image_data(
     } else {
         content_type
     };
-    Some(Some(format!(
+    Some(Some(image_data_url(&content_type, &body)))
+}
+
+fn image_data_url(content_type: &str, body: &[u8]) -> String {
+    use base64::Engine as _;
+    format!(
         "data:{content_type};base64,{}",
         base64::engine::general_purpose::STANDARD.encode(body)
-    )))
+    )
 }
 
 /// SVG is text: an `<svg` root, optionally after a BOM, an XML declaration, comments
@@ -2411,6 +2621,15 @@ fn sniff_image_type(body: &[u8]) -> Option<&'static str> {
         Some("image/gif")
     } else if body.len() >= 12 && &body[..4] == b"RIFF" && &body[8..12] == b"WEBP" {
         Some("image/webp")
+    } else if body.len() >= 12
+        && &body[4..8] == b"ftyp"
+        && matches!(&body[8..12], b"avif" | b"avis")
+    {
+        Some("image/avif")
+    } else if body.len() >= 26 && body.starts_with(b"BM") && body[6..10] == [0; 4] {
+        Some("image/bmp")
+    } else if body.len() >= 22 && body.starts_with(&[0, 0, 1, 0]) {
+        Some("image/x-icon")
     } else if looks_like_svg(body) {
         Some("image/svg+xml")
     } else {

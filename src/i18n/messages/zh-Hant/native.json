@@ -91,6 +91,7 @@
   "jobLog.tooLarge": "作業日誌過大，無法顯示。請在 GitLab 中開啟。",
   "link.browserFailed": "無法在預設瀏覽器中開啟。",
   "link.httpOnly": "只能開啟 http 與 https 連結。",
+  "link.imageFetchFailed": "無法取得圖片。",
   "link.invalidInstanceUrl": "GitLab URL 無效。",
   "link.invalidUrl": "URL 無效。",
   "link.notAttachment": "只能讀取已連線 GitLab 的附件。",

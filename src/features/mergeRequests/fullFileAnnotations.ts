@@ -1,9 +1,17 @@
-import type { MarkdownReview, RemovedFileLines } from '../../lib/markdownReview'
 import type { ParsedLine } from './diffParser'
 
-export type { RemovedFileLines }
+export interface RemovedFileLines {
+  /** One-based line of the current file BEFORE which the removed code belonged. */
+  anchorLine: number
+  oldStart: number
+  oldEnd: number
+  text: string
+}
 
-export interface FullFileDiffAnnotations extends MarkdownReview {
+/** The marks on the source lines of a whole file; rendered Markdown takes its own from `markdownReview`. */
+export interface FullFileDiffAnnotations {
+  addedLines: ReadonlySet<number>
+  removedByAnchor: ReadonlyMap<number, readonly RemovedFileLines[]>
   /** Do not show inaccurate marks if the selected file does not match the diff. */
   consistent: boolean
 }

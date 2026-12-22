@@ -8,6 +8,8 @@
   "disconnect.title": "Verbindung zu GitLab trennen?",
   "disconnect.message": "Ihre GitLab-Zugangsdaten, der Cache, auf diesem Gerät gespeicherte nicht gesendete Kommentare und Einträge zu Beiträgen mit unbestätigtem Ergebnis werden gelöscht. Um nur das Token zu ersetzen, verwenden Sie „Token aktualisieren“.",
   "disconnect.confirm": "Trennen",
+  "replace.title": "Mit einem anderen Konto verbinden?",
+  "replace.message": "Wenn dies nicht das gespeicherte Konto ist, werden dessen nicht gesendete Kommentare und die Einträge zu Beiträgen mit unbestätigtem Ergebnis von diesem Gerät gelöscht. Beim selben Konto bleiben sie erhalten.",
   "token.update": "Token aktualisieren",
   "token.updating": "Wird aktualisiert…",
   "token.updateDescription": "Mit einem neuen Token für dasselbe Konto (@{username}) neu verbinden. Nicht gesendete Kommentare und die Einträge zur Bestätigung gesendeter Kommentare bleiben erhalten. Ein Token für ein anderes Konto kann nicht verwendet werden.",

@@ -271,7 +271,7 @@ The scroll container belongs to the shell: `.mrScreen` in `ClientApp.module.css`
 ### Design
 
 ```
-AppFrame   grid: columns [sidebar | main area], rows [band auto | main area 1fr | status bar 24px]
+AppFrame   grid: columns [sidebar | main area], rows [band auto | main area 1fr | status bar, 0 or 24px]
 └ Screen   grid: rows [auto (header) | minmax(0, 1fr) (body)]
     header  outside the scroll area. Holds the TopBar slots: back, title, actions, the window buttons' column
     body    one or more Scroll. Each column of a Split has its own Scroll
