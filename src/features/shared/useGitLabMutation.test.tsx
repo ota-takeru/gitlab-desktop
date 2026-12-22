@@ -221,6 +221,26 @@ describe('useGitLabMutation', () => {
     expect(view.result.current.isLocked).toBe(false)
   })
 
+  it('blocks updates and posting from the receipt lookup until its unknown result is verified', async () => {
+    isTauriMock.mockReturnValue(true)
+    let resolveLookup!: (receipt: { action: typeof action; id: string; startedAt: number }) => void
+    getPendingOperationMock.mockReturnValue(new Promise((resolve) => { resolveLookup = resolve }))
+    acknowledgePendingOperationMock.mockResolvedValue(undefined)
+    const onUnsafeChange = vi.fn()
+    const view = renderHook(() => useGitLabMutation('session-1', nativeResource, onUnsafeChange))
+    expect(view.result.current.isLocked).toBe(true)
+    expect(onUnsafeChange).toHaveBeenLastCalledWith(true)
+
+    const receipt = { action, id: 'receipt-1', startedAt: 1_700_000_000_000 }
+    await act(async () => resolveLookup(receipt))
+    expect(view.result.current.status).toBe('unknown')
+    expect(onUnsafeChange).toHaveBeenLastCalledWith(true)
+
+    getPendingOperationMock.mockResolvedValue(receipt)
+    await act(async () => { expect(await view.result.current.reset()).toBe(true) })
+    expect(onUnsafeChange).toHaveBeenLastCalledWith(false)
+  })
+
   it('keeps posting locked when receipt hydration fails', async () => {
     isTauriMock.mockReturnValue(true)
     getPendingOperationMock.mockRejectedValue(new GitLabCommandError({ code: 'NETWORK', message: 'offline' }))

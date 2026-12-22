@@ -33,6 +33,8 @@ interface BufferEntry {
   sessionId: string | null
   setUnsafe?: (unsafe: boolean) => void
   status: ComposerPersistenceStatus
+  /** The text differs from what is known to be on disk. */
+  unsaved: boolean
 }
 
 /** An MR that holds unsent text, named for the close confirmation. */
@@ -208,6 +210,7 @@ export function clearCommentBuffers(): void {
     entry.revision += 1
     entry.sessionId = null
     entry.status = 'memory'
+    entry.unsaved = false
     if (entry.listeners.size === 0) {
       syncSafety(entry)
       composerBuffers.delete(key)
@@ -228,7 +231,8 @@ export async function flushComposerBuffers(bufferKey?: string): Promise<boolean>
   for (const entry of entries) flushEntryTimer(entry)
 
   const results = await Promise.all(entries.map((entry) => entry.queue))
-  return results.every(Boolean) && entries.every((entry) => !entry.persistFailed)
+  // Text typed while no session could save it is only in memory, though no save failed.
+  return results.every(Boolean) && entries.every((entry) => !entry.persistFailed && !(isTauri() && entry.body && entry.unsaved))
 }
 
 export function useComposerBuffer(bufferKey: string, sessionId: string | null = null) {
@@ -284,9 +288,12 @@ export function useComposerBuffer(bufferKey: string, sessionId: string | null = 
 /**
  * Append text to a retained buffer whose editor may have been unmounted, such
  * as an attachment link that finished uploading after the user moved away.
+ * An input that was empty has left the store, so `sessionId` says where its text is saved.
  */
-export function appendComposerBuffer(bufferKey: string, text: string): boolean {
-  const current = composerBuffers.get(bufferKey)?.body ?? ''
+export function appendComposerBuffer(bufferKey: string, text: string, sessionId: string | null = null): boolean {
+  const entry = getOrCreateEntry(bufferKey)
+  entry.sessionId ??= sessionId
+  const current = entry.body
   const separator = current && !current.endsWith('\n') ? '\n' : ''
   return setComposerBody(bufferKey, `${current}${separator}${text}`)
 }
@@ -295,9 +302,15 @@ export function appendComposerBuffer(bufferKey: string, text: string): boolean {
  * Puts discarded text back. Text typed since the discard is kept, with the
  * restored text after it, so an undo never overwrites newer input.
  */
-export function restoreComposerBuffer(bufferKey: string, text: string): boolean {
-  if (!text) return true
-  return composerBuffers.get(bufferKey)?.body ? appendComposerBuffer(bufferKey, text) : setComposerBody(bufferKey, text)
+export function restoreComposerBuffer(bufferKey: string, text: string, sessionId: string | null = null): boolean {
+  return text ? appendComposerBuffer(bufferKey, text, sessionId) : true
+}
+
+/** Removes the text that was posted. What was added to the input while it was being sent stays. */
+export function removeSentText(bufferKey: string, sent: string): boolean {
+  const body = composerBuffers.get(bufferKey)?.body.trim() ?? ''
+  if (body === sent) return clearComposerBuffer(bufferKey)
+  return body.startsWith(`${sent}\n`) ? setComposerBody(bufferKey, body.slice(sent.length).trimStart()) : true
 }
 
 /**
@@ -376,6 +389,7 @@ function setComposerBody(bufferKey: string, nextBody: string): boolean {
   currentEntry.error = null
   currentEntry.persistFailed = false
   currentEntry.revision += 1
+  currentEntry.unsaved = true
   if (canPersist(currentEntry)) {
     currentEntry.status = 'saving'
     scheduleEntrySave(currentEntry)
@@ -406,6 +420,7 @@ function getOrCreateEntry(bufferKey: string): BufferEntry {
     revision: 0,
     sessionId: null,
     status: 'memory',
+    unsaved: false,
   }
   composerBuffers.set(bufferKey, entry)
   return entry
@@ -439,20 +454,29 @@ async function hydrateEntry(entry: BufferEntry, sessionId: string | null): Promi
   entry.hydrationSessionId = sessionId
   const generation = entry.generation
   const revision = entry.revision
-  if (!entry.body) {
+  const wasEmpty = !entry.body
+  if (wasEmpty) {
     entry.status = 'hydrating'
     entry.error = null
     notify(entry)
   }
 
   try {
-    const draft = await getLocalDraft(sessionId, entry.backendKey)
+    const read = getLocalDraft(sessionId, entry.backendKey)
+    // A save of text typed meanwhile waits, or it would replace what is still to be read.
+    const settled = () => read.then(() => true, () => true)
+    entry.queue = entry.queue.then(settled, settled)
+    const draft = await read
     if (!isActiveEntry(entry, generation) || entry.sessionId !== sessionId) return
     entry.hydrationSessionId = null
     entry.hydratedSessionId = sessionId
 
     // Never let a late read overwrite text entered while hydration was in
-    // flight. The user's revision always wins over persisted content.
+    // flight, nor that text replace what was kept: the kept text goes after it.
+    if (entry.revision !== revision && wasEmpty && entry.body && draft?.body && draft.body !== entry.body) {
+      appendComposerBuffer(entry.bufferKey, draft.body)
+      return
+    }
     if (entry.revision === revision && draft?.body) {
       if (new TextEncoder().encode(draft.body).byteLength > MAX_COMPOSER_BODY_LENGTH) {
         entry.status = 'error'
@@ -512,6 +536,7 @@ function enqueuePersist(entry: BufferEntry, sessionId: string, body: string, rev
         entry.status = 'saved'
         entry.error = null
         entry.persistFailed = false
+        entry.unsaved = false
         notify(entry)
       }
       return true

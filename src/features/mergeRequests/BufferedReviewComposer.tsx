@@ -7,7 +7,7 @@ import { findMentionRanges } from '../../lib/mentionRanges'
 import type { GitLabUser, Position } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { ReviewComposer } from './ReviewComposer'
-import { appendComposerBuffer, restoreComposerBuffer, useComposerBuffer, flushComposerBuffers } from '../../components/useComposerBuffer'
+import { appendComposerBuffer, removeSentText, restoreComposerBuffer, useComposerBuffer, flushComposerBuffers } from '../../components/useComposerBuffer'
 import { Row } from '../../ui/Row'
 import { useAction } from '../../components/useAction'
 import styles from './MergeRequestDetail.module.css'
@@ -22,12 +22,13 @@ export function BufferedReviewComposer({ bufferKey, onAddReviewers, onSetReviewe
 }) {
   const t = useT()
   const { session } = useConnection()
-  const { body, change, discard, error, persistenceStatus, editorSession } = useComposerBuffer(bufferKey, session?.id ?? null)
+  const sessionId = session?.id ?? null
+  const { body, change, discard, error, persistenceStatus, editorSession } = useComposerBuffer(bufferKey, sessionId)
   const notify = useNotify()
   const discardInput = () => {
     // The text is offered back, so one click never loses it.
     const previous = discard()
-    if (previous) notify({ actionLabel: t('mergeRequest.composer.undo'), message: t('mergeRequest.composer.discarded'), onAction: () => { restoreComposerBuffer(bufferKey, previous) } })
+    if (previous) notify({ actionLabel: t('mergeRequest.composer.undo'), message: t('mergeRequest.composer.discarded'), onAction: () => { restoreComposerBuffer(bufferKey, previous, sessionId) } })
   }
   const [flushError, setFlushError] = useState<string | null>(null)
   const { busy: submitting, run: runSubmitting } = useAction()
@@ -54,6 +55,6 @@ export function BufferedReviewComposer({ bufferKey, onAddReviewers, onSetReviewe
   const mentionedParticipants = (props.mentionParticipants ?? []).filter((user) => mentionedNames.has(user.username.toLowerCase()))
   const onSubmitComment = (nextBody: string, thread: boolean, position?: Position) => flushBeforeSubmit(() => props.onSubmitComment(nextBody, thread, position))
   const onSaveDraft = (nextBody: string, position?: Position) => flushBeforeSubmit(() => props.onSaveDraft(nextBody, position))
-  const onDetachedAttachment = useCallback((markdown: string) => { appendComposerBuffer(bufferKey, markdown) }, [bufferKey])
-  return <div className={styles.composer}><ReviewComposer {...props} editorSession={editorSession} mentionRanges={mentionRanges} disabled={props.disabled || submitting || (props.inlineTarget && persistenceStatus === 'hydrating')} onChange={change} onDetachedAttachment={onDetachedAttachment} onSaveDraft={onSaveDraft} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={styles.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="neutral">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <StatusText as="span" size="sm">{persistenceLabel}</StatusText> : null}{onSetReviewers && mentionedNames.size ? <Alert action={<Row gap={4}>{onAddReviewers && mentionedParticipants.length ? <Button tone="neutral" disabled={props.disabled || props.pending} onClick={() => onAddReviewers(mentionedParticipants)}>{t('mergeRequest.composer.addMentionedReviewers', { count: mentionedParticipants.length, name: `@${mentionedParticipants[0].username}` })}</Button> : null}<Button tone="neutral" onClick={onSetReviewers}>{mentionedParticipants.length ? t('mergeRequest.composer.chooseReviewers') : t('mergeRequest.composer.setReviewers')}</Button></Row>} tone="info">{t('mergeRequest.composer.noReviewers')}</Alert> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</div>
+  const onDetachedAttachment = useCallback((markdown: string) => { appendComposerBuffer(bufferKey, markdown, sessionId) }, [bufferKey, sessionId])
+  return <div className={styles.composer}><ReviewComposer {...props} editorSession={editorSession} mentionRanges={mentionRanges} disabled={props.disabled || submitting || (props.inlineTarget && persistenceStatus === 'hydrating')} onChange={change} onDetachedAttachment={onDetachedAttachment} onSaveDraft={onSaveDraft} onSent={(sent) => { removeSentText(bufferKey, sent) }} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={styles.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="neutral">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <StatusText as="span" size="sm">{persistenceLabel}</StatusText> : null}{onSetReviewers && mentionedNames.size ? <Alert action={<Row gap={4}>{onAddReviewers && mentionedParticipants.length ? <Button tone="neutral" disabled={props.disabled || props.pending} onClick={() => onAddReviewers(mentionedParticipants)}>{t('mergeRequest.composer.addMentionedReviewers', { count: mentionedParticipants.length, name: `@${mentionedParticipants[0].username}` })}</Button> : null}<Button tone="neutral" onClick={onSetReviewers}>{mentionedParticipants.length ? t('mergeRequest.composer.chooseReviewers') : t('mergeRequest.composer.setReviewers')}</Button></Row>} tone="info">{t('mergeRequest.composer.noReviewers')}</Alert> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</div>
 }

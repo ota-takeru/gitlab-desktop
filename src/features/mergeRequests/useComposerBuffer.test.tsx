@@ -296,7 +296,21 @@ afterEach(() => {
     fireEvent.change(screen.getByRole('textbox', { name: 'body' }), { target: { value: 'ユーザーが入力した本文' } })
     await act(async () => resolveHydration({ body: '古い保存本文', updatedAt: 1791072000000 }))
 
-    expect(screen.getByRole('textbox', { name: 'body' })).toHaveValue('ユーザーが入力した本文')
+    expect(screen.getByRole('textbox', { name: 'body' })).toHaveValue('ユーザーが入力した本文\n古い保存本文')
+  })
+
+  it('does not repeat its own text when typing goes on while the account reconnects', async () => {
+    isTauriMock.mockReturnValue(true)
+    const key = createComposerBufferKey(sessionA, 'project-1', '7', 'new', position)
+    const view = render(<AutoUpdateSafetyProvider><Composer bufferKey={key} sessionId={sessionA.id} /></AutoUpdateSafetyProvider>)
+    await waitFor(() => expect(screen.getByTestId('body-status')).toHaveTextContent('saved'))
+    fireEvent.change(screen.getByRole('textbox', { name: 'body' }), { target: { value: '本文' } })
+    let resolveHydration: (draft: { body: string; updatedAt: number }) => void = () => undefined
+    getLocalDraftMock.mockReturnValue(new Promise((resolve) => { resolveHydration = resolve }))
+    view.rerender(<AutoUpdateSafetyProvider><Composer bufferKey={key} sessionId="session-a-again" /></AutoUpdateSafetyProvider>)
+    fireEvent.change(screen.getByRole('textbox', { name: 'body' }), { target: { value: '本文の続き' } })
+    await act(async () => resolveHydration({ body: '本文', updatedAt: 1 }))
+    expect(screen.getByRole('textbox', { name: 'body' })).toHaveValue('本文の続き')
   })
 
   it('releases updater safety when hydration finishes after the composer unmounts', async () => {
@@ -340,6 +354,26 @@ afterEach(() => {
     expect(seedComposerBuffer(key, 'GitLab の本文')).toBe(true)
     expect(screen.getByRole('textbox', { name: 'body' })).toHaveValue('前回の編集')
     expect(setLocalDraftMock).not.toHaveBeenCalled()
+  })
+
+  it('does not report text as saved when the session ended before its save', async () => {
+    isTauriMock.mockReturnValue(true)
+    const key = createComposerBufferKey(sessionA, 'project-1', '7', 'new', position)
+    const view = render(<AutoUpdateSafetyProvider><Composer bufferKey={key} sessionId={sessionA.id} /></AutoUpdateSafetyProvider>)
+    await waitFor(() => expect(screen.getByTestId('body-status')).toHaveTextContent('saved'))
+    fireEvent.change(screen.getByRole('textbox', { name: 'body' }), { target: { value: '保存前の本文' } })
+    view.rerender(<AutoUpdateSafetyProvider><Composer bufferKey={key} /></AutoUpdateSafetyProvider>)
+
+    expect(await flushComposerBuffers()).toBe(false)
+    expect(setLocalDraftMock).not.toHaveBeenCalled()
+
+    view.rerender(<AutoUpdateSafetyProvider><Composer bufferKey={key} sessionId="session-a-again" /></AutoUpdateSafetyProvider>)
+    await act(async () => { expect(await flushComposerBuffers()).toBe(true) })
+    expect(setLocalDraftMock).toHaveBeenLastCalledWith('session-a-again', createComposerBackendKey(key), '保存前の本文')
+
+    // Saved text stays saved when the session ends.
+    view.rerender(<AutoUpdateSafetyProvider><Composer bufferKey={key} /></AutoUpdateSafetyProvider>)
+    expect(await flushComposerBuffers()).toBe(true)
   })
 
   it('serializes a pending save before the subsequent empty-body deletion', async () => {
