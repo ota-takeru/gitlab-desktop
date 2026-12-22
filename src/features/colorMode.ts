@@ -9,7 +9,6 @@ const lightQuery = '(prefers-color-scheme: light)'
 
 export const colorPreference = createPreference<ColorPreference>('color-mode', value => value === 'light' || value === 'dark' ? value : 'system', 'system', { scope: 'device' })
 export const readColorPreference = colorPreference.get
-export const saveColorPreference = colorPreference.set
 
 /** Without a media query API the app stays dark, as before. */
 export function systemColorMode(): ColorMode {
