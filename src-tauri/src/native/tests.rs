@@ -724,6 +724,33 @@ async fn a_saved_answer_goes_to_the_screen_as_it_was_saved() {
 }
 
 #[tokio::test]
+async fn an_answer_from_gitlab_carries_its_timing_but_the_saved_copy_does_not() {
+    let (api, started, release, server) = spawn_http_response("200 OK", "[]");
+    let (state, session) = test_state(api);
+    let input = projects_input(&session, ReadMode::NetworkOnly);
+    let key = serde_json::to_string(&input.query).unwrap();
+    let worker = state.clone();
+    let pending = tokio::spawn(async move { worker.answer(input).await });
+    started.await.unwrap();
+    tokio::time::sleep(Duration::from_millis(60)).await;
+    release.send(()).unwrap();
+    let answer: serde_json::Value = serde_json::from_str(&pending.await.unwrap().unwrap()).unwrap();
+    server.join().unwrap();
+    assert_eq!(answer["data"], serde_json::json!([]));
+    let timing = answer["timing"].as_object().unwrap();
+    assert_eq!(timing.len(), 3);
+    assert!(timing["httpMs"].as_u64().unwrap() >= 50);
+    assert!(timing["waitMs"].is_u64() && timing["saveMs"].is_u64());
+    let account = session.account.clone();
+    let saved = state
+        .blocking(move |inner| inner.store.saved_text(&account, &key))
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(!saved.contains("timing"));
+}
+
+#[tokio::test]
 async fn late_network_response_cannot_recreate_logged_out_cache() {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();

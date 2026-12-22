@@ -4,6 +4,8 @@ import { useWorkspaceLists, ListRowsProvider } from './commands/rows'
 import { PeekingNavigation } from './shell/sidebar'
 import { useSidebar, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from './shell/useSidebar'
 import { ScreenStack } from './stack/ScreenStack'
+import { TimingRecorder } from './timing/TimingRecorder'
+import { clearTimings } from '../lib/timings/recorder'
 import { useSessionLocation } from './session/useSessionLocation'
 import { back, currentHash, navigate as navigateTo, takeFocus, useIsSelected } from './router/navigation'
 import { destination, locationFor, parseLocation, parseSelection, parseTab, screenKey, withoutSelection, type Params, type Route } from './router/location'
@@ -176,8 +178,10 @@ export function ClientScreens(props: ClientScreensProps) {
     clearParsedMarkdown()
     clearMermaidDiagrams()
     queryClient.removeQueries({ queryKey: ['gitlab'] })
+    // The timings name no account, but when and how much it was used goes with it.
+    void clearTimings().catch(() => undefined)
   }
-  return <QueryClientProvider client={queryClient}><AutoUpdateSafetyProvider><ConnectionProvider onAccountReset={resetAccount}><SessionScopedWorkspace colorPreference={colorPreference} onColorPreferenceChange={onColorPreferenceChange} /></ConnectionProvider></AutoUpdateSafetyProvider></QueryClientProvider>
+  return <QueryClientProvider client={queryClient}><TimingRecorder /><AutoUpdateSafetyProvider><ConnectionProvider onAccountReset={resetAccount}><SessionScopedWorkspace colorPreference={colorPreference} onColorPreferenceChange={onColorPreferenceChange} /></ConnectionProvider></AutoUpdateSafetyProvider></QueryClientProvider>
 }
 
 function SessionScopedWorkspace({ colorPreference, onColorPreferenceChange }: ColorPreferenceProps) {

@@ -17,6 +17,7 @@ import { ThreadOutline } from './ThreadOutline'
 import type { SuggestionActions } from './SuggestionBlock'
 import { DraftList, type DraftStatus } from './DraftList'
 import { LoadingSkeleton } from '../../components/LoadingPanel'
+import { ScreenShown } from '../../app/timing/ScreenShown'
 import { BufferedReviewComposer } from './BufferedReviewComposer'
 
 export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId, detachedDiscussionId, projectId, iid, headSha, suggestionUserId, renderCodeContext, awardsByNote, editedAtByNote, reactionsDisabled, attachmentTargetKey, composerKey, replyComposer, currentUserId, mentionParticipants, templateProjectPath, unreadNoteIds, discussionError, older, discussions, draftEditBufferKey, draftEditId, draftError, draftLoading, draftNextPage, draftPage, draftStatuses, drafts, editingNoteId, loading, readingSaved, mutationLocked, mutationPending, noteEditBufferKey, onCancelReply, onDeleteDraft, onEditDraft, onEditingNoteChange, onNextDraftPage, onPrevDraftPage, onPublishAllDrafts, onPublishDraft, onPublishSelectedDrafts, onReply, onSaveDraft, onSelectDraft, onAddReviewers, onSetReviewers, onSetDraftEdit, onSubmitComment, publishingAll, replyDiscussion, selectedDrafts }: DiscussionTabProps) {
@@ -70,6 +71,8 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
     const host = composerScroll?.current
     if (host) revealThread(host, discussionId)
   }
+  // Outside the render callback below, so it stays the same function between renders.
+  const shownSize = () => ({ threads: discussions.length })
   return (
     <DiscussionCodeProvider discussions={discussions} headSha={headSha} iid={iid} projectId={projectId} sessionId={session?.id ?? null}>
     <DiscussionLayout
@@ -86,7 +89,7 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
         failed={error => <Alert tone="danger">{error.message}</Alert>}
         warning={error => <Alert tone="warning">{t('mergeRequest.detail.discussionRefreshFailed', { error: error.message })}</Alert>}
         loading={<LoadingSkeleton label={t('mergeRequest.detail.discussionLoading')} readingSaved={readingSaved} variant="discussion" />}>
-        {() => <div><DiscussionList settled={settled} openingRef={openingRef} filter={filter} onFilterChange={setFilter} focusNoteId={focusNoteId} detachedDiscussionId={detachedDiscussionId} onFocusNoteDone={onFocusNoteDone} onUploadAttachment={onUploadAttachment} projectId={projectId} iid={iid} headSha={headSha} reactions={reactions} editingNoteId={editingNoteId} mentionParticipants={mentionParticipants} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={onEditingNoteChange} older={listOlder} renderCodeContext={renderCodeContext} sessionId={session?.id ?? null} unreadNoteIds={unreadNoteIds} onMarkRead={onMarkRead} onOpenPosition={onOpenPosition} replyComposer={replyComposer} replyDiscussionId={replyDiscussion?.id} currentUserId={currentUserId} disabled={mutationDisabled} discussions={discussions} confirmDelete={confirmDelete} onDelete={onDeleteNote} onEdit={onEditNote} onReply={onReply} onResolve={onResolve} suggestionActions={listSuggestionActions} /></div>}
+        {() => <div><ScreenShown content="discussion" size={shownSize} /><DiscussionList settled={settled} openingRef={openingRef} filter={filter} onFilterChange={setFilter} focusNoteId={focusNoteId} detachedDiscussionId={detachedDiscussionId} onFocusNoteDone={onFocusNoteDone} onUploadAttachment={onUploadAttachment} projectId={projectId} iid={iid} headSha={headSha} reactions={reactions} editingNoteId={editingNoteId} mentionParticipants={mentionParticipants} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={onEditingNoteChange} older={listOlder} renderCodeContext={renderCodeContext} sessionId={session?.id ?? null} unreadNoteIds={unreadNoteIds} onMarkRead={onMarkRead} onOpenPosition={onOpenPosition} replyComposer={replyComposer} replyDiscussionId={replyDiscussion?.id} currentUserId={currentUserId} disabled={mutationDisabled} discussions={discussions} confirmDelete={confirmDelete} onDelete={onDeleteNote} onEdit={onEditNote} onReply={onReply} onResolve={onResolve} suggestionActions={listSuggestionActions} /></div>}
       </ReadView>}
     />
     </DiscussionCodeProvider>

@@ -48,6 +48,11 @@ describe('queryGitLab', () => {
     isTauriMock.mockReturnValue(true)
   })
 
+  it('keeps the timing of a read from GitLab out of the answer', async () => {
+    invokeMock.mockResolvedValueOnce({ ...saved, timing: { httpMs: 80, saveMs: 2, waitMs: 1 } })
+    await expect(queryGitLab({ mode: 'network', query, sessionId: 'session-1' })).resolves.toStrictEqual(saved)
+  })
+
   it('recovers from native queue pressure without repeating a write or a GitLab rate limit', async () => {
     const busy = { code: 'QUEUE_BUSY', message: 'busy' }
     invokeMock.mockRejectedValueOnce(busy).mockResolvedValueOnce(saved)

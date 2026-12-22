@@ -3,6 +3,7 @@ import { focusManager } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 
+import * as timings from '../lib/timings/recorder'
 import { setLocalePreference } from '../i18n/i18n'
 import type { GitLabSession, GitLabSnapshot, MergeRequest } from '../types/gitlab'
 import { AutoUpdateSafetyProvider } from './shared/AutoUpdateSafety'
@@ -718,6 +719,20 @@ it('clears in-memory composer buffers after an explicit logout', () => {
   expect(screen.getByRole('textbox', { name: 'retained body' })).toHaveValue('新しい本文')
   probe.unmount()
   clearComposerBufferStore()
+})
+
+it('removes the record of operation times on a logout or an account replacement', () => {
+  const clear = vi.spyOn(timings, 'clearTimings').mockResolvedValue()
+  invokeMock.mockImplementation((command: string) => {
+    if (command === 'check_app_update') return Promise.resolve({ configured: false, version: null, notes: null })
+    if (command === 'runtime_info') return Promise.resolve({ appVersion: '9.9.9', arch: 'x86_64', os: 'windows' })
+    throw new Error(`Unexpected command: ${command}`)
+  })
+  render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+  expect(clear).not.toHaveBeenCalled()
+  act(() => accountReset.current?.())
+  expect(clear).toHaveBeenCalledOnce()
+  clear.mockRestore()
 })
 
 it('clears in-memory composer buffers after an account replacement', () => {
