@@ -1,4 +1,4 @@
-import { act, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, waitFor } from '@testing-library/react'
 import { expect, it, onTestFinished, vi } from 'vitest'
 
 import App from '../App'
@@ -185,7 +185,7 @@ it('keeps the renders of each step within the render budget', async () => {
   await measure('returnChanges', () => click(tab(CHANGES_TAB)), () => tabSelected(CHANGES_TAB) && changesShown(), steps)
   await measure('returnDiscussion', () => click(tab(DISCUSSION_TAB)), () => tabSelected(DISCUSSION_TAB), steps)
   await measure('changesAgain', () => click(tab(CHANGES_TAB)), () => tabSelected(CHANGES_TAB) && changesShown(), steps)
-  await measure('backToList', () => click(activeMain()?.querySelector('header button[aria-label]')), () => Boolean(listRow(OTHER_MR)) && !window.location.hash.includes('mr='), steps)
+  await measure('backToList', () => { fireEvent.keyDown(window, { key: 'Escape' }) }, () => Boolean(listRow(OTHER_MR)) && !window.location.hash.includes('mr='), steps)
   await measure('openOtherMr', () => click(listRow(OTHER_MR)), () => Boolean(title()) && title() !== mrTitle, steps)
   const otherTitle = title()
   await measure('switchMr', () => click(sidebarTab(MR.split('-')[1])), () => title() === mrTitle && tabSelected(CHANGES_TAB) && changesShown(), steps)

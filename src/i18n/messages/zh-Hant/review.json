@@ -59,6 +59,7 @@
   "diff.markdown.source": "原始碼差異",
   "diff.markdown.preview": "Markdown 預覽",
   "diff.viewToggle": "切換差異與整個檔案",
+  "diff.view.group": "顯示內容",
   "diff.view.diff": "差異",
   "diff.view.file": "整個檔案",
   "diff.search.hint": "搜尋所有已載入的差異。",

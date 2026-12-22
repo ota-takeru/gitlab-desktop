@@ -136,6 +136,7 @@
   "approval.count": "{count, plural, other {# 人}}已批准",
   "approval.countWithMe": "{count, plural, other {# 人}}已批准（包括你）",
   "approval.pending": "正在检查批准情况",
+  "approval.unknown": "批准情况未知",
   "row.pin": "固定到侧边栏",
   "row.pinAria": "将 !{iid} 固定到侧边栏",
   "row.unpin": "取消固定",

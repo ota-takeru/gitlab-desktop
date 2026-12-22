@@ -1,8 +1,10 @@
 {
   "app.folderPickerFailed": "Couldn't open the folder picker.",
+  "app.savePickerFailed": "Couldn't open the save dialog.",
   "attachment.invalidData": "The attachment data is not valid.",
   "attachment.invalidName": "The attachment's file name is not valid.",
   "attachment.required": "Attachment data is required.",
+  "attachment.saveFailed": "The file could not be saved. Check the free disk space and access rights of the folder.",
   "attachment.tooLarge": "Attachments can be up to 10 MiB.",
   "attachment.unknownOutcome": "The attachment may have reached GitLab. Check in GitLab instead of sending it again.",
   "ci.forbidden": "You don't have permission for this. Running pipelines and jobs needs permission to run them in the project (usually Developer or higher) and a token with the api scope.",

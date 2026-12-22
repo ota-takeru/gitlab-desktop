@@ -50,14 +50,10 @@
   overflow: hidden;
 }
 
-/* The navigation's header row with the fold button; centred when the navigation is folded. */
+/* The navigation's top row, under the window's navigation buttons: the sidebar's part of the edge to drag the window by. */
 .navHeader {
   margin-bottom: var(--space-2);
   min-height: 36px;
-}
-
-.navHeaderCollapsed {
-  justify-content: center;
 }
 
 /* The data settings' buttons, wrapping in a narrow pane. */
@@ -196,7 +192,7 @@
 }
 
 .settingsHeader {
-  padding: var(--space-3) var(--space-4) 0;
+  padding: var(--space-3) var(--space-4) 0 calc(var(--space-4) + var(--nav-controls-inset, 0px));
   min-height: 44px;
 }
 

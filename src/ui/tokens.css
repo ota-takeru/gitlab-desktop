@@ -25,7 +25,7 @@
   --z-sticky: 2;
   --z-pane-overlay: 3;
   --z-nav-overlay: 1200;
-  --z-maximized: 1201;
+  --z-nav-controls: 1201;
   --z-popup: 1300;
   --z-toast: 1400;
   --z-tooltip: 1500;

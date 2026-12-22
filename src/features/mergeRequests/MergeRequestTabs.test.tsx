@@ -1,7 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render as renderAlone, screen, waitFor, within } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
-import type { GitLabSession } from '../../types/gitlab'
+import type { GitLabSession, MrApprovalsQuery } from '../../types/gitlab'
 import { preferenceScope, scopedKey } from '../shared/preferences'
 import { openWorkspaceTab, readWorkspace } from '../shared/personalWorkspace'
 import { MergeRequestTabs } from './MergeRequestTabs'
@@ -9,6 +11,9 @@ import { MergeRequestTabs } from './MergeRequestTabs'
 vi.mock('../connections/connectionContext', () => ({
   useConnection: () => ({ session: sessionFixture }),
 }))
+
+const { queryGitLabMock } = vi.hoisted(() => ({ queryGitLabMock: vi.fn() }))
+vi.mock('../../lib/gitlab', async (importOriginal) => ({ ...await importOriginal<object>(), cancelGitLabRequest: vi.fn(), queryGitLab: queryGitLabMock }))
 
 const sessionFixture: GitLabSession = {
   id: 'session-1',
@@ -18,7 +23,37 @@ const sessionFixture: GitLabSession = {
 }
 const scope = preferenceScope(sessionFixture.instanceUrl, sessionFixture.user.id)
 
+let queryClient: QueryClient
+function render(ui: ReactElement) {
+  return renderAlone(ui, { wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> })
+}
+
+/** GitLab's answer: who approved each MR, by `projectPath!iid`; an MR left out was not returned. */
+let approvers: Record<string, string[]>
+interface Read { mode: string; query: MrApprovalsQuery }
+const answer = ({ mode, query }: Read) => Promise.resolve(mode === 'cache' ? null : {
+  completeness: 'complete',
+  data: query.items.map((item) => ({ ...item, approvedBy: approvers[`${item.projectPath}!${item.iid}`] ?? null })),
+  fetchedAt: 1,
+  nextPage: null,
+  source: 'network',
+})
+const networkReads = () => queryGitLabMock.mock.calls.map(([read]) => read as Read).filter((read) => read.mode === 'network').map((read) => read.query)
+
+function storeOpenTabs(tabs: Array<{ iid: string; state?: string }>) {
+  localStorage.setItem(scopedKey(scope, 'personal-workspace'), JSON.stringify({
+    pinned: tabs.slice(20).map(({ iid }) => ({ projectId: '7', iid })),
+    open: tabs.slice(0, 20).map(({ iid }) => ({ projectId: '7', iid })),
+    tabs: Object.fromEntries(tabs.map(({ iid, state = 'opened' }) => [`7:${iid}`, { projectPath: 'team/app', state, title: `題名${iid}` }])),
+  }))
+}
+const tabOf = (iid: string) => screen.getByRole('button', { name: new RegExp(`!${iid}（|!${iid}$`, 'u') })
+
 beforeEach(() => {
+  approvers = {}
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryGitLabMock.mockReset()
+  queryGitLabMock.mockImplementation(answer)
   localStorage.clear()
   localStorage.setItem(scopedKey(scope, 'personal-workspace'), JSON.stringify({
     pinned: [{ projectId: '7', iid: '1' }],
@@ -85,4 +120,65 @@ it('keeps the focused tab focused when the sidebar folds or unfolds', () => {
   expect(tab).toHaveFocus()
   view.rerender(<MergeRequestTabs collapsed={false} onOpen={vi.fn()} selected={null} />)
   expect(tab).toHaveFocus()
+})
+
+it('marks approved MRs, by you or by others, from one read of the open MRs', async () => {
+  storeOpenTabs([{ iid: '11' }, { iid: '12' }, { iid: '13' }, { iid: '14' }, { iid: '15', state: 'merged' }])
+  approvers = { 'team/app!11': ['9', '42'], 'team/app!12': ['9'], 'team/app!13': [], 'team/app!15': ['9'] }
+  render(<MergeRequestTabs collapsed={false} onOpen={vi.fn()} selected={null} />)
+
+  expect(await within(tabOf('11')).findByLabelText('自分を含む2人が承認済み')).toBeInTheDocument()
+  expect(within(tabOf('12')).getByLabelText('1人が承認済み')).toBeInTheDocument()
+  // Without a mark, the description still tells an MR nobody approved from one GitLab did not answer for.
+  expect(within(tabOf('13')).queryByLabelText(/承認/u)).not.toBeInTheDocument()
+  expect(tabOf('13')).toHaveAttribute('aria-description', '未承認, Alt+↑/↓で並べ替え')
+  expect(within(tabOf('14')).queryByLabelText(/承認/u)).not.toBeInTheDocument()
+  expect(tabOf('14')).toHaveAttribute('aria-description', '承認状態を確認できません, Alt+↑/↓で並べ替え')
+  // A merged MR is done with approval, so it is neither asked for nor marked.
+  expect(tabOf('15')).toHaveAttribute('aria-description', 'Alt+↑/↓で並べ替え')
+  expect(networkReads()).toEqual([{ items: ['11', '12', '13', '14'].map((iid) => ({ iid, projectPath: 'team/app' })), kind: 'mrApprovals' }])
+})
+
+it('shows the approval in place of the open state while the sidebar is folded', async () => {
+  storeOpenTabs([{ iid: '11' }, { iid: '12' }])
+  approvers = { 'team/app!11': ['42'], 'team/app!12': [] }
+  render(<MergeRequestTabs collapsed onOpen={vi.fn()} selected={null} />)
+
+  const icons = (iid: string) => within(tabOf(iid)).getAllByRole('img').map((icon) => icon.getAttribute('aria-label'))
+  await waitFor(() => expect(icons('11')).toEqual(['自分を含む1人が承認済み']))
+  expect(icons('12')).toEqual(['Open'])
+})
+
+it('says the approvals are unknown when they cannot be read', async () => {
+  storeOpenTabs([{ iid: '11' }])
+  queryGitLabMock.mockImplementation(({ mode }: Read) => mode === 'cache' ? Promise.resolve(null) : Promise.reject(Object.assign(new Error('offline'), { code: 'NETWORK_ERROR' })))
+  render(<MergeRequestTabs collapsed onOpen={vi.fn()} selected={null} />)
+
+  expect(tabOf('11')).toHaveAttribute('aria-description', '承認状態を確認中')
+  await waitFor(() => expect(tabOf('11')).toHaveAttribute('aria-description', '承認状態を確認できません'))
+})
+
+it('keeps the marks while the approvals are read again for a newly opened MR', async () => {
+  storeOpenTabs([{ iid: '11' }])
+  approvers = { 'team/app!11': ['9'] }
+  render(<MergeRequestTabs collapsed={false} onOpen={vi.fn()} selected={null} />)
+  await within(tabOf('11')).findByLabelText('1人が承認済み')
+
+  queryGitLabMock.mockImplementation(({ mode }: Read) => mode === 'cache' ? Promise.resolve(null) : new Promise(() => undefined))
+  act(() => {
+    storeOpenTabs([{ iid: '12' }, { iid: '11' }])
+    globalThis.dispatchEvent(new Event('gitlab-workspace-preferences-change'))
+  })
+  await waitFor(() => expect(tabOf('12')).toHaveAttribute('aria-description', '承認状態を確認中, Alt+↑/↓で並べ替え'))
+  await waitFor(() => expect(networkReads()).toHaveLength(2))
+  expect(within(tabOf('11')).getByLabelText('1人が承認済み')).toBeInTheDocument()
+})
+
+it('asks for at most 30 MRs at once', async () => {
+  storeOpenTabs(Array.from({ length: 31 }, (_, index) => ({ iid: String(index + 101) })))
+  approvers = { 'team/app!131': ['9'] }
+  render(<MergeRequestTabs collapsed={false} onOpen={vi.fn()} selected={null} />)
+
+  expect(await within(tabOf('131')).findByLabelText('1人が承認済み')).toBeInTheDocument()
+  expect(networkReads().map((query) => query.items.length)).toEqual([30, 1])
 })

@@ -10,7 +10,7 @@ import { columnStyle } from '../../ui/columnStyle'
  * navigation and not the screens beside it. A click anywhere in the peek keeps it expanded.
  */
 export function PeekingNavigation({ children, collapsed, onPin, overlays, resizeHandle, resizing, slotWidth, width }: {
-  children: (navigation: { collapsed: boolean; foldForNotifications: (open: boolean) => void; stopPeek: () => void }) => ReactNode
+  children: (navigation: { collapsed: boolean; foldForNotifications: (open: boolean) => void }) => ReactNode
   collapsed: boolean
   /** Keeps the navigation expanded. */
   onPin: () => void
@@ -65,7 +65,7 @@ export function PeekingNavigation({ children, collapsed, onPin, overlays, resize
   return (
     <div className={[styles.navSlot, slotWidth < width && styles.folded, lies && styles.lying, resizing && styles.resizing].filter(Boolean).join(' ')} onClick={pin} onMouseLeave={leave} onMouseOver={follow} style={columnStyle(slotWidth)}>
       <Surface renderAs="aside" divider="right" positioned className={styles.navPanel} style={columnStyle(navCollapsed ? SIDEBAR_COLLAPSED_WIDTH : width)}>
-        {children({ collapsed: navCollapsed, foldForNotifications, stopPeek })}
+        {children({ collapsed: navCollapsed, foldForNotifications })}
       </Surface>
       {resizeHandle}
     </div>

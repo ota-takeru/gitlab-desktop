@@ -136,6 +136,7 @@
   "approval.count": "{count, plural, other {# 人}}已核准",
   "approval.countWithMe": "包含您在內，{count, plural, other {# 人}}已核准",
   "approval.pending": "正在檢查核准狀態",
+  "approval.unknown": "核准狀態不明",
   "row.pin": "釘選到側邊欄",
   "row.pinAria": "將 !{iid} 釘選到側邊欄",
   "row.unpin": "取消釘選",

@@ -81,6 +81,8 @@
 .titleBar {
   min-height: 32px;
   min-width: 0;
+  /* Clear of the navigation buttons beside a folded sidebar (AppFrame.module.css). */
+  padding-left: var(--nav-controls-inset, 0px);
 }
 
 .content {

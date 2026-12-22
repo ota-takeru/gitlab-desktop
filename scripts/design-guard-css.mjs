@@ -24,7 +24,7 @@ function tokensOf(value) {
   return tokens
 }
 
-const layoutSpace = /^(?:grid-rest|md-gap|md-heading-top|md-major-top|md-major-bottom|window-drag-gap|edge-inset|diff-summary-inset|indent)$/u
+const layoutSpace = /^(?:grid-rest|md-gap|md-heading-top|md-major-top|md-major-bottom|window-drag-gap|nav-controls-inset|nav-controls-reach|edge-inset|diff-summary-inset|indent)$/u
 function validSpace(token) {
   if (['0', 'auto', 'inherit', 'calc(var(--stack-depth) * var(--space-1))'].includes(token)) return true
   const expression = token.replace(/var\(--([\w-]+)\)/gu, (_, name) => spaces.has(name) || layoutSpace.test(name) ? 'S' : '?')
@@ -65,6 +65,7 @@ const layerFiles = new Set([
   'src/components/MarkdownEditor.module.css',
   'src/components/WindowTitleBar.module.css',
   'src/components/markdownTypography.module.css',
+  'src/app/shell/NavigationControls.module.css',
   'src/app/shell/workspace.module.css',
   'src/features/mergeRequests/CodeGrid.module.css',
   'src/features/mergeRequests/DiscussionLayout.module.css',

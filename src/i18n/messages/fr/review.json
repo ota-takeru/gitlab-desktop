@@ -59,6 +59,7 @@
   "diff.markdown.source": "Diff source",
   "diff.markdown.preview": "Aperçu Markdown",
   "diff.viewToggle": "Basculer entre le diff et le fichier entier",
+  "diff.view.group": "Contenu affiché",
   "diff.view.diff": "Diff",
   "diff.view.file": "Fichier entier",
   "diff.search.hint": "Recherche dans tous les diffs chargés.",

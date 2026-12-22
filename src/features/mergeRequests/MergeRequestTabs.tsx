@@ -11,6 +11,7 @@ import { Pressable } from '../../ui/Pressable'
 import styles from './MergeRequestTabs.module.css'
 import { Tooltip } from '../../ui/Tooltip'
 
+import { ApprovalIcon } from '../../components/ApprovalIcon'
 import { MergeRequestStateIcon } from '../../components/MergeRequestStateIcon'
 import { useReorder } from '../../components/useReorder'
 import { useT } from '../../i18n/useT'
@@ -18,6 +19,7 @@ import { useConnection } from '../connections/connectionContext'
 import { mrRefKey, usePersonalWorkspace, type MrRef, type TabMeta } from '../shared/personalWorkspace'
 import { mrPlace, useIsSelected } from '../../app/router/navigation'
 import { useStableCallback } from '../shared/useStableCallback'
+import { approvalKey, useApprovalStates, type ApprovalState } from './mergeRequestApprovals'
 import { memo } from 'react'
 import { Media, Row } from '../../ui/Row'
 import { Surface } from '../../ui/Surface'
@@ -46,12 +48,18 @@ export function MergeRequestTabs({ collapsed, onOpen, selected }: { collapsed: b
   const openTab = useStableCallback((ref: MrRef) => onOpen(ref))
   const closeTab = useStableCallback((ref: MrRef) => close(ref))
   const togglePin = useStableCallback((ref: MrRef, pinned: boolean) => pinned ? workspace.unpinToOpen(ref) : workspace.togglePinned(ref))
+  // Merged and closed MRs are done with approval, so only open ones are asked for.
+  const approvalKeyOf = (ref: MrRef) => {
+    const meta = workspace.tabs[mrRefKey(ref)]
+    return meta?.projectPath && isOpen(meta.state) ? approvalKey({ iid: ref.iid, projectPath: meta.projectPath }) : null
+  }
+  const approvals = useApprovalStates(session?.id ?? null, session?.user.id ?? '', [...workspace.pinned, ...workspace.open].flatMap((ref) => approvalKeyOf(ref) ?? []))
   if (!session) return null
   const closeAll = () => {
     if (selectedKey && workspace.open.some((item) => mrRefKey(item) === selectedKey)) onOpen(null)
     workspace.closeAllTabs()
   }
-  const tab = (ref: MrRef, pinned: boolean, reorder: Reorder) => <MarkedMergeRequestTab collapsed={collapsed} key={mrRefKey(ref)} meta={workspace.tabs[mrRefKey(ref)]} mrRef={ref} onClose={pinned ? undefined : closeTab} onOpen={openTab} onTogglePin={togglePin} pinned={pinned} reorder={reorder} />
+  const tab = (ref: MrRef, pinned: boolean, reorder: Reorder) => <MarkedMergeRequestTab approval={approvals[approvalKeyOf(ref) ?? '']} collapsed={collapsed} key={mrRefKey(ref)} meta={workspace.tabs[mrRefKey(ref)]} mrRef={ref} onClose={pinned ? undefined : closeTab} onOpen={openTab} onTogglePin={togglePin} pinned={pinned} reorder={reorder} />
   const sectionLine = <Surface renderAs="li" divider="top" className={styles.sectionLine} role="separator" />
   return <Scroll focusGutter className={styles.scrollArea}>
     {workspace.pinned.length ? <TabSection items={workspace.pinned} label={t('mergeRequest.tabs.pinnedLabel')} onMove={workspace.moveTab} subheader={collapsed ? sectionLine : <SectionHeading>{t('mergeRequest.tabs.pinnedHeading')}</SectionHeading>}>{(reorder) => workspace.pinned.map((ref) => tab(ref, true, reorder))}</TabSection> : null}
@@ -63,6 +71,8 @@ export function MergeRequestTabs({ collapsed, onOpen, selected }: { collapsed: b
     </TabSection>
   </Scroll>
 }
+
+function isOpen(state: string) { return state === 'opened' || state === 'open' }
 
 export type Reorder = ReturnType<typeof useReorder>
 
@@ -86,8 +96,8 @@ const MarkedMergeRequestTab = memo(function MarkedMergeRequestTab({ onClose, onO
   return <MergeRequestTab {...props} onClose={onClose ? () => onClose(props.mrRef) : undefined} onOpen={() => onOpen(props.mrRef)} onTogglePin={() => onTogglePin(props.mrRef, props.pinned)} selected={selected} />
 })
 
-/** One sidebar tab; exported for the UI catalog. */
-export function MergeRequestTab({ collapsed, meta, mrRef, onClose, onOpen, onTogglePin, pinned, reorder, selected }: { collapsed: boolean; meta?: TabMeta; mrRef: MrRef; onClose?: () => void; onOpen: () => void; onTogglePin: () => void; pinned: boolean; reorder: Reorder; selected: boolean }) {
+/** One sidebar tab; exported for the UI catalog. `approval` is left out for an MR that is not open. */
+export function MergeRequestTab({ approval, collapsed, meta, mrRef, onClose, onOpen, onTogglePin, pinned, reorder, selected }: { approval?: ApprovalState; collapsed: boolean; meta?: TabMeta; mrRef: MrRef; onClose?: () => void; onOpen: () => void; onTogglePin: () => void; pinned: boolean; reorder: Reorder; selected: boolean }) {
   const t = useT()
   const name = meta?.title || `!${mrRef.iid}`
   // The last part of the project path tells similar titles apart without taking a line of its own.
@@ -97,23 +107,30 @@ export function MergeRequestTab({ collapsed, meta, mrRef, onClose, onOpen, onTog
   // Expanded, the name is the text on screen with the full project path after it.
   const shownName = project ? `${name} ${project} !${mrRef.iid}` : name
   const expandedName = meta?.projectPath && meta.projectPath !== project ? t('mergeRequest.tabs.nameWithPath', { name: shownName, path: meta.projectPath }) : shownName
+  // Only an approval gets a mark; the tooltip and the description also tell "not approved" from "not known".
+  const approved = typeof approval === 'object' && approval.count > 0 ? approval : null
+  const approvalText = approval ? approvalLabel(approval, t) : null
   const key = mrRefKey(mrRef)
   // The whole row, with its buttons, moves while dragged.
   const { style, ...item } = reorder.itemProps(key)
   const dragging = !collapsed && reorder.draggingKey === key
   // Collapsed and expanded (and so a peek at the folded sidebar) keep one element tree, so the focused tab stays focused.
   return <li data-lifted={!collapsed && reorder.liftedKey === key || undefined} className={dragging ? `${styles.tabItem} ${styles.dragging}` : styles.tabItem} style={cssVars(collapsed ? undefined : style)}>
-    <Tooltip delay={collapsed ? 'normal' : 'slow'} side="right" content={fullName}>
+    <Tooltip delay={collapsed ? 'normal' : 'slow'} side="right" content={approvalText ? <>{fullName}<br />{approvalText}</> : fullName}>
       {collapsed
-        ? <Pressable aria-current={selected ? 'page' : undefined} aria-label={pinned ? t('mergeRequest.tabs.pinnedName', { name: fullName }) : fullName} className={`${navItem} ${styles.collapsedTab}`} data-selected={selected ? 'true' : undefined} onClick={onOpen}>
+        ? <Pressable aria-current={selected ? 'page' : undefined} aria-description={approvalText ?? undefined} aria-label={pinned ? t('mergeRequest.tabs.pinnedName', { name: fullName }) : fullName} className={`${navItem} ${styles.collapsedTab}`} data-selected={selected ? 'true' : undefined} onClick={onOpen}>
           {/* Pinned tabs keep a pin mark, so they read apart from open ones when only the number fits. */}
           {pinned ? <PushPinIcon aria-hidden className={styles.pinMark} /> : null}
-          {/* The state tells merged and open MRs apart even when only the number fits. */}
-          {meta ? <MergeRequestStateIcon state={meta.state} /> : null}
+          {/* The state tells merged and open MRs apart even when only the number fits. Only one icon fits above it: an approval, which only open MRs show, stands for the open state too. */}
+          {approved ? <span className={pinned ? `${styles.approval} ${styles.besidePin}` : styles.approval}><ApprovalIcon approval={approved} iconOnly /></span> : meta ? <MergeRequestStateIcon state={meta.state} /> : null}
           <span className={`${textClass('key', { weight: selected ? 'bold' : 'medium', line: 20 })} ${styles.number}`}>{mrRef.iid}</span>
         </Pressable>
-        : <Pressable aria-current={selected ? 'page' : undefined} aria-description={t('mergeRequest.tabs.reorderHint')} aria-label={expandedName} className={[navItem, styles.tab, reorder.draggingKey ? styles.grabbing : ''].join(' ')} data-selected={selected ? 'true' : undefined} onClick={onOpen} {...item}>
-          <Media line="body">{meta ? <MergeRequestStateIcon state={meta.state} /> : <div className={styles.noState} />}</Media>
+        : <Pressable aria-current={selected ? 'page' : undefined} aria-description={[approvalText, t('mergeRequest.tabs.reorderHint')].filter(Boolean).join(', ')} aria-label={expandedName} className={[navItem, styles.tab, reorder.draggingKey ? styles.grabbing : ''].join(' ')} data-selected={selected ? 'true' : undefined} onClick={onOpen} {...item}>
+          {/* The approval under the state takes no width from the title, and stays clear of the buttons. */}
+          <div className={styles.marks}>
+            <Media line="body">{meta ? <MergeRequestStateIcon state={meta.state} /> : <div className={styles.noState} />}</Media>
+            {approved ? <Media line="body"><ApprovalIcon approval={approved} iconOnly /></Media> : null}
+          </div>
           <div className={styles.text}>
             <Body lines={2} weight={selected ? 'bold' : 'medium'}>{name}</Body>
             {project ? <Meta className={`${styles.project}${onClose ? ` ${styles.closable}` : ''}`} truncate>{project} !{mrRef.iid}</Meta> : null}
@@ -127,4 +144,9 @@ export function MergeRequestTab({ collapsed, meta, mrRef, onClose, onOpen, onTog
   </li>
 }
 
-/** Pin and close keep a small icon in a 24px target. */
+function approvalLabel(approval: ApprovalState, t: ReturnType<typeof useT>): string {
+  if (approval === 'pending') return t('mrList.approval.pending')
+  if (approval === 'unknown') return t('mrList.approval.unknown')
+  if (approval.count === 0) return t('mrList.approval.none')
+  return approval.byMe ? t('mrList.approval.countWithMe', { count: approval.count }) : t('mrList.approval.count', { count: approval.count })
+}

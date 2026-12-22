@@ -214,6 +214,14 @@ export async function getGitLabAttachmentText(sessionId: string, url: string): P
   return call<string>('get_gitlab_attachment_text', { sessionId, url })
 }
 
+/**
+ * Asks where to save a file attached to a comment or description, in the system's dialog titled `title`, and downloads
+ * it there through Rust. False when the user cancels. Only a project upload of the connected GitLab is read.
+ */
+export async function saveGitLabAttachment(sessionId: string, url: string, fileName: string, title: string): Promise<boolean> {
+  return call<boolean>('save_gitlab_attachment', { fileName, sessionId, title, url })
+}
+
 export function normalizeGitLabError(error: unknown): GitLabCommandError {
   if (error instanceof GitLabCommandError) return error
 

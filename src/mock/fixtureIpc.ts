@@ -156,6 +156,7 @@ export function installFixtureIpc(state: FixtureState): void {
       case 'get_gitlab_image': return String(payload.url).includes('/repository/files/') ? sampleImage(String(payload.url)) : null
       case 'get_local_image': return sampleImage(String(payload.revision ?? ''))
       case 'get_gitlab_attachment_text': return 'build started\nbuild finished\n'
+      case 'save_gitlab_attachment': return true
       case 'plugin:notification|is_permission_granted': return false
       case 'plugin:notification|request_permission': return 'denied'
       case 'plugin:image|new': return 1

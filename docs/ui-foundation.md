@@ -152,7 +152,7 @@ Stage 2 adds the other axes with the names and values below. The values are toda
 | Icon size | `--size-icon-xs` 14, `--size-icon-sm` 16, `--size-icon-md` 18, `--size-icon-lg` 20, `--size-icon-xl` 24, `--size-icon-2xl` 32, `--size-icon-3xl` 40. These are the seven sizes that today's design guard allows. [Component axes](#component-axes) says how an icon gets one of them |
 | Radius | `--radius-sm` 4, `--radius-md` 8. The guard also allows `0`, `inherit` and `50%` (a circle) written directly |
 | Layer inside content | `--z-raised` 1, `--z-sticky` 2, `--z-pane-overlay` 3 |
-| Layer of the app | `--z-nav-overlay` 1200, `--z-maximized` 1201, `--z-popup` 1300, `--z-toast` 1400, `--z-tooltip` 1500, and `--z-dev` 1501 for development |
+| Layer of the app | `--z-nav-overlay` 1200, `--z-nav-controls` 1201, `--z-popup` 1300, `--z-toast` 1400, `--z-tooltip` 1500, and `--z-dev` 1501 for development |
 | Motion | `--motion-fast` 100ms, `--motion-base` 160ms, `--motion-slow` 240ms |
 | Easing | `--ease-*`. Six timing functions cover entry and fade, movement, continuous rotation, the spinner dash, celebration and cursor blinking |
 | Column width | `--size-column-navigator` 240, `--size-column-side` 340, `--size-column-side-narrow` 280, `--size-column-blame` 120 |

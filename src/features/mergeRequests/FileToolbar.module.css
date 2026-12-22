@@ -11,16 +11,8 @@
   padding: var(--space-1) var(--space-2);
 }
 
-.navigation,
-.reviewed,
-.whitespace,
-.wrap,
-.layout,
-.blame,
-.markdown,
-.fileView,
-.lineCounts,
-.more {
+.control,
+.lineCounts {
   align-items: center;
   display: inline-flex;
   flex: 0 0 auto;
@@ -39,30 +31,12 @@
   display: none;
 }
 
-/* Keep the file name and the tree, outline and maximize buttons in view.
- * The options menu provides the controls that no longer fit in the row. */
-@container file-toolbar (width < 1100px) {
-  .reviewed { display: none; }
-}
-
-@container file-toolbar (width < 1000px) {
-  .whitespace { display: none; }
-}
-
+/* These only inform. The controls fold into the options menu instead, as toolbarFolds.ts sets out. */
 @container file-toolbar (width < 900px) {
   .lineCounts { display: none; }
 }
 
-@container file-toolbar (width < 820px) {
-  .markdown { display: none; }
-  .fileView { display: none; }
-  .blame { display: none; }
-}
-
 @container file-toolbar (width < 600px) {
   .count { display: none; }
-  .layout { display: none; }
-  .wrap { display: none; }
-  .navigation { display: none; }
 }
 }

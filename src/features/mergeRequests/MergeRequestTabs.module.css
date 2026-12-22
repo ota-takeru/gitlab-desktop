@@ -81,11 +81,24 @@
   width: 14px;
 }
 
+.approval {
+  display: flex;
+}
+
+/* The thumb is as wide as its box, so on a pinned tab it moves 4px from the middle, clear of the pin. */
+.approval.besidePin {
+  margin-right: var(--space-2);
+}
+
 /* The number of a collapsed tab, in the code font at the size of the small headings. */
 .number {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.marks {
+  flex-shrink: 0;
 }
 
 .noState {

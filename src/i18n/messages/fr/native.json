@@ -1,8 +1,10 @@
 {
   "app.folderPickerFailed": "Impossible d’ouvrir le sélecteur de dossier.",
+  "app.savePickerFailed": "Impossible d’ouvrir la boîte de dialogue d’enregistrement.",
   "attachment.invalidData": "Les données de la pièce jointe ne sont pas valides.",
   "attachment.invalidName": "Le nom de fichier de la pièce jointe n’est pas valide.",
   "attachment.required": "Les données de la pièce jointe sont requises.",
+  "attachment.saveFailed": "Impossible d’enregistrer le fichier. Vérifiez l’espace disque disponible et les droits d’accès du dossier.",
   "attachment.tooLarge": "Les pièces jointes ne peuvent pas dépasser 10 MiB.",
   "attachment.unknownOutcome": "La pièce jointe est peut-être parvenue à GitLab. Vérifiez dans GitLab au lieu de la renvoyer.",
   "ci.forbidden": "Vous n’avez pas l’autorisation pour cette action. L’exécution de pipelines et de jobs nécessite l’autorisation de les exécuter dans le projet (généralement Developer ou supérieur) et un jeton avec la portée api.",

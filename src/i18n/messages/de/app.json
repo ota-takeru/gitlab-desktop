@@ -3,6 +3,8 @@
   "nav.label": "Navigation des GitLab-Clients",
   "nav.expand": "Navigation ausklappen",
   "nav.collapse": "Navigation einklappen",
+  "nav.back": "Zurück",
+  "nav.forward": "Vorwärts",
   "window.minimize": "Minimieren",
   "window.maximize": "Maximieren",
   "window.restore": "Wiederherstellen",

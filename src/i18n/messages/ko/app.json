@@ -3,6 +3,8 @@
   "nav.label": "GitLab 클라이언트 탐색",
   "nav.expand": "탐색 펼치기",
   "nav.collapse": "탐색 접기",
+  "nav.back": "뒤로",
+  "nav.forward": "앞으로",
   "window.minimize": "최소화",
   "window.maximize": "최대화",
   "window.restore": "이전 크기로 복원",

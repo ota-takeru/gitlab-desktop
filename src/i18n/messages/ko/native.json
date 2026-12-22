@@ -1,8 +1,10 @@
 {
   "app.folderPickerFailed": "폴더 선택 창을 열 수 없습니다.",
+  "app.savePickerFailed": "저장 창을 열 수 없습니다.",
   "attachment.invalidData": "첨부 파일 데이터가 올바르지 않습니다.",
   "attachment.invalidName": "첨부 파일의 파일 이름이 올바르지 않습니다.",
   "attachment.required": "첨부 파일 데이터가 필요합니다.",
+  "attachment.saveFailed": "파일을 저장할 수 없습니다. 디스크 여유 공간과 폴더 접근 권한을 확인하세요.",
   "attachment.tooLarge": "첨부 파일은 최대 10 MiB까지 가능합니다.",
   "attachment.unknownOutcome": "첨부 파일이 GitLab에 전달되었을 수 있습니다. 다시 보내지 말고 GitLab에서 확인하세요.",
   "ci.forbidden": "이 작업을 수행할 권한이 없습니다. 파이프라인과 작업을 실행하려면 프로젝트에서 실행 권한(보통 Developer 이상)과 api 범위의 토큰이 필요합니다.",

@@ -136,6 +136,7 @@
   "approval.count": "Approuvée par {count, plural, one {# personne} many {# personnes} other {# personnes}}",
   "approval.countWithMe": "Approuvée par {count, plural, one {# personne} many {# personnes} other {# personnes}}, dont vous",
   "approval.pending": "Vérification des approbations",
+  "approval.unknown": "Approbations inconnues",
   "row.pin": "Épingler à la barre latérale",
   "row.pinAria": "Épingler !{iid} à la barre latérale",
   "row.unpin": "Désépingler",

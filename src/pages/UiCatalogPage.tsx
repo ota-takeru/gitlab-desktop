@@ -52,6 +52,7 @@ import { NotificationBellIcon, NotificationCount } from '../components/Notificat
 import { UpdateNavButton } from '../components/UpdateNavButton'
 import { UserAvatar } from '../components/UserAvatar'
 import { MaximizeProvider } from '../app/shell/AppFrame'
+import { NavigationControls } from '../app/shell/NavigationControls'
 import { StyleHelperSamples } from './StyleHelperSamples'
 import { DiscussionLayout } from '../features/mergeRequests/DiscussionLayout'
 import { DiscussionList } from '../features/mergeRequests/DiscussionList'
@@ -396,6 +397,17 @@ function CatalogFrameParts() {
         </div>
       </CatalogCard>
 
+      <CatalogCard id="catalog-navigation-controls">
+        <h2 className={textClass('sectionHeading')}>左上の移動ボタン</h2>
+        <span className={textClass('meta', { tone: 'muted' })}>サイドバーの開閉、戻る、進む。サイドバーの展開時、折りたたみ時（進む先なし）、差分の最大化中（開閉なし）</span>
+        <hr className={divider} />
+        <div className={styles.navSamples}>
+          <div className={styles.cornerSample}><NavigationControls canGoBack canGoForward onStep={() => undefined} sidebar={{ collapsed: false, onToggle: () => undefined }} /></div>
+          <div className={styles.cornerSample}><NavigationControls canGoBack canGoForward={false} onStep={() => undefined} sidebar={{ collapsed: true, onToggle: () => undefined }} /></div>
+          <div className={styles.cornerSample}><NavigationControls canGoBack canGoForward onStep={() => undefined} /></div>
+        </div>
+      </CatalogCard>
+
       <CatalogCard id="catalog-status-bar">
         <h2 className={textClass('sectionHeading')}>ステータスバー</h2>
         <span className={textClass('meta', { tone: 'muted' })}>接続や更新の問題があるときだけ出る24px高の下部ステータスバー。知らせることがなければ高さは0（サンプル）</span>
@@ -470,7 +482,7 @@ function CatalogFrameParts() {
 
         <CatalogCard id="catalog-mr-tabs">
           <h2 className={textClass('sectionHeading')}>サイドバーのMRタブ</h2>
-          <span className={textClass('meta', { tone: 'muted' })}>固定（ピンを常に表示）・開いている・選択中、展開時と折りたたみ時（サンプル）</span>
+          <span className={textClass('meta', { tone: 'muted' })}>固定・選択中・承認済み（塗りは自分を含む）、展開時と折りたたみ時（サンプル）</span>
           <hr className={divider} />
           <CatalogMrTabs />
         </CatalogCard>
@@ -480,9 +492,9 @@ function CatalogFrameParts() {
 }
 
 const catalogTabs = [
-  { mrRef: { projectId: '101', iid: '42' }, pinned: true, meta: { title: 'MR一覧の検索結果をSQLiteキャッシュから再利用する', state: 'opened', projectPath: 'platform/desktop-client' } },
-  { mrRef: { projectId: '101', iid: '39' }, pinned: false, meta: { title: '差分ビューの行描画を可視範囲だけに制限する', state: 'opened', projectPath: 'platform/desktop-client' } },
-  { mrRef: { projectId: '7', iid: '64' }, pinned: false, meta: { title: 'レビュー検索用のローカルインデックスを追加する', state: 'merged', projectPath: 'data/catalog' } },
+  { mrRef: { projectId: '101', iid: '42' }, pinned: true, approval: { byMe: true, count: 2 }, meta: { title: 'MR一覧の検索結果をSQLiteキャッシュから再利用する', state: 'opened', projectPath: 'platform/desktop-client' } },
+  { mrRef: { projectId: '101', iid: '39' }, pinned: false, approval: { byMe: false, count: 1 }, meta: { title: '差分ビューの行描画を可視範囲だけに制限する', state: 'opened', projectPath: 'platform/desktop-client' } },
+  { mrRef: { projectId: '7', iid: '64' }, pinned: false, approval: undefined, meta: { title: 'レビュー検索用のローカルインデックスを追加する', state: 'merged', projectPath: 'data/catalog' } },
 ]
 
 function CatalogReactions() {
@@ -501,7 +513,7 @@ function CatalogMrTabs() {
   const reorder = useReorder({ axis: 'y', keys: catalogTabs.map((tab) => `${tab.mrRef.projectId}-${tab.mrRef.iid}`), onMove: () => undefined })
   const tabs = (collapsed: boolean) => (
     <Surface renderAs="ul" outline="inset" className={`${styles.navFrame} ${styles.tabList} ${collapsed ? styles.navNarrow : styles.navWide}`}>
-      {catalogTabs.map((tab, index) => <MergeRequestTab collapsed={collapsed} key={tab.mrRef.iid} meta={tab.meta} mrRef={tab.mrRef} onClose={tab.pinned ? undefined : () => undefined} onOpen={() => undefined} onTogglePin={() => undefined} pinned={tab.pinned} reorder={reorder} selected={index === 1} />)}
+      {catalogTabs.map((tab, index) => <MergeRequestTab approval={tab.approval} collapsed={collapsed} key={tab.mrRef.iid} meta={tab.meta} mrRef={tab.mrRef} onClose={tab.pinned ? undefined : () => undefined} onOpen={() => undefined} onTogglePin={() => undefined} pinned={tab.pinned} reorder={reorder} selected={index === 1} />)}
     </Surface>
   )
   return <div className={styles.navSamples}>{tabs(false)}{tabs(true)}</div>

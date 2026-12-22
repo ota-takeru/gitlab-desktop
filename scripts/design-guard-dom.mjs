@@ -24,6 +24,7 @@ const allowed = new Map([
   ['src/features/mergeRequests/DiffOutlineList.tsx', ['requestAnimationFrame']],
   ['src/features/mergeRequests/DiffOverviewRuler.tsx', ['getBoundingClientRect', 'requestAnimationFrame']],
   ['src/features/mergeRequests/DiffViewer.tsx', ['ResizeObserver']],
+  ['src/features/mergeRequests/toolbarFolds.ts', ['ResizeObserver']],
   ['src/features/mergeRequests/DiffSession.ts', ['getBoundingClientRect', 'setTimeout']],
   ['src/features/mergeRequests/diffTokenStore.ts', ['setTimeout']],
   ['src/features/mergeRequests/DiscussionList.tsx', ['ResizeObserver', 'requestAnimationFrame', 'setTimeout']],

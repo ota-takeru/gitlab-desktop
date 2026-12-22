@@ -3,6 +3,8 @@
   "nav.label": "GitLab 客户端导航",
   "nav.expand": "展开导航",
   "nav.collapse": "折叠导航",
+  "nav.back": "后退",
+  "nav.forward": "前进",
   "window.minimize": "最小化",
   "window.maximize": "最大化",
   "window.restore": "还原",

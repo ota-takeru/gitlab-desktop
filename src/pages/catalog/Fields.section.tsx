@@ -1,8 +1,10 @@
 import iconStyles from '../../ui/icon.module.css'
 import KeyboardReturnRoundedIcon from '../../ui/icons/KeyboardReturnRounded'
+import ReplyRoundedIcon from '../../ui/icons/ReplyRounded'
 import SearchRoundedIcon from '../../ui/icons/SearchRounded'
 import { useState } from 'react'
 import { Field, FieldDescription, FieldError, FieldLabel } from '../../ui/Field'
+import { FieldButton } from '../../ui/FieldButton'
 import { IconButton } from '../../ui/IconButton'
 import { Input } from '../../ui/Input'
 import { EditorTextArea, TextArea } from '../../ui/TextArea'
@@ -10,10 +12,10 @@ import shared from './samples.module.css'
 import styles from './Fields.section.module.css'
 
 export const id = 'fields'
-export const title = 'Field, Input and TextArea'
+export const title = 'Field, Input, TextArea and FieldButton'
 export const order = 70
 
-/** Input in its sizes and with its adornments, Field with a description and an error, and text areas. */
+/** Input in its sizes and with its adornments, Field with a description and an error, text areas, and the button that looks like an empty input. */
 export function Samples() {
   const [word, setWord] = useState('')
   const [url, setUrl] = useState('https://gitlab.example.com')
@@ -38,6 +40,11 @@ export function Samples() {
         <span className={shared.label}>TextArea</span>
         <Field><FieldLabel>マージコミットのメッセージ</FieldLabel><TextArea minRows={2} onValueChange={setComment} value={comment} /></Field>
         <div className={styles.bare}><EditorTextArea aria-label="コメント" minRows={2} placeholder="枠なし（エディターの中）" value="" onValueChange={() => undefined} /></div>
+      </div>
+      <div className={shared.row}>
+        <span className={shared.label}>FieldButton</span>
+        <FieldButton icon={<ReplyRoundedIcon />} onClick={() => undefined}>返信</FieldButton>
+        <FieldButton disabled icon={<ReplyRoundedIcon />} onClick={() => undefined}>無効</FieldButton>
       </div>
     </div>
   )
