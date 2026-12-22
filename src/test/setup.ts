@@ -3,6 +3,7 @@ import { beforeEach } from 'vitest'
 
 import { editorMode } from '../app/preferences/editor'
 import { setLocalePreference } from '../i18n/i18n'
+import globalCss from '../ui/global.css?raw'
 
 // jsdom has no layout for ranges. The rich editor measures its selection when it scrolls it into
 // view, which happens after a focus timer, so without these an editor test fails now and then.
@@ -10,6 +11,12 @@ if (!Range.prototype.getClientRects) {
   Range.prototype.getClientRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList
   Range.prototype.getBoundingClientRect = () => new DOMRect()
 }
+
+// The app loads global.css first, which puts the cascade layers in order. Tests load only the styles of what they
+// render, so without its order the layers would follow the order of the imports.
+const layerOrder = document.createElement('style')
+layerOrder.textContent = globalCss.match(/^@layer [^{;]+;$/gmu)!.join('\n')
+document.head.prepend(layerOrder)
 
 // Tests find elements by their Japanese text, so they run in Japanese whatever the machine's language.
 await setLocalePreference('ja')

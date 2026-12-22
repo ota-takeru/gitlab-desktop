@@ -149,15 +149,16 @@ describe('MergeRequestList search filters', () => {
       // Base UI's positioner hands the anchor's width to the popup as --anchor-width, and the popup stays within the window.
       const popup = screen.getByRole('listbox').parentElement!
       const positioner = popup.parentElement!
-      expect(getComputedStyle(popup).width).toBe('var(--anchor-width)')
       expect(getComputedStyle(popup).maxWidth).toBe(`${window.innerWidth - 16}px`)
       await waitFor(() => expect(positioner.style.getPropertyValue('--anchor-width')).toBe('320px'))
+      expect(getComputedStyle(popup).width).toBe('320px')
 
       width = 480
       act(() => {
         for (const observer of observers) for (const target of observer.observed.filter((item) => boxes.includes(item as HTMLElement))) observer.callback([{ target }])
       })
       await waitFor(() => expect(positioner.style.getPropertyValue('--anchor-width')).toBe('480px'))
+      expect(getComputedStyle(popup).width).toBe('480px')
     } finally {
       vi.unstubAllGlobals()
     }

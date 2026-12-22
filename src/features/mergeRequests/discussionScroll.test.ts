@@ -1,15 +1,16 @@
 import { scrollController } from '../../ui/scrollController'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { captureAnchor, firstDiffThreadInView, positionAtLatest, restoreAnchor, revealThread, threadsInOrder } from './discussionScroll'
 
 /**
  * A minimal scroll container: its scroll padding (the sticky header) is 100px, the viewport
  * is 600px tall and every element's document position is fixed, so its
- * viewport position follows `scrollTop` like in a browser.
+ * viewport position follows `scrollTop` like in a browser. It is in the page, as only there it has computed styles.
  */
 function setup(threads: Array<{ id: string; top: number; height: number; notes?: string[] }>) {
   const host = document.createElement('main')
+  document.body.append(host)
   host.style.scrollPaddingTop = '100px'
   const rect = (top: number, height: number) => ({ bottom: top + height, height, left: 0, right: 0, top, width: 0, x: 0, y: top, toJSON: () => null }) as DOMRect
   host.getBoundingClientRect = () => rect(0, 600)
@@ -33,33 +34,30 @@ function setup(threads: Array<{ id: string; top: number; height: number; notes?:
 }
 
 describe('discussion scroll positions', () => {
+  afterEach(() => { document.body.replaceChildren() })
+
   it('keeps distant threads in navigation order and focuses the first comment after mounting', () => {
     const host = setup([])
-    document.body.append(host)
-    try {
-      const controller = scrollController(host)
-      const near = document.createElement('div')
-      const far = document.createElement('div')
-      host.append(near, far)
-      controller.register('thread-slot:far', far)
-      controller.register('thread-slot:near', near)
-      controller.register('thread:near', near.appendChild(document.createElement('article')))
-      const requests: string[] = []
-      controller.registerWindow(['thread:far'], id => requests.push(id))
-      expect(threadsInOrder(host).map(thread => thread.id)).toEqual(['near', 'far'])
-      expect(revealThread(host, 'far')).toBe(true)
-      expect(requests).toEqual(['thread:far'])
-      const thread = far.appendChild(document.createElement('article'))
-      thread.getBoundingClientRect = () => new DOMRect(0, 900, 400, 200)
-      const note = thread.appendChild(document.createElement('div'))
-      note.tabIndex = -1
-      controller.register('note:first', note)
-      controller.register('thread:far', thread)
-      expect(host.scrollTop).toBe(800)
-      expect(document.activeElement).toBe(note)
-    } finally {
-      host.remove()
-    }
+    const controller = scrollController(host)
+    const near = document.createElement('div')
+    const far = document.createElement('div')
+    host.append(near, far)
+    controller.register('thread-slot:far', far)
+    controller.register('thread-slot:near', near)
+    controller.register('thread:near', near.appendChild(document.createElement('article')))
+    const requests: string[] = []
+    controller.registerWindow(['thread:far'], id => requests.push(id))
+    expect(threadsInOrder(host).map(thread => thread.id)).toEqual(['near', 'far'])
+    expect(revealThread(host, 'far')).toBe(true)
+    expect(requests).toEqual(['thread:far'])
+    const thread = far.appendChild(document.createElement('article'))
+    thread.getBoundingClientRect = () => new DOMRect(0, 900, 400, 200)
+    const note = thread.appendChild(document.createElement('div'))
+    note.tabIndex = -1
+    controller.register('note:first', note)
+    controller.register('thread:far', thread)
+    expect(host.scrollTop).toBe(800)
+    expect(document.activeElement).toBe(note)
   })
 
   it('finds the first diff thread on screen, not one above the header or below the view', () => {
