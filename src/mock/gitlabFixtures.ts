@@ -94,11 +94,10 @@ function fileContentOf(file: MockChangedFile): string {
 }
 
 function toPosition(discussion: MockDiscussion, mergeRequest: MockMergeRequest): Position | null {
-  const path = discussion.position?.path ?? discussion.file
-  const line = discussion.position?.line ?? discussion.line
+  const path = discussion.file
+  const line = discussion.line
   if (!path) return null
   const headSha = headShaOf(mergeRequest)
-  const side = discussion.position?.side ?? 'new'
   return {
     baseSha: sha('ba5e'),
     headSha,
@@ -106,7 +105,7 @@ function toPosition(discussion: MockDiscussion, mergeRequest: MockMergeRequest):
     oldPath: path,
     positionType: line === undefined ? 'file' : 'text',
     startSha: sha('ba5e'),
-    ...(line === undefined ? {} : side === 'old' ? { oldLine: line } : { newLine: line }),
+    ...(line === undefined ? {} : { newLine: line }),
   }
 }
 
@@ -311,5 +310,3 @@ export function createFixtureData(now: number) {
   }))
   return { groups, labels: fixtureLabels(), mergeRequests, milestones: fixtureMilestones, personalProjects, projects, users }
 }
-
-export type FixtureData = ReturnType<typeof createFixtureData>

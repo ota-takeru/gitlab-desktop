@@ -41,7 +41,7 @@ Not chosen: a wrapper that accepts MUI's props and only redirects the imports. S
 ### D3. Where components live
 
 - `src/ui` holds the primitives: every component that wraps Base UI, the text components, and the CSS Modules for the style helpers. Only `src/ui` imports Base UI. The package is `@base-ui/react`, pinned to 1.9.0 in `package.json`. Each part is imported from `@base-ui/react/<part>`, for example `@base-ui/react/popover`.
-- `src/components` keeps the app's composite patterns (`Row`, `Bar`, `ListRow`, `Pane`, `EmptyState` and so on). They are rebuilt on `src/ui` and stay where they are.
+- `src/components` keeps the app's composite patterns (`Row`, `Bar`, `ListRow`, `Pane` and so on). They are rebuilt on `src/ui` and stay where they are.
 
 A component goes in `src/ui` if it wraps a library or defines a primitive look. With the primitives in their own folder, one path rule can say which code may touch Base UI. Stage 1 adds an ESLint rule that rejects imports of Base UI outside `src/ui`. Not chosen: putting the primitives into `src/components`, which would need a list of files instead of one folder for that rule.
 

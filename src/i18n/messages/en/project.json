@@ -17,8 +17,6 @@
   "search.submit": "Search",
   "search.submitTooltip": "Search (Enter)",
   "status.page": "Page {page}",
-  "status.saved": "Saved · {time}",
-  "status.refreshing": "Updating…",
   "status.fetched": "{count} fetched",
   "status.refreshFailed": "Showing the saved list. Refresh failed: {message}",
   "list.title": "Projects",

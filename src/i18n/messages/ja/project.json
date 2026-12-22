@@ -17,8 +17,6 @@
   "search.submit": "検索",
   "search.submitTooltip": "検索 (Enter)",
   "status.page": "ページ {page}",
-  "status.saved": "保存済み · {time}",
-  "status.refreshing": "更新中…",
   "status.fetched": "{count}件取得",
   "status.refreshFailed": "保存済みの一覧を表示中です。更新に失敗しました: {message}",
   "list.title": "プロジェクト",

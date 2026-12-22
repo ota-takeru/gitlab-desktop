@@ -25,15 +25,12 @@ import { textClass } from '../../ui/textClass'
 import { NO_FOLDS, type LineFolds } from './lineFolds'
 
 /** Choosing the lines of a comment with the 「+」 buttons, by absolute line index. */
-export interface LineSelection {
-  isChosen: (index: number) => boolean
+export interface RowSelection {
   onAction: (index: number, event: React.MouseEvent) => void
   onDragStart: (index: number, event: React.MouseEvent) => void
   onDragOver: (index: number) => void
   onKeyDown: (index: number, event: React.KeyboardEvent) => void
 }
-
-export type RowSelection = Omit<LineSelection, 'isChosen'>
 
 /** The 「+」 of a commentable line; it also extends a multi-line choice. A plain element, as a page holds many rows. */
 function lineAction(index: number, label: string, selection: RowSelection, t: typeof translate) {

@@ -17,8 +17,6 @@
   "search.submit": "搜索",
   "search.submitTooltip": "搜索（Enter）",
   "status.page": "第 {page} 页",
-  "status.saved": "已保存 · {time}",
-  "status.refreshing": "正在更新…",
   "status.fetched": "已获取 {count} 个",
   "status.refreshFailed": "正在显示已保存的列表。刷新失败：{message}",
   "list.title": "项目",

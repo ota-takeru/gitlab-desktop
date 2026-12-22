@@ -10,7 +10,6 @@ import { useQueryCacheSubscription } from '../shared/useQueryCacheSubscription'
 
 interface LoadedTodos {
   snapshot: GitLabSnapshot<GitLabTodo[]> | null
-  error: unknown
 }
 
 /**

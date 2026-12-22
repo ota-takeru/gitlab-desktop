@@ -17,8 +17,6 @@
   "search.submit": "Rechercher",
   "search.submitTooltip": "Rechercher (Entrée)",
   "status.page": "Page {page}",
-  "status.saved": "Enregistré · {time}",
-  "status.refreshing": "Mise à jour…",
   "status.fetched": "{count} récupérés",
   "status.refreshFailed": "Liste enregistrée affichée. Échec de l’actualisation : {message}",
   "list.title": "Projets",
