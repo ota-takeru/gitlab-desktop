@@ -7,8 +7,7 @@ export type FileDisplay =
   | { kind: 'diff'; render: 'lines'; layout: 'unified' | 'split' }
   | { kind: 'diff'; render: 'markdown' | 'html' | 'image' }
 
-// Search spans files and can navigate away from the current display.
-const base = { wrap: false, ruler: false, toc: false, blame: false, comments: false, gaps: false, search: true, layout: true }
+const base = { wrap: false, ruler: false, toc: false, blame: false, comments: false, gaps: false, layout: true }
 const features = {
   unavailable: base,
   history: base,

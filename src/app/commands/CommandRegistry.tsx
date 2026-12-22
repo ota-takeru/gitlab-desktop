@@ -3,6 +3,7 @@ import { useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { isComposing, isEditableTarget } from '../../lib/eventTargets'
 import { CommandContext, useCommands, useDismiss, useRegistration, type Entry, type KeyHandler, type Scope } from './useCommands'
 import type { ListNavigation } from './rows'
+import { worksEverywhere } from './shortcuts'
 
 type Workspace = {
   openUrl?: () => void
@@ -41,8 +42,10 @@ export function CommandRegistry({ children, scope, workspace, onKey }: Props) {
     const dispatch = (event: KeyboardEvent) => {
       if (event.defaultPrevented || isComposing(event)) return
       const target = event.target
-      if (target instanceof Node && target !== document.body && !scope?.current?.contains(target)) return
-      if (event.key !== 'Escape' && isEditableTarget(target)) return
+      if (!worksEverywhere(event)) {
+        if (target instanceof Node && target !== document.body && !scope?.current?.contains(target)) return
+        if (event.key !== 'Escape' && isEditableTarget(target)) return
+      }
       if (!offer(entries.current, event) && onKey?.(event)) event.preventDefault()
     }
     window.addEventListener('keydown', dispatch)

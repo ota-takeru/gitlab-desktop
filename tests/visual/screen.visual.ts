@@ -27,9 +27,13 @@ test('a short Changes tab keeps the file panes aligned at the end of the diff', 
   const viewer = page.locator('[data-diff-viewer]:visible')
   const tree = viewer.locator('nav:visible').first()
   const fileSearch = tree.locator('input')
-  const search = viewer.getByRole('textbox', { name: '差分内を検索' })
+  const search = viewer.getByRole('search')
+  await expect(search).toHaveCount(0)
+  await page.keyboard.press('Control+f')
   const top = await search.evaluate(el => el.getBoundingClientRect().top)
-  expect(await fileSearch.evaluate(el => el.getBoundingClientRect().top)).toBe(top)
+  // The tree's one row of controls is level with the file heading, whose first button hides the tree.
+  const middle = (el: Element) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2
+  expect(await fileSearch.evaluate(middle)).toBeCloseTo(await viewer.getByRole('button', { name: 'ファイルツリーを隠す' }).evaluate(middle), 0)
   expect(await tree.evaluate(el => el.getBoundingClientRect().right)).toBe(await body.evaluate(el => el.getBoundingClientRect().left))
   await expect(body).toBeInViewport({ ratio: 1 })
   await body.hover()
@@ -39,6 +43,42 @@ test('a short Changes tab keeps the file panes aligned at the end of the diff', 
   await expect(body).toBeInViewport({ ratio: 1 })
   expect(await search.evaluate(el => el.getBoundingClientRect().top)).toBe(top)
   expect(await viewer.evaluate(el => !!el.closest('[data-scroll-area]'))).toBe(false)
+})
+
+test('the code search starts in place, stays in the whole file and shows its hit over line history', async ({ page }) => {
+  await page.setViewportSize({ width: 1760, height: 640 })
+  await page.goto('/?fixture=ready&theme=light#client/mrs?reviewer=self&state=opened&mr=101-42&tab=changes')
+  const viewer = page.locator('[data-diff-viewer]:visible')
+  const body = viewer.locator('[data-diff-body]')
+  await expect(body).toBeVisible({ timeout: 30_000 })
+  const hit = viewer.locator('[data-search-active="true"]')
+  // The last lines are at the top of the view, so the first hit is not the file's first.
+  await body.evaluate(el => { el.scrollTop = 300 })
+  await page.keyboard.press('Control+f')
+  await page.keyboard.type('cache')
+  await page.keyboard.press('Enter')
+  await expect(hit).toBeInViewport({ ratio: 1 })
+  await expect(viewer.getByRole('search').getByText('1/8')).toHaveCount(0)
+  await page.keyboard.press('Shift+Enter')
+  await expect(hit).toBeInViewport({ ratio: 1 })
+
+  await viewer.getByRole('button', { name: 'ファイル全体' }).click()
+  await expect(body.getByTestId('file-line').first()).toBeAttached()
+  await page.keyboard.press('F3')
+  await expect(viewer.getByRole('search')).toContainText(/^[1-9]\d*\/12$/)
+  await expect(hit).toBeInViewport({ ratio: 1 })
+  await viewer.getByRole('button', { name: '差分', exact: true }).click()
+
+  await viewer.getByRole('button', { name: 'Blame', exact: true }).click()
+  await body.getByRole('button', { name: /^4行のBlame: ba5e/ }).click()
+  await page.getByRole('button', { name: /行だけ$/ }).click()
+  await expect(hit).toBeHidden()
+  await page.keyboard.press('Control+f')
+  await page.keyboard.press('Enter')
+  await expect(hit).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press('Escape')
+  await expect(viewer.getByRole('search')).toHaveCount(0)
+  await expect(viewer).toBeVisible()
 })
 
 test('resizing the file tree keeps the divider attached and the compact menu usable', async ({ page }) => {

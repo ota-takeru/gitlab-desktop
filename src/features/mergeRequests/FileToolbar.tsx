@@ -9,6 +9,7 @@ import TocRoundedIcon from '../../ui/icons/TocRounded'
 import CloseFullscreenRoundedIcon from '../../ui/icons/CloseFullscreenRounded'
 import OpenInFullRoundedIcon from '../../ui/icons/OpenInFullRounded'
 import MoreHorizIcon from '../../ui/icons/MoreHoriz'
+import SearchRoundedIcon from '../../ui/icons/SearchRounded'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { Toggle, ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
@@ -52,7 +53,7 @@ export function FileToolbar() {
     toggleMaximized, toggleOutline, toggleReviewed, toggleTree, toggleWhitespace, toggleWrapLines,
     outlineAvailable, outlineButtonRef, outlinePopoverOpen, outlineHidden, setOutlineOpened, displayedPath: path,
     reviewState, parsed, treeButtonRef, treePopoverOpen, treeHidden, setTreeOpened, view,
-    whitespaceIgnored, wrapLines, features,
+    whitespaceIgnored, wrapLines, features, findOpen, openFind, closeFind,
   } = useDiffSession()
   const count = diffs.length
   const lineCounts = selectedDiff && (comparedDiff || !isDiffOmitted(selectedDiff)) ? counts : null
@@ -119,6 +120,7 @@ export function FileToolbar() {
         <ToggleGroupItem value="diff">{t('review.diff.view.diff')}</ToggleGroupItem>
         <ToggleGroupItem value="file">{t('review.diff.view.file')}</ToggleGroupItem>
       </ToggleGroup></span> : null}
+      <IconButton aria-keyshortcuts="Control+F" label={t('review.diff.search.open')} onClick={findOpen ? closeFind : openFind} pressed={findOpen} tooltip={t('review.diff.search.openTooltip')}><SearchRoundedIcon /></IconButton>
       {menuGroups.length > 0 ? <Menu>
         <MenuTrigger><IconButton label={`${t('review.diff.view.diff')} · ${t('mergeRequest.menu.more')}`} tooltip><MoreHorizIcon /></IconButton></MenuTrigger>
         <MenuPopup align="end">

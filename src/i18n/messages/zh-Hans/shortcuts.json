@@ -16,6 +16,8 @@
   "review.nextThread": "下一个/上一个未解决的讨论",
   "review.description": "在讨论标签页旁显示描述",
   "review.nextFile": "下一个/上一个文件",
+  "review.find": "搜索代码",
+  "review.findNext": "下一个/上一个搜索结果",
   "review.selectLines": "从某行的“+”选择多行（按 Enter 评论）",
   "review.addToReview": "添加到审核",
   "review.postNow": "立即发布",

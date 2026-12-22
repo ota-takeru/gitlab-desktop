@@ -83,6 +83,27 @@ describe('CommandRegistry', () => {
     expect(keys).toEqual(['Escape'])
   })
 
+  it('takes the keys of the webview\'s own search while typing and over a dialog too', () => {
+    const run = vi.fn()
+    function Search() {
+      useCommands(null, [{ id: 'find', run }, { id: 'findNext', run }])
+      return <textarea aria-label="comment" />
+    }
+    render(<Workspace onKey={() => false}><Search /></Workspace>)
+    const outside = document.body.appendChild(document.createElement('button'))
+    const comment = screen.getByRole('textbox', { name: 'comment' })
+    for (const target of [comment, outside]) {
+      for (const key of [{ ctrlKey: true, key: 'f' }, { key: 'F3' }, { key: 'F3', shiftKey: true }, { ctrlKey: true, key: 'g' }, { ctrlKey: true, key: 'G', shiftKey: true }]) {
+        expect(fireEvent.keyDown(target, key)).toBe(false)
+      }
+    }
+    expect(run).toHaveBeenCalledTimes(10)
+    // Letters stay letters.
+    expect(fireEvent.keyDown(comment, { key: 'f' })).toBe(true)
+    expect(run).toHaveBeenCalledTimes(10)
+    outside.remove()
+  })
+
   it('closes an open dialog with Esc, once, and moves nothing under it', async () => {
     const app = vi.fn(() => true)
     function Screen() {

@@ -16,6 +16,8 @@
   "review.nextThread": "次/前の未解決スレッド",
   "review.description": "議論タブで説明を横に表示",
   "review.nextFile": "次/前のファイル",
+  "review.find": "コードを検索",
+  "review.findNext": "次/前の検索結果",
   "review.selectLines": "行の「+」で複数行を選択（Enterでコメント）",
   "review.addToReview": "レビューに追加",
   "review.postNow": "今すぐ投稿",

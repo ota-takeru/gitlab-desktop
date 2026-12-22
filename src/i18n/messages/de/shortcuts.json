@@ -16,6 +16,8 @@
   "review.nextThread": "Nächster/vorheriger ungelöster Thread",
   "review.description": "Beschreibung neben dem Diskussion-Tab anzeigen",
   "review.nextFile": "Nächste/vorherige Datei",
+  "review.find": "Code durchsuchen",
+  "review.findNext": "Nächstes/vorheriges Suchergebnis",
   "review.selectLines": "Mehrere Zeilen ab dem „+“ einer Zeile auswählen (Enter zum Kommentieren)",
   "review.addToReview": "Zum Review hinzufügen",
   "review.postNow": "Jetzt posten",

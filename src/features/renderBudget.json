@@ -1,41 +1,43 @@
 {
   "load": {
-    "rendered": 462,
+    "rendered": 476,
     "wasted": 171,
-    "mounts": 724,
+    "mounts": 745,
     "components": {
-      "TooltipTrigger": 77,
-      "Button": 42,
-      "Row": 23,
+      "TooltipTrigger": 81,
+      "Button": 46,
+      "Row": 22,
       "WatchedActivity": 21,
       "Surface": 14,
       "Pressable": 13,
       "Tag": 13,
+      "Tooltip": 11,
+      "TooltipRoot": 11,
       "SelectRoot": 10
     }
   },
   "openMr": {
-    "rendered": 497,
-    "wasted": 196,
-    "mounts": 322,
+    "rendered": 480,
+    "wasted": 176,
+    "mounts": 324,
     "components": {
-      "Button": 46,
-      "TooltipTrigger": 38,
-      "Row": 32,
-      "Tooltip": 15,
-      "TooltipRoot": 15,
+      "Button": 42,
+      "TooltipTrigger": 35,
+      "Row": 29,
+      "Tooltip": 12,
+      "TooltipRoot": 12,
       "ScreenStack": 10,
       "Surface": 10
     }
   },
   "changes": {
-    "rendered": 733,
-    "wasted": 286,
-    "mounts": 899,
+    "rendered": 707,
+    "wasted": 280,
+    "mounts": 838,
     "components": {
       "Row": 43,
-      "TooltipTrigger": 43,
       "Button": 41,
+      "TooltipTrigger": 38,
       "Pressable": 30,
       "CompositeList": 28,
       "Screen": 24,
@@ -43,7 +45,6 @@
       "ScreenBody": 18,
       "CompositeItem": 17,
       "CompositeRoot": 16,
-      "FileSearch": 16,
       "ScreenStack": 16,
       "Preparation": 15,
       "AppErrorBoundary": 14,
@@ -73,16 +74,14 @@
     "components": {}
   },
   "discussion": {
-    "rendered": 377,
-    "wasted": 212,
+    "rendered": 359,
+    "wasted": 200,
     "mounts": 627,
     "components": {
-      "TooltipTrigger": 49,
-      "Row": 22,
-      "Button": 21,
-      "Surface": 12,
-      "Tooltip": 10,
-      "TooltipRoot": 10
+      "TooltipTrigger": 46,
+      "Row": 20,
+      "Button": 18,
+      "Surface": 12
     }
   },
   "scrollDiscussion": {
@@ -92,98 +91,83 @@
     "components": {}
   },
   "returnChanges": {
-    "rendered": 238,
-    "wasted": 127,
+    "rendered": 207,
+    "wasted": 108,
     "mounts": 0,
     "components": {
-      "Button": 14,
-      "Row": 13,
-      "TooltipRoot": 11,
-      "Tooltip": 10,
-      "TooltipTrigger": 10
+      "Row": 12,
+      "Button": 11
     }
   },
   "returnDiscussion": {
-    "rendered": 237,
+    "rendered": 231,
     "wasted": 144,
     "mounts": 7,
     "components": {
-      "Button": 20,
+      "Button": 19,
       "Row": 14
     }
   },
   "changesAgain": {
-    "rendered": 237,
-    "wasted": 126,
+    "rendered": 206,
+    "wasted": 107,
     "mounts": 0,
     "components": {
-      "Button": 14,
-      "Row": 13,
-      "TooltipRoot": 11,
-      "Tooltip": 10,
-      "TooltipTrigger": 10
+      "Row": 12,
+      "Button": 11
     }
   },
   "backToList": {
-    "rendered": 209,
-    "wasted": 95,
+    "rendered": 198,
+    "wasted": 92,
     "mounts": 0,
     "components": {
-      "Button": 13,
-      "Row": 12
+      "Row": 12,
+      "Button": 11
     }
   },
   "openOtherMr": {
-    "rendered": 456,
-    "wasted": 174,
-    "mounts": 294,
+    "rendered": 441,
+    "wasted": 155,
+    "mounts": 287,
     "components": {
-      "Button": 46,
-      "TooltipTrigger": 34,
-      "Row": 30,
-      "Tooltip": 14,
-      "TooltipRoot": 14,
+      "Button": 42,
+      "TooltipTrigger": 30,
+      "Row": 28,
+      "Tooltip": 11,
+      "TooltipRoot": 11,
       "ReadView": 10,
       "Surface": 10
     }
   },
   "switchMr": {
-    "rendered": 311,
-    "wasted": 141,
+    "rendered": 288,
+    "wasted": 128,
     "mounts": 0,
     "components": {
-      "Button": 20,
-      "Row": 18,
-      "Tooltip": 12,
-      "TooltipRoot": 12,
-      "TooltipTrigger": 12,
+      "Button": 17,
+      "Row": 17,
       "ScreenActivity": 10,
       "ScreenBody": 10
     }
   },
   "switchOtherMr": {
-    "rendered": 266,
-    "wasted": 124,
+    "rendered": 243,
+    "wasted": 109,
     "mounts": 0,
     "components": {
-      "Button": 18,
-      "Row": 15,
-      "Tooltip": 11,
-      "TooltipRoot": 11,
-      "TooltipTrigger": 11,
+      "Button": 15,
+      "Row": 14,
       "ScreenActivity": 10
     }
   },
   "switchMrAgain": {
-    "rendered": 311,
-    "wasted": 142,
+    "rendered": 288,
+    "wasted": 129,
     "mounts": 0,
     "components": {
-      "Button": 20,
-      "Row": 18,
-      "Tooltip": 12,
-      "TooltipRoot": 12,
-      "TooltipTrigger": 12,
+      "Button": 17,
+      "Row": 17,
       "ScreenActivity": 10,
       "ScreenBody": 10
     }

@@ -16,6 +16,8 @@
   "review.nextThread": "Hilo sin resolver siguiente/anterior",
   "review.description": "Mostrar la descripción junto a la pestaña Discusión",
   "review.nextFile": "Archivo siguiente/anterior",
+  "review.find": "Buscar en el código",
+  "review.findNext": "Resultado de búsqueda siguiente/anterior",
   "review.selectLines": "Seleccionar varias líneas desde el \"+\" de una línea (Enter para comentar)",
   "review.addToReview": "Añadir a la revisión",
   "review.postNow": "Publicar ahora",
