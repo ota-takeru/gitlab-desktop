@@ -104,6 +104,14 @@ describe('local Markdown preview', () => {
     expect(container).not.toHaveTextContent('width')
   })
 
+  it('ends a bare URL before full-width punctuation, keeping the code after it', () => {
+    const url = 'https://gitlab.example/team/desktop/-/merge_requests/46562'
+    const { container } = render(<MarkdownBody body={`> 対象 MR: ${url}（Draft、\`fix-key\` → \`patch_3.5.x\`、コミット 794aba83・11fc2b1e）`} />)
+    expect(screen.getByRole('link')).toHaveAttribute('href', url)
+    expect(screen.getByRole('link')).toHaveTextContent(url)
+    expect([...container.querySelectorAll('code')].map((code) => code.textContent)).toEqual(['fix-key', 'patch_3.5.x'])
+  })
+
   it('links GitLab references and relative links, and opens links through the app', () => {
     const open = vi.fn()
     render(<MarkdownLinkProvider instanceUrl="https://gitlab.example" open={open} projectUrl="https://gitlab.example/team/desktop">

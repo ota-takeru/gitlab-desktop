@@ -9,6 +9,7 @@ import katex from 'katex'
 import { useT } from '../i18n/useT'
 import { emojiForName, useEmojiCatalog, type EmojiCatalog } from '../lib/awardEmoji'
 import { ALERT_KINDS, frontMatterAsCode, remarkGitLabMarkdown } from '../lib/markdownGitLab'
+import { remarkAutolinkEnd } from '../lib/markdownAutolinkEnd'
 import { htmlPlugins } from '../lib/markdownHtml'
 import { imageSource, remarkGitLabReferences, resolveMarkdownUrl, type LocalImage, type MarkdownRepositoryFile } from '../lib/markdownLinks'
 import { useMarkdownLinks, type MarkdownLinks } from './markdownLinksContext'
@@ -227,7 +228,7 @@ function parseMarkdown(body: string, catalog: EmojiCatalog | null, links: Markdo
     return Markdown({
       children: text, components: markdownComponents,
       rehypePlugins: [...htmlPlugins(text, isTouched !== null), ...rehypeLast],
-      remarkPlugins: [remarkGfm, remarkGitLabMarkdown, remarkGitLabImageAttributes, remarkGitLabEmoji(catalog), remarkGitLabReferences(links), ...(isTouched ? [remarkHiddenSource(isTouched, text)] : [])],
+      remarkPlugins: [remarkGfm, remarkAutolinkEnd, remarkGitLabMarkdown, remarkGitLabImageAttributes, remarkGitLabEmoji(catalog), remarkGitLabReferences(links), ...(isTouched ? [remarkHiddenSource(isTouched, text)] : [])],
       remarkRehypeOptions, skipHtml: true,
       urlTransform: (url, name, node) => resolveMarkdownUrl(url, isOldVersion(node) ? oldLinks : links, name),
     })
