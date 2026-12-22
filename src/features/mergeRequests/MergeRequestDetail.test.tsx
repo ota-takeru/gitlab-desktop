@@ -772,7 +772,7 @@ describe('suggestions and versions', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} /></QueryClientProvider>, { wrapper: keyMapWrapper() })
     fireEvent.click(await screen.findByRole('tab', { name: '変更' }))
-    const local = { name: 'ローカルの変更未コミット2 · 未push1' }
+    const local = { name: 'ローカルの変更 未コミット2 · 未push1' }
     fireEvent.click(await screen.findByRole('button', local, { timeout: 5_000 }))
     expect(await screen.findByText('local line', { selector: '[data-diff-code]' }, { timeout: 5_000 })).toBeInTheDocument()
 
@@ -795,13 +795,13 @@ describe('suggestions and versions', () => {
     detailMocks.queryCalls.length = 0
 
     // The clone's state is read as the tab opens, before the view is chosen.
-    expect(await screen.findByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' })).toHaveAttribute('aria-pressed', 'false')
+    expect(await screen.findByRole('button', { name: 'ローカルの変更 未コミット2 · 未push1' })).toHaveAttribute('aria-pressed', 'false')
     expect(localMocks.getLocalStatus).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature')
-    fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更 未コミット2 · 未push1' }))
 
     expect(await screen.findByText('local line', { selector: '[data-diff-code]' })).toBeInTheDocument()
     expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', undefined, 'all')
-    expect(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'ローカルの変更 未コミット2 · 未push1' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('最新 head-abc → ローカルの作業ツリー')).toBeInTheDocument()
     expect(screen.getByText(/MRの最新より1コミット先（未push）/u)).toBeInTheDocument()
     expect(screen.getByRole('note')).toHaveTextContent(/ローカルの作業ツリーまでの変更です/u)
@@ -817,11 +817,11 @@ describe('suggestions and versions', () => {
     expect(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })).toBeInTheDocument()
 
     // Pressing it again keeps the local view, as a commit stays shown when pressed again.
-    fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更 未コミット2 · 未push1' }))
     expect(await screen.findByText('local line', { selector: '[data-diff-code]' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更 未コミット2 · 未push1' }))
     expect(screen.getByText('local line', { selector: '[data-diff-code]' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'ローカルの変更 未コミット2 · 未push1' })).toHaveAttribute('aria-pressed', 'true')
 
     // The arrow left of it takes the commits before it too: from the target branch to the working tree.
     fireEvent.click(screen.getByRole('button', { name: '最初からここまで' }))
@@ -835,7 +835,7 @@ describe('suggestions and versions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'MR全体' }))
     expect(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })).toBeInTheDocument()
     localMocks.getLocalChanges.mockClear()
-    fireEvent.mouseEnter(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' }))
+    fireEvent.mouseEnter(screen.getByRole('button', { name: 'ローカルの変更 未コミット2 · 未push1' }))
     fireEvent.click(screen.getByRole('button', { name: '最初からここまで' }))
     await waitFor(() => expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', 'base-abc', 'all'))
     expect(screen.getByText('head-abc 〜 ローカルの作業ツリー（1件）')).toBeInTheDocument()

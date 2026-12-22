@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 
 import type { GitLabSession, GitLabTodo, MergeRequest, Note } from '../../types/gitlab'
 import { startActivity } from '../shared/personalWorkspace'
@@ -71,9 +71,12 @@ it('counts only event notifications in the bell and opens them as a stack', () =
     expect.stringContaining('Review me'),
     expect.stringContaining('Broken'),
   ])
-  // A mention quotes its comment; a blocking event stands out by colour as well as shape.
+  // A mention quotes its comment; a blocking event stands out by colour as well as shape. The theme's colours are not
+  // loaded here, so the error colour gets a value of its own.
+  document.documentElement.style.setProperty('--error', 'rgb(1, 2, 3)')
+  onTestFinished(() => { document.documentElement.style.removeProperty('--error') })
   expect(within(cards[0]).getByText('作者: @reviewer ここを見てください')).toBeInTheDocument()
-  expect(within(cards[1]).getByRole('img', { name: 'CI失敗' })).toHaveStyle({ color: 'var(--error)' })
+  expect(within(cards[1]).getByRole('img', { name: 'CI失敗' })).toHaveStyle({ color: 'rgb(1, 2, 3)' })
   expect(screen.queryByText('Assigned')).not.toBeInTheDocument()
   expect(screen.queryByText('Requested')).not.toBeInTheDocument()
 })
