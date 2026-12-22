@@ -73,8 +73,13 @@ export function installFixtureIpc(state: FixtureState): void {
       // The file arrives as raw bytes, and mockIPC does not pass on the header that names it.
       case 'upload_gitlab_attachment': return '[file](/uploads/fixture/file)'
       case 'get_local_draft': return localDrafts.get(String(payload.key)) ?? null
+      case 'list_local_drafts': return [...localDrafts].filter(([key]) => {
+        const { iid, projectId } = JSON.parse(key) as { iid: string; projectId: string }
+        return iid === payload.iid && projectId === payload.projectId
+      }).map(([key, draft]) => ({ ...draft, key }))
       case 'set_local_draft':
-        localDrafts.set(String(payload.key), { body: String(payload.body), updatedAt: Date.now() })
+        if (payload.body) localDrafts.set(String(payload.key), { body: String(payload.body), updatedAt: Date.now() })
+        else localDrafts.delete(String(payload.key))
         return null
       case 'clear_local_drafts':
         localDrafts.clear()

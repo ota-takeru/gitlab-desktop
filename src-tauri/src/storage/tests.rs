@@ -357,6 +357,44 @@ fn local_draft_validates_bytes_and_empty_body_deletes_only_exact_empty() {
 }
 
 #[test]
+fn drafts_of_lists_every_version_of_one_merge_request_only() {
+    let mut store = Store::memory();
+    let key = |project: &str, iid: &str, head: &str| {
+        serde_json::json!({
+            "iid": iid,
+            "position": {"headSha": head, "newLine": 12, "newPath": "src/a.ts"},
+            "projectId": project,
+            "replyId": "new",
+        })
+        .to_string()
+    };
+    for (account, key, body) in [
+        ("a", key("7", "1", "old"), "古い版"),
+        ("a", key("7", "1", "new"), "今の版"),
+        ("a", key("7", "2", "old"), "別のMR"),
+        ("a", key("8", "1", "old"), "別のプロジェクト"),
+        ("b", key("7", "1", "old"), "別アカウント"),
+        ("a", "composer".into(), "JSONでないキー"),
+    ] {
+        store.save_draft(account, &key, body).unwrap();
+    }
+    let mut listed = store
+        .drafts_of("a", "7", "1")
+        .unwrap()
+        .into_iter()
+        .map(|draft| (draft.key, draft.body))
+        .collect::<Vec<_>>();
+    listed.sort();
+    let mut expected = vec![
+        (key("7", "1", "new"), "今の版".to_owned()),
+        (key("7", "1", "old"), "古い版".to_owned()),
+    ];
+    expected.sort();
+    assert_eq!(listed, expected);
+    assert!(store.drafts_of("a", "7", "9").unwrap().is_empty());
+}
+
+#[test]
 fn local_draft_cap_allows_updates_and_reuse_after_empty_delete() {
     let mut store = Store::memory();
     for index in 0..MAX_LOCAL_DRAFTS {

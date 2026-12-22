@@ -73,6 +73,15 @@ pub struct LocalDraft {
     pub updated_at: u64,
 }
 
+/// An unsent comment with the key that names where it was written.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeyedLocalDraft {
+    pub key: String,
+    pub body: String,
+    pub updated_at: u64,
+}
+
 /// Saved query answers of one kind to remove, optionally only those of one
 /// project, merge request or pipeline.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -494,6 +503,37 @@ impl Store {
             )
             .optional()
             .map_err(|_| storage_error())
+    }
+
+    /// Every unsent comment kept for one MR, newest first. The keys are written by the
+    /// screen; one that is not JSON names no MR and is left out.
+    pub fn drafts_of(
+        &self,
+        account: &str,
+        project_id: &str,
+        iid: &str,
+    ) -> Result<Vec<KeyedLocalDraft>, AppError> {
+        let mut statement = self
+            .0
+            .prepare(
+                "SELECT key, body, updated FROM local_drafts
+                 WHERE account=?
+                   AND CASE WHEN json_valid(key) THEN
+                         json_extract(key, '$.projectId') = ? AND json_extract(key, '$.iid') = ?
+                       ELSE 0 END
+                 ORDER BY updated DESC, key",
+            )
+            .map_err(|_| storage_error())?;
+        let rows = statement
+            .query_map(params![account, project_id, iid], |row| {
+                Ok(KeyedLocalDraft {
+                    key: row.get(0)?,
+                    body: row.get(1)?,
+                    updated_at: row.get::<_, i64>(2)? as u64,
+                })
+            })
+            .map_err(|_| storage_error())?;
+        rows.collect::<Result<_, _>>().map_err(|_| storage_error())
     }
 
     pub fn save_draft(&mut self, account: &str, key: &str, body: &str) -> Result<(), AppError> {

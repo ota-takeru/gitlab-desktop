@@ -30,6 +30,7 @@
     "allow-download-app-update",
     "allow-install-app-update",
     "allow-get-local-draft",
+    "allow-list-local-drafts",
     "allow-set-local-draft",
     "allow-clear-local-drafts",
     "allow-get-pending-operation",

@@ -22,6 +22,7 @@ fn main() {
             "get_gitlab_image",
             "get_gitlab_attachment_text",
             "get_local_draft",
+            "list_local_drafts",
             "set_local_draft",
             "clear_local_drafts",
             "get_pending_operation",

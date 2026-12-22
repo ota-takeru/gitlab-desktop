@@ -10,7 +10,7 @@ import { TargetChip } from '../../ui/Tag'
 import { Hint, ItemTitle } from '../../ui/Text'
 import { FileButton } from '../../ui/FileButton'
 import { Tooltip } from '../../ui/Tooltip'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 
 import { type MarkdownEditorHandle, type MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
 import { useAttachmentPaste } from './useAttachmentPaste'
@@ -29,6 +29,8 @@ import { useAction } from '../../components/useAction'
 
 interface ReviewComposerProps {
   editorSession?: EditorSession
+  /** Lets the screen put the caret in the input, such as after moving text into it. */
+  focusRef?: Ref<{ focus: () => void }>
   attachmentTargetKey?: string
   disabled?: boolean
   enableMentions?: boolean
@@ -63,6 +65,7 @@ interface ReviewComposerProps {
 export function ReviewComposer({
   attachmentTargetKey,
   editorSession,
+  focusRef,
   disabled = false,
   enableMentions = false,
   inlineTarget = false,
@@ -88,6 +91,7 @@ export function ReviewComposer({
   const { busy: submitting, run, isBusy: isSubmitting } = useAction()
   const [suggestionError, setSuggestionError] = useState<string | null>(null)
   const editorRef = useRef<MarkdownEditorHandle | null>(null)
+  useImperativeHandle(focusRef, () => ({ focus: () => editorRef.current?.focus() }), [])
   const valueRef = useRef(value)
   const onChangeRef = useRef(onChange)
   const fallbackTargetKey = JSON.stringify({ discussionId: replyDiscussionId ?? '', position: targetPosition ?? null })
