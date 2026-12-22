@@ -89,7 +89,7 @@ export function serializeSearch(filters: AppliedSearch): Record<string, string> 
   return params
 }
 
-export function makeInitialState(params: Record<string, string>, initialQuery: string, projectId: string | undefined, currentUserId: string | undefined): { applied: AppliedSearch; draft: SearchDraft; error: string | null } {
+export function makeInitialState(params: Record<string, string>, projectId: string | undefined, currentUserId: string | undefined): { applied: AppliedSearch; draft: SearchDraft; error: string | null } {
   const state = isState(params.state) ? params.state : 'all'
   const groupId = params.groupId ?? params.group ?? ''
   const draft: SearchDraft = {
@@ -99,7 +99,7 @@ export function makeInitialState(params: Record<string, string>, initialQuery: s
     labels: params.labels ?? '',
     projectId: params.projectId ?? params.project ?? (groupId ? '' : projectId ?? ''),
     reviewer: params.reviewer ?? params.reviewerId ?? '',
-    search: params.search ?? initialQuery,
+    search: params.search ?? '',
     sourceBranch: params.sourceBranch ?? '',
     state,
     targetBranch: params.targetBranch ?? '',

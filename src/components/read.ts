@@ -17,7 +17,6 @@ export interface ReadState<T> {
   stale?: boolean
   checkingSavedData?: boolean
   refreshing?: boolean
-  loading?: boolean
   previous?: boolean
 }
 

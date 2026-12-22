@@ -10,14 +10,13 @@ import styles from './MergeRequestStateIcon.module.css'
 
 /**
  * The MR state's icon, also used inside the state pill of headers. Open is the split icon turned over, as in GitLab.
- * The class a Chip gives its icon is passed on, so the glyph takes the chip's icon size and inset.
  */
-export function MergeRequestStateGlyph({ state, className }: { state: string; className?: string }) {
+export function MergeRequestStateGlyph({ state }: { state: string }) {
   const opened = state === 'opened' || state === 'open'
-  if (opened) return <CallSplitRoundedIcon className={className ? `${className} ${styles.turned}` : styles.turned} />
-  if (state === 'merged') return <CallMergeRoundedIcon className={className} />
-  if (state === 'closed') return <DoNotDisturbAltRoundedIcon className={className} />
-  return <HelpOutlineRoundedIcon className={className} />
+  if (opened) return <CallSplitRoundedIcon className={styles.turned} />
+  if (state === 'merged') return <CallMergeRoundedIcon />
+  if (state === 'closed') return <DoNotDisturbAltRoundedIcon />
+  return <HelpOutlineRoundedIcon />
 }
 
 /** Compact MR state marker for list rows. The state name is the accessible label and tooltip. */

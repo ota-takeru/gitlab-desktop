@@ -75,7 +75,6 @@ export interface MergeRequestListProps {
   projectName?: string
   /** Fixes the list to merge requests authored by this user. */
   author?: GitLabUser
-  initialQuery?: string
   params?: Record<string, string>
   initialParams?: Record<string, string>
   onOpenMergeRequest: (mergeRequest: MergeRequest) => void
@@ -99,14 +98,14 @@ export function MergeRequestList(props: MergeRequestListProps) {
   return <MergeRequestListContent key={props.author ? `author:${props.author.id}` : 'all-authors'} {...props} initialParams={props.params ?? local} onSearchStateChange={change} />
 }
 
-function MergeRequestListContent({ actions, author, initialQuery = '', initialParams = {}, navigation, onOpenMergeRequest, onSearchStateChange, projectId, projectName, recentMrId = null, selected }: MergeRequestListProps) {
+function MergeRequestListContent({ actions, author, initialParams = {}, navigation, onOpenMergeRequest, onSearchStateChange, projectId, projectName, recentMrId = null, selected }: MergeRequestListProps) {
   const t = useT()
   const { session } = useConnection()
   const fixedAuthorId = author?.id
   const personalWorkspace = usePersonalWorkspace(session)
   const scope = useMemo(() => preferenceScope(session?.instanceUrl ?? 'anonymous', session?.user.id ?? 'anonymous'), [session?.instanceUrl, session?.user.id])
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const initial = useMemo(() => makeInitialState(fixedAuthorId !== undefined ? { ...initialParams, authorId: fixedAuthorId } : initialParams, initialQuery, projectId, session?.user.id), [fixedAuthorId, initialParams, initialQuery, projectId, session?.user.id])
+  const initial = useMemo(() => makeInitialState(fixedAuthorId !== undefined ? { ...initialParams, authorId: fixedAuthorId } : initialParams, projectId, session?.user.id), [fixedAuthorId, initialParams, projectId, session?.user.id])
   const [draft, setDraft] = useState<SearchDraft>(initial.draft)
   // Every condition is a tag inside the search field; the field's options and a tag open the same editor for one condition.
   const [editing, setEditing] = useState<{ anchor: HTMLElement; kind: ConditionKind } | null>(null)

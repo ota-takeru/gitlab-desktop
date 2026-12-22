@@ -27,8 +27,6 @@ interface ScreenStackProps {
   listClassName?: string
   listLabel?: string
   className?: string
-  component?: 'div' | 'main' | 'section'
-  arrivalBackground?: 'background.default' | 'surface.list'
   revealWhenReady?: boolean
   timeoutMs?: number
   onActivate?: (key: string) => void
@@ -93,7 +91,7 @@ function advance(stack: Stack, action: Action): Stack {
 }
 
 export function ScreenStack(props: ScreenStackProps) {
-  const { activeKey, coveredKey, children, covered, className, component = 'div', listClassName, arrivalBackground, timeoutMs = 1000 } = props
+  const { activeKey, coveredKey, children, covered, className, listClassName, timeoutMs = 1000 } = props
   const [snapshot, dispatch] = useReducer(advance, initial)
   const stack = navigate(snapshot, props)
   const { generation, phase, previous } = stack
@@ -130,14 +128,14 @@ export function ScreenStack(props: ScreenStackProps) {
     const state = current ? phase : under && phase === 'preparing' ? 'active' : under || key === coveredKey ? 'covered' : 'hidden'
     const interactive = state === 'active'
     const hidden = state === 'hidden' || (state === 'covered' && !under)
-    const Root = list && listClassName !== undefined ? 'section' : listClassName !== undefined ? 'main' : component
+    const Root = list && listClassName !== undefined ? 'section' : listClassName !== undefined ? 'main' : 'div'
     const layer = hidden ? styles.hidden : state === 'preparing' ? styles.preparing
       : state === 'entering' ? styles.entering : under ? styles.under : undefined
     return <Root key={key} data-state={state} data-screen-active={interactive ? 'true' : 'false'}
       aria-label={list && listClassName !== undefined ? props.listLabel : undefined}
       data-list-pane={list && listClassName !== undefined ? 'true' : undefined}
       className={[list ? listClassName ?? className : className, layer, state === 'entering' && fadeIn].filter(Boolean).join(' ')}
-      ref={state === 'entering' ? arriving : undefined} inert={!interactive} aria-hidden={!interactive || undefined} data-list-background={list || arrivalBackground === 'surface.list' || undefined}>
+      ref={state === 'entering' ? arriving : undefined} inert={!interactive} aria-hidden={!interactive || undefined} data-list-background={list || undefined}>
       <ScreenBody active={interactive} hidden={state === 'hidden'} waiting={state === 'preparing'}
         generation={state === 'preparing' ? generation : 0} dispatch={dispatch} timeoutMs={timeoutMs}
         retained={!current && key !== coveredKey}>
