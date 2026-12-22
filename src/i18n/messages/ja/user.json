@@ -6,7 +6,5 @@
   "retry": "再試行",
   "notFound.title": "ユーザーが見つかりません",
   "notFound.description": "ユーザー名が変更されたか、この接続では参照できない可能性があります。",
-  "status.saved": "保存済み · {time}",
-  "status.refreshing": "更新中…",
   "refreshFailed": "保存済みのユーザー情報を表示中です。更新に失敗しました: {message}"
 }

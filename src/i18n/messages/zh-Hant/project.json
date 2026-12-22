@@ -17,8 +17,6 @@
   "search.submit": "搜尋",
   "search.submitTooltip": "搜尋（Enter）",
   "status.page": "第 {page} 頁",
-  "status.saved": "已儲存 · {time}",
-  "status.refreshing": "更新中…",
   "status.fetched": "已取得 {count} 筆",
   "status.refreshFailed": "正在顯示已儲存的清單。重新整理失敗：{message}",
   "list.title": "專案",
