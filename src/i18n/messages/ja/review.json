@@ -60,6 +60,7 @@
   "diff.markdown.source": "ソース差分",
   "diff.markdown.preview": "Markdownプレビュー",
   "diff.viewToggle": "差分とファイル全体の切り替え",
+  "diff.view.group": "表示する内容",
   "diff.view.diff": "差分",
   "diff.view.file": "ファイル全体",
   "diff.search.hint": "読み込み済みの差分をすべて検索します。",

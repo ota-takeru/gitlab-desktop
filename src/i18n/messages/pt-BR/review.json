@@ -60,6 +60,7 @@
   "diff.markdown.source": "Diff do código-fonte",
   "diff.markdown.preview": "Prévia do Markdown",
   "diff.viewToggle": "Alternar entre diff e arquivo inteiro",
+  "diff.view.group": "Conteúdo exibido",
   "diff.view.diff": "Diff",
   "diff.view.file": "Arquivo inteiro",
   "diff.search.hint": "Pesquisa todos os diffs carregados.",

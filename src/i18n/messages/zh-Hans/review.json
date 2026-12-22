@@ -60,6 +60,7 @@
   "diff.markdown.source": "源码差异",
   "diff.markdown.preview": "Markdown 预览",
   "diff.viewToggle": "在差异和完整文件之间切换",
+  "diff.view.group": "显示内容",
   "diff.view.diff": "差异",
   "diff.view.file": "完整文件",
   "diff.search.hint": "搜索所有已加载的差异。",

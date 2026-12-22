@@ -60,6 +60,7 @@
   "diff.markdown.source": "Source diff",
   "diff.markdown.preview": "Markdown preview",
   "diff.viewToggle": "Switch between diff and whole file",
+  "diff.view.group": "Show",
   "diff.view.diff": "Diff",
   "diff.view.file": "Whole file",
   "diff.search.hint": "Searches all loaded diffs.",

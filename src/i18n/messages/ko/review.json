@@ -60,6 +60,7 @@
   "diff.markdown.source": "소스 diff",
   "diff.markdown.preview": "Markdown 미리보기",
   "diff.viewToggle": "diff와 전체 파일 간 전환",
+  "diff.view.group": "표시할 내용",
   "diff.view.diff": "diff",
   "diff.view.file": "전체 파일",
   "diff.search.hint": "불러온 모든 diff를 검색합니다.",

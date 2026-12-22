@@ -52,7 +52,7 @@ test('resizing the file tree keeps the divider attached and the compact menu usa
   const body = viewer.locator('[data-diff-body]')
   expect(await tree.evaluate(el => el.getBoundingClientRect().right)).toBe(await body.evaluate(el => el.getBoundingClientRect().left))
   await viewer.getByRole('button', { name: /その他の操作/ }).click()
-  await page.getByRole('menuitem', { name: '左右に並べて比較' }).click()
+  await page.getByRole('menuitemradio', { name: '左右に並べて比較' }).click()
   await expect(viewer).toHaveAttribute('data-layout', 'split')
   await expect(body).toBeInViewport({ ratio: 1 })
 })

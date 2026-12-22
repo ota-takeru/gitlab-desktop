@@ -125,6 +125,39 @@ describe('DiffViewer', () => {
     localStorage.removeItem('gitlab-desktop:device:diff-layout')
   })
 
+  describe('the options menu of the file header', () => {
+    const more = () => screen.queryByRole('button', { name: /その他の操作/ })
+    const renderAt = (width: number) => {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
+      return renderMany([makeDiff('@@ -1 +1 @@\n-a\n+b\n', 'src/a.ts'), makeDiff('@@ -1 +1 @@\n-c\n+d\n', 'src/b.ts')])
+    }
+    afterEach(() => { vi.restoreAllMocks(); localStorage.clear() })
+
+    it('is not there while every control fits', () => {
+      renderAt(1200)
+      expect(more()).not.toBeInTheDocument()
+    })
+
+    it('holds only the controls that do not fit', async () => {
+      renderAt(1050)
+      fireEvent.click(more()!)
+      const menu = await screen.findByRole('menu')
+      expect([...menu.querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent)).toEqual(['空白を無視'])
+    })
+
+    it('shows settings as checks and choices as radios, and stays open while they change', async () => {
+      renderAt(500)
+      fireEvent.click(more()!)
+      expect(await screen.findByRole('menuitem', { name: '前のファイル' })).toHaveAttribute('aria-disabled', 'true')
+      expect(screen.getByRole('menuitemradio', { name: '統合表示' })).toBeChecked()
+      fireEvent.click(screen.getByRole('menuitemradio', { name: '左右に並べて比較' }))
+      expect(screen.getByRole('menuitemradio', { name: '左右に並べて比較' })).toBeChecked()
+      expect(screen.getByRole('menuitemcheckbox', { name: '長い行を折り返す' })).toBeChecked()
+      fireEvent.click(screen.getByRole('menuitemcheckbox', { name: '長い行を折り返す' }))
+      expect(screen.getByRole('menuitemcheckbox', { name: '長い行を折り返す' })).not.toBeChecked()
+    })
+  })
+
   it('moves between changed files from the file header', () => {
     const onSelectFile = vi.fn()
     const first = makeDiff('@@ -1 +1 @@\n-a\n+b\n', 'src/a.ts')

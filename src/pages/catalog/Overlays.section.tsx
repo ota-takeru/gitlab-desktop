@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '../../ui/Button'
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import { Input } from '../../ui/Input'
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../../ui/Menu'
+import { Menu, MenuCheckboxItem, MenuItem, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '../../ui/Menu'
 import { Popover, PopoverPopup, PopoverTrigger } from '../../ui/Popover'
 import { SuggestionList } from '../../ui/SuggestionList'
 import { PathTooltip, PathTooltipGroup } from '../../ui/PathTooltip'
@@ -22,6 +22,8 @@ export const order = 60
 export function Samples() {
   const [editing, setEditing] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [wrap, setWrap] = useState(true)
+  const [layout, setLayout] = useState<'unified' | 'split'>('unified')
   // A state, not a ref, so that the list, open from the start, renders again once its field is there.
   const [menuAnchor, setMenuAnchor] = useState<HTMLDivElement | null>(null)
   return (
@@ -50,6 +52,15 @@ export function Samples() {
             <MenuItem onClick={() => setEditing(true)}>タイトルを編集</MenuItem>
             <MenuItem selected onClick={() => undefined}>選んでいる項目</MenuItem>
             <MenuItem disabled>使えない項目</MenuItem>
+            <MenuItem shortcut="]" onClick={() => undefined}>次のファイル</MenuItem>
+            <MenuSeparator />
+            <MenuRadioGroup label="差分の表示形式" onValueChange={setLayout} value={layout}>
+              <MenuRadioItem value="unified">統合表示</MenuRadioItem>
+              <MenuRadioItem value="split">左右に並べて比較</MenuRadioItem>
+            </MenuRadioGroup>
+            <MenuSeparator />
+            <MenuCheckboxItem checked={wrap} onCheckedChange={setWrap}>長い行を折り返す</MenuCheckboxItem>
+            <MenuSeparator />
             <MenuItem tone="danger" onClick={() => undefined}>MRを閉じる</MenuItem>
           </MenuPopup>
         </Menu>
