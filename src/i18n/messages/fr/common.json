@@ -51,8 +51,6 @@
   "update.navLabel": "Mettre à jour vers v{version}",
   "update.navAriaLabel": "Redémarrer et mettre à jour vers v{version}",
   "update.navTooltip": "{label} · {hint}",
-  "update.noticeDownloaded": "v{version} téléchargée ·",
-  "update.noticeAvailable": "v{version} est disponible",
   "update.close": "Fermer",
   "update.closeNotice": "Ignorer l’avis de mise à jour",
   "update.installingTitle": "Mise à jour… l’application redémarrera ensuite",

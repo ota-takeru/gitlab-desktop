@@ -97,7 +97,7 @@ A single divider separates adjacent panes, with no gap. In a short window, the p
 
 Unlike the Changes tab, the commit details screen scrolls with the page. Its file list and diff are as tall as the window below the header. Its code scrolls in a code area, as in the Changes tab.
 
-The maximized diff fills the space between the window controls and the status bar. The diff's code scrolls in the code area.
+The maximized diff fills the space under the window controls, down to the status bar while it shows. The diff's code scrolls in the code area.
 
 A strip as tall as the code area replaces the area's vertical scrollbar. It marks added and removed lines, line comments, search matches and the current search match. A frame on the strip covers the lines on screen.
 
@@ -141,7 +141,7 @@ At most one header button is primary (contained). Merge or set auto-merge is pri
 
 At narrow widths the right side of the first header row wraps to a second row rather than overflowing.
 
-Mergeability (GitLab's judgment, in the app's language) is shown as an icon in the additional-information row, with the judgment as its tooltip. Clicking it leads to the merge panel. These actions are sent through a confirmation dialog: approve, revoke, merge, close, reopen, rebase, cancel auto-merge, Draft, request changes and re-request review. Assignees and reviewers are always shown in the header and changed in a dialog from the edit button beside them. The app version is shown at the right of the bottom status bar. Posting confirmations and position-error warnings appear above the tab content so they are not buried at the end of a long discussion. The Overview tab lists the description and the author, branch, assignees, reviewers (with re-request review next to each person), approvals, labels and milestone. Labels are shown as a `Tag` with a small color swatch from `labelSwatch`. GitLab's label color is used only for this swatch. The text color follows the theme.
+Mergeability (GitLab's judgment, in the app's language) is shown as an icon in the additional-information row, with the judgment as its tooltip. Clicking it leads to the merge panel. These actions are sent through a confirmation dialog: approve, revoke, merge, close, reopen, rebase, cancel auto-merge, Draft, request changes and re-request review. Assignees and reviewers are always shown in the header and changed in a dialog from the edit button beside them. The app version is shown in Settings. Posting confirmations and position-error warnings appear above the tab content so they are not buried at the end of a long discussion. The Overview tab lists the description and the author, branch, assignees, reviewers (with re-request review next to each person), approvals, labels and milestone. Labels are shown as a `Tag` with a small color swatch from `labelSwatch`. GitLab's label color is used only for this swatch. The text color follows the theme.
 
 **Merge panel.** Merging an open MR happens in `MergePanel` at the top of the Overview tab. It is not in the sticky header, so it takes no height from the other tabs. It is above the description, so a long description does not push it down. The header's merge button and the mergeability icon switch to the Overview tab and scroll to the panel. What belongs in the panel is the merge and what clears the way to it.
 
@@ -274,7 +274,7 @@ Instead of designing new decoration per screen, the four structures of search, l
 | Element | Initial value/rule |
 | --- | --- |
 | Sidebar | 208 CSS px, 52 when collapsed. Collapses automatically at 1000px and below |
-| Top bar | None. The connection is shown in the 24px bottom status bar, and the context in each pane's heading |
+| Top bar | None. A 24px bottom status bar appears only while GitLab cannot be reached or an update failed; otherwise it takes no room. The sidebar's button offers an available update. The context is in each pane's heading |
 | Page margin | 16/24. Chosen by a fixed pattern according to the width |
 | List row | compact 40 and two-line 56 are the shared variants. The MR list uses three lines of project, title and state (about 80) |
 | Control | Normally 32 high (dense button 24, dense field 28), with an operable area of at least 24 |
