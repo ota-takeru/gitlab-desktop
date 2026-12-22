@@ -1,0 +1,7 @@
+@layer components {
+/* Beside the link of an attached file, in a line of text, which it does not make taller; its focus ring clears the link. */
+.button {
+  margin-block: calc(-1 * var(--space-1));
+  margin-inline-start: var(--space-1);
+}
+}

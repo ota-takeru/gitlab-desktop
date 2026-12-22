@@ -152,6 +152,41 @@ async fn get_gitlab_attachment_text(
 ) -> Result<String, AppError> {
     state.native()?.attachment_text(session_id, url).await
 }
+/// Asks where to save an attached file, then downloads it there; false when the
+/// user cancels. Only the place chosen in the system's own dialog is written to,
+/// so the window never names a path. The frontend passes the title in the
+/// interface language.
+#[tauri::command]
+async fn save_gitlab_attachment(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, ApplicationState>,
+    session_id: String,
+    url: String,
+    file_name: String,
+    title: String,
+) -> Result<bool, AppError> {
+    use tauri_plugin_dialog::DialogExt;
+    let download = state.native()?.attachment_download(&session_id, &url)?;
+    let (sender, receiver) = tokio::sync::oneshot::channel();
+    window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title(title)
+        .set_file_name(attachments::suggested_file_name(&file_name))
+        .save_file(move |place| {
+            let _ = sender.send(place);
+        });
+    let place = receiver.await.map_err(|_| {
+        AppError::new("UNSUPPORTED", "保存先の選択を開けませんでした。")
+            .key("native.app.savePickerFailed")
+    })?;
+    let Some(place) = place.and_then(|place| place.into_path().ok()) else {
+        return Ok(false);
+    };
+    download.save(&place).await?;
+    Ok(true)
+}
 #[tauri::command(async)]
 fn open_gitlab_url(
     state: tauri::State<'_, ApplicationState>,
@@ -517,6 +552,7 @@ pub fn run() {
             get_gitlab_avatar,
             get_gitlab_image,
             get_gitlab_attachment_text,
+            save_gitlab_attachment,
             get_local_draft,
             set_local_draft,
             clear_local_drafts,

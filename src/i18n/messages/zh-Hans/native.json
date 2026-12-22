@@ -1,8 +1,10 @@
 {
   "app.folderPickerFailed": "无法打开文件夹选择器。",
+  "app.savePickerFailed": "无法打开保存对话框。",
   "attachment.invalidData": "附件数据无效。",
   "attachment.invalidName": "附件的文件名无效。",
   "attachment.required": "需要附件数据。",
+  "attachment.saveFailed": "无法保存文件。请检查磁盘可用空间和文件夹的访问权限。",
   "attachment.tooLarge": "附件最大为 10 MiB。",
   "attachment.unknownOutcome": "附件可能已到达 GitLab。请在 GitLab 中确认，不要重新发送。",
   "ci.forbidden": "你没有执行此操作的权限。运行流水线和作业需要在项目中拥有运行权限（通常为 Developer 或更高），以及具有 api 范围的令牌。",

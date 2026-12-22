@@ -304,6 +304,13 @@ fn cancelled() -> AppError {
     )
     .key("native.connection.changed")
 }
+fn not_attachment() -> AppError {
+    AppError::new(
+        "INVALID_INPUT",
+        "接続先GitLabの添付ファイルだけを読めます。",
+    )
+    .key("native.link.notAttachment")
+}
 fn auth_required() -> AppError {
     AppError::new(
         "AUTH_REQUIRED",
@@ -1644,14 +1651,8 @@ impl NativeState {
     /// ignores the token.
     pub async fn attachment_text(&self, id: String, input: String) -> Result<String, AppError> {
         let session = self.active(&id)?;
-        let api_url =
-            instance_upload_api_url(&session.public.instance_url, &input).ok_or_else(|| {
-                AppError::new(
-                    "INVALID_INPUT",
-                    "接続先GitLabの添付ファイルだけを読めます。",
-                )
-                .key("native.link.notAttachment")
-            })?;
+        let api_url = instance_upload_api_url(&session.public.instance_url, &input)
+            .ok_or_else(not_attachment)?;
         check_cooldown(&session)?;
         tokio::select! {
             text = async {
@@ -1665,6 +1666,19 @@ impl NativeState {
             } => text,
             _ = session.cancelled.cancelled() => Err(cancelled()),
         }
+    }
+
+    /// The download of an attached file, checked before the user is asked where to
+    /// save it. The same files as `attachment_text` reads, of any kind.
+    pub fn attachment_download(
+        &self,
+        id: &str,
+        input: &str,
+    ) -> Result<AttachmentDownload, AppError> {
+        let session = self.active(id)?;
+        let api_url = instance_upload_api_url(&session.public.instance_url, input)
+            .ok_or_else(not_attachment)?;
+        Ok(AttachmentDownload { session, api_url })
     }
 
     pub fn open_url(&self, id: &str, input: &str) -> Result<(), AppError> {
@@ -2822,6 +2836,29 @@ pub struct MutationInput {
     pub action: Action,
     #[serde(default)]
     pub local_draft_key: Option<String>,
+}
+
+/// An attached file about to be saved, for the session it was asked from.
+pub struct AttachmentDownload {
+    session: Arc<LiveSession>,
+    api_url: Url,
+}
+
+impl AttachmentDownload {
+    /// Downloads the file to `place`. It ends with the session, and at most two
+    /// run at once, apart from the slots for what is on screen.
+    pub async fn save(self, place: &std::path::Path) -> Result<(), AppError> {
+        static SLOTS: Semaphore = Semaphore::const_new(2);
+        let session = &self.session;
+        check_cooldown(session)?;
+        tokio::select! {
+            saved = async {
+                let _slot = SLOTS.acquire().await.map_err(|_| cancelled())?;
+                crate::attachments::download(&session.client, &self.api_url, place).await
+            } => saved,
+            _ = session.cancelled.cancelled() => Err(cancelled()),
+        }
+    }
 }
 
 /// Read from a raw IPC request by `attachments::upload_input`.

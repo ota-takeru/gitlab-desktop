@@ -10,7 +10,7 @@ vi.mock('@tauri-apps/api/core', async () => {
   return { ...actual, invoke: invokeMock, isTauri: isTauriMock }
 })
 
-import { cancelGitLabRequest, clearGitLabCache, connectGitLab, connectGitLabFromGlab, createRequestId, disconnectGitLab, getGitLabAttachmentText, getGitLabAvatar, getGitLabImage, listGlabConnections, mutateGitLab, normalizeGitLabError, openExternalUrl, openGitLabUrl, openTokenCreationPage, queryGitLab, restoreGitLabSession } from './gitlab'
+import { cancelGitLabRequest, clearGitLabCache, connectGitLab, connectGitLabFromGlab, createRequestId, disconnectGitLab, getGitLabAttachmentText, saveGitLabAttachment, getGitLabAvatar, getGitLabImage, listGlabConnections, mutateGitLab, normalizeGitLabError, openExternalUrl, openGitLabUrl, openTokenCreationPage, queryGitLab, restoreGitLabSession } from './gitlab'
 import { GitLabCommandError } from '../types/gitlab'
 import { onSaveFailure } from './saveFailures'
 
@@ -145,6 +145,7 @@ describe('desktop commands', () => {
     await getGitLabAvatar('s', 'https://gitlab.example/uploads/a.png')
     await getGitLabImage('s', 'https://gitlab.example/uploads/b.png')
     await getGitLabAttachmentText('s', 'https://gitlab.example/a/b/uploads/c/d.txt')
+    await saveGitLabAttachment('s', 'https://gitlab.example/a/b/uploads/c/d.zip', 'd.zip', '保存')
     expect(invokeMock.mock.calls).toEqual([
       ['connect_gitlab', { input: { token: 't', url: 'https://gitlab.example' } }],
       ['connect_gitlab_from_glab', { url: 'https://gitlab.example' }],
@@ -157,6 +158,7 @@ describe('desktop commands', () => {
       ['get_gitlab_avatar', { sessionId: 's', url: 'https://gitlab.example/uploads/a.png' }],
       ['get_gitlab_image', { sessionId: 's', url: 'https://gitlab.example/uploads/b.png' }],
       ['get_gitlab_attachment_text', { sessionId: 's', url: 'https://gitlab.example/a/b/uploads/c/d.txt' }],
+      ['save_gitlab_attachment', { fileName: 'd.zip', sessionId: 's', title: '保存', url: 'https://gitlab.example/a/b/uploads/c/d.zip' }],
     ])
   })
 

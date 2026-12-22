@@ -7,6 +7,7 @@ import { MarkdownBody } from '../../components/MarkdownBody'
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { useNotify } from '../../components/feedbackContext'
 import { useMarkdownLinks } from '../../components/markdownLinksContext'
+import { useSaveAttachment } from '../../components/useSaveAttachment'
 import { useT } from '../../i18n/useT'
 import type { AttachmentLink } from '../../lib/attachmentLinks'
 import { renderedFileKind } from '../../lib/renderedFiles'
@@ -33,6 +34,7 @@ export function AttachmentPreviewDialog({ attachment, onClose }: { attachment: A
   const { session } = useConnection()
   const { open } = useMarkdownLinks()
   const sessionId = session?.id
+  const { save, saving } = useSaveAttachment(sessionId)
   // The file stays shown while the dialog fades out.
   const [last, setLast] = useState(attachment)
   if (attachment && attachment !== last) setLast(attachment)
@@ -71,6 +73,7 @@ export function AttachmentPreviewDialog({ attachment, onClose }: { attachment: A
     </DialogBody>
     <DialogActions>
       {renderable && text.data ? <Button onClick={() => setSourceOf(showSource ? null : shown!.url)}>{t(showSource ? 'common.attachmentPreview.showRendered' : 'common.attachmentPreview.showSource')}</Button> : null}
+      <Button disabled={saving || !shown} onClick={() => { if (shown) save(shown) }}>{t('common.attachment.downloadShort')}</Button>
       <Button onClick={openInBrowser}>{t('common.attachmentPreview.openInBrowser')}</Button>
       <Button onClick={onClose}>{t('common.attachmentPreview.close')}</Button>
     </DialogActions>

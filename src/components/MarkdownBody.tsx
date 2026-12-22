@@ -7,11 +7,13 @@ import type { PluggableList } from 'unified'
 import katex from 'katex'
 
 import { useT } from '../i18n/useT'
+import { attachmentLink } from '../lib/attachmentLinks'
 import { emojiForName, useEmojiCatalog, type EmojiCatalog } from '../lib/awardEmoji'
 import { ALERT_KINDS, frontMatterAsCode, remarkGitLabMarkdown } from '../lib/markdownGitLab'
 import { remarkAutolinkEnd } from '../lib/markdownAutolinkEnd'
 import { htmlPlugins } from '../lib/markdownHtml'
 import { imageSource, remarkGitLabReferences, resolveMarkdownUrl, type LocalImage, type MarkdownRepositoryFile } from '../lib/markdownLinks'
+import { AttachmentDownloadButton } from './AttachmentDownloadButton'
 import { useMarkdownLinks, type MarkdownLinks } from './markdownLinksContext'
 import { changeBand, hasChanges, isOldVersion, rehypeReview, remarkHiddenSource, touchedLines, type ChangeBand, type MarkdownReview, type ReviewNode } from '../lib/markdownReview'
 import { grid } from '../tokens'
@@ -47,15 +49,20 @@ function remarkGitLabImageAttributes() {
   return strip
 }
 
-/** A web link opens through the app (in the default browser, or an MR in the app), never inside the window. */
+/**
+ * A web link opens through the app (in the default browser, or an MR in the app), never inside the window. The link of
+ * an attached file has a button beside it to download the file.
+ */
 function MarkdownAnchor({ children, href, id }: { children?: ReactNode; href?: string; id?: string }) {
-  const { open } = useMarkdownLinks()
+  const { instanceUrl, open, sessionId } = useMarkdownLinks()
   // Without an address it can still be where a link in the body goes.
   if (!href) return <span id={id}>{children}</span>
   // A heading or footnote of the same body, as the table of contents and footnotes link them.
   if (href.startsWith('#')) return <TextLink href={href} onClick={(event) => { event.preventDefault(); scrollToFragment(event.currentTarget, href.slice(1)) }}>{children}</TextLink>
   const opensThroughApp = open && /^https?:\/\//iu.test(href)
-  return <TextLink external href={href} onClick={opensThroughApp ? (event) => { event.preventDefault(); open(href) } : undefined} title={href}>{children}</TextLink>
+  const link = <TextLink external href={href} onClick={opensThroughApp ? (event) => { event.preventDefault(); open(href) } : undefined} title={href}>{children}</TextLink>
+  const attachment = opensThroughApp && sessionId && instanceUrl ? attachmentLink(href, instanceUrl) : null
+  return attachment && sessionId ? <>{link}<AttachmentDownloadButton attachment={attachment} sessionId={sessionId} /></> : link
 }
 
 function scrollToFragment(from: Element, fragment: string) {

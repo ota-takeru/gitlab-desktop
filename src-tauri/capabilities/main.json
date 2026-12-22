@@ -26,6 +26,7 @@
     "allow-get-gitlab-avatar",
     "allow-get-gitlab-image",
     "allow-get-gitlab-attachment-text",
+    "allow-save-gitlab-attachment",
     "allow-check-app-update",
     "allow-download-app-update",
     "allow-install-app-update",

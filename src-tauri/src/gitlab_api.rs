@@ -2708,7 +2708,7 @@ fn retry_after_ms(mut error: AppError, headers: &HeaderMap) -> AppError {
 const TIMEOUT_MESSAGE: &str =
     "GitLabからの応答がタイムアウトしました。しばらくしてから再試行してください。";
 
-fn transport_error(error: &reqwest::Error) -> AppError {
+pub(crate) fn transport_error(error: &reqwest::Error) -> AppError {
     if error.is_timeout() {
         AppError::new("TIMEOUT", TIMEOUT_MESSAGE).key("native.request.timeout")
     } else if error.is_connect() {

@@ -1,4 +1,5 @@
 import { MarkdownBody } from '../../components/MarkdownBody'
+import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { HtmlDiff } from '../../features/mergeRequests/RenderedDiff'
 import { parseDiff } from '../../features/mergeRequests/diffParser'
 
@@ -31,12 +32,15 @@ const markdown = `> [!note]
 <kbd>Ctrl</kbd> + <kbd>K</kbd>、H<sub>2</sub>O、1 行目<br>2 行目
 `
 
+const attached = '調査結果です。[調査メモ.md](/uploads/0123abcd/調査メモ.md) と [ログ.zip](/uploads/0123abcd/ログ.zip) を見てください。\n\n対象 MR: https://fixture.invalid/team/desktop/-/merge_requests/12（Draft、`fix-key` → `main`）'
+
 const lines = parseDiff('@@ -1,2 +1,2 @@\n <h3>Report</h3>\n-<p>Draft</p>\n+<p>Final</p>\n', 'report.html', 'report.html').lines
 
-/** The alerts and the display tags of a Markdown body, and the frame that images and HTML share in a diff. */
+/** The alerts and the display tags of a Markdown body, the links of attached files with their download buttons, and the frame that images and HTML share in a diff. */
 export function Samples() {
   return <>
     <MarkdownBody body={markdown} />
+    <MarkdownLinkProvider instanceUrl="https://fixture.invalid" open={() => undefined} projectUrl="https://fixture.invalid/team/desktop" sessionId="catalog"><MarkdownBody body={attached} /></MarkdownLinkProvider>
     <HtmlDiff content={'<h3>Report</h3>\n<p>Final</p>'} deleted={false} isNew={false} lines={lines} />
   </>
 }
