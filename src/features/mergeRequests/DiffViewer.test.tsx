@@ -619,7 +619,10 @@ describe('DiffViewer', () => {
     renderMany([first, second, third])
 
     const navigation = screen.getByRole('navigation', { hidden: true, name: '変更ファイル' })
+    // The summary line says how many files changed; the tree adds a count only for what its filter leaves.
+    expect(within(navigation).queryByText('3')).not.toBeInTheDocument()
     fireEvent.change(screen.getByRole('textbox', { name: 'ファイル名を検索' }), { target: { value: 'src/feature/' } })
+    expect(within(navigation).getByText('2/3')).toBeInTheDocument()
     expect(within(navigation).getByRole('button', { name: fileRow('src/feature/a.ts'), hidden: true })).toBeInTheDocument()
     expect(within(navigation).getByRole('button', { name: fileRow('src/feature/b.ts'), hidden: true })).toBeInTheDocument()
     expect(within(navigation).queryByRole('button', { name: fileRow('src/other.ts'), hidden: true })).not.toBeInTheDocument()

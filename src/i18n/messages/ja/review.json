@@ -1,6 +1,6 @@
 {
   "fileTree.title": "変更ファイル",
-  "fileTree.filter": "ファイル名で絞り込み",
+  "fileTree.filter": "名前で絞り込み",
   "fileTree.search": "ファイル名を検索",
   "fileTree.previousMatch": "前の一致ファイル",
   "fileTree.nextMatch": "次の一致ファイル",

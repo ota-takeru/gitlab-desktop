@@ -1,6 +1,6 @@
 {
   "fileTree.title": "Arquivos alterados",
-  "fileTree.filter": "Filtrar por nome de arquivo",
+  "fileTree.filter": "Filtrar por nome",
   "fileTree.search": "Pesquisar nomes de arquivos",
   "fileTree.previousMatch": "Arquivo correspondente anterior",
   "fileTree.nextMatch": "Próximo arquivo correspondente",

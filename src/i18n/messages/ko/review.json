@@ -1,6 +1,6 @@
 {
   "fileTree.title": "변경된 파일",
-  "fileTree.filter": "파일 이름으로 필터",
+  "fileTree.filter": "이름으로 필터",
   "fileTree.search": "파일 이름 검색",
   "fileTree.previousMatch": "이전 일치 파일",
   "fileTree.nextMatch": "다음 일치 파일",

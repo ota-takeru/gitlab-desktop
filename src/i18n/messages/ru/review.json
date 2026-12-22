@@ -1,6 +1,6 @@
 {
   "fileTree.title": "Изменённые файлы",
-  "fileTree.filter": "Фильтр по имени файла",
+  "fileTree.filter": "Фильтр по имени",
   "fileTree.search": "Поиск по именам файлов",
   "fileTree.previousMatch": "Предыдущий подходящий файл",
   "fileTree.nextMatch": "Следующий подходящий файл",

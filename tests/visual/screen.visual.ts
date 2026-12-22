@@ -29,7 +29,9 @@ test('a short Changes tab keeps the file panes aligned at the end of the diff', 
   const fileSearch = tree.locator('input')
   const search = viewer.getByRole('textbox', { name: '差分内を検索' })
   const top = await search.evaluate(el => el.getBoundingClientRect().top)
-  expect(await fileSearch.evaluate(el => el.getBoundingClientRect().top)).toBe(top)
+  // The tree's one row of controls is level with the file heading, whose first button hides the tree.
+  const middle = (el: Element) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2
+  expect(await fileSearch.evaluate(middle)).toBeCloseTo(await viewer.getByRole('button', { name: 'ファイルツリーを隠す' }).evaluate(middle), 0)
   expect(await tree.evaluate(el => el.getBoundingClientRect().right)).toBe(await body.evaluate(el => el.getBoundingClientRect().left))
   await expect(body).toBeInViewport({ ratio: 1 })
   await body.hover()
