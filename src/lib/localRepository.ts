@@ -1,3 +1,4 @@
+import { Channel } from '@tauri-apps/api/core'
 import { translate } from '../i18n/i18n'
 import { GitLabCommandError, type Diff, type GitLabSnapshot, type MergeRequest } from '../types/gitlab'
 import { call as callGitLab, normalizeGitLabError, queryGitLab } from './gitlab'
@@ -84,8 +85,14 @@ export function pickLocalRepositoryFolder(): Promise<string | null> {
  * The working tree against the MR head, or against `fromSha` when the local changes end a range of the MR's commits.
  * With `scope`, only the uncommitted work against the local HEAD, or one local commit against its parent; `fromSha` is then not used.
  */
-export function getLocalChanges(sessionId: string, projectId: string, headSha: string, sourceBranch?: string, fromSha?: string, scope: LocalScope = 'all'): Promise<LocalChanges> {
-  return call('get_local_changes', { fromSha, headSha, projectId, scope: scope === 'all' ? undefined : scope === 'uncommitted' ? 'uncommitted' : scope.commit, sessionId, sourceBranch })
+export async function getLocalChanges(sessionId: string, projectId: string, headSha: string, sourceBranch?: string, fromSha?: string, scope: LocalScope = 'all', forceRefresh = false, onPreview?: (paths: string[]) => void): Promise<LocalChanges> {
+  const channel = onPreview ? new Channel<string[]>() : undefined
+  if (channel) channel.onmessage = (paths) => onPreview?.(paths)
+  try {
+    return await call('get_local_changes', { forceRefresh: forceRefresh || undefined, fromSha, headSha, onPreview: channel, projectId, scope: scope === 'all' ? undefined : scope === 'uncommitted' ? 'uncommitted' : scope.commit, sessionId, sourceBranch })
+  } finally {
+    if (channel) channel.onmessage = () => undefined
+  }
 }
 
 /** A short summary of the linked clone against the MR head, read without a diff. */

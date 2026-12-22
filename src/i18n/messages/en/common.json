@@ -51,8 +51,6 @@
   "update.navLabel": "Update to v{version}",
   "update.navAriaLabel": "Restart and update to v{version}",
   "update.navTooltip": "{label} · {hint}",
-  "update.noticeDownloaded": "v{version} downloaded ·",
-  "update.noticeAvailable": "v{version} is available",
   "update.close": "Close",
   "update.closeNotice": "Dismiss update notice",
   "update.installingTitle": "Updating… the app restarts when done",

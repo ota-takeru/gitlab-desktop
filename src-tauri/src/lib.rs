@@ -260,6 +260,7 @@ async fn unlink_local_repository(
         .await
 }
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 async fn get_local_changes(
     state: tauri::State<'_, ApplicationState>,
     session_id: String,
@@ -268,6 +269,9 @@ async fn get_local_changes(
     source_branch: Option<String>,
     from_sha: Option<String>,
     scope: Option<String>,
+    force_refresh: Option<bool>,
+    webview: tauri::Webview,
+    on_preview: Option<tauri::ipc::JavaScriptChannelId>,
 ) -> Result<serde_json::Value, AppError> {
     state
         .native()?
@@ -278,6 +282,8 @@ async fn get_local_changes(
             source_branch,
             from_sha,
             scope,
+            force_refresh.unwrap_or(false),
+            on_preview.map(|id| id.channel_on(webview)),
         )
         .await
 }

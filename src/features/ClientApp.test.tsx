@@ -153,9 +153,8 @@ it('retains the installation guard when authentication expiry resets the private
   })
   const app = () => <ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />
   const view = render(app())
-  expect(await screen.findByLabelText('アプリのバージョン 9.9.9')).toHaveTextContent('v9.9.9')
-  // The footer offers the update on every screen; the settings show it too.
-  fireEvent.click(await within(screen.getByRole('contentinfo')).findByRole('button', { name: '再起動して更新' }))
+  // The sidebar offers the update on every screen; the settings show it too.
+  fireEvent.click(await screen.findByRole('button', { name: '再起動して v0.2.0 に更新' }))
   expect(await screen.findByRole('dialog')).toBeInTheDocument()
 
   connection.session = null
@@ -884,7 +883,7 @@ it('keeps the screen and its URL when the token expires, and offers reconnecting
     await new Promise((resolve) => globalThis.setTimeout(resolve, 20))
     expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&mr=42-7')
     expect(screen.getByRole('button', { name: 'MR一覧' })).toBeDisabled()
-    expect(within(screen.getByRole('contentinfo')).getByText(/再認証が必要です/u)).toBeInTheDocument()
+    expect(screen.getByText(/GitLabのトークンが使えなくなりました/u)).toBeInTheDocument()
   } finally {
     Object.assign(connection, { reauthRequired: null })
   }

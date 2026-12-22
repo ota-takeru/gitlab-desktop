@@ -1,4 +1,5 @@
 import { isTauri } from '@tauri-apps/api/core'
+import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 
 /*
@@ -17,6 +18,11 @@ export function toggleMaximizeWindow(): Promise<void> {
 
 export function closeWindow(): Promise<void> {
   return getCurrentWindow().close()
+}
+
+/** Scales everything the window shows; 1 is 100%. */
+export function setWindowZoom(factor: number): Promise<void> {
+  return getCurrentWebview().setZoom(factor)
 }
 
 /** Calls back with whether the window is maximized, now and on every resize; returns the unsubscribe. */

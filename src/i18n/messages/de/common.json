@@ -51,8 +51,6 @@
   "update.navLabel": "Auf v{version} aktualisieren",
   "update.navAriaLabel": "Neu starten und auf v{version} aktualisieren",
   "update.navTooltip": "{label} · {hint}",
-  "update.noticeDownloaded": "v{version} heruntergeladen ·",
-  "update.noticeAvailable": "v{version} ist verfügbar",
   "update.close": "Schließen",
   "update.closeNotice": "Update-Hinweis schließen",
   "update.installingTitle": "Wird aktualisiert… die App startet danach neu",

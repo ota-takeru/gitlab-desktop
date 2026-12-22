@@ -51,8 +51,6 @@
   "update.navLabel": "Обновить до v{version}",
   "update.navAriaLabel": "Перезапустить и обновить до v{version}",
   "update.navTooltip": "{label} · {hint}",
-  "update.noticeDownloaded": "v{version} загружена ·",
-  "update.noticeAvailable": "Доступна v{version}",
   "update.close": "Закрыть",
   "update.closeNotice": "Скрыть уведомление об обновлении",
   "update.installingTitle": "Обновление… по завершении приложение перезапустится",

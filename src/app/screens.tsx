@@ -40,7 +40,6 @@ import { StatusBar } from '../components/StatusBar'
 import { UpdatePanel, UpdateSidebarButton } from '../components/UpdatePanel'
 import { translate, type MessageKey } from '../i18n/i18n'
 import { useT } from '../i18n/useT'
-import { getRuntimeInfo, isTauri } from '../lib/runtime'
 import type { UnsentTarget } from '../lib/windowSafety'
 import type { GitLabCommandError, GitLabSnapshot, MergeRequest, Project } from '../types/gitlab'
 import type { ColorMode, ColorPreference } from '../features/colorMode'
@@ -506,10 +505,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
       }
       band={awaitingReauth ? <ReconnectNotice /> : null}
       status={
-        <ConnectionStatusBar awaitingReauth={awaitingReauth} trailing={<>
-          <UpdatePanel autoInstallAllowed={autoInstallAllowed} notificationOnly onOpenUnsent={openUnsent} />
-          <AppVersionLabel />
-        </>} />
+        <ConnectionStatusBar trailing={<UpdatePanel notificationOnly />} />
       }
     >
           <KeyboardShortcutsDialog onClose={closeShortcuts} open={shortcutsOpen} />
@@ -556,39 +552,19 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
     </MemoryPressure>
   )
 }
-/** The footer's account line: silent while GitLab answers, amber when requests fail or the token expired, grey when not connected. */
-function ConnectionStatusBar({ awaitingReauth, trailing }: { awaitingReauth: boolean; trailing: React.ReactNode }) {
+/** The footer's connection line, only while requests to GitLab fail. A missing connection shows on the page itself. */
+function ConnectionStatusBar({ trailing }: { trailing: React.ReactNode }) {
   const { session } = useConnection()
   const t = useT()
   const connectivity = useGitLabConnectivity()
   const offline = useDeviceOffline()
-  const warning = awaitingReauth || Boolean(session && connectivity.failing)
-  const text = awaitingReauth
-    ? t('app.status.reauth')
-    : !session
-      ? t('app.status.disconnected')
-      : connectivity.failing
-        ? offline
-          ? t('app.status.offline', { instanceUrl: session.instanceUrl })
-          : t(connectivity.showingCache ? 'app.status.unreachableCached' : 'app.status.unreachable', { instanceUrl: session.instanceUrl })
-        : null
-  return <StatusBar tone={warning ? 'warning' : session ? 'connected' : 'disconnected'} trailing={trailing}>
-    {!isTauri() ? t('app.status.browserPreview', { status: text ?? t('app.status.connected', { instanceUrl: session?.instanceUrl ?? '', username: session?.user.username ?? '' }) }) : text}
+  return <StatusBar trailing={trailing}>
+    {session && connectivity.failing
+      ? offline
+        ? t('app.status.offline', { instanceUrl: session.instanceUrl })
+        : t(connectivity.showingCache ? 'app.status.unreachableCached' : 'app.status.unreachable', { instanceUrl: session.instanceUrl })
+      : null}
   </StatusBar>
-}
-
-/** The version of the running desktop app; nothing in the browser preview, which has no native side. */
-function AppVersionLabel() {
-  const t = useT()
-  const [version, setVersion] = useState<string | null>(null)
-  useEffect(() => {
-    if (!isTauri()) return
-    let active = true
-    getRuntimeInfo().then((info) => { if (active) setVersion(info.appVersion) }).catch(() => undefined)
-    return () => { active = false }
-  }, [])
-  if (!version) return null
-  return <Meta aria-label={t('app.version', { version })} className={styles.noShrink} truncate>v{version}</Meta>
 }
 
 function ReconnectNotice() {

@@ -51,8 +51,6 @@
   "update.navLabel": "v{version} に更新",
   "update.navAriaLabel": "再起動して v{version} に更新",
   "update.navTooltip": "{label} · {hint}",
-  "update.noticeDownloaded": "v{version} ダウンロード済み ·",
-  "update.noticeAvailable": "v{version} に更新できます",
   "update.close": "閉じる",
   "update.closeNotice": "更新の通知を閉じる",
   "update.installingTitle": "更新中…完了後再起動",

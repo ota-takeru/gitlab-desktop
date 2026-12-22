@@ -2,6 +2,40 @@ use super::*;
 use std::io::{Read, Write};
 
 #[test]
+fn local_reads_share_only_the_same_pending_verification() {
+    let checks = Mutex::default();
+    let acquire = |path: &str, project: &str, branch: &str, head: &str| {
+        LocalCheck::acquire(
+            &checks,
+            LocalRepository {
+                path: path.into(),
+                project_path: project.into(),
+            },
+            Some(branch.into()),
+            head.into(),
+        )
+        .unwrap()
+    };
+    let first = acquire("clone", "group/project", "main", "a");
+    let same = || acquire("clone", "group/project", "main", "a");
+    assert!(Arc::ptr_eq(&first, &same()));
+    for other in [
+        acquire("other", "group/project", "main", "a"),
+        acquire("clone", "group/other", "main", "a"),
+        acquire("clone", "group/project", "feature", "a"),
+        acquire("clone", "group/project", "main", "b"),
+    ] {
+        assert!(!Arc::ptr_eq(&first, &other));
+    }
+    first.root.set("verified".into()).unwrap();
+    assert!(!Arc::ptr_eq(&first, &same()));
+    drop(first);
+    let fresh = same();
+    assert_eq!(checks.lock().unwrap().len(), 1);
+    assert!(!fresh.root.initialized());
+}
+
+#[test]
 fn imported_bearer_headers_are_sensitive_and_old_connections_remain_compatible() {
     let headers = credential_headers("fake-token-only", true).unwrap();
     assert_eq!(headers["Authorization"], "Bearer fake-token-only");

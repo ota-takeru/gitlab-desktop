@@ -8,11 +8,17 @@ use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+#[cfg(windows)]
+use tokio::io::AsyncWriteExt;
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::process::Command;
 use tokio::sync::Semaphore;
 use url::Url;
+
+#[cfg(windows)]
+mod binary;
 
 const MAX_DIFF_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SMALL_OUTPUT: usize = 64 * 1024;
@@ -88,6 +94,90 @@ async fn read_limited(
     Ok((bytes, truncated))
 }
 
+/// Only complete file patches are parsed before Git exits. The last file
+/// stays in stdout so the ordinary truncation rule still applies.
+#[derive(Default)]
+struct PatchPrefix {
+    #[cfg(windows)]
+    reserved_headers: bool,
+    bytes: usize,
+    diffs: Vec<Value>,
+    modified: Option<u64>,
+}
+
+const PATCH_CHUNK: usize = 256 * 1024;
+
+// A header must follow a newline. A header straddling two reads stays
+// in the tail until the next complete boundary or the end of the patch.
+fn last_patch_header(chunk: &[u8]) -> Option<usize> {
+    let mut offset = chunk.len();
+    for line in chunk.rsplit(|byte| *byte == b'\n') {
+        offset -= line.len();
+        if offset == 0 {
+            break;
+        }
+        if line.starts_with(b"diff --git ") {
+            return Some(offset);
+        }
+        offset -= 1;
+    }
+    None
+}
+
+/// Overlap parsing and worktree timestamps with Git's next write. Keep
+/// at most one blocking task in flight, even for a patch with many files.
+async fn read_patch(
+    mut reader: impl AsyncRead + Unpin,
+    root: &Path,
+    limit: usize,
+) -> std::io::Result<(Vec<u8>, bool, PatchPrefix)> {
+    let mut tail = Vec::new();
+    let mut remaining = limit + 1;
+    let mut pending: Option<tokio::task::JoinHandle<PatchPrefix>> = None;
+    while remaining > 0 {
+        let want = remaining.min(PATCH_CHUNK);
+        let got = (&mut reader)
+            .take(want as u64)
+            .read_to_end(&mut tail)
+            .await?;
+        remaining -= got;
+        if got < want || remaining == 0 {
+            break;
+        }
+        // Search only the latest chunk. A file spanning many chunks must
+        // not cause the same bytes to be scanned over and over.
+        let start = tail.len() - got;
+        let Some(boundary) = last_patch_header(&tail[start..]) else {
+            continue;
+        };
+        let end = start + boundary;
+        let mut prefix = match pending.take() {
+            Some(task) => task.await.map_err(std::io::Error::other)?,
+            None => PatchPrefix::default(),
+        };
+        let next = tail.split_off(end);
+        let folder = root.to_owned();
+        pending = Some(tokio::task::spawn_blocking(move || {
+            let (files, _) = parse_patch(&tail, false);
+            prefix.modified = prefix.modified.max(last_modified(&folder, &files));
+            prefix.bytes += tail.len();
+            prefix.diffs.extend(files);
+            prefix
+        }));
+        tail = next;
+    }
+    let truncated = remaining == 0;
+    if truncated {
+        tail.pop();
+    }
+    drop(reader);
+    let prefix = match pending {
+        Some(task) => task.await.map_err(std::io::Error::other)?,
+        None => PatchPrefix::default(),
+    };
+    Ok((tail, truncated, prefix))
+}
+
 /// Runs one read command in `repository`. The executable and every argument
 /// come from this module; the frontend only chooses the folder.
 async fn run(
@@ -96,6 +186,12 @@ async fn run(
     args: &[&str],
     limit: usize,
 ) -> Result<Output, AppError> {
+    run_inner(program, repository, args, limit, false)
+        .await
+        .map(|(output, _)| output)
+}
+
+fn git_command(program: &Path, repository: &Path, args: &[&str]) -> Command {
     let mut command = Command::new(program);
     command
         .arg("-C")
@@ -129,6 +225,93 @@ async fn run(
         // CREATE_NO_WINDOW: reading the clone must not open a console window.
         command.creation_flags(0x0800_0000);
     }
+    command
+}
+
+// Waiting for a slot does not count toward the command's time limit.
+#[cfg(windows)]
+async fn git_task<T>(task: impl std::future::Future<Output = Option<T>>) -> Option<T> {
+    let _slot = GIT_SLOTS.acquire().await.ok()?;
+    tokio::time::timeout(TIMEOUT, task).await.ok().flatten()
+}
+
+#[cfg(windows)]
+async fn write_git_input(mut stdin: tokio::process::ChildStdin, input: &[u8]) -> Option<()> {
+    stdin.write_all(input).await.ok()
+}
+
+#[cfg(windows)]
+async fn git_input(
+    program: &Path,
+    root: &Path,
+    args: &[&str],
+    input: &[u8],
+    limit: usize,
+) -> Option<Vec<u8>> {
+    git_task(async {
+        let mut child = git_command(program, root, args)
+            .stdin(Stdio::piped())
+            .spawn()
+            .ok()?;
+        let stdin = child.stdin.take()?;
+        let stdout = child.stdout.take()?;
+        let stderr = child.stderr.take()?;
+        let (written, output, errors) = tokio::join!(
+            write_git_input(stdin, input),
+            read_limited(stdout, limit),
+            read_limited(stderr, MAX_ERROR_OUTPUT),
+        );
+        written?;
+        let (output, truncated) = output.ok()?;
+        errors.ok()?;
+        if truncated || !child.wait().await.ok()?.success() {
+            return None;
+        }
+        Some(output)
+    })
+    .await
+}
+
+#[cfg(windows)]
+async fn git_blob_batch<T: Send + 'static>(
+    program: &Path,
+    root: &Path,
+    input: &[u8],
+    consume: impl FnOnce(std::fs::File) -> Option<T> + Send + 'static,
+) -> Option<T> {
+    git_task(async {
+        let mut child = git_command(program, root, &["cat-file", "--batch"])
+            .stdin(Stdio::piped())
+            .spawn()
+            .ok()?;
+        let stdin = child.stdin.take()?;
+        let stdout = std::fs::File::from(child.stdout.take()?.into_owned_handle().ok()?);
+        let stderr = child.stderr.take()?;
+        let reader = tokio::task::spawn_blocking(move || consume(stdout));
+        let (written, result, errors) = tokio::join!(
+            write_git_input(stdin, input),
+            reader,
+            read_limited(stderr, MAX_ERROR_OUTPUT),
+        );
+        written?;
+        errors.ok()?;
+        let result = result.ok()??;
+        if !child.wait().await.ok()?.success() {
+            return None;
+        }
+        Some(result)
+    })
+    .await
+}
+
+async fn run_inner(
+    program: &Path,
+    repository: &Path,
+    args: &[&str],
+    limit: usize,
+    stream_patch: bool,
+) -> Result<(Output, PatchPrefix), AppError> {
+    let mut command = git_command(program, repository, args);
     // Waiting for a slot does not count toward the command's time limit.
     let _slot = GIT_SLOTS.acquire().await.map_err(|_| git_failed())?;
     tokio::time::timeout(TIMEOUT, async {
@@ -136,22 +319,33 @@ async fn run(
         let stdout = child.stdout.take().ok_or_else(git_failed)?;
         let stderr = child.stderr.take().ok_or_else(git_failed)?;
         let (out, err) = tokio::join!(
-            read_limited(stdout, limit),
+            async {
+                if stream_patch {
+                    read_patch(stdout, repository, limit).await
+                } else {
+                    read_limited(stdout, limit)
+                        .await
+                        .map(|(data, cut)| (data, cut, PatchPrefix::default()))
+                }
+            },
             read_limited(stderr, MAX_ERROR_OUTPUT)
         );
-        let (stdout, truncated) = out.map_err(|_| git_failed())?;
+        let (stdout, truncated, prefix) = out.map_err(|_| git_failed())?;
         let (stderr, _) = err.map_err(|_| git_failed())?;
         if truncated {
             // The rest is not read; the process is stopped instead of blocking on a full pipe.
             let _ = child.start_kill();
         }
         let status = child.wait().await.map_err(|_| git_failed())?;
-        Ok(Output {
-            stdout,
-            truncated,
-            success: status.success(),
-            stderr: String::from_utf8_lossy(&stderr).into_owned(),
-        })
+        Ok((
+            Output {
+                stdout,
+                truncated,
+                success: status.success(),
+                stderr: String::from_utf8_lossy(&stderr).into_owned(),
+            },
+            prefix,
+        ))
     })
     .await
     .map_err(|_| {
@@ -373,6 +567,92 @@ fn parse_local_commits(output: &Output) -> Vec<Value> {
         .collect()
 }
 
+type HeadDetails = (Option<String>, Option<String>, Option<u64>);
+
+/// Shared only by overlapping reads of the same worktree and MR head.
+#[derive(Default)]
+pub struct HeadRead {
+    details: tokio::sync::OnceCell<Result<HeadDetails, AppError>>,
+    facts: tokio::sync::OnceCell<Result<(bool, Option<u64>), AppError>>,
+    status: tokio::sync::OnceCell<Result<Output, AppError>>,
+}
+
+impl HeadRead {
+    async fn status(&self, program: &Path, root: &Path) -> Result<&Output, AppError> {
+        self.status
+            .get_or_init(|| {
+                run(
+                    program,
+                    root,
+                    &["status", "--porcelain=v1", "-z", "--untracked-files=normal"],
+                    MAX_UNTRACKED_BYTES,
+                )
+            })
+            .await
+            .as_ref()
+            .map_err(Clone::clone)
+    }
+
+    async fn details(&self, program: &Path, root: &Path) -> Result<HeadDetails, AppError> {
+        self.details
+            .get_or_init(|| head_details(program, root))
+            .await
+            .clone()
+    }
+
+    async fn facts(
+        &self,
+        program: &Path,
+        root: &Path,
+        head_sha: &str,
+        local: Option<&str>,
+    ) -> Result<(bool, Option<u64>), AppError> {
+        self.facts
+            .get_or_init(|| head_facts(program, root, head_sha, local))
+            .await
+            .clone()
+    }
+}
+
+/// Only a slow, complete comparison of two immutable commits is reusable.
+/// This single entry is in memory for the live session, never in SQLite.
+#[derive(Default)]
+pub struct PatchCache(Mutex<Option<Arc<SavedPatch>>>);
+
+struct SavedPatch {
+    #[cfg(windows)]
+    reserved_headers: bool,
+    root: PathBuf,
+    base: String,
+    target: String,
+    created: Instant,
+    settings: Vec<u8>,
+    bytes: usize,
+    files: Vec<Value>,
+}
+
+impl PatchCache {
+    fn find(&self, root: &Path, base: &str, target: &str) -> Option<Arc<SavedPatch>> {
+        let mut slot = self.0.lock().ok()?;
+        let saved = slot.as_ref()?;
+        if saved.created.elapsed() > Duration::from_secs(120) {
+            *slot = None;
+            return None;
+        }
+        (saved.root == root && saved.base == base && saved.target == target).then(|| saved.clone())
+    }
+}
+
+// A repository's rename limit and diff options can change independently
+// of its commits. Only read the relevant settings, never credential config.
+async fn diff_settings(program: &Path, root: &Path) -> Option<Vec<u8>> {
+    let settings = run(program, root, &[
+        "config", "-z", "--get-regexp",
+        r"^(core\.(repositoryformatversion|abbrev|attributesfile|bigfilethreshold)|diff\.(renamelimit|renames|algorithm|context|interhunkcontext|indentheuristic|orderfile|submodule|ignoresubmodules|.*\.binary))$",
+    ], MAX_SMALL_OUTPUT).await.ok()?;
+    (settings.success && !settings.truncated).then_some(settings.stdout)
+}
+
 /// The working tree of `root` against `head_sha`, or against `from_sha` when it
 /// is given (the commit a range of the MR's commits starts after), with the
 /// facts needed to read it truthfully: the local branch and HEAD, whether HEAD
@@ -381,10 +661,13 @@ fn parse_local_commits(output: &Output) -> Vec<Value> {
 /// to the uncommitted work against HEAD, or to one local commit against its
 /// parent; the local commits are listed in either case so another can be chosen.
 pub async fn local_changes(
+    cache: &Arc<PatchCache>,
+    shared: &HeadRead,
     root: &Path,
     head_sha: &str,
     from_sha: Option<&str>,
     scope: LocalScope<'_>,
+    _preview: Option<&(dyn Fn(Vec<String>) + Send + Sync)>,
 ) -> Result<Value, AppError> {
     if !valid_sha(head_sha) {
         return Err(
@@ -419,19 +702,197 @@ pub async fn local_changes(
         &commits_range,
         "--",
     ];
-    // Reads that do not use each other's results run together; their results
-    // are checked in the order they used to run, so the same error is reported.
-    let (head_present, from_present, commits) = tokio::join!(
-        commit_present(&program, root, head_sha),
+    let mut diff_args = vec![
+        "diff",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "-M",
+        "--src-prefix=a/",
+        "--dst-prefix=b/",
+    ];
+    let parent = match scope {
+        LocalScope::Commit(sha) => format!("{sha}^"),
+        _ => String::new(),
+    };
+    match scope {
+        LocalScope::All => diff_args.push(from_sha.unwrap_or(head_sha)),
+        LocalScope::Uncommitted => diff_args.push("HEAD"),
+        LocalScope::Commit(sha) => diff_args.extend([parent.as_str(), sha]),
+    }
+    diff_args.push("--");
+    let large_worktree = !matches!(scope, LocalScope::Commit(_)) && large_index(root);
+    let get_diff = || async {
+        // Probe the immutable pair while status scans the worktree. Only a
+        // clean status may use that comparison or a saved patch.
+        let base = from_sha.unwrap_or(head_sha);
+        let mut target = None;
+        let mut saved = None;
+        #[cfg(windows)]
+        let mut group = None;
+        let status = if large_worktree {
+            let (status, ()) = tokio::join!(shared.status(&program, root), async {
+                if scope == LocalScope::All {
+                    target = shared
+                        .details(&program, root)
+                        .await
+                        .ok()
+                        .and_then(|head| head.0)
+                        .filter(|sha| sha != base);
+                    if let Some(sha) = target.as_deref() {
+                        saved = cache.find(root, base, sha);
+                        #[cfg(windows)]
+                        if saved.is_none() {
+                            group = binary::probe(&program, root, base, sha).await;
+                        }
+                    }
+                }
+            });
+            status.ok().filter(|status| tracked_clean(status))
+        } else {
+            None
+        };
+        if let Some(_status) = status {
+            let mut cached = diff_args.clone();
+            if let Some(target) = &target {
+                #[cfg(windows)]
+                let saved = saved
+                    .filter(|patch| !patch.reserved_headers || binary::fits_untracked(_status));
+                if let Some(saved) = saved {
+                    if diff_settings(&program, root).await.as_ref() == Some(&saved.settings) {
+                        return Ok((
+                            Output {
+                                stdout: vec![],
+                                truncated: false,
+                                success: true,
+                                stderr: String::new(),
+                            },
+                            PatchPrefix::default(),
+                            Some(saved),
+                            None,
+                        ));
+                    }
+                }
+                // Pin both endpoints so that a checkout while Git is running
+                // cannot put a patch under the wrong commit pair.
+                cached.insert(cached.len() - 1, target);
+            } else {
+                cached.insert(1, "--cached");
+            }
+            let started = Instant::now();
+            #[cfg(windows)]
+            let accelerated = match group {
+                Some(mut group) => {
+                    if let Some(send) = _preview {
+                        if !group.modified.is_empty() {
+                            send(std::mem::take(&mut group.modified));
+                        }
+                    }
+                    binary::try_patch(&program, root, &cached, group, _status).await
+                }
+                None => None,
+            };
+            #[cfg(not(windows))]
+            let accelerated = None;
+            let (output, prefix) = match accelerated {
+                Some(result) => result,
+                None => run_inner(&program, root, &cached, MAX_DIFF_BYTES, true).await?,
+            };
+            if output.success || output.truncated {
+                let save = match target {
+                    Some(sha)
+                        if !output.truncated && started.elapsed() >= Duration::from_secs(2) =>
+                    {
+                        diff_settings(&program, root)
+                            .await
+                            .map(|settings| (sha, settings))
+                    }
+                    _ => None,
+                };
+                return Ok((output, prefix, None, save));
+            }
+        }
+        run_inner(
+            &program,
+            root,
+            &diff_args,
+            MAX_DIFF_BYTES,
+            !matches!(scope, LocalScope::Commit(_)),
+        )
+        .await
+        .map(|(output, prefix)| (output, prefix, None, None))
+    };
+    let early_diff = scope == LocalScope::All && from_sha.is_none();
+    // Start the usual diff as soon as the inputs are validated. Git's slot
+    // limit also applies to the other reads in this join.
+    let (diff, history, untracked, from_present) = tokio::join!(
+        async {
+            if early_diff {
+                get_diff().await.map(Some)
+            } else {
+                Ok(None)
+            }
+        },
+        async {
+            let head = shared.details(&program, root).await?;
+            let same_head = head
+                .0
+                .as_deref()
+                .is_some_and(|local| local.eq_ignore_ascii_case(head_sha));
+            let (commits, facts) = tokio::join!(
+                async {
+                    if same_head {
+                        Ok(None)
+                    } else {
+                        run(&program, root, &commits_args, MAX_SMALL_OUTPUT)
+                            .await
+                            .map(Some)
+                    }
+                },
+                shared.facts(&program, root, head_sha, head.0.as_deref())
+            );
+            Ok::<_, AppError>((head, commits?, facts))
+        },
+        async {
+            if matches!(scope, LocalScope::Commit(_)) {
+                return Ok((Vec::new(), false));
+            }
+            if large_worktree {
+                if let Some(paths) = shared
+                    .status(&program, root)
+                    .await
+                    .ok()
+                    .and_then(status_untracked)
+                {
+                    return Ok((paths, false));
+                }
+            }
+            let listing = run(
+                &program,
+                root,
+                &["ls-files", "-z", "--others", "--exclude-standard"],
+                MAX_UNTRACKED_BYTES,
+            )
+            .await?;
+            if !listing.success && !listing.truncated {
+                return Err(explain(&listing));
+            }
+            Ok((listing.stdout, listing.truncated))
+        },
         async {
             match from_sha {
                 Some(from_sha) => commit_present(&program, root, from_sha).await.map(Some),
                 None => Ok(None),
             }
-        },
-        run(&program, root, &commits_args, MAX_SMALL_OUTPUT)
+        }
     );
-    if !head_present? {
+    let (head, commits, facts) = history?;
+    let head_present = match commits.as_ref() {
+        None => true,
+        Some(commits) if commits.success || commits.truncated => true,
+        Some(_) => commit_present(&program, root, head_sha).await?,
+    };
+    if !head_present {
         return Err(AppError::new(
             "NOT_FOUND",
             &format!(
@@ -455,14 +916,12 @@ pub async fn local_changes(
             .value("sha", &from_sha[..8]));
         }
     }
-    // A repository without commits has no history to list.
-    let commits = commits?;
     // A listing cut at the size limit stopped git; the commits read before that are still listed.
-    let local_commits = if commits.success || commits.truncated {
-        parse_local_commits(&commits)
-    } else {
-        Vec::new()
-    };
+    let local_commits = commits
+        .as_ref()
+        .filter(|commits| commits.success || commits.truncated)
+        .map(parse_local_commits)
+        .unwrap_or_default();
     // Only a commit the MR head does not have is read alone: the MR's own commits are read from GitLab.
     let commit_time = match scope {
         LocalScope::Commit(sha) => Some(
@@ -480,97 +939,73 @@ pub async fn local_changes(
         ),
         _ => None,
     };
-    let parent = match scope {
-        LocalScope::Commit(sha) => format!("{sha}^"),
-        _ => String::new(),
+    let (local_head, branch, head_time) = head;
+    let (diff, prefix, reuse, save) = match diff? {
+        Some(diff) => diff,
+        None => get_diff().await?,
     };
-    let mut diff_args = vec![
-        "diff",
-        "--no-color",
-        "--no-ext-diff",
-        "--no-textconv",
-        "-M",
-        "--src-prefix=a/",
-        "--dst-prefix=b/",
-    ];
-    match scope {
-        LocalScope::All => diff_args.push(from_sha.unwrap_or(head_sha)),
-        LocalScope::Uncommitted => diff_args.push("HEAD"),
-        LocalScope::Commit(sha) => diff_args.extend([parent.as_str(), sha]),
-    }
-    diff_args.push("--");
-    let (facts, head_time, untracked, diff) = tokio::join!(
-        head_facts(&program, root, Some(head_sha)),
-        run(
-            &program,
-            root,
-            &["log", "-1", "--format=%ct", "HEAD"],
-            MAX_SMALL_OUTPUT,
-        ),
-        // A commit holds no untracked files, so they are not listed for one.
-        async {
-            match scope {
-                LocalScope::Commit(_) => Ok(None),
-                _ => run(
-                    &program,
-                    root,
-                    &["ls-files", "-z", "--others", "--exclude-standard"],
-                    MAX_UNTRACKED_BYTES,
-                )
-                .await
-                .map(Some),
-            }
-        },
-        run(&program, root, &diff_args, MAX_DIFF_BYTES)
-    );
-    let (local_head, branch, contains_head, ahead) = facts?;
+    let (contains_head, ahead) = facts?;
     // Unpushed commits are local work too; pushed ones are not counted, nor are they in the uncommitted work.
     let head_time =
         if scope == LocalScope::All && contains_head && ahead.is_some_and(|count| count > 0) {
-            single_line(&head_time?)
-                .and_then(|text| text.parse::<u64>().ok())
-                .map(|seconds| seconds * 1000)
+            head_time
         } else {
             None
         };
-    let untracked = untracked?.unwrap_or(Output {
-        stdout: Vec::new(),
-        truncated: false,
-        success: true,
-        stderr: String::new(),
-    });
-    if !untracked.success && !untracked.truncated {
-        return Err(explain(&untracked));
-    }
+    let (untracked, untracked_more) = untracked?;
     let untracked_paths: Vec<String> = untracked
-        .stdout
         .split(|byte| *byte == 0)
         .filter(|path| !path.is_empty())
         .map(decode_lossy)
         .collect();
     // A cut-off listing ends in a partial path, which is not read.
-    let complete_paths = if untracked.truncated {
+    let complete_paths = if untracked_more {
         untracked_paths.len().saturating_sub(1)
     } else {
         untracked_paths.len()
     };
-    let diff = diff?;
     if !diff.success && !diff.truncated {
         return Err(explain(&diff));
     }
     // Parsing the patch and reading untracked files run off the async workers.
     let folder = root.to_path_buf();
+    let cache = cache.clone();
+    let base = from_sha.unwrap_or(head_sha).to_owned();
     let (diffs, truncated, included, modified) = tokio::task::spawn_blocking(move || {
-        let (mut diffs, truncated) = parse_patch(&diff.stdout, diff.truncated);
-        // Untracked files join as new files while the size budget lasts.
-        let mut budget = MAX_DIFF_BYTES.saturating_sub(diff.stdout.len());
+        let (mut diffs, truncated, used) = if let Some(saved) = reuse {
+            (saved.files.clone(), false, saved.bytes)
+        } else {
+            let (tail, cut) = parse_patch(&diff.stdout, diff.truncated);
+            (tail, cut, diff.stdout.len() + prefix.bytes)
+        };
+        // Save only tracked changes. Untracked files and timestamps are
+        // always read again, including on a cache hit.
+        if let Some((target, settings)) = save {
+            let files = prefix.diffs.iter().chain(&diffs).cloned().collect();
+            let saved = SavedPatch {
+                #[cfg(windows)]
+                reserved_headers: prefix.reserved_headers,
+                root: folder.clone(),
+                base,
+                target,
+                created: Instant::now(),
+                settings,
+                bytes: used,
+                files,
+            };
+            if let Ok(mut entry) = cache.0.lock() {
+                *entry = Some(Arc::new(saved));
+            }
+        }
+        let mut budget = MAX_DIFF_BYTES.saturating_sub(used);
         let mut included = 0;
-        if !truncated {
+        if !truncated && complete_paths > 0 {
+            let base = std::cell::OnceCell::new();
             for path in untracked_paths
                 .iter()
                 .take(complete_paths.min(MAX_UNTRACKED_FILES))
             {
-                match untracked_diff(&folder, path, &mut budget) {
+                match untracked_diff(&folder, &base, path, &mut budget) {
                     Ok(Some(entry)) => {
                         diffs.push(entry);
                         included += 1;
@@ -580,16 +1015,23 @@ pub async fn local_changes(
                 }
             }
         }
-        diffs.sort_by(|left, right| {
-            let left = left["newPath"].as_str().unwrap_or_default();
-            left.cmp(right["newPath"].as_str().unwrap_or_default())
-        });
         // The files of a commit may have changed since; the commit's own time stands for it.
         let modified = if commit_time.is_some() {
             None
         } else {
-            last_modified(&folder, &diffs)
+            prefix.modified.max(last_modified(&folder, &diffs))
         };
+        let mut diffs = if prefix.diffs.is_empty() {
+            diffs
+        } else {
+            let mut files = prefix.diffs;
+            files.extend(diffs);
+            files
+        };
+        diffs.sort_by(|left, right| {
+            let left = left["newPath"].as_str().unwrap_or_default();
+            left.cmp(right["newPath"].as_str().unwrap_or_default())
+        });
         (diffs, truncated, included, modified)
     })
     .await
@@ -613,7 +1055,7 @@ pub async fn local_changes(
         "containsMrHead": contains_head,
         "aheadCount": ahead,
         "untrackedCount": complete_paths,
-        "untrackedMore": untracked.truncated,
+        "untrackedMore": untracked_more,
         "untrackedIncluded": included,
         "diffs": diffs,
         "truncated": truncated,
@@ -662,18 +1104,13 @@ async fn commit_present(program: &Path, root: &Path, sha: &str) -> Result<bool, 
     Ok(present.success)
 }
 
-/// The clone's HEAD and branch, and, when the MR head is present locally,
-/// whether HEAD contains it and how many commits HEAD has beyond it.
-async fn head_facts(
-    program: &Path,
-    root: &Path,
-    head_sha: Option<&str>,
-) -> Result<(Option<String>, Option<String>, bool, Option<u64>), AppError> {
+/// Read HEAD and its time in one command. An unborn HEAD has neither.
+async fn head_details(program: &Path, root: &Path) -> Result<HeadDetails, AppError> {
     let (local_head, branch) = tokio::join!(
         run(
             program,
             root,
-            &["rev-parse", "--verify", "-q", "HEAD"],
+            &["log", "-1", "--format=%H%x1f%ct", "HEAD", "--"],
             MAX_SMALL_OUTPUT,
         ),
         run(
@@ -683,30 +1120,64 @@ async fn head_facts(
             MAX_SMALL_OUTPUT,
         )
     );
-    let local_head = single_line(&local_head?);
-    let branch = single_line(&branch?);
-    let (contains_head, ahead) = match head_sha {
-        Some(head_sha) if local_head.is_some() => {
-            let range = format!("{head_sha}..HEAD");
-            let ancestor_args = ["merge-base", "--is-ancestor", head_sha, "HEAD"];
-            let count_args = ["rev-list", "--count", &range];
-            let (ancestor, count) = tokio::join!(
-                run(program, root, &ancestor_args, MAX_SMALL_OUTPUT),
-                run(program, root, &count_args, MAX_SMALL_OUTPUT)
-            );
-            let ancestor = ancestor?;
-            let count = single_line(&count?).and_then(|text| text.parse::<u64>().ok());
-            (ancestor.success, count)
-        }
-        _ => (false, None),
+    let details = single_line(&local_head?);
+    let (local_head, time) = match details
+        .as_deref()
+        .and_then(|line| line.split_once('\u{1f}'))
+    {
+        Some((sha, seconds)) if valid_sha(sha) => (
+            Some(sha.to_owned()),
+            seconds.parse::<u64>().ok().map(|seconds| seconds * 1000),
+        ),
+        _ => (None, None),
     };
-    Ok((local_head, branch, contains_head, ahead))
+    let branch = single_line(&branch?);
+    Ok((local_head, branch, time))
+}
+
+/// The left count is zero exactly when HEAD contains the MR head. The right
+/// count is the number of commits on HEAD that the MR head does not contain.
+async fn head_facts(
+    program: &Path,
+    root: &Path,
+    head_sha: &str,
+    local_head: Option<&str>,
+) -> Result<(bool, Option<u64>), AppError> {
+    match local_head {
+        Some(local) if head_sha.eq_ignore_ascii_case(local) => Ok((true, Some(0))),
+        Some(_) => {
+            let range = format!("{head_sha}...HEAD");
+            let count = run(
+                program,
+                root,
+                &["rev-list", "--left-right", "--count", &range],
+                MAX_SMALL_OUTPUT,
+            )
+            .await?;
+            let counts = single_line(&count).and_then(|line| {
+                let mut fields = line.split_whitespace();
+                Some((
+                    fields.next()?.parse::<u64>().ok()?,
+                    fields.next()?.parse::<u64>().ok()?,
+                ))
+            });
+            Ok(match counts {
+                Some((left, right)) => (left == 0, Some(right)),
+                None => (false, None),
+            })
+        }
+        _ => Ok((false, None)),
+    }
 }
 
 /// A short summary of the clone against the MR head, read without building a
 /// diff: the branch, unpushed commits and how many paths are changed or
 /// untracked. It is cheap enough to read whenever the MR is opened.
-pub async fn local_status(root: &Path, head_sha: &str) -> Result<Value, AppError> {
+pub async fn local_status(
+    shared: &HeadRead,
+    root: &Path,
+    head_sha: &str,
+) -> Result<Value, AppError> {
     if !valid_sha(head_sha) {
         return Err(
             AppError::new("INVALID_INPUT", "MRの最新コミットが正しくありません。")
@@ -721,34 +1192,22 @@ pub async fn local_status(root: &Path, head_sha: &str) -> Result<Value, AppError
         .key("native.localGit.linkedFolderMissing"));
     }
     let program = resolve_program()?;
-    let commit = format!("{head_sha}^{{commit}}");
-    let (facts, status) = tokio::join!(
-        async {
-            let present = run(
-                &program,
-                root,
-                &["cat-file", "-e", &commit],
-                MAX_SMALL_OUTPUT,
-            )
-            .await?
-            .success;
-            head_facts(&program, root, present.then_some(head_sha))
-                .await
-                .map(|facts| (present, facts))
-        },
-        run(
-            &program,
-            root,
-            &["status", "--porcelain=v1", "-z", "--untracked-files=normal"],
-            MAX_UNTRACKED_BYTES,
-        )
+    let (head, status) = tokio::join!(
+        shared.details(&program, root),
+        shared.status(&program, root)
     );
-    let (present, (local_head, branch, contains_head, ahead)) = facts?;
+    let (local_head, branch, _) = head?;
+    let (contains_head, ahead) = shared
+        .facts(&program, root, head_sha, local_head.as_deref())
+        .await?;
+    // A successful count resolves both commits. Only probe separately when
+    // there is no count, e.g. when the local branch has no commits yet.
+    let present = ahead.is_some() || commit_present(&program, root, head_sha).await?;
     let status = status?;
     if !status.success && !status.truncated {
-        return Err(explain(&status));
+        return Err(explain(status));
     }
-    let (changed, untracked) = count_status(&status.stdout, status.truncated);
+    let (changed, untracked) = count_status(&status.stdout);
     Ok(json!({
         "localHead": local_head,
         "branch": branch,
@@ -761,32 +1220,66 @@ pub async fn local_status(root: &Path, head_sha: &str) -> Result<Value, AppError
     }))
 }
 
-/// Changed and untracked paths in `git status --porcelain=v1 -z` output. A
-/// rename or copy is followed by its source path, which is not counted again;
-/// a cut-off listing drops its partial last entry.
-fn count_status(bytes: &[u8], cut_off: bool) -> (usize, usize) {
-    let mut entries: Vec<&[u8]> = bytes.split(|byte| *byte == 0).collect();
-    if cut_off || entries.last().is_some_and(|last| last.is_empty()) {
-        entries.pop();
-    }
-    let (mut changed, mut untracked) = (0, 0);
-    let mut entries = entries.into_iter();
-    while let Some(entry) = entries.next() {
-        if entry.len() < 4 {
-            continue;
+fn tracked_clean(status: &Output) -> bool {
+    status.success
+        && !status.truncated
+        && status_entries(&status.stdout)
+            .all(|entry| entry.is_some_and(|entry| entry.starts_with(b"?? ")))
+}
+
+/// A rename or copy has a second field for its source, even if that path
+/// happens to start with "?? ". An incomplete record prevents reuse.
+fn status_entries(bytes: &[u8]) -> impl Iterator<Item = Option<&[u8]>> {
+    let mut fields = bytes.split_inclusive(|byte| *byte == 0);
+    std::iter::from_fn(move || {
+        let raw = fields.next()?;
+        let Some(entry) = raw.strip_suffix(&[0]) else {
+            return Some(None);
+        };
+        if entry.len() < 4 || entry[2] != b' ' {
+            return Some(None);
         }
+        if (entry[..2].contains(&b'R') || entry[..2].contains(&b'C'))
+            && !fields
+                .next()
+                .is_some_and(|source| source.len() > 1 && source.ends_with(&[0]))
+        {
+            return Some(None);
+        }
+        Some(Some(entry))
+    })
+}
+
+/// Changed and untracked paths, excluding incomplete records at the output limit.
+fn count_status(bytes: &[u8]) -> (usize, usize) {
+    let (mut changed, mut untracked) = (0, 0);
+    for entry in status_entries(bytes).map_while(|entry| entry) {
         match &entry[..2] {
             b"??" => untracked += 1,
             b"!!" => {}
-            code => {
-                changed += 1;
-                if code.contains(&b'R') || code.contains(&b'C') {
-                    entries.next();
-                }
-            }
+            _ => changed += 1,
         }
     }
     (changed, untracked)
+}
+
+/// Normal status can use Git's untracked cache. A trailing slash means
+/// Git collapsed a directory, so fall back to ls-files for its children.
+fn status_untracked(status: &Output) -> Option<Vec<u8>> {
+    if !status.success || status.truncated {
+        return None;
+    }
+    let mut paths = Vec::new();
+    for entry in status_entries(&status.stdout) {
+        if let Some(path) = entry?.strip_prefix(b"?? ") {
+            if path.ends_with(b"/") {
+                return None;
+            }
+            paths.extend_from_slice(path);
+            paths.push(0);
+        }
+    }
+    Some(paths)
 }
 
 /// Folders looked at in one search, at any depth below the scan folders, so
@@ -840,16 +1333,35 @@ pub fn find_clone(roots: &[PathBuf], instance: &Url, project_path: &str) -> Opti
     None
 }
 
-/// The config file of the repository a `.git` file (`gitdir: <path>`) points
-/// to: the clone's own config for a `git worktree`, whose git folder names the
-/// clone's in `commondir`.
-fn linked_git_config(folder: &Path, git_file: &Path) -> Option<PathBuf> {
+// On small repositories the cost of waiting for status can outweigh
+// the worktree scan. Index size is a cheap hint, never a cleanliness check.
+fn large_index(root: &Path) -> bool {
+    let git = root.join(".git");
+    let dir = if git.is_file() {
+        let Some(dir) = linked_git_dir(root, &git) else {
+            return false;
+        };
+        dir
+    } else {
+        git
+    };
+    std::fs::metadata(dir.join("index")).is_ok_and(|index| index.len() >= 2 * 1024 * 1024)
+}
+
+fn linked_git_dir(folder: &Path, git_file: &Path) -> Option<PathBuf> {
     let small =
         std::fs::metadata(git_file).is_ok_and(|metadata| metadata.len() <= MAX_SMALL_OUTPUT as u64);
     let text = small
         .then(|| std::fs::read_to_string(git_file).ok())
         .flatten()?;
-    let git_dir = folder.join(text.trim().strip_prefix("gitdir:")?.trim());
+    Some(folder.join(text.trim().strip_prefix("gitdir:")?.trim()))
+}
+
+/// The config file of the repository a `.git` file (`gitdir: <path>`) points
+/// to: the clone's own config for a `git worktree`, whose git folder names the
+/// clone's in `commondir`.
+fn linked_git_config(folder: &Path, git_file: &Path) -> Option<PathBuf> {
+    let git_dir = linked_git_dir(folder, git_file)?;
     let common = std::fs::read_to_string(git_dir.join("commondir"))
         .ok()
         .map(|common| git_dir.join(common.trim()))
@@ -891,6 +1403,14 @@ pub enum WorktreeFile {
 /// Reads `relative` (a git path with `/` separators) inside `root`. Paths
 /// that leave the work tree, directly or through a linked folder, are refused.
 pub fn read_worktree_file(root: &Path, relative: &str) -> Result<WorktreeFile, AppError> {
+    read_inside(root, &std::cell::OnceCell::new(), relative)
+}
+
+fn read_inside(
+    root: &Path,
+    base: &std::cell::OnceCell<Option<PathBuf>>,
+    relative: &str,
+) -> Result<WorktreeFile, AppError> {
     let invalid = || {
         AppError::new(
             "INVALID_INPUT",
@@ -917,12 +1437,15 @@ pub fn read_worktree_file(root: &Path, relative: &str) -> Result<WorktreeFile, A
             .key("native.localGit.fileMissing")
     };
     let metadata = std::fs::symlink_metadata(&path).map_err(|_| missing())?;
-    let base = root.canonicalize().map_err(|_| missing())?;
+    let base = base
+        .get_or_init(|| root.canonicalize().ok())
+        .as_ref()
+        .ok_or_else(missing)?;
     let parent = path
         .parent()
         .and_then(|parent| parent.canonicalize().ok())
         .ok_or_else(missing)?;
-    if !parent.starts_with(&base) {
+    if !parent.starts_with(base) {
         return Err(invalid());
     }
     // git records a link as the text of its target, so it is shown the same way.
@@ -948,8 +1471,13 @@ pub fn read_worktree_file(root: &Path, relative: &str) -> Result<WorktreeFile, A
 /// An untracked file as a new-file diff, in git's format. `Err` once the
 /// size budget is spent, so later files are only counted; `None` for a file
 /// that can no longer be read.
-fn untracked_diff(root: &Path, path: &str, budget: &mut usize) -> Result<Option<Value>, ()> {
-    let Ok(file) = read_worktree_file(root, path) else {
+fn untracked_diff(
+    root: &Path,
+    base: &std::cell::OnceCell<Option<PathBuf>>,
+    path: &str,
+    budget: &mut usize,
+) -> Result<Option<Value>, ()> {
+    let Ok(file) = read_inside(root, base, path) else {
         return Ok(None);
     };
     let mut entry = json!({
@@ -1112,6 +1640,24 @@ fn parse_file(text: &str) -> Value {
     }
     let old_path = old_path.or_else(|| new_path.clone()).unwrap_or_default();
     let new_path = new_path.unwrap_or_else(|| old_path.clone());
+    file_entry(
+        &old_path,
+        &new_path,
+        body,
+        new_file,
+        deleted_file,
+        renamed_file,
+    )
+}
+
+fn file_entry(
+    old_path: &str,
+    new_path: &str,
+    body: &str,
+    new_file: bool,
+    deleted_file: bool,
+    renamed_file: bool,
+) -> Value {
     json!({
         "oldPath": old_path,
         "newPath": new_path,
@@ -1127,6 +1673,26 @@ fn parse_file(text: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn matching_heads_need_no_git_command() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let head = "a".repeat(40);
+        let local = head.to_ascii_uppercase();
+        let missing_program = Path::new("nonexistent-git-executable");
+        let root = Path::new("nonexistent-repository");
+        let facts = runtime
+            .block_on(head_facts(missing_program, root, &head, Some(&local)))
+            .unwrap();
+        assert_eq!(facts, (true, Some(0)));
+        let unborn = runtime
+            .block_on(head_facts(missing_program, root, &head, None))
+            .unwrap();
+        assert_eq!(unborn, (false, None));
+    }
 
     #[test]
     fn remotes_match_only_the_project_on_the_instance() {
@@ -1184,6 +1750,42 @@ mod tests {
         assert_eq!(diffs[3]["diff"], "");
         assert_eq!(diffs[4]["newPath"], "logo.png");
         assert_eq!(diffs[5]["newPath"], "日本.txt");
+    }
+
+    #[tokio::test]
+    async fn streamed_patch_matches_one_read_across_boundaries_and_size_limits() {
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        std::fs::create_dir(&root).unwrap();
+        std::fs::write(root.join("a"), "tracked").unwrap();
+        let first = "diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -0,0 +1 @@\n+one\n";
+        let mut patch = format!("{first}diff --git a/b b/b\n--- a/b\n+++ b/b\n@@ -0,0 +1 @@\n+");
+        // The next header crosses a chunk boundary, followed by a very long line.
+        patch.push_str(&"x".repeat(PATCH_CHUNK - patch.len() - 6));
+        patch.push_str("\ndiff --git a/c b/c\n--- a/c\n+++ b/c\n@@ -0,0 +1 @@\n+");
+        patch.push_str(&"y".repeat(PATCH_CHUNK * 2));
+        patch.push_str("\ndiff --git a/d b/d\n--- a/d\n+++ b/d\n@@ -0,0 +1 @@\n+end\n");
+        let bytes = patch.as_bytes();
+        for limit in [
+            0,
+            PATCH_CHUNK,
+            PATCH_CHUNK * 2,
+            bytes.len() - 1,
+            bytes.len(),
+            bytes.len() + 1,
+        ] {
+            let (tail, cut, mut prefix) = read_patch(bytes, &root, limit).await.unwrap();
+            let total = bytes.len().min(limit);
+            assert_eq!(cut, bytes.len() > limit);
+            assert_eq!(prefix.bytes + tail.len(), total);
+            if limit > PATCH_CHUNK {
+                assert!(!prefix.diffs.is_empty());
+                assert_eq!(prefix.modified, last_modified(&root, &prefix.diffs));
+            }
+            prefix.diffs.extend(parse_patch(&tail, cut).0);
+            assert_eq!(prefix.diffs, parse_patch(&bytes[..total], cut).0);
+        }
+        std::fs::remove_file(root.join("a")).unwrap();
+        std::fs::remove_dir(root).unwrap();
     }
 
     #[test]
@@ -1257,40 +1859,101 @@ mod tests {
             .block_on(repository_root(directory.to_str().unwrap()))
             .unwrap();
         let result = runtime
-            .block_on(local_changes(&root, &head, None, LocalScope::All))
+            .block_on(local_changes(
+                &Default::default(),
+                &HeadRead::default(),
+                &root,
+                &head,
+                None,
+                LocalScope::All,
+                None,
+            ))
             .unwrap();
         // The second commit as the MR head, and the first commit as the start of a range.
         let from_head = runtime
-            .block_on(local_changes(&root, &second, None, LocalScope::All))
+            .block_on(local_changes(
+                &Default::default(),
+                &HeadRead::default(),
+                &root,
+                &second,
+                None,
+                LocalScope::All,
+                None,
+            ))
             .unwrap();
         let from_first = runtime
-            .block_on(local_changes(&root, &second, Some(&head), LocalScope::All))
+            .block_on(local_changes(
+                &Default::default(),
+                &HeadRead::default(),
+                &root,
+                &second,
+                Some(&head),
+                LocalScope::All,
+                None,
+            ))
             .unwrap();
-        let missing =
-            runtime.block_on(local_changes(&root, &"0".repeat(40), None, LocalScope::All));
+        let missing = runtime.block_on(local_changes(
+            &Default::default(),
+            &HeadRead::default(),
+            &root,
+            &"0".repeat(40),
+            None,
+            LocalScope::All,
+            None,
+        ));
         let start_missing = runtime.block_on(local_changes(
+            &Default::default(),
+            &HeadRead::default(),
             &root,
             &head,
             Some(&"0".repeat(40)),
             LocalScope::All,
+            None,
         ));
         let uncommitted = runtime
-            .block_on(local_changes(&root, &head, None, LocalScope::Uncommitted))
+            .block_on(local_changes(
+                &Default::default(),
+                &HeadRead::default(),
+                &root,
+                &head,
+                None,
+                LocalScope::Uncommitted,
+                None,
+            ))
             .unwrap();
         let one_commit = runtime
             .block_on(local_changes(
+                &Default::default(),
+                &HeadRead::default(),
                 &root,
                 &head,
                 None,
                 LocalScope::Commit(&second),
+                None,
             ))
             .unwrap();
         // The MR head itself is not a local commit.
-        let not_local =
-            runtime.block_on(local_changes(&root, &head, None, LocalScope::Commit(&head)));
-        let status = runtime.block_on(local_status(&root, &head)).unwrap();
+        let not_local = runtime.block_on(local_changes(
+            &Default::default(),
+            &HeadRead::default(),
+            &root,
+            &head,
+            None,
+            LocalScope::Commit(&head),
+            None,
+        ));
+        let status = runtime
+            .block_on(local_status(&HeadRead::default(), &root, &head))
+            .unwrap();
+        let other = git(&["commit-tree", "HEAD^{tree}", "-p", &head, "-m", "other"]);
+        let divergent = runtime
+            .block_on(local_status(&HeadRead::default(), &root, other.trim()))
+            .unwrap();
+        assert_eq!(divergent["mrHeadPresent"], true);
+        assert_eq!(divergent["containsMrHead"], false);
+        assert_eq!(divergent["aheadCount"], 1);
         let status_missing = runtime
-            .block_on(local_status(&root, &"0".repeat(40)))
+            .block_on(local_status(&HeadRead::default(), &root, &"0".repeat(40)))
             .unwrap();
         std::fs::remove_dir_all(&directory).ok();
         assert_eq!(status["mrHeadPresent"], true);
@@ -1328,6 +1991,10 @@ mod tests {
             "@@ -0,0 +1,2 @@\n+x\n+y\n\\ No newline at end of file\n"
         );
         assert_eq!(missing.unwrap_err().code, "NOT_FOUND");
+        assert_eq!(from_head["localHead"], second.as_str());
+        assert_eq!(from_head["containsMrHead"], true);
+        assert_eq!(from_head["aheadCount"], 0);
+        assert_eq!(from_head["localCommits"], json!([]));
         assert_eq!(from_head["comparedSha"], second.as_str());
         assert_eq!(
             from_head["diffs"][0]["diff"],
@@ -1437,11 +2104,103 @@ mod tests {
     }
 
     #[test]
+    fn saved_patch_is_bound_to_the_worktree_and_both_commits_and_expires() {
+        let cache = PatchCache::default();
+        let root = Path::new("worktree");
+        let saved = SavedPatch {
+            #[cfg(windows)]
+            reserved_headers: false,
+            root: root.to_owned(),
+            base: "base".into(),
+            target: "head".into(),
+            created: Instant::now(),
+            settings: vec![],
+            bytes: 0,
+            files: vec![],
+        };
+        *cache.0.lock().unwrap() = Some(Arc::new(saved));
+        assert!(cache.find(root, "base", "head").is_some());
+        assert!(cache.find(root, "other", "head").is_none());
+        assert!(cache.find(root, "base", "next").is_none());
+        assert!(cache.find(Path::new("other"), "base", "head").is_none());
+        Arc::get_mut(cache.0.lock().unwrap().as_mut().unwrap())
+            .unwrap()
+            .created -= Duration::from_secs(121);
+        assert!(cache.find(root, "base", "head").is_none());
+        assert!(cache.0.lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn index_size_is_checked_in_the_selected_worktree() {
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        let main = root.join(".git");
+        let linked = root.join("linked");
+        let info = main.join("worktrees/linked");
+        std::fs::create_dir_all(&info).unwrap();
+        std::fs::create_dir(&linked).unwrap();
+        std::fs::write(linked.join(".git"), "gitdir: ../.git/worktrees/linked\n").unwrap();
+        std::fs::write(main.join("index"), b"small").unwrap();
+        std::fs::File::create(info.join("index"))
+            .unwrap()
+            .set_len(2 * 1024 * 1024)
+            .unwrap();
+        assert!(!large_index(&root));
+        assert!(large_index(&linked));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn status_counts_skip_rename_sources_and_cut_off_entries() {
         let listing = b" M a.txt\0R  new.txt\0old.txt\0?? b.txt\0?? dir/\0!! ignored\0";
-        assert_eq!(count_status(listing, false), (2, 2));
-        assert_eq!(count_status(b" M a.txt\0?? par", true), (1, 0));
-        assert_eq!(count_status(b"", false), (0, 0));
+        assert_eq!(count_status(listing), (2, 2));
+        assert_eq!(count_status(b" M a.txt\0?? par"), (1, 0));
+        assert_eq!(count_status(b"?? complete\0"), (0, 1));
+        assert_eq!(count_status(b"R  new\0old"), (0, 0));
+        assert_eq!(count_status(b""), (0, 0));
+    }
+
+    #[test]
+    fn status_untracked_uses_only_complete_file_records() {
+        let output = |bytes: &[u8]| Output {
+            stdout: bytes.to_vec(),
+            success: true,
+            truncated: false,
+            stderr: String::new(),
+        };
+        let status_untracked = |bytes: &[u8]| super::status_untracked(&output(bytes));
+        assert!(tracked_clean(&output(b"")));
+        assert!(tracked_clean(&output(b"?? file\0")));
+        assert!(tracked_clean(&output(b"?? dir/\0")));
+        for bytes in [
+            b" M a\0".as_slice(),
+            b"M  b\0",
+            b"?? cut",
+            b"UU a\0",
+            b"R  new\0old\0",
+        ] {
+            assert!(!tracked_clean(&output(bytes)));
+        }
+        for status in [
+            Output {
+                success: false,
+                ..output(b"")
+            },
+            Output {
+                truncated: true,
+                ..output(b"?? file\0")
+            },
+        ] {
+            assert!(!tracked_clean(&status));
+            assert!(super::status_untracked(&status).is_none());
+        }
+        assert_eq!(status_untracked(b""), Some(Vec::new()));
+        let listing = b"R  new\0?? old\0 C copy\0?? dir/\0?? a\nfile\0?? b\0";
+        assert_eq!(count_status(listing), (2, 2));
+        assert_eq!(status_untracked(listing), Some(b"a\nfile\0b\0".to_vec()));
+        assert_eq!(status_untracked(b"?? dir/\0"), None);
+        assert_eq!(status_untracked(b"?? file"), None);
+        assert_eq!(status_untracked(b"R  new\0"), None);
+        assert_eq!(status_untracked(b"bad\0"), None);
     }
 
     #[test]

@@ -1,5 +1,5 @@
 @layer components {
-/* The client's 24px bottom bar (StatusBar.tsx). */
+/* The client's bottom bar (StatusBar.tsx): 24px while it has something to say, otherwise nothing. */
 .bar {
   align-items: center;
   background-color: var(--nav);
@@ -10,17 +10,21 @@
   padding: 0 var(--space-3);
 }
 
+.bar:not(:has(.text:not(:empty), .trailing:not(:empty))) {
+  border: 0;
+  height: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
 /* The connection's state as a dot. */
 .dot {
+  background-color: var(--warning);
   border-radius: 50%;
   flex-shrink: 0;
   height: 6px;
   width: 6px;
 }
-
-.connected { background-color: var(--success); }
-.warning { background-color: var(--warning); }
-.disconnected { background-color: var(--ink-disabled); }
 
 .text {
   min-width: 0;

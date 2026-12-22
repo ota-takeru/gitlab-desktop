@@ -46,6 +46,17 @@
   padding: var(--space-4) 0;
 }
 
+.previewTree {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.previewPath {
+  overflow-wrap: anywhere;
+}
+
 /* The local state beside the tab's name. */
 .status {
   background-color: var(--selected);

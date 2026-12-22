@@ -49,6 +49,7 @@
     "core:event:allow-unlisten",
     "core:image:allow-new",
     "core:resources:allow-close",
+    "core:webview:allow-set-webview-zoom",
     "core:window:allow-close",
     "core:window:allow-destroy",
     "core:window:allow-internal-toggle-maximize",

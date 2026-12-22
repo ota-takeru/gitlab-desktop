@@ -51,8 +51,6 @@
   "update.navLabel": "更新到 v{version}",
   "update.navAriaLabel": "重启并更新到 v{version}",
   "update.navTooltip": "{label} · {hint}",
-  "update.noticeDownloaded": "v{version} 已下载 ·",
-  "update.noticeAvailable": "v{version} 可用",
   "update.close": "关闭",
   "update.closeNotice": "关闭更新通知",
   "update.installingTitle": "正在更新… 完成后应用将重启",
