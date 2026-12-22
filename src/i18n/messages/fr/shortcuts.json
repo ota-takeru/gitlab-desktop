@@ -16,6 +16,8 @@
   "review.nextThread": "Fil non résolu suivant/précédent",
   "review.description": "Afficher la description à côté de l’onglet Discussion",
   "review.nextFile": "Fichier suivant/précédent",
+  "review.find": "Rechercher dans le code",
+  "review.findNext": "Résultat de recherche suivant/précédent",
   "review.selectLines": "Sélectionner plusieurs lignes depuis le « + » d’une ligne (Entrée pour commenter)",
   "review.addToReview": "Ajouter à la relecture",
   "review.postNow": "Publier maintenant",

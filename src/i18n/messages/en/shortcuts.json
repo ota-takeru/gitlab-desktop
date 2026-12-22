@@ -16,6 +16,8 @@
   "review.nextThread": "Next/previous unresolved thread",
   "review.description": "Show the description beside the Discussion tab",
   "review.nextFile": "Next/previous file",
+  "review.find": "Search code",
+  "review.findNext": "Next/previous search result",
   "review.selectLines": "Select multiple lines from a line's \"+\" (Enter to comment)",
   "review.addToReview": "Add to review",
   "review.postNow": "Post now",

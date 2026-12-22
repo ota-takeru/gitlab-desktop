@@ -1,5 +1,5 @@
 import { createPreference, usePreference } from '../../app/preferences/store'
-import { createContext, useContext, useCallback, useDeferredValue, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useCallback, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Diff, Discussion, Draft, Position } from '../../types/gitlab'
 import { columnWidths } from '../../tokens'
 import { fileListPreference } from './diffFileOrder'
@@ -9,12 +9,15 @@ import { matchesPosition, diffLineId } from './diffShared'
 import { firstVisibleFileLine, anchorLine, revealMarkdown } from './diffPositions'
 import type { HistoryCursor } from './lineHistory'
 import { useCommands, useDismiss } from '../../app/commands/useCommands'
+import { returnFocus } from '../../app/commands/returnFocus'
 import { useScreenActive } from '../../app/stack/context'
+import { isEditableTarget } from '../../lib/eventTargets'
 import type { MarkdownRepositoryFile } from '../../lib/markdownLinks'
 import { renderedFileKind } from '../../lib/renderedFiles'
 import { firstChangedFileLine } from './fullFileAnnotations'
 import type { ThreadActions } from './DiffThreads'
 import { threadCountsByFile } from './diffLineThreads'
+import { nextMatch, sameMatch, selectedCode, useFindMatches, type FindMatch } from './diffFind'
 import { countDiffLines, ignoreWhitespace as ignoreWhitespaceChanges, parseDiff, type DiffHunk, type DiffLineCounts, type ParsedDiff, type ParsedLine } from './diffParser'
 import { canReadOmittedDiff, isDiffOmitted, type OmittedDiffRead } from './omittedDiff'
 import type { SuggestionActions } from './SuggestionBlock'
@@ -163,50 +166,39 @@ export function useSessionState(props: DiffViewerProps) {
   const diffPreview: DiffPreviewKind | null = markdownDiff ? 'markdown' : htmlFile && htmlReadable ? 'html' : svgFile && imageReadable ? 'svg' : null
   const [markdownModes, setMarkdownModes] = useState(() => new Map<string, 'preview' | 'source'>())
   const [collapsed, setCollapsed] = useState(() => new Set<string>())
-  const [diffSearch, setDiffSearch] = useState('')
+  const [findOpen, setFindOpen] = useState(false)
+  /** Kept while the search is closed, to be there when it opens again. */
+  const [findText, setFindText] = useState('')
+  const diffSearch = findOpen ? findText : ''
+  const searching = Boolean(diffSearch.trim())
   const positionKey = selectedPosition ? `${selectedPosition.newPath}:${selectedPosition.oldPath}:${selectedPosition.oldLine ?? ''}:${selectedPosition.newLine ?? ''}` : ''
   const markdownModeKey = `${diffKey}\0${positionKey}`
   const commentTargetsFile = Boolean(selectedPosition && displayedPath && (selectedPosition.newPath === displayedPath || selectedPosition.oldPath === displayedPath))
   const markdownMode = markdownModes.get(markdownModeKey)
   // An incoming line-comment link opens the source diff; normal Markdown files
   // open a rendered, change-only preview. Explicit mode choices take precedence.
-  const previewed = diffPreview !== null && !diffSearch.trim()
+  const diffPreviewed = diffPreview !== null
     && (markdownMode ? markdownMode === 'preview' : !commentTargetsFile && !prefersSource(viewPrefs, diffPreview))
+  const previewed = diffPreviewed && !searching
+  /** Whether the file shows a rendered form of its text while nothing is searched for: that form has no lines to find. */
+  const renderedAtRest = view === 'file' ? renderedKind !== null && !imageOnly && !viewPrefs.fileSource : diffPreviewed
   const renderedMarkdownDiff = markdownDiff && previewed && parsed.status === 'valid'
   const renderedImageDiff = imageReadable && (imageOnly || (svgFile && previewed))
   const renderedHtmlDiff = htmlFile && previewed && parsed.status === 'valid' && (comparedDiff !== null || !isDiffOmitted(selectedDiff))
   const selectedLineIndex = parsed.status === 'valid' && selectedPosition ? displayLines.findIndex((line) => matchesPosition(line, selectedPosition)) : -1
   const [fileSearch, setFileSearch] = useState('')
-  const [activeSearch, setActiveSearch] = useState<{ query: string; path: string; lineIndex: number } | null>(null)
-  // The search scans every line of the page, so it follows typing a step behind and the field keeps up.
-  const searchQuery = useDeferredValue(diffSearch)
-  // Parse and lowercase the whole page only while searching, and only once per
-  // page of diffs rather than on every keystroke.
-  const searching = Boolean(searchQuery.trim())
-  const searchableLines = useMemo(() => searching
-    ? diffs.map((diff) => {
-      const lines = parseDiff(diff.diff, diff.oldPath, diff.newPath).lines
-      return (whitespaceIgnored ? ignoreWhitespaceChanges(lines).lines : lines).map((line) => line.text.toLocaleLowerCase())
-    })
-    : [], [diffs, searching, whitespaceIgnored])
-  const searchMatches = useMemo(() => {
-    const query = searchQuery.trim().toLocaleLowerCase()
-    if (!query) return [] as Array<{ path: string; lineIndex: number }>
-    const matches: Array<{ path: string; lineIndex: number }> = []
-    searchableLines.forEach((lines, fileIndex) => {
-      const path = diffs[fileIndex].newPath || diffs[fileIndex].oldPath
-      lines.forEach((text, lineIndex) => {
-        if (text.includes(query)) matches.push({ lineIndex, path })
-      })
-    })
-    return matches
-  }, [diffs, searchQuery, searchableLines])
-  const activeSearchResultIndex = activeSearch?.query === searchQuery
-    ? searchMatches.findIndex((match) => match.path === activeSearch.path && match.lineIndex === activeSearch.lineIndex)
-    : -1
-  const currentSearchMatch = activeSearch?.query === searchQuery && activeSearch.path === displayedPath
-    ? activeSearch.lineIndex
-    : -1
+  const whole = view === 'file' && displayedPath !== null ? { path: displayedPath, content: fileContent, diffLines: parsed.status === 'valid' ? parsed.lines : NO_LINES } : null
+  const { query: searchQuery, matches: searchMatches } = useFindMatches({
+    text: diffSearch, diffs, whitespaceIgnored,
+    compared: comparedDiff === null ? null : { index: displayedIndex, lines: displayLines },
+    file: whole,
+  })
+  /** The match shown last. A new object for each step, so that stepping to the only match shows it again. */
+  const [activeSearch, setActiveSearch] = useState<{ query: string; match: FindMatch } | null>(null)
+  const activeMatch = activeSearch?.query === searchQuery ? activeSearch.match : null
+  const activeSearchResultIndex = activeMatch ? searchMatches.findIndex((match) => sameMatch(match, activeMatch)) : -1
+  const shownMatch = activeSearchResultIndex >= 0 && activeMatch?.path === displayedPath ? activeMatch : null
+  const currentSearchMatch = shownMatch?.side === 'diff' ? shownMatch.line : -1
   // A file chosen again, or shown again in a diff made anew for the same revision, opens where it was left,
   // unless a comment link or a search hit points into it.
   const [placedKey, setPlacedKey] = useState<string | null>(null)
@@ -232,7 +224,6 @@ export function useSessionState(props: DiffViewerProps) {
     return diffs.map((diff, index) => ({ diff, index, path: diff.newPath || diff.oldPath }))
       .filter(({ path }) => matchesFilePath(path, query))
   }, [diffs, fileSearch])
-  const displayedFileMatchIndex = fileSearchMatches.findIndex(({ path }) => path === displayedPath)
   const [layout, setLayout] = usePreference(diffLayoutPreference)
   const layoutAnchor = useRef<ScrollAnchor | null>(null)
   const changeLayout = (next: DiffLayout) => {
@@ -250,7 +241,7 @@ export function useSessionState(props: DiffViewerProps) {
   }, [displayLines, displayedPath])
   const [fileListMode, changeFileListMode] = usePreference(fileListPreference)
   const fileDisplay: FileDisplay = !selectedDiff ? { kind: 'unavailable', reason: 'none-selected' }
-    : view === 'file' ? { kind: 'file', render: imageOnly ? 'image' : viewPrefs.fileSource ? 'source' : markdownDiff ? 'markdown' : htmlFile ? 'html' : svgFile ? 'image' : 'source' }
+    : view === 'file' ? { kind: 'file', render: imageOnly ? 'image' : viewPrefs.fileSource || searching ? 'source' : markdownDiff ? 'markdown' : htmlFile ? 'html' : svgFile ? 'image' : 'source' }
     : renderedImageDiff ? { kind: 'diff', render: 'image' }
     : comparedDiff === null && isDiffOmitted(selectedDiff) ? { kind: 'unavailable', reason: selectedDiff.tooLarge ? 'too-large' : 'omitted' }
     : parsed.status !== 'valid' ? { kind: 'unavailable', reason: 'unparsed' }
@@ -260,7 +251,7 @@ export function useSessionState(props: DiffViewerProps) {
   // The file stays mounted behind history with its editors and blame provider intact.
   const fileFeatures = displayFeatures(fileDisplay)
   // Which switch the heading has. A string, so that the heading keeps its buttons while the display is worked out again.
-  const previewSwitch = display.kind === 'diff' && !diffSearch.trim() ? diffPreview : null
+  const previewSwitch = display.kind === 'diff' && !searching ? diffPreview : null
   const toggleDiffPreview = () => {
     if (!diffPreview) return
     setMarkdownModes(current => new Map(current).set(markdownModeKey, previewed ? 'source' : 'preview'))
@@ -299,23 +290,78 @@ export function useSessionState(props: DiffViewerProps) {
     onSelectFile(path)
   }, [onSelectFile])
   const reviewedCount = reviewState.reviewedPaths.size
-  const navigateSearch = (direction: -1 | 1) => {
-    if (searchMatches.length === 0) return
-    let nextIndex: number
-    if (activeSearchResultIndex < 0) nextIndex = direction > 0 ? 0 : searchMatches.length - 1
-    else nextIndex = (activeSearchResultIndex + direction + searchMatches.length) % searchMatches.length
-    const match = searchMatches[nextIndex]
-    setActiveSearch({ query: searchQuery, path: match.path, lineIndex: match.lineIndex })
-    onViewChange('diff')
+
+  /** The matches are not those of the text yet, or the whole file is still being read. */
+  const matchesPending = searchQuery !== diffSearch || (view === 'file' && fileLoading)
+  /** A step asked for before the matches were there. */
+  const waitingStep = useRef<-1 | 1 | null>(null)
+  const stepFind = (direction: -1 | 1) => {
+    if (matchesPending) {
+      waitingStep.current = direction
+      return
+    }
+    // A file chosen since the last match is searched from where it is on screen.
+    const from = activeMatch && activeMatch.path === chosenPath.current ? activeMatch : null
+    const match = nextMatch(searchMatches, direction, from, { path: chosenPath.current, at: chosenPath.current === displayedPath ? placeOnScreen() : 0 }, diffs.map((diff) => diff.newPath || diff.oldPath))
+    if (!match) return
+    setActiveSearch({ query: searchQuery, match })
+    if (historyStart) {
+      // The match comes into view in place of what the history was opened from.
+      historyScroll.current = null
+      setHistory(null)
+    }
     if (match.path !== displayedPath) selectFile(match.path)
   }
+  const placeOnScreen = () => {
+    const host = bodyRef.current
+    if (!host || historyStart) return 0
+    if (view === 'file') return firstVisibleFileLine(host)?.line ?? 0
+    const edge = scrollController(host).edgeItem('top', id => lineIndices.has(id))
+    return edge ? lineIndices.get(edge.id)! : 0
+  }
+  const takeWaitingStep = useEffectEvent(() => {
+    const direction = waitingStep.current
+    if (direction === null || matchesPending) return
+    waitingStep.current = null
+    stepFind(direction)
+  })
+  useLayoutEffect(() => { takeWaitingStep() }, [diffSearch, matchesPending])
 
-  const navigateFileSearch = (direction: -1 | 1) => {
-    if (!fileSearch.trim() || fileSearchMatches.length === 0) return
-    let nextIndex: number
-    if (displayedFileMatchIndex < 0) nextIndex = direction > 0 ? 0 : fileSearchMatches.length - 1
-    else nextIndex = (displayedFileMatchIndex + direction + fileSearchMatches.length) % fileSearchMatches.length
-    selectFile(fileSearchMatches[nextIndex].path)
+  /** Counts the requests to search, each of which puts the keyboard in the field again. */
+  const [findRequest, setFindRequest] = useState(0)
+  const findBarRef = useRef<HTMLDivElement>(null)
+  /** What had the keyboard when the search was opened. */
+  const beforeFind = useRef<HTMLElement | null>(null)
+  const changeFind = (open: boolean, text: string) => {
+    // A rendered form shows its source while it is searched, at the same place, and comes back there.
+    if ((open && Boolean(text.trim())) !== searching && renderedAtRest && bodyRef.current && displayedPath) {
+      const visible = firstVisibleFileLine(bodyRef.current)
+      if (visible && view === 'file') setFileAnchor({ path: displayedPath, line: visible.line, top: visible.top })
+      else if (visible) {
+        restoreDiffAnchor.current = { path: displayedPath, line: visible.line, top: visible.top }
+        setWholeFileLine({ diffKey, line: visible.line })
+      }
+    }
+    if (!open || text !== findText) {
+      setActiveSearch(null)
+      waitingStep.current = null
+    }
+    setFindOpen(open)
+    setFindText(text)
+  }
+  const openFind = () => {
+    const focused = document.activeElement
+    if (focused instanceof HTMLElement && !findBarRef.current?.contains(focused)) beforeFind.current = focused
+    changeFind(true, selectedCode(bodyRef.current) || findText)
+    setFindRequest(count => count + 1)
+  }
+  const closeFind = () => {
+    const before = beforeFind.current
+    // A comment being written gets the keyboard back while it is on screen; otherwise it goes on from the line found.
+    const line = shownMatch && bodyRef.current ? scrollController(bodyRef.current).element(matchLineId(shownMatch, displayLines)) : null
+    returnFocus(before?.isConnected && isEditableTarget(before) ? before : line ?? before, findBarRef.current)
+    beforeFind.current = null
+    changeFind(false, findText)
   }
 
   const [treeHidden, setTreeHidden] = usePreference(treeHiddenPreference)
@@ -365,7 +411,12 @@ export function useSessionState(props: DiffViewerProps) {
 
   useLayoutEffect(() => {
     if (currentSearchMatch >= 0 && view === 'diff') revealRow(currentSearchMatch, 'center')
-  }, [currentSearchMatch, layout, revealRow, view])
+  }, [activeSearch, currentSearchMatch, layout, revealRow, view])
+
+  useLayoutEffect(() => {
+    if (view !== 'file' || !activeSearch || activeSearch.match.side === 'diff' || activeSearch.match.path !== displayedPath || !bodyRef.current) return
+    scrollController(bodyRef.current).reveal(matchLineId(activeSearch.match), { align: 'center' })
+  }, [activeSearch, displayedPath, view])
 
   useLayoutEffect(() => {
     if (layoutAnchor.current && bodyRef.current && !selectedPosition && currentSearchMatch < 0) {
@@ -455,7 +506,22 @@ export function useSessionState(props: DiffViewerProps) {
   // focus is done with it (a line choice being extended from its button ends first). ] and [ step through the files,
   // as the header buttons do.
   useCommands(null, [{ id: 'nextFile', run: event => selectRelative(event.key === ']' ? 1 : -1) }])
-  useDismiss(toggleMaximized, { when: maximized })
+  // An open search closes before that, and before anything else while the keyboard is in it.
+  useDismiss(findOpen ? closeFind : toggleMaximized, { when: findOpen || maximized })
+  useDismiss(closeFind, { scope: findBarRef, when: findOpen })
+  // The webview has a search of its own for these keys, which reaches only the rows that are rendered. They are taken
+  // from it even over a dialog or a menu, where they do nothing.
+  const overScreen = (event: KeyboardEvent) => event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"], [role="menu"]') !== null
+  useCommands(null, [
+    { id: 'find', run: event => { if (!overScreen(event)) openFind() } },
+    { id: 'findNext', run: event => {
+      if (overScreen(event)) return
+      const direction = event.shiftKey ? -1 : 1
+      if (findOpen) return stepFind(direction)
+      openFind()
+      waitingStep.current = direction
+    } },
+  ])
 
   // Marking a file reviewed opens the next file still to review, after it in the list and then from the top.
   const toggleReviewed = () => {
@@ -520,16 +586,16 @@ export function useSessionState(props: DiffViewerProps) {
   return {
     ...props, allowFileView: props.allowFileView ?? true,
     displayedIndex, displayedPath, selectedDiff, selectionMissing, selectFile, selectRelative, collapsed, setCollapsed,
-    reviewState, threadCount, isReviewed, reviewedCount, fileSearch, setFileSearch, fileSearchMatches, displayedFileMatchIndex,
-    fileLineCounts, navigateFileSearch, fileListMode, changeFileListMode, lineTotals, summaryPinned,
+    reviewState, threadCount, isReviewed, reviewedCount, fileSearch, setFileSearch, fileSearchMatches,
+    fileLineCounts, fileListMode, changeFileListMode, lineTotals, summaryPinned,
     treeHidden, treeWidth, commitTreeWidth, treeButtonRef, treePopoverOpen, setTreeOpened, toggleTree,
     outline, outlineAvailable, outlineButtonRef, outlinePopoverOpen, setOutlineOpened, toggleOutline, outlineHidden,
     selectOutlineEntry, locateOutlineEntry, shownOutlineTarget, jumpToLine, fileTopRef, bodyRef, lineIndices,
     display, features, fileFeatures, layout, changeLayout, wrapLines, toggleWrapLines, whitespaceIgnored, toggleWhitespace,
     renderedMarkdownDiff, renderedImageDiff, renderedHtmlDiff, markdownDiff, previewSwitch, previewed, toggleDiffPreview, versions, viewPrefs, setViewPrefs, canBlame, blameOpen,
     openHistory, closeHistory, historyStart, setHistory, maximized, setMaximized, toggleMaximized, toggleReviewed, changeFileView,
-    diffSearch, setDiffSearch, searchQuery, searchMatches, activeSearchResultIndex, setActiveSearch, navigateSearch,
-    currentSearchMatch, selectedLineIndex, diffKey, displayLines, parsed, hunks, fileAnchor,
+    findOpen, findText, findRequest, findBarRef, openFind, closeFind, stepFind, changeFindText: (text: string) => changeFind(true, text),
+    searching, searchQuery, searchMatches, activeSearchResultIndex, shownMatch, currentSearchMatch, selectedLineIndex, diffKey, displayLines, parsed, hunks, fileAnchor,
     omittedKey, omitted, reportOmitted, comparedDiff, lineCounts, commentable, commentsEnabled, whitespaceOnlyFile,
   }
 }
@@ -543,6 +609,14 @@ export function useDiffSession() {
 }
 
 const NO_HUNKS: DiffHunk[] = []
+const NO_LINES: ParsedLine[] = []
+
+/** The scroll area's name for a found line. */
+function matchLineId(match: FindMatch, diffLines: readonly ParsedLine[] = []): string {
+  if (match.side !== 'diff') return diffLineId(match.path, match.side, match.line)
+  const line = diffLines[match.line]
+  return diffLineId(match.path, line?.newLine ? 'new' : 'old', line?.newLine ?? line?.oldLine ?? 0)
+}
 
 /** The kinds of file whose diff has both a rendered and a source form, and where the reader's choice is kept. */
 type DiffPreviewKind = 'markdown' | 'html' | 'svg'

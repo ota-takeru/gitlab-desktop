@@ -22,7 +22,8 @@ import { MarkdownChange } from './MarkdownChange'
 import { markdownReview } from './markdownDiff'
 import { WindowedList } from '../../components/WindowedList'
 import { splitFileLines, type ParsedLine } from './diffParser'
-import { diffLineId } from './diffShared'
+import type { FindMatch } from './diffFind'
+import { diffLineId, renderCode } from './diffShared'
 import { firstVisibleFileLine, registerMarkdownBlocks, revealMarkdown } from './diffPositions'
 import shared from './diffShared.module.css'
 import styles from './FullFileView.module.css'
@@ -44,12 +45,15 @@ const plainChange = markdownChange(false)
 const blamedChange = markdownChange(true)
 const lineBlame = (line: number) => <BlameCell line={line} side="new" />
 
-function RemovedFullFileLines({ blameEnabled = false, item }: { blameEnabled?: boolean; item: RemovedFileLines }) {
+function RemovedFullFileLines({ activeLine, blameEnabled = false, item, searchTerm }: { /** The old line the search is at. */ activeLine?: number; blameEnabled?: boolean; item: RemovedFileLines; searchTerm: string }) {
   const t = useT()
   const label = item.oldStart === item.oldEnd ? String(item.oldStart) : t('review.lineRange', { start: String(item.oldStart), end: String(item.oldEnd) })
-  const deletion = <Surface divider="left" lineTone="error" lineWidth={3} aria-label={t('review.fullFile.removedLines', { lines: label })} className={grid.deletion} data-file-anchor={item.anchorLine} data-window-row={-item.oldStart} tabIndex={-1} data-testid="file-deletion">
+  const deletion = <Surface divider="left" lineTone="error" lineWidth={3} aria-label={t('review.fullFile.removedLines', { lines: label })} className={grid.deletion} data-file-anchor={item.anchorLine} data-window-row={searchTerm ? undefined : -item.oldStart} tabIndex={-1} data-testid="file-deletion">
     <ChangeMarker firstLine={item.oldStart} kind="remove" lastLine={item.oldEnd} title={t('review.fullFile.removedTitle', { lines: label })} />
-    <pre className={removedCodeClass}>{item.text}</pre>
+    <pre className={removedCodeClass}>{searchTerm ? item.text.split('\n').map((text, index) => {
+      const line = item.oldStart + index
+      return <Fragment key={line}>{index > 0 ? '\n' : null}<span data-search-active={line === activeLine || undefined} data-window-row={-line} tabIndex={-1}>{renderCode([{ text }], searchTerm)}</span></Fragment>
+    }) : item.text}</pre>
   </Surface>
   // Keep the blame and line-number gutters continuous so removed code lines up with the file's code column.
   return blameEnabled
@@ -67,7 +71,7 @@ const SOURCE_TOGGLE = {
 /** The line number, then the fold toggle. */
 const codeClass = `${textClass('code')} ${grid.fileCode}`
 
-export function FullFileView({ blameEnabled = false, content, diffLines, language, loading, oldRepository, onShowSourceChange, path, showSource: chosenSource, targetLine, targetTop, wrap = true }: { blameEnabled?: boolean; /** Whether a Markdown, HTML or SVG file shows its source, when the choice is held by the caller. */ showSource?: boolean; onShowSourceChange?: (source: boolean) => void; content?: string | null; diffLines?: ParsedLine[]; language: string | null; loading: boolean; /** The version before the change, for the links and images of removed text. */ oldRepository?: MarkdownRepositoryFile; path?: string | null; targetLine?: number; /** Where on screen `targetLine` is put, as it was in the view switched from; centred without it. */ targetTop?: number; /** Long lines wrap; otherwise the code scrolls sideways under the line numbers, as in the diff. */ wrap?: boolean }) {
+export function FullFileView({ activeMatch = null, blameEnabled = false, content, diffLines, language, loading, oldRepository, onShowSourceChange, path, searching = false, searchTerm = '', showSource: chosenSource, targetLine, targetTop, wrap = true }: { /** The found line the search is at. */ activeMatch?: FindMatch | null; blameEnabled?: boolean; /** Text is being searched for, so a rendered form gives way to its source. */ searching?: boolean; /** Marked in the lines. */ searchTerm?: string; /** Whether a Markdown, HTML or SVG file shows its source, when the choice is held by the caller. */ showSource?: boolean; onShowSourceChange?: (source: boolean) => void; content?: string | null; diffLines?: ParsedLine[]; language: string | null; loading: boolean; /** The version before the change, for the links and images of removed text. */ oldRepository?: MarkdownRepositoryFile; path?: string | null; targetLine?: number; /** Where on screen `targetLine` is put, as it was in the view switched from; centred without it. */ targetTop?: number; /** Long lines wrap; otherwise the code scrolls sideways under the line numbers, as in the diff. */ wrap?: boolean }) {
   const t = useT()
   const scroll = useScrollElement()
   const lines = useMemo(() => content === null || content === undefined ? [] : splitFileLines(content), [content])
@@ -81,7 +85,7 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
   const annotations = useMemo(() => content !== null && content !== undefined && diffLines && diffLines.length ? annotateFullFile(diffLines, content) : null, [content, diffLines])
   const changeMarkers = annotations?.consistent ? annotations : null
   const [ownSource, setOwnSource] = useState(false)
-  const showSource = chosenSource ?? ownSource
+  const showSource = searching || (chosenSource ?? ownSource)
   const renderedMarkdown = markdown && !showSource
   // Null when the file is not the one the diff was made from.
   const review = useMemo(() => renderedMarkdown && content && diffLines?.length ? markdownReview(diffLines, content) : NO_CHANGES, [content, diffLines, renderedMarkdown])
@@ -91,7 +95,8 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
   // The line shown at the top when the Markdown source/render toggle was used, kept at that place after the switch.
   const keepVisible = useRef<{ line: number; top: number } | null>(null)
   const lineFoldRanges = useMemo(() => foldRanges(lines, markdown), [lines, markdown])
-  const folds = useLineFolds(lineFoldRanges, `${path ?? ''}\0${contentKey}`, useMemo(() => targetLine ? [targetLine - 1] : [], [targetLine]))
+  const foundAt = activeMatch?.at
+  const folds = useLineFolds(lineFoldRanges, `${path ?? ''}\0${contentKey}`, useMemo(() => [targetLine, foundAt].flatMap((line) => line ? [line - 1] : []), [foundAt, targetLine]))
   const sourceLines = useMemo(() => renderable && !showSource ? [] : lines.map(text => ({ kind: 'context' as const, text })), [lines, renderable, showSource])
   const visibleTokens = useDiffTokenStore(sourceLines, language, sourceLines.length > 0)
   const oldLines = useMemo(() => {
@@ -101,6 +106,7 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
     }
     return mapping
   }, [diffLines])
+  const searched = searchTerm !== ''
   const items = useMemo(() => Array.from({ length: Math.ceil(lines.length / 50) }, (_, i) => {
     const start = i * 50
     const count = Math.min(50, lines.length - start)
@@ -116,11 +122,14 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
     for (let anchor = start + 1; anchor <= lastAnchor; anchor++) {
       if (folds.hidden.has(anchor - 1)) continue
       for (const removed of changeMarkers?.removedByAnchor.get(anchor) ?? []) {
-        rows.set(-removed.oldStart, Array.from({ length: removed.oldEnd - removed.oldStart + 1 }, (_, n) => diffLineId(path ?? '', 'old', removed.oldStart + n)))
+        const ids = Array.from({ length: removed.oldEnd - removed.oldStart + 1 }, (_, n) => diffLineId(path ?? '', 'old', removed.oldStart + n))
+        // Removed lines share one row, and have one each only while they are searched, to scroll to the one found.
+        if (searched) ids.forEach((id, n) => rows.set(-(removed.oldStart + n), [id]))
+        else rows.set(-removed.oldStart, ids)
       }
     }
     return { start, lines: count, rows }
-  }), [lines.length, folds.hidden, path, oldLines, changeMarkers])
+  }), [lines.length, folds.hidden, path, oldLines, changeMarkers, searched])
 
   useLayoutEffect(() => {
     const host = scroll?.current ?? rootRef.current?.closest<HTMLElement>('[data-scroll-area]')
@@ -152,9 +161,11 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
   if (loading) return <StatusText className={styles.message}>{t('review.fullFile.loading')}</StatusText>
   if (content === null || content === undefined) return <StatusText className={styles.message}>{t('review.fullFile.notLoaded')}</StatusText>
 
+  const foundNew = activeMatch?.side === 'new' ? activeMatch.line : undefined
+  const foundOld = activeMatch?.side === 'old' ? activeMatch.line : undefined
   const labels = SOURCE_TOGGLE[html ? 'html' : svg ? 'svg' : 'markdown']
   return <div className={!blameEnabled ? undefined : renderedMarkdown ? grid.fragmentBlame : grid.blame} ref={rootRef}>
-    {renderable ? <Surface divider="bottom" className={styles.toolbar}>
+    {renderable && !searching ? <Surface divider="bottom" className={styles.toolbar}>
       <Button aria-label={t(showSource ? labels.render : labels.showSource)} onClick={toggleSource} variant="outline">{t(showSource ? labels.rendered : 'review.fullFile.source')}</Button>
     </Surface> : null}
     {annotations && (!annotations.consistent || !review) ? <StatusText as="span" className={styles.notice} role="status" size="sm" tone="warning">{t('review.fullFile.inconsistent')}</StatusText> : null}
@@ -174,11 +185,11 @@ export function FullFileView({ blameEnabled = false, content, diffLines, languag
                 if (folds.hidden.has(fileLine - 1)) return null
                 const additions = changeMarkers?.addedLines.has(fileLine)
                 return <Fragment key={fileLine}>
-                  {(changeMarkers?.removedByAnchor.get(fileLine) ?? []).map((item, removedIndex) => <RemovedFullFileLines blameEnabled={blameEnabled} item={item} key={`${item.oldStart}:${removedIndex}`} />)}
-                  <CodeGrid layout="file" data-change={additions ? 'add' : undefined} data-file-line={fileLine} data-window-row={fileLine} tabIndex={-1} data-testid="file-line">{blameEnabled ? <BlameCell line={fileLine} side="new" /> : null}<Surface renderAs="span" divider="right" data-file-number="" className={`${textClass('code', { tone: 'muted' })} ${grid.fileNumber}`}>{fileLine}{foldToggle(fileLine - 1, folds, t)}</Surface><span className={codeClass} data-file-code=""><TokenCode store={visibleTokens} index={start + index} text={line} />{foldSummary(fileLine - 1, folds, t)}</span></CodeGrid>
+                  {(changeMarkers?.removedByAnchor.get(fileLine) ?? []).map((item, removedIndex) => <RemovedFullFileLines activeLine={foundOld} blameEnabled={blameEnabled} item={item} key={`${item.oldStart}:${removedIndex}`} searchTerm={searchTerm} />)}
+                  <CodeGrid layout="file" data-change={additions ? 'add' : undefined} data-file-line={fileLine} data-search-active={fileLine === foundNew || undefined} data-window-row={fileLine} tabIndex={-1} data-testid="file-line">{blameEnabled ? <BlameCell line={fileLine} side="new" /> : null}<Surface renderAs="span" divider="right" data-file-number="" className={`${textClass('code', { tone: 'muted' })} ${grid.fileNumber}`}>{fileLine}{foldToggle(fileLine - 1, folds, t)}</Surface><span className={codeClass} data-file-code=""><TokenCode query={searchTerm} store={visibleTokens} index={start + index} text={line} />{foldSummary(fileLine - 1, folds, t)}</span></CodeGrid>
                 </Fragment>
               })}
-          {i === items.length - 1 ? (changeMarkers?.removedByAnchor.get(lines.length + 1) ?? []).map((item, index) => <RemovedFullFileLines blameEnabled={blameEnabled} item={item} key={`last:${item.oldStart}:${index}`} />) : null}
+          {i === items.length - 1 ? (changeMarkers?.removedByAnchor.get(lines.length + 1) ?? []).map((item, index) => <RemovedFullFileLines activeLine={foundOld} blameEnabled={blameEnabled} item={item} key={`last:${item.oldStart}:${index}`} searchTerm={searchTerm} />) : null}
             </>
           }}
           </WindowedList></div>

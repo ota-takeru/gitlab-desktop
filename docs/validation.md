@@ -19,6 +19,8 @@ These checks exercise the browser’s composition state. The Windows IME candida
 
 A separate WebView2 159 probe found `document.startViewTransition`, `window.navigation` and `CSSStartingStyleRule`. This only establishes API presence. Navigation in the packaged app and interception of mouse side buttons in Tauri remain unverified. The router uses the History API and keeps the 50 ms fallback. Screen activation follows CSS animation completion or cancellation and runs immediately when there is no animation.
 
+On 2026-12-22, a bare wry window with WebView2 159.0.4402.72 received F3, Ctrl+F and Ctrl+G as posted key messages. On a plain page each key opened the webview's own search bar, a window of 780×168 px. On the fixture client's Changes tab the page prevented all three, the webview's bar did not open and the app's code search did. This was not the packaged app, but it uses the same wry version and the default accelerator setting.
+
 The focused Edge checks do not settle the 14 screenshot differences from the earlier full comparison.
 
 ## Validation of v0.15.5 to v0.15.7 and the next version (2026-10-27)

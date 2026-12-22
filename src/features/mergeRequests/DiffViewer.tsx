@@ -1,3 +1,4 @@
+import CloseRoundedIcon from '../../ui/icons/CloseRounded'
 import KeyboardArrowDownRoundedIcon from '../../ui/icons/KeyboardArrowDownRounded'
 import KeyboardArrowUpRoundedIcon from '../../ui/icons/KeyboardArrowUpRounded'
 import { IconButton } from '../../ui/IconButton'
@@ -11,11 +12,12 @@ import { Surface } from '../../ui/Surface'
 import { DiffOutlineList } from './DiffOutlineList'
 import { LineCounts } from './diffShared'
 import { useT } from '../../i18n/useT'
+import { isComposing } from '../../lib/eventTargets'
 import { Row } from '../../ui/Row'
 import { Split } from '../../ui/Split'
 import { DiffFile } from './DiffFile'
 import { FileToolbar } from './FileToolbar'
-import { FileNavigator, FileSearch } from './FileNavigator'
+import { FileNavigator } from './FileNavigator'
 import { DEFAULT_TREE_WIDTH, MAX_TREE_WIDTH, MIN_TREE_WIDTH, DiffSession, useSessionState, useDiffSession, type DiffViewerProps } from './DiffSession'
 
 export const DiffViewer = memo(function DiffWorkspace(props: DiffViewerProps) {
@@ -23,7 +25,7 @@ export const DiffViewer = memo(function DiffWorkspace(props: DiffViewerProps) {
   const { maximized, summaryPinned, summaryEnd, summaryLead, reviewState, reviewedCount, diffs, lineTotals, layout, view, treeHidden,
     treePopoverOpen, treeWidth, commitTreeWidth, setTreeOpened, treeButtonRef, fileTopRef, bodyRef, displayedPath,
     outlineAvailable, outlineHidden, outlinePopoverOpen, setOutlineOpened, outlineButtonRef, locateOutlineEntry,
-    outline, selectOutlineEntry } = session
+    outline, selectOutlineEntry, findOpen } = session
   const t = useT()
   const summaryCounts = <>
     <Meta>{t('review.diff.summary.files', { count: diffs.length })}</Meta>
@@ -53,7 +55,7 @@ export const DiffViewer = memo(function DiffWorkspace(props: DiffViewerProps) {
         <div className={styles.readingPane}>
           <div className={styles.file} ref={fileTopRef}>
             <FileToolbar />
-            <SearchBar />
+            {findOpen ? <SearchBar /> : null}
             <DiffFile key={displayedPath} />
           </div>
           {outlineAvailable && !outlineHidden && !outlinePopoverOpen && <Surface renderAs="nav" divider="left" aria-label={t('review.diff.outline.title')} className={styles.outline}>
@@ -81,13 +83,40 @@ export const DiffViewer = memo(function DiffWorkspace(props: DiffViewerProps) {
   )
 })
 
+/** The search of the code, over the file on screen only while it is open: see "Searching the code" in docs/ui-design.md. */
 function SearchBar() {
-  const { diffSearch, setDiffSearch, setActiveSearch, searchQuery, activeSearchResultIndex, searchMatches, navigateSearch, treeHidden } = useDiffSession()
+  const { findText, changeFindText, findRequest, findBarRef, closeFind, stepFind, searching, searchMatches, activeSearchResultIndex, view } = useDiffSession()
   const t = useT()
+  const field = useRef<HTMLInputElement>(null)
+  // Asked for again, it takes the keyboard back with its text chosen, to be typed over.
+  useLayoutEffect(() => {
+    field.current?.focus({ preventScroll: true })
+    field.current?.select()
+  }, [findRequest])
+  const label = view === 'file' ? t('review.diff.search.inFile') : t('review.diff.search.inDiffs')
+  const none = searchMatches.length === 0
   return (
-    <Surface divider="bottom" className={styles.searchBar}>
-      <Tooltip describes side="bottom" align="start" content={t('review.diff.search.hint')}><Input onValueChange={(value) => { setDiffSearch(value); setActiveSearch(null) }} placeholder={t('review.diff.search.placeholder')} size="sm" value={diffSearch} aria-label={t('review.diff.search.placeholder')} trailing={<><Meta aria-live="polite" className={styles.matchCount}>{searchQuery.trim() ? `${activeSearchResultIndex >= 0 ? activeSearchResultIndex + 1 : 0}/${searchMatches.length}` : ''}</Meta><Tooltip content={t('review.diff.search.previousTooltip')}><span><IconButton label={t('review.diff.search.previous')} disabled={searchMatches.length === 0} onClick={() => navigateSearch(-1)}><KeyboardArrowUpRoundedIcon /></IconButton></span></Tooltip><Tooltip content={t('review.diff.search.nextTooltip')}><span><IconButton label={t('review.diff.search.next')} disabled={searchMatches.length === 0} onClick={() => navigateSearch(1)}><KeyboardArrowDownRoundedIcon /></IconButton></span></Tooltip></>} /></Tooltip>
-      <div className={treeHidden ? styles.fill : styles.treeOverlay}><FileSearch inTree={false} /></div>
+    <Surface divider="bottom" aria-label={t('review.diff.search.open')} className={styles.searchBar} ref={findBarRef} role="search">
+      <Input
+        aria-label={label}
+        className={styles.fill}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' || isComposing(event)) return
+          event.preventDefault()
+          stepFind(event.shiftKey ? -1 : 1)
+        }}
+        onValueChange={changeFindText}
+        placeholder={label}
+        ref={field}
+        size="sm"
+        trailing={<>
+          <Meta aria-live="polite" className={styles.matchCount}>{searching ? `${activeSearchResultIndex + 1}/${searchMatches.length}` : ''}</Meta>
+          <Tooltip content={t('review.diff.search.previousTooltip')}><span><IconButton aria-keyshortcuts="Shift+F3" disabled={none} label={t('review.diff.search.previous')} onClick={() => stepFind(-1)}><KeyboardArrowUpRoundedIcon /></IconButton></span></Tooltip>
+          <Tooltip content={t('review.diff.search.nextTooltip')}><span><IconButton aria-keyshortcuts="F3" disabled={none} label={t('review.diff.search.next')} onClick={() => stepFind(1)}><KeyboardArrowDownRoundedIcon /></IconButton></span></Tooltip>
+        </>}
+        value={findText}
+      />
+      <IconButton label={t('review.diff.search.close')} onClick={closeFind} tooltip={t('review.diff.search.closeTooltip')}><CloseRoundedIcon /></IconButton>
     </Surface>
   )
 }

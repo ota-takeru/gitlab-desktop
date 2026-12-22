@@ -521,7 +521,7 @@ A scope is the part of the component tree that registers the commands: a screen,
 2. The innermost scope that contains the focus.
 3. The scopes outside it, from the inside out. At the same depth, the one registered later comes first.
 
-The registry and input handlers share a predicate that reads `isComposing` from the native event. Each checks it before acting. During conversion, leave Enter, arrows and Escape to the IME. In particular, skip title saves, search and mention selection, editor shortcuts and emoji selection. Where Base UI would handle the event itself, suppress its handler without cancelling the IME's default action. Outside composition, text inputs handle their own keys. Only an unhandled Escape passes from a text input to the registry.
+The registry and input handlers share a predicate that reads `isComposing` from the native event. Each checks it before acting. During conversion, leave Enter, arrows and Escape to the IME. In particular, skip title saves, search and mention selection, editor shortcuts and emoji selection. Where Base UI would handle the event itself, suppress its handler without cancelling the IME's default action. Outside composition, text inputs handle their own keys. Only an unhandled Escape passes from a text input to the registry. Shortcuts marked `everywhere` in `shortcuts.ts`, the keys of the code search, also pass, from an overlay too.
 
 The other parts:
 
