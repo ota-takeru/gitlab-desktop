@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { scrollController } from './scrollController'
 
 function box(x: number, y: number, width = 100, height = 40) {
@@ -41,6 +41,9 @@ it('drops pending focus when the reader moves or a subsequent request wins', () 
 it('measures below the sticky header and releases a hold on manual input', () => {
   const host = box(0, 10, 500, 400)
   host.style.scrollPaddingTop = '20px'
+  // Only an element in the page has computed styles, the scroll padding among them.
+  document.body.append(host)
+  onTestFinished(() => host.remove())
   const controller = scrollController(host)
   controller.register('row', box(0, 25))
   const saved = controller.save()!
