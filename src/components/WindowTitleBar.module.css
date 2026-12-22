@@ -1,25 +1,18 @@
 @layer components {
 /*
- * Over the page's top right corner, so the screens start at the window's top edge: as high as the sidebar's header row
- * (its 8px padding and 36px row), so the window's buttons line up with the sidebar's fold button. A screen's top row
- * keeps clear of them (--window-controls-width on the page) and is the drag region beside them; the buttons are not.
+ * Over the page's top right corner, so the screens start at the window's top edge. As in a system title bar, the
+ * buttons fill the corner: they meet each other and the window's top and right edges, so a click at the very edge hits
+ * them. They are as high as the sidebar's header row (its 8px padding and 36px row). A screen's top row keeps clear of
+ * them (--window-controls-width on the page) and is the drag region beside them; the buttons are not.
  */
 .bar {
-  align-items: center;
   display: flex;
-  padding: var(--space-2) var(--space-2) 0;
+  height: 44px;
   position: absolute;
   right: 0;
   top: 0;
   user-select: none;
   z-index: var(--z-pane-overlay);
-}
-
-.controls {
-  align-items: center;
-  display: flex;
-  gap: var(--space-1);
-  min-height: 36px;
 }
 
 /*

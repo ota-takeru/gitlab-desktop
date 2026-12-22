@@ -21,13 +21,16 @@ export interface IconButtonProps extends NativeProps {
   tone?: 'primary' | 'danger'
   /** Sets `aria-pressed`, for a button that toggles. */
   pressed?: boolean
-  /** sm is 24 px, for a caption row or a tab; an icon that inherits the font size is 16 px. */
-  size?: 'sm' | 'md'
+  /**
+   * sm is 24 px, for a caption row or a tab; an icon that inherits the font size is 16 px. caption is a window's
+   * button: as wide as the system's, as high as its container, with square corners, to meet the window's edges.
+   */
+  size?: 'sm' | 'md' | 'caption'
   type?: 'button' | 'submit'
 }
 
 export function IconButton({ label, tooltip, tone, pressed, size, type = 'button', className, children, ...props }: IconButtonProps) {
-  const names = [styles.root, rowStyles.edgeControl, size === 'sm' && styles.sm, className]
+  const names = [styles.root, rowStyles.edgeControl, size === 'sm' && styles.sm, size === 'caption' && styles.caption, className]
   const button = (
     <BaseButton
       aria-label={label}

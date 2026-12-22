@@ -10,7 +10,8 @@
 }
 
 .frame[data-desktop] {
-  --window-controls-width: 120px;
+  /* The window's buttons are 138px wide; with the gap beside this column, 6px of it stays clear. */
+  --window-controls-width: 128px;
   --window-drag-gap: var(--space-4);
 }
 

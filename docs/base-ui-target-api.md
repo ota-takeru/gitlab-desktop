@@ -24,7 +24,7 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 |---|---|---|---|---|
 | 1 | `Button` | Button without `href` | Base UI `Button` | `variant?`, `tone?` (see "Buttons"), `size?: 'sm' \| 'md'`, `pressed?`, `icon?` (was `startIcon`), `endIcon?`, `type?: 'button' \| 'submit'`, `form?`, `disabled?`, `onClick?`, `autoFocus?`, `children` |
 | 2 | `ButtonLink` | Button with `href` | Own: an `<a>` with the look of `Button` | `href`, `size?: 'sm' \| 'md'`, `variant?`, `tone?`, `icon?`, `endIcon?`, `external?` (adds `target="_blank" rel="noopener noreferrer"`), `children` |
-| 3 | `IconButton` | IconButton | Base UI `Button` | `label` (required, becomes `aria-label`), `children` (the icon), `tooltip?: ReactNode \| true`, `tone?: 'primary' \| 'danger'` (danger fills the hover with the error colour, for the window's close button), `pressed?`, `size?: 'sm' \| 'md'` (24 px at `sm`), `type?`, `disabled?`, `onClick?`, `onMouseDown?` |
+| 3 | `IconButton` | IconButton | Base UI `Button` | `label` (required, becomes `aria-label`), `children` (the icon), `tooltip?: ReactNode \| true`, `tone?: 'primary' \| 'danger'` (danger fills the hover with the error colour, for the window's close button), `pressed?`, `size?: 'sm' \| 'md' \| 'caption'` (24 px at `sm`), `type?`, `disabled?`, `onClick?`, `onMouseDown?` |
 | 4 | `TextLink` | Link with `component="button"`, Link with `href` inside text | Own: an `<a>` when `href` is given, otherwise a `<button>` that looks like a text link | `onClick?`, `href?`, `external?`, `title?`, `tone?: 'inherit'`, `truncate?`, `children`. Underlined on hover |
 | 5 | `Pressable` | ButtonBase, CardActionArea | Base UI `Button` | `onClick`, `disabled?`, pointer and key events, `children`. A pressable area with no look. `ListRow` and the rows with the class `navItem` are built on it |
 | 6 | `Tag`, `Chip` | Status or metadata, optionally interactive | Static element or Base UI Button | `children` (string or number), `icon?`, `tone?` (neutral, primary, success, warning, danger, info or merged), `variant?` (outline by default or solid), `mono?`. Chip adds `disabled?` and a click or remove action. |
@@ -63,6 +63,7 @@ Notes on the components:
 - Menu, Select, Combobox, SuggestionList and navigation share row styles from `Option.module.css`. Their keyboard handling and roles stay with each control. Checkbox, Switch and Radio share `ChoiceLabel` for visible text.
 - `IconButton`: `tooltip={true}` shows the label as the tooltip. The prop replaces the 35 Tooltips that wrap an IconButton.
 - `IconButton` with `size="sm"` fits a caption row or a tab. Its icon is 16 px.
+- `IconButton` with `size="caption"` is a button of the window (`WindowTitleBar`): 46 px wide as the system's, as high as its container, with square corners.
 - `FloatingIconButton` is raised over the content beneath it, with a frame and a shadow. It cannot be combined with `size="sm"`.
 - `ButtonLink`: When Base UI's `Button` renders an element other than a `<button>`, it gives that element the role `button`. A link has to keep the role `link`. So `ButtonLink` is the app's own `<a>`.
 - `ActionLink` places an icon beside a button label and extends the hit area without shifting the text. The diff uses it to expand unchanged lines.
