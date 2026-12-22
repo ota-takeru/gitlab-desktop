@@ -138,6 +138,7 @@
   "approval.count": "{count, plural, other {#명이 승인함}}",
   "approval.countWithMe": "{count, plural, other {나를 포함해 #명이 승인함}}",
   "approval.pending": "승인 확인 중",
+  "approval.unknown": "승인 상태 알 수 없음",
   "row.pin": "사이드바에 고정",
   "row.pinAria": "!{iid}을(를) 사이드바에 고정",
   "row.unpin": "고정 해제",

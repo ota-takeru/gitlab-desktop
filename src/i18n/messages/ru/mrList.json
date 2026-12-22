@@ -138,6 +138,7 @@
   "approval.count": "Одобрили: {count, plural, one {# человек} few {# человека} many {# человек} other {# человека}}",
   "approval.countWithMe": "Одобрили: {count, plural, one {# человек} few {# человека} many {# человек} other {# человека}}, включая вас",
   "approval.pending": "Проверка одобрений",
+  "approval.unknown": "Одобрения неизвестны",
   "row.pin": "Закрепить на боковой панели",
   "row.pinAria": "Закрепить !{iid} на боковой панели",
   "row.unpin": "Открепить",

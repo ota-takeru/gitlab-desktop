@@ -138,6 +138,7 @@
   "approval.count": "Approved by {count, plural, one {# person} other {# people}}",
   "approval.countWithMe": "Approved by {count, plural, one {# person} other {# people}}, including you",
   "approval.pending": "Checking approvals",
+  "approval.unknown": "Approvals unknown",
   "row.pin": "Pin to sidebar",
   "row.pinAria": "Pin !{iid} to sidebar",
   "row.unpin": "Unpin",

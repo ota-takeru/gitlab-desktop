@@ -138,6 +138,7 @@
   "approval.count": "Aprovado por {count, plural, one {# pessoa} other {# pessoas}}",
   "approval.countWithMe": "Aprovado por {count, plural, one {# pessoa} other {# pessoas}}, incluindo você",
   "approval.pending": "Verificando aprovações",
+  "approval.unknown": "Aprovações desconhecidas",
   "row.pin": "Fixar na barra lateral",
   "row.pinAria": "Fixar !{iid} na barra lateral",
   "row.unpin": "Desafixar",

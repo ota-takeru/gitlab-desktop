@@ -38,7 +38,7 @@ discussions/commits/drafts: {kind,projectId,iid,page:number}
 commitDiff: {kind:'commitDiff',projectId,iid,sha:string,page:number}
 file: {kind:'file',projectId,path:string,sha:string} -> {content:string} (bounded UTF8 text only)
 approvals: {kind:'approvals',projectId,iid} -> {approved:boolean,approvedBy:User[]}
-mrApprovals: {kind:'mrApprovals',items:{projectPath,iid}[] (1-30)} -> {projectPath,iid,approvedBy:string[]|null}[]; one read-only GraphQL POST per list page, paths/iids sent as variables only
+mrApprovals: {kind:'mrApprovals',items:{projectPath,iid}[] (1-30)} -> {projectPath,iid,approvedBy:string[]|null}[]; one read-only GraphQL POST per list page or per 30 sidebar tabs, paths/iids sent as variables only
 mrAwards: {kind:'mrAwards',projectId,iid} -> {name,user:User}[]; REST award_emoji, first 100
 noteAwards: {kind:'noteAwards',projectPath,iid,sinceNoteId} -> {noteId,awards:{name,user:User}[]}[]; read-only GraphQL `notes(filter: ONLY_COMMENTS, last: 100)` pages walked back from the newest comment to sinceNoteId (at most 5 pages, else completeness 'truncated'); values as variables only
 
