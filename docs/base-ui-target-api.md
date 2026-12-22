@@ -65,6 +65,7 @@ Notes on the components:
 - `IconButton`: `tooltip={true}` shows the label as the tooltip. The prop replaces the 35 Tooltips that wrap an IconButton.
 - `IconButton` with `size="sm"` fits a caption row or a tab. Its icon is 16 px.
 - `IconButton` with `size="caption"` is a button of the window (`WindowTitleBar`): 46 px wide as the system's, as high as its container, with square corners.
+- `IconButton` with `focusableWhenDisabled` keeps the focus when its own click disables it, as Back does at the start of the history.
 - `FloatingIconButton` is raised over the content beneath it, with a frame and a shadow. It cannot be combined with `size="sm"`.
 - `ButtonLink`: When Base UI's `Button` renders an element other than a `<button>`, it gives that element the role `button`. A link has to keep the role `link`. So `ButtonLink` is the app's own `<a>`.
 - `ActionLink` places an icon beside a button label and extends the hit area without shifting the text. The diff uses it to expand unchanged lines.

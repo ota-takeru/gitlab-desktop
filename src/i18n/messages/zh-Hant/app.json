@@ -3,6 +3,8 @@
   "nav.label": "GitLab 用戶端導覽",
   "nav.expand": "展開導覽",
   "nav.collapse": "收合導覽",
+  "nav.back": "上一頁",
+  "nav.forward": "下一頁",
   "window.minimize": "最小化",
   "window.maximize": "最大化",
   "window.restore": "還原",

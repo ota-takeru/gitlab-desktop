@@ -5,13 +5,11 @@ import { PeekingNavigation } from './shell/sidebar'
 import { useSidebar, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from './shell/useSidebar'
 import { ScreenStack } from './stack/ScreenStack'
 import { useSessionLocation } from './session/useSessionLocation'
-import { back, currentHash, navigate as navigateTo, takeFocus, useIsSelected } from './router/navigation'
+import { back, currentHash, navigate as navigateTo, stepHistory, takeFocus, useHistoryReach, useIsSelected } from './router/navigation'
 import { destination, locationFor, parseLocation, parseSelection, parseTab, screenKey, withoutSelection, type Params, type Route } from './router/location'
 import { focusSearchField } from './router/focus'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { MergeRequestRoute } from '../features/mergeRequests/MergeRequestRoute'
-import MenuOpenRoundedIcon from '../ui/icons/MenuOpenRounded'
-import MenuRoundedIcon from '../ui/icons/MenuRounded'
 import RateReviewOutlinedIcon from '../ui/icons/RateReviewOutlined'
 import SettingsOutlinedIcon from '../ui/icons/SettingsOutlined'
 import SourceOutlinedIcon from '../ui/icons/SourceOutlined'
@@ -52,6 +50,7 @@ import type { ReviewTab } from '../features/mergeRequests/MergeRequestDetail'
 import { clearComposerBuffers } from '../features/mergeRequests/composerBuffers'
 import { WindowCloseProtection } from '../components/WindowCloseProtection'
 import { AppFrame } from './shell/AppFrame'
+import { NavigationControls, type NavigationControlsProps } from './shell/NavigationControls'
 import { Screen, TopBar } from './shell/Screen'
 import { MergeRequestList } from '../features/mergeRequests/MergeRequestList'
 import { BranchList } from '../features/projects/BranchList'
@@ -80,7 +79,6 @@ import { useDeepLinks } from '../features/shared/useDeepLinks'
 import { ResizeHandle } from '../ui/ResizeHandle'
 import { UserView, type UserTab } from '../features/users/UserView'
 import { clearGitLabMutationStates } from '../features/shared/useGitLabMutation'
-import { Row } from '../ui/Row'
 
 /**
  * The MR list's own conditions: the search of all MRs, or one condition on the connected user,
@@ -238,6 +236,12 @@ function AccountSettings({ navCollapsed }: { navCollapsed: boolean }) {
       </Surface>
     </Tooltip>
   )
+}
+
+/** Kept apart, so a move through the history does not render the workspace for the buttons. Without a connection every place is the settings. */
+function HistoryControls({ enabled, sidebar }: { enabled: boolean; sidebar: NavigationControlsProps['sidebar'] }) {
+  const reach = useHistoryReach()
+  return <NavigationControls canGoBack={enabled && reach.back} canGoForward={enabled && reach.forward} onStep={stepHistory} sidebar={sidebar} />
 }
 
 function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey, status }: ColorPreferenceProps & { sessionKey: string; status: string }) {
@@ -476,20 +480,13 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
       lists: lists.navigation, detail: Boolean(selected),
     }}>
     <AppFrame ref={workspaceRef}
+      controls={(sidebarShown) => <HistoryControls enabled={Boolean(session) || awaitingReauth} sidebar={sidebarShown ? { collapsed: sidebarIsCollapsed, onToggle: toggleSidebar } : undefined} />}
+      folded={sidebarIsCollapsed || isNarrowNav}
       sidebar={
         <PeekingNavigation collapsed={sidebarIsCollapsed} onPin={expandSidebar} overlays={isNarrowNav && !sidebarIsCollapsed} resizeHandle={sidebarIsCollapsed || isNarrowNav ? null : <ResizeHandle overlap defaultWidth={SIDEBAR_WIDTH.default} min={SIDEBAR_WIDTH.min} max={SIDEBAR_WIDTH.max} hint={t('app.sidebar.resizeHint')} label={t('app.sidebar.width')} onWidthChange={(next) => { setSidebarWidth(next) }} onResizingChange={setResizing} width={sidebarWidth} />} resizing={resizing} slotWidth={sidebarIsCollapsed || isNarrowNav ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} width={sidebarWidth}>
-        {({ collapsed: navCollapsed, foldForNotifications, stopPeek }) => <>
-          {/* Beside the page's WindowTitleBar, the rest of the window's top edge to drag it by. */}
-          <Row className={navCollapsed ? `${styles.navHeader} ${styles.navHeaderCollapsed}` : styles.navHeader} data-tauri-drag-region>
-            <Tooltip side="right" content={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}>
-              <IconButton
-                label={sidebarIsCollapsed ? t('app.nav.expand') : t('app.nav.collapse')}
-                onClick={() => { stopPeek(); toggleSidebar() }}
-              >
-                {sidebarIsCollapsed ? <MenuRoundedIcon /> : <MenuOpenRoundedIcon />}
-              </IconButton>
-            </Tooltip>
-          </Row>
+        {({ collapsed: navCollapsed, foldForNotifications }) => <>
+          {/* Under the NavigationControls, the rest of the window's top edge to drag it by. */}
+          <div className={styles.navHeader} data-tauri-drag-region />
           {/* Only the tabs scroll, so the places above and the settings below stay in view. */}
           <nav aria-label={t('app.nav.label')} className={styles.nav}>
             <Places navCollapsed={navCollapsed} openLastHub={openLastHub} />

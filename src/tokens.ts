@@ -96,7 +96,7 @@ const easing = {
   bounce: 'cubic-bezier(0.34, 1.56, 0.64, 1)', blink: 'steps(2, start)',
 }
 const layers = {
-  behind: -1, raised: 1, sticky: 2, paneOverlay: 3, navOverlay: 1200, maximized: 1201,
+  behind: -1, raised: 1, sticky: 2, paneOverlay: 3, navOverlay: 1200, navControls: 1201,
   popup: 1300, toast: 1400, tooltip: 1500, dev: 1501,
 }
 

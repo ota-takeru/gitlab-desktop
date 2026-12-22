@@ -114,6 +114,27 @@ export function navigate(next: Location, options: { replace?: boolean; focus?: F
   return true
 }
 
+// Not in TypeScript's DOM library yet. The WebView has it; without it, both directions stay available.
+type WindowNavigation = EventTarget & { readonly canGoBack: boolean; readonly canGoForward: boolean }
+const windowNavigation = () => (window as { navigation?: WindowNavigation }).navigation
+
+function subscribeToEntries(listener: () => void) {
+  const entries = windowNavigation()
+  entries?.addEventListener('currententrychange', listener)
+  return () => entries?.removeEventListener('currententrychange', listener)
+}
+
+/** Whether the history has an entry to go to in each direction. */
+export function useHistoryReach() {
+  return {
+    back: useSyncExternalStore(subscribeToEntries, () => windowNavigation()?.canGoBack ?? true),
+    forward: useSyncExternalStore(subscribeToEntries, () => windowNavigation()?.canGoForward ?? true),
+  }
+}
+
+/** One history entry, as the mouse side buttons and Alt with an arrow key move. `back` returns from an MR to its list. */
+export const stepHistory = (direction: 'back' | 'forward') => window.history[direction]()
+
 export function back(focus?: Focus) {
   const current = parseLocation(currentHash())
   if (!current.mr) { window.history.back(); return }

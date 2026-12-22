@@ -1,0 +1,20 @@
+@layer components {
+/*
+ * Over the sidebar's header row, on the line of a page's first row (12px down). A page's first row keeps clear of them
+ * (--nav-controls-inset, AppFrame.module.css). They lie over a peeking navigation too.
+ */
+.controls {
+  align-items: flex-end;
+  column-gap: var(--space-half);
+  display: flex;
+  height: 44px;
+  left: 0;
+  padding-left: calc(var(--space-2) + var(--space-half));
+  position: absolute;
+  top: 0;
+  z-index: var(--z-nav-controls);
+}
+
+/* Centred in the 52px rail, with the next button past the rail's edge so the edge does not cross its arrow. */
+.toggle { margin-right: var(--space-3); }
+}

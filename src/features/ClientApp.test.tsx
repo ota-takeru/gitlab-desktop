@@ -52,6 +52,12 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock, isTauri: () => true
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ destroy: async () => undefined, isMaximized: async () => false, onCloseRequested: async () => () => undefined, onResized: async () => () => undefined }) }))
 vi.mock('../lib/localRepository', async () => ({ ...await vi.importActual<typeof import('../lib/localRepository')>('../lib/localRepository'), getLocalScanFolders: async () => [] }))
 
+/** Esc returns an open MR to its list, once the MR shows. */
+async function returnToList() {
+  await screen.findByRole('tab', { name: '変更' }, { timeout: 5_000 })
+  fireEvent.keyDown(window, { key: 'Escape' })
+}
+
 /** Back reaches the page after the click, outside act, and the screens follow it in a transition. */
 const renderBack = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
 
@@ -125,7 +131,7 @@ it('keeps a user MR list and its filters when switching profile tabs and returni
   // The first MR screen of the file renders after its lazily loaded module resolves, in the transition that opened it.
   await act(async () => { await import('./mergeRequests/MergeRequestDetail') })
   expect(await screen.findByRole('heading', { name: 'Add searchable list' }, { timeout: 3_000 })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: '@oneに戻る' }))
+  await returnToList()
   await waitFor(() => expect(window.location.hash).not.toContain('mr='))
   await renderBack()
   expect(screen.getByRole('tab', { name: '作成したMR' })).toBeVisible()
@@ -237,7 +243,7 @@ it('opens a legacy full-page MR link over the first MR list tab', async () => {
 
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?mr=42-7'))
   expect(await screen.findByRole('heading', { name: 'Add searchable list' }, screenTransition)).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: /に戻る$/u }))
+  await returnToList()
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs'))
   expectOwnMrs(null)
 })
@@ -255,7 +261,7 @@ it('keeps the navigation as it is while an MR is open, and remembers one choice'
   fireEvent.click(screen.getByRole('button', { name: 'ナビゲーションを折りたたむ' }))
   expect(localStorage.getItem('gitlab-desktop:device:sidebar-collapsed')).toBe('true')
 
-  fireEvent.click(await screen.findByRole('button', { name: /に戻る$/u }))
+  await returnToList()
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened'))
   expect(screen.getByRole('button', { name: 'ナビゲーションを展開' })).toBeInTheDocument()
   localStorage.removeItem('gitlab-desktop:device:sidebar-collapsed')
@@ -278,7 +284,7 @@ it('shows an open MR in place of the list and returns to the list with Esc', asy
   fireEvent.keyDown(window, { key: 'Escape' })
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened'))
   expect(screen.getByRole('region', { name: '一覧' })).toBeVisible()
-  expect(screen.queryByRole('button', { name: /に戻る$/u })).not.toBeInTheDocument()
+  expect(screen.queryByRole('tab', { name: '変更' })).not.toBeInTheDocument()
 })
 
 it('moves the focus through the list with J and K without opening an MR', async () => {
@@ -322,7 +328,7 @@ it('keeps the list mounted and only toggles the selection parameter when opening
   fireEvent.change(screen.getByRole('combobox', { name: 'レビュー依頼をタイトル・説明・MR番号で検索' }), { target: { value: 'unsent draft' } })
   fireEvent.click(await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list'))
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&mr=42-7'))
-  fireEvent.click(await screen.findByRole('button', { name: /に戻る$/u }))
+  await returnToList()
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened'))
   await renderBack()
   expect(screen.getByRole('combobox', { name: 'レビュー依頼をタイトル・説明・MR番号で検索' })).toHaveValue('unsent draft')
@@ -365,18 +371,18 @@ it('returns to the list through history, so Back does not reopen the MR', async 
   const entries = window.history.length
 
   // Two entries back to the list, not a third entry on top of the MR.
-  fireEvent.click(screen.getByRole('button', { name: 'レビュー依頼に戻る' }))
+  await returnToList()
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened'))
   expect(window.history.length).toBe(entries)
   await renderBack()
-  expect(screen.queryByRole('button', { name: 'レビュー依頼に戻る' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('tab', { name: '変更' })).not.toBeInTheDocument()
 
   // Reached directly, the MR has no list behind it and the list is opened instead.
   act(() => {
     window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened&mr=42-7')
     window.dispatchEvent(new PopStateEvent('popstate'))
   })
-  expect(await screen.findByRole('button', { name: 'レビュー依頼に戻る' })).toBeInTheDocument()
+  expect(await screen.findByRole('tab', { name: '変更' })).toBeInTheDocument()
   fireEvent.keyDown(window, { key: 'Escape' })
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened'))
 })
@@ -416,7 +422,7 @@ it('opens an MR on the tab it last showed, also from the list and after a restar
   fireEvent.click(await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list'))
   fireEvent.click(await screen.findByRole('tab', { name: '変更' }))
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&mr=42-7&tab=changes'))
-  fireEvent.click(screen.getByRole('button', { name: 'レビュー依頼に戻る' }))
+  await returnToList()
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened'))
   await renderBack()
 
@@ -447,7 +453,7 @@ it('preserves MR search filters when returning from an opened request', async ()
   render(app())
 
   fireEvent.click(await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list'))
-  fireEvent.click(await screen.findByRole('button', { name: /に戻る$/u }, { timeout: 5_000 }))
+  await returnToList()
 
   // Returning goes back through history, which completes after the click.
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&search=needle'))
@@ -484,7 +490,7 @@ it.each([
   // The open MR is marked by its sidebar tab, not by the list's place.
   expect(screen.getByRole('button', { name: 'MR一覧' })).not.toHaveAttribute('aria-current', 'page')
 
-  fireEvent.click(await screen.findByRole('button', { name: /に戻る$/u }, { timeout: 5_000 }))
+  await returnToList()
   await waitFor(() => expect(window.location.hash).toBe(`#client/mrs?${queryString}`))
   await renderBack()
   expectOwnMrs(tab)
@@ -508,7 +514,7 @@ it('returns to the last MR list tab from the navigation', async () => {
   expectOwnMrs('担当')
 })
 
-it('opens the project screen from an MR and names where Back returns to', async () => {
+it('opens the project screen from an MR', async () => {
   window.history.replaceState(null, '', '#client/mrs?assignee=self&state=opened&mr=42-7')
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
   const withPath = { ...mergeRequestFixture, projectPath: 'group/project' }
@@ -517,8 +523,7 @@ it('opens the project screen from an MR and names where Back returns to', async 
     : emptyQueryResult())
   render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
-  expect(await screen.findByRole('button', { name: '担当に戻る' }, screenTransition)).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'group/project' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'group/project' }, screenTransition))
   await waitFor(() => expect(window.location.hash).toBe('#client/overview?projectId=42&projectName=group%2Fproject'))
   expect(await screen.findByRole('heading', { name: 'group/projectの概要' }, screenTransition)).toBeInTheDocument()
   expect(screen.getByRole('tab', { name: '概要' })).toHaveAttribute('aria-selected', 'true')
@@ -620,6 +625,39 @@ it('moves back and forward with the mouse side buttons without moving twice', as
   fireEvent.popState(window)
   await new Promise((resolve) => globalThis.setTimeout(resolve, 100))
   expect(back).toHaveBeenCalledTimes(1)
+})
+
+it('steps through the history with the buttons over the corner, folded or not, and disables the ends', async () => {
+  invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
+  const entries = Object.assign(new EventTarget(), { canGoBack: true, canGoForward: false })
+  vi.stubGlobal('navigation', entries)
+  const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined)
+  const forward = vi.spyOn(window.history, 'forward').mockImplementation(() => undefined)
+  try {
+    render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+    const backButton = screen.getByRole('button', { name: '戻る' })
+    const forwardButton = screen.getByRole('button', { name: '進む' })
+    expect(forwardButton).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(forwardButton)
+    expect(forward).not.toHaveBeenCalled()
+    fireEvent.click(backButton)
+    expect(back).toHaveBeenCalledTimes(1)
+
+    backButton.focus()
+    Object.assign(entries, { canGoBack: false, canGoForward: true })
+    act(() => { entries.dispatchEvent(new Event('currententrychange')) })
+    expect(backButton).toHaveAttribute('aria-disabled', 'true')
+    expect(backButton).toHaveFocus()
+
+    // The same buttons, not another pair in the folded navigation.
+    fireEvent.click(screen.getByRole('button', { name: 'ナビゲーションを折りたたむ' }))
+    expect(screen.getByRole('button', { name: '進む' })).toBe(forwardButton)
+    fireEvent.click(forwardButton)
+    expect(forward).toHaveBeenCalledTimes(1)
+  } finally {
+    vi.unstubAllGlobals()
+    localStorage.removeItem('gitlab-desktop:device:sidebar-collapsed')
+  }
 })
 
 it('keeps the collapsed navigation controls accessible', () => {
@@ -1001,7 +1039,7 @@ it('shows a list and an MR visited before as they were left, without building th
   // An MR opened again is the same rendered page.
   fireEvent.click(await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list'))
   const heading = await screen.findByRole('heading', { level: 1, name: 'Add searchable list' })
-  fireEvent.click(await screen.findByRole('button', { name: /に戻る$/u }))
+  await returnToList()
   await waitFor(() => expect(heading).not.toBeVisible())
   fireEvent.click(within(screen.getByRole('region', { name: '一覧' })).getByText('Add searchable list'))
   await waitFor(() => expect(heading).toBeVisible())

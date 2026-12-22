@@ -52,6 +52,7 @@ import { NotificationBellIcon, NotificationCount } from '../components/Notificat
 import { UpdateNavButton } from '../components/UpdateNavButton'
 import { UserAvatar } from '../components/UserAvatar'
 import { MaximizeProvider } from '../app/shell/AppFrame'
+import { NavigationControls } from '../app/shell/NavigationControls'
 import { StyleHelperSamples } from './StyleHelperSamples'
 import { DiscussionLayout } from '../features/mergeRequests/DiscussionLayout'
 import { DiscussionList } from '../features/mergeRequests/DiscussionList'
@@ -393,6 +394,17 @@ function CatalogFrameParts() {
               <SettingsOutlinedIcon className={styles.settingsIcon} />
             </div>
           </Surface>
+        </div>
+      </CatalogCard>
+
+      <CatalogCard id="catalog-navigation-controls">
+        <h2 className={textClass('sectionHeading')}>左上の移動ボタン</h2>
+        <span className={textClass('meta', { tone: 'muted' })}>サイドバーの開閉、戻る、進む。サイドバーの展開時、折りたたみ時（進む先なし）、差分の最大化中（開閉なし）</span>
+        <hr className={divider} />
+        <div className={styles.navSamples}>
+          <div className={styles.cornerSample}><NavigationControls canGoBack canGoForward onStep={() => undefined} sidebar={{ collapsed: false, onToggle: () => undefined }} /></div>
+          <div className={styles.cornerSample}><NavigationControls canGoBack canGoForward={false} onStep={() => undefined} sidebar={{ collapsed: true, onToggle: () => undefined }} /></div>
+          <div className={styles.cornerSample}><NavigationControls canGoBack canGoForward onStep={() => undefined} /></div>
         </div>
       </CatalogCard>
 

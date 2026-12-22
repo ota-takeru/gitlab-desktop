@@ -27,6 +27,8 @@ export interface IconButtonProps extends NativeProps {
    */
   size?: 'sm' | 'md' | 'caption'
   type?: 'button' | 'submit'
+  /** Keeps the focus on a button that its own click can disable. */
+  focusableWhenDisabled?: boolean
 }
 
 export function IconButton({ label, tooltip, tone, pressed, size, type = 'button', className, children, ...props }: IconButtonProps) {

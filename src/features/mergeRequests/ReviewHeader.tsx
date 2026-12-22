@@ -1,6 +1,5 @@
 import { useReviewCommands } from './MergeRequestController'
 import { useDetailHeading } from '../../app/router/focus'
-import ArrowBackRoundedIcon from '../../ui/icons/ArrowBackRounded'
 import CheckRoundedIcon from '../../ui/icons/CheckRounded'
 import DescriptionOutlinedIcon from '../../ui/icons/DescriptionOutlined'
 import ContentCopyRoundedIcon from '../../ui/icons/ContentCopyRounded'
@@ -52,12 +51,10 @@ interface HeaderBarProps {
   approvalDisabled: boolean
   approvalError: string | null
   approvalWriting: string | null
-  backLabel: string
   mergeRequest: MergeRequest
   myApproved: boolean
   notification: ComponentProps<typeof MarkNotificationReadButton>['todo'] | undefined
   notificationCount: number
-  onBack?: () => void
   onOpenMerge: () => void
   onOpenProject?: () => void
   peopleDisabled: boolean
@@ -68,12 +65,11 @@ interface HeaderBarProps {
   sessionId: string | null
 }
 
-export const HeaderBar = memo(function HeaderBar({ actions, view, approvalChecking, approvalDisabled, approvalError, approvalWriting, backLabel, mergeRequest, myApproved, notification, notificationCount, onBack, onOpenMerge, onOpenProject, peopleDisabled, pinned, refreshing, retryingApprovals, freshness, sessionId }: HeaderBarProps) {
+export const HeaderBar = memo(function HeaderBar({ actions, view, approvalChecking, approvalDisabled, approvalError, approvalWriting, mergeRequest, myApproved, notification, notificationCount, onOpenMerge, onOpenProject, peopleDisabled, pinned, refreshing, retryingApprovals, freshness, sessionId }: HeaderBarProps) {
   const { onCopyLink, onOpenInGitLab, onRefresh, onRetryApprovals, onToggleApproval, onTogglePin } = useReviewCommands()
   const t = useT()
   return (
     <TopBar><Bar className={styles.topBar} data-tauri-drag-region gap={4}>
-      {onBack ? <IconButton label={backLabel} onClick={onBack} tooltip={`${backLabel} (Esc)`}><ArrowBackRoundedIcon /></IconButton> : null}
       {/* Left: where this MR is and the icon tools for this page. Right: labelled actions. */}
       <Row className={styles.place} gap={4} data-tauri-drag-region>
         <Body as="div" className={styles.project} tone="muted"><Tooltip content={mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })}><TextLink onClick={onOpenProject} tone="inherit" truncate>{mergeRequest.projectPath || t('mergeRequest.common.projectFallback', { id: mergeRequest.projectId })}</TextLink></Tooltip></Body>

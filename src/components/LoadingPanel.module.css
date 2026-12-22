@@ -16,6 +16,7 @@
 
 .heading {
   min-height: 32px;
+  padding-left: var(--nav-controls-inset, 0px);
 }
 
 .skeletonBars {

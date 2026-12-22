@@ -72,7 +72,7 @@ const MAX_DRAFT_PAGES = 50
 
 export interface MergeRequestDetailProps {
   initialMergeRequest: MergeRequest
-  /** Returns to the list the MR was opened from. */
+  /** Returns to the list the MR was opened from, when the MR can no longer be shown. */
   onBack?: () => void
   /** Where onBack returns to, such as 「レビュー依頼に戻る」. */
   backLabel?: string
@@ -107,11 +107,10 @@ export function MergeRequestDetail(props: MergeRequestDetailProps) {
   </MergeRequestController>
 }
 
-function ReviewScreen({ mergeRequest, backLabel: providedBackLabel, focusNote, initialMergeRequest, onBack, onNoteFocused, onOpenProject, onTabChange, tab }: MergeRequestDetailProps & { mergeRequest: MergeRequest }) {
+function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocused, onOpenProject, onTabChange, tab }: MergeRequestDetailProps & { mergeRequest: MergeRequest }) {
   const { projectId: resourceId, iid } = initialMergeRequest
   const { currentQuery, currentResult, approvalsQuery, approvalsResult, mutation, pendingThreadRef, pendingDiffThreadRef, lineOpenerRef } = useReview()
   const t = useT()
-  const backLabel = providedBackLabel ?? t('mergeRequest.detail.back')
   const { session } = useConnection()
   // The review reads this MR's read comments, its pin and the comment notifications; other writes do not render it again.
   const workspace = usePersonalWorkspace(session, (data) => {
@@ -821,7 +820,7 @@ function ReviewScreen({ mergeRequest, backLabel: providedBackLabel, focusNote, i
     <MarkdownLinkProvider projectUrl={projectUrlOf(mergeRequest.webUrl)} sessionId={session?.id}>
     <Screen hideHeaderOnMaximize scroll={false} header={
       <Surface renderAs="header" divider="bottom" className={styles.header} data-tauri-drag-region>
-        <HeaderBar actions={actions} view={view} approvalChecking={approvalsResult.loading && !approvals} approvalDisabled={approvalDisabled} approvalError={approvalsResult.error?.message ?? null} approvalWriting={approvalWriting} backLabel={backLabel} mergeRequest={mergeRequest} myApproved={myApproved} notification={session ? mergeRequestNotifications[0] : undefined} notificationCount={mergeRequestNotifications.length} onBack={onBack} onOpenMerge={openMergePanel} onOpenProject={onOpenProject} peopleDisabled={peopleDisabled} pinned={pinnedNow} refreshing={refreshing} retryingApprovals={retryingApprovals} freshness={<Freshness state={mrRead} />} sessionId={session?.id ?? null} />
+        <HeaderBar actions={actions} view={view} approvalChecking={approvalsResult.loading && !approvals} approvalDisabled={approvalDisabled} approvalError={approvalsResult.error?.message ?? null} approvalWriting={approvalWriting} mergeRequest={mergeRequest} myApproved={myApproved} notification={session ? mergeRequestNotifications[0] : undefined} notificationCount={mergeRequestNotifications.length} onOpenMerge={openMergePanel} onOpenProject={onOpenProject} peopleDisabled={peopleDisabled} pinned={pinnedNow} refreshing={refreshing} retryingApprovals={retryingApprovals} freshness={<Freshness state={mrRead} />} sessionId={session?.id ?? null} />
         <MergeRequestSummary view={view} approvedBy={approvedBy} mergeRequest={mergeRequest} myApproved={myApproved} onCopyHeadSha={copyHeadSha} onEditPeople={setPeopleEditor} onOpenMerge={openMergePanel} peopleDisabled={peopleDisabled} />
         {peopleEditor ? <MergeRequestPeopleDialog current={mergeRequest[peopleEditor] ?? []} disabled={peopleDisabled} label={peopleEditor === 'assignees' ? t('mergeRequest.people.assignees') : t('mergeRequest.people.reviewers')} onClose={() => setPeopleEditor(null)} onSave={(users) => setPeople(peopleEditor, users)} open participants={mentionParticipants} /> : null}
         <TabBar descriptionOpen={descriptionOpen} onSelectTab={setActiveTab} onStepUnresolved={stepUnresolved} onToggleDescription={() => setDescriptionOpen((open) => !open)} selectedTab={selectedTab} unresolvedCount={unresolvedCount} />

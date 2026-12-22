@@ -3,6 +3,8 @@
   "nav.label": "GitLab client navigation",
   "nav.expand": "Expand navigation",
   "nav.collapse": "Collapse navigation",
+  "nav.back": "Back",
+  "nav.forward": "Forward",
   "window.minimize": "Minimize",
   "window.maximize": "Maximize",
   "window.restore": "Restore",
