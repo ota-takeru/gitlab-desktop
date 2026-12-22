@@ -6,11 +6,8 @@ import {
 import { queryRunnerFinal, reviewCacheFinal, reviewCacheFirstCommit } from './fileContents'
 
 export interface MockCommit {
-  id: string
   sha: string
-  parentSHA?: string
   message: string
-  author: MockMergeRequest['author']
   date: string
   files: MockChangedFile[]
 }
@@ -85,20 +82,14 @@ const cacheQueryCommit: MockChangedFile = {
 const commitsByMergeRequest: Record<string, MockCommit[]> = {
   [cacheMergeRequest.id]: [
     {
-      id: `${cacheMergeRequest.id}:a3f91d2`,
       sha: 'a3f91d2',
-      parentSHA: '7c10f64',
       message: '一覧と詳細のキャッシュ境界を分ける',
-      author: cacheMergeRequest.author,
       date: '今日 08:42',
       files: [cacheIndexCommit],
     },
     {
-      id: `${cacheMergeRequest.id}:b7c2e81`,
       sha: 'b7c2e81',
-      parentSHA: 'a3f91d2',
       message: '更新中もキャッシュを表示して静かに再検証する',
-      author: cacheMergeRequest.author,
       date: '今日 09:06',
       files: [cacheRefreshCommit, cacheQueryCommit],
     },
@@ -107,11 +98,8 @@ const commitsByMergeRequest: Record<string, MockCommit[]> = {
 
 function fallbackCommit(mergeRequest: MockMergeRequest): MockCommit {
   return {
-    id: `${mergeRequest.id}:head`,
     sha: `f${mergeRequest.iid.toString(16).padStart(6, '0')}`,
-    parentSHA: `e${mergeRequest.iid.toString(16).padStart(6, '0')}`,
     message: mergeRequest.title,
-    author: mergeRequest.author,
     date: mergeRequest.updatedAt,
     files: mergeRequest.files,
   }

@@ -1,5 +1,4 @@
 export type MockMrState = 'open' | 'merged' | 'closed'
-export type MockReviewState = 'needs-review' | 'changes-requested' | 'approved'
 export type MockDiscussionState = 'open' | 'resolved'
 export type MockLineKind = 'context' | 'addition' | 'deletion'
 
@@ -13,12 +12,10 @@ import {
   reviewShortcutHint,
   virtualDiff,
 } from './fileContents'
-import type { MockCommentPosition } from './reviewTypes'
 
 export interface MockAuthor {
   name: string
   handle: string
-  initials: string
 }
 
 export interface MockDiffLine {
@@ -42,7 +39,6 @@ export interface MockReply {
   author: MockAuthor
   body: string
   createdAt: string
-  edited?: boolean
 }
 
 export interface MockDiscussion {
@@ -55,30 +51,24 @@ export interface MockDiscussion {
   state: MockDiscussionState
   replies: MockReply[]
   kind?: 'comment' | 'thread'
-  position?: MockCommentPosition
-  edited?: boolean
-  deleted?: boolean
 }
 
 export interface MockMergeRequest {
   id: string
   iid: number
   projectId: string
-  projectName: string
   projectPath: string
   title: string
   description: string
   author: MockAuthor
   updatedAt: string
   state: MockMrState
-  reviewState: MockReviewState
   labels: string[]
   sourceBranch: string
   targetBranch: string
   checksPassed: number
   checksTotal: number
   approvals: number
-  requiredApprovals: number
   files: MockChangedFile[]
   discussions: MockDiscussion[]
 }
@@ -88,17 +78,14 @@ export interface MockProject {
   name: string
   path: string
   description: string
-  activity: string
-  favorite: boolean
-  openMrCount: number
 }
 
 const authors = {
-  akari: { name: '高橋 明里', handle: '@akari.t', initials: 'AT' },
-  ken: { name: '佐藤 健', handle: '@ken.sato', initials: 'KS' },
-  mai: { name: '伊藤 舞', handle: '@mai.i', initials: 'MI' },
-  ryo: { name: '中村 涼', handle: '@ryo.n', initials: 'RN' },
-  user: { name: '自分', handle: '@otata', initials: 'OT' },
+  akari: { name: '高橋 明里', handle: '@akari.t' },
+  ken: { name: '佐藤 健', handle: '@ken.sato' },
+  mai: { name: '伊藤 舞', handle: '@mai.i' },
+  ryo: { name: '中村 涼', handle: '@ryo.n' },
+  user: { name: '自分', handle: '@otata' },
 } satisfies Record<string, MockAuthor>
 
 const cacheDiff: MockChangedFile = {
@@ -367,36 +354,24 @@ export const mockProjects: MockProject[] = [
     name: 'Desktop Client',
     path: 'platform/desktop-client',
     description: '社内GitLabのレビューを軽く扱うWindowsクライアント',
-    activity: '12分前に更新',
-    favorite: true,
-    openMrCount: 3,
   },
   {
     id: 'infra-observability',
     name: 'Observability',
     path: 'infra/observability',
     description: '社内サービスのログとメトリクスを扱う基盤',
-    activity: '昨日 18:40に更新',
-    favorite: true,
-    openMrCount: 1,
   },
   {
     id: 'web-portal',
     name: 'Employee Portal',
     path: 'web/employee-portal',
     description: '社内ポータルのUIと検索体験',
-    activity: '9月25日に更新',
-    favorite: false,
-    openMrCount: 2,
   },
   {
     id: 'data-catalog',
     name: 'Data Catalog',
     path: 'data/catalog',
     description: 'データセットの説明と利用状況を管理するサービス',
-    activity: '9月22日に更新',
-    favorite: false,
-    openMrCount: 1,
   },
 ]
 
@@ -405,21 +380,18 @@ export const mockMergeRequests: MockMergeRequest[] = [
     id: 'platform-desktop!42',
     iid: 42,
     projectId: 'platform-desktop',
-    projectName: 'Desktop Client',
     projectPath: 'platform/desktop-client',
     title: 'MR一覧の検索結果をSQLiteキャッシュから再利用する',
     description: '一覧の切り替えで毎回ネットワークを待たず、取得済みの結果を先に表示してから静かに更新します。',
     author: authors.akari,
     updatedAt: '12分前',
     state: 'open',
-    reviewState: 'needs-review',
     labels: ['performance', 'cache'],
     sourceBranch: 'feat/reuse-mr-cache',
     targetBranch: 'main',
     checksPassed: 18,
     checksTotal: 18,
     approvals: 1,
-    requiredApprovals: 2,
     files: [cacheDiff, cancellationDiff],
     discussions: discussionSet.cache,
   },
@@ -427,21 +399,18 @@ export const mockMergeRequests: MockMergeRequest[] = [
     id: 'platform-desktop!39',
     iid: 39,
     projectId: 'platform-desktop',
-    projectName: 'Desktop Client',
     projectPath: 'platform/desktop-client',
     title: '差分ビューの行描画を可視範囲だけに制限する',
     description: '大きな変更でもスクロール位置の前後だけを描画し、議論の入力状態は画面外でも失わないようにします。',
     author: authors.ryo,
     updatedAt: '48分前',
     state: 'open',
-    reviewState: 'changes-requested',
     labels: ['performance', 'review'],
     sourceBranch: 'perf/virtual-diff-rows',
     targetBranch: 'main',
     checksPassed: 16,
     checksTotal: 18,
     approvals: 0,
-    requiredApprovals: 2,
     files: [
       virtualDiffFile,
       keyboardDiff,
@@ -452,21 +421,18 @@ export const mockMergeRequests: MockMergeRequest[] = [
     id: 'platform-desktop!37',
     iid: 37,
     projectId: 'platform-desktop',
-    projectName: 'Desktop Client',
     projectPath: 'platform/desktop-client',
     title: 'Self-Managed接続先の資格情報をOSストアへ移す',
     description: '接続先ごとのトークンをOSの資格情報ストアに保存し、フロントエンドやログから参照できない境界を作ります。',
     author: authors.ken,
     updatedAt: '昨日 17:24',
     state: 'open',
-    reviewState: 'approved',
     labels: ['security', 'connection'],
     sourceBranch: 'security/os-credential-store',
     targetBranch: 'main',
     checksPassed: 21,
     checksTotal: 21,
     approvals: 2,
-    requiredApprovals: 2,
     files: [secureStoreDiff, markdownReviewDiff],
     discussions: discussionSet.secure,
   },
@@ -474,21 +440,18 @@ export const mockMergeRequests: MockMergeRequest[] = [
     id: 'infra-observability!118',
     iid: 118,
     projectId: 'infra-observability',
-    projectName: 'Observability',
     projectPath: 'infra/observability',
     title: 'GitLab APIの429待機を接続単位で扱う',
     description: 'レート制限を受けた接続だけを待機させ、ほかのプロジェクトのレビューを止めないようにします。',
     author: authors.mai,
     updatedAt: '昨日 09:18',
     state: 'open',
-    reviewState: 'needs-review',
     labels: ['api', 'reliability'],
     sourceBranch: 'fix/rate-limit-cooldown',
     targetBranch: 'main',
     checksPassed: 14,
     checksTotal: 14,
     approvals: 0,
-    requiredApprovals: 1,
     files: [timeoutDiff],
     discussions: discussionSet.timeout,
   },
@@ -496,21 +459,18 @@ export const mockMergeRequests: MockMergeRequest[] = [
     id: 'web-portal!87',
     iid: 87,
     projectId: 'web-portal',
-    projectName: 'Employee Portal',
     projectPath: 'web/employee-portal',
     title: '検索フォームのキーボード操作を見直す',
     description: '検索結果に戻ったあともフォーカス位置を分かりやすくし、レビュー時の移動をキーボードで完結できるようにします。',
     author: authors.ryo,
     updatedAt: '9月26日',
     state: 'open',
-    reviewState: 'approved',
     labels: ['accessibility', 'ui'],
     sourceBranch: 'a11y/search-shortcuts',
     targetBranch: 'main',
     checksPassed: 12,
     checksTotal: 12,
     approvals: 2,
-    requiredApprovals: 2,
     files: [keyboardDiff],
     discussions: discussionSet.keyboard,
   },
@@ -518,21 +478,18 @@ export const mockMergeRequests: MockMergeRequest[] = [
     id: 'data-catalog!64',
     iid: 64,
     projectId: 'data-catalog',
-    projectName: 'Data Catalog',
     projectPath: 'data/catalog',
     title: 'レビュー検索用のローカルインデックスを追加する',
     description: '過去MRのタイトルと説明をすばやく絞り込めるよう、取得済みデータの検索キーを追加します。',
     author: authors.akari,
     updatedAt: '9月24日',
     state: 'merged',
-    reviewState: 'approved',
     labels: ['search', 'cache'],
     sourceBranch: 'feat/review-search-index',
     targetBranch: 'main',
     checksPassed: 19,
     checksTotal: 19,
     approvals: 2,
-    requiredApprovals: 2,
     files: [projectMigrationsDiff],
     discussions: discussionSet.migration,
   },
@@ -540,46 +497,19 @@ export const mockMergeRequests: MockMergeRequest[] = [
     id: 'web-portal!79',
     iid: 79,
     projectId: 'web-portal',
-    projectName: 'Employee Portal',
     projectPath: 'web/employee-portal',
     title: '通知一覧の既読状態を同期する',
     description: '別タブで既読にした通知を一覧へ反映します。同期に失敗した場合はローカル状態を維持します。',
     author: authors.mai,
     updatedAt: '9月18日',
     state: 'closed',
-    reviewState: 'changes-requested',
     labels: ['notifications'],
     sourceBranch: 'fix/notification-sync',
     targetBranch: 'main',
     checksPassed: 8,
     checksTotal: 10,
     approvals: 0,
-    requiredApprovals: 2,
     files: [readStateDiff],
     discussions: [],
   },
 ]
-
-export function filterMergeRequests(
-  mergeRequests: MockMergeRequest[],
-  query: string,
-  status: 'all' | 'open' | 'merged' | 'closed' | 'needs-review',
-  projectId?: string,
-) {
-  const normalizedQuery = query.trim().toLocaleLowerCase('ja-JP')
-  return mergeRequests.filter((mergeRequest) => {
-    const matchesProject = !projectId || mergeRequest.projectId === projectId
-    const matchesStatus =
-      status === 'all' ||
-      status === mergeRequest.state ||
-      (status === 'needs-review' && mergeRequest.reviewState !== 'approved' && mergeRequest.state === 'open')
-    const searchable = [mergeRequest.title, mergeRequest.description, mergeRequest.projectPath]
-      .join(' ')
-      .toLocaleLowerCase('ja-JP')
-    return matchesProject && matchesStatus && (!normalizedQuery || searchable.includes(normalizedQuery))
-  })
-}
-
-export function getDiscussionCount(mergeRequest: MockMergeRequest) {
-  return mergeRequest.discussions.reduce((total, discussion) => total + (discussion.deleted ? 0 : 1) + discussion.replies.length, 0)
-}
