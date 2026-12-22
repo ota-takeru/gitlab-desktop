@@ -1,8 +1,10 @@
 {
   "app.folderPickerFailed": "フォルダ選択を開けませんでした。",
+  "app.savePickerFailed": "保存先の選択を開けませんでした。",
   "attachment.invalidData": "添付データが不正です。",
   "attachment.invalidName": "添付ファイル名が不正です。",
   "attachment.required": "添付データが必要です。",
+  "attachment.saveFailed": "ファイルを保存できませんでした。保存先の空き容量とアクセス権を確認してください。",
   "attachment.tooLarge": "添付は10MiBまでです。",
   "attachment.unknownOutcome": "添付がGitLabに届いた可能性があります。再送せずGitLabで確認してください。",
   "ci.forbidden": "この操作の権限がありません。パイプラインやジョブの操作には、プロジェクトでの実行権限（通常はDeveloper以上）と api スコープのトークンが必要です。",

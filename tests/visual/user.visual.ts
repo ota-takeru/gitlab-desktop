@@ -28,8 +28,8 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(projectTab).toHaveAttribute('aria-selected', 'true')
         await page.getByRole('tab', { name: '作成したMR', exact: true }).click()
         await mrRow.click()
-        await expect(page.getByRole('button', { name: '@akari.tに戻る', exact: true })).toBeVisible()
-        await page.getByRole('button', { name: '@akari.tに戻る', exact: true }).click()
+        await expect(page.getByRole('tab', { name: '変更', exact: true })).toBeVisible()
+        await page.keyboard.press('Escape')
         // Two user screens can show at once while one fades in over the other: only the active screen's tab counts.
         await expect(page.locator('[data-screen-active="true"]').getByRole('tab', { name: '作成したMR', exact: true })).toBeVisible()
         await page.goto(`/?theme=${theme}#foundation/catalog?section=user-navigation`)

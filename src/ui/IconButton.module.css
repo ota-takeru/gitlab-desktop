@@ -1,7 +1,7 @@
 @layer ui {
 /*
- * IconButton: a 32px square around an 18px icon, 24px with sm. The padding is the inset that Bar takes back
- * at a row's ends, so the icon's ink meets the row's edge line.
+ * IconButton: a 32px square around an 18px icon, 24px with sm; caption is a window's button. The padding is
+ * the inset that Bar takes back at a row's ends, so the icon's ink meets the row's edge line.
  */
 .root {
   --edge-inset: var(--icon-button-inset, calc(var(--space-2) - var(--space-line)));
@@ -59,6 +59,15 @@
   height: var(--size-control-sm);
   padding: 0;
   width: var(--size-control-sm);
+}
+
+/* caption: as wide as the system's window buttons. The focus ring lies inside, as the window's edge would cut it off. */
+.caption {
+  --focus-offset: -2px;
+  border-radius: 0;
+  height: 100%;
+  padding: 0;
+  width: 46px;
 }
 
 /* floating: raised over the content beneath it. */

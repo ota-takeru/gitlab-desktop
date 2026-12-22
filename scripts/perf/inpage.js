@@ -115,8 +115,8 @@
 
   window.__actions = {
     clickMr: (id) => press(document.querySelector(`[data-list-row="true"][data-mr-id="${id}"]`)),
-    // Back from the open MR to the list, with the MR's back button: the first labelled button of its header.
-    back: () => press(activeMain().querySelector('header button[aria-label]')),
+    // Back from the open MR to the list with Esc, which works with and without the back button older versions had.
+    back: () => window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })),
     // The MR's tab in the sidebar, by its iid: the labelled button that is a direct child of its list item (its pin and close buttons sit deeper).
     sidebarTab: (iid) => press([...document.querySelectorAll('nav li > [aria-label]')].find((el) => new RegExp(`!${iid}([^0-9]|$)`).test(el.getAttribute('aria-label')))),
     tab: (index) => press(activeMain().querySelectorAll('[role=tab]')[index]),

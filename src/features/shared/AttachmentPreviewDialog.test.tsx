@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { renderWithQueries as render } from '../../test/renderWithQueries'
 
-const mocks = vi.hoisted(() => ({ getGitLabAttachmentText: vi.fn(), getGitLabImage: vi.fn(), notify: vi.fn(), openGitLabUrl: vi.fn() }))
+const mocks = vi.hoisted(() => ({ getGitLabAttachmentText: vi.fn(), getGitLabImage: vi.fn(), notify: vi.fn(), openGitLabUrl: vi.fn(), saveGitLabAttachment: vi.fn() }))
 
 vi.mock('../../components/feedbackContext', () => ({ useNotify: () => mocks.notify }))
 vi.mock('../../lib/gitlab', () => ({
@@ -11,6 +11,7 @@ vi.mock('../../lib/gitlab', () => ({
   getGitLabImage: mocks.getGitLabImage,
   normalizeGitLabError: (error: unknown) => error instanceof Error ? error : new Error('GitLab error'),
   openGitLabUrl: mocks.openGitLabUrl,
+  saveGitLabAttachment: mocks.saveGitLabAttachment,
 }))
 vi.mock('../connections/connectionContext', () => ({ useConnection: () => ({ session: { id: 'session-1', instanceUrl: 'https://gitlab.example' } }) }))
 
@@ -56,6 +57,10 @@ describe('AttachmentPreviewDialog', () => {
     expect(await screen.findByRole('img', { name: 'shot.png' })).toHaveAttribute('src', 'data:image/png;base64,AA==')
     expect(mocks.getGitLabImage).toHaveBeenCalledWith('session-1', url)
     expect(mocks.getGitLabAttachmentText).not.toHaveBeenCalled()
+    mocks.saveGitLabAttachment.mockResolvedValueOnce(false)
+    fireEvent.click(screen.getByRole('button', { name: 'ダウンロード' }))
+    expect(mocks.saveGitLabAttachment).toHaveBeenCalledWith('session-1', url, 'shot.png', '添付ファイルの保存先')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'ダウンロード' })).toBeEnabled())
   })
 
   it('says so when the file is empty', async () => {
@@ -72,6 +77,27 @@ describe('AttachmentPreviewDialog', () => {
     expect(await screen.findByText('添付ファイルを表示できませんでした: テキストではありません')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'ブラウザーで開く' }))
     expect(mocks.openGitLabUrl).toHaveBeenCalledWith('session-1', attachment.url)
+  })
+
+  it('downloads the file, and says how it went unless the user cancelled', async () => {
+    mocks.getGitLabAttachmentText.mockResolvedValue('text')
+    render(<AttachmentPreviewDialog attachment={attachment} onClose={vi.fn()} />)
+    const button = screen.getByRole('button', { name: 'ダウンロード' })
+
+    mocks.saveGitLabAttachment.mockResolvedValueOnce(false)
+    fireEvent.click(button)
+    expect(mocks.saveGitLabAttachment).toHaveBeenCalledWith('session-1', attachment.url, 'build.log', '添付ファイルの保存先')
+    await waitFor(() => expect(button).toBeEnabled())
+    expect(mocks.notify).not.toHaveBeenCalled()
+
+    mocks.saveGitLabAttachment.mockResolvedValueOnce(true)
+    fireEvent.click(button)
+    await waitFor(() => expect(mocks.notify).toHaveBeenCalledWith({ message: 'build.log を保存しました。', severity: 'success' }))
+
+    mocks.saveGitLabAttachment.mockRejectedValueOnce(new Error('空き容量がありません'))
+    await waitFor(() => expect(button).toBeEnabled())
+    fireEvent.click(button)
+    await waitFor(() => expect(mocks.notify).toHaveBeenCalledWith({ message: 'build.log を保存できませんでした: 空き容量がありません', severity: 'error' }))
   })
 
   it('reads nothing while closed, and closes from its button', () => {

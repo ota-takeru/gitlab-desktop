@@ -1,0 +1,58 @@
+@layer ui {
+/* The frame and the text start of an Input (Field.module.css), with the text in the muted colour of a prompt. */
+.root {
+  align-items: center;
+  appearance: none;
+  background-color: var(--raised);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-sm);
+  box-sizing: border-box;
+  color: var(--ink-muted);
+  column-gap: var(--space-2);
+  cursor: text;
+  display: flex;
+  font-family: var(--font-sans);
+  font-size: var(--text-base-size);
+  font-weight: 400;
+  height: var(--size-control-md);
+  line-height: var(--text-base-line);
+  min-width: 0;
+  padding: 0 var(--space-3);
+  text-align: start;
+  transition: border-color var(--motion-fast) var(--ease-enter), color var(--motion-fast) var(--ease-enter);
+  user-select: none;
+  width: 100%;
+}
+
+@layer defaults {
+.root {
+  margin: 0;
+}
+}
+
+.root:hover {
+  border-color: var(--ink-muted);
+  color: var(--ink);
+}
+
+.root:disabled,
+.root[aria-disabled='true'] {
+  border-color: var(--disabled);
+  color: var(--ink-disabled);
+  cursor: default;
+  pointer-events: none;
+}
+
+.icon {
+  --icon-size: var(--size-icon-sm);
+  display: flex;
+  flex-shrink: 0;
+}
+
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+}

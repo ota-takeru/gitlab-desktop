@@ -9,6 +9,7 @@ import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
 import ReplyRoundedIcon from '../../ui/icons/ReplyRounded'
 import UnfoldMoreRoundedIcon from '../../ui/icons/UnfoldMoreRounded'
 import { Button } from '../../ui/Button'
+import { FieldButton } from '../../ui/FieldButton'
 import { Code, ItemTitle, Meta, StatusText } from '../../ui/Text'
 import { TextLink } from '../../ui/TextLink'
 import { CountBadge } from '../../ui/CountBadge'
@@ -544,7 +545,7 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
       {/* A folded thread shows only its header; replying starts from the open thread. */}
       {!isCollapsed ? <Surface renderAs={Row} divider="top" className={styles.replyBar} gap={8}>
         {replying ? <div className={styles.replyComposer}>{replyComposer}</div> : (
-          <Button disabled={disabled} onClick={() => onReply(discussion)} icon={<ReplyRoundedIcon />}>{t('review.discussion.reply')}</Button>
+          <FieldButton className={styles.replyField} disabled={disabled} onClick={() => onReply(discussion)} icon={<ReplyRoundedIcon />}>{t('review.discussion.reply')}</FieldButton>
         )}
         {notePageCount > 1 ? (
           <Row className={styles.notePager} gap={2}>

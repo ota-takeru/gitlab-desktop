@@ -1,15 +1,17 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { renderWithQueries as render } from '../test/renderWithQueries'
 import { MarkdownLinkProvider } from './MarkdownLinks'
 import { clearMermaidDiagrams, finishedMermaidDiagram, renderMermaidDiagram } from '../lib/mermaidDiagram'
+import { saveGitLabAttachment } from '../lib/gitlab'
 import { resolveMarkdownUrl } from '../lib/markdownLinks'
 import { MarkdownBody } from './MarkdownBody'
 import { clearParsedMarkdown } from './parsedMarkdown'
 
 const mermaidRender = vi.hoisted(() => vi.fn())
 vi.mock('mermaid', () => ({ default: { initialize: vi.fn(), render: mermaidRender } }))
+vi.mock('../lib/gitlab', async (importOriginal) => ({ ...await importOriginal<typeof import('../lib/gitlab')>(), saveGitLabAttachment: vi.fn() }))
 vi.mock('../lib/markdownLinks', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/markdownLinks')>()
   return { ...actual, resolveMarkdownUrl: vi.fn(actual.resolveMarkdownUrl) }
@@ -102,6 +104,31 @@ describe('local Markdown preview', () => {
     const { container } = render(<MarkdownBody body={'![shot](/uploads/a/shot.png){width=640 height=480} 後ろ {keep}'} />)
     expect(container).toHaveTextContent('[画像: shot · 表示できません] 後ろ {keep}')
     expect(container).not.toHaveTextContent('width')
+  })
+
+  it('ends a bare URL before full-width punctuation, keeping the code after it', () => {
+    const url = 'https://gitlab.example/team/desktop/-/merge_requests/46562'
+    const { container } = render(<MarkdownBody body={`> 対象 MR: ${url}（Draft、\`fix-key\` → \`patch_3.5.x\`、コミット 794aba83・11fc2b1e）`} />)
+    expect(screen.getByRole('link')).toHaveAttribute('href', url)
+    expect(screen.getByRole('link')).toHaveTextContent(url)
+    expect([...container.querySelectorAll('code')].map((code) => code.textContent)).toEqual(['fix-key', 'patch_3.5.x'])
+  })
+
+  it('downloads an attached file from beside its link, and only an attached one', async () => {
+    const saved = vi.mocked(saveGitLabAttachment).mockResolvedValue(true)
+    const body = '[調査 結果](/uploads/0123abcd/log.zip) と [MR](https://gitlab.example/team/desktop/-/merge_requests/1)'
+    const open = vi.fn()
+    const { rerender } = render(<MarkdownLinkProvider instanceUrl="https://gitlab.example" open={open} projectUrl="https://gitlab.example/team/desktop" sessionId="s"><MarkdownBody body={body} /></MarkdownLinkProvider>)
+    const button = screen.getByRole('button')
+    expect(button).toHaveAccessibleName('log.zip をダウンロード')
+    fireEvent.click(button)
+    expect(button).toBeDisabled()
+    expect(saved).toHaveBeenCalledExactlyOnceWith('s', 'https://gitlab.example/team/desktop/uploads/0123abcd/log.zip', 'log.zip', '添付ファイルの保存先')
+    expect(open).not.toHaveBeenCalled()
+    await waitFor(() => expect(button).toBeEnabled())
+    // Without a session there is nothing to download with.
+    rerender(<MarkdownLinkProvider instanceUrl="https://gitlab.example" open={open} projectUrl="https://gitlab.example/team/desktop"><MarkdownBody body={body} /></MarkdownLinkProvider>)
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('links GitLab references and relative links, and opens links through the app', () => {

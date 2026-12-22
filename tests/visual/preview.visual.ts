@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 // Screenshots of actual React/Tauri front-end views using development-only
 // fixture IPC. Nothing is sent to a GitLab server.
@@ -6,6 +6,14 @@ test.use({ viewport: { width: 1280, height: 840 }, colorScheme: 'light' })
 
 const root = '/?fixture=ready&theme=light'
 const mr = '#client/mrs?reviewer=self&state=opened&mr=101-42'
+
+/** At this width these settings are in the file heading's "…" menu, which stays open after one is changed. */
+async function toggleSetting(page: Page, name: 'Blame' | 'Markdownプレビュー') {
+  await page.getByRole('button', { name: '差分 · その他の操作' }).click()
+  await page.getByRole('menuitemcheckbox', { name }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+}
 
 test('preview README on project overview', async ({ page }, testInfo) => {
   await page.goto(`${root}#client/projects`)
@@ -22,9 +30,9 @@ test('preview README on project overview', async ({ page }, testInfo) => {
 test('preview diff timeline, Blame and associated MR', async ({ page }, testInfo) => {
   await page.goto(`${root}${mr}`)
   await page.getByRole('tab', { name: '変更' }).click()
-  await expect(page.getByRole('button', { name: 'Blame' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '差分 · その他の操作' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('02-commit-timeline.png'), animations: 'disabled' })
-  await page.getByRole('button', { name: 'Blame' }).click()
+  await toggleSetting(page, 'Blame')
   const gutter = page.locator('[data-side="new"] [data-blame-action]').filter({ hasText: /^b7c2e810/ }).first()
   await expect(gutter).toBeVisible()
   await gutter.click()
@@ -49,7 +57,7 @@ test('preview rendered Markdown file and source switch', async ({ page }, testIn
 test('preview Blame inside both sides of a split diff', async ({ page }, testInfo) => {
   await page.goto(`${root}${mr}`)
   await page.getByRole('tab', { name: '変更' }).click()
-  await page.getByRole('button', { name: 'Blame' }).click()
+  await toggleSetting(page, 'Blame')
   await page.getByRole('button', { name: '左右に並べて比較' }).click()
   const rows = page.getByTestId('diff-split-row')
   await expect(rows.first()).toBeVisible()
@@ -95,13 +103,13 @@ test('preview Markdown review diff with rendered, colored changed text only', as
   expect(lines.x).toBeGreaterThanOrEqual(text.x + text.width)
   await page.screenshot({ path: testInfo.outputPath('07-markdown-review-diff.png'), animations: 'disabled' })
 
-  await page.getByRole('button', { name: 'Blame', exact: true }).click()
+  await toggleSetting(page, 'Blame')
   const blame = (await preview.locator('[data-blame-action]').first().boundingBox())!
   const heading = (await preview.getByRole('heading', { name: 'Manual review' }).boundingBox())!
   expect(blame.x).toBeGreaterThanOrEqual(heading.x + heading.width)
   await page.screenshot({ path: testInfo.outputPath('07b-markdown-review-diff-blame.png'), animations: 'disabled' })
 
-  await page.getByRole('button', { name: 'Markdown差分のソースを表示' }).click()
+  await toggleSetting(page, 'Markdownプレビュー')
   await expect(page.getByTestId('diff-line').first()).toBeVisible()
   await expect(page.getByRole('region', { name: 'Markdown差分プレビュー' })).toHaveCount(0)
 })
@@ -140,7 +148,7 @@ test('preview Blame in rendered Markdown full-file view and its source rows', as
   await page.getByRole('tab', { name: '変更' }).click()
   await page.getByRole('button', { name: /docs\/review-guide\.md/ }).first().click()
   await page.getByRole('button', { name: 'ファイル全体' }).click()
-  await page.getByRole('button', { name: 'Blame', exact: true }).click()
+  await toggleSetting(page, 'Blame')
 
   const markdown = page.getByLabel('Markdownプレビュー')
   await expect(markdown).toBeVisible()
@@ -158,9 +166,9 @@ test('preview Blame in rendered Markdown full-file view and its source rows', as
   await expect(source.locator('[data-blame-cell]')).toHaveCSS('width', '120px')
   await expect(source.getByRole('button', { name: /1行のBlame:/u })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('11-full-file-source-blame.png'), animations: 'disabled' })
-  await page.getByRole('button', { name: 'Blame', exact: true }).click()
+  await toggleSetting(page, 'Blame')
   await expect(page.getByRole('button', { name: 'Markdownをレンダリング' })).toBeVisible()
   await expect(source.locator('[data-blame-cell]')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Blame', exact: true }).click()
+  await toggleSetting(page, 'Blame')
   await expect(source.locator('[data-blame-cell]')).toBeVisible()
 })

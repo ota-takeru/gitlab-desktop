@@ -12,12 +12,12 @@ test('operations are timed in a real browser, shown in the settings, and removed
   const discussion = page.getByRole('tab', { name: '議論' })
   await expect(changes).toBeVisible()
   await changes.click()
-  await expect(page.getByRole('button', { name: 'Blame' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '差分 · その他の操作' })).toBeVisible()
   const threads = page.locator('[data-screen-active="true"] [data-discussion-id]').first()
   await discussion.click()
   await expect(threads).toBeVisible()
   await changes.click()
-  await expect(page.getByRole('button', { name: 'Blame' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '差分 · その他の操作' })).toBeVisible()
   // A click that takes longer than the limit is kept with its parts.
   await page.evaluate(() => document.addEventListener('click', () => {
     const start = performance.now()

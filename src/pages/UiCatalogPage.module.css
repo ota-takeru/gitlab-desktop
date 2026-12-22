@@ -116,6 +116,15 @@
   gap: var(--space-4);
 }
 
+/* Stands in for the window's corner, over which the navigation buttons lie. */
+.cornerSample {
+  background-color: var(--nav);
+  border-radius: var(--radius-sm);
+  height: 44px;
+  position: relative;
+  width: 132px;
+}
+
 .navFrame {
   background-color: var(--nav);
   border-radius: var(--radius-sm);

@@ -35,4 +35,17 @@ describe('line threads in the diff', () => {
     open.rerender(threads(view(true, onResolve)))
     expect(screen.queryByText('スレッドの本文')).not.toBeInTheDocument()
   })
+
+  it('offers the reply in an open thread and puts the editor in place of the field', () => {
+    const value = view(true)
+    const shown = render(threads(value))
+    expect(screen.queryByRole('button', { name: '返信' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '表示' }))
+    fireEvent.click(screen.getByRole('button', { name: '返信' }))
+    expect(value.actions?.onReply).toHaveBeenCalledWith(expect.objectContaining({ id: 'd1' }))
+
+    shown.rerender(threads({ ...value, actions: { ...value.actions!, replyComposer: <p>返信の入力欄</p>, replyDiscussionId: 'd1' } }))
+    expect(screen.getByText('返信の入力欄')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '返信' })).not.toBeInTheDocument()
+  })
 })

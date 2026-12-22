@@ -11,8 +11,6 @@ import PushPinIcon from '../../ui/icons/PushPin'
 import PushPinOutlinedIcon from '../../ui/icons/PushPinOutlined'
 import EditNoteRoundedIcon from '../../ui/icons/EditNoteRounded'
 import MarkChatUnreadRoundedIcon from '../../ui/icons/MarkChatUnreadRounded'
-import ThumbUpOutlinedIcon from '../../ui/icons/ThumbUpOutlined'
-import ThumbUpRoundedIcon from '../../ui/icons/ThumbUpRounded'
 import VisibilityOffOutlinedIcon from '../../ui/icons/VisibilityOffOutlined'
 import VisibilityOutlinedIcon from '../../ui/icons/VisibilityOutlined'
 import { Alert } from '../../ui/Alert'
@@ -34,6 +32,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
 
+import { ApprovalIcon, type Approval } from '../../components/ApprovalIcon'
 import { ConditionSearchField } from '../../components/ConditionSearchField'
 import { ListRow } from '../../components/ListRow'
 import { MergeRequestStateIcon } from '../../components/MergeRequestStateIcon'
@@ -55,6 +54,7 @@ import { prefetchGitLabQuery, useGitLabQueries, useGitLabQuery, type GitLabPageS
 import { useAccumulatedPages } from '../shared/usePagedRead'
 import { usePersonalWorkspace, type MrRef } from '../shared/personalWorkspace'
 import { listTitle } from './listTitle'
+import { approvalKey, approvalsQuery } from './mergeRequestApprovals'
 import { MergeRequestPreview, type PointerSpot } from './MergeRequestPreview'
 import { personalQueueFor, type PersonalQueue } from './personalQueue'
 import { CONDITION_KINDS, CONDITION_NAMES, STATE_NAMES, type ConditionKind } from './conditionNames'
@@ -502,7 +502,7 @@ function MoreRows({ capped, count, eager, error, loading, onLoad, onRetry, rootR
 // Body-size text and an 18px arrow, so the text is not lost inside the 32px control.
 
 /** The approval line of the preview, saying what the row's approval mark says. */
-function approvalText(approval: RowApproval | null, state: string): string | null {
+function approvalText(approval: Approval | null, state: string): string | null {
   if (!approval) return null
   if (approval.count === 0) return state === 'opened' ? translate('mrList.approval.none') : null
   return approval.byMe ? translate('mrList.approval.countWithMe', { count: approval.count }) : translate('mrList.approval.count', { count: approval.count })
@@ -580,9 +580,6 @@ function sameConditions(left: SearchDraft, right: SearchDraft): boolean {
   return (Object.keys(right) as Array<keyof SearchDraft>).every((key) => key === 'labels' ? canonicalLabels(left.labels) === canonicalLabels(right.labels) : left[key].trim() === right[key].trim())
 }
 
-/** Approval of one row: who approved, or null while unknown. */
-interface RowApproval { byMe: boolean; count: number }
-
 /**
  * Personal queues are split by approval like GitLab's dashboard: the review
  * queue by whether you approved, your own MRs by whether anyone has. Approvals
@@ -602,7 +599,7 @@ function MergeRequestResults({ approvalView, complete, currentUserId, onApproval
   const grouping = queue === 'waiting' ? 'mine' : queue ? 'any' : null
   // Approvals come in one request per loaded page, as GitLab is asked for at most a page at once.
   // Sorted, so a page whose rows only change order keeps its approvals.
-  const pageKeys = pages.map((items) => items.filter((mergeRequest) => mergeRequest.projectPath).map((mergeRequest) => `${mergeRequest.projectPath}!${mergeRequest.iid}`).sort().join(' '))
+  const pageKeys = pages.map((items) => items.filter((mergeRequest) => mergeRequest.projectPath).map(approvalKey).sort().join(' '))
   const approvalKeys = pageKeys.filter(Boolean)
   const approvalReads = approvalKeys.map((itemsKey): GitLabRead<MrApprovalsQuery> => ({ query: approvalsQuery(itemsKey) }))
   const approvalStates = useGitLabQueries(sessionId, approvalReads, keepApprovalStates)
@@ -612,12 +609,12 @@ function MergeRequestResults({ approvalView, complete, currentUserId, onApproval
   let approvalsError: GitLabCommandError | null = null
   for (const itemsKey of approvalKeys) {
     const approvals = approvalPages.get(itemsKey)
-    for (const item of approvals?.data ?? []) approvedBy.set(`${item.projectPath}!${item.iid}`, item.approvedBy)
+    for (const item of approvals?.data ?? []) approvedBy.set(approvalKey(item), item.approvedBy)
     if (!approvals?.data && (!approvals || approvals.loading)) for (const key of itemsKey.split(' ')) pendingRows.add(key)
     if (!approvals?.data && approvals?.error && !approvalsError) approvalsError = approvals.error
   }
-  const approvalOf = (mergeRequest: MergeRequest): RowApproval | null => {
-    const users = approvedBy.get(`${mergeRequest.projectPath}!${mergeRequest.iid}`)
+  const approvalOf = (mergeRequest: MergeRequest): Approval | null => {
+    const users = approvedBy.get(approvalKey(mergeRequest))
     return users ? rowApproval(users.includes(currentUserId), users.length) : null
   }
   // A row the pointer rests on or the keyboard reaches reads what its MR opens on.
@@ -644,7 +641,7 @@ function MergeRequestResults({ approvalView, complete, currentUserId, onApproval
   }))
 
   // Rows show at once; only their approval mark waits for the approvals request.
-  const approvalPending = (mergeRequest: MergeRequest) => pendingRows.has(`${mergeRequest.projectPath}!${mergeRequest.iid}`)
+  const approvalPending = (mergeRequest: MergeRequest) => pendingRows.has(approvalKey(mergeRequest))
   const row = (mergeRequest: MergeRequest) => <MergeRequestResultRow
     approval={approvalOf(mergeRequest)}
     approvalPending={approvalPending(mergeRequest)}
@@ -726,18 +723,13 @@ function prefetchMergeRequest(queryClient: QueryClient, sessionId: string, merge
   prefetchGitLabQuery(queryClient, sessionId, { iid, kind: 'approvals', projectId } as ApprovalsQuery)
 }
 
-const rowApprovals = new Map<string, RowApproval>()
+const rowApprovals = new Map<string, Approval>()
 /** One object per approval mark, so a memoized row sees the same approval as long as its mark is the same. */
-function rowApproval(byMe: boolean, count: number): RowApproval {
+function rowApproval(byMe: boolean, count: number): Approval {
   const key = `${byMe}:${count}`
   let approval = rowApprovals.get(key)
   if (!approval) rowApprovals.set(key, approval = { byMe, count })
   return approval
-}
-
-/** The approvals of one loaded page, whose `itemsKey` names its MRs as `projectPath!iid`, sorted and joined by spaces. */
-function approvalsQuery(itemsKey: string): MrApprovalsQuery {
-  return { items: itemsKey.split(' ').map((key) => { const at = key.lastIndexOf('!'); return { iid: key.slice(at + 1), projectPath: key.slice(0, at) } }), kind: 'mrApprovals' }
 }
 
 function keepApprovalStates(pages: GitLabPageState<MrApproval[]>[]): GitLabPageState<MrApproval[]>[] {
@@ -751,7 +743,7 @@ const ROW_LABELS = 3
 interface RowHandlers { focus: (mergeRequest: MergeRequest) => void; open: (mergeRequest: MergeRequest) => void; openPipeline: (url: string) => Promise<void>; preview: (mergeRequest: MergeRequest, closeAt?: PointerSpot) => void; togglePinned: (mergeRequest: MergeRequest) => void }
 
 /** Memoized: opening an MR or moving the preview renders only the rows whose marks change, not the whole list. */
-const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, approvalPending, handlers, mergeRequest, orderBy, pinned, previewing, selected, showProject, unread }: { approval: RowApproval | null; approvalPending: boolean; handlers: RowHandlers; mergeRequest: MergeRequest; orderBy: OrderBy; pinned: boolean; previewing: boolean; selected: boolean; showProject: boolean; unread: number | undefined }) {
+const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, approvalPending, handlers, mergeRequest, orderBy, pinned, previewing, selected, showProject, unread }: { approval: Approval | null; approvalPending: boolean; handlers: RowHandlers; mergeRequest: MergeRequest; orderBy: OrderBy; pinned: boolean; previewing: boolean; selected: boolean; showProject: boolean; unread: number | undefined }) {
   const t = useT()
   const labels = mergeRequest.labels ?? []
   const hiddenLabels = labels.slice(ROW_LABELS)
@@ -807,15 +799,10 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
 })
 
 /** Approval beside the state: who approved, or that an open MR has none yet. A placeholder while loading; nothing when unknown. */
-function ApprovalStatus({ approval, pending, state }: { approval: RowApproval | null; pending: boolean; state: string }) {
+function ApprovalStatus({ approval, pending, state }: { approval: Approval | null; pending: boolean; state: string }) {
   const t = useT()
   if (!approval && pending) return <div aria-label={t('mrList.approval.pending')} className={styles.approvalPending} role="img" />
   if (!approval) return null
-  if (approval.count === 0) {
-    if (state !== 'opened') return null
-    return <StateIcon count={0} icon={<ThumbUpOutlinedIcon />} label={t('mrList.approval.none')} />
-  }
-  const label = approval.byMe ? t('mrList.approval.byMe') : t('mrList.approval.count', { count: approval.count })
-  // A filled thumb is the user's own approval; the count is everyone's.
-  return <StateIcon count={approval.count} icon={approval.byMe ? <ThumbUpRoundedIcon /> : <ThumbUpOutlinedIcon />} label={label} tone="success" />
+  if (approval.count === 0 && state !== 'opened') return null
+  return <ApprovalIcon approval={approval} />
 }

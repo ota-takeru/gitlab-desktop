@@ -1,8 +1,10 @@
 {
   "app.folderPickerFailed": "No se pudo abrir el selector de carpetas.",
+  "app.savePickerFailed": "No se pudo abrir el cuadro de diálogo para guardar.",
   "attachment.invalidData": "Los datos del adjunto no son válidos.",
   "attachment.invalidName": "El nombre de archivo del adjunto no es válido.",
   "attachment.required": "Se requieren los datos del adjunto.",
+  "attachment.saveFailed": "No se pudo guardar el archivo. Comprueba el espacio libre en disco y los permisos de la carpeta.",
   "attachment.tooLarge": "Los adjuntos pueden ocupar hasta 10 MiB.",
   "attachment.unknownOutcome": "Es posible que el adjunto haya llegado a GitLab. Compruébalo en GitLab en lugar de volver a enviarlo.",
   "ci.forbidden": "No tienes permiso para hacer esto. Ejecutar pipelines y jobs requiere permiso para ejecutarlos en el proyecto (normalmente Developer o superior) y un token con el ámbito api.",

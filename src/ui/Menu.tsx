@@ -1,10 +1,13 @@
 import { Menu as BaseMenu } from '@base-ui/react/menu'
 import { createContext, type ReactElement, type ReactNode, type RefObject, useContext, useRef } from 'react'
 
+import CheckRoundedIcon from './icons/CheckRounded'
 import { frame } from './lines'
 import styles from './Menu.module.css'
 import optionStyles from './Option.module.css'
 import { type Align, type Anchor, registerMenuOpener, type Side } from './overlayPlace'
+import { dotPath, ringPath } from './radioPaths'
+import { Divider } from './Surface'
 
 /*
  * A menu of actions, opened by its trigger (docs/base-ui-target-api.md, Menu): Base UI's Menu. It takes the focus,
@@ -124,13 +127,16 @@ export interface MenuItemProps {
   selected?: boolean
   /** An item that destroys or closes something, in the error colour. */
   tone?: 'danger'
+  /** The key that does the same outside the menu, shown at the end of the row. */
+  shortcut?: string
   lang?: string
   children: ReactNode
 }
 
-export function MenuItem({ onClick, disabled, selected, tone, lang, children }: MenuItemProps) {
+export function MenuItem({ onClick, disabled, selected, tone, shortcut, lang, children }: MenuItemProps) {
   return (
     <BaseMenu.Item
+      aria-keyshortcuts={shortcut}
       className={optionStyles.menu}
       data-tone={tone}
       data-selected={selected ? '' : undefined}
@@ -139,6 +145,61 @@ export function MenuItem({ onClick, disabled, selected, tone, lang, children }: 
       onClick={onClick}
     >
       {children}
+      {shortcut ? <span aria-hidden className={styles.shortcut}>{shortcut}</span> : null}
     </BaseMenu.Item>
   )
+}
+
+export interface MenuCheckboxItemProps {
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+  /** Off by default, so that several settings can be changed in one go. On for an item that also moves the reader on. */
+  closeOnClick?: boolean
+  disabled?: boolean
+  children: ReactNode
+}
+
+/** A setting that is on or off, with a check mark while it is on. */
+export function MenuCheckboxItem({ checked, onCheckedChange, closeOnClick = false, disabled, children }: MenuCheckboxItemProps) {
+  return (
+    <BaseMenu.CheckboxItem checked={checked} className={optionStyles.menu} closeOnClick={closeOnClick} disabled={disabled} onCheckedChange={next => onCheckedChange(next)}>
+      <span aria-hidden className={styles.mark}><CheckRoundedIcon className={styles.on} /></span>
+      {children}
+    </BaseMenu.CheckboxItem>
+  )
+}
+
+export interface MenuRadioGroupProps<T extends string> {
+  /** The group's visible heading, which also names it. */
+  label: string
+  value: T
+  onValueChange: (value: T) => void
+  disabled?: boolean
+  children: ReactNode
+}
+
+/** Choices of which exactly one is current. Choosing one leaves the menu open. */
+export function MenuRadioGroup<T extends string>({ label, value, onValueChange, disabled, children }: MenuRadioGroupProps<T>) {
+  return (
+    <BaseMenu.RadioGroup disabled={disabled} onValueChange={next => onValueChange(next as T)} value={value}>
+      <BaseMenu.GroupLabel className={styles.groupLabel}>{label}</BaseMenu.GroupLabel>
+      {children}
+    </BaseMenu.RadioGroup>
+  )
+}
+
+export function MenuRadioItem({ value, children }: { value: string; children: ReactNode }) {
+  return (
+    <BaseMenu.RadioItem className={optionStyles.menu} closeOnClick={false} value={value}>
+      <span aria-hidden className={styles.mark}>
+        <svg className={styles.glyph} focusable="false" viewBox="0 0 24 24"><path d={ringPath} /><path className={styles.on} d={dotPath} /></svg>
+      </span>
+      {children}
+    </BaseMenu.RadioItem>
+  )
+}
+
+/** A line between groups of items. */
+export function MenuSeparator() {
+  return <Divider className={styles.separator} />
 }

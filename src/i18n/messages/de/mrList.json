@@ -136,6 +136,7 @@
   "approval.count": "Von {count, plural, one {# Person} other {# Personen}} genehmigt",
   "approval.countWithMe": "Von {count, plural, one {# Person} other {# Personen}} genehmigt, einschließlich Ihnen",
   "approval.pending": "Genehmigungen werden geprüft",
+  "approval.unknown": "Genehmigungen unbekannt",
   "row.pin": "An Seitenleiste anheften",
   "row.pinAria": "!{iid} an Seitenleiste anheften",
   "row.unpin": "Lösen",

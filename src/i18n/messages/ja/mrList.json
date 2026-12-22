@@ -136,6 +136,7 @@
   "approval.count": "{count}人が承認済み",
   "approval.countWithMe": "自分を含む{count}人が承認済み",
   "approval.pending": "承認状態を確認中",
+  "approval.unknown": "承認状態を確認できません",
   "row.pin": "サイドバーに固定",
   "row.pinAria": "!{iid}をサイドバーに固定",
   "row.unpin": "固定を外す",

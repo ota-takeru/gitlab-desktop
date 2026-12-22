@@ -1,10 +1,12 @@
 use crate::dto::AppError;
-use crate::gitlab_api::{endpoint, read_limited, status_error, validate_id};
+use crate::gitlab_api::{endpoint, read_limited, status_error, transport_error, validate_id};
 use crate::native::UploadInput;
 use reqwest::{Client, StatusCode};
 use serde_json::Value;
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
+use tokio::io::AsyncWriteExt;
 use url::Url;
 
 pub const MAX_UPLOAD_BYTES: usize = 10 * 1024 * 1024;
@@ -164,6 +166,91 @@ fn upload_markdown(api_base: &Url, file_name: &str, value: &Value) -> Result<Str
     Ok(format!("{}[{label}]({url})", if image { "!" } else { "" }))
 }
 
+/// The longest a download may take in all, and may wait for its next bytes.
+const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+const DOWNLOAD_STALL: Duration = Duration::from_secs(30);
+
+/// The attached file's name as Windows accepts it, offered in the save dialog.
+pub fn suggested_file_name(name: &str) -> String {
+    let safe: String = name
+        .chars()
+        .map(|c| {
+            if c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let safe = safe.trim_end_matches(['.', ' ']);
+    if safe.is_empty() { "attachment" } else { safe }.to_owned()
+}
+
+fn save_failed() -> AppError {
+    AppError::new("STORAGE", "ファイルを保存できませんでした。").key("native.attachment.saveFailed")
+}
+
+/// A partly downloaded file, removed unless it became the saved one, also when the
+/// download is cancelled.
+struct PartialFile(PathBuf);
+impl Drop for PartialFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// Downloads an attached file to `place`, writing it as it arrives. It is written
+/// beside `place` first, so a failure leaves a file already there as it was.
+pub async fn download(client: &Client, url: &Url, place: &Path) -> Result<(), AppError> {
+    let mut response = client
+        .get(url.clone())
+        .timeout(DOWNLOAD_TIMEOUT)
+        .send()
+        .await
+        .map_err(|error| transport_error(&error))?;
+    let status = response.status();
+    if !status.is_success() {
+        return Err(status_error(status, response.headers(), false));
+    }
+    let partial = PartialFile(place.with_file_name(format!("{}.part", uuid::Uuid::new_v4())));
+    let mut file = tokio::fs::File::create_new(&partial.0)
+        .await
+        .map_err(|_| save_failed())?;
+    let written = async {
+        loop {
+            let chunk = tokio::time::timeout(DOWNLOAD_STALL, response.chunk())
+                .await
+                .map_err(|_| {
+                    AppError::new("TIMEOUT", "接続がタイムアウトしました。")
+                        .key("native.connection.timeout")
+                })?
+                .map_err(|error| transport_error(&error))?;
+            let Some(chunk) = chunk else { break };
+            file.write_all(&chunk).await.map_err(|_| save_failed())?;
+        }
+        file.flush().await.map_err(|_| save_failed())
+    }
+    .await;
+    // Closed before it is renamed or removed.
+    drop(file.into_std().await);
+    written?;
+    mark_from_internet(&partial.0);
+    tokio::fs::rename(&partial.0, place)
+        .await
+        .map_err(|_| save_failed())
+}
+
+/// Marks the file as downloaded, as a browser does, so Windows warns before it runs a
+/// program and Office opens it protected. A drive without such marks saves the file all the same.
+#[cfg(windows)]
+fn mark_from_internet(file: &Path) {
+    let mut stream = file.as_os_str().to_owned();
+    stream.push(":Zone.Identifier");
+    let _ = std::fs::write(stream, "[ZoneTransfer]\r\nZoneId=3\r\n");
+}
+#[cfg(not(windows))]
+fn mark_from_internet(_file: &Path) {}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -236,6 +323,62 @@ mod tests {
                 "UNKNOWN_OUTCOME"
             );
         }
+    }
+
+    #[test]
+    fn suggests_a_file_name_windows_accepts() {
+        assert_eq!(suggested_file_name("調査 メモ.md"), "調査 メモ.md");
+        assert_eq!(suggested_file_name("..\\a/b:c?.txt. "), ".._a_b_c_.txt");
+        assert_eq!(suggested_file_name("..."), "attachment");
+    }
+
+    /// Answers one request with `response`, then closes the connection.
+    fn serve_once(response: Vec<u8>) -> Url {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/file", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _ = stream.read(&mut [0u8; 4096]).unwrap();
+            stream.write_all(&response).unwrap();
+        });
+        Url::parse(&url).unwrap()
+    }
+
+    #[tokio::test]
+    async fn saves_a_download_whole_and_keeps_the_old_file_when_it_fails() {
+        let folder = std::env::temp_dir().join(format!("gitlab-desktop-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&folder).unwrap();
+        let place = folder.join("結果.zip");
+        let data: Vec<u8> = (0..300_000).map(|i| (i % 251) as u8).collect();
+        let mut whole = b"HTTP/1.1 200 OK\r\nContent-Length: 300000\r\n\r\n".to_vec();
+        whole.extend_from_slice(&data);
+        std::fs::write(&place, "old").unwrap();
+        // Refused, and cut off halfway.
+        let refused = b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".to_vec();
+        for (response, code) in [
+            (refused, "NOT_FOUND"),
+            (whole[..100_000].to_vec(), "NETWORK"),
+        ] {
+            let error = download(&Client::new(), &serve_once(response), &place)
+                .await
+                .unwrap_err();
+            assert_eq!(error.code, code);
+            assert_eq!(std::fs::read(&place).unwrap(), b"old");
+        }
+        download(&Client::new(), &serve_once(whole), &place)
+            .await
+            .unwrap();
+        assert_eq!(std::fs::read(&place).unwrap(), data);
+        #[cfg(windows)]
+        assert!(
+            std::fs::read_to_string(folder.join("結果.zip:Zone.Identifier"))
+                .unwrap()
+                .contains("ZoneId=3")
+        );
+        // No partly downloaded file is left.
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[tokio::test]

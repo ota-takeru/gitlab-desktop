@@ -6,7 +6,7 @@ import { Button } from './Button'
 import { Dialog, DialogBody, DialogTitle } from './Dialog'
 import { IconButton } from './IconButton'
 import { Input } from './Input'
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from './Menu'
+import { Menu, MenuCheckboxItem, MenuItem, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from './Menu'
 import { Popover, PopoverPopup, PopoverTrigger } from './Popover'
 import { Tooltip } from './Tooltip'
 
@@ -109,6 +109,34 @@ describe('Menu', () => {
     fireEvent.keyDown(item, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
     await waitFor(() => expect(document.activeElement).toBe(trigger))
+  })
+
+  it('stays open while settings change, and closes when a checkbox item asks for it', async () => {
+    function Settings() {
+      const [wrap, setWrap] = useState(false)
+      const [layout, setLayout] = useState<'unified' | 'split'>('unified')
+      return <Menu>
+        <MenuTrigger><Button>表示</Button></MenuTrigger>
+        <MenuPopup>
+          <MenuRadioGroup label="表示形式" onValueChange={setLayout} value={layout}>
+            <MenuRadioItem value="unified">統合</MenuRadioItem>
+            <MenuRadioItem value="split">左右</MenuRadioItem>
+          </MenuRadioGroup>
+          <MenuCheckboxItem checked={wrap} onCheckedChange={setWrap}>折り返す</MenuCheckboxItem>
+          <MenuCheckboxItem checked={false} closeOnClick onCheckedChange={() => undefined}>確認済み</MenuCheckboxItem>
+        </MenuPopup>
+      </Menu>
+    }
+    render(<Settings />)
+    fireEvent.click(screen.getByRole('button', { name: '表示' }))
+    expect(await screen.findByRole('group', { name: '表示形式' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('menuitemradio', { name: '左右' }))
+    expect(screen.getByRole('menuitemradio', { name: '左右' })).toBeChecked()
+    expect(screen.getByRole('menuitemradio', { name: '統合' })).not.toBeChecked()
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: '折り返す' }))
+    expect(screen.getByRole('menuitemcheckbox', { name: '折り返す' })).toBeChecked()
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: '確認済み' }))
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
   })
 
   it('leaves the focus in a dialog that a chosen item opened', async () => {

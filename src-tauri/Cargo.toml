@@ -1,6 +1,6 @@
 [package]
 name = "gitlab-desktop"
-version = "0.40.0"
+version = "0.41.0"
 description = "Personal GitLab desktop client"
 edition = "2021"
 rust-version = "1.98"
@@ -22,7 +22,7 @@ reqwest = { version = "0.13", default-features = false, features = ["native-tls"
 url = "2"
 yaml-rust2 = { version = "0.13", default-features = false }
 time = { version = "0.3", features = ["parsing"] }
-tokio = { version = "1", features = ["sync", "time", "rt", "macros", "process", "io-util"] }
+tokio = { version = "1", features = ["sync", "time", "rt", "macros", "process", "io-util", "fs"] }
 tokio-util = "0.7"
 futures-util = "0.3"
 rusqlite = { version = "0.41", features = ["bundled"] }

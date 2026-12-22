@@ -1,8 +1,10 @@
 {
   "app.folderPickerFailed": "Não foi possível abrir o seletor de pastas.",
+  "app.savePickerFailed": "Não foi possível abrir a caixa de diálogo para salvar.",
   "attachment.invalidData": "Os dados do anexo não são válidos.",
   "attachment.invalidName": "O nome de arquivo do anexo não é válido.",
   "attachment.required": "Os dados do anexo são obrigatórios.",
+  "attachment.saveFailed": "Não foi possível salvar o arquivo. Verifique o espaço livre em disco e as permissões da pasta.",
   "attachment.tooLarge": "Os anexos podem ter até 10 MiB.",
   "attachment.unknownOutcome": "O anexo pode ter chegado ao GitLab. Verifique no GitLab em vez de enviá-lo novamente.",
   "ci.forbidden": "Você não tem permissão para isso. Executar pipelines e jobs exige permissão para executá-los no projeto (geralmente Developer ou superior) e um token com o escopo api.",

@@ -21,6 +21,7 @@ fn main() {
             "get_gitlab_avatar",
             "get_gitlab_image",
             "get_gitlab_attachment_text",
+            "save_gitlab_attachment",
             "get_local_draft",
             "list_local_drafts",
             "set_local_draft",

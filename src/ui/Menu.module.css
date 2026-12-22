@@ -30,4 +30,53 @@
 .popup[data-ending-style] {
   transition-duration: var(--motion-fast);
 }
+
+/* What an item's state looks like. The row's background is left to the pointer. */
+.mark {
+  --icon-size: var(--size-icon-md);
+  color: var(--primary);
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-inline-end: var(--space-2);
+  width: var(--icon-size);
+}
+
+[data-unchecked] > .mark .on {
+  display: none;
+}
+
+[data-unchecked] > .mark {
+  color: var(--ink-muted);
+}
+
+.glyph {
+  fill: currentColor;
+  height: var(--icon-size);
+  width: var(--icon-size);
+}
+
+/* Beside items with a mark, the text of the plain ones starts at the same place. */
+.popup:has(.mark) > [role='menuitem']::before {
+  content: '';
+  flex: 0 0 auto;
+  margin-inline-end: var(--space-2);
+  width: var(--size-icon-md);
+}
+
+.shortcut {
+  color: var(--ink-muted);
+  margin-inline-start: auto;
+  padding-inline-start: var(--space-5);
+}
+
+.groupLabel {
+  color: var(--ink-muted);
+  font-size: var(--text-meta-size);
+  line-height: var(--text-meta-line);
+  padding: var(--space-1) var(--space-4) 0;
+}
+
+.separator {
+  margin-block: var(--space-1);
+}
 }

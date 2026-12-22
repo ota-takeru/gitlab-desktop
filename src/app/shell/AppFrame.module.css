@@ -1,3 +1,10 @@
+/* Registered so that a transition can hold it. */
+@property --nav-controls-inset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @layer components {
 .frame {
   position: relative;
@@ -7,10 +14,30 @@
   height: 100%;
   min-height: 0;
   --window-controls-width: 0px;
+  --nav-controls-inset: 0px;
+}
+
+/*
+ * The navigation buttons (NavigationControls) end 122px from the window's edge, 70px into a page beside the 52px rail.
+ * With 8px after them and the 16px gutter every screen has, its first row starts 62px further in. The rows under the
+ * first keep the gutter.
+ */
+.frame[data-folded] {
+  --nav-controls-inset: 62px;
+  --nav-controls-reach: 78px;
+  /* Folding, the page keeps its place until the panel has shrunk (workspace.module.css), and so does its first row. */
+  transition: --nav-controls-inset var(--motion-instant) var(--motion-fast);
+}
+
+/* Without the sidebar the page starts at the window's edge, beside the two history buttons. */
+.frame[data-maximized] {
+  --nav-controls-inset: 68px;
+  --nav-controls-reach: 84px;
 }
 
 .frame[data-desktop] {
-  --window-controls-width: 120px;
+  /* The window's buttons are 138px wide; with the gap beside this column, 6px of it stays clear. */
+  --window-controls-width: 128px;
   --window-drag-gap: var(--space-4);
 }
 
@@ -26,6 +53,12 @@
   grid-row: 1;
   min-width: 0;
 }
+
+/* The band's notice has a fill of its own, so all of it stays beside the buttons, not only its text. */
+.band { padding-left: var(--nav-controls-reach, 0px); }
+
+/* The band is the window's top row, so the page under it keeps its gutter. */
+.band ~ .page { --nav-controls-inset: 0px; }
 
 .page {
   container-type: inline-size;

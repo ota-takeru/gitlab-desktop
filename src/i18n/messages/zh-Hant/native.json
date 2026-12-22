@@ -1,8 +1,10 @@
 {
   "app.folderPickerFailed": "無法開啟資料夾選擇器。",
+  "app.savePickerFailed": "無法開啟儲存對話方塊。",
   "attachment.invalidData": "附件資料無效。",
   "attachment.invalidName": "附件的檔案名稱無效。",
   "attachment.required": "需要附件資料。",
+  "attachment.saveFailed": "無法儲存檔案。請檢查磁碟可用空間和資料夾的存取權限。",
   "attachment.tooLarge": "附件最大為 10 MiB。",
   "attachment.unknownOutcome": "附件可能已傳送到 GitLab。請在 GitLab 中確認，不要再次傳送。",
   "ci.forbidden": "您沒有執行此操作的權限。執行流水線與作業需要專案中的執行權限（通常為 Developer 以上），以及具有 api 範圍的權杖。",

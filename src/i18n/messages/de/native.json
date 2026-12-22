@@ -1,8 +1,10 @@
 {
   "app.folderPickerFailed": "Die Ordnerauswahl konnte nicht geöffnet werden.",
+  "app.savePickerFailed": "Der Speicherdialog konnte nicht geöffnet werden.",
   "attachment.invalidData": "Die Daten des Anhangs sind ungültig.",
   "attachment.invalidName": "Der Dateiname des Anhangs ist ungültig.",
   "attachment.required": "Anhangsdaten sind erforderlich.",
+  "attachment.saveFailed": "Die Datei konnte nicht gespeichert werden. Prüfen Sie den freien Speicherplatz und die Zugriffsrechte des Ordners.",
   "attachment.tooLarge": "Anhänge dürfen höchstens 10 MiB groß sein.",
   "attachment.unknownOutcome": "Der Anhang hat GitLab möglicherweise erreicht. Prüfen Sie dies in GitLab, statt ihn erneut zu senden.",
   "ci.forbidden": "Dafür fehlt Ihnen die Berechtigung. Zum Ausführen von Pipelines und Jobs benötigen Sie die entsprechende Berechtigung im Projekt (meist Developer oder höher) und ein Token mit dem Scope api.",
