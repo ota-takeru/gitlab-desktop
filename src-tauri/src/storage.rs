@@ -219,6 +219,7 @@ impl Store {
         // Every fetched answer is saved before the screen gets it. With a write-ahead log a
         // save is an append that is synced at checkpoints, not several syncs of the database
         // and its journal; NORMAL can lose only the last saves on a power cut, never corrupt.
+        // What may not be lost is written through `synced`.
         connection
             .pragma_update_and_check(None, "journal_mode", "WAL", |_| Ok(()))
             .map_err(|_| storage_error())?;
@@ -260,6 +261,37 @@ impl Store {
                 params![key, text],
             )
             .map_err(|_| storage_error())?;
+        Ok(())
+    }
+
+    /// Saves the connection and, when it replaces another account, removes that account's
+    /// private data and settings with it: either all of it happens or none.
+    pub fn switch_connection<T: Serialize>(
+        &mut self,
+        connection: &T,
+        replaced: Option<(&str, &[String])>,
+    ) -> Result<(), AppError> {
+        let text = serde_json::to_string(connection).map_err(|_| storage_error())?;
+        let transaction = self.0.transaction().map_err(|_| storage_error())?;
+        transaction
+            .execute(
+                "INSERT OR REPLACE INTO settings(key,value) VALUES('connection',?)",
+                [text],
+            )
+            .map_err(|_| storage_error())?;
+        if let Some((account, settings)) = replaced {
+            delete_private_account(&transaction, account)?;
+            for key in settings {
+                transaction
+                    .execute("DELETE FROM settings WHERE key=?", [key])
+                    .map_err(|_| storage_error())?;
+            }
+        }
+        transaction.commit().map_err(|_| storage_error())?;
+        if replaced.is_some() {
+            // The switch is done: a failure here leaves only the log to be emptied later.
+            let _ = self.discard_log();
+        }
         Ok(())
     }
 
@@ -496,7 +528,26 @@ impl Store {
             .map_err(|_| storage_error())
     }
 
+    /// Runs a write that must be on disk when it returns: after a power cut, a lost
+    /// receipt would let a comment that GitLab may have received be posted again.
+    fn synced(
+        &mut self,
+        write: impl FnOnce(&mut Self) -> Result<(), AppError>,
+    ) -> Result<(), AppError> {
+        self.0
+            .pragma_update(None, "synchronous", "FULL")
+            .map_err(|_| storage_error())?;
+        let result = write(self);
+        // Left at FULL, later saves are only slower.
+        let _ = self.0.pragma_update(None, "synchronous", "NORMAL");
+        result
+    }
+
     pub fn save_draft(&mut self, account: &str, key: &str, body: &str) -> Result<(), AppError> {
+        self.synced(|store| store.write_draft(account, key, body))
+    }
+
+    fn write_draft(&mut self, account: &str, key: &str, body: &str) -> Result<(), AppError> {
         validate_draft_key(key)?;
         if body.len() > MAX_LOCAL_DRAFT_BODY_BYTES {
             return Err(
@@ -575,7 +626,17 @@ impl Store {
             .transpose()
     }
 
+    /// Records a write before it is sent. The record is on disk when this returns.
     pub fn begin_operation(
+        &mut self,
+        account: &str,
+        resource: &str,
+        action: &Value,
+    ) -> Result<(), AppError> {
+        self.synced(|store| store.write_operation(account, resource, action))
+    }
+
+    fn write_operation(
         &mut self,
         account: &str,
         resource: &str,
@@ -703,18 +764,23 @@ impl Store {
 
     pub fn clear_private_account(&mut self, account: &str) -> Result<(), AppError> {
         let transaction = self.0.transaction().map_err(|_| storage_error())?;
-        transaction
-            .execute("DELETE FROM cache WHERE account=?", [account])
-            .map_err(|_| storage_error())?;
-        transaction
-            .execute("DELETE FROM local_drafts WHERE account=?", [account])
-            .map_err(|_| storage_error())?;
-        transaction
-            .execute("DELETE FROM pending_operations WHERE account=?", [account])
-            .map_err(|_| storage_error())?;
+        delete_private_account(&transaction, account)?;
         transaction.commit().map_err(|_| storage_error())?;
         self.discard_log()
     }
+}
+
+fn delete_private_account(connection: &Connection, account: &str) -> Result<(), AppError> {
+    for statement in [
+        "DELETE FROM cache WHERE account=?",
+        "DELETE FROM local_drafts WHERE account=?",
+        "DELETE FROM pending_operations WHERE account=?",
+    ] {
+        connection
+            .execute(statement, [account])
+            .map_err(|_| storage_error())?;
+    }
+    Ok(())
 }
 
 fn validate_draft_key(key: &str) -> Result<(), AppError> {
