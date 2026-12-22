@@ -14,13 +14,18 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { RelativeTime } from '../../components/RelativeTime'
 import { delayedReveal } from '../../components/paneMotion'
 import { shortSha } from '../../lib/format'
-import { findLocalRepository, findOwnLocalRepositories, getLocalChanges, getLocalFile, getLocalRepository, getLocalScanFolders, getLocalStatus, linkLocalRepository, onOtherBranch, pickLocalRepositoryFolder, setLocalScanFolders, summarizeLocalStatus, unlinkLocalRepository, type LocalCommit, type LocalRepository, type LocalScope, type OwnProjectSearch } from '../../lib/localRepository'
+import { findLocalRepository, findOwnLocalRepositories, getLocalFile, getLocalRepository, getLocalScanFolders, getLocalStatus, linkLocalRepository, onOtherBranch, pickLocalRepositoryFolder, setLocalScanFolders, summarizeLocalStatus, unlinkLocalRepository, type LocalCommit, type LocalRepository, type LocalScope, type OwnProjectSearch } from '../../lib/localRepository'
 import { normalizeGitLabError } from '../../lib/gitlab'
 import { DiffViewer } from './DiffViewer'
+import { PreviewFileTree } from './DiffFileTree'
+import navigatorStyles from './FileNavigator.module.css'
+import { Scroll } from '../../ui/Scroll'
+import { Surface } from '../../ui/Surface'
+import { GroupLabel } from '../../ui/Text'
 import { useT } from '../../i18n/useT'
 import { Row } from '../../ui/Row'
 import { useAction } from '../../components/useAction'
-import { consumeLocalPrefetch, localPrefetchAttempt, localChangesQuery } from './localChangesQuery'
+import { consumeLocalPrefetch, localPrefetchAttempt, localChangesQuery, localPreviewKey } from './localChangesQuery'
 
 const NO_COMMENT = () => undefined
 
@@ -101,11 +106,13 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   useEffect(() => { if (warmed) consumeLocalPrefetch(warmed) }, [warmed])
   const forceRefresh = useRef(false)
   const query = localChangesQuery(target, linked?.path, fromSha, scope)
-  const changes = useQuery({ ...query, queryFn: () => {
-    if (!forceRefresh.current) return query.queryFn()
+  const changes = useQuery({ ...query, queryFn: (context) => {
+    if (!forceRefresh.current) return query.queryFn(context)
     forceRefresh.current = false
-    return getLocalChanges(sessionId, projectId, headSha, sourceBranch, fromSha, scope, true)
+    return query.queryFn(context, true)
   }, enabled: Boolean(linked), refetchOnMount: warmed ? false : undefined, staleTime: 0 })
+  const preview = useQuery<string[] | null>({ queryKey: localPreviewKey(query.queryKey), queryFn: () => null, enabled: false })
+  const previewPaths = changes.isPending && !changes.error ? preview.data : null
   // The commits last listed stay to choose from while another part is read, or when it could not be read.
   const [listedCommits, setListedCommits] = useState<LocalCommit[]>([])
   const listed = changes.data?.localCommits
@@ -208,7 +215,12 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
       {unlinkError ? <Alert tone="danger">{t('review.local.unlinkError', { message: unlinkError })}</Alert> : null}
       {error && !data ? <Alert tone="danger">{t('review.local.readError', { message: error.message })}</Alert> : null}
       {error && data ? <Alert tone="warning">{t('review.local.staleError', { message: error.message })}</Alert> : null}
-      {changes.isPending && !error ? <StatusText className={`${delayedReveal} ${styles.waiting}`} role="status">{t('review.local.loading')}</StatusText> : null}
+      {changes.isPending && !error ? <StatusText className={previewPaths ? undefined : `${delayedReveal} ${styles.waiting}`} role="status">{t(previewPaths ? 'review.local.previewLoading' : 'review.local.loading')}</StatusText> : null}
+      {previewPaths ? <Surface renderAs="nav" divider="right" aria-label={t('review.fileTree.title')} className={styles.previewTree}>
+        <Row className={navigatorStyles.treeHeader} gap={8}><GroupLabel>{t('review.fileTree.title')}</GroupLabel></Row>
+        {selectedFile ? <Code className={styles.previewPath} tone="ink">{selectedFile}</Code> : null}
+        <Scroll className={navigatorStyles.treeRows}><PreviewFileTree displayedPath={selectedFile} paths={previewPaths} onSelect={onSelectFile} /></Scroll>
+      </Surface> : null}
       {data && otherBranch ? <Alert tone="warning">{t('review.local.otherBranch', { branch: data.branch ?? '', source: sourceBranch ?? '' })}</Alert> : null}
       {data && !data.containsMrHead ? <Alert tone="warning">{t('review.local.missingMrHead', { sha: shortSha(headSha) })}</Alert> : null}
       {data?.truncated ? <Alert tone="warning">{t('review.local.truncated')}</Alert> : null}

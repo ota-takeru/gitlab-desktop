@@ -11,7 +11,7 @@ import { Pressable } from '../../ui/Pressable'
 import styles from './FileNavigator.module.css'
 import { Body, Meta } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
-import { memo, useMemo } from 'react'
+import { memo, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { useT } from '../../i18n/useT'
@@ -59,6 +59,35 @@ export const DiffFileTree = memo(function DiffFileTree({ displayedPath, entries,
   visit(tree, 0)
   return <>{rows}</>
 })
+
+/** A tree of confirmed paths while their content is still being read. */
+export function PreviewFileTree({ displayedPath, paths, onSelect }: { displayedPath: string | null; paths: string[]; onSelect: (path: string) => void }) {
+  const tree = useMemo(() => buildFileTree(paths.map(path => ({ path }))), [paths])
+  const [collapsed, setCollapsed] = useState(() => new Set<string>())
+  const toggle = (path: string) => setCollapsed(current => {
+    const next = new Set(current)
+    if (next.has(path)) next.delete(path)
+    else next.add(path)
+    return next
+  })
+  const rows: ReactNode[] = []
+  const visit = (nodes: typeof tree, depth: number) => {
+    for (const node of nodes) {
+      const indent = 1 + depth * 1.5
+      if (node.kind === 'directory') {
+        const open = !collapsed.has(node.path) || Boolean(displayedPath?.startsWith(`${node.path}/`))
+        rows.push(<FolderRow indent={indent} key={`d:${node.path}`} name={node.name} onToggle={toggle} open={open} path={node.path} />)
+        if (open) visit(node.children, depth + 1)
+      } else {
+        const { path } = node.entry
+        const selected = path === displayedPath
+        rows.push(<div key={`f:${path}`} style={cssVars(indentStyle(indent))}><PathTooltip path={path}><Pressable aria-current={selected || undefined} aria-label={path} className={`${navItem} ${styles.file}`} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}><Body as="span" className={styles.name} truncate weight={selected ? 'bold' : undefined}>{node.name}</Body></Pressable></PathTooltip></div>)
+      }
+    }
+  }
+  visit(tree, 0)
+  return <>{rows}</>
+}
 
 const FolderRow = memo(function FolderRow({ indent, name, onToggle, open, path }: { indent: number; name: string; onToggle: (path: string) => void; open: boolean; path: string }) {
   const t = useT()

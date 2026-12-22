@@ -21,9 +21,40 @@ fn candidate_groups_require_distinct_names_and_objects() {
     let group = candidates(raw.as_bytes()).unwrap();
     assert_eq!((group.old.len(), group.new.len()), (MIN_GROUP, MIN_GROUP));
     assert!(candidates(raw.replace("new-0\0", "old-0\0").as_bytes()).is_none());
+    assert!(candidates(raw.replace("new-0\0", "old-0/nested\0").as_bytes()).is_none());
+    assert!(candidates(raw.replace(":100644", ":120000").as_bytes()).is_none());
+    assert!(candidates(raw.trim_end_matches('\0').as_bytes()).is_none());
     let sha = "a".repeat(40);
     let exact = format!(":100644 100644 {sha} {sha} R100\0before\0after\0");
     assert!(candidates(format!("{raw}{exact}").as_bytes()).is_none());
+}
+
+#[test]
+fn preview_only_includes_modified_paths() {
+    let raw = format!(
+        "{}:100644 100644 {} {} M\0src/changed.rs\0",
+        raw_candidates(),
+        "a".repeat(40),
+        "b".repeat(40)
+    );
+    assert_eq!(
+        candidates(raw.as_bytes()).unwrap().modified,
+        ["src/changed.rs"]
+    );
+}
+
+#[test]
+fn repeated_binary_spans_preserve_counts_above_u16() {
+    // End spans with LF so the repeated A and B runs hash to different bins.
+    let span = |byte| [vec![byte; 63], vec![b'\n']].concat();
+    let old = Signature::binary(&span(b'A').repeat(4096));
+    let mut data = span(b'A').repeat(3072);
+    data.extend(span(b'B').repeat(1024));
+    let new = Signature::binary(&data);
+    assert_eq!(
+        binary_renames::matches(&[old], &[0], &[new]),
+        vec![Some((0, 75))]
+    );
 }
 
 #[test]
@@ -127,6 +158,46 @@ fn binary_data(mut seed: u32) -> Vec<u8> {
         *byte = seed as u8;
     }
     bytes
+}
+
+#[tokio::test]
+async fn partition_requires_binary_attributes_and_a_strict_size_gap() {
+    let Ok(program) = resolve_program() else {
+        return;
+    };
+    let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+    std::fs::create_dir(&root).unwrap();
+    let _repo = TempRepo(root.clone());
+    git(&root, &["init", "--template="]);
+    let blob = |size| {
+        std::fs::write(root.join("blob"), vec![b'x'; size]).unwrap();
+        git(&root, &["hash-object", "-w", "--no-filters", "blob"])
+            .trim()
+            .to_owned()
+    };
+    let large = blob(MIN_SIZE);
+    let half = blob(MIN_SIZE / 2);
+    let smaller = blob(MIN_SIZE / 2 - 1);
+    // Reuse one object for the batch size check, without building a large repository.
+    let raw = raw_candidates().replace(&"a".repeat(40), &large);
+    let mut group = candidates(raw.as_bytes()).unwrap();
+    let attrs = root.join(".gitattributes");
+    std::fs::write(&attrs, "* -diff\nnew-0 diff\n").unwrap();
+    assert!(select_group(&program, &root, &mut group).await.is_none());
+    std::fs::write(&attrs, "* -diff\n").unwrap();
+    group.new.push(File {
+        oid: half,
+        path: "small".into(),
+        size: 0,
+        position: 0,
+    });
+    assert!(select_group(&program, &root, &mut group).await.is_none());
+    group.new.last_mut().unwrap().oid = smaller;
+    assert!(select_group(&program, &root, &mut group).await.is_some());
+    assert_eq!(group.new.len(), MIN_GROUP);
+    // The consumer must reject a mismatched object length, not score partial data.
+    group.old[0].size -= 1;
+    assert!(load(&program, &root, &group.old[..1]).await.is_none());
 }
 
 #[test]

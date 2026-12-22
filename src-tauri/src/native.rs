@@ -1814,13 +1814,14 @@ impl NativeState {
         from_sha: Option<String>,
         scope: Option<String>,
         force_refresh: bool,
+        on_preview: Option<tauri::ipc::Channel<Vec<String>>>,
     ) -> Result<serde_json::Value, AppError> {
         self.read_linked(
             id,
             project,
             head_sha,
             source_branch,
-            LocalRead::Changes(from_sha, scope, force_refresh),
+            LocalRead::Changes(from_sha, scope, force_refresh, on_preview),
         )
         .await
     }
@@ -1883,7 +1884,7 @@ impl NativeState {
                 worktree
             }).await?;
             match read {
-                LocalRead::Changes(from_sha, scope, force_refresh) => {
+                LocalRead::Changes(from_sha, scope, force_refresh, on_preview) => {
                     let scope = local_git::LocalScope::parse(scope.as_deref())?;
                     let cache = {
                         let mut slot = session.local_patch.lock().map_err(|_| storage_error())?;
@@ -1899,6 +1900,11 @@ impl NativeState {
                         head_sha,
                         from_sha.as_deref(),
                         scope,
+                        Some(&|paths| {
+                            if let Some(channel) = &on_preview {
+                                let _ = channel.send(paths);
+                            }
+                        }),
                     )
                     .await
                 }
@@ -2101,7 +2107,12 @@ impl LocalCheck {
 /// What is read from a linked clone.
 enum LocalRead {
     /// From the commit a range starts after, and the part of the local work read.
-    Changes(Option<String>, Option<String>, bool),
+    Changes(
+        Option<String>,
+        Option<String>,
+        bool,
+        Option<tauri::ipc::Channel<Vec<String>>>,
+    ),
     Status,
 }
 

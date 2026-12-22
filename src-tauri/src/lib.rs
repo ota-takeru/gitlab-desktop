@@ -270,6 +270,8 @@ async fn get_local_changes(
     from_sha: Option<String>,
     scope: Option<String>,
     force_refresh: Option<bool>,
+    webview: tauri::Webview,
+    on_preview: Option<tauri::ipc::JavaScriptChannelId>,
 ) -> Result<serde_json::Value, AppError> {
     state
         .native()?
@@ -281,6 +283,7 @@ async fn get_local_changes(
             from_sha,
             scope,
             force_refresh.unwrap_or(false),
+            on_preview.map(|id| id.channel_on(webview)),
         )
         .await
 }

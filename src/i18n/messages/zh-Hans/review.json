@@ -131,6 +131,7 @@
   "local.readError": "无法读取本地更改：{message}",
   "local.staleError": "正在显示上次读取的差异。重新加载失败：{message}",
   "local.loading": "正在加载本地更改…",
+  "local.previewLoading": "正在显示已确认的文件。仍在加载其余更改…",
   "local.missingMrHead": "本地 HEAD 不包含 MR head 提交 {sha}。仅存在于 MR 中的更改在此处会显示为已还原。",
   "local.otherBranch": "本地检出的是 {branch}，而不是 MR 的源分支 {source}。这里的变更可能包含不属于此 MR 的内容。",
   "local.truncated": "差异过大，已被截断。部分文件未显示。",

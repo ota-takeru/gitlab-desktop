@@ -667,6 +667,7 @@ pub async fn local_changes(
     head_sha: &str,
     from_sha: Option<&str>,
     scope: LocalScope<'_>,
+    _preview: Option<&(dyn Fn(Vec<String>) + Send + Sync)>,
 ) -> Result<Value, AppError> {
     if !valid_sha(head_sha) {
         return Err(
@@ -781,7 +782,14 @@ pub async fn local_changes(
             let started = Instant::now();
             #[cfg(windows)]
             let accelerated = match group {
-                Some(group) => binary::try_patch(&program, root, &cached, group, _status).await,
+                Some(mut group) => {
+                    if let Some(send) = _preview {
+                        if !group.modified.is_empty() {
+                            send(std::mem::take(&mut group.modified));
+                        }
+                    }
+                    binary::try_patch(&program, root, &cached, group, _status).await
+                }
                 None => None,
             };
             #[cfg(not(windows))]
@@ -1858,6 +1866,7 @@ mod tests {
                 &head,
                 None,
                 LocalScope::All,
+                None,
             ))
             .unwrap();
         // The second commit as the MR head, and the first commit as the start of a range.
@@ -1869,6 +1878,7 @@ mod tests {
                 &second,
                 None,
                 LocalScope::All,
+                None,
             ))
             .unwrap();
         let from_first = runtime
@@ -1879,6 +1889,7 @@ mod tests {
                 &second,
                 Some(&head),
                 LocalScope::All,
+                None,
             ))
             .unwrap();
         let missing = runtime.block_on(local_changes(
@@ -1888,6 +1899,7 @@ mod tests {
             &"0".repeat(40),
             None,
             LocalScope::All,
+            None,
         ));
         let start_missing = runtime.block_on(local_changes(
             &Default::default(),
@@ -1896,6 +1908,7 @@ mod tests {
             &head,
             Some(&"0".repeat(40)),
             LocalScope::All,
+            None,
         ));
         let uncommitted = runtime
             .block_on(local_changes(
@@ -1905,6 +1918,7 @@ mod tests {
                 &head,
                 None,
                 LocalScope::Uncommitted,
+                None,
             ))
             .unwrap();
         let one_commit = runtime
@@ -1915,6 +1929,7 @@ mod tests {
                 &head,
                 None,
                 LocalScope::Commit(&second),
+                None,
             ))
             .unwrap();
         // The MR head itself is not a local commit.
@@ -1925,6 +1940,7 @@ mod tests {
             &head,
             None,
             LocalScope::Commit(&head),
+            None,
         ));
         let status = runtime
             .block_on(local_status(&HeadRead::default(), &root, &head))

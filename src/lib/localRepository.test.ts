@@ -4,7 +4,7 @@ const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }))
 
 vi.mock('@tauri-apps/api/core', async () => {
   const actual = await vi.importActual<typeof import('@tauri-apps/api/core')>('@tauri-apps/api/core')
-  return { ...actual, invoke: invokeMock, isTauri: () => true }
+  return { ...actual, Channel: class { onmessage: (paths: string[]) => void = () => undefined }, invoke: invokeMock, isTauri: () => true }
 })
 
 import { findOwnLocalRepositories, getLocalChanges } from './localRepository'
@@ -13,7 +13,7 @@ const mergeRequest = (projectId: string, projectPath: string | null) => ({ proje
 const page = (data: unknown[], nextPage: number | null = null) => ({ completeness: 'page', data, fetchedAt: 0, nextPage, source: 'network' })
 
 describe('findOwnLocalRepositories', () => {
-  beforeEach(() => invokeMock.mockReset())
+  beforeEach(() => { invokeMock.mockReset() })
 
   it('searches once for each project of the open MRs the user authored or is assigned to', async () => {
     invokeMock.mockImplementation(async (command: string, args: { input?: { query: { authorId?: string; page: number } }; projectId?: string }) => {
@@ -44,7 +44,7 @@ describe('findOwnLocalRepositories', () => {
 })
 
 describe('getLocalChanges', () => {
-  beforeEach(() => invokeMock.mockReset())
+  beforeEach(() => { invokeMock.mockReset() })
 
   it('sends no scope for all of the local work, the word for the uncommitted part and the SHA for one commit', async () => {
     invokeMock.mockResolvedValue({ diffs: [] })
@@ -63,5 +63,19 @@ describe('getLocalChanges', () => {
     await getLocalChanges('s1', '8', 'head')
     await getLocalChanges('s1', '8', 'head', undefined, undefined, 'all', true)
     expect(invokeMock.mock.calls.map(([, args]) => args.forceRefresh)).toEqual([undefined, true])
+  })
+
+  it('forwards preview messages only while the command is pending', async () => {
+    let finish!: (value: unknown) => void
+    invokeMock.mockImplementation(() => new Promise(resolve => { finish = resolve }))
+    const preview = vi.fn()
+    const result = getLocalChanges('s1', '8', 'head', undefined, undefined, 'all', false, preview)
+    const channel = invokeMock.mock.calls[0][1].onPreview as { onmessage: (paths: string[]) => void }
+    channel.onmessage(['src/a.ts'])
+    expect(preview).toHaveBeenCalledWith(['src/a.ts'])
+    finish({ diffs: [] })
+    await result
+    channel.onmessage(['late.ts'])
+    expect(preview).toHaveBeenCalledTimes(1)
   })
 })

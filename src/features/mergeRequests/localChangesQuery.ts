@@ -1,15 +1,41 @@
-import type { Query, QueryClient } from '@tanstack/react-query'
+import { hashKey, type Query, type QueryClient, type QueryFunctionContext } from '@tanstack/react-query'
 import { getLocalChanges, type LocalRepository, type LocalScope } from '../../lib/localRepository'
 
 interface LocalTarget { sessionId: string; projectId: string; headSha: string; sourceBranch?: string }
 const PREFETCH_WINDOW = 2_000
 const attempts = new WeakMap<Query, number>()
+const requests = new WeakMap<QueryClient, Map<string, symbol>>()
+
+export function localPreviewKey(queryKey: readonly unknown[]) {
+  return [...queryKey, 'preview']
+}
 
 export function localChangesQuery(target: LocalTarget, path: string | undefined, fromSha?: string, scope: LocalScope = 'all') {
   const { sessionId, projectId, headSha, sourceBranch } = target
+  const queryKey = ['localChanges', sessionId, projectId, headSha, sourceBranch, fromSha, scope, path]
   return {
-    queryKey: ['localChanges', sessionId, projectId, headSha, sourceBranch, fromSha, scope, path],
-    queryFn: () => getLocalChanges(sessionId, projectId, headSha, sourceBranch, fromSha, scope),
+    queryKey,
+    queryFn: async ({ client }: QueryFunctionContext, forceRefresh = false) => {
+      if (client.getQueryData(queryKey) !== undefined) return getLocalChanges(sessionId, projectId, headSha, sourceBranch, fromSha, scope, forceRefresh)
+      const active = requests.get(client) ?? new Map<string, symbol>()
+      requests.set(client, active)
+      const key = hashKey(queryKey)
+      const token = Symbol()
+      active.set(key, token)
+      const previewKey = localPreviewKey(queryKey)
+      if (client.getQueryData(previewKey) !== undefined) client.setQueryData(previewKey, null)
+      try {
+        return await getLocalChanges(sessionId, projectId, headSha, sourceBranch, fromSha, scope, forceRefresh, (paths) => {
+          if (active.get(key) === token && paths.length) client.setQueryData(previewKey, paths)
+        })
+      } finally {
+        if (active.get(key) === token) {
+          active.delete(key)
+          client.setQueryData(previewKey, null)
+          client.removeQueries({ queryKey: previewKey, exact: true })
+        }
+      }
+    },
   }
 }
 

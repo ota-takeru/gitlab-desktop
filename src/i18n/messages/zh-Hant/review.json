@@ -131,6 +131,7 @@
   "local.readError": "無法讀取本機變更：{message}",
   "local.staleError": "正在顯示上次讀取的差異。重新載入失敗：{message}",
   "local.loading": "正在載入本機變更…",
+  "local.previewLoading": "正在顯示已確認的檔案。仍在載入其餘變更…",
   "local.missingMrHead": "本機 HEAD 不包含 MR head 提交 {sha}。僅存在於 MR 中的變更在此會顯示為已還原。",
   "local.otherBranch": "本機簽出的是 {branch}，而不是 MR 的來源分支 {source}。這裡的變更可能包含不屬於此 MR 的內容。",
   "local.truncated": "差異過大而遭截斷。部分檔案不會顯示。",

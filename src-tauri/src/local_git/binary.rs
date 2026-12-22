@@ -21,6 +21,7 @@ struct File {
 }
 
 pub(super) struct Group {
+    pub(super) modified: Vec<String>,
     old: Vec<File>,
     new: Vec<File>,
 }
@@ -28,6 +29,7 @@ pub(super) struct Group {
 fn candidates(raw: &[u8]) -> Option<Group> {
     let mut old = Vec::new();
     let mut new = Vec::new();
+    let mut modified = Vec::new();
     let mut exact = HashSet::new();
     let mut names = HashSet::new();
     let mut paths = HashSet::new();
@@ -52,7 +54,10 @@ fn candidates(raw: &[u8]) -> Option<Group> {
                 exact.insert(a);
                 continue;
             }
-            "M" => continue,
+            "M" => {
+                modified.push(path.to_owned());
+                continue;
+            }
             "A" if after == "100644" => (&mut new, b),
             "D" if before == "100644" => (&mut old, a),
             _ => return None,
@@ -96,7 +101,7 @@ fn candidates(raw: &[u8]) -> Option<Group> {
     {
         return None;
     }
-    Some(Group { old, new })
+    Some(Group { old, new, modified })
 }
 
 fn object_list<'a>(files: impl Iterator<Item = &'a File>) -> Vec<u8> {

@@ -131,6 +131,7 @@
   "local.readError": "Não foi possível ler as alterações locais: {message}",
   "local.staleError": "Exibindo o último diff lido. Falha ao recarregar: {message}",
   "local.loading": "Carregando alterações locais…",
+  "local.previewLoading": "Exibindo arquivos confirmados. Carregando as alterações restantes…",
   "local.missingMrHead": "O HEAD local não contém o commit de head do MR {sha}. As alterações existentes apenas no MR são exibidas aqui como revertidas.",
   "local.otherBranch": "O clone está com {branch} em checkout, não com o branch de origem {source} do MR. As alterações aqui podem incluir trabalho que não faz parte deste MR.",
   "local.truncated": "O diff é grande demais e foi cortado. Alguns arquivos não são exibidos.",

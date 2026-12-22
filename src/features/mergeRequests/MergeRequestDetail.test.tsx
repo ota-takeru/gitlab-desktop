@@ -829,7 +829,7 @@ describe('suggestions and versions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' }))
 
     expect(await screen.findByText('local line', { selector: '[data-diff-code]' })).toBeInTheDocument()
-    expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', undefined, 'all')
+    expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', undefined, 'all', false, expect.any(Function))
     expect(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('最新 head-abc → ローカルの作業ツリー')).toBeInTheDocument()
     expect(screen.getByText(/MRの最新より1コミット先（未push）/u)).toBeInTheDocument()
@@ -854,7 +854,7 @@ describe('suggestions and versions', () => {
 
     // The arrow left of it takes the commits before it too: from the target branch to the working tree.
     fireEvent.click(screen.getByRole('button', { name: '最初からここまで' }))
-    await waitFor(() => expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', 'base-abc', 'all'))
+    await waitFor(() => expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', 'base-abc', 'all', false, expect.any(Function)))
     expect(screen.getByText('head-abc 〜 ローカルの作業ツリー（1件）')).toBeInTheDocument()
     expect(screen.getByRole('note')).toHaveTextContent(/選んだコミットからローカルの作業ツリーまでの変更です/u)
     expect(screen.queryByRole('button', { name: '最初からここまで' })).not.toBeInTheDocument()
@@ -866,7 +866,7 @@ describe('suggestions and versions', () => {
     localMocks.getLocalChanges.mockClear()
     fireEvent.mouseEnter(screen.getByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' }))
     fireEvent.click(screen.getByRole('button', { name: '最初からここまで' }))
-    await waitFor(() => expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', 'base-abc', 'all'))
+    await waitFor(() => expect(localMocks.getLocalChanges).toHaveBeenCalledWith('session-42', '7', 'head-abc', 'feature', 'base-abc', 'all', false))
     expect(screen.getByText('head-abc 〜 ローカルの作業ツリー（1件）')).toBeInTheDocument()
   })
 })

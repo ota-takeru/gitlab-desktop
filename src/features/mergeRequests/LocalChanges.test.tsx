@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { GitLabCommandError } from '../../types/gitlab'
@@ -58,6 +59,56 @@ describe('LocalChanges', () => {
     client.clear()
   })
 
+  it('shows confirmed paths from a prefetch, selects a file and retains it when the diff arrives', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const target = { sessionId: 's1', projectId: '7', headSha: 'a'.repeat(40), sourceBranch: 'feature' }
+    client.setQueryData(['localRepository', 's1', '7'], { path: 'C:/repos/app', projectPath: 'group/app' })
+    let publish!: (paths: string[]) => void
+    let finish!: (value: typeof changes) => void
+    mocks.getLocalChanges.mockImplementation((_session, _project, _head, _branch, _from, _scope, _force, onPreview) => {
+      publish = onPreview
+      return new Promise(resolve => { finish = resolve })
+    })
+    prefetchLocalChanges(client, target)
+    publish(['a.txt', 'src/b.txt'])
+    function View() {
+      const [selected, select] = useState<string | null>(null)
+      return <LocalChanges headSha={target.headSha} onSelectFile={select} projectId="7" projectPath="group/app" selectedFile={selected} sessionId="s1" sourceBranch="feature" userId="u1" />
+    }
+    render(<QueryClientProvider client={client}><View /></QueryClientProvider>)
+    expect(await screen.findByText(/確認できたファイルを表示中/u)).toBeInTheDocument()
+    const button = screen.getByRole('button', { name: 'src/b.txt' })
+    button.focus()
+    fireEvent.click(button)
+    expect(button).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByText('src/b.txt')).toBeInTheDocument()
+    await act(async () => { finish({ ...changes, diffs: [...changes.diffs, { ...changes.diffs[0], newPath: 'src/b.txt', oldPath: 'src/b.txt' }] }) })
+    await waitFor(() => expect(screen.queryByText(/確認できたファイルを表示中/u)).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: /src\/b\.txt/u })).toHaveAttribute('aria-current', 'true')
+    client.clear()
+  })
+
+  it('keeps previews scoped to the request and removes them on failure', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const target = { sessionId: 's1', projectId: '7', headSha: 'a'.repeat(40), sourceBranch: 'feature' }
+    client.setQueryData(['localRepository', 's1', '7'], { path: 'C:/repos/app', projectPath: 'group/app' })
+    let publish!: (paths: string[]) => void
+    let reject!: (reason: Error) => void
+    mocks.getLocalChanges.mockImplementation((_session, _project, _head, _branch, _from, _scope, _force, onPreview) => {
+      publish = onPreview
+      return new Promise((_, fail) => { reject = fail })
+    })
+    prefetchLocalChanges(client, target)
+    const view = render(<QueryClientProvider client={client}><LocalChanges headSha={target.headSha} onSelectFile={vi.fn()} projectId="7" projectPath="group/app" selectedFile={null} sessionId="s1" sourceBranch="feature" userId="u1" /></QueryClientProvider>)
+    await act(async () => { publish(['private.txt']) })
+    expect(await screen.findByRole('button', { name: 'private.txt' })).toBeInTheDocument()
+    view.rerender(<QueryClientProvider client={client}><LocalChanges headSha={target.headSha} onSelectFile={vi.fn()} projectId="7" projectPath="group/app" selectedFile={null} sessionId="s2" sourceBranch="feature" userId="u2" /></QueryClientProvider>)
+    expect(screen.queryByRole('button', { name: 'private.txt' })).not.toBeInTheDocument()
+    await act(async () => { reject(new Error('failed')) })
+    expect(client.getQueryData([...localChangesQuery(target, 'C:/repos/app').queryKey, 'preview'])).toBeUndefined()
+    client.clear()
+  })
+
   it('links a folder through the native check and then reads its changes', async () => {
     mocks.getLocalRepository.mockResolvedValue(null)
     mocks.linkLocalRepository.mockResolvedValue({ path: 'C:/repos/app', projectPath: 'group/app' })
@@ -71,7 +122,7 @@ describe('LocalChanges', () => {
 
     expect(await screen.findByText('two')).toBeInTheDocument()
     expect(mocks.linkLocalRepository).toHaveBeenCalledWith('s1', '7', 'group/app', '"C:\\repos\\app"')
-    expect(mocks.getLocalChanges).toHaveBeenCalledWith('s1', '7', 'a'.repeat(40), 'feature', undefined, 'all')
+    expect(mocks.getLocalChanges).toHaveBeenCalledWith('s1', '7', 'a'.repeat(40), 'feature', undefined, 'all', false, expect.any(Function))
     expect(screen.getByText('C:/repos/app')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /行にコメント/u })).not.toBeInTheDocument()
   })
@@ -128,16 +179,16 @@ describe('LocalChanges', () => {
 
   it('shows a missing MR head as an error and reads again on request', async () => {
     mocks.getLocalRepository.mockResolvedValue({ path: 'C:/repos/app', projectPath: 'group/app' })
-    mocks.getLocalChanges.mockRejectedValueOnce(new GitLabCommandError({ code: 'NOT_FOUND', message: 'MRの最新コミット aaaaaaaa がローカルにありません。git fetchしてから再読み込みしてください。' })).mockResolvedValueOnce(changes)
+    mocks.getLocalChanges.mockRejectedValueOnce(new GitLabCommandError({ code: 'NOT_FOUND', message: 'MRの最新コミット aaaaaaaa がローカルにありません。git fetchしてから再読み込みしてください。' })).mockResolvedValue(changes)
     renderLocal()
 
     expect(await screen.findByText(/git fetchしてから再読み込みしてください/u)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更を読み直す' }))
     expect(await screen.findByText('two')).toBeInTheDocument()
-    expect(mocks.getLocalChanges).toHaveBeenLastCalledWith('s1', '7', 'a'.repeat(40), 'feature', undefined, 'all', true)
+    expect(mocks.getLocalChanges).toHaveBeenLastCalledWith('s1', '7', 'a'.repeat(40), 'feature', undefined, 'all', true, expect.any(Function))
     expect(screen.queryByText(/git fetchしてから/u)).not.toBeInTheDocument()
     fireEvent.focus(window)
-    await waitFor(() => expect(mocks.getLocalChanges).toHaveBeenLastCalledWith('s1', '7', 'a'.repeat(40), 'feature', undefined, 'all'))
+    await waitFor(() => expect(mocks.getLocalChanges).toHaveBeenLastCalledWith('s1', '7', 'a'.repeat(40), 'feature', undefined, 'all', false))
   })
 
   it('warns when the clone is on another branch that contains the MR head', async () => {
@@ -251,6 +302,7 @@ describe('LocalChanges', () => {
     mocks.unlinkLocalRepository.mockResolvedValue(undefined)
     renderLocal()
 
+    await screen.findByText('two')
     fireEvent.click(await screen.findByRole('button', { name: '紐付けを解除' }))
     await waitFor(() => expect(mocks.unlinkLocalRepository).toHaveBeenCalledWith('s1', '7'))
     expect(await screen.findByRole('textbox', { name: 'ローカルリポジトリのフォルダ' })).toHaveFocus()
