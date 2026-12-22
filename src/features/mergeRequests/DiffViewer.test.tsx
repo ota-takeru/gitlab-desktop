@@ -44,6 +44,12 @@ function hover(trigger: Element) {
   fireEvent.mouseMove(trigger)
 }
 
+/** Opens the search of the code and gives its field. */
+function openFind() {
+  fireEvent.keyDown(document.body, { ctrlKey: true, key: 'f' })
+  return screen.getByRole('textbox', { name: '全ファイルの差分を検索' })
+}
+
 /** The path in the file heading. */
 const shownPath = () => document.querySelector('bdi')?.textContent
 
@@ -171,13 +177,13 @@ describe('DiffViewer', () => {
 
   it('starts each newly selected file in a fresh scroll area while keeping the search text', () => {
     const view = renderMany([makeDiff('@@ -1 +1 @@\n-a\n+b\n', 'src/a.ts'), makeDiff('@@ -1 +1 @@\n-c\n+d\n', 'src/b.ts')])
-    fireEvent.change(screen.getByLabelText('差分内を検索'), { target: { value: 'zzz' } })
+    fireEvent.change(openFind(), { target: { value: 'zzz' } })
     const firstRows = view.container.querySelector('[data-diff-rows]')
 
     fireEvent.click(screen.getByRole('button', { name: '次のファイル' }))
 
     expect(view.container.querySelector('[data-diff-rows]')).not.toBe(firstRows)
-    expect(screen.getByLabelText('差分内を検索')).toHaveValue('zzz')
+    expect(screen.getByRole('textbox', { name: '全ファイルの差分を検索' })).toHaveValue('zzz')
   })
 
   it('marks unchanged lines omitted between hunks', () => {
@@ -210,8 +216,8 @@ describe('DiffViewer', () => {
     renderViewer(diff)
     fireEvent.click(screen.getByRole('button', { name: '2行を折りたたむ' }))
     expect(screen.getAllByTestId('diff-line')).toHaveLength(2)
-    fireEvent.change(screen.getByRole('textbox', { name: '差分内を検索' }), { target: { value: 'found' } })
-    fireEvent.click(screen.getByRole('button', { name: '次の差分内検索結果' }))
+    fireEvent.change(openFind(), { target: { value: 'found' } })
+    fireEvent.click(screen.getByRole('button', { name: '次の検索結果' }))
     expect(screen.getAllByTestId('diff-line')).toHaveLength(4)
   })
 
@@ -525,7 +531,7 @@ describe('DiffViewer', () => {
     expect(within(added).getByText('const')).toHaveClass(syntaxStyles['hljs-keyword'])
     expect(within(added).getByText('true')).toHaveClass(syntaxStyles['hljs-literal'])
 
-    fireEvent.change(screen.getByRole('textbox', { name: '差分内を検索' }), { target: { value: 't enabled' } })
+    fireEvent.change(openFind(), { target: { value: 't enabled' } })
     expect(Array.from(added.querySelectorAll('mark')).map((mark) => mark.textContent).join('')).toBe('t enabled')
   })
 
@@ -583,16 +589,16 @@ describe('DiffViewer', () => {
     const diff = makeDiff(`@@ -1,610 +1,610 @@\n${lines}\n`)
     renderMany([diff])
 
-    fireEvent.change(screen.getByRole('textbox', { name: '差分内を検索' }), { target: { value: 'needle' } })
-    fireEvent.click(screen.getByRole('button', { name: '次の差分内検索結果' }))
+    fireEvent.change(openFind(), { target: { value: 'needle' } })
+    fireEvent.click(screen.getByRole('button', { name: '次の検索結果' }))
 
     expect(screen.getByText('1/2')).toBeInTheDocument()
     expect(screen.getAllByTestId('diff-line').find((line) => line.dataset.searchActive === 'true')).toHaveTextContent('line 601 needle')
 
-    fireEvent.click(screen.getByRole('button', { name: '次の差分内検索結果' }))
+    fireEvent.click(screen.getByRole('button', { name: '次の検索結果' }))
     expect(screen.getByText('2/2')).toBeInTheDocument()
     expect(screen.getAllByTestId('diff-line').find((line) => line.dataset.searchActive === 'true')).toHaveTextContent('line 609 needle')
-    fireEvent.click(screen.getByRole('button', { name: '次の差分内検索結果' }))
+    fireEvent.click(screen.getByRole('button', { name: '次の検索結果' }))
     expect(screen.getByText('1/2')).toBeInTheDocument()
     expect(screen.getAllByTestId('diff-line').find((line) => line.dataset.searchActive === 'true')).toHaveTextContent('line 601 needle')
   })
@@ -603,8 +609,8 @@ describe('DiffViewer', () => {
     renderMany([first, second])
 
     fireEvent.click(screen.getByRole('button', { name: '左右に並べて比較' }))
-    fireEvent.change(screen.getByRole('textbox', { name: '差分内を検索' }), { target: { value: 'needle' } })
-    fireEvent.click(screen.getByRole('button', { name: '次の差分内検索結果' }))
+    fireEvent.change(openFind(), { target: { value: 'needle' } })
+    fireEvent.click(screen.getByRole('button', { name: '次の検索結果' }))
 
     expect(shownPath()).toBe('src/b.ts')
     const activeRow = screen.getAllByTestId('diff-split-row').find((row) => row.dataset.searchActive === 'true')
@@ -612,28 +618,32 @@ describe('DiffViewer', () => {
     expect(activeRow).toHaveTextContent('new needle')
   })
 
-  it('filters filenames, navigates matching paths, and reports an empty result truthfully', () => {
+  it('filters filenames and reports an empty result truthfully', () => {
     const first = makeDiff('@@ -1 +1 @@\n-old\n+new\n', 'src/feature/a.ts')
     const second = makeDiff('@@ -1 +1 @@\n-old\n+new\n', 'src/feature/b.ts')
     const third = makeDiff('@@ -1 +1 @@\n-old\n+new\n', 'src/other.ts')
     renderMany([first, second, third])
 
     const navigation = screen.getByRole('navigation', { hidden: true, name: '変更ファイル' })
-    fireEvent.change(screen.getByRole('textbox', { name: 'ファイル名を検索' }), { target: { value: 'src/feature/' } })
+    // The summary line says how many files changed; the tree adds a count only for what its filter leaves.
+    expect(within(navigation).queryByText('3')).not.toBeInTheDocument()
+    const filter = within(navigation).getByRole('textbox', { hidden: true, name: 'ファイル名を検索' })
+    fireEvent.change(filter, { target: { value: 'src/feature/' } })
+    expect(within(navigation).getByText('2/3')).toBeInTheDocument()
     expect(within(navigation).getByRole('button', { name: fileRow('src/feature/a.ts'), hidden: true })).toBeInTheDocument()
     expect(within(navigation).getByRole('button', { name: fileRow('src/feature/b.ts'), hidden: true })).toBeInTheDocument()
     expect(within(navigation).queryByRole('button', { name: fileRow('src/other.ts'), hidden: true })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '次の一致ファイル' }))
-    expect(shownPath()).toBe('src/feature/b.ts')
 
     // A pasted location that holds the path finds the file as well.
-    fireEvent.change(screen.getByRole('textbox', { name: 'ファイル名を検索' }), { target: { value: 'https://gitlab.example/-/blob/main/SRC/Other.ts:12' } })
+    fireEvent.change(filter, { target: { value: 'https://gitlab.example/-/blob/main/SRC/Other.ts:12' } })
     expect(within(navigation).getByRole('button', { name: fileRow('src/other.ts'), hidden: true })).toBeInTheDocument()
     expect(within(navigation).queryByRole('button', { name: fileRow('src/feature/a.ts'), hidden: true })).not.toBeInTheDocument()
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'ファイル名を検索' }), { target: { value: 'does-not-exist' } })
+    fireEvent.change(filter, { target: { value: 'does-not-exist' } })
     expect(within(navigation).getByText('一致するファイルはありません。')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '次の一致ファイル' })).toBeDisabled()
+    // The filter is of the list alone: the file on screen stays, with nothing said over its code.
+    expect(shownPath()).toBe('src/feature/a.ts')
+    expect(within(document.querySelector<HTMLElement>('[data-diff-body]')!).queryByText('一致するファイルはありません。')).not.toBeInTheDocument()
   })
 
   it('shows changed files as a folder tree that folds, keeping the shown file visible, and as a flat list', () => {

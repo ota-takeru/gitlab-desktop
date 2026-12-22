@@ -97,8 +97,10 @@ describe('DiffViewer review flow', () => {
     fireEvent.keyDown(document.body, { key: ']' })
     expect(shownPath(container)).toBe('src/b.ts')
 
-    fireEvent.keyDown(screen.getByRole('textbox', { name: '差分内を検索' }), { key: '[' })
+    fireEvent.keyDown(document.body, { ctrlKey: true, key: 'f' })
+    fireEvent.keyDown(screen.getByRole('textbox', { name: '全ファイルの差分を検索' }), { key: '[' })
     expect(shownPath(container)).toBe('src/b.ts')
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     fireEvent.keyDown(document.body, { ctrlKey: true, key: '[' })
     expect(shownPath(container)).toBe('src/b.ts')
 

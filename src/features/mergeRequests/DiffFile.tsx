@@ -38,7 +38,7 @@ export function DiffFile() {
     fileSource, fileContent, fileLoading = false, lineComposer, onComment, pendingDrafts, threadActions, suggestionActions,
     onOpenDiscussion, discussionHeadSha, discussions, discussionsIncomplete, selectedFile, selectedPosition, view,
     selectedDiff, displayedPath, displayLines, diffKey, markdownDiff, parsed, hunks, commentsEnabled, commentable,
-    searchMatches, searchQuery, currentSearchMatch, fileSearch, fileSearchMatches, selectedLineIndex, bodyRef,
+    searching, searchMatches, searchQuery, shownMatch, currentSearchMatch, selectedLineIndex, bodyRef,
     setMaximized, fileFeatures: features, renderedMarkdownDiff, renderedImageDiff, renderedHtmlDiff, versions, localSource, layout, wrapLines, blameOpen, canBlame,
     openHistory, historyStart, closeHistory, setHistory, fileAnchor, viewPrefs, setViewPrefs, selectionMissing,
     omitted, omittedKey, reportOmitted, comparedDiff, whitespaceOnlyFile, whitespaceIgnored,
@@ -47,7 +47,7 @@ export function DiffFile() {
   const language = displayedPath ? languageForPath(displayedPath) : null
   // The diff key names the path, the diff text and the whitespace setting, which together decide the lines.
   const rowTokens = useDiffTokenStore(displayLines, language, features.ruler, diffKey || null)
-  const pageSearchMatches = new Set(searchMatches.filter((match) => match.path === displayedPath).map((match) => match.lineIndex))
+  const pageSearchMatches = new Set(searchMatches.filter((match) => match.side === 'diff' && match.path === displayedPath).map((match) => match.line))
   const lineThreads = threadsByLine(discussions, selectedDiff, discussionHeadSha)
   const composer = useMemo(() => commentsEnabled && lineComposer ? { key: lineKey(lineComposer.position), node: lineComposer.node, position: lineComposer.position } : undefined, [commentsEnabled, lineComposer])
   const draftsByLine = pendingDraftsByLine(pendingDrafts, selectedDiff, discussionHeadSha)
@@ -188,7 +188,6 @@ export function DiffFile() {
     : <DiffRows split={layout === 'split'} path={displayedPath ?? ''} key={displayedPath ?? ''} activeSearchMatch={currentSearchMatch} allowComments={commentsEnabled} blameEnabled={blameOpen && canBlame} chosenRange={chosenRange} folds={folds} lines={displayLines} selection={rowSelection} searchMatchIndices={pageSearchMatches} searchTerm={searchQuery.trim()} selectedPosition={selectedPosition} startIndex={0} threadView={threadView} tokens={rowTokens} gapExpansion={gapExpansion} wrap={wrapLines} />
   return (
     <LineViewport threadPlaces={threadPlaces} pageSearchMatches={pageSearchMatches}>
-      {fileSearch.trim() && fileSearchMatches.length === 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.fileTree.noMatch')}</StatusText> : null}
       {omittedKey && selectedDiff && fileSource ? <OmittedDiffReader key={omittedKey} diff={selectedDiff} onRead={reportOmitted} source={fileSource} /> : null}
       {omitted?.status === 'loading' ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="status">{t('review.diff.omitted.loading')}</StatusText> : null}
       {omitted?.status === 'ready' ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="note">{t(omitted.diff ? 'review.diff.omitted.notice' : 'review.diff.omitted.noChange')}</StatusText> : null}
@@ -199,11 +198,12 @@ export function DiffFile() {
       {historyStart && fileSource ? <LineHistoryView key={JSON.stringify(historyStart)} iid={fileSource.iid} onClose={closeHistory} onRestart={(start) => setHistory({ path: displayedPath ?? '', start })} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} sessionId={fileSource.sessionId} start={historyStart} /> : null}
       {/* The file stays mounted under the history, so closing it keeps its place, opened lines and editors. */}
       <div className={historyStart ? styles.hidden : styles.contents}>
+      {searchQuery.trim() && searchMatches.length === 0 && (view === 'diff' || typeof fileContent === 'string') ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="status">{t(view === 'file' ? 'review.diff.search.noMatchInFile' : 'review.diff.search.noMatch')}</StatusText> : null}
       {selectionMissing ? <div className={styles.message}><StatusText role="status">{t('review.diff.notInChanges', { path: selectedFile ?? '' })}</StatusText></div> : view === 'file' ? <MarkdownLinkProvider repository={versions.after} sessionId={imageSessionId}>{canBlame && fileSource && selectedDiff
         ? <BlameProvider enabled={blameOpen} onHistory={openHistory} key={`${fileSource.sha}:${displayedPath}:full`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} sessionId={fileSource.sessionId} sha={fileSource.sha}>
-            <FullFileView blameEnabled={blameOpen} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} showSource={viewPrefs.fileSource} wrap={wrapLines} />
+            <FullFileView blameEnabled={blameOpen} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} activeMatch={shownMatch} searching={searching} searchTerm={searchQuery.trim()} showSource={viewPrefs.fileSource} wrap={wrapLines} />
           </BlameProvider>
-        : <FullFileView key={displayedPath ?? ''} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} showSource={viewPrefs.fileSource} wrap={wrapLines} />}</MarkdownLinkProvider>
+        : <FullFileView key={displayedPath ?? ''} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} activeMatch={shownMatch} searching={searching} searchTerm={searchQuery.trim()} showSource={viewPrefs.fileSource} wrap={wrapLines} />}</MarkdownLinkProvider>
         : renderedImageDiff ? <MarkdownLinkProvider sessionId={imageSessionId}><ImageDiff after={versions.after} before={versions.before} /></MarkdownLinkProvider> : <>
         {parsed.status !== 'valid' ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="warning">{t('review.diff.invalid')}</StatusText> : null}
         {whitespaceOnlyFile ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="inherit">{t('review.diff.whitespaceOnly')}</StatusText> : null}
@@ -211,7 +211,6 @@ export function DiffFile() {
         {pendingRangeLabel ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="primary">{t('review.diff.rangeSelected', { lines: positionLines(pendingRangeLabel, t) })}</StatusText> : null}
         {threadView && lineThreads.outdated > 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.outdatedHidden', { count: lineThreads.outdated })}</StatusText> : null}
         {threadView && discussionsIncomplete ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.discussionsIncomplete')}</StatusText> : null}
-        {searchQuery.trim() && searchMatches.length === 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.search.noMatch')}</StatusText> : null}
         {/* Always wrapped while Blame can be shown, so toggling it does not remount the diff and an open comment editor in it. */}
         {canBlame && fileSource && selectedDiff
           ? <BlameProvider beforeSha={fileSource.beforeSha} enabled={blameOpen} onHistory={openHistory} key={`${fileSource.sha}:${fileSource.beforeSha ?? ''}:${displayedPath}`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} selectedLines={blameSelection} sessionId={fileSource.sessionId} sha={fileSource.sha}>{diffContent}</BlameProvider>

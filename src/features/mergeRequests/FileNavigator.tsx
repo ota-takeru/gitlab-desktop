@@ -1,20 +1,16 @@
 import iconStyles from '../../ui/icon.module.css'
-import KeyboardArrowDownRoundedIcon from '../../ui/icons/KeyboardArrowDownRounded'
-import KeyboardArrowUpRoundedIcon from '../../ui/icons/KeyboardArrowUpRounded'
 import DoneRoundedIcon from '../../ui/icons/DoneRounded'
 import AccountTreeOutlinedIcon from '../../ui/icons/AccountTreeOutlined'
 import ViewListOutlinedIcon from '../../ui/icons/ViewListOutlined'
-import { IconButton } from '../../ui/IconButton'
 import { navItem } from '../../ui/navItem'
 import { Pressable } from '../../ui/Pressable'
 import { Input } from '../../ui/Input'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import styles from './FileNavigator.module.css'
 import viewer from './DiffViewer.module.css'
-import { Tooltip } from '../../ui/Tooltip'
-import { Body, GroupLabel, Meta, StatusText } from '../../ui/Text'
+import { Body, Meta, StatusText } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
-import { memo } from 'react'
+import { memo, useRef } from 'react'
 import { Surface } from '../../ui/Surface'
 import type { Diff } from '../../types/gitlab'
 import { DiffFileTree, FileThreadMark } from './DiffFileTree'
@@ -24,32 +20,35 @@ import { PathTooltip } from './PathTooltip'
 import { PathTooltipGroup } from '../../ui/PathTooltip'
 import { fileRowLabel, fileRowNotes, sameThreadCount, type FileThreadCount } from './diffLineThreads'
 import { sameLineCounts, type DiffLineCounts } from './diffParser'
+import { useDismiss } from '../../app/commands/useCommands'
 import { useT } from '../../i18n/useT'
 import { Row } from '../../ui/Row'
 import { Scroll } from '../../ui/Scroll'
 import { useDiffSession } from './DiffSession'
 
-export function FileSearch({ inTree }: { inTree: boolean }) {
+function FileFilter() {
   const t = useT()
-  const { fileSearch, setFileSearch, displayedFileMatchIndex, fileSearchMatches, navigateFileSearch } = useDiffSession()
-  return <Input onValueChange={setFileSearch} placeholder={inTree ? t('review.fileTree.filter') : t('review.fileTree.search')} size="sm" value={fileSearch} aria-label={t('review.fileTree.search')} trailing={inTree ? undefined : <><Meta aria-live="polite" className={viewer.matchCount}>{fileSearch.trim() ? `${displayedFileMatchIndex >= 0 ? displayedFileMatchIndex + 1 : 0}/${fileSearchMatches.length}` : ''}</Meta><Tooltip content={t('review.fileTree.previousMatch')}><span><IconButton label={t('review.fileTree.previousMatch')} disabled={!fileSearch.trim() || fileSearchMatches.length === 0} onClick={() => navigateFileSearch(-1)}><KeyboardArrowUpRoundedIcon /></IconButton></span></Tooltip><Tooltip content={t('review.fileTree.nextMatch')}><span><IconButton label={t('review.fileTree.nextMatch')} disabled={!fileSearch.trim() || fileSearchMatches.length === 0} onClick={() => navigateFileSearch(1)}><KeyboardArrowDownRoundedIcon /></IconButton></span></Tooltip></>} />
+  const { diffs, fileSearch, setFileSearch, fileSearchMatches } = useDiffSession()
+  const field = useRef<HTMLInputElement>(null)
+  const filtering = Boolean(fileSearch.trim())
+  // Esc clears the text first. Only with nothing to clear does it go on to what is around the list.
+  useDismiss(() => setFileSearch(''), { scope: field, when: fileSearch !== '' })
+  // The files that match out of all, only while filtering: the summary line already says how many files changed.
+  return <Input aria-label={t('review.fileTree.search')} onValueChange={setFileSearch} placeholder={t('review.fileTree.filter')} ref={field} size="sm" trailing={filtering ? <Meta aria-live="polite">{`${fileSearchMatches.length}/${diffs.length}`}</Meta> : undefined} value={fileSearch} />
 }
 
 export function FileNavigator() {
   const t = useT()
   const { diffs, fileSearch, fileSearchMatches, changeFileListMode, fileListMode, displayedPath, isReviewed, fileLineCounts, selectFile, threadCount } = useDiffSession()
   return <>
-    <Row className={styles.treeHeader} gap={8}>
-      <GroupLabel>{t('review.fileTree.title')}</GroupLabel>
-      {/* The files that match the filter out of all, only while filtering: without it, one number, apart from the reviewed count in the summary. */}
-      <Meta className={viewer.fill}>{fileSearch.trim() ? `${fileSearchMatches.length}/${diffs.length}` : diffs.length}</Meta>
+    {/* No title or count: the summary line above has the counts, also while the tree is hidden. */}
+    <Surface renderAs={Row} divider="bottom" className={styles.treeHeader} gap={8}>
+      <div className={styles.treeFilter}><FileFilter /></div>
       <ToggleGroup required size="sm" label={t('review.fileTree.mode')} onValueChange={changeFileListMode} value={fileListMode}>
         <ToggleGroupItem label={t('review.fileTree.tree')} tooltip={t('review.fileTree.treeTooltip')} value="tree"><AccountTreeOutlinedIcon /></ToggleGroupItem>
         <ToggleGroupItem label={t('review.fileTree.list')} tooltip={t('review.fileTree.listTooltip')} value="list"><ViewListOutlinedIcon /></ToggleGroupItem>
       </ToggleGroup>
-    </Row>
-    {/* The file-name search filters the tree, so it sits on top of it. */}
-    <Surface divider="bottom" className={styles.treeFilter}><FileSearch inTree /></Surface>
+    </Surface>
     {/* The rows are buttons, not list items. */}
     <PathTooltipGroup><Scroll className={styles.treeRows}>
       {fileListMode === 'tree' ? <DiffFileTree displayedPath={displayedPath} entries={fileSearchMatches} expandAll={Boolean(fileSearch.trim())} fileMark={fileKindMark} isReviewed={isReviewed} lineCounts={fileLineCounts} onSelect={selectFile} threadCount={threadCount} /> : <FileList displayedPath={displayedPath} entries={fileSearchMatches} isReviewed={isReviewed} lineCounts={fileLineCounts} onSelect={selectFile} threadCount={threadCount} />}
