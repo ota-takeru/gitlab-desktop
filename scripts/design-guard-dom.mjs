@@ -41,6 +41,8 @@ const allowed = new Map([
   ['src/lib/gitlab.ts', ['setTimeout']], // Abortable backoff for native read admission.
   ['src/lib/gridAudit.ts', ['closest', 'getBoundingClientRect', 'querySelectorAll']],
   ['src/lib/highlightOffThread.ts', ['setTimeout']],
+  // Times operations and never acts on them: the pause between saves, and the frame that shows the content.
+  ['src/lib/timings/recorder.ts', ['requestAnimationFrame', 'setTimeout', 'window pointer listener']],
   ['src/ui/Breadcrumbs.tsx', ['querySelector']],
   ['src/ui/InputFrame.tsx', ['querySelector']],
   ['src/ui/Menu.tsx', ['requestAnimationFrame']],

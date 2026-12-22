@@ -58,10 +58,42 @@ pub struct Snapshot {
 /// Marks the JSON of an answer that could not be saved, so the screen shows it and
 /// says that it was not saved. A snapshot's JSON is an object, so the mark is its
 /// last field. Only an answer sent to the screen is marked; nothing marked is saved.
-pub fn mark_save_failed(mut text: String) -> String {
+pub fn mark_save_failed(text: String) -> String {
+    with_last_field(text, r#""saveFailed":true"#)
+}
+
+/// How long a read from GitLab spent in each part, for the interaction record the screen
+/// keeps. Durations only: nothing about what was read.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ReadTiming {
+    /// Waiting for an identical read or a request slot.
+    pub wait_ms: u64,
+    /// Until GitLab's answer was received and converted.
+    pub http_ms: u64,
+    /// Writing the answer out and saving it.
+    pub save_ms: u64,
+}
+
+/// Adds the timing to an answer's JSON on its way to the screen. The saved text never has it.
+pub fn add_timing(text: String, timing: ReadTiming) -> String {
+    let ReadTiming {
+        wait_ms,
+        http_ms,
+        save_ms,
+    } = timing;
+    with_last_field(
+        text,
+        &format!(r#""timing":{{"waitMs":{wait_ms},"httpMs":{http_ms},"saveMs":{save_ms}}}"#),
+    )
+}
+
+/// A snapshot's JSON is an object with fields, so one more goes before its last brace.
+fn with_last_field(mut text: String, field: &str) -> String {
     if text.ends_with('}') {
         text.pop();
-        text.push_str(r#","saveFailed":true}"#);
+        text.push(',');
+        text.push_str(field);
+        text.push('}');
     }
     text
 }

@@ -9,6 +9,7 @@ import { useConfirm, useNotify } from '../../components/feedbackContext'
 import { DiffScreen } from '../../app/shell/AppFrame'
 import { Screen } from '../../app/shell/Screen'
 import { ScreenStack } from '../../app/stack/ScreenStack'
+import { ScreenShown } from '../../app/timing/ScreenShown'
 import { useMemoryPressure } from '../shared/MemoryPressure'
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { ReactionBar } from '../../components/ReactionBar'
@@ -835,6 +836,7 @@ function ReviewScreen({ mergeRequest, backLabel: providedBackLabel, focusNote, i
       </Surface>
     }>
       <section className={styles.screens} ref={sectionRef}>
+        <ScreenShown content="mr" />
         {noteAwardsQuery && noteAwardsResult.error ? <Alert action={<Button tone="neutral" onClick={noteAwardsResult.refresh}>{t('mergeRequest.reactions.retry')}</Button>} tone="warning">{noteAwardsResult.data ? t('mergeRequest.reactions.refreshFailed', { error: noteAwardsResult.error.message }) : t('mergeRequest.reactions.noteLoadFailed', { error: noteAwardsResult.error.message })}</Alert> : null}
         {noteAwardsQuery && noteAwardsResult.snapshot?.completeness === 'truncated' ? <Alert tone="info">{t('mergeRequest.reactions.truncated')}</Alert> : null}
         {/* Visited tabs stay mounted, hidden, so switching back shows them at once with their scroll, input and highlighted code.

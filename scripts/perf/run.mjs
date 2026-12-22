@@ -8,6 +8,7 @@
 // A target is a git ref, or `worktree` for this checkout as it is, uncommitted changes included.
 // With no --target, the worktree alone is measured. Give two to compare, for example
 // `--target main --target worktree`: the first is the base the others are compared with.
+// `<target>+untimed` runs the same build with the app's own record of operation times switched off.
 // See docs/performance.md.
 /* global window, document */ // in the callbacks run in the page
 import { spawnSync } from 'node:child_process'
@@ -201,7 +202,7 @@ Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.Co
 }
 
 /** One run of the scenario on a fresh browser context. */
-async function runOnce(browser, url, label) {
+async function runOnce(browser, url, label, untimed) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 840 }, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' })
   try {
     const page = await context.newPage()
@@ -209,6 +210,8 @@ async function runOnce(browser, url, label) {
     if (highPriority) raisePriority()
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message.slice(0, 300)))
+    // The key of src/app/timing/timingPreference.ts.
+    if (untimed) await page.addInitScript(() => localStorage.setItem('gitlab-desktop:device:record-timings', 'false'))
     await page.addInitScript(`${auditScript}window.__perfConfig = ${JSON.stringify(perfConfig)};\n${inpage}`)
     const cdp = await context.newCDPSession(page)
     await cdp.send('Performance.enable')
@@ -273,7 +276,14 @@ async function runOnce(browser, url, label) {
 }
 
 const targets = args.target
-const built = targets.map((target) => ({ target, ...build(target) }))
+const UNTIMED = '+untimed'
+const builds = new Map()
+const built = targets.map((target) => {
+  const untimed = target.endsWith(UNTIMED)
+  const source = untimed ? target.slice(0, -UNTIMED.length) : target
+  if (!builds.has(source)) builds.set(source, build(source))
+  return { target, untimed, ...builds.get(source) }
+})
 fs.mkdirSync(out, { recursive: true })
 const resultsFile = path.join(out, 'results.jsonl')
 const meta = {
@@ -295,12 +305,12 @@ try {
     let order = [...built.keys()].slice(k).concat([...built.keys()].slice(0, k))
     if (Math.floor(pair / built.length) % 2 === 1) order = order.reverse()
     for (const index of order) {
-      const { target } = built[index]
+      const { target, untimed } = built[index]
       const started = Date.now()
       const cpuStart = cpuTimes()
       const record = { target, pair }
       try {
-        Object.assign(record, await runOnce(browser, servers[index].url, `${target.replace(/[^\w.-]/g, '_')}-${pair}`))
+        Object.assign(record, await runOnce(browser, servers[index].url, `${target.replace(/[^\w.-]/g, '_')}-${pair}`, untimed))
         // The memory left on the page at the end counts as a step of its own in the report.
         record.steps.end = record.memory
         delete record.memory

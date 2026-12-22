@@ -20,6 +20,7 @@ import { useConnection } from '../connections/connectionContext'
 import { ConnectionView } from '../connections/ConnectionView'
 import { clearGitLabCache } from '../../lib/gitlab'
 import { clearCommentBuffers, flushComposerBuffers } from '../../components/useComposerBuffer'
+import { TimingSettings } from './TimingSettings'
 import { WorkspaceSettings } from '../connections/WorkspaceSettings'
 import { Row } from '../../ui/Row'
 import { useActionResult } from '../../components/useActionResult'
@@ -49,6 +50,7 @@ export function SettingsPage({ autoInstallAllowed, colorPreference, onColorPrefe
         <Button onClick={onShowShortcuts} variant="outline">{t('settings.shortcuts.show')}</Button>
       </div>
     </SettingsSection>
+    <SettingsSection description={t('settings.timings.description')} id="settings-timings" title={t('settings.timings.title')}><TimingSettings /></SettingsSection>
     <SettingsSection description={t('settings.data.description')} id="settings-data" title={t('settings.data.title')}><CacheSettings sessionId={session?.id ?? null} /></SettingsSection>
   </div>
 }

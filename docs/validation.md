@@ -1096,3 +1096,55 @@ The two local branches were integrated at `cf908a3`. The MR list uses the shared
 [UI Preview](https://github.com/ota-takeru/gitlab-desktop/actions/runs/50568289434) passed the preview and accessibility/layout jobs and regenerated 164 baselines. The regeneration job did not compare against the previous images. All 20 catalog and user tests then passed locally in Edge against the new images in `e4ab7fb`.
 
 The integrated build, 1,265 unit tests and 75 release checks passed. Lint reported seven Fast Refresh warnings. The native checks passed with 197 Rust tests and seven ignored. Native window dragging and Windows IME input were excluded from acceptance. The browser checks above do not verify those interactions.
+
+## The record of operation times
+
+Measured on 2026-12-22 for the [record in the installed app](performance.md#the-record-in-the-installed-app), on a PC with 22 logical processors that other work kept 40–80% busy.
+
+### What WebView2 supports
+
+A small wry 0.57 window with WebView2 159.0.4402.72 was used, not the app itself.
+
+- Event Timing and Long Animation Frames report entries. A click blocked for 120 ms was reported as 128 ms.
+- `invoker` and `sourceURL` of a long frame's scripts hold element ids and URLs, so neither is recorded.
+- `performance.interactionCount` was one off (6 for 5 clicks). The app counts clicks and key presses itself.
+- A minimised window stayed `visible` and kept drawing frames.
+- IndexedDB kept 5,400 rows over a restart, in about 4.4 MB.
+
+### Cost of recording
+
+The recorder's own code, in the same WebView2 window at full CPU speed:
+
+| Part | Main thread |
+| --- | ---: |
+| One click or key press | 2 µs |
+| One opening with its reads, long frames and slow click, without saving | 0.15 ms |
+| Saving five such openings, while idle | 3.6 ms |
+| Reading 4,920 records for the dialog | 34 ms until they arrived |
+
+The times of the second and third rows are task times less those of the same loop without the recorder. In a CPU profile of one run of the `npm run perf` scenario in Edge, functions of the recorder took 15 ms of about 9,300 ms of JavaScript. Most of it was the first two saves.
+
+The whole app was compared in three ways:
+
+| Comparison | Pairs | Changes, on against off | Discussion, on against off |
+| --- | ---: | --- | --- |
+| `npm run perf`, CPU slowed 4×, a new page per run | 6 | 1.69 times, slower in 5 | 1.66 times, slower in 5 |
+| The same at full speed | 12 | 1.13 times, slower in 8 | 1.16 times, slower in 7 |
+| One page, the record switched on and off between returns to the tabs, full speed | 60 | −4.2 ms of 385 ms (95%: −12.6 to 15.0), slower in 28 | 0.2 ms of 335 ms (95%: −14.7 to 9.1), slower in 30 |
+
+The first two cannot tell the record from the PC's other work. A fixed calculation run before each step, which the record does not affect, was itself 1.64 times slower before Changes in the first comparison. Single runs of the same build differed by up to 5 times. The third compares neighbouring switches of one page and shows no difference; it would not show one below about 15 ms. It covers returns to kept tabs only. For first openings, the profile above is the evidence.
+
+### Render count
+
+`returnChanges` and `changesAgain` of the [render budget](performance.md#the-render-budget) already stood 19 renders over the kept numbers before this change, with 20 allowed. The component that notes a shown screen therefore does not render again on a switch, and the kept numbers were not changed.
+
+### Not measured
+
+- The record in the installed app on real GitLab data, and its times against a stopwatch or a screen recording.
+- Logging out in the installed app. Component tests cover the removal.
+
+### Checks
+
+The full frontend run passed 1,291 of 1,299 tests on the busy PC. One failure was real, a call written in a form the check of command names does not read, and was fixed. The other seven ran out of time, and passed when their files were run again. The build, lint (seven Fast Refresh warnings), 75 release checks, the render budget, formatting and clippy passed. In Edge, `timings.visual.ts` recorded, showed, copied and removed operations of the fixture, and the accessibility, grid and screenshot checks of the settings passed.
+
+Of the Rust tests, 199 passed and one failed each time: `child_capture_is_bounded_and_errors_do_not_include_stdout_or_stderr` in `glab.rs`, which this change does not touch. It gives a command two seconds. The same command took 7 to 66 seconds on the PC at that time.

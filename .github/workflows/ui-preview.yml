@@ -52,7 +52,7 @@ jobs:
         uses: ./.github/actions/setup-node-modules
       # a11y: axe on the client screens. grid: the 4px grid. text-centre: Latin and CJK text share the middle of the line box.
       - name: Check accessibility, layout, scrolling, focus and text centring
-        run: npx playwright test tests/visual/a11y.visual.ts tests/visual/grid.visual.ts tests/visual/text-centre.visual.ts tests/visual/scroll.visual.ts tests/visual/screen.visual.ts tests/visual/layout.visual.ts tests/visual/overlay-focus.visual.ts --workers=4
+        run: npx playwright test tests/visual/a11y.visual.ts tests/visual/grid.visual.ts tests/visual/text-centre.visual.ts tests/visual/scroll.visual.ts tests/visual/timings.visual.ts tests/visual/screen.visual.ts tests/visual/layout.visual.ts tests/visual/overlay-focus.visual.ts --workers=4
 
   visual:
     name: Screenshot comparison

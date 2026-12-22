@@ -2,8 +2,9 @@ use crate::dto::{Action, AppError, Query, Session, User};
 use crate::gitlab_api;
 use crate::local_git;
 use crate::storage::{
-    check_snapshot, encoded_text, fits_saving, mark_save_failed, now_ms, parse_snapshot,
-    storage_error, too_large_to_save, CacheRule, EncodedSnapshot, LocalDraft, Snapshot, Store,
+    add_timing, check_snapshot, encoded_text, fits_saving, mark_save_failed, now_ms,
+    parse_snapshot, storage_error, too_large_to_save, CacheRule, EncodedSnapshot, LocalDraft,
+    ReadTiming, Snapshot, Store,
 };
 use reqwest::header::{HeaderMap, HeaderValue};
 use serde::{Deserialize, Serialize};
@@ -12,7 +13,7 @@ use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::sync::{Mutex as AsyncMutex, Semaphore};
 use tokio_util::sync::CancellationToken;
 use url::Url;
@@ -684,6 +685,10 @@ enum Reply {
     Text(String),
 }
 
+fn millis(duration: Duration) -> u64 {
+    u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
+}
+
 /// In development builds, how long each GitLab read waited for a slot and took,
 /// by kind only: the query itself can name private projects and searches.
 fn log_query_timing(query: &Query, queued_at: u64, started_at: u64, ok: bool) {
@@ -1103,10 +1108,10 @@ impl NativeState {
             return Ok(saved.unwrap_or_else(|| "null".into()));
         }
         match self.reply(input).await? {
-            Some(Reply::Text(text)) => Ok(text),
-            Some(Reply::Snapshot(snapshot)) => {
-                serde_json::to_string(&snapshot).map_err(|_| storage_error())
-            }
+            Some((Reply::Text(text), timing)) => Ok(add_timing(text, timing)),
+            Some((Reply::Snapshot(snapshot), timing)) => serde_json::to_string(&snapshot)
+                .map(|text| add_timing(text, timing))
+                .map_err(|_| storage_error()),
             None => Ok("null".into()),
         }
     }
@@ -1134,13 +1139,13 @@ impl NativeState {
     #[cfg(test)]
     pub async fn query(&self, input: QueryInput) -> Result<Option<Snapshot>, AppError> {
         match self.reply(input).await? {
-            Some(Reply::Text(text)) => parse_snapshot(&text).map(Some),
-            Some(Reply::Snapshot(snapshot)) => Ok(Some(snapshot)),
+            Some((Reply::Text(text), _)) => parse_snapshot(&text).map(Some),
+            Some((Reply::Snapshot(snapshot), _)) => Ok(Some(snapshot)),
             None => Ok(None),
         }
     }
 
-    async fn reply(&self, input: QueryInput) -> Result<Option<Reply>, AppError> {
+    async fn reply(&self, input: QueryInput) -> Result<Option<(Reply, ReadTiming)>, AppError> {
         let session = self.active(&input.session_id)?;
         let key = query_key(&input.query)?;
         let (queue, slots) = if input.background {
@@ -1156,6 +1161,8 @@ impl NativeState {
             .key("native.queue.busyRetry")
         })?;
         let queued_at = now_ms();
+        // The clock of the durations; the times above and below are compared with saved answers.
+        let queued = Instant::now();
         let registration = RequestRegistration::new(session.clone(), input.request_id)?;
         let query_lock = session.query_lock(&key)?;
         let work = async {
@@ -1183,7 +1190,11 @@ impl NativeState {
                         .await
                         .map_err(|_| storage_error())??;
                 snapshot.source = "network".into();
-                return Ok(Some(Reply::Snapshot(snapshot)));
+                let timing = ReadTiming {
+                    wait_ms: millis(queued.elapsed()),
+                    ..ReadTiming::default()
+                };
+                return Ok(Some((Reply::Snapshot(snapshot), timing)));
             }
             // Only a distinct read that still needs GitLab uses admission capacity.
             let _pending = queue.pending.acquire().await.map_err(|_| cancelled())?;
@@ -1192,6 +1203,8 @@ impl NativeState {
             check_cooldown(&session)?;
             let revision = query_lock.revision.load(Ordering::SeqCst);
             let started_at = now_ms();
+            let wait_ms = millis(queued.elapsed());
+            let started = Instant::now();
             let result = gitlab_api::fetch_with_checks(
                 &session.client,
                 &session.api_base,
@@ -1200,6 +1213,13 @@ impl NativeState {
             )
             .await;
             log_query_timing(&input.query, queued_at, started_at, result.is_ok());
+            let http_ms = millis(started.elapsed());
+            let answered = Instant::now();
+            let timing = || ReadTiming {
+                wait_ms,
+                http_ms,
+                save_ms: millis(answered.elapsed()),
+            };
             let mut result = match result {
                 Ok(value) => value,
                 Err(error) => {
@@ -1264,7 +1284,7 @@ impl NativeState {
             };
             if !persist {
                 self.blocking(move |inner| save(inner, None)).await?;
-                return Ok(Some(Reply::Snapshot(snapshot)));
+                return Ok(Some((Reply::Snapshot(snapshot), timing())));
             }
             // Written out before the store is locked, so a large answer does not
             // hold back the saved answers other screens are waiting for.
@@ -1285,11 +1305,11 @@ impl NativeState {
                 (Err(too_large_to_save()), text)
             };
             match saved {
-                Ok(()) => Ok(Some(Reply::Text(text))),
+                Ok(()) => Ok(Some((Reply::Text(text), timing()))),
                 // A full disk or the store's size limit does not hide what GitLab
                 // answered; the screen shows it and says that it was not saved.
                 Err(error) if matches!(error.code.as_str(), "STORAGE" | "TOO_LARGE") => {
-                    Ok(Some(Reply::Text(mark_save_failed(text))))
+                    Ok(Some((Reply::Text(mark_save_failed(text)), timing())))
                 }
                 // A session that ended or changed its data meanwhile drops the answer.
                 Err(error) => Err(error),
