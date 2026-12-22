@@ -8,6 +8,8 @@
   "disconnect.title": "Se déconnecter de GitLab ?",
   "disconnect.message": "Vos identifiants GitLab, le cache, les commentaires non envoyés enregistrés sur cet appareil et les traces des publications dont le résultat n’est pas confirmé seront supprimés. Pour remplacer uniquement le jeton, utilisez « Mettre à jour le jeton ».",
   "disconnect.confirm": "Se déconnecter",
+  "replace.title": "Se connecter avec un autre compte ?",
+  "replace.message": "S’il ne s’agit pas du compte enregistré, les commentaires non envoyés du compte enregistré et ses traces des publications dont le résultat n’est pas confirmé seront supprimés de cet appareil. S’il s’agit du même compte, ils sont conservés.",
   "token.update": "Mettre à jour le jeton",
   "token.updating": "Mise à jour…",
   "token.updateDescription": "Reconnectez-vous avec un nouveau jeton pour le même compte (@{username}). Les commentaires non envoyés et les traces servant à confirmer les commentaires envoyés sont conservés. Un jeton d’un autre compte ne peut pas être utilisé.",

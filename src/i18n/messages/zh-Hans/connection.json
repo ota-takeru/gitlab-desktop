@@ -8,6 +8,8 @@
   "disconnect.title": "要断开与 GitLab 的连接吗？",
   "disconnect.message": "你的 GitLab 凭据、缓存、保存在此设备上的未发送评论以及结果未确认的发布记录都将被删除。如果只想更换令牌，请使用“更新令牌”。",
   "disconnect.confirm": "断开连接",
+  "replace.title": "要以其他账户连接吗？",
+  "replace.message": "如果这不是已保存的账户，已保存账户的未发送评论以及结果未确认的发布记录将从此设备上删除。如果是同一账户，则会保留。",
   "token.update": "更新令牌",
   "token.updating": "正在更新…",
   "token.updateDescription": "使用同一账户（@{username}）的新令牌重新连接。未发送的评论以及用于确认已发送评论的记录会保留。不能使用其他账户的令牌。",

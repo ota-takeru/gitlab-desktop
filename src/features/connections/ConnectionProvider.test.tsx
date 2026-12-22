@@ -427,6 +427,52 @@ describe('GitLab connection IPC and lifecycle', () => {
     expect(replacementListener).toHaveBeenCalledTimes(1)
   })
 
+  it('asks before connecting elsewhere erases the unsent text of an expired account', async () => {
+    invokeMock.mockImplementation((command: string, args?: { input?: { url?: string } }) => {
+      if (command === 'restore_session') return Promise.resolve(gitlabComSession)
+      if (command === 'verify_session') return Promise.resolve(undefined)
+      if (command === 'list_glab_connections') return Promise.resolve([gitlabComSession.instanceUrl])
+      if (command === 'connect_gitlab') return Promise.resolve({ ...otherAccountSession, instanceUrl: args?.input?.url })
+      throw new Error(`Unexpected command: ${command}`)
+    })
+    const confirm = vi.mocked(globalThis.confirm).mockReturnValue(false)
+    renderConnectionView()
+    await screen.findByText(`@${gitlabComSession.user.username}`)
+    await expireSession(() => expect(screen.getByText('再認証が必要です')).toBeInTheDocument())
+
+    fireEvent.change(screen.getByLabelText('GitLab URL'), { target: { value: 'https://gitlab.example.com' } })
+    fireEvent.change(screen.getByLabelText('Personal Access Token'), { target: { value: 'fixture-token' } })
+    fireEvent.click(screen.getByRole('button', { name: '接続する' }))
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1))
+    expect(invokeMock).not.toHaveBeenCalledWith('connect_gitlab', expect.anything())
+    expect(screen.getByLabelText('Personal Access Token')).toHaveValue('fixture-token')
+
+    // glab can hold another user of the same instance.
+    fireEvent.click(screen.getByRole('button', { name: 'glabの認証情報で接続' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'この接続先に接続' }))
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2))
+    expect(invokeMock).not.toHaveBeenCalledWith('connect_gitlab_from_glab', expect.anything())
+    fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
+
+    confirm.mockReturnValue(true)
+    fireEvent.click(await screen.findByRole('button', { name: '接続する' }))
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('connect_gitlab', { input: { token: 'fixture-token', url: 'https://gitlab.example.com' } }))
+  })
+
+  it('asks before a new connection when the saved one could not be restored', async () => {
+    invokeMock.mockImplementation((command: string) => {
+      if (command === 'restore_session') return Promise.reject({ code: 'NETWORK', message: 'offline' })
+      throw new Error(`Unexpected command: ${command}`)
+    })
+    const confirm = vi.mocked(globalThis.confirm).mockReturnValue(false)
+    renderConnectionView()
+    await screen.findByRole('button', { name: '保存済みの接続を再試行' })
+    fireEvent.change(screen.getByLabelText('Personal Access Token'), { target: { value: 'fixture-token' } })
+    fireEvent.click(screen.getByRole('button', { name: '接続する' }))
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1))
+    expect(invokeMock).not.toHaveBeenCalledWith('connect_gitlab', expect.anything())
+  })
+
   it('does not dispatch account replacement for same-account reauthentication', async () => {
     const replacementListener = vi.fn()
     const reauthenticatedSession = { ...gitlabComSession, id: 'session-gitlab-com-reauthenticated' }

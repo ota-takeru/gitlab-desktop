@@ -53,6 +53,13 @@ export function ConnectionView() {
     setToken('')
     setPatUnsafe(false)
   })
+  // Connecting as another account erases what the saved one has not sent.
+  const confirmReplacement = async () => !reauthRequired && !restoreFailed || await confirm({
+    confirmLabel: t('connection.connect.submit'),
+    destructive: true,
+    message: t('connection.replace.message'),
+    title: t('connection.replace.title'),
+  })
   const handleSubmit = () => {
     auth.clear()
     return auth.run({
@@ -63,8 +70,9 @@ export function ConnectionView() {
         if (!token.trim()) return 'missingToken'
         const input: ConnectGitLabInput = { token: token.trim(), url: normalizedUrl }
         // Reconnect the expired account in place and retain its unsent input.
-        await withTransientToken(() => reauthRequired && sameInstance(normalizedUrl, reauthRequired.instanceUrl)
-          ? refreshToken(input.token) : connect(input))
+        const inPlace = reauthRequired && sameInstance(normalizedUrl, reauthRequired.instanceUrl)
+        if (!inPlace && !await confirmReplacement()) return null
+        await withTransientToken(() => inPlace ? refreshToken(input.token) : connect(input))
         return null
       },
     })
@@ -97,6 +105,7 @@ export function ConnectionView() {
       id: 'glab',
       run: async () => {
         if (!glabTargets.includes(selectedGlabTarget) || !isSafeGlabUrl(selectedGlabTarget)) return 'invalidTarget'
+        if (!await confirmReplacement()) return null
         const connected = await withTransientToken(() => connectFromGlab(selectedGlabTarget))
         if (!connected) return 'glabFailed'
         setGlabDialogOpen(false)
