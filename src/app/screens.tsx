@@ -43,6 +43,7 @@ import { useT } from '../i18n/useT'
 import type { UnsentTarget } from '../lib/windowSafety'
 import type { GitLabCommandError, GitLabSnapshot, MergeRequest, Project } from '../types/gitlab'
 import type { ColorMode, ColorPreference } from '../features/colorMode'
+import { useRefreshOnceReached } from '../features/shared/useGitLabQuery'
 import { reportGitLabConnectivity, resetGitLabConnectivity, useDeviceOffline, useGitLabConnectivity } from '../features/connectivity'
 import { KeyboardShortcutsDialog } from '../features/KeyboardShortcutsDialog'
 import { ConnectionProvider } from '../features/connections/ConnectionProvider'
@@ -166,7 +167,8 @@ export function ClientScreens(props: ClientScreensProps) {
   const { colorPreference, onColorPreferenceChange }: ColorPreferenceProps = 'colorPreference' in props
     ? props
     : { colorPreference: props.mode, onColorPreferenceChange: (next) => { if (next !== props.mode && next !== 'system') props.onModeChange() } }
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { gcTime: 15 * 60_000, refetchOnWindowFocus: false, retry: false, staleTime: 30_000 } }, queryCache: trackConnectivity() }))
+  // Without a network the saved data is still read and a request fails at once: React Query would hold both back.
+  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { mutations: { networkMode: 'always' }, queries: { gcTime: 15 * 60_000, networkMode: 'always', refetchOnWindowFocus: false, retry: false, staleTime: 30_000 } }, queryCache: trackConnectivity() }))
   useEffect(preloadScreens, [])
   // After a logout or an account switch nothing read or written for the account stays: unsent text,
   // GitLab's answers (avatars and images included) and what was drawn from them.
@@ -202,6 +204,7 @@ function SessionWorkspaceContents({ colorPreference, onColorPreferenceChange, se
   const { session } = useConnection()
   // Everything below renders again only for the setting it reads, not for every workspace write.
   const workspace = usePersonalWorkspace(session, (data) => String(data.settings.autoRefresh))
+  useRefreshOnceReached(workspace.settings.autoRefresh)
   // The updater stays mounted across authentication resets so its install guard
   // and result remain active for the lifetime of the app.
   return <div className={styles.app}>

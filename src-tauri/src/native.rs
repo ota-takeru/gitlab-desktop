@@ -543,7 +543,11 @@ fn http_client(token: &str, bearer: bool) -> Result<reqwest::Client, AppError> {
         .redirect(reqwest::redirect::Policy::none())
         .https_only(true)
         .connect_timeout(Duration::from_secs(5))
-        .timeout(Duration::from_secs(20))
+        .timeout(gitlab_api::REQUEST_TIMEOUT)
+        // After a change of network, such as a VPN that connects, the open connection is dead
+        // without either side saying so. A server that is only slow still answers the ping.
+        .http2_keep_alive_interval(Duration::from_secs(4))
+        .http2_keep_alive_timeout(Duration::from_secs(4))
         .user_agent(concat!("gitlab-desktop/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|_| {

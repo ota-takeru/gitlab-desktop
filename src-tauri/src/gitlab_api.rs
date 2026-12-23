@@ -4,7 +4,7 @@ use crate::dto::{
 };
 use reqwest::{header::HeaderMap, Client, Method, Response, StatusCode};
 use serde_json::{json, Map, Value};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use url::Url;
 
 mod diff_checks;
@@ -26,9 +26,13 @@ pub const MAX_RESPONSE_BYTES: usize = 5 * 1024 * 1024;
 pub const MAX_FILE_BYTES: usize = 1024 * 1024;
 pub const MAX_PAGE: u32 = 1_000_000;
 pub const MAX_ACTION_BODY_BYTES: usize = 64 * 1024;
-/// Retries after a dropped connection or a passing server error. A read that
-/// timed out is not repeated: it has already held its slot for the whole limit.
-const MAX_GET_RETRIES: usize = 2;
+/// The limit of a whole request.
+pub(crate) const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
+/// The waits before a read is sent again after a dropped connection or a passing
+/// server error: long enough for either to end, short enough for a waiting screen.
+/// A read that timed out is not repeated: it has already held its slot for the whole limit.
+const GET_RETRY_WAITS_MS: [u64; 2] = if cfg!(test) { [5, 10] } else { [300, 1_200] };
+const MAX_GET_RETRIES: usize = GET_RETRY_WAITS_MS.len();
 /// How long a merge waits for GitLab to finish rechecking whether the MR can
 /// merge (for example after its target branch moved) before it is sent.
 const MERGE_STATUS_CHECKS: usize = 10;
@@ -1707,36 +1711,43 @@ async fn get_bytes(
 ) -> Result<(Vec<u8>, HeaderMap), AppError> {
     let mut retries = 0;
     loop {
-        match client.get(url.clone()).send().await {
+        let sent = Instant::now();
+        // A connection found dead by a missing answer to its ping also counts as timed out,
+        // but before the limit. The next attempt then opens a new one.
+        let dead_connection = || sent.elapsed() < REQUEST_TIMEOUT;
+        let error = match client.get(url.clone()).send().await {
             Ok(response) => {
                 let status = response.status();
-                if is_recoverable_server_error(status) && retries < MAX_GET_RETRIES {
-                    retries += 1;
-                    wait_for_get_retry(retries).await;
-                    continue;
-                }
                 if !status.is_success() {
-                    return Err(status_error(status, response.headers(), false));
-                }
-                let headers = response.headers().clone();
-                match read_limited(response, max_bytes).await {
-                    Ok(bytes) => return Ok((bytes, headers)),
-                    Err(error) if error.code == "NETWORK" && retries < MAX_GET_RETRIES => {
-                        retries += 1;
-                        wait_for_get_retry(retries).await;
+                    let error = status_error(status, response.headers(), false);
+                    if !is_recoverable_server_error(status) {
+                        return Err(error);
                     }
-                    Err(error) => return Err(error),
+                    error
+                } else {
+                    let headers = response.headers().clone();
+                    match read_limited(response, max_bytes).await {
+                        Ok(bytes) => return Ok((bytes, headers)),
+                        Err(error)
+                            if error.code == "NETWORK"
+                                || (error.code == "TIMEOUT" && dead_connection()) =>
+                        {
+                            error
+                        }
+                        Err(error) => return Err(error),
+                    }
                 }
             }
-            Err(error) => {
-                if retries < MAX_GET_RETRIES && !error.is_timeout() {
-                    retries += 1;
-                    wait_for_get_retry(retries).await;
-                    continue;
-                }
+            Err(error) if error.is_timeout() && (error.is_connect() || !dead_connection()) => {
                 return Err(transport_error(&error));
             }
+            Err(error) => transport_error(&error),
+        };
+        if retries == MAX_GET_RETRIES {
+            return Err(error);
         }
+        wait_for_get_retry(retries).await;
+        retries += 1;
     }
 }
 
@@ -2624,13 +2635,14 @@ fn is_recoverable_server_error(status: StatusCode) -> bool {
         )
 }
 
-async fn wait_for_get_retry(retry_number: usize) {
-    let exponential = 20_u64.saturating_mul(1_u64 << retry_number.saturating_sub(1));
+async fn wait_for_get_retry(retries: usize) {
+    let wait = GET_RETRY_WAITS_MS[retries];
+    // Up to a quarter more, so reads that failed together do not all come back at once.
     let jitter = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|duration| u64::from(duration.subsec_nanos() % 16))
+        .map(|duration| u64::from(duration.subsec_nanos()) % (wait / 4 + 1))
         .unwrap_or(0);
-    tokio::time::sleep(Duration::from_millis(exponential.saturating_add(jitter))).await;
+    tokio::time::sleep(Duration::from_millis(wait + jitter)).await;
 }
 
 pub(crate) fn status_error(status: StatusCode, headers: &HeaderMap, mutation: bool) -> AppError {
@@ -2738,14 +2750,15 @@ const TIMEOUT_MESSAGE: &str =
     "GitLabからの応答がタイムアウトしました。しばらくしてから再試行してください。";
 
 pub(crate) fn transport_error(error: &reqwest::Error) -> AppError {
-    if error.is_timeout() {
-        AppError::new("TIMEOUT", TIMEOUT_MESSAGE).key("native.request.timeout")
-    } else if error.is_connect() {
+    // No connection in time is a connection that failed, not an answer that is late.
+    if error.is_connect() {
         AppError::new(
             "NETWORK",
             "GitLabに接続できません。ネットワーク接続を確認してください。",
         )
         .key("native.request.cannotConnect")
+    } else if error.is_timeout() {
+        AppError::new("TIMEOUT", TIMEOUT_MESSAGE).key("native.request.timeout")
     } else {
         AppError::new("NETWORK", "GitLabへのリクエストを完了できませんでした。")
             .key("native.request.failed")
