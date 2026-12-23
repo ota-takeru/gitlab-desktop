@@ -277,7 +277,7 @@ export function installFixtureIpc(state: FixtureState): void {
         return { authorName: item.mergeRequest.author.name, committedAt: createdAt, createdAt, id, message: title, parentIds, title }
       }
       case 'file': {
-        const content = data.mergeRequests.find((item) => item.mergeRequest.projectId === request.projectId && request.path in item.files)?.files[request.path]
+        const content = projectFiles(request.projectId)[request.path]
         return content === undefined ? notFound() : { content }
       }
       case 'tree': {

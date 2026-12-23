@@ -26,7 +26,7 @@ import { Row } from '../../ui/Row'
 import type { Locale } from '../../i18n/locales'
 import { useT } from '../../i18n/useT'
 import { dateTimeFormat, shortSha } from '../../lib/format'
-import type { BranchesQuery, Commit, RepositoryCommitsQuery } from '../../types/gitlab'
+import type { Commit, RepositoryCommitsQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import type { MrRef } from '../shared/personalWorkspace'
 import { useSearchTarget } from '../../app/router/focus'
@@ -81,8 +81,6 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
   const [page, setPage] = usePagedRead(listKey)
   const query = useMemo<RepositoryCommitsQuery>(() => ({ kind: 'repositoryCommits', page, projectId, ...(ref ? { ref } : {}), ...(path ? { path } : {}) }), [page, path, projectId, ref])
   const result = useGitLabQuery(session?.id ?? null, session ? query : null, { keepPrevious: true })
-  const branchesQuery = useMemo<BranchesQuery>(() => ({ kind: 'branches', page: 1, projectId, search: '' }), [projectId])
-  const branches = useGitLabQuery(session?.id ?? null, session ? branchesQuery : null)
 
   useSearchTarget(inputRef)
 
@@ -101,7 +99,7 @@ export function CommitHistory({ location, navigation, onNavigate, onOpenMergeReq
         title={t('project.history.title', { project: projectName })}
       >
         <Row className={layout.shrinkable} gap={8}>
-          <BranchSelect branches={branches.data} onChange={(next) => onNavigate({ path, ...(next ? { ref: next } : {}) })} value={ref} />
+          <BranchSelect onChange={(next) => onNavigate({ path, ...(next ? { ref: next } : {}) })} projectId={projectId} value={ref} />
           {/* Remounted with the applied path, so following a link shows that path in the box. */}
           <PathFilter inputRef={inputRef} key={path ?? ''} onApply={(next) => onNavigate({ ref, ...(next ? { path: next } : {}) })} path={path} />
         </Row>

@@ -221,7 +221,7 @@ function useHoldScreen(waiting: boolean): void {
 export function useGitLabQuery<Q extends GitLabQuery>(
   sessionId: string | null,
   query: Q | null,
-  options: ReadOptions & { keepPrevious?: boolean } = {},
+  options: ReadOptions & { /** Always, or only after the queries it accepts, such as an earlier version of the same file. */ keepPrevious?: boolean | ((previous: Q) => boolean) } = {},
 ): GitLabQueryState<GitLabQueryData<Q>> {
   const { background = false, keepPrevious } = options
   const queryClient = useQueryClient()
@@ -230,7 +230,7 @@ export function useGitLabQuery<Q extends GitLabQuery>(
     ...gitLabReadOptions(queryClient, sessionId, query, options, settings),
     // Another page or filter of the same list keeps the rows on screen, marked as
     // updating, instead of blanking them; only within one session.
-    placeholderData: keepPrevious ? keepWithinSession(sessionId) : undefined,
+    placeholderData: keepPrevious ? keepWithinSession(sessionId, keepPrevious === true ? undefined : keepPrevious) : undefined,
   })
   const hasQuery = Boolean(sessionId && query)
   // Taken apart and put together below field by field: `loaded` is a new object on each render, and React
@@ -469,6 +469,9 @@ function throwIfAborted(signal: AbortSignal): void {
 }
 
 /** Placeholder data that keeps the previous rows only when they belong to the same session. */
-function keepWithinSession<T>(sessionId: string | null) {
-  return (previous: T | undefined, previousQuery: { queryKey: QueryKey } | undefined) => previousQuery?.queryKey[1] === (sessionId ?? '') ? keepPreviousData(previous) : undefined
+function keepWithinSession<T, Q>(sessionId: string | null, accepts?: (previous: Q) => boolean) {
+  return (previous: T | undefined, previousQuery: { queryKey: QueryKey } | undefined) => {
+    const [, session, query] = previousQuery?.queryKey ?? []
+    return session === (sessionId ?? '') && (!accepts || (Boolean(query) && accepts(query as Q))) ? keepPreviousData(previous) : undefined
+  }
 }

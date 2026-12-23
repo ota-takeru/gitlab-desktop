@@ -26,7 +26,7 @@ import { Pager } from '../../components/Pager'
 import { useT } from '../../i18n/useT'
 import { isImageOnlyPath, renderedFileKind } from '../../lib/renderedFiles'
 import { languageForPath } from '../../lib/syntaxHighlight'
-import type { BlobQuery, BranchesQuery, TreeEntry, TreeQuery } from '../../types/gitlab'
+import type { BlobQuery, FileQuery, RepositoryCommitsQuery, TreeEntry, TreeQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { BlameProvider } from '../mergeRequests/BlamePanel'
 import type { HistoryCursor } from '../mergeRequests/lineHistory'
@@ -63,10 +63,20 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   const imageOnly = isImageOnlyPath(file?.path)
   const treeQuery = useMemo<TreeQuery | null>(() => file ? null : { kind: 'tree', page, path, projectId, ...(ref ? { ref } : {}) }, [file, page, path, projectId, ref])
   const tree = useGitLabQuery(session?.id ?? null, session ? treeQuery : null, { keepPrevious: true })
-  const blobQuery = useMemo<BlobQuery | null>(() => file && !imageOnly ? { kind: 'blob', projectId, sha: file.sha } : null, [file, imageOnly, projectId])
-  const blob = useGitLabQuery(session?.id ?? null, session ? blobQuery : null)
-  const branchesQuery = useMemo<BranchesQuery>(() => ({ kind: 'branches', page: 1, projectId, search: '' }), [projectId])
-  const branches = useGitLabQuery(session?.id ?? null, session ? branchesQuery : null)
+  // The latest commit of the branch. A file is read at it, so a refresh brings a newer version and blame belongs to the
+  // lines shown. When it cannot be had, the file is the version that the folder listed.
+  const headQuery = useMemo<RepositoryCommitsQuery>(() => ({ kind: 'repositoryCommits', page: 1, projectId, ...(ref ? { ref } : {}) }), [projectId, ref])
+  const head = useGitLabQuery(session?.id ?? null, session ? headQuery : null)
+  const headSha = head.data?.[0]?.id
+  const headUnknown = !headSha && !head.data && !head.error
+  const sourceQuery = useMemo<FileQuery | BlobQuery | null>(() => {
+    if (!file || imageOnly || headUnknown) return null
+    return headSha ? { kind: 'file', path: file.path, projectId, sha: headSha } : { kind: 'blob', projectId, sha: file.sha }
+  }, [file, headSha, headUnknown, imageOnly, projectId])
+  // The version on screen stays until the newer one is there; another file does not.
+  const source = useGitLabQuery<FileQuery | BlobQuery>(session?.id ?? null, session ? sourceQuery : null, { keepPrevious: (previous) => previous.kind === 'file' && previous.path === file?.path })
+  const [shownSha, setShownSha] = useState<string>()
+  if (source.data && !source.previous && shownSha !== headSha) setShownSha(headSha)
   const [blameOpen, setBlameOpen] = useState(false)
   /** The lines whose history replaces the file, for the file and branch it was opened from. */
   const [history, setHistory] = useState<{ fileKey: string; start: HistoryCursor } | null>(null)
@@ -76,20 +86,23 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   }
 
   // An image is no text to read: once its version is known, or cannot be, the image reads itself.
-  const imageRead = { ...branches, data: branches.data ?? (branches.error ? [] : null), error: null }
-  const shown = !file ? tree : imageOnly ? imageRead : blob
+  const imageRead = { ...head, data: head.data ?? (head.error ? [] : null), error: null }
+  const refreshSource = () => { head.refresh(); if (source.error) source.refresh() }
+  const sourceRead = { ...source, loading: source.loading || headUnknown, refresh: refreshSource, refreshing: source.refreshing || (head.refreshing && Boolean(source.data)) }
+  const refreshTree = () => { head.refresh(); tree.refresh() }
+  const shown = !file ? { ...tree, refresh: refreshTree } : imageOnly ? imageRead : sourceRead
   const segments = path ? path.split('/') : []
   const openFolder = (folder: string) => onNavigate({ path: folder, ref })
   const entries = sortEntries(tree.data ?? [])
-  // Blame needs the commit the file was read at: the branch's latest, when the listing has it.
-  const blameSha = branches.data?.find((branch) => ref ? branch.name === ref : branch.default)?.commit?.id
+  // Blame needs the commit the lines on screen were read at.
+  const blameSha = source.previous ? shownSha : headSha
   // Relative images in a Markdown file are read from the same branch. An image file is read at the branch's latest
   // commit when that is known, so that a newer version is not hidden by the one kept under the branch's name.
-  const imageRef = renderedFileKind(file?.path) === 'markdown' ? ref : blameSha ?? ref
+  const imageRef = renderedFileKind(file?.path) === 'markdown' ? ref : headSha ?? ref
   const markdownRepository = file ? { projectId, path: file.path, ...(imageRef ? { ref: imageRef } : {}) } : undefined
   const fileKey = file ? `${ref ?? ''}\n${file.path}\n${file.sha}` : ''
   const historyStart = history && history.fileKey === fileKey ? history.start : null
-  const canBlame = Boolean(file && blameSha && blob.data)
+  const canBlame = Boolean(file && blameSha && source.data)
 
   return (
     <Screen as="section" scroll={false} header={<>
@@ -99,7 +112,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
         title={t('project.code.title', { project: projectName })}
       >
         <Row className={layout.shrinkable} gap={8}>
-          <BranchSelect branches={branches.data} onChange={(next) => onNavigate({ path: '', ...(next ? { ref: next } : {}) })} value={ref} />
+          <BranchSelect onChange={(next) => onNavigate({ path: '', ...(next ? { ref: next } : {}) })} projectId={projectId} value={ref} />
           <Breadcrumbs label={t('project.code.location')} className={layout.shrinkable} maxItems={6}>
             {segments.length || file ? <TextLink onClick={() => openFolder('')}>{projectName}</TextLink> : <Body tone="ink">{projectName}</Body>}
             {segments.map((segment, index) => {
@@ -129,9 +142,9 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
                 <MarkdownLinkProvider instanceUrl={session.instanceUrl} projectUrl={projectUrl} repository={markdownRepository} sessionId={session.id}>
                   {canBlame && blameSha
                     ? <BlameProvider enabled={blameOpen} key={`${blameSha}:${file.path}`} newPath={file.path} oldPath={file.path} onHistory={(start) => setHistory({ fileKey, start })} projectId={projectId} projectUrl={projectUrl} sessionId={session.id} sha={blameSha}>
-                      <FullFileView blameEnabled={blameOpen} content={blob.data?.content} key={`${file.path}:${file.sha}`} language={languageForPath(file.path)} loading={blob.loading} path={file.path} />
+                      <FullFileView blameEnabled={blameOpen} content={source.data?.content} key={file.path} language={languageForPath(file.path)} loading={sourceRead.loading} path={file.path} />
                     </BlameProvider>
-                    : <FullFileView key={`${file.path}:${file.sha}`} content={blob.data?.content} language={languageForPath(file.path)} loading={blob.loading} path={file.path} />}
+                    : <FullFileView key={file.path} content={source.data?.content} language={languageForPath(file.path)} loading={sourceRead.loading} path={file.path} />}
                 </MarkdownLinkProvider>
             </>
             : <>
