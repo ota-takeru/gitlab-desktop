@@ -248,7 +248,7 @@ describe('LocalChanges', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ファイル全体' }))
 
     expect(await screen.findByText('second line of the file')).toBeInTheDocument()
-    expect(mocks.getLocalFile).toHaveBeenCalledWith('s1', '7', 'memo.txt', 'feature')
+    expect(mocks.getLocalFile).toHaveBeenCalledWith('s1', '7', 'memo.txt', 'feature', undefined)
   })
 
   it('keeps the whole-file view when another file is selected', async () => {
@@ -294,6 +294,20 @@ describe('LocalChanges', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'ファイル全体' }))
     expect(await screen.findByText('ファイル全体を読めませんでした: 1MiBを超えるファイルは表示できません。')).toBeInTheDocument()
+  })
+
+  it('reads once more when the window regains focus during a read', async () => {
+    mocks.getLocalRepository.mockResolvedValue({ path: 'C:/repos/app', projectPath: 'group/app' })
+    let finish!: (value: typeof changes) => void
+    mocks.getLocalChanges.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve })).mockResolvedValue({ ...changes, diffs: [{ ...changes.diffs[0], diff: '@@ -1 +1,2 @@\n one\n+edited meanwhile\n' }] })
+    renderLocal()
+    await waitFor(() => expect(mocks.getLocalChanges).toHaveBeenCalledTimes(1))
+    fireEvent.focus(window)
+    fireEvent.focus(window)
+    expect(mocks.getLocalChanges).toHaveBeenCalledTimes(1)
+    await act(async () => { finish(changes) })
+    expect(await screen.findByText('edited meanwhile')).toBeInTheDocument()
+    expect(mocks.getLocalChanges).toHaveBeenCalledTimes(2)
   })
 
   it('says that the histories diverged after an amend, with both counts', async () => {
@@ -351,6 +365,30 @@ describe('LocalChanges', () => {
 
     expect(await screen.findByText('改行コードだけが変わりました。行の文字は同じです。')).toBeInTheDocument()
     expect(screen.getAllByText('one')).toHaveLength(2)
+  })
+
+  it('shows the whole file of one local commit as that commit has it', async () => {
+    const commit = 'c'.repeat(40)
+    mocks.getLocalRepository.mockResolvedValue({ path: 'C:/repos/app', projectPath: 'group/app' })
+    mocks.getLocalChanges.mockResolvedValue({ ...changes, localCommits: [{ committedAt: 0, sha: commit, title: 'one commit' }] })
+    mocks.getLocalFile.mockResolvedValue({ content: 'one\ntwo\nthree, in the commit\n' })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const view = (scope: { commit: string } | 'all') => <QueryClientProvider client={client}><LocalChanges headSha={'a'.repeat(40)} onSelectFile={vi.fn()} projectId="7" projectPath="group/app" scope={scope} selectedFile={null} sessionId="s1" sourceBranch="feature" userId="u1" /></QueryClientProvider>
+    render(view({ commit }))
+    fireEvent.click(await screen.findByRole('button', { name: 'ファイル全体' }))
+
+    expect(await screen.findByText('three, in the commit')).toBeInTheDocument()
+    expect(mocks.getLocalFile).toHaveBeenCalledWith('s1', '7', 'a.txt', 'feature', commit)
+  })
+
+  it('says that a file is deleted in the commit, not in the working tree', async () => {
+    mocks.getLocalRepository.mockResolvedValue({ path: 'C:/repos/app', projectPath: 'group/app' })
+    mocks.getLocalChanges.mockResolvedValue({ ...changes, diffs: [{ ...changes.diffs[0], deletedFile: true, diff: '@@ -1 +0,0 @@\n-one\n' }] })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><LocalChanges headSha={'a'.repeat(40)} onSelectFile={vi.fn()} projectId="7" projectPath="group/app" scope={{ commit: 'c'.repeat(40) }} selectedFile={null} sessionId="s1" sourceBranch="feature" userId="u1" view="file" /></QueryClientProvider>)
+
+    expect(await screen.findByText('このファイルはこのコミットで削除されています。')).toBeInTheDocument()
+    expect(mocks.getLocalFile).not.toHaveBeenCalled()
   })
 
   it('unlinks the folder and returns to the link form with focus in the folder field', async () => {
@@ -455,6 +493,21 @@ describe('local changes found without opening the view', () => {
     fireEvent.focus(window)
     expect(await screen.findByRole('button', { name: 'ローカルの変更未コミット2 · 未push1' })).toBeInTheDocument()
     expect(mocks.findLocalRepository).not.toHaveBeenCalled()
+  })
+
+  it('reads once more when the window regains focus during a read', async () => {
+    mocks.getLocalRepository.mockResolvedValue({ path: 'C:/repos/app', projectPath: 'group/app' })
+    let finish!: (value: LocalStatus) => void
+    mocks.getLocalStatus.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve })).mockResolvedValue({ ...status, changedCount: 2 })
+    renderBadge()
+    await waitFor(() => expect(mocks.getLocalStatus).toHaveBeenCalledTimes(1))
+    fireEvent.focus(window)
+    fireEvent.focus(window)
+    // Another git process would only slow down the one that is running.
+    expect(mocks.getLocalStatus).toHaveBeenCalledTimes(1)
+    await act(async () => { finish({ ...status, changedCount: 1 }) })
+    expect(await screen.findByRole('button', { name: 'ローカルの変更未コミット2' })).toBeInTheDocument()
+    expect(mocks.getLocalStatus).toHaveBeenCalledTimes(2)
   })
 
   it('looks for an unlinked clone below the scan folders and shows nothing when none is found', async () => {

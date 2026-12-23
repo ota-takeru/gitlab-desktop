@@ -152,6 +152,7 @@
   "local.untrackedOmittedMore": "{count} 个或更多未跟踪文件因超出数量或大小限制而未包含在差异中。",
   "local.noDiff": "MR head 提交与本地工作树之间没有差异。",
   "local.fileDeleted": "此文件已在工作树中删除。",
+  "local.fileDeletedInCommit": "此文件已在此提交中删除。",
   "local.fileReadError": "无法读取完整文件：{message}",
   "local.link.description": "关联克隆此项目的文件夹，即可查看本地工作树与 MR head 提交的差异（未推送的提交、未提交的更改和未跟踪的文件）。",
   "local.link.readOnly": "该文件夹仅会被读取，不会执行 fetch 或进行更改。确认其 git 远程指向 {project} 后才会关联。",

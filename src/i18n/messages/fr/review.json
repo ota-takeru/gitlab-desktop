@@ -152,6 +152,7 @@
   "local.untrackedOmittedMore": "{count} fichiers non suivis ou plus ont été exclus du diff, car la limite de nombre ou de taille était dépassée.",
   "local.noDiff": "Aucune différence entre le commit head de la MR et l’arbre de travail local.",
   "local.fileDeleted": "Ce fichier est supprimé dans l’arbre de travail.",
+  "local.fileDeletedInCommit": "Ce fichier est supprimé dans ce commit.",
   "local.fileReadError": "Impossible de lire le fichier entier : {message}",
   "local.link.description": "Liez le dossier où vous avez cloné ce projet pour voir en quoi l’arbre de travail local diffère du commit head de la MR (commits non poussés, modifications non commitées et fichiers non suivis).",
   "local.link.readOnly": "Le dossier est uniquement lu, jamais récupéré (fetch) ni modifié. Il est lié après vérification que son remote git pointe vers {project}.",

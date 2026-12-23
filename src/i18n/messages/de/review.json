@@ -152,6 +152,7 @@
   "local.untrackedOmittedMore": "{count} oder mehr nicht verfolgte Dateien wurden wegen Überschreitung des Anzahl- oder Größenlimits aus dem Diff ausgelassen.",
   "local.noDiff": "Kein Unterschied zwischen dem MR-Head-Commit und dem lokalen Arbeitsverzeichnis.",
   "local.fileDeleted": "Diese Datei ist im Arbeitsverzeichnis gelöscht.",
+  "local.fileDeletedInCommit": "Diese Datei ist in diesem Commit gelöscht.",
   "local.fileReadError": "Die ganze Datei konnte nicht gelesen werden: {message}",
   "local.link.description": "Verknüpfen Sie den Ordner, in den Sie dieses Projekt geklont haben, um zu sehen, wie sich das lokale Arbeitsverzeichnis vom MR-Head-Commit unterscheidet (nicht gepushte Commits, nicht committete Änderungen und nicht verfolgte Dateien).",
   "local.link.readOnly": "Der Ordner wird nur gelesen, nie gefetcht oder geändert. Er wird verknüpft, nachdem geprüft wurde, dass sein git-Remote auf {project} verweist.",

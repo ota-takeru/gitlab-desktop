@@ -152,6 +152,7 @@
   "local.untrackedOmittedMore": "{count} or more untracked files were left out of the diff for exceeding the count or size limit.",
   "local.noDiff": "No difference between the MR head commit and the local working tree.",
   "local.fileDeleted": "This file is deleted in the working tree.",
+  "local.fileDeletedInCommit": "This file is deleted in this commit.",
   "local.fileReadError": "Could not read the whole file: {message}",
   "local.link.description": "Link the folder where you cloned this project to see how the local working tree differs from the MR head commit (unpushed commits, uncommitted changes and untracked files).",
   "local.link.readOnly": "The folder is only read, never fetched or changed. It is linked after checking that its git remote points to {project}.",

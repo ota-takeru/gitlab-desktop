@@ -152,6 +152,7 @@
   "local.untrackedOmittedMore": "有 {count} 個以上未追蹤的檔案因超過數量或大小上限而未列入差異。",
   "local.noDiff": "MR head 提交與本機工作樹之間沒有差異。",
   "local.fileDeleted": "此檔案在工作樹中已刪除。",
+  "local.fileDeletedInCommit": "此檔案在此提交中已刪除。",
   "local.fileReadError": "無法讀取整個檔案：{message}",
   "local.link.description": "連結您複製此專案的資料夾，即可查看本機工作樹與 MR head 提交的差異（未推送的提交、未提交的變更與未追蹤的檔案）。",
   "local.link.readOnly": "資料夾只會被讀取，絕不會擷取或變更。會在確認其 git 遠端指向 {project} 後進行連結。",

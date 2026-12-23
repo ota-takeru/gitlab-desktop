@@ -152,6 +152,7 @@
   "local.untrackedOmittedMore": "추적되지 않은 파일 {count}개 이상이 개수 또는 크기 제한을 초과하여 diff에서 제외되었습니다.",
   "local.noDiff": "MR head 커밋과 로컬 작업 트리 사이에 차이가 없습니다.",
   "local.fileDeleted": "이 파일은 작업 트리에서 삭제되었습니다.",
+  "local.fileDeletedInCommit": "이 파일은 이 커밋에서 삭제되었습니다.",
   "local.fileReadError": "전체 파일을 읽을 수 없습니다: {message}",
   "local.link.description": "이 프로젝트를 클론한 폴더를 연결하면 로컬 작업 트리가 MR head 커밋과 어떻게 다른지(푸시되지 않은 커밋, 커밋되지 않은 변경 사항, 추적되지 않은 파일) 볼 수 있습니다.",
   "local.link.readOnly": "폴더는 읽기만 하며 페치하거나 변경하지 않습니다. git 원격이 {project}을(를) 가리키는지 확인한 후 연결합니다.",

@@ -81,9 +81,9 @@ export function unlinkLocalRepository(sessionId: string, projectId: string): Pro
  * linked folder.
  */
 
-/** One file of the linked clone's working tree, as it is now. */
-export function getLocalFile(sessionId: string, projectId: string, path: string, sourceBranch?: string): Promise<{ content: string }> {
-  return call('get_local_file', { path, projectId, sessionId, sourceBranch })
+/** One file of the linked clone: of its working tree as it is now, or as the commit `revision` has it. */
+export function getLocalFile(sessionId: string, projectId: string, path: string, sourceBranch?: string, revision?: string): Promise<{ content: string }> {
+  return call('get_local_file', { path, projectId, revision, sessionId, sourceBranch })
 }
 
 /** An image of the linked clone as a `data:` URL; null when it is not an image the app shows. */

@@ -152,6 +152,7 @@
   "local.untrackedOmittedMore": "{count} ou mais arquivos não rastreados foram deixados de fora do diff por exceder o limite de quantidade ou tamanho.",
   "local.noDiff": "Nenhuma diferença entre o commit de head do MR e a árvore de trabalho local.",
   "local.fileDeleted": "Este arquivo foi excluído na árvore de trabalho.",
+  "local.fileDeletedInCommit": "Este arquivo foi excluído neste commit.",
   "local.fileReadError": "Não foi possível ler o arquivo inteiro: {message}",
   "local.link.description": "Vincule a pasta onde você clonou este projeto para ver como a árvore de trabalho local difere do commit de head do MR (commits sem push, alterações sem commit e arquivos não rastreados).",
   "local.link.readOnly": "A pasta é apenas lida, nunca recebe fetch nem é alterada. Ela é vinculada depois de verificar que o remote git aponta para {project}.",
