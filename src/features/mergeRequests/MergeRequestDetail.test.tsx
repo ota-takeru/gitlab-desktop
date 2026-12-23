@@ -208,6 +208,7 @@ vi.mock('../../components/useComposerBuffer', async () => {
 
 import { renderWithQueries } from '../../test/renderWithQueries'
 import { clearEditorSessions } from '../../components/editorSession'
+import { FeedbackProvider } from '../../components/Feedback'
 import { BufferedReviewComposer } from './BufferedReviewComposer'
 import { MergeRequestDetail } from './MergeRequestDetail'
 import { keyMapWrapper } from '../../test/WithKeyMap'
@@ -243,37 +244,6 @@ describe('BufferedReviewComposer', () => {
     expect(onSubmitComment).not.toHaveBeenCalled()
     expect(screen.getByRole('textbox', { name: 'コメント本文' })).toHaveValue('保持する本文')
     expect(screen.getByRole('alert')).toHaveTextContent('入力の保存を確認できないため、投稿を停止しました。')
-  })
-
-  it('suggests setting reviewers once someone is mentioned while the MR has none', () => {
-    const onSetReviewers = vi.fn()
-    const { rerender } = renderWithQueries(<BufferedReviewComposer bufferKey="composer-key" onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSetReviewers={onSetReviewers} onSubmitComment={async () => true} />)
-    expect(screen.queryByRole('button', { name: 'レビュアーを設定' })).not.toBeInTheDocument()
-
-    detailMocks.useComposerBufferMock.mockReturnValue({ body: '確認お願いします @ota', change: vi.fn(), discard: vi.fn(), error: null, persistenceStatus: 'saved' })
-    rerender(<BufferedReviewComposer bufferKey="composer-key" onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSetReviewers={onSetReviewers} onSubmitComment={async () => true} />)
-    expect(screen.getByText(/レビュアーが設定されていません/u)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'レビュアーを設定' }))
-    expect(onSetReviewers).toHaveBeenCalledTimes(1)
-
-    // Someone known from the MR can be set as reviewer right away.
-    const onAddReviewers = vi.fn()
-    const participants = [{ id: 'user-2', name: '太田 健', username: 'ota' }, { id: 'user-3', name: '佐藤 花子', username: 'sato' }]
-    rerender(<BufferedReviewComposer bufferKey="composer-key" mentionParticipants={participants} onAddReviewers={onAddReviewers} onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSetReviewers={onSetReviewers} onSubmitComment={async () => true} />)
-    fireEvent.click(screen.getByRole('button', { name: '@ota をレビュアーに設定' }))
-    expect(onAddReviewers).toHaveBeenCalledWith([participants[0]])
-    expect(screen.getByRole('button', { name: '選んで設定' })).toBeInTheDocument()
-    detailMocks.useComposerBufferMock.mockReturnValue({ body: '@OTA @sato. 確認お願いします', change: vi.fn(), discard: vi.fn(), error: null, persistenceStatus: 'saved' })
-    rerender(<BufferedReviewComposer bufferKey="composer-key" mentionParticipants={participants} onAddReviewers={onAddReviewers} onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSetReviewers={onSetReviewers} onSubmitComment={async () => true} />)
-    fireEvent.click(screen.getByRole('button', { name: 'メンションした2人をレビュアーに設定' }))
-    expect(onAddReviewers).toHaveBeenLastCalledWith(participants)
-
-    // With reviewers set, no suggestion; an email address is not a mention.
-    rerender(<BufferedReviewComposer bufferKey="composer-key" onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSubmitComment={async () => true} />)
-    expect(screen.queryByRole('button', { name: 'レビュアーを設定' })).not.toBeInTheDocument()
-    detailMocks.useComposerBufferMock.mockReturnValue({ body: 'ota@example.com に連絡済み', change: vi.fn(), discard: vi.fn(), error: null, persistenceStatus: 'saved' })
-    rerender(<BufferedReviewComposer bufferKey="composer-key" onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSetReviewers={onSetReviewers} onSubmitComment={async () => true} />)
-    expect(screen.queryByRole('button', { name: 'レビュアーを設定' })).not.toBeInTheDocument()
   })
 
   it('reads the MR again from GitLab when it opens, even when its data was just read', async () => {
@@ -617,6 +587,35 @@ describe('line comments from the diff', () => {
 
     await waitFor(() => expect(detailMocks.mutationRunMock).toHaveBeenCalledWith(expect.objectContaining({ body: '行への指摘', kind, position: expect.objectContaining({ newLine: 2, newPath: 'src/example.ts', headSha: 'head-abc' }) }), expect.any(String)))
     await waitFor(() => expect(screen.queryByRole('region', { name: 'レビューコメント入力' })).not.toBeInTheDocument())
+  })
+
+  it.each([
+    ['one person', '@alice 確認お願いします', '@alice を設定', ['50']],
+    ['two people', '@alice @colleague', '2人から選ぶ…', ['50', '99']],
+  ])('offers to set %s mentioned in a posted comment as reviewers of the own MR', async (_case, body, button, userIds) => {
+    const original = detailMocks.mergeRequest
+    detailMocks.mergeRequest = { ...original, author: detailMocks.session.user, reviewers: [] } as unknown as typeof original
+    detailMocks.queryGitLabMock.mockReset().mockResolvedValue({ data: detailMocks.users[0] })
+    detailMocks.useComposerBufferMock.mockImplementation(() => {
+      const [text, change] = useState(body)
+      return { body: text, change, discard: vi.fn(), error: null, persistenceStatus: 'saved' }
+    })
+    try {
+      renderWithQueries(<FeedbackProvider><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></FeedbackProvider>, { wrapper: keyMapWrapper() })
+      fireEvent.click(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' }))
+      const editor = await screen.findByRole('region', { name: 'レビューコメント入力' })
+      fireEvent.click(within(editor).getByRole('button', { name: 'コメントを投稿' }))
+      fireEvent.click(await screen.findByRole('button', { name: button }))
+      if (userIds.length > 1) {
+        const dialog = await screen.findByRole('dialog', { name: 'レビュアーを変更' })
+        expect(detailMocks.mutationRunMock).toHaveBeenCalledTimes(1)
+        fireEvent.click(within(dialog).getByRole('button', { name: '変更する' }))
+      }
+      await waitFor(() => expect(detailMocks.mutationRunMock).toHaveBeenLastCalledWith({ expectedUserIds: [], iid: '120', kind: 'setReviewers', projectId: '7', userIds }, undefined))
+      if (userIds.length === 1) expect(await screen.findByText('@alice をレビュアーに設定しました')).toBeInTheDocument()
+    } finally {
+      detailMocks.mergeRequest = original
+    }
   })
 
   it.each(['コメントを投稿', 'レビューに追加'])('sends a comment on lines chosen with Shift+click with their range (%s)', async (button) => {

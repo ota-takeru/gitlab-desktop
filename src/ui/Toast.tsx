@@ -2,6 +2,9 @@ import { Toast, type ToastObject } from '@base-ui/react/toast'
 import type { ReactNode } from 'react'
 import { Notice, type AlertTone } from './Alert'
 import { Button } from './Button'
+import { CloseIcon } from './feedbackIcons'
+import { IconButton } from './IconButton'
+import { useT } from '../i18n/useT'
 import styles from './Toast.module.css'
 import { useToastManager, type ToastData } from './toastContext'
 
@@ -34,17 +37,21 @@ export function ToastViewport({ label }: ToastViewportProps) {
 
 function ToastItem({ toast, close }: { toast: ToastObject<ToastData>; close: () => void }) {
   const tone = (toast.type ?? 'info') as AlertTone
-  const { action, icon, variant } = toast.data ?? {}
+  const { action, icon, onDismiss, variant } = toast.data ?? {}
+  const t = useT()
+  const dismiss = () => { onDismiss?.(); close() }
+  const actionButton = action ? <Button tone="neutral" onClick={() => { action.onClick(); close() }}>{action.label}</Button> : undefined
   return (
     <Toast.Root
       className={styles.toast}
       data-variant={variant ?? 'outline'}
+      onKeyDown={onDismiss ? (event) => { if (event.key === 'Escape') onDismiss() } : undefined}
       swipeDirection={[]}
       toast={toast}
       render={<Notice
-        action={action ? <Button tone="neutral" onClick={() => { action.onClick(); close() }}>{action.label}</Button> : undefined}
+        action={actionButton && onDismiss ? <>{actionButton}<IconButton label={t('common.ui.close')} onClick={dismiss} tooltip><CloseIcon /></IconButton></> : actionButton}
         icon={icon}
-        onClose={close}
+        onClose={dismiss}
         radius="sm"
         tone={tone}
       >

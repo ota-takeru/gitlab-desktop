@@ -351,6 +351,7 @@ function CatalogFeedbackActions() {
     <div className={styles.wrapRow}>
       <Button onClick={() => void confirm({ confirmLabel: '破棄する', destructive: true, message: '確認ダイアログの表示例です。', title: '入力を破棄しますか？' })} variant="outline">確認ダイアログ</Button>
       <Button onClick={() => notify({ actionLabel: '元に戻す', message: '入力を破棄しました', onAction: () => undefined })} variant="outline">元に戻す通知</Button>
+      <Button onClick={() => notify({ actionLabel: '@sato を設定', message: 'コメントを投稿しました。レビュアーが未設定です。', onAction: () => undefined, onDismiss: () => undefined, persistent: true })} variant="outline">閉じるまで残る通知</Button>
       <Button onClick={() => setShortcuts(true)} variant="outline">ショートカット一覧</Button>
       <KeyboardShortcutsDialog onClose={() => setShortcuts(false)} open={shortcuts} />
     </div>

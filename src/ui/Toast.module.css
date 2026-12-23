@@ -21,8 +21,11 @@
   .viewport {
     bottom: 24px;
     left: 50%;
+    /* Placed from the middle, it would otherwise wrap at half the window. */
+    max-width: min(720px, calc(100% - 16px));
     right: auto;
     transform: translateX(-50%);
+    width: max-content;
   }
 }
 
