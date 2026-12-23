@@ -22,7 +22,7 @@ A new read or write of GitLab is usually not a command. It is a new `kind` of `G
 
 - Fields are camelCase. A `kind` field tells queries and actions apart.
 - IDs are decimal strings, so that JavaScript does not round them. Discussion IDs are opaque strings.
-- An error is `{ code, message, retryAfterMs?, messageKey?, messageValues? }`. It has no response body, credential or local path. `src/lib/gitlab.ts` turns it into a `GitLabCommandError`.
+- An error is `{ code, message, retryAfterMs?, messageKey?, messageValues? }`. It has no response body and no credential. The only local path in one is that of a folder to search that the user just named and that does not exist. `src/lib/gitlab.ts` turns it into a `GitLabCommandError`.
 - Every call for an account names its `sessionId`. A late answer of an old session is refused.
 
 ## Session

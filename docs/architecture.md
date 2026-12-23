@@ -1,440 +1,482 @@
 # GitLab Desktop architecture
 
-Designed on 2026-09-30. On 2026-10-04 the first client was implemented for connection, search, cache, review and distribution. This document includes design goals. It does not record that every performance goal or environment compatibility was reached. For the current scope, see the README and the verification records. Compatibility with a real Self-Managed instance has not been checked.
+How the app is built, as of v0.42.0 (2026-12-23), and why. It describes the code as it is. What is not there is in [section 15](#15-not-there-yet), and the goals of [section 14](#14-performance-goals) are marked as goals. Which behaviour has been checked, and which has not, is in [Product readiness](product-readiness.md). No real Self-Managed instance has been available so far.
 
-User requirements: make merge request (MR) lists, diffs and review easy to use on GitLab.com and Self-Managed GitLab, and search projects and past MRs. There is no company instance now, so real communication is verified against GitLab.com. Reduce the waiting time of the web version, and keep the UI consistent as AI-written code accumulates.
+Other pages have the details:
 
-Fixed conditions: MR search covers the title and description. MRs can also be found by number. The app connects from the company network. Normal connection and communication do not use glab; Rust connects to the GitLab API directly. Only when the user explicitly chooses "Connect with glab credentials" on the connection screen does Rust import the saved credential that matches the target URL, once. Fetched data is cached persistently. The initial goal includes normal review operations, and the first improvements target loading waits and operation lag when there are many MRs or discussions.
+| Topic | Page |
+| --- | --- |
+| What a screen shows and how it behaves | [UI design](ui-design.md) |
+| The shared UI parts | [UI foundation](ui-foundation.md) |
+| What the interface and Rust promise each other | [IPC contract](implementation-contract.md) |
+| Comments and reviews, and the APIs behind them | [Comment and review operations](comment-review-parity.md) |
+| Limits on rendering, and measurements | [Performance](performance.md) |
+| Releases and updates | [Distribution](distribution.md) |
 
-Besides the startup base, the app implements PAT connection, import of a glab-saved PAT or OAuth access token by explicit action, project and MR search, diff and discussion fetching, the normal review API, the Windows credential store, the SQLite cache, and a signed update path. Selection of an additional CA, the app's own OAuth login and automatic refresh, resident sync, and p95 performance verification under load come later. Verification uses the public GitLab.com API and HTTP fixtures, and is kept separate from authenticated live posting and verification in the company environment.
+The app was designed on 2026-09-30, from the [feasibility study](feasibility.md).
 
 ## 1. Target experience and scope
 
-The main flow is fixed as "find a project → find a current or past MR → read the content, diff and discussions → review if needed". The top screen changes from environment diagnostics to "review requests, recently opened MRs and pinned projects". Environment diagnostics move to the settings screen.
+The app makes merge request (MR) lists, diffs and reviews easy to use on GitLab.com and on Self-Managed GitLab. It also finds projects and past MRs. The main flow is: find a project → find a current or past MR → read its content, diff and discussions → review it.
 
-The first practical version, v0.1, completes project search, MR search including past MRs, MRs for me to review, viewing MR details, diffs and discussions, and normal review operations. A read-only version is an intermediate checkpoint, not the finish. Both search and posting are completion conditions for v0.1.
+These conditions are fixed:
 
-| In the first version | Later stages | Out of scope for now |
-| --- | --- | --- |
-| Self-Managed connection, project search, MR search across all states | Issues, pipelines, limited log display | GitLab admin screens, CI configuration editing, member management |
-| Viewing MR overview, diffs and discussions with a persistent cache | Diff between a linked local clone and the latest MR (read-only) | Repository clone/push, fetch, branch operations, IDE |
-| Comments, line comments, replies, editing and deleting own comments, resolve/reopen | Local full-text search, as needed and measured | A local copy of all of GitLab, an index of all code |
-| Drafts and publishing, approve/revoke approval, request changes, re-request review, merge, auto-merge, rebase, close/reopen, changing title, Draft, labels and milestone, recently opened items, pinning, saved search conditions | Using multiple connections at the same time | Automatic sending of offline writes |
+- MR search covers titles and descriptions. An MR can also be found by its number.
+- The app connects to the GitLab API directly from Rust, over the company network. It uses glab only when the user asks to import a saved credential ([section 8](#8-self-managed-connection-and-authentication)).
+- Fetched data is kept on the device, within limits.
+- Review writes are part of the app. A read-only client was only a step on the way.
 
-Review operations are offered within GitLab's permissions and feature support. An operation that cannot be completed through the API, such as an organization's re-authentication, is opened in GitLab with the reason shown. An unsupported operation is never treated as successful.
+| In the app | Out of scope |
+| --- | --- |
+| Projects: search, overview, branches, history and code | GitLab's admin screens, CI settings and member management |
+| MRs in every state: search, overview, diffs, discussions, pipelines and job logs | Cloning, pushing, fetching and branch operations, or an IDE |
+| Comments, drafts, reactions, attachments, suggestions, approval, change requests, merging, rebasing and changing the MR's fields | A copy of all of GitLab, or an index of all code |
+| The difference between a linked local clone and the MR, read-only | Sending offline writes automatically |
 
-The first UI has one window and one active connection. Data keys include the instance and the user from the start. Even if switching between multiple connections is added later, the structure keeps work and home data from mixing.
+What a user may do follows GitLab's permissions. An operation that GitLab refuses or does not have is shown as an error, never as a success.
+
+There is one window and one connection at a time. All stored data is separated by instance and user from the start, so data of two accounts never mixes.
 
 ## 2. Architecture
 
-The inside of a single Tauri app is divided into modules by feature. There is no separate resident server and no microservice. Rust stays in one crate for now, and only the boundaries to external systems can be replaced in tests.
-
-The normal connection path does not depend on installing or running glab, on its configuration files, or on its credentials. As the one exception, only when the user explicitly chooses "Connect with glab credentials" does Rust read the saved credential bound to the target URL's host. HTTP, authentication and error handling are concentrated in the Rust GitLab adapter, and after the import nothing delegates HTTP or refresh to glab.
+One Tauri app holds everything. There is no separate server and no process that keeps running after the app quits. The Rust side is one crate, plus the small `binary-renames` crate for comparing large binary files.
 
 ```mermaid
 flowchart TB
   subgraph UI[React / TypeScript / Base UI]
-    View[Screens, shared components, routing]
-    Query[Query adapter: display state and update triggers]
-    Bridge[Typed IPC wrapper]
+    View[Screens, shared components, router]
+    Query[Query adapter: display state and refreshes]
+    Bridge[Typed IPC wrappers]
     View --> Query --> Bridge
+    View --> Bridge
   end
   subgraph Native[Rust / Tauri]
-    Commands[Commands: input and session validation]
-    App[Services: connection, search, MR viewing and review posting]
-    Gateway[GitLab adapter: HTTP, compatibility, communication control]
-    Cache[Cache repository: read, save, expire]
-    Credentials[Credential store]
+    Commands[Commands]
+    App[Session: queues, receipts, credentials]
+    Gateway[GitLab adapter: URLs, HTTP, conversion]
+    Git[Local git, read-only]
+    Cache[Store: cache, drafts, receipts, settings]
     Commands --> App
     App --> Gateway
+    App --> Git
     App --> Cache
-    App --> Credentials
   end
-  Bridge -->|invoke / Result| Commands
-  Gateway -->|HTTPS / REST v4| GitLab[Self-Managed GitLab]
+  Bridge -->|invoke| Commands
+  Gateway -->|HTTPS, REST v4 and GraphQL| GitLab[GitLab.com or Self-Managed]
+  Git --> Clone[Linked clone]
   Cache --> DB[(SQLite)]
-  Credentials --> Vault[Windows credential store]
+  App --> Vault[Windows credential store]
 ```
 
-| Owner | Responsibility | Not its responsibility |
+| Part | Where | Does | Does not |
+| --- | --- | --- | --- |
+| Screens and components | `src/features`, `src/components`, `src/ui` | Display, input, selection, focus | Read raw GitLab answers, build GitLab API addresses, handle tokens |
+| Query adapter | `src/features/shared/useGitLabQuery.ts` | Loading, refreshing and failure states, data in memory, when to refresh | Retry a request at once, keep data on the device |
+| IPC wrappers | `src/lib` | The only calls to Rust | Decide what to show |
+| Commands | `src-tauri/src/lib.rs` | Take the call and hand it on | Hold rules of their own |
+| Session | `src-tauri/src/native.rs` | Check the session, queue reads and writes, keep receipts, save answers, read and delete credentials | Know a screen or a component |
+| GitLab adapter | `src-tauri/src/gitlab_api.rs` | Build addresses, send, convert answers, page, retry, limit sizes, check before a write | Touch the database |
+| Store | `src-tauri/src/storage.rs` | SQLite: read, save, expire, delete | Send anything |
+| Local git | `src-tauri/src/local_git.rs` | Run fixed read commands in a linked clone | Change the clone or fetch |
+
+Rust converts GitLab's answers into small types of its own before anything is saved or shown. A GitLab type with every field copied never reaches the interface.
+
+## 3. Technology
+
+| Part | Choice | Notes |
 | --- | --- | --- |
-| View / Base UI | Display, input, selection, focus, layout | Interpreting API responses, SQL, credential management |
-| Query adapter | Loading/reloading/failure state, in-memory display data, updates while a screen is shown | HTTP retries, persistent cache, tokens |
-| IPC Commands | Input validation, matching session and request IDs, DTO conversion | Building GitLab URLs, complex business logic |
-| Application services | Normalizing search conditions, the steps of connecting, viewing and posting, updating the cache | Depending on Base UI or the Tauri Window |
-| GitLab adapter | HTTP, response conversion, paging, feature differences, retries, size limits | UI state, direct DB access |
-| Repositories / OS adapters | SQLite, the credential store, launching the external browser | Branching per screen |
+| Desktop base | Tauri 2 | The interface still renders in WebView2. Do not call the app natively rendered |
+| Interface | React 19, TypeScript, Base UI, CSS Modules | React Compiler memoises components. Base UI is the only component library |
+| Routes | An own router on the URL's hash, `src/app/router` | No router library |
+| Data from GitLab in memory | TanStack Query 5 | Its own retries are off. The adapter decides when to refresh |
+| Markdown | react-markdown with an allow list, TipTap for the rich editor, KaTeX, Mermaid | See [section 10](#10-mr-diffs-discussions-and-writes) |
+| Code colours | lowlight (highlight.js), in a Web Worker for long files | See [Syntax highlighting](performance.md#syntax-highlighting) |
+| Languages | intl-messageformat, one set of messages per language | Rust sends a message key with its errors |
+| HTTP | reqwest on Tokio, with the TLS of Windows | Certificates come from the Windows trust store |
+| Storage | SQLite through rusqlite, built into the app | See [section 9](#9-data-storage-and-compatibility) |
+| Credentials | The Windows credential store, through keyring | |
+| Text that is not UTF-8 | encoding_rs and chardetng | See [Text encodings](#text-encodings) |
+| Updates | tauri-plugin-updater, with signed packages | See [Distribution](distribution.md) |
 
-API response types, in-app types and IPC types are kept separate. A huge GitLab type with every field copied is not passed to the UI. Multi-level abstract classes and generic repositories are not added for small fetch operations.
+REST is the base. GraphQL is used only where REST has no answer or would need one request per item: the approvals of a list, reactions on comments, change requests, requests for a new review, comment templates, and the thread that a linked comment belongs to.
 
-## 3. Technology choices and when to adopt them
-
-| Technology | Decision | Reason and constraints |
-| --- | --- | --- |
-| Tauri 2 / Rust / React / TypeScript / Base UI | Keep | Uses the existing base. WebView rendering remains |
-| Local routes | v0.1 uses browser hash routes | Keeps the search conditions and the return from a list to a detail. Consider a router library when routes grow. No SSR |
-| TanStack Query | Adopt in v0.1 | IPC calls become the queryFn, which reduces hand-written async state management |
-| reqwest + Tokio | Adopt in v0.1 | Concentrates HTTP in Rust. TLS and proxy are checked together in the target environment |
-| rusqlite + bundled SQLite | When the cache is implemented | Personal local storage. A dedicated DB worker isolates synchronous work |
-| Windows credential store | When authentication is implemented | Through a thin Rust adapter. Check and pin the Windows support and maintenance of keyring and similar crates at implementation time |
-| ts-rs | When IPC types grow | Generates TypeScript types from Rust DTOs. Command names and wrappers are also checked by contract tests |
-| SQLite FTS5 | Later candidate | After checking Japanese search quality and the scope of stored data. v0.1 search uses the server |
-| Redux / Zustand, GraphQL, Monaco, SQLx, resident sync | Not added to the first version | The need is not confirmed. A whole IDE is not bundled just to show diffs |
-
-TanStack Query has default refetching and retries, so they are set explicitly for this app. [Official defaults](https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults). The design considered [ts-rs](https://docs.rs/ts-rs/latest/ts_rs/) for type generation and [rusqlite](https://docs.rs/rusqlite/latest/rusqlite/) for the DB layer. No new dependency has been added yet.
+There is no generated type sharing between Rust and TypeScript. `src/types/gitlab.ts` and `src-tauri/src/dto.rs` are kept in step by hand. A test compares the names of the commands and their permissions (`src/lib/ipcCommands.test.ts`).
 
 ## 4. Screens and navigation
 
-| Screen | Main content | Top-priority action |
-| --- | --- | --- |
-| Connection settings | Base URL, credential registration, connection result, local storage settings | Verify the connection |
-| Review | Open MRs where I am a reviewer, switch between created and assigned, recently opened items | Open an MR |
-| Projects | Pinned and recent projects, server search, namespace | Choose a project |
-| MR search | Title/description, state, author, period, project/group | Narrow the conditions and open |
-| MR detail | Overview, changes, discussions, drafts, approval state | Check the diff and review |
-| Settings | Instance, credential update, theme, cache, diagnostics | Change settings |
+The sidebar has two fixed places at the top, merge requests and projects. Below them are the pinned MRs and the open MRs as tabs. The notifications and the account with the settings are at the bottom. Up to 20 MRs can be open besides the pinned ones. An open tab that was not shown for 3 days closes.
 
-The fixed sidebar is "Review / Projects / MR search / Settings". The top bar holds the instance and current project, the search entry and the sync state. Separate screens for issues and pipelines are added later. A feature that cannot be used is not shown permanently in the first version's navigation.
+| Place | Content |
+| --- | --- |
+| Merge requests | One list. Chips switch between Search, Review requests, Assigned and Created |
+| Projects | Search and conditions, pinned and recent projects |
+| A project | Overview, its MRs, history, code and branches, as tabs |
+| A user | Their MRs and projects |
+| An MR | Overview, changes, discussion and pipelines, as tabs. It opens over the list it was chosen in |
+| Settings | Connection, display, language, refresh and notifications, local repositories, updates, shortcuts, stored data and operation times |
 
-The MR detail opens with the selection state of the list kept. The basic layout is two areas, file list and diff. Discussions go in a tab or a collapsible panel, and are not made a permanent third column that narrows the others. At about 960 CSS px the sidebar collapses and file selection moves to a Drawer. Only wide screens show the list and detail side by side. The physical window size and the CSS size are not confused, and the layout is checked at Windows display scales of 100/125/150%.
+The URL names the place, the conditions of its list, the open MR and that MR's tab:
 
-Example URLs are `#/c/:connectionId/review`, `#/c/:connectionId/projects`, `#/c/:connectionId/search/mrs?...` and `#/c/:connectionId/p/:projectId/mr/:iid?tab=changes`. The user ID is resolved from the active session. URLs do not contain credentials. The original GitLab URL is used for sharing.
+```text
+#client/mrs?reviewer=self&state=opened&page=2
+#client/code?projectId=7&projectName=App&ref=main&path=src
+#client/mrs?mr=7-123&tab=changes
+```
 
-Search conditions, selection and page position are restored by going back. Changing a filter returns to the top of the results. A value being typed is local state, an applied condition is in the route, server content is in Query, and settings such as the theme are in settings.
+An open MR is `mr=<project ID>-<iid>` on top of the list below it, so going back shows the same list with the same conditions. The URL holds no credential. When nothing is connected, every address shows the settings. After a refused token the address stays, and the screen asks for a new sign-in. The page address of GitLab is the one to share. `gitlab-desktop://open?url=…` opens such an address in the app.
+
+Values that are typed stay in the component until they are applied. [Who owns state](ui-foundation.md#who-owns-state) lists where each kind of state lives. Screens stay mounted after they are left, within the limits in [Retained screens and transitions](performance.md#retained-screens-and-transitions).
 
 ## 5. Project and past MR search
 
-v0.1 uses the search parameters of the normal Projects and Merge requests APIs. It does not assume the paid features of Self-Managed or an advanced search index prepared by an administrator.
+Search uses the normal Projects and Merge requests APIs. It assumes neither a paid feature nor the advanced search index of an administrator.
 
-| Operation | API approach | Scope the UI states |
+| Search or read | API | Notes |
 | --- | --- | --- |
-| Project search | `GET /projects?search=...`. Joined projects use `membership=true`; viewable projects drop this restriction | Joined or viewable, whether archived projects are included |
-| Past MRs in a project | `GET /projects/:id/merge_requests` with the search term and state. `!123` narrows by `iids[]=123` only; `123` puts the MR with that number first, followed by title and description matches | The selected project, all states by default |
-| Branches of a project | `GET /projects/:id/repository/branches?sort=updated_desc` with a name search term. GitLab versions without sorting use name order | The selected project |
-| Code of a project | A folder uses `GET /projects/:id/repository/tree` with `path` and `ref` (the default branch when omitted), 100 entries at a time. A file reads `GET /projects/:id/repository/blobs/:sha/raw` with the blob ID returned by the list, and, as with the file body of an MR, shows only text up to 1 MiB, read as described in "Text encodings" below. The content for a blob ID never changes, because it is read by blob ID. A 404 from `tree` is also returned for an empty repository or a deleted branch or folder, so the account cache is not deleted (the screen does not show stored content for a 404) | The selected project and branch, read-only |
-| Past MRs across the instance | `GET /merge_requests?scope=all&state=all&search=...`. Outside a project, an MR number is found with `GET /search?scope=merge_requests&search=%23123` (`/groups/:id/search` inside a group); `!123` shows only that match, and `123` puts that match first, followed by title and description matches | MRs viewable on the current instance |
-| Search within a group | Uses the corresponding group MR list, published after support is confirmed | The selected group, handling of subgroups |
-| Review requests | Specify the reviewer condition and opened; confirm server support | Review requests to me |
-| Direct MR specification | Interprets `!123` in the selected project, or a GitLab MR URL | Fix the instance and project, then fetch the detail |
+| Projects | `GET /projects`, with `membership=true` for the user's own | The search term also matches the names of groups (`search_namespaces`). Inside a group, `GET /groups/:id/projects` with its subgroups. Projects a user contributed to come from `GET /users/:id/contributed_projects`, which takes no condition |
+| MRs of a project | `GET /projects/:id/merge_requests` | `!123` asks for that number only, with `iids[]=123` |
+| MRs of a group | `GET /groups/:id/merge_requests` | Subgroups are included. A group and a project cannot be combined |
+| MRs everywhere | `GET /merge_requests?scope=all` | `scope` is always sent. Without it GitLab lists only the user's own MRs |
+| An MR number outside a project | `GET /search?scope=merge_requests&search=%23123`, or `/groups/:id/search` | See below |
+| Branches | `GET /projects/:id/repository/branches?sort=updated_desc` | A GitLab version without this order lists them by name |
+| Code | `GET /projects/:id/repository/tree`, 100 entries at a time. A file is read by its blob ID, up to 1 MiB of text | A 404 also means an empty repository or a deleted branch or folder. The screen then shows no saved content |
 
-`membership` in Projects restricts the results to joined projects. The normal target of MR search is the title and description, not a full-text search of comments or diff code. `iids[]` is accepted only by a project's MR list, and the group and instance-wide lists ignore it. So an MR number outside a project is found by using the fact that GitLab search treats `#123` as an MR number. The search API accepts no conditions other than the state, so it reads 100 results at a time, and Rust applies assignee, reviewer, author, label, branch and updated-date conditions. A number match that is not in these 100 is not shown. [Search API](https://docs.gitlab.com/api/search/). `scope` is not omitted, so the search is not unintentionally limited to MRs I created. [Projects API](https://docs.gitlab.com/api/projects/), [Merge requests API](https://docs.gitlab.com/api/merge_requests/).
+**MR numbers.** `!123` shows only the MR with that number. `123` shows it first, then the MRs whose title or description contains it. Only the list of a project accepts `iids[]`; the lists of a group and of the whole instance ignore it. There the app uses GitLab's search, which reads `#123` as an MR number. That search takes no condition but the state. So Rust reads 100 results and applies the assignee, reviewer, author, labels, branches and dates itself. With `!123`, loading more reads the next 100. With `123`, an MR with that number beyond the first 100 is not put first.
 
-The initial filters are state, author, updated period and project. Reviewer, label and branch are added in turn. Filters are shown as chips and an input field, and the first version does not create its own query language. MR search defaults to "all states", and only the Review screen defaults to "open".
+**Conditions.** MRs can be narrowed by state, author, assignee, reviewer, labels, source and target branch, project or group, and the date of the last update. Conditions show as tags that can be removed, and there is no query language. Up to 20 searches can be saved. Search covers all states, and the three personal lists show open MRs.
 
-Ctrl+K is the entry for moving to pinned or recent items and to the search screen. Server search runs on Enter. If automatic search of suggestions is added, a debounce of about 300 ms, suppression during IME composition and discarding of stale responses are required. Short Japanese searches are not rejected across the board.
+**Pages.** A page has 30 items. The app reads the next page when it is asked for, and it says how many items are loaded. It never guesses a total. It also never lists all projects to search each one for MRs.
 
-The starting point is 30 items per page, using the next-page information that was fetched. The UI shows text such as "30 loaded, more available", and does not guess a total that includes pages not fetched. Multiple pages are deduplicated by ID, and a change of order caused by updates is resolved by reloading the list. The N+1 approach of listing all projects and searching each one for MRs is not adopted.
+Search finds past MRs on the server, so an MR does not have to be in the cache. Without a connection only earlier results can be shown, marked with the time they were read.
 
-Past MRs can be found by server search even when they are not in the cache. Offline, the UI states that it switched to "the stored range", and does not present local results alone as the result of a full search. v0.1 stops at redisplaying earlier search results and recently opened MRs, and local full-text search with arbitrary words comes later.
+References: [Projects API](https://docs.gitlab.com/api/projects/), [Merge requests API](https://docs.gitlab.com/api/merge_requests/), [Search API](https://docs.gitlab.com/api/search/).
 
 ## 6. Responsibilities for loading, updating and caching
 
-GitLab is the source of truth, SQLite holds the fetched data made persistent, and TanStack Query holds the temporary data for display. In the first version, update timers exist only in the Query adapter. Rust handles de-duplication of requests, retries and saving, and does not run its own periodic polling.
+GitLab is the source of truth. SQLite keeps what was fetched. TanStack Query holds what the screens show. The timers for refreshing exist only in the query adapter. Rust removes duplicate requests, retries and saves, but it never polls.
 
-Representative flow:
+A read goes like this:
 
-1. Fix the query key of the screen. It includes the instance, user, resource, conditions, page and the version being shown.
-2. Only the first time, get the SQLite snapshot with a Rust CacheOnly read. This does not communicate.
-3. The Query adapter checks the session generation, reflects the data in memory, and sets the fetch time as the equivalent of `dataUpdatedAt`.
-4. If the data is not fetched or has expired, run a NetworkOnly update command. If there is stored content, keep showing it and show "Updating…".
-5. Rust validates the session, then fetches from GitLab, converts to DTOs, saves to SQLite and returns the result.
-6. Only results with a valid generation, query key and request ID are reflected in the UI. When an update fails, the old content is shown together with the reason for the failure.
+1. The key of a read is the session and the whole query: its kind, its conditions and its page.
+2. When memory holds nothing for that key, the adapter asks Rust for the saved answer. This sends nothing. Otherwise the adapter goes on with step 3.
+3. The saved answer shows at once, marked as being refreshed. Then the adapter asks for an answer from the network.
+4. Rust checks the session, reads from GitLab, converts the answer, saves it and returns it.
+5. When the refresh fails, the saved answer stays on screen with the reason. A refused or missing resource is the exception: its saved copy is no longer shown ([section 9](#9-data-storage-and-compatibility) says when it is deleted).
 
-The common adapter guarantees the order of starting communication after the cache read. A cache result that arrives late does not overwrite a newer network result. Query `retry=false` is set, and the default refetch on browser focus is disabled; the adapter handles Tauri's show/restore notification. Discarding an IPC Promise alone cannot cancel Rust communication, so a cancel command that matches the request ID is provided. A shared identical request is canceled only when the last user leaves.
+A write that finishes during a read makes that read's answer out of date. Rust then drops the answer instead of saving it. An answer for a session that has ended is dropped too. When a screen no longer needs a read, the adapter cancels it, and Rust stops the request.
 
-| Data | Initial freshness (to be measured) | Automatic update |
-| --- | --- | --- |
-| Project list | 5 minutes | On display and manual update |
-| Project/MR search results | 60 seconds | On applying conditions, revisiting and manual update. No continuous polling on the search screen |
-| Open MR list/overview | 30 seconds | Every 60 seconds only while shown, on restore if stale |
-| Merged/closed MR overview | 5 minutes | On display and manual update. Discussions and others can change later |
-| Discussions | 30 seconds | Only while shown: latest page every 60 seconds, loaded older pages every 5 minutes; on tab display and manual update |
-| Diff of a given commit | Reused if the version is the same | Switches to another key when the head changes |
-| Pipeline | Start from 15 seconds while running | Only while the MR's pipeline tab is shown. Updates only running pipelines, jobs and job logs, and stops after they finish |
+Data counts as fresh for 30 seconds. A screen that opens within that time shows it without a new read. It stays in memory for 15 minutes after the last screen stopped using it. For an MR with a tab in the sidebar this is 3 days, the time after which such a tab closes.
 
-While the app is hidden, the first version stops periodic updates. A target whose fetch failed does not stop periodic updates either; its interval drops to 5 minutes (except for lost permission or deletion). Unsent text or an in-progress write does not stop periodic updates. On restore, only stale displayed targets are updated, and all screens are not refetched at the same time. Monitoring and notification after the app is closed are out of scope for the first version. When resident sync is introduced in the future, the responsibility for updates moves to Rust and the UI timers are removed.
+| Data on screen | Refreshed |
+| --- | --- |
+| MR lists, an MR, its comments, discussions, drafts, approvals and reactions, and notifications | Every 60 seconds |
+| Older loaded pages of a discussion | Every 5 minutes, and after a write to one of their threads |
+| Running pipelines, their jobs and an open job log | Every 15 seconds, until they finish |
+| A rebase that was started | Every 5 seconds, at most 12 times |
+| Everything else, such as projects, code, diffs and finished pipelines | Not on a timer |
 
-Offline use is mostly read-only. MRs and diffs that were not fetched are shown as not openable. Writes are not queued or resent automatically.
+- **Hidden window.** Nothing refreshes while the window is hidden. When it gets the focus back, data on screen that is older than its interval is read again. Data without an interval counts as old after 60 seconds. Discussions are read again every time.
+- **After a failure.** The interval becomes 5 minutes, or longer when GitLab asks for it. When Rust's queue stayed full, it is 3 seconds. A read that GitLab refused, or whose target does not exist, is not repeated.
+- **Unsent text and running writes** do not stop refreshes. Text being typed has its own buffer, and a refresh never replaces it.
+- **The setting.** "Settings" → "Auto refresh and notifications" turns all of this off.
 
-Under memory pressure, the app keeps less in memory. The desktop app counts as under memory pressure when less than 1.5 GiB of physical memory is free. It stops counting as under memory pressure once at least 2.5 GiB is free again. The interface reads the free physical memory every 15 seconds while the window is visible. Outside Windows, the app never counts as under memory pressure.
+For notifications, the app also follows the user's own, assigned and review MRs in the background. It reads the three lists every 60 seconds, for MRs updated in the last 14 days. The comments of an MR are read again only when GitLab says that the MR changed, for the 20 most recently updated ones. Nothing runs after the app is closed.
 
-While under pressure, fewer hidden screens stay mounted. The [UI design](ui-design.md) sets how many in three places. MR screens are in the paragraph on keeping MR screens. Lists are in the Motion row. MR tabs are in "Long discussions". The app removes fetched data from memory when no shown screen used it at two readings in a row, which takes about 15 to 30 seconds. This also applies to the data of screens kept hidden. When a screen shows removed data again, it reads the data from the SQLite cache. Until that read finishes, the screen shows its loading state at once. A screen built again first waits out of sight, but this screen does not.
+The app also reads ahead, such as the MR under the pointer and the next pages of a diff. These reads, those for notifications and the approvals of the sidebar tabs give way to what the screen waits for ([section 7](#7-ipc-contract-and-communication-control)).
 
-Under memory pressure, the automatic updates wait three times as long between runs. For example, an update every 60 seconds runs every 180 seconds instead. These are the automatic updates listed in the table at the start of this section. The slower interval after a failed fetch does not change. They return to the normal interval from the first reading that is not under pressure. Updates on restore and on tab display are not changed. Under memory pressure, the app still reads data ahead, such as the MR under the pointer and the next diff pages. The reads ahead use the 1 background slot described in section 7.
+Without a connection the app is read-only. An MR or diff that was never fetched cannot be opened. Writes are neither queued nor sent later.
 
-Whether or not memory is under pressure, the app loads the screen code of the MR details and the code browser while it is idle after start-up. Screen code here means the JavaScript chunks of these screens. If the reader opens one of these screens before its code has loaded, the app loads the code when the screen opens.
+### When memory is short
 
-Each time memory pressure starts, the app empties several caches at the first reading. In Rust, it empties the in-memory caches of avatars and Markdown images. In the interface, it empties the caches of parsed Markdown and drawn Mermaid diagrams. It also empties the cache that keeps the finished syntax colors of diffs. The parsed Markdown comes from comments, MR descriptions and Markdown files. Text and diagrams already on screen stay on screen. Text and diagrams are parsed or drawn again only when they are rendered again, for example when their screen is built again. Until a diagram is drawn again, its Mermaid source shows in place of the diagram. The interface's own cache of up to 16 images is not emptied. When Rust's image cache is full, Rust lets go of the entry it added first. When the interface's image cache is full, the interface lets go of the image it used longest ago.
+The app counts as under memory pressure when less than 1.5 GiB of physical memory is free, until at least 2.5 GiB is free again. The interface reads this every 15 seconds while the window is visible. Outside Windows it never applies.
 
-Separately, the app asks the WebView to lower its memory use in two cases. The first is when the window has been minimized for 30 seconds. The second is when the window has been out of focus for 30 seconds while under memory pressure. Once neither case applies, for example when the window is focused again, the WebView returns to its normal memory use.
+While it lasts:
+
+- **Fewer screens stay mounted.** The numbers are in [Retained screens and transitions](performance.md#retained-screens-and-transitions) and [Long discussion rendering](performance.md#long-discussion-rendering).
+- **Unused data leaves memory.** Data that no active screen used at two readings in a row is removed. It comes back from SQLite when a screen needs it, and until then that screen shows its loading state.
+- **Refreshes run a third as often.** 60 seconds become 180. The interval after a failure, and refreshes on focus, stay the same.
+- **Fewer images and background reads run at once** ([section 7](#7-ipc-contract-and-communication-control)).
+
+When it starts, the app empties some caches once: avatars and images in Rust, and parsed Markdown, drawn Mermaid diagrams and the colours of diffs in the interface. What is on screen stays there.
+
+Apart from this, the app asks the WebView to use less memory when the window has been minimized for 30 seconds, or out of focus for 30 seconds under memory pressure. The WebView returns to normal when the window is used again.
+
+After the start, while idle, the app loads the code of the MR screen and of the code browser, so that the first one opened does not wait for it.
 
 ## 7. IPC contract and communication control
 
-Commands are split by purpose, such as `search_projects`, `search_merge_requests`, `get_merge_request`, `get_mr_diff_page` and `get_mr_discussions`. Each read command states CacheOnly or NetworkOnly. `request(url, headers)` and arbitrary SQL execution are not exposed.
+Reads of GitLab go through one command and writes through another. A new read or write is a new kind of query or action, not a new command. The interface never chooses the address or the headers of a request. Where it passes an address, as for an image or an attachment, Rust accepts only one on the instance. The shapes and the rules are in the [IPC contract](implementation-contract.md). This section says how Rust sends requests to GitLab.
 
-```typescript
-// Example of the contract. At implementation time it is generated from Rust.
-type RequestContext = {
-  sessionId: string;
-  requestId: string;
-};
-type Snapshot<T> = {
-  data: T;
-  fetchedAt: string;        // UTC, the time last confirmed on the server
-  source: 'cache' | 'network';
-  revision: string;        // identifies this stored result
-  nextPageToken: string | null;
-  completeness: 'page' | 'complete' | 'truncated';
-};
-type ErrorCode =
-  | 'AUTH_REQUIRED' | 'FORBIDDEN' | 'NOT_FOUND' | 'RATE_LIMITED'
-  | 'NETWORK' | 'TLS' | 'TIMEOUT' | 'UNSUPPORTED' | 'TOO_LARGE'
-  | 'CANCELLED' | 'INVALID_INPUT' | 'STORAGE' | 'UNKNOWN_OUTCOME';
-```
+One HTTP client serves a connection. Each purpose has its own slots, so that one kind of request cannot block another:
 
-A cache that is not fetched returns a miss, distinct from an error. The error DTO has a code, a user-facing message, retryAfterMs and a request ID for support, and does not include raw HTTP bodies, credentials or detailed local paths. GitLab IDs are validated as integers on the Rust side and sent as decimal strings over IPC to avoid JS big-number rounding. Times are stored in UTC and shown in local time by the UI.
+| Requests | At once | Under memory pressure |
+| --- | --- | --- |
+| Reads for the screen, and writes | 8 | 8 |
+| Images of the instance: avatars, images in text and previews of attachments | 4 | 2 |
+| Background reads: reading ahead, approvals of the sidebar tabs, notifications | 2 | 1 |
+| Avatars from Gravatar | 2 | 2 |
+| Attachment downloads, for the whole app | 2 | 2 |
 
-A page token is an opaque value bound to the search conditions and the connection session. The app does not trust a value returned by the UI to access an arbitrary URL. GitLab's next URL is also checked to be within the registered origin, base path and API path.
+Opening the changes of an MR reads about seven things at once, and GitLab takes about half a second for each. With fewer than 8 slots, some would wait for another half second. That is why the screen keeps its slots when memory is short. When a limit is lowered, running requests finish first, and their slots then stay unused until the pressure ends.
 
-One HTTP client is reused per instance. The initial limit is 8 concurrent requests, because opening an MR's changes reads about seven resources at once and each waits on GitLab for about half a second. Requests with the same key run 1 at a time. Separate slots are added on top of the 8: 4 for images from the instance, such as avatars and Markdown uploads, 2 for Gravatar avatars and 2 for background reads.
-
-Under memory pressure, the slots for images from the instance go down to 2. The slots for background reads go down to 1. The Gravatar slots do not go down. The 8 slots for the screen's own requests do not go down either. With fewer slots for the screen, opening an MR would take about half a second longer each time its requests had to wait for a free slot. Memory pressure is described in section 6. Requests already running when memory pressure starts are allowed to finish. As they finish, the app does not give out their slots again until the number of running requests is down to the lower limit. The slots come back at the first reading that is not under pressure (section 6).
-
-The request queue also has a limit, and old searches and prefetches are canceled first. For normal JSON the starting points are 5 seconds to connect, 20 seconds overall, and 5 MiB after decompression; large responses get a separate limit.
-
-A transient communication failure or some 5xx on a GET is retried up to 2 times with backoff including jitter. The wait deadline for 429 is shared per instance in Rust and is not bypassed by a manual update in the UI. A long Retry-After does not keep a timer for a long time; it returns the time when a retry is possible. 401/403 are not retried. A non-idempotent post is not resent automatically even when the communication result is unknown.
-
-The retry count is verified including the behavior inside the HTTP library. Query, application and HTTP layers must not each retry and multiply the number of requests.
+- **Same read twice.** Reads with the same key run one at a time. A read that waited takes the answer that the first one saved.
+- **Full queue.** For the screen, up to 16 reads hold a place, the running ones included, and up to 48 more wait. The background has its own queue. A read beyond that fails with `QUEUE_BUSY`. `src/lib/gitlab.ts` tries it again up to 4 times within 3 seconds. After that, data that refreshes on a timer is asked for again every 3 seconds.
+- **Cancelling.** A read that no screen needs is cancelled in Rust as well, whether it waits or runs.
+- **Time and size.** 5 seconds to connect and 20 seconds in total. A JSON answer may have 5 MiB after decompression, and a file 1 MiB. An upload has 20 seconds plus time for its size, and a download 30 minutes, as long as data keeps coming.
+- **Repeating a read.** A read is sent up to 2 more times after a connection failure, an answer that broke off or a server error, with a short pause that varies. It is not repeated after a timeout, or after an error such as 401, 403 or 404. GraphQL reads are sent once. The interface repeats only a read that Rust refused with `QUEUE_BUSY`, which never reached GitLab.
+- **429.** Rust keeps the time until which GitLab wants no requests, 60 seconds when GitLab names none. Until then every read and write of the session fails at once with `RATE_LIMITED`. Pressing refresh does not get around it.
+- **Writes.** They run one at a time and are sent once. A write is never repeated, also when its result is unknown.
 
 ## 8. Self-Managed connection and authentication
 
-The instance saves not only the origin but also a base path such as `https://git.example.local/gitlab/`. The URL's trailing part and default port are normalized, and userinfo, query and fragment are rejected. An IP or internal host is accepted for Self-Managed use, but communication is limited to connections the user registered.
+**Address.** The app keeps the base path of an instance, as in `https://git.example.local/gitlab/`. It removes the default port and accepts only HTTPS, without user name, query or fragment. IP addresses and internal host names work. Rust sends the token only to addresses of that instance.
 
-The design assumes a direct connection from the company network. A PAT is the first candidate. For read-only verification a classic PAT with `read_api` works, but a classic PAT that also posts reviews needs `api`. `write_repository` is not a substitute for write permission to the API. When fine-grained tokens are available, they are limited to the needed operations. Availability is checked with the server version and organization settings, and the token type is not fixed. [Access token scopes](https://docs.gitlab.com/security/tokens/access_token_scopes/).
+**Token.** The user enters a Personal Access Token. `read_api` is enough to read, and writes need `api`. `write_repository` does not replace it. The app does not read the scopes of a token. A missing one shows as GitLab's refusal ([access token scopes](https://docs.gitlab.com/security/tokens/access_token_scopes/)).
 
-The PAT is received once in a dedicated form and exists in UI memory only while being typed. It is passed to Rust over IPC, the instance's own user information is fetched to fix the user ID, and the PAT is saved in the OS credential store. The input value is discarded on success or failure, and no read API returns the secret to the UI. If the credential store is unavailable, the app does not silently fall back to a plain-text file.
+The token is in the interface only while it is typed. Rust asks GitLab for `/user` to learn whose token it is, and `/version` for the version shown in the settings. When `/version` fails, the connection still succeeds. Then the token goes to the Windows credential store. No command returns it. When the credential store fails, connecting fails: the token is never written to a file. A proxy or sign-in page in place of an answer is reported as such.
 
-Import of a glab-saved credential is allowed only when the user explicitly chose "Connect with glab credentials". From the connection URL, Rust derives the normalized HTTPS `authority` and subpath, and handles only entries where the key of `hosts[authority]`, `api_host`, HTTPS and the subpath all match. The targets are PATs and OAuth access tokens, and it verifies that the OAuth expiry parses as RFC3339 and is in the future. Refresh tokens are not imported, and the app's own OAuth login and automatic refresh are not performed.
+**Import from glab.** Only the button "Connect with glab credentials" starts it. Rust takes the credential from glab's configuration when the entry's key, its `api_host`, HTTPS and the sub-path all match the address. It accepts a PAT, or an OAuth access token whose expiry is an RFC 3339 time in the future. It does not import refresh tokens.
 
-The path that reads from the keyring is used only when `use_keyring=true` is set explicitly. Rust creates a temporary configuration for the target host only, without the token, and runs the fixed `glab config get token --host` command. It does not rewrite the existing global configuration, and it does not start `glab login`, `glab auth login` or `glab auth refresh`. Only after the connection check and the `/user` check succeed is the obtained access token copied to the Windows credential store, and after that all GitLab API communication goes directly from Rust's HTTP adapter. Manual PAT connection continues separately from this import path.
+When the entry sets `use_keyring=true`, Rust runs `glab config get token --host` against a temporary configuration that holds only this host. The user's own glab configuration is never changed, and no sign-in or refresh is started. After `/user` succeeded, the token is copied to the Windows credential store, and glab is not used again.
 
-The connection flow is "URL and network settings → TLS/HTTP connection → authentication and identity check → server information and required API check → show what will be saved → start using". If a corporate SSO login page is returned, the app does not mislead the user with a JSON error or a prompt to re-enter the password. In an environment where PATs are prohibited, OAuth PKCE and app registration are designed separately. No client secret is embedded in the app.
+**Session.** At the start the app opens the saved session without the network, so saved data shows at once, and checks the token beside the first reads. Every answer belongs to a session. Logging out, connecting to another account and an expired token end it. Rust then cancels its requests, and a late answer can no longer be saved. On a 401, private data leaves the screen and the user is asked to sign in again. That keeps unsent comments and receipts when the same user returns. On a 403 or 404, the app does not fall back to a saved copy.
 
-For the proxy, the use of OS and environment settings is verified, and an explicit per-connection setting is added if needed. Proxy authentication values are also kept in the credential store. For an internal CA, support for the OS trust store comes first, and when it is not enough, an additional CA that the user selected is used per connection. PAC, NTLM and mTLS are not assumed to work and are checked in the target environment. A workaround that disables certificate verification is not adopted. [reqwest settings API](https://docs.rs/reqwest/latest/reqwest/struct.ClientBuilder.html).
+**Network.** Certificates are always checked, against the trust store of Windows, so a company CA installed there works. Requests use the proxy of the environment variables or of Windows. The app has no proxy or certificate setting of its own. A real proxy, a company CA, PAC, NTLM and mTLS have not been tried. Turning off the certificate check is not a way to fix a connection.
 
-Automatic redirects are avoided in full, and the authentication header is not forwarded to another origin. The GitLab token is not reused for external images or attachments in the body. For images in Markdown, Rust fetches, with authentication, only images of the instance and returns them as `data:` URLs (PNG/JPEG/GIF/WebP/AVIF/BMP/ICO/SVG, up to 3 MB; SVG is shown in `<img>`, so scripts and external references do not run). The targets are the `uploads/` paths in comments and MR descriptions, relative-path images in Markdown in the repository (README, the Code tab, MR diffs), and image files themselves in the Code tab and in diffs. A relative path is resolved from the file's folder (a path starting with `/` from the repository root), and read from `api/v4/projects/<numeric ID>/repository/files/<encoded path>/raw?ref=<ref>` at the commit or branch of the version being shown. In a diff, the old side is read at the commit before the change, by the file's old path. Rust allows only URLs of this form and does not let them reach other APIs. For a response that does not return a type, the image format is determined from the first bytes of the file (for SVG, the first `<svg` element). Images on external hosts are not shown. Only a definite answer is remembered as "not an image to show". A temporary failure (5xx, 401, 408, 429 or a network error) is returned as an error, so the interface asks again up to twice and again when the image is next shown. In local changes, `get_local_image` reads an image from the linked clone with the same formats and size limit: from the work tree, or with `git cat-file` from the commit compared with. It accepts only paths inside the repository. For its preview, Rust reads a text file attached to a comment or description in the same way as these images. It accepts only a project upload of the instance, at `<project>/uploads/<secret>/<file>` or `-/project/<id>/uploads/<secret>/<file>`. It reads the file from `api/v4/projects/<id or encoded path>/uploads/<secret>/<file>`, which needs GitLab 17.4 or later. A file larger than 1 MiB is refused. These reads use the slots for images. Rust refuses a file with NUL bytes as binary. UTF-16 text is refused for this reason too. Any other file is read as described in "Text encodings" below. The download button reads any such upload from the same address and writes it, as it arrives, only to the place the user chose in the system's save dialog, which Rust opens: the window never names a path. The file is written beside that place first, so a failed download leaves a file already there as it was, and it is marked as downloaded from the internet, as a browser marks it. At most two downloads run at once. Relative links in Markdown in the repository become the GitLab file URL of the version being shown (`<project>/-/blob/<ref>/<path>`), and the in-app URL handling opens them in the Code tab. External URLs have their protocol validated and are handed to the OS browser. URLs with credentials are not accepted.
+**Redirects and images.** Rust follows no redirect, so the token never goes to another host. The content security policy lets the interface load nothing from the network. Images therefore come through Rust as `data:` addresses:
 
-Changing the connection or logging out updates the session generation, cancels old requests, discards Query, and invalidates in-progress DB writes. It guarantees that a response arriving late after logout does not recreate the cache. When 401 requires re-authentication, the display of private data stops. A resource that may have lost permission, through 403/404, does not automatically fall back to stored data. Offline, the app does not guarantee that it can verify the current server permissions.
+- Only images of the instance are fetched: `uploads/` in comments and descriptions, images with a relative path in the repository's Markdown, and image files in the code and in diffs. A relative path counts from the file's folder, and one starting with `/` from the root of the repository. The old side of a diff is read at the commit before the change.
+- PNG, JPEG, GIF, WebP, AVIF, BMP, ICO and SVG up to 3 MiB are shown. SVG is drawn in an `<img>`, where scripts and external references do not run. For a file that GitLab sends as plain text or as unnamed bytes, the content decides.
+- Avatars may have 256 KiB. Those from Gravatar are fetched without the token. Images of any other host are not shown.
+- A definite "not an image" is remembered. A failure that may pass is asked for again.
+
+**Attachments.** A text file attached to a comment or description is previewed in the app, up to 1 MiB. Rust reads it from `/projects/:id/uploads/:secret/:file`, which needs GitLab 17.4 or later. A file with NUL bytes, and so also UTF-16 text, counts as binary. The download button reads the same address. Rust opens the save dialog itself, so the interface never names a path. It writes beside the chosen place first, so a failed download leaves an existing file as it was, and it marks the file as coming from the internet.
+
+**Links.** Pages of the instance open in the app when it has a screen for them, else in the browser. Other links open in the browser, and only `http` and `https` addresses without credentials are accepted.
 
 ## 9. Data storage and compatibility
 
-Data is stored in the app's directory under the user profile, not inside a Git repository.
+All data is in the app's own folder in the user's profile.
 
-| Storage | Content | Lifetime |
+| Storage | Content | Kept until |
 | --- | --- | --- |
-| OS credential store | Secret values of PAT/OAuth and proxy | Until explicitly updated or deleted |
-| `settings` table of `workspace.sqlite3` | Connection in use, with its URL, user and credential key. Per account, linked local clones and the folders searched for clones | Until logout. Unlike a cache, never recreated |
-| WebView `localStorage` | Theme, zoom | Until changed |
-| WebView `localStorage` | Pinned IDs, saved search conditions | Until logout, or until the app asks the user to sign in again |
-| `cache` table of `workspace.sqlite3`, rows per account | Lists, search pages, MR overviews, fetched discussions and diffs | Can be fetched again. Deleted by capacity and expiry |
-| `local_drafts` table of `workspace.sqlite3`, rows per account | Unsent text of comments | Until explicitly discarded or published, logout or account replacement. Kept when the cache is deleted |
-| `pending_operations` table of `workspace.sqlite3`, rows per account | Writes whose result is unknown | Until the result is confirmed, logout or account replacement. Kept when the cache is deleted |
-| WebView IndexedDB `gitlab-desktop-timings` | How long operations took: times, counts and the kind of screen and operation, with nothing of GitLab's content and no account ([Performance](performance.md#the-record-in-the-installed-app)) | 30 days and 5,000 records, until deleted in the settings, or until logout |
-| Diagnostic log | Operation type, duration, count, status code | Short rotation |
+| Windows credential store | The access token | Logout, or replacement |
+| `settings` table | The connection. Per account, linked local clones and the folders searched for clones | Logout |
+| `cache` table | Fetched answers | Removed by age and size, see below |
+| `local_drafts` table | Unsent comments, up to 100 of 64 KiB each | Sent or discarded, or logout |
+| `pending_operations` table | Receipts of writes that were started, up to 100. One stays when the result is unknown | The result is known, or the user confirmed it, or logout |
+| WebView `localStorage`, for the device | Theme, language, zoom, sidebar, choices of the diff view and the editor, recent reactions, the last instance address | Changed |
+| WebView `localStorage`, per account | Pinned and recent projects and MRs, open tabs with their titles, saved searches, read and viewed marks, the last tab of an MR, the settings for refreshing and notifications | Logout, or a refused token |
+| WebView IndexedDB `gitlab-desktop-timings` | How long operations took, without content or account ([Performance](performance.md#the-record-in-the-installed-app)) | 30 days and 5,000 records, deletion in the settings, or logout |
 
-Everything the app keeps in SQLite is in one file, `workspace.sqlite3`. The file has four tables. `cache` holds fetched answers, `settings` holds settings, `local_drafts` holds unsent text, and `pending_operations` holds writes whose result is unknown. A row of `cache`, `local_drafts` or `pending_operations` belongs to one account. The account is named by a SHA-256 hash of the instance URL and the server user ID. A `cache` row holds the whole answer to one query as JSON, together with its fetch time and estimated size. The key of the row is the query itself, written as JSON. The items of a list or search result are not stored apart. The JSON is also a DTO validated and reduced inside the app.
+The four tables are in one file, `workspace.sqlite3`. A row of the last three belongs to one account, named by the SHA-256 of the instance address and the user ID. A `cache` row holds the whole answer to one query as JSON. Its key is the query itself. The items of a list are not stored one by one.
 
-An MR is identified by project ID plus iid, in addition to the connection and user. The display path is not the primary key. For an MR's diff, the key of each page holds the project ID, the iid, the page and the MR's head SHA. A diff read after a new push therefore gets a new key. The key of a commit's diff holds the project ID, the commit SHA and the page. When the commit's diff is read for an MR, its key also holds the MR's iid. The key of a comparison between versions holds the project ID, the iid, the two SHAs and the page. Updating an MR overview is not confused with the immutability of a diff.
+The key of an MR's diff page holds the head SHA. After a push the diff therefore has a new key, and an old diff never passes for the new one. The keys of a commit's diff and of a comparison hold their SHAs as well.
 
-A dedicated worker owns the DB connection, and its queue is finite. SQL and file I/O do not block the UI or the Tokio execution threads. Saving is done in a transaction, and even if persisting fails, the fetched data is shown within the session and a "Cannot save" state is notified.
+**What is saved.** Lists, MRs, discussions, diffs and files that were opened or read ahead. Job logs stay in memory, because CI scripts can print secrets. Local changes are not saved either.
 
-The initial setting: the persistent cache is enabled, and lists, MR overviews, discussions and diff bodies fetched by viewing and searching are saved. The whole instance is not prefetched. The provisional limits of the whole persistent cache are 128 MiB, 10,000 entries and 30 days since an entry was fetched. The 128 MiB is not the file size. For each entry, the app adds the length of the saved response, the length of its key, the length of its account key and 256 bytes. The 128 MiB limit applies to the total over all entries. Entries are kept apart per account. The 128 MiB and the 10,000 entries are counted over all accounts together. Removal for the size limit, the entry limit and the 30 days does not tell accounts apart. The whole SQLite file has a limit of 256 MiB. Any save that would pass this limit fails, including saves of drafts and settings. Removal for the cache limits does not take the 256 MiB file limit into account. The entries fetched longest ago are removed first. Reading an entry does not change this order. When the cache goes over its size limit or its entry limit, the app removes entries until the cache is 1/32 below the limit it went over. The app checks the cache at startup, when a save could pass a limit, and every 64 saves. Each check also deletes entries fetched more than 30 days ago. The app never reads an entry fetched more than 30 days ago, even before the entry is deleted. When an entry is fetched again, its 30 days start again. After a checkpoint, the WAL file is cut back to 4 MiB at most. The WAL file is emptied when drafts are deleted. It is also emptied whenever all cached answers of an account are removed. That happens when the user deletes the cache or when GitLab refuses the token (401). It also happens when the effect of a write on the saved data is unknown, and when a connection check ends the session. A refused or missing resource (403/404) removes only the saved answer of that read, and a refused write removes only the answers the write would have changed. Logging out and replacing the account remove the account's cached answers, drafts and records of writes whose result is unknown, and the WAL file is emptied then too. They also remove the account's linked clones and scan folders. A single item also has a size limit (8 MiB of saved JSON), and usage including the DB/WAL is monitored. When an answer GitLab sent cannot be saved because of a storage error or the item limit (for example a full disk or the file limit), the screen still shows it, and a notice, at most once a minute, says that it was not saved. A diff page is shown first and saved after its head is confirmed, so a failure to save it is not reported. A diff that exceeded its limit is not presented as stored complete data. CI logs are kept in memory only and are not saved to the SQLite cache.
+**Limits of the cache.** 128 MiB, 10,000 entries and 30 days since an entry was fetched, over all accounts together.
 
-A setting to disable storage, and usage, stored targets and cache deletion, are provided. Search history is limited to 20 items and can be deleted. Saved search conditions and unpublished drafts are not deleted by cache capacity cleanup.
+- The size counts the saved text, its keys and 256 bytes per entry, not the file.
+- The entries fetched longest ago go first. Reading an entry does not change its turn. Each clean-up goes 1/32 below the limit.
+- The app cleans up at the start, when a save could pass a limit, and every 64 saves. An entry older than 30 days is never shown, also before it is deleted.
+- One answer may have 8 MiB. The whole file may have 256 MiB, and a save beyond that fails, also one of a draft.
+- An answer that could not be saved is still shown, with a notice at most once a minute.
 
-The cache can also contain the company's private information. Protection by OS user permissions differs from app-specific DB encryption. The storage location, targets and deletion method are shown on the settings screen, and if the company's local storage constraints are not met, persistent storage is disabled. Logout deletes that account's secret values and cache. When there are drafts, a discard confirmation is shown. Deleting the DB/WAL does not guarantee secure media erasure.
+**Deleting.** What goes depends on what happened:
 
-The SQLite file has a schema number (`user_version`, now 2). When the app opens the file, it creates any missing table in one transaction. The app has no other migration step, and it keeps no migration history or backup. When the number is newer than the app supports, the app stops opening the file right after reading the number, before writing anything. The app keeps running. When an operation uses saved data, the app tells the user to use a newer version. When the file fails the integrity check at startup, the app keeps running. Every operation that uses saved data then fails with a storage error. The app neither resets nor recreates the file, and this also applies to the cache.
+| Event | What is removed |
+| --- | --- |
+| "Clear cache", or a refused token (401) | All cached answers of the account |
+| A write whose result is unknown | The same |
+| A merge, a rebase or applied suggestions | The same, because they change branches, commits and diffs |
+| Any other successful write | The answers that it changed |
+| A write refused with 403 or 404 | The answers that it would have changed |
+| A read refused with 403 or 404 | The answer of that read. For a folder or a list of commits, a 404 can also mean a deleted branch. That copy stays, but the screen does not show it |
+| Logout, or connecting another account. The app asks first | Everything of the account, unsent comments and receipts included |
+
+One case leaves something behind. When the saved session could not be opened at the start and another account is then connected, the first account's choices in `localStorage` and the operation times stay.
+
+Deleted rows are overwritten. The write-ahead log can still hold earlier copies. It is emptied after a logout, after all cached answers were removed and after a refused read, but not after the smaller removals. None of this makes the data unrecoverable from the disk itself.
+
+**Safety.** There is one connection to the database, used by one task at a time away from the threads that serve requests. The file uses a write-ahead log. A power cut can lose the last saved answers, but unsent comments and receipts are on the disk before the app goes on.
+
+The content is protected by the permissions of the Windows user, not encrypted by the app. The cache can hold private company data, and no setting turns it off.
+
+**Versions of the file.** The schema number is 2. The app creates missing tables when it opens the file, and has no other migration and no backup. It does not open a file with a higher number, or one that fails the integrity check. It then starts, but everything that needs Rust's session fails with a storage error, connecting included. It never resets the file by itself.
 
 ## 10. MR diffs, discussions and writes
 
-The overview, diff and discussions are separate requests. Tabs that are not open are not fetched together. The work proceeds first with the overview, the page of changed files, and rendering of the selected file. If GitLab's API returns diffs only per page, the app fetches pages and does not assume an imaginary "lightweight per-file API".
+**Loading.** The MR, its diff and its discussions are separate reads, and a tab reads its data when it is opened. GitLab gives a diff in pages of 30 files, up to 3 pages are read at once, and there is no request for the diff of one file. Only the selected file is drawn.
 
-The versions of an MR (the diff for each push) are listed with `GET /projects/:id/merge_requests/:iid/versions`, and the diff from the chosen version to the latest is a direct comparison of the head commits of both versions with `GET /projects/:id/repository/compare?from=...&to=...&straight=true` (as in the GitLab web UI, changes from the target branch are included if there was a rebase). Compare does not paginate, so it is received within the limit of one response and shown in the same units of 30 files as the MR diff. `compare_timeout` is shown as a fetch limit. This comparison and the per-commit diff are view-only, and are not mixed with line comments and viewed records. The diff API has no option to ignore whitespace, so "Hide whitespace" is a client-side approximation that shows deleted and added lines that differ only in whitespace as unchanged lines, and new line comments are disabled while it is on.
+**What GitLab leaves out.** Binary files, files GitLab calls collapsed or too large, and missing diffs are each shown as such. An answer that was cut says so. A missing diff is never shown as an empty one ([MR diff API](https://docs.gitlab.com/api/merge_requests/)).
 
-The diff view starts with the unified display. The amount read per file/page has a limit, and binary, generated, unavailable and partially omitted files are shown as separate states. A large diff is not fetched automatically; the user continues by an explicit action or moves to the web version. GitLab's diff limits and `collapsed`/`too_large` differ by version, so an unknown item is not treated as a normal empty diff. [MR diff API](https://docs.gitlab.com/api/merge_requests/).
+**Versions and ranges.** `GET …/merge_requests/:iid/versions` lists the versions of an MR, one per push. The changes between two commits come from `GET …/repository/compare?from=…&to=…&straight=true`. As on the website, they include changes of the target branch when there was a rebase in between. This endpoint has no pages, so the answer must fit in 5 MiB, and at most 3,000 files are shown. `compare_timeout` is shown as a cut. These views and the diff of one commit are read-only: they take no line comment and no viewed mark.
+
+**Whitespace.** GitLab's diff API cannot ignore whitespace. "Hide whitespace" therefore pairs removed and added lines in the interface. New line comments are off while it is on, because the lines no longer match GitLab's.
+
+**Drawing.** Long diffs, whole files and discussions of more than 12 threads draw only what is near the visible part. The parts being edited, focused or selected stay. See [Diff rendering](performance.md#diff-rendering) and [Long discussion rendering](performance.md#long-discussion-rendering). Limiting what is fetched does not replace this: one discussion can have many comments.
+
+**Markdown and HTML.** HTML in Markdown is parsed as a browser does it and then filtered by a list of allowed tags and attributes (`src/lib/markdownHtml.ts`). Scripts, styles, frames, forms, SVG, event handlers and foreign classes are dropped. IDs get the prefix `user-content-`. A whole HTML file is shown only in an `<iframe sandbox="">` under the app's content security policy.
+
+### Writes
+
+The [IPC contract](implementation-contract.md#writes) has the rules for every write: a receipt before sending, no repetition, and the checks against GitLab's current state. [Comment and review operations](comment-review-parity.md) maps the operations to APIs. These are the reasons that are not obvious there:
+
+- **Line comments** hold the base, start and head SHA and both line positions. After a push, an unsent comment is not moved to the new version by itself.
+- **Drafts** are published one by one. GitLab's `bulk_publish` would also publish drafts that were written on the website and not chosen.
+- **Publishing and approving** are separate requests with separate results.
+- **No protection from edits at the same moment.** GitLab has no conditional update. The app compares the value just before it sends, so a change in between can still be overwritten.
+- **Merging** is offered only from what GitLab reports for the single MR, such as `detailed_merge_status` and `user.can_merge`. An unknown value shows as "cannot determine" and does not allow a merge. The request carries the head SHA that was shown. GitLab answers 401 to a user who may not merge, so there a 401 does not end the session.
+- **Auto-merge** sends both `auto_merge` (GitLab 17.11 or later) and the older `merge_when_pipeline_succeeds`. Without the old name, an older version would merge at once. Cancelling uses `cancel_merge_when_pipeline_succeeds`, because `cancel_auto_merge` exists only from 19.5.
+- **Rebasing** is accepted with 202 and goes on in GitLab, so the app follows it for up to a minute.
+- **Labels** are sent as added and removed ones, so labels that others changed stay. The choices include labels of parent groups (`include_ancestor_groups`) and milestones of parents (`include_parent_milestones`, the name that older versions know).
+- **Jobs and pipelines** are read again just before a write to them, because the state on screen may be old.
+
+**Approvals and reactions of many items.** The lists of REST do not say who approved. One GraphQL query reads that for up to 30 MRs, for a page of the list and for the open tabs in the sidebar. Reactions on comments come the same way, 100 comments per request.
+
+**Job logs.** The app asks for the last 512 KiB with a `Range` header. When GitLab sends the whole log instead, the app reads it and keeps the end. A log over 16 MiB is opened on GitLab instead. Colours and bold become the theme's, and other control characters are removed ([Jobs API](https://docs.gitlab.com/api/jobs/)).
 
 ### Diff with a local clone
 
-"Local changes" in the Changes tab shows the difference between the working tree of the clone that the user linked per project and the latest commit of the MR (head SHA), that is, unpushed commits, uncommitted changes and untracked files. The screen can pass another commit for the difference to start from, instead of the MR's head. The screen chooses that commit from the range the reader chooses on the commit timeline. The [UI design](ui-design.md#commit-timeline-placement) describes the timeline under "Commit timeline placement". The app looks for a work tree of the linked clone with `git worktree list`. If a work tree has the MR's source branch checked out, the app reads that work tree instead of the linked folder.
+"Local changes" in the Changes tab compares the working tree of a linked clone with the latest commit of the MR: unpushed commits, uncommitted changes and untracked files. It can also start from another commit of the MR, or show only the uncommitted work or one local commit. How the choice looks is in [Commit timeline placement](ui-design.md#commit-timeline-placement). The view is read-only. Nothing of it is saved in the cache.
 
-With a linked clone, the app reads the state shown on the "Local changes" cell without building a diff. It reads the changed and untracked counts with `git status`. It reads the branch and the unpushed commits with the same commands as the diff. The app reads this state when the Changes tab opens or shows again (including from being kept), when the MR's head, the source branch or the linked folder changes, and whenever the window regains focus while the Changes tab is shown.
+**Linking.** The user types or picks a folder, or names folders to search. Rust finds the top of the working tree. It links the folder only when the project on GitLab still has the given ID and path, and one of the clone's remotes names that path on the same host. For HTTPS, port and sub-path must match too. An alias in the SSH configuration cannot be matched. The remote is checked again each time the state or the diff is read.
 
-Local changes are not GitLab data, so they are view-only and are not mixed with line comments, existing threads and viewed records.
+**Searching.** In the settings, up to 10 folders can be named. When a project has no link, Rust looks below them for a clone of it. It reads folder names and `.git/config` files only, at most 50,000 folders, and skips hidden folders and the inside of clones. What it finds goes through the same checks. A clone that was unlinked is not linked again by itself. Up to 500 projects can be linked.
 
-- Linking: the frontend passes only `projectId`, the MR's `projectPath` and the folder that was typed or chosen. For folder selection, a dedicated Rust command calls only the `tauri-plugin-dialog` folder picker. The plugin's own command permissions are not given to the window, and file pickers, save dialogs and file system reads and writes are not opened to the frontend. Rust finds the top of the working tree with `git rev-parse --show-toplevel`, and saves the link only when the project ID and path fetched again from GitLab match and one of the `remote.*.url` entries points to the same project path on the same host as the instance (for HTTPS, also the same port and subpath). An SSH alias host cannot be matched. Links are kept per account in the settings table, up to 500, and are deleted by logout. The remote is checked again every time a diff is read.
-- Execution: `git` on PATH is started directly, without a shell. Only three values that become git arguments come from the frontend: the MR's head SHA, the SHA of a chosen range start, and the scope to show (all changes, uncommitted changes only, or one local commit given by its SHA). Rust checks that every SHA is hexadecimal and accepts only these scopes. A commit given for the scope is read only if it is one of the local commits listed by `log` below; otherwise an error says that the commit is not local. The source branch is also passed, but it is only compared with the `worktree list` output and never becomes a git argument. Rust sets every other argument. At most 2 `git` commands run at once in the app. Within that limit, commands that do not depend on each other's results run side by side. Waiting for one of the 2 slots does not count toward a command's time limit. Environment variables other than an allowlist are removed to prevent overrides such as `GIT_DIR`, and settings such as `GIT_OPTIONAL_LOCKS=0`, `GIT_NO_LAZY_FETCH=1` (with Git 2.44 or later, a partial clone does not fetch missing objects from the remote; older Git ignores it), `--no-ext-diff` and `--no-textconv` are added. A clean filter (such as Git LFS) and the file-system monitor set by `core.fsmonitor` (a hook command or git's built-in daemon) in the git configuration, including the repository's own configuration, run as when the user runs git diff themselves. Git error text is not shown; only an ownership mismatch and "not a repository" are explained. The app runs only the following read commands. It does not fetch, check out or update the index.
-  - `rev-parse --show-toplevel` finds the top of the folder being linked, and `config --get-regexp` reads its remote URLs. `worktree list --porcelain` finds the work tree on the source branch.
-  - `cat-file -e` checks whether the MR's head and the chosen range start are in the clone.
-  - `rev-parse --verify -q HEAD` reads the local HEAD, and `symbolic-ref --short -q HEAD` reads the branch. `merge-base --is-ancestor` checks whether HEAD contains the MR's head. `rev-list --count` counts the unpushed commits.
-  - `log -1 --format=%ct HEAD` reads the time of the newest unpushed commit. When all changes are shown, the app uses this time for the last-changed time, which the [UI design](ui-design.md#commit-timeline-placement) describes.
-  - `log -z --first-parent -n100 --format=%H%x1f%P%x1f%ct%x1f%s <MR head>..HEAD --` lists up to 100 local commits that are not in the MR (within 64 KiB of output; an entry cut off at the limit is dropped). Only commits in this list can be shown one at a time, and the time of the chosen commit is used for the last-changed time. Commits without a parent are left out, so `<commit>^` always resolves.
-  - `status --porcelain=v1` gives the counts of changed and untracked files shown on the "Local changes" cell.
-  - `ls-files --others --exclude-standard` lists the untracked files. `diff <MR head or chosen range start> --` produces the diff. For uncommitted changes only, `diff HEAD --` is used instead, and for one local commit, `diff <commit>^ <commit> --` (untracked files are not added to a single commit's diff).
-- Each command has a time limit of 30 seconds. The diff is limited to 16 MiB. When the diff exceeds that limit, the last file is dropped and the cut-off is shown. The list of untracked files and the status output are each limited to 1 MiB. If the MR's head or the chosen range start is not local, the error asks the user to fetch. The app does not fetch on its own. If HEAD does not contain the MR's head, a warning says that changes only on the MR side appear as reverts. Untracked files (not covered by `.gitignore`) are added as diffs of new files, up to 300 files and within the remaining part of the 16 MiB of the whole diff, and the excess is shown as a count only. Each file in the git diff is read as described in "Text encodings" below, with replacement characters for bytes that fit no encoding.
-- Reading the working tree: The app reads only relative paths inside the work tree it reads from, which is the linked folder or the work tree on the source branch. This applies to the contents of untracked files and to the body used for "Whole file" and for expanding between hunks. `..`, absolute paths, drive specifications and `\` are rejected, and it is rejected if the real path of the parent folder is outside the working tree (including through the linked folder). Symbolic links are not followed, and as in git the content is the link target string. Up to 1 MiB per file, and a file that contains NUL or is text in no encoding is treated as binary and its body is not shown.
-- Storage: local diffs and file bodies are the user's own source, so they are not saved to the SQLite cache, and are read again every time they are opened or reloaded.
+**Which working tree.** When a `git worktree` of the clone has the MR's source branch checked out, that one is read.
 
-Only the selected file is rendered to the DOM, and huge files have a limit. For a large number of lines and threads, virtualization that renders only the visible range and its surroundings is adopted, and its use is switched by count and measurement. Resolved discussions are collapsed, and long bodies and replies are expanded when needed. Results of Markdown and highlighting are reused with the content, language and theme as the key, and heavy parsing is separated into a Worker or dedicated Rust processing. Japanese, tabs, line-ending codes, rename, deleted lines and very long lines are tested.
+**Running git.** Rust starts the `git.exe` found on the PATH, without a shell. Of the arguments, only commit SHAs and the path of an image come from the interface, and Rust checks their form. A single commit is read only when it is one of the up to 100 local commits that the MR does not have. The commands are fixed and only read:
 
-Paging limits the amount fetched from GitLab, and virtualization limits the amount rendered to the DOM. Both are needed. Even if the page size of the discussions API is made small, one discussion can contain many notes. When the response size limit is reached, "Too large" is shown, and per-reply paging is not assumed to exist.
-
-HTML inside Markdown is parsed as a browser parses it and then filtered by an allow list of display tags and attributes (`src/lib/markdownHtml.ts`). Scripts, styles, frames, forms, SVG, event handlers, `style` attributes and foreign classes are removed. An `<img>` takes the same path through Rust as a Markdown image, written ids get the prefix `user-content-`, and link schemes are validated. A whole HTML file is shown only in an `<iframe sandbox="">`, which keeps the app's CSP. When GitLab-specific syntax cannot be reproduced, the original page can be opened. SVG and remote HTML do not run in the WebView's privileged context.
-
-Review operations are implemented in the following units.
-
-| Operation | Contract |
+| Command | For |
 | --- | --- |
-| Overall comment, line comment, reply | Send with the body, the target MR/discussion and the required diff position stated |
-| Edit and delete own comment | Confirm the target ID and the content at fetch time. On an update conflict, confirm again, and do not silently overwrite other updates |
-| Resolve and reopen a thread | Offered only for resolvable discussions. Follows the server's permission decision |
-| Draft and publish review | Save locally → save to a server draft if the API supports it → confirm what is published → publish |
-| Approve and revoke approval | Operates only the current user's approval. On approval, sends the head SHA that was confirmed |
-| Change assignees and reviewers | The whole list is replaced, so it is sent only when the list seen on the screen has not changed on GitLab. If GitLab did not save some users (permission or plan limit), it is not treated as success |
-| File viewed | Tied to the diff version as local progress. Kept separate from GitLab's approval state |
-| Multi-line comment | Sends the start line to the end line in the same hunk as `position[line_range]`. Rust validates the line code (the SHA-1 of the file path and the old and new line positions) and the range, and the position is placed on the end line |
-| Applying a suggestion | `PUT /suggestions/:id/apply` or `batch_apply` with the ID in `suggestions` of the REST notes. The MR head SHA at display time is confirmed in a preflight, and if `applied` in the reply cannot be confirmed, the result is treated as unknown |
+| `rev-parse --show-toplevel`, `config --get-regexp`, `worktree list` | The working tree and its remotes |
+| `log`, `symbolic-ref`, `rev-list --count`, `cat-file -e` | HEAD, the branch, local commits, and whether the MR's commit is there |
+| `status`, `ls-files --others` | Changed and untracked files |
+| `diff`, with renames and without external diff programs | The changes |
+| `cat-file`, `check-attr`, `config --get-regexp` for diff settings, `--version` | Images of a commit, and the faster comparison below |
 
-A post distinguishes draft → sending → success/failure/unknown outcome. A diff comment stores the base/start/head SHA and the old/new positions, and when the head changes it does not silently post to the old position. [Discussions API](https://docs.gitlab.com/api/discussions/). On a post timeout, the app does not declare "not posted"; it checks the result on the server before the user chooses to resend. A local operation ID and double-click prevention alone are not assumed to guarantee idempotency on the server.
+- Inherited variables such as `GIT_DIR` are removed. git takes no optional locks, asks for no password and, from version 2.44 on, fetches no missing object. Filters and the file-system monitor of the user's own configuration run as usual.
+- At most 2 git commands run at once in the app. Each has 30 seconds.
+- The diff may have 16 MiB. Beyond that the last file is dropped, and the view says so. Up to 300 untracked files are added as new files, within the same 16 MiB, and the rest are only counted.
+- When the MR's commit is not in the clone, the app asks the user to fetch. When HEAD does not contain it, a warning says that changes of the MR appear as reverted.
 
-Server draft IDs and local draft IDs are matched. GitLab's `bulk_publish` publishes all of that user's drafts in the MR, so drafts created on the web can also be included. To publish only the drafts chosen in the app, each ID's publish is used, run one at a time, and each result is recorded. If only some succeed, all are not resent. When the draft API is not supported, the app posts individually from local drafts, and does not make it look like a private collaborative review feature exists. [Draft Notes API](https://docs.gitlab.com/api/draft_notes/).
+**Large clones.** When the index has 2 MiB or more and `git status` shows no change to tracked files, Rust compares two commits instead of the working tree. With Git for Windows 2.56.1 it also pairs large groups of renamed binary files itself, which git does slowly. A comparison that took over 2 seconds stays in memory for 2 minutes. When a condition is not met, the plain `git diff` runs.
 
-Publishing comments and approving are independent API operations, not one transaction. Their results are also shown separately. New APIs such as `reviewed` and `requested_changes` are exposed after the feature is confirmed, and are not confused with a formal approval.
+**Reading files.** For the whole file and the lines between hunks, Rust reads only relative paths inside the working tree, up to 1 MiB. It refuses `..`, absolute paths and folders that lead outside. A symbolic link shows its target, as in git.
 
-Refetching before editing a comment detects known changes, but when the target API has no conditional update, the app does not guarantee that it atomically prevents a concurrent edit right after the check. It reflects what the server returned and keeps the draft so the user can recover.
-
-On a successful post, the cache of the target note, discussion and approval state is updated, and only the related overview is invalidated. The whole MR diff and all searches are not fetched again. The common adapter manages a generation per resource, cancellation and refetching, so that a read result from before the write started does not overwrite the state after success. Periodic updates do not replace text being typed.
-
-Approval is in the initial completion scope, and confirms permission, server support and the target SHA. When an organization's re-authentication requirement keeps API approval from succeeding, the MR is opened in GitLab. Rerunning, canceling and manually running jobs, and rerunning and canceling pipelines, are writes that carry the project/iid of the originating MR and use the unknown-outcome record. Just before sending, the job or pipeline is fetched and checked to be in an operable state (cancel for running or pending, rerun for finished, manual run for manual). Execution is not allowed based only on the old state on screen. The server performs the formal permission control, and showing a local button is not a substitute for it. [Approvals API](https://docs.gitlab.com/api/merge_request_approvals/). The approval state in the MR list (who approved) is not included in the REST list, so it is fetched with one read-only GraphQL query for each loaded page (up to 30 items). The approval API is not called per row. The sidebar reads the approvals of its open MRs with the same query, up to 30 MRs at once, so usually with one request. Emoji reactions on comments are also not included in REST Discussions, so the award_emoji API is not called per comment; instead they are read with GraphQL, once per 100 items, up to the oldest comment of the discussions being shown. Before sending a reaction or completing a To-Do, the app checks GitLab's current value (whether my reaction exists, and that it is an incomplete To-Do for the target MR), and records it as unknown outcome by the target MR's `project_id`/`iid`.
-
-For merge, whether it is possible is shown only from `detailed_merge_status`, `user.can_merge`, `merge_when_pipeline_succeeds` and similar values returned by fetching a single MR (with `include_diverged_commits_count` and `include_rebase_in_progress`). A missing or unknown value is shown as "Cannot determine" and merge is not allowed. `PUT .../merge` carries the head SHA at the time the dialog was opened as `sha`, and the head is also checked in the fetch before sending. Auto-merge sends both `auto_merge` (GitLab 17.11 and later) and the old name `merge_when_pipeline_succeeds`. GitLab treats it as auto-merge if either is true, and old versions ignore `auto_merge`, so in no version does the MR merge immediately without waiting. Canceling uses `cancel_merge_when_pipeline_succeeds`, which works in all versions (deprecated in 19.5; its successor `cancel_auto_merge` exists only in 19.5 and later), and the app checks for a response that returns `status` rather than the MR. The merge API returns 401 to a user without merge permission, so on the premise that the fetch just before sending succeeded with the same token, it is treated as FORBIDDEN and the session is not invalidated. Rebase is accepted with 202 and proceeds asynchronously, so only while shown, the app refetches at 5-second intervals, up to 12 times. Close/reopen (`state_event`), title (including adding and removing Draft) and milestone (0 to clear) are sent only when they match the value at display time, and the value in the response is also checked. Labels send only the difference with `add_labels`/`remove_labels`. Label candidates include those of upper groups with `include_ancestor_groups=true`, and milestone candidates with `state=active` and `include_parent_milestones=true` (it cannot be combined with its successor `include_ancestors`, and old versions understand only the old name). Request changes (`mergeRequestRequestChanges`, GitLab 18.9 and later) and re-request review (`mergeRequestReviewerRereview`) are not in REST, so they are sent with GraphQL, using the same `/api/graphql` path and variable passing as the approval list. [Merge requests API](https://docs.gitlab.com/api/merge_requests/), [Labels API](https://docs.gitlab.com/api/labels/), [Milestones API](https://docs.gitlab.com/api/milestones/).
-
-Pipeline logs are treated as temporary data with a limit. The app does not assume the Jobs trace API has generic incremental streaming, and requests a suffix Range of the last 512 KiB. For 206, it judges omission of the beginning with `Content-Range`; if Range is ignored and the whole log returns with 200, it reads and keeps only the last 512 KiB, and if it exceeds 16 MiB it shows "Open in GitLab". Only the ANSI foreground color and bold are converted into color names, and other escapes, control characters and `section_start`/`section_end` markers are removed in Rust. The log of a running job is refetched every 15 seconds only while shown. [Jobs API](https://docs.gitlab.com/api/jobs/).
+**When it is read.** The state on the "Local changes" cell, without a diff, is read when the Changes tab opens or shows again, when the MR's head, branch or link changes, and when the window gets the focus. The diff is read when it is opened or reloaded, when the window gets the focus while it is shown, and ahead of time when the user is about to open it.
 
 ### Text encodings
 
-Repository files and local diffs are shown as UTF-8 when they are valid UTF-8. Otherwise the CJK encoding of the Windows ANSI code page is tried first (Shift_JIS on Japanese Windows, GBK, Big5 or EUC-KR), else the CJK encoding of the interface language (Japanese reads Shift_JIS first even on English Windows), and when that does not fit the encoding is detected from the bytes with `chardetng`, steered by the code page or language toward single-byte encodings such as Windows-1251. Files with NUL bytes are binary. A file valid in the first-tried encoding is read in it even when it was written in another one, so on Japanese Windows a GBK file that happens to be valid Shift_JIS still shows as garbled text.
+Repository files and local diffs are shown as UTF-8 when they are valid UTF-8. Otherwise the CJK encoding of the Windows ANSI code page is tried first: Shift_JIS on Japanese Windows, else GBK, Big5 or EUC-KR. When the code page names none, the interface language does, so a Japanese interface reads Shift_JIS first also on English Windows. When that does not fit, `chardetng` detects the encoding from the bytes, steered by the code page or language towards encodings such as Windows-1251.
+
+A local file with NUL bytes is binary. So is a repository file with NUL bytes, unless it is valid UTF-8. A file that is valid in the first encoding tried is read in it, even when it was written in another one. On Japanese Windows, a GBK file that happens to be valid Shift_JIS therefore shows as garbled text.
 
 ## 11. Version differences and error handling
 
-On connection, the app fetches metadata/version as far as possible, but does not refuse all features just because that fetch failed. It builds a `CapabilitySet` from the version information and the responses of the required APIs, and manages each feature as supported / unsupported / unknown. HTTP 403 is not interpreted across the board as "feature unsupported". [Metadata API](https://docs.gitlab.com/api/metadata/).
+The app sets no lowest GitLab version. It shows the version in the settings and decides nothing by it. Instead, each request is built so that an older version ignores what it does not know, or its refusal is reported. Missing fields and unknown values are accepted and shown as unknown.
 
-The minimum supported GitLab version is decided after checking the target server. Optional fields, null and unknown enum values are accepted, and an unclear state is shown as "Unknown". Making Projects/MR search work even without advanced search takes priority. REST is the base, and GraphQL is added, limited to inside the adapter, only when there is a reason such as resolving a measured N+1.
-
-| State | Display and recovery |
+| Feature | GitLab version |
 | --- | --- |
-| First load, nothing stored | Show a skeleton. Distinct from an empty list |
-| Rechecking stored data | Keep the content, and show updating and the time |
-| Offline / temporary failure | If stored, show it with the time. If not fetched, guide a retry |
-| 401 | Guide re-authentication, and stop the normal display of private data |
-| 403/404 | Explain possible lack of permission or nonexistence. Do not work around it with the cache |
-| 429 | Show the time when a retry is possible |
-| Fetch limit, partial fetch | State "Truncated" and "More available" |
-| Write outcome unknown | Do not resend automatically; guide to checking the result |
+| Reading attachments in the app | 17.4 or later |
+| Change requests | 18.9 or later |
+| Branches by last update | Older versions list them by name |
+| Templates of projects and groups | Where an edition has none, only the user's own are read |
+
+Only GitLab.com has a record of having been tried ([Product readiness](product-readiness.md)).
+
+| State | Shown |
+| --- | --- |
+| First load, nothing saved | A placeholder, after a short delay. An empty list looks different |
+| Saved data being refreshed | The data, its time, and that it is being refreshed |
+| No connection, or a failure that may pass | The saved data with its time and the reason. Without saved data, the error and a retry |
+| 401 | No private data, and a new sign-in |
+| 403, 404 | The error, which names both a missing permission and a missing resource. No saved copy |
+| 405, 501, or a GraphQL operation the server lacks | "Not supported" |
+| 429 | When to try again |
+| Cut by a limit | That something is missing |
+| Result of a write unknown | That it must be checked on GitLab. Further writes to that MR wait for the user's confirmation |
+
+Errors carry a code and a message. They hold no answer of GitLab and no credential. The only local path in one is that of a folder the user just named and that does not exist. The app writes no log. A development build prints the kind and the duration of each read, never its content.
 
 ## 12. Design for a consistent UI
 
-Not only the theme but also the structure of components and screens is fixed. Concrete rules are collected in [UI design](ui-design.md).
+Colours, type and spacing come from `src/tokens.ts`. `src/ui` holds the basic parts and is the only folder that uses Base UI. `src/components` combines them, and features use both. ESLint and `npm run design:guard` enforce this. The rules are in [UI foundation](ui-foundation.md), and the look and behaviour of screens in [UI design](ui-design.md).
 
-Build in the order design tokens → `src/ui` primitives → app shared components → feature screens. A new screen is fitted to the existing list, detail and settings patterns. A feature does not invent its own colors, row heights or empty states. A change to a shared pattern updates the UI catalog and representative screenshots together.
-
-The current theme is an initial sample, and the current pink color and card layout are not fixed as the product design. Information density and operation feel are decided with the first project and MR lists, and the standard at that point is fixed.
-
-## 13. Planned directories
-
-The following is the design for the migration target. This time no folders are moved and no features are implemented.
+## 13. Folders
 
 ```text
 src/
-  app/                 # Router, Provider, session, startup and shutdown
+  app/            Router, screen stack, shell, shortcuts, preferences. screens.tsx puts the features together
   features/
-    connections/       # Connection settings
-    projects/          # Project search and pinning
-    merge-requests/    # Review list, detail, diff, discussions
-    search/            # Cross-MR search and saved conditions
-    settings/
-  shared/
-    ui/                # AppShell, PageHeader, DataList, AsyncState, etc.
-    theme/             # tokens, typography
-    ipc/               # The only invoke entry, command wrappers
-    query/             # Cache hydrate, keys, update policy
-    contracts/         # Types generated from Rust
-  catalog/             # UI catalog that can be shown per state
+    connections/  Connection and settings of the account
+    mergeRequests/ Lists, MR, diff, discussion, pipelines, local changes
+    projects/     Search, overview, history, code, branches
+    settings/     Settings page and operation times
+    users/        A user's page
+    shared/       Query adapter, writes, notifications, memory pressure, account data
+  components/     Composed parts that several features use
+  ui/             Basic parts on Base UI, with CSS Modules
+  lib/            IPC wrappers, and logic without a screen (Markdown, links, highlighting)
+  i18n/           Languages and messages
+  types/          The types of the IPC contract
+  mock/           Fixed answers for the browser preview and the screen checks
+  pages/          The UI catalog, for development
+  test/           Helpers for tests
 src-tauri/src/
-  commands/            # Tauri boundary
-  application/         # Use cases for connection, search, MR, etc.
-  domain/              # ID, search conditions, MR, capability, error
-  adapters/gitlab/     # HTTP DTO, API, compatibility
-  adapters/storage/    # SQLite, migration, cache
-  adapters/credentials/
-  runtime/             # session, cancel, limit, diagnostics
+  lib.rs          Commands and start-up
+  dto.rs          Types of queries, actions and errors
+  native.rs       Session, queues, receipts, credentials
+  gitlab_api.rs   GitLab adapter, with its parts in gitlab_api/
+  storage.rs      SQLite
+  glab.rs         Import of a glab credential
+  local_git.rs    Local clones, with the faster comparison in local_git/
+  attachments.rs  Uploads and downloads
+  text_encoding.rs  Text that is not UTF-8
+  memory.rs       Memory pressure
+  updates.rs      Updates of the app
+src-tauri/binary-renames/  Pairs renamed binary files
 ```
 
-The current `src/tokens.ts`, `src/ui` and `src/components` are moved in small steps when the number of their users grows. At the time of the move, the allowed paths of AGENTS.md and the design guard are also updated. Empty directories and empty traits for unimplemented features are not generated in bulk beforehand.
+A new folder or layer is added when there is code for it, not before.
 
-## 14. Performance goals and verification
+## 14. Performance goals
 
-The following are initial goals for discussing pass or fail, not measured results.
+These are goals set when the app was designed, not results. [Performance](performance.md) says how the app is measured, and [Validation](validation.md) has the results. The records so far do not measure these goals at the 95th percentile.
 
-| Target | Proposed goal | Measurement condition |
+| What | Goal at the 95th percentile | Condition |
 | --- | --- | --- |
-| Startup to usable | p95 within 2 seconds | Release, same PC, network wait is not a precondition of startup |
-| Return to stored list or search | p95 within 100 ms | 30 list items, warm cache |
-| First cache display from the DB | p95 within 200 ms | Same DB size, record the disk conditions |
-| List update after an API response | p95 within 100 ms | Separate from communication time |
-| Response of review text input and file switching | p95 within 150 ms | Stored data, measured with the large fixtures below |
-| Order of search responses | Never show the result of an old condition | Inject delayed and reversed responses |
-| MR diff operations | Avoid long main-thread stalls | Measure small, large, long-line and many-file cases separately |
+| Start until usable | 2 seconds | Release build. The network is not waited for |
+| Back to a saved list or search | 100 ms | 30 rows |
+| First display from the database | 200 ms | |
+| List after GitLab's answer | 100 ms | Without the network time |
+| Typing a comment, and switching files | 150 ms | With the large data below |
 
-The initial list of 30 items issues no per-row detail API. Requests for tabs that are not shown are 0. The frontend startup JS, fetched count, IPC payload, network time, DB time and rendering time are recorded separately. Memory includes the WebView2 child processes, and the app checks that it does not increase monotonically over round-trip operations with the cache kept warm. The concrete memory limit is decided after the first measurement.
-
-"Many reviews" is verified split into the number of MRs in a list, the amount of diff, and the number of discussions and comments. The following is the data scale for the initial load verification, not actual usage.
-
-| Load | Fixture and what to check |
+| Load | Size, and what must hold |
 | --- | --- |
-| Many MRs | 30 on the first load, cumulative 1,000 with additional pages. Limit the DOM to near the visible rows, and keep the return position and selection |
-| Large diff | 100 files and 10,000 lines in total, and a single huge file or long lines. Do not render bodies other than the selected file |
-| Many discussions | 500 threads and 2,000 comments in total. Scrolling, text input, publishing a reply and resolving do not redraw everything |
-| Frequent navigation | Moving back and forth between MRs, tab switching, background updates. Unused memory and retained parse results also have a capacity limit |
+| Many MRs | 1,000 rows in a list. Position and selection are kept |
+| A large diff | 100 files with 10,000 lines, and one huge file or very long lines. Only the selected file is drawn |
+| A long discussion | 500 threads with 2,000 comments. Typing, replying and resolving do not draw everything again |
+| Moving around a lot | Memory does not grow without end |
 
-Virtualization of lists and diffs uses about 200 rows as the initial switch candidate, and variable-height discussions are checked for height measurement and scroll position retention. An element that is focused or being edited is not unmounted unexpectedly. Draft state is kept outside the virtualized rows. Each key input does not copy or save the JSON of the whole MR; it updates per draft, and saving combines a debounce with a flush when leaving the screen. If the app is closed before the last edit is saved, the unsaved state is handled.
+These rules follow from the goals:
 
-Cold and warm runs are separated on the same release build and PC, and p95 is obtained from multiple measurements. Cache display, display after update, and input response are evaluated separately. GitLab's API latency does not disappear just by using Rust. The wait is reduced by showing the cached display first and not blocking operation during updates. Comparison with the web version is done with the same MR and the same network conditions.
+- A row of a list never causes a request by itself. What a list needs beyond its page is read for all rows at once.
+- A tab that is not shown requests nothing.
+- The answer of an old condition never replaces that of a new one.
+- Rust does not remove GitLab's own response time. The app hides it by showing saved data first.
+- Network, cache and drawing are measured separately. A comparison with the website needs the same MR and the same network.
 
-Tests focus on URL/path normalization, search conditions, DTO conversion, paging, 401/403/429, communication cancellation, delayed responses during logout, DB migration and cache capacity limits. They use HTTP fixtures without real tokens and an isolated DB. For the UI, representative cases of loading, empty, failure, stale data, partial fetch, light and dark, narrow width and keyboard are checked.
+## 15. Not there yet
 
-Review verification includes a stale GET response after a successful post, result reconciliation after a timeout, partial success of publishing drafts, mixed web-side drafts, head change, lost permission, and a case where only approval fails.
+- Issues.
+- Full-text search in the saved data.
+- Several connections at once.
+- The app's own OAuth sign-in and refresh of tokens. No client secret may be built into the app.
+- Own settings for a proxy or an additional CA.
+- A setting that turns the cache off or shows its size.
+- Refreshing or notifying while the app is closed. When this comes, the timers move from the interface to Rust.
 
-Logs are structured, and by default do not record secrets, search text, MR bodies or code. No telemetry is sent externally. Diagnostic export is done from a user action in a form whose content the user can check.
-
-## 15. Development order and completion conditions
-
-| Stage | The continuous experience to implement | Completion condition |
-| --- | --- | --- |
-| A: Connection and projects | Connection settings → identity check → project search → pinning | Works on the target Self-Managed instance. Subpath, CA and authentication failure can be explained, and secrets can be saved and deleted |
-| B: Current and past MRs | Review requests → MR search → overview → back | Merged/closed can be searched. Title/description and the target scope are stated. Conditions and position can be restored |
-| C: Faster revisits | Save fetched data → show immediately → refetch | No double fetch, reversed response or account mixing. Capacity control and deletion work |
-| D: Reading review | Diff and discussions → switching versions → open on the web | Diffs and discussions are also saved persistently. Fetch limits and partial display are distinguished. A midpoint where load is measured with large data |
-| E: Posting review | Draft → comment/line comment/reply → edit/delete → resolve/reopen | Handles version change, duplicate prevention, unknown outcome, partial success and draft restore |
-| F: Completing review | Approve/revoke approval → consecutive MR review | Check the target server's features and permissions. Through search, posting and large-data performance, **A to F complete v0.1** |
-| G: Needed extensions | Issues, etc. | Add one at a time based on actual usage frequency and measurement |
-
-At each stage, the screen, Rust commands, errors and verification are finished together. The order is not to build all of the backend first and then put the UI on it. Signing, the installer and automatic update are added after the form of daily distribution is decided. In the first version, closing the app means quitting, and a behavior that stays in the tray is not included implicitly.
-
-## 16. Items still to confirm before implementation
-
-- The GitLab version and whether a PAT can be issued and used. This fixes the lower bound of the authentication method and supported features. Secret values are not received in chat.
-- At the real-connection stage, register the instance URL in the app and check TLS, authentication and the required APIs. It is confirmed that the company network can be reached. Additional CA or proxy settings are investigated if actually needed.
-- The scale and waiting time of real data are measured after connecting. Until then, the load fixtures in section 14 are used, so an answer about counts is not made a precondition of the design.
-
-The feature scope is fixed: title/description search, review operations, direct API connection, a persistent cache and performance improvement. What remains is checking compatibility with the connection environment, and the overall design proceeds under these conditions. A feature that has not been confirmed on a real server is not declared available.
+What exists but has not been checked on a real server or in the installed app is in [Product readiness](product-readiness.md#remaining-real-device-checks).
