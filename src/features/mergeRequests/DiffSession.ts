@@ -202,9 +202,14 @@ export function useSessionState(props: DiffViewerProps) {
   // A file chosen again, or shown again in a diff made anew for the same revision, opens where it was left,
   // unless a comment link or a search hit points into it.
   const [placedKey, setPlacedKey] = useState<string | null>(null)
+  // A comment's position is gone to once. After that the place is the reader's: another file, tab or option does not lead back to it.
+  const [placedPosition, setPlacedPosition] = useState<Position>()
+  const reachedPosition = useRef<Position>(undefined)
+  const positionIsNew = view === 'diff' && selectedLineIndex >= 0 && selectedPosition !== placedPosition
+  if (positionIsNew) setPlacedPosition(selectedPosition)
   if (placedKey !== placeKey) {
     setPlacedKey(placeKey)
-    const place = placeKey && !commentTargetsFile && currentSearchMatch < 0 ? shownPlaces.get(placeKey) : undefined
+    const place = placeKey && !positionIsNew && currentSearchMatch < 0 ? shownPlaces.get(placeKey) : undefined
     if (displayedPath && place) {
       if (view === 'file') setFileAnchor({ path: displayedPath, ...place })
       else setPlaceToRestore({ path: displayedPath, ...place })
@@ -404,10 +409,26 @@ export function useSessionState(props: DiffViewerProps) {
 
   const active = useScreenActive()
   const composerOpen = Boolean(lineComposer)
+  // A newly chosen file starts at its top, with the panel in view where the page around it scrolls. The effects below
+  // then move to a comment's line, a match or where the file was left.
+  const fileTopRef = useRef<HTMLDivElement>(null)
+  const shownPath = useRef(displayedPath)
   useLayoutEffect(() => {
-    if (!active || !selectedPosition || view !== 'diff' || selectedLineIndex < 0) return
+    if (shownPath.current === displayedPath) return
+    shownPath.current = displayedPath
+    if (bodyRef.current) {
+      bodyRef.current.scrollTop = 0
+      bodyRef.current.scrollLeft = 0
+    }
+    const top = fileTopRef.current
+    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView?.({ behavior: 'auto', block: 'start' })
+  }, [displayedPath])
+
+  useLayoutEffect(() => {
+    if (!active || view !== 'diff' || selectedLineIndex < 0 || !placedPosition || selectedPosition !== placedPosition || reachedPosition.current === placedPosition) return
+    reachedPosition.current = placedPosition
     revealRow(selectedLineIndex, 'center', !composerOpen)
-  }, [active, composerOpen, layout, positionKey, revealRow, selectedLineIndex, selectedPosition, view])
+  }, [active, composerOpen, placedPosition, revealRow, selectedLineIndex, selectedPosition, view])
 
   useLayoutEffect(() => {
     if (currentSearchMatch >= 0 && view === 'diff') revealRow(currentSearchMatch, 'center')
@@ -419,26 +440,11 @@ export function useSessionState(props: DiffViewerProps) {
   }, [activeSearch, displayedPath, view])
 
   useLayoutEffect(() => {
-    if (layoutAnchor.current && bodyRef.current && !selectedPosition && currentSearchMatch < 0) {
+    if (layoutAnchor.current && bodyRef.current && currentSearchMatch < 0) {
       scrollController(bodyRef.current).restore(layoutAnchor.current)
     }
     layoutAnchor.current = null
-  }, [layout, selectedPosition, currentSearchMatch])
-
-  // A newly chosen file starts at its top, with the panel in view where the page around it scrolls
-  // (and then moves to where it was left, as set when the file was chosen).
-  const fileTopRef = useRef<HTMLDivElement>(null)
-  const shownPath = useRef(displayedPath)
-  useLayoutEffect(() => {
-    if (shownPath.current === displayedPath) return
-    shownPath.current = displayedPath
-    if (bodyRef.current && !selectedPosition && currentSearchMatch < 0) {
-      bodyRef.current.scrollTop = 0
-      bodyRef.current.scrollLeft = 0
-    }
-    const top = fileTopRef.current
-    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView?.({ behavior: 'auto', block: 'start' })
-  }, [displayedPath, selectedPosition, currentSearchMatch])
+  }, [layout, currentSearchMatch])
 
   const screenActive = useRef(active)
   useLayoutEffect(() => { screenActive.current = active })
@@ -539,7 +545,7 @@ export function useSessionState(props: DiffViewerProps) {
   const changeFileView = (next: 'diff' | 'file') => {
     if (next === 'file' && displayedPath) {
       const visible = bodyRef.current && firstVisibleFileLine(bodyRef.current)
-      const line = visible?.line ?? selectedPosition?.newLine ?? firstChangedFileLine(displayLines)
+      const line = visible?.line ?? (commentTargetsFile ? selectedPosition?.newLine : undefined) ?? firstChangedFileLine(displayLines)
       setFileAnchor({ path: displayedPath, line, top: visible?.top })
     }
     if (next === 'diff' && view === 'file' && displayedPath) {

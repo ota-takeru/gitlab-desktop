@@ -92,7 +92,7 @@ The implemented client was rebuilt into the layout decided in the mock, reviewin
 
 **Details pane.** Vertical scrolling is consolidated in the one details pane. The Changes tab is the exception, described in the next paragraph. Input boxes do not scroll vertically. Outside a code area, an input box pins its formatting toolbar below the MR header. In a code area, the toolbar works as described in "Changes tab scrolling". Besides the details pane, the right column of the Discussion tab scrolls on its own. The header stays at the top while scrolling and lists, in order, the project, MR number and actions, the title, the status and additional information, and the tabs (Discussion with the unresolved count, Changes, Overview).
 
-The MR header stays visible while the reader scrolls. Each tab keeps its own scroll position while it remains open.
+The MR header stays visible while the reader scrolls. Each tab keeps its own scroll position while it remains open. A comment followed into the diff moves the diff to its line once. After that the reader's own place counts, so coming back to the tab or the file, changing the layout or hiding whitespace does not lead back to the comment.
 
 **Changes tab scrolling.** The Changes tab takes the height of the details pane below the MR header. The tab itself does not scroll. The commit timeline, the summary above the file list, the file heading and the open code search therefore stay in place. In Local changes, the line that carries the summary stays in place in the same way.
 

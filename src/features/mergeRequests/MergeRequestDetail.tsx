@@ -362,7 +362,7 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
       if (!thread || !position) continue
       pendingDiffThreadRef.current = { id: thread.id, path: file.path }
       // The thread's line selects the right part of a long file; a file missing from the diff is reported as not found.
-      setViewPosition(position)
+      setViewPosition({ ...position })
       setPositionError(null)
       setFileView('diff')
       setSelectedFile(file.path)
@@ -453,7 +453,8 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
 
   const commentPosition = position
   const openCommentPosition = (target: Position) => {
-    setViewPosition(isPositionCurrent(target, mergeRequest) ? target : undefined)
+    // An object of its own: the diff goes to each position once, and the same comment can be followed again.
+    setViewPosition(isPositionCurrent(target, mergeRequest) ? { ...target } : undefined)
     setPositionError(isPositionCurrent(target, mergeRequest) ? null : t('mergeRequest.position.outdatedComment'))
     setLocalChanges(false); setLocalFrom(null); setSelectedCommit(null); setCompareVersion(null); setCompareTo(null); setFileView('diff')
     setSelectedFile(target.newPath || target.oldPath)
