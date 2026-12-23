@@ -11,6 +11,7 @@ pub(super) async fn get_trace_tail(
 ) -> Result<(Vec<u8>, bool, Option<u64>), AppError> {
     let mut retries = 0;
     loop {
+        let sent = Instant::now();
         let response = match client
             .get(url.clone())
             .header(reqwest::header::RANGE, format!("bytes=-{MAX_TRACE_BYTES}"))
@@ -21,18 +22,20 @@ pub(super) async fn get_trace_tail(
         {
             Ok(response) => response,
             Err(error) => {
-                if retries < MAX_GET_RETRIES && !error.is_timeout() {
-                    retries += 1;
+                let connecting = error.is_timeout() && error.is_connect();
+                let error = read_failure(transport_error(&error), sent);
+                if retries < MAX_GET_RETRIES && error.code == "NETWORK" && !connecting {
                     wait_for_get_retry(retries).await;
+                    retries += 1;
                     continue;
                 }
-                return Err(transport_error(&error));
+                return Err(error);
             }
         };
         let status = response.status();
         if is_recoverable_server_error(status) && retries < MAX_GET_RETRIES {
-            retries += 1;
             wait_for_get_retry(retries).await;
+            retries += 1;
             continue;
         }
         // A suffix range of an empty log cannot be satisfied.
@@ -51,7 +54,10 @@ pub(super) async fn get_trace_tail(
         let range_start = (status == StatusCode::PARTIAL_CONTENT)
             .then(|| content_range_start(response.headers()))
             .flatten();
-        match read_tail(response).await {
+        match read_tail(response)
+            .await
+            .map_err(|error| read_failure(error, sent))
+        {
             Ok((bytes, dropped)) => {
                 let head_omitted = dropped.is_some()
                     || match (status, range_start) {
@@ -67,8 +73,8 @@ pub(super) async fn get_trace_tail(
                 return Ok((bytes, head_omitted, omitted_lines));
             }
             Err(error) if error.code == "NETWORK" && retries < MAX_GET_RETRIES => {
-                retries += 1;
                 wait_for_get_retry(retries).await;
+                retries += 1;
             }
             Err(error) => return Err(error),
         }

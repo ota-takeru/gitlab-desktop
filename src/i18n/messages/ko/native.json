@@ -222,6 +222,7 @@
   "response.unsupportedJobLog": "GitLab이 지원되지 않는 형식의 작업 로그를 반환했습니다.",
   "response.unsupportedPage": "GitLab이 지원되지 않는 페이지 번호를 반환했습니다.",
   "response.unsupportedTreeEntry": "GitLab이 지원되지 않는 유형의 파일을 반환했습니다.",
+  "storage.damaged": "저장된 데이터의 파일이 손상되어 열 수 없습니다.",
   "storage.failed": "로컬 저장에 실패했습니다. 디스크 여유 공간과 접근 권한을 확인하세요.",
   "storage.newerVersion": "이 저장된 데이터는 더 새로운 버전의 앱에서 만들어졌습니다. 새 버전을 사용하세요.",
   "storage.tooLarge": "저장할 데이터가 제한보다 큽니다.",

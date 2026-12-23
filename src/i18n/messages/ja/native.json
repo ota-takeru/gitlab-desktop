@@ -222,6 +222,7 @@
   "response.unsupportedJobLog": "GitLabから対応していない形式のジョブログが返されました。",
   "response.unsupportedPage": "GitLabから対応していないページ番号が返されました。",
   "response.unsupportedTreeEntry": "GitLabから対応していない種類のファイルが返されました。",
+  "storage.damaged": "保存データのファイルが壊れているため、開けません。",
   "storage.failed": "ローカル保存に失敗しました。ディスクの空き容量とアクセス権を確認してください。",
   "storage.newerVersion": "この保存データは新しいアプリで作成されています。新しいバージョンを使用してください。",
   "storage.tooLarge": "保存するデータが上限を超えました。",

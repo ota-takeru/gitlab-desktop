@@ -222,6 +222,7 @@
   "response.unsupportedJobLog": "GitLab devolvió un log de job con un formato no compatible.",
   "response.unsupportedPage": "GitLab devolvió un número de página no compatible.",
   "response.unsupportedTreeEntry": "GitLab devolvió un archivo de un tipo no compatible.",
+  "storage.damaged": "No se pueden abrir los datos guardados porque su archivo está dañado.",
   "storage.failed": "No se pudo guardar localmente. Comprueba el espacio libre en disco y los permisos de acceso.",
   "storage.newerVersion": "Estos datos guardados se crearon con una versión más reciente de la aplicación. Usa la versión más reciente.",
   "storage.tooLarge": "Los datos que guardar superan el límite.",

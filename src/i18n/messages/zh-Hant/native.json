@@ -222,6 +222,7 @@
   "response.unsupportedJobLog": "GitLab 傳回了不支援格式的作業日誌。",
   "response.unsupportedPage": "GitLab 傳回了不支援的頁碼。",
   "response.unsupportedTreeEntry": "GitLab 傳回了不支援類型的檔案。",
+  "storage.damaged": "儲存的資料檔案已損毀，無法開啟。",
   "storage.failed": "儲存至本機失敗。請檢查磁碟可用空間與存取權限。",
   "storage.newerVersion": "此已儲存的資料是由較新版本的應用程式建立。請使用較新的版本。",
   "storage.tooLarge": "要儲存的資料超過上限。",

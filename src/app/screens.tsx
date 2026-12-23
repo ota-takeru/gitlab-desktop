@@ -5,6 +5,7 @@ import { PeekingNavigation } from './shell/sidebar'
 import { useSidebar, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from './shell/useSidebar'
 import { ScreenStack } from './stack/ScreenStack'
 import { TimingRecorder } from './timing/TimingRecorder'
+import { clearRecentFailures } from '../lib/recentFailures'
 import { clearTimings } from '../lib/timings/recorder'
 import { useSessionLocation } from './session/useSessionLocation'
 import { back, currentHash, navigate as navigateTo, stepHistory, takeFocus, useHistoryReach, useIsSelected } from './router/navigation'
@@ -174,6 +175,7 @@ export function ClientScreens(props: ClientScreensProps) {
   // GitLab's answers (avatars and images included) and what was drawn from them.
   const resetAccount = () => {
     clearComposerBuffers()
+    clearRecentFailures()
     clearParsedMarkdown()
     clearMermaidDiagrams()
     queryClient.removeQueries({ queryKey: ['gitlab'] })

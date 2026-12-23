@@ -211,7 +211,7 @@ describe('useGitLabQuery', () => {
     const interval = cached.observers[0].options.refetchInterval as (current: unknown) => number | false
     // GitLab was not reached, which may last only a moment; an error it answered with is asked again later.
     expect(interval(cached)).toBe(60_000)
-    expect(interval({ state: { data: undefined, error: { code: 'SERVER' } } })).toBe(5 * 60_000)
+    expect(interval({ state: { data: undefined, error: { code: 'NETWORK', detail: 'HTTP 502 Bad Gateway' } } })).toBe(5 * 60_000)
     expect(interval({ state: { data: { error: { code: 'QUEUE_BUSY' } }, error: null } })).toBe(3000)
     expect(interval({ state: { data: undefined, error: { code: 'RATE_LIMITED', retryAfterMs: 10 * 60_000 } } })).toBe(10 * 60_000)
     expect(interval({ state: { data: undefined, error: { code: 'FORBIDDEN' } } })).toBe(false)
@@ -248,7 +248,7 @@ describe('useGitLabQuery', () => {
     }
     render(<QueryClientProvider client={queryClient}><Probe /></QueryClientProvider>)
     const intervalOf = (read: object) => queryClient.getQueryCache().find({ queryKey: ['gitlab', 'session-1', read] })!.observers[0].options.refetchInterval as (current: unknown) => number | false
-    const failed = { state: { data: undefined, error: { code: 'SERVER' } } }
+    const failed = { state: { data: undefined, error: { code: 'NETWORK', detail: 'HTTP 502 Bad Gateway' } } }
     expect(intervalOf(query)(failed)).toBe(5 * 60_000)
     expect(intervalOf(query)({ state: { data: { error: null, snapshot: null }, error: null } })).toBe(false)
     expect(intervalOf(other)(failed)).toBe(false)
@@ -276,6 +276,31 @@ describe('useGitLabQuery', () => {
     act(() => reportGitLabConnectivity({ code: 'NETWORK' }))
     act(() => reportGitLabConnectivity(null))
     await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('ok'))
+  })
+
+  it('sends a read that GitLab answers with a server error again after another success only once it is a minute old', async () => {
+    queryGitLabMock.mockImplementation(({ mode }: { mode: string }) => mode === 'cache' ? Promise.resolve(null) : Promise.reject({ code: 'NETWORK', detail: 'HTTP 500 Internal Server Error', message: 'failed' }))
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    function Probe() {
+      useRefreshOnceReached(true)
+      return <output data-testid="state">{useGitLabQuery('session-1', query).error?.code ?? 'ok'}</output>
+    }
+    render(<QueryClientProvider client={queryClient}><Probe /></QueryClientProvider>)
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('NETWORK'))
+    const sent = () => queryGitLabMock.mock.calls.filter(([input]) => (input as { mode: string }).mode !== 'cache').length
+    const before = sent()
+    const reachedAgain = async () => {
+      act(() => reportGitLabConnectivity({ code: 'NETWORK' }))
+      await act(async () => reportGitLabConnectivity(null))
+    }
+    await reachedAgain()
+    expect(sent()).toBe(before)
+
+    const now = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 61_000)
+    await reachedAgain()
+    await waitFor(() => expect(sent()).toBe(before + 1))
+    clock.mockRestore()
   })
 
   it('keeps a denied resource empty without retrying it in a loop', async () => {

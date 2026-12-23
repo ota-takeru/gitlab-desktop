@@ -145,13 +145,15 @@ function failedInterval(failure: GitLabCommandError): number {
   return isUnreached(failure) ? UNREACHED_REFRESH_INTERVAL_MS : FAILED_REFRESH_INTERVAL_MS
 }
 
+/** No connection, or one that broke; a server error of GitLab has the same code, but came as an answer. */
 function isUnreached(failure: GitLabCommandError | null | undefined): boolean {
-  return failure?.code === 'NETWORK'
+  return failure?.code === 'NETWORK' && !failure.detail?.startsWith('HTTP ')
 }
 
 /**
  * Once a read reaches GitLab after an outage, the reads on screen that did not are read again at once, so
- * the screen does not wait for the next try of each.
+ * the screen does not wait for the next try of each. A read that GitLab answered with a server error is
+ * among them only when it is as old as a refresh: one that always fails is not sent after every success.
  */
 export function useRefreshOnceReached(enabled: boolean): void {
   const queryClient = useQueryClient()
@@ -160,7 +162,10 @@ export function useRefreshOnceReached(enabled: boolean): void {
   useEffect(() => {
     if (wasFailing.current && !failing && enabled) {
       void queryClient.refetchQueries({
-        predicate: ({ state }) => isUnreached((state.error as GitLabCommandError | null) ?? (state.data as LoadedQuery<unknown> | undefined)?.error),
+        predicate: ({ state }) => {
+          const failure = (state.error as GitLabCommandError | null) ?? (state.data as LoadedQuery<unknown> | undefined)?.error
+          return isUnreached(failure) || failure?.code === 'NETWORK' && Date.now() - Math.max(state.dataUpdatedAt, state.errorUpdatedAt) >= UNREACHED_REFRESH_INTERVAL_MS
+        },
         queryKey: ['gitlab'],
         type: 'active',
       }, { cancelRefetch: false })

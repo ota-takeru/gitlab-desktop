@@ -44,7 +44,7 @@ vi.mock('./connections/connectionContext', async (importOriginal) => ({ ...await
 vi.mock('./shared/useGitLabQuery', async () => {
   const { fakeGitLabQueries } = await import('../test/fakeGitLabQueries')
   const actual = await vi.importActual<typeof import('./shared/useGitLabQuery')>('./shared/useGitLabQuery')
-  return { gitLabQueryKey: actual.gitLabQueryKey, heldGitLabRead: actual.heldGitLabRead, prefetchGitLabQuery: vi.fn(), useGitLabQueries: fakeGitLabQueries(gitlabQueryMock), useGitLabQuery: gitlabQueryMock }
+  return { gitLabQueryKey: actual.gitLabQueryKey, heldGitLabRead: actual.heldGitLabRead, prefetchGitLabQuery: vi.fn(), useGitLabQueries: fakeGitLabQueries(gitlabQueryMock), useGitLabQuery: gitlabQueryMock, useRefreshOnceReached: actual.useRefreshOnceReached }
 })
 vi.mock('@tauri-apps/api/core', () => ({
   // An opened MR lists its unsent line comments; none are saved here.

@@ -222,6 +222,7 @@
   "response.unsupportedJobLog": "GitLab 返回的作业日志格式不受支持。",
   "response.unsupportedPage": "GitLab 返回了不受支持的页码。",
   "response.unsupportedTreeEntry": "GitLab 返回了不受支持类型的文件。",
+  "storage.damaged": "保存的数据文件已损坏，无法打开。",
   "storage.failed": "本地保存失败。请检查可用磁盘空间和访问权限。",
   "storage.newerVersion": "此保存的数据由更新版本的应用创建。请使用更新的版本。",
   "storage.tooLarge": "要保存的数据超出了大小限制。",

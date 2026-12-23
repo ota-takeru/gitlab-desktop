@@ -1701,6 +1701,45 @@ fn retries_recoverable_gets_at_most_twice() {
 }
 
 #[test]
+fn a_job_log_is_read_again_at_most_twice() {
+    let fixture = Fixture::new(vec![
+        response("503 Service Unavailable", "", ""),
+        response("502 Bad Gateway", "", ""),
+        response("500 Internal Server Error", "", ""),
+    ]);
+    let error = runtime()
+        .block_on(get_trace_tail(&Client::new(), &fixture.url()))
+        .err()
+        .unwrap();
+    assert_eq!(error.code, "NETWORK");
+    assert_eq!(fixture.requests.lock().unwrap().len(), 3);
+}
+
+#[test]
+fn a_connection_that_died_before_the_limit_is_not_a_slow_answer() {
+    // The connection is accepted and stays silent, as one whose ping gets no answer.
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = Url::parse(&format!("http://{}/", silent.local_addr().unwrap())).unwrap();
+    let client = Client::builder()
+        .timeout(Duration::from_millis(100))
+        .build()
+        .unwrap();
+    let read = |error: Option<AppError>| error.unwrap();
+    let once = read(runtime().block_on(get_bytes_once(&client, &url)).err());
+    assert_eq!(once.code, "NETWORK");
+    assert!(once.detail.is_some());
+    let retried = read(runtime().block_on(get_bytes(&client, &url, 1024)).err());
+    assert_eq!(retried.code, "NETWORK");
+    // Each of the three tries opened a connection, beside the one above.
+    silent.set_nonblocking(true).unwrap();
+    assert_eq!(std::iter::from_fn(|| silent.accept().ok()).count(), 4);
+    // An answer that is late by the whole limit stays a timeout.
+    let late = AppError::new("TIMEOUT", TIMEOUT_MESSAGE);
+    let long_ago = Instant::now().checked_sub(REQUEST_TIMEOUT).unwrap();
+    assert_eq!(read_failure(late, long_ago).code, "TIMEOUT");
+}
+
+#[test]
 fn writes_are_sent_once_when_outcome_is_unknown() {
     let fixture = Fixture::new(vec![response("500 Internal Server Error", "{}", "")]);
     let client = Client::builder().build().unwrap();
@@ -1737,10 +1776,8 @@ fn ambiguous_success_and_timeout_never_confirm_or_retry_a_write() {
                 Method::POST,
                 fixture.url(),
                 json!({"body":"fixture"}),
-                false,
-                false,
+                Expected::Object,
                 |_| None,
-                false,
             ))
             .unwrap_err();
         assert_eq!(error.code, "UNKNOWN_OUTCOME", "{status}");
@@ -1757,10 +1794,8 @@ fn a_write_without_a_whole_answer_leaves_the_outcome_unknown() {
                 Method::POST,
                 url,
                 json!({"body":"fixture"}),
-                false,
-                false,
+                Expected::Object,
                 |_| None,
-                false,
             ))
             .unwrap_err()
     };
@@ -1782,10 +1817,10 @@ fn a_write_without_a_whole_answer_leaves_the_outcome_unknown() {
 
 #[test]
 fn write_confirmation_requires_identified_json_or_expected_no_content() {
-    for (status, body, allows_empty) in [
-        ("201 Created", "{\"id\":42}", false),
-        ("200 OK", "{\"id\":\"discussion-hash\"}", false),
-        ("204 No Content", "", true),
+    for (status, body, expected) in [
+        ("201 Created", "{\"id\":42}", Expected::Object),
+        ("200 OK", "{\"id\":\"discussion-hash\"}", Expected::Object),
+        ("204 No Content", "", Expected::ObjectOrEmpty),
     ] {
         let fixture = Fixture::new(vec![response(status, body, "")]);
         runtime()
@@ -1794,10 +1829,8 @@ fn write_confirmation_requires_identified_json_or_expected_no_content() {
                 Method::POST,
                 fixture.url(),
                 Value::Null,
-                allows_empty,
-                false,
+                expected,
                 |_| None,
-                false,
             ))
             .unwrap();
         assert_eq!(fixture.requests.lock().unwrap().len(), 1);
@@ -3311,6 +3344,23 @@ fn a_comment_of_quick_actions_only_is_done_when_gitlab_accepts_it() {
         .block_on(mutate(&Client::new(), &fixture.url(), &comment, "7"))
         .unwrap_err();
     assert_eq!(error.code, "UNKNOWN_OUTCOME");
+}
+
+#[test]
+fn a_failure_names_its_technical_reason_but_not_the_address() {
+    let error = status_error(StatusCode::BAD_GATEWAY, &HeaderMap::new(), false);
+    assert_eq!(error.detail.as_deref(), Some("HTTP 502 Bad Gateway"));
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    drop(listener);
+    let url = Url::parse(&format!("http://{address}/api/v4/projects?search=secret")).unwrap();
+    let error = tauri::async_runtime::block_on(get_bytes(&Client::new(), &url, 1024))
+        .err()
+        .unwrap();
+    assert_eq!(error.code, "NETWORK");
+    let detail = error.detail.unwrap();
+    assert!(!detail.is_empty() && !detail.contains("secret"), "{detail}");
 }
 
 #[test]

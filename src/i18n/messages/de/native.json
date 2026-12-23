@@ -222,6 +222,7 @@
   "response.unsupportedJobLog": "GitLab hat ein Job-Log in einem nicht unterstützten Format zurückgegeben.",
   "response.unsupportedPage": "GitLab hat eine nicht unterstützte Seitennummer zurückgegeben.",
   "response.unsupportedTreeEntry": "GitLab hat eine Datei eines nicht unterstützten Typs zurückgegeben.",
+  "storage.damaged": "Die gespeicherten Daten können nicht geöffnet werden, weil ihre Datei beschädigt ist.",
   "storage.failed": "Lokales Speichern fehlgeschlagen. Prüfen Sie freien Speicherplatz und Zugriffsrechte.",
   "storage.newerVersion": "Diese gespeicherten Daten wurden von einer neueren Version der App erstellt. Verwenden Sie die neuere Version.",
   "storage.tooLarge": "Die zu speichernden Daten überschreiten das Limit.",

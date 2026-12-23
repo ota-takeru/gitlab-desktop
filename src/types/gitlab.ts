@@ -32,6 +32,8 @@ export type GitLabErrorCode =
   | 'BUSY'
   | 'INVALID_INPUT'
   | 'STORAGE'
+  /** The saved data's file is damaged: opening it again does not help. */
+  | 'STORAGE_DAMAGED'
   | 'UNSUPPORTED'
   | 'TOO_LARGE'
   | 'UNKNOWN_OUTCOME'
@@ -46,16 +48,20 @@ export interface GitLabErrorShape {
   messageKey?: string
   /** Values for the placeholders of `messageKey`. */
   messageValues?: Record<string, string>
+  /** The technical reason, such as an HTTP status or a refused certificate. */
+  detail?: string
 }
 
 export class GitLabCommandError extends Error implements GitLabErrorShape {
   readonly code: GitLabErrorCode
+  readonly detail?: string
   readonly retryAfterMs?: number
 
   constructor(error: GitLabErrorShape) {
     super(error.message)
     this.name = 'GitLabCommandError'
     this.code = error.code
+    this.detail = error.detail
     this.retryAfterMs = error.retryAfterMs
   }
 }

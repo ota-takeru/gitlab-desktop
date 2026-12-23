@@ -222,6 +222,7 @@
   "response.unsupportedJobLog": "O GitLab retornou um log de job em um formato não suportado.",
   "response.unsupportedPage": "O GitLab retornou um número de página não suportado.",
   "response.unsupportedTreeEntry": "O GitLab retornou um arquivo de um tipo não suportado.",
+  "storage.damaged": "Não é possível abrir os dados salvos porque o arquivo está danificado.",
   "storage.failed": "O salvamento local falhou. Verifique o espaço livre em disco e as permissões de acesso.",
   "storage.newerVersion": "Estes dados salvos foram criados por uma versão mais nova do app. Use a versão mais nova.",
   "storage.tooLarge": "Os dados a salvar são maiores que o limite.",

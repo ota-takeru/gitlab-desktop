@@ -1296,36 +1296,29 @@ pub async fn mutate(
         _ => {}
     }
 
-    let allows_empty = matches!(
-        action,
+    let expected = match action {
         Action::DeleteNote { .. }
-            | Action::DeleteDraft { .. }
-            | Action::PublishDraft { .. }
-            | Action::RemoveAward { .. }
-    );
-    let allows_commands = matches!(action, Action::Comment { .. } | Action::Reply { .. });
-    let is_ci = matches!(preflight, MutationPreflight::Ci(..));
-    // Several suggestions are applied together and come back as a list.
-    let returns_list = matches!(action, Action::ApplySuggestions { suggestion_ids, .. } if suggestion_ids.len() > 1);
-    let response = send_mutation(
-        client,
-        method,
-        url,
-        body,
-        allows_empty,
-        allows_commands,
-        refusal,
-        returns_list,
-    )
-    .await
-    .map_err(|error| {
-        // The generic write message names comments and approvals.
-        if is_ci && error.code == "FORBIDDEN" {
-            AppError::new("FORBIDDEN", CI_FORBIDDEN_MESSAGE).key("native.ci.forbidden")
-        } else {
-            error
+        | Action::DeleteDraft { .. }
+        | Action::PublishDraft { .. }
+        | Action::RemoveAward { .. } => Expected::ObjectOrEmpty,
+        Action::Comment { .. } | Action::Reply { .. } => Expected::ObjectOrCommands,
+        // Several suggestions are applied together and come back as a list.
+        Action::ApplySuggestions { suggestion_ids, .. } if suggestion_ids.len() > 1 => {
+            Expected::List
         }
-    })?;
+        _ => Expected::Object,
+    };
+    let is_ci = matches!(preflight, MutationPreflight::Ci(..));
+    let response = send_mutation(client, method, url, body, expected, refusal)
+        .await
+        .map_err(|error| {
+            // The generic write message names comments and approvals.
+            if is_ci && error.code == "FORBIDDEN" {
+                AppError::new("FORBIDDEN", CI_FORBIDDEN_MESSAGE).key("native.ci.forbidden")
+            } else {
+                error
+            }
+        })?;
     if !saved_as_requested(action, response.as_ref()) {
         return Err(AppError::new(
             "UNSUPPORTED",
@@ -1712,9 +1705,6 @@ async fn get_bytes(
     let mut retries = 0;
     loop {
         let sent = Instant::now();
-        // A connection found dead by a missing answer to its ping also counts as timed out,
-        // but before the limit. The next attempt then opens a new one.
-        let dead_connection = || sent.elapsed() < REQUEST_TIMEOUT;
         let error = match client.get(url.clone()).send().await {
             Ok(response) => {
                 let status = response.status();
@@ -1728,22 +1718,17 @@ async fn get_bytes(
                     let headers = response.headers().clone();
                     match read_limited(response, max_bytes).await {
                         Ok(bytes) => return Ok((bytes, headers)),
-                        Err(error)
-                            if error.code == "NETWORK"
-                                || (error.code == "TIMEOUT" && dead_connection()) =>
-                        {
-                            error
-                        }
-                        Err(error) => return Err(error),
+                        Err(error) => read_failure(error, sent),
                     }
                 }
             }
-            Err(error) if error.is_timeout() && (error.is_connect() || !dead_connection()) => {
+            // Another try would wait as long for a connection.
+            Err(error) if error.is_timeout() && error.is_connect() => {
                 return Err(transport_error(&error));
             }
-            Err(error) => transport_error(&error),
+            Err(error) => read_failure(transport_error(&error), sent),
         };
-        if retries == MAX_GET_RETRIES {
+        if retries == MAX_GET_RETRIES || error.code != "NETWORK" {
             return Err(error);
         }
         wait_for_get_retry(retries).await;
@@ -1842,17 +1827,20 @@ async fn post_graphql(
         AppError::new("INVALID_INPUT", "GitLab GraphQLのURLが正しくありません。")
             .key("native.request.graphqlUrl")
     })?;
+    let sent = Instant::now();
     let response = client
         .post(url)
         .json(body)
         .send()
         .await
-        .map_err(|error| transport_error(&error))?;
+        .map_err(|error| read_failure(transport_error(&error), sent))?;
     let status = response.status();
     if !status.is_success() {
         return Err(status_error(status, response.headers(), false));
     }
-    let bytes = read_limited(response, MAX_RESPONSE_BYTES).await?;
+    let bytes = read_limited(response, MAX_RESPONSE_BYTES)
+        .await
+        .map_err(|error| read_failure(error, sent))?;
     let value: Value = serde_json::from_slice(&bytes).map_err(|_| malformed)?;
     value
         .get("data")
@@ -2369,16 +2357,19 @@ async fn get_json_once(client: &Client, url: &Url) -> Result<Value, AppError> {
 }
 
 async fn get_bytes_once(client: &Client, url: &Url) -> Result<Vec<u8>, AppError> {
+    let sent = Instant::now();
     let response = client
         .get(url.clone())
         .send()
         .await
-        .map_err(|error| transport_error(&error))?;
+        .map_err(|error| read_failure(transport_error(&error), sent))?;
     let status = response.status();
     if !status.is_success() {
         return Err(status_error(status, response.headers(), false));
     }
-    read_limited(response, MAX_RESPONSE_BYTES).await
+    read_limited(response, MAX_RESPONSE_BYTES)
+        .await
+        .map_err(|error| read_failure(error, sent))
 }
 
 fn parse_json_once(bytes: &[u8]) -> Result<Value, AppError> {
@@ -2391,22 +2382,31 @@ fn parse_json_once(bytes: &[u8]) -> Result<Value, AppError> {
     })
 }
 
+/// The answer that confirms a write.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Expected {
+    Object,
+    /// The object, or nothing for what was deleted or published.
+    ObjectOrEmpty,
+    /// The object, or a list of the quick actions that a comment held in place of a text.
+    ObjectOrCommands,
+    List,
+}
+
 async fn send_mutation(
     client: &Client,
     method: Method,
     url: Url,
     body: Value,
-    allows_empty: bool,
-    allows_commands: bool,
+    expected: Expected,
     refusal: fn(StatusCode) -> Option<AppError>,
-    returns_list: bool,
 ) -> Result<Option<Value>, AppError> {
     let response = send_write(client, method, url, body, refusal).await?;
     let status = response.status();
-    if status == StatusCode::NO_CONTENT && allows_empty {
+    if status == StatusCode::NO_CONTENT && expected == Expected::ObjectOrEmpty {
         return Ok(None);
     }
-    if status == StatusCode::ACCEPTED && allows_commands {
+    if status == StatusCode::ACCEPTED && expected == Expected::ObjectOrCommands {
         return confirm_commands(response).await.map(|()| None);
     }
     // A proxy login page, malformed/truncated body, or asynchronous
@@ -2421,7 +2421,7 @@ async fn send_mutation(
                 id.as_u64().is_some_and(|id| id > 0) || id.as_str().is_some_and(|id| !id.is_empty())
             })
     };
-    let confirmed = if returns_list {
+    let confirmed = if expected == Expected::List {
         value
             .as_array()
             .is_some_and(|items| !items.is_empty() && items.iter().all(identified_object))
@@ -2568,9 +2568,11 @@ async fn send_write(
                     "UNKNOWN_OUTCOME",
                     "GitLabから変更結果の確認が得られませんでした。",
                 )
-                .key("native.write.unconfirmed"))
+                .key("native.write.unconfirmed")
+                .detail(http_status(status)))
             } else {
                 Err(refusal(status)
+                    .map(|error| error.detail(http_status(status)))
                     .unwrap_or_else(|| status_error(status, response.headers(), true)))
             }
         }
@@ -2578,12 +2580,14 @@ async fn send_write(
             "UNKNOWN_OUTCOME",
             "変更がGitLabに届いた可能性がありますが、応答がタイムアウトしました。",
         )
-        .key("native.write.timeout")),
-        Err(_) => Err(AppError::new(
+        .key("native.write.timeout")
+        .detail(causes(&error))),
+        Err(error) => Err(AppError::new(
             "UNKNOWN_OUTCOME",
             "変更がGitLabに届いた可能性がありますが、結果を確認できませんでした。",
         )
-        .key("native.write.unknownOutcome")),
+        .key("native.write.unknownOutcome")
+        .detail(causes(&error))),
     }
 }
 
@@ -2635,6 +2639,7 @@ fn is_recoverable_server_error(status: StatusCode) -> bool {
         )
 }
 
+/// Waits before the next try of a read that was sent again `retries` times so far.
 async fn wait_for_get_retry(retries: usize) {
     let wait = GET_RETRY_WAITS_MS[retries];
     // Up to a quarter more, so reads that failed together do not all come back at once.
@@ -2646,6 +2651,14 @@ async fn wait_for_get_retry(retries: usize) {
 }
 
 pub(crate) fn status_error(status: StatusCode, headers: &HeaderMap, mutation: bool) -> AppError {
+    status_meaning(status, headers, mutation).detail(http_status(status))
+}
+
+fn http_status(status: StatusCode) -> String {
+    format!("HTTP {status}")
+}
+
+fn status_meaning(status: StatusCode, headers: &HeaderMap, mutation: bool) -> AppError {
     match status {
         StatusCode::UNAUTHORIZED => AppError::new(
             "AUTH_REQUIRED",
@@ -2749,7 +2762,43 @@ fn retry_after_ms(mut error: AppError, headers: &HeaderMap) -> AppError {
 const TIMEOUT_MESSAGE: &str =
     "GitLabからの応答がタイムアウトしました。しばらくしてから再試行してください。";
 
+/// What stopped a request, such as a refused certificate or a name that was not found. The
+/// error's own text is left out, as it names the address with the project and the search.
+pub(crate) fn causes(error: &reqwest::Error) -> String {
+    let mut parts = Vec::new();
+    let mut source = std::error::Error::source(error);
+    while let Some(cause) = source {
+        parts.push(cause.to_string());
+        source = cause.source();
+    }
+    parts.dedup();
+    parts.join(": ")
+}
+
 pub(crate) fn transport_error(error: &reqwest::Error) -> AppError {
+    transport_meaning(error).detail(causes(error))
+}
+
+/// The failure of a read sent at `sent`. A connection whose ping got no answer counts as timed
+/// out too, but before the limit: it broke, as after a change of network, and the next try
+/// opens a new one. That says nothing about GitLab being slow.
+fn read_failure(error: AppError, sent: Instant) -> AppError {
+    if error.code != "TIMEOUT" || sent.elapsed() >= REQUEST_TIMEOUT {
+        return error;
+    }
+    let lost = unfinished_request();
+    match error.detail {
+        Some(detail) => lost.detail(detail),
+        None => lost,
+    }
+}
+
+fn unfinished_request() -> AppError {
+    AppError::new("NETWORK", "GitLabへのリクエストを完了できませんでした。")
+        .key("native.request.failed")
+}
+
+fn transport_meaning(error: &reqwest::Error) -> AppError {
     // No connection in time is a connection that failed, not an answer that is late.
     if error.is_connect() {
         AppError::new(
@@ -2760,8 +2809,7 @@ pub(crate) fn transport_error(error: &reqwest::Error) -> AppError {
     } else if error.is_timeout() {
         AppError::new("TIMEOUT", TIMEOUT_MESSAGE).key("native.request.timeout")
     } else {
-        AppError::new("NETWORK", "GitLabへのリクエストを完了できませんでした。")
-            .key("native.request.failed")
+        unfinished_request()
     }
 }
 
@@ -2956,7 +3004,7 @@ async fn ensure_head_sha(
     expected: &str,
 ) -> Result<(), AppError> {
     let url = endpoint(api_base, &["projects", project_id, "merge_requests", iid])?;
-    let bytes = get_bytes_once(client, &url).await?;
+    let (bytes, _) = get_bytes(client, &url, MAX_RESPONSE_BYTES).await?;
     if merge_request_head_sha_in(&bytes)?.as_deref() != Some(expected) {
         return Err(stale_merge_request());
     }

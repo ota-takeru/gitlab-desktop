@@ -708,6 +708,27 @@ describe('GitLab connection IPC and lifecycle', () => {
     expect(readPinnedProjectIds(scope)).toEqual([])
   })
 
+  it('starts with new saved data only after a confirmation, when the saved data is damaged', async () => {
+    let damaged = true
+    invokeMock.mockImplementation((command: string) => {
+      if (command === 'restore_session') return damaged ? Promise.reject({ code: 'STORAGE_DAMAGED', message: '壊れています' }) : Promise.resolve(null)
+      if (command === 'set_aside_damaged_storage') { damaged = false; return Promise.resolve(undefined) }
+      throw new Error(`Unexpected command: ${command}`)
+    })
+
+    renderConnectionView()
+    vi.mocked(globalThis.confirm).mockReturnValue(false)
+    fireEvent.click(await screen.findByRole('button', { name: '新しい保存データで始める' }))
+    await waitFor(() => expect(globalThis.confirm).toHaveBeenCalledWith(expect.stringContaining('未送信のコメント')))
+    expect(invokeMock).not.toHaveBeenCalledWith('set_aside_damaged_storage')
+
+    vi.mocked(globalThis.confirm).mockReturnValue(true)
+    fireEvent.click(screen.getByRole('button', { name: '新しい保存データで始める' }))
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_aside_damaged_storage'))
+    await waitFor(() => expect(screen.queryByText('壊れています')).not.toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: '新しい保存データで始める' })).not.toBeInTheDocument()
+  })
+
   it('requires explicit confirmation before deleting connection data', async () => {
     invokeMock.mockImplementation((command: string) => {
       if (command === 'restore_session') return Promise.resolve(gitlabComSession)

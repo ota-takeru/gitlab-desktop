@@ -43,7 +43,7 @@ impl ApplicationState {
     /// Opens the database unless it is open. A file that another program held for a moment,
     /// such as a virus scanner or a backup, opens on a later try.
     fn open(&self) -> Result<&NativeState, AppError> {
-        let mut failure = self.failure.lock().map_err(|_| storage::storage_error())?;
+        let mut failure = self.failure.lock().map_err(storage::storage_failed)?;
         if self.native.get().is_none() {
             match (self.open)() {
                 Ok(native) => {
@@ -53,6 +53,18 @@ impl ApplicationState {
             }
         }
         self.native.get().ok_or_else(|| failure.clone())
+    }
+
+    fn set_aside_damaged(&self, directory: &std::path::Path) -> Result<(), AppError> {
+        match self.open() {
+            Err(error) if error.code == storage::DAMAGED => {
+                // The account has to connect again, and the new database does not know its token.
+                native::delete_noted_credential(directory)?;
+                storage::set_aside(&native::database_path(directory))?;
+            }
+            opened => return opened.map(|_| ()),
+        }
+        self.open().map(|_| ())
     }
 
     fn native(&self) -> Result<&NativeState, AppError> {
@@ -97,6 +109,20 @@ async fn connect_gitlab_from_glab(
 ) -> Result<Session, AppError> {
     state.native()?.connect_from_glab(url).await
 }
+/// Starts with a new database when the saved one is damaged, on the user's word. The damaged
+/// one stays beside it until a logout. Does nothing to a database that opens, and fails for
+/// one that cannot be opened for another reason, such as another program using it.
+#[tauri::command]
+async fn set_aside_damaged_storage(app: tauri::AppHandle) -> Result<(), AppError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let directory = app.path().app_data_dir().map_err(storage::storage_failed)?;
+        app.state::<ApplicationState>()
+            .set_aside_damaged(&directory)
+    })
+    .await
+    .map_err(storage::storage_failed)?
+}
+
 #[tauri::command]
 async fn restore_session(
     app: tauri::AppHandle,
@@ -108,7 +134,7 @@ async fn restore_session(
         app.state::<ApplicationState>().open().map(|_| ())
     })
     .await
-    .map_err(|_| storage::storage_error())??;
+    .map_err(storage::storage_failed)??;
     state.native()?.restore().await
 }
 #[tauri::command]
@@ -591,10 +617,7 @@ pub fn run() {
                     }
                 })?;
             }
-            let directory = app
-                .path()
-                .app_data_dir()
-                .map_err(|_| storage::storage_error());
+            let directory = app.path().app_data_dir().map_err(storage::storage_failed);
             app.manage(ApplicationState::new(move || {
                 NativeState::open(directory.as_ref().map_err(Clone::clone)?)
             }));
@@ -608,6 +631,7 @@ pub fn run() {
             list_glab_connections,
             connect_gitlab_from_glab,
             restore_session,
+            set_aside_damaged_storage,
             verify_session,
             disconnect_gitlab,
             query_gitlab,
@@ -662,6 +686,42 @@ mod tests {
         assert_eq!(error.code, "STORAGE");
         assert_eq!(state.open().err().unwrap().code, "STORAGE");
         assert_eq!(state.native().err().unwrap().code, "STORAGE");
+    }
+
+    #[test]
+    fn a_damaged_database_is_set_aside_only_on_request_and_goes_with_the_logout() {
+        let directory =
+            std::env::temp_dir().join(format!("gitlab-desktop-damaged-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let database = native::database_path(&directory);
+        let content =
+            b"not a database at all, but long enough for its header to be read as one: ".repeat(20);
+        std::fs::write(&database, &content).unwrap();
+        let path = directory.clone();
+        let state = ApplicationState::new(move || NativeState::open(&path));
+        let error = state.open().err().unwrap();
+        assert_eq!(error.code, storage::DAMAGED);
+        assert!(error.detail.is_some());
+        assert_eq!(std::fs::read(&database).unwrap(), content);
+
+        // No token has this name, as after a deletion by hand; the note of it goes all the same.
+        let note = directory.join("credential-name");
+        std::fs::write(&note, format!("test-{}", uuid::Uuid::new_v4())).unwrap();
+
+        state.set_aside_damaged(&directory).unwrap();
+        assert!(!note.exists());
+        assert!(state.native().is_ok());
+        let aside = directory.join("workspace.damaged.sqlite3");
+        assert_eq!(std::fs::read(&aside).unwrap(), content);
+        // The new one is in use, so it is not taken for a damaged one.
+        state.set_aside_damaged(&directory).unwrap();
+        assert_eq!(std::fs::read(&aside).unwrap(), content);
+
+        storage::remove_set_aside(&database).unwrap();
+        assert!(!aside.exists());
+        assert!(database.exists());
+        drop(state);
+        let _ = std::fs::remove_dir_all(directory);
     }
 
     #[test]

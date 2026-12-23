@@ -3,8 +3,8 @@ use crate::gitlab_api;
 use crate::local_git;
 use crate::storage::{
     add_timing, check_snapshot, encoded_text, fits_saving, mark_save_failed, now_ms,
-    parse_snapshot, storage_error, too_large_to_save, CacheRule, EncodedSnapshot, KeyedLocalDraft,
-    LocalDraft, ReadTiming, Snapshot, Store,
+    parse_snapshot, remove_set_aside, storage_error, storage_failed, too_large_to_save, CacheRule,
+    EncodedSnapshot, KeyedLocalDraft, LocalDraft, ReadTiming, Snapshot, Store,
 };
 use reqwest::header::{HeaderMap, HeaderValue};
 use serde::{Deserialize, Serialize};
@@ -149,7 +149,7 @@ struct QueryLock {
 
 impl LiveSession {
     fn query_lock(&self, key: &str) -> Result<Arc<QueryLock>, AppError> {
-        let mut locks = self.query_locks.lock().map_err(|_| storage_error())?;
+        let mut locks = self.query_locks.lock().map_err(storage_failed)?;
         locks.retain(|_, lock| lock.strong_count() > 0);
         let lock = locks.get(key).and_then(Weak::upgrade).unwrap_or_default();
         locks.insert(key.to_owned(), Arc::downgrade(&lock));
@@ -159,7 +159,7 @@ impl LiveSession {
     /// Match the same keys as Store::clear_account_queries. Full clears
     /// (including ambiguous writes) still invalidate every pending response.
     fn invalidate_reads(&self, rules: Option<&[CacheRule]>) -> Result<(), AppError> {
-        let locks = self.query_locks.lock().map_err(|_| storage_error())?;
+        let locks = self.query_locks.lock().map_err(storage_failed)?;
         for (key, weak) in locks.iter() {
             let Some(lock) = weak.upgrade() else { continue };
             if let Some(rules) = rules {
@@ -387,24 +387,24 @@ fn credential_entry(key: &str) -> Result<keyring::Entry, AppError> {
         )
         .key("native.connection.credentialsWindowsOnly"));
     }
-    keyring::Entry::new("GitLabDesktop", key).map_err(|_| storage_error())
+    keyring::Entry::new("GitLabDesktop", key).map_err(storage_failed)
 }
 
 fn credential_password(key: &str) -> Result<Option<String>, AppError> {
     match credential_entry(key)?.get_password() {
         Ok(password) => Ok(Some(password)),
         Err(keyring::Error::NoEntry) => Ok(None),
-        Err(_) => Err(storage_error()),
+        Err(error) => Err(storage_failed(error)),
     }
 }
 
 fn restore_credential(key: &str, password: Option<&str>) -> Result<(), AppError> {
     let entry = credential_entry(key)?;
     match password {
-        Some(password) => entry.set_password(password).map_err(|_| storage_error()),
+        Some(password) => entry.set_password(password).map_err(storage_failed),
         None => match entry.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(_) => Err(storage_error()),
+            Err(error) => Err(storage_failed(error)),
         },
     }
 }
@@ -412,7 +412,7 @@ fn restore_credential(key: &str, password: Option<&str>) -> Result<(), AppError>
 fn delete_credential(key: &str) -> Result<(), AppError> {
     match credential_entry(key)?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(_) => Err(storage_error()),
+        Err(error) => Err(storage_failed(error)),
     }
 }
 
@@ -558,8 +558,9 @@ fn http_client(token: &str, bearer: bool) -> Result<reqwest::Client, AppError> {
 
 async fn small_json(client: &reqwest::Client, url: Url) -> Result<serde_json::Value, AppError> {
     let mut response = client.get(url).send().await.map_err(|error| {
-        if error.is_timeout() { AppError::new("TIMEOUT", "接続がタイムアウトしました。").key("native.connection.timeout") }
-        else { AppError::new("NETWORK", "GitLabに接続できません。ネットワーク・プロキシ・信頼済み証明書を確認してください。").key("native.connection.cannotConnect") }
+        let meaning = if error.is_timeout() { AppError::new("TIMEOUT", "接続がタイムアウトしました。").key("native.connection.timeout") }
+        else { AppError::new("NETWORK", "GitLabに接続できません。ネットワーク・プロキシ・信頼済み証明書を確認してください。").key("native.connection.cannotConnect") };
+        meaning.detail(gitlab_api::causes(&error))
     })?;
     match response.status().as_u16() {
         200 => (),
@@ -676,11 +677,11 @@ async fn run_blocking<T: Send + 'static>(
     job: impl FnOnce(&mut Inner) -> Result<T, AppError> + Send + 'static,
 ) -> Result<T, AppError> {
     tauri::async_runtime::spawn_blocking(move || {
-        let mut inner = inner.lock().map_err(|_| storage_error())?;
+        let mut inner = inner.lock().map_err(storage_failed)?;
         job(&mut inner)
     })
     .await
-    .map_err(|_| storage_error())?
+    .map_err(storage_failed)?
 }
 
 fn query_key(query: &Query) -> Result<String, AppError> {
@@ -720,13 +721,41 @@ fn log_query_timing(query: &Query, queued_at: u64, started_at: u64, ok: bool) {
     }
 }
 
+pub fn database_path(directory: &Path) -> PathBuf {
+    directory.join("workspace.sqlite3")
+}
+
+/// The name of the saved token in the Windows credential store, beside the database: a damaged
+/// database cannot tell it any more. It is a hash of the address and the user, not a secret.
+fn credential_name_path(directory: &Path) -> PathBuf {
+    directory.join("credential-name")
+}
+
+/// Without this note only a damaged database leaves its token behind, so a failure is let pass.
+fn note_credential(directory: &Path, key: &str) {
+    let _ = std::fs::write(credential_name_path(directory), key);
+}
+
+/// Deletes the token of the account whose database is being set aside. A database damaged
+/// before the note was first written leaves no name to delete by.
+pub fn delete_noted_credential(directory: &Path) -> Result<(), AppError> {
+    let path = credential_name_path(directory);
+    match std::fs::read_to_string(&path) {
+        Ok(key) if !key.is_empty() => delete_credential(&key)?,
+        Ok(_) => (),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(storage_failed(error)),
+    }
+    std::fs::remove_file(&path).map_err(storage_failed)
+}
+
 impl NativeState {
     pub fn open(directory: &Path) -> Result<Self, AppError> {
-        std::fs::create_dir_all(directory).map_err(|_| storage_error())?;
+        std::fs::create_dir_all(directory).map_err(storage_failed)?;
         Ok(Self {
             inner: Arc::new(Mutex::new(Inner {
                 active: None,
-                store: Store::open(&directory.join("workspace.sqlite3"))?,
+                store: Store::open(&database_path(directory))?,
                 memory_constrained: false,
             })),
             lifecycle: AsyncMutex::new(()),
@@ -745,7 +774,7 @@ impl NativeState {
     fn active(&self, id: &str) -> Result<Arc<LiveSession>, AppError> {
         self.inner
             .lock()
-            .map_err(|_| storage_error())?
+            .map_err(storage_failed)?
             .active
             .as_ref()
             .filter(|session| session.public.id == id && !session.cancelled.is_cancelled())
@@ -822,12 +851,7 @@ impl NativeState {
         bearer: bool,
         expected_user: Option<User>,
     ) -> Result<Session, AppError> {
-        let previous = self
-            .inner
-            .lock()
-            .map_err(|_| storage_error())?
-            .active
-            .clone();
+        let previous = self.inner.lock().map_err(storage_failed)?.active.clone();
         let _write = previous
             .as_ref()
             .map(|session| session.mutation_lock.try_lock().map_err(|_| write_busy()))
@@ -866,8 +890,10 @@ impl NativeState {
         };
         let session = make_session(saved.clone(), client)?;
         let public = session.public.clone();
+        let key = saved.credential_key.clone();
         self.blocking(move |inner| install_connection(inner, saved, session, &input.token))
             .await?;
+        note_credential(&self.directory, &key);
         Ok(public)
     }
 
@@ -892,10 +918,11 @@ impl NativeState {
                 .map_err(|_| auth_required())
         })
         .await
-        .map_err(|_| storage_error())??;
+        .map_err(storage_failed)??;
         let client = http_client(&token, saved.bearer)?;
         // The saved answers show at once; the screen confirms the account with
         // `verify_session` beside its first reads instead of waiting for it here.
+        let key = saved.credential_key.clone();
         let session = make_session(saved, client)?;
         let public = session.public.clone();
         self.blocking(move |inner| {
@@ -904,6 +931,8 @@ impl NativeState {
             Ok(())
         })
         .await?;
+        // Also for a connection made before the note existed.
+        note_credential(&self.directory, &key);
         Ok(Some(public))
     }
 
@@ -939,15 +968,23 @@ impl NativeState {
         // Cancellation happens before credential/DB work; late responses cannot persist.
         session.cancelled.cancel();
         let clear_session = session.clone();
+        let database = database_path(&self.directory);
+        let credential_name = credential_name_path(&self.directory);
         self.blocking(move |inner| {
             inner.active = None;
+            // A damaged database set aside may hold this account's data too. A failure is told,
+            // but does not keep the rest from going.
+            let set_aside = remove_set_aside(&database);
             inner.store.clear_private_account(&clear_session.account)?;
             inner.store.delete_setting(&local_repositories_key(&clear_session.account))?;
             inner.store.delete_setting(&local_scan_folders_key(&clear_session.account))?;
             inner.store.delete_setting(&local_scan_declined_key(&clear_session.account))?;
             inner.store.delete_setting("connection")?;
             match credential_entry(&clear_session.account)?.delete_credential() {
-                Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+                Ok(()) | Err(keyring::Error::NoEntry) => {
+                    let _ = std::fs::remove_file(credential_name);
+                    set_aside
+                }
                 Err(_) => Err(AppError::new("STORAGE", "データを削除しましたが、Windows資格情報の削除に失敗しました。資格情報マネージャーでGitLabDesktopを削除してください。").key("native.connection.credentialDeleteFailed")),
             }
         }).await
@@ -955,7 +992,7 @@ impl NativeState {
 
     pub async fn clear_cache(&self, id: String) -> Result<(), AppError> {
         let session = self.active(&id)?;
-        *session.local_patch.lock().map_err(|_| storage_error())? = Arc::default();
+        *session.local_patch.lock().map_err(storage_failed)? = Arc::default();
         session.invalidate_reads(None)?;
         self.blocking(move |inner| {
             ensure_active(inner, &session)?;
@@ -1079,7 +1116,7 @@ impl NativeState {
         if let Some(token) = session
             .requests
             .lock()
-            .map_err(|_| storage_error())?
+            .map_err(storage_failed)?
             .get(request_id)
         {
             token.cancel();
@@ -1155,7 +1192,7 @@ impl NativeState {
         let inner = self.inner.clone();
         tauri::async_runtime::spawn_blocking(move || {
             let text = {
-                let inner = inner.lock().map_err(|_| storage_error())?;
+                let inner = inner.lock().map_err(storage_failed)?;
                 ensure_active(&inner, &session)?;
                 inner.store.saved_text(&session.account, &key)?
             };
@@ -1165,7 +1202,7 @@ impl NativeState {
             Ok(text)
         })
         .await
-        .map_err(|_| storage_error())?
+        .map_err(storage_failed)?
     }
 
     /// A read's answer as a snapshot; the screen gets `answer`'s JSON instead.
@@ -1221,7 +1258,7 @@ impl NativeState {
                 let mut snapshot =
                     tauri::async_runtime::spawn_blocking(move || parse_snapshot(&text))
                         .await
-                        .map_err(|_| storage_error())??;
+                        .map_err(storage_failed)??;
                 snapshot.source = "network".into();
                 let timing = ReadTiming {
                     wait_ms: millis(queued.elapsed()),
@@ -1326,7 +1363,7 @@ impl NativeState {
                 serde_json::to_string(&snapshot).map_err(|_| storage_error())
             })
             .await
-            .map_err(|_| storage_error())??;
+            .map_err(storage_failed)??;
             let (saved, text) = if fits_saving(&text) {
                 let encoded = encoded_text(text, fetched_at)?;
                 self.blocking(move |inner| {
@@ -1620,12 +1657,7 @@ impl NativeState {
                 return Ok(None);
             };
         let key = url.to_string();
-        if let Some(hit) = session
-            .avatars
-            .lock()
-            .map_err(|_| storage_error())?
-            .get(&key)
-        {
+        if let Some(hit) = session.avatars.lock().map_err(storage_failed)?.get(&key) {
             return Ok(hit.clone());
         }
         if check_cooldown(&session).is_err() {
@@ -1640,7 +1672,7 @@ impl NativeState {
         };
         // Network failures are not cached so a later view can retry.
         if let Some(result) = &fetched {
-            let mut avatars = session.avatars.lock().map_err(|_| storage_error())?;
+            let mut avatars = session.avatars.lock().map_err(storage_failed)?;
             avatars.insert(key, result.clone());
         }
         Ok(fetched.flatten())
@@ -1659,12 +1691,7 @@ impl NativeState {
             return Ok(None);
         };
         let key = url.to_string();
-        if let Some(hit) = session
-            .images
-            .lock()
-            .map_err(|_| storage_error())?
-            .get(&key)
-        {
+        if let Some(hit) = session.images.lock().map_err(storage_failed)?.get(&key) {
             return Ok(hit.clone());
         }
         check_cooldown(&session)?;
@@ -1681,7 +1708,7 @@ impl NativeState {
             AppError::new("UNKNOWN", "画像を取得できませんでした。")
                 .key("native.link.imageFetchFailed")
         })?;
-        let mut images = session.images.lock().map_err(|_| storage_error())?;
+        let mut images = session.images.lock().map_err(storage_failed)?;
         images.insert(key, image.clone());
         Ok(image)
     }
@@ -1770,7 +1797,7 @@ impl NativeState {
     ) -> Result<LocalRepository, AppError> {
         validate_project_id(&project)?;
         let session = self.active(&id)?;
-        *session.local_patch.lock().map_err(|_| storage_error())? = Arc::default();
+        *session.local_patch.lock().map_err(storage_failed)? = Arc::default();
         let root = local_git::repository_root(&path).await?;
         let remotes = local_git::remote_urls(&root).await?;
         // The project's path comes from GitLab, so a stale or wrong path from
@@ -1833,7 +1860,7 @@ impl NativeState {
     ) -> Result<(), AppError> {
         validate_project_id(&project)?;
         let session = self.active(&id)?;
-        *session.local_patch.lock().map_err(|_| storage_error())? = Arc::default();
+        *session.local_patch.lock().map_err(storage_failed)? = Arc::default();
         self.blocking(move |inner| {
             ensure_active(inner, &session)?;
             let mut repositories = local_repositories(&inner.store, &session.account)?;
@@ -1940,7 +1967,7 @@ impl NativeState {
                 LocalRead::Changes(from_sha, scope, force_refresh, on_preview) => {
                     let scope = local_git::LocalScope::parse(scope.as_deref())?;
                     let cache = {
-                        let mut slot = session.local_patch.lock().map_err(|_| storage_error())?;
+                        let mut slot = session.local_patch.lock().map_err(storage_failed)?;
                         if force_refresh {
                             *slot = Arc::default();
                         }
@@ -2085,7 +2112,7 @@ impl NativeState {
             local_git::find_clone(&roots, &instance, &wanted)
         })
         .await
-        .map_err(|_| storage_error())?;
+        .map_err(storage_failed)?;
         let repository = match found {
             Some(folder) => Some(
                 self.link_local_repository(
@@ -2134,7 +2161,7 @@ impl LocalCheck {
         source_branch: Option<String>,
         head_sha: String,
     ) -> Result<Arc<Self>, AppError> {
-        let mut checks = checks.lock().map_err(|_| storage_error())?;
+        let mut checks = checks.lock().map_err(storage_failed)?;
         checks.retain(|check| check.strong_count() > 0);
         if let Some(check) = checks.iter().filter_map(Weak::upgrade).find(|check| {
             !check.root.initialized()
@@ -2905,7 +2932,7 @@ impl RequestRegistration {
         }
         let token = session.cancelled.child_token();
         {
-            let mut requests = session.requests.lock().map_err(|_| storage_error())?;
+            let mut requests = session.requests.lock().map_err(storage_failed)?;
             if requests.contains_key(&id) {
                 return Err(AppError::new("INVALID_INPUT", "要求IDが重複しています。")
                     .key("native.input.duplicateRequestId"));

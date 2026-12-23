@@ -222,6 +222,7 @@
   "response.unsupportedJobLog": "GitLab a renvoyé un journal de job dans un format non pris en charge.",
   "response.unsupportedPage": "GitLab a renvoyé un numéro de page non pris en charge.",
   "response.unsupportedTreeEntry": "GitLab a renvoyé un fichier d’un type non pris en charge.",
+  "storage.damaged": "Impossible d’ouvrir les données enregistrées, car leur fichier est endommagé.",
   "storage.failed": "L’enregistrement local a échoué. Vérifiez l’espace disque libre et les autorisations d’accès.",
   "storage.newerVersion": "Ces données enregistrées ont été créées par une version plus récente de l’application. Utilisez la version plus récente.",
   "storage.tooLarge": "Les données à enregistrer dépassent la limite.",

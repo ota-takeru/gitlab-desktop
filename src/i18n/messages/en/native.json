@@ -222,6 +222,7 @@
   "response.unsupportedJobLog": "GitLab returned a job log in an unsupported format.",
   "response.unsupportedPage": "GitLab returned an unsupported page number.",
   "response.unsupportedTreeEntry": "GitLab returned a file of an unsupported type.",
+  "storage.damaged": "The saved data can't be opened because its file is damaged.",
   "storage.failed": "Saving locally failed. Check free disk space and access permissions.",
   "storage.newerVersion": "This saved data was created by a newer version of the app. Use the newer version.",
   "storage.tooLarge": "The data to save is larger than the limit.",

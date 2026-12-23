@@ -26,7 +26,7 @@ export function parseFixtureState(value: string | null): FixtureState {
   return fixtureStates.find((state) => state === value) ?? 'ready'
 }
 
-const networkError: GitLabErrorShape = { code: 'NETWORK', message: '固定データ: 接続エラーの表示を確認するための応答です。' }
+const networkError: GitLabErrorShape = { code: 'NETWORK', detail: 'client error (Connect): invalid peer certificate: UnknownIssuer', message: '固定データ: 接続エラーの表示を確認するための応答です。' }
 const STALE_AGE_MS = 2 * 60 * 60 * 1000
 
 /** A picture whose colour tells the versions of a file apart. */

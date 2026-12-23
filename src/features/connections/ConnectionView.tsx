@@ -14,7 +14,7 @@ import { Input } from '../../ui/Input'
 import { useState } from 'react'
 
 import { useConfirm } from '../../components/feedbackContext'
-import { listGlabConnections, normalizeGitLabError, openTokenCreationPage, type ConnectGitLabInput } from '../../lib/gitlab'
+import { listGlabConnections, normalizeGitLabError, openTokenCreationPage, setAsideDamagedStorage, type ConnectGitLabInput } from '../../lib/gitlab'
 import { useT } from '../../i18n/useT'
 import { useInputSafety } from '../../components/useAction'
 import { useConnection } from './connectionContext'
@@ -35,6 +35,7 @@ export function ConnectionView() {
   const [token, setToken] = useState('')
   const [tokenFormOpen, setTokenFormOpen] = useState(false)
   const link = useActionResult<string | null>()
+  const startOver = useActionResult<string | null>()
   const [glabDialogOpen, setGlabDialogOpen] = useState(false)
   const [targetChoice, setSelectedGlabTarget] = useState('')
   const list = useActionResult<{ targets: string[]; error?: string }>()
@@ -60,6 +61,21 @@ export function ConnectionView() {
     message: t('connection.replace.message'),
     title: t('connection.replace.title'),
   })
+  const handleStartOver = async () => {
+    if (!await confirm({ confirmLabel: t('connection.damaged.confirm'), destructive: true, message: t('connection.damaged.message'), title: t('connection.damaged.title') })) return
+    return startOver.run({
+      id: 'startOver',
+      run: async () => {
+        try {
+          await setAsideDamagedStorage()
+        } catch (error) {
+          return normalizeGitLabError(error).message
+        }
+        await restore()
+        return null
+      },
+    })
+  }
   const handleSubmit = () => {
     auth.clear()
     return auth.run({
@@ -226,6 +242,7 @@ export function ConnectionView() {
           ) : null}
           {validation ? <Alert onClose={() => auth.clear()} tone="warning">{validation}</Alert> : null}
           {error && !glabDialogOpen ? <ConnectionError error={error.message} /> : null}
+          {startOver.result ? <ConnectionError error={startOver.result} /> : null}
           <form className={styles.form} noValidate onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
             <Button
               disabled={status === 'checking' || status === 'unsupported' || glabListLoading || glabConnecting}
@@ -244,6 +261,9 @@ export function ConnectionView() {
             <Hint as="span">{t('connection.connect.storage')}</Hint>
             <div className={styles.submitActions}>
               {/* Only a failed restore can succeed on retry; without a saved connection there is nothing to restore. */}
+              {error?.code === 'STORAGE_DAMAGED' ? <Button disabled={status === 'checking' || startOver.busy} onClick={() => void handleStartOver()} variant="outline">
+                {t('connection.damaged.button')}
+              </Button> : null}
               {restoreFailed ? <Button disabled={status === 'checking'} onClick={() => void restore()} icon={<RefreshRoundedIcon />}>
                 {t('connection.connect.retryRestore')}
               </Button> : null}

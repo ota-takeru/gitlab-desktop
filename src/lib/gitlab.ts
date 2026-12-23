@@ -1,6 +1,7 @@
 import { invoke, type InvokeArgs } from '@tauri-apps/api/core'
 
 import { hasMessage, translate } from '../i18n/i18n'
+import { noteFailure } from './recentFailures'
 import { isTauri } from './runtime'
 import { reportSaveFailure } from './saveFailures'
 import { noteRead, type NativeTiming } from './timings/recorder'
@@ -53,8 +54,10 @@ export async function call<T>(...request: [command: string, args?: InvokeArgs]):
   ensureDesktop()
   try {
     return await invoke<T>(...request)
-  } catch (error) {
-    throw normalizeGitLabError(error)
+  } catch (caught) {
+    const error = normalizeGitLabError(caught)
+    noteFailure(error)
+    throw error
   }
 }
 
@@ -78,6 +81,11 @@ export async function connectGitLabFromGlab(url: string): Promise<GitLabSession>
 
 export async function restoreGitLabSession(): Promise<GitLabSession | null> {
   return call<GitLabSession | null>('restore_session')
+}
+
+/** Starts with new saved data when the saved one is damaged; the damaged file is kept under another name until a logout. */
+export async function setAsideDamagedStorage(): Promise<void> {
+  return call<void>('set_aside_damaged_storage')
 }
 
 /** Confirms a restored session's account with GitLab; resolves when GitLab cannot be reached. */
@@ -228,6 +236,7 @@ export function normalizeGitLabError(error: unknown): GitLabCommandError {
   if (isGitLabErrorShape(error)) {
     return new GitLabCommandError({
       code: normalizeErrorCode(error.code),
+      detail: error.detail,
       message: error.messageKey && hasMessage(error.messageKey) ? translate(error.messageKey, error.messageValues) : error.message,
       retryAfterMs: error.retryAfterMs,
     })
@@ -260,6 +269,7 @@ function normalizeErrorCode(code: string): GitLabErrorCode {
     'BUSY',
     'INVALID_INPUT',
     'STORAGE',
+    'STORAGE_DAMAGED',
     'UNSUPPORTED',
     'TOO_LARGE',
     'UNKNOWN_OUTCOME',
