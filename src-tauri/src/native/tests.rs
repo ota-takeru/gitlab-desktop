@@ -1362,6 +1362,36 @@ fn markdown_images_only_allow_same_instance_uploads() {
 }
 
 #[test]
+fn a_git_lfs_image_is_read_from_the_storage_gitlab_names() {
+    let raw = |query: &str| {
+        Url::parse(&format!(
+            "https://gitlab.example/api/v4/projects/42/repository/files/a.png/raw?{query}"
+        ))
+        .unwrap()
+    };
+    assert_eq!(with_lfs_content(raw("ref=main")), raw("ref=main&lfs=true"));
+    let upload = Url::parse("https://gitlab.example/group/repo/uploads/ab/photo.png").unwrap();
+    assert_eq!(with_lfs_content(upload.clone()), upload);
+
+    let asked = raw("ref=main&lfs=true");
+    let storage = "https://storage.example/lfs/ab/cd?signature=1";
+    assert_eq!(
+        lfs_storage_url(&asked, Some(storage)).unwrap().as_str(),
+        storage
+    );
+    assert!(lfs_storage_url(&upload, Some(storage)).is_none());
+    for refused in [
+        None,
+        Some("/users/sign_in"),
+        Some("https://gitlab.example/users/sign_in"),
+        Some("http://storage.example/lfs/ab/cd"),
+        Some("https://user:secret@storage.example/lfs/ab/cd"),
+    ] {
+        assert!(lfs_storage_url(&asked, refused).is_none(), "{refused:?}");
+    }
+}
+
+#[test]
 fn project_uploads_are_read_through_the_api() {
     let base = "https://gitlab.example/GitLab/";
     let api = |input: &str| {

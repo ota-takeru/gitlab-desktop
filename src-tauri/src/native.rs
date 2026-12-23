@@ -1665,6 +1665,7 @@ impl NativeState {
         }
         check_cooldown(&session)?;
         let api_url = project_upload_api_url(&session.public.instance_url, &url);
+        let url = with_lfs_content(url);
         let fetched = tokio::select! {
             fetched = async {
                 let _slot = session.image_slots.clone().acquire_owned().await.ok()?;
@@ -2460,6 +2461,36 @@ fn is_repository_raw_file(path: &str, query: Option<&str>) -> bool {
         .is_some_and(|query| query.starts_with("ref=") && query.len() > 4 && !query.contains('&'))
 }
 
+const LFS_CONTENT: &str = "lfs=true";
+
+/// Asks for the content of a repository file kept with Git LFS, whose blob is only a
+/// pointer to it. GitLab ignores the request for any other file.
+fn with_lfs_content(mut url: Url) -> Url {
+    if let Some(query) = url
+        .query()
+        .filter(|query| query.starts_with("ref="))
+        .map(|query| format!("{query}&{LFS_CONTENT}"))
+    {
+        url.set_query(Some(&query));
+    }
+    url
+}
+
+/// Where GitLab says a Git LFS file is: a signed address in its object storage, which needs
+/// no token. `None` for the answer to any other request, for an address on the instance
+/// itself, such as its sign-in page, and for one without HTTPS.
+fn lfs_storage_url(requested: &Url, location: Option<&str>) -> Option<Url> {
+    if !requested.query()?.ends_with(LFS_CONTENT) {
+        return None;
+    }
+    let url = requested.join(location?).ok()?;
+    (url.scheme() == "https"
+        && url.origin() != requested.origin()
+        && url.username().is_empty()
+        && url.password().is_none())
+    .then_some(url)
+}
+
 /// Accepts Gravatar images, which GitLab returns as `avatar_url` for users
 /// without an uploaded avatar.
 fn gravatar_url(input: &str) -> Option<Url> {
@@ -2544,7 +2575,18 @@ async fn fetch_image_data(
     url: Url,
     max_bytes: usize,
 ) -> Option<Option<String>> {
-    let mut response = client.get(url).send().await.ok()?;
+    let mut response = client.get(url.clone()).send().await.ok()?;
+    if response.status().is_redirection() {
+        let location = response
+            .headers()
+            .get(reqwest::header::LOCATION)
+            .and_then(|value| value.to_str().ok());
+        let Some(storage) = lfs_storage_url(&url, location) else {
+            return Some(None);
+        };
+        // Never with the token, which belongs to the instance only.
+        response = anonymous_client().ok()?.get(storage).send().await.ok()?;
+    }
     if may_pass(response.status()) {
         return None;
     }
