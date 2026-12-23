@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState, useSyncExternalStore } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Diff, Discussion, Position } from '../../types/gitlab'
+import { MaximizeProvider } from '../../app/shell/AppFrame'
 import { DiffViewer } from './DiffViewer'
 import { setFileReviewed, type ReviewedFileContext } from './useReviewedFiles'
 import { keyMapWrapper } from '../../test/WithKeyMap'
@@ -145,6 +146,56 @@ describe('DiffViewer review flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
     expect(screen.getByRole('textbox', { name: 'composer' })).toBe(editor)
     expect(editor.value).toBe('half-written')
+  })
+
+  describe('line history', () => {
+    const history = () => screen.queryByRole('region', { name: /の行の履歴$/u })
+    const openHistory = (onEscape = vi.fn(() => true)) => {
+      const none = { data: null, error: null, loading: false, refresh: vi.fn() }
+      const blame = { ...none, data: [{ authorName: 'Alice', commitId: 'c'.repeat(40), committedAt: '2026-09-01T10:00:00Z', lines: ['new'], title: 'Change a' }] }
+      queryMock.mockImplementation((_session: string, query: { kind: string } | null) => query?.kind === 'blame' ? blame : none)
+      const { container } = render(<MaximizeProvider><Harness diffs={[makeDiff(change), makeDiff(change, 'src/other.ts')]} fileSource={{ projectId: '15', sessionId: 's1', sha: 'head-sha' }} /></MaximizeProvider>, { wrapper: keyMapWrapper((event) => event.key === 'Escape' && onEscape()) })
+      if (screen.getByRole('button', { name: 'Blame' }).getAttribute('aria-pressed') !== 'true') fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
+      fireEvent.click(screen.getByRole('button', { name: /1行のBlame: cccccccc/u }))
+      fireEvent.click(screen.getByRole('button', { name: '1行だけ' }))
+      expect(history()).toBeInTheDocument()
+      return { container, onEscape }
+    }
+
+    it('closes with Esc, back to the diff, before Esc leaves the screen', async () => {
+      const { onEscape } = openHistory()
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(history()).not.toBeInTheDocument()
+      expect(onEscape).not.toHaveBeenCalled()
+      await waitFor(() => expect(window.history.state).toBeNull())
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(onEscape).toHaveBeenCalledOnce()
+    })
+
+    it('stays when Esc restores a maximized diff, and closes with the next Esc', async () => {
+      openHistory()
+      fireEvent.click(screen.getByRole('button', { name: '差分を最大表示' }))
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(screen.getByRole('button', { name: '差分を最大表示' })).toBeInTheDocument()
+      expect(history()).toBeInTheDocument()
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(history()).not.toBeInTheDocument()
+      await waitFor(() => expect(window.history.state).toBeNull())
+    })
+
+    it('closes with Back, and when another file is chosen', async () => {
+      const { container } = openHistory()
+      act(() => window.history.back())
+      await waitFor(() => expect(history()).not.toBeInTheDocument())
+
+      fireEvent.click(screen.getByRole('button', { name: /1行のBlame: cccccccc/u }))
+      fireEvent.click(screen.getByRole('button', { name: '1行だけ' }))
+      fireEvent.keyDown(document.body, { key: ']' })
+      expect(shownPath(container)).toBe('src/other.ts')
+      await waitFor(() => expect(window.history.state).toBeNull())
+      fireEvent.keyDown(document.body, { key: '[' })
+      expect(history()).not.toBeInTheDocument()
+    })
   })
 
   it('keeps a path starting with a symbol in order while its start is cut', () => {

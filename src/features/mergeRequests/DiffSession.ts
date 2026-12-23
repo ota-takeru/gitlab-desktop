@@ -1,5 +1,5 @@
 import { createPreference, usePreference } from '../../app/preferences/store'
-import { createContext, useContext, useCallback, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Diff, Discussion, Draft, Position } from '../../types/gitlab'
 import { columnWidths } from '../../tokens'
 import { fileListPreference } from './diffFileOrder'
@@ -10,6 +10,7 @@ import { firstVisibleFileLine, anchorLine, revealMarkdown } from './diffPosition
 import type { HistoryCursor } from './lineHistory'
 import { useCommands, useDismiss } from '../../app/commands/useCommands'
 import { returnFocus } from '../../app/commands/returnFocus'
+import { useViewEntry } from '../../app/router/navigation'
 import { useScreenActive } from '../../app/stack/context'
 import { isEditableTarget } from '../../lib/eventTargets'
 import type { MarkdownRepositoryFile } from '../../lib/markdownLinks'
@@ -117,8 +118,8 @@ export function useSessionState(props: DiffViewerProps) {
   const shownPlaces = useDiffShownPlaces()
   const blameOpen = viewPrefs.blame
   /** The lines whose history replaces the diff, for the file it was opened from. */
-  const [history, setHistory] = useState<{ path: string; start: HistoryCursor } | null>(null)
-  const historyStart = history && history.path === displayedPath ? history.start : null
+  const history = useViewEntry<{ path: string; start: HistoryCursor }>()
+  const historyStart = history.shown?.path === displayedPath ? history.shown.start : null
   /** The file's own scroll area, below its header and search: the code, the whole file or the history scroll here. */
   const bodyRef = useRef<HTMLDivElement | null>(null)
   /** Where the file was scrolled when the history replaced it, put back when it closes. */
@@ -126,11 +127,15 @@ export function useSessionState(props: DiffViewerProps) {
   const openHistory = fileSource && displayedPath ? (start: HistoryCursor) => {
     const body = bodyRef.current
     historyScroll.current = body && scrollController(body).snapshot()
-    setHistory({ path: displayedPath, start })
+    history.open({ path: displayedPath, start })
     // The history opens at the top of the file panel, as the diff did.
     if (fileTopRef.current && fileTopRef.current.getBoundingClientRect().top < 0) fileTopRef.current.scrollIntoView({ block: 'start' })
   } : undefined
-  const closeHistory = () => setHistory(null)
+  // Another file leaves the history, so its entry does not take the next Back.
+  const leaveHistory = useEffectEvent(() => { if (history.shown && displayedPath !== null && history.shown.path !== displayedPath) history.close() })
+  useEffect(() => { leaveHistory() }, [displayedPath])
+  /** Follows other lines in the open history. */
+  const restartHistory = (start: HistoryCursor) => { if (displayedPath) history.change({ path: displayedPath, start }) }
 
   // GitLab's diff API has no whitespace option, so whitespace-only changes are folded here.
   const [whitespaceIgnored, setWhitespaceIgnored] = usePreference(ignoreWhitespacePreference)
@@ -308,7 +313,7 @@ export function useSessionState(props: DiffViewerProps) {
     if (historyStart) {
       // The match comes into view in place of what the history was opened from.
       historyScroll.current = null
-      setHistory(null)
+      history.close()
     }
     if (match.path !== displayedPath) selectFile(match.path)
   }
@@ -506,8 +511,9 @@ export function useSessionState(props: DiffViewerProps) {
   // focus is done with it (a line choice being extended from its button ends first). ] and [ step through the files,
   // as the header buttons do.
   useCommands(null, [{ id: 'nextFile', run: event => selectRelative(event.key === ']' ? 1 : -1) }])
-  // An open search closes before that, and before anything else while the keyboard is in it.
-  useDismiss(findOpen ? closeFind : toggleMaximized, { when: findOpen || maximized })
+  // An open search closes before that, and before anything else while the keyboard is in it. Line history closes last,
+  // back to the diff it replaced.
+  useDismiss(findOpen ? closeFind : maximized ? toggleMaximized : history.close, { when: findOpen || maximized || historyStart !== null })
   useDismiss(closeFind, { scope: findBarRef, when: findOpen })
   // The webview has a search of its own for these keys, which reaches only the rows that are rendered. They are taken
   // from it even over a dialog or a menu, where they do nothing.
@@ -593,7 +599,7 @@ export function useSessionState(props: DiffViewerProps) {
     selectOutlineEntry, locateOutlineEntry, shownOutlineTarget, jumpToLine, fileTopRef, bodyRef, lineIndices,
     display, features, fileFeatures, layout, changeLayout, wrapLines, toggleWrapLines, whitespaceIgnored, toggleWhitespace,
     renderedMarkdownDiff, renderedImageDiff, renderedHtmlDiff, markdownDiff, previewSwitch, previewed, toggleDiffPreview, versions, viewPrefs, setViewPrefs, canBlame, blameOpen,
-    openHistory, closeHistory, historyStart, setHistory, maximized, setMaximized, toggleMaximized, toggleReviewed, changeFileView,
+    openHistory, closeHistory: history.close, historyStart, restartHistory, maximized, setMaximized, toggleMaximized, toggleReviewed, changeFileView,
     findOpen, findText, findRequest, findBarRef, openFind, closeFind, stepFind, changeFindText: (text: string) => changeFind(true, text),
     searching, searchQuery, searchMatches, activeSearchResultIndex, shownMatch, currentSearchMatch, selectedLineIndex, diffKey, displayLines, parsed, hunks, fileAnchor,
     omittedKey, omitted, reportOmitted, comparedDiff, lineCounts, commentable, commentsEnabled, whitespaceOnlyFile,

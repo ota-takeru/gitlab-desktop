@@ -222,7 +222,7 @@ The maximized state stays when the reader moves to another file or uses the view
 
 Choosing another comparison in the MR timeline keeps the view maximized. Opening a different commit from project history starts in the normal view. Coming back to a screen kept in memory finds it still maximized. A screen no longer in memory is created again in the normal view.
 
-The button or Esc restores the view. Outside the maximized view, Esc leaves the screen. On an MR and on its local changes, Esc returns to the list. On a commit's details, Esc goes back.
+The button or Esc restores the view. Outside the maximized view, Esc closes line history first (see below), and otherwise leaves the screen. On an MR and on its local changes, Esc returns to the list. On a commit's details, Esc goes back.
 
 While the view is maximized, restoring the view comes before leaving the screen, so the reader stays on the screen. In the cases below, Esc goes to what is open, focused or being extended instead of restoring the view. It restores the view only once that is closed or has lost the focus:
 
@@ -232,7 +232,7 @@ While the view is maximized, restoring the view comes before leaving the screen,
 
 The code search closes first too, wherever the focus is, and Esc in the file-name filter clears its text first (see "Searching the code").
 
-While line history replaces the diff, Esc restores the view. The history stays. Opening a thread's discussion also restores the view, because the discussion is in the tab under the maximized view.
+While line history replaces the diff in the maximized view, Esc restores the view. The history stays. Outside the maximized view, Esc or Back closes the history and shows the diff again where it was, or the file in Code. Forward opens it again. Choosing another file closes it too. The history has an entry of its own in the app's history at the same address (`useViewEntry` in `src/app/router/navigation.ts`). Opening a thread's discussion also restores the view, because the discussion is in the tab under the maximized view.
 
 When the view is maximized or restored, what is under the file heading stays under it until the reader uses the wheel, a pointer or a key. The diff's elements are not created again on either change, so open comment editors and opened lines are kept.
 

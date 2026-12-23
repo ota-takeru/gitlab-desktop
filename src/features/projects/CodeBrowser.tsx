@@ -1,5 +1,7 @@
 import { Freshness } from '../../components/ReadView'
 import { usePagedRead } from '../shared/usePagedRead'
+import { useDismiss } from '../../app/commands/useCommands'
+import { useViewEntry } from '../../app/router/navigation'
 import { ScreenStack } from '../../app/stack/ScreenStack'
 import ArrowUpwardRoundedIcon from '../../ui/icons/ArrowUpwardRounded'
 import FolderOutlinedIcon from '../../ui/icons/FolderOutlined'
@@ -69,7 +71,10 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   const branches = useGitLabQuery(session?.id ?? null, session ? branchesQuery : null)
   const [blameOpen, setBlameOpen] = useState(false)
   /** The lines whose history replaces the file, for the file and branch it was opened from. */
-  const [history, setHistory] = useState<{ fileKey: string; start: HistoryCursor } | null>(null)
+  const history = useViewEntry<{ fileKey: string; start: HistoryCursor }>()
+  const fileKey = file ? `${ref ?? ''}\n${file.path}\n${file.sha}` : ''
+  const historyStart = history.shown?.fileKey === fileKey ? history.shown.start : null
+  useDismiss(history.close, { when: historyStart !== null })
 
   if (!session) {
     return <Screen header={<TopBar />}><PaneEmpty description={t('project.connect.code')} title={t('project.connect.title')}><ButtonLink href="#client/settings" variant="solid">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty></Screen>
@@ -87,8 +92,6 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   // commit when that is known, so that a newer version is not hidden by the one kept under the branch's name.
   const imageRef = renderedFileKind(file?.path) === 'markdown' ? ref : blameSha ?? ref
   const markdownRepository = file ? { projectId, path: file.path, ...(imageRef ? { ref: imageRef } : {}) } : undefined
-  const fileKey = file ? `${ref ?? ''}\n${file.path}\n${file.sha}` : ''
-  const historyStart = history && history.fileKey === fileKey ? history.start : null
   const canBlame = Boolean(file && blameSha && blob.data)
 
   return (
@@ -120,7 +123,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
     </>} footer={!file && tree.data && (page > 1 || tree.snapshot?.nextPage != null) ? <Surface divider="top" className={layout.pager}><Pager disabled={tree.refreshing} hasNext={tree.snapshot?.nextPage != null} hasPrevious={page > 1} onNext={() => setPage(tree.snapshot!.nextPage!)} onPrevious={() => setPage(Math.max(1, page - 1))} page={page} /></Surface> : null}>
       <div className={styles.stack}>
       <ScreenStack activeKey={historyStart ? 'history' : file ? 'file' : 'tree'} className={styles.entry} max={2}>
-      {historyStart ? <Scroll className={paneResults(false)}><LineHistoryView closeLabel={t('review.history.closeFile')} key={JSON.stringify(historyStart)} onClose={() => setHistory(null)} onRestart={(start) => setHistory({ fileKey, start })} projectId={projectId} projectUrl={projectUrl} sessionId={session.id} start={historyStart} /></Scroll> :
+      {historyStart ? <Scroll className={paneResults(false)}><LineHistoryView closeLabel={t('review.history.closeFile')} key={JSON.stringify(historyStart)} onClose={history.close} onRestart={(start) => history.change({ fileKey, start })} projectId={projectId} projectUrl={projectUrl} sessionId={session.id} start={historyStart} /></Scroll> :
       <Scroll aria-busy={!file && tree.previous} className={paneResults(!file && tree.previous)}>
         <ProjectRead state={shown} failed={shown.error ? errorMessage(shown.error, Boolean(file), path, t) : ''} refreshFailed={t('project.code.refreshFailed', { message: shown.error?.message ?? '' })}>
           {file
@@ -128,7 +131,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
 
                 <MarkdownLinkProvider instanceUrl={session.instanceUrl} projectUrl={projectUrl} repository={markdownRepository} sessionId={session.id}>
                   {canBlame && blameSha
-                    ? <BlameProvider enabled={blameOpen} key={`${blameSha}:${file.path}`} newPath={file.path} oldPath={file.path} onHistory={(start) => setHistory({ fileKey, start })} projectId={projectId} projectUrl={projectUrl} sessionId={session.id} sha={blameSha}>
+                    ? <BlameProvider enabled={blameOpen} key={`${blameSha}:${file.path}`} newPath={file.path} oldPath={file.path} onHistory={(start) => history.open({ fileKey, start })} projectId={projectId} projectUrl={projectUrl} sessionId={session.id} sha={blameSha}>
                       <FullFileView blameEnabled={blameOpen} content={blob.data?.content} key={`${file.path}:${file.sha}`} language={languageForPath(file.path)} loading={blob.loading} path={file.path} />
                     </BlameProvider>
                     : <FullFileView key={`${file.path}:${file.sha}`} content={blob.data?.content} language={languageForPath(file.path)} loading={blob.loading} path={file.path} />}
