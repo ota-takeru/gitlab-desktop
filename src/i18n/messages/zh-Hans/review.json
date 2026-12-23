@@ -41,7 +41,7 @@
   "diff.restore": "取消最大化 (Esc)",
   "diff.summary.files": "已更改 {count} 个文件",
   "diff.summary.uncounted": "{count} 个没有差异内容的文件未计入行数",
-  "diff.markReviewedHint": "将文件标记为已查看后会打开下一个未查看的文件。当 head SHA 或文件差异发生变化时，会恢复为未查看。",
+  "diff.markReviewedHint": "将文件标记为已查看后会打开下一个未查看的文件。当文件差异发生变化时，会恢复为未查看。",
   "diff.markReviewed": "标记为已查看",
   "diff.whitespace.ignoredHint": "仅空白（缩进、行尾、单词之间）不同的更改会显示为未更改的行。行位置可能会偏移，因此在此期间禁用新的行评论。",
   "diff.whitespace.hint": "将仅空白（缩进、行尾、单词之间）不同的更改显示为未更改的行。开启时禁用新的行评论。",

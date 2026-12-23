@@ -70,24 +70,22 @@ function parseHunkHeader(raw: string): HunkState | undefined {
   return { oldLine, newLine, oldRemaining: oldCount, newRemaining: newCount, lineStart: 0, valid: true, section: match[5].trim() || undefined }
 }
 
-function markHunkUncommentable(lines: ParsedLine[], hunk: HunkState): void {
-  for (let index = hunk.lineStart; index < lines.length; index += 1) lines[index].commentable = false
+/** What is made of the records of a diff while it is read. */
+interface DiffReader {
+  hunk: (hunk: HunkState) => void
+  line: (prefix: ParsedLine['prefix'], text: string, hunk: HunkState) => void
+  /** The hunk's header does not agree with its lines, so none of them can be trusted. */
+  reject: (hunk: HunkState) => void
 }
 
 /**
- * Parse the unified diff text returned by GitLab.
+ * Reads the unified diff text returned by GitLab, record by record.
  *
  * File headers are only meaningful outside a hunk. Inside a hunk the first
  * character is the record prefix, so lines such as `+++ generated.ts` remain
- * ordinary additions. Counts from every hunk are checked before its lines are
- * made commentable.
+ * ordinary additions. Counts from every hunk are checked against its lines.
  */
-export function parseDiff(diff: string, oldPath: string, newPath: string): ParsedDiff {
-  const rawLines = diff.split(/\r?\n/u)
-  if (rawLines.at(-1) === '') rawLines.pop()
-
-  const lines: ParsedLine[] = []
-  const hunks: DiffHunk[] = []
+function readDiff(diff: string, reader?: DiffReader): Pick<ParsedDiff, 'status' | 'issue'> {
   let hunk: HunkState | undefined
   let status: DiffParseStatus = 'valid'
   let issue: ParsedDiff['issue']
@@ -101,21 +99,25 @@ export function parseDiff(diff: string, oldPath: string, newPath: string): Parse
         issue = 'truncated-hunk'
       }
     }
-    if (!hunk.valid) markHunkUncommentable(lines, hunk)
+    if (!hunk.valid) reader?.reject(hunk)
     hunk = undefined
   }
 
-  for (const raw of rawLines) {
-    const header = parseHunkHeader(raw)
+  for (let start = 0; start < diff.length;) {
+    const newline = diff.indexOf('\n', start)
+    const end = newline < 0 ? diff.length : newline
+    const raw = diff.slice(start, end > start && diff[end - 1] === '\r' ? end - 1 : end)
+    start = end + 1
+    const marked = raw.startsWith('@@')
+    const header = marked ? parseHunkHeader(raw) : undefined
     if (header) {
       finishHunk()
-      header.lineStart = lines.length
       hunk = header
-      hunks.push({ newCount: header.newRemaining, newStart: header.newLine, oldCount: header.oldRemaining, oldStart: header.oldLine, ...(header.section ? { section: header.section } : {}) })
+      reader?.hunk(header)
       continue
     }
 
-    if (raw.startsWith('@@')) {
+    if (marked) {
       finishHunk()
       status = 'invalid'
       issue = 'invalid-hunk'
@@ -142,50 +144,27 @@ export function parseDiff(diff: string, oldPath: string, newPath: string): Parse
       hunk.valid = false
       status = 'invalid'
       issue = 'invalid-line'
-      markHunkUncommentable(lines, hunk)
+      reader?.reject(hunk)
       // Ignore the rest until the next hunk header. This avoids assigning
       // invented positions to a malformed or prematurely terminated hunk.
       hunk = undefined
       continue
     }
 
-    // Once both counts reach zero, another prefixed record is extra data and
+    // Once a side's count reaches zero, another record of it is extra data and
     // must not silently become a commentable line.
-    if (hunk.oldRemaining === 0 && hunk.newRemaining === 0) {
-      hunk.valid = false
-      status = 'invalid'
-      issue = 'invalid-hunk'
-      markHunkUncommentable(lines, hunk)
-      hunk = undefined
-      continue
-    }
-
-    const kind: ParsedLineKind = prefix === '+' ? 'add' : prefix === '-' ? 'remove' : 'context'
-    const consumesOld = kind !== 'add'
-    const consumesNew = kind !== 'remove'
+    const consumesOld = prefix !== '+'
+    const consumesNew = prefix !== '-'
     if ((consumesOld && hunk.oldRemaining === 0) || (consumesNew && hunk.newRemaining === 0)) {
       hunk.valid = false
       status = 'invalid'
       issue = 'invalid-hunk'
-      markHunkUncommentable(lines, hunk)
+      reader?.reject(hunk)
       hunk = undefined
       continue
     }
 
-    const parsedLine: ParsedLine = {
-      kind,
-      newLine: kind === 'remove' ? undefined : hunk.newLine,
-      oldLine: kind === 'add' ? undefined : hunk.oldLine,
-      newPath,
-      oldPath,
-      prefix,
-      text: raw.slice(1),
-      commentable: true,
-      hunk: hunks.length - 1,
-      oldPosition: hunk.oldLine,
-      newPosition: hunk.newLine,
-    }
-    lines.push(parsedLine)
+    reader?.line(prefix, raw.slice(1), hunk)
     if (consumesOld) {
       hunk.oldRemaining -= 1
       hunk.oldLine += 1
@@ -197,6 +176,43 @@ export function parseDiff(diff: string, oldPath: string, newPath: string): Parse
   }
 
   finishHunk()
+  return { status, issue }
+}
+
+/** Whether a diff was read to its end without a fault, as `parseDiff` finds it, without building its rows. */
+export function isDiffValid(diff: string): boolean {
+  return readDiff(diff).status === 'valid'
+}
+
+/** Parse the unified diff text returned by GitLab into rows. Only the lines of a hunk whose counts hold can be commented on. */
+export function parseDiff(diff: string, oldPath: string, newPath: string): ParsedDiff {
+  const lines: ParsedLine[] = []
+  const hunks: DiffHunk[] = []
+  const { status, issue } = readDiff(diff, {
+    hunk: (hunk) => {
+      hunk.lineStart = lines.length
+      hunks.push({ newCount: hunk.newRemaining, newStart: hunk.newLine, oldCount: hunk.oldRemaining, oldStart: hunk.oldLine, ...(hunk.section ? { section: hunk.section } : {}) })
+    },
+    line: (prefix, text, hunk) => {
+      const kind: ParsedLineKind = prefix === '+' ? 'add' : prefix === '-' ? 'remove' : 'context'
+      lines.push({
+        kind,
+        newLine: kind === 'remove' ? undefined : hunk.newLine,
+        oldLine: kind === 'add' ? undefined : hunk.oldLine,
+        newPath,
+        oldPath,
+        prefix,
+        text,
+        commentable: true,
+        hunk: hunks.length - 1,
+        oldPosition: hunk.oldLine,
+        newPosition: hunk.newLine,
+      })
+    },
+    reject: (hunk) => {
+      for (let index = hunk.lineStart; index < lines.length; index += 1) lines[index].commentable = false
+    },
+  })
   return { lines, status, issue, hunks }
 }
 

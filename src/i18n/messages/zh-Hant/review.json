@@ -41,7 +41,7 @@
   "diff.restore": "取消最大化 (Esc)",
   "diff.summary.files": "已變更 {count} 個檔案",
   "diff.summary.uncounted": "{count} 個沒有差異內容的檔案未計入行數",
-  "diff.markReviewedHint": "將檔案標示為已檢視後，會開啟下一個未檢視的檔案。當 head SHA 或檔案差異變更時，會恢復為未檢視。",
+  "diff.markReviewedHint": "將檔案標示為已檢視後，會開啟下一個未檢視的檔案。當檔案差異變更時，會恢復為未檢視。",
   "diff.markReviewed": "標示為已檢視",
   "diff.whitespace.ignoredHint": "僅空白（縮排、行尾、字詞之間）不同的變更會顯示為未變更的行。行位置可能會偏移，因此在此期間會停用新的行留言。",
   "diff.whitespace.hint": "將僅空白（縮排、行尾、字詞之間）不同的變更顯示為未變更的行。開啟時會停用新的行留言。",

@@ -41,7 +41,7 @@
   "diff.restore": "Diff verkleinern (Esc)",
   "diff.summary.files": "{count, plural, one {# Datei geändert} other {# Dateien geändert}}",
   "diff.summary.uncounted": "{count, plural, one {# Datei ohne Diff ist nicht mitgezählt} other {# Dateien ohne Diff sind nicht mitgezählt}}",
-  "diff.markReviewedHint": "Wenn Sie eine Datei als angesehen markieren, wird die nächste nicht angesehene Datei geöffnet. Sie gilt wieder als nicht angesehen, wenn sich der Head-SHA oder der Datei-Diff ändert.",
+  "diff.markReviewedHint": "Wenn Sie eine Datei als angesehen markieren, wird die nächste nicht angesehene Datei geöffnet. Sie gilt wieder als nicht angesehen, wenn sich ihr Diff ändert.",
   "diff.markReviewed": "Als angesehen markieren",
   "diff.whitespace.ignoredHint": "Änderungen, die sich nur in Leerraum unterscheiden (Einrückung, Zeilenenden, zwischen Wörtern), werden als unveränderte Zeilen angezeigt. Zeilenpositionen können sich verschieben, daher sind neue Zeilenkommentare währenddessen deaktiviert.",
   "diff.whitespace.hint": "Änderungen, die sich nur in Leerraum unterscheiden (Einrückung, Zeilenenden, zwischen Wörtern), als unveränderte Zeilen anzeigen. Neue Zeilenkommentare sind währenddessen deaktiviert.",

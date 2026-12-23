@@ -41,7 +41,7 @@
   "diff.restore": "Réduire le diff (Échap)",
   "diff.summary.files": "{count, plural, one {# fichier modifié} many {# fichiers modifiés} other {# fichiers modifiés}}",
   "diff.summary.uncounted": "{count, plural, one {# fichier sans diff n’est pas compté} many {# fichiers sans diff ne sont pas comptés} other {# fichiers sans diff ne sont pas comptés}}",
-  "diff.markReviewedHint": "Marquer un fichier comme consulté ouvre le fichier non consulté suivant. Il redevient non consulté lorsque le SHA du head ou le diff du fichier change.",
+  "diff.markReviewedHint": "Marquer un fichier comme consulté ouvre le fichier non consulté suivant. Il redevient non consulté lorsque son diff change.",
   "diff.markReviewed": "Marquer comme consulté",
   "diff.whitespace.ignoredHint": "Les modifications qui ne diffèrent que par des espaces (indentation, fins de ligne, entre les mots) sont affichées comme des lignes inchangées. Les positions de ligne pouvant se décaler, les nouveaux commentaires de ligne sont désactivés entre-temps.",
   "diff.whitespace.hint": "Afficher les modifications qui ne diffèrent que par des espaces (indentation, fins de ligne, entre les mots) comme des lignes inchangées. Les nouveaux commentaires de ligne sont désactivés tant que cette option est active.",

@@ -41,7 +41,7 @@
   "diff.restore": "最大表示を解除 (Esc)",
   "diff.summary.files": "{count}ファイル変更",
   "diff.summary.uncounted": "差分のない{count}ファイルは行数に含みません",
-  "diff.markReviewedHint": "確認済みにすると次の未確認ファイルを開きます。head SHAまたはファイル差分が変わると未確認に戻ります。",
+  "diff.markReviewedHint": "確認済みにすると次の未確認ファイルを開きます。そのファイルの差分が変わると未確認に戻ります。",
   "diff.markReviewed": "確認済みにする",
   "diff.whitespace.ignoredHint": "空白（インデント・行末・語間）の違いだけの変更を未変更の行として表示しています。行の位置がずれる可能性があるため、この間は新しい行コメントを書けません。",
   "diff.whitespace.hint": "空白（インデント・行末・語間）の違いだけの変更を未変更の行として表示します。表示中は新しい行コメントを書けません。",

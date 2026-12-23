@@ -41,7 +41,7 @@
   "diff.restore": "최대화 해제 (Esc)",
   "diff.summary.files": "{count}개 파일 변경됨",
   "diff.summary.uncounted": "diff가 없는 파일 {count}개는 줄 수에 포함되지 않습니다",
-  "diff.markReviewedHint": "파일을 확인함으로 표시하면 확인하지 않은 다음 파일이 열립니다. head SHA나 파일 diff가 변경되면 다시 확인하지 않음 상태로 돌아갑니다.",
+  "diff.markReviewedHint": "파일을 확인함으로 표시하면 확인하지 않은 다음 파일이 열립니다. 파일의 diff가 변경되면 다시 확인하지 않음 상태로 돌아갑니다.",
   "diff.markReviewed": "확인함으로 표시",
   "diff.whitespace.ignoredHint": "공백(들여쓰기, 줄 끝, 단어 사이)만 다른 변경은 변경되지 않은 행으로 표시됩니다. 행 위치가 어긋날 수 있으므로 그동안 새 행 댓글은 사용할 수 없습니다.",
   "diff.whitespace.hint": "공백(들여쓰기, 줄 끝, 단어 사이)만 다른 변경을 변경되지 않은 행으로 표시합니다. 켜져 있는 동안 새 행 댓글은 사용할 수 없습니다.",

@@ -41,7 +41,7 @@
   "diff.restore": "Restaurar la diferencia (Esc)",
   "diff.summary.files": "{count, plural, one {# archivo modificado} many {# archivos modificados} other {# archivos modificados}}",
   "diff.summary.uncounted": "{count, plural, one {# archivo sin diff no se cuenta} many {# archivos sin diff no se cuentan} other {# archivos sin diff no se cuentan}}",
-  "diff.markReviewedHint": "Al marcar un archivo como visto se abre el siguiente archivo sin ver. Vuelve a quedar sin ver cuando cambia el SHA del head o el diff del archivo.",
+  "diff.markReviewedHint": "Al marcar un archivo como visto se abre el siguiente archivo sin ver. Vuelve a quedar sin ver cuando cambia su diff.",
   "diff.markReviewed": "Marcar como visto",
   "diff.whitespace.ignoredHint": "Los cambios que solo difieren en espacios en blanco (sangría, finales de línea, entre palabras) se muestran como líneas sin cambios. Las posiciones de línea pueden desplazarse, así que mientras tanto se desactivan los comentarios de línea nuevos.",
   "diff.whitespace.hint": "Muestra como líneas sin cambios los cambios que solo difieren en espacios en blanco (sangría, finales de línea, entre palabras). Los comentarios de línea nuevos se desactivan mientras esté activado.",

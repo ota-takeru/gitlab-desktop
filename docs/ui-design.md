@@ -352,7 +352,7 @@ A result row shows not only the title but the namespace/project, MR number, stat
 
 The MR details share the tabs Discussion, Changes and Overview, and restore file selection, position and expansion state on Back. A search of the title/description is not confused with showing comments. The Changes tab is centered on the selected file, and resolved discussions are folded. Additional loading and truncated states are not hidden.
 
-The normal review operations are overall/line comments, replies, editing and deleting one's own comments, resolve/reopen, publishing drafts, and approve/revoke. Text input, saving and send states are unified in ReviewComposer. The approval state is kept separate from the comment send state. "Viewed" files are labeled as local progress, and the reader is asked to check again when the diff version changes.
+The normal review operations are overall/line comments, replies, editing and deleting one's own comments, resolve/reopen, publishing drafts, and approve/revoke. Text input, saving and send states are unified in ReviewComposer. The approval state is kept separate from the comment send state. "Viewed" files are labeled as local progress, and the reader is asked to check a file again when its diff changes, not on every push.
 
 The draft list distinguishes local saves from server saves. The body and count to publish can be checked, and drafts created on the web are not published implicitly. A partial success of publishing several is shown per item. An unknown post result is distinguished from a failure, and the reader is not led to resend before checking.
 

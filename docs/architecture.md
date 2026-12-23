@@ -301,7 +301,7 @@ Review operations are implemented in the following units.
 | Draft and publish review | Save locally → save to a server draft if the API supports it → confirm what is published → publish |
 | Approve and revoke approval | Operates only the current user's approval. On approval, sends the head SHA that was confirmed |
 | Change assignees and reviewers | The whole list is replaced, so it is sent only when the list seen on the screen has not changed on GitLab. If GitLab did not save some users (permission or plan limit), it is not treated as success |
-| File viewed | Tied to the diff version as local progress. Kept separate from GitLab's approval state |
+| File viewed | Tied to the text of the file's diff as local progress, so a push that leaves the diff as it was keeps it. A binary file, whose diff text says nothing about its content, is tied to the head SHA as well. Kept separate from GitLab's approval state |
 | Multi-line comment | Sends the start line to the end line in the same hunk as `position[line_range]`. Rust validates the line code (the SHA-1 of the file path and the old and new line positions) and the range, and the position is placed on the end line |
 | Applying a suggestion | `PUT /suggestions/:id/apply` or `batch_apply` with the ID in `suggestions` of the REST notes. The MR head SHA at display time is confirmed in a preflight, and if `applied` in the reply cannot be confirmed, the result is treated as unknown |
 
