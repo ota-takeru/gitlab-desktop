@@ -16,7 +16,7 @@ import styles from './MergeRequestPeopleDialog.module.css'
 import { Body, Hint, Meta } from '../../ui/Text'
 
 /** Picks the full list of assignees or reviewers for a merge request. */
-export function MergeRequestPeopleDialog({ current, disabled, label, onClose, onSave, open, participants = EMPTY_USERS, suggested }: {
+export function MergeRequestPeopleDialog({ current, disabled, label, onClose, onSave, open, participants = EMPTY_USERS, participantsLoading = false, suggested }: {
   current: GitLabUser[]
   disabled: boolean
   label: string
@@ -25,6 +25,8 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
   open: boolean
   /** People of the MR, offered before typing and matched by any part of their name, ahead of the server search. */
   participants?: GitLabUser[]
+  /** The comments are still being read, so more people may come. */
+  participantsLoading?: boolean
   /** People chosen as the dialog opens, in place of the current ones. */
   suggested?: GitLabUser[]
 }) {
@@ -74,7 +76,7 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
               itemKey={(user) => user.id}
               itemToString={(user) => `${user.name} @${user.username}`}
               items={options}
-              loading={result.loading || result.refreshing}
+              loading={result.loading || result.refreshing || participantsLoading}
               loadingText={t('mergeRequest.common.searching')}
               multiple
               onInputValueChange={(value) => setSearchText(value)}

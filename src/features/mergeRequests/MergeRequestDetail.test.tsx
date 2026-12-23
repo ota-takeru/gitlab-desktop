@@ -1015,6 +1015,20 @@ describe('MergeRequestDetail header, results and pending review', () => {
     expect(detailMocks.refreshKinds).toEqual(expect.arrayContaining(['mr', 'approvals', 'drafts', 'discussions']))
   })
 
+  it('reads the comments for the assignee editor opened from the overview, and offers those who wrote them', async () => {
+    const { discussion } = detailMocks
+    detailMocks.discussions = { 1: [{ ...discussion, notes: [{ ...discussion.notes[1], author: { id: '77', name: 'Commenter', username: 'commenter' } }] }] }
+    onTestFinished(() => { detailMocks.discussions = { 1: [discussion] } })
+    detailMocks.queryCalls.length = 0
+    renderDetail('overview')
+    const edit = await screen.findByRole('button', { name: /（担当者を変更）$/u })
+    expect(detailMocks.queryCalls).not.toContainEqual(expect.objectContaining({ kind: 'discussions' }))
+    fireEvent.click(edit)
+    const dialog = await screen.findByRole('dialog', { name: '担当者を変更' })
+    fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: '担当者' }))
+    expect(await screen.findByRole('option', { name: /@commenter/u })).toBeInTheDocument()
+  })
+
   it('goes to a linked comment already shown without waiting for the pages to be read again', async () => {
     detailMocks.holdRefresh = true
     onTestFinished(() => { detailMocks.holdRefresh = false })

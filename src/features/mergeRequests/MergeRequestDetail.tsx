@@ -186,8 +186,9 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
   // The changes tab shows pending line comments under their lines too.
   const draftQuery = useMemo<DraftsQuery | null>(() => activeTab === 'discussion' || activeTab === 'changes' ? ({ iid, kind: 'drafts', page: draftPage, projectId: resourceId } as DraftsQuery) : null, [activeTab, draftPage, iid, resourceId])
 
-  // The changes tab shows line comments too, so it keeps the discussions loaded.
-  const discussionWindow = useDiscussionWindow(session?.id ?? null, resourceId, iid, activeTab === 'discussion' || activeTab === 'changes')
+  // The changes tab shows line comments too, so it keeps the discussions loaded. The editor of assignees and
+  // reviewers offers the people who commented, on any tab.
+  const discussionWindow = useDiscussionWindow(session?.id ?? null, resourceId, iid, activeTab === 'discussion' || activeTab === 'changes' || peopleEditor !== null)
   const draftsResult = useGitLabQuery<DraftsQuery>(session?.id ?? null, draftQuery)
 
   const discussionAccessDenied = ['AUTH_REQUIRED', 'FORBIDDEN', 'NOT_FOUND'].includes(discussionWindow.error?.code ?? '')
@@ -839,7 +840,7 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
       <Surface renderAs="header" divider="bottom" className={styles.header} data-tauri-drag-region>
         <HeaderBar actions={actions} view={view} approvalChecking={approvalsResult.loading && !approvals} approvalDisabled={approvalDisabled} approvalError={approvalsResult.error?.message ?? null} approvalWriting={approvalWriting} mergeRequest={mergeRequest} myApproved={myApproved} notification={session ? mergeRequestNotifications[0] : undefined} notificationCount={mergeRequestNotifications.length} onOpenMerge={openMergePanel} onOpenProject={onOpenProject} peopleDisabled={peopleDisabled} pinned={pinnedNow} refreshing={refreshing} retryingApprovals={retryingApprovals} freshness={<Freshness state={mrRead} />} sessionId={session?.id ?? null} />
         <MergeRequestSummary view={view} approvedBy={approvedBy} mergeRequest={mergeRequest} myApproved={myApproved} onCopyHeadSha={copyHeadSha} onEditPeople={setPeopleEditor} onOpenMerge={openMergePanel} peopleDisabled={peopleDisabled} />
-        {peopleEditor ? <MergeRequestPeopleDialog current={mergeRequest[peopleEditor] ?? []} disabled={peopleDisabled} label={peopleEditor === 'assignees' ? t('mergeRequest.people.assignees') : t('mergeRequest.people.reviewers')} onClose={() => { setPeopleEditor(null); setSuggestedReviewers(undefined) }} onSave={(users) => setPeople(peopleEditor, users)} open participants={mentionParticipants} suggested={suggestedReviewers} /> : null}
+        {peopleEditor ? <MergeRequestPeopleDialog current={mergeRequest[peopleEditor] ?? []} disabled={peopleDisabled} label={peopleEditor === 'assignees' ? t('mergeRequest.people.assignees') : t('mergeRequest.people.reviewers')} onClose={() => { setPeopleEditor(null); setSuggestedReviewers(undefined) }} onSave={(users) => setPeople(peopleEditor, users)} open participants={mentionParticipants} participantsLoading={discussionWindow.loading} suggested={suggestedReviewers} /> : null}
         <TabBar descriptionOpen={descriptionOpen} onSelectTab={setActiveTab} onStepUnresolved={stepUnresolved} onToggleDescription={() => setDescriptionOpen((open) => !open)} selectedTab={selectedTab} unresolvedCount={unresolvedCount} />
         <ReadView state={mrRead}>{() => null}</ReadView>
         {/* Write results stay in view under the header, wherever in a long thread the action was taken. */}
