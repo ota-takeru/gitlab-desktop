@@ -2664,13 +2664,6 @@ fn unknown_write() -> AppError {
     .key("native.receipt.cancelled")
 }
 
-/// The saved query answers a successful write to the merge request
-/// `project_id`!`iid` can change, when they are known; `None` means the write
-/// may change anything saved, and the account's whole cache is cleared.
-///
-/// A saved answer is only shown until the network refresh that always follows
-/// it, so these rules keep the written change from flashing back to its old
-/// state; other merge requests mentioned in a comment refresh as usual.
 /// The saved answers a refused request may have made out of date.
 enum Stale {
     /// The answer to the read that was refused.
@@ -2680,6 +2673,12 @@ enum Stale {
     Nothing,
 }
 
+/// The saved query answers a successful write to the merge request
+/// `project_id`!`iid` can change; `None` for a write that changes nothing saved.
+///
+/// A saved answer is only shown until the network refresh that always follows
+/// it, so these rules keep the written change from flashing back to its old
+/// state; other merge requests mentioned in a comment refresh as usual.
 fn queries_changed_by(action: &Action, project_id: &str, iid: &str) -> Option<Vec<CacheRule>> {
     let rule = |kind: &'static str, project_id: Option<&str>, iid: Option<&str>| CacheRule {
         kind,
@@ -2706,7 +2705,41 @@ fn queries_changed_by(action: &Action, project_id: &str, iid: &str) -> Option<Ve
         rules.extend(["mrs", "mrApprovals", "todos"].map(|kind| rule(kind, None, None)));
         rules
     };
+    // Merging, rebasing and applied suggestions also change branches, commits, diffs and
+    // pipelines. The source branch can be in a fork, which the write does not name, so what a
+    // branch name can stand for goes in every project. Answers for a commit's SHA stay true.
+    let branches = || {
+        let mut rules = merge_request();
+        rules.extend(
+            [
+                "diffs",
+                "commits",
+                "mrVersions",
+                "versionCompare",
+                "mrPipelines",
+            ]
+            .map(|kind| rule(kind, Some(project_id), Some(iid))),
+        );
+        rules.extend(
+            [
+                "branches",
+                "repositoryCommits",
+                "tree",
+                "file",
+                "blame",
+                "commitMergeRequests",
+                "pipeline",
+                "pipelineJobs",
+            ]
+            .map(|kind| rule(kind, None, None)),
+        );
+        rules
+    };
     match action {
+        // Quick actions, such as `/rebase` or `/merge`, can do any of that.
+        Action::Comment { body, .. } | Action::Reply { body, .. } if has_quick_action(body) => {
+            Some(branches())
+        }
         Action::AddAward { .. } | Action::RemoveAward { .. } => Some(vec![
             rule("mrAwards", Some(project_id), Some(iid)),
             rule("noteAwards", None, Some(iid)),
@@ -2772,13 +2805,21 @@ fn queries_changed_by(action: &Action, project_id: &str, iid: &str) -> Option<Ve
             }));
             Some(rules)
         }
-        // Merging, rebasing and applying suggestions change branches, commits
-        // and diffs; an upload changes nothing saved and is not cleared at all.
-        Action::Merge { .. }
-        | Action::Rebase { .. }
-        | Action::ApplySuggestions { .. }
-        | Action::UploadAttachment { .. } => None,
+        Action::Merge { .. } | Action::Rebase { .. } | Action::ApplySuggestions { .. } => {
+            Some(branches())
+        }
+        // An upload changes nothing saved and is not cleared at all.
+        Action::UploadAttachment { .. } => None,
     }
+}
+
+/// Whether a comment has a line that GitLab may run as a quick action.
+fn has_quick_action(body: &str) -> bool {
+    body.lines().any(|line| {
+        line.trim_start()
+            .strip_prefix('/')
+            .is_some_and(|command| command.starts_with(|first: char| first.is_ascii_alphabetic()))
+    })
 }
 
 fn ensure_active(inner: &Inner, session: &LiveSession) -> Result<(), AppError> {

@@ -918,15 +918,33 @@ fn a_write_clears_only_what_it_can_change() {
     .unwrap();
     assert!(retry.contains(&"pipeline:8::55".to_owned()));
     assert!(retry.contains(&"mrPipelines:7:120:".to_owned()));
-    // Branch and code changes still clear everything.
-    assert_eq!(
-        kinds(Action::Rebase {
+    // A change of branches also clears the MR's code and what a branch name stands for,
+    // but neither other merge requests' diffs nor lists it cannot change. A comment with a
+    // quick action can do the same.
+    let rebase = kinds(Action::Rebase {
+        project_id: "7".into(),
+        iid: "120".into(),
+        sha: "a".repeat(40),
+    })
+    .unwrap();
+    for expected in ["diffs:7:120:", "commits:7:120:", "tree:::", "file:::"] {
+        assert!(rebase.contains(&expected.to_owned()), "{expected}");
+    }
+    assert!(!rebase.iter().any(|rule| ["projects:", "users:", "labels:"]
+        .iter()
+        .any(|kind| rule.starts_with(kind))));
+    let quick_action = |body: &str| {
+        kinds(Action::Comment {
             project_id: "7".into(),
             iid: "120".into(),
-            sha: "a".repeat(40),
-        }),
-        None
-    );
+            body: body.into(),
+            thread: false,
+            position: None,
+        })
+        .unwrap()
+    };
+    assert_eq!(quick_action("Done\n/rebase"), rebase);
+    assert_eq!(quick_action("See a/b and // this"), comment);
 }
 
 #[tokio::test]
