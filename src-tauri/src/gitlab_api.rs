@@ -3103,13 +3103,9 @@ async fn ensure_draft_is_current(
         .get("diff_refs")
         .ok_or_else(stale_merge_request)?;
     let head_matches = scalar_field(refs, "head_sha").as_deref() == Some(head_sha.as_str());
-    let base_matches = position
-        .get("base_sha")
-        .and_then(|value| scalar_field(value, "base_sha"))
+    let base_matches = scalar_field(position, "base_sha")
         .is_none_or(|sha| scalar_field(refs, "base_sha").as_deref() == Some(sha.as_str()));
-    let start_matches = position
-        .get("start_sha")
-        .and_then(|value| scalar_field(value, "start_sha"))
+    let start_matches = scalar_field(position, "start_sha")
         .is_none_or(|sha| scalar_field(refs, "start_sha").as_deref() == Some(sha.as_str()));
     if !(head_matches && base_matches && start_matches) {
         return Err(stale_merge_request());
