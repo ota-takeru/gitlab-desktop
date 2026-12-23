@@ -460,6 +460,7 @@ describe('MergeRequestDetail tabs and description', () => {
   beforeEach(() => {
     detailMocks.useComposerBufferMock.mockReset().mockReturnValue({ body: '', change: vi.fn(), discard: vi.fn(), error: null, persistenceStatus: 'saved' })
     detailMocks.mutationRunMock.mockReset().mockResolvedValue(true)
+    detailMocks.queryCalls.length = 0
   })
 
   function renderDetail(initialTab: 'discussion' | 'changes' | 'overview' | 'pipelines', onTabChange = vi.fn()) {
@@ -471,6 +472,18 @@ describe('MergeRequestDetail tabs and description', () => {
     render(<QueryClientProvider client={client}><Harness /></QueryClientProvider>, { wrapper: keyMapWrapper() })
     return onTabChange
   }
+
+  it('does not read a deleted file at the head, where it is not', async () => {
+    detailMocks.diffPages = { 1: [detailMocks.diff, { ...detailMocks.diff, deletedFile: true, diff: '@@ -1 +0,0 @@\n-gone\n', newPath: 'src/gone.ts', oldPath: 'src/gone.ts' }] }
+    onTestFinished(() => { detailMocks.diffPages = null })
+    renderDetail('changes')
+    await waitFor(() => expect(document.querySelector('[data-diff-rows]')).not.toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: 'ファイル全体' }))
+    await waitFor(() => expect(document.querySelector('[data-diff-rows]')).toBeNull())
+    fireEvent.keyDown(document.body, { key: ']' })
+    await waitFor(() => expect(document.querySelector('[data-diff-body]')?.textContent).toContain('gone'))
+    expect(detailMocks.queryCalls).not.toContainEqual(expect.objectContaining({ kind: 'file', path: 'src/gone.ts' }))
+  })
 
   it('keeps the diff already read in place while a comment is followed into it', async () => {
     renderDetail('changes')

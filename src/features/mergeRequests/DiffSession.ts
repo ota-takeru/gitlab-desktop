@@ -81,7 +81,7 @@ export interface DiffViewerProps {
 }
 
 export function useSessionState(props: DiffViewerProps) {
-  const { allowComments = true, discussions, fileContent, fileLoading, fileSource, lineComposer, localSource, onSelectFile, onViewChange, reviewContext, revision = '', selectedPosition, showMissingSelection = false, view } = props
+  const { allowComments = true, discussions, fileContent, fileLoading, fileSource, lineComposer, localSource, onSelectFile, onViewChange, reviewContext, revision = '', selectedPosition, showMissingSelection = false } = props
   const [fileListMode, changeFileListMode] = usePreference(fileListPreference)
   // In the order of the file list on screen, which the keys, the counts and the search follow.
   const diffs = useMemo(() => diffFileOrder(props.diffs, fileListMode), [props.diffs, fileListMode])
@@ -90,6 +90,8 @@ export function useSessionState(props: DiffViewerProps) {
   const selectionMissing = showMissingSelection && selectedFile !== null && selectedDiffIndex < 0 && diffs.length > 0
   const displayedIndex = selectedDiffIndex >= 0 ? selectedDiffIndex : diffs.length > 0 && !selectionMissing ? 0 : -1
   const selectedDiff = displayedIndex >= 0 ? diffs[displayedIndex] : undefined
+  // A deleted file has no whole form: its diff holds every line of it. The view chosen stays for the other files.
+  const view = selectedDiff?.deletedFile ? 'diff' : props.view
   const displayedPath = selectedDiff ? selectedDiff.newPath || selectedDiff.oldPath : null
   /** Where the shown file's place is kept: the same path in another diff has other lines. */
   const placeKey = displayedPath === null ? null : `${revision}\0${displayedPath}`
@@ -601,7 +603,7 @@ export function useSessionState(props: DiffViewerProps) {
   }, [historyStart])
 
   return {
-    ...props, diffs, selectedFile, allowFileView: props.allowFileView ?? true,
+    ...props, diffs, selectedFile, view, allowFileView: (props.allowFileView ?? true) && !selectedDiff?.deletedFile,
     displayedIndex, displayedPath, selectedDiff, selectionMissing, selectFile, selectRelative, collapsed, setCollapsed,
     reviewState, threadCount, isReviewed, reviewedCount, fileSearch, setFileSearch, fileSearchMatches,
     fileLineCounts, fileListMode, changeFileListMode, lineTotals, summaryPinned,

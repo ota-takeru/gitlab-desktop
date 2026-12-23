@@ -163,6 +163,21 @@ describe('DiffViewer review flow', () => {
     expect(marks()).toEqual([['remove', '行末がCRLF'], ['add', '末尾に改行なし']])
   })
 
+  it('shows the diff of a deleted file, which has all of it, among whole files', () => {
+    const deleted = { ...makeDiff('@@ -1,2 +0,0 @@\n-one\n-two\n', 'src/b.ts'), deletedFile: true }
+    const { container } = render(<Harness diffs={[makeDiff(change, 'src/a.ts'), deleted]} fileContent={'new\n'} />, { wrapper: keyMapWrapper() })
+    const viewSwitch = () => screen.queryByRole('group', { name: '差分とファイル全体の切り替え' })
+    fireEvent.click(within(viewSwitch()!).getByRole('button', { name: 'ファイル全体' }))
+    expect(container.querySelector('[data-diff-rows]')).toBeNull()
+    fireEvent.keyDown(document.body, { key: ']' })
+    expect(shownPath(container)).toBe('src/b.ts')
+    expect(screen.getAllByTestId('diff-line').map((row) => row.getAttribute('data-kind'))).toEqual(['remove', 'remove'])
+    expect(viewSwitch()).toBeNull()
+    // The choice stays for the files that have a whole form.
+    fireEvent.keyDown(document.body, { key: '[' })
+    expect(within(viewSwitch()!).getByRole('button', { name: 'ファイル全体' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('leaves the count out when no file can be marked', () => {
     const context: ReviewedFileContext = { instanceUrl: 'https://gitlab.example', userId: '7', projectId: '15', mergeRequestIid: '42', revision: 'head-a' }
     render(<Harness context={context} diffs={[{ ...makeDiff('', 'src/a.ts'), tooLarge: true }]} />)
