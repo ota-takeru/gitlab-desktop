@@ -1,6 +1,7 @@
 use crate::dto::AppError;
 use serde::Serialize;
 use tauri_plugin_updater::{Update, UpdaterExt};
+use tauri_plugin_window_state::AppHandleExt;
 use tokio::sync::Mutex;
 
 /// The one update found by the last check, with its signed package once it
@@ -147,6 +148,8 @@ pub async fn install_app_update(
     })?;
     ensure_downloaded(entry).await?;
     let bytes = entry.bytes.as_deref().unwrap_or_default();
+    // The installer ends the app without the exit that saves the window's place.
+    let _ = app.save_window_state(crate::WINDOW_STATE);
     entry.update.install(bytes).map_err(|_| {
         AppError::new(
             "NETWORK",

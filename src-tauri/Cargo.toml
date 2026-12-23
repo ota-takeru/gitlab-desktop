@@ -36,6 +36,7 @@ encoding_rs = "0.8"
 tauri-plugin-dialog = "2"
 tauri-plugin-deep-link = "2"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+tauri-plugin-window-state = "2"
 chardetng = "1"
 
 [target.'cfg(windows)'.dependencies]

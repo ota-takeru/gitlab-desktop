@@ -1,5 +1,7 @@
 use serde::Serialize;
+use std::sync::{Mutex, OnceLock};
 use tauri::{Emitter, Manager};
+use tauri_plugin_window_state::StateFlags;
 
 mod attachments;
 mod dto;
@@ -477,6 +479,11 @@ fn memory_pressure(
     constrained
 }
 
+/// What of the window is kept for the next start.
+pub(crate) const WINDOW_STATE: StateFlags = StateFlags::SIZE
+    .union(StateFlags::POSITION)
+    .union(StateFlags::MAXIMIZED);
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -491,6 +498,12 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
+        // The window opens where it was closed, in that size.
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(WINDOW_STATE)
+                .build(),
+        )
         .manage(updates::UpdateState::default())
         .on_window_event(|window, event| {
             if matches!(
