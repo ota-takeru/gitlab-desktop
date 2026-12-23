@@ -203,7 +203,7 @@ describe('GitLab connection IPC and lifecycle', () => {
     expect(screen.getByTestId('error-code')).toHaveTextContent('')
   })
 
-  it('logs out and clears account preferences for a matching auth-required event', async () => {
+  it('ends the session but keeps the account preferences for a matching auth-required event', async () => {
     const scope = { instanceUrl: gitlabComSession.instanceUrl, userId: gitlabComSession.user.id }
     writePinnedProjectIds(scope, ['project-1'])
     writeRecentProjectIds(scope, ['project-2'])
@@ -224,9 +224,9 @@ describe('GitLab connection IPC and lifecycle', () => {
     await expireSession(() => expect(screen.getByTestId('status')).toHaveTextContent('disconnected'))
     expect(screen.getByTestId('instance-url')).toHaveTextContent('')
     expect(screen.getByTestId('error-code')).toHaveTextContent('AUTH_REQUIRED')
-    expect(readPinnedProjectIds(scope)).toEqual([])
-    expect(readRecentProjectIds(scope)).toEqual([])
-    expect(readSavedSearches(scope)).toEqual([])
+    expect(readPinnedProjectIds(scope)).toEqual(['project-1'])
+    expect(readRecentProjectIds(scope)).toEqual(['project-2'])
+    expect(readSavedSearches(scope)).toHaveLength(1)
   })
 
   it.each([
@@ -675,7 +675,7 @@ describe('GitLab connection IPC and lifecycle', () => {
       expect(onAccountReset).not.toHaveBeenCalled()
     })
 
-    // A refused token clears the entries, so after a restart none tells whose operation times are there.
+    // Without an entry, none tells whose operation times are there.
     it('resets when no entry tells that the connected account is the saved one', async () => {
       expect(await connectAfterFailedRestore(colleagueSession)).toHaveBeenCalledTimes(1)
     })

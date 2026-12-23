@@ -72,8 +72,8 @@ export function ConnectionProvider({ children, onAccountReset }: { children: Rea
     setStatus('connected')
   }, [resetAccount])
 
+  // The pins, tabs, saved searches and marks stay for the new token; another account removes them.
   const requireReauthentication = useCallback((expired: GitLabSession) => {
-    clearPreferences({ instanceUrl: expired.instanceUrl, userId: expired.user.id })
     operationRef.current += 1
     setReauthRequired({ instanceUrl: expired.instanceUrl, username: expired.user.username })
     setSession(null)
