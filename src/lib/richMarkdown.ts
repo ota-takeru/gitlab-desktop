@@ -1,4 +1,4 @@
-import { Editor, Extension, type Extensions, type JSONContent, Mark, markInputRule } from '@tiptap/core'
+import { Editor, Extension, type Extensions, InputRule, type JSONContent, Mark, markInputRule } from '@tiptap/core'
 import HardBreak from '@tiptap/extension-hard-break'
 import Image from '@tiptap/extension-image'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
@@ -15,6 +15,7 @@ import markedCjkFriendly from 'marked-cjk-friendly'
 
 import { translate } from '../i18n/i18n'
 import { textClass } from '../ui/textClass'
+import { asWritten, plainCharacters } from './editorMarkdownText'
 import { isEquivalentMarkdown } from './markdownEquivalence'
 import { hasGitLabOnlySyntax, markdownBlocks } from './markdownGitLab'
 import { LineEndFormats } from './lineEndFormats'
@@ -259,12 +260,78 @@ const GitLabKit = StarterKit.extend({
   },
 })
 
+/** URLs GitLab links as they are. TipTap would also link `README.md`, as `md` is a top-level domain. */
+const isLinkedByGitLab = (text: string) => /^(?:https?:\/\/|www\.)|^[^\s@/:]+@[^\s@]+$/iu.test(text)
+
+/** `- [ ] ` as it is typed: the brackets make the new list item a task, or a checked one with an x. */
+const TypedTask = Extension.create({
+  name: 'typedTask',
+  addInputRules() {
+    return [new InputRule({
+      find: /^\[([ xX])\]\s$/u,
+      handler: ({ match, range, state }) => {
+        const { tr } = state
+        const $from = tr.doc.resolve(range.from)
+        const depth = $from.depth - 2
+        if (depth < 0 || $from.node(depth).type.name !== 'bulletList' || $from.index(depth + 1) > 0) return null
+        const list = $from.node(depth)
+        const at = $from.index(depth)
+        const { taskItem, taskList } = state.schema.nodes
+        const items = (from: number, to: number) => {
+          const kept: ProseMirrorNode[] = []
+          for (let index = from; index < to; index += 1) kept.push(list.child(index))
+          return kept.length ? [list.copy(Fragment.from(kept))] : []
+        }
+        const item = list.child(at)
+        // The marker is the start of the item's first paragraph; its last space is not in the document yet.
+        const content = item.content.replaceChild(0, item.child(0).cut(range.to - range.from))
+        const before = items(0, at)
+        tr.replaceWith($from.before(depth), $from.after(depth), [...before, taskList.create(null, taskItem.create({ checked: match[1] !== ' ' }, content)), ...items(at + 1, list.childCount)])
+        // Into the task list, its item and the item's paragraph.
+        tr.setSelection(TextSelection.create(tr.doc, $from.before(depth) + (before[0]?.nodeSize ?? 0) + 3))
+      },
+    })]
+  },
+})
+
+/**
+ * A table pasted without a header row takes its first row as one, as a Markdown table always has one. TipTap would write
+ * an empty header row above it. Cells pasted into a table stay as they are.
+ */
+const PastedTableHeader = Extension.create({
+  name: 'pastedTableHeader',
+  addProseMirrorPlugins() {
+    const { table, tableHeader, tableRow } = this.editor.schema.nodes
+    const withHeader = (content: Fragment): Fragment => {
+      const nodes: ProseMirrorNode[] = []
+      content.forEach((node) => {
+        const row = node.type === table ? node.firstChild : null
+        if (row?.type !== tableRow) { nodes.push(node.isTextblock ? node : node.copy(withHeader(node.content))); return }
+        const cells: ProseMirrorNode[] = []
+        row.forEach((cell) => { cells.push(tableHeader.create(cell.attrs, cell.content)) })
+        const hasHeader = cells.some((_cell, index) => row.child(index).type === tableHeader)
+        nodes.push(hasHeader ? node : node.copy(node.content.replaceChild(0, row.copy(Fragment.from(cells)))))
+      })
+      return Fragment.from(nodes)
+    }
+    return [new Plugin({
+      props: {
+        transformPasted: (slice, view) => {
+          const { $from } = view.state.selection
+          for (let depth = $from.depth; depth > 0; depth -= 1) if ($from.node(depth).type === table) return slice
+          return new Slice(withHeader(slice.content), slice.openStart, slice.openEnd)
+        },
+      },
+    })]
+  },
+})
+
 /** Markdown nodes that GitLab renders; anything else makes the body unsuitable for rich editing. */
 export function createRichMarkdownExtensions(placeholder?: string): Extensions {
   return [
     GitLabKit.configure({
       // Clicking must not navigate the desktop window; underline has no GitLab Markdown syntax.
-      link: { autolink: true, openOnClick: false },
+      link: { autolink: true, openOnClick: false, shouldAutoLink: isLinkedByGitLab },
       underline: false,
       hardBreak: false,
       paragraph: false,
@@ -277,6 +344,7 @@ export function createRichMarkdownExtensions(placeholder?: string): Extensions {
     TableKit,
     TaskList,
     TaskItem.configure({ nested: true }),
+    TypedTask,
     LabelledImage.configure({ inline: true }),
     ...(placeholder ? [Placeholder.configure({ placeholder })] : []),
   ]
@@ -284,7 +352,7 @@ export function createRichMarkdownExtensions(placeholder?: string): Extensions {
 
 /** Markdown produced by the editor, without the blank lines it leaves around blocks. */
 export function getEditorMarkdown(editor: Editor): string {
-  return editor.getMarkdown().replace(/^\n+/u, '').trimEnd()
+  return plainCharacters(editor.markdown!.serialize(asWritten(editor.getJSON()))).replace(/^\n+/u, '').trimEnd()
 }
 
 // An editor on a detached element, which TipTap still mounts: injectCSS: false keeps its <style> out of the page (CSP).
