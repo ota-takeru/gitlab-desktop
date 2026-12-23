@@ -1,8 +1,60 @@
-# v0.2.0 product quality verification status
+# Product readiness
 
-2026-10-04, Windows x64. The verification target is GitLab.com. Support for Self-Managed URLs and subpaths is kept, but an internal real device was not part of this verification.
+As of v0.42.0 (2026-12-23), Windows x64. This page says what is verified, by which record, and what is not. "Verified" means that a run or a record exists. When a check has only run against fixed data or a local HTTP server, the table says so.
+
+In short: the automated checks and the signed release pass, and reading MRs works in the installed app. Two things have no record at all: posting to a real GitLab, and updating the installed app from inside the app. No real Self-Managed instance was available.
+
+## What was checked
+
+| Check | Result | Record |
+| --- | --- | --- |
+| Frontend tests | 168 files, 1,439 tests passed. Coverage: 89.9% of statements, 84.2% of branches, 89.2% of functions, 94.9% of lines | [Release run](https://github.com/ota-takeru/gitlab-desktop/actions/runs/51025347367) of v0.42.0, 2026-12-22 |
+| Rust tests, fmt and clippy | 229 passed. The 7 that need the network, saved credentials or a signed installer do not run on CI | The same run |
+| Lint, design guard, type check and build | Passed | The same run |
+| Signed installer | Built and published, with its signature and `latest.json` | The same run |
+| Screens with fixed data, in Edge | Accessibility, the 4px grid, scrolling and focus passed, and the screenshots matched, in both themes. The sizes are 960×640 and 1280×840 | [UI Preview run](https://github.com/ota-takeru/gitlab-desktop/actions/runs/51024292069), 2026-12-22 |
+| Reading in the installed app | The app's own record on one PC holds 322 operations of v0.40.0 to v0.42.0, among them MRs opened, and Changes tabs whose data came from GitLab | Summed up on 2026-12-23. The record ("Settings" → "Operation times") holds times and counts only, so it does not show that the content was right |
+
+These passed once, in an earlier version, and were not repeated:
+
+| Check | Result | Record |
+| --- | --- | --- |
+| Public project search on GitLab.com, through the app's own Rust client | Passed | [2026-10-04](validation-archive.md#validation-of-real-connection-and-distribution-2026-10-04) |
+| Saving, reading and deleting a made-up value in the Windows credential store | Passed | [2026-10-04](validation-archive.md#validation-of-real-connection-and-distribution-2026-10-04) |
+| The published installer, downloaded without signing in | The signature matched, and a changed byte was rejected | [v0.2.0](validation-archive.md#hardening-of-input-protection-and-product-quality-v020--2026-10-04) |
+| Credentials saved by glab | An expired OAuth token was rejected without showing it. No valid one was available | [v0.1.2](validation-archive.md#importing-glab-saved-credentials-v012--2026-10-04) |
+
+Local HTTP fixtures and component tests cover what the real checks do not: separate accounts, restoring after a restart, expired sign-in, late responses after logout, unknown results of a write, saving before a quit, and attachments. They do not replace a post to a real server.
+
+## Remaining real-device checks
+
+Nothing below has a record of having been done.
+
+**On a real GitLab**
+
+- Posting, replying, editing, deleting, resolving, publishing drafts and approving, on a test MR that the user names. The same goes for merging, rebasing, reactions, attachments and running jobs.
+- A Self-Managed instance: a sub-path, a company CA or proxy, and older versions of GitLab.
+- Images and links with relative paths in a repository's Markdown, image files in a diff, and outdated comments on renamed files.
+- Requests for changes and re-reviews, which use GraphQL and depend on the GitLab version.
+
+**In the installed app**
+
+- Updating from an installed older version with the update button, and the restart after it. The record of operation times spans three versions, but not how each was installed.
+- Registering `gitlab-desktop://open?url=…` at installation, and handing the URL to a window that is already open.
+- Quitting with unsent input, and a forced shutdown while a write is being sent.
+- Logging out, with the removal of the saved data.
+- Dragging the window, the mouse's back and forward buttons, and the candidate window of the Windows IME.
+
+**Performance**
+
+- The same MRs in the app and on the GitLab website, on the same PC. Until then, do not say that the app is faster. [Performance](performance.md) measures the app against itself, with fixed data.
+- The record of operation times against a stopwatch or a screen recording.
+
+When one of these is done, add the result to [Validation results](validation.md) with its date and version, and move the line to the table above.
 
 ## Protections implemented
+
+What the app does so that input and private data are not lost or mixed up. Automated tests cover it unless the list above says otherwise.
 
 When posting a comment, posting a reply or saving a server draft succeeds, the matching unsent comment and the post record are deleted in the same transaction. The app confirms the device save before posting, so an abnormal exit right after success does not bring the posted text back as unsent. If the saved content changed while posting, the new content is kept. In the input, only the posted text is removed.
 
@@ -15,46 +67,3 @@ When posting a comment, posting a reply or saving a server draft succeeds, the m
 - A file's diff is not split into pages. A whole file's source and a long discussion's comments are split into pages, and moving back and forth shows the other parts; the sizes are in [UI design](ui-design.md).
 - Discussions are shown as one list, not split into pages on screen. How they load, and the limit, are in "Loading discussions and display position" in [UI design](ui-design.md).
 - DB migration runs in a transaction, and a newer schema or a corrupt DB is reported on an error screen and never replaced automatically. Credentials are in the Windows credential store, and comments and fetched data are in SQLite in the app's storage area. SQLite contents are not encrypted.
-
-## What was checked
-
-| Check | Result |
-| --- | --- |
-| React / IPC behavior tests | 28 files, 162 passed |
-| Release config tests | 3 passed, version and fixed distribution source checked |
-| Rust | 54 passed, 6 that depend on a real device or distribution artifact excluded from normal runs |
-| lint / design guard / TypeScript / build / Rust fmt and clippy | Passed. 6 existing Fast Refresh warnings and a JS size warning |
-| GitLab.com public project | The explicit real-network test passed |
-| Inspection of glab saved credentials | The real-environment test that rejects an expired OAuth without printing secrets passed |
-| Windows credential store | The real-device test that temporarily saves, reads and deletes a dedicated fictional value passed |
-| Public CI and distribution | [Windows CI](https://github.com/ota-takeru/gitlab-desktop/actions/runs/37203184795) and [signed distribution](https://github.com/ota-takeru/gitlab-desktop/actions/runs/37203184764) succeeded. For an anonymously downloaded NSIS, signature match and tamper rejection were confirmed, and so were the version / URL / signature match of the latest manifest |
-
-Local HTTP fixtures and component tests verify account separation, restore after restart, the order of slow saves and deletes, expired authentication, delayed responses after logout, persistence of unknown results, clearing by UUID match, double clearing, retention on save failure, flush before quit, failure to register the quit listener, and the render limits for diffs and discussions. This is distinct from a posting test against a real server.
-
-The GitLab.com public project search succeeded as a real-network test using Rust's production API adapter. The anonymous test of the public MR flow stopped with 401 `AUTH_REQUIRED` and is not counted as a success. The local glab OAuth credentials have expired. Without putting the token in chat or the frontend, real-network verification of identity and MR fetching is needed once valid credentials can be imported.
-
-## Remaining real-device checks
-
-- With valid GitLab.com authentication: identity check, project / past MR search, and fetching MR details, discussions and diffs.
-- Posting, replying, editing, deleting, resolving, publishing drafts and approving on a test MR the user specifies. No real posting test has been done yet.
-- Windows installation, the native quit event, and updating and restarting from an installed older version. These are separate from the signature verification of the distribution file and the update manifest verification.
-- Light and dark themes, real screens at 960×640 / 1280×840, and keyboard operation. Under the condition of not using Computer Use, verification by screen operation was not done.
-- Performance measurement on real data that separates network wait, cache fetch and render time. Having confirmed the DOM count limits alone does not support a claim about perceived speed or reaching the p95 target.
-- On real GitLab, matching relative-path images (including SVG) and relative links in Markdown inside the repository, image files in diffs before and after the change, and matching outdated comments on renamed files.
-- After installation, registration of `gitlab-desktop://open?url=…` and handing off to a running window.
-
-Implementation, automated tests and the public distribution check are in progress. The "final product quality pass", meaning completion of the real-device checks above, has not been recorded yet.
-
-## Local verification of added features (2026-10-09)
-
-Added: search of body text and file names within a diff page, a viewed-file record for files stored on the device, image and file attachments, and search conditions for labels, branches and groups. Usage and storage limits are in the [README](../README.md#usage-and-scope).
-
-Rust passed 74, with 7 that depend on a real device or distribution artifact excluded. A local HTTP fixture confirmed multipart sending of attachments. The confirmation record before sending, stopping resends on an unknown result, and keeping unsent text were also verified.
-
-The full React / IPC run passed 308 of 309. One existing test of changing accounts after authentication expired failed, and a rerun of that file alone passed all 21. The integration test of the added features also confirmed that an attachment is not sent when saving the input fails.
-
-lint, design guard, TypeScript, production build, Rust fmt and clippy, and the release config tests passed. The 6 Fast Refresh warnings and the bundle size warning remain. Search and the viewed-file action were checked in the UI catalog's light and dark themes, and the display was inspected at 960×640 and 1280×840.
-
-Sending attachments to an authenticated real GitLab and searching on a real Self-Managed device are unverified. This record is a local verification and not a record of completed public distribution.
-
-After the 2026-10-13 pre-release review, these were fixed. Attachment sending no longer uses the 20-second overall timeout and waits up to about 3 minutes depending on size. A paste that contains both text and an image is not uploaded. If the input field is closed during an upload, the link is still added to the original unsent comment. Gravatar fetching uses a separate concurrency slot from the GitLab API. A successful attachment does not clear the cache. The diff view starts from the top when you switch files, and search within a diff parses the whole page only while searching. After the fixes, React / IPC 312, Rust 75 (7 excluded), and lint, design guard, TypeScript, production build, fmt, clippy and release config tests passed. When the whole suite ran while other processes kept the CPU busy, slow UI tests sometimes timed out. They all passed when rerun alone.

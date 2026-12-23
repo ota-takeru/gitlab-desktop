@@ -19,7 +19,7 @@
 
 ## UI consistency contract
 
-- Check the stage status in [UI foundation](docs/ui-foundation.md#order-of-work) before using a planned API. Screen behaviour belongs in [UI design](docs/ui-design.md), implementation limits in [Performance](docs/performance.md#ui-implementation-limits) and measurements in [Validation](docs/validation.md).
+- [UI foundation](docs/ui-foundation.md) describes the shared parts and how to use them. Screen behaviour belongs in [UI design](docs/ui-design.md), implementation limits in [Performance](docs/performance.md#ui-implementation-limits) and measurements in [Validation](docs/validation.md).
 - Route navigation and focus through src/app/router and keep screens in ScreenStack. Only src/app/screens.tsx imports features from the app layer. Use src/app/preferences for persisted display choices and src/app/commands for shortcuts and dismissal. Leave composition keys to the IME.
 - Use AppFrame, Screen and TopBar from src/app/shell. Keep headers outside the scrolling body. Each tab has its own Scroll from src/ui/Scroll. Read its element through a ref or useScrollElement. Use the shell’s useMaximize for diffs.
 - Use `scrollController(host)` from `src/ui/scrollController.ts` for item jumps and saved positions. Give windowed rows stable logical IDs and use `src/components/WindowedList.tsx`. A split row can have IDs for both sides. Read shared diff choices from `DiffSession` and use `CodeGrid` for code rows.
@@ -67,4 +67,4 @@ CI runs every check again, but a failure there shows up much later. Run the ones
 
 - Use npm with `package-lock.json`, commit Cargo.lock, and use the project-pinned Rust toolchain.
 - Do not change the user's global Rust toolchain, install system software, publish or create remote repositories as an incidental implementation step.
-- Consult README.md and docs/feasibility.md before widening scope. Record measured performance separately from targets or hypotheses.
+- Consult README.md and docs/product-readiness.md before widening scope. Record measured performance separately from targets or hypotheses.

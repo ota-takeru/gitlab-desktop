@@ -1,6 +1,6 @@
 # Distribution and automatic updates
 
-A push to main of the public repository `ota-takeru/gitlab-desktop` publishes a signed Windows NSIS release automatically after checks, except when the version is unchanged and every file changed since the last release tag is outside the app. The distributed app checks for updates at launch and every 6 hours while visible. It downloads and verifies a found update in the background, and installs and restarts only when the user presses an update button ("Restart to update" or the navigation's "Update to v…"). When there is unsent input, an edit or an unconfirmed operation, or while the login is being checked, the app asks for confirmation first and names the screens that hold unsent work.
+A push to main of the public repository `ota-takeru/gitlab-desktop` publishes a signed Windows NSIS release automatically after checks, except when the version is unchanged and every file changed since the last release tag is outside the app. The distributed app checks for updates at launch, every hour while visible, and on returning to the window when the last check is 15 minutes old or older. It downloads and verifies a found update in the background, and installs and restarts only when the user presses an update button ("Restart to update" or the navigation's "Update to v…"). When there is unsent input, an edit or an unconfirmed operation, or while the login is being checked, the app asks for confirmation first and names the screens that hold unsent work.
 
 ## GitHub settings
 
@@ -45,7 +45,7 @@ Before building, `scripts/release-notes.mjs` writes the release notes: the subje
 
 ## App behavior
 
-`UpdatePanel` checks once at desktop launch and checks again every 6 hours only while the window is visible. The browser preview does not call Tauri commands and shows updates as not configured. The Rust `check_app_update` gets the available version and release notes from the fixed HTTPS source. The settings page lists the available update's changes and the running version's changes. When an update is found, `download_app_update` downloads it in the background and verifies the signature, but does not install it. Installing and restarting happen through `install_app_update` only when the user presses "Restart to update" or the navigation's "Update to v…", and never automatically. The real client screen watches for unsent input, edits, unconfirmed operations and sends in progress, and enables `autoInstallAllowed` only when none is held back and the login is not being checked; then the install starts at once. Otherwise, pressing either button first asks for confirmation and names the screens with unsent input, edits or unconfirmed operations.
+`UpdatePanel` checks once at desktop launch. It checks again every hour while the window is visible, and on returning to the window when the last check is 15 minutes old or older. The browser preview does not call Tauri commands and shows updates as not configured. The Rust `check_app_update` gets the available version and release notes from the fixed HTTPS source. The settings page lists the available update's changes and the running version's changes. When an update is found, `download_app_update` downloads it in the background and verifies the signature, but does not install it. Installing and restarting happen through `install_app_update` only when the user presses "Restart to update" or the navigation's "Update to v…", and never automatically. The real client screen watches for unsent input, edits, unconfirmed operations and sends in progress, and enables `autoInstallAllowed` only when none is held back and the login is not being checked; then the install starts at once. Otherwise, pressing either button first asks for confirmation and names the screens with unsent input, edits or unconfirmed operations.
 
 The frontend does not receive a URL, public key or secret. The update source is fixed in the Tauri config generated at distribution build time, and IPC goes only through the typed wrapper in `src/lib/updater.ts`. Nothing stores GitLab credentials or the update signing key in localStorage, browser state or logs.
 
@@ -53,7 +53,7 @@ While an update downloads or applies, a dialog that cannot be closed blocks inpu
 
 ## Local verification
 
-In v0.2.0, the wait for saving the device's unsent comments also completes right before an update is applied. If saving fails, the update stops and the text is kept. Even after the recovery screen is shown again, the update waits while input kept in memory remains.
+Right before an update is applied, the app waits until the device's unsent comments are saved. If saving fails, the update stops and the text is kept. Even after the recovery screen is shown again, the update waits while input kept in memory remains.
 
 You can generate only the signing config by setting the public key in an environment variable temporarily. Run it in a way that leaves no private key value in command history or logs.
 

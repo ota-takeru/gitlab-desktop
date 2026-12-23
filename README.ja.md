@@ -92,17 +92,9 @@ npm run dev
 
 [ローカルプレビュー](http://localhost:1420)。このモードではRustの情報を取得できません。
 
-UI方針を検討する操作モックは[UIモック](http://localhost:1420/#mock)から開きます。レビュー一覧・差分・議論、プロジェクト探索、過去MR検索、明暗テーマを確認できます。常時「UIモック / サンプルデータ / 未接続」と表示し、コメントや承認はメモリ内のシミュレーションです。リロードすると操作内容は消えます。実際のAPI接続・キャッシュ保存とは別のプレビューです。
-
 実際のクライアント画面を固定データで確認する場合は `http://localhost:1420/?fixture=ready` を開きます（開発サーバーのみ。本番ビルドには含まれません）。Rustの代わりに `src/mock/fixtureIpc.ts` がIPCに応答し、GitLabへは何も送りません。`fixture` を `loading` / `error` / `empty` / `stale` に変えると取得中・失敗・空・古いキャッシュの表示になり、MR詳細は `#client/mrs?reviewer=self&state=opened&mr=101-42` のようにハッシュで直接開けます。投稿や承認はページ内のメモリだけに反映され、リロードで消えます。右下に「固定データ · GitLab未接続」と表示します。
 
 開発用の画面はハッシュの後ろ（固定データではクエリ）に `theme=light|dark` を付けると、保存済みのテーマを変えずにその配色で開きます。UIカタログは `#foundation/catalog?section=review&theme=dark` のように `section` を付けると、その節までスクロールします（`section` は `UiCatalogPage.tsx` の `catalog-*` id の後半）。
-
-以下の操作説明は `#mock` のサンプル画面に関するものです。実接続画面の対応範囲は冒頭の機能一覧を参照してください。
-
-プロジェクト一覧から専用画面を開き、プロジェクト内の現在/過去のMRを検索できます。MRの「変更」ではタイムラインからMR全体または各コミットを選び、「差分 / ファイル全体」で選択した版の変更内容と全文を切り替えます。MRを開くと左端の「議論」を表示し、コメントと返信を中心に確認できます。「概要」は説明文や付帯情報を必要なときに見る参照画面です。
-
-コメントは通常コメント、解決可能なスレッド、返信、行・ファイルへのコメントを操作できます。Markdownプレビュー、自分の投稿の編集・削除、議論の解決・再開に対応しています。「レビューを開始 / 追加」で未公開コメントをため、確認画面で編集・破棄・一括公開・任意の承認を試せます。Ctrl+Enterはレビューへ追加、Ctrl+Shift+Enterは即時コメントです。モックと実接続の違い・Suggestionなどの対応方針は[コメント・レビュー対応方針](docs/comment-review-parity.md)を参照してください。
 
 ## チェックとビルド
 
@@ -155,8 +147,11 @@ mainへpushすると、画面の検査を含む検査の後にActionsがタグ�
 - `AGENTS.md`: AIによる実装でも守るUIと責務のルール。
 - [全体設計](docs/architecture.md): Self-Managed、プロジェクト/過去MR検索、MRレビューを中心としたアーキテクチャと開発順序。
 - [UI設計](docs/ui-design.md): 画面構造、情報密度、共通部品、UIの一貫性を守る変更ルール。
-- [採用調査と次の開発段階](docs/feasibility.md): 性能の見込み、制約、GitLab接続の設計方針。
-- [検証結果](docs/validation.md): 初期ビルド、テスト、Windows実機での疎通確認。
+- [UIの土台](docs/ui-foundation.md): すべての画面が使う共通の仕組みと、ガードやlintが守らせる規則。
+- [製品品質の検証状況](docs/product-readiness.md): 今のバージョンで確認済みのことと、未確認のこと。
+- [検証結果](docs/validation.md): v0.37.0以降の検査と計測の記録。それより前の記録は[アーカイブ](docs/validation-archive.md)にある。
+- [IPCの取り決め](docs/implementation-contract.md): 画面側とRust側が互いに守ること。
+- [採用調査](docs/feasibility.md): このアプリの出発点になった2026年9月の調査。
 - [src/ui の目標の API](docs/base-ui-target-api.md): `src/ui` が提供する部品、props、文字の役割の名前。
 
-UIの描画はWebView2上です。実際の速度向上は、必要なAPIだけの取得・ページング・キャッシュ・一覧やdiffの描画制御で検証します。現在の土台だけではGitLab Webに対する速度改善は測れません。
+UIの描画はWebView2上です。[性能の計測](docs/performance.md)は、固定データを使ってアプリ自身の速さを測ったものです。GitLab Webとの比較はまだ行っていません。

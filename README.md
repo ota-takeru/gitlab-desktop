@@ -147,9 +147,12 @@ To pass `ui:check` an argument that starts with `-`, run the script itself, such
 - `AGENTS.md`: UI and responsibility rules that AI-assisted implementation also follows.
 - [Architecture](docs/architecture.md): the architecture and development order, centered on Self-Managed GitLab, project and past-MR search, and MR review.
 - [UI design](docs/ui-design.md): screen structure, information density, shared components and the change rules that keep the UI consistent.
-- [Feasibility and next stages](docs/feasibility.md): expected performance, constraints and the design of the GitLab connection.
-- [Validation](docs/validation.md): the initial build, tests and connectivity checks on real Windows machines.
+- [UI foundation](docs/ui-foundation.md): the shared parts every screen uses, and what the guard and lint enforce.
+- [Product readiness](docs/product-readiness.md): what is verified in the current version and what is not.
+- [Validation](docs/validation.md): the records of checks and measurements since v0.37.0. Older ones are in the [archive](docs/validation-archive.md).
+- [IPC contract](docs/implementation-contract.md): what the interface and Rust promise each other.
+- [Feasibility study](docs/feasibility.md): the study of September 2026 from which the app started.
 - [Target API of src/ui](docs/base-ui-target-api.md): the components, props and text roles that `src/ui` provides.
 - [Localization](docs/i18n.md): message files, supported languages and how to write messages.
 
-The UI renders in WebView2. Actual speed gains are verified through fetching only the needed APIs, paging, caching and controlling how lists and diffs render. The current foundation alone does not measure a speed improvement over GitLab on the web.
+The UI renders in WebView2. [Performance](docs/performance.md) measures the app against itself, with fixed data. A comparison with GitLab on the web has not been made.
