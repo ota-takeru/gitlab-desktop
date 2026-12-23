@@ -85,6 +85,8 @@
   "diff.whitespace.ignoredNotice": "正在隐藏空白更改。行位置可能会偏移，因此禁用新的行评论。",
   "diff.rangeSelected": "已选择第 {lines} 行。按 Enter 对此范围发表评论，或按 Esc 清除选择。",
   "diff.outdatedHidden": "{count, plural, other {此文件旧版本上的 # 条评论}}未在差异中显示。你可以在讨论标签页中查看。",
+  "diff.endsWithCrlf": "行尾为 CRLF",
+  "diff.noFinalNewline": "文件末尾无换行符",
   "diff.discussionsIncomplete": "较早的讨论尚未加载，因此仅显示已加载的评论。",
   "diff.page.previous": "上一页",
   "diff.page.next": "下一页",

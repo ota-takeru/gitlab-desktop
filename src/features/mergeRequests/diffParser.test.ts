@@ -103,6 +103,29 @@ describe('parseDiff', () => {
   })
 })
 
+describe('line endings', () => {
+  const endings = (diff: string) => parseDiff(diff, 'a.ts', 'a.ts').lines.map((line) => [line.prefix + line.text, line.ending])
+
+  it('names the ending where nothing else tells a removed line from an added one', () => {
+    expect(endings('@@ -1,3 +1,3 @@\n-same\r\n-edit\r\n-tail\n+same\n+edited\n+tail\r\n')).toEqual([
+      ['-same', 'crlf'], ['-edit', undefined], ['-tail', undefined],
+      ['+same', undefined], ['+edited', undefined], ['+tail', 'crlf'],
+    ])
+    // A file that has CRLF throughout says nothing about it.
+    expect(endings('@@ -1,2 +1,2 @@\n kept\r\n-same\r\n+same \r\n').every(([, ending]) => ending === undefined)).toBe(true)
+  })
+
+  it('names a missing final newline on the side that lacks it alone', () => {
+    const none = '\\ No newline at end of file\n'
+    expect(endings(`@@ -1 +1 @@\n-end\n${none}+end\n`)).toEqual([['-end', 'none'], ['+end', undefined]])
+    expect(endings(`@@ -1 +1 @@\n-end\n+end\n${none}`)).toEqual([['-end', undefined], ['+end', 'none']])
+    expect(endings(`@@ -1 +1 @@\n-end\n${none}+last\n${none}`)).toEqual([['-end', undefined], ['+last', undefined]])
+    expect(endings(`@@ -0,0 +1 @@\n+new\n${none}`)).toEqual([['+new', 'none']])
+    expect(endings(`@@ -1 +0,0 @@\n-gone\n${none}`)).toEqual([['-gone', undefined]])
+    expect(endings(`@@ -1,2 +1,2 @@\n-a\n+b\n kept\n${none}`)).toEqual([['-a', undefined], ['+b', undefined], [' kept', undefined]])
+  })
+})
+
 describe('ignoreWhitespace', () => {
   it('matches the lines of a long block that moved because others were put before them', () => {
     const body = Array.from({ length: 700 }, (_, index) => `line ${index}`)
@@ -118,6 +141,12 @@ describe('ignoreWhitespace', () => {
     const started = performance.now()
     ignoreWhitespace(lines)
     expect(performance.now() - started).toBeLessThan(2_000)
+  })
+
+  it('does not name line endings, which are whitespace', () => {
+    const { changed, lines } = ignoreWhitespace(parseDiff('@@ -1 +1 @@\n-same\n+same\r\n', 'a.ts', 'a.ts').lines)
+    expect(changed).toBe(false)
+    expect(lines.map((line) => [line.kind, line.ending])).toEqual([['context', undefined]])
   })
 
   it('shows lines that differ only in whitespace as unchanged, best match first, and keeps real changes', () => {

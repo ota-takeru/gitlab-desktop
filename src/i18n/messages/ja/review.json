@@ -85,6 +85,8 @@
   "diff.whitespace.ignoredNotice": "空白の変更を無視して表示中です。行の位置がずれる可能性があるため、新しい行コメントは書けません。",
   "diff.rangeSelected": "{lines}行目を選択中です。Enterでこの範囲にコメント、Escで選択を解除します。",
   "diff.outdatedHidden": "このファイルの古い版へのコメント{count}件は差分に表示していません。議論タブで確認できます。",
+  "diff.endsWithCrlf": "行末がCRLF",
+  "diff.noFinalNewline": "末尾に改行なし",
   "diff.discussionsIncomplete": "古い議論は未取得のため、読み込み済みのコメントだけを表示しています。",
   "diff.page.previous": "前へ",
   "diff.page.next": "次へ",

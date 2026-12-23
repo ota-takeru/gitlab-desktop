@@ -85,6 +85,8 @@
   "diff.whitespace.ignoredNotice": "Hiding whitespace changes. Line positions may shift, so new line comments are disabled.",
   "diff.rangeSelected": "Lines {lines} selected. Press Enter to comment on this range or Esc to clear the selection.",
   "diff.outdatedHidden": "{count, plural, one {# comment on an older version of this file is} other {# comments on older versions of this file are}} not shown in the diff. You can see them in the discussion tab.",
+  "diff.endsWithCrlf": "Line ends with CRLF",
+  "diff.noFinalNewline": "No newline at end of file",
   "diff.discussionsIncomplete": "Older discussions are not loaded, so only loaded comments are shown.",
   "diff.page.previous": "Previous",
   "diff.page.next": "Next",

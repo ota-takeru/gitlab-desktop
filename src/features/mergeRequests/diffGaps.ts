@@ -57,7 +57,7 @@ export function diffGaps(lines: ParsedLine[], startIndex: number): DiffGapInfo[]
 export function gapAfter(lines: ParsedLine[]): DiffGapInfo | undefined {
   const tail = lines.slice(-CONTEXT_LINES)
   const last = tail.at(-1)
-  if (tail.length < CONTEXT_LINES || last?.oldLine === undefined || last.newLine === undefined) return undefined
+  if (tail.length < CONTEXT_LINES || last?.oldLine === undefined || last.newLine === undefined || last.endsFile) return undefined
   if (tail.some((line) => line.kind !== 'context' || line.whitespaceOnly)) return undefined
   return {
     beside: { newLine: last.newLine, text: last.text },

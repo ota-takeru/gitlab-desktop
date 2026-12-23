@@ -21,6 +21,10 @@ export interface ParsedLine {
   newPosition?: number
   /** A removed and an added line that differ only in whitespace, shown as one unchanged line. */
   whitespaceOnly?: boolean
+  /** How the line ends, where that tells it from the other side: in CRLF, or without the final newline. */
+  ending?: 'crlf' | 'none'
+  /** The file ends with this line, as it has no newline after it. */
+  endsFile?: boolean
 }
 
 /** A hunk as its `@@ -oldStart,oldCount +newStart,newCount @@` header gives it. */
@@ -75,7 +79,9 @@ function parseHunkHeader(raw: string): HunkState | undefined {
 /** What is made of the records of a diff while it is read. */
 interface DiffReader {
   hunk: (hunk: HunkState) => void
-  line: (prefix: ParsedLine['prefix'], text: string, hunk: HunkState) => void
+  line: (prefix: ParsedLine['prefix'], text: string, hunk: HunkState, crlf: boolean) => void
+  /** The line read last has no newline after it. */
+  noNewline: () => void
   /** The hunk's header does not agree with its lines, so none of them can be trusted. */
   reject: (hunk: HunkState) => void
 }
@@ -108,7 +114,8 @@ function readDiff(diff: string, reader?: DiffReader): Pick<ParsedDiff, 'status' 
   for (let start = 0; start < diff.length;) {
     const newline = diff.indexOf('\n', start)
     const end = newline < 0 ? diff.length : newline
-    const raw = diff.slice(start, end > start && diff[end - 1] === '\r' ? end - 1 : end)
+    const crlf = end > start && diff[end - 1] === '\r'
+    const raw = diff.slice(start, crlf ? end - 1 : end)
     start = end + 1
     const marked = raw.startsWith('@@')
     const header = marked ? parseHunkHeader(raw) : undefined
@@ -134,7 +141,10 @@ function readDiff(diff: string, reader?: DiffReader): Pick<ParsedDiff, 'status' 
 
     // Git emits this metadata without a line prefix. It describes the
     // previous record and must never consume either side's line count.
-    if (NO_NEWLINE_METADATA.test(raw)) continue
+    if (NO_NEWLINE_METADATA.test(raw)) {
+      reader?.noNewline()
+      continue
+    }
 
     if (raw.startsWith('diff --git ')) {
       finishHunk()
@@ -166,7 +176,7 @@ function readDiff(diff: string, reader?: DiffReader): Pick<ParsedDiff, 'status' 
       continue
     }
 
-    reader?.line(prefix, raw.slice(1), hunk)
+    reader?.line(prefix, raw.slice(1), hunk, crlf)
     if (consumesOld) {
       hunk.oldRemaining -= 1
       hunk.oldLine += 1
@@ -190,12 +200,13 @@ export function isDiffValid(diff: string): boolean {
 export function parseDiff(diff: string, oldPath: string, newPath: string): ParsedDiff {
   const lines: ParsedLine[] = []
   const hunks: DiffHunk[] = []
+  const crlfLines = new Set<ParsedLine>()
   const { status, issue } = readDiff(diff, {
     hunk: (hunk) => {
       hunk.lineStart = lines.length
       hunks.push({ newCount: hunk.newRemaining, newStart: hunk.newLine, oldCount: hunk.oldRemaining, oldStart: hunk.oldLine, ...(hunk.section ? { section: hunk.section } : {}) })
     },
-    line: (prefix, text, hunk) => {
+    line: (prefix, text, hunk, crlf) => {
       const kind: ParsedLineKind = prefix === '+' ? 'add' : prefix === '-' ? 'remove' : 'context'
       lines.push({
         kind,
@@ -210,12 +221,36 @@ export function parseDiff(diff: string, oldPath: string, newPath: string): Parse
         oldPosition: hunk.oldLine,
         newPosition: hunk.newLine,
       })
+      if (crlf) crlfLines.add(lines[lines.length - 1])
+    },
+    noNewline: () => {
+      const last = lines.at(-1)
+      if (last) last.endsFile = true
     },
     reject: (hunk) => {
       for (let index = hunk.lineStart; index < lines.length; index += 1) lines[index].commentable = false
     },
   })
+  nameEndings(lines, crlfLines)
   return { lines, status, issue, hunks }
+}
+
+/** Marks the lines whose ending is what tells them from the other side of their block, as nothing else on screen would. */
+function nameEndings(lines: ParsedLine[], crlfLines: ReadonlySet<ParsedLine>): void {
+  if (!crlfLines.size && !lines.some((line) => line.endsFile)) return
+  for (let index = 0; index < lines.length;) {
+    if (lines[index].kind === 'context') { index += 1; continue }
+    const removed: ParsedLine[] = []
+    const added: ParsedLine[] = []
+    for (; index < lines.length && lines[index].kind !== 'context'; index += 1) (lines[index].kind === 'remove' ? removed : added).push(lines[index])
+    for (const [side, other] of [[removed, added], [added, removed]]) {
+      const plain = side.some((line) => crlfLines.has(line)) ? new Set(other.filter((line) => !crlfLines.has(line)).map((line) => line.text)) : null
+      for (const line of side) {
+        if (line.endsFile && !other.some((candidate) => candidate.endsFile) && (side === added || other.length > 0)) line.ending = 'none'
+        else if (crlfLines.has(line) && plain?.has(line.text)) line.ending = 'crlf'
+      }
+    }
+  }
 }
 
 /** Changes in one block above which its lines are paired in order instead of by best match. The time to compare grows with their square. */
@@ -250,7 +285,7 @@ export function ignoreWhitespace(lines: ParsedLine[]): { lines: ParsedLine[]; ch
       if (removedIndex === removed.length) break
       const before = removed[removedIndex]
       const after = added[addedIndex]
-      result.push({ ...after, kind: 'context', oldLine: before.oldLine, prefix: ' ', whitespaceOnly: true })
+      result.push({ ...after, ending: undefined, kind: 'context', oldLine: before.oldLine, prefix: ' ', whitespaceOnly: true })
       removedAt += 1
       addedAt += 1
     }

@@ -155,6 +155,14 @@ describe('DiffViewer review flow', () => {
     expect(onSelectFile).toHaveBeenCalledExactlyOnceWith('src/a.ts')
   })
 
+  it('marks a line whose ending is all that changed, in both layouts', () => {
+    render(<Harness diffs={[makeDiff('@@ -1,2 +1,2 @@\n-same\r\n-end\n+same\n+end\n\\ No newline at end of file\n')]} />)
+    const marks = () => screen.getAllByRole('img', { name: /改行|CRLF/u }).map((mark) => [mark.closest('[data-kind]')?.getAttribute('data-kind'), mark.getAttribute('aria-label')])
+    expect(marks()).toEqual([['remove', '行末がCRLF'], ['add', '末尾に改行なし']])
+    fireEvent.click(screen.getByRole('button', { name: '左右に並べて比較' }))
+    expect(marks()).toEqual([['remove', '行末がCRLF'], ['add', '末尾に改行なし']])
+  })
+
   it('leaves the count out when no file can be marked', () => {
     const context: ReviewedFileContext = { instanceUrl: 'https://gitlab.example', userId: '7', projectId: '15', mergeRequestIid: '42', revision: 'head-a' }
     render(<Harness context={context} diffs={[{ ...makeDiff('', 'src/a.ts'), tooLarge: true }]} />)

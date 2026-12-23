@@ -85,6 +85,8 @@
   "diff.whitespace.ignoredNotice": "공백 변경을 숨기고 있습니다. 행 위치가 어긋날 수 있으므로 새 행 댓글은 사용할 수 없습니다.",
   "diff.rangeSelected": "{lines}행이 선택되었습니다. Enter를 누르면 이 범위에 댓글을 작성하고, Esc를 누르면 선택이 해제됩니다.",
   "diff.outdatedHidden": "{count, plural, other {이 파일의 이전 버전에 있는 댓글 #개는}} diff에 표시되지 않습니다. 토론 탭에서 볼 수 있습니다.",
+  "diff.endsWithCrlf": "줄이 CRLF로 끝남",
+  "diff.noFinalNewline": "파일 끝에 줄바꿈 없음",
   "diff.discussionsIncomplete": "이전 토론을 불러오지 않아 불러온 댓글만 표시합니다.",
   "diff.page.previous": "이전",
   "diff.page.next": "다음",

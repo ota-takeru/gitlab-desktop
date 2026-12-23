@@ -85,6 +85,8 @@
   "diff.whitespace.ignoredNotice": "正在隱藏空白變更。行位置可能會偏移，因此已停用新的行留言。",
   "diff.rangeSelected": "已選取第 {lines} 行。按 Enter 對此範圍留言，或按 Esc 清除選取。",
   "diff.outdatedHidden": "{count, plural, other {此檔案舊版本上的 # 則留言}}不會顯示在差異中。您可以在「討論」分頁中查看。",
+  "diff.endsWithCrlf": "行尾為 CRLF",
+  "diff.noFinalNewline": "檔案結尾沒有換行",
   "diff.discussionsIncomplete": "較舊的討論尚未載入，因此只顯示已載入的留言。",
   "diff.page.previous": "上一頁",
   "diff.page.next": "下一頁",

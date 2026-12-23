@@ -85,6 +85,8 @@
   "diff.whitespace.ignoredNotice": "Ocultando alterações de espaços em branco. As posições das linhas podem mudar, então novos comentários de linha estão desativados.",
   "diff.rangeSelected": "Linhas {lines} selecionadas. Pressione Enter para comentar neste intervalo ou Esc para limpar a seleção.",
   "diff.outdatedHidden": "{count, plural, one {# comentário em uma versão mais antiga deste arquivo não é exibido} other {# comentários em versões mais antigas deste arquivo não são exibidos}} no diff. Você pode vê-los na aba Discussão.",
+  "diff.endsWithCrlf": "A linha termina com CRLF",
+  "diff.noFinalNewline": "Sem quebra de linha no final",
   "diff.discussionsIncomplete": "As discussões mais antigas não foram carregadas, então apenas os comentários carregados são exibidos.",
   "diff.page.previous": "Anterior",
   "diff.page.next": "Próxima",

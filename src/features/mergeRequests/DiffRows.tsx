@@ -37,6 +37,13 @@ function lineAction(index: number, label: string, selection: RowSelection, t: ty
   return <button aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" aria-label={label} className={lineActionClass} data-line-action={index} ref={element => registerScrollItem(element, 'action:' + index)} onClick={(event) => selection.onAction(index, event)} onKeyDown={(event) => selection.onKeyDown(index, event)} onMouseDown={(event) => selection.onDragStart(index, event)} title={t('review.diff.lineActionTitle')} type="button">+</button>
 }
 
+/** Names a line ending where it is all that changed. Drawn from `data-ending`, so that copying the code leaves it out. */
+function lineEnding(line: ParsedLine | undefined, t: typeof translate) {
+  if (!line?.ending) return null
+  const label = t(line.ending === 'crlf' ? 'review.diff.endsWithCrlf' : 'review.diff.noFinalNewline')
+  return <span aria-label={label} className={lineEndingClass} data-ending={line.ending === 'crlf' ? 'CRLF' : label} role="img" />
+}
+
 /** Follows a gutter drag over the rows, which carry their line index. */
 function dragOver(selection: RowSelection) {
   return (event: React.MouseEvent) => {
@@ -232,7 +239,7 @@ const GridRows = memo(function GridRows({ split, activeSearchMatch, allowComment
         {line && lineIndex !== undefined && (line.kind !== 'context' || side === 'new') ? foldToggle(lineIndex, folds, t) : null}
         {position && lineIndex !== undefined ? lineAction(lineIndex, label, selection, t) : null}
       </span>
-      <span className={styles.splitCode} data-split-code="" data-kind={kind} data-search-match={lineIndex !== undefined && searchMatchIndices.has(lineIndex) ? 'true' : undefined}>{line && lineIndex !== undefined ? <TokenCode store={tokens} index={lineIndex - startIndex} text={line.text} query={searchTerm} /> : ''}{line && lineIndex !== undefined && (line.kind !== 'context' || side === 'new') ? foldSummary(lineIndex, folds, t) : null}</span>
+      <span className={styles.splitCode} data-split-code="" data-kind={kind} data-search-match={lineIndex !== undefined && searchMatchIndices.has(lineIndex) ? 'true' : undefined}>{line && lineIndex !== undefined ? <TokenCode store={tokens} index={lineIndex - startIndex} text={line.text} query={searchTerm} /> : ''}{lineEnding(line, t)}{line && lineIndex !== undefined && (line.kind !== 'context' || side === 'new') ? foldSummary(lineIndex, folds, t) : null}</span>
     </>
   }
   const unified = (line: ParsedLine, code: React.ReactNode, index?: number) => <>
@@ -243,7 +250,7 @@ const GridRows = memo(function GridRows({ split, activeSearchMatch, allowComment
       {index !== undefined ? foldToggle(index, folds, t) : null}
       {allowComments && index !== undefined && linePosition(line) ? lineAction(index, t('review.diff.commentOnLine', { path: line.newPath, line: String(line.newLine ?? line.oldLine) }), selection, t) : null}
     </span>
-    <span className={styles.diffCode} data-diff-code=""><span className={styles.diffPrefix}>{line.prefix}</span> {code}{index !== undefined ? foldSummary(index, folds, t) : null}</span>
+    <span className={styles.diffCode} data-diff-code=""><span className={styles.diffPrefix}>{line.prefix}</span> {code}{lineEnding(line, t)}{index !== undefined ? foldSummary(index, folds, t) : null}</span>
   </>
   // Opened unchanged lines: the same text on both sides, outside paging and search.
   const openedRows = (opened: OpenedLine[], openedTokens: SyntaxToken[][]) => opened.map(({ line, newLine }, index) => {
@@ -285,4 +292,5 @@ const GridRows = memo(function GridRows({ split, activeSearchMatch, allowComment
   </div>
 })
 
+const lineEndingClass = `${styles.lineEnding} ${textClass('meta', { line: 'inherit', tone: 'muted' })}`
 const lineActionClass = `${styles.diffAction} ${textClass('lead', { weight: 'heavy', line: 16 })}`

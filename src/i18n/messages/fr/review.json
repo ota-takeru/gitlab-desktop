@@ -85,6 +85,8 @@
   "diff.whitespace.ignoredNotice": "Modifications d’espaces masquées. Les positions de ligne pouvant se décaler, les nouveaux commentaires de ligne sont désactivés.",
   "diff.rangeSelected": "Lignes {lines} sélectionnées. Appuyez sur Entrée pour commenter cette plage ou sur Échap pour effacer la sélection.",
   "diff.outdatedHidden": "{count, plural, one {# commentaire sur une ancienne version de ce fichier n’est pas affiché} many {# commentaires sur d’anciennes versions de ce fichier ne sont pas affichés} other {# commentaires sur d’anciennes versions de ce fichier ne sont pas affichés}} dans le diff. Vous pouvez les voir dans l’onglet Discussion.",
+  "diff.endsWithCrlf": "La ligne se termine par CRLF",
+  "diff.noFinalNewline": "Pas de saut de ligne en fin de fichier",
   "diff.discussionsIncomplete": "Les discussions plus anciennes ne sont pas chargées ; seuls les commentaires chargés sont affichés.",
   "diff.page.previous": "Précédent",
   "diff.page.next": "Suivant",
