@@ -41,6 +41,7 @@ jobs:
 
   # The checks and the screenshot comparison run side by side. Each `playwright test` starts the dev server and
   # compiles the screens again (about 35 s), so the checks share one run.
+  # scripts/ui-check.test.mjs fails when a file of tests/visual is in none of the jobs.
   checks:
     name: Accessibility and layout checks
     runs-on: windows-latest
@@ -51,8 +52,9 @@ jobs:
       - name: Set up Node.js and node_modules
         uses: ./.github/actions/setup-node-modules
       # a11y: axe on the client screens. grid: the 4px grid. text-centre: Latin and CJK text share the middle of the line box.
+      # tab-queue: switching quickly between MR tabs while GitLab answers late.
       - name: Check accessibility, layout, scrolling, focus and text centring
-        run: npx playwright test tests/visual/a11y.visual.ts tests/visual/grid.visual.ts tests/visual/text-centre.visual.ts tests/visual/scroll.visual.ts tests/visual/timings.visual.ts tests/visual/screen.visual.ts tests/visual/layout.visual.ts tests/visual/overlay-focus.visual.ts --workers=4
+        run: npx playwright test tests/visual/a11y.visual.ts tests/visual/grid.visual.ts tests/visual/text-centre.visual.ts tests/visual/scroll.visual.ts tests/visual/timings.visual.ts tests/visual/screen.visual.ts tests/visual/layout.visual.ts tests/visual/overlay-focus.visual.ts tests/visual/tab-queue.visual.ts --workers=4
 
   visual:
     name: Screenshot comparison
