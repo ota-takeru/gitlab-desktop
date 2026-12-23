@@ -2,7 +2,7 @@ import { createPreference, usePreference } from '../../app/preferences/store'
 import { createContext, useContext, useCallback, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Diff, Discussion, Draft, Position } from '../../types/gitlab'
 import { columnWidths } from '../../tokens'
-import { fileListPreference } from './diffFileOrder'
+import { diffFileOrder, fileListPreference, useShownFile } from './diffFileOrder'
 import { matchesFilePath } from './filePathSearch'
 import { diffOutline, outlineEntryAt, type DiffOutline, type OutlineEntry } from './diffOutline'
 import { matchesPosition, diffLineId } from './diffShared'
@@ -80,7 +80,11 @@ export interface DiffViewerProps {
 }
 
 export function useSessionState(props: DiffViewerProps) {
-  const { allowComments = true, diffs, discussions, fileContent, fileLoading, fileSource, lineComposer, localSource, onSelectFile, onViewChange, reviewContext, revision = '', selectedFile, selectedPosition, showMissingSelection = false, view } = props
+  const { allowComments = true, discussions, fileContent, fileLoading, fileSource, lineComposer, localSource, onSelectFile, onViewChange, reviewContext, revision = '', selectedPosition, showMissingSelection = false, view } = props
+  const [fileListMode, changeFileListMode] = usePreference(fileListPreference)
+  // In the order of the file list on screen, which the keys, the counts and the search follow.
+  const diffs = useMemo(() => diffFileOrder(props.diffs, fileListMode), [props.diffs, fileListMode])
+  const selectedFile = useShownFile(diffs, props.selectedFile, revision)
   const selectedDiffIndex = diffs.findIndex((diff) => (diff.newPath || diff.oldPath) === selectedFile)
   const selectionMissing = showMissingSelection && selectedFile !== null && selectedDiffIndex < 0 && diffs.length > 0
   const displayedIndex = selectedDiffIndex >= 0 ? selectedDiffIndex : diffs.length > 0 && !selectionMissing ? 0 : -1
@@ -245,7 +249,6 @@ export function useSessionState(props: DiffViewerProps) {
     const number = line.newLine ?? line.oldLine
     if (number) scrollController(host).reveal(diffLineId(displayedPath, line.newLine ? 'new' : 'old', number), { align, focus })
   }, [displayLines, displayedPath])
-  const [fileListMode, changeFileListMode] = usePreference(fileListPreference)
   const fileDisplay: FileDisplay = !selectedDiff ? { kind: 'unavailable', reason: 'none-selected' }
     : view === 'file' ? { kind: 'file', render: imageOnly ? 'image' : viewPrefs.fileSource || searching ? 'source' : markdownDiff ? 'markdown' : htmlFile ? 'html' : svgFile ? 'image' : 'source' }
     : renderedImageDiff ? { kind: 'diff', render: 'image' }
@@ -548,6 +551,8 @@ export function useSessionState(props: DiffViewerProps) {
       const visible = bodyRef.current && firstVisibleFileLine(bodyRef.current)
       const line = visible?.line ?? (commentTargetsFile ? selectedPosition?.newLine : undefined) ?? firstChangedFileLine(displayLines)
       setFileAnchor({ path: displayedPath, line, top: visible?.top })
+      // The content is read for the file chosen, which the one the diff opened on is not yet.
+      onSelectFile(displayedPath)
     }
     if (next === 'diff' && view === 'file' && displayedPath) {
       // The whole file may have been scrolled since it opened, so the line shown at the top now is kept, not the line it opened on.
@@ -591,7 +596,7 @@ export function useSessionState(props: DiffViewerProps) {
   }, [historyStart])
 
   return {
-    ...props, allowFileView: props.allowFileView ?? true,
+    ...props, diffs, selectedFile, allowFileView: props.allowFileView ?? true,
     displayedIndex, displayedPath, selectedDiff, selectionMissing, selectFile, selectRelative, collapsed, setCollapsed,
     reviewState, threadCount, isReviewed, reviewedCount, fileSearch, setFileSearch, fileSearchMatches,
     fileLineCounts, fileListMode, changeFileListMode, lineTotals, summaryPinned,

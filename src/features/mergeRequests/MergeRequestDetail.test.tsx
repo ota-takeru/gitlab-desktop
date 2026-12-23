@@ -1457,14 +1457,15 @@ describe('stepping through unresolved threads', () => {
       detailMocks.diffPages = { 1: [file('README.md'), file('src/example.ts'), file('lib/z.ts')] }
       detailMocks.discussions[1] = [thread('readme', 'README.md', 1, 'りーどみー'), thread('example', 'src/example.ts', 2, 'えぐざんぷる'), thread('z', 'lib/z.ts', 1, 'ぜっと')]
       renderDetail('changes')
-      // README.md opens a changed-section preview; a thread shortcut opens its source line.
-      expect((await screen.findByRole('button', { name: '差分' }))).toHaveAttribute('aria-pressed', 'true')
+      // It opens on the first file of the tree, whose thread is where threads land already.
+      await screen.findByRole('article', { name: 'ぜっとの人のスレッド' })
 
       fireEvent.keyDown(document.body, { key: 'n' })
-      await waitFor(() => expect(focusedThread()).toBe('z'))
-      fireEvent.keyDown(document.body, { key: 'n' })
       await waitFor(() => expect(focusedThread()).toBe('example'))
-      fireEvent.keyDown(document.body, { key: 'p' })
+      // README.md would open as a preview; a thread shortcut opens its source line.
+      fireEvent.keyDown(document.body, { key: 'n' })
+      await waitFor(() => expect(focusedThread()).toBe('readme'))
+      fireEvent.keyDown(document.body, { key: 'n' })
       await waitFor(() => expect(focusedThread()).toBe('z'))
       fireEvent.keyDown(document.body, { key: 'p' })
       await waitFor(() => expect(focusedThread()).toBe('readme'))
@@ -1489,8 +1490,8 @@ describe('stepping through unresolved threads', () => {
       detailMocks.diffPages = { 1: [file('README.md')], 2: [file('src/example.ts')] }
       detailMocks.discussions[1] = [thread('example', 'src/example.ts', 2, 'えぐざんぷる')]
       renderDetail('changes')
-      // The file heading counts the files of both pages.
-      await screen.findByText('1/2')
+      // The file heading counts the files of both pages. The first page's file stays, although the tree lists the other before it.
+      await screen.findByText('2/2')
       expect(screen.queryByRole('button', { name: '差分の次のページ' })).not.toBeInTheDocument()
       expect(screen.queryByText('えぐざんぷる')).not.toBeInTheDocument()
 

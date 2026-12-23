@@ -108,6 +108,53 @@ describe('DiffViewer review flow', () => {
     expect(screen.getByText('確認済み 2/2')).toBeInTheDocument()
   })
 
+  it('follows the order of the file list on screen, in its count, its keys and after a file is marked', () => {
+    const context: ReviewedFileContext = { instanceUrl: 'https://gitlab.example', userId: '7', projectId: '15', mergeRequestIid: '42', revision: 'head-a' }
+    // GitLab sorts by path; the tree lists folders first.
+    const diffs = [makeDiff(change, 'README.md'), makeDiff(change, 'lib/z.ts'), makeDiff(change, 'src/a.ts')]
+    function Unchosen() {
+      const [selectedFile, setSelectedFile] = useState<string | null>(null)
+      return <DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={setSelectedFile} onViewChange={vi.fn()} reviewContext={context} selectedFile={selectedFile} selectedPosition={undefined} view="diff" />
+    }
+    const { container } = render(<Unchosen />, { wrapper: keyMapWrapper() })
+    // The first file of the list is the one it opens on.
+    expect(shownPath(container)).toBe('lib/z.ts')
+    expect(screen.getByText('1/3')).toBeInTheDocument()
+    fireEvent.keyDown(document.body, { key: ']' })
+    expect(shownPath(container)).toBe('src/a.ts')
+    fireEvent.keyDown(document.body, { key: ']' })
+    expect(shownPath(container)).toBe('README.md')
+    expect(screen.getByText('3/3')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '確認済みにする' }))
+    expect(shownPath(container)).toBe('lib/z.ts')
+
+    fireEvent.click(screen.getByRole('button', { hidden: true, name: '一覧表示' }))
+    expect(shownPath(container)).toBe('lib/z.ts')
+    expect(screen.getByText('2/3')).toBeInTheDocument()
+    fireEvent.keyDown(document.body, { key: '[' })
+    expect(shownPath(container)).toBe('README.md')
+  })
+
+  it('keeps the file it opened on while later pages of the diff add files before it', () => {
+    const view = (diffs: Diff[], revision = 'mr') => <DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} revision={revision} selectedFile={null} selectedPosition={undefined} view="diff" />
+    const first = [makeDiff(change, 'README.md'), makeDiff(change, 'src/a.ts')]
+    const later = [...first, makeDiff(change, 'lib/z.ts')]
+    const { container, rerender } = render(view(first))
+    expect(shownPath(container)).toBe('src/a.ts')
+    rerender(view(later))
+    expect(shownPath(container)).toBe('src/a.ts')
+    expect(screen.getByText('2/3')).toBeInTheDocument()
+    rerender(view(later, 'commit'))
+    expect(shownPath(container)).toBe('lib/z.ts')
+  })
+
+  it('chooses the file whose whole content is opened, so that the content is read for it', () => {
+    const onSelectFile = vi.fn()
+    render(<DiffViewer diffs={[makeDiff(change, 'README.md'), makeDiff(change, 'src/a.ts')]} onComment={vi.fn()} onSelectFile={onSelectFile} onViewChange={vi.fn()} selectedFile={null} selectedPosition={undefined} view="diff" />)
+    fireEvent.click(screen.getByRole('button', { name: 'ファイル全体' }))
+    expect(onSelectFile).toHaveBeenCalledExactlyOnceWith('src/a.ts')
+  })
+
   it('leaves the count out when no file can be marked', () => {
     const context: ReviewedFileContext = { instanceUrl: 'https://gitlab.example', userId: '7', projectId: '15', mergeRequestIid: '42', revision: 'head-a' }
     render(<Harness context={context} diffs={[{ ...makeDiff('', 'src/a.ts'), tooLarge: true }]} />)

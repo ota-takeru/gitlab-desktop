@@ -56,6 +56,19 @@ describe('the search of the code', () => {
     expect(screen.queryByRole('search')).not.toBeInTheDocument()
   })
 
+  it('goes through the files in the order the tree shows them', () => {
+    // GitLab sorts by path; the tree lists folders first.
+    show({ diffs: [makeDiff('@@ -1 +1 @@\n-old\n+needle one\n', 'README.md'), ...FILES.slice(1)], first: 'src/b.ts' })
+    open()
+    type('needle')
+    press('Enter')
+    expect(shownPath()).toBe('src/b.ts')
+    press('Enter')
+    expect(shownPath()).toBe('src/c.ts')
+    press('Enter')
+    expect(shownPath()).toBe('README.md')
+  })
+
   it('steps with Enter and Shift+Enter, and with F3 and Ctrl+G from anywhere', () => {
     show()
     open()

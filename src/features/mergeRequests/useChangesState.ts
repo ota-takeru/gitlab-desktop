@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import type { DiffsQuery, Diff, FileQuery, CommitDiffQuery, MergeRequest, MrVersionsQuery, Position, VersionCompareQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
+import { useShownFile } from './diffFileOrder'
 import { useAllDiffPages } from './useAllDiffPages'
 import { useCommitPages } from './useCommitPages'
 import type { LocalScope } from '../../lib/localRepository'
@@ -62,7 +63,8 @@ export function useChangesState(mergeRequest: MergeRequest, activeTab: ReviewTab
   const commits = commitsResult.commits
   // A chosen file stays chosen in another commit or range: until every page is read it may still come, so the diff waits for it
   // rather than showing the first file and then switching; once all are read and it is not there, the diff says so.
-  const selectedDiff = selectedFile === null ? diffs[0] : diffs.find((diff) => (diff.newPath || diff.oldPath) === selectedFile)
+  const shownFile = useShownFile(diffs, selectedFile, selectedCommit ?? (comparing ? `range:${compareVersion}:${compareTo ?? ''}` : 'mr'))
+  const selectedDiff = diffs.find((diff) => (diff.newPath || diff.oldPath) === shownFile)
   const selectionPending = changesResult.loading && !selectedDiff && diffs.length > 0
   const resolvedFileView = fileView ?? 'diff'
   const fileSha = selectedCommit ?? (comparing ? compareTo : null) ?? mergeRequest?.headSha
@@ -72,7 +74,7 @@ export function useChangesState(mergeRequest: MergeRequest, activeTab: ReviewTab
   const fileQuery = useMemo<FileQuery | null>(() => activeTab === 'changes' && !showingLocal && resolvedFileView === 'file' && selectedDiff && fileSha && !isImageOnlyPath(selectedDiff.newPath || selectedDiff.oldPath) ? ({ kind: 'file', path: selectedDiff.newPath || selectedDiff.oldPath, projectId: resourceId, sha: fileSha }) : null, [activeTab, fileSha, resolvedFileView, resourceId, selectedDiff, showingLocal])
   const fileResult = useGitLabQuery<FileQuery>(session?.id ?? null, fileQuery)
   return {
-    viewPosition, setViewPosition, pendingFileTarget, setPendingFileTarget, selectedFile,
+    viewPosition, setViewPosition, pendingFileTarget, setPendingFileTarget, selectedFile, shownFile,
     setSelectedFile, chosenCommit, setSelectedCommit, chosenCompareVersion, setCompareVersion,
     chosenCompareTo, setCompareTo, chosenLocalChanges, setLocalChanges, chosenLocalFrom,
     setLocalFrom, selectedCommit, compareVersion, compareTo, localFrom,
