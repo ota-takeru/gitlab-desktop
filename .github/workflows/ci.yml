@@ -134,8 +134,9 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri -> target
-          # PR branches may reuse compilation artifacts across incremental changes.
-          save-if: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
+          # Pull requests start from main's cache. One of their own takes 710 MB each, and together they passed the 10 GB
+          # that GitHub keeps for a repository.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Run Rust checks
         run: |
