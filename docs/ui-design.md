@@ -364,6 +364,17 @@ No list or discussion is virtualized, so its rendered rows stay in the DOM. Off-
 
 The boundary between comment kinds, pending reviews, editing and deleting, and the features needed for the real connection follows the [comment and review parity policy](comment-review-parity.md). A draft being typed is distinguished from a pending comment already added to the review, and the publish dialog includes only what has been added. Markdown input defaults to rich input that shows the formatting in place, and can be switched to the Markdown view that edits the syntax directly. When rich input would change how the body renders (such as HTML), it opens in the Markdown view and does not rewrite the body without the user's action. The typography of rich input uses the same style as the body display.
 
+**Formats while typing in rich input.** The toolbar fills the buttons of the formats that are on at the caret (`activeRichFormats` in `src/lib/richMarkdown.ts`). The Markdown view shows none.
+
+- Enter and Shift+Enter take bold, italic and strikethrough to the next line. This also holds when Enter leaves a list or a quote. Inline code and links end with their line.
+- On an empty line with a format on, Backspace turns the formats off and keeps the line. The next Backspace removes the bullet or goes back to the line before, as usual.
+- The end of a line keeps the formats chosen there when the caret leaves and returns, also after they were turned off (`src/lib/lineEndFormats.ts`). They are lost when the input mode changes or the editor is opened again, as Markdown cannot hold a format without text.
+- Text typed after a link is not part of the link.
+- `**bold**`, `*italic*` and `~~strikethrough~~` typed right after Chinese, Japanese or Korean text become formats, as no space separates words there.
+- Plain text pasted into a line stays in that line and takes its formats. Pasted blocks keep their own lines.
+
+**Emphasis next to Chinese, Japanese and Korean punctuation.** `**結論。**理由` is bold in rendered Markdown and in rich input, as in GitLab 18.6 and later. An older Self-Managed GitLab shows its asterisks. `src/lib/markdownParser.ts` sets this for rendered Markdown and `gitLabMarked` in `src/lib/richMarkdown.ts` for the editor, so change them together.
+
 ## Keyboard and focus
 
 The sidebar and tabs mark the requested destination immediately. The current screen stays visible while the destination prepares. If the reader moves on, the interrupted screen cannot take focus when its data arrives. Back and Forward restore the applied conditions and page from the URL. Opening an MR keeps its list available for J and K.

@@ -137,6 +137,24 @@ describe('MarkdownEditor', () => {
     expect(richEditor('本文').getText()).toBe('最初の続き、さらに')
   })
 
+  it('shows the formats at the caret on the toolbar in rich mode only', () => {
+    localStorage.setItem(editorMode.key, 'rich')
+    render(<MarkdownEditor label="本文" onChange={() => undefined} value={'普通**太字**\n\n- 項目'} />)
+    const pressed = () => within(screen.getByRole('toolbar')).queryAllByRole('button', { pressed: true }).map((button) => button.getAttribute('aria-label'))
+    const editor = richEditor('本文')
+    act(() => { editor.commands.setTextSelection(2) })
+    expect(pressed()).toEqual([])
+    act(() => { editor.commands.setTextSelection(5) })
+    expect(pressed()).toEqual(['太字を挿入'])
+    act(() => { editor.commands.toggleBold() })
+    expect(pressed()).toEqual([])
+    act(() => { editor.commands.setTextSelection(editor.state.doc.content.size - 5) })
+    expect(pressed()).toEqual(['箇条書きを挿入'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Markdown' }))
+    expect(screen.getByRole('button', { name: '太字を挿入' })).not.toHaveAttribute('aria-pressed')
+  })
+
   it('reads pasted plain text as Markdown in rich mode', () => {
     localStorage.setItem(editorMode.key, 'rich')
     const onChange = vi.fn()

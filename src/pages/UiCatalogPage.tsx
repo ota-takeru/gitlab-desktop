@@ -44,6 +44,7 @@ import { Pager } from '../components/Pager'
 import { PipelineStatus } from '../components/PipelineStatus'
 import { RelativeTime } from '../components/RelativeTime'
 import { ReactionBar } from '../components/ReactionBar'
+import { MarkdownToolbar } from '../components/MarkdownToolbar'
 import { ResolveToggle } from '../components/ResolveToggle'
 import { SettingsSection } from '../components/SettingsSection'
 import { StateIcon } from '../components/StateIcon'
@@ -459,6 +460,13 @@ function CatalogFrameParts() {
           <Surface outline="inset" className={`${styles.listFrame} ${styles.clip}`}>
             <ProjectShortcuts ids={['101', '102']} label="お気に入り" labelOf={(id) => catalogProjects[id]} onOpen={() => undefined} secondaryIds={['103', '104']} secondaryLabel="最近" />
           </Surface>
+        </CatalogCard>
+
+        <CatalogCard id="catalog-markdown-toolbar">
+          <h2 className={textClass('sectionHeading')}>MarkdownToolbar</h2>
+          <span className={textClass('meta', { tone: 'muted' })}>カーソル位置で有効な書式のボタンを塗って示す（太字と箇条書きの例）</span>
+          <hr className={divider} />
+          <MarkdownToolbar active="bold bulletList" onFormat={() => undefined} />
         </CatalogCard>
 
         <CatalogCard id="catalog-resolve-toggle">

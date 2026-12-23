@@ -15,7 +15,7 @@ import type { MarkdownFormat } from '../lib/markdownFormat'
 import { shownOffsetOfSource, sourceOffsetOfShown } from '../lib/markdownPosition'
 import { MentionHighlight, setMentionStatuses } from '../lib/mentionHighlight'
 import { findMentionRanges, type MentionRange, type MentionStatuses } from '../lib/mentionRanges'
-import { applyRichFormat, canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, richTextBefore, shownText } from '../lib/richMarkdown'
+import { activeRichFormats, applyRichFormat, canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, pasteMarkdown, richTextBefore, shownText } from '../lib/richMarkdown'
 import { Surface } from '../ui/Surface'
 import { useT } from '../i18n/useT'
 import { useScrollElement } from '../ui/useScrollElement'
@@ -86,6 +86,8 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
   const [richBlocked, setRichBlocked] = useState(() => preferredMode === 'rich' && !canEditAsRichText(value))
   const mode: MarkdownEditorMode = preferredMode === 'rich' && !richBlocked ? 'rich' : 'source'
   const richRef = useRef<Editor | null>(null)
+  // The formats on in the rich editor, joined, so that a caret moving within the same formats renders nothing again.
+  const [activeFormats, setActiveFormats] = useState('')
   const t = useT()
   const sourceRef = useRef<SourceInputHandle | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -149,6 +151,7 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
       {/* The editor grows with its text, so its toolbar stays in view below the MR header. */}
       <Surface renderAs={Row} divider="bottom" positioned className={styles.toolbar} ref={toolbarRef}>
         <MarkdownToolbar
+          active={mode === 'rich' ? activeFormats : undefined}
           disabled={disabled}
           emojiLabel={label}
           onEmoji={insertEmoji}
@@ -168,7 +171,7 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
         </ToggleGroup>
       </Surface>
       {mode === 'rich'
-        ? <RichInput {...inputProps} requestFocus={inputProps.requestFocus && switchedCaret === null} editorRef={richRef} handleRef={ref} initialCaret={switchedCaret} onUnsupported={() => setRichBlocked(true)} />
+        ? <RichInput {...inputProps} requestFocus={inputProps.requestFocus && switchedCaret === null} editorRef={richRef} onActiveFormats={setActiveFormats} handleRef={ref} initialCaret={switchedCaret} onUnsupported={() => setRichBlocked(true)} />
         : <SourceInput {...inputProps} requestFocus={inputProps.requestFocus && switchedCaret === null} handleRef={ref} initialCaret={switchedCaret} inputHandleRef={sourceRef} />}
       {richBlocked && preferredMode === 'rich' ? (
         <Surface renderAs={StatusText} divider="top" className={styles.blocked} size="sm">
@@ -189,7 +192,7 @@ interface InputProps extends Omit<MarkdownEditorProps, 'ref' | 'toolbarEnd'> {
 interface SwitchedSelection { anchor: number; head: number }
 
 const COMPOSITION_SETTLE_MS = 50
-function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = false, editorRef, handleRef, initialCaret, label, mentionStatuses, onChange, onKeyDown, onMentionQueryChange, onPasteImage, onUnsupported, placeholder, editorSession, value }: InputProps & { editorRef: { current: Editor | null }; onUnsupported: () => void }) {
+function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = false, editorRef, handleRef, initialCaret, label, mentionStatuses, onChange, onKeyDown, onMentionQueryChange, onPasteImage, onActiveFormats, onUnsupported, placeholder, editorSession, value }: InputProps & { editorRef: { current: Editor | null }; onActiveFormats: (formats: string) => void; onUnsupported: () => void }) {
   const session = useRef<{
     body: string
     created: boolean
@@ -251,7 +254,7 @@ function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = fa
       const text = data?.getData('text/plain')
       const current = editorRef.current
       if (!text || data?.getData('text/html') || !current || current.isActive('codeBlock')) return false
-      current.chain().focus().insertContent(text, { contentType: 'markdown' }).run()
+      pasteMarkdown(current, text)
       return true
     },
   }), [editorRef, label])
@@ -294,11 +297,15 @@ function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = fa
       }
       else if (requestFocus) current.commands.focus('end')
       session.current.created = true
+      onActiveFormats(activeRichFormats(current).join(' '))
     },
     // Focused again with the caret where it was, the selection does not change, so the `@query` is offered here.
     onFocus: ({ editor: current }) => reportMention(current),
     onSelectionUpdate: ({ editor: current }) => reportMention(current),
-    onTransaction: ({ editor: current }) => { session.current.selection = { anchor: current.state.selection.anchor, head: current.state.selection.head } },
+    onTransaction: ({ editor: current }) => {
+      session.current.selection = { anchor: current.state.selection.anchor, head: current.state.selection.head }
+      onActiveFormats(activeRichFormats(current).join(' '))
+    },
     onUpdate: ({ editor: current }) => {
       const markdown = getEditorMarkdown(current)
       session.current.body = markdown

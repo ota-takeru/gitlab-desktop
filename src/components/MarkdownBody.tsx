@@ -2,7 +2,7 @@ import { cssVars } from '../ui/cssVars'
 import { TextLink } from '../ui/TextLink'
 import { memo, useEffect, useRef, useState, type HTMLAttributes, type ReactElement, type ReactNode } from 'react'
 import Markdown, { type Components } from 'react-markdown'
-import remarkGfm from 'remark-gfm'
+import { gitLabMarkdownBase } from '../lib/markdownParser'
 import type { PluggableList } from 'unified'
 import katex from 'katex'
 
@@ -235,7 +235,7 @@ function parseMarkdown(body: string, catalog: EmojiCatalog | null, links: Markdo
     return Markdown({
       children: text, components: markdownComponents,
       rehypePlugins: [...htmlPlugins(text, isTouched !== null), ...rehypeLast],
-      remarkPlugins: [remarkGfm, remarkAutolinkEnd, remarkGitLabMarkdown, remarkGitLabImageAttributes, remarkGitLabEmoji(catalog), remarkGitLabReferences(links), ...(isTouched ? [remarkHiddenSource(isTouched, text)] : [])],
+      remarkPlugins: [...gitLabMarkdownBase, remarkAutolinkEnd, remarkGitLabMarkdown, remarkGitLabImageAttributes, remarkGitLabEmoji(catalog), remarkGitLabReferences(links), ...(isTouched ? [remarkHiddenSource(isTouched, text)] : [])],
       remarkRehypeOptions, skipHtml: true,
       urlTransform: (url, name, node) => resolveMarkdownUrl(url, isOldVersion(node) ? oldLinks : links, name),
     })

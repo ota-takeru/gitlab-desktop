@@ -21,6 +21,8 @@ export interface IconButtonProps extends NativeProps {
   tone?: 'primary' | 'danger'
   /** Sets `aria-pressed`, for a button that toggles. */
   pressed?: boolean
+  /** Fills the button while it is pressed, where its icon alone does not tell. */
+  fillPressed?: boolean
   /**
    * sm is 24 px, for a caption row or a tab; an icon that inherits the font size is 16 px. caption is a window's
    * button: as wide as the system's, as high as its container, with square corners, to meet the window's edges.
@@ -31,8 +33,8 @@ export interface IconButtonProps extends NativeProps {
   focusableWhenDisabled?: boolean
 }
 
-export function IconButton({ label, tooltip, tone, pressed, size, type = 'button', className, children, ...props }: IconButtonProps) {
-  const names = [styles.root, rowStyles.edgeControl, size === 'sm' && styles.sm, size === 'caption' && styles.caption, className]
+export function IconButton({ label, tooltip, tone, pressed, fillPressed, size, type = 'button', className, children, ...props }: IconButtonProps) {
+  const names = [styles.root, rowStyles.edgeControl, size === 'sm' && styles.sm, size === 'caption' && styles.caption, fillPressed && styles.fillPressed, className]
   const button = (
     <BaseButton
       aria-label={label}

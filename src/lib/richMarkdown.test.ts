@@ -2,7 +2,7 @@ import { Editor } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { MarkdownFormat } from './markdownFormat'
-import { applyRichFormat, createRichMarkdownExtensions, getEditorMarkdown } from './richMarkdown'
+import { applyRichFormat, createRichMarkdownExtensions, getEditorMarkdown, pasteMarkdown } from './richMarkdown'
 
 let editor: Editor | null = null
 afterEach(() => { editor?.destroy(); editor = null })
@@ -54,5 +54,64 @@ describe('applyRichFormat', () => {
     editor.commands.setTextSelection(at)
     applyRichFormat(editor, 'numberedList')
     expect(getEditorMarkdown(editor)).toBe('- a\n\n1. b\n\n- c')
+  })
+})
+
+describe('Chinese, Japanese and Korean text', () => {
+  const open = (body: string) => {
+    editor = new Editor({ content: body, contentType: 'markdown', element: document.createElement('div'), extensions: createRichMarkdownExtensions() })
+    return editor
+  }
+  const type = (text: string) => {
+    for (const character of text) {
+      const { state, view } = editor!
+      const { from, to } = state.selection
+      const typed = () => state.tr.insertText(character, from, to)
+      if (!view.someProp('handleTextInput', (handle) => handle(view, from, to, character, typed))) view.dispatch(typed())
+    }
+  }
+
+  it.each(['**結論。**理由', '**「重要」**です', 'これは*（注）*です', '~~「旧」~~です', '- **項目：**説明', '[**「資料」**](https://example.com)を見る'])('keeps the format of %s when text is added', (body) => {
+    open(body)
+    let end = 0
+    editor!.state.doc.descendants((node, pos) => { if (node.isText) end = pos + node.nodeSize })
+    editor!.commands.insertContentAt(end, 'z')
+    expect(getEditorMarkdown(editor!)).toBe(`${body}z`)
+  })
+
+  it('formats text typed in Markdown right after it, and leaves a product of numbers', () => {
+    open('')
+    type('これは**重要**です。*斜体*と~~取消~~、2*3*4')
+    expect(getEditorMarkdown(editor!)).toBe('これは**重要**です。*斜体*と~~取消~~、2\\*3\\*4')
+  })
+})
+
+describe('pasteMarkdown', () => {
+  const paste = (body: string, from: number, to: number, text: string) => {
+    editor = new Editor({ content: body, contentType: 'markdown', element: document.createElement('div'), extensions: createRichMarkdownExtensions() })
+    editor.commands.setTextSelection({ from: from + 1, to: to + 1 })
+    pasteMarkdown(editor, text)
+    return getEditorMarkdown(editor)
+  }
+
+  it('puts text into the line, with the spaces around it', () => {
+    expect(paste('abcdef', 3, 3, 'XYZ')).toBe('abcXYZdef')
+    expect(paste('abcdef', 3, 3, ' XYZ \n')).toBe('abc XYZ def')
+    expect(paste('ab', 1, 1, ' ')).toBe('a b')
+    expect(paste('abc def ghi', 4, 7, '**XYZ**')).toBe('abc **XYZ** ghi')
+    expect(paste('abcdef', 3, 3, 'X\nY')).toBe('abcX\nYdef')
+  })
+
+  it('takes the format of the text around it', () => {
+    expect(paste('**abcdef**', 3, 3, 'XYZ')).toBe('**abcXYZdef**')
+    expect(paste('`abcdef`', 3, 3, '**x**')).toBe('`abc**x**def`')
+  })
+
+  it('joins the first and last paragraph to the line and keeps the blocks between them', () => {
+    expect(paste('abcdef', 3, 3, 'X\n\n- item\n\nY')).toBe('abcX\n\n- item\n\nYdef')
+  })
+
+  it('reads blocks pasted on an empty line', () => {
+    expect(paste('', 0, 0, '# 見出し\n- 項目')).toBe('# 見出し\n\n- 項目')
   })
 })

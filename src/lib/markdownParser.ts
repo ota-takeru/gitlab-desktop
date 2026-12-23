@@ -1,6 +1,14 @@
+import remarkCjkFriendly from 'remark-cjk-friendly'
+import remarkCjkFriendlyGfmStrikethrough from 'remark-cjk-friendly-gfm-strikethrough'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
-import { unified } from 'unified'
+import { type PluggableList, unified } from 'unified'
 
-/** Parses Markdown as GitLab's GFM base: CommonMark with tables, task lists, strikethrough, autolinks and footnotes. */
-export const markdownParser = unified().use(remarkParse).use(remarkGfm)
+/**
+ * GitLab's GFM base: CommonMark with tables, task lists, strikethrough, autolinks and footnotes. Since 18.6 GitLab also
+ * reads `**結論。**理由` as bold, which CommonMark does not where punctuation meets Chinese, Japanese or Korean text.
+ */
+export const gitLabMarkdownBase: PluggableList = [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough]
+
+/** Parses Markdown as GitLab does, without its own syntax. */
+export const markdownParser = unified().use(remarkParse).use(gitLabMarkdownBase)

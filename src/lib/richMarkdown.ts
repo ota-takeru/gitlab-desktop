@@ -1,4 +1,4 @@
-import { Editor, Extension, type Extensions, type JSONContent } from '@tiptap/core'
+import { Editor, Extension, type Extensions, type JSONContent, Mark, markInputRule } from '@tiptap/core'
 import HardBreak from '@tiptap/extension-hard-break'
 import Image from '@tiptap/extension-image'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
@@ -6,15 +6,18 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
-import { DOMParser, type Node as ProseMirrorNode, type Schema } from '@tiptap/pm/model'
+import { DOMParser, Fragment, type Node as ProseMirrorNode, type Schema, Slice } from '@tiptap/pm/model'
 import { Plugin, PluginKey, Selection, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import StarterKit from '@tiptap/starter-kit'
+import { type marked, Marked } from 'marked'
+import markedCjkFriendly from 'marked-cjk-friendly'
 
 import { translate } from '../i18n/i18n'
 import { textClass } from '../ui/textClass'
 import { isEquivalentMarkdown } from './markdownEquivalence'
 import { hasGitLabOnlySyntax, markdownBlocks } from './markdownGitLab'
+import { LineEndFormats } from './lineEndFormats'
 import type { MarkdownFormat } from './markdownFormat'
 
 /**
@@ -231,10 +234,35 @@ function foldedSpaces(node: ProseMirrorNode, pos: number): Decoration[] {
   return decorations
 }
 
+/** Reads `**結論。**理由` as bold, as GitLab does (18.6 and later); src/lib/markdownParser.ts reads the same for what is shown. */
+const gitLabMarked = new Marked(markedCjkFriendly()) as unknown as typeof marked
+
+/** Chinese, Japanese and Korean text puts no space before a format, so `これは**重要**` becomes bold as `a **b**` does. */
+const AFTER_CJK = '(?<=[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\p{sc=Hangul}\\u3000-\\u303f\\u30fb\\u30fc\\uff01-\\uff65])'
+const INPUT_AFTER_CJK: Partial<Record<string, RegExp>> = {
+  bold: new RegExp(`${AFTER_CJK}(\\*\\*(?!\\s)([^*]*[^*\\s])\\*\\*)$`, 'u'),
+  italic: new RegExp(`${AFTER_CJK}(\\*(?!\\s)([^*]*[^*\\s])\\*)$`, 'u'),
+  strike: new RegExp(`${AFTER_CJK}(~~(?!\\s)([^~]*[^~\\s])~~)$`, 'u'),
+}
+
+const GitLabKit = StarterKit.extend({
+  addExtensions() {
+    return (this.parent?.() ?? []).map((extension) => {
+      if (!(extension instanceof Mark)) return extension
+      // Code names one thing, so it ends with its line.
+      if (extension.name === 'code') return extension.extend({ keepOnSplit: false })
+      // Text typed after a link is not part of it; TipTap would add it to the link while `autolink` is on.
+      if (extension.name === 'link') return extension.extend({ inclusive: false })
+      const find = INPUT_AFTER_CJK[extension.name]
+      return find ? extension.extend({ addInputRules() { return [...(this.parent?.() ?? []), markInputRule({ find, type: this.type })] } }) : extension
+    })
+  },
+})
+
 /** Markdown nodes that GitLab renders; anything else makes the body unsuitable for rich editing. */
 export function createRichMarkdownExtensions(placeholder?: string): Extensions {
   return [
-    StarterKit.configure({
+    GitLabKit.configure({
       // Clicking must not navigate the desktop window; underline has no GitLab Markdown syntax.
       link: { autolink: true, openOnClick: false },
       underline: false,
@@ -243,7 +271,8 @@ export function createRichMarkdownExtensions(placeholder?: string): Extensions {
     }),
     GitLabHardBreak,
     GitLabParagraph,
-    Markdown,
+    Markdown.configure({ marked: gitLabMarked }),
+    LineEndFormats,
     SoftLineBreaks,
     TableKit,
     TaskList,
@@ -402,6 +431,66 @@ export function shownText(markdown: string): string {
   converter ??= new Editor({ extensions: createRichMarkdownExtensions(), injectCSS: false })
   converter.commands.setContent(markdown, { contentType: 'markdown', emitUpdate: false })
   return richTextBefore(converter.state.doc, converter.state.doc.content.size)
+}
+
+/**
+ * Pastes plain text as the Markdown it is saved as. Text goes on in the line it is pasted into, with that line's
+ * formats, and only the paragraphs, lists and other blocks between its first and last line stand on their own.
+ */
+export function pasteMarkdown(editor: Editor, text: string) {
+  const { state, view } = editor
+  const { $from, $to, empty } = state.selection
+  const line = text.replace(/\r?\n$/u, '')
+  const marks = state.storedMarks ?? (empty ? $from.marks() : $from.marksAcross($to)) ?? []
+  const insert = (slice: Slice) => { view.dispatch(state.tr.replaceSelection(slice).scrollIntoView().setMeta('paste', true)) }
+  const single = !/[\r\n]/u.test(line)
+  if (single && (!line.trim() || marks.some((mark) => mark.type.spec.code))) {
+    insert(new Slice(Fragment.from(state.schema.text(line, marks)), 0, 0))
+    return
+  }
+  const withinLine = single && $from.parent.isTextblock && $from.parent.content.size > 0
+  // The parser drops the spaces around a line, and reads four before it as a code block.
+  const parsed = state.schema.nodeFromJSON(editor.markdown!.parse(withinLine ? line.trim() : line)).content
+  const first = parsed.firstChild
+  const opensWithText = first?.type.name === 'paragraph'
+  if (!first || (!opensWithText && parsed.lastChild?.type.name !== 'paragraph')) {
+    editor.chain().focus().insertContent(text, { contentType: 'markdown' }).run()
+    return
+  }
+  if (parsed.childCount === 1) {
+    const nodes: ProseMirrorNode[] = []
+    first.forEach((node) => { nodes.push(node.mark(node.marks.reduce((set, mark) => mark.addToSet(set), marks))) })
+    if (withinLine) {
+      const before = /^\s*/u.exec(line)![0]
+      const after = /\s*$/u.exec(line)![0]
+      if (before) nodes.unshift(state.schema.text(before, marks))
+      if (after) nodes.push(state.schema.text(after, marks))
+    }
+    insert(new Slice(Fragment.from(nodes), 0, 0))
+    return
+  }
+  insert(new Slice(parsed, opensWithText ? 1 : 0, parsed.lastChild?.type.name === 'paragraph' ? 1 : 0))
+}
+
+const LIST_FORMATS: Partial<Record<string, MarkdownFormat>> = { bulletList: 'bulletList', orderedList: 'numberedList', taskList: 'taskList' }
+
+/** The toolbar formats of the selection, or of the text typed next at the caret, that pressing the button again removes. */
+export function activeRichFormats(editor: Editor): MarkdownFormat[] {
+  const formats: MarkdownFormat[] = []
+  if (editor.isActive('heading', { level: 3 })) formats.push('heading')
+  if (editor.isActive('bold')) formats.push('bold')
+  if (editor.isActive('italic')) formats.push('italic')
+  if (editor.isActive('strike')) formats.push('strikethrough')
+  if (editor.isActive('blockquote')) formats.push('quote')
+  if (editor.isActive('code') || editor.isActive('codeBlock')) formats.push('code')
+  if (editor.isActive('link')) formats.push('link')
+  const { $from } = editor.state.selection
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    // The innermost list is the one the buttons change.
+    const list = LIST_FORMATS[$from.node(depth).type.name]
+    if (list) { formats.push(list); break }
+  }
+  return formats
 }
 
 /** Applies a toolbar format to the rich editor selection. */
