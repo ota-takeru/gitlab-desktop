@@ -273,7 +273,7 @@ All data is in the app's own folder in the user's profile.
 | WebView `localStorage`, per account | Pinned and recent projects and MRs, open tabs with their titles, saved searches, read and viewed marks, the last tab of an MR, the settings for refreshing and notifications | Logout, or connecting another account |
 | `credential-name`, beside the database | The name of the saved token in the Windows credential store: a hash of the instance address and the user ID, not the token | Logout, or replacement |
 | `.window-state.json`, in the app's settings folder | Size, place and maximized state of the window | Overwritten at each exit |
-| WebView IndexedDB `gitlab-desktop-timings` | How long operations took, without content or account ([Performance](performance.md#the-record-in-the-installed-app)) | 30 days and 5,000 records, deletion in the settings, or logout |
+| WebView IndexedDB `gitlab-desktop-timings` | How long operations took, without content or account ([Performance](performance.md#the-record-in-the-installed-app)) | 30 days and 5,000 records, deletion in the settings, logout, or another account being connected |
 
 The four tables are in one file, `workspace.sqlite3`. A row of the last three belongs to one account, named by the SHA-256 of the instance address and the user ID. A `cache` row holds the whole answer to one query as JSON. Its key is the query itself. The items of a list are not stored one by one.
 
