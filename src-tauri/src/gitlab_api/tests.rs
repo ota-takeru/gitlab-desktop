@@ -2800,6 +2800,71 @@ fn trace_rendering_drops_controls_and_keeps_colour_across_lines() {
     assert_eq!(line, "a section_start:x b  c");
 }
 
+/// A log line as a runner with timestamps writes it (`Trace::Stream` in GitLab reads the same 32 bytes).
+fn stamped(flag: char, text: &str) -> String {
+    format!("2026-12-23T01:02:03.456789Z 0fO{flag}{text}\n")
+}
+
+#[test]
+fn trace_rendering_leaves_out_the_runner_timestamps() {
+    let log = [
+        stamped(' ', "section_start:1700000000:prepare[collapsed=true]\r\u{1b}[0K\u{1b}[36;1mPreparing\u{1b}[0;m"),
+        stamped(' ', "a long line that the runner"),
+        stamped('+', " wrote in two parts"),
+        stamped(' ', "10%\r2026-12-23T01:02:04.000000Z 0fO 100%"),
+        stamped(' ', ""),
+        // One written by the job itself stays, as does a time of another form.
+        stamped(' ', "2026-12-23T01:02:03.456789Z 0fO own"),
+        "2026-12-23T01:02:03Z 0fO without a fraction\n".to_owned(),
+        stamped(' ', "section_end:1700000001:prepare\r\u{1b}[0K"),
+    ]
+    .concat();
+    let (lines, _, _) = render_trace(log.as_bytes(), false);
+    assert_eq!(
+        lines,
+        vec![
+            json!([{"text": "Preparing", "fg": "cyan", "bold": true}]),
+            json!([{"text": "a long line that the runner wrote in two parts"}]),
+            json!([{"text": "100%"}]),
+            json!([]),
+            json!([{"text": "2026-12-23T01:02:03.456789Z 0fO own"}]),
+            json!([{"text": "2026-12-23T01:02:03Z 0fO without a fraction"}]),
+        ]
+    );
+}
+
+#[test]
+fn dropped_lines_with_timestamps_are_counted_as_they_are_shown() {
+    let log = [
+        stamped(' ', "first"),
+        stamped(' ', "section_start:1700000000:build\r\u{1b}[0K"),
+        stamped('+', "with text"),
+        stamped(' ', "section_end:1700000001:build\r\u{1b}[0K"),
+        stamped(' ', "in"),
+        stamped('+', " three"),
+        stamped('+', " parts"),
+        stamped(' ', "last"),
+    ]
+    .concat();
+    let (whole, _, _) = render_trace(log.as_bytes(), false);
+    assert_eq!(whole.len(), 4);
+    // Wherever the start is cut off, the lines left out and the lines kept make up the whole log.
+    for cut in 1..log.len() {
+        let mut dropped = DroppedLines::default();
+        for part in log.as_bytes()[..cut].chunks(7) {
+            dropped.feed(part);
+        }
+        let kept = &log.as_bytes()[cut..];
+        let (lines, _, _) = render_trace(kept, true);
+        assert_eq!(
+            dropped.finish(kept) + lines.len() as u64,
+            whole.len() as u64,
+            "cut at {cut}"
+        );
+        assert_eq!(lines, whole[whole.len() - lines.len()..], "cut at {cut}");
+    }
+}
+
 fn ci_action(kind: &str) -> Action {
     let value = json!({"kind": kind, "projectId": "7", "iid": "9", "pipelineProjectId": "8", "jobId": "900", "pipelineId": "77"});
     let mut object = value.as_object().unwrap().clone();
