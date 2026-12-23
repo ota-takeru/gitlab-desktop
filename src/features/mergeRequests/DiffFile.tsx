@@ -26,6 +26,9 @@ import { OmittedDiffReader } from './omittedDiff'
 import { positionLines } from './diffLineThreads'
 import { positionIndexRange, rangePosition } from './suggestions'
 import { useT } from '../../i18n/useT'
+import { Button } from '../../ui/Button'
+import type { OlderDiscussions } from './DiscussionList'
+import { isMissingOlder } from './discussionStatus'
 import { Row } from '../../ui/Row'
 import { LineViewport } from './LineViewport'
 import { useDiffSession } from './DiffSession'
@@ -36,7 +39,7 @@ export function DiffFile() {
   const t = useT()
   const {
     fileSource, fileContent, fileLoading = false, lineComposer, onComment, pendingDrafts, threadActions, suggestionActions,
-    onOpenDiscussion, discussionHeadSha, discussions, discussionsIncomplete, selectedFile, selectedPosition, view,
+    onOpenDiscussion, discussionHeadSha, discussions, olderDiscussions, selectedFile, selectedPosition, view,
     selectedDiff, displayedPath, displayLines, diffKey, markdownDiff, parsed, hunks, commentsEnabled, commentable,
     searching, searchMatches, searchQuery, shownMatch, currentSearchMatch, selectedLineIndex, bodyRef,
     setMaximized, fileFeatures: features, renderedMarkdownDiff, renderedImageDiff, renderedHtmlDiff, versions, localSource, layout, wrapLines, blameOpen, canBlame,
@@ -210,7 +213,7 @@ export function DiffFile() {
         {whitespaceIgnored && commentable ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.whitespace.ignoredNotice')}</StatusText> : null}
         {pendingRangeLabel ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="primary">{t('review.diff.rangeSelected', { lines: positionLines(pendingRangeLabel, t) })}</StatusText> : null}
         {threadView && lineThreads.outdated > 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.outdatedHidden', { count: lineThreads.outdated })}</StatusText> : null}
-        {threadView && discussionsIncomplete ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.discussionsIncomplete')}</StatusText> : null}
+        {threadView && olderDiscussions ? <OlderDiscussionsNotice older={olderDiscussions} /> : null}
         {/* Always wrapped while Blame can be shown, so toggling it does not remount the diff and an open comment editor in it. */}
         {canBlame && fileSource && selectedDiff
           ? <BlameProvider beforeSha={fileSource.beforeSha} enabled={blameOpen} onHistory={openHistory} key={`${fileSource.sha}:${fileSource.beforeSha ?? ''}:${displayedPath}`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} selectedLines={blameSelection} sessionId={fileSource.sessionId} sha={fileSource.sha}>{diffContent}</BlameProvider>
@@ -219,6 +222,18 @@ export function DiffFile() {
       </div>
     </LineViewport>
   )
+}
+
+/** Says that line comments of discussions not loaded are missing, and loads them. */
+function OlderDiscussionsNotice({ older }: { older: OlderDiscussions }) {
+  const t = useT()
+  if (!isMissingOlder(older)) return null
+  return <Row className={styles.notice} gap={8}>
+    {older.loading ? <StatusText as="span" size="sm" role="status">{t('review.discussion.older.loading')}</StatusText>
+      : older.error ? <><StatusText as="span" size="sm" role="status" tone="danger">{t('review.discussion.older.error', { message: older.error })}</StatusText><Button onClick={older.onRetry} size="sm">{t('review.discussion.older.retry')}</Button></>
+        : older.hasOlder ? <><StatusText as="span" size="sm" role="status">{t('review.diff.discussionsIncomplete')}</StatusText><Button onClick={older.onLoad} size="sm">{t('review.discussion.older.loadAll')}</Button></>
+          : <StatusText as="span" size="sm" role="status">{t('review.discussion.older.limit')}</StatusText>}
+  </Row>
 }
 
 /** The new-side lines among `lines`, or the removed ones when none are new. */

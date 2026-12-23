@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
+import { FeedbackContext, type NotifyOptions } from '../../components/feedbackContext'
 import type { MergeRequest, Note } from '../../types/gitlab'
 
 const detailMocks = vi.hoisted(() => {
@@ -155,7 +156,7 @@ vi.mock('../shared/useGitLabQuery', async () => {
     const refresh = useCallback(() => { if (query) { detailMocks.refreshKinds.push(query.kind); if (!detailMocks.holdRefresh) setFetchedAt((current) => current + 1) } }, [query])
     // A commit's changes without prepared pages stay unread, as a held page does.
     if (query?.kind === 'commitDiff' && (!detailMocks.commitDiffPages || detailMocks.heldCommitDiffPage === (query.page ?? 1))) return { data: null, error: null, loading: true, refreshing: false, refresh, snapshot: null, stale: false }
-    const pages: Record<number, unknown> | undefined = query?.kind === 'drafts' && detailMocks.nextDraft ? { 2: detailMocks.nextDraft } : query?.kind === 'diffs' ? detailMocks.diffPages ?? undefined : query?.kind === 'commits' ? detailMocks.commitPages : query?.kind === 'commitDiff' ? detailMocks.commitDiffPages ?? undefined : undefined
+    const pages: Record<number, unknown> | undefined = query?.kind === 'drafts' && detailMocks.nextDraft ? { 2: detailMocks.nextDraft } : query?.kind === 'diffs' ? detailMocks.diffPages ?? undefined : query?.kind === 'commits' ? detailMocks.commitPages : query?.kind === 'discussions' ? detailMocks.discussions : query?.kind === 'commitDiff' ? detailMocks.commitDiffPages ?? undefined : undefined
     return {
       data,
       error: null,
@@ -1495,6 +1496,63 @@ describe('stepping through unresolved threads', () => {
 
       fireEvent.keyDown(document.body, { key: 'n' })
       await waitFor(() => expect(focusedThread()).toBe('example'))
+    })
+  })
+
+  describe('while earlier discussions are not loaded', () => {
+    const notify = vi.fn<(options: NotifyOptions) => void>()
+    const thread = (id: string, line: number) => ({ id, individualNote: false, notes: [{ author: { id: '99', name: `${id}の人`, username: 'colleague' }, body: id, createdAt: '2026-04-03T00:00:00.000Z', id: `note-${id}`, position: { ...detailMocks.position, newLine: line, oldLine: line }, resolvable: true, resolved: false, system: false }] })
+    beforeEach(() => {
+      notify.mockReset()
+      // The newest page and the one before it are loaded at first; page 1 is not.
+      detailMocks.discussions = { 1: [thread('old', 1)], 2: [thread('middle', 2)], 3: [{ ...thread('new', 2), notes: thread('new', 2).notes.map((note) => ({ ...note, resolved: true })) }] }
+      detailMocks.diffPages = { 1: [{ ...detailMocks.diff, diff: '@@ -1,2 +1,2 @@\n first\n second\n' }] }
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        return this.hasAttribute('data-diff-thread') ? new DOMRect(0, 300, 200, 40) : new DOMRect(0, 0, 500, 400)
+      })
+      return () => {
+        vi.restoreAllMocks()
+        detailMocks.discussions = { 1: original }
+        detailMocks.diffPages = null
+      }
+    })
+    const renderNotified = (tab: 'discussion' | 'changes') => {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const feedback = { choose: vi.fn(), confirm: vi.fn(), notify }
+      render(<QueryClientProvider client={client}><FeedbackContext.Provider value={feedback}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab={tab} /></FeedbackContext.Provider></QueryClientProvider>, { wrapper: keyMapWrapper() })
+    }
+
+    it('shows the count as a minimum, and exactly once the rest is loaded from the notice', async () => {
+      renderNotified('changes')
+      expect(await screen.findByText('未解決 1件以上')).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: /議論/u })).toHaveTextContent('1+')
+
+      fireEvent.click(screen.getByRole('button', { name: '以前の議論をすべて読み込む' }))
+      expect(await screen.findByText('未解決 2件')).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: /議論/u })).not.toHaveTextContent('+')
+      expect(screen.queryByRole('button', { name: '以前の議論をすべて読み込む' })).not.toBeInTheDocument()
+    })
+
+    it('offers the rest once when N goes round to where it started', async () => {
+      renderNotified('changes')
+      await screen.findByText('未解決 1件以上')
+      fireEvent.keyDown(document.body, { key: 'n' })
+      expect(notify).not.toHaveBeenCalled()
+      fireEvent.keyDown(document.body, { key: 'n' })
+      fireEvent.keyDown(document.body, { key: 'n' })
+      expect(notify).toHaveBeenCalledTimes(1)
+      const [{ actionLabel, onAction }] = notify.mock.calls[0]
+      expect(actionLabel).toBe('以前の議論をすべて読み込む')
+      act(() => onAction?.())
+      expect(await screen.findByText('未解決 2件')).toBeInTheDocument()
+    })
+
+    it('says so when N finds nothing among the loaded ones', async () => {
+      detailMocks.discussions[2] = []
+      renderNotified('discussion')
+      await screen.findByRole('button', { name: '以前の議論を読み込む' })
+      fireEvent.keyDown(document.body, { key: 'n' })
+      expect(notify).toHaveBeenCalledWith(expect.objectContaining({ actionLabel: '以前の議論をすべて読み込む', message: '読み込んでいない以前の議論に、未解決のスレッドが残っているかもしれません。' }))
     })
   })
 

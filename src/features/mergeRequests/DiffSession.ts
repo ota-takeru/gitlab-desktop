@@ -16,6 +16,7 @@ import type { MarkdownRepositoryFile } from '../../lib/markdownLinks'
 import { renderedFileKind } from '../../lib/renderedFiles'
 import { firstChangedFileLine } from './fullFileAnnotations'
 import type { ThreadActions } from './DiffThreads'
+import type { OlderDiscussions } from './DiscussionList'
 import { threadCountsByFile } from './diffLineThreads'
 import { nextMatch, sameMatch, selectedCode, useFindMatches, type FindMatch } from './diffFind'
 import { countDiffLines, ignoreWhitespace as ignoreWhitespaceChanges, parseDiff, type DiffHunk, type DiffLineCounts, type ParsedDiff, type ParsedLine } from './diffParser'
@@ -46,8 +47,8 @@ export interface DiffViewerProps {
   /** Line comments to show under their lines, as on GitLab. Only threads on `discussionHeadSha` are placed. */
   discussions?: Discussion[]
   discussionHeadSha?: string
-  /** Older discussions exist that are not loaded, so some line comments may be missing. */
-  discussionsIncomplete?: boolean
+  /** The discussions before the loaded ones: while there are any, some line comments may be missing. */
+  olderDiscussions?: OlderDiscussions
   onOpenDiscussion?: (discussionId: string) => void
   /** Unpublished line comments of the pending review, shown under their lines. */
   pendingDrafts?: Draft[]
