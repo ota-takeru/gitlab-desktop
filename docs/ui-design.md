@@ -98,7 +98,7 @@ The MR header stays visible while the reader scrolls. Each tab keeps its own scr
 
 Below the file heading and the open code search, the code area scrolls vertically and, when wrapping is off, horizontally. The diff, the whole-file view and line history all scroll in the code area. The file list and the column of a file's table of contents fill the tab's remaining height. Each scrolls on its own.
 
-The summary has the counts: changed files, viewed files, and added and removed lines. It stays when the file list is hidden, so the file list does not repeat them. The file list has one row above its files, with the file-name filter and the switch between tree and list. While the filter has text, the filter also shows how many files match out of all.
+The summary has the counts: changed files, viewed files, and added and removed lines. The viewed files are counted out of those that can be marked: a file whose diff GitLab left out or that cannot be read is neither counted nor opened as the next one to view. It stays when the file list is hidden, so the file list does not repeat them. The file list has one row above its files, with the file-name filter and the switch between tree and list. While the filter has text, the filter also shows how many files match out of all.
 
 A single divider separates adjacent panes, with no gap. In a short window, the panes shrink to fit. Scrolling past the last line of code leaves the tab in place.
 

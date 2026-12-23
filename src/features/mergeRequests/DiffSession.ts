@@ -532,7 +532,7 @@ export function useSessionState(props: DiffViewerProps) {
     for (let step = 1; step < diffs.length; step += 1) {
       const candidate = diffs[(displayedIndex + step) % diffs.length]
       const path = candidate.newPath || candidate.oldPath
-      if (!reviewState.isReviewed(path)) { selectFile(path); return }
+      if (reviewState.reviewablePaths.has(path) && !reviewState.isReviewed(path)) { selectFile(path); return }
     }
   }
 

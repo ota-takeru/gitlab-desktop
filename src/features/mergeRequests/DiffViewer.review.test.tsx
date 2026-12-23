@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Diff, Discussion, Position } from '../../types/gitlab'
 import { DiffViewer } from './DiffViewer'
-import { setFileReviewed, type ReviewedFileContext } from './useReviewedFiles'
+import { setFilesReviewed, type ReviewedFileContext } from './useReviewedFiles'
 import { keyMapWrapper } from '../../test/WithKeyMap'
 
 const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }))
@@ -69,7 +69,7 @@ describe('DiffViewer review flow', () => {
   it('counts reviewed files and opens the next unreviewed file after marking one', () => {
     const context: ReviewedFileContext = { instanceUrl: 'https://gitlab.example', userId: '7', projectId: '15', mergeRequestIid: '42', revision: 'head-a' }
     const diffs = [makeDiff(change, 'src/a.ts'), makeDiff(change, 'src/b.ts'), makeDiff(change, 'src/c.ts')]
-    setFileReviewed(context, diffs[1], true)
+    setFilesReviewed(context, [diffs[1]], true)
     const { container } = render(<Harness context={context} diffs={diffs} />)
     expect(screen.getByText('確認済み 1/3')).toBeInTheDocument()
 
@@ -86,6 +86,32 @@ describe('DiffViewer review flow', () => {
     fireEvent.click(screen.getByRole('button', { name: '確認済み' }))
     expect(shownPath(container)).toBe('src/c.ts')
     expect(screen.getByText('確認済み 2/3')).toBeInTheDocument()
+  })
+
+  it('counts and opens only the files that can be marked', () => {
+    const context: ReviewedFileContext = { instanceUrl: 'https://gitlab.example', userId: '7', projectId: '15', mergeRequestIid: '42', revision: 'head-a' }
+    const diffs = [
+      makeDiff(change, 'src/a.ts'),
+      { ...makeDiff('', 'src/b.ts'), tooLarge: true },
+      { ...makeDiff(change, 'src/c.ts'), collapsed: true },
+      makeDiff('@@ -1,2 +1,2 @@\n-old\n+new\n', 'src/d.ts'),
+      makeDiff('', 'src/e.ts'),
+      makeDiff(change, 'src/f.ts'),
+    ]
+    const { container } = render(<Harness context={context} diffs={diffs} />)
+    expect(screen.getByText('確認済み 0/2')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '確認済みにする' }))
+    expect(shownPath(container)).toBe('src/f.ts')
+    fireEvent.click(screen.getByRole('button', { name: '確認済みにする' }))
+    expect(shownPath(container)).toBe('src/f.ts')
+    expect(screen.getByText('確認済み 2/2')).toBeInTheDocument()
+  })
+
+  it('leaves the count out when no file can be marked', () => {
+    const context: ReviewedFileContext = { instanceUrl: 'https://gitlab.example', userId: '7', projectId: '15', mergeRequestIid: '42', revision: 'head-a' }
+    render(<Harness context={context} diffs={[{ ...makeDiff('', 'src/a.ts'), tooLarge: true }]} />)
+    expect(screen.queryByText(/^確認済み/u)).not.toBeInTheDocument()
   })
 
   it('steps through files with ] and [ except while typing or in a dialog', () => {
