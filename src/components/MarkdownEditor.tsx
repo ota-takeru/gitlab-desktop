@@ -653,8 +653,9 @@ function imageFromClipboard(data: DataTransfer): File | null {
 
 /** The `@query` around the caret; `before`/`after` count its characters on each side of the caret. */
 function findMention(beforeCaret: string, afterCaret: string): { after: number; before: number; query: string } | null {
+  // As in GitLab, one starts anywhere but after a letter, digit or `_` (an address), so also right after Japanese text.
   // A full-width ＠ from an IME starts one too; the query may be part of a display name in any script.
-  const match = /(?:^|[\s([{])[@\uFF20]([^\s@\uFF20()[\]{}<>,;:!?'"`\uFFFC]*)$/u.exec(beforeCaret)
+  const match = /(?<![A-Za-z0-9_])[@\uFF20]([^\s@\uFF20()[\]{}<>,;:!?'"`\uFFFC]*)$/u.exec(beforeCaret)
   if (!match) return null
   const trailing = /^[^\s@\uFF20()[\]{}<>,;:!?'"`\uFFFC]*/u.exec(afterCaret)?.[0] ?? ''
   return { after: trailing.length, before: match[1].length + 1, query: `${match[1]}${trailing}` }
