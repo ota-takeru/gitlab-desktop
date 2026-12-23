@@ -116,13 +116,13 @@ export function threadCountsByFile(discussions: Discussion[] | undefined, diffs:
 }
 
 /** The row's name carries its review state, which the marks show only visually. */
-export function fileRowLabel(path: string, threads: FileThreadCount | undefined, reviewed: boolean, lines: DiffLineCounts | null | undefined, t: typeof translate): string {
-  return [path, lines ? t('review.diff.lineCounts', { added: lines.added, removed: lines.removed }) : null, threads?.total ? threadLabel(threads, t) : null, reviewed ? t('review.fileTree.reviewed') : null].filter(Boolean).join(t('common.list.separator'))
+export function fileRowLabel(path: string, conflicted: boolean | undefined, threads: FileThreadCount | undefined, reviewed: boolean, lines: DiffLineCounts | null | undefined, t: typeof translate): string {
+  return [path, conflicted ? t('review.fileTree.kind.conflicted') : null, lines ? t('review.diff.lineCounts', { added: lines.added, removed: lines.removed }) : null, threads?.total ? threadLabel(threads, t) : null, reviewed ? t('review.fileTree.reviewed') : null].filter(Boolean).join(t('common.list.separator'))
 }
 
 /** What a file row's marks mean, for its tooltip. */
-export function fileRowNotes(threads: FileThreadCount | undefined, reviewed: boolean, t: typeof translate): string[] {
-  return [threads?.total ? threadLabel(threads, t) : null, reviewed ? t('review.fileTree.reviewed') : null].filter((note) => note !== null)
+export function fileRowNotes(conflicted: boolean | undefined, threads: FileThreadCount | undefined, reviewed: boolean, t: typeof translate): string[] {
+  return [conflicted ? t('review.fileTree.kind.conflicted') : null, threads?.total ? threadLabel(threads, t) : null, reviewed ? t('review.fileTree.reviewed') : null].filter((note) => note !== null)
 }
 
 export function threadLabel({ total, unresolved }: FileThreadCount, t: typeof translate): string {

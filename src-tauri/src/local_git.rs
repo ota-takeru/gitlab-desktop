@@ -5,20 +5,30 @@
 use crate::dto::AppError;
 use crate::text_encoding::{decode_lossy, decode_text};
 use serde_json::{json, Value};
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-#[cfg(windows)]
-use tokio::io::AsyncWriteExt;
-use tokio::io::{AsyncRead, AsyncReadExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
 use tokio::process::Command;
 use tokio::sync::Semaphore;
 use url::Url;
 
+mod aside;
 #[cfg(windows)]
 mod binary;
+mod nested;
+mod patch;
+mod process;
+mod rebase;
+mod utf16;
+#[cfg(test)]
+mod work_tests;
+
+use patch::{file_entry, leave_out_lines, read_patch, unquote, Patch};
+use process::GitProcess;
+use rebase::Rebase;
 
 const MAX_DIFF_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SMALL_OUTPUT: usize = 64 * 1024;
@@ -94,90 +104,6 @@ async fn read_limited(
     Ok((bytes, truncated))
 }
 
-/// Only complete file patches are parsed before Git exits. The last file
-/// stays in stdout so the ordinary truncation rule still applies.
-#[derive(Default)]
-struct PatchPrefix {
-    #[cfg(windows)]
-    reserved_headers: bool,
-    bytes: usize,
-    diffs: Vec<Value>,
-    modified: Option<u64>,
-}
-
-const PATCH_CHUNK: usize = 256 * 1024;
-
-// A header must follow a newline. A header straddling two reads stays
-// in the tail until the next complete boundary or the end of the patch.
-fn last_patch_header(chunk: &[u8]) -> Option<usize> {
-    let mut offset = chunk.len();
-    for line in chunk.rsplit(|byte| *byte == b'\n') {
-        offset -= line.len();
-        if offset == 0 {
-            break;
-        }
-        if line.starts_with(b"diff --git ") {
-            return Some(offset);
-        }
-        offset -= 1;
-    }
-    None
-}
-
-/// Overlap parsing and worktree timestamps with Git's next write. Keep
-/// at most one blocking task in flight, even for a patch with many files.
-async fn read_patch(
-    mut reader: impl AsyncRead + Unpin,
-    root: &Path,
-    limit: usize,
-) -> std::io::Result<(Vec<u8>, bool, PatchPrefix)> {
-    let mut tail = Vec::new();
-    let mut remaining = limit + 1;
-    let mut pending: Option<tokio::task::JoinHandle<PatchPrefix>> = None;
-    while remaining > 0 {
-        let want = remaining.min(PATCH_CHUNK);
-        let got = (&mut reader)
-            .take(want as u64)
-            .read_to_end(&mut tail)
-            .await?;
-        remaining -= got;
-        if got < want || remaining == 0 {
-            break;
-        }
-        // Search only the latest chunk. A file spanning many chunks must
-        // not cause the same bytes to be scanned over and over.
-        let start = tail.len() - got;
-        let Some(boundary) = last_patch_header(&tail[start..]) else {
-            continue;
-        };
-        let end = start + boundary;
-        let mut prefix = match pending.take() {
-            Some(task) => task.await.map_err(std::io::Error::other)?,
-            None => PatchPrefix::default(),
-        };
-        let next = tail.split_off(end);
-        let folder = root.to_owned();
-        pending = Some(tokio::task::spawn_blocking(move || {
-            let (files, _) = parse_patch(&tail, false);
-            prefix.modified = prefix.modified.max(last_modified(&folder, &files));
-            prefix.bytes += tail.len();
-            prefix.diffs.extend(files);
-            prefix
-        }));
-        tail = next;
-    }
-    let truncated = remaining == 0;
-    if truncated {
-        tail.pop();
-    }
-    drop(reader);
-    let prefix = match pending {
-        Some(task) => task.await.map_err(std::io::Error::other)?,
-        None => PatchPrefix::default(),
-    };
-    Ok((tail, truncated, prefix))
-}
-
 /// Runs one read command in `repository`. The executable and every argument
 /// come from this module; the frontend only chooses the folder.
 async fn run(
@@ -186,9 +112,15 @@ async fn run(
     args: &[&str],
     limit: usize,
 ) -> Result<Output, AppError> {
-    run_inner(program, repository, args, limit, false)
-        .await
-        .map(|(output, _)| output)
+    run_command(
+        git_command(program, repository, args),
+        repository,
+        limit,
+        false,
+        TIMEOUT,
+    )
+    .await
+    .map(|(output, _)| output)
 }
 
 fn git_command(program: &Path, repository: &Path, args: &[&str]) -> Command {
@@ -200,6 +132,8 @@ fn git_command(program: &Path, repository: &Path, args: &[&str]) -> Command {
         // monitor configured for the clone is used, as by the user's own git.
         .args(["-c", "core.quotepath=off"])
         .args(["-c", "color.ui=false", "--no-pager"])
+        // An empty line of a diff keeps the space that marks it as unchanged.
+        .args(["-c", "diff.suppressBlankEmpty=false"])
         .args(args)
         .env_clear();
     for name in SAFE_ENV {
@@ -220,27 +154,32 @@ fn git_command(program: &Path, repository: &Path, args: &[&str]) -> Command {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
-    #[cfg(windows)]
-    {
-        // CREATE_NO_WINDOW: reading the clone must not open a console window.
-        command.creation_flags(0x0800_0000);
-    }
     command
 }
 
+/// A diff in one form, whatever the settings of the clone or the user say.
+const DIFF: [&str; 9] = [
+    "diff",
+    "--full-index",
+    "--no-color",
+    "--no-ext-diff",
+    "--no-textconv",
+    "--submodule=short",
+    "-M",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
+];
+
 // Waiting for a slot does not count toward the command's time limit.
-#[cfg(windows)]
 async fn git_task<T>(task: impl std::future::Future<Output = Option<T>>) -> Option<T> {
     let _slot = GIT_SLOTS.acquire().await.ok()?;
     tokio::time::timeout(TIMEOUT, task).await.ok().flatten()
 }
 
-#[cfg(windows)]
 async fn write_git_input(mut stdin: tokio::process::ChildStdin, input: &[u8]) -> Option<()> {
     stdin.write_all(input).await.ok()
 }
 
-#[cfg(windows)]
 async fn git_input(
     program: &Path,
     root: &Path,
@@ -248,14 +187,16 @@ async fn git_input(
     input: &[u8],
     limit: usize,
 ) -> Option<Vec<u8>> {
+    input_command(git_command(program, root, args), input, limit).await
+}
+
+/// The output of a command that reads `input`; None unless it succeeds within `limit`.
+async fn input_command(mut command: Command, input: &[u8], limit: usize) -> Option<Vec<u8>> {
     git_task(async {
-        let mut child = git_command(program, root, args)
-            .stdin(Stdio::piped())
-            .spawn()
-            .ok()?;
-        let stdin = child.stdin.take()?;
-        let stdout = child.stdout.take()?;
-        let stderr = child.stderr.take()?;
+        let mut process = GitProcess::spawn(command.stdin(Stdio::piped())).ok()?;
+        let stdin = process.child.stdin.take()?;
+        let stdout = process.child.stdout.take()?;
+        let stderr = process.child.stderr.take()?;
         let (written, output, errors) = tokio::join!(
             write_git_input(stdin, input),
             read_limited(stdout, limit),
@@ -264,7 +205,7 @@ async fn git_input(
         written?;
         let (output, truncated) = output.ok()?;
         errors.ok()?;
-        if truncated || !child.wait().await.ok()?.success() {
+        if truncated || !process.wait().await.ok()?.success() {
             return None;
         }
         Some(output)
@@ -280,13 +221,12 @@ async fn git_blob_batch<T: Send + 'static>(
     consume: impl FnOnce(std::fs::File) -> Option<T> + Send + 'static,
 ) -> Option<T> {
     git_task(async {
-        let mut child = git_command(program, root, &["cat-file", "--batch"])
-            .stdin(Stdio::piped())
-            .spawn()
-            .ok()?;
-        let stdin = child.stdin.take()?;
-        let stdout = std::fs::File::from(child.stdout.take()?.into_owned_handle().ok()?);
-        let stderr = child.stderr.take()?;
+        let mut command = git_command(program, root, &["cat-file", "--batch"]);
+        let mut process = GitProcess::spawn(command.stdin(Stdio::piped())).ok()?;
+        let stdin = process.child.stdin.take()?;
+        let stdout = process.child.stdout.take()?.into_owned_handle().ok()?;
+        let stdout = std::fs::File::from(stdout);
+        let stderr = process.child.stderr.take()?;
         let reader = tokio::task::spawn_blocking(move || consume(stdout));
         let (written, result, errors) = tokio::join!(
             write_git_input(stdin, input),
@@ -296,7 +236,7 @@ async fn git_blob_batch<T: Send + 'static>(
         written?;
         errors.ok()?;
         let result = result.ok()??;
-        if !child.wait().await.ok()?.success() {
+        if !process.wait().await.ok()?.success() {
             return None;
         }
         Some(result)
@@ -304,39 +244,52 @@ async fn git_blob_batch<T: Send + 'static>(
     .await
 }
 
-async fn run_inner(
+/// Runs one command that writes a patch of `repository`, and reads its files.
+async fn run_patch(
     program: &Path,
     repository: &Path,
     args: &[&str],
+) -> Result<(Output, Patch), AppError> {
+    let command = git_command(program, repository, args);
+    run_command(command, repository, MAX_DIFF_BYTES, true, TIMEOUT).await
+}
+
+/// Runs a read command. A patch is returned as its files, other output as it is.
+async fn run_command(
+    mut command: Command,
+    root: &Path,
     limit: usize,
-    stream_patch: bool,
-) -> Result<(Output, PatchPrefix), AppError> {
-    let mut command = git_command(program, repository, args);
+    is_patch: bool,
+    time: Duration,
+) -> Result<(Output, Patch), AppError> {
     // Waiting for a slot does not count toward the command's time limit.
     let _slot = GIT_SLOTS.acquire().await.map_err(|_| git_failed())?;
-    tokio::time::timeout(TIMEOUT, async {
-        let mut child = command.spawn().map_err(|_| git_failed())?;
-        let stdout = child.stdout.take().ok_or_else(git_failed)?;
-        let stderr = child.stderr.take().ok_or_else(git_failed)?;
+    // At the time limit the command is dropped, which stops it and what it started.
+    tokio::time::timeout(time, async {
+        let mut process = GitProcess::spawn(&mut command).map_err(|_| git_failed())?;
+        let stdout = process.child.stdout.take().ok_or_else(git_failed)?;
+        let stderr = process.child.stderr.take().ok_or_else(git_failed)?;
         let (out, err) = tokio::join!(
             async {
-                if stream_patch {
-                    read_patch(stdout, repository, limit).await
+                if is_patch {
+                    read_patch(stdout, root, limit)
+                        .await
+                        .map(|(cut, patch)| (Vec::new(), cut, patch))
                 } else {
                     read_limited(stdout, limit)
                         .await
-                        .map(|(data, cut)| (data, cut, PatchPrefix::default()))
+                        .map(|(data, cut)| (data, cut, Patch::default()))
                 }
             },
             read_limited(stderr, MAX_ERROR_OUTPUT)
         );
-        let (stdout, truncated, prefix) = out.map_err(|_| git_failed())?;
+        let (stdout, truncated, patch) = out.map_err(|_| git_failed())?;
         let (stderr, _) = err.map_err(|_| git_failed())?;
         if truncated {
             // The rest is not read; the process is stopped instead of blocking on a full pipe.
-            let _ = child.start_kill();
+            process.stop();
         }
-        let status = child.wait().await.map_err(|_| git_failed())?;
+        let status = process.wait().await.map_err(|_| git_failed())?;
         Ok((
             Output {
                 stdout,
@@ -344,7 +297,7 @@ async fn run_inner(
                 success: status.success(),
                 stderr: String::from_utf8_lossy(&stderr).into_owned(),
             },
-            prefix,
+            patch,
         ))
     })
     .await
@@ -487,21 +440,26 @@ pub async fn worktree_for_branch(root: &Path, branch: &str) -> Result<Option<Pat
 }
 
 /// The work tree on `refs/heads/<branch>` in `git worktree list --porcelain`
-/// output, whose entries are separated by empty lines.
+/// output, whose entries are separated by empty lines. A rebase detaches the
+/// work tree it runs in, which is still the one of the branch it rebases.
 fn worktree_with_branch(bytes: &[u8], branch: &str) -> Option<PathBuf> {
     let wanted = format!("refs/heads/{branch}");
     let text = decode_lossy(bytes);
-    text.split("\n\n").find_map(|entry| {
+    let mut detached = Vec::new();
+    for entry in text.split("\n\n") {
         let mut path = None;
-        let mut on_branch = false;
         for line in entry.lines() {
             if let Some(value) = line.strip_prefix("worktree ") {
-                path = Some(unquote(value));
-            } else if let Some(value) = line.strip_prefix("branch ") {
-                on_branch = value == wanted;
+                path = Some(PathBuf::from(unquote(value)));
+            } else if line.strip_prefix("branch ") == Some(&wanted) {
+                return path;
+            } else if line == "detached" {
+                detached.extend(path.take());
             }
         }
-        path.filter(|_| on_branch).map(PathBuf::from)
+    }
+    detached.into_iter().find(|path| {
+        Rebase::of(path).is_some_and(|rebase| rebase.branch.as_deref() == Some(branch))
     })
 }
 
@@ -567,13 +525,24 @@ fn parse_local_commits(output: &Output) -> Vec<Value> {
         .collect()
 }
 
-type HeadDetails = (Option<String>, Option<String>, Option<u64>);
+/// Where HEAD of a work tree is.
+#[derive(Clone, Debug, Default)]
+struct HeadDetails {
+    sha: Option<String>,
+    /// The branch HEAD is on, or the one that a rebase under way will move.
+    branch: Option<String>,
+    time: Option<u64>,
+    rebase: Option<Rebase>,
+}
+
+/// How many commits only the MR head has, and how many only HEAD has. None when unknown.
+type HeadFacts = Option<(u64, u64)>;
 
 /// Shared only by overlapping reads of the same worktree and MR head.
 #[derive(Default)]
 pub struct HeadRead {
     details: tokio::sync::OnceCell<Result<HeadDetails, AppError>>,
-    facts: tokio::sync::OnceCell<Result<(bool, Option<u64>), AppError>>,
+    facts: tokio::sync::OnceCell<Result<HeadFacts, AppError>>,
     status: tokio::sync::OnceCell<Result<Output, AppError>>,
 }
 
@@ -606,7 +575,7 @@ impl HeadRead {
         root: &Path,
         head_sha: &str,
         local: Option<&str>,
-    ) -> Result<(bool, Option<u64>), AppError> {
+    ) -> Result<HeadFacts, AppError> {
         self.facts
             .get_or_init(|| head_facts(program, root, head_sha, local))
             .await
@@ -695,6 +664,7 @@ pub async fn local_changes(
         "log",
         "-z",
         "--no-color",
+        "--no-show-signature",
         &commits_limit,
         // Commits a local merge brought in are on the merged branch, not local work of their own.
         "--first-parent",
@@ -702,15 +672,7 @@ pub async fn local_changes(
         &commits_range,
         "--",
     ];
-    let mut diff_args = vec![
-        "diff",
-        "--no-color",
-        "--no-ext-diff",
-        "--no-textconv",
-        "-M",
-        "--src-prefix=a/",
-        "--dst-prefix=b/",
-    ];
+    let mut diff_args = DIFF.to_vec();
     let parent = match scope {
         LocalScope::Commit(sha) => format!("{sha}^"),
         _ => String::new(),
@@ -737,7 +699,7 @@ pub async fn local_changes(
                         .details(&program, root)
                         .await
                         .ok()
-                        .and_then(|head| head.0)
+                        .and_then(|head| head.sha)
                         .filter(|sha| sha != base);
                     if let Some(sha) = target.as_deref() {
                         saved = cache.find(root, base, sha);
@@ -767,7 +729,7 @@ pub async fn local_changes(
                                 success: true,
                                 stderr: String::new(),
                             },
-                            PatchPrefix::default(),
+                            Patch::default(),
                             Some(saved),
                             None,
                         ));
@@ -794,9 +756,9 @@ pub async fn local_changes(
             };
             #[cfg(not(windows))]
             let accelerated = None;
-            let (output, prefix) = match accelerated {
+            let (output, patch) = match accelerated {
                 Some(result) => result,
-                None => run_inner(&program, root, &cached, MAX_DIFF_BYTES, true).await?,
+                None => run_patch(&program, root, &cached).await?,
             };
             if output.success || output.truncated {
                 let save = match target {
@@ -809,23 +771,17 @@ pub async fn local_changes(
                     }
                     _ => None,
                 };
-                return Ok((output, prefix, None, save));
+                return Ok((output, patch, None, save));
             }
         }
-        run_inner(
-            &program,
-            root,
-            &diff_args,
-            MAX_DIFF_BYTES,
-            !matches!(scope, LocalScope::Commit(_)),
-        )
-        .await
-        .map(|(output, prefix)| (output, prefix, None, None))
+        run_patch(&program, root, &diff_args)
+            .await
+            .map(|(output, patch)| (output, patch, None, None))
     };
     let early_diff = scope == LocalScope::All && from_sha.is_none();
     // Start the usual diff as soon as the inputs are validated. Git's slot
     // limit also applies to the other reads in this join.
-    let (diff, history, untracked, from_present) = tokio::join!(
+    let (diff, history, listing, from_present) = tokio::join!(
         async {
             if early_diff {
                 get_diff().await.map(Some)
@@ -836,7 +792,7 @@ pub async fn local_changes(
         async {
             let head = shared.details(&program, root).await?;
             let same_head = head
-                .0
+                .sha
                 .as_deref()
                 .is_some_and(|local| local.eq_ignore_ascii_case(head_sha));
             let (commits, facts) = tokio::join!(
@@ -849,35 +805,41 @@ pub async fn local_changes(
                             .map(Some)
                     }
                 },
-                shared.facts(&program, root, head_sha, head.0.as_deref())
+                shared.facts(&program, root, head_sha, head.sha.as_deref())
             );
             Ok::<_, AppError>((head, commits?, facts))
         },
         async {
             if matches!(scope, LocalScope::Commit(_)) {
-                return Ok((Vec::new(), false));
+                return Ok(Listing::default());
             }
             if large_worktree {
-                if let Some(paths) = shared
+                if let Some(listing) = shared
                     .status(&program, root)
                     .await
                     .ok()
-                    .and_then(status_untracked)
+                    .and_then(Listing::from_status)
                 {
-                    return Ok((paths, false));
+                    return Ok(listing);
                 }
             }
             let listing = run(
                 &program,
                 root,
-                &["ls-files", "-z", "--others", "--exclude-standard"],
+                &[
+                    "ls-files",
+                    "-z",
+                    "--others",
+                    "--unmerged",
+                    "--exclude-standard",
+                ],
                 MAX_UNTRACKED_BYTES,
             )
             .await?;
             if !listing.success && !listing.truncated {
                 return Err(explain(&listing));
             }
-            Ok((listing.stdout, listing.truncated))
+            Ok(Listing::from_files(&listing))
         },
         async {
             match from_sha {
@@ -939,135 +901,132 @@ pub async fn local_changes(
         ),
         _ => None,
     };
-    let (local_head, branch, head_time) = head;
-    let (diff, prefix, reuse, save) = match diff? {
+    let (diff, patch, reuse, save) = match diff? {
         Some(diff) => diff,
         None => get_diff().await?,
     };
-    let (contains_head, ahead) = facts?;
+    let facts = facts?;
+    let contains_head = facts.is_some_and(|(behind, _)| behind == 0);
     // Unpushed commits are local work too; pushed ones are not counted, nor are they in the uncommitted work.
-    let head_time =
-        if scope == LocalScope::All && contains_head && ahead.is_some_and(|count| count > 0) {
-            head_time
-        } else {
-            None
-        };
-    let (untracked, untracked_more) = untracked?;
-    let untracked_paths: Vec<String> = untracked
-        .split(|byte| *byte == 0)
-        .filter(|path| !path.is_empty())
-        .map(decode_lossy)
-        .collect();
-    // A cut-off listing ends in a partial path, which is not read.
-    let complete_paths = if untracked_more {
-        untracked_paths.len().saturating_sub(1)
-    } else {
-        untracked_paths.len()
-    };
+    let head_time = head.time.filter(|_| {
+        scope == LocalScope::All && contains_head && facts.is_some_and(|(_, ahead)| ahead > 0)
+    });
+    let listing = listing?;
     if !diff.success && !diff.truncated {
         return Err(explain(&diff));
     }
-    // Parsing the patch and reading untracked files run off the async workers.
     let folder = root.to_path_buf();
-    let cache = cache.clone();
-    let base = from_sha.unwrap_or(head_sha).to_owned();
-    let (diffs, truncated, included, modified) = tokio::task::spawn_blocking(move || {
-        let (mut diffs, truncated, used) = if let Some(saved) = reuse {
-            (saved.files.clone(), false, saved.bytes)
-        } else {
-            let (tail, cut) = parse_patch(&diff.stdout, diff.truncated);
-            (tail, cut, diff.stdout.len() + prefix.bytes)
+    // Save only tracked changes. Untracked files and timestamps are
+    // always read again, including on a cache hit.
+    if let Some((target, settings)) = save {
+        let saved = SavedPatch {
+            #[cfg(windows)]
+            reserved_headers: patch.reserved_headers,
+            root: folder.clone(),
+            base: from_sha.unwrap_or(head_sha).to_owned(),
+            target,
+            created: Instant::now(),
+            settings,
+            bytes: patch.bytes,
+            files: patch.diffs.clone(),
         };
-        // Save only tracked changes. Untracked files and timestamps are
-        // always read again, including on a cache hit.
-        if let Some((target, settings)) = save {
-            let files = prefix.diffs.iter().chain(&diffs).cloned().collect();
-            let saved = SavedPatch {
-                #[cfg(windows)]
-                reserved_headers: prefix.reserved_headers,
-                root: folder.clone(),
-                base,
-                target,
-                created: Instant::now(),
-                settings,
-                bytes: used,
-                files,
-            };
-            if let Ok(mut entry) = cache.0.lock() {
-                *entry = Some(Arc::new(saved));
-            }
+        if let Ok(mut entry) = cache.0.lock() {
+            *entry = Some(Arc::new(saved));
         }
-        let mut budget = MAX_DIFF_BYTES.saturating_sub(used);
-        let mut included = 0;
-        if !truncated && complete_paths > 0 {
-            let base = std::cell::OnceCell::new();
-            for path in untracked_paths
+    }
+    let (mut diffs, used, tracked_time) = match reuse {
+        Some(saved) => (saved.files.clone(), saved.bytes, None),
+        None => (patch.diffs, patch.bytes, Some(patch.modified)),
+    };
+    let mut budget = MAX_DIFF_BYTES.saturating_sub(used);
+    let compared = match scope {
+        LocalScope::All => from_sha.unwrap_or(head_sha).to_owned(),
+        LocalScope::Uncommitted => head.sha.clone().unwrap_or_default(),
+        LocalScope::Commit(_) => parent.clone(),
+    };
+    let target = match scope {
+        LocalScope::Commit(sha) => Some(sha),
+        _ => None,
+    };
+    let read_again = if target.is_none() {
+        aside::settle(&program, root, &compared, &listing, &mut diffs, &mut budget).await
+    } else {
+        HashSet::new()
+    };
+    utf16::read_text(&program, root, &compared, target, &mut diffs, &mut budget).await;
+    let (untracked_count, untracked_more) = (listing.untracked.len(), listing.more);
+    // Reading untracked files runs off the async workers.
+    let (diffs, included, modified) = tokio::task::spawn_blocking(move || {
+        // Files read a second time are not in the time of the first read.
+        let again = |entry: &&Value| {
+            entry["newPath"]
+                .as_str()
+                .is_some_and(|path| read_again.contains(path))
+        };
+        let modified = match tracked_time {
+            Some(time) => time.max(last_modified(&folder, diffs.iter().filter(again))),
+            None => last_modified(&folder, &diffs),
+        };
+        let base = std::cell::OnceCell::new();
+        let untracked: Vec<Value> = listing
+            .untracked
+            .iter()
+            .filter(|path| !read_again.contains(*path))
+            .take(MAX_UNTRACKED_FILES)
+            .filter_map(|path| {
+                let mut entry = untracked_diff(&folder, &base, path)?;
+                fit(&mut entry, &mut budget);
+                Some(entry)
+            })
+            .collect();
+        let modified = modified.max(last_modified(&folder, &untracked));
+        // Those read again are shown as moved files.
+        let included = untracked.len()
+            + listing
+                .untracked
                 .iter()
-                .take(complete_paths.min(MAX_UNTRACKED_FILES))
-            {
-                match untracked_diff(&folder, &base, path, &mut budget) {
-                    Ok(Some(entry)) => {
-                        diffs.push(entry);
-                        included += 1;
-                    }
-                    Ok(None) => {}
-                    Err(()) => break,
-                }
-            }
-        }
-        // The files of a commit may have changed since; the commit's own time stands for it.
-        let modified = if commit_time.is_some() {
-            None
-        } else {
-            prefix.modified.max(last_modified(&folder, &diffs))
-        };
-        let mut diffs = if prefix.diffs.is_empty() {
-            diffs
-        } else {
-            let mut files = prefix.diffs;
-            files.extend(diffs);
-            files
-        };
+                .filter(|path| read_again.contains(*path))
+                .count();
+        diffs.extend(untracked);
         diffs.sort_by(|left, right| {
             let left = left["newPath"].as_str().unwrap_or_default();
             left.cmp(right["newPath"].as_str().unwrap_or_default())
         });
-        (diffs, truncated, included, modified)
+        (diffs, included, modified)
     })
     .await
     .map_err(|_| git_failed())?;
+    // The files of a commit may have changed since; the commit's own time stands for it.
+    let modified = modified.filter(|_| commit_time.is_none());
     let updated_at = modified
         .into_iter()
         .chain(head_time)
         .chain(commit_time)
         .max();
-    let compared = match scope {
-        LocalScope::All => from_sha.unwrap_or(head_sha).to_owned(),
-        LocalScope::Uncommitted => local_head.clone().unwrap_or_default(),
-        LocalScope::Commit(_) => parent.clone(),
-    };
     Ok(json!({
         "repositoryPath": root.to_string_lossy(),
         "comparedSha": compared,
         "localCommits": local_commits,
-        "localHead": local_head,
-        "branch": branch,
+        "localHead": head.sha,
+        "branch": head.branch,
+        "rebase": head.rebase.as_ref().map(Rebase::to_json),
         "containsMrHead": contains_head,
-        "aheadCount": ahead,
-        "untrackedCount": complete_paths,
+        "aheadCount": facts.map(|(_, ahead)| ahead),
+        "behindCount": facts.map(|(behind, _)| behind),
+        "untrackedCount": untracked_count,
         "untrackedMore": untracked_more,
         "untrackedIncluded": included,
         "diffs": diffs,
-        "truncated": truncated,
+        "truncated": diff.truncated,
         "updatedAt": updated_at,
     }))
 }
 
 /// When the newest file in `diffs` was last written in the work tree, in
 /// milliseconds since the Unix epoch. Deleted files have no time to read.
-fn last_modified(root: &Path, diffs: &[Value]) -> Option<u64> {
+fn last_modified<'a>(root: &Path, diffs: impl IntoIterator<Item = &'a Value>) -> Option<u64> {
     diffs
-        .iter()
+        .into_iter()
         .filter(|diff| diff["deletedFile"] != true)
         .filter_map(|diff| diff["newPath"].as_str())
         .filter_map(|path| {
@@ -1110,7 +1069,14 @@ async fn head_details(program: &Path, root: &Path) -> Result<HeadDetails, AppErr
         run(
             program,
             root,
-            &["log", "-1", "--format=%H%x1f%ct", "HEAD", "--"],
+            &[
+                "log",
+                "-1",
+                "--no-show-signature",
+                "--format=%H%x1f%ct",
+                "HEAD",
+                "--",
+            ],
             MAX_SMALL_OUTPUT,
         ),
         run(
@@ -1121,7 +1087,7 @@ async fn head_details(program: &Path, root: &Path) -> Result<HeadDetails, AppErr
         )
     );
     let details = single_line(&local_head?);
-    let (local_head, time) = match details
+    let (sha, time) = match details
         .as_deref()
         .and_then(|line| line.split_once('\u{1f}'))
     {
@@ -1132,19 +1098,24 @@ async fn head_details(program: &Path, root: &Path) -> Result<HeadDetails, AppErr
         _ => (None, None),
     };
     let branch = single_line(&branch?);
-    Ok((local_head, branch, time))
+    let rebase = Rebase::of(root);
+    Ok(HeadDetails {
+        sha,
+        branch: branch.or_else(|| rebase.as_ref()?.branch.clone()),
+        time,
+        rebase,
+    })
 }
 
-/// The left count is zero exactly when HEAD contains the MR head. The right
-/// count is the number of commits on HEAD that the MR head does not contain.
+/// The first count is zero exactly when HEAD contains the MR head.
 async fn head_facts(
     program: &Path,
     root: &Path,
     head_sha: &str,
     local_head: Option<&str>,
-) -> Result<(bool, Option<u64>), AppError> {
+) -> Result<HeadFacts, AppError> {
     match local_head {
-        Some(local) if head_sha.eq_ignore_ascii_case(local) => Ok((true, Some(0))),
+        Some(local) if head_sha.eq_ignore_ascii_case(local) => Ok(Some((0, 0))),
         Some(_) => {
             let range = format!("{head_sha}...HEAD");
             let count = run(
@@ -1154,19 +1125,12 @@ async fn head_facts(
                 MAX_SMALL_OUTPUT,
             )
             .await?;
-            let counts = single_line(&count).and_then(|line| {
+            Ok(single_line(&count).and_then(|line| {
                 let mut fields = line.split_whitespace();
-                Some((
-                    fields.next()?.parse::<u64>().ok()?,
-                    fields.next()?.parse::<u64>().ok()?,
-                ))
-            });
-            Ok(match counts {
-                Some((left, right)) => (left == 0, Some(right)),
-                None => (false, None),
-            })
+                Some((fields.next()?.parse().ok()?, fields.next()?.parse().ok()?))
+            }))
         }
-        _ => Ok((false, None)),
+        None => Ok(None),
     }
 }
 
@@ -1196,26 +1160,30 @@ pub async fn local_status(
         shared.details(&program, root),
         shared.status(&program, root)
     );
-    let (local_head, branch, _) = head?;
-    let (contains_head, ahead) = shared
-        .facts(&program, root, head_sha, local_head.as_deref())
+    let head = head?;
+    let facts = shared
+        .facts(&program, root, head_sha, head.sha.as_deref())
         .await?;
     // A successful count resolves both commits. Only probe separately when
     // there is no count, e.g. when the local branch has no commits yet.
-    let present = ahead.is_some() || commit_present(&program, root, head_sha).await?;
+    let present = facts.is_some() || commit_present(&program, root, head_sha).await?;
     let status = status?;
     if !status.success && !status.truncated {
         return Err(explain(status));
     }
-    let (changed, untracked) = count_status(&status.stdout);
+    let counts = count_status(&status.stdout);
+    let nested = nested::repositories(&program, root, &status.stdout).await;
     Ok(json!({
-        "localHead": local_head,
-        "branch": branch,
+        "localHead": head.sha,
+        "branch": head.branch,
+        "rebase": head.rebase.as_ref().map(Rebase::to_json),
         "mrHeadPresent": present,
-        "containsMrHead": contains_head,
-        "aheadCount": ahead,
-        "changedCount": changed,
-        "untrackedCount": untracked,
+        "containsMrHead": facts.is_some_and(|(behind, _)| behind == 0),
+        "aheadCount": facts.map(|(_, ahead)| ahead),
+        "behindCount": facts.map(|(behind, _)| behind),
+        "changedCount": counts.changed,
+        "conflictCount": counts.conflicts,
+        "untrackedCount": counts.untracked.saturating_sub(nested),
         "countMore": status.truncated,
     }))
 }
@@ -1250,17 +1218,91 @@ fn status_entries(bytes: &[u8]) -> impl Iterator<Item = Option<&[u8]>> {
     })
 }
 
+#[derive(Debug, Default, PartialEq, Eq)]
+struct StatusCounts {
+    changed: usize,
+    /// Those of the changed paths whose conflict is not settled.
+    conflicts: usize,
+    untracked: usize,
+}
+
+/// Whether a path's two status letters name an unsettled conflict.
+fn unmerged(code: &[u8]) -> bool {
+    code.contains(&b'U') || code == b"AA" || code == b"DD"
+}
+
 /// Changed and untracked paths, excluding incomplete records at the output limit.
-fn count_status(bytes: &[u8]) -> (usize, usize) {
-    let (mut changed, mut untracked) = (0, 0);
+fn count_status(bytes: &[u8]) -> StatusCounts {
+    let mut counts = StatusCounts::default();
     for entry in status_entries(bytes).map_while(|entry| entry) {
         match &entry[..2] {
-            b"??" => untracked += 1,
+            b"??" => counts.untracked += 1,
             b"!!" => {}
-            _ => changed += 1,
+            code => {
+                counts.changed += 1;
+                counts.conflicts += usize::from(unmerged(code));
+            }
         }
     }
-    (changed, untracked)
+    counts
+}
+
+/// The files that git does not track, and those whose conflict is not settled.
+#[derive(Default)]
+struct Listing {
+    untracked: Vec<String>,
+    /// The listing was cut off: there are more untracked files.
+    more: bool,
+    unmerged: Vec<String>,
+}
+
+impl Listing {
+    fn from_status(status: &Output) -> Option<Self> {
+        let untracked = status_untracked(status)?;
+        Some(Self {
+            untracked: untracked
+                .split(|byte| *byte == 0)
+                .filter(|path| !path.is_empty())
+                .map(decode_lossy)
+                .collect(),
+            more: false,
+            unmerged: status_entries(&status.stdout)
+                .flatten()
+                .filter(|entry| unmerged(&entry[..2]))
+                .map(|entry| decode_lossy(&entry[3..]))
+                .collect(),
+        })
+    }
+
+    /// From `git ls-files -z --others --unmerged`: an unmerged path is listed
+    /// once for each of its versions, after `<mode> <object> <stage>` and a tab.
+    fn from_files(output: &Output) -> Self {
+        let mut listing = Self {
+            more: output.truncated,
+            ..Self::default()
+        };
+        let mut records: Vec<&[u8]> = output.stdout.split(|byte| *byte == 0).collect();
+        // Complete output ends in a separator, a cut-off one in a partial path.
+        records.pop();
+        for record in records {
+            let path = decode_lossy(record);
+            if let Some((version, path)) = path.split_once('\t') {
+                let fields: Vec<&str> = version.split(' ').collect();
+                if fields.len() == 3 && valid_sha(fields[1]) {
+                    if listing.unmerged.last().map(String::as_str) != Some(path) {
+                        listing.unmerged.push(path.to_owned());
+                    }
+                    continue;
+                }
+            }
+            // A repository or work tree inside the clone is one entry with a
+            // trailing slash. Its files are not part of this clone.
+            if !path.ends_with('/') {
+                listing.untracked.push(path);
+            }
+        }
+        listing
+    }
 }
 
 /// Normal status can use Git's untracked cache. A trailing slash means
@@ -1336,16 +1378,19 @@ pub fn find_clone(roots: &[PathBuf], instance: &Url, project_path: &str) -> Opti
 // On small repositories the cost of waiting for status can outweigh
 // the worktree scan. Index size is a cheap hint, never a cleanliness check.
 fn large_index(root: &Path) -> bool {
+    git_dir(root)
+        .and_then(|dir| std::fs::metadata(dir.join("index")).ok())
+        .is_some_and(|index| index.len() >= 2 * 1024 * 1024)
+}
+
+/// The folder with the index and HEAD of the work tree at `root`.
+fn git_dir(root: &Path) -> Option<PathBuf> {
     let git = root.join(".git");
-    let dir = if git.is_file() {
-        let Some(dir) = linked_git_dir(root, &git) else {
-            return false;
-        };
-        dir
+    if git.is_file() {
+        linked_git_dir(root, &git)
     } else {
-        git
-    };
-    std::fs::metadata(dir.join("index")).is_ok_and(|index| index.len() >= 2 * 1024 * 1024)
+        Some(git)
+    }
 }
 
 fn linked_git_dir(folder: &Path, git_file: &Path) -> Option<PathBuf> {
@@ -1400,10 +1445,55 @@ pub enum WorktreeFile {
     TooLarge,
 }
 
-/// Reads `relative` (a git path with `/` separators) inside `root`. Paths
-/// that leave the work tree, directly or through a linked folder, are refused.
-pub fn read_worktree_file(root: &Path, relative: &str) -> Result<WorktreeFile, AppError> {
-    read_inside(root, &std::cell::OnceCell::new(), relative)
+/// Reads the whole of `relative` (a git path with `/` separators): in the work
+/// tree at `root`, or as the commit `revision` has it. Paths that leave the
+/// work tree, directly or through a linked folder, are refused.
+pub async fn read_file(
+    root: &Path,
+    relative: &str,
+    revision: Option<&str>,
+) -> Result<WorktreeFile, AppError> {
+    let Some(revision) = revision else {
+        let (root, relative) = (root.to_path_buf(), relative.to_owned());
+        return tokio::task::spawn_blocking(move || {
+            read_inside(&root, &std::cell::OnceCell::new(), &relative)
+        })
+        .await
+        .map_err(|_| git_failed())?;
+    };
+    let output = read_revision(root, relative, revision, MAX_FILE_BYTES as usize).await?;
+    if output.truncated {
+        return Ok(WorktreeFile::TooLarge);
+    }
+    if !output.success {
+        return Err(
+            AppError::new("NOT_FOUND", "このコミットにはこのファイルがありません。")
+                .key("native.localGit.fileNotInCommit"),
+        );
+    }
+    Ok(decode_text(&output.stdout).map_or(WorktreeFile::Binary, WorktreeFile::Text))
+}
+
+/// A file as a commit, or a commit's parent as `<sha>^`, has it.
+async fn read_revision(
+    root: &Path,
+    relative: &str,
+    revision: &str,
+    limit: usize,
+) -> Result<Output, AppError> {
+    if !valid_relative_path(relative) {
+        return Err(path_outside());
+    }
+    if !valid_sha(revision.strip_suffix('^').unwrap_or(revision)) {
+        return Err(
+            AppError::new("INVALID_INPUT", "比較の起点のコミットが正しくありません。")
+                .key("native.localGit.invalidStart"),
+        );
+    }
+    // `cat-file` runs no filter and no textconv, so nothing configured in the clone is started.
+    let object = format!("{revision}:{relative}");
+    let program = resolve_program()?;
+    run(&program, root, &["cat-file", "blob", &object], limit).await
 }
 
 fn read_inside(
@@ -1506,9 +1596,6 @@ pub async fn read_image_bytes(
     revision: Option<&str>,
     limit: usize,
 ) -> Result<Option<Vec<u8>>, AppError> {
-    if !valid_relative_path(relative) {
-        return Err(path_outside());
-    }
     let Some(revision) = revision else {
         let root = root.to_path_buf();
         let relative = relative.to_owned();
@@ -1522,52 +1609,45 @@ pub async fn read_image_bytes(
             WorktreeBytes::Link(_) | WorktreeBytes::TooLarge => None,
         });
     };
-    if !valid_sha(revision.strip_suffix('^').unwrap_or(revision)) {
-        return Err(
-            AppError::new("INVALID_INPUT", "比較の起点のコミットが正しくありません。")
-                .key("native.localGit.invalidStart"),
-        );
-    }
-    let program = resolve_program()?;
-    // `cat-file` runs no filter and no textconv, so nothing configured in the clone is started.
-    let object = format!("{revision}:{relative}");
-    let output = run(&program, root, &["cat-file", "blob", &object], limit).await?;
+    let output = read_revision(root, relative, revision, limit).await?;
     Ok((output.success && !output.truncated).then_some(output.stdout))
 }
 
-/// An untracked file as a new-file diff, in git's format. `Err` once the
-/// size budget is spent, so later files are only counted; `None` for a file
+/// Takes the lines of a file from what is left to show, or leaves them out.
+fn fit(entry: &mut Value, budget: &mut usize) {
+    let size = entry["diff"].as_str().map_or(0, str::len);
+    match budget.checked_sub(size) {
+        Some(left) => *budget = left,
+        None => leave_out_lines(entry),
+    }
+}
+
+/// An untracked file as a new-file diff, in git's format; `None` for a file
 /// that can no longer be read.
 fn untracked_diff(
     root: &Path,
     base: &std::cell::OnceCell<Option<PathBuf>>,
     path: &str,
-    budget: &mut usize,
-) -> Result<Option<Value>, ()> {
-    let Ok(file) = read_inside(root, base, path) else {
-        return Ok(None);
-    };
-    let mut entry = json!({
-        "oldPath": path,
-        "newPath": path,
-        "diff": "",
-        "newFile": true,
-        "deletedFile": false,
-        "renamedFile": false,
-        "tooLarge": false,
-        "collapsed": false,
-        "untracked": true,
-    });
+) -> Option<Value> {
+    let file = read_inside(root, base, path).ok()?;
+    let mut entry = file_entry(path, path, "", true, false, false);
+    entry["untracked"] = true.into();
     match file {
-        WorktreeFile::Text(text) => {
-            let diff = new_file_diff(&text);
-            *budget = budget.checked_sub(diff.len()).ok_or(())?;
-            entry["diff"] = diff.into();
+        WorktreeFile::Text(text) if text.is_empty() => entry["note"] = "empty".into(),
+        WorktreeFile::Text(text) => entry["diff"] = new_file_diff(&text).into(),
+        without_lines => {
+            if without_lines == WorktreeFile::Binary {
+                entry["note"] = "binary".into();
+            } else {
+                entry["tooLarge"] = true.into();
+            }
+            // Stands for the content, which git has not named yet.
+            let size = std::fs::symlink_metadata(root.join(path)).map_or(0, |file| file.len());
+            let time = last_modified(root, std::slice::from_ref(&entry)).unwrap_or_default();
+            entry["contentId"] = format!("{size}-{time}").into();
         }
-        WorktreeFile::TooLarge => entry["tooLarge"] = true.into(),
-        WorktreeFile::Binary => {}
     }
-    Ok(Some(entry))
+    Some(entry)
 }
 
 fn new_file_diff(text: &str) -> String {
@@ -1592,151 +1672,6 @@ fn new_file_diff(text: &str) -> String {
     diff
 }
 
-/// git's C-style quoting of a path with special characters.
-fn unquote(value: &str) -> String {
-    let Some(inner) = value
-        .strip_prefix('"')
-        .and_then(|rest| rest.strip_suffix('"'))
-    else {
-        return value.to_owned();
-    };
-    let mut bytes = Vec::new();
-    let mut chars = inner.bytes().peekable();
-    while let Some(byte) = chars.next() {
-        if byte != b'\\' {
-            bytes.push(byte);
-            continue;
-        }
-        match chars.next() {
-            Some(b'n') => bytes.push(b'\n'),
-            Some(b't') => bytes.push(b'\t'),
-            Some(b'r') => bytes.push(b'\r'),
-            Some(digit @ b'0'..=b'7') => {
-                let mut code = u32::from(digit - b'0');
-                for _ in 0..2 {
-                    match chars.peek() {
-                        Some(next @ b'0'..=b'7') => {
-                            code = code * 8 + u32::from(next - b'0');
-                            chars.next();
-                        }
-                        _ => break,
-                    }
-                }
-                bytes.push(code as u8);
-            }
-            Some(other) => bytes.push(other),
-            None => {}
-        }
-    }
-    decode_lossy(&bytes)
-}
-
-fn strip_side(path: &str, prefix: &str) -> Option<String> {
-    let path = unquote(path.trim_end_matches('\t'));
-    (path != "/dev/null").then(|| path.strip_prefix(prefix).unwrap_or(&path).to_owned())
-}
-
-/// Splits `git diff` output into the same file shape as GitLab's MR diffs.
-/// A cut-off output drops its last, incomplete file and says so.
-pub fn parse_patch(bytes: &[u8], cut_off: bool) -> (Vec<Value>, bool) {
-    let mut starts = Vec::new();
-    let mut offset = 0;
-    for line in bytes.split_inclusive(|byte| *byte == b'\n') {
-        if line.starts_with(b"diff --git ") {
-            starts.push(offset);
-        }
-        offset += line.len();
-    }
-    let mut blocks: Vec<&[u8]> = starts
-        .iter()
-        .enumerate()
-        .map(|(index, start)| &bytes[*start..starts.get(index + 1).copied().unwrap_or(bytes.len())])
-        .collect();
-    let truncated = cut_off && blocks.pop().is_some();
-    let diffs = blocks
-        .into_iter()
-        .map(|block| parse_file(&decode_lossy(block)))
-        .collect();
-    (diffs, truncated || (cut_off && starts.is_empty()))
-}
-
-fn parse_file(text: &str) -> Value {
-    let (header, body) = match text.find("\n@@") {
-        Some(index) => (&text[..index], &text[index + 1..]),
-        None => (text, ""),
-    };
-    let mut lines = header.lines();
-    let first = lines
-        .next()
-        .unwrap_or_default()
-        .trim_start_matches("diff --git ");
-    let (mut old_path, mut new_path) = (None, None);
-    let (mut new_file, mut deleted_file, mut renamed_file) = (false, false, false);
-    for line in lines {
-        if line.starts_with("new file mode") {
-            new_file = true;
-        } else if line.starts_with("deleted file mode") {
-            deleted_file = true;
-        } else if let Some(path) = line.strip_prefix("rename from ") {
-            renamed_file = true;
-            old_path = Some(unquote(path));
-        } else if let Some(path) = line.strip_prefix("rename to ") {
-            renamed_file = true;
-            new_path = Some(unquote(path));
-        } else if let Some(path) = line.strip_prefix("--- ") {
-            old_path = old_path.or_else(|| strip_side(path, "a/"));
-        } else if let Some(path) = line.strip_prefix("+++ ") {
-            new_path = new_path.or_else(|| strip_side(path, "b/"));
-        }
-    }
-    // Binary or mode-only changes have no ---/+++ lines: the header names one
-    // unchanged path as "a/<path> b/<path>".
-    if old_path.is_none() && new_path.is_none() {
-        let path = if first.starts_with('"') {
-            first
-                .split_once("\" ")
-                .map(|(left, _)| unquote(&format!("{left}\"")))
-                .unwrap_or_default()
-        } else {
-            let length = first.len().saturating_sub(5) / 2;
-            first.get(2..2 + length).unwrap_or_default().to_owned()
-        };
-        let path = path.strip_prefix("a/").unwrap_or(&path).to_owned();
-        old_path = Some(path.clone());
-        new_path = Some(path);
-    }
-    let old_path = old_path.or_else(|| new_path.clone()).unwrap_or_default();
-    let new_path = new_path.unwrap_or_else(|| old_path.clone());
-    file_entry(
-        &old_path,
-        &new_path,
-        body,
-        new_file,
-        deleted_file,
-        renamed_file,
-    )
-}
-
-fn file_entry(
-    old_path: &str,
-    new_path: &str,
-    body: &str,
-    new_file: bool,
-    deleted_file: bool,
-    renamed_file: bool,
-) -> Value {
-    json!({
-        "oldPath": old_path,
-        "newPath": new_path,
-        "diff": body,
-        "newFile": new_file,
-        "deletedFile": deleted_file,
-        "renamedFile": renamed_file,
-        "tooLarge": false,
-        "collapsed": false,
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1754,11 +1689,11 @@ mod tests {
         let facts = runtime
             .block_on(head_facts(missing_program, root, &head, Some(&local)))
             .unwrap();
-        assert_eq!(facts, (true, Some(0)));
+        assert_eq!(facts, Some((0, 0)));
         let unborn = runtime
             .block_on(head_facts(missing_program, root, &head, None))
             .unwrap();
-        assert_eq!(unborn, (false, None));
+        assert_eq!(unborn, None);
     }
 
     #[test]
@@ -1793,87 +1728,6 @@ mod tests {
             &subpath,
             "group/app"
         ));
-    }
-
-    #[test]
-    fn patch_files_take_the_merge_request_diff_shape() {
-        let patch = "diff --git a/src/main.rs b/src/main.rs\nindex 1111111..2222222 100644\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1,2 +1,2 @@\n fn main() {\n-    old();\n+    new();\ndiff --git a/new file.txt b/new file.txt\nnew file mode 100644\nindex 0000000..3333333\n--- /dev/null\n+++ b/new file.txt\t\n@@ -0,0 +1 @@\n+hello\ndiff --git a/gone.txt b/gone.txt\ndeleted file mode 100644\nindex 4444444..0000000\n--- a/gone.txt\n+++ /dev/null\n@@ -1 +0,0 @@\n-bye\ndiff --git a/old.rs b/renamed.rs\nsimilarity index 100%\nrename from old.rs\nrename to renamed.rs\ndiff --git a/logo.png b/logo.png\nindex 5555555..6666666 100644\nBinary files a/logo.png and b/logo.png differ\ndiff --git \"a/\\346\\227\\245\\346\\234\\254.txt\" \"b/\\346\\227\\245\\346\\234\\254.txt\"\nindex 7777777..8888888 100644\n--- \"a/\\346\\227\\245\\346\\234\\254.txt\"\n+++ \"b/\\346\\227\\245\\346\\234\\254.txt\"\n@@ -1 +1 @@\n-a\n+b\n";
-        let (diffs, truncated) = parse_patch(patch.as_bytes(), false);
-        assert!(!truncated);
-        assert_eq!(diffs.len(), 6);
-        assert_eq!(diffs[0]["newPath"], "src/main.rs");
-        assert_eq!(
-            diffs[0]["diff"],
-            "@@ -1,2 +1,2 @@\n fn main() {\n-    old();\n+    new();\n"
-        );
-        assert_eq!(diffs[1]["oldPath"], "new file.txt");
-        assert_eq!(diffs[1]["newPath"], "new file.txt");
-        assert_eq!(diffs[1]["newFile"], true);
-        assert_eq!(diffs[2]["newPath"], "gone.txt");
-        assert_eq!(diffs[2]["deletedFile"], true);
-        assert_eq!(diffs[3]["oldPath"], "old.rs");
-        assert_eq!(diffs[3]["newPath"], "renamed.rs");
-        assert_eq!(diffs[3]["renamedFile"], true);
-        assert_eq!(diffs[3]["diff"], "");
-        assert_eq!(diffs[4]["newPath"], "logo.png");
-        assert_eq!(diffs[5]["newPath"], "日本.txt");
-    }
-
-    #[tokio::test]
-    async fn streamed_patch_matches_one_read_across_boundaries_and_size_limits() {
-        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
-        std::fs::create_dir(&root).unwrap();
-        std::fs::write(root.join("a"), "tracked").unwrap();
-        let first = "diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -0,0 +1 @@\n+one\n";
-        let mut patch = format!("{first}diff --git a/b b/b\n--- a/b\n+++ b/b\n@@ -0,0 +1 @@\n+");
-        // The next header crosses a chunk boundary, followed by a very long line.
-        patch.push_str(&"x".repeat(PATCH_CHUNK - patch.len() - 6));
-        patch.push_str("\ndiff --git a/c b/c\n--- a/c\n+++ b/c\n@@ -0,0 +1 @@\n+");
-        patch.push_str(&"y".repeat(PATCH_CHUNK * 2));
-        patch.push_str("\ndiff --git a/d b/d\n--- a/d\n+++ b/d\n@@ -0,0 +1 @@\n+end\n");
-        let bytes = patch.as_bytes();
-        for limit in [
-            0,
-            PATCH_CHUNK,
-            PATCH_CHUNK * 2,
-            bytes.len() - 1,
-            bytes.len(),
-            bytes.len() + 1,
-        ] {
-            let (tail, cut, mut prefix) = read_patch(bytes, &root, limit).await.unwrap();
-            let total = bytes.len().min(limit);
-            assert_eq!(cut, bytes.len() > limit);
-            assert_eq!(prefix.bytes + tail.len(), total);
-            if limit > PATCH_CHUNK {
-                assert!(!prefix.diffs.is_empty());
-                assert_eq!(prefix.modified, last_modified(&root, &prefix.diffs));
-            }
-            prefix.diffs.extend(parse_patch(&tail, cut).0);
-            assert_eq!(prefix.diffs, parse_patch(&bytes[..total], cut).0);
-        }
-        std::fs::remove_file(root.join("a")).unwrap();
-        std::fs::remove_dir(root).unwrap();
-    }
-
-    #[test]
-    fn a_cut_off_patch_drops_its_incomplete_last_file() {
-        let patch = "diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-a\n+b\ndiff --git a/b.txt b/b.txt\n--- a/b.txt\n+++ b/b.txt\n@@ -1 +1 @@\n-a\n";
-        let (diffs, truncated) = parse_patch(patch.as_bytes(), true);
-        assert!(truncated);
-        assert_eq!(diffs.len(), 1);
-        assert_eq!(diffs[0]["newPath"], "a.txt");
-    }
-
-    #[test]
-    fn shift_jis_files_are_decoded() {
-        // A Japanese interface reads Shift_JIS first whatever the system code page.
-        crate::text_encoding::set_language("ja");
-        let (bytes, _, _) = encoding_rs::SHIFT_JIS.encode("+日本語\n");
-        let mut patch =
-            b"diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -0,0 +1 @@\n".to_vec();
-        patch.extend_from_slice(&bytes);
-        let (diffs, _) = parse_patch(&patch, false);
-        assert_eq!(diffs[0]["diff"], "@@ -0,0 +1 @@\n+日本語\n");
     }
 
     /// Runs the real `git` on a temporary repository when one is installed.
@@ -2132,7 +1986,7 @@ mod tests {
             vec![b'a'; MAX_FILE_BYTES as usize + 1],
         )
         .unwrap();
-        let read = |path: &str| read_worktree_file(&root, path);
+        let read = |path: &str| read_inside(&root, &std::cell::OnceCell::new(), path);
         assert_eq!(
             read("src/main.rs").unwrap(),
             WorktreeFile::Text("fn main() {}\n".into())
@@ -2218,12 +2072,40 @@ mod tests {
 
     #[test]
     fn status_counts_skip_rename_sources_and_cut_off_entries() {
+        let counts = |bytes: &[u8]| {
+            let counts = count_status(bytes);
+            (counts.changed, counts.conflicts, counts.untracked)
+        };
         let listing = b" M a.txt\0R  new.txt\0old.txt\0?? b.txt\0?? dir/\0!! ignored\0";
-        assert_eq!(count_status(listing), (2, 2));
-        assert_eq!(count_status(b" M a.txt\0?? par"), (1, 0));
-        assert_eq!(count_status(b"?? complete\0"), (0, 1));
-        assert_eq!(count_status(b"R  new\0old"), (0, 0));
-        assert_eq!(count_status(b""), (0, 0));
+        assert_eq!(counts(listing), (2, 0, 2));
+        assert_eq!(counts(b" M a.txt\0?? par"), (1, 0, 0));
+        assert_eq!(counts(b"?? complete\0"), (0, 0, 1));
+        assert_eq!(counts(b"R  new\0old"), (0, 0, 0));
+        assert_eq!(counts(b""), (0, 0, 0));
+        assert_eq!(counts(b"UU a\0DU b\0AA c\0DD d\0A  e\0"), (5, 4, 0));
+    }
+
+    #[test]
+    fn file_listings_tell_conflicts_and_nested_repositories_from_untracked_files() {
+        let id = "a".repeat(40);
+        let mut stdout = "new.txt\0nested/\0".to_owned();
+        for stage in 1..=3 {
+            stdout.push_str(&format!("100644 {id} {stage}\tb c.txt\0"));
+        }
+        let output = |stdout: &str, truncated| Output {
+            stdout: stdout.as_bytes().to_vec(),
+            success: true,
+            truncated,
+            stderr: String::new(),
+        };
+        let listing = Listing::from_files(&output(&stdout, false));
+        assert_eq!(listing.untracked, ["new.txt"]);
+        assert_eq!(listing.unmerged, ["b c.txt"]);
+        assert!(!listing.more);
+        // The partial path at the end of a cut-off listing is not read.
+        let cut = Listing::from_files(&output("a.txt\0b.t", true));
+        assert_eq!(cut.untracked, ["a.txt"]);
+        assert!(cut.more);
     }
 
     #[test]
@@ -2262,7 +2144,7 @@ mod tests {
         }
         assert_eq!(status_untracked(b""), Some(Vec::new()));
         let listing = b"R  new\0?? old\0 C copy\0?? dir/\0?? a\nfile\0?? b\0";
-        assert_eq!(count_status(listing), (2, 2));
+        assert_eq!(count_status(listing).untracked, 2);
         assert_eq!(status_untracked(listing), Some(b"a\nfile\0b\0".to_vec()));
         assert_eq!(status_untracked(b"?? dir/\0"), None);
         assert_eq!(status_untracked(b"?? file"), None);

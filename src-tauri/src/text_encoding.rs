@@ -88,13 +88,18 @@ fn system_code_page() -> Option<u32> {
     None
 }
 
-/// Text that is not UTF-8: the hinted CJK encoding when the bytes are valid in
-/// it (Shift_JIS on Japanese Windows, as before), else the encoding the bytes
-/// look like.
-fn decode_legacy(bytes: &[u8], hint: Option<LegacyHint>) -> Option<String> {
+/// The legacy encoding that reads all of `bytes`: the hinted CJK encoding when
+/// they are valid in it (Shift_JIS on Japanese Windows), else the encoding they
+/// look like. `None` when neither reads them.
+fn legacy_encoding(bytes: &[u8], hint: Option<LegacyHint>) -> Option<&'static Encoding> {
+    let reads = |encoding: &'static Encoding| {
+        encoding
+            .decode_without_bom_handling_and_without_replacement(bytes)
+            .is_some()
+    };
     if let Some(LegacyHint::Encoding(encoding)) = hint {
-        if let Some(text) = encoding.decode_without_bom_handling_and_without_replacement(bytes) {
-            return Some(text.into_owned());
+        if reads(encoding) {
+            return Some(encoding);
         }
     }
     let tld = match hint {
@@ -103,24 +108,98 @@ fn decode_legacy(bytes: &[u8], hint: Option<LegacyHint>) -> Option<String> {
     };
     let mut detector = EncodingDetector::new(Iso2022JpDetection::Deny);
     detector.feed(bytes, true);
-    detector
-        .guess(tld, Utf8Detection::Deny)
-        .decode_without_bom_handling_and_without_replacement(bytes)
-        .map(Cow::into_owned)
+    let guess = detector.guess(tld, Utf8Detection::Deny);
+    reads(guess).then_some(guess)
+}
+
+/// A line that is UTF-8 on its own, inside text that as a whole is not. Two-byte
+/// sequences alone prove little beside a CJK encoding, in which they are common
+/// characters (half-width katakana in Shift_JIS), so they stay with that encoding.
+fn utf8_line<'a>(line: &'a [u8], legacy: &'static Encoding) -> Option<&'a str> {
+    let text = std::str::from_utf8(line).ok()?;
+    let certain = text.is_ascii()
+        || legacy.is_single_byte()
+        || text.chars().any(|c| c >= '\u{800}')
+        || legacy
+            .decode_without_bom_handling_and_without_replacement(line)
+            .is_none();
+    certain.then_some(text)
+}
+
+/// The encoding shared by the lines that are not UTF-8. One damaged line in ten
+/// does not take the hinted encoding away from the others.
+fn shared_encoding(lines: &[&[u8]], hint: Option<LegacyHint>) -> Option<&'static Encoding> {
+    if let Some(LegacyHint::Encoding(encoding)) = hint {
+        let read = lines
+            .iter()
+            .filter(|line| {
+                encoding
+                    .decode_without_bom_handling_and_without_replacement(line)
+                    .is_some()
+            })
+            .count();
+        if read * 10 >= lines.len() * 9 {
+            return Some(encoding);
+        }
+    }
+    legacy_encoding(&lines.concat(), hint)
+}
+
+/// Text that is not UTF-8 as a whole, read line by line: a file can hold UTF-8
+/// lines among those of its own encoding, and the diff of a converted file has
+/// its old lines in one and its new lines in the other. `None` when the lines
+/// that are not UTF-8 fit no encoding.
+fn decode_mixed(bytes: &[u8], hint: Option<LegacyHint>) -> Option<String> {
+    let lines = || bytes.split_inclusive(|byte| *byte == b'\n');
+    let foreign: Vec<&[u8]> = lines()
+        .filter(|line| std::str::from_utf8(line).is_err())
+        .collect();
+    let encoding = shared_encoding(&foreign, hint)?;
+    let mut text = String::with_capacity(bytes.len() + bytes.len() / 2);
+    for line in lines() {
+        match utf8_line(line, encoding) {
+            Some(line) => text.push_str(line),
+            None => text.push_str(&encoding.decode_without_bom_handling(line).0),
+        }
+    }
+    Some(text)
+}
+
+/// The encoding named by a UTF-16 byte order mark, whose bytes are not valid in
+/// UTF-8 or in the legacy CJK encodings.
+fn utf16_encoding(bytes: &[u8]) -> Option<&'static Encoding> {
+    match bytes {
+        // The mark of UTF-32 starts with that of UTF-16.
+        [0xff, 0xfe, 0, 0, ..] => None,
+        [0xff, 0xfe, ..] => Some(encoding_rs::UTF_16LE),
+        [0xfe, 0xff, ..] => Some(encoding_rs::UTF_16BE),
+        _ => None,
+    }
+}
+
+/// Whether `bytes`, the start of a file, begin UTF-16 text with a byte order mark.
+pub fn starts_utf16(bytes: &[u8]) -> bool {
+    utf16_encoding(bytes).is_some()
 }
 
 fn decode_text_with(bytes: &[u8], hint: Option<LegacyHint>) -> Option<String> {
+    if let Some(encoding) = utf16_encoding(bytes) {
+        return encoding
+            .decode_without_bom_handling_and_without_replacement(&bytes[2..])
+            .filter(|text| !text.contains('\0'))
+            .map(Cow::into_owned);
+    }
     if bytes.contains(&0) {
         return None;
     }
     match std::str::from_utf8(bytes) {
         Ok(text) => Some(text.to_owned()),
-        Err(_) => decode_legacy(bytes, hint),
+        Err(_) => decode_mixed(bytes, hint),
     }
 }
 
-/// A text file's content; `None` for binary (NUL bytes, as git treats them)
-/// or bytes that are text in no encoding.
+/// A text file's content; `None` for binary (NUL bytes, as git treats them,
+/// unless a byte order mark says UTF-16) or bytes that are text in no encoding.
 pub fn decode_text(bytes: &[u8]) -> Option<String> {
     decode_text_with(bytes, current_hint())
 }
@@ -128,10 +207,15 @@ pub fn decode_text(bytes: &[u8]) -> Option<String> {
 /// Text that is shown in any case, such as git's diff output: undecodable
 /// bytes become replacement characters.
 pub fn decode_lossy(bytes: &[u8]) -> String {
+    decode_lossy_with(bytes, current_hint())
+}
+
+fn decode_lossy_with(bytes: &[u8], hint: Option<LegacyHint>) -> String {
     match std::str::from_utf8(bytes) {
         Ok(text) => text.to_owned(),
-        Err(_) => decode_legacy(bytes, current_hint())
-            .unwrap_or_else(|| String::from_utf8_lossy(bytes).into_owned()),
+        Err(_) => {
+            decode_mixed(bytes, hint).unwrap_or_else(|| String::from_utf8_lossy(bytes).into_owned())
+        }
     }
 }
 
@@ -257,6 +341,52 @@ mod tests {
             .as_deref(),
             Some(GERMAN)
         );
+    }
+
+    #[test]
+    fn utf8_lines_are_kept_among_legacy_lines() {
+        let hint = legacy_hint(932);
+        let sjis = |text: &str| encoded(encoding_rs::SHIFT_JIS, text);
+        // A file converted to UTF-8: its old lines are in one encoding, its new ones in the other.
+        let mut patch = b"@@ -1,2 +1,2 @@\n".to_vec();
+        patch.extend(sjis("-顧客の一覧\n"));
+        patch.extend("+顧客の一覧\n".as_bytes());
+        // Two half-width katakana that are also one two-byte UTF-8 character.
+        patch.extend(sjis(" \u{ff8a}\u{ff72}\n"));
+        let text = "@@ -1,2 +1,2 @@\n-顧客の一覧\n+顧客の一覧\n \u{ff8a}\u{ff72}\n";
+        assert_eq!(decode_text_with(&patch, hint).as_deref(), Some(text));
+        assert_eq!(decode_lossy_with(&patch, hint), text);
+        // One damaged line is replaced alone.
+        let mut damaged = sjis("顧客の一覧\n").repeat(9);
+        damaged.extend(b"\xff!\n");
+        assert_eq!(
+            decode_text_with(&damaged, hint),
+            Some(format!("{}\u{fffd}!\n", "顧客の一覧\n".repeat(9)))
+        );
+        // Beside a single-byte encoding, a two-byte character is UTF-8.
+        let mut german = encoded(encoding_rs::WINDOWS_1252, GERMAN);
+        german.extend("// Größe\n".as_bytes());
+        assert_eq!(
+            decode_text_with(&german, legacy_hint(1252)),
+            Some(format!("{GERMAN}// Größe\n"))
+        );
+    }
+
+    #[test]
+    fn utf16_is_read_only_with_a_byte_order_mark() {
+        let units = |text: &str| text.encode_utf16().collect::<Vec<_>>();
+        let text = "SELECT '顧客'\r\n";
+        let little: Vec<u8> = units(text).iter().flat_map(|u| u.to_le_bytes()).collect();
+        let big: Vec<u8> = units(text).iter().flat_map(|u| u.to_be_bytes()).collect();
+        let marked = |mark: [u8; 2], body: &[u8]| [&mark[..], body].concat();
+        let read = |bytes: &[u8]| decode_text_with(bytes, legacy_hint(932));
+        assert_eq!(read(&marked([0xff, 0xfe], &little)).as_deref(), Some(text));
+        assert_eq!(read(&marked([0xfe, 0xff], &big)).as_deref(), Some(text));
+        assert_eq!(read(&little), None);
+        // UTF-32, half a unit, and binary data behind the same two bytes.
+        assert_eq!(read(&[0xff, 0xfe, 0, 0, b'a', 0, 0, 0]), None);
+        assert_eq!(read(&[0xff, 0xfe, b'a']), None);
+        assert_eq!(read(&[0xff, 0xfe, b'a', 0, 0, 0]), None);
     }
 
     #[test]

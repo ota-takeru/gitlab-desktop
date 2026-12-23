@@ -385,10 +385,11 @@ async fn get_local_file(
     project_id: String,
     path: String,
     source_branch: Option<String>,
+    revision: Option<String>,
 ) -> Result<serde_json::Value, AppError> {
     state
         .native()?
-        .local_file(session_id, project_id, path, source_branch)
+        .local_file(session_id, project_id, path, source_branch, revision)
         .await
 }
 #[tauri::command]

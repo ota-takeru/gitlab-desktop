@@ -35,6 +35,15 @@ import { LineViewport } from './LineViewport'
 import { useDiffSession } from './DiffSession'
 
 const NO_SHOWN_GAPS: ReadonlyMap<string, number> = new Map()
+/** Why a file of a local clone has no lines, or lines that look the same. */
+const NOTES = {
+  binary: 'review.diff.note.binary',
+  empty: 'review.diff.note.empty',
+  encoding: 'review.diff.note.encoding',
+  lineEndings: 'review.diff.note.lineEndings',
+  mode: 'review.diff.note.mode',
+  moved: 'review.diff.note.moved',
+} as const
 
 export function DiffFile() {
   const t = useT()
@@ -189,7 +198,8 @@ export function DiffFile() {
   const rowsShown = !renderedMarkdownDiff && !renderedHtmlDiff && !renderedImageDiff
   const offLines = useMemo(() => rowsShown ? threadsOffLines(lineThreads.byLine, parsed.status === 'valid' ? displayLines : []) : [], [displayLines, lineThreads.byLine, parsed.status, rowsShown])
   const fileThreads = lineThreads.onFile.length || offLines.length ? <FileThreads threads={[...lineThreads.onFile, ...offLines]} view={threadParts} /> : null
-  const diffContent = renderedMarkdownDiff
+  const diffContent = selectedDiff?.note && displayLines.length === 0 ? <div className={styles.message}><StatusText>{t(NOTES[selectedDiff.note])}</StatusText></div>
+    : renderedMarkdownDiff
     ? <MarkdownLinkProvider repository={markdownRepository} sessionId={imageSessionId}>{markdownNeedsFile && gapQuery && sourceSessionId && !selectedDiff?.deletedFile
       ? <FetchedMarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} oldRepository={versions.before} query={gapQuery} sessionId={sourceSessionId} source={markdownSource} />
       : <MarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} oldRepository={versions.before} source={markdownSource} />}</MarkdownLinkProvider>
@@ -215,7 +225,9 @@ export function DiffFile() {
         : <FullFileView key={displayedPath ?? ''} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} activeMatch={shownMatch} searching={searching} searchTerm={searchQuery.trim()} showSource={viewPrefs.fileSource} wrap={wrapLines} />}</MarkdownLinkProvider>
         : renderedImageDiff ? <>{fileThreads}<MarkdownLinkProvider sessionId={imageSessionId}><ImageDiff after={versions.after} before={versions.before} /></MarkdownLinkProvider></> : <>
         {parsed.status !== 'valid' ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="warning">{t('review.diff.invalid')}</StatusText> : null}
-        {whitespaceOnlyFile ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="inherit">{t('review.diff.whitespaceOnly')}</StatusText> : null}
+        {selectedDiff?.conflicted ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="warning">{t('review.diff.conflicted')}</StatusText> : null}
+        {selectedDiff?.note && displayLines.length > 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="inherit">{t(NOTES[selectedDiff.note])}</StatusText> : null}
+        {whitespaceOnlyFile && !selectedDiff?.note ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="inherit">{t('review.diff.whitespaceOnly')}</StatusText> : null}
         {whitespaceIgnored && commentable ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.whitespace.ignoredNotice')}</StatusText> : null}
         {pendingRangeLabel ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="primary">{t('review.diff.rangeSelected', { lines: positionLines(pendingRangeLabel, t) })}</StatusText> : null}
         {threadView && lineThreads.outdated > 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.outdatedHidden', { count: lineThreads.outdated })}</StatusText> : null}

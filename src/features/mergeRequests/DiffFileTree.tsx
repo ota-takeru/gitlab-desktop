@@ -116,7 +116,7 @@ interface FileTreeRowProps {
 
 const FileTreeRow = memo(function FileTreeRow({ diff, fileMark, indent, lines, name, onSelect, path, reviewed, selected, threads }: FileTreeRowProps) {
   const t = useT()
-  return <div style={cssVars(indentStyle(indent))}><PathTooltip notes={fileRowNotes(threads, reviewed, t)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-current={selected || undefined} aria-label={fileRowLabel(path, threads, reviewed, lines, t)} className={`${navItem} ${styles.file}`} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}>
+  return <div style={cssVars(indentStyle(indent))}><PathTooltip notes={fileRowNotes(diff.conflicted, threads, reviewed, t)} oldPath={diff.renamedFile ? diff.oldPath : undefined} path={path}><Pressable aria-current={selected || undefined} aria-label={fileRowLabel(path, diff.conflicted, threads, reviewed, lines, t)} className={`${navItem} ${styles.file}`} data-selected={selected ? 'true' : undefined} onClick={() => onSelect(path)}>
     {fileMark(diff)}
     <Body as="span" className={styles.name} truncate weight={selected ? 'bold' : undefined}>{name}</Body>
     {lines ? <LineCounts {...lines} /> : null}

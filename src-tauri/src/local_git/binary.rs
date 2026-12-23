@@ -2,7 +2,6 @@
 //! precondition returns None and the caller runs the original full git diff.
 use super::*;
 use binary_renames::Signature;
-use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Read};
 
 static SLOT: Semaphore = Semaphore::const_new(1);
@@ -261,13 +260,30 @@ pub(super) fn fits_untracked(status: &Output) -> bool {
     status_untracked(status).is_some_and(|paths| paths.iter().filter(|&&b| b == 0).count() <= 1)
 }
 
+/// One binary file as git's own patch would describe it.
+fn entry(old: Option<&File>, new: Option<&File>) -> Option<Value> {
+    let file = new.or(old)?;
+    let mut entry = file_entry(
+        &old.unwrap_or(file).path,
+        &file.path,
+        "",
+        old.is_none(),
+        new.is_none(),
+        old.is_some() && new.is_some(),
+    );
+    let oid = |side: Option<&File>| side.map_or("0".repeat(file.oid.len()), |f| f.oid.clone());
+    entry["note"] = "binary".into();
+    entry["contentId"] = format!("{}..{}", oid(old), oid(new)).into();
+    Some(entry)
+}
+
 pub(super) async fn try_patch(
     program: &Path,
     root: &Path,
     args: &[&str],
     group: Group,
     status: &Output,
-) -> Option<(Output, PatchPrefix)> {
+) -> Option<(Output, Patch)> {
     let _slot = SLOT.try_acquire().ok()?;
     if crate::memory::memory_constrained() {
         return None;
@@ -302,11 +318,11 @@ pub(super) async fn try_patch(
     smaller.extend(exclude.iter().map(String::as_str));
     let (matches, patch) = tokio::join!(
         tokio::task::spawn_blocking(move || binary_renames::matches(&old, &positions, &new)),
-        run_inner(program, root, &smaller, MAX_DIFF_BYTES, true)
+        run_patch(program, root, &smaller)
     );
     let matches = matches.ok()?;
-    let (mut output, mut prefix) = patch.ok()?;
-    if !output.success || output.truncated {
+    let (output, mut patch) = patch.ok()?;
+    if !output.success || output.truncated || patch.oversized {
         return None;
     }
     // Leave room for the binary headers and the largest possible decoded
@@ -317,7 +333,7 @@ pub(super) async fn try_patch(
         .chain(&group.new)
         .map(|f| 512 + 4 * f.path.len())
         .sum();
-    let used = prefix.bytes + output.stdout.len() + reserve;
+    let used = patch.bytes + reserve;
     if used + 4 * MAX_FILE_BYTES as usize + 512 > MAX_DIFF_BYTES {
         return None;
     }
@@ -325,16 +341,14 @@ pub(super) async fn try_patch(
         let folder = root.to_owned();
         let keep: HashSet<String> = keep.into_iter().map(str::to_owned).collect();
         move || {
-            prefix.diffs.extend(parse_patch(&output.stdout, false).0);
-            output.stdout = Vec::new();
-            prefix.bytes = used;
-            prefix.reserved_headers = true;
-            let before = prefix.diffs.len();
-            prefix.diffs.retain(|entry| {
+            patch.bytes = used;
+            patch.reserved_headers = true;
+            let before = patch.diffs.len();
+            patch.diffs.retain(|entry| {
                 !(entry["deletedFile"] == true
                     && entry["oldPath"].as_str().is_some_and(|p| keep.contains(p)))
             });
-            if before - prefix.diffs.len() != keep.len() {
+            if before - patch.diffs.len() != keep.len() {
                 return None;
             }
 
@@ -342,27 +356,18 @@ pub(super) async fn try_patch(
             for (file, matched) in group.new.iter().zip(matches) {
                 let old = matched.map(|(i, _)| {
                     paired[i] = true;
-                    group.old[i].path.as_str()
+                    &group.old[i]
                 });
-                prefix.diffs.push(file_entry(
-                    old.unwrap_or(&file.path),
-                    &file.path,
-                    "",
-                    old.is_none(),
-                    false,
-                    old.is_some(),
-                ));
+                patch.diffs.push(entry(old, Some(file))?);
             }
             for (file, matched) in group.old.iter().zip(paired) {
                 if !matched {
-                    prefix
-                        .diffs
-                        .push(file_entry(&file.path, &file.path, "", false, true, false));
+                    patch.diffs.push(entry(Some(file), None)?);
                 }
             }
             // The tail and the large paths were not part of the streamed timestamps.
-            prefix.modified = last_modified(&folder, &prefix.diffs);
-            Some((output, prefix))
+            patch.modified = last_modified(&folder, &patch.diffs);
+            Some((output, patch))
         }
     })
     .await

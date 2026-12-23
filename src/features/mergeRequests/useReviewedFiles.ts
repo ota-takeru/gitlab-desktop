@@ -41,12 +41,12 @@ export function useReviewedFiles(context: ReviewedFileContext | undefined, diffs
     : key && mergeRequestKey ? readState(key)[mergeRequestKey] ?? {} : {}, [identity, key, mergeRequestKey, snapshot])
   const reviewable = useMemo(() => enabled ? diffs.filter(canReview) : [], [diffs, enabled])
   const reviewablePaths = useMemo(() => new Set(reviewable.map(pathOf)), [reviewable])
-  const reviewed = useMemo(() => reviewable.filter((diff) => isMarked(files[pathOf(diff)], revision, diff.diff)), [files, reviewable, revision])
+  const reviewed = useMemo(() => reviewable.filter((diff) => isMarked(files[pathOf(diff)], revision, diff)), [files, reviewable, revision])
   const reviewedPaths = useMemo(() => new Set(reviewed.map(pathOf)), [reviewed])
 
   // Up to 0.42 a mark also held the head SHA. Those that count on this head are saved again without it, to outlive the next push.
   const saveAgain = useEffectEvent(() => {
-    const outdated = reviewed.filter((diff) => files[pathOf(diff)] !== diffFingerprint(revision, diff.diff))
+    const outdated = reviewed.filter((diff) => files[pathOf(diff)] !== diffFingerprint(revision, diff))
     if (context && outdated.length) setFilesReviewed(context, outdated, true)
   })
   useEffect(() => { saveAgain() }, [reviewed])
@@ -69,11 +69,14 @@ export function useReviewedFiles(context: ReviewedFileContext | undefined, diffs
 /** Whether a file can be marked, found once for each diff: every file of a merge request is asked about when it opens. */
 const reviewableDiffs = new WeakMap<Diff, boolean>()
 
-/** A mark is for the changes shown, so GitLab has to have sent the file's diff, and all of it. */
+/**
+ * A mark is for the changes shown, so the file's diff has to be there, and all of it.
+ * A file of a local clone can have no lines, and then its content ID tells a change.
+ */
 function canReview(diff: Diff): boolean {
   let result = reviewableDiffs.get(diff)
   if (result === undefined) {
-    result = !isDiffOmitted(diff) && diff.diff !== '' && isDiffValid(diff.diff)
+    result = !isDiffOmitted(diff) && (diff.diff === '' ? diff.contentId !== undefined : isDiffValid(diff.diff))
     reviewableDiffs.set(diff, result)
   }
   return result
@@ -86,7 +89,7 @@ export function setFilesReviewed(context: ReviewedFileContext, diffs: Diff[], re
   const state = readState(key)
   const files = { ...(state[mergeRequestKey] ?? {}) }
   for (const diff of diffs) {
-    if (reviewed) files[pathOf(diff)] = diffFingerprint(context.revision, diff.diff)
+    if (reviewed) files[pathOf(diff)] = diffFingerprint(context.revision, diff)
     else delete files[pathOf(diff)]
   }
   trimObject(files, MAX_FILES_PER_MERGE_REQUEST)
@@ -100,7 +103,8 @@ export function setFilesReviewed(context: ReviewedFileContext, diffs: Diff[], re
 /** Marks a fingerprint of the diff alone. */
 const DIFF_ALONE = 'd'
 
-function diffFingerprint(revision: string, diff: string): string {
+function diffFingerprint(revision: string, { contentId, diff }: Diff): string {
+  if (contentId !== undefined) return DIFF_ALONE + textFingerprint(`${contentId}\0${diff}`)
   // For a binary file GitLab sends one sentence that stays the same whatever the file becomes, so its mark is for the head.
   return /^@@ /mu.test(diff) ? DIFF_ALONE + textFingerprint(diff) : headFingerprint(revision, diff)
 }
@@ -110,8 +114,8 @@ function headFingerprint(revision: string, diff: string): string {
 }
 
 /** Only marked files are hashed; an unmarked one cannot match. */
-function isMarked(mark: string | undefined, revision: string, diff: string): boolean {
-  return mark !== undefined && mark === (mark.startsWith(DIFF_ALONE) ? diffFingerprint(revision, diff) : headFingerprint(revision, diff))
+function isMarked(mark: string | undefined, revision: string, diff: Diff): boolean {
+  return mark !== undefined && mark === (mark.startsWith(DIFF_ALONE) ? diffFingerprint(revision, diff) : headFingerprint(revision, diff.diff))
 }
 
 function textFingerprint(value: string): string {

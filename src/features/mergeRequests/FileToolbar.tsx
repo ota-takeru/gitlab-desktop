@@ -49,7 +49,7 @@ function HeadingPath({ path }: { path: string }) {
 export function FileToolbar() {
   const {
     allowFileView, blameOpen, canBlame, diffs, displayedIndex: index, layout, selectedDiff, comparedDiff, lineCounts: counts,
-    previewSwitch, maximized, previewed, toggleDiffPreview, changeFileView, changeLayout, selectRelative, setViewPrefs,
+    localSource, previewSwitch, maximized, previewed, toggleDiffPreview, changeFileView, changeLayout, selectRelative, setViewPrefs,
     toggleMaximized, toggleOutline, toggleReviewed, toggleTree, toggleWhitespace, toggleWrapLines,
     outlineAvailable, outlineButtonRef, outlinePopoverOpen, outlineHidden, setOutlineOpened, displayedPath: path,
     reviewState, treeButtonRef, treePopoverOpen, treeHidden, setTreeOpened, view,
@@ -105,7 +105,7 @@ export function FileToolbar() {
         {/* Nothing to count until a diff GitLab left out has been compared here. */}
         {lineCounts && view === 'diff' ? <span className={toolbar.lineCounts}><LineCounts {...lineCounts} label={t('review.diff.lineCounts', { added: lineCounts.added, removed: lineCounts.removed })} /></span> : null}
       </Row></PathTooltip>
-      {reviewed !== null ? <span className={place('reviewed')}><Tooltip describes content={t('review.diff.markReviewedHint')}><Button variant="outline" onClick={toggleReviewed} pressed={reviewed}>{reviewed ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</Button></Tooltip></span> : null}
+      {reviewed !== null ? <span className={place('reviewed')}><Tooltip describes content={t(localSource ? 'review.local.markReviewedHint' : 'review.diff.markReviewedHint')}><Button variant="outline" onClick={toggleReviewed} pressed={reviewed}>{reviewed ? t('review.fileTree.reviewed') : t('review.diff.markReviewed')}</Button></Tooltip></span> : null}
       <span className={place('whitespace', lineOptions)}><Tooltip describes content={whitespaceIgnored ? t('review.diff.whitespace.ignoredHint') : t('review.diff.whitespace.hint')}><Toggle onPressedChange={toggleWhitespace} pressed={whitespaceIgnored}>{t('review.diff.whitespace.toggle')}</Toggle></Tooltip></span>
       {/* The rendered Markdown preview has no code rows to wrap. */}
       <span className={place('wrap', features.wrap)}><Tooltip describes content={wrapLines ? t('review.diff.wrap.onHint') : t('review.diff.wrap.offHint')}><Toggle label={t('review.diff.wrap.toggle')} onPressedChange={toggleWrapLines} pressed={wrapLines}><WrapTextRoundedIcon /></Toggle></Tooltip></span>

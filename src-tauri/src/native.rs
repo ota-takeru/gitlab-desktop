@@ -2165,14 +2165,16 @@ enum LocalRead {
 }
 
 impl NativeState {
-    /// One file of the linked clone's working tree, for the whole-file view and
-    /// for opening unchanged lines between hunks. Read fresh, never saved.
+    /// One file of the linked clone, for the whole-file view and for opening
+    /// unchanged lines between hunks: from its working tree, or as the commit
+    /// `revision` has it. Read fresh, never saved.
     pub async fn local_file(
         &self,
         id: String,
         project: String,
         path: String,
         source_branch: Option<String>,
+        revision: Option<String>,
     ) -> Result<serde_json::Value, AppError> {
         let linked = self
             .local_repository(id.clone(), project)
@@ -2191,12 +2193,7 @@ impl NativeState {
             .try_acquire_owned()
             .map_err(|_| queue_busy())?;
         let root = worktree_on(PathBuf::from(&linked.path), source_branch.as_deref()).await?;
-        let file = tauri::async_runtime::spawn_blocking(move || {
-            local_git::read_worktree_file(&root, &path)
-        })
-        .await
-        .map_err(|_| storage_error())??;
-        match file {
+        match local_git::read_file(&root, &path, revision.as_deref()).await? {
             local_git::WorktreeFile::Text(content) => Ok(serde_json::json!({ "content": content })),
             local_git::WorktreeFile::Binary => Err(AppError::new(
                 "UNSUPPORTED",

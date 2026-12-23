@@ -250,7 +250,7 @@ When the entry sets `use_keyring=true`, Rust runs `glab config get token --host`
 - Avatars may have 256 KiB. Those from Gravatar are fetched without the token. Images of any other host are not shown.
 - A definite "not an image" is remembered. A failure that may pass is asked for again.
 
-**Attachments.** A text file attached to a comment or description is previewed in the app, up to 1 MiB. Rust reads it from `/projects/:id/uploads/:secret/:file`, which needs GitLab 17.4 or later. A file with NUL bytes, and so also UTF-16 text, counts as binary. The download button reads the same address. Rust opens the save dialog itself, so the interface never names a path. It writes beside the chosen place first, so a failed download leaves an existing file as it was, and it marks the file as coming from the internet.
+**Attachments.** A text file attached to a comment or description is previewed in the app, up to 1 MiB. Rust reads it from `/projects/:id/uploads/:secret/:file`, which needs GitLab 17.4 or later. A file with NUL bytes counts as binary, except UTF-16 text with a byte order mark. The download button reads the same address. Rust opens the save dialog itself, so the interface never names a path. It writes beside the chosen place first, so a failed download leaves an existing file as it was, and it marks the file as coming from the internet.
 
 **Links.** Pages of the instance open in the app when it has a screen for them, else in the browser. Other links open in the browser, and only `http` and `https` addresses without credentials are accepted.
 
@@ -339,7 +339,7 @@ The [IPC contract](implementation-contract.md#writes) has the rules for every wr
 
 ### Diff with a local clone
 
-"Local changes" in the Changes tab compares the working tree of a linked clone with the latest commit of the MR: unpushed commits, uncommitted changes and untracked files. It can also start from another commit of the MR, or show only the uncommitted work or one local commit. How the choice looks is in [Commit timeline placement](ui-design.md#commit-timeline-placement). The view is read-only. Nothing of it is saved in the cache.
+"Local changes" in the Changes tab compares the working tree of a linked clone with the latest commit of the MR: unpushed commits, uncommitted changes and untracked files. It can also start from another commit of the MR, or show only the uncommitted work or one local commit. How the choice looks is in [Commit timeline placement](ui-design.md#commit-timeline-placement). The view is read-only, except that its files can be marked as viewed. Nothing of it is saved in the cache.
 
 **Linking.** The user types or picks a folder, or names folders to search. Rust finds the top of the working tree. It links the folder only when the project on GitLab still has the given ID and path, and one of the clone's remotes names that path on the same host. For HTTPS, port and sub-path must match too. An alias in the SSH configuration cannot be matched. The remote is checked again each time the state or the diff is read.
 
@@ -352,27 +352,37 @@ The [IPC contract](implementation-contract.md#writes) has the rules for every wr
 | Command | For |
 | --- | --- |
 | `rev-parse --show-toplevel`, `config --get-regexp`, `worktree list` | The working tree and its remotes |
-| `log`, `symbolic-ref`, `rev-list --count`, `cat-file -e` | HEAD, the branch, local commits, and whether the MR's commit is there |
-| `status`, `ls-files --others` | Changed and untracked files |
+| `log`, `symbolic-ref`, `rev-list --left-right --count`, `cat-file -e` | HEAD, the branch, the commits that only one side has, and whether the MR's commit is there |
+| `status`, `ls-files --others --unmerged` | Changed, conflicted and untracked files |
 | `diff`, with renames and without external diff programs | The changes |
-| `cat-file`, `check-attr`, `config --get-regexp` for diff settings, `--version` | Images of a commit, and the faster comparison below |
+| `update-index --index-info` and `diff` on a copy of the index, `diff --no-index` on copies of files | Files moved without `git mv`, one side of a conflict, and UTF-16 text (see below) |
+| `cat-file`, `check-attr`, `diff --raw`, `config --get-regexp` for diff settings, `--version` | Images and files of a commit, and the faster comparison below |
 
-- Inherited variables such as `GIT_DIR` are removed. git takes no optional locks, asks for no password and, from version 2.44 on, fetches no missing object. Filters and the file-system monitor of the user's own configuration run as usual.
-- At most 2 git commands run at once in the app. Each has 30 seconds.
-- The diff may have 16 MiB. Beyond that the last file is dropped, and the view says so. Up to 300 untracked files are added as new files, within the same 16 MiB, and the rest are only counted.
-- When the MR's commit is not in the clone, the app asks the user to fetch. When HEAD does not contain it, a warning says that changes of the MR appear as reverted.
+- Inherited variables such as `GIT_DIR` are removed. git takes no optional locks, asks for no password and, from version 2.44 on, fetches no missing object. Filters and the file-system monitor of the user's own configuration run as usual. Settings that would change the form of the output, such as `log.showSignature`, are pinned.
+- At most 2 git commands run at once in the app. Each has 30 seconds. A command and everything it starts share one Windows job object, so nothing of a stopped command keeps running.
+- The diff may have 16 MiB. A file that does not fit is listed as too large, and the files after it are still shown when they fit. The search for them ends after 16 times the limit, or 10 seconds after the first such file, and the view then says that something is missing. Up to 300 untracked files are added as new files, within the same 16 MiB, and the rest are only counted.
+- When the MR's commit is not in the clone, the app asks the user to fetch. When HEAD does not contain it, a warning says that changes of the MR appear as reverted. When both sides have commits of their own, as after an amend or a rebase, it gives both counts. A rebase under way and unsettled conflicts have warnings of their own.
+- During a rebase HEAD is on no branch. Rust then reads the branch and the step from `rebase-merge` or `rebase-apply` in the git folder.
+- Repositories and work trees inside the clone, such as those of coding agents, are neither counted nor shown.
+- A file without lines says why: it is binary or empty, or only its mode, name or encoding changed.
 
 **Large clones.** When the index has 2 MiB or more and `git status` shows no change to tracked files, Rust compares two commits instead of the working tree. With Git for Windows 2.56.1 it also pairs large groups of renamed binary files itself, which git does slowly. A comparison that took over 2 seconds stays in memory for 2 minutes. When a condition is not met, the plain `git diff` runs.
 
-**Reading files.** For the whole file and the lines between hunks, Rust reads only relative paths inside the working tree, up to 1 MiB. It refuses `..`, absolute paths and folders that lead outside. A symbolic link shows its target, as in git.
+**Files moved without `git mv`.** For git, such a file is a deleted one and an untracked one until its index knows both. Rust copies the index to a temporary folder, adds the paths there and compares with the copy. The real index stays as it is, and nothing is written to the repository. Up to 1,000 untracked files of 64 MiB in all are tried for 10 seconds. Beyond that, a moved file shows as deleted and new.
 
-**When it is read.** The state on the "Local changes" cell, without a diff, is read when the Changes tab opens or shows again, when the MR's head, branch or link changes, and when the window gets the focus. The diff is read when it is opened or reloaded, when the window gets the focus while it is shown, and ahead of time when the user is about to open it.
+**UTF-16.** git takes UTF-16 text for binary. When a file starts with a UTF-16 byte order mark, Rust writes both versions as UTF-8 to a temporary folder and compares those, for up to 200 files of 1 MiB. The temporary folders are removed as soon as the comparison ends.
+
+**Viewed marks.** They are kept apart from those of the MR, by work tree, source branch and the changes shown. A mark belongs to the file's own diff, or to its content when the file has no lines, so a commit or a push of the same work keeps it.
+
+**Reading files.** For the whole file and the lines between hunks of one local commit, Rust reads the file of that commit. Otherwise it reads only relative paths inside the working tree, up to 1 MiB. It refuses `..`, absolute paths and folders that lead outside. A symbolic link shows its target, as in git.
+
+**When it is read.** The state on the "Local changes" cell, without a diff, is read when the Changes tab opens or shows again, when the MR's head, branch or link changes, and when the window gets the focus. The diff is read when it is opened or reloaded, when the window gets the focus while it is shown, and ahead of time when the user is about to open it. When a read is under way as the window gets the focus, one more follows it, because the first may have passed the file that was just edited.
 
 ### Text encodings
 
 Repository files and local diffs are shown as UTF-8 when they are valid UTF-8. Otherwise the CJK encoding of the Windows ANSI code page is tried first: Shift_JIS on Japanese Windows, else GBK, Big5 or EUC-KR. When the code page names none, the interface language does, so a Japanese interface reads Shift_JIS first also on English Windows. When that does not fit, `chardetng` detects the encoding from the bytes, steered by the code page or language towards encodings such as Windows-1251.
 
-A local file with NUL bytes is binary. So is a repository file with NUL bytes, unless it is valid UTF-8. A file that is valid in the first encoding tried is read in it, even when it was written in another one. On Japanese Windows, a GBK file that happens to be valid Shift_JIS therefore shows as garbled text.
+Text that is UTF-8 in some lines and not in others, as in the diff of a file whose encoding was changed, is read line by line. A file that starts with a UTF-16 byte order mark is read as UTF-16. Any other local file with NUL bytes is binary. So is a repository file with NUL bytes, unless it is valid UTF-8. A file that is valid in the first encoding tried is read in it, even when it was written in another one. On Japanese Windows, a GBK file that happens to be valid Shift_JIS therefore shows as garbled text.
 
 ## 11. Version differences and error handling
 
