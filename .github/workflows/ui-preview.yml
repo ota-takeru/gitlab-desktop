@@ -1,8 +1,16 @@
 name: UI Preview
 
+# Also called by release.yml, so a push to main is published only when its screens pass.
 on:
   pull_request:
     branches: [main]
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Commit or tag to check; empty checks the triggering commit'
+        required: false
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       update_snapshots:
@@ -19,13 +27,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A manual run that rebuilds the baselines needs only the `visual` job; the pull request's own run checks the rest.
   screenshot:
     name: Preview screenshots
+    if: ${{ !inputs.update_snapshots }}
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set up Node.js and node_modules
         uses: ./.github/actions/setup-node-modules
       - name: Capture live UI using fixture IPC
@@ -44,11 +56,14 @@ jobs:
   # scripts/ui-check.test.mjs fails when a file of tests/visual is in none of the jobs.
   checks:
     name: Accessibility and layout checks
+    if: ${{ !inputs.update_snapshots }}
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set up Node.js and node_modules
         uses: ./.github/actions/setup-node-modules
       # a11y: axe on the client screens. grid: the 4px grid. text-centre: Latin and CJK text share the middle of the line box.
@@ -63,14 +78,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set up Node.js and node_modules
         uses: ./.github/actions/setup-node-modules
       - name: Compare the catalog and client screens with their baselines
         if: ${{ !inputs.update_snapshots }}
         run: npx playwright test tests/visual/catalog.visual.ts tests/visual/user.visual.ts --workers=4
       - name: Rebuild the baselines
-        # The checks run in their own job, so a failure there, unrelated to the images, does not lose a rebuild; the
-        # run still fails, and `npm run ui:rebaseline` says so.
         if: ${{ inputs.update_snapshots && !cancelled() }}
         # Every screen is captured again: `changed` would keep a baseline within the comparison's tolerance even
         # when the screen has moved on. `npm run ui:rebaseline` commits only the images whose bytes differ.

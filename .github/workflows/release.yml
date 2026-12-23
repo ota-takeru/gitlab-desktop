@@ -20,8 +20,8 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-# The checks in ci.yml and the signed build run side by side; only the publish job writes to the repository,
-# and it waits for both.
+# The checks in ci.yml, the screen checks in ui-preview.yml and the signed build run side by side; only the publish
+# job writes to the repository, and it waits for all of them.
 jobs:
   decide:
     name: Decide the release
@@ -64,6 +64,15 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       # The same commit as decide selects; set here so the checks start without waiting for it.
+      ref: ${{ inputs.release_tag || github.sha }}
+    permissions:
+      contents: read
+
+  # Two pull requests that each passed can still break a screen or a baseline together, so main is checked again.
+  screens:
+    name: Screens
+    uses: ./.github/workflows/ui-preview.yml
+    with:
       ref: ${{ inputs.release_tag || github.sha }}
     permissions:
       contents: read
@@ -149,7 +158,7 @@ jobs:
 
   publish:
     name: Publish signed release
-    needs: [decide, verify, build]
+    needs: [decide, verify, screens, build]
     if: needs.decide.outputs.should_release == 'true'
     runs-on: windows-latest
     timeout-minutes: 10

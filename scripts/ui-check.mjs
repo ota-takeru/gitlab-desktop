@@ -19,7 +19,7 @@ const freePort = () =>
 const port = process.env.UI_PORT || String(await freePort())
 
 const startHead = head()
-const result = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', '--retries=1', ...process.argv.slice(2)], {
+const result = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...process.argv.slice(2)], {
   env: { ...process.env, UI_SNAP_BASELINES: 'committed', UI_PORT: port },
   stdio: 'inherit',
 })
