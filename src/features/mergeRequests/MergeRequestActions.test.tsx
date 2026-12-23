@@ -205,7 +205,7 @@ describe('MergeRequestActions', () => {
     expect(field).toBeInTheDocument()
     fireEvent.keyDown(field, { isComposing: true, key: 'Enter' })
     expect(onRun).toHaveBeenCalledTimes(1)
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'タイトルを編集' })).getByRole('button', { name: '取消' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'タイトルを編集' })).getByRole('button', { name: 'キャンセル' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
     globalThis.confirm = vi.fn(() => false)
