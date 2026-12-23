@@ -91,6 +91,11 @@ export function writeSavedSearches(scope: PreferenceScope, searches: SavedMergeR
   writeJson(scopedKey(scope, 'saved-searches'), searches.slice(0, 20))
 }
 
+/** Where the account's marks on the files of its local clones are kept, apart from those on GitLab's diffs. */
+export function localReviewScope(scope: PreferenceScope): PreferenceScope {
+  return { ...scope, userId: `${scope.userId}:local` }
+}
+
 export function clearPreferences(scope: PreferenceScope): void {
   try {
     accountStorage.removeItem(scopedKey(scope, 'project-labels'))
@@ -98,6 +103,7 @@ export function clearPreferences(scope: PreferenceScope): void {
     accountStorage.removeItem(scopedKey(scope, 'recent'))
     accountStorage.removeItem(scopedKey(scope, 'saved-searches'))
     accountStorage.removeItem(scopedKey(scope, 'reviewed-files'))
+    accountStorage.removeItem(scopedKey(localReviewScope(scope), 'reviewed-files'))
     accountStorage.removeItem(scopedKey(scope, 'personal-workspace'))
     accountStorage.removeItem(scopedKey(scope, 'mr-screens'))
     globalThis.dispatchEvent(new Event('gitlab-workspace-preferences-change'))

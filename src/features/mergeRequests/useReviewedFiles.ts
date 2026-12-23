@@ -40,7 +40,7 @@ export function useReviewedFiles(context: ReviewedFileContext | undefined, diffs
       .filter((diff) => {
         const path = diff.newPath || diff.oldPath
         // Only files marked reviewed are hashed; an unmarked file cannot match.
-        return files[path] !== undefined && files[path] === diffFingerprint(revision, diff.diff)
+        return files[path] !== undefined && files[path] === diffFingerprint(revision, diff)
       })
       .map((diff) => diff.newPath || diff.oldPath))
   }, [diffs, files, revision])
@@ -48,7 +48,7 @@ export function useReviewedFiles(context: ReviewedFileContext | undefined, diffs
   const toggleReviewed = (diff: Diff) => {
     if (!context || !key || !mergeRequestKey || !revision) return
     const path = diff.newPath || diff.oldPath
-    const nextFiles = setFileReviewed(context, diff, files[path] !== diffFingerprint(revision, diff.diff))
+    const nextFiles = setFileReviewed(context, diff, files[path] !== diffFingerprint(revision, diff))
     setSnapshot({ identity, files: nextFiles })
   }
 
@@ -68,7 +68,7 @@ export function setFileReviewed(context: ReviewedFileContext, diff: Diff, review
   const state = readState(key)
   const files = { ...(state[mergeRequestKey] ?? {}) }
   if (reviewed) {
-    files[path] = diffFingerprint(context.revision, diff.diff)
+    files[path] = diffFingerprint(context.revision, diff)
     trimObject(files, MAX_FILES_PER_MERGE_REQUEST)
   } else {
     delete files[path]
@@ -80,10 +80,10 @@ export function setFileReviewed(context: ReviewedFileContext, diff: Diff, review
   return files
 }
 
-function diffFingerprint(revision: string, diff: string): string {
+function diffFingerprint(revision: string, { contentId, diff }: Diff): string {
   // Two independent 32-bit hashes plus the input length keep local storage
   // compact while making accidental collisions very unlikely.
-  const value = `${revision}\0${diff}`
+  const value = `${revision}\0${diff}${contentId ? `\0${contentId}` : ''}`
   let first = 0x811c9dc5
   let second = 0x9e3779b9
   for (let index = 0; index < value.length; index += 1) {

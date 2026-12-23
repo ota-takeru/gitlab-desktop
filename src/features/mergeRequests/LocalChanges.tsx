@@ -8,7 +8,7 @@ import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
 import { Body, Code, Hint, Meta, StatusText } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { RelativeTime } from '../../components/RelativeTime'
@@ -27,6 +27,8 @@ import { isImageOnlyPath } from '../../lib/renderedFiles'
 import { useT } from '../../i18n/useT'
 import { Row } from '../../ui/Row'
 import { useAction } from '../../components/useAction'
+import { ConnectionContext } from '../connections/connectionContext'
+import { localReviewScope } from '../shared/preferences'
 import { consumeLocalPrefetch, localPrefetchAttempt, localChangesQuery, localPreviewKey } from './localChangesQuery'
 
 const NO_COMMENT = () => undefined
@@ -101,7 +103,7 @@ export function LocalStatusBadge({ headSha, projectId, projectPath, sessionId, s
 /**
  * The MR's changes as they are in the user's own clone: its working tree
  * (unpushed commits, uncommitted edits and untracked files) against the MR head. Read-only:
- * nothing here comments, marks files reviewed, fetches or changes the clone.
+ * nothing here comments, fetches or changes the clone. Files marked as viewed are kept on this computer.
  */
 export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, onViewChange, projectId, projectPath, scope: heldScope, selectedFile, sessionId, sourceBranch, userId, view: chosenView }: { /** All the local work, the uncommitted part, or one local commit, when the caller keeps it; it applies only without `fromSha`. */ scope?: LocalScope; onScopeChange?: (scope: LocalScope) => void; /** Compared from this commit instead of the MR head. */ fromSha?: string; headSha: string; onSelectFile: (path: string) => void; /** The diff or whole-file view, when the caller keeps it so it stays when the MR's commits are shown instead. */ view?: 'diff' | 'file'; onViewChange?: (view: 'diff' | 'file') => void; projectId: string; projectPath: string | null; selectedFile: string | null; sessionId: string; sourceBranch?: string; userId: string }) {
   const t = useT()
@@ -158,6 +160,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
     if (readable) void file.refetch()
   }
   useReadOnFocus(changes.isFetching, () => { if (linked) reload() })
+  const instanceUrl = useContext(ConnectionContext)?.session?.instanceUrl
 
   if (repository.isPending) return <StatusText className={`${delayedReveal} ${styles.waiting}`} role="status">{t('review.local.checkingLink')}</StatusText>
   if (repository.error) return <Alert tone="danger">{t('review.local.linkReadError', { message: normalizeGitLabError(repository.error).message })}</Alert>
@@ -212,6 +215,9 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
     ...(listedCommits.length ? [{ label: t('review.local.scope.commits'), items: commitOptions }] : commitOptions),
   ]
   const scopeSelect = scopeOffered ? <Select<string> appearance="pill" className={`${styles.noShrink} ${styles.scope}`} items={scopeItems} label={t('review.local.scope.label')} onValueChange={(next) => { setScope(next === 'all' || next === 'uncommitted' ? next : { commit: next }) }} value={scopeKey} /> : null
+  // Marks belong to the work tree, the MR's branch and the part of the work shown. Only the file's own diff takes one back:
+  // a commit or a push of the same work leaves it as it was read.
+  const reviewContext = data && instanceUrl ? { ...localReviewScope({ instanceUrl, userId }), mergeRequestIid: `${sourceBranch ?? ''}:${fromSha ? `from:${fromSha}` : scopeKey}`, projectId: data.repositoryPath, revision: 'local' } : undefined
   const conflicts = data?.diffs.filter((diff) => diff.conflicted).length
   // With diffs, this line is the diff's summary line, which stays in view while the files scroll.
   const lead = <>
@@ -244,7 +250,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
       {data?.truncated ? <Alert tone="warning">{t('review.local.truncated')}</Alert> : null}
       {data && (data.untrackedCount > data.untrackedIncluded || data.untrackedMore) ? <Alert tone="warning">{t(data.untrackedMore ? 'review.local.untrackedOmittedMore' : 'review.local.untrackedOmitted', { count: data.untrackedCount - data.untrackedIncluded })}</Alert> : null}
       {data && !data.diffs.length && !data.truncated ? <StatusText role="status">{t('review.local.noDiff')}</StatusText> : null}
-      {data?.diffs.length ? <DiffViewer allowComments={false} diffs={data.diffs} fileContent={readable ? file.data?.content : null} fileLoading={file.isLoading} localSource={imageSource} key={`local:${fromSha ?? headSha}:${scopeKey}`} revision={`local:${fromSha ?? headSha}:${scopeKey}`} showMissingSelection onComment={NO_COMMENT} onSelectFile={onSelectFile} onViewChange={onViewChange ?? setOwnView} selectedFile={selectedFile} selectedPosition={undefined} summaryEnd={end} summaryLead={lead} view={view} /> : null}
+      {data?.diffs.length ? <DiffViewer allowComments={false} diffs={data.diffs} fileContent={readable ? file.data?.content : null} fileLoading={file.isLoading} localSource={imageSource} key={`local:${fromSha ?? headSha}:${scopeKey}`} revision={`local:${fromSha ?? headSha}:${scopeKey}`} showMissingSelection onComment={NO_COMMENT} onSelectFile={onSelectFile} reviewContext={reviewContext} onViewChange={onViewChange ?? setOwnView} selectedFile={selectedFile} selectedPosition={undefined} summaryEnd={end} summaryLead={lead} view={view} /> : null}
       {view === 'file' && shown?.deletedFile ? <StatusText role="status">{t(commit ? 'review.local.fileDeletedInCommit' : 'review.local.fileDeleted')}</StatusText> : null}
       {view === 'file' && file.error ? <Alert tone="danger">{t('review.local.fileReadError', { message: normalizeGitLabError(file.error).message })}</Alert> : null}
     </div>

@@ -21,6 +21,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../lib/localRepository', async () => ({ ...await vi.importActual<typeof import('../../lib/localRepository')>('../../lib/localRepository'), ...mocks }))
 
 import { summarizeLocalStatus, type LocalStatus } from '../../lib/localRepository'
+import { scopedKey } from '../shared/preferences'
+import { ConnectionContext, type ConnectionContextValue } from '../connections/connectionContext'
 import { LocalChanges, LocalStatusBadge } from './LocalChanges'
 import { localChangesQuery, prefetchLocalChanges } from './localChangesQuery'
 
@@ -448,6 +450,59 @@ describe('LocalChanges', () => {
     expect(await screen.findByText('前回読み取った差分を表示中です。読み直しに失敗しました: ローカルリポジトリの読み取りがタイムアウトしました。')).toBeInTheDocument()
     expect(screen.getByText('two')).toBeInTheDocument()
     expect(screen.queryByText(/^ローカルの変更を読めませんでした/u)).not.toBeInTheDocument()
+  })
+})
+
+describe('files viewed in local changes', () => {
+  const account = { instanceUrl: 'https://gitlab.example.com', userId: 'u1' }
+  const connection = { session: { id: 's1', instanceUrl: account.instanceUrl } } as unknown as ConnectionContextValue
+  const file = { ...changes.diffs[0], newPath: 'b.txt', oldPath: 'b.txt' }
+  const open = (scope: 'all' | 'uncommitted' = 'all') => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    return render(<ConnectionContext.Provider value={connection}><QueryClientProvider client={client}><LocalChanges headSha={'a'.repeat(40)} onSelectFile={vi.fn()} projectId="7" projectPath="group/app" scope={scope} selectedFile="a.txt" sessionId="s1" sourceBranch="feature" userId="u1" /></QueryClientProvider></ConnectionContext.Provider>)
+  }
+  const marked = () => screen.findByRole('button', { name: '確認済み' })
+  const unmarked = () => screen.findByRole('button', { name: '確認済みにする' })
+
+  beforeEach(() => {
+    localStorage.clear()
+    Object.values(mocks).forEach((mock) => mock.mockReset())
+    mocks.getLocalRepository.mockResolvedValue({ path: 'C:/repos/app', projectPath: 'group/app' })
+    mocks.getLocalFile.mockResolvedValue({ content: 'one\ntwo\n' })
+    mocks.getLocalChanges.mockResolvedValue({ ...changes, diffs: [changes.diffs[0], file] })
+  })
+
+  it('keeps the marks for each work tree and part of the work, apart from those of the MR', async () => {
+    const first = open()
+    fireEvent.click(await unmarked())
+    expect(await marked()).toBeInTheDocument()
+    expect(localStorage.getItem(scopedKey(account, 'reviewed-files'))).toBeNull()
+    first.unmount()
+
+    const again = open()
+    expect(await marked()).toBeInTheDocument()
+    again.unmount()
+
+    const uncommitted = open('uncommitted')
+    expect(await unmarked()).toBeInTheDocument()
+    uncommitted.unmount()
+
+    mocks.getLocalChanges.mockResolvedValue({ ...changes, repositoryPath: 'C:/repos/app-feature' })
+    open()
+    expect(await unmarked()).toBeInTheDocument()
+  })
+
+  it('takes a mark back when the file changes, also one without lines', async () => {
+    const binary = { ...changes.diffs[0], contentId: '1..2', diff: '', note: 'binary' }
+    mocks.getLocalChanges.mockResolvedValue({ ...changes, diffs: [binary, file] })
+    const first = open()
+    fireEvent.click(await unmarked())
+    expect(await marked()).toBeInTheDocument()
+    first.unmount()
+
+    mocks.getLocalChanges.mockResolvedValue({ ...changes, diffs: [{ ...binary, contentId: '1..3' }, file] })
+    open()
+    expect(await unmarked()).toBeInTheDocument()
   })
 })
 
