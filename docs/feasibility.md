@@ -1,8 +1,15 @@
-# Feasibility study for Rust + MUI
+# Feasibility study of September 2026
 
-Study date: 2026-09-30. Target: a personal, Windows-first GitLab desktop client.
+The study of 2026-09-30 from which the app started: a personal, Windows-first GitLab desktop client in Rust and React. It is kept for the reasons behind the first choices and is not updated. "Now", "not implemented" and "not measured" below mean that day.
 
-For the design after the requirements were made concrete, see the [overall design](architecture.md). The first version centers on viewing Self-Managed MRs and searching projects and past MRs. This document remains as the first feasibility study.
+What has changed since:
+
+- **UI.** The study chose MUI. Base UI and CSS Modules replaced it in December 2026 ([The migration from MUI to Base UI](base-ui-migration.md)).
+- **Connection.** The app connects to GitLab, reads MRs and has the review writes. [Product readiness](product-readiness.md) says which of these are verified. A real Self-Managed instance still is not.
+- **Cache, distribution and updates.** All three exist. See [the architecture](architecture.md#9-data-storage-and-compatibility) and [Distribution](distribution.md).
+- **Performance.** [Performance](performance.md) has the measurements. A comparison with the GitLab website has not been made.
+
+Still valid: Tauri alone does not make the app faster than the website, and the app covers only the work that is used often.
 
 ## Decision
 
@@ -62,4 +69,4 @@ In the authentication implementation, use the OS credential store and do not ret
 - [GitLab API authentication](https://docs.gitlab.com/api/rest/authentication/) — tokens and rate limits.
 - [GitLab OAuth](https://docs.gitlab.com/api/oauth2/) — PKCE and app registration.
 
-The real target server has not been accessed yet. The size of the performance improvement, organization-specific authentication and GitLab version compatibility are unverified.
+On the day of the study no real server had been accessed. The size of the performance improvement, organization-specific authentication and GitLab version compatibility were unverified.

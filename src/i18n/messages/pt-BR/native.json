@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "Não foi possível abrir o seletor de pastas.",
   "app.savePickerFailed": "Não foi possível abrir a caixa de diálogo para salvar.",
+  "approve.refused": "O GitLab não aceitou a aprovação. Você já aprovou, não tem permissão para aprovar ou o projeto pede sua senha novamente. Abra o merge request no GitLab para verificar.",
   "attachment.invalidData": "Os dados do anexo não são válidos.",
   "attachment.invalidName": "O nome de arquivo do anexo não é válido.",
   "attachment.required": "Os dados do anexo são obrigatórios.",
@@ -100,6 +101,7 @@
   "link.otherInstance": "Apenas URLs do GitLab conectado podem ser abertas.",
   "localGit.absolutePath": "Insira a pasta do repositório local como um caminho absoluto.",
   "localGit.fileMissing": "Este arquivo não está na árvore de trabalho.",
+  "localGit.fileNotInCommit": "Este arquivo não está no commit.",
   "localGit.fileTooLarge": "Arquivos maiores que 1 MiB não podem ser exibidos.",
   "localGit.folderNotFound": "A pasta não foi encontrada.",
   "localGit.gitMissing": "O git não foi encontrado. Instale o Git for Windows e adicione-o ao PATH.",
@@ -220,6 +222,7 @@
   "response.unsupportedJobLog": "O GitLab retornou um log de job em um formato não suportado.",
   "response.unsupportedPage": "O GitLab retornou um número de página não suportado.",
   "response.unsupportedTreeEntry": "O GitLab retornou um arquivo de um tipo não suportado.",
+  "storage.damaged": "Não é possível abrir os dados salvos porque o arquivo está danificado.",
   "storage.failed": "O salvamento local falhou. Verifique o espaço livre em disco e as permissões de acesso.",
   "storage.newerVersion": "Estes dados salvos foram criados por uma versão mais nova do app. Use a versão mais nova.",
   "storage.tooLarge": "Os dados a salvar são maiores que o limite.",

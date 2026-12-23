@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { translate } from '../../i18n/i18n'
 import { notifyWorkspace } from '../../lib/notifications'
 import { useConnection } from '../connections/connectionContext'
-import { ACTIVITY_DAYS, mergeRequestActivity } from '../mergeRequests/activityFeed'
+import { ACTIVITY_DAYS, mergeRequestActivity, todoNoteId } from '../mergeRequests/activityFeed'
 import { forgetActivity, publishActivity } from '../mergeRequests/activityStore'
 import { isNotificationTodo } from '../mergeRequests/todoCache'
 import { mrRefKey, observeComments, usePersonalWorkspace } from './personalWorkspace'
@@ -36,27 +36,51 @@ export function WorkspaceMonitor() {
   // The workspace changes with every MR opened or read; only `following` decides when this runs.
   const start = useEffectEvent(() => startActivity())
   useEffect(() => { if (following) start() }, [following])
-  const seen = useRef<{ sessionId: string; ids: Set<string> } | null>(null)
+  /** When the newest To-Do seen was made. */
+  const seen = useRef<{ sessionId: string; latest: number } | null>(null)
+  // A mention is both a To-Do and a comment of a followed MR; whichever is read first tells of it.
+  const [tellOnce] = useState(createTellOnce)
   useEffect(() => {
     if (!session || !settings.notifyTodos) { seen.current = null; return }
     if (!result.data || result.snapshot?.source !== 'network' || result.error) return
-    const current = seen.current
-    if (current?.sessionId === session.id) {
-      const added = result.data.filter((todo) => isNotificationTodo(todo) && !current.ids.has(todo.id))
+    const current = seen.current?.sessionId === session.id ? seen.current : null
+    if (current) {
+      // Only newer than what was seen: an older To-Do moves onto the page when others are done, and is not new.
+      const added = result.data.filter((todo) => isNotificationTodo(todo) && Date.parse(todo.createdAt) > current.latest)
+        .filter((todo) => tellOnce(todoNoteId(todo)) && !isReading(todo))
       // A click opens the newest of them, at its comment for a mention.
       const newest = added.reduce<GitLabTodo | undefined>((found, todo) => !found || Date.parse(todo.createdAt) > Date.parse(found.createdAt) ? todo : found, undefined)
       if (newest) void notifyWorkspace(translate('common.notifications.newTodos', { count: added.length }), newest.webUrl).catch(() => undefined)
     }
-    seen.current = { sessionId: session.id, ids: new Set([...(current?.sessionId === session.id ? current.ids : []), ...result.data.map((todo) => todo.id)].slice(-1000)) }
-  }, [result.data, result.error, result.snapshot?.source, session, settings.notifyTodos])
-  return <>{following ? watched.map((mr) => <WatchedActivity key={`${session?.id}:${mrRefKey(mr)}`} mergeRequest={mr} notify={settings.notifyComments} />) : null}</>
+    seen.current = { sessionId: session.id, latest: Math.max(current?.latest ?? 0, ...result.data.map((todo) => Date.parse(todo.createdAt) || 0)) }
+  }, [result.data, result.error, result.snapshot?.source, session, settings.notifyTodos, tellOnce])
+  return <>{following ? watched.map((mr) => <WatchedActivity key={`${session?.id}:${mrRefKey(mr)}`} mergeRequest={mr} notify={settings.notifyComments} tellOnce={tellOnce} />) : null}</>
+}
+
+/** Whether the user has this MR in front of them. On screen while they are in another app, it is not being read. */
+function isReading({ iid, projectId }: Pick<GitLabTodo, 'iid' | 'projectId'>): boolean {
+  const { mr } = parseLocation(currentHash())
+  return document.hasFocus() && mr?.projectId === projectId && mr.iid === iid
+}
+
+/** Whether a comment is told of for the first time, by its note ID; without one it always is. */
+type TellOnce = (noteId: string | null) => boolean
+
+function createTellOnce(): TellOnce {
+  const told = new Set<string>()
+  return (noteId) => {
+    if (noteId === null) return true
+    if (told.has(noteId)) return false
+    told.add(noteId)
+    return true
+  }
 }
 
 /**
  * The events of one watched MR. Its comments are read again only when GitLab reports the MR
  * updated, which a new comment, push or approval does.
  */
-function WatchedActivity({ mergeRequest, notify }: { mergeRequest: MergeRequest; notify: boolean }) {
+function WatchedActivity({ mergeRequest, notify, tellOnce }: { mergeRequest: MergeRequest; notify: boolean; tellOnce: TellOnce }) {
   const { session } = useConnection()
   const query = session ? ({ kind: 'notes' as const, projectId: mergeRequest.projectId, iid: mergeRequest.iid, page: 1 }) : null
   const result = useGitLabQuery(session?.id ?? null, query, { background: true, refetchOnWindowFocus: false, refreshIntervalMs: false })
@@ -90,16 +114,16 @@ function WatchedActivity({ mergeRequest, notify }: { mergeRequest: MergeRequest;
       const known = previous.current
       // Only newer than what was seen, so an older event coming onto the page is not new.
       const latest = Math.max(0, ...items.filter((item) => known.has(item.id)).map((item) => Date.parse(item.createdAt)))
-      const added = items.filter((item) => !known.has(item.id) && Date.parse(item.createdAt) > latest)
-      const { mr } = parseLocation(currentHash())
-      const currentlyOpen = mr?.projectId === mergeRequest.projectId && mr.iid === mergeRequest.iid
+      // A comment that comes while the MR is read counts as told, so its To-Do does not tell of it later.
+      const news = notify ? items.filter((item) => !known.has(item.id) && Date.parse(item.createdAt) > latest).filter((item) => tellOnce(item.kind === 'comment' ? item.id : null)) : []
+      const added = isReading(mergeRequest) ? [] : news
       // A click opens the MR at the first of the new comments (items are newest first), or the MR itself for other events.
       const firstComment = added.filter((item) => item.kind === 'comment').at(-1)
       const url = firstComment ? `${mergeRequest.webUrl}#note_${firstComment.id}` : mergeRequest.webUrl
-      if (notify && added.length && !currentlyOpen) void notifyWorkspace(translate('common.notifications.newActivity', { count: added.length }), url).catch(() => undefined)
+      if (added.length) void notifyWorkspace(translate('common.notifications.newActivity', { count: added.length }), url).catch(() => undefined)
     }
     previous.current = new Set(items.map((item) => item.id))
-  }, [mergeRequest, mrKey, notify, queryClient, result.data, result.error, result.snapshot?.source, session])
+  }, [mergeRequest, mrKey, notify, queryClient, result.data, result.error, result.snapshot?.source, session, tellOnce])
   return null
 }
 

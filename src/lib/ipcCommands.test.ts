@@ -1,15 +1,29 @@
 import { describe, expect, it } from 'vitest'
 
+import buildRs from '../../src-tauri/build.rs?raw'
+import capability from '../../src-tauri/capabilities/main.json?raw'
 import libRs from '../../src-tauri/src/lib.rs?raw'
 import fixtureIpc from '../mock/fixtureIpc.ts?raw'
 
-// The command names are strings in three places that no compiler links: the Rust
-// handler list, the TypeScript wrappers and the fixture IPC used by the browser preview.
+// The command names are written in places that no compiler links: the Rust handler list, the application manifest
+// (build.rs), the capability of the main window, the TypeScript wrappers and the fixture IPC of the browser preview.
 const sources = import.meta.glob<string>(['/src/**/*.{ts,tsx}', '!/src/**/*.test.{ts,tsx}', '!/src/mock/**'], { eager: true, import: 'default', query: '?raw' })
 
 function registeredCommands(): Set<string> {
   const handlers = /generate_handler!\[([^\]]*)\]/.exec(libRs)?.[1] ?? ''
   return new Set(handlers.split(',').map((name) => name.trim().split('::').at(-1) ?? '').filter(Boolean))
+}
+
+/** The commands build.rs puts in the application manifest, which gives each a permission of its own. */
+function manifestCommands(): string[] {
+  const commands = /\.commands\(&\[([^\]]*)\]/.exec(buildRs)?.[1] ?? ''
+  return [...commands.matchAll(/"([a-z_]+)"/g)].map((match) => match[1])
+}
+
+/** The commands the main window may call. A permission with a colon belongs to Tauri or a plugin. */
+function allowedCommands(): string[] {
+  const { permissions } = JSON.parse(capability) as { permissions: string[] }
+  return permissions.filter((name) => !name.includes(':')).map((name) => name.replace(/^allow-/, '').replaceAll('-', '_'))
 }
 
 function calledCommands(): Set<string> {
@@ -34,6 +48,12 @@ describe('IPC command names', () => {
   it('reads the Rust handler list and the frontend sources', () => {
     expect(registered.size).toBeGreaterThan(10)
     expect(Object.keys(sources).length).toBeGreaterThan(10)
+  })
+
+  it('declares every registered command in the manifest and allows exactly those to the main window', () => {
+    const commands = [...registered].sort()
+    expect(manifestCommands().sort()).toEqual(commands)
+    expect(allowedCommands().sort()).toEqual(commands)
   })
 
   it('calls only commands the Rust side registers', () => {

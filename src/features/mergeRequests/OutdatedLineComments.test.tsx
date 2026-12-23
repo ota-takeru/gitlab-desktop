@@ -149,7 +149,7 @@ describe('unsent line comments of an older version', () => {
     openTab('議論')
     await press('現在の行へ移す')
     // The discussion tab has an input of the same name, so take the one that names the line.
-    const editor = (await screen.findByText(`${PATH}:3 にコメント`, undefined, { timeout: 5_000 })).closest<HTMLElement>('[role="region"], section')!
+    const editor = (await screen.findByText(`${PATH}:3 にコメント`)).closest<HTMLElement>('[role="region"], section')!
     expect(within(editor).getByRole('textbox')).toHaveValue('古い版で書いた指摘')
     await waitFor(() => expect(within(editor).getByRole('textbox')).toHaveFocus())
     expect(editor.closest('[data-diff-threads]')?.previousElementSibling).toHaveTextContent('line two')

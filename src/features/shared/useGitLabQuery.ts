@@ -1,5 +1,6 @@
 import { hashKey, keepPreviousData, notifyManager, QueriesObserver, QueryObserver, useQueryClient, type Query, type QueryClient, type QueryKey, type QueryObserverOptions, type QueryObserverResult, type UseQueryOptions } from '@tanstack/react-query'
-import { startTransition, useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react'
+import { useGitLabConnectivity } from '../connectivity'
 import { useQueryRefreshAllowed, useQueryRetention } from './QueryRefreshPolicy'
 import { useMemoryPressure } from './MemoryPressure'
 import { useScreenReads, useScreenReady } from '../../app/stack/context'
@@ -33,8 +34,10 @@ export interface GitLabPageState<T> extends Omit<GitLabQueryState<T>, 'previous'
   refresh: () => Promise<unknown>
 }
 
-/** How often a read that last failed is tried again by itself. */
+/** How often a read that GitLab last failed to answer is tried again by itself. */
 const FAILED_REFRESH_INTERVAL_MS = 5 * 60_000
+/** The same after GitLab was not reached at all, which costs it nothing and may last only a moment. */
+const UNREACHED_REFRESH_INTERVAL_MS = 60_000
 /** Short of memory, data on screen is refreshed this many times less often, so the app wakes less. */
 const CONSTRAINED_REFRESH_FACTOR = 3
 
@@ -57,8 +60,9 @@ export function gitLabQueryKey(sessionId: string, query: GitLabQuery | null): re
 interface ReadOptions {
   /**
    * Replaces the default 60-second refresh of open reviews, e.g. 15 seconds
-   * for a running pipeline; false turns it off. It still runs only while the
-   * window is visible, auto refresh is allowed and the last read succeeded.
+   * for a running pipeline; false turns it off, except that a background read
+   * that failed is tried again, as nothing on screen offers to. It still runs
+   * only while the window is visible and auto refresh is allowed.
    */
   refreshIntervalMs?: number | false
   /** Skip window-focus reads when another signal, such as a changed MR, decides when to refresh. */
@@ -98,12 +102,12 @@ function gitLabReadOptions<Q extends GitLabQuery>(
     // error does not freeze the screen; a lost permission or a missing resource is not asked again.
     refetchInterval: (current) => {
       if (!autoRefresh || document.visibilityState !== 'visible' || !query) return false
-      if (refreshIntervalMs === undefined ? !['mrs', 'mr', 'notes', 'discussions', 'drafts', 'todos', 'approvals', 'mrApprovals', 'mrAwards', 'noteAwards'].includes(query.kind) : refreshIntervalMs === false) return false
       const failure = current.state.error ?? current.state.data?.error
       if (isAccessDenied(failure)) return false
+      if (refreshIntervalMs === undefined ? !['mrs', 'mr', 'notes', 'discussions', 'drafts', 'todos', 'approvals', 'mrApprovals', 'mrAwards', 'noteAwards'].includes(query.kind) : refreshIntervalMs === false && !(background && failure)) return false
       const interval = refreshIntervalMs || 60_000
       if (failure?.code === 'QUEUE_BUSY') return 3000
-      if (failure) return Math.max(interval, FAILED_REFRESH_INTERVAL_MS, failure.retryAfterMs ?? 0)
+      if (failure) return Math.max(interval, failedInterval(failure), failure.retryAfterMs ?? 0)
       return memoryConstrained ? interval * CONSTRAINED_REFRESH_FACTOR : interval
     },
     refetchIntervalInBackground: false,
@@ -111,9 +115,13 @@ function gitLabReadOptions<Q extends GitLabQuery>(
       const failure = current.state.error ?? current.state.data?.error
       // Comments may have been added while the user was in another window, so they are read again on every return.
       if (autoRefresh && !failure && query?.kind === 'discussions') return 'always'
-      const interval = failure ? FAILED_REFRESH_INTERVAL_MS : refreshIntervalMs || 60_000
+      const interval = failure ? failedInterval(failure) : refreshIntervalMs || 60_000
       return autoRefresh && !isAccessDenied(failure) && Date.now() - Math.max(current.state.dataUpdatedAt, current.state.errorUpdatedAt) > interval
     }),
+    refetchOnReconnect: (current) => {
+      const failure = current.state.error ?? current.state.data?.error
+      return autoRefresh && !isAccessDenied(failure) && (failure ? 'always' : true)
+    },
     queryFn: ({ signal }) => {
       // React Query only calls queryFn while enabled, but keep this guard for
       // type safety and for future callers that manually refetch a disabled key.
@@ -131,6 +139,39 @@ function gitLabReadOptions<Q extends GitLabQuery>(
     },
     queryKey,
   }
+}
+
+function failedInterval(failure: GitLabCommandError): number {
+  return isUnreached(failure) ? UNREACHED_REFRESH_INTERVAL_MS : FAILED_REFRESH_INTERVAL_MS
+}
+
+/** No connection, or one that broke; a server error of GitLab has the same code, but came as an answer. */
+function isUnreached(failure: GitLabCommandError | null | undefined): boolean {
+  return failure?.code === 'NETWORK' && !failure.detail?.startsWith('HTTP ')
+}
+
+/**
+ * Once a read reaches GitLab after an outage, the reads on screen that did not are read again at once, so
+ * the screen does not wait for the next try of each. A read that GitLab answered with a server error is
+ * among them only when it is as old as a refresh: one that always fails is not sent after every success.
+ */
+export function useRefreshOnceReached(enabled: boolean): void {
+  const queryClient = useQueryClient()
+  const { failing } = useGitLabConnectivity()
+  const wasFailing = useRef(failing)
+  useEffect(() => {
+    if (wasFailing.current && !failing && enabled) {
+      void queryClient.refetchQueries({
+        predicate: ({ state }) => {
+          const failure = (state.error as GitLabCommandError | null) ?? (state.data as LoadedQuery<unknown> | undefined)?.error
+          return isUnreached(failure) || failure?.code === 'NETWORK' && Date.now() - Math.max(state.dataUpdatedAt, state.errorUpdatedAt) >= UNREACHED_REFRESH_INTERVAL_MS
+        },
+        queryKey: ['gitlab'],
+        type: 'active',
+      }, { cancelRefetch: false })
+    }
+    wasFailing.current = failing
+  }, [enabled, failing, queryClient])
 }
 
 /** What a read shows, apart from the check of the saved data and the refresh. */
@@ -185,7 +226,7 @@ function useHoldScreen(waiting: boolean): void {
 export function useGitLabQuery<Q extends GitLabQuery>(
   sessionId: string | null,
   query: Q | null,
-  options: ReadOptions & { keepPrevious?: boolean } = {},
+  options: ReadOptions & { /** Always, or only after the queries it accepts, such as an earlier version of the same file. */ keepPrevious?: boolean | ((previous: Q) => boolean) } = {},
 ): GitLabQueryState<GitLabQueryData<Q>> {
   const { background = false, keepPrevious } = options
   const queryClient = useQueryClient()
@@ -194,7 +235,7 @@ export function useGitLabQuery<Q extends GitLabQuery>(
     ...gitLabReadOptions(queryClient, sessionId, query, options, settings),
     // Another page or filter of the same list keeps the rows on screen, marked as
     // updating, instead of blanking them; only within one session.
-    placeholderData: keepPrevious ? keepWithinSession(sessionId) : undefined,
+    placeholderData: keepPrevious ? keepWithinSession(sessionId, keepPrevious === true ? undefined : keepPrevious) : undefined,
   })
   const hasQuery = Boolean(sessionId && query)
   // Taken apart and put together below field by field: `loaded` is a new object on each render, and React
@@ -433,6 +474,9 @@ function throwIfAborted(signal: AbortSignal): void {
 }
 
 /** Placeholder data that keeps the previous rows only when they belong to the same session. */
-function keepWithinSession<T>(sessionId: string | null) {
-  return (previous: T | undefined, previousQuery: { queryKey: QueryKey } | undefined) => previousQuery?.queryKey[1] === (sessionId ?? '') ? keepPreviousData(previous) : undefined
+function keepWithinSession<T, Q>(sessionId: string | null, accepts?: (previous: Q) => boolean) {
+  return (previous: T | undefined, previousQuery: { queryKey: QueryKey } | undefined) => {
+    const [, session, query] = previousQuery?.queryKey ?? []
+    return session === (sessionId ?? '') && (!accepts || (Boolean(query) && accepts(query as Q))) ? keepPreviousData(previous) : undefined
+  }
 }

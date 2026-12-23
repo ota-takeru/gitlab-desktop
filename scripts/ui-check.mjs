@@ -1,10 +1,8 @@
 import { spawnSync } from 'node:child_process'
 import { createServer } from 'node:net'
 
-// Every Playwright check CI runs on the client, against the committed baselines, for a local run before a push:
-// a failure in any of them stops CI, and stops a rebuild of the baselines too.
-// One retry absorbs a busy machine missing a timed wait; a changed image fails both tries.
-const CHECKS = ['a11y', 'grid', 'text-centre', 'scroll', 'screen', 'layout', 'overlay-focus', 'timings', 'preview', 'catalog', 'user'].map((name) => `tests/visual/${name}.visual.ts`)
+// Every Playwright check of tests/visual, against the committed baselines, for a local run before a push: CI runs the
+// same files, and a failure in any of them stops a merge and a release. A file name given as an argument runs only it.
 
 const head = () => spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim()
 
@@ -21,7 +19,7 @@ const freePort = () =>
 const port = process.env.UI_PORT || String(await freePort())
 
 const startHead = head()
-const result = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...CHECKS, '--retries=1', ...process.argv.slice(2)], {
+const result = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...process.argv.slice(2)], {
   env: { ...process.env, UI_SNAP_BASELINES: 'committed', UI_PORT: port },
   stdio: 'inherit',
 })

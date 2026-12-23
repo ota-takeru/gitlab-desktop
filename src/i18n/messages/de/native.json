@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "Die Ordnerauswahl konnte nicht geöffnet werden.",
   "app.savePickerFailed": "Der Speicherdialog konnte nicht geöffnet werden.",
+  "approve.refused": "GitLab hat die Genehmigung nicht angenommen. Sie haben bereits genehmigt, dürfen nicht genehmigen, oder das Projekt verlangt erneut Ihr Passwort. Öffnen Sie den Merge Request zur Prüfung in GitLab.",
   "attachment.invalidData": "Die Daten des Anhangs sind ungültig.",
   "attachment.invalidName": "Der Dateiname des Anhangs ist ungültig.",
   "attachment.required": "Anhangsdaten sind erforderlich.",
@@ -100,6 +101,7 @@
   "link.otherInstance": "Nur URLs des verbundenen GitLab können geöffnet werden.",
   "localGit.absolutePath": "Geben Sie den Ordner des lokalen Repositorys als absoluten Pfad ein.",
   "localGit.fileMissing": "Diese Datei ist nicht im Arbeitsverzeichnis.",
+  "localGit.fileNotInCommit": "Diese Datei ist nicht im Commit.",
   "localGit.fileTooLarge": "Dateien über 1 MiB können nicht angezeigt werden.",
   "localGit.folderNotFound": "Der Ordner wurde nicht gefunden.",
   "localGit.gitMissing": "git wurde nicht gefunden. Installieren Sie Git for Windows und fügen Sie es zu PATH hinzu.",
@@ -220,6 +222,7 @@
   "response.unsupportedJobLog": "GitLab hat ein Job-Log in einem nicht unterstützten Format zurückgegeben.",
   "response.unsupportedPage": "GitLab hat eine nicht unterstützte Seitennummer zurückgegeben.",
   "response.unsupportedTreeEntry": "GitLab hat eine Datei eines nicht unterstützten Typs zurückgegeben.",
+  "storage.damaged": "Die gespeicherten Daten können nicht geöffnet werden, weil ihre Datei beschädigt ist.",
   "storage.failed": "Lokales Speichern fehlgeschlagen. Prüfen Sie freien Speicherplatz und Zugriffsrechte.",
   "storage.newerVersion": "Diese gespeicherten Daten wurden von einer neueren Version der App erstellt. Verwenden Sie die neuere Version.",
   "storage.tooLarge": "Die zu speichernden Daten überschreiten das Limit.",

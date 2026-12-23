@@ -42,6 +42,87 @@ pub fn storage_error() -> AppError {
     .key("native.storage.failed")
 }
 
+/// `storage_error` with what the database, the file system or the credential store said.
+pub fn storage_failed(error: impl std::fmt::Display) -> AppError {
+    storage_error().detail(error)
+}
+
+/// The database file is damaged, so trying again does not help; `set_aside` does.
+pub const DAMAGED: &str = "STORAGE_DAMAGED";
+
+fn damaged(detail: impl std::fmt::Display) -> AppError {
+    AppError::new(
+        DAMAGED,
+        "保存データのファイルが壊れているため、開けません。",
+    )
+    .key("native.storage.damaged")
+    .detail(detail)
+}
+
+/// What opening the database failed with, telling a damaged file from one that is in use
+/// or may not be read.
+fn opening_failed(error: rusqlite::Error) -> AppError {
+    use rusqlite::ErrorCode::{DatabaseCorrupt, NotADatabase};
+    match error.sqlite_error_code() {
+        Some(DatabaseCorrupt | NotADatabase) => damaged(error),
+        _ => storage_failed(error),
+    }
+}
+
+/// The database and SQLite's own files beside it. The database comes first: while it cannot
+/// be moved, nothing changes, and SQLite drops a log that is left without its database.
+const DATABASE_FILES: [&str; 3] = ["", "-wal", "-shm"];
+
+fn database_file(path: &Path, name: &str) -> std::path::PathBuf {
+    let mut file = path.as_os_str().to_owned();
+    file.push(name);
+    file.into()
+}
+
+fn set_aside_path(path: &Path) -> std::path::PathBuf {
+    path.with_extension("damaged.sqlite3")
+}
+
+/// Renames a damaged database, so that a new one takes its place. The damaged one is kept, as
+/// what was not sent yet may still be read from it, until `remove_set_aside`. Only the last
+/// one is kept.
+pub fn set_aside(path: &Path) -> Result<(), AppError> {
+    let aside = set_aside_path(path);
+    let mut moved: Vec<&str> = Vec::new();
+    for name in DATABASE_FILES {
+        let from = database_file(path, name);
+        if !from.exists() {
+            // One of an earlier damaged database does not belong to this one.
+            let _ = std::fs::remove_file(database_file(&aside, name));
+            continue;
+        }
+        // Takes the place of the earlier one.
+        if let Err(error) = std::fs::rename(&from, database_file(&aside, name)) {
+            // Half a database would be read as another one.
+            for name in moved {
+                let _ = std::fs::rename(database_file(&aside, name), database_file(path, name));
+            }
+            return Err(storage_failed(error));
+        }
+        moved.push(name);
+    }
+    Ok(())
+}
+
+/// Deletes the damaged database that was set aside, if there is one.
+pub fn remove_set_aside(path: &Path) -> Result<(), AppError> {
+    let aside = set_aside_path(path);
+    for name in DATABASE_FILES {
+        match std::fs::remove_file(database_file(&aside, name)) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                return Err(storage_failed(error));
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
@@ -234,48 +315,48 @@ impl Store {
         Self::init(Connection::open_in_memory().unwrap()).unwrap()
     }
     pub fn open(path: &Path) -> Result<Self, AppError> {
-        let connection = Connection::open(path).map_err(|_| storage_error())?;
+        let connection = Connection::open(path).map_err(opening_failed)?;
         Self::init(connection)
     }
 
     fn init(mut connection: Connection) -> Result<Self, AppError> {
         connection
             .busy_timeout(std::time::Duration::from_secs(3))
-            .map_err(|_| storage_error())?;
+            .map_err(opening_failed)?;
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
-            .map_err(|_| storage_error())?;
+            .map_err(opening_failed)?;
         if version > STORAGE_SCHEMA_VERSION {
             return Err(AppError::new("STORAGE", "この保存データは新しいアプリで作成されています。新しいバージョンを使用してください。").key("native.storage.newerVersion"));
         }
         let quick_check: String = connection
             .query_row("PRAGMA quick_check(1)", [], |row| row.get(0))
-            .map_err(|_| storage_error())?;
+            .map_err(opening_failed)?;
         if quick_check != "ok" {
-            return Err(storage_error());
+            return Err(damaged(quick_check));
         }
         connection
             .execute_batch("PRAGMA secure_delete = ON; PRAGMA auto_vacuum = FULL; PRAGMA max_page_count = 65536;")
-            .map_err(|_| storage_error())?;
+            .map_err(opening_failed)?;
         // Every fetched answer is saved before the screen gets it. With a write-ahead log a
         // save is an append that is synced at checkpoints, not several syncs of the database
         // and its journal; NORMAL can lose only the last saves on a power cut, never corrupt.
         // What may not be lost is written through `synced`.
         connection
             .pragma_update_and_check(None, "journal_mode", "WAL", |_| Ok(()))
-            .map_err(|_| storage_error())?;
+            .map_err(opening_failed)?;
         connection
             .pragma_update(None, "synchronous", "NORMAL")
-            .map_err(|_| storage_error())?;
+            .map_err(opening_failed)?;
         connection
             .pragma_update(None, "journal_size_limit", JOURNAL_SIZE_LIMIT)
-            .map_err(|_| storage_error())?;
+            .map_err(opening_failed)?;
         {
-            let migration = connection.transaction().map_err(|_| storage_error())?;
+            let migration = connection.transaction().map_err(opening_failed)?;
             migration
                 .execute_batch("CREATE TABLE IF NOT EXISTS cache (account TEXT NOT NULL, key TEXT NOT NULL, snapshot TEXT NOT NULL, fetched INTEGER NOT NULL, size INTEGER NOT NULL, PRIMARY KEY(account,key)); CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS local_drafts (account TEXT NOT NULL, key TEXT NOT NULL, body TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(account,key)); CREATE TABLE IF NOT EXISTS pending_operations (account TEXT NOT NULL, resource TEXT NOT NULL, action TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(account,resource)); CREATE INDEX IF NOT EXISTS cache_fetched_size ON cache(fetched, size); PRAGMA user_version = 2;")
-                .map_err(|_| storage_error())?;
-            migration.commit().map_err(|_| storage_error())?;
+                .map_err(opening_failed)?;
+            migration.commit().map_err(opening_failed)?;
         }
         let mut store = Self(connection, CacheBudget::new());
         store.prune()?;
@@ -289,7 +370,7 @@ impl Store {
                 row.get(0)
             })
             .optional()
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         text.map(|text| serde_json::from_str(&text).map_err(|_| storage_error()))
             .transpose()
     }
@@ -301,7 +382,7 @@ impl Store {
                 "INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)",
                 params![key, text],
             )
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         Ok(())
     }
 
@@ -313,25 +394,29 @@ impl Store {
         replaced: Option<(&str, &[String])>,
     ) -> Result<(), AppError> {
         let text = serde_json::to_string(connection).map_err(|_| storage_error())?;
-        let transaction = self.0.transaction().map_err(|_| storage_error())?;
+        let transaction = self.0.transaction().map_err(storage_failed)?;
         transaction
             .execute(
                 "INSERT OR REPLACE INTO settings(key,value) VALUES('connection',?)",
                 [text],
             )
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         if let Some((account, settings)) = replaced {
             delete_private_account(&transaction, account)?;
             for key in settings {
                 transaction
                     .execute("DELETE FROM settings WHERE key=?", [key])
-                    .map_err(|_| storage_error())?;
+                    .map_err(storage_failed)?;
             }
         }
-        transaction.commit().map_err(|_| storage_error())?;
+        transaction.commit().map_err(storage_failed)?;
         if replaced.is_some() {
-            // The switch is done: a failure here leaves only the log to be emptied later.
+            // The switch is done: a failure here leaves only the log to be emptied later, and a
+            // damaged database that was set aside for the next logout.
             let _ = self.discard_log();
+            if let Some(path) = self.0.path() {
+                let _ = remove_set_aside(Path::new(path));
+            }
         }
         Ok(())
     }
@@ -339,7 +424,7 @@ impl Store {
     pub fn delete_setting(&mut self, key: &str) -> Result<(), AppError> {
         self.0
             .execute("DELETE FROM settings WHERE key=?", [key])
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         Ok(())
     }
 
@@ -366,7 +451,7 @@ impl Store {
                 |row| row.get(0),
             )
             .optional()
-            .map_err(|_| storage_error())
+            .map_err(storage_failed)
     }
 
     /// When the unexpired answer for `key` was saved, without reading the answer itself.
@@ -379,7 +464,7 @@ impl Store {
                 |row| row.get(0),
             )
             .optional()
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         Ok(fetched.map(|fetched| u64::try_from(fetched).unwrap_or(0)))
     }
 
@@ -401,7 +486,7 @@ impl Store {
                 "INSERT OR REPLACE INTO cache(account,key,snapshot,fetched,size) VALUES(?,?,?,?,?)",
                 params![account, key, text, encoded.fetched_at as i64, size],
             )
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         let budget = &mut self.1;
         budget.bytes = budget.bytes.saturating_add(size);
         budget.entries = budget.entries.saturating_add(1);
@@ -421,7 +506,7 @@ impl Store {
         // the table itself would walk every cached payload.
         self.0
             .execute("DELETE FROM cache WHERE fetched < ?", [retention_cutoff()])
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         let (size, count): (i64, i64) = self
             .0
             .query_row(
@@ -429,7 +514,7 @@ impl Store {
                 [],
                 |row| Ok((row.get(0)?, row.get(1)?)),
             )
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         let (max_bytes, max_entries) = (self.1.max_bytes, self.1.max_entries);
         let mut excess_size = size - max_bytes;
         let mut excess_count = count - max_entries;
@@ -456,27 +541,27 @@ impl Store {
             let mut statement = self
                 .0
                 .prepare("SELECT rowid, size FROM cache ORDER BY fetched")
-                .map_err(|_| storage_error())?;
-            let mut rows = statement.query([]).map_err(|_| storage_error())?;
+                .map_err(storage_failed)?;
+            let mut rows = statement.query([]).map_err(storage_failed)?;
             while excess_size > 0 || excess_count > 0 {
-                let Some(row) = rows.next().map_err(|_| storage_error())? else {
+                let Some(row) = rows.next().map_err(storage_failed)? else {
                     break;
                 };
-                oldest.push(row.get::<_, i64>(0).map_err(|_| storage_error())?);
-                let removed = row.get::<_, i64>(1).map_err(|_| storage_error())?;
+                oldest.push(row.get::<_, i64>(0).map_err(storage_failed)?);
+                let removed = row.get::<_, i64>(1).map_err(storage_failed)?;
                 excess_size -= removed;
                 excess_count -= 1;
                 kept_size -= removed;
                 kept_count -= 1;
             }
         }
-        let eviction = self.0.transaction().map_err(|_| storage_error())?;
+        let eviction = self.0.transaction().map_err(storage_failed)?;
         for rowid in oldest {
             eviction
                 .execute("DELETE FROM cache WHERE rowid=?", [rowid])
-                .map_err(|_| storage_error())?;
+                .map_err(storage_failed)?;
         }
-        eviction.commit().map_err(|_| storage_error())?;
+        eviction.commit().map_err(storage_failed)?;
         self.1 = CacheBudget {
             bytes: kept_size,
             entries: kept_count,
@@ -489,7 +574,7 @@ impl Store {
     pub fn clear_account(&mut self, account: &str) -> Result<(), AppError> {
         self.0
             .execute("DELETE FROM cache WHERE account=?", [account])
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         // secure_delete overwrites removed payloads; auto_vacuum reclaims pages
         // at commit without rebuilding the database on every review operation.
         self.discard_log()
@@ -502,7 +587,7 @@ impl Store {
                 "DELETE FROM cache WHERE account=? AND key=?",
                 params![account, key],
             )
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         self.discard_log()
     }
 
@@ -511,7 +596,7 @@ impl Store {
     fn discard_log(&self) -> Result<(), AppError> {
         self.0
             .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))
-            .map_err(|_| storage_error())
+            .map_err(storage_failed)
     }
 
     /// Removes the account's saved answers that `rules` select. Keys are the
@@ -548,7 +633,7 @@ impl Store {
                   )",
                 params![account, rules],
             )
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         Ok(())
     }
 
@@ -566,7 +651,7 @@ impl Store {
                 },
             )
             .optional()
-            .map_err(|_| storage_error())
+            .map_err(storage_failed)
     }
 
     /// Runs a write that must be on disk when it returns: after a power cut, a lost
@@ -577,7 +662,7 @@ impl Store {
     ) -> Result<(), AppError> {
         self.0
             .pragma_update(None, "synchronous", "FULL")
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         let result = write(self);
         // Left at FULL, later saves are only slower.
         let _ = self.0.pragma_update(None, "synchronous", "NORMAL");
@@ -602,7 +687,7 @@ impl Store {
                        ELSE 0 END
                  ORDER BY updated DESC, key",
             )
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         let rows = statement
             .query_map(params![account, project_id, iid], |row| {
                 Ok(KeyedLocalDraft {
@@ -611,8 +696,8 @@ impl Store {
                     updated_at: row.get::<_, i64>(2)? as u64,
                 })
             })
-            .map_err(|_| storage_error())?;
-        rows.collect::<Result<_, _>>().map_err(|_| storage_error())
+            .map_err(storage_failed)?;
+        rows.collect::<Result<_, _>>().map_err(storage_failed)
     }
 
     pub fn save_draft(&mut self, account: &str, key: &str, body: &str) -> Result<(), AppError> {
@@ -633,7 +718,7 @@ impl Store {
                     "DELETE FROM local_drafts WHERE account=? AND key=?",
                     params![account, key],
                 )
-                .map_err(|_| storage_error())?;
+                .map_err(storage_failed)?;
             return Ok(());
         }
 
@@ -644,7 +729,7 @@ impl Store {
                 params![account, key],
                 |row| row.get(0),
             )
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         if !exists {
             let count: i64 = self
                 .0
@@ -653,7 +738,7 @@ impl Store {
                     [account],
                     |row| row.get(0),
                 )
-                .map_err(|_| storage_error())?;
+                .map_err(storage_failed)?;
             if count >= MAX_LOCAL_DRAFTS {
                 return Err(AppError::new(
                     "TOO_LARGE",
@@ -667,14 +752,14 @@ impl Store {
                 "INSERT INTO local_drafts(account,key,body,updated) VALUES(?,?,?,?) ON CONFLICT(account,key) DO UPDATE SET body=excluded.body, updated=excluded.updated",
                 params![account, key, body, now_ms() as i64],
             )
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         Ok(())
     }
 
     pub fn clear_drafts(&mut self, account: &str) -> Result<(), AppError> {
         self.0
             .execute("DELETE FROM local_drafts WHERE account=?", [account])
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         self.discard_log()
     }
 
@@ -692,7 +777,7 @@ impl Store {
                 |row| row.get(0),
             )
             .optional()
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         action
             .map(|text| serde_json::from_str(&text).map_err(|_| storage_error()))
             .transpose()
@@ -720,14 +805,14 @@ impl Store {
             return Err(AppError::new("TOO_LARGE", "送信記録が上限を超えました。")
                 .key("native.receipt.tooLarge"));
         }
-        let transaction = self.0.transaction().map_err(|_| storage_error())?;
+        let transaction = self.0.transaction().map_err(storage_failed)?;
         let exists: bool = transaction
             .query_row(
                 "SELECT EXISTS(SELECT 1 FROM pending_operations WHERE account=? AND resource=?)",
                 params![account, resource],
                 |row| row.get(0),
             )
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         if exists {
             return Err(AppError::new(
                 "UNKNOWN_OUTCOME",
@@ -741,7 +826,7 @@ impl Store {
                 [account],
                 |row| row.get(0),
             )
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         if count >= MAX_PENDING_OPERATIONS {
             return Err(AppError::new(
                 "TOO_LARGE",
@@ -754,8 +839,8 @@ impl Store {
                 "INSERT INTO pending_operations(account,resource,action,updated) VALUES(?,?,?,?)",
                 params![account, resource, text, now_ms() as i64],
             )
-            .map_err(|_| storage_error())?;
-        transaction.commit().map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
+        transaction.commit().map_err(storage_failed)?;
         Ok(())
     }
 
@@ -766,7 +851,7 @@ impl Store {
                 "DELETE FROM pending_operations WHERE account=? AND resource=?",
                 params![account, resource],
             )
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         Ok(())
     }
 
@@ -782,7 +867,7 @@ impl Store {
             validate_draft_key(key)?;
         }
 
-        let transaction = self.0.transaction().map_err(|_| storage_error())?;
+        let transaction = self.0.transaction().map_err(storage_failed)?;
         let receipt: Option<String> = transaction
             .query_row(
                 "SELECT action FROM pending_operations WHERE account=? AND resource=?",
@@ -790,7 +875,7 @@ impl Store {
                 |row| row.get(0),
             )
             .optional()
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         let receipt: Value = receipt
             .as_deref()
             .ok_or_else(storage_error)
@@ -807,7 +892,7 @@ impl Store {
                     |row| row.get(0),
                 )
                 .optional()
-                .map_err(|_| storage_error())?;
+                .map_err(storage_failed)?;
             if current_body
                 .as_deref()
                 .is_some_and(|body| body.trim() == submitted_body)
@@ -817,7 +902,7 @@ impl Store {
                         "DELETE FROM local_drafts WHERE account=? AND key=?",
                         params![account, key],
                     )
-                    .map_err(|_| storage_error())?;
+                    .map_err(storage_failed)?;
             }
         }
 
@@ -826,18 +911,18 @@ impl Store {
                 "DELETE FROM pending_operations WHERE account=? AND resource=?",
                 params![account, resource],
             )
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
         if removed != 1 {
             return Err(storage_error());
         }
-        transaction.commit().map_err(|_| storage_error())?;
+        transaction.commit().map_err(storage_failed)?;
         Ok(())
     }
 
     pub fn clear_private_account(&mut self, account: &str) -> Result<(), AppError> {
-        let transaction = self.0.transaction().map_err(|_| storage_error())?;
+        let transaction = self.0.transaction().map_err(storage_failed)?;
         delete_private_account(&transaction, account)?;
-        transaction.commit().map_err(|_| storage_error())?;
+        transaction.commit().map_err(storage_failed)?;
         self.discard_log()
     }
 }
@@ -850,7 +935,7 @@ fn delete_private_account(connection: &Connection, account: &str) -> Result<(), 
     ] {
         connection
             .execute(statement, [account])
-            .map_err(|_| storage_error())?;
+            .map_err(storage_failed)?;
     }
     Ok(())
 }

@@ -22,9 +22,9 @@ describe('diffGaps', () => {
 
   it('reads the hidden lines and refuses a file that does not match the diff', () => {
     const [gap] = gapsOf('@@ -3 +3 @@\n-old\n+new\n')
-    expect(gapLines('one\ntwo\nnew\n', gap, 600)?.map((line) => [line.oldLine, line.newLine, line.text, line.commentable])).toEqual([[1, 1, 'one', false], [2, 2, 'two', false]])
+    expect(gapLines('one\ntwo\nnew\n', gap, 600)?.lines.map((line) => [line.oldLine, line.newLine, line.text, line.commentable])).toEqual([[1, 1, 'one', false], [2, 2, 'two', false]])
     expect(gapLines('one\ntwo\nother\n', gap, 600)).toBeNull()
     expect(gapLines('one\n', gap, 600)).toBeNull()
-    expect(gapLines('one\ntwo\nnew\n', gap, 1)).toHaveLength(1)
+    expect(gapLines('one\ntwo\nnew\n', gap, 1)?.lines).toHaveLength(1)
   })
 })

@@ -258,6 +258,35 @@ describe('useDiscussionWindow', () => {
     expect(current.value?.limitReached).toBe(true)
   })
 
+  it('loads every older page at once, and retries the ones that failed', async () => {
+    mocks.pages = {
+      1: { data: threads('p1', 1), nextPage: 2, totalPages: 4 },
+      4: { data: threads('p4', 20), nextPage: null, totalPages: 4 },
+    }
+    const { current, view } = renderWindow()
+    const rerender = () => view.rerender(<Harness onWindow={(window) => { current.value = window }} />)
+    await waitFor(() => expect(current.value?.ready).toBe(true))
+
+    act(() => current.value?.loadAllOlder())
+    // Page 1 is read, the ones between are not.
+    await waitFor(() => expect(current.value?.discussions[0].id).toBe('p1-1'))
+    expect(current.value?.loadingOlder).toBe(true)
+    mocks.pages[3] = { data: threads('p3', 1), nextPage: 4, totalPages: 4 }
+    mocks.errors[2] = new GitLabCommandError({ code: 'NETWORK', message: 'offline' })
+    rerender()
+    await waitFor(() => expect(current.value?.olderError?.message).toBe('offline'))
+    expect(current.value?.loadingOlder).toBe(false)
+
+    act(() => current.value?.retryOlder())
+    expect(mocks.refreshes).toEqual([2])
+    mocks.errors = {}
+    mocks.pages[2] = { data: threads('p2', 1), nextPage: 3, totalPages: 4 }
+    rerender()
+    await waitFor(() => expect(current.value?.discussions.slice(0, 3).map((discussion) => discussion.id)).toEqual(['p1-1', 'p2-1', 'p3-1']))
+    expect(current.value?.olderError).toBeNull()
+    expect(current.value?.hasOlder).toBe(false)
+  })
+
   it('needs few reads to find the newest page of a very long list', async () => {
     mocks.pages = pagesWithoutCount(400)
     const { current } = renderWindow()

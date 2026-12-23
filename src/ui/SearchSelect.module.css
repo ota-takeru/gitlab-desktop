@@ -1,0 +1,45 @@
+@layer ui {
+/* The search stays on top of the list, which scrolls under it. */
+.popup {
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  min-width: max(var(--anchor-width), 320px);
+  overflow: hidden;
+}
+
+.search {
+  flex: none;
+  margin: 0 var(--space-2) var(--space-2);
+}
+
+.list {
+  composes: auto from './Scroll.module.css';
+  box-sizing: border-box;
+  max-height: 40vh;
+  min-height: 0;
+  outline: 0;
+}
+
+.list:empty {
+  display: none;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: var(--font-code);
+}
+
+/* The loading and no-match texts, as high as a row. */
+.status {
+  color: var(--ink-muted);
+  line-height: var(--text-lead-line);
+  padding: var(--space-2) var(--space-4);
+}
+}

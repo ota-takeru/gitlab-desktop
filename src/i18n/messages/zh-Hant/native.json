@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "無法開啟資料夾選擇器。",
   "app.savePickerFailed": "無法開啟儲存對話方塊。",
+  "approve.refused": "GitLab 未接受核准。您可能已經核准、沒有核准權限，或該專案要求再次輸入密碼。請在 GitLab 中開啟合併請求確認。",
   "attachment.invalidData": "附件資料無效。",
   "attachment.invalidName": "附件的檔案名稱無效。",
   "attachment.required": "需要附件資料。",
@@ -100,6 +101,7 @@
   "link.otherInstance": "只能開啟已連線 GitLab 的 URL。",
   "localGit.absolutePath": "請以絕對路徑輸入本機存放庫資料夾。",
   "localGit.fileMissing": "此檔案不在工作樹中。",
+  "localGit.fileNotInCommit": "此檔案不在該提交中。",
   "localGit.fileTooLarge": "無法顯示大於 1 MiB 的檔案。",
   "localGit.folderNotFound": "找不到資料夾。",
   "localGit.gitMissing": "找不到 git。請安裝 Git for Windows 並將其加入 PATH。",
@@ -220,6 +222,7 @@
   "response.unsupportedJobLog": "GitLab 傳回了不支援格式的作業日誌。",
   "response.unsupportedPage": "GitLab 傳回了不支援的頁碼。",
   "response.unsupportedTreeEntry": "GitLab 傳回了不支援類型的檔案。",
+  "storage.damaged": "儲存的資料檔案已損毀，無法開啟。",
   "storage.failed": "儲存至本機失敗。請檢查磁碟可用空間與存取權限。",
   "storage.newerVersion": "此已儲存的資料是由較新版本的應用程式建立。請使用較新的版本。",
   "storage.tooLarge": "要儲存的資料超過上限。",

@@ -9,6 +9,7 @@ export default defineConfig({
   plugins: [react(), babel({ exclude: [/\.test\.tsx?$/, /[\\/]src[\\/]test[\\/]/], presets: [reactCompilerPreset()] })],
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
+    // Several checkouts often run tests at once. For a run with nothing else on the PC, VITEST_MAX_WORKERS=6 is faster.
     maxWorkers: 2,
     // One jsdom per worker instead of per file, keeping each file's module isolation; about half the time of the default pool.
     pool: 'vmThreads',
@@ -26,8 +27,8 @@ export default defineConfig({
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/**/*.d.ts', 'src/lib/emojiData.json', 'src/mock/**', 'src/pages/**'],
       reporter: ['text-summary', 'html', 'json-summary'],
       reportsDirectory: 'output/coverage',
-      // A little under the measured coverage (2026-10-27: 84.9 / 80.3 / 84.1 / 88.8), so a drop fails the run.
-      thresholds: { statements: 84, branches: 79, functions: 83, lines: 88 },
+      // A little under the coverage CI measured for v0.42.0 (2026-12-22: 89.9 / 84.2 / 89.2 / 94.9), so a drop fails the run.
+      thresholds: { statements: 89, branches: 83, functions: 88, lines: 94 },
     },
   },
 })

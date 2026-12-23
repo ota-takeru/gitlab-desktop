@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "Не удалось открыть окно выбора папки.",
   "app.savePickerFailed": "Не удалось открыть окно сохранения.",
+  "approve.refused": "GitLab не принял одобрение. Вы уже одобрили, у вас нет права одобрять или проект требует снова ввести пароль. Откройте запрос на слияние в GitLab и проверьте.",
   "attachment.invalidData": "Недопустимые данные вложения.",
   "attachment.invalidName": "Недопустимое имя файла вложения.",
   "attachment.required": "Требуются данные вложения.",
@@ -100,6 +101,7 @@
   "link.otherInstance": "Можно открывать только URL подключённого GitLab.",
   "localGit.absolutePath": "Укажите папку локального репозитория абсолютным путём.",
   "localGit.fileMissing": "Этого файла нет в рабочем дереве.",
+  "localGit.fileNotInCommit": "Этого файла нет в коммите.",
   "localGit.fileTooLarge": "Файлы больше 1 MiB показать нельзя.",
   "localGit.folderNotFound": "Папка не найдена.",
   "localGit.gitMissing": "git не найден. Установите Git for Windows и добавьте его в PATH.",
@@ -220,6 +222,7 @@
   "response.unsupportedJobLog": "GitLab вернул журнал задания в неподдерживаемом формате.",
   "response.unsupportedPage": "GitLab вернул неподдерживаемый номер страницы.",
   "response.unsupportedTreeEntry": "GitLab вернул файл неподдерживаемого типа.",
+  "storage.damaged": "Не удаётся открыть сохранённые данные: их файл повреждён.",
   "storage.failed": "Не удалось сохранить локально. Проверьте свободное место на диске и права доступа.",
   "storage.newerVersion": "Эти сохранённые данные созданы более новой версией приложения. Используйте более новую версию.",
   "storage.tooLarge": "Сохраняемые данные превышают лимит.",

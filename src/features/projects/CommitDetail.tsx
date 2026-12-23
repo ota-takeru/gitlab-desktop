@@ -24,6 +24,7 @@ import { useCommands, useDismiss } from '../../app/commands/useCommands'
 import { formatAbsoluteTime, shortSha } from '../../lib/format'
 import { commitUrl, normalizeGitLabError, openGitLabUrl } from '../../lib/gitlab'
 import type { CommitDiffQuery, CommitMergeRequestsQuery, FileQuery, RepositoryCommitQuery } from '../../types/gitlab'
+import { useShownFile } from '../mergeRequests/diffFileOrder'
 import { DiffViewer } from '../mergeRequests/DiffViewer'
 import { LoadingSkeleton } from '../../components/LoadingPanel'
 import { useAllDiffPages } from '../mergeRequests/useAllDiffPages'
@@ -67,7 +68,8 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
   const diffList = diffs.data ?? []
   // A file chosen in another commit is not replaced by the first file while later pages are read;
   // once every page is in and it is not there, the viewer says so.
-  const selectedDiff = selectedFile === null ? diffList[0] : diffList.find((diff) => (diff.newPath || diff.oldPath) === selectedFile)
+  const shownFile = useShownFile(diffList, selectedFile, sha)
+  const selectedDiff = diffList.find((diff) => (diff.newPath || diff.oldPath) === shownFile)
   const selectionPending = diffs.loading && selectedFile !== null && !selectedDiff && diffList.length > 0
   const fileQuery: FileQuery | null = view === 'file' && selectedDiff && !selectedDiff.deletedFile && !isImageOnlyPath(selectedDiff.newPath || selectedDiff.oldPath) ? { kind: 'file', path: selectedDiff.newPath || selectedDiff.oldPath, projectId, sha } : null
   const file = useGitLabQuery(sessionId, fileQuery)
@@ -132,7 +134,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
           failed={error => <Alert tone="danger">{t('review.changes.diffError', { message: error.message })}</Alert>}
           warning={error => <Alert tone="warning">{t('review.changes.diffStale', { message: error.message })}</Alert>}
           loading={<LoadingSkeleton label={t('review.changes.loading')} variant="changes" />} isEmpty={() => !diffList.length} empty={<StatusText role="status">{t('project.history.noChanges')}</StatusText>}>
-          {() => <DiffViewer allowComments={false} diffs={diffList} fileContent={file.data?.content} fileLoading={file.loading} fileSource={fileSource} key={sha} revision={sha} showMissingSelection onComment={noComment} onSelectFile={setSelectedFile} onViewChange={setView} selectedFile={selectedFile} selectedPosition={undefined} view={view} />}
+          {() => <DiffViewer allowComments={false} diffs={diffList} fileContent={file.data?.content} fileLoading={file.loading} fileSource={fileSource} key={sha} revision={sha} showMissingSelection onComment={noComment} onSelectFile={setSelectedFile} onViewChange={setView} selectedFile={shownFile} selectedPosition={undefined} view={view} />}
         </ReadView>
         {file.error ? <Alert tone="danger">{t('review.changes.fileError', { message: file.error.message })}</Alert> : null}
       </div>

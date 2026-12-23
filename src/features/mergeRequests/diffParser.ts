@@ -1,3 +1,5 @@
+import { diffArrays } from 'diff'
+
 export type ParsedLineKind = 'add' | 'remove' | 'context'
 
 export type DiffParseStatus = 'valid' | 'invalid' | 'truncated'
@@ -19,6 +21,10 @@ export interface ParsedLine {
   newPosition?: number
   /** A removed and an added line that differ only in whitespace, shown as one unchanged line. */
   whitespaceOnly?: boolean
+  /** How the line ends, where that tells it from the other side: in CRLF, or without the final newline. */
+  ending?: 'crlf' | 'none'
+  /** The file ends with this line, as it has no newline after it. */
+  endsFile?: boolean
 }
 
 /** A hunk as its `@@ -oldStart,oldCount +newStart,newCount @@` header gives it. */
@@ -70,24 +76,24 @@ function parseHunkHeader(raw: string): HunkState | undefined {
   return { oldLine, newLine, oldRemaining: oldCount, newRemaining: newCount, lineStart: 0, valid: true, section: match[5].trim() || undefined }
 }
 
-function markHunkUncommentable(lines: ParsedLine[], hunk: HunkState): void {
-  for (let index = hunk.lineStart; index < lines.length; index += 1) lines[index].commentable = false
+/** What is made of the records of a diff while it is read. */
+interface DiffReader {
+  hunk: (hunk: HunkState) => void
+  line: (prefix: ParsedLine['prefix'], text: string, hunk: HunkState, crlf: boolean) => void
+  /** The line read last has no newline after it. */
+  noNewline: () => void
+  /** The hunk's header does not agree with its lines, so none of them can be trusted. */
+  reject: (hunk: HunkState) => void
 }
 
 /**
- * Parse the unified diff text returned by GitLab.
+ * Reads the unified diff text returned by GitLab, record by record.
  *
  * File headers are only meaningful outside a hunk. Inside a hunk the first
  * character is the record prefix, so lines such as `+++ generated.ts` remain
- * ordinary additions. Counts from every hunk are checked before its lines are
- * made commentable.
+ * ordinary additions. Counts from every hunk are checked against its lines.
  */
-export function parseDiff(diff: string, oldPath: string, newPath: string): ParsedDiff {
-  const rawLines = diff.split(/\r?\n/u)
-  if (rawLines.at(-1) === '') rawLines.pop()
-
-  const lines: ParsedLine[] = []
-  const hunks: DiffHunk[] = []
+function readDiff(diff: string, reader?: DiffReader): Pick<ParsedDiff, 'status' | 'issue'> {
   let hunk: HunkState | undefined
   let status: DiffParseStatus = 'valid'
   let issue: ParsedDiff['issue']
@@ -101,21 +107,26 @@ export function parseDiff(diff: string, oldPath: string, newPath: string): Parse
         issue = 'truncated-hunk'
       }
     }
-    if (!hunk.valid) markHunkUncommentable(lines, hunk)
+    if (!hunk.valid) reader?.reject(hunk)
     hunk = undefined
   }
 
-  for (const raw of rawLines) {
-    const header = parseHunkHeader(raw)
+  for (let start = 0; start < diff.length;) {
+    const newline = diff.indexOf('\n', start)
+    const end = newline < 0 ? diff.length : newline
+    const crlf = end > start && diff[end - 1] === '\r'
+    const raw = diff.slice(start, crlf ? end - 1 : end)
+    start = end + 1
+    const marked = raw.startsWith('@@')
+    const header = marked ? parseHunkHeader(raw) : undefined
     if (header) {
       finishHunk()
-      header.lineStart = lines.length
       hunk = header
-      hunks.push({ newCount: header.newRemaining, newStart: header.newLine, oldCount: header.oldRemaining, oldStart: header.oldLine, ...(header.section ? { section: header.section } : {}) })
+      reader?.hunk(header)
       continue
     }
 
-    if (raw.startsWith('@@')) {
+    if (marked) {
       finishHunk()
       status = 'invalid'
       issue = 'invalid-hunk'
@@ -130,7 +141,10 @@ export function parseDiff(diff: string, oldPath: string, newPath: string): Parse
 
     // Git emits this metadata without a line prefix. It describes the
     // previous record and must never consume either side's line count.
-    if (NO_NEWLINE_METADATA.test(raw)) continue
+    if (NO_NEWLINE_METADATA.test(raw)) {
+      reader?.noNewline()
+      continue
+    }
 
     if (raw.startsWith('diff --git ')) {
       finishHunk()
@@ -142,50 +156,27 @@ export function parseDiff(diff: string, oldPath: string, newPath: string): Parse
       hunk.valid = false
       status = 'invalid'
       issue = 'invalid-line'
-      markHunkUncommentable(lines, hunk)
+      reader?.reject(hunk)
       // Ignore the rest until the next hunk header. This avoids assigning
       // invented positions to a malformed or prematurely terminated hunk.
       hunk = undefined
       continue
     }
 
-    // Once both counts reach zero, another prefixed record is extra data and
+    // Once a side's count reaches zero, another record of it is extra data and
     // must not silently become a commentable line.
-    if (hunk.oldRemaining === 0 && hunk.newRemaining === 0) {
-      hunk.valid = false
-      status = 'invalid'
-      issue = 'invalid-hunk'
-      markHunkUncommentable(lines, hunk)
-      hunk = undefined
-      continue
-    }
-
-    const kind: ParsedLineKind = prefix === '+' ? 'add' : prefix === '-' ? 'remove' : 'context'
-    const consumesOld = kind !== 'add'
-    const consumesNew = kind !== 'remove'
+    const consumesOld = prefix !== '+'
+    const consumesNew = prefix !== '-'
     if ((consumesOld && hunk.oldRemaining === 0) || (consumesNew && hunk.newRemaining === 0)) {
       hunk.valid = false
       status = 'invalid'
       issue = 'invalid-hunk'
-      markHunkUncommentable(lines, hunk)
+      reader?.reject(hunk)
       hunk = undefined
       continue
     }
 
-    const parsedLine: ParsedLine = {
-      kind,
-      newLine: kind === 'remove' ? undefined : hunk.newLine,
-      oldLine: kind === 'add' ? undefined : hunk.oldLine,
-      newPath,
-      oldPath,
-      prefix,
-      text: raw.slice(1),
-      commentable: true,
-      hunk: hunks.length - 1,
-      oldPosition: hunk.oldLine,
-      newPosition: hunk.newLine,
-    }
-    lines.push(parsedLine)
+    reader?.line(prefix, raw.slice(1), hunk, crlf)
     if (consumesOld) {
       hunk.oldRemaining -= 1
       hunk.oldLine += 1
@@ -197,11 +188,75 @@ export function parseDiff(diff: string, oldPath: string, newPath: string): Parse
   }
 
   finishHunk()
+  return { status, issue }
+}
+
+/** Whether a diff was read to its end without a fault, as `parseDiff` finds it, without building its rows. */
+export function isDiffValid(diff: string): boolean {
+  return readDiff(diff).status === 'valid'
+}
+
+/** Parse the unified diff text returned by GitLab into rows. Only the lines of a hunk whose counts hold can be commented on. */
+export function parseDiff(diff: string, oldPath: string, newPath: string): ParsedDiff {
+  const lines: ParsedLine[] = []
+  const hunks: DiffHunk[] = []
+  const crlfLines = new Set<ParsedLine>()
+  const { status, issue } = readDiff(diff, {
+    hunk: (hunk) => {
+      hunk.lineStart = lines.length
+      hunks.push({ newCount: hunk.newRemaining, newStart: hunk.newLine, oldCount: hunk.oldRemaining, oldStart: hunk.oldLine, ...(hunk.section ? { section: hunk.section } : {}) })
+    },
+    line: (prefix, text, hunk, crlf) => {
+      const kind: ParsedLineKind = prefix === '+' ? 'add' : prefix === '-' ? 'remove' : 'context'
+      lines.push({
+        kind,
+        newLine: kind === 'remove' ? undefined : hunk.newLine,
+        oldLine: kind === 'add' ? undefined : hunk.oldLine,
+        newPath,
+        oldPath,
+        prefix,
+        text,
+        commentable: true,
+        hunk: hunks.length - 1,
+        oldPosition: hunk.oldLine,
+        newPosition: hunk.newLine,
+      })
+      if (crlf) crlfLines.add(lines[lines.length - 1])
+    },
+    noNewline: () => {
+      const last = lines.at(-1)
+      if (last) last.endsFile = true
+    },
+    reject: (hunk) => {
+      for (let index = hunk.lineStart; index < lines.length; index += 1) lines[index].commentable = false
+    },
+  })
+  nameEndings(lines, crlfLines)
   return { lines, status, issue, hunks }
 }
 
-/** Above this many removed × added lines in one block, lines are paired in order instead of by best match. */
-const MAX_WHITESPACE_MATCH_CELLS = 250_000
+/** Marks the lines whose ending is what tells them from the other side of their block, as nothing else on screen would. */
+function nameEndings(lines: ParsedLine[], crlfLines: ReadonlySet<ParsedLine>): void {
+  if (!crlfLines.size && !lines.some((line) => line.endsFile)) return
+  for (let index = 0; index < lines.length;) {
+    if (lines[index].kind === 'context') { index += 1; continue }
+    const removed: ParsedLine[] = []
+    const added: ParsedLine[] = []
+    for (; index < lines.length && lines[index].kind !== 'context'; index += 1) (lines[index].kind === 'remove' ? removed : added).push(lines[index])
+    for (const [side, other] of [[removed, added], [added, removed]]) {
+      const plain = side.some((line) => crlfLines.has(line)) ? new Set(other.filter((line) => !crlfLines.has(line)).map((line) => line.text)) : null
+      for (const line of side) {
+        if (line.endsFile && !other.some((candidate) => candidate.endsFile) && (side === added || other.length > 0)) line.ending = 'none'
+        else if (crlfLines.has(line) && plain?.has(line.text)) line.ending = 'crlf'
+      }
+    }
+  }
+}
+
+/** Changes in one block above which its lines are paired in order instead of by best match. The time to compare grows with their square. */
+const MAX_WHITESPACE_EDITS = 1000
+/** A slow machine gives up on a block after this long, as comparing runs on the UI thread. */
+const WHITESPACE_TIMEOUT_MS = 500
 
 /**
  * Approximates `git diff -w` on GitLab's diff, which has no whitespace option:
@@ -230,7 +285,7 @@ export function ignoreWhitespace(lines: ParsedLine[]): { lines: ParsedLine[]; ch
       if (removedIndex === removed.length) break
       const before = removed[removedIndex]
       const after = added[addedIndex]
-      result.push({ ...after, kind: 'context', oldLine: before.oldLine, prefix: ' ', whitespaceOnly: true })
+      result.push({ ...after, ending: undefined, kind: 'context', oldLine: before.oldLine, prefix: ' ', whitespaceOnly: true })
       removedAt += 1
       addedAt += 1
     }
@@ -247,27 +302,24 @@ function matchWhitespacePairs(removed: ParsedLine[], added: ParsedLine[]): Array
   if (!removed.length || !added.length) return []
   const left = removed.map((line) => withoutWhitespace(line.text))
   const right = added.map((line) => withoutWhitespace(line.text))
-  if (left.length * right.length > MAX_WHITESPACE_MATCH_CELLS) {
-    const pairs: Array<readonly [number, number]> = []
+  // A line that the other side does not have pairs with none, so only the rest is compared.
+  const leftTexts = new Set(left)
+  const rightTexts = new Set(right)
+  const leftKept = left.flatMap((text, at) => rightTexts.has(text) ? [at] : [])
+  const rightKept = right.flatMap((text, at) => leftTexts.has(text) ? [at] : [])
+  if (!leftKept.length) return []
+  const changes = diffArrays(leftKept.map((at) => left[at]), rightKept.map((at) => right[at]), { maxEditLength: MAX_WHITESPACE_EDITS, timeout: WHITESPACE_TIMEOUT_MS })
+  const pairs: Array<readonly [number, number]> = []
+  if (!changes) {
     for (let at = 0; at < Math.min(left.length, right.length); at += 1) if (left[at] === right[at]) pairs.push([at, at])
     return pairs
   }
-  const width = right.length + 1
-  const lengths = new Uint32Array((left.length + 1) * width)
-  for (let row = left.length - 1; row >= 0; row -= 1) {
-    for (let column = right.length - 1; column >= 0; column -= 1) {
-      lengths[row * width + column] = left[row] === right[column]
-        ? lengths[(row + 1) * width + column + 1] + 1
-        : Math.max(lengths[(row + 1) * width + column], lengths[row * width + column + 1])
-    }
-  }
-  const pairs: Array<readonly [number, number]> = []
   let row = 0
   let column = 0
-  while (row < left.length && column < right.length) {
-    if (left[row] === right[column]) { pairs.push([row, column]); row += 1; column += 1 }
-    else if (lengths[(row + 1) * width + column] >= lengths[row * width + column + 1]) row += 1
-    else column += 1
+  for (const { added: inserted, removed: dropped, count } of changes) {
+    if (!inserted && !dropped) for (let at = 0; at < count; at += 1) pairs.push([leftKept[row + at], rightKept[column + at]])
+    if (!inserted) row += count
+    if (!dropped) column += count
   }
   return pairs
 }

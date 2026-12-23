@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { readPinnedProjectIds, readRecentProjectIds, readSavedSearches, scopedKey, writePinnedProjectIds, writeRecentProjectIds, writeSavedSearches } from '../shared/preferences'
+import { localReviewScope, readPinnedProjectIds, readRecentProjectIds, readSavedSearches, scopedKey, writePinnedProjectIds, writeRecentProjectIds, writeSavedSearches } from '../shared/preferences'
 import { ConnectionProvider } from './ConnectionProvider'
 import { useConnection } from './connectionContext'
 import { ConnectionView } from './ConnectionView'
@@ -203,7 +203,7 @@ describe('GitLab connection IPC and lifecycle', () => {
     expect(screen.getByTestId('error-code')).toHaveTextContent('')
   })
 
-  it('logs out and clears account preferences for a matching auth-required event', async () => {
+  it('ends the session but keeps the account preferences for a matching auth-required event', async () => {
     const scope = { instanceUrl: gitlabComSession.instanceUrl, userId: gitlabComSession.user.id }
     writePinnedProjectIds(scope, ['project-1'])
     writeRecentProjectIds(scope, ['project-2'])
@@ -224,9 +224,9 @@ describe('GitLab connection IPC and lifecycle', () => {
     await expireSession(() => expect(screen.getByTestId('status')).toHaveTextContent('disconnected'))
     expect(screen.getByTestId('instance-url')).toHaveTextContent('')
     expect(screen.getByTestId('error-code')).toHaveTextContent('AUTH_REQUIRED')
-    expect(readPinnedProjectIds(scope)).toEqual([])
-    expect(readRecentProjectIds(scope)).toEqual([])
-    expect(readSavedSearches(scope)).toEqual([])
+    expect(readPinnedProjectIds(scope)).toEqual(['project-1'])
+    expect(readRecentProjectIds(scope)).toEqual(['project-2'])
+    expect(readSavedSearches(scope)).toHaveLength(1)
   })
 
   it.each([
@@ -585,6 +585,7 @@ describe('GitLab connection IPC and lifecycle', () => {
     writeRecentProjectIds(scope, ['3'])
     writeSavedSearches(scope, [{ id: 'search-1', label: 'Mine', query: 'is:opened', state: 'opened' }])
     localStorage.setItem(scopedKey(scope, 'reviewed-files'), JSON.stringify({ '77:3': { 'src/lib.rs': 'fingerprint' } }))
+    localStorage.setItem(scopedKey(localReviewScope(scope), 'reviewed-files'), JSON.stringify({ 'C:/repos/app:all': { 'src/lib.rs': 'fingerprint' } }))
 
     invokeMock.mockImplementation((command: string) => {
       if (command === 'restore_session') return Promise.resolve(gitlabComSession)
@@ -603,6 +604,129 @@ describe('GitLab connection IPC and lifecycle', () => {
     expect(readRecentProjectIds(scope)).toEqual([])
     expect(readSavedSearches(scope)).toEqual([])
     expect(localStorage.getItem(scopedKey(scope, 'reviewed-files'))).toBeNull()
+    expect(localStorage.getItem(scopedKey(localReviewScope(scope), 'reviewed-files'))).toBeNull()
+  })
+
+  describe('when the saved session could not be opened at the start', () => {
+    const savedScope = { instanceUrl: gitlabComSession.instanceUrl, userId: gitlabComSession.user.id }
+    const colleagueSession: GitLabSession = { ...gitlabComSession, id: 'session-colleague', user: { id: '84', username: 'colleague', name: 'Colleague' } }
+
+    function storeForSavedAccount() {
+      writePinnedProjectIds(savedScope, ['1', '2'])
+      localStorage.setItem(scopedKey(savedScope, 'personal-workspace'), JSON.stringify({ tabs: { '77:3': { projectPath: 'team/app', state: 'opened', title: 'Private title' } } }))
+      // An entry last written by an app version that used the earlier key names.
+      localStorage.setItem(scopedKey(savedScope, 'saved-searches').replace(':account:', ':preferences:'), '[]')
+      localStorage.setItem('gitlab-desktop:device:color-mode', 'dark')
+      localStorage.setItem('gitlab-desktop:device:locale', 'en')
+      localStorage.setItem('gitlab-desktop:device:last-instance-url', savedScope.instanceUrl)
+    }
+
+    const accountEntries = () => Object.keys(localStorage).filter((key) => !key.startsWith('gitlab-desktop:device:'))
+
+    function ReconnectHarness() {
+      const { connect, connectFromGlab, refreshToken, session, status } = useConnection()
+      return <div>
+        <output data-testid="status">{status}</output>
+        <output data-testid="session">{session?.id ?? ''}</output>
+        <button onClick={() => void connect({ token: 'fixture-token', url: 'https://gitlab.com' })}>connect</button>
+        <button onClick={() => void connectFromGlab('https://gitlab.com')}>connect with glab</button>
+        <button onClick={() => void refreshToken('fixture-token')}>refresh token</button>
+      </div>
+    }
+
+    async function connectAfterFailedRestore(next: GitLabSession, button = 'connect', code = 'AUTH_REQUIRED') {
+      invokeMock.mockImplementation((command: string) => {
+        if (command === 'restore_session') return Promise.reject({ code, message: 'The saved session could not be opened.' })
+        if (command === 'connect_gitlab' || command === 'connect_gitlab_from_glab' || command === 'reauthenticate_gitlab') return Promise.resolve(next)
+        throw new Error(`Unexpected command: ${command}`)
+      })
+      const onAccountReset = vi.fn()
+      render(<ConnectionProvider onAccountReset={onAccountReset}><ReconnectHarness /></ConnectionProvider>)
+      await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent(code === 'AUTH_REQUIRED' ? 'disconnected' : 'error'))
+      expect(onAccountReset).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: button }))
+      await waitFor(() => expect(screen.getByTestId('session')).toHaveTextContent(next.id))
+      return onAccountReset
+    }
+
+    it.each([
+      ['another instance', otherAccountSession, 'connect', 'AUTH_REQUIRED'],
+      ['another user of the same instance', colleagueSession, 'connect', 'AUTH_REQUIRED'],
+      ['another user through glab', colleagueSession, 'connect with glab', 'STORAGE'],
+    ])('removes what the saved account left when %s is connected', async (_case, next, button, code) => {
+      storeForSavedAccount()
+
+      const onAccountReset = await connectAfterFailedRestore(next, button, code)
+
+      expect(accountEntries()).toEqual([])
+      expect(onAccountReset).toHaveBeenCalledTimes(1)
+      expect(localStorage.getItem('gitlab-desktop:device:color-mode')).toBe('dark')
+      expect(localStorage.getItem('gitlab-desktop:device:locale')).toBe('en')
+    })
+
+    it('keeps everything of the saved account when it is connected again', async () => {
+      storeForSavedAccount()
+      const before = accountEntries()
+
+      const onAccountReset = await connectAfterFailedRestore({ ...gitlabComSession, id: 'session-again' })
+
+      expect(accountEntries()).toEqual(before)
+      expect(readPinnedProjectIds(savedScope)).toEqual(['1', '2'])
+      expect(onAccountReset).not.toHaveBeenCalled()
+    })
+
+    // Without an entry, none tells whose operation times are there.
+    it('resets when no entry tells that the connected account is the saved one', async () => {
+      expect(await connectAfterFailedRestore(colleagueSession)).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not reset when only the token of the saved account is replaced', async () => {
+      expect(await connectAfterFailedRestore({ ...gitlabComSession, id: 'session-renewed' }, 'refresh token')).not.toHaveBeenCalled()
+    })
+  })
+
+  it('removes the entries of a restored account when another one is connected after its check failed', async () => {
+    const scope = { instanceUrl: gitlabComSession.instanceUrl, userId: gitlabComSession.user.id }
+    writePinnedProjectIds(scope, ['1'])
+    invokeMock.mockImplementation((command: string) => {
+      if (command === 'restore_session') return Promise.resolve(gitlabComSession)
+      if (command === 'verify_session') return Promise.reject({ code: 'STORAGE', message: 'storage' })
+      if (command === 'connect_gitlab') return Promise.resolve(otherAccountSession)
+      throw new Error(`Unexpected command: ${command}`)
+    })
+    render(
+      <ConnectionProvider>
+        <ConnectionHarness />
+      </ConnectionProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('error'))
+    expect(readPinnedProjectIds(scope)).toEqual(['1'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'connect' }))
+
+    await waitFor(() => expect(screen.getByTestId('instance-url')).toHaveTextContent(otherAccountSession.instanceUrl))
+    expect(readPinnedProjectIds(scope)).toEqual([])
+  })
+
+  it('starts with new saved data only after a confirmation, when the saved data is damaged', async () => {
+    let damaged = true
+    invokeMock.mockImplementation((command: string) => {
+      if (command === 'restore_session') return damaged ? Promise.reject({ code: 'STORAGE_DAMAGED', message: '壊れています' }) : Promise.resolve(null)
+      if (command === 'set_aside_damaged_storage') { damaged = false; return Promise.resolve(undefined) }
+      throw new Error(`Unexpected command: ${command}`)
+    })
+
+    renderConnectionView()
+    vi.mocked(globalThis.confirm).mockReturnValue(false)
+    fireEvent.click(await screen.findByRole('button', { name: '新しい保存データで始める' }))
+    await waitFor(() => expect(globalThis.confirm).toHaveBeenCalledWith(expect.stringContaining('未送信のコメント')))
+    expect(invokeMock).not.toHaveBeenCalledWith('set_aside_damaged_storage')
+
+    vi.mocked(globalThis.confirm).mockReturnValue(true)
+    fireEvent.click(screen.getByRole('button', { name: '新しい保存データで始める' }))
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_aside_damaged_storage'))
+    await waitFor(() => expect(screen.queryByText('壊れています')).not.toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: '新しい保存データで始める' })).not.toBeInTheDocument()
   })
 
   it('requires explicit confirmation before deleting connection data', async () => {

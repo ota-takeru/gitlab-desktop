@@ -106,17 +106,17 @@ function noteQuery(iid: string): GitLabQuery {
   return { kind: 'notes', projectId: '7', iid, page: 1 }
 }
 
-function todo(id: string, body = `todo ${id}`, actionName = 'mentioned'): GitLabTodo {
+function todo(id: string, body = `todo ${id}`, actionName = 'mentioned', createdAt = '2026-10-01T09:00:00Z', webUrl = 'https://gitlab.example/project/-/merge_requests/120'): GitLabTodo {
   return {
     id,
     actionName,
     body,
-    createdAt: '2026-10-01T09:00:00Z',
+    createdAt,
     projectId: '7',
     projectName: 'Project',
     iid: '120',
     title: 'MR 120',
-    webUrl: 'https://gitlab.example/project/-/merge_requests/120',
+    webUrl,
     author: { id: '9', username: 'author', name: 'Author' },
   }
 }
@@ -239,13 +239,14 @@ describe('WorkspaceMonitor', () => {
       note('note-label', '9', '2026-10-01T12:30:00Z', undefined, true),
       note('note-own', '42', '2026-10-01T13:00:00Z'),
     ]
-    setResult(todosQuery, [todo('todo-1', 'edited existing todo'), todo('todo-2')], 'cache')
+    const later = '2026-10-01T10:30:00Z'
+    setResult(todosQuery, [todo('todo-1', 'edited existing todo'), todo('todo-2', undefined, undefined, later)], 'cache')
     setResult(noteQuery('120'), nextNotes, 'cache')
     view.rerender(<WorkspaceMonitor />)
     expect(mocks.notifyWorkspace).not.toHaveBeenCalled()
 
     // Being assigned is shown by the MR list's tabs, not as a notification.
-    setResult(todosQuery, [todo('todo-1', 'edited existing todo'), todo('todo-2'), todo('todo-3', undefined, 'assigned')], 'network')
+    setResult(todosQuery, [todo('todo-1', 'edited existing todo'), todo('todo-2', undefined, undefined, later), todo('todo-3', undefined, 'assigned', later)], 'network')
     setResult(noteQuery('120'), nextNotes, 'network')
     await act(async () => view.rerender(<WorkspaceMonitor />))
 
@@ -255,7 +256,72 @@ describe('WorkspaceMonitor', () => {
     expect(mocks.notifyWorkspace).toHaveBeenCalledWith('自分のMRに新しい更新が2件あります。', 'https://gitlab.example/project/-/merge_requests/120#note_note-2')
   })
 
-  it('suppresses activity notifications for the MR already open in the window hash', async () => {
+  it('takes no older To-Do for a new one when it moves onto the page', async () => {
+    mocks.settings.notifyTodos = true
+    const todosQuery: GitLabQuery = { kind: 'todos', page: 1 }
+    setResult(todosQuery, [todo('todo-2')])
+    const view = render(<WorkspaceMonitor />, { wrapper })
+
+    // The user marked the first one done, so the next page's first To-Do moved up.
+    setResult(todosQuery, [todo('todo-1', undefined, undefined, '2026-09-20T09:00:00Z')])
+    await act(async () => view.rerender(<WorkspaceMonitor />))
+    expect(mocks.notifyWorkspace).not.toHaveBeenCalled()
+
+    setResult(todosQuery, [todo('todo-3', undefined, undefined, '2026-10-02T09:00:00Z'), todo('todo-1', undefined, undefined, '2026-09-20T09:00:00Z')])
+    await act(async () => view.rerender(<WorkspaceMonitor />))
+    expect(mocks.notifyWorkspace).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([['the To-Do', true], ['the comment', false]])('tells of a mention once, when %s is read first', async (_first, todoFirst) => {
+    mocks.settings.notifyComments = true
+    mocks.settings.notifyTodos = true
+    const todosQuery: GitLabQuery = { kind: 'todos', page: 1 }
+    const old = note('1', '9', '2026-10-01T09:00:00Z')
+    setResult(todosQuery, [])
+    setMergeRequests([mr(120)])
+    setResult(noteQuery('120'), [old])
+    const view = render(<WorkspaceMonitor />, { wrapper })
+
+    const readTodo = () => setResult(todosQuery, [todo('todo-1', undefined, undefined, '2026-10-02T09:00:00Z', 'https://gitlab.example/project/-/merge_requests/120#note_2')])
+    const readComment = () => setResult(noteQuery('120'), [old, note('2', '9', '2026-10-02T09:00:00Z')])
+    for (const read of todoFirst ? [readTodo, readComment] : [readComment, readTodo]) {
+      read()
+      await act(async () => view.rerender(<WorkspaceMonitor />))
+    }
+    expect(mocks.notifyWorkspace).toHaveBeenCalledTimes(1)
+    expect(mocks.notifyWorkspace).toHaveBeenCalledWith(expect.any(String), 'https://gitlab.example/project/-/merge_requests/120#note_2')
+  })
+
+  it('tells of no mention in the MR the user is reading, also when its To-Do comes after they left', async () => {
+    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+    mocks.settings.notifyComments = true
+    mocks.settings.notifyTodos = true
+    const todosQuery: GitLabQuery = { kind: 'todos', page: 1 }
+    const mention = (id: number) => todo(`todo-${id}`, undefined, undefined, `2026-10-0${id}T09:00:00Z`, `https://gitlab.example/project/-/merge_requests/120#note_${id}`)
+    const comment = (id: number) => note(String(id), '9', `2026-10-0${id}T09:00:00Z`)
+    setResult(todosQuery, [])
+    setMergeRequests([mr(120)])
+    setResult(noteQuery('120'), [comment(1)])
+    const view = render(<WorkspaceMonitor />, { wrapper })
+    window.location.hash = '#client/mr?projectId=7&iid=120'
+
+    setResult(todosQuery, [mention(2)])
+    await act(async () => view.rerender(<WorkspaceMonitor />))
+    setResult(noteQuery('120'), [comment(1), comment(3)])
+    await act(async () => view.rerender(<WorkspaceMonitor />))
+    hasFocus.mockReturnValue(false)
+    setResult(todosQuery, [mention(2), mention(3)])
+    await act(async () => view.rerender(<WorkspaceMonitor />))
+    expect(mocks.notifyWorkspace).not.toHaveBeenCalled()
+
+    setResult(todosQuery, [mention(2), mention(3), mention(4)])
+    await act(async () => view.rerender(<WorkspaceMonitor />))
+    expect(mocks.notifyWorkspace).toHaveBeenCalledTimes(1)
+    hasFocus.mockRestore()
+  })
+
+  it('suppresses activity notifications for the MR open in the window only while the user is in it', async () => {
+    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
     mocks.settings.notifyComments = true
     setMergeRequests([], [], [mr(120)])
     setResult(noteQuery('120'), [note('note-1', '9', '2026-10-01T09:00:00Z')])
@@ -269,5 +335,13 @@ describe('WorkspaceMonitor', () => {
     await act(async () => view.rerender(<WorkspaceMonitor />))
 
     expect(mocks.notifyWorkspace).not.toHaveBeenCalled()
+
+    // In another app, the user does not see the comment that arrives here.
+    hasFocus.mockReturnValue(false)
+    setResult(noteQuery('120'), [note('note-2', '9', '2026-10-01T11:00:00Z'), note('note-3', '9', '2026-10-01T12:00:00Z')])
+    await act(async () => view.rerender(<WorkspaceMonitor />))
+    expect(mocks.notifyWorkspace).toHaveBeenCalledTimes(1)
+    expect(mocks.notifyWorkspace).toHaveBeenCalledWith('自分のMRに新しい更新が1件あります。', 'https://gitlab.example/project/-/merge_requests/120#note_note-3')
+    hasFocus.mockRestore()
   })
 })

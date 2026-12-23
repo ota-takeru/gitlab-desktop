@@ -27,9 +27,12 @@ export function gridWidths(rows: { left?: ParsedLine; right?: ParsedLine }[], sp
   }
 }
 
+/** Room for the name of a line ending after the code, with the space before it. */
+const ENDING_COLUMNS = { crlf: 6, none: 32 }
+
 function longestLine(lines: Array<ParsedLine | undefined>): number {
   let longest = 0
-  for (const line of lines) if (line) longest = Math.max(longest, textColumns(line.text, 2))
+  for (const line of lines) if (line) longest = Math.max(longest, textColumns(line.text, 2) + (line.ending ? ENDING_COLUMNS[line.ending] : 0))
   return longest
 }
 

@@ -43,7 +43,9 @@ export interface DiscussionWindow {
   /** Older discussions exist but are beyond the loaded-page limit. */
   limitReached: boolean
   loadOlder: () => void
-  /** Retries the older page that failed to load. */
+  /** Loads every older page within the limit. */
+  loadAllOlder: () => void
+  /** Retries the older pages that failed to load. */
   retryOlder: () => void
   /** Refreshes `newestPages`; resolves once their new threads arrive (or after REFRESH_WAIT_MS), so a posted comment shows before its text leaves the composer. */
   refreshLatest: () => Promise<void>
@@ -123,7 +125,9 @@ export function useDiscussionWindow(sessionId: string | null, projectId: string,
     setFixedLow((current) => Math.max(state.floor, (current ?? state.low) - 1))
   }
 
-  const retryOlder = () => { void livePage(state.low)?.refresh() }
+  const loadAllOlder = () => setFixedLow(state.floor)
+
+  const retryOlder = () => { for (const page of state.failedPages) void livePage(page)?.refresh() }
   // Resolves once the page is read again, or after REFRESH_WAIT_MS.
   const refreshPage = (page: number) => {
     const read = livePage(page)
@@ -147,6 +151,7 @@ export function useDiscussionWindow(sessionId: string | null, projectId: string,
     latest: state.latest,
     latestPage: state.latestPage,
     limitReached: state.limitReached,
+    loadAllOlder,
     loadOlder,
     loadedPages: state.observed,
     newestPages: state.newestPages,
@@ -198,21 +203,24 @@ function discussionWindowOf(held: HeldPages, fixedLow: number | null) {
       for (const discussion of held.get(page)?.data ?? []) merged.set(discussion.id, discussion)
     }
   }
-  const lowState = held.get(low)
+  // The lowest page is the one asked for last. The pages between it and the newest are still to be read when all were asked for at once.
+  const older = fixedLow === null ? [] : observed.filter((page) => page >= low && page < newestPage)
+  const failedPages = older.filter((page) => held.get(page)?.error && (page === low || !held.get(page)?.data))
   return {
     defaultLow: total === null ? null : defaultLow,
     discussions: ready ? [...merged.values()] : [],
     error: newestState?.error ?? held.get(1)?.error ?? null,
+    failedPages,
     floor,
     hasOlder: total !== null && low > floor,
     latest: newestState?.snapshot ?? null,
     latestPage: newestPage,
     limitReached: total !== null && low === floor && floor > 1,
-    loadingOlder: Boolean(fixedLow !== null && !lowState?.data && !lowState?.error),
+    loadingOlder: older.some((page) => !held.get(page)?.data && !held.get(page)?.error),
     low,
     newestPages: observed.filter((page) => page >= newestPage),
     observed,
-    olderError: fixedLow !== null && low < newestPage ? lowState?.error ?? null : null,
+    olderError: failedPages.length ? held.get(failedPages[0])!.error : null,
     ready,
     total,
   }

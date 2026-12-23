@@ -8,6 +8,7 @@ fn main() {
             "list_glab_connections",
             "connect_gitlab_from_glab",
             "restore_session",
+            "set_aside_damaged_storage",
             "verify_session",
             "disconnect_gitlab",
             "query_gitlab",

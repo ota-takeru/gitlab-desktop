@@ -11,6 +11,7 @@ pub(super) async fn get_trace_tail(
 ) -> Result<(Vec<u8>, bool, Option<u64>), AppError> {
     let mut retries = 0;
     loop {
+        let sent = Instant::now();
         let response = match client
             .get(url.clone())
             .header(reqwest::header::RANGE, format!("bytes=-{MAX_TRACE_BYTES}"))
@@ -21,18 +22,20 @@ pub(super) async fn get_trace_tail(
         {
             Ok(response) => response,
             Err(error) => {
-                if retries < MAX_GET_RETRIES && !error.is_timeout() {
-                    retries += 1;
+                let connecting = error.is_timeout() && error.is_connect();
+                let error = read_failure(transport_error(&error), sent);
+                if retries < MAX_GET_RETRIES && error.code == "NETWORK" && !connecting {
                     wait_for_get_retry(retries).await;
+                    retries += 1;
                     continue;
                 }
-                return Err(transport_error(&error));
+                return Err(error);
             }
         };
         let status = response.status();
         if is_recoverable_server_error(status) && retries < MAX_GET_RETRIES {
-            retries += 1;
             wait_for_get_retry(retries).await;
+            retries += 1;
             continue;
         }
         // A suffix range of an empty log cannot be satisfied.
@@ -51,7 +54,10 @@ pub(super) async fn get_trace_tail(
         let range_start = (status == StatusCode::PARTIAL_CONTENT)
             .then(|| content_range_start(response.headers()))
             .flatten();
-        match read_tail(response).await {
+        match read_tail(response)
+            .await
+            .map_err(|error| read_failure(error, sent))
+        {
             Ok((bytes, dropped)) => {
                 let head_omitted = dropped.is_some()
                     || match (status, range_start) {
@@ -67,8 +73,8 @@ pub(super) async fn get_trace_tail(
                 return Ok((bytes, head_omitted, omitted_lines));
             }
             Err(error) if error.code == "NETWORK" && retries < MAX_GET_RETRIES => {
-                retries += 1;
                 wait_for_get_retry(retries).await;
+                retries += 1;
             }
             Err(error) => return Err(error),
         }
@@ -90,11 +96,84 @@ pub(super) fn content_range_start(headers: &HeaderMap) -> Option<u64> {
         .ok()
 }
 
+/// What a runner with timestamps puts before each line it writes: the time,
+/// the stream (two hex digits and `E` or `O`), and `+` when the line goes on
+/// from the one before. `0` stands for a digit and `x` for a hex digit. GitLab
+/// takes the same bytes off in `Gitlab::Ci::Trace::Stream`.
+const LINE_HEADER: &[u8] = b"0000-00-00T00:00:00.000000Z xxs+";
+
+/// The text after the runner's header at the start of `raw`, and whether it goes on from the line before.
+fn after_line_header(raw: &[u8]) -> Option<(bool, &[u8])> {
+    let header = raw.get(..LINE_HEADER.len())?;
+    let matches = header
+        .iter()
+        .zip(LINE_HEADER)
+        .all(|(byte, expected)| match expected {
+            b'0' => byte.is_ascii_digit(),
+            b'x' => matches!(byte, b'0'..=b'9' | b'a'..=b'f'),
+            b's' => matches!(byte, b'E' | b'O'),
+            b'+' => matches!(byte, b'+' | b' '),
+            other => byte == other,
+        });
+    matches.then(|| (header[header.len() - 1] == b'+', &raw[LINE_HEADER.len()..]))
+}
+
+/// Adds a raw line to `line` without the runner's headers. One can follow a
+/// carriage return too, where the runner started the line over.
+fn push_without_headers(line: &mut Vec<u8>, raw: &[u8]) {
+    let mut rest = raw;
+    loop {
+        rest = after_line_header(rest).map_or(rest, |(_, text)| text);
+        let Some(at) = rest.iter().position(|byte| *byte == b'\r') else {
+            line.extend_from_slice(rest);
+            return;
+        };
+        line.extend_from_slice(&rest[..=at]);
+        rest = &rest[at + 1..];
+    }
+}
+
+/// The lines of a log without the runner's headers, those written in parts put together.
+fn trace_lines(bytes: &[u8]) -> Vec<Vec<u8>> {
+    let mut lines: Vec<Vec<u8>> = Vec::new();
+    let bytes = bytes.strip_suffix(b"\n").unwrap_or(bytes);
+    if bytes.is_empty() {
+        return lines;
+    }
+    for raw in bytes.split(|byte| *byte == b'\n') {
+        let goes_on = after_line_header(raw).is_some_and(|(goes_on, _)| goes_on);
+        match lines.last_mut() {
+            Some(line) if goes_on => push_without_headers(line, raw),
+            _ => {
+                let mut line = Vec::with_capacity(raw.len());
+                push_without_headers(&mut line, raw);
+                lines.push(line);
+            }
+        }
+    }
+    lines
+}
+
+/// Where the first line starts whose own start is in `kept`: past the line
+/// split by the cut, and past the parts it goes on in.
+fn first_whole_line(kept: &[u8]) -> usize {
+    let mut at = 0;
+    while let Some(end) = kept[at..].iter().position(|byte| *byte == b'\n') {
+        at += end + 1;
+        if !after_line_header(&kept[at..]).is_some_and(|(goes_on, _)| goes_on) {
+            return at;
+        }
+    }
+    kept.len()
+}
+
 /// Display lines in the dropped start of a log, counted as `render_trace` would
 /// count them, so the kept lines can be placed in the whole log.
 #[derive(Debug, Default)]
 pub(super) struct DroppedLines {
     lines: u64,
+    /// The line that may go on in what is read next, without its line break.
+    line: Option<Vec<u8>>,
     partial: Vec<u8>,
 }
 
@@ -103,26 +182,38 @@ impl DroppedLines {
         let mut rest = bytes;
         while let Some(at) = rest.iter().position(|byte| *byte == b'\n') {
             self.partial.extend_from_slice(&rest[..at]);
-            self.lines += u64::from(is_display_line(&self.partial));
-            self.partial.clear();
+            let raw = std::mem::take(&mut self.partial);
+            self.push_raw_line(&raw);
             rest = &rest[at + 1..];
         }
         self.partial.extend_from_slice(rest);
     }
 
+    fn push_raw_line(&mut self, raw: &[u8]) {
+        let goes_on = after_line_header(raw).is_some_and(|(goes_on, _)| goes_on);
+        if !goes_on {
+            self.count_line();
+        }
+        push_without_headers(self.line.get_or_insert_default(), raw);
+    }
+
+    fn count_line(&mut self) {
+        if let Some(line) = self.line.take() {
+            self.lines += u64::from(is_display_line(&line));
+        }
+    }
+
     /// Adds the line split by the cut, which `render_trace` leaves out of the kept bytes.
     pub(super) fn finish(mut self, kept: &[u8]) -> u64 {
-        if let Some(at) = kept.iter().position(|byte| *byte == b'\n') {
-            self.partial.extend_from_slice(&kept[..at]);
-            self.lines += u64::from(is_display_line(&self.partial));
-        }
+        self.feed(&kept[..first_whole_line(kept)]);
+        self.count_line();
         self.lines
     }
 }
 
-/// Whether `render_trace` shows a raw line: only lines left empty by removing section markers are dropped.
-fn is_display_line(raw: &[u8]) -> bool {
-    let text = String::from_utf8_lossy(raw);
+/// Whether `render_trace` shows a line: only lines left empty by removing section markers are dropped.
+fn is_display_line(line: &[u8]) -> bool {
+    let text = String::from_utf8_lossy(line);
     let (line, had_marker) = remove_section_markers(&text);
     !had_marker || !trace_line_spans(&line, &mut TraceStyle::default()).is_empty()
 }
@@ -179,29 +270,23 @@ pub(super) struct TraceStyle {
 
 /// Turns raw log bytes into display lines of styled spans. Only foreground
 /// colour and bold survive, as names the UI maps to theme colours; other
-/// escape sequences, control characters and GitLab's section markers are
-/// removed, and a carriage return starts the line over as a terminal would.
+/// escape sequences, control characters, GitLab's section markers and the
+/// runner's timestamps are removed, and a carriage return starts the line over
+/// as a terminal would.
 /// Also returns how many rendered lines were left out to stay within `MAX_TRACE_LINES`.
 pub(super) fn render_trace(bytes: &[u8], head_omitted: bool) -> (Vec<Value>, bool, usize) {
     let bytes = if head_omitted {
         // The kept part starts mid-line (and maybe mid-character).
-        bytes
-            .iter()
-            .position(|byte| *byte == b'\n')
-            .map_or(&bytes[bytes.len()..], |at| &bytes[at + 1..])
+        &bytes[first_whole_line(bytes)..]
     } else {
         bytes
     };
-    let text = String::from_utf8_lossy(bytes);
     let mut style = TraceStyle::default();
     let mut lines = Vec::new();
-    let mut raw_lines: Vec<&str> = text.split('\n').collect();
-    if raw_lines.last() == Some(&"") {
-        raw_lines.pop();
-    }
-    for raw in raw_lines {
-        let (raw, had_marker) = remove_section_markers(raw);
-        let spans = trace_line_spans(&raw, &mut style);
+    for line in trace_lines(bytes) {
+        let text = String::from_utf8_lossy(&line);
+        let (text, had_marker) = remove_section_markers(&text);
+        let spans = trace_line_spans(&text, &mut style);
         if had_marker && spans.is_empty() {
             continue;
         }

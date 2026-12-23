@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "フォルダ選択を開けませんでした。",
   "app.savePickerFailed": "保存先の選択を開けませんでした。",
+  "approve.refused": "GitLabが承認を受け付けませんでした。すでに承認しているか、承認する権限がないか、パスワードの再入力が必要な設定です。GitLabで開いて確認してください。",
   "attachment.invalidData": "添付データが不正です。",
   "attachment.invalidName": "添付ファイル名が不正です。",
   "attachment.required": "添付データが必要です。",
@@ -100,6 +101,7 @@
   "link.otherInstance": "接続先GitLabのURLだけを開けます。",
   "localGit.absolutePath": "ローカルリポジトリのフォルダを絶対パスで指定してください。",
   "localGit.fileMissing": "作業ツリーにこのファイルがありません。",
+  "localGit.fileNotInCommit": "このコミットにはこのファイルがありません。",
   "localGit.fileTooLarge": "1MiBを超えるファイルは表示できません。",
   "localGit.folderNotFound": "指定したフォルダが見つかりません。",
   "localGit.gitMissing": "gitが見つかりません。Git for WindowsをインストールしてPATHへ追加してください。",
@@ -220,6 +222,7 @@
   "response.unsupportedJobLog": "GitLabから対応していない形式のジョブログが返されました。",
   "response.unsupportedPage": "GitLabから対応していないページ番号が返されました。",
   "response.unsupportedTreeEntry": "GitLabから対応していない種類のファイルが返されました。",
+  "storage.damaged": "保存データのファイルが壊れているため、開けません。",
   "storage.failed": "ローカル保存に失敗しました。ディスクの空き容量とアクセス権を確認してください。",
   "storage.newerVersion": "この保存データは新しいアプリで作成されています。新しいバージョンを使用してください。",
   "storage.tooLarge": "保存するデータが上限を超えました。",

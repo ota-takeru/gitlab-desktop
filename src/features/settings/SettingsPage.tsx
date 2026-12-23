@@ -20,6 +20,7 @@ import { useConnection } from '../connections/connectionContext'
 import { ConnectionView } from '../connections/ConnectionView'
 import { clearGitLabCache } from '../../lib/gitlab'
 import { clearCommentBuffers, flushComposerBuffers } from '../../components/useComposerBuffer'
+import { FailureList } from './FailureList'
 import { TimingSettings } from './TimingSettings'
 import { WorkspaceSettings } from '../connections/WorkspaceSettings'
 import { Row } from '../../ui/Row'
@@ -51,6 +52,7 @@ export function SettingsPage({ autoInstallAllowed, colorPreference, onColorPrefe
       </div>
     </SettingsSection>
     <SettingsSection description={t('settings.timings.description')} id="settings-timings" title={t('settings.timings.title')}><TimingSettings /></SettingsSection>
+    <SettingsSection description={t('settings.failures.description')} id="settings-failures" title={t('settings.failures.title')}><FailureList /></SettingsSection>
     <SettingsSection description={t('settings.data.description')} id="settings-data" title={t('settings.data.title')}><CacheSettings sessionId={session?.id ?? null} /></SettingsSection>
   </div>
 }

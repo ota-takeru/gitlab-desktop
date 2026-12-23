@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "无法打开文件夹选择器。",
   "app.savePickerFailed": "无法打开保存对话框。",
+  "approve.refused": "GitLab 未接受批准。你可能已经批准、没有批准权限，或该项目要求再次输入密码。请在 GitLab 中打开合并请求确认。",
   "attachment.invalidData": "附件数据无效。",
   "attachment.invalidName": "附件的文件名无效。",
   "attachment.required": "需要附件数据。",
@@ -100,6 +101,7 @@
   "link.otherInstance": "只能打开已连接 GitLab 的 URL。",
   "localGit.absolutePath": "请以绝对路径输入本地仓库文件夹。",
   "localGit.fileMissing": "此文件不在工作树中。",
+  "localGit.fileNotInCommit": "此文件不在该提交中。",
   "localGit.fileTooLarge": "无法显示大于 1 MiB 的文件。",
   "localGit.folderNotFound": "未找到该文件夹。",
   "localGit.gitMissing": "未找到 git。请安装 Git for Windows 并将其添加到 PATH。",
@@ -220,6 +222,7 @@
   "response.unsupportedJobLog": "GitLab 返回的作业日志格式不受支持。",
   "response.unsupportedPage": "GitLab 返回了不受支持的页码。",
   "response.unsupportedTreeEntry": "GitLab 返回了不受支持类型的文件。",
+  "storage.damaged": "保存的数据文件已损坏，无法打开。",
   "storage.failed": "本地保存失败。请检查可用磁盘空间和访问权限。",
   "storage.newerVersion": "此保存的数据由更新版本的应用创建。请使用更新的版本。",
   "storage.tooLarge": "要保存的数据超出了大小限制。",

@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "No se pudo abrir el selector de carpetas.",
   "app.savePickerFailed": "No se pudo abrir el cuadro de diálogo para guardar.",
+  "approve.refused": "GitLab no aceptó la aprobación. Ya la has aprobado, no tienes permiso para aprobar o el proyecto vuelve a pedir tu contraseña. Abre la solicitud de fusión en GitLab para comprobarlo.",
   "attachment.invalidData": "Los datos del adjunto no son válidos.",
   "attachment.invalidName": "El nombre de archivo del adjunto no es válido.",
   "attachment.required": "Se requieren los datos del adjunto.",
@@ -100,6 +101,7 @@
   "link.otherInstance": "Solo se pueden abrir URL del GitLab conectado.",
   "localGit.absolutePath": "Introduce la carpeta del repositorio local como una ruta absoluta.",
   "localGit.fileMissing": "Este archivo no está en el árbol de trabajo.",
+  "localGit.fileNotInCommit": "Este archivo no está en el commit.",
   "localGit.fileTooLarge": "No se pueden mostrar archivos de más de 1 MiB.",
   "localGit.folderNotFound": "No se encontró la carpeta.",
   "localGit.gitMissing": "No se encontró git. Instala Git for Windows y añádelo al PATH.",
@@ -220,6 +222,7 @@
   "response.unsupportedJobLog": "GitLab devolvió un log de job con un formato no compatible.",
   "response.unsupportedPage": "GitLab devolvió un número de página no compatible.",
   "response.unsupportedTreeEntry": "GitLab devolvió un archivo de un tipo no compatible.",
+  "storage.damaged": "No se pueden abrir los datos guardados porque su archivo está dañado.",
   "storage.failed": "No se pudo guardar localmente. Comprueba el espacio libre en disco y los permisos de acceso.",
   "storage.newerVersion": "Estos datos guardados se crearon con una versión más reciente de la aplicación. Usa la versión más reciente.",
   "storage.tooLarge": "Los datos que guardar superan el límite.",

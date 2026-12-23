@@ -2,7 +2,7 @@ import { createPreference, usePreference } from '../../app/preferences/store'
 import { createContext, useContext, useCallback, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Diff, Discussion, Draft, Position } from '../../types/gitlab'
 import { columnWidths } from '../../tokens'
-import { fileListPreference } from './diffFileOrder'
+import { diffFileOrder, fileListPreference, useShownFile } from './diffFileOrder'
 import { matchesFilePath } from './filePathSearch'
 import { diffOutline, outlineEntryAt, type DiffOutline, type OutlineEntry } from './diffOutline'
 import { matchesPosition, diffLineId } from './diffShared'
@@ -16,7 +16,9 @@ import type { MarkdownRepositoryFile } from '../../lib/markdownLinks'
 import { renderedFileKind } from '../../lib/renderedFiles'
 import { firstChangedFileLine } from './fullFileAnnotations'
 import type { ThreadActions } from './DiffThreads'
-import { threadCountsByFile } from './diffLineThreads'
+import type { OlderDiscussions } from './DiscussionList'
+import { threadCountsByFile, threadAt } from './diffLineThreads'
+import { revealThread } from './discussionScroll'
 import { nextMatch, sameMatch, selectedCode, useFindMatches, type FindMatch } from './diffFind'
 import { countDiffLines, ignoreWhitespace as ignoreWhitespaceChanges, parseDiff, type DiffHunk, type DiffLineCounts, type ParsedDiff, type ParsedLine } from './diffParser'
 import { canReadOmittedDiff, isDiffOmitted, type OmittedDiffRead } from './omittedDiff'
@@ -46,8 +48,8 @@ export interface DiffViewerProps {
   /** Line comments to show under their lines, as on GitLab. Only threads on `discussionHeadSha` are placed. */
   discussions?: Discussion[]
   discussionHeadSha?: string
-  /** Older discussions exist that are not loaded, so some line comments may be missing. */
-  discussionsIncomplete?: boolean
+  /** The discussions before the loaded ones: while there are any, some line comments may be missing. */
+  olderDiscussions?: OlderDiscussions
   onOpenDiscussion?: (discussionId: string) => void
   /** Unpublished line comments of the pending review, shown under their lines. */
   pendingDrafts?: Draft[]
@@ -79,11 +81,17 @@ export interface DiffViewerProps {
 }
 
 export function useSessionState(props: DiffViewerProps) {
-  const { allowComments = true, diffs, discussions, fileContent, fileLoading, fileSource, lineComposer, localSource, onSelectFile, onViewChange, reviewContext, revision = '', selectedFile, selectedPosition, showMissingSelection = false, view } = props
+  const { allowComments = true, discussions, fileContent, fileLoading, fileSource, lineComposer, localSource, onSelectFile, onViewChange, reviewContext, revision = '', selectedPosition, showMissingSelection = false } = props
+  const [fileListMode, changeFileListMode] = usePreference(fileListPreference)
+  // In the order of the file list on screen, which the keys, the counts and the search follow.
+  const diffs = useMemo(() => diffFileOrder(props.diffs, fileListMode), [props.diffs, fileListMode])
+  const selectedFile = useShownFile(diffs, props.selectedFile, revision)
   const selectedDiffIndex = diffs.findIndex((diff) => (diff.newPath || diff.oldPath) === selectedFile)
   const selectionMissing = showMissingSelection && selectedFile !== null && selectedDiffIndex < 0 && diffs.length > 0
   const displayedIndex = selectedDiffIndex >= 0 ? selectedDiffIndex : diffs.length > 0 && !selectionMissing ? 0 : -1
   const selectedDiff = displayedIndex >= 0 ? diffs[displayedIndex] : undefined
+  // A deleted file has no whole form: its diff holds every line of it. The view chosen stays for the other files.
+  const view = selectedDiff?.deletedFile ? 'diff' : props.view
   const displayedPath = selectedDiff ? selectedDiff.newPath || selectedDiff.oldPath : null
   /** Where the shown file's place is kept: the same path in another diff has other lines. */
   const placeKey = displayedPath === null ? null : `${revision}\0${displayedPath}`
@@ -202,9 +210,16 @@ export function useSessionState(props: DiffViewerProps) {
   // A file chosen again, or shown again in a diff made anew for the same revision, opens where it was left,
   // unless a comment link or a search hit points into it.
   const [placedKey, setPlacedKey] = useState<string | null>(null)
+  // A comment's position is gone to once. After that the place is the reader's: another file, tab or option does not lead back to it.
+  const [placedPosition, setPlacedPosition] = useState<Position>()
+  const reachedPosition = useRef<Position>(undefined)
+  // A comment on the whole file, or on a line the diff leaves out, is gone to by its thread.
+  const selectedThreadId = selectedPosition && commentTargetsFile && selectedLineIndex < 0 ? threadAt(discussions, selectedPosition)?.id : undefined
+  const positionIsNew = view === 'diff' && (selectedLineIndex >= 0 || selectedThreadId !== undefined) && selectedPosition !== placedPosition
+  if (positionIsNew) setPlacedPosition(selectedPosition)
   if (placedKey !== placeKey) {
     setPlacedKey(placeKey)
-    const place = placeKey && !commentTargetsFile && currentSearchMatch < 0 ? shownPlaces.get(placeKey) : undefined
+    const place = placeKey && !positionIsNew && currentSearchMatch < 0 ? shownPlaces.get(placeKey) : undefined
     if (displayedPath && place) {
       if (view === 'file') setFileAnchor({ path: displayedPath, ...place })
       else setPlaceToRestore({ path: displayedPath, ...place })
@@ -239,7 +254,6 @@ export function useSessionState(props: DiffViewerProps) {
     const number = line.newLine ?? line.oldLine
     if (number) scrollController(host).reveal(diffLineId(displayedPath, line.newLine ? 'new' : 'old', number), { align, focus })
   }, [displayLines, displayedPath])
-  const [fileListMode, changeFileListMode] = usePreference(fileListPreference)
   const fileDisplay: FileDisplay = !selectedDiff ? { kind: 'unavailable', reason: 'none-selected' }
     : view === 'file' ? { kind: 'file', render: imageOnly ? 'image' : viewPrefs.fileSource || searching ? 'source' : markdownDiff ? 'markdown' : htmlFile ? 'html' : svgFile ? 'image' : 'source' }
     : renderedImageDiff ? { kind: 'diff', render: 'image' }
@@ -404,10 +418,28 @@ export function useSessionState(props: DiffViewerProps) {
 
   const active = useScreenActive()
   const composerOpen = Boolean(lineComposer)
+  // A newly chosen file starts at its top, with the panel in view where the page around it scrolls. The effects below
+  // then move to a comment's line, a match or where the file was left.
+  const fileTopRef = useRef<HTMLDivElement>(null)
+  const shownPath = useRef(displayedPath)
   useLayoutEffect(() => {
-    if (!active || !selectedPosition || view !== 'diff' || selectedLineIndex < 0) return
-    revealRow(selectedLineIndex, 'center', !composerOpen)
-  }, [active, composerOpen, layout, positionKey, revealRow, selectedLineIndex, selectedPosition, view])
+    if (shownPath.current === displayedPath) return
+    shownPath.current = displayedPath
+    if (bodyRef.current) {
+      bodyRef.current.scrollTop = 0
+      bodyRef.current.scrollLeft = 0
+    }
+    const top = fileTopRef.current
+    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView?.({ behavior: 'auto', block: 'start' })
+  }, [displayedPath])
+
+  useLayoutEffect(() => {
+    if (!active || view !== 'diff' || !placedPosition || selectedPosition !== placedPosition || reachedPosition.current === placedPosition) return
+    if (selectedLineIndex >= 0) {
+      reachedPosition.current = placedPosition
+      revealRow(selectedLineIndex, 'center', !composerOpen)
+    } else if (selectedThreadId !== undefined && bodyRef.current && revealThread(bodyRef.current, selectedThreadId, true)) reachedPosition.current = placedPosition
+  }, [active, composerOpen, placedPosition, revealRow, selectedLineIndex, selectedPosition, selectedThreadId, view])
 
   useLayoutEffect(() => {
     if (currentSearchMatch >= 0 && view === 'diff') revealRow(currentSearchMatch, 'center')
@@ -419,26 +451,11 @@ export function useSessionState(props: DiffViewerProps) {
   }, [activeSearch, displayedPath, view])
 
   useLayoutEffect(() => {
-    if (layoutAnchor.current && bodyRef.current && !selectedPosition && currentSearchMatch < 0) {
+    if (layoutAnchor.current && bodyRef.current && currentSearchMatch < 0) {
       scrollController(bodyRef.current).restore(layoutAnchor.current)
     }
     layoutAnchor.current = null
-  }, [layout, selectedPosition, currentSearchMatch])
-
-  // A newly chosen file starts at its top, with the panel in view where the page around it scrolls
-  // (and then moves to where it was left, as set when the file was chosen).
-  const fileTopRef = useRef<HTMLDivElement>(null)
-  const shownPath = useRef(displayedPath)
-  useLayoutEffect(() => {
-    if (shownPath.current === displayedPath) return
-    shownPath.current = displayedPath
-    if (bodyRef.current && !selectedPosition && currentSearchMatch < 0) {
-      bodyRef.current.scrollTop = 0
-      bodyRef.current.scrollLeft = 0
-    }
-    const top = fileTopRef.current
-    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView?.({ behavior: 'auto', block: 'start' })
-  }, [displayedPath, selectedPosition, currentSearchMatch])
+  }, [layout, currentSearchMatch])
 
   const screenActive = useRef(active)
   useLayoutEffect(() => { screenActive.current = active })
@@ -532,15 +549,17 @@ export function useSessionState(props: DiffViewerProps) {
     for (let step = 1; step < diffs.length; step += 1) {
       const candidate = diffs[(displayedIndex + step) % diffs.length]
       const path = candidate.newPath || candidate.oldPath
-      if (!reviewState.isReviewed(path)) { selectFile(path); return }
+      if (reviewState.reviewablePaths.has(path) && !reviewState.isReviewed(path)) { selectFile(path); return }
     }
   }
 
   const changeFileView = (next: 'diff' | 'file') => {
     if (next === 'file' && displayedPath) {
       const visible = bodyRef.current && firstVisibleFileLine(bodyRef.current)
-      const line = visible?.line ?? selectedPosition?.newLine ?? firstChangedFileLine(displayLines)
+      const line = visible?.line ?? (commentTargetsFile ? selectedPosition?.newLine : undefined) ?? firstChangedFileLine(displayLines)
       setFileAnchor({ path: displayedPath, line, top: visible?.top })
+      // The content is read for the file chosen, which the one the diff opened on is not yet.
+      onSelectFile(displayedPath)
     }
     if (next === 'diff' && view === 'file' && displayedPath) {
       // The whole file may have been scrolled since it opened, so the line shown at the top now is kept, not the line it opened on.
@@ -584,7 +603,7 @@ export function useSessionState(props: DiffViewerProps) {
   }, [historyStart])
 
   return {
-    ...props, allowFileView: props.allowFileView ?? true,
+    ...props, diffs, selectedFile, view, allowFileView: (props.allowFileView ?? true) && !selectedDiff?.deletedFile,
     displayedIndex, displayedPath, selectedDiff, selectionMissing, selectFile, selectRelative, collapsed, setCollapsed,
     reviewState, threadCount, isReviewed, reviewedCount, fileSearch, setFileSearch, fileSearchMatches,
     fileLineCounts, fileListMode, changeFileListMode, lineTotals, summaryPinned,

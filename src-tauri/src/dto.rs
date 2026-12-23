@@ -42,9 +42,15 @@ pub struct AppError {
     /// Japanese fallback and log text.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message_key: Option<String>,
-    /// Values for the placeholders of the `message_key` message.
+    /// Values for the placeholders of the `message_key` message. Boxed, as few errors have
+    /// any and every `Result` has the size of its error.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub message_values: Option<BTreeMap<String, String>>,
+    #[allow(clippy::box_collection)]
+    pub message_values: Option<Box<BTreeMap<String, String>>>,
+    /// The technical reason, such as an HTTP status or a refused certificate, for the
+    /// settings' list of recent failures. Never an address, a search or a content.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
 }
 
 impl AppError {
@@ -55,6 +61,7 @@ impl AppError {
             retry_after_ms: None,
             message_key: None,
             message_values: None,
+            detail: None,
         }
     }
 
@@ -64,10 +71,19 @@ impl AppError {
         self
     }
 
+    /// Names the technical reason, on one line and cut to a length that a list can show.
+    pub fn detail(mut self, detail: impl std::fmt::Display) -> Self {
+        let detail = detail.to_string();
+        let detail = detail.split_whitespace().collect::<Vec<_>>().join(" ");
+        self.detail =
+            Some(detail.chars().take(300).collect()).filter(|text: &String| !text.is_empty());
+        self
+    }
+
     /// Adds a placeholder value for the `key` message.
     pub fn value(mut self, name: &str, value: impl std::fmt::Display) -> Self {
         self.message_values
-            .get_or_insert_with(BTreeMap::new)
+            .get_or_insert_default()
             .insert(name.to_owned(), value.to_string());
         self
     }

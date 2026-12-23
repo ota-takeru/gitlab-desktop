@@ -1701,6 +1701,45 @@ fn retries_recoverable_gets_at_most_twice() {
 }
 
 #[test]
+fn a_job_log_is_read_again_at_most_twice() {
+    let fixture = Fixture::new(vec![
+        response("503 Service Unavailable", "", ""),
+        response("502 Bad Gateway", "", ""),
+        response("500 Internal Server Error", "", ""),
+    ]);
+    let error = runtime()
+        .block_on(get_trace_tail(&Client::new(), &fixture.url()))
+        .err()
+        .unwrap();
+    assert_eq!(error.code, "NETWORK");
+    assert_eq!(fixture.requests.lock().unwrap().len(), 3);
+}
+
+#[test]
+fn a_connection_that_died_before_the_limit_is_not_a_slow_answer() {
+    // The connection is accepted and stays silent, as one whose ping gets no answer.
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = Url::parse(&format!("http://{}/", silent.local_addr().unwrap())).unwrap();
+    let client = Client::builder()
+        .timeout(Duration::from_millis(100))
+        .build()
+        .unwrap();
+    let read = |error: Option<AppError>| error.unwrap();
+    let once = read(runtime().block_on(get_bytes_once(&client, &url)).err());
+    assert_eq!(once.code, "NETWORK");
+    assert!(once.detail.is_some());
+    let retried = read(runtime().block_on(get_bytes(&client, &url, 1024)).err());
+    assert_eq!(retried.code, "NETWORK");
+    // Each of the three tries opened a connection, beside the one above.
+    silent.set_nonblocking(true).unwrap();
+    assert_eq!(std::iter::from_fn(|| silent.accept().ok()).count(), 4);
+    // An answer that is late by the whole limit stays a timeout.
+    let late = AppError::new("TIMEOUT", TIMEOUT_MESSAGE);
+    let long_ago = Instant::now().checked_sub(REQUEST_TIMEOUT).unwrap();
+    assert_eq!(read_failure(late, long_ago).code, "TIMEOUT");
+}
+
+#[test]
 fn writes_are_sent_once_when_outcome_is_unknown() {
     let fixture = Fixture::new(vec![response("500 Internal Server Error", "{}", "")]);
     let client = Client::builder().build().unwrap();
@@ -1737,9 +1776,8 @@ fn ambiguous_success_and_timeout_never_confirm_or_retry_a_write() {
                 Method::POST,
                 fixture.url(),
                 json!({"body":"fixture"}),
-                false,
+                Expected::Object,
                 |_| None,
-                false,
             ))
             .unwrap_err();
         assert_eq!(error.code, "UNKNOWN_OUTCOME", "{status}");
@@ -1756,9 +1794,8 @@ fn a_write_without_a_whole_answer_leaves_the_outcome_unknown() {
                 Method::POST,
                 url,
                 json!({"body":"fixture"}),
-                false,
+                Expected::Object,
                 |_| None,
-                false,
             ))
             .unwrap_err()
     };
@@ -1780,10 +1817,10 @@ fn a_write_without_a_whole_answer_leaves_the_outcome_unknown() {
 
 #[test]
 fn write_confirmation_requires_identified_json_or_expected_no_content() {
-    for (status, body, allows_empty) in [
-        ("201 Created", "{\"id\":42}", false),
-        ("200 OK", "{\"id\":\"discussion-hash\"}", false),
-        ("204 No Content", "", true),
+    for (status, body, expected) in [
+        ("201 Created", "{\"id\":42}", Expected::Object),
+        ("200 OK", "{\"id\":\"discussion-hash\"}", Expected::Object),
+        ("204 No Content", "", Expected::ObjectOrEmpty),
     ] {
         let fixture = Fixture::new(vec![response(status, body, "")]);
         runtime()
@@ -1792,9 +1829,8 @@ fn write_confirmation_requires_identified_json_or_expected_no_content() {
                 Method::POST,
                 fixture.url(),
                 Value::Null,
-                allows_empty,
+                expected,
                 |_| None,
-                false,
             ))
             .unwrap();
         assert_eq!(fixture.requests.lock().unwrap().len(), 1);
@@ -2800,6 +2836,71 @@ fn trace_rendering_drops_controls_and_keeps_colour_across_lines() {
     assert_eq!(line, "a section_start:x b  c");
 }
 
+/// A log line as a runner with timestamps writes it (`Trace::Stream` in GitLab reads the same 32 bytes).
+fn stamped(flag: char, text: &str) -> String {
+    format!("2026-12-23T01:02:03.456789Z 0fO{flag}{text}\n")
+}
+
+#[test]
+fn trace_rendering_leaves_out_the_runner_timestamps() {
+    let log = [
+        stamped(' ', "section_start:1700000000:prepare[collapsed=true]\r\u{1b}[0K\u{1b}[36;1mPreparing\u{1b}[0;m"),
+        stamped(' ', "a long line that the runner"),
+        stamped('+', " wrote in two parts"),
+        stamped(' ', "10%\r2026-12-23T01:02:04.000000Z 0fO 100%"),
+        stamped(' ', ""),
+        // One written by the job itself stays, as does a time of another form.
+        stamped(' ', "2026-12-23T01:02:03.456789Z 0fO own"),
+        "2026-12-23T01:02:03Z 0fO without a fraction\n".to_owned(),
+        stamped(' ', "section_end:1700000001:prepare\r\u{1b}[0K"),
+    ]
+    .concat();
+    let (lines, _, _) = render_trace(log.as_bytes(), false);
+    assert_eq!(
+        lines,
+        vec![
+            json!([{"text": "Preparing", "fg": "cyan", "bold": true}]),
+            json!([{"text": "a long line that the runner wrote in two parts"}]),
+            json!([{"text": "100%"}]),
+            json!([]),
+            json!([{"text": "2026-12-23T01:02:03.456789Z 0fO own"}]),
+            json!([{"text": "2026-12-23T01:02:03Z 0fO without a fraction"}]),
+        ]
+    );
+}
+
+#[test]
+fn dropped_lines_with_timestamps_are_counted_as_they_are_shown() {
+    let log = [
+        stamped(' ', "first"),
+        stamped(' ', "section_start:1700000000:build\r\u{1b}[0K"),
+        stamped('+', "with text"),
+        stamped(' ', "section_end:1700000001:build\r\u{1b}[0K"),
+        stamped(' ', "in"),
+        stamped('+', " three"),
+        stamped('+', " parts"),
+        stamped(' ', "last"),
+    ]
+    .concat();
+    let (whole, _, _) = render_trace(log.as_bytes(), false);
+    assert_eq!(whole.len(), 4);
+    // Wherever the start is cut off, the lines left out and the lines kept make up the whole log.
+    for cut in 1..log.len() {
+        let mut dropped = DroppedLines::default();
+        for part in log.as_bytes()[..cut].chunks(7) {
+            dropped.feed(part);
+        }
+        let kept = &log.as_bytes()[cut..];
+        let (lines, _, _) = render_trace(kept, true);
+        assert_eq!(
+            dropped.finish(kept) + lines.len() as u64,
+            whole.len() as u64,
+            "cut at {cut}"
+        );
+        assert_eq!(lines, whole[whole.len() - lines.len()..], "cut at {cut}");
+    }
+}
+
 fn ci_action(kind: &str) -> Action {
     let value = json!({"kind": kind, "projectId": "7", "iid": "9", "pipelineProjectId": "8", "jobId": "900", "pipelineId": "77"});
     let mut object = value.as_object().unwrap().clone();
@@ -3208,6 +3309,93 @@ fn cancelling_auto_merge_reads_the_status_gitlab_returns_instead_of_the_mr() {
         .block_on(mutate(&Client::new(), &fixture.url(), &action, "7"))
         .unwrap_err();
     assert_eq!(error.code, "INVALID_INPUT");
+    assert_eq!(fixture.requests.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn a_comment_of_quick_actions_only_is_done_when_gitlab_accepts_it() {
+    let comment = Action::Comment {
+        project_id: "42".to_owned(),
+        iid: "9".to_owned(),
+        body: "/rebase".to_owned(),
+        thread: false,
+        position: None,
+    };
+    let reply = Action::Reply {
+        project_id: "42".to_owned(),
+        iid: "9".to_owned(),
+        discussion_id: "a".repeat(40),
+        body: "/rebase".to_owned(),
+    };
+    for action in [&comment, &reply] {
+        let fixture = Fixture::new(vec![response(
+            "202 Accepted",
+            r#"{"commands_changes":{"rebase":true},"summary":["Scheduled a rebase"]}"#,
+            "",
+        )]);
+        runtime()
+            .block_on(mutate(&Client::new(), &fixture.url(), action, "7"))
+            .unwrap();
+        assert_eq!(fixture.requests.lock().unwrap().len(), 1);
+    }
+    // Anything else accepted for later is no confirmation.
+    let fixture = Fixture::new(vec![response("202 Accepted", r#"{"id":1}"#, "")]);
+    let error = runtime()
+        .block_on(mutate(&Client::new(), &fixture.url(), &comment, "7"))
+        .unwrap_err();
+    assert_eq!(error.code, "UNKNOWN_OUTCOME");
+}
+
+#[test]
+fn a_failure_names_its_technical_reason_but_not_the_address() {
+    let error = status_error(StatusCode::BAD_GATEWAY, &HeaderMap::new(), false);
+    assert_eq!(error.detail.as_deref(), Some("HTTP 502 Bad Gateway"));
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    drop(listener);
+    let url = Url::parse(&format!("http://{address}/api/v4/projects?search=secret")).unwrap();
+    let error = tauri::async_runtime::block_on(get_bytes(&Client::new(), &url, 1024))
+        .err()
+        .unwrap();
+    assert_eq!(error.code, "NETWORK");
+    let detail = error.detail.unwrap();
+    assert!(!detail.is_empty() && !detail.contains("secret"), "{detail}");
+}
+
+#[test]
+fn a_refused_approval_does_not_read_as_an_expired_token() {
+    let action = Action::Approve {
+        project_id: "42".to_owned(),
+        iid: "9".to_owned(),
+        sha: HEAD_SHA.to_owned(),
+    };
+    for (status, code, key) in [
+        ("401 Unauthorized", "FORBIDDEN", "native.approve.refused"),
+        (
+            "403 Forbidden",
+            "FORBIDDEN",
+            "native.request.writeForbidden",
+        ),
+        (
+            "409 Conflict",
+            "INVALID_INPUT",
+            "native.write.staleMergeRequest",
+        ),
+    ] {
+        let fixture = Fixture::new(vec![head_response(), response(status, "{}", "")]);
+        let error = runtime()
+            .block_on(mutate(&Client::new(), &fixture.url(), &action, "7"))
+            .unwrap_err();
+        assert_eq!(error.code, code, "{status}");
+        assert_eq!(error.message_key.as_deref(), Some(key), "{status}");
+    }
+    // The read before it does tell that the token ended, and nothing is sent.
+    let fixture = Fixture::new(vec![response("401 Unauthorized", "{}", "")]);
+    let error = runtime()
+        .block_on(mutate(&Client::new(), &fixture.url(), &action, "7"))
+        .unwrap_err();
+    assert_eq!(error.code, "AUTH_REQUIRED");
     assert_eq!(fixture.requests.lock().unwrap().len(), 1);
 }
 

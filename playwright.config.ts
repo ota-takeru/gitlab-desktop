@@ -21,7 +21,10 @@ export default defineConfig({
   updateSnapshots: committedBaselines ? 'none' : 'missing',
   fullyParallel: true,
   workers: 2,
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'output/ui-snap/report' }]],
+  // One retry absorbs a busy machine missing a timed wait; a changed image fails both tries. A test that passes only on
+  // the retry is counted as flaky in the summary, which the github reporter also puts on the run's page.
+  retries: committedBaselines ? 1 : 0,
+  reporter: [...(onCi ? [['github'] as const] : []), ['list'], ['html', { open: 'never', outputFolder: 'output/ui-snap/report' }]],
   // Font anti-aliasing differs slightly between Windows machines; layout changes move far more pixels.
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.02 } },
   use: {

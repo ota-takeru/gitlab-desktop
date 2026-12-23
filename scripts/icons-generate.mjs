@@ -1,6 +1,5 @@
-// Generates src/ui/icons/<Name>.tsx for every icon the app imports, from @material-design-icons/svg (D7 of
-// docs/base-ui-migration.md).
-// An icon keeps its MUI name. With --check it changes nothing and fails when a generated file is missing,
+// Generates src/ui/icons/<Name>.tsx for every icon the app imports, from @material-design-icons/svg.
+// An icon has the name @mui/icons-material gives it. With --check it changes nothing and fails when a generated file is missing,
 // out of date or no longer imported.
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

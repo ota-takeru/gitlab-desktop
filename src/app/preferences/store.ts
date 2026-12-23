@@ -87,8 +87,11 @@ export function usePreference<T>(pref: ReturnType<typeof createPreference<T>>) {
   return [useSyncExternalStore(pref.subscribe, pref.get), pref.set] as const
 }
 
+const ACCOUNT_PREFIX = 'gitlab-desktop:account:'
+const LEGACY_ACCOUNT_PREFIX = 'gitlab-desktop:preferences:'
+
 function legacyAccountKey(key: string) {
-  return key.replace('gitlab-desktop:account:', 'gitlab-desktop:preferences:')
+  return key.replace(ACCOUNT_PREFIX, LEGACY_ACCOUNT_PREFIX)
 }
 
 // Account records have their own validators and change notifications.
@@ -98,9 +101,26 @@ export const accountStorage = {
   removeItem: (key: string) => write(key, legacyAccountKey(key), null),
 }
 
+/**
+ * Removes the entries of every account but this one, under their earlier names too. As only the account
+ * used last has entries, the result tells whether that was this one: it has some, and no other account had.
+ */
+export function keepOnlyAccount(scope: PreferenceScope): boolean {
+  let names = [...pending.keys()]
+  try {
+    names = names.concat(Object.keys(globalThis.localStorage))
+  } catch {
+    // Without storage, only this run's changes are there.
+  }
+  const entries = names.map(name => name.replace(LEGACY_ACCOUNT_PREFIX, ACCOUNT_PREFIX)).filter(name => name.startsWith(ACCOUNT_PREFIX))
+  const others = entries.filter(name => !name.startsWith(scopedKey(scope, '')))
+  others.forEach(accountStorage.removeItem)
+  return entries.length > 0 && !others.length
+}
+
 export function scopedKey(scope: PreferenceScope, name: string): string {
   const normalizedUrl = normalizeInstanceUrl(scope.instanceUrl)
-  return `gitlab-desktop:account:${encodeURIComponent(normalizedUrl)}:${encodeURIComponent(scope.userId)}:${name}`
+  return `${ACCOUNT_PREFIX}${encodeURIComponent(normalizedUrl)}:${encodeURIComponent(scope.userId)}:${name}`
 }
 
 function normalizeInstanceUrl(value: string): string {

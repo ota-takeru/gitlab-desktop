@@ -50,8 +50,8 @@ export function useLoadedMergeRequestNotifications(sessionId: string | null, pro
 
 /**
  * Drops To-Dos marked done from every loaded page of unread notifications, then
- * lets every To-Do page reload once, so the read ones appear among the read. The notification monitor keeps the IDs it has seen, so a done
- * To-Do never comes back as new.
+ * lets every To-Do page reload once, so the read ones appear among the read. The notification monitor tells only of To-Dos newer than those it has seen,
+ * so a done To-Do never comes back as new.
  */
 export function forgetDoneTodos(queryClient: QueryClient, sessionId: string, todoIds: string[]): void {
   if (!todoIds.length) return

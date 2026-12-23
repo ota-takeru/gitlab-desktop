@@ -1,82 +1,83 @@
-# v0.1 implementation contract
+# IPC contract
 
-Working contract for the implementation. Credentials never return over IPC. The main agent owns the Rust session, HTTPS client, credential storage, cache and command integration.
+What the interface and Rust promise each other. The shapes are in the code; this page has the rules that the types do not show.
 
-## IPC
+| What | Where |
+| --- | --- |
+| Queries, answers, actions and error codes | `src/types/gitlab.ts`, and `src-tauri/src/dto.rs` on the Rust side |
+| Calls from the interface | Typed wrappers in `src/lib`. Reads and writes are in `src/lib/gitlab.ts` |
+| Commands | `src-tauri/src/lib.rs` |
+| Requests to GitLab | `src-tauri/src/gitlab_api.rs` |
+| Answers for the browser preview | `src/mock/fixtureIpc.ts` |
 
-- `connect_gitlab({input:{url,token}})` -> Session
-- `restore_session()` -> Session|null (reads the saved credential without network so stored data shows at once; errors are explicit)
-- `verify_session(sessionId)` -> void (validates the restored credential with /user; only a refused token (401) or a token of another user ends the session and clears the account cache, and any other failure keeps the session)
-- `disconnect_gitlab({sessionId})` -> void; invalidates session and deletes account data and credential
-- `query_gitlab({input:{sessionId,requestId,mode,query}})` -> Snapshot|null, null only for cache miss
-- `mutate_gitlab({input:{sessionId,requestId,action}})` -> void
-- `clear_gitlab_cache({sessionId})` -> void
-- `open_gitlab_url({sessionId,url})` -> void (Rust validates registered instance)
-- `open_external_url({url})` -> void; opens a link clicked in a comment or description in the default browser, http(s) without credentials only
-- `reauthenticate_gitlab({token})` -> Session; uses the saved instance, refuses a token of another user (INVALID_INPUT) and keeps cache, drafts and receipts
-- `open_token_creation_page({instanceUrl})` -> void; validates the instance like connect and opens only its personal access token page
-- `get_local_draft({sessionId,key})` -> {body,updatedAt}|null; `list_local_drafts({sessionId,projectId,iid})` -> [{key,body,updatedAt}], every unsent comment of one MR on any version of it; `set_local_draft({sessionId,key,body})` -> void; `clear_local_drafts({sessionId})` -> void
-- `get_pending_operation({sessionId,projectId,iid})` -> {id,action,startedAt}|null; `acknowledge_pending_operation({sessionId,projectId,iid,receiptId})` -> void
-- `upload_gitlab_attachment(<Uint8Array of the file>, {headers: {'x-upload-fields': <form-encoded sessionId,requestId,projectId,iid,fileName>}})` -> the Markdown link to insert into the comment or description being written. The file is the raw request body, so it is not grown by base64 in JSON; the fields are form-encoded so a non-ASCII name stays ASCII in the header, as src/lib/attachments.ts sends them. Rust refuses a file over 10 MiB with TOO_LARGE, and a body that is not raw, a missing field or an invalid file name with INVALID_INPUT
-- `save_gitlab_attachment({sessionId,url,fileName,title})` -> boolean; opens the save dialog, titled `title` and offering `fileName`, and downloads the project upload to the chosen place; false when the user cancels. The URL must name an upload of the registered instance (INVALID_INPUT)
-- Closing the window has no app command: src/lib/windowSafety.ts handles it with Tauri's `onCloseRequested` and then destroys the window. With nothing unsent it does not ask; with unsent input it asks first. Save and quit, and closing with nothing unsent, write the input not yet written to the local drafts with `flushComposerBuffers()` and then close, and a failed write closes only after a second confirmation. Quit without saving discards the drafts, then closes; back keeps the window. An update restarts through Rust's `app.restart()`, which raises no close request, so UpdatePanel calls `flushComposerBuffers()` before it; any other way to quit must call it first too
+Credentials never cross this boundary towards the interface. Why the boundary is where it is, and its limits on concurrency and retries, are in [the architecture](architecture.md#7-ipc-contract-and-communication-control).
 
-All objects camelCase. IDs are decimal strings. Discussion IDs are opaque hex strings.
+## Adding a command
 
-Fetched-cache removal preserves local drafts and pending operations. Explicit logout removes all private account data. Mutations persist a UUID receipt before writing, retain it on ambiguous outcomes, and refuse another write on that MR until exact-ID acknowledgement. Cancellation only preempts waiting/HTTP, never receipt finalization. BUSY refuses connection changes during mutation processing. Optional mutation `localDraftKey` links a flushed composer draft to atomic successful-write finalization; it is never used to delete a different account's draft.
-Session={id,instanceUrl,user:{id,username,name},serverVersion:string|null}
-Error={code,message,retryAfterMs?:number}; code includes AUTH_REQUIRED, FORBIDDEN, NOT_FOUND, NETWORK, TIMEOUT, RATE_LIMITED, INVALID_INPUT, STORAGE, UNSUPPORTED, TOO_LARGE, UNKNOWN_OUTCOME, CANCELLED.
-Snapshot={data:QueryData,fetchedAt:number UNIX milliseconds,source:'cache'|'network',nextPage:number|null,completeness:'page'|'complete'|'truncated'}
+Write the command in `src-tauri/src/lib.rs` and add its name to `generate_handler!`, to the manifest in `src-tauri/build.rs` and, as `allow-<name-with-hyphens>`, to `src-tauri/capabilities/main.json`. Add a wrapper in `src/lib` and an answer in the fixture. `src/lib/ipcCommands.test.ts` fails when the three lists on the Rust side differ, or when the interface calls a command that is not there.
 
-## Query enum (`kind` discriminator)
+A new read or write of GitLab is usually not a command. It is a new `kind` of `GitLabQuery` or `GitLabAction`.
 
-projects: {kind:'projects',search:string,membership:boolean,includeArchived:boolean,page:number}
-mrs: {kind:'mrs',search:string,state:'all'|'opened'|'closed'|'merged',projectId?:string,reviewerId?:string,authorId?:string,updatedAfter?:string,updatedBefore?:string,page:number}
-mr: {kind:'mr',projectId,iid}
-diffs: {kind:'diffs',projectId,iid,headSha:string,page:number}; revision-scoped cache, validate head beside the network retrieval and again after it before saving (the page is returned before the second check)
-discussions/commits/drafts: {kind,projectId,iid,page:number}
-commitDiff: {kind:'commitDiff',projectId,iid,sha:string,page:number}
-file: {kind:'file',projectId,path:string,sha:string} -> {content:string} (bounded UTF8 text only)
-approvals: {kind:'approvals',projectId,iid} -> {approved:boolean,approvedBy:User[]}
-mrApprovals: {kind:'mrApprovals',items:{projectPath,iid}[] (1-30)} -> {projectPath,iid,approvedBy:string[]|null}[]; one read-only GraphQL POST per list page or per 30 sidebar tabs, paths/iids sent as variables only
-mrAwards: {kind:'mrAwards',projectId,iid} -> {name,user:User}[]; REST award_emoji, first 100
-noteAwards: {kind:'noteAwards',projectPath,iid,sinceNoteId} -> {noteId,awards:{name,user:User}[]}[]; read-only GraphQL `notes(filter: ONLY_COMMENTS, last: 100)` pages walked back from the newest comment to sinceNoteId (at most 5 pages, else completeness 'truncated'); values as variables only
+## Common rules
 
-QueryData is Project[] | MergeRequest[] | MergeRequest | Diff[] | Discussion[] | Commit[] | Draft[] | {content:string} | Approvals
-Project={id,name,pathWithNamespace,description:string,webUrl,archived:boolean}
-MergeRequest={id,iid,projectId,title,description,state,webUrl,author:User,sourceBranch,targetBranch,updatedAt,headSha:string|null,diffRefs:{baseSha,startSha,headSha}|null}
-Diff={oldPath,newPath,diff,newFile:boolean,deletedFile:boolean,renamedFile:boolean,tooLarge:boolean,collapsed:boolean}
-Discussion={id,individualNote:boolean,notes:Note[]}
-Note={id,body,author:User,createdAt,system:boolean,resolvable:boolean,resolved:boolean,position:Position|null}
-Position={baseSha,startSha,headSha,oldPath,newPath,oldLine?:number,newLine?:number,positionType:'text'|'file'}
-Commit={id,title,createdAt}
-Draft={id,body,discussionId:string|null,position:Position|null}
-User={id,username,name}
+- Fields are camelCase. A `kind` field tells queries and actions apart.
+- IDs are decimal strings, so that JavaScript does not round them. Discussion IDs are opaque strings.
+- An error is `{ code, message, retryAfterMs?, messageKey?, messageValues? }`. It has no response body and no credential. The only local path in one is that of a folder to search that the user just named and that does not exist. `src/lib/gitlab.ts` turns it into a `GitLabCommandError`.
+- Every call for an account names its `sessionId`. A late answer of an old session is refused.
 
-## Action enum (`kind` discriminator)
+## Session
 
-All actions contain projectId,iid. No automatic retries for writes. Check headSha against latest MR before line posts and approve.
-- comment: {kind,body,thread:boolean,position?:Position}
-- reply: {kind,discussionId,body}
-- editNote: {kind,noteId,body}; Rust checks current author is active user
-- deleteNote: {kind,noteId}; Rust checks current author is active user
-- resolve: {kind,discussionId,resolved:boolean}
-- saveDraft: {kind,body,discussionId?:string,position?:Position}
-- editDraft: {kind,draftId,body}
-- deleteDraft/publishDraft: {kind,draftId}; publish each selected draft separately, never bulk publish unseen web drafts
-- approve: {kind,sha:string}; unapprove: {kind}
-- setAssignees/setReviewers: {kind,userIds:string[],expectedUserIds:string[]}; Rust refuses when the MR no longer has expectedUserIds and reports UNSUPPORTED when GitLab saved a different set than userIds
-- addAward/removeAward: {kind,noteId?:string,name:string}; Rust reads the MR's or note's award list first: add is refused when the user already gave that emoji, remove deletes the user's own award ID found there (refused when none)
-- markTodoDone: {kind,todoId:string}; projectId/iid are the To-Do's MR. Rust lists the user's pending MergeRequest To-Dos of that project first and refuses unless the To-Do is there for that iid
+- `restore_session` reads the saved credential without the network, so that stored data shows at once.
+- `verify_session` checks the restored token with `/user`. Only a refused token or a token of another user ends the session and clears the account's cache. Any other failure keeps it.
+- `reauthenticate_gitlab` replaces the token of the saved instance. It refuses a token of another user, and it keeps the cache, the unsent comments and the receipts.
+- `disconnect_gitlab` deletes the credential and all data of the account.
+- `connect_gitlab_from_glab` reads one credential of glab, only when the user asks ([architecture](architecture.md#8-self-managed-connection-and-authentication)).
+- While a write is being sent, connecting and disconnecting fail with `BUSY`.
+- `open_gitlab_url` opens only pages of the connected instance. `open_external_url` opens only `http` and `https` addresses without credentials.
 
-Unsupported server API => UNSUPPORTED/NOT_FOUND, no synthetic success. Mutations clear account read cache after successful HTTP response; UI refreshes visible resource. UNKNOWN_OUTCOME locks repeat submission until explicit verification.
+## Reads
 
-## Ownership
+`query_gitlab` takes `mode: 'cache'` or `'network'`. The answer is a snapshot with `data`, `fetchedAt`, `source`, `nextPage` and `completeness`. A cache that has nothing answers `null`, which is not an error.
 
-- frontend worker: src/types/gitlab.ts, src/lib/gitlab.ts, src/features/**, App routing and behavior tests. Uses typed wrappers and current components/theme; no frontend HTTP. Keep #mock accessible and sample data isolated. Default opens working client, #foundation retains original foundation.
-- API worker: src-tauri/src/gitlab_api.rs and dto.rs only. Exposes public `fetch(client:&reqwest::Client, api_base:&url::Url, query:&Query) -> Result<ApiResult,AppError>` and `mutate(client,api_base,action,user_id:&str) -> Result<(),AppError>`. Client already has private-token sensitive header, timeout, redirect policy; no tokens exposed here. `ApiResult={data:serde_json::Value,next_page:Option<u32>,truncated:bool}`. `dto.rs` owns Session/User/AppError/Query/Action/Position; derive Serde with camelCase fields and internally tagged enums kind (camelCase variant names).
-- distribution worker: .github/**, scripts/release*.mjs, docs/distribution.md, src/lib/updater.ts, src/components/UpdatePanel.tsx. Dependencies and Rust plugin integration owned by main. Updater Rust custom commands `check_app_update` -> {configured:boolean,version:string|null,notes:string|null,downloaded:boolean}; `download_app_update` -> void (downloads and verifies one pending update, never installs); `install_app_update` -> void (applies the downloaded update and restarts; user action only). Endpoint/public key supplied at build through generated Tauri config; no arbitrary frontend endpoint input.
+- `completeness: 'truncated'` means that a limit cut the data. The interface must say so.
+- `saveFailed` means that GitLab answered but the answer could not be saved. It is shown all the same.
+- `diffs` belongs to a head SHA. Rust compares the head beside the read and again after it, before it saves the page. The page is returned before the second check.
+- `mrApprovals` takes 1 to 30 MRs and sends one GraphQL request. `noteAwards` walks back from the newest comment, at most 5 pages of 100. Paths and IDs go only into the variables.
+- `file` returns text up to 1 MiB.
 
-## Acceptance
+## Writes
 
-Fixture-driven tests for real IPC calls, cache-first state, safe failures, pagination, review write outcomes; Rust adapter HTTP fixtures. Real server compatibility remains unverified until user supplies instance and authenticates. GitHub distribution requires known owner/repository and approved visibility, authenticated CLI, signing key in external secure file/CI secret.
+`mutate_gitlab` sends one action, once. Nothing is retried.
+
+1. Rust saves a receipt with a UUID before it sends.
+2. A clear success or a clear refusal removes the receipt. If an unsent comment belongs to the write (`localDraftKey`), a success deletes it in the same transaction.
+3. When the result is not known, the call fails with `UNKNOWN_OUTCOME` and the receipt stays, also across a restart. Every further write to that MR is refused until the user confirms the outcome and `acknowledge_pending_operation` names the same receipt.
+
+Cancelling stops a write that still waits or is being sent. It does not stop the receipt from being settled. A success clears the cached reads it makes stale. An API that the server does not have answers `UNSUPPORTED` or `NOT_FOUND`, never a made-up success.
+
+Rust checks these on GitLab before it sends:
+
+| Action | Refused when |
+| --- | --- |
+| A comment or draft on a line or file, `approve`, `merge`, `rebase`, `applySuggestions` | The head of the MR is no longer the one that was shown |
+| `editNote`, `deleteNote` | The comment is not the user's own |
+| `setAssignees`, `setReviewers`, `setTitle`, `setDescription`, `setMilestone` | The value is no longer the one the user started from (`expected…`) |
+| `setState` | The MR has left the state it was shown in |
+| `addAward`, `removeAward` | The user already gave that reaction, or has none to remove |
+| `markTodoDone` | The To-Do is not pending for that MR |
+| `requestChanges`, `rerequestReview` | The project path no longer names this project. For a re-review, also when the user is no longer a reviewer |
+| Actions on jobs and pipelines | The job or pipeline no longer allows it |
+
+`setAssignees` and `setReviewers` report `UNSUPPORTED` when GitLab saved other people than asked. `setLabels` sends only the labels added and removed, so that labels others changed stay. Each selected draft is published by itself with `publishDraft`, so that drafts written on the website and not selected stay unpublished.
+
+## Unsent comments and attachments
+
+- `get_local_draft`, `list_local_drafts`, `set_local_draft` and `clear_local_drafts` keep unsent comments on the device, per account. Clearing the cache does not touch them or the receipts.
+- `upload_gitlab_attachment` takes the file as the raw request body, because base64 in JSON would grow it by a third. The other fields go form-encoded in the header `x-upload-fields`, so that a name in any script stays ASCII. A file over 10 MiB fails with `TOO_LARGE`. The answer is the Markdown link to insert.
+- `save_gitlab_attachment` asks for the place in the system's dialog and downloads there. It answers `false` when the user cancels. The interface never names a path.
+
+## Closing and updating
+
+- Closing the window is not a command. `src/lib/windowSafety.ts` handles Tauri's close request. It writes unsent input to the device first, and asks when something could be lost.
+- `check_app_update` and `download_app_update` never install. `install_app_update` runs only when the user presses the button. The address and the public key are fixed at build time.
+- The restart of an update raises no close request. So the update panel calls `flushComposerBuffers()` before it installs. Any other way to quit must do the same.

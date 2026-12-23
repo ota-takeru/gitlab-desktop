@@ -91,7 +91,7 @@ export function rebuildBaselines() {
   const runId = findDispatchedRun(branch, sha, startedAt)
   console.log(`Waiting for run ${runId}.`)
   const conclusion = waitForRun(runId)
-  // The workflow rebuilds and uploads the images even when a check unrelated to them fails, so a failed run can still have them.
+  // The workflow uploads the images it rebuilt even when a test of the rebuild fails, so a failed run can still have them.
   const failed = conclusion !== 'success'
   if (failed) console.warn(`Run ${runId} ended with "${conclusion}". Taking the images it uploaded; read the run for what failed: gh run view ${runId} --log-failed`)
 

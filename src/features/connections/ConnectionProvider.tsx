@@ -13,6 +13,7 @@ import { translate } from '../../i18n/i18n'
 import { isTauri } from '../../lib/runtime'
 import { reauthenticateGitLab } from '../../lib/session'
 import type { GitLabCommandError, GitLabSession } from '../../types/gitlab'
+import { keepOnlyAccount } from '../../app/preferences/store'
 import { clearPreferences } from '../shared/preferences'
 import { readLastInstanceUrl, writeLastInstanceUrl } from './lastInstance'
 import { AccountWatchContext, ConnectionContext, type ConnectionContextValue, type ConnectionStatus, type ReauthAccount, type WatchAccount } from './connectionContext'
@@ -39,7 +40,9 @@ export function ConnectionProvider({ children, onAccountReset }: { children: Rea
   const [restoreFailed, setRestoreFailed] = useState(false)
   const { run } = useAction()
   const operationRef = useRef(0)
-  const lastKnownAccountRef = useRef<AccountIdentity | null>(null)
+  // Undefined while the account saved on this device is not known here: until the start has
+  // opened it, and after that too if it could not. Null when there is none.
+  const lastKnownAccountRef = useRef<AccountIdentity | null | undefined>(undefined)
   const accountGenerationRef = useRef(0)
   const onAccountResetRef = useRef(onAccountReset)
   useEffect(() => { onAccountResetRef.current = onAccountReset }, [onAccountReset])
@@ -52,12 +55,15 @@ export function ConnectionProvider({ children, onAccountReset }: { children: Rea
     return () => accountGenerationRef.current === generation
   }, [])
 
-  const adoptSession = useCallback((nextSession: GitLabSession) => {
+  /** `saved` says that Rust opened the account saved on this device, so it replaces no other. */
+  const adoptSession = useCallback((nextSession: GitLabSession, saved: boolean) => {
     const nextAccount = getAccountIdentity(nextSession)
     const previousAccount = lastKnownAccountRef.current
-    if (previousAccount && !sameAccount(previousAccount, nextAccount)) {
-      resetAccount()
-    }
+    const usedLast = keepOnlyAccount(nextAccount)
+    const replaced = previousAccount === undefined
+      ? !saved && !usedLast
+      : previousAccount !== null && !sameAccount(previousAccount, nextAccount)
+    if (replaced) resetAccount()
     lastKnownAccountRef.current = nextAccount
     writeLastInstanceUrl(nextSession.instanceUrl)
     setReauthRequired(null)
@@ -66,8 +72,8 @@ export function ConnectionProvider({ children, onAccountReset }: { children: Rea
     setStatus('connected')
   }, [resetAccount])
 
+  // The pins, tabs, saved searches and marks stay for the new token; another account removes them.
   const requireReauthentication = useCallback((expired: GitLabSession) => {
-    clearPreferences({ instanceUrl: expired.instanceUrl, userId: expired.user.id })
     operationRef.current += 1
     setReauthRequired({ instanceUrl: expired.instanceUrl, username: expired.user.username })
     setSession(null)
@@ -99,7 +105,7 @@ export function ConnectionProvider({ children, onAccountReset }: { children: Rea
     const restored = outcome.restored
     const validSession = restored && isSessionShape(restored) ? restored : null
     if (validSession) {
-      adoptSession(validSession)
+      adoptSession(validSession, true)
       // The saved answers show while GitLab confirms the account; Rust ends the session
       // and removes them if it is refused.
       void verifyGitLabSession(validSession.id).catch((caught: unknown) => {
@@ -116,6 +122,7 @@ export function ConnectionProvider({ children, onAccountReset }: { children: Rea
         setStatus('error')
       })
     } else {
+      if (lastKnownAccountRef.current === undefined) lastKnownAccountRef.current = null
       setSession(null)
       setRestoreFailed(false)
       setStatus('disconnected')
@@ -142,7 +149,7 @@ export function ConnectionProvider({ children, onAccountReset }: { children: Rea
     return () => globalThis.removeEventListener('gitlab-auth-required', handleAuthRequired)
   }, [requireReauthentication, session])
 
-  const connectWith = useCallback(async (id: string, attempt: () => Promise<GitLabSession>) => {
+  const connectWith = useCallback(async (id: string, attempt: () => Promise<GitLabSession>, saved = false) => {
     return await run({ id, run: async () => {
       const previousSession = session
       if (!isTauri()) {
@@ -161,7 +168,7 @@ export function ConnectionProvider({ children, onAccountReset }: { children: Rea
       )
       if (operation !== operationRef.current) return null
       if ('session' in outcome) {
-        adoptSession(outcome.session)
+        adoptSession(outcome.session, saved)
         return outcome.session
       }
       const nextError = normalizeGitLabError(outcome.caught)
@@ -176,7 +183,7 @@ export function ConnectionProvider({ children, onAccountReset }: { children: Rea
   const connectFromGlab = useCallback((url: string) => connectWith('connectFromGlab', () => connectGitLabFromGlab(url)), [connectWith])
   // Rust reconnects the saved account and refuses another user's token before
   // changing anything, so unsent input and receipts are kept either way.
-  const refreshToken = useCallback((token: string) => connectWith('refreshToken', () => reauthenticateGitLab(token)), [connectWith])
+  const refreshToken = useCallback((token: string) => connectWith('refreshToken', () => reauthenticateGitLab(token), true), [connectWith])
 
   const disconnect = useCallback(async () => {
     const current = session

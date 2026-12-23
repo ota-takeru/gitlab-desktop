@@ -53,6 +53,10 @@ const allowed = new Map([
   ['src/ui/PathTooltip.tsx', ['closest']],
 ])
 
+// MUI's names for props that hand styles, or parts of the inside, to the caller. A component here takes only a
+// `className` for layout (docs/ui-design.md, "Where a component lives").
+const muiProps = new Set(['sx', 'slots', 'slotProps', 'anchorEl', 'component'])
+
 const restricted = new Set(['getBoundingClientRect', 'ResizeObserver', 'IntersectionObserver', 'querySelector', 'querySelectorAll', 'closest', 'requestAnimationFrame', 'setTimeout'])
 
 function unwrap(node) {
@@ -82,7 +86,7 @@ function restrictedCall(node) {
 }
 
 export function domViolations(source, file) {
-  if (!/\bstyle\s*=|getBoundingClientRect|ResizeObserver|IntersectionObserver|querySelector|closest|requestAnimationFrame|setTimeout|addEventListener/u.test(source)) return []
+  if (!/\bstyle\s*=|\b(?:sx|slots|slotProps|anchorEl|component)\b|getBoundingClientRect|ResizeObserver|IntersectionObserver|querySelector|closest|requestAnimationFrame|setTimeout|addEventListener/u.test(source)) return []
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest)
   const violations = []
   function visit(node) {
@@ -92,6 +96,11 @@ export function domViolations(source, file) {
         const { line } = tree.getLineAndCharacterOfPosition(node.getStart(tree))
         violations.push(`${file}:${line + 1}: pass only CSS variables through cssVars or columnStyle`)
       }
+    }
+    // Used on an element anywhere, or declared by a component of src/ui.
+    if ((ts.isJsxAttribute(node) || (file.startsWith('src/ui/') && ts.isPropertySignature(node))) && muiProps.has(node.name.getText(tree))) {
+      const { line } = tree.getLineAndCharacterOfPosition(node.getStart(tree))
+      violations.push(`${file}:${line + 1}: no ${node.name.getText(tree)} prop; it is MUI's way to style or fill a component from outside`)
     }
     if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
       const api = restrictedCall(node)

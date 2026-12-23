@@ -4,7 +4,7 @@ use crate::dto::{
 };
 use reqwest::{header::HeaderMap, Client, Method, Response, StatusCode};
 use serde_json::{json, Map, Value};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use url::Url;
 
 mod diff_checks;
@@ -26,9 +26,13 @@ pub const MAX_RESPONSE_BYTES: usize = 5 * 1024 * 1024;
 pub const MAX_FILE_BYTES: usize = 1024 * 1024;
 pub const MAX_PAGE: u32 = 1_000_000;
 pub const MAX_ACTION_BODY_BYTES: usize = 64 * 1024;
-/// Retries after a dropped connection or a passing server error. A read that
-/// timed out is not repeated: it has already held its slot for the whole limit.
-const MAX_GET_RETRIES: usize = 2;
+/// The limit of a whole request.
+pub(crate) const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
+/// The waits before a read is sent again after a dropped connection or a passing
+/// server error: long enough for either to end, short enough for a waiting screen.
+/// A read that timed out is not repeated: it has already held its slot for the whole limit.
+const GET_RETRY_WAITS_MS: [u64; 2] = if cfg!(test) { [5, 10] } else { [300, 1_200] };
+const MAX_GET_RETRIES: usize = GET_RETRY_WAITS_MS.len();
 /// How long a merge waits for GitLab to finish rechecking whether the MR can
 /// merge (for example after its target branch moved) before it is sent.
 const MERGE_STATUS_CHECKS: usize = 10;
@@ -1292,34 +1296,29 @@ pub async fn mutate(
         _ => {}
     }
 
-    let allows_empty = matches!(
-        action,
+    let expected = match action {
         Action::DeleteNote { .. }
-            | Action::DeleteDraft { .. }
-            | Action::PublishDraft { .. }
-            | Action::RemoveAward { .. }
-    );
-    let is_ci = matches!(preflight, MutationPreflight::Ci(..));
-    // Several suggestions are applied together and come back as a list.
-    let returns_list = matches!(action, Action::ApplySuggestions { suggestion_ids, .. } if suggestion_ids.len() > 1);
-    let response = send_mutation(
-        client,
-        method,
-        url,
-        body,
-        allows_empty,
-        refusal,
-        returns_list,
-    )
-    .await
-    .map_err(|error| {
-        // The generic write message names comments and approvals.
-        if is_ci && error.code == "FORBIDDEN" {
-            AppError::new("FORBIDDEN", CI_FORBIDDEN_MESSAGE).key("native.ci.forbidden")
-        } else {
-            error
+        | Action::DeleteDraft { .. }
+        | Action::PublishDraft { .. }
+        | Action::RemoveAward { .. } => Expected::ObjectOrEmpty,
+        Action::Comment { .. } | Action::Reply { .. } => Expected::ObjectOrCommands,
+        // Several suggestions are applied together and come back as a list.
+        Action::ApplySuggestions { suggestion_ids, .. } if suggestion_ids.len() > 1 => {
+            Expected::List
         }
-    })?;
+        _ => Expected::Object,
+    };
+    let is_ci = matches!(preflight, MutationPreflight::Ci(..));
+    let response = send_mutation(client, method, url, body, expected, refusal)
+        .await
+        .map_err(|error| {
+            // The generic write message names comments and approvals.
+            if is_ci && error.code == "FORBIDDEN" {
+                AppError::new("FORBIDDEN", CI_FORBIDDEN_MESSAGE).key("native.ci.forbidden")
+            } else {
+                error
+            }
+        })?;
     if !saved_as_requested(action, response.as_ref()) {
         return Err(AppError::new(
             "UNSUPPORTED",
@@ -1481,9 +1480,9 @@ fn state_change(event: StateEvent) -> (&'static str, &'static str) {
     }
 }
 
-/// What the merge endpoints mean by their client errors. They answer `401`
-/// for a user who may not merge, which must not read as an expired token: the
-/// preflight read with the same token has just succeeded.
+/// What the merge and approval endpoints mean by their client errors. They
+/// answer `401` for a user who may not merge or approve, which must not read as
+/// an expired token: the preflight read with the same token has just succeeded.
 fn write_refusal(action: &Action) -> fn(StatusCode) -> Option<AppError> {
     match action {
         Action::Merge { .. } => |status| {
@@ -1503,6 +1502,18 @@ fn write_refusal(action: &Action) -> fn(StatusCode) -> Option<AppError> {
                 "INVALID_INPUT",
                 "GitLabでマージできませんでした。再読み込みしてMRの状態を確認してください。",
             ).key("native.merge.failed")),
+            _ => None,
+        }
+        },
+        // Also for a user who has approved already, and where the project asks for
+        // the password again.
+        Action::Approve { .. } => |status| {
+            match status {
+            StatusCode::UNAUTHORIZED => Some(AppError::new(
+                "FORBIDDEN",
+                "GitLabが承認を受け付けませんでした。すでに承認しているか、承認する権限がないか、パスワードの再入力が必要な設定です。GitLabで開いて確認してください。",
+            ).key("native.approve.refused")),
+            StatusCode::CONFLICT => Some(stale_merge_request()),
             _ => None,
         }
         },
@@ -1693,36 +1704,35 @@ async fn get_bytes(
 ) -> Result<(Vec<u8>, HeaderMap), AppError> {
     let mut retries = 0;
     loop {
-        match client.get(url.clone()).send().await {
+        let sent = Instant::now();
+        let error = match client.get(url.clone()).send().await {
             Ok(response) => {
                 let status = response.status();
-                if is_recoverable_server_error(status) && retries < MAX_GET_RETRIES {
-                    retries += 1;
-                    wait_for_get_retry(retries).await;
-                    continue;
-                }
                 if !status.is_success() {
-                    return Err(status_error(status, response.headers(), false));
-                }
-                let headers = response.headers().clone();
-                match read_limited(response, max_bytes).await {
-                    Ok(bytes) => return Ok((bytes, headers)),
-                    Err(error) if error.code == "NETWORK" && retries < MAX_GET_RETRIES => {
-                        retries += 1;
-                        wait_for_get_retry(retries).await;
+                    let error = status_error(status, response.headers(), false);
+                    if !is_recoverable_server_error(status) {
+                        return Err(error);
                     }
-                    Err(error) => return Err(error),
+                    error
+                } else {
+                    let headers = response.headers().clone();
+                    match read_limited(response, max_bytes).await {
+                        Ok(bytes) => return Ok((bytes, headers)),
+                        Err(error) => read_failure(error, sent),
+                    }
                 }
             }
-            Err(error) => {
-                if retries < MAX_GET_RETRIES && !error.is_timeout() {
-                    retries += 1;
-                    wait_for_get_retry(retries).await;
-                    continue;
-                }
+            // Another try would wait as long for a connection.
+            Err(error) if error.is_timeout() && error.is_connect() => {
                 return Err(transport_error(&error));
             }
+            Err(error) => read_failure(transport_error(&error), sent),
+        };
+        if retries == MAX_GET_RETRIES || error.code != "NETWORK" {
+            return Err(error);
         }
+        wait_for_get_retry(retries).await;
+        retries += 1;
     }
 }
 
@@ -1817,17 +1827,20 @@ async fn post_graphql(
         AppError::new("INVALID_INPUT", "GitLab GraphQLのURLが正しくありません。")
             .key("native.request.graphqlUrl")
     })?;
+    let sent = Instant::now();
     let response = client
         .post(url)
         .json(body)
         .send()
         .await
-        .map_err(|error| transport_error(&error))?;
+        .map_err(|error| read_failure(transport_error(&error), sent))?;
     let status = response.status();
     if !status.is_success() {
         return Err(status_error(status, response.headers(), false));
     }
-    let bytes = read_limited(response, MAX_RESPONSE_BYTES).await?;
+    let bytes = read_limited(response, MAX_RESPONSE_BYTES)
+        .await
+        .map_err(|error| read_failure(error, sent))?;
     let value: Value = serde_json::from_slice(&bytes).map_err(|_| malformed)?;
     value
         .get("data")
@@ -2344,16 +2357,19 @@ async fn get_json_once(client: &Client, url: &Url) -> Result<Value, AppError> {
 }
 
 async fn get_bytes_once(client: &Client, url: &Url) -> Result<Vec<u8>, AppError> {
+    let sent = Instant::now();
     let response = client
         .get(url.clone())
         .send()
         .await
-        .map_err(|error| transport_error(&error))?;
+        .map_err(|error| read_failure(transport_error(&error), sent))?;
     let status = response.status();
     if !status.is_success() {
         return Err(status_error(status, response.headers(), false));
     }
-    read_limited(response, MAX_RESPONSE_BYTES).await
+    read_limited(response, MAX_RESPONSE_BYTES)
+        .await
+        .map_err(|error| read_failure(error, sent))
 }
 
 fn parse_json_once(bytes: &[u8]) -> Result<Value, AppError> {
@@ -2366,19 +2382,32 @@ fn parse_json_once(bytes: &[u8]) -> Result<Value, AppError> {
     })
 }
 
+/// The answer that confirms a write.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Expected {
+    Object,
+    /// The object, or nothing for what was deleted or published.
+    ObjectOrEmpty,
+    /// The object, or a list of the quick actions that a comment held in place of a text.
+    ObjectOrCommands,
+    List,
+}
+
 async fn send_mutation(
     client: &Client,
     method: Method,
     url: Url,
     body: Value,
-    allows_empty: bool,
+    expected: Expected,
     refusal: fn(StatusCode) -> Option<AppError>,
-    returns_list: bool,
 ) -> Result<Option<Value>, AppError> {
     let response = send_write(client, method, url, body, refusal).await?;
     let status = response.status();
-    if status == StatusCode::NO_CONTENT && allows_empty {
+    if status == StatusCode::NO_CONTENT && expected == Expected::ObjectOrEmpty {
         return Ok(None);
+    }
+    if status == StatusCode::ACCEPTED && expected == Expected::ObjectOrCommands {
+        return confirm_commands(response).await.map(|()| None);
     }
     // A proxy login page, malformed/truncated body, or asynchronous
     // acceptance is not confirmation that this write completed.
@@ -2392,7 +2421,7 @@ async fn send_mutation(
                 id.as_u64().is_some_and(|id| id > 0) || id.as_str().is_some_and(|id| !id.is_empty())
             })
     };
-    let confirmed = if returns_list {
+    let confirmed = if expected == Expected::List {
         value
             .as_array()
             .is_some_and(|items| !items.is_empty() && items.iter().all(identified_object))
@@ -2412,6 +2441,17 @@ async fn read_write_response(response: Response) -> Result<Value, AppError> {
         .await
         .map_err(|_| unknown_mutation_result())?;
     serde_json::from_slice(&bytes).map_err(|_| unknown_mutation_result())
+}
+
+/// A comment of quick actions only, such as `/rebase`, leaves no comment. GitLab
+/// runs them and answers `202 Accepted` with what they changed.
+async fn confirm_commands(response: Response) -> Result<(), AppError> {
+    let value = read_write_response(response).await?;
+    if value.get("commands_changes").is_some_and(Value::is_object) {
+        Ok(())
+    } else {
+        Err(unknown_mutation_result())
+    }
 }
 
 /// GitLab accepts a rebase with `202 Accepted` and finishes it in the background.
@@ -2528,9 +2568,11 @@ async fn send_write(
                     "UNKNOWN_OUTCOME",
                     "GitLabから変更結果の確認が得られませんでした。",
                 )
-                .key("native.write.unconfirmed"))
+                .key("native.write.unconfirmed")
+                .detail(http_status(status)))
             } else {
                 Err(refusal(status)
+                    .map(|error| error.detail(http_status(status)))
                     .unwrap_or_else(|| status_error(status, response.headers(), true)))
             }
         }
@@ -2538,12 +2580,14 @@ async fn send_write(
             "UNKNOWN_OUTCOME",
             "変更がGitLabに届いた可能性がありますが、応答がタイムアウトしました。",
         )
-        .key("native.write.timeout")),
-        Err(_) => Err(AppError::new(
+        .key("native.write.timeout")
+        .detail(causes(&error))),
+        Err(error) => Err(AppError::new(
             "UNKNOWN_OUTCOME",
             "変更がGitLabに届いた可能性がありますが、結果を確認できませんでした。",
         )
-        .key("native.write.unknownOutcome")),
+        .key("native.write.unknownOutcome")
+        .detail(causes(&error))),
     }
 }
 
@@ -2595,16 +2639,26 @@ fn is_recoverable_server_error(status: StatusCode) -> bool {
         )
 }
 
-async fn wait_for_get_retry(retry_number: usize) {
-    let exponential = 20_u64.saturating_mul(1_u64 << retry_number.saturating_sub(1));
+/// Waits before the next try of a read that was sent again `retries` times so far.
+async fn wait_for_get_retry(retries: usize) {
+    let wait = GET_RETRY_WAITS_MS[retries];
+    // Up to a quarter more, so reads that failed together do not all come back at once.
     let jitter = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|duration| u64::from(duration.subsec_nanos() % 16))
+        .map(|duration| u64::from(duration.subsec_nanos()) % (wait / 4 + 1))
         .unwrap_or(0);
-    tokio::time::sleep(Duration::from_millis(exponential.saturating_add(jitter))).await;
+    tokio::time::sleep(Duration::from_millis(wait + jitter)).await;
 }
 
 pub(crate) fn status_error(status: StatusCode, headers: &HeaderMap, mutation: bool) -> AppError {
+    status_meaning(status, headers, mutation).detail(http_status(status))
+}
+
+fn http_status(status: StatusCode) -> String {
+    format!("HTTP {status}")
+}
+
+fn status_meaning(status: StatusCode, headers: &HeaderMap, mutation: bool) -> AppError {
     match status {
         StatusCode::UNAUTHORIZED => AppError::new(
             "AUTH_REQUIRED",
@@ -2708,18 +2762,54 @@ fn retry_after_ms(mut error: AppError, headers: &HeaderMap) -> AppError {
 const TIMEOUT_MESSAGE: &str =
     "GitLabからの応答がタイムアウトしました。しばらくしてから再試行してください。";
 
+/// What stopped a request, such as a refused certificate or a name that was not found. The
+/// error's own text is left out, as it names the address with the project and the search.
+pub(crate) fn causes(error: &reqwest::Error) -> String {
+    let mut parts = Vec::new();
+    let mut source = std::error::Error::source(error);
+    while let Some(cause) = source {
+        parts.push(cause.to_string());
+        source = cause.source();
+    }
+    parts.dedup();
+    parts.join(": ")
+}
+
 pub(crate) fn transport_error(error: &reqwest::Error) -> AppError {
-    if error.is_timeout() {
-        AppError::new("TIMEOUT", TIMEOUT_MESSAGE).key("native.request.timeout")
-    } else if error.is_connect() {
+    transport_meaning(error).detail(causes(error))
+}
+
+/// The failure of a read sent at `sent`. A connection whose ping got no answer counts as timed
+/// out too, but before the limit: it broke, as after a change of network, and the next try
+/// opens a new one. That says nothing about GitLab being slow.
+fn read_failure(error: AppError, sent: Instant) -> AppError {
+    if error.code != "TIMEOUT" || sent.elapsed() >= REQUEST_TIMEOUT {
+        return error;
+    }
+    let lost = unfinished_request();
+    match error.detail {
+        Some(detail) => lost.detail(detail),
+        None => lost,
+    }
+}
+
+fn unfinished_request() -> AppError {
+    AppError::new("NETWORK", "GitLabへのリクエストを完了できませんでした。")
+        .key("native.request.failed")
+}
+
+fn transport_meaning(error: &reqwest::Error) -> AppError {
+    // No connection in time is a connection that failed, not an answer that is late.
+    if error.is_connect() {
         AppError::new(
             "NETWORK",
             "GitLabに接続できません。ネットワーク接続を確認してください。",
         )
         .key("native.request.cannotConnect")
+    } else if error.is_timeout() {
+        AppError::new("TIMEOUT", TIMEOUT_MESSAGE).key("native.request.timeout")
     } else {
-        AppError::new("NETWORK", "GitLabへのリクエストを完了できませんでした。")
-            .key("native.request.failed")
+        unfinished_request()
     }
 }
 
@@ -2914,7 +3004,7 @@ async fn ensure_head_sha(
     expected: &str,
 ) -> Result<(), AppError> {
     let url = endpoint(api_base, &["projects", project_id, "merge_requests", iid])?;
-    let bytes = get_bytes_once(client, &url).await?;
+    let (bytes, _) = get_bytes(client, &url, MAX_RESPONSE_BYTES).await?;
     if merge_request_head_sha_in(&bytes)?.as_deref() != Some(expected) {
         return Err(stale_merge_request());
     }
@@ -3103,13 +3193,9 @@ async fn ensure_draft_is_current(
         .get("diff_refs")
         .ok_or_else(stale_merge_request)?;
     let head_matches = scalar_field(refs, "head_sha").as_deref() == Some(head_sha.as_str());
-    let base_matches = position
-        .get("base_sha")
-        .and_then(|value| scalar_field(value, "base_sha"))
+    let base_matches = scalar_field(position, "base_sha")
         .is_none_or(|sha| scalar_field(refs, "base_sha").as_deref() == Some(sha.as_str()));
-    let start_matches = position
-        .get("start_sha")
-        .and_then(|value| scalar_field(value, "start_sha"))
+    let start_matches = scalar_field(position, "start_sha")
         .is_none_or(|sha| scalar_field(refs, "start_sha").as_deref() == Some(sha.as_str()));
     if !(head_matches && base_matches && start_matches) {
         return Err(stale_merge_request());

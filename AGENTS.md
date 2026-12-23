@@ -8,7 +8,7 @@
 
 ## Product scope
 
-- A personal Windows-first GitLab API client: Tauri 2 + Rust + React + TypeScript + Base UI. The UI moved from MUI to Base UI with CSS Modules, as the [migration plan](docs/base-ui-migration.md) describes.
+- A personal Windows-first GitLab API client: Tauri 2 + Rust + React + TypeScript + Base UI. `src/ui` styles Base UI with CSS Modules.
 - Support GitLab.com and Self-Managed GitLab; current live validation targets GitLab.com because no internal instance is available. Project discovery and historical MR search are first-class requirements alongside MR review. Follow `docs/architecture.md` and `docs/ui-design.md`; distinguish plans from implemented functionality.
 - MR search covers titles and descriptions. The initial usable release includes comments, line comments, replies, own-comment edits/deletion, resolve/reopen, drafts and approve/unapprove where supported. Read-only delivery is an intermediate checkpoint.
 - Do not use glab for normal authentication, HTTP, login, refresh, or global configuration changes; connect directly to GitLab APIs from Rust over the internal network. The explicit user action "Connect with glab credentials" is the only exception: Rust may perform the bounded, host-matched import described in `docs/architecture.md`, then stores the verified PAT/OAuth access token in the Windows credential store and uses Rust HTTP thereafter.
@@ -19,7 +19,7 @@
 
 ## UI consistency contract
 
-- Check the stage status in [UI foundation](docs/ui-foundation.md#order-of-work) before using a planned API. Screen behaviour belongs in [UI design](docs/ui-design.md), implementation limits in [Performance](docs/performance.md#ui-implementation-limits) and measurements in [Validation](docs/validation.md).
+- [UI foundation](docs/ui-foundation.md) describes the shared parts and how to use them. Screen behaviour belongs in [UI design](docs/ui-design.md), implementation limits in [Performance](docs/performance.md#ui-implementation-limits) and measurements in [Validation](docs/validation.md).
 - Route navigation and focus through src/app/router and keep screens in ScreenStack. Only src/app/screens.tsx imports features from the app layer. Use src/app/preferences for persisted display choices and src/app/commands for shortcuts and dismissal. Leave composition keys to the IME.
 - Use AppFrame, Screen and TopBar from src/app/shell. Keep headers outside the scrolling body. Each tab has its own Scroll from src/ui/Scroll. Read its element through a ref or useScrollElement. Use the shell’s useMaximize for diffs.
 - Use `scrollController(host)` from `src/ui/scrollController.ts` for item jumps and saved positions. Give windowed rows stable logical IDs and use `src/components/WindowedList.tsx`. A split row can have IDs for both sides. Read shared diff choices from `DiffSession` and use `CodeGrid` for code rows.
@@ -28,12 +28,12 @@
 - Centralize colors, typography and the grid in `src/tokens.ts`. The CSS Modules of `src/ui` read the tokens from `src/ui/tokens.css`, and set spacing and radii on the 4px grid, which `npm run design:guard` checks. After changing a token, run `npm run tokens:css`. Reuse `src/components` before inventing page-specific patterns.
 - Use semantic palette values. Do not put raw colors, gradients, arbitrary fonts or decorative styles in feature files.
 - A caller's `className` sets layout only, as the [target API](docs/base-ui-target-api.md) allows. Keep one primary action per section and consistent dense desktop spacing.
-- Primitives, a component that wraps Base UI or sets a basic look, go in `src/ui` and are styled with CSS Modules as [UI design](docs/ui-design.md) describes. Composed patterns stay in `src/components`. D3 of the migration plan decides which is which. Only `src/ui` imports Base UI.
-- `npm run migration:check` runs in the build and fails when MUI imports or `sx` props go past their maximum counts (ceilings) in the plan. The ceilings are 0 now, so do not add either.
+- Primitives, a component that wraps Base UI or sets a basic look, go in `src/ui` and are styled with CSS Modules as [UI design](docs/ui-design.md) describes. Composed patterns stay in `src/components`. [Where a component lives](docs/ui-design.md#where-a-component-lives) decides which is which. Only `src/ui` imports Base UI.
+- MUI and Emotion are gone and stay gone. ESLint rejects their imports, and `npm run design:guard` rejects the props `sx`, `slots`, `slotProps`, `anchorEl` and `component`.
 - Any new shared visual pattern must appear in the UI catalog. Review both themes, keyboard focus and 960×640 / 1280×840 layouts.
 - Distinguish initial loading, background refresh, empty, error and stale data when data fetching is introduced.
 - Run lint/design checks, type checking and relevant behavior tests. For visual changes, inspect the rendered page; screenshots alone do not prove behavior.
-- Do not add a second component library or icon font without an explicit architectural reason. Base UI replaced MUI. React Aria is used only where the migration plan builds a part with React Aria.
+- Do not add a second component library or icon font without an explicit architectural reason. Base UI is the only one.
 
 ## Boundaries and security
 
@@ -44,6 +44,17 @@
 - Do not write an inline `<style>` or `<script>` in `index.html`: Tauri would hash it into the CSP, and a hash turns `'unsafe-inline'` off (`npm run design:guard` rejects it).
 - Future authentication: least-privilege access, OS credential storage, validated instance origin, HTTPS verification and redacted errors. Never turn off certificate checks to fix a Self-Managed connection.
 - Future caches must be separated by instance and account, have bounded retention, and clear private data on logout. No unbounded parallel requests or whole-instance polling.
+
+## Before pushing
+
+CI runs every check again, but a failure there shows up much later. Run the ones the change needs:
+
+1. Always: `npm run test:changed`. It runs ESLint on the files the branch changed and the frontend tests related to them. For a change in `scripts/`, add `npm run test:release`. For a change in Rust, add `npm run native:check`.
+2. After a visual change: `npm run ui:check`. The screens you meant to change fail against the committed baselines. Fix every other failure.
+3. When only the intended screenshots differ: push the branch, then `npm run ui:rebaseline` rebuilds the committed baselines on CI. `npm run pr:land` does this by itself. The order of steps is in [README](README.md#after-a-visual-change).
+4. When `src/features/renderBudget.test.tsx` fails: find the new renders first. Record new numbers with `RENDER_BUDGET_UPDATE` only when the change needs those renders ([Performance](docs/performance.md#recording-the-numbers)).
+
+`npm test` runs the whole suite with two workers, because other sessions often run tests on the same PC. With nothing else running, six are faster: `$env:VITEST_MAX_WORKERS=6; npm test; Remove-Item Env:VITEST_MAX_WORKERS`.
 
 ## Versioning and release
 
@@ -56,4 +67,4 @@
 
 - Use npm with `package-lock.json`, commit Cargo.lock, and use the project-pinned Rust toolchain.
 - Do not change the user's global Rust toolchain, install system software, publish or create remote repositories as an incidental implementation step.
-- Consult README.md and docs/feasibility.md before widening scope. Record measured performance separately from targets or hypotheses.
+- Consult README.md and docs/product-readiness.md before widening scope. Record measured performance separately from targets or hypotheses.
