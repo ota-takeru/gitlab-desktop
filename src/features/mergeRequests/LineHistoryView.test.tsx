@@ -1,16 +1,19 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
+import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { LineHistoryView } from './LineHistoryView'
 
-const { queryGitLabMock } = vi.hoisted(() => ({ queryGitLabMock: vi.fn() }))
-vi.mock('../shared/useGitLabQuery', () => ({ useGitLabQuery: () => ({ data: null, error: null, loading: false }) }))
-vi.mock('../../lib/gitlab', async (importOriginal) => ({ ...await importOriginal<typeof import('../../lib/gitlab')>(), queryGitLab: queryGitLabMock }))
+const { openGitLabUrlMock, queryGitLabMock, relatedMrs } = vi.hoisted(() => ({ openGitLabUrlMock: vi.fn(async () => {}), queryGitLabMock: vi.fn(), relatedMrs: { data: null as unknown } }))
+vi.mock('../shared/useGitLabQuery', () => ({ useGitLabQuery: () => ({ data: relatedMrs.data, error: null, loading: false }) }))
+vi.mock('../../lib/gitlab', async (importOriginal) => ({ ...await importOriginal<typeof import('../../lib/gitlab')>(), openGitLabUrl: openGitLabUrlMock, queryGitLab: queryGitLabMock }))
 
 const sha = (char: string) => char.repeat(40)
 const diff = (text: string, path = 'a.ts', oldPath = path) => ({ collapsed: false, deletedFile: false, diff: text, newFile: false, newPath: path, oldPath, renamedFile: path !== oldPath, tooLarge: false })
 
 beforeEach(() => {
+  relatedMrs.data = null
+  openGitLabUrlMock.mockClear()
   // h: head, where line 2 came from commit c; c's parent p got it from commit d, which added it.
   queryGitLabMock.mockReset().mockImplementation(async ({ mode, query }: { mode: string; query: { kind: string; sha: string; page?: number } }) => {
     if (mode === 'cache') return null
@@ -64,4 +67,20 @@ it('follows other lines when the range is changed', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'この範囲で辿り直す' }))
   expect(onRestart).toHaveBeenCalledWith({ path: 'b.ts', range: { start: 2, end: 9 }, sha: sha('h') })
   expect(await screen.findAllByText('Rewrite two')).not.toHaveLength(0)
+})
+
+it('opens a related MR in the app where links open in place, and in the browser elsewhere', async () => {
+  const webUrl = 'https://gitlab.example/x/-/merge_requests/12'
+  relatedMrs.data = [{ iid: '12', projectId: '7', title: 'Introduce two', webUrl }]
+  const view = <LineHistoryView iid="5" onClose={vi.fn()} onRestart={vi.fn()} projectId="7" sessionId="s1" start={{ path: 'b.ts', range: { start: 2, end: 2 }, sha: sha('h') }} />
+  const open = vi.fn()
+  const { unmount } = render(<MarkdownLinkProvider open={open}>{view}</MarkdownLinkProvider>)
+  fireEvent.click(await screen.findByText('!12 Introduce two'))
+  expect(open).toHaveBeenCalledWith(webUrl)
+  expect(openGitLabUrlMock).not.toHaveBeenCalled()
+  unmount()
+
+  render(view)
+  fireEvent.click(await screen.findByText('!12 Introduce two'))
+  expect(openGitLabUrlMock).toHaveBeenCalledWith('s1', webUrl)
 })

@@ -60,7 +60,7 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
   sha: string
 }) {
   const t = useT()
-  // A commit's URL opens its screen in the app, where links open in place.
+  // The URLs of a commit and an MR open their screens in the app, where links open in place.
   const { open: openInApp } = useMarkdownLinks()
   // Windows in the order they were asked for; the earliest are read first.
   const [wanted, setWanted] = useState<string[]>([])
@@ -159,6 +159,11 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
   })()
   const chosen = selection && selectedLines?.side === selection.side && (selectedLines.range.start !== selectedLines.range.end) ? selectedLines.range : null
   const open = (url: string) => {
+    if (openInApp) {
+      setSelection(null)
+      openInApp(url)
+      return
+    }
     setOpenError(null)
     void openGitLabUrl(sessionId, url).catch((error: unknown) => setOpenError(error instanceof Error ? error.message : t('review.blame.openError')))
   }
@@ -184,7 +189,7 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
               {commitRun && commitRun.end > commitRun.start ? <Button onClick={() => followFrom(commitRun)} variant="outline">{t('review.blame.historyRun', { start: String(commitRun.start), end: String(commitRun.end) })}</Button> : null}
               {chosen ? <Button onClick={() => followFrom(chosen)} variant="outline">{t('review.blame.historySelected', { start: String(chosen.start), end: String(chosen.end) })}</Button> : null}
             </div> : null}
-            {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, selection.block.commitId); if (openInApp) { setSelection(null); openInApp(url) } else open(url) }} className={styles.alignStart}>{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
+            {projectUrl ? <Button onClick={() => open(commitUrl(projectUrl, selection.block.commitId))} className={styles.alignStart}>{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
             <Divider className={styles.divider} />
             <Meta>{t('review.blame.relatedMrs')}</Meta>
             <ReadView state={related} loading={<StatusText as="span" size="sm" tone="inherit">{t('review.blame.loading')}</StatusText>}

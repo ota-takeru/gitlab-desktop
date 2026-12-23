@@ -218,10 +218,14 @@ function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { o
   const t = useT()
   const relatedQuery = useMemo<CommitMergeRequestsQuery>(() => ({ kind: 'commitMergeRequests', projectId, sha: step.commit.commitId }), [projectId, step.commit.commitId])
   const related = useGitLabQuery(sessionId, relatedQuery)
-  // A commit's URL opens its screen in the app, where links open in place.
+  // The URLs of a commit and an MR open their screens in the app, where links open in place.
   const { open: openInApp } = useMarkdownLinks()
   const [openError, setOpenError] = useState<string | null>(null)
   const open = (url: string) => {
+    if (openInApp) {
+      openInApp(url)
+      return
+    }
     setOpenError(null)
     void openGitLabUrl(sessionId, url).catch((error: unknown) => setOpenError(error instanceof Error ? error.message : t('review.blame.openError')))
   }
@@ -230,7 +234,7 @@ function StepDetail({ onEditRange, projectId, projectUrl, sessionId, step }: { o
     <Meta><Code>{shortSha(step.commit.commitId)}</Code> · {step.commit.authorName || t('review.blame.unknownAuthor')} · {step.commit.committedAt ? formatAbsoluteTime(step.commit.committedAt, t.locale) : t('review.blame.unknownTime')}</Meta>
     <Meta mono wrap="anywhere">{t('review.history.where', { path: step.path, start: String(step.range.start), end: String(step.range.end) })}</Meta>
     <Row className={styles.actions} gap={8}>
-      {projectUrl ? <Button onClick={() => { const url = commitUrl(projectUrl, step.commit.commitId); if (openInApp) openInApp(url); else open(url) }} variant="outline">{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
+      {projectUrl ? <Button onClick={() => open(commitUrl(projectUrl, step.commit.commitId))} variant="outline">{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
       <Button onClick={onEditRange}>{t('review.history.editRange')}</Button>
     </Row>
     {related.data?.length ? <div className={styles.related}>

@@ -7,6 +7,7 @@ import { ScrollContext } from '../../ui/useScrollElement'
 import { FullFileView } from './FullFileView'
 import { parseDiff } from './diffParser'
 import { BlameCell, BlameProvider } from './BlamePanel'
+import { openGitLabUrl } from '../../lib/gitlab'
 
 const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }))
 vi.mock('../shared/useGitLabQuery', () => ({ useGitLabQuery: queryMock }))
@@ -190,7 +191,14 @@ it('shows the commit in the app where links open in place, and closes the popove
   fireEvent.click(screen.getByRole('button', { name: /2行のBlame: bbbbbbbb/ }))
   fireEvent.click(screen.getByRole('button', { name: 'コミットを表示' }))
   expect(open).toHaveBeenCalledWith(`https://gitlab.example/x/-/commit/${oldSha}`)
-  expect(screen.queryByRole('dialog', { name: 'Blameの詳細' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('dialog', { name: 'Blameのコミット詳細' })).not.toBeInTheDocument()
+
+  // A related MR opens in the app as the commit does, not in the browser.
+  fireEvent.click(screen.getByRole('button', { name: /2行のBlame: bbbbbbbb/ }))
+  fireEvent.click(screen.getByRole('button', { name: /!12 Introduce a/ }))
+  expect(open).toHaveBeenLastCalledWith('https://gitlab.example/x/-/merge_requests/12')
+  expect(openGitLabUrl).not.toHaveBeenCalled()
+  expect(screen.queryByRole('dialog', { name: 'Blameのコミット詳細' })).not.toBeInTheDocument()
 })
 
 it('names the commit on every line, and marks only where a run starts', () => {
