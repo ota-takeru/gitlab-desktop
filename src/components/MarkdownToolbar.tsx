@@ -11,6 +11,7 @@ import LinkRoundedIcon from '../ui/icons/LinkRounded'
 import StrikethroughSRoundedIcon from '../ui/icons/StrikethroughSRounded'
 import TitleRoundedIcon from '../ui/icons/TitleRounded'
 import { IconButton } from '../ui/IconButton'
+import { Toolbar, ToolbarItem } from '../ui/Toolbar'
 import { Tooltip } from '../ui/Tooltip'
 import type { ReactNode } from 'react'
 
@@ -50,19 +51,18 @@ export function MarkdownToolbar({ active, disabled = false, emojiLabel, onEmoji,
   const t = useT()
   const on = active?.split(' ')
   return (
-    <Row aria-label={t('common.markdownToolbar.label')} role="toolbar" className={styles.toolbar}>
+    <Toolbar label={t('common.markdownToolbar.label')}><Row className={styles.toolbar}>
       {tools.map((tool) => (
         <Tooltip key={tool.format} content={tool.shortcut ? t('common.markdownToolbar.withShortcut', { label: t(tool.label), shortcut: tool.shortcut }) : t(tool.label)}>
           <span>
-            <IconButton
+            <ToolbarItem disabled={disabled}><IconButton
               label={t('common.markdownToolbar.insert', { label: t(tool.label) })}
-              disabled={disabled}
               fillPressed
               pressed={on && tool.format !== 'table' ? on.includes(tool.format) : undefined}
               onClick={() => onFormat(tool.format)}
               // Keep the textarea's selection while clicking.
               onMouseDown={(event) => event.preventDefault()}
-            >{tool.icon}</IconButton>
+            >{tool.icon}</IconButton></ToolbarItem>
           </span>
         </Tooltip>
       ))}
@@ -70,14 +70,13 @@ export function MarkdownToolbar({ active, disabled = false, emojiLabel, onEmoji,
         <span>
           {/* The emoji goes in where the caret was, so the focus is left where the insertion put it. */}
           <EmojiPicker keepFocus label={emojiLabel} mine={NO_EMOJI} onPick={onEmoji}>
-            <IconButton
+            <ToolbarItem disabled={disabled}><IconButton
               label={t('common.markdownToolbar.insert', { label: t('common.markdownToolbar.emoji') })}
-              disabled={disabled}
               onMouseDown={(event) => event.preventDefault()}
-            ><InsertEmoticonRoundedIcon /></IconButton>
+            ><InsertEmoticonRoundedIcon /></IconButton></ToolbarItem>
           </EmojiPicker>
         </span>
       </Tooltip> : null}
-    </Row>
+    </Row></Toolbar>
   )
 }

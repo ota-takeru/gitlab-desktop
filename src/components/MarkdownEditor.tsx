@@ -15,12 +15,14 @@ import type { MarkdownFormat } from '../lib/markdownFormat'
 import { shownOffsetOfSource, sourceOffsetOfShown } from '../lib/markdownPosition'
 import { MentionHighlight, setMentionStatuses } from '../lib/mentionHighlight'
 import { findMentionRanges, type MentionRange, type MentionStatuses } from '../lib/mentionRanges'
-import { activeRichFormats, applyRichFormat, canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, pasteMarkdown, richTextBefore, shownText } from '../lib/richMarkdown'
+import { activeRichFormats, addRichLink, applyRichFormat, canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, pasteMarkdown, richTextBefore, shownText } from '../lib/richMarkdown'
 import { Surface } from '../ui/Surface'
 import { useT } from '../i18n/useT'
+import type { VirtualElement } from '../ui/overlayPlace'
 import { useScrollElement } from '../ui/useScrollElement'
 import { insertTextareaText, useMarkdownFormatting } from './useMarkdownFormatting'
 import { emojiForName } from '../lib/awardEmoji'
+import { LinkPopover } from './LinkPopover'
 import { MarkdownToolbar } from './MarkdownToolbar'
 import { markdownBody } from './markdownTypography'
 import { StatusText } from '../ui/Text'
@@ -88,6 +90,9 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
   const richRef = useRef<Editor | null>(null)
   // The formats on in the rich editor, joined, so that a caret moving within the same formats renders nothing again.
   const [activeFormats, setActiveFormats] = useState('')
+  // Where a link's address is asked for; `url` is the selected text when that is one.
+  const [newLink, setNewLink] = useState<{ anchor: VirtualElement; url: string } | null>(null)
+  const richElementRef = useRef<HTMLElement | null>(null)
   const t = useT()
   const sourceRef = useRef<SourceInputHandle | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -124,7 +129,12 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
   const applyFormat = (format: MarkdownFormat) => {
     const rich = mode === 'rich' ? richRef.current : null
     const apply = () => {
-      if (rich) applyRichFormat(rich, format)
+      if (rich && format === 'link' && !rich.isActive('link')) {
+        const { from, to } = rich.state.selection
+        const selected = rich.state.doc.textBetween(from, to, ' ').trim()
+        richElementRef.current = rich.view.dom
+        setNewLink({ anchor: { contextElement: rich.view.dom, getBoundingClientRect: () => rectAt(rich, from) ?? rich.view.dom.getBoundingClientRect() }, url: /^https?:\/\/\S+$/iu.test(selected) ? selected : '' })
+      } else if (rich) applyRichFormat(rich, format)
       else sourceRef.current?.applyFormat(format)
     }
     // A format applied while the IME is converting ends the conversion and leaves its text twice.
@@ -178,6 +188,18 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
           {t('common.markdownEditor.richBlocked', { label })}
         </Surface>
       ) : null}
+      <LinkPopover
+        anchor={newLink?.anchor ?? null}
+        initialUrl={newLink?.url ?? ''}
+        onClose={() => setNewLink(null)}
+        onSubmit={(url) => {
+          const rich = richRef.current
+          if (rich && !addRichLink(rich, url)) return false
+          setNewLink(null)
+          return true
+        }}
+        returnFocus={richElementRef}
+      />
     </Surface>
   )
 }
@@ -384,19 +406,23 @@ function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = fa
     },
     mentionAnchorRect: () => {
       const range = mentionRef.current
-      if (!range || !editor || editor.isDestroyed) return null
-      try {
-        const coords = editor.view.coordsAtPos(range.from)
-        return new DOMRect(coords.left, coords.top, 0, coords.bottom - coords.top)
-      } catch {
-        // Not laid out, as in tests.
-        return null
-      }
+      return range && editor ? rectAt(editor, range.from) : null
     },
   }), [editor])
 
   // Until the editor exists, an empty box of its size keeps the composer's height.
   return <div className={styles.rich} ref={wrapperRef}>{editor ? <EditorContent editor={editor} /> : <div aria-hidden className="ProseMirror" />}</div>
+}
+
+/** The caret's box at `pos` on screen; null when the editor is gone or, as in tests, not laid out. */
+function rectAt(editor: Editor, pos: number): DOMRect | null {
+  if (editor.isDestroyed) return null
+  try {
+    const coords = editor.view.coordsAtPos(pos)
+    return new DOMRect(coords.left, coords.top, 0, coords.bottom - coords.top)
+  } catch {
+    return null
+  }
 }
 
 interface SourceInputHandle {

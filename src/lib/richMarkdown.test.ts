@@ -2,7 +2,7 @@ import { Editor } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { MarkdownFormat } from './markdownFormat'
-import { applyRichFormat, createRichMarkdownExtensions, getEditorMarkdown, pasteMarkdown } from './richMarkdown'
+import { addRichLink, applyRichFormat, createRichMarkdownExtensions, getEditorMarkdown, pasteMarkdown } from './richMarkdown'
 
 let editor: Editor | null = null
 afterEach(() => { editor?.destroy(); editor = null })
@@ -44,6 +44,29 @@ describe('applyRichFormat', () => {
 
   it('makes selected lines of one paragraph a code block that keeps their newlines', () => {
     expect(format(lines, 6, 17, 'code')).toBe('line1\n\n```\nline2\nline3\n```')
+  })
+
+  it('makes selected paragraphs one code block with a line for each', () => {
+    editor = new Editor({ content: '前\n\nconst a = 1\n\nconst b = 2\n\n後', contentType: 'markdown', element: document.createElement('div'), extensions: createRichMarkdownExtensions() })
+    editor.commands.setTextSelection({ from: 6, to: 25 })
+    applyRichFormat(editor, 'code')
+    expect(getEditorMarkdown(editor)).toBe('前\n\n```\nconst a = 1\nconst b = 2\n```\n\n後')
+    applyRichFormat(editor, 'code')
+    expect(getEditorMarkdown(editor)).toBe('前\n\nconst a = 1  \nconst b = 2\n\n後')
+  })
+
+  it('links the selected text, or adds the address at the caret, and refuses a script', () => {
+    editor = new Editor({ content: '資料を見る', contentType: 'markdown', element: document.createElement('div'), extensions: createRichMarkdownExtensions() })
+    editor.commands.setTextSelection({ from: 1, to: 3 })
+    expect(addRichLink(editor, 'javascript:alert(1)')).toBe(false)
+    expect(addRichLink(editor, 'https://x.jp/a')).toBe(true)
+    expect(getEditorMarkdown(editor)).toBe('[資料](https://x.jp/a)を見る')
+    applyRichFormat(editor, 'link')
+    expect(getEditorMarkdown(editor)).toBe('資料を見る')
+    editor.commands.setTextSelection(6)
+    expect(addRichLink(editor, 'javascript:alert(1)')).toBe(false)
+    expect(addRichLink(editor, 'https://x.jp/b')).toBe(true)
+    expect(getEditorMarkdown(editor)).toBe('資料を見る<https://x.jp/b>')
   })
 
   it('changes the list type of the selected items only', () => {
@@ -113,5 +136,33 @@ describe('pasteMarkdown', () => {
 
   it('reads blocks pasted on an empty line', () => {
     expect(paste('', 0, 0, '# 見出し\n- 項目')).toBe('# 見出し\n\n- 項目')
+  })
+})
+
+describe('a pasted table', () => {
+  // jsdom has no ClipboardEvent.
+  const pasteEvent = new Event('paste') as ClipboardEvent
+  const paste = (body: string, html: string) => {
+    editor = new Editor({ content: body, contentType: 'markdown', element: document.createElement('div'), extensions: createRichMarkdownExtensions() })
+    editor.commands.setTextSelection(editor.state.doc.content.size > 4 ? 4 : 1)
+    editor.view.pasteHTML(html, pasteEvent)
+    return getEditorMarkdown(editor)
+  }
+  const cells = '<table><tr><td>名前</td><td>数</td></tr><tr><td>a</td><td>1</td></tr></table>'
+
+  it('takes its first row as the header when it has none', () => {
+    expect(paste('', cells)).toBe('| 名前 | 数 |\n| --- | --- |\n| a | 1 |'.replace(/\| (名前|数|a|1) (?=\|)/gu, (_match, text: string) => `| ${text.padEnd(3)} `))
+    expect(paste('', cells.replace('<td>名前</td><td>数</td>', '<th>名前</th><th>数</th>'))).toBe(getEditorMarkdown(editor!))
+  })
+
+  it('leaves the cells pasted into another table as they are', () => {
+    paste('| a | b |\n| - | - |\n| c | d |\n| e | f |', '')
+    let at = 0
+    editor!.state.doc.descendants((node, pos) => { if (node.isText && node.text === 'c') at = pos })
+    editor!.commands.setTextSelection(at)
+    editor!.view.pasteHTML(cells, pasteEvent)
+    const headers: string[] = []
+    editor!.state.doc.descendants((node) => { if (node.type.name === 'tableHeader') headers.push(node.textContent) })
+    expect(headers).toEqual(['a', 'b'])
   })
 })

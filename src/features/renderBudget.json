@@ -31,9 +31,9 @@
     }
   },
   "changes": {
-    "rendered": 707,
-    "wasted": 280,
-    "mounts": 838,
+    "rendered": 716,
+    "wasted": 290,
+    "mounts": 839,
     "components": {
       "Row": 43,
       "Button": 41,
@@ -70,17 +70,19 @@
   "scrollDiff": {
     "rendered": 1,
     "wasted": 0,
-    "mounts": 1873,
+    "mounts": 1879,
     "components": {}
   },
   "discussion": {
-    "rendered": 359,
-    "wasted": 200,
-    "mounts": 627,
+    "rendered": 398,
+    "wasted": 224,
+    "mounts": 674,
     "components": {
       "TooltipTrigger": 46,
+      "Button": 30,
       "Row": 20,
-      "Button": 18,
+      "CompositeItem": 16,
+      "IconButton": 15,
       "Surface": 12
     }
   },
@@ -91,8 +93,8 @@
     "components": {}
   },
   "returnChanges": {
-    "rendered": 207,
-    "wasted": 108,
+    "rendered": 208,
+    "wasted": 109,
     "mounts": 0,
     "components": {
       "Row": 12,
@@ -109,8 +111,8 @@
     }
   },
   "changesAgain": {
-    "rendered": 206,
-    "wasted": 107,
+    "rendered": 207,
+    "wasted": 108,
     "mounts": 0,
     "components": {
       "Row": 12,
@@ -118,8 +120,8 @@
     }
   },
   "backToList": {
-    "rendered": 198,
-    "wasted": 92,
+    "rendered": 199,
+    "wasted": 93,
     "mounts": 0,
     "components": {
       "Row": 12,
@@ -141,8 +143,8 @@
     }
   },
   "switchMr": {
-    "rendered": 288,
-    "wasted": 128,
+    "rendered": 290,
+    "wasted": 130,
     "mounts": 0,
     "components": {
       "Button": 17,
@@ -152,8 +154,8 @@
     }
   },
   "switchOtherMr": {
-    "rendered": 243,
-    "wasted": 109,
+    "rendered": 244,
+    "wasted": 110,
     "mounts": 0,
     "components": {
       "Button": 15,
@@ -162,8 +164,8 @@
     }
   },
   "switchMrAgain": {
-    "rendered": 288,
-    "wasted": 129,
+    "rendered": 290,
+    "wasted": 131,
     "mounts": 0,
     "components": {
       "Button": 17,

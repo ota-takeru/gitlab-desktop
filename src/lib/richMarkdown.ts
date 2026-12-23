@@ -577,7 +577,15 @@ export function activeRichFormats(editor: Editor): MarkdownFormat[] {
   return formats
 }
 
-/** Applies a toolbar format to the rich editor selection. */
+/** Links the selected text to `href`, or adds the address itself at the caret. False for an address that cannot be a link. */
+export function addRichLink(editor: Editor, href: string): boolean {
+  if (!editor.can().setLink({ href })) return false
+  const chain = editor.chain().focus()
+  if (!editor.state.selection.empty) return chain.setLink({ href }).run()
+  return chain.insertContent({ marks: [{ attrs: { href }, type: 'link' }], text: href, type: 'text' }).run()
+}
+
+/** Applies a toolbar format to the rich editor selection. A new link takes its address from `addRichLink`. */
 export function applyRichFormat(editor: Editor, format: MarkdownFormat) {
   if (['heading', 'quote', 'bulletList', 'numberedList', 'taskList'].includes(format)) isolateSelectedLines(editor, format !== 'quote')
   if (format === 'bulletList' || format === 'taskList') liftFromOtherList(editor, format)
@@ -608,15 +616,6 @@ export function applyRichFormat(editor: Editor, format: MarkdownFormat) {
       } else chain.toggleCode().run()
       return
     }
-    case 'link': {
-      if (editor.isActive('link')) {
-        chain.extendMarkRange('link').unsetLink().run()
-        return
-      }
-      const href = globalThis.prompt(translate('common.richMarkdown.linkPrompt'), 'https://')?.trim()
-      if (!href || href === 'https://') return
-      if (editor.state.selection.empty) chain.insertContent({ marks: [{ attrs: { href }, type: 'link' }], text: href, type: 'text' }).run()
-      else chain.setLink({ href }).run()
-    }
+    case 'link': if (editor.isActive('link')) chain.extendMarkRange('link').unsetLink().run()
   }
 }

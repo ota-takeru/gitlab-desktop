@@ -203,6 +203,8 @@
   "richMarkdown.alert.caution": "危険",
   "richMarkdown.noAlt": "説明なし",
   "richMarkdown.linkPrompt": "リンク先のURL",
+  "richMarkdown.linkAdd": "リンクを追加",
+  "richMarkdown.linkRefused": "このURLはリンクにできません",
   "markdownReview.addedTitle": "{lines}行を追加",
   "markdownReview.removedTitle": "旧版の{lines}行を削除",
   "mergeRequestState.open": "Open",

@@ -346,4 +346,61 @@ describe('MarkdownEditor', () => {
     if (mode === 'source') expect(screen.getByRole('textbox', { name: '本文' })).toHaveValue('確認👍')
     else expect(richEditor('本文').getText()).toBe('確認👍')
   })
+
+  it('asks for a link address next to the text and gives the focus back to the editor', async () => {
+    localStorage.setItem(editorMode.key, 'rich')
+    function Stateful() {
+      const [value, setValue] = useState('資料を見る')
+      return <MarkdownEditor label="本文" onChange={setValue} value={value} />
+    }
+    render(<Stateful />)
+    act(() => { richEditor('本文').commands.setTextSelection({ from: 1, to: 3 }) })
+    fireEvent.click(screen.getByRole('button', { name: 'リンクを挿入' }))
+    const dialog = await screen.findByRole('dialog', { name: 'リンクを追加' })
+    const address = within(dialog).getByRole('textbox', { name: 'リンク先のURL' })
+    await waitFor(() => expect(address).toHaveFocus())
+    expect(within(dialog).getByRole('button', { name: 'リンクを追加' })).toBeDisabled()
+
+    fireEvent.change(address, { target: { value: 'javascript:alert(1)' } })
+    fireEvent.submit(address.closest('form')!)
+    expect(within(dialog).getByText('このURLはリンクにできません')).toBeInTheDocument()
+
+    fireEvent.change(address, { target: { value: ' https://x.jp/a ' } })
+    fireEvent.submit(address.closest('form')!)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(richEditor('本文').getMarkdown()).toBe('[資料](https://x.jp/a)を見る')
+    await waitFor(() => expect(screen.getByRole('textbox', { name: '本文' })).toHaveFocus())
+
+    // On a link, the same button takes the link off without asking.
+    fireEvent.click(screen.getByRole('button', { name: 'リンクを挿入' }))
+    expect(richEditor('本文').getMarkdown()).toBe('資料を見る')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it.each(['rich', 'source'] as const)('offers mentions right after Japanese text, not in an address (%s)', (mode) => {
+    localStorage.setItem(editorMode.key, mode)
+    const onMentionQueryChange = vi.fn()
+    render(<MarkdownEditor label="本文" onChange={() => undefined} onMentionQueryChange={onMentionQueryChange} value="お願いします@tana と a@tana" />)
+    const caret = (at: number) => {
+      if (mode === 'rich') act(() => { richEditor('本文').commands.setTextSelection(at + 1) })
+      else {
+        const source = screen.getByRole('textbox', { name: '本文' }) as HTMLTextAreaElement
+        source.setSelectionRange(at, at)
+        fireEvent.select(source)
+      }
+    }
+    caret(11)
+    expect(onMentionQueryChange).toHaveBeenLastCalledWith('tana')
+    caret(20)
+    expect(onMentionQueryChange).toHaveBeenLastCalledWith(null)
+  })
+
+  it('moves between the format buttons with the arrow keys, from one tab stop', async () => {
+    render(<MarkdownEditor label="本文" onChange={() => undefined} value="" />)
+    const buttons = within(screen.getByRole('toolbar', { name: 'Markdownの書式' })).getAllByRole('button')
+    expect(buttons.filter((button) => button.tabIndex === 0)).toHaveLength(1)
+    act(() => { buttons[0].focus() })
+    fireEvent.keyDown(buttons[0], { key: 'ArrowRight' })
+    await waitFor(() => expect(buttons[1]).toHaveFocus())
+  })
 })

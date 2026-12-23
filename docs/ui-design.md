@@ -399,6 +399,12 @@ All loaded rows of an MR list stay in the DOM. Those off screen skip layout and 
 
 **Formats while typing in rich input.** The toolbar fills the buttons of the formats that are on at the caret (`activeRichFormats` in `src/lib/richMarkdown.ts`). The Markdown view shows none.
 
+**What rich input saves.** Text is saved as it was typed. A backslash is added only where a character would otherwise become Markdown (`asWritten` in `src/lib/editorMarkdownText.ts`), because GitLab does not link an escaped `\~label` and takes `\_` as part of a URL. A URL that shows itself is saved without link syntax, and empty paragraphs are left out, as GitLab shows none. A table pasted without a header row takes its first row as the header, as a Markdown table always has one. Several selected paragraphs become one code block with a line for each.
+
+**A new link in rich input.** The link button opens `LinkPopover` next to the selected text and asks for the address. On a link, the same button takes the link off without asking.
+
+**Mention candidates.** `@` offers candidates anywhere but after a letter, a digit or `_`, as in GitLab, so also right after Japanese text.
+
 - Enter and Shift+Enter take bold, italic and strikethrough to the next line. This also holds when Enter leaves a list or a quote. Inline code and links end with their line.
 - On an empty line with a format on, Backspace turns the formats off and keeps the line. The next Backspace removes the bullet or goes back to the line before, as usual.
 - The end of a line keeps the formats chosen there when the caret leaves and returns, also after they were turned off (`src/lib/lineEndFormats.ts`). They are lost when the input mode changes or the editor is opened again, as Markdown cannot hold a format without text.
