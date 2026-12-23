@@ -295,8 +295,6 @@ The key of an MR's diff page holds the head SHA. After a push the diff therefore
 | A read refused with 403 or 404 | The answer of that read. For a folder or a list of commits, a 404 can also mean a deleted branch. That copy stays, but the screen does not show it |
 | Logout, or connecting another account. The app asks first | Everything of the account, unsent comments and receipts included |
 
-One case leaves something behind. When the saved session could not be opened at the start and another account is then connected, the first account's choices in `localStorage` and the operation times stay.
-
 Deleted rows are overwritten. The write-ahead log can still hold earlier copies. It is emptied after a logout, after all cached answers were removed and after a refused read, but not after the smaller removals. None of this makes the data unrecoverable from the disk itself.
 
 **Safety.** There is one connection to the database, used by one task at a time away from the threads that serve requests. The file uses a write-ahead log. A power cut can lose the last saved answers, but unsent comments and receipts are on the disk before the app goes on.
