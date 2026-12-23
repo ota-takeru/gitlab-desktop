@@ -36,8 +36,8 @@ jobs:
       - name: Set up Node.js and node_modules
         uses: ./.github/actions/setup-node-modules
 
-      - name: Reject high-severity npm advisories
-        # npm audit cannot skip one advisory; scripts/npm-audit.mjs lists the ignored ones and why.
+      - name: Reject high-severity npm advisories of shipped packages
+        # Those of development packages are only reported: they do not reach the app, and may have no fixed version yet.
         run: node scripts/npm-audit.mjs
 
       - name: Run release script tests
