@@ -113,7 +113,7 @@ The sidebar has two fixed places at the top, merge requests and projects. Below 
 | A project | Overview, its MRs, history, code and branches, as tabs |
 | A user | Their MRs and projects |
 | An MR | Overview, changes, discussion and pipelines, as tabs. It opens over the list it was chosen in |
-| Settings | Connection, display, language, refresh and notifications, local repositories, updates, shortcuts, stored data and operation times |
+| Settings | Connection, display, language, refresh and notifications, local repositories, updates, shortcuts, stored data, operation times and recent failures |
 
 The URL names the place, the conditions of its list, the open MR and that MR's tab:
 
@@ -138,8 +138,8 @@ Search uses the normal Projects and Merge requests APIs. It assumes neither a pa
 | MRs of a group | `GET /groups/:id/merge_requests` | Subgroups are included. A group and a project cannot be combined |
 | MRs everywhere | `GET /merge_requests?scope=all` | `scope` is always sent. Without it GitLab lists only the user's own MRs |
 | An MR number outside a project | `GET /search?scope=merge_requests&search=%23123`, or `/groups/:id/search` | See below |
-| Branches | `GET /projects/:id/repository/branches?sort=updated_desc` | A GitLab version without this order lists them by name |
-| Code | `GET /projects/:id/repository/tree`, 100 entries at a time. A file is read by its blob ID, up to 1 MiB of text | A 404 also means an empty repository or a deleted branch or folder. The screen then shows no saved content |
+| Branches | `GET /projects/:id/repository/branches?sort=updated_desc` | A GitLab version without this order lists them by name. The branch picker of the code and the history adds `search=`, so it finds a branch beyond the first page |
+| Code | `GET /projects/:id/repository/tree`, 100 entries at a time. A file is read at the newest commit of the branch, up to 1 MiB of text. A refresh reads that commit again, so an open file moves on to it. When the commit cannot be read, the file is read by its blob ID | A 404 also means an empty repository or a deleted branch or folder. The screen then shows no saved content |
 
 **MR numbers.** `!123` shows only the MR with that number. `123` shows it first, then the MRs whose title or description contains it. Only the list of a project accepts `iids[]`; the lists of a group and of the whole instance ignore it. There the app uses GitLab's search, which reads `#123` as an MR number. That search takes no condition but the state. So Rust reads 100 results and applies the assignee, reviewer, author, labels, branches and dates itself. With `!123`, loading more reads the next 100. With `123`, an MR with that number beyond the first 100 is not put first.
 
@@ -176,7 +176,8 @@ Data counts as fresh for 30 seconds. A screen that opens within that time shows 
 | Everything else, such as projects, code, diffs and finished pipelines | Not on a timer |
 
 - **Hidden window.** Nothing refreshes while the window is hidden. When it gets the focus back, data on screen that is older than its interval is read again. Data without an interval counts as old after 60 seconds. Discussions are read again every time.
-- **After a failure.** The interval becomes 5 minutes, or longer when GitLab asks for it. When Rust's queue stayed full, it is 3 seconds. A read that GitLab refused, or whose target does not exist, is not repeated.
+- **After a failure.** The interval becomes 5 minutes, or longer when GitLab asks for it. When GitLab could not be reached, it stays 60 seconds. When Rust's queue stayed full, it is 3 seconds. A read that GitLab refused, or whose target does not exist, is not repeated.
+- **After an outage.** The first read that reaches GitLab again starts the reads on screen that could not reach it. One that GitLab answered with a server error is among them only when that answer is at least a minute old, so a read that always fails is not sent after every success. When Windows reports a network again, all failed reads on screen start, except refused ones.
 - **Unsent text and running writes** do not stop refreshes. Text being typed has its own buffer, and a refresh never replaces it.
 - **The setting.** "Settings" → "Auto refresh and notifications" turns all of this off.
 
@@ -184,7 +185,9 @@ For notifications, the app also follows the user's own, assigned and review MRs 
 
 The app also reads ahead, such as the MR under the pointer and the next pages of a diff. These reads, those for notifications and the approvals of the sidebar tabs give way to what the screen waits for ([section 7](#7-ipc-contract-and-communication-control)).
 
-Without a connection the app is read-only. An MR or diff that was never fetched cannot be opened. Writes are neither queued nor sent later.
+For the MR on screen, the app notifies only while another app has the focus. One mention gives one notification, also when it comes both as a comment and as a To-Do. A To-Do that is older than those already seen gives none.
+
+Without a connection the app is read-only. Saved data is still read, also when Windows reports no network. An MR or diff that was never fetched cannot be opened. Writes are neither queued nor sent later.
 
 ### When memory is short
 
@@ -223,7 +226,8 @@ Opening the changes of an MR reads about seven things at once, and GitLab takes 
 - **Full queue.** For the screen, up to 16 reads hold a place, the running ones included, and up to 48 more wait. The background has its own queue. A read beyond that fails with `QUEUE_BUSY`. `src/lib/gitlab.ts` tries it again up to 4 times within 3 seconds. After that, data that refreshes on a timer is asked for again every 3 seconds.
 - **Cancelling.** A read that no screen needs is cancelled in Rust as well, whether it waits or runs.
 - **Time and size.** 5 seconds to connect and 20 seconds in total. A JSON answer may have 5 MiB after decompression, and a file 1 MiB. An upload has 20 seconds plus time for its size, and a download 30 minutes, as long as data keeps coming.
-- **Repeating a read.** A read is sent up to 2 more times after a connection failure, an answer that broke off or a server error, with a short pause that varies. It is not repeated after a timeout, or after an error such as 401, 403 or 404. GraphQL reads are sent once. The interface repeats only a read that Rust refused with `QUEUE_BUSY`, which never reached GitLab.
+- **Dead connections.** While requests run, Rust sends a ping on an HTTP/2 connection after 4 quiet seconds, and gives the connection up when no answer comes within 4 more. A change of network, such as a VPN that connects, leaves such connections behind.
+- **Repeating a read.** A read is sent up to 2 more times after a connection failure, a dead connection, an answer that broke off or a server error. The pauses are about 0.3 and 1.2 seconds, and vary. It is not repeated after a timeout, or after an error such as 401, 403 or 404. GraphQL reads are sent once. The interface repeats only a read that Rust refused with `QUEUE_BUSY`, which never reached GitLab.
 - **429.** Rust keeps the time until which GitLab wants no requests, 60 seconds when GitLab names none. Until then every read and write of the session fails at once with `RATE_LIMITED`. Pressing refresh does not get around it.
 - **Writes.** They run one at a time and are sent once. A write is never repeated, also when its result is unknown.
 
@@ -243,7 +247,7 @@ When the entry sets `use_keyring=true`, Rust runs `glab config get token --host`
 
 **Network.** Certificates are always checked, against the trust store of Windows, so a company CA installed there works. Requests use the proxy of the environment variables or of Windows. The app has no proxy or certificate setting of its own. A real proxy, a company CA, PAC, NTLM and mTLS have not been tried. Turning off the certificate check is not a way to fix a connection.
 
-**Redirects and images.** Rust follows no redirect, so the token never goes to another host. The content security policy lets the interface load nothing from the network. Images therefore come through Rust as `data:` addresses:
+**Redirects and images.** Rust follows no redirect with the token, so the token never goes to another host. One kind of redirect is followed, without the token: an image that the repository keeps with Git LFS, when GitLab names another HTTPS address for its content. This has been tested only against a test server. The content security policy lets the interface load nothing from the network. Images therefore come through Rust as `data:` addresses:
 
 - Only images of the instance are fetched: `uploads/` in comments and descriptions, images with a relative path in the repository's Markdown, and image files in the code and in diffs. A relative path counts from the file's folder, and one starting with `/` from the root of the repository. The old side of a diff is read at the commit before the change.
 - PNG, JPEG, GIF, WebP, AVIF, BMP, ICO and SVG up to 3 MiB are shown. SVG is drawn in an `<img>`, where scripts and external references do not run. For a file that GitLab sends as plain text or as unnamed bytes, the content decides.
@@ -266,7 +270,9 @@ All data is in the app's own folder in the user's profile.
 | `local_drafts` table | Unsent comments, up to 100 of 64 KiB each | Sent or discarded, or logout |
 | `pending_operations` table | Receipts of writes that were started, up to 100. One stays when the result is unknown | The result is known, or the user confirmed it, or logout |
 | WebView `localStorage`, for the device | Theme, language, zoom, sidebar, choices of the diff view and the editor, recent reactions, the last instance address | Changed |
-| WebView `localStorage`, per account | Pinned and recent projects and MRs, open tabs with their titles, saved searches, read and viewed marks, the last tab of an MR, the settings for refreshing and notifications | Logout, or a refused token |
+| WebView `localStorage`, per account | Pinned and recent projects and MRs, open tabs with their titles, saved searches, read and viewed marks, the last tab of an MR, the settings for refreshing and notifications | Logout, or connecting another account |
+| `credential-name`, beside the database | The name of the saved token in the Windows credential store: a hash of the instance address and the user ID, not the token | Logout, or replacement |
+| `.window-state.json`, in the app's settings folder | Size, place and maximized state of the window | Overwritten at each exit |
 | WebView IndexedDB `gitlab-desktop-timings` | How long operations took, without content or account ([Performance](performance.md#the-record-in-the-installed-app)) | 30 days and 5,000 records, deletion in the settings, or logout |
 
 The four tables are in one file, `workspace.sqlite3`. A row of the last three belongs to one account, named by the SHA-256 of the instance address and the user ID. A `cache` row holds the whole answer to one query as JSON. Its key is the query itself. The items of a list are not stored one by one.
@@ -289,13 +295,15 @@ The key of an MR's diff page holds the head SHA. After a push the diff therefore
 | --- | --- |
 | "Clear cache", or a refused token (401) | All cached answers of the account |
 | A write whose result is unknown | The same |
-| A merge, a rebase or applied suggestions | The same, because they change branches, commits and diffs |
+| A merge, a rebase, applied suggestions, or a comment with a quick action | The answers of that MR, and in all projects those that a branch name stands for: branches, commits, folders, files and pipelines. The source branch can be in a fork. Other MRs and answers for a fixed SHA stay |
 | Any other successful write | The answers that it changed |
 | A write refused with 403 or 404 | The answers that it would have changed |
 | A read refused with 403 or 404 | The answer of that read. For a folder or a list of commits, a 404 can also mean a deleted branch. That copy stays, but the screen does not show it |
-| Logout, or connecting another account. The app asks first | Everything of the account, unsent comments and receipts included |
+| Logout, or connecting another account. The app asks first | Everything of the account, unsent comments and receipts included. A damaged database that was set aside goes too |
 
 Deleted rows are overwritten. The write-ahead log can still hold earlier copies. It is emptied after a logout, after all cached answers were removed and after a refused read, but not after the smaller removals. None of this makes the data unrecoverable from the disk itself.
+
+**A damaged database.** When the file cannot be read, the connection screen offers to start with a new one. After a confirmation Rust deletes the account's token, renames the damaged file to `workspace.damaged.sqlite3` and makes an empty one. Which token that is stands in `credential-name`, since the damaged file cannot tell it. When the file was damaged before a version that writes `credential-name` had opened the connection, the token stays in the Windows credential store. The renamed file stays for a recovery by hand until a logout, or until another account replaces the connected one. A database that another program is using is not damaged: "Retry saved connection" opens it again.
 
 **Safety.** There is one connection to the database, used by one task at a time away from the threads that serve requests. The file uses a write-ahead log. A power cut can lose the last saved answers, but unsent comments and receipts are on the disk before the app goes on.
 
@@ -409,7 +417,7 @@ Only GitLab.com has a record of having been tried ([Product readiness](product-r
 | Cut by a limit | That something is missing |
 | Result of a write unknown | That it must be checked on GitLab. Further writes to that MR wait for the user's confirmation |
 
-Errors carry a code and a message. They hold no answer of GitLab and no credential. The only local path in one is that of a folder the user just named and that does not exist. The app writes no log. A development build prints the kind and the duration of each read, never its content.
+Errors carry a code and a message. They hold no answer of GitLab and no credential. The only local path in one is that of a folder the user just named and that does not exist. An error can also carry its technical reason, such as the HTTP status, the certificate that was refused or what SQLite reported, without the address of the request. The settings list the latest 20 of them under "Recent failures". The list is in memory only and goes with a logout. The app writes no log. A development build prints the kind and the duration of each read, never its content.
 
 ## 12. Design for a consistent UI
 
