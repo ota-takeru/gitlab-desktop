@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "无法打开文件夹选择器。",
   "app.savePickerFailed": "无法打开保存对话框。",
+  "approve.refused": "GitLab 未接受批准。你可能已经批准、没有批准权限，或该项目要求再次输入密码。请在 GitLab 中打开合并请求确认。",
   "attachment.invalidData": "附件数据无效。",
   "attachment.invalidName": "附件的文件名无效。",
   "attachment.required": "需要附件数据。",

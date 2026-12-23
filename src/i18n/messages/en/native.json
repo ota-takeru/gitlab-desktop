@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "Couldn't open the folder picker.",
   "app.savePickerFailed": "Couldn't open the save dialog.",
+  "approve.refused": "GitLab did not accept the approval. You have already approved, you may not approve, or the project asks for your password again. Open the merge request in GitLab to check.",
   "attachment.invalidData": "The attachment data is not valid.",
   "attachment.invalidName": "The attachment's file name is not valid.",
   "attachment.required": "Attachment data is required.",

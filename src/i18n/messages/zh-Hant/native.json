@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "無法開啟資料夾選擇器。",
   "app.savePickerFailed": "無法開啟儲存對話方塊。",
+  "approve.refused": "GitLab 未接受核准。您可能已經核准、沒有核准權限，或該專案要求再次輸入密碼。請在 GitLab 中開啟合併請求確認。",
   "attachment.invalidData": "附件資料無效。",
   "attachment.invalidName": "附件的檔案名稱無效。",
   "attachment.required": "需要附件資料。",

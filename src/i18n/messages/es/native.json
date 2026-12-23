@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "No se pudo abrir el selector de carpetas.",
   "app.savePickerFailed": "No se pudo abrir el cuadro de diálogo para guardar.",
+  "approve.refused": "GitLab no aceptó la aprobación. Ya la has aprobado, no tienes permiso para aprobar o el proyecto vuelve a pedir tu contraseña. Abre la solicitud de fusión en GitLab para comprobarlo.",
   "attachment.invalidData": "Los datos del adjunto no son válidos.",
   "attachment.invalidName": "El nombre de archivo del adjunto no es válido.",
   "attachment.required": "Se requieren los datos del adjunto.",

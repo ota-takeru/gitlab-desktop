@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "フォルダ選択を開けませんでした。",
   "app.savePickerFailed": "保存先の選択を開けませんでした。",
+  "approve.refused": "GitLabが承認を受け付けませんでした。すでに承認しているか、承認する権限がないか、パスワードの再入力が必要な設定です。GitLabで開いて確認してください。",
   "attachment.invalidData": "添付データが不正です。",
   "attachment.invalidName": "添付ファイル名が不正です。",
   "attachment.required": "添付データが必要です。",

@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "Die Ordnerauswahl konnte nicht geöffnet werden.",
   "app.savePickerFailed": "Der Speicherdialog konnte nicht geöffnet werden.",
+  "approve.refused": "GitLab hat die Genehmigung nicht angenommen. Sie haben bereits genehmigt, dürfen nicht genehmigen, oder das Projekt verlangt erneut Ihr Passwort. Öffnen Sie den Merge Request zur Prüfung in GitLab.",
   "attachment.invalidData": "Die Daten des Anhangs sind ungültig.",
   "attachment.invalidName": "Der Dateiname des Anhangs ist ungültig.",
   "attachment.required": "Anhangsdaten sind erforderlich.",

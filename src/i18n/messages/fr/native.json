@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "Impossible d’ouvrir le sélecteur de dossier.",
   "app.savePickerFailed": "Impossible d’ouvrir la boîte de dialogue d’enregistrement.",
+  "approve.refused": "GitLab n’a pas accepté l’approbation. Vous avez déjà approuvé, vous n’avez pas le droit d’approuver ou le projet redemande votre mot de passe. Ouvrez la requête de fusion dans GitLab pour vérifier.",
   "attachment.invalidData": "Les données de la pièce jointe ne sont pas valides.",
   "attachment.invalidName": "Le nom de fichier de la pièce jointe n’est pas valide.",
   "attachment.required": "Les données de la pièce jointe sont requises.",

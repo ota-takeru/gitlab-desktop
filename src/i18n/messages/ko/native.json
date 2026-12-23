@@ -1,6 +1,7 @@
 {
   "app.folderPickerFailed": "폴더 선택 창을 열 수 없습니다.",
   "app.savePickerFailed": "저장 창을 열 수 없습니다.",
+  "approve.refused": "GitLab이 승인을 받아들이지 않았습니다. 이미 승인했거나, 승인할 권한이 없거나, 비밀번호를 다시 입력해야 하는 설정입니다. GitLab에서 열어 확인하세요.",
   "attachment.invalidData": "첨부 파일 데이터가 올바르지 않습니다.",
   "attachment.invalidName": "첨부 파일의 파일 이름이 올바르지 않습니다.",
   "attachment.required": "첨부 파일 데이터가 필요합니다.",

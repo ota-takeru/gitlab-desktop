@@ -1738,6 +1738,7 @@ fn ambiguous_success_and_timeout_never_confirm_or_retry_a_write() {
                 fixture.url(),
                 json!({"body":"fixture"}),
                 false,
+                false,
                 |_| None,
                 false,
             ))
@@ -1756,6 +1757,7 @@ fn a_write_without_a_whole_answer_leaves_the_outcome_unknown() {
                 Method::POST,
                 url,
                 json!({"body":"fixture"}),
+                false,
                 false,
                 |_| None,
                 false,
@@ -1793,6 +1795,7 @@ fn write_confirmation_requires_identified_json_or_expected_no_content() {
                 fixture.url(),
                 Value::Null,
                 allows_empty,
+                false,
                 |_| None,
                 false,
             ))
@@ -3273,6 +3276,76 @@ fn cancelling_auto_merge_reads_the_status_gitlab_returns_instead_of_the_mr() {
         .block_on(mutate(&Client::new(), &fixture.url(), &action, "7"))
         .unwrap_err();
     assert_eq!(error.code, "INVALID_INPUT");
+    assert_eq!(fixture.requests.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn a_comment_of_quick_actions_only_is_done_when_gitlab_accepts_it() {
+    let comment = Action::Comment {
+        project_id: "42".to_owned(),
+        iid: "9".to_owned(),
+        body: "/rebase".to_owned(),
+        thread: false,
+        position: None,
+    };
+    let reply = Action::Reply {
+        project_id: "42".to_owned(),
+        iid: "9".to_owned(),
+        discussion_id: "a".repeat(40),
+        body: "/rebase".to_owned(),
+    };
+    for action in [&comment, &reply] {
+        let fixture = Fixture::new(vec![response(
+            "202 Accepted",
+            r#"{"commands_changes":{"rebase":true},"summary":["Scheduled a rebase"]}"#,
+            "",
+        )]);
+        runtime()
+            .block_on(mutate(&Client::new(), &fixture.url(), action, "7"))
+            .unwrap();
+        assert_eq!(fixture.requests.lock().unwrap().len(), 1);
+    }
+    // Anything else accepted for later is no confirmation.
+    let fixture = Fixture::new(vec![response("202 Accepted", r#"{"id":1}"#, "")]);
+    let error = runtime()
+        .block_on(mutate(&Client::new(), &fixture.url(), &comment, "7"))
+        .unwrap_err();
+    assert_eq!(error.code, "UNKNOWN_OUTCOME");
+}
+
+#[test]
+fn a_refused_approval_does_not_read_as_an_expired_token() {
+    let action = Action::Approve {
+        project_id: "42".to_owned(),
+        iid: "9".to_owned(),
+        sha: HEAD_SHA.to_owned(),
+    };
+    for (status, code, key) in [
+        ("401 Unauthorized", "FORBIDDEN", "native.approve.refused"),
+        (
+            "403 Forbidden",
+            "FORBIDDEN",
+            "native.request.writeForbidden",
+        ),
+        (
+            "409 Conflict",
+            "INVALID_INPUT",
+            "native.write.staleMergeRequest",
+        ),
+    ] {
+        let fixture = Fixture::new(vec![head_response(), response(status, "{}", "")]);
+        let error = runtime()
+            .block_on(mutate(&Client::new(), &fixture.url(), &action, "7"))
+            .unwrap_err();
+        assert_eq!(error.code, code, "{status}");
+        assert_eq!(error.message_key.as_deref(), Some(key), "{status}");
+    }
+    // The read before it does tell that the token ended, and nothing is sent.
+    let fixture = Fixture::new(vec![response("401 Unauthorized", "{}", "")]);
+    let error = runtime()
+        .block_on(mutate(&Client::new(), &fixture.url(), &action, "7"))
+        .unwrap_err();
+    assert_eq!(error.code, "AUTH_REQUIRED");
     assert_eq!(fixture.requests.lock().unwrap().len(), 1);
 }
 

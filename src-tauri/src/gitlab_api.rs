@@ -1299,6 +1299,7 @@ pub async fn mutate(
             | Action::PublishDraft { .. }
             | Action::RemoveAward { .. }
     );
+    let allows_commands = matches!(action, Action::Comment { .. } | Action::Reply { .. });
     let is_ci = matches!(preflight, MutationPreflight::Ci(..));
     // Several suggestions are applied together and come back as a list.
     let returns_list = matches!(action, Action::ApplySuggestions { suggestion_ids, .. } if suggestion_ids.len() > 1);
@@ -1308,6 +1309,7 @@ pub async fn mutate(
         url,
         body,
         allows_empty,
+        allows_commands,
         refusal,
         returns_list,
     )
@@ -1481,9 +1483,9 @@ fn state_change(event: StateEvent) -> (&'static str, &'static str) {
     }
 }
 
-/// What the merge endpoints mean by their client errors. They answer `401`
-/// for a user who may not merge, which must not read as an expired token: the
-/// preflight read with the same token has just succeeded.
+/// What the merge and approval endpoints mean by their client errors. They
+/// answer `401` for a user who may not merge or approve, which must not read as
+/// an expired token: the preflight read with the same token has just succeeded.
 fn write_refusal(action: &Action) -> fn(StatusCode) -> Option<AppError> {
     match action {
         Action::Merge { .. } => |status| {
@@ -1503,6 +1505,18 @@ fn write_refusal(action: &Action) -> fn(StatusCode) -> Option<AppError> {
                 "INVALID_INPUT",
                 "GitLabでマージできませんでした。再読み込みしてMRの状態を確認してください。",
             ).key("native.merge.failed")),
+            _ => None,
+        }
+        },
+        // Also for a user who has approved already, and where the project asks for
+        // the password again.
+        Action::Approve { .. } => |status| {
+            match status {
+            StatusCode::UNAUTHORIZED => Some(AppError::new(
+                "FORBIDDEN",
+                "GitLabが承認を受け付けませんでした。すでに承認しているか、承認する権限がないか、パスワードの再入力が必要な設定です。GitLabで開いて確認してください。",
+            ).key("native.approve.refused")),
+            StatusCode::CONFLICT => Some(stale_merge_request()),
             _ => None,
         }
         },
@@ -2372,6 +2386,7 @@ async fn send_mutation(
     url: Url,
     body: Value,
     allows_empty: bool,
+    allows_commands: bool,
     refusal: fn(StatusCode) -> Option<AppError>,
     returns_list: bool,
 ) -> Result<Option<Value>, AppError> {
@@ -2379,6 +2394,9 @@ async fn send_mutation(
     let status = response.status();
     if status == StatusCode::NO_CONTENT && allows_empty {
         return Ok(None);
+    }
+    if status == StatusCode::ACCEPTED && allows_commands {
+        return confirm_commands(response).await.map(|()| None);
     }
     // A proxy login page, malformed/truncated body, or asynchronous
     // acceptance is not confirmation that this write completed.
@@ -2412,6 +2430,17 @@ async fn read_write_response(response: Response) -> Result<Value, AppError> {
         .await
         .map_err(|_| unknown_mutation_result())?;
     serde_json::from_slice(&bytes).map_err(|_| unknown_mutation_result())
+}
+
+/// A comment of quick actions only, such as `/rebase`, leaves no comment. GitLab
+/// runs them and answers `202 Accepted` with what they changed.
+async fn confirm_commands(response: Response) -> Result<(), AppError> {
+    let value = read_write_response(response).await?;
+    if value.get("commands_changes").is_some_and(Value::is_object) {
+        Ok(())
+    } else {
+        Err(unknown_mutation_result())
+    }
 }
 
 /// GitLab accepts a rebase with `202 Accepted` and finishes it in the background.
