@@ -754,6 +754,7 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
   // CI is shown only when GitLab included it; the row does not offer a lookup.
   const pipeline = mergeRequest.pipeline
   const hasUnread = unread !== undefined && unread > 0
+  const project = showProject ? mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId }) : ''
   const pinButton = <IconButton label={pinned ? t('mrList.row.unpinAria', { iid: mergeRequest.iid }) : t('mrList.row.pinAria', { iid: mergeRequest.iid })} tone={pinned ? 'primary' : undefined} onClick={() => handlers.togglePinned(mergeRequest)} tooltip={pinned ? t('mrList.row.unpin') : t('mrList.row.pin')}>{pinned ? <PushPinIcon /> : <PushPinOutlinedIcon />}</IconButton>
 
   return (
@@ -767,6 +768,7 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
       </>}
       // The state leads the row as an icon, so a list reads by shape and colour before words.
       leading={<MergeRequestStateIcon state={mergeRequest.state} />}
+      leadingLine="itemTitle"
       // A pinned row keeps its pin in view: the mark and the button to unpin are one control.
       stickyActions={pinned ? pinButton : undefined}
       mrId={`${mergeRequest.projectId}-${mergeRequest.iid}`}
@@ -778,20 +780,25 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
       reserveActionsSpace={false}
       selected={selected}
     >
-      {/* The time follows the MR's name instead of sitting at the far edge of a wide row. */}
-      <Row className={styles.rowHeading} gap={8}>
-        <Tooltip content={`${showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!${mergeRequest.iid}`}><Meta className={styles.rowReference} truncate>{showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!{mergeRequest.iid}</Meta></Tooltip>
-        <Meta aria-hidden>·</Meta>
-        <RelativeTime prefix={byCreation ? t('mrList.row.created') : t('mrList.row.updated')} value={byCreation && createdAt ? createdAt : mergeRequest.updatedAt} />
-      </Row>
+      {/* The title comes first, as in a sidebar tab, so the same MR is found by the same words in both. */}
       <ItemTitle as="h6" lines={2}>{listTitle(mergeRequest)}</ItemTitle>
       <Row className={styles.rowMeta}>
-        {/* States first, as icons with counts; their names are in the tooltips. */}
-        {mergeRequest.draft ? <StateIcon icon={<EditNoteRoundedIcon />} label={t('mrList.row.draft')} /> : null}
-        {pipeline ? <PipelineStatus iconOnly status={pipeline.status} /> : null}
-        <ApprovalStatus approval={approval} pending={approvalPending} state={mergeRequest.state} />
-        {hasUnread ? <Tooltip content={t('mrList.row.unread', { count: unread })} describes><CountBadge label={t('mrList.row.unreadAria', { count: unread })} icon={<MarkChatUnreadRoundedIcon />} count={unread} /></Tooltip> : null}
-        <Meta tone="inherit" weight="medium">{mergeRequest.author.name}</Meta>
+        {/* One line, so its separators stay between its items; only a long project path is cut, and the labels wrap. */}
+        <Row className={styles.rowSource} gap={8}>
+          {/* States first, as icons with counts; their names are in the tooltips. */}
+          {mergeRequest.draft ? <StateIcon icon={<EditNoteRoundedIcon />} label={t('mrList.row.draft')} /> : null}
+          {pipeline ? <PipelineStatus iconOnly status={pipeline.status} /> : null}
+          <ApprovalStatus approval={approval} pending={approvalPending} state={mergeRequest.state} />
+          {hasUnread ? <Tooltip content={t('mrList.row.unread', { count: unread })} describes><CountBadge label={t('mrList.row.unreadAria', { count: unread })} icon={<MarkChatUnreadRoundedIcon />} count={unread} /></Tooltip> : null}
+          <Meta tone="inherit" weight="medium">{mergeRequest.author.name}</Meta>
+          <Meta aria-hidden>·</Meta>
+          <Row className={styles.rowReference} gap={4}>
+            {project ? <Tooltip content={`${project} !${mergeRequest.iid}`}><Meta className={styles.rowProject} truncate>{project}</Meta></Tooltip> : null}
+            <Meta>!{mergeRequest.iid}</Meta>
+          </Row>
+          <Meta aria-hidden>·</Meta>
+          <RelativeTime prefix={byCreation ? t('mrList.row.created') : t('mrList.row.updated')} value={byCreation && createdAt ? createdAt : mergeRequest.updatedAt} />
+        </Row>
         {labels.slice(0, ROW_LABELS).map((label) => <Tag key={label}>{label}</Tag>)}
         {hiddenLabels.length ? <Tooltip content={hiddenLabels.join(', ')}><Tag aria-label={t('mrList.row.moreLabels', { count: hiddenLabels.length, labels: hiddenLabels.join(', ') })}>{`+${hiddenLabels.length}`}</Tag></Tooltip> : null}
       </Row>

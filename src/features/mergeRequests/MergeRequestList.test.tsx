@@ -721,6 +721,9 @@ describe('MergeRequestList search filters', () => {
     render(<MergeRequestList onOpenMergeRequest={onOpenMergeRequest} />)
 
     expect(screen.getByLabelText('Draft')).toBeInTheDocument()
+    // The title leads the row, as in the sidebar; the project and number follow it.
+    const title = screen.getByRole('heading', { level: 6, name: mergeRequest.title })
+    expect(title.compareDocumentPosition(screen.getByText(/!3$/u))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(screen.getByText('frontend')).toBeInTheDocument()
     expect(screen.getByText('ready')).toBeInTheDocument()
     // Rows name the author only; assignees and reviewers belong to the MR itself.
@@ -766,7 +769,7 @@ describe('MergeRequestList search filters', () => {
 
     view.unmount()
     render(<MergeRequestList onOpenMergeRequest={vi.fn()} />)
-    expect(within(screen.getByRole('list', { name: 'MR検索結果' })).getByText('team/desktop !3')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'MR検索結果' })).getByText('team/desktop')).toBeInTheDocument()
   })
 
   it('previews a row with Space without opening it, follows the focused row, and closes with Escape', () => {

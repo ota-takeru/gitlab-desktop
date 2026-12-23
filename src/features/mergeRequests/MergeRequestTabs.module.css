@@ -110,12 +110,21 @@
   min-width: 0;
 }
 
-/* The project line leaves room for the buttons over its end. */
-.project {
+/* The line under the title, a Draft icon and the project, leaves room for the buttons over its end. */
+.source {
   padding-right: var(--space-5);
 }
 
-.project.closable {
+.project {
+  min-width: 0;
+}
+
+/* A long project name is cut before the number, which tells the MRs of one project apart. */
+.reference {
+  flex-shrink: 0;
+}
+
+.source.closable {
   padding-right: calc(2 * var(--space-5));
 }
 

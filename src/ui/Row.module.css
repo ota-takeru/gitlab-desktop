@@ -28,6 +28,7 @@
 .body { line-height: var(--text-body-line); }
 .meta { line-height: var(--text-meta-line); }
 .lead { line-height: var(--text-lead-line); }
+.itemTitle { line-height: var(--text-item-title-line); }
 .sectionHeading { line-height: var(--text-section-heading-line); }
 .controlLine { line-height: 24px; }
 

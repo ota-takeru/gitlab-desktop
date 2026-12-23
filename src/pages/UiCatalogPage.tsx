@@ -186,17 +186,17 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
           <PaneStatus>2件取得<Freshness state={{ data: 2, error: null, stale: true, refreshing: true }} prefix=" · " /></PaneStatus>
           <ReadView state={{ data: true, error: null }}>
             {() => <ul className={styles.list}>
-            <ListRow leading={<MergeRequestStateIcon state="opened" />} onOpen={() => undefined} selected>
-              <span className={textClass('meta', { tone: 'muted' })}>group/project !12</span>
+            <ListRow leading={<MergeRequestStateIcon state="opened" />} leadingLine="itemTitle" onOpen={() => undefined} selected>
               <h6 className={textClass('itemTitle')}>選択中の行（サンプル）</h6>
+              <span className={textClass('meta', { tone: 'muted' })}>group/project !12</span>
             </ListRow>
-            <ListRow leading={<MergeRequestStateIcon state="merged" />} onOpen={() => undefined}>
-              <span className={textClass('meta', { tone: 'muted' })}>group/project !11</span>
+            <ListRow leading={<MergeRequestStateIcon state="merged" />} leadingLine="itemTitle" onOpen={() => undefined}>
               <h6 className={textClass('itemTitle')}>通常の行（サンプル）</h6>
+              <span className={textClass('meta', { tone: 'muted' })}>group/project !11</span>
             </ListRow>
-            <ListRow leading={<MergeRequestStateIcon state="opened" />} onOpen={() => undefined} previewing>
-              <span className={textClass('meta', { tone: 'muted' })}>group/project !10</span>
+            <ListRow leading={<MergeRequestStateIcon state="opened" />} leadingLine="itemTitle" onOpen={() => undefined} previewing>
               <h6 className={textClass('itemTitle')}>プレビュー中の行（サンプル）</h6>
+              <span className={textClass('meta', { tone: 'muted' })}>group/project !10</span>
             </ListRow>
           </ul>}
           </ReadView>
@@ -490,7 +490,7 @@ function CatalogFrameParts() {
 
         <CatalogCard id="catalog-mr-tabs">
           <h2 className={textClass('sectionHeading')}>サイドバーのMRタブ</h2>
-          <span className={textClass('meta', { tone: 'muted' })}>固定・選択中・承認済み（塗りは自分を含む）、展開時と折りたたみ時（サンプル）</span>
+          <span className={textClass('meta', { tone: 'muted' })}>固定・選択中・Draft・承認済み（塗りは自分を含む）、展開時と折りたたみ時（サンプル）</span>
           <hr className={divider} />
           <CatalogMrTabs />
         </CatalogCard>
@@ -501,7 +501,7 @@ function CatalogFrameParts() {
 
 const catalogTabs = [
   { mrRef: { projectId: '101', iid: '42' }, pinned: true, approval: { byMe: true, count: 2 }, meta: { title: 'MR一覧の検索結果をSQLiteキャッシュから再利用する', state: 'opened', projectPath: 'platform/desktop-client' } },
-  { mrRef: { projectId: '101', iid: '39' }, pinned: false, approval: { byMe: false, count: 1 }, meta: { title: '差分ビューの行描画を可視範囲だけに制限する', state: 'opened', projectPath: 'platform/desktop-client' } },
+  { mrRef: { projectId: '101', iid: '39' }, pinned: false, approval: { byMe: false, count: 1 }, meta: { title: 'Draft: 差分ビューの行描画を可視範囲だけに制限する', state: 'opened', projectPath: 'platform/desktop-client' } },
   { mrRef: { projectId: '7', iid: '64' }, pinned: false, approval: undefined, meta: { title: 'レビュー検索用のローカルインデックスを追加する', state: 'merged', projectPath: 'data/catalog' } },
 ]
 
