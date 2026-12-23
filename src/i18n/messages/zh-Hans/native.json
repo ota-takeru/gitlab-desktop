@@ -100,6 +100,7 @@
   "link.otherInstance": "只能打开已连接 GitLab 的 URL。",
   "localGit.absolutePath": "请以绝对路径输入本地仓库文件夹。",
   "localGit.fileMissing": "此文件不在工作树中。",
+  "localGit.fileNotInCommit": "此文件不在该提交中。",
   "localGit.fileTooLarge": "无法显示大于 1 MiB 的文件。",
   "localGit.folderNotFound": "未找到该文件夹。",
   "localGit.gitMissing": "未找到 git。请安装 Git for Windows 并将其添加到 PATH。",

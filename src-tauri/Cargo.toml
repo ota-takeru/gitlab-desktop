@@ -40,9 +40,10 @@ chardetng = "1"
 
 [target.'cfg(windows)'.dependencies]
 binary-renames = { path = "binary-renames" }
-# The same versions Tauri's WebView2 backend uses, for the memory target and the system memory load.
+# The same versions Tauri's WebView2 backend uses, for the memory target, the system memory load
+# and the job object that stops a git command with everything it started.
 webview2-com = "0.39"
-windows = { version = "0.62", features = ["Win32_System_SystemInformation"] }
+windows = { version = "0.62", features = ["Win32_Security", "Win32_System_JobObjects", "Win32_System_SystemInformation", "Win32_System_Threading"] }
 
 [dev-dependencies]
 serde_json = "1"

@@ -100,6 +100,7 @@
   "link.otherInstance": "Nur URLs des verbundenen GitLab können geöffnet werden.",
   "localGit.absolutePath": "Geben Sie den Ordner des lokalen Repositorys als absoluten Pfad ein.",
   "localGit.fileMissing": "Diese Datei ist nicht im Arbeitsverzeichnis.",
+  "localGit.fileNotInCommit": "Diese Datei ist nicht im Commit.",
   "localGit.fileTooLarge": "Dateien über 1 MiB können nicht angezeigt werden.",
   "localGit.folderNotFound": "Der Ordner wurde nicht gefunden.",
   "localGit.gitMissing": "git wurde nicht gefunden. Installieren Sie Git for Windows und fügen Sie es zu PATH hinzu.",

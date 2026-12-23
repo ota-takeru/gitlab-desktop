@@ -100,6 +100,7 @@
   "link.otherInstance": "Only URLs of the connected GitLab can be opened.",
   "localGit.absolutePath": "Enter the local repository folder as an absolute path.",
   "localGit.fileMissing": "This file isn't in the working tree.",
+  "localGit.fileNotInCommit": "This file isn't in the commit.",
   "localGit.fileTooLarge": "Files larger than 1 MiB can't be shown.",
   "localGit.folderNotFound": "The folder wasn't found.",
   "localGit.gitMissing": "git wasn't found. Install Git for Windows and add it to PATH.",

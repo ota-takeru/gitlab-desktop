@@ -100,6 +100,7 @@
   "link.otherInstance": "接続先GitLabのURLだけを開けます。",
   "localGit.absolutePath": "ローカルリポジトリのフォルダを絶対パスで指定してください。",
   "localGit.fileMissing": "作業ツリーにこのファイルがありません。",
+  "localGit.fileNotInCommit": "このコミットにはこのファイルがありません。",
   "localGit.fileTooLarge": "1MiBを超えるファイルは表示できません。",
   "localGit.folderNotFound": "指定したフォルダが見つかりません。",
   "localGit.gitMissing": "gitが見つかりません。Git for WindowsをインストールしてPATHへ追加してください。",
