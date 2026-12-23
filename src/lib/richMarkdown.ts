@@ -342,6 +342,7 @@ export function createRichMarkdownExtensions(placeholder?: string): Extensions {
     LineEndFormats,
     SoftLineBreaks,
     TableKit,
+    PastedTableHeader,
     TaskList,
     TaskItem.configure({ nested: true }),
     TypedTask,
@@ -489,6 +490,21 @@ function hardBreaksToNewlines(editor: Editor) {
   editor.view.dispatch(tr)
 }
 
+/** Several selected paragraphs become one code block with a line for each, as they show; false when they cannot. */
+function joinAsCodeBlock(editor: Editor): boolean {
+  const { doc, schema, selection: { $from, $to }, tr } = editor.state
+  const range = $from.sameParent($to) ? null : $from.blockRange($to)
+  if (!range?.parent.canReplaceWith(range.startIndex, range.endIndex, schema.nodes.codeBlock)) return false
+  // A list or a table in the selection keeps its own blocks.
+  for (let index = range.startIndex; index < range.endIndex; index += 1) if (!range.parent.child(index).isTextblock) return false
+  const text = doc.textBetween(range.start, range.end, '\n', (leaf) => leaf.type.name === 'image' ? `![${String(leaf.attrs.alt ?? '')}](${String(leaf.attrs.src)})` : '')
+  tr.replaceRangeWith(range.start, range.end, schema.nodes.codeBlock.create(null, text ? schema.text(text) : null))
+  tr.setSelection(TextSelection.create(tr.doc, range.start + 1, range.start + 1 + text.length))
+  editor.view.dispatch(tr.scrollIntoView())
+  editor.commands.focus()
+  return true
+}
+
 /** The text the rich editor shows from the start of `doc` to `to`, without block separators. */
 export function richTextBefore(doc: ProseMirrorNode, to: number): string {
   return doc.textBetween(0, to, '', () => '')
@@ -586,6 +602,7 @@ export function applyRichFormat(editor: Editor, format: MarkdownFormat) {
         if (!editor.isActive('codeBlock')) {
           isolateSelectedLines(editor, false)
           hardBreaksToNewlines(editor)
+          if (joinAsCodeBlock(editor)) return
         }
         editor.chain().focus().toggleCodeBlock().run()
       } else chain.toggleCode().run()
