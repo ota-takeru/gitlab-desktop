@@ -13,7 +13,7 @@ import type { Diff, Position } from '../../types/gitlab'
 import { scopedKey } from '../shared/preferences'
 import { DiffViewer } from './DiffViewer'
 import { FullFileView } from './FullFileView'
-import { setFileReviewed, type ReviewedFileContext } from './useReviewedFiles'
+import { setFilesReviewed, type ReviewedFileContext } from './useReviewedFiles'
 import { keyMapWrapper } from '../../test/WithKeyMap'
 
 function renderViewer(diff: Diff, options: { appKeys?: (event: KeyboardEvent) => boolean; fileContent?: string | null; selectedPosition?: Position; view?: 'diff' | 'file' } = {}) {
@@ -688,7 +688,7 @@ describe('DiffViewer', () => {
 
   })
 
-  it('persists per-file review marks by account and invalidates them when the diff or head changes', () => {
+  it('persists per-file review marks by account and invalidates them when the diff changes', () => {
     const diff = makeDiff('@@ -1 +1 @@\n-old\n+new\n')
     const context: ReviewedFileContext = { instanceUrl: 'https://gitlab.example', userId: '7', projectId: '15', mergeRequestIid: '42', revision: 'head-a' }
     const otherAccount = { ...context, userId: '8' }
@@ -708,12 +708,41 @@ describe('DiffViewer', () => {
     expect(screen.getByRole('button', { name: '確認済みにする' })).toBeInTheDocument()
     changed.unmount()
 
+    // A push that leaves the file's diff as it was does not ask for it to be read again.
     const changedHead = renderMany([diff], { context: { ...context, revision: 'head-b' } })
-    expect(screen.getByRole('button', { name: '確認済みにする' })).toBeInTheDocument()
-    expect(screen.queryByLabelText('確認済み')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '確認済み' })).toHaveAttribute('aria-pressed', 'true')
     changedHead.unmount()
 
     renderMany([diff], { context: otherAccount })
+    expect(screen.getByRole('button', { name: '確認済みにする' })).toBeInTheDocument()
+  })
+
+  it('keeps a mark saved with the head SHA on that head, and carries it to the next one', () => {
+    const diff = makeDiff('@@ -1 +1 @@\n-old\n+new\n')
+    const other = makeDiff('@@ -1 +1 @@\n-old\n+other\n', 'src/other.ts')
+    const context: ReviewedFileContext = { instanceUrl: 'https://gitlab.example', userId: '7', projectId: '15', mergeRequestIid: '42', revision: 'head-a' }
+    // As 0.42 saved them: the first on this head, the second on the one before.
+    const saved = { 'src/example.ts': '29:sc8qwg:97t6ck', 'src/other.ts': '31:pi227t:tdhjwt' }
+    localStorage.setItem(scopedKey(context, 'reviewed-files'), JSON.stringify({ '15:42': saved }))
+
+    const before = renderMany([diff, other], { context })
+    expect(screen.getByText('確認済み 1/2')).toBeInTheDocument()
+    before.unmount()
+    renderMany([diff, other], { context: { ...context, revision: 'head-b' } })
+    expect(screen.getByText('確認済み 1/2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '確認済み' })).toBeInTheDocument()
+  })
+
+  it('asks for a binary file again on a new head, as its diff does not say what changed', () => {
+    const diff = makeDiff('Binary files a/logo.bin and b/logo.bin differ\n', 'logo.bin')
+    const context: ReviewedFileContext = { instanceUrl: 'https://gitlab.example', userId: '7', projectId: '15', mergeRequestIid: '42', revision: 'head-a' }
+    const first = renderMany([diff], { context })
+    fireEvent.click(screen.getByRole('button', { name: '確認済みにする' }))
+    first.unmount()
+    const same = renderMany([diff], { context })
+    expect(screen.getByRole('button', { name: '確認済み' })).toBeInTheDocument()
+    same.unmount()
+    renderMany([diff], { context: { ...context, revision: 'head-b' } })
     expect(screen.getByRole('button', { name: '確認済みにする' })).toBeInTheDocument()
   })
 
@@ -722,8 +751,9 @@ describe('DiffViewer', () => {
     const incomplete = { ...makeDiff('@@ -1 +1 @@\n-old\n+new\n'), tooLarge: true }
     const collapsed = { ...makeDiff('@@ -1 +1 @@\n-old\n+new\n'), collapsed: true }
     const malformed = makeDiff('@@ -1,2 +1,2 @@\n-old\n+new\n')
+    const missing = makeDiff('')
 
-    for (const diff of [incomplete, collapsed, malformed]) {
+    for (const diff of [incomplete, collapsed, malformed, missing]) {
       const rendered = renderMany([diff], { context })
       expect(screen.queryByRole('button', { name: '確認済みにする' })).not.toBeInTheDocument()
       rendered.unmount()
@@ -733,7 +763,7 @@ describe('DiffViewer', () => {
   it('bounds persisted review marks to 500 files per merge request', () => {
     const context: ReviewedFileContext = { instanceUrl: 'https://gitlab.example', userId: '7', projectId: '15', mergeRequestIid: '42', revision: 'head-a' }
     const diffText = '@@ -1 +1 @@\n-old\n+new\n'
-    for (let index = 0; index < 505; index += 1) setFileReviewed(context, makeDiff(diffText, `src/${index}.ts`), true)
+    setFilesReviewed(context, Array.from({ length: 505 }, (_, index) => makeDiff(diffText, `src/${index}.ts`)), true)
 
     const saved = JSON.parse(localStorage.getItem(scopedKey(context, 'reviewed-files')) ?? '{}') as Record<string, Record<string, string>>
     const files = saved['15:42']

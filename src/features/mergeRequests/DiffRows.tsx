@@ -11,9 +11,9 @@ import type { SyntaxToken } from '../../lib/syntaxHighlight'
 import type { Position } from '../../types/gitlab'
 import { BlameCell } from './BlamePanel'
 import { CodeGrid, gridWidths, useCodeColumns, wrappedLines } from './CodeGrid'
-import { DiffGap, type GapExpansion } from './DiffGap'
-import { diffGaps, type DiffGapInfo } from './diffGaps'
-import { lineHasThreads } from './diffLineThreads'
+import { DiffGap, type GapExpansion, type OpenedLine } from './DiffGap'
+import { diffGaps, gapAfter, type DiffGapInfo } from './diffGaps'
+import { commentedLines, lineHasThreads } from './diffLineThreads'
 import type { ParsedLine } from './diffParser'
 import { diffLineId, matchesPosition, positionLineId, renderCode } from './diffShared'
 import shared from './diffShared.module.css'
@@ -35,6 +35,13 @@ export interface RowSelection {
 /** The 「+」 of a commentable line; it also extends a multi-line choice. A plain element, as a page holds many rows. */
 function lineAction(index: number, label: string, selection: RowSelection, t: typeof translate) {
   return <button aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" aria-label={label} className={lineActionClass} data-line-action={index} ref={element => registerScrollItem(element, 'action:' + index)} onClick={(event) => selection.onAction(index, event)} onKeyDown={(event) => selection.onKeyDown(index, event)} onMouseDown={(event) => selection.onDragStart(index, event)} title={t('review.diff.lineActionTitle')} type="button">+</button>
+}
+
+/** Names a line ending where it is all that changed. Drawn from `data-ending`, so that copying the code leaves it out. */
+function lineEnding(line: ParsedLine | undefined, t: typeof translate) {
+  if (!line?.ending) return null
+  const label = t(line.ending === 'crlf' ? 'review.diff.endsWithCrlf' : 'review.diff.noFinalNewline')
+  return <span aria-label={label} className={lineEndingClass} data-ending={line.ending === 'crlf' ? 'CRLF' : label} role="img" />
 }
 
 /** Follows a gutter drag over the rows, which carry their line index. */
@@ -92,6 +99,8 @@ interface GridRow {
   key: string
   /** Unchanged lines GitLab omitted before this row. */
   gap?: DiffGapInfo
+  /** The lines after the last hunk. */
+  after?: DiffGapInfo
   left?: ParsedLine
   right?: ParsedLine
   leftIndex?: number
@@ -126,7 +135,14 @@ function buildGridRows(lines: ParsedLine[], startIndex: number, split: boolean):
       rows.push({ gap: pair === 0 ? skipped[start] : undefined, key: `${startIndex + start}-${pair}`, left: removed[pair]?.line, leftIndex: removed[pair]?.index, right: added[pair]?.line, rightIndex: added[pair]?.index })
     }
   }
+  const last = rows.at(-1)
+  if (last) last.after = gapAfter(lines)
   return rows
+}
+
+/** Whether one of the lines hidden beside the row holds a comment. */
+function gapHasThreads(row: GridRow, commented: number[]): boolean {
+  return commented.length > 0 && [row.gap, row.after].some((gap) => gap?.start && commented.some((line) => line >= gap.start!.newLine && line < gap.start!.newLine + gap.count))
 }
 
 export function DiffRows({ split, path, activeSearchMatch, allowComments, blameEnabled, chosenRange, folds = NO_FOLDS, gapExpansion, lines, searchMatchIndices, searchTerm, selectedPosition, selection, startIndex, threadView, tokens, wrap }: { split: boolean; path: string; activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenRange: [number, number] | null; folds?: LineFolds; gapExpansion?: GapExpansion; lines: ParsedLine[]; searchMatchIndices: Set<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; startIndex: number; threadView?: ThreadView; tokens: DiffTokenStore; wrap: boolean }) {
@@ -137,9 +153,11 @@ export function DiffRows({ split, path, activeSearchMatch, allowComments, blameE
     const indices = piece.flatMap((row) => [row.leftIndex, row.rightIndex]).filter((index): index is number => index !== undefined)
     return { from: Math.min(...indices), to: Math.max(...indices), indices }
   }), [pieces])
-  const pinned = useMemo(() => threadView && (threadView.threads.size || threadView.drafts?.size || threadView.composer)
-    ? pieces.map((piece) => piece.some((row) => lineHasThreads(row.left, threadView) || lineHasThreads(row.right, threadView)))
-    : [], [pieces, threadView])
+  const pinned = useMemo(() => {
+    if (!threadView || !(threadView.threads.size || threadView.drafts?.size || threadView.composer)) return []
+    const commented = commentedLines(threadView)
+    return pieces.map((piece) => piece.some((row) => lineHasThreads(row.left, threadView) || lineHasThreads(row.right, threadView) || gapHasThreads(row, commented)))
+  }, [pieces, threadView])
   const matches = useMemo(() => searchMatchIndices.size
     ? ranges.map(({ indices }) => indices.some((index) => searchMatchIndices.has(index)))
     : [], [ranges, searchMatchIndices])
@@ -165,7 +183,7 @@ export function DiffRows({ split, path, activeSearchMatch, allowComments, blameE
   const columns = wrap ? measured : 0
   // Each row is its own grid, so both sides take the width of their widest line to stay in line with the other rows.
   const widths = useMemo(() => gridWidths(rows, split, wrap, blameEnabled), [rows, split, wrap, blameEnabled])
-  const heights = useMemo(() => pieces.map((piece) => piece.reduce((sum, row) => rowHidden(row, folds) ? sum : sum + (split ? Math.max(row.left ? wrappedLines(row.left.text, columns) : 1, row.right ? wrappedLines(row.right.text, columns) : 1) : wrappedLines(row.left!.text, columns, 2)) * ROW_HEIGHT + (row.gap && row.gap.count > 0 ? GAP_HEIGHT : 0), 0)), [columns, folds, pieces, split])
+  const heights = useMemo(() => pieces.map((piece) => piece.reduce((sum, row) => rowHidden(row, folds) ? sum : sum + (split ? Math.max(row.left ? wrappedLines(row.left.text, columns) : 1, row.right ? wrappedLines(row.right.text, columns) : 1) : wrappedLines(row.left!.text, columns, 2)) * ROW_HEIGHT + (row.gap && row.gap.count > 0 ? GAP_HEIGHT : 0) + (row.after && gapExpansion ? GAP_HEIGHT : 0), 0)), [columns, folds, gapExpansion, pieces, split])
   return (
     <div data-diff-rows="" className={[viewBase, split ? styles.split : styles.unified, blameEnabled && styles.withBlame, !wrap && styles.unwrapped].filter(Boolean).join(' ')} onMouseOver={allowComments ? dragOver(selection) : undefined} ref={scrollRef} style={cssVars(widths)}>
       {rows.length === 0 ? <StatusText className={styles.empty}>{t('review.diff.empty')}</StatusText> : null}
@@ -183,7 +201,7 @@ export function DiffRows({ split, path, activeSearchMatch, allowComments, blameE
           chosenFrom={chosen ? Math.max(chosenRange[0], from) : -1}
           chosenTo={chosen ? Math.min(chosenRange[1], to) : -1}
           folds={folds}
-          gapExpansion={piece.some((row) => row.gap && row.gap.count > 0) ? gapExpansion : undefined}
+          gapExpansion={piece.some((row) => (row.gap && row.gap.count > 0) || row.after) ? gapExpansion : undefined}
           rows={piece}
           searchMatchIndices={hasMatch ? searchMatchIndices : NO_MATCHES}
           searchTerm={hasMatch ? searchTerm : ''}
@@ -221,7 +239,7 @@ const GridRows = memo(function GridRows({ split, activeSearchMatch, allowComment
         {line && lineIndex !== undefined && (line.kind !== 'context' || side === 'new') ? foldToggle(lineIndex, folds, t) : null}
         {position && lineIndex !== undefined ? lineAction(lineIndex, label, selection, t) : null}
       </span>
-      <span className={styles.splitCode} data-split-code="" data-kind={kind} data-search-match={lineIndex !== undefined && searchMatchIndices.has(lineIndex) ? 'true' : undefined}>{line && lineIndex !== undefined ? <TokenCode store={tokens} index={lineIndex - startIndex} text={line.text} query={searchTerm} /> : ''}{line && lineIndex !== undefined && (line.kind !== 'context' || side === 'new') ? foldSummary(lineIndex, folds, t) : null}</span>
+      <span className={styles.splitCode} data-split-code="" data-kind={kind} data-search-match={lineIndex !== undefined && searchMatchIndices.has(lineIndex) ? 'true' : undefined}>{line && lineIndex !== undefined ? <TokenCode store={tokens} index={lineIndex - startIndex} text={line.text} query={searchTerm} /> : ''}{lineEnding(line, t)}{line && lineIndex !== undefined && (line.kind !== 'context' || side === 'new') ? foldSummary(lineIndex, folds, t) : null}</span>
     </>
   }
   const unified = (line: ParsedLine, code: React.ReactNode, index?: number) => <>
@@ -232,13 +250,13 @@ const GridRows = memo(function GridRows({ split, activeSearchMatch, allowComment
       {index !== undefined ? foldToggle(index, folds, t) : null}
       {allowComments && index !== undefined && linePosition(line) ? lineAction(index, t('review.diff.commentOnLine', { path: line.newPath, line: String(line.newLine ?? line.oldLine) }), selection, t) : null}
     </span>
-    <span className={styles.diffCode} data-diff-code=""><span className={styles.diffPrefix}>{line.prefix}</span> {code}{index !== undefined ? foldSummary(index, folds, t) : null}</span>
+    <span className={styles.diffCode} data-diff-code=""><span className={styles.diffPrefix}>{line.prefix}</span> {code}{lineEnding(line, t)}{index !== undefined ? foldSummary(index, folds, t) : null}</span>
   </>
   // Opened unchanged lines: the same text on both sides, outside paging and search.
-  const openedRows = (opened: ParsedLine[], openedTokens: SyntaxToken[][]) => opened.map((line, index) => {
-    const code = renderCode(openedTokens[index] ?? [{ text: line.text }], '')
-    return <Fragment key={`opened-${line.newLine}`}>
-      <CodeGrid layout={split ? "split" : "unified"} data-kind="context" data-file-anchor={line.newLine} data-opened="" data-testid="diff-opened-line">
+  const openedRows = (opened: OpenedLine[], openedTokens: SyntaxToken[][]) => opened.map(({ line, newLine }, index) => {
+    const code = line ? renderCode(openedTokens[index] ?? [{ text: line.text }], '') : null
+    return <Fragment key={`opened-${newLine}`}>
+      {line ? <CodeGrid layout={split ? "split" : "unified"} data-kind="context" data-file-anchor={line.newLine} data-opened="" data-testid="diff-opened-line">
         {split ? <>
         {blameEnabled ? <BlameCell line={line.oldLine} side="old" /> : null}
         <span className={styles.splitNumber} data-split-number="" data-kind="context" data-side="old">{line.oldLine}</span>
@@ -247,28 +265,32 @@ const GridRows = memo(function GridRows({ split, activeSearchMatch, allowComment
         <span className={styles.splitNumber} data-split-number="" data-kind="context" data-side="new">{line.newLine}</span>
         <span className={styles.splitCode} data-split-code="" data-kind="context">{code}</span>
         </> : unified(line, code)}
-      </CodeGrid>
-      <LineThreads line={line} view={threadView} />
+      </CodeGrid> : null}
+      <LineThreads line={line ?? { newLine }} named={!line} view={threadView} />
     </Fragment>
   })
+  const commented = threadView ? commentedLines(threadView) : []
+  const gapRow = (gap: DiffGapInfo | undefined) => gap && gap.count > 0 ? <DiffGap commented={commented} expansion={gapExpansion} gap={gap} renderLines={openedRows} /> : null
   // One element for all the rows, as in UnifiedRows.
   return <div>
     {rows.map((row) => {
       const selected = Boolean(selectedPosition && ((row.left && matchesPosition(row.left, selectedPosition)) || (row.right && matchesPosition(row.right, selectedPosition))))
       const activeSearch = row.leftIndex === activeSearchMatch || row.rightIndex === activeSearchMatch
       const hasSearchMatch = (row.leftIndex !== undefined && searchMatchIndices.has(row.leftIndex)) || (row.rightIndex !== undefined && searchMatchIndices.has(row.rightIndex))
-      if (rowHidden(row, folds)) return null
+      if (rowHidden(row, folds)) return <Fragment key={row.key}>{gapRow(row.after)}</Fragment>
       return <Fragment key={row.key}>
-        {row.gap && row.gap.count > 0 ? <DiffGap expansion={gapExpansion} gap={row.gap} renderLines={openedRows} /> : null}
+        {gapRow(row.gap)}
         <CodeGrid layout={split ? 'split' : 'unified'} data-window-row={row.leftIndex ?? row.rightIndex} data-line-index={split ? undefined : row.leftIndex} data-kind={split ? undefined : row.left?.kind} data-range={!split && allowComments && row.leftIndex !== undefined && chosenFrom >= 0 && row.leftIndex >= chosenFrom && row.leftIndex <= chosenTo ? 'true' : undefined} data-line-id={selected && selectedPosition ? positionLineId(selectedPosition) : undefined} data-search-active={activeSearch ? 'true' : undefined} data-search-match={hasSearchMatch ? 'true' : undefined} data-selected={selected ? 'true' : undefined} data-testid={split ? 'diff-split-row' : 'diff-line'} data-file-anchor={row.right?.newLine ?? row.left?.newLine} tabIndex={-1}>
           {split ? <>{cell(row.left, 'old', row.leftIndex)}{cell(row.right, 'new', row.rightIndex)}</>
             : unified(row.left!, <TokenCode store={tokens} index={row.leftIndex! - startIndex} text={row.left!.text} query={searchTerm} />, row.leftIndex)}
         </CodeGrid>
         {row.leftIndex !== undefined && folds.hidden.has(row.leftIndex) ? null : <LineThreads line={row.left} view={threadView} />}
         {row.right !== row.left && !(row.rightIndex !== undefined && folds.hidden.has(row.rightIndex)) ? <LineThreads line={row.right} view={threadView} /> : null}
+        {gapRow(row.after)}
       </Fragment>
     })}
   </div>
 })
 
+const lineEndingClass = `${styles.lineEnding} ${textClass('meta', { line: 'inherit', tone: 'muted' })}`
 const lineActionClass = `${styles.diffAction} ${textClass('lead', { weight: 'heavy', line: 16 })}`

@@ -29,7 +29,7 @@ export const DiffViewer = memo(function DiffWorkspace(props: DiffViewerProps) {
   const t = useT()
   const summaryCounts = <>
     <Meta>{t('review.diff.summary.files', { count: diffs.length })}</Meta>
-    {reviewState.enabled && <Meta>{t('review.fileTree.reviewedCount', { reviewed: reviewedCount, total: diffs.length })}</Meta>}
+    {reviewState.reviewablePaths.size > 0 && <Meta>{t('review.fileTree.reviewedCount', { reviewed: reviewedCount, total: reviewState.reviewablePaths.size })}</Meta>}
     <LineCounts added={lineTotals.added} label={t('review.diff.lineCounts', { added: lineTotals.added, removed: lineTotals.removed })} removed={lineTotals.removed} />
     {lineTotals.uncounted ? <Meta>{t('review.diff.summary.uncounted', { count: lineTotals.uncounted })}</Meta> : null}
   </>

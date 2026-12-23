@@ -90,9 +90,9 @@ export const HeaderBar = memo(function HeaderBar({ actions, view, approvalChecki
   )
 })
 
-interface TabBarProps { descriptionOpen: boolean; onSelectTab: (tab: ReviewTab) => void; onStepUnresolved: (direction: 1 | -1) => void; onToggleDescription: () => void; selectedTab: ReviewTab; unresolvedCount: number }
+interface TabBarProps { descriptionOpen: boolean; onSelectTab: (tab: ReviewTab) => void; onStepUnresolved: (direction: 1 | -1) => void; onToggleDescription: () => void; selectedTab: ReviewTab; unresolvedCount: number; /** Discussions exist that are not loaded, so the count is a minimum. */ unresolvedMore: boolean }
 
-export const TabBar = memo(function TabBar({ descriptionOpen, onSelectTab, onStepUnresolved, onToggleDescription, selectedTab, unresolvedCount }: TabBarProps) {
+export const TabBar = memo(function TabBar({ descriptionOpen, onSelectTab, onStepUnresolved, onToggleDescription, selectedTab, unresolvedCount, unresolvedMore }: TabBarProps) {
   const t = useT()
   // The clicked tab until the location follows it, so the strip and the buttons beside it change with the click, not
   // when the tab's content has rendered.
@@ -101,12 +101,12 @@ export const TabBar = memo(function TabBar({ descriptionOpen, onSelectTab, onSte
     <Bar className={styles.tabBar}>
       <Tabs label={t('mergeRequest.detail.tabs')} onValueChange={(next: ReviewTab) => startTransition(() => { setShown(next); onSelectTab(next) })} value={shown}>
         <Tab label={t('mergeRequest.detail.tabOverview')} value="overview" />
-        <Tab label={<Row gap={8}><span>{t('mergeRequest.detail.tabDiscussion')}</span>{unresolvedCount > 0 ? <Tag aria-label={t('mergeRequest.detail.unresolvedCount', { count: unresolvedCount })} tone="warning">{unresolvedCount}</Tag> : null}</Row>} value="discussion" />
+        <Tab label={<Row gap={8}><span>{t('mergeRequest.detail.tabDiscussion')}</span>{unresolvedCount > 0 ? <Tag aria-label={t(unresolvedMore ? 'mergeRequest.detail.unresolvedCountMore' : 'mergeRequest.detail.unresolvedCount', { count: unresolvedCount })} tone="warning">{unresolvedMore ? `${unresolvedCount}+` : unresolvedCount}</Tag> : null}</Row>} value="discussion" />
         <Tab label={t('mergeRequest.detail.tabChanges')} value="changes" />
         <Tab label={t('mergeRequest.detail.tabPipelines')} value="pipelines" />
       </Tabs>
       {shown === 'discussion' ? <Tooltip describes content={descriptionOpen ? t('mergeRequest.detail.hideDescription') : t('mergeRequest.detail.showDescription')}><Button aria-keyshortcuts="D" tone="neutral" pressed={descriptionOpen} className={`${styles.noShrink} ${styles.pushEnd}`} onClick={onToggleDescription} icon={<DescriptionOutlinedIcon />}>{t('mergeRequest.overview.description')}</Button></Tooltip> : null}
-      {shown !== 'overview' && shown !== 'pipelines' && unresolvedCount > 0 ? <div className={shown === 'discussion' ? `${styles.stepper} ${styles.afterDescription}` : styles.stepper}><UnresolvedThreadStepper count={unresolvedCount} onStep={onStepUnresolved} /></div> : null}
+      {shown !== 'overview' && shown !== 'pipelines' && unresolvedCount > 0 ? <div className={shown === 'discussion' ? `${styles.stepper} ${styles.afterDescription}` : styles.stepper}><UnresolvedThreadStepper count={unresolvedCount} more={unresolvedMore} onStep={onStepUnresolved} /></div> : null}
     </Bar>
   )
 })

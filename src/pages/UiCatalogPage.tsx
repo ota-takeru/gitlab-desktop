@@ -307,7 +307,7 @@ function SearchFieldSamples() {
   )
 }
 
-const catalogDiff = { oldPath: 'example.ts', newPath: 'example.ts', diff: '@@ -1,5 +1,6 @@\n /** Feature flags read at startup. */\n-export const enabled = false\n+export const enabled = true\n+const retries = 3\n export function label(name: string): string {\n-  return `flag: ${name}`\n+  return `flag: ${name} (${retries})`\n }', newFile: false, deletedFile: false, renamedFile: false, tooLarge: false, collapsed: false }
+const catalogDiff = { oldPath: 'example.ts', newPath: 'example.ts', diff: '@@ -1,5 +1,6 @@\n /** Feature flags read at startup. */\n-export const enabled = false\n+export const enabled = true\n+const retries = 3\n export function label(name: string): string {\n-  return `flag: ${name}`\n+  return `flag: ${name} (${retries})`\n-}\n\\ No newline at end of file\n+}\n', newFile: false, deletedFile: false, renamedFile: false, tooLarge: false, collapsed: false }
 /** A comment on new lines 2–5, shown as a chosen range with its editor under line 5. */
 const catalogPosition = { baseSha: '', headSha: '', lineRange: { end: { newLine: 5, newPosition: 5, oldPosition: 5 }, hunk: { newCount: 6, newStart: 1, oldCount: 5, oldStart: 1 }, start: { newLine: 2, newPosition: 2, oldPosition: 3 } }, newLine: 5, newPath: 'example.ts', oldPath: 'example.ts', positionType: 'text' as const, startSha: '' }
 const catalogSuggestionNote = {

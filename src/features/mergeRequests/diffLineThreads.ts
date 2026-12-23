@@ -1,5 +1,6 @@
 import type { translate } from '../../i18n/i18n'
 import type { Diff, Discussion, Draft, Position } from '../../types/gitlab'
+import { diffGaps, gapAfter } from './diffGaps'
 import type { ThreadView } from './DiffThreads'
 import type { DiffLineCounts, ParsedLine } from './diffParser'
 
@@ -43,20 +44,47 @@ export function positionLabel(position: Pick<Position, 'newPath' | 'newLine' | '
   return `${position.newPath}:${positionLines(position, t)}`
 }
 
-/** Threads of the file placed by line, and how many belong to another version of it. */
-export function threadsByLine(discussions: Discussion[] | undefined, diff: Diff | undefined, headSha: string | undefined): { byLine: Map<string, Discussion[]>; outdated: number } {
+/** Threads of the file placed by line, those on the whole file, and how many belong to another version of it. */
+export function threadsByLine(discussions: Discussion[] | undefined, diff: Diff | undefined, headSha: string | undefined): { byLine: Map<string, Discussion[]>; onFile: Discussion[]; outdated: number } {
   const byLine = new Map<string, Discussion[]>()
+  const onFile: Discussion[] = []
   let outdated = 0
-  if (!discussions || !diff) return { byLine, outdated }
+  if (!discussions || !diff) return { byLine, onFile, outdated }
   for (const discussion of discussions) {
     const position = discussion.notes.find((note) => !note.system && note.position)?.position
-    if (!position || position.positionType !== 'text' || (position.newPath !== diff.newPath && position.oldPath !== diff.oldPath)) continue
-    const key = lineKey(position)
-    if (!key) continue
+    if (!position || (position.newPath !== diff.newPath && position.oldPath !== diff.oldPath)) continue
+    const key = position.positionType === 'text' ? lineKey(position) : null
+    if (position.positionType === 'text' && !key) continue
     if (!headSha || position.headSha !== headSha) { outdated += 1; continue }
-    byLine.set(key, [...byLine.get(key) ?? [], discussion])
+    if (key) byLine.set(key, [...byLine.get(key) ?? [], discussion])
+    else onFile.push(discussion)
   }
-  return { byLine, outdated }
+  return { byLine, onFile, outdated }
+}
+
+/** Threads whose line is neither among the shown lines nor in the lines hidden around them. */
+export function threadsOffLines(byLine: Map<string, Discussion[]>, lines: ParsedLine[]): Discussion[] {
+  if (!byLine.size) return []
+  const left = new Map(byLine)
+  for (const line of lines) for (const key of shownKeys(line)) left.delete(key)
+  if (!left.size) return []
+  for (const gap of [...diffGaps(lines, 0), gapAfter(lines)]) {
+    if (!gap?.start || !gap.count) continue
+    for (const key of left.keys()) if (key.startsWith('n:') && Number(key.slice(2)) >= gap.start.newLine && Number(key.slice(2)) < gap.start.newLine + gap.count) left.delete(key)
+  }
+  return [...left.values()].flat()
+}
+
+/** The thread a comment's position was taken from. */
+export function threadAt(discussions: Discussion[] | undefined, position: Position): Discussion | undefined {
+  const same = (other: Position | null | undefined) => other && other.positionType === position.positionType && other.headSha === position.headSha
+    && other.newPath === position.newPath && other.oldPath === position.oldPath && lineKey(other) === lineKey(position)
+  return discussions?.find((discussion) => discussion.notes.some((note) => !note.system && same(note.position)))
+}
+
+/** New-side numbers of the lines that hold threads or drafts. */
+export function commentedLines(view: ThreadView): number[] {
+  return [...view.threads.keys(), ...view.drafts?.keys() ?? []].flatMap((key) => key.startsWith('n:') ? Number(key.slice(2)) : [])
 }
 
 export interface FileThreadCount { total: number; unresolved: number }
@@ -101,13 +129,20 @@ export function threadLabel({ total, unresolved }: FileThreadCount, t: typeof tr
   return unresolved ? t('review.fileTree.threadsUnresolved', { total, unresolved }) : t('review.fileTree.threads', { total })
 }
 
-export function lineThreadKeys(line?: ParsedLine, view?: ThreadView): string[] {
-  const key = line && view ? lineKey(line) : null
+/** A line of the diff, or one known only by its number. */
+export type ThreadLine = Pick<ParsedLine, 'newLine' | 'oldLine' | 'whitespaceOnly'> & Partial<Pick<ParsedLine, 'newPath' | 'oldPath'>>
+
+function shownKeys(line: ThreadLine): string[] {
+  const key = lineKey(line)
   // A line shown as unchanged because only its whitespace changed keeps the comments on its removed version too.
-  return key && line?.whitespaceOnly && line.oldLine != null ? [key, `o:${line.oldLine}`] : key ? [key] : []
+  return key && line.whitespaceOnly && line.oldLine != null ? [key, `o:${line.oldLine}`] : key ? [key] : []
 }
 
-export function lineComposer(line?: ParsedLine, view?: ThreadView): React.ReactNode {
+export function lineThreadKeys(line?: ThreadLine, view?: ThreadView): string[] {
+  return line && view ? shownKeys(line) : []
+}
+
+export function lineComposer(line?: ThreadLine, view?: ThreadView): React.ReactNode {
   const key = line && view ? lineKey(line) : null
   return key && line && view?.composer?.key === key && (view.composer.position.newPath === line.newPath || view.composer.position.oldPath === line.oldPath) ? view.composer.node : null
 }

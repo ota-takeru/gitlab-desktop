@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Diff } from '../../types/gitlab'
+import type { Diff, Position } from '../../types/gitlab'
 import { DiffViewer } from './DiffViewer'
 import { FullFileView } from './FullFileView'
 import { MarkdownDiffPreview } from './MarkdownDiffPreview'
@@ -296,6 +296,36 @@ describe('full-file diff context', () => {
       // b.ts was left at its top, so it opens there.
       act(() => choose('src/b.ts'))
       expect(fileBody().scrollTop).toBe(0)
+    })
+
+    it('goes to a followed comment once, and then keeps the place the reader chose', () => {
+      const diff = (path: string): Diff => ({ collapsed: false, deletedFile: false, diff: '@@ -18,5 +18,6 @@\n line 18\n line 19\n+line 20\n line 21\n line 22\n line 23\n', newFile: false, newPath: path, oldPath: path, renamedFile: false, tooLarge: false })
+      const diffs = [diff('src/a.ts'), diff('src/b.ts')]
+      const comment = (): Position => ({ baseSha: 'base', headSha: 'head', newLine: 22, newPath: 'src/a.ts', oldPath: 'src/a.ts', positionType: 'text', startSha: 'start' })
+      const view = (file: string, position: Position | undefined, active = true) => <ScreenActiveContext value={active}><DiffViewer diffs={diffs} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile={file} selectedPosition={position} view="diff" /></ScreenActiveContext>
+      const followed = comment()
+      const { rerender } = render(view('src/b.ts', undefined), { container: scroller })
+      fileBody().scrollTop = 250
+      fireEvent.scroll(fileBody())
+      rerender(view('src/a.ts', followed))
+      // Row 22 (at 660px) is put in the middle.
+      expect(fileBody().scrollTop).toBe(320)
+
+      fileBody().scrollTop = 400
+      fireEvent.scroll(fileBody())
+      fireEvent.click(screen.getByRole('button', { hidden: true, name: '空白を無視' }))
+      expect(fileBody().scrollTop).toBe(400)
+      rerender(view('src/a.ts', followed, false))
+      rerender(view('src/a.ts', followed))
+      expect(fileBody().scrollTop).toBe(400)
+      // Another file opens at its own place, and this one where the reader left it.
+      rerender(view('src/b.ts', followed))
+      expect(fileBody().scrollTop).toBe(250)
+      rerender(view('src/a.ts', followed))
+      expect(fileBody().scrollTop).toBe(400)
+      // Followed once more, even the same comment is gone to again.
+      rerender(view('src/a.ts', comment()))
+      expect(fileBody().scrollTop).toBe(320)
     })
 
     it('opens a file where it was left when its diff is drawn anew for the same revision, but not in another revision', () => {

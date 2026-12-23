@@ -646,6 +646,18 @@
   color: var(--error);
 }
 
+/* The name of a line ending, after the code it is not part of. Its line is as high as the row, so the two baselines
+   side by side would make the row a pixel higher. */
+.view .lineEnding {
+  vertical-align: top;
+}
+
+.view .lineEnding::after {
+  content: attr(data-ending);
+  margin-left: var(--space-2);
+  user-select: none;
+}
+
 /* A piece off screen skips its layout and paint; one with threads never does, so their editors and menus are not clipped. */
 .view [data-window-piece]:not([data-threads]):not([data-empty]) {
   content-visibility: auto;

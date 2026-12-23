@@ -11,6 +11,7 @@ import { useConnection } from '../connections/connectionContext'
 import { revealThread } from './discussionScroll'
 import { scrollController } from '../../ui/scrollController'
 import { DiscussionCodeProvider } from './discussionCodeProvider'
+import { isMissingOlder } from './discussionStatus'
 import { DiscussionList, type DiscussionFilter, type NoteReactions, type OlderDiscussions } from './DiscussionList'
 import { DiscussionLayout } from './DiscussionLayout'
 import { ThreadOutline } from './ThreadOutline'
@@ -82,7 +83,7 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
       composer={(
         <div ref={composerRef}><BufferedReviewComposer focusRef={composerInput} onUploadAttachment={onUploadAttachment} attachmentTargetKey={`${attachmentTargetKey}:${composerKey}`} enableMentions={Boolean(currentUserId)} key={composerKey} mentionParticipants={mentionParticipants} templateProjectPath={templateProjectPath} bufferKey={composerKey} disabled={mutationLocked} onCancelReply={onCancelReply} onClearPosition={() => undefined} onAddReviewers={onAddReviewers} onSaveDraft={onSaveDraft} onSetReviewers={onSetReviewers} onSubmitComment={submitFromComposer} pending={mutationPending} /></div>
       )}
-      navigator={discussions.length ? <ThreadOutline discussions={discussions} filter={filter} olderNotLoaded={older.hasOlder} onSelect={openThread} unreadNoteIds={unreadNoteIds} /> : null}
+      navigator={discussions.length ? <ThreadOutline discussions={discussions} filter={filter} olderNotLoaded={isMissingOlder(older)} onSelect={openThread} unreadNoteIds={unreadNoteIds} /> : null}
       side={<><OutdatedLineComments {...outdatedComments} onMoveToNewComment={(comment) => void outdatedComments.onMoveToNewComment(comment).then((moved) => { if (moved) composerInput.current?.focus() })} /><ReadView state={listRead(drafts, draftLoading, draftError)}
         failed={error => <Alert tone="danger">{t('mergeRequest.drafts.loadFailed', { error: error.message })}</Alert>}
         warning={error => <Alert tone="warning">{t('mergeRequest.drafts.refreshFailed', { error: error.message })}</Alert>}>

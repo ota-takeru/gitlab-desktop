@@ -317,6 +317,8 @@ The content is protected by the permissions of the Windows user, not encrypted b
 
 **Markdown and HTML.** HTML in Markdown is parsed as a browser does it and then filtered by a list of allowed tags and attributes (`src/lib/markdownHtml.ts`). Scripts, styles, frames, forms, SVG, event handlers and foreign classes are dropped. IDs get the prefix `user-content-`. A whole HTML file is shown only in an `<iframe sandbox="">` under the app's content security policy.
 
+**Viewed files.** The mark of a file belongs to the text of its diff, so a push that leaves the diff as it was keeps it. GitLab describes a changed binary file with the same sentence whatever its content is, so that mark also belongs to the head SHA. The marks stay on this PC and are not an approval.
+
 ### Writes
 
 The [IPC contract](implementation-contract.md#writes) has the rules for every write: a receipt before sending, no repetition, and the checks against GitLab's current state. [Comment and review operations](comment-review-parity.md) maps the operations to APIs. These are the reasons that are not obvious there:
@@ -333,7 +335,7 @@ The [IPC contract](implementation-contract.md#writes) has the rules for every wr
 
 **Approvals and reactions of many items.** The lists of REST do not say who approved. One GraphQL query reads that for up to 30 MRs, for a page of the list and for the open tabs in the sidebar. Reactions on comments come the same way, 100 comments per request.
 
-**Job logs.** The app asks for the last 512 KiB with a `Range` header. When GitLab sends the whole log instead, the app reads it and keeps the end. A log over 16 MiB is opened on GitLab instead. Colours and bold become the theme's, and other control characters are removed ([Jobs API](https://docs.gitlab.com/api/jobs/)).
+**Job logs.** The app asks for the last 512 KiB with a `Range` header. When GitLab sends the whole log instead, the app reads it and keeps the end. A log over 16 MiB is opened on GitLab instead. Colours and bold become the theme's, and other control characters are removed ([Jobs API](https://docs.gitlab.com/api/jobs/)). A runner that adds timestamps, as current ones do by default, puts a 32-byte header before each line. Rust removes it and joins the lines that the runner wrote in parts, as GitLab does.
 
 ### Diff with a local clone
 

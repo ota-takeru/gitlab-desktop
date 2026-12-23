@@ -52,12 +52,12 @@ export function FileToolbar() {
     previewSwitch, maximized, previewed, toggleDiffPreview, changeFileView, changeLayout, selectRelative, setViewPrefs,
     toggleMaximized, toggleOutline, toggleReviewed, toggleTree, toggleWhitespace, toggleWrapLines,
     outlineAvailable, outlineButtonRef, outlinePopoverOpen, outlineHidden, setOutlineOpened, displayedPath: path,
-    reviewState, parsed, treeButtonRef, treePopoverOpen, treeHidden, setTreeOpened, view,
+    reviewState, treeButtonRef, treePopoverOpen, treeHidden, setTreeOpened, view,
     whitespaceIgnored, wrapLines, features, findOpen, openFind, closeFind,
   } = useDiffSession()
   const count = diffs.length
   const lineCounts = selectedDiff && (comparedDiff || !isDiffOmitted(selectedDiff)) ? counts : null
-  const reviewed = reviewState.enabled && selectedDiff && !isDiffOmitted(selectedDiff) && parsed.status === 'valid' ? reviewState.isReviewed(path ?? '') : null
+  const reviewed = path !== null && reviewState.reviewablePaths.has(path) ? reviewState.isReviewed(path) : null
   const previewToggle = previewSwitch && PREVIEW_LABELS[previewSwitch]
   // Rendered pages and images have no lines to lay out side by side or whose whitespace to hide.
   const lineOptions = view === 'diff' && features.layout

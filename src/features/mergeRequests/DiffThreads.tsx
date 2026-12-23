@@ -12,8 +12,7 @@ import { ResolveToggle } from '../../components/ResolveToggle'
 import { StateIcon } from '../../components/StateIcon'
 import type { Discussion, Draft, Note, Position } from '../../types/gitlab'
 import { GitLabUserAvatar } from '../shared/GitLabUserAvatar'
-import type { ParsedLine } from './diffParser'
-import { lineComposer, lineThreadKeys, positionLines } from './diffLineThreads'
+import { lineComposer, lineThreadKeys, positionLines, type ThreadLine } from './diffLineThreads'
 import { plainExcerpt } from './discussionText'
 import { NoteBody, type SuggestionActions } from './SuggestionBlock'
 import { useT } from '../../i18n/useT'
@@ -50,7 +49,16 @@ export interface ThreadView {
   suggestionActions?: SuggestionActions
 }
 
-export function LineThreads({ line, view }: { line?: ParsedLine; view?: ThreadView }) {
+/** The threads on the whole file, and those whose line the diff does not have, above its lines. */
+export function FileThreads({ threads, view }: { threads: Discussion[]; view: Omit<ThreadView, 'threads'> }) {
+  return <div data-diff-threads="" className={`${textClass('body')} ${styles.threads}`}>
+    <div className={styles.stack}>
+      {threads.map((discussion) => <DiffThread actions={view.actions} discussion={discussion} key={discussion.id} named onOpen={view.onOpen} sessionId={view.sessionId} suggestionActions={view.suggestionActions} />)}
+    </div>
+  </div>
+}
+
+export function LineThreads({ line, named = false, view }: { line?: ThreadLine; /** The threads say their line, as its code is not above them. */ named?: boolean; view?: ThreadView }) {
   const t = useT()
   const keys = lineThreadKeys(line, view)
   const threads = keys.flatMap((at) => view?.threads.get(at) ?? [])
@@ -59,7 +67,7 @@ export function LineThreads({ line, view }: { line?: ParsedLine; view?: ThreadVi
   if (!threads.length && !drafts.length && !composer) return null
   return <div data-diff-threads="" className={`${grid.diffThreads} ${textClass('body')} ${styles.threads}`}>
     <div className={styles.stack}>
-      {threads.map((discussion) => <DiffThread actions={view?.actions} discussion={discussion} key={discussion.id} onOpen={view?.onOpen} sessionId={view?.sessionId} suggestionActions={view?.suggestionActions} />)}
+      {threads.map((discussion) => <DiffThread actions={view?.actions} discussion={discussion} key={discussion.id} named={named} onOpen={view?.onOpen} sessionId={view?.sessionId} suggestionActions={view?.suggestionActions} />)}
       {drafts.map((draft) => <article aria-label={t('review.thread.draft')} className={styles.draft} key={draft.id}>
         <Row gap={8}>
           <StateIcon icon={<ScheduleSendOutlinedIcon />} label={t('review.thread.draftState')} tone="warning" />
@@ -72,12 +80,12 @@ export function LineThreads({ line, view }: { line?: ParsedLine; view?: ThreadVi
   </div>
 }
 
-function DiffThread({ actions, discussion, onOpen, sessionId, suggestionActions }: { actions?: ThreadActions; discussion: Discussion; onOpen?: (discussionId: string) => void; sessionId?: string | null; suggestionActions?: SuggestionActions }) {
+function DiffThread({ actions, discussion, named, onOpen, sessionId, suggestionActions }: { actions?: ThreadActions; discussion: Discussion; named: boolean; onOpen?: (discussionId: string) => void; sessionId?: string | null; suggestionActions?: SuggestionActions }) {
   const t = useT()
   const notes = discussion.notes.filter((note) => !note.system)
   // A multi-line comment sits under its last line, as on GitLab, and names its lines.
   const position = notes.find((note) => note.position)?.position
-  const rangeLabel = position?.lineRange ? t('review.thread.rangeLabel', { lines: positionLines(position, t) }) : null
+  const rangeLabel = named && position?.positionType === 'file' ? t('review.thread.onFile') : position && (named || position.lineRange) ? t('review.thread.rangeLabel', { lines: positionLines(position, t) }) : null
   const resolvable = notes.filter((note) => note.resolvable)
   const resolved = resolvable.length > 0 && resolvable.every((note) => note.resolved)
   // Only resolved threads fold: when first shown resolved, and whenever they turn resolved, here or
