@@ -29,7 +29,7 @@ import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, startTransition, useCallback, useEffect, useMemo, useOptimistic, useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
 
 import { ApprovalIcon, type Approval } from '../../components/ApprovalIcon'
@@ -115,6 +115,9 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   const [preview, setPreview] = useState<RowPreview | null>(null)
   const [filterError, setFilterError] = useState<string | null>(initial.error)
   const applied = initial.error ? null : initial.applied
+  // The conditions as last chosen: the field shows them at once, before the location and the list follow, so the next
+  // change builds on them (Backspace pressed twice removes two).
+  const [chosen, setChosen] = useOptimistic(applied)
   const appliedKey = new URLSearchParams(serializeSearch(initial.applied)).toString()
   const edited = useRef(appliedKey)
   useEffect(() => {
@@ -142,7 +145,10 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   const emitApplied = (next: AppliedSearch) => {
     const conditions = serializeSearch(next)
     edited.current = new URLSearchParams(conditions).toString()
-    onSearchStateChange?.(conditions)
+    startTransition(() => {
+      setChosen(next)
+      onSearchStateChange?.(conditions)
+    })
   }
 
   const applyDraft = () => {
@@ -227,7 +233,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   const applyConditions = (patch: Partial<SearchDraft>) => {
     const fixedPatch = author ? { ...patch, authorId: author.id } : patch
     const nextDraft = { ...draft, ...fixedPatch }
-    const next: AppliedSearch = { ...(applied ?? nextDraft), ...fixedPatch, page: 1 }
+    const next: AppliedSearch = { ...(chosen ?? nextDraft), ...fixedPatch, page: 1 }
     setDraft(nextDraft)
     const error = validateDraft(next, session?.user.id)
     if (error) {
@@ -306,10 +312,10 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   // A queue of open MRs is grouped by approval, and a section is whole only once every page is in,
   // so its pages load one after another without scrolling (up to MAX_LOADED_PAGES).
   const loadsEveryPage = Boolean(personalQueue) && applied?.state === 'opened'
-  const chips = applied ? conditionChips(t, applied, { conditionNames, currentUserId: session.user.id, fixedAuthor: author, fixedProjectId: projectId, groupPaths, rows }) : []
+  const chips = chosen ? conditionChips(t, chosen, { conditionNames, currentUserId: session.user.id, fixedAuthor: author, fixedProjectId: projectId, groupPaths, rows }) : []
   // A project's list keeps its project.
   const addableKinds = CONDITION_KINDS.filter((kind) => !(projectName && (kind === 'project' || kind === 'group')) && !(author && kind === 'author'))
-  const shown = applied ?? draft
+  const shown = chosen ?? draft
   // The chips switch between the reader's own MRs: one replaces another, and choosing the one shown removes it.
   const queueSwitches = projectName || author ? [] : QUEUE_SWITCHES.map(({ label: labelKey, queue }) => {
     const own = ownCondition(queue, session.user.id)
@@ -324,7 +330,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
   const fieldChips = chips.filter((chip) => chip.kind !== 'search')
   const searchTarget = t('mrList.search.target')
   const defaults = defaultConditions(projectId, author?.id ?? '')
-  const conditionsChanged = !sameConditions(applied ?? draft, defaults) || !sameConditions(draft, defaults)
+  const conditionsChanged = !sameConditions(shown, defaults) || !sameConditions(draft, defaults)
   const resetConditions = () => {
     const next: AppliedSearch = { ...defaults, page: 1 }
     setDraft(defaults)
@@ -390,7 +396,7 @@ function MergeRequestListContent({ actions, author, initialQuery = '', initialPa
             nameOf={(kind, id) => conditionName(kind, id, conditionNames, rows)}
             onApply={(patch, name) => { if (editing) applyEdited(editing.kind, patch, name) }}
             onClose={() => setEditing(null)}
-            values={applied ?? draft}
+            values={shown}
           />
           {filterError ? <Alert tone="danger" className={styles.alertBelow}>{filterError}</Alert> : null}
         </form>
