@@ -23,10 +23,44 @@ use storage::{KeyedLocalDraft, LocalDraft};
 
 // A damaged/newer database must leave a usable error screen instead of
 // aborting the process or silently replacing private data with an empty DB.
-struct ApplicationState(Result<NativeState, AppError>);
+struct ApplicationState {
+    native: OnceLock<NativeState>,
+    /// Why the database could not be opened, until it could.
+    failure: Mutex<AppError>,
+    open: Box<dyn Fn() -> Result<NativeState, AppError> + Send + Sync>,
+}
 impl ApplicationState {
+    fn new(open: impl Fn() -> Result<NativeState, AppError> + Send + Sync + 'static) -> Self {
+        let state = Self {
+            native: OnceLock::new(),
+            failure: Mutex::new(storage::storage_error()),
+            open: Box::new(open),
+        };
+        let _ = state.open();
+        state
+    }
+
+    /// Opens the database unless it is open. A file that another program held for a moment,
+    /// such as a virus scanner or a backup, opens on a later try.
+    fn open(&self) -> Result<&NativeState, AppError> {
+        let mut failure = self.failure.lock().map_err(|_| storage::storage_error())?;
+        if self.native.get().is_none() {
+            match (self.open)() {
+                Ok(native) => {
+                    let _ = self.native.set(native);
+                }
+                Err(error) => *failure = error,
+            }
+        }
+        self.native.get().ok_or_else(|| failure.clone())
+    }
+
     fn native(&self) -> Result<&NativeState, AppError> {
-        self.0.as_ref().map_err(Clone::clone)
+        self.native.get().ok_or_else(|| {
+            self.failure
+                .lock()
+                .map_or_else(|_| storage::storage_error(), |failure| failure.clone())
+        })
     }
 }
 
@@ -65,8 +99,16 @@ async fn connect_gitlab_from_glab(
 }
 #[tauri::command]
 async fn restore_session(
+    app: tauri::AppHandle,
     state: tauri::State<'_, ApplicationState>,
 ) -> Result<Option<Session>, AppError> {
+    // "Try again" on the error screen comes here too. Opening can wait some seconds for a
+    // locked file, so it does not hold a thread that serves other requests.
+    tauri::async_runtime::spawn_blocking(move || {
+        app.state::<ApplicationState>().open().map(|_| ())
+    })
+    .await
+    .map_err(|_| storage::storage_error())??;
     state.native()?.restore().await
 }
 #[tauri::command]
@@ -549,12 +591,13 @@ pub fn run() {
                     }
                 })?;
             }
-            let state = app
+            let directory = app
                 .path()
                 .app_data_dir()
-                .map_err(|_| storage::storage_error())
-                .and_then(|directory| NativeState::open(&directory));
-            app.manage(ApplicationState(state));
+                .map_err(|_| storage::storage_error());
+            app.manage(ApplicationState::new(move || {
+                NativeState::open(directory.as_ref().map_err(Clone::clone)?)
+            }));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -611,13 +654,35 @@ mod tests {
 
     #[test]
     fn storage_startup_failure_remains_a_command_error() {
-        let state = ApplicationState(Err(storage::storage_error()));
+        let state = ApplicationState::new(|| Err(storage::storage_error()));
         let error = match state.native() {
             Ok(_) => panic!("failed database must not become usable"),
             Err(error) => error,
         };
         assert_eq!(error.code, "STORAGE");
+        assert_eq!(state.open().err().unwrap().code, "STORAGE");
         assert_eq!(state.native().err().unwrap().code, "STORAGE");
+    }
+
+    #[test]
+    fn a_database_that_was_locked_at_the_start_opens_on_a_later_try() {
+        let directory =
+            std::env::temp_dir().join(format!("gitlab-desktop-start-{}", uuid::Uuid::new_v4()));
+        let locked = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let (path, lock) = (directory.clone(), locked.clone());
+        let state = ApplicationState::new(move || {
+            if lock.load(std::sync::atomic::Ordering::SeqCst) {
+                return Err(storage::storage_error());
+            }
+            NativeState::open(&path)
+        });
+        assert_eq!(state.native().err().unwrap().code, "STORAGE");
+        locked.store(false, std::sync::atomic::Ordering::SeqCst);
+        assert!(state.native().is_err());
+        assert!(state.open().is_ok());
+        assert!(state.native().is_ok());
+        drop(state);
+        let _ = std::fs::remove_dir_all(directory);
     }
 
     #[test]
