@@ -1,9 +1,14 @@
 import '@testing-library/jest-dom/vitest'
+import { configure } from '@testing-library/react'
 import { beforeEach } from 'vitest'
 
 import { editorMode } from '../app/preferences/editor'
 import { setLocalePreference } from '../i18n/i18n'
 import globalCss from '../ui/global.css?raw'
+
+// How long findBy… and waitFor wait. Whole screens render in jsdom, and a busy PC has taken longer than the default 1 s
+// to show one. A wait ends as soon as its condition holds, so only a failing test gets slower.
+configure({ asyncUtilTimeout: 5_000 })
 
 // jsdom has no layout for ranges. The rich editor measures its selection when it scrolls it into
 // view, which happens after a focus timer, so without these an editor test fails now and then.

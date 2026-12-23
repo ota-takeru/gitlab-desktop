@@ -12,9 +12,6 @@ import { reportGitLabConnectivity } from './connectivity'
 import { clearComposerBufferStore, createComposerBufferKey, useComposerBuffer } from '../components/useComposerBuffer'
 import { scopedKey } from './shared/preferences'
 
-// A screen may wait up to 1 s before revealing, then keep the previous screen for the 500 ms fade fallback.
-const screenTransition = { timeout: 3_000 }
-
 /** The chips that switch the MR list between the reader's own MRs. */
 const ownMrs = () => within(screen.getByRole('group', { name: '自分のMR' }))
 /** Which of the reader's own MRs the list shows; null for the search of every MR. */
@@ -59,7 +56,7 @@ vi.mock('../lib/localRepository', async () => ({ ...await vi.importActual<typeof
 
 /** Esc returns an open MR to its list, once the MR shows. */
 async function returnToList() {
-  await screen.findByRole('tab', { name: '変更' }, { timeout: 5_000 })
+  await screen.findByRole('tab', { name: '変更' })
   fireEvent.keyDown(window, { key: 'Escape' })
 }
 
@@ -128,14 +125,14 @@ it('keeps a user MR list and its filters when switching profile tabs and returni
   expect(window.location.hash).toContain('#client/user?')
   expect(new URLSearchParams(window.location.hash.split('?')[1]).get('username')).toBe('one')
   fireEvent.click(screen.getByRole('tab', { name: 'プロジェクト' }))
-  expect(await screen.findByRole('tab', { name: 'プロジェクト' }, screenTransition)).toHaveAttribute('aria-selected', 'true')
+  expect(await screen.findByRole('tab', { name: 'プロジェクト' })).toHaveAttribute('aria-selected', 'true')
   expect(gitlabQueryMock).toHaveBeenCalledWith('session-1', expect.objectContaining({ kind: 'userProjects', userId: '1' }), expect.anything())
   fireEvent.click(screen.getByRole('tab', { name: '作成したMR' }))
   expect(await screen.findByRole('combobox', { name: 'MRをタイトル・説明・MR番号で検索' })).toHaveValue('searchable list')
   fireEvent.click(document.querySelector('[data-screen-active="true"] [data-list-row="true"][data-mr-id="42-7"]')!)
   // The first MR screen of the file renders after its lazily loaded module resolves, in the transition that opened it.
   await act(async () => { await import('./mergeRequests/MergeRequestDetail') })
-  expect(await screen.findByRole('heading', { name: 'Add searchable list' }, { timeout: 3_000 })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Add searchable list' })).toBeInTheDocument()
   await returnToList()
   await waitFor(() => expect(window.location.hash).not.toContain('mr='))
   await renderBack()
@@ -232,7 +229,7 @@ it('starts the MR list at the first tab in the reader order and searches all MRs
     await waitFor(() => expect(window.location.hash).toBe('#client/mrs'))
     const search = await screen.findByRole('combobox', { name: 'MRをタイトル・説明・MR番号で検索' })
     // The new list waits out of sight for up to one second. Its search field takes focus on reveal.
-    await waitFor(() => expect(search).toHaveFocus(), screenTransition)
+    await waitFor(() => expect(search).toHaveFocus())
   } finally {
     localStorage.removeItem('gitlab-desktop:device:mr-hub-tab-order')
   }
@@ -247,7 +244,7 @@ it('opens a legacy full-page MR link over the first MR list tab', async () => {
   render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?mr=42-7'))
-  expect(await screen.findByRole('heading', { name: 'Add searchable list' }, screenTransition)).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Add searchable list' })).toBeInTheDocument()
   await returnToList()
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs'))
   expectOwnMrs(null)
@@ -355,7 +352,7 @@ it('takes the list out of the flow while an MR waits to show, so the MR never la
   await waitFor(() => expect(document.querySelector('[data-list-pane]')).toHaveStyle({ position: 'absolute' }))
   expect(document.querySelector('[data-list-pane]')).toBeVisible()
   frames.mockRestore()
-  await waitFor(() => expect(document.querySelector('[data-list-pane]')).not.toBeVisible(), { timeout: 2000 })
+  await waitFor(() => expect(document.querySelector('[data-list-pane]')).not.toBeVisible())
 })
 
 it('returns to the list through history, so Back does not reopen the MR', async () => {
@@ -512,7 +509,7 @@ it('returns to the last MR list tab from the navigation', async () => {
   // Projects are a place of their own, without the MR list's chips.
   fireEvent.click(screen.getByRole('button', { name: 'プロジェクト' }))
   await waitFor(() => expect(window.location.hash).toBe('#client/projects'))
-  await waitFor(() => expect(screen.queryByRole('group', { name: '自分のMR' })).not.toBeInTheDocument(), screenTransition)
+  await waitFor(() => expect(screen.queryByRole('group', { name: '自分のMR' })).not.toBeInTheDocument())
 
   fireEvent.click(screen.getByRole('button', { name: 'MR一覧' }))
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?page=1&state=opened&assignee=self&orderBy=updated_at&sort=desc'))
@@ -528,12 +525,12 @@ it('opens the project screen from an MR', async () => {
     : emptyQueryResult())
   render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
-  fireEvent.click(await screen.findByRole('button', { name: 'group/project' }, screenTransition))
+  fireEvent.click(await screen.findByRole('button', { name: 'group/project' }))
   await waitFor(() => expect(window.location.hash).toBe('#client/overview?projectId=42&projectName=group%2Fproject'))
-  expect(await screen.findByRole('heading', { name: 'group/projectの概要' }, screenTransition)).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'group/projectの概要' })).toBeInTheDocument()
   expect(screen.getByRole('tab', { name: '概要' })).toHaveAttribute('aria-selected', 'true')
   expect(screen.getByRole('button', { name: 'プロジェクト' })).toHaveAttribute('aria-current', 'page')
-  await waitFor(() => expect(screen.queryByRole('group', { name: '自分のMR' })).not.toBeInTheDocument(), screenTransition)
+  await waitFor(() => expect(screen.queryByRole('group', { name: '自分のMR' })).not.toBeInTheDocument())
 })
 
 it('switches a project screen between its MRs and branches, and shows the MRs of a branch', async () => {
@@ -554,7 +551,7 @@ it('switches a project screen between its MRs and branches, and shows the MRs of
   fireEvent.click(await screen.findByRole('button', { name: 'feature/searchのMRを表示' }))
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?projectId=42&projectName=group%2Fproject&sourceBranch=feature%2Fsearch&state=all'))
   // A list opened for the first time shows a frame later; the branches stay until then.
-  await waitFor(() => expect(screen.getByRole('tab', { name: 'MR' })).toHaveAttribute('aria-selected', 'true'), screenTransition)
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'MR' })).toHaveAttribute('aria-selected', 'true'))
   expect(screen.getByText('ブランチ: feature/search')).toBeInTheDocument()
 
   // Choosing MR again returns to all the project's MRs.

@@ -319,7 +319,7 @@ describe('BufferedReviewComposer', () => {
     expect(screen.getByText('未読')).toBeInTheDocument()
     expect(screen.getByText(/!120/u)).toBeInTheDocument()
 
-    fireEvent.click(await screen.findByRole('button', { name: '読み込み済みを既読' }, { timeout: 3_000 }))
+    fireEvent.click(await screen.findByRole('button', { name: '読み込み済みを既読' }))
     expect(detailMocks.markReadMock).toHaveBeenCalledWith({ projectId: '7', iid: '120' }, [
       expect.objectContaining({ id: '1001' }),
       expect.objectContaining({ id: '1002' }),
@@ -330,7 +330,7 @@ describe('BufferedReviewComposer', () => {
     const textbox = screen.getByRole('textbox', { name: 'コメント本文' }) as HTMLTextAreaElement
     textbox.setSelectionRange(textbox.value.length, textbox.value.length)
     fireEvent.click(textbox)
-    await waitFor(() => expect(screen.getByRole('option', { name: /@alice$/u })).toBeInTheDocument(), { timeout: 2_000 })
+    await waitFor(() => expect(screen.getByRole('option', { name: /@alice$/u })).toBeInTheDocument())
     fireEvent.click(screen.getByRole('option', { name: /@alice$/u }))
     expect(screen.getByRole('textbox', { name: 'コメント本文' })).toHaveValue('**保持する本文**\n\n@alice ')
     expect(detailMocks.queryCalls).toContainEqual({ kind: 'users', page: 1, search: 'al' })
@@ -342,7 +342,7 @@ describe('BufferedReviewComposer', () => {
       const line = document.querySelector<HTMLElement>('[data-testid="diff-line"][data-selected="true"]')
       expect(line).not.toBeNull()
       return line!
-    }, { timeout: 3_000 })
+    })
     const diffComment = within(selectedLine).getByRole('button', { name: 'src/example.tsの2行にコメント' })
     await waitFor(() => expect(selectedLine).toHaveFocus())
     expect(detailMocks.queryCalls).toContainEqual(expect.objectContaining({ kind: 'diffs', iid: '120', projectId: '7' }))
@@ -383,7 +383,7 @@ describe('BufferedReviewComposer', () => {
     expect(within(dialog).getByRole('button', { name: '変更する' })).toBeDisabled()
     fireEvent.click(within(dialog).getByRole('button', { name: '自分を追加' }))
     fireEvent.input(within(dialog).getByRole('combobox', { name: 'レビュアー' }), { inputType: 'insertText', target: { value: 'al' } })
-    fireEvent.click(await screen.findByRole('option', { name: /Alice Example/u }, { timeout: 2_000 }))
+    fireEvent.click(await screen.findByRole('option', { name: /Alice Example/u }))
     fireEvent.click(within(dialog).getByRole('button', { name: '変更する' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -440,7 +440,7 @@ describe('BufferedReviewComposer', () => {
     )
     fireEvent.click(screen.getByRole('tab', { name: /議論/u }))
 
-    fireEvent.click(await screen.findByRole('button', { name: '返信' }, { timeout: 3_000 }))
+    fireEvent.click(await screen.findByRole('button', { name: '返信' }))
     const thread = screen.getByText('位置コメント').closest('article') as HTMLElement
     const reply = within(thread).getByRole('textbox', { name: 'コメント本文' })
     expect(reply).toHaveValue('返信本文')
@@ -773,13 +773,13 @@ describe('suggestions and versions', () => {
     render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} /></QueryClientProvider>, { wrapper: keyMapWrapper() })
     fireEvent.click(await screen.findByRole('tab', { name: '変更' }))
     const local = { name: 'ローカルの変更 未コミット2 · 未push1' }
-    fireEvent.click(await screen.findByRole('button', local, { timeout: 5_000 }))
-    expect(await screen.findByText('local line', { selector: '[data-diff-code]' }, { timeout: 5_000 })).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', local))
+    expect(await screen.findByText('local line', { selector: '[data-diff-code]' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: /議論/u }))
-    fireEvent.click(await screen.findByRole('button', { name: '差分へ移動: src/example.ts:2' }, { timeout: 5_000 }))
+    fireEvent.click(await screen.findByRole('button', { name: '差分へ移動: src/example.ts:2' }))
 
-    expect(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' }, { timeout: 5_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })).toBeInTheDocument()
     expect(screen.getByRole('button', local)).toHaveAttribute('aria-pressed', 'false')
   })
 
@@ -1237,7 +1237,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
 
       // Another tab and back: the edit is still open with its text.
       fireEvent.click(screen.getByRole('tab', { name: '変更' }))
-      await waitFor(() => expect(screen.queryByRole('textbox', { name: '下書きを編集' })).not.toBeInTheDocument(), { timeout: 3_000 })
+      await waitFor(() => expect(screen.queryByRole('textbox', { name: '下書きを編集' })).not.toBeInTheDocument())
       fireEvent.click(screen.getByRole('tab', { name: /議論/u }))
       expect(await screen.findByRole('textbox', { name: '下書きを編集' })).toHaveValue('直した下書き')
 
@@ -1372,7 +1372,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
       expect(newest.getBoundingClientRect().right).toBe(416)
       expect(screen.queryByRole('button', { name: /三番目のコミット/u })).not.toBeInTheDocument()
       await reach()
-      expect(await screen.findByRole('button', { name: /三番目のコミット/u }, { timeout: 5_000 })).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: /三番目のコミット/u })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: /一番新しいコミット/u })).toBeInTheDocument()
       expect(screen.getAllByRole('button', { name: /二番目のコミット/u })).toHaveLength(1)
       expect(row.scrollLeft).toBe(184)
