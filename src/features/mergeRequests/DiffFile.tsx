@@ -23,7 +23,8 @@ import { lineKey, pendingDraftsByLine, threadsByLine } from './diffLineThreads'
 import { languageForPath } from '../../lib/syntaxHighlight'
 import { type ParsedLine } from './diffParser'
 import { OmittedDiffReader } from './omittedDiff'
-import { positionLines } from './diffLineThreads'
+import { positionLines, threadsOffLines } from './diffLineThreads'
+import { FileThreads } from './DiffThreads'
 import { positionIndexRange, rangePosition } from './suggestions'
 import { useT } from '../../i18n/useT'
 import { Button } from '../../ui/Button'
@@ -57,7 +58,8 @@ export function DiffFile() {
   const threadSessionId = fileSource?.sessionId
   // A discussion opens in the tab under the maximized diff.
   const openDiscussion = onOpenDiscussion && ((id: string) => { setMaximized(false); onOpenDiscussion(id) })
-  const threadView = (discussions || composer || draftsByLine.size) && parsed.status === 'valid' ? { actions: threadActions, composer, drafts: draftsByLine, onOpen: openDiscussion, sessionId: threadSessionId, suggestionActions, threads: lineThreads.byLine } : undefined
+  const threadParts = { actions: threadActions, onOpen: openDiscussion, sessionId: threadSessionId, suggestionActions }
+  const threadView = (discussions || composer || draftsByLine.size) && parsed.status === 'valid' ? { ...threadParts, composer, drafts: draftsByLine, threads: lineThreads.byLine } : undefined
   // Which lines hold something below them, apart from the handlers: the caller passes new ones with every render, and folds
   // or the ruler made from them would render every row again (all of a long file's, when a kept tab shows again).
   const threadsShown = threadView !== undefined
@@ -183,6 +185,10 @@ export function DiffFile() {
   const renderedHtml = (isNew: boolean, deleted: boolean) => gapQuery && sourceSessionId && typeof fileContent !== 'string' && !isNew && !deleted
     ? <FetchedHtmlDiff deleted={deleted} isNew={isNew} lines={parsed.lines} query={gapQuery} sessionId={sourceSessionId} />
     : <HtmlDiff content={fileContent} deleted={deleted} isNew={isNew} lines={parsed.lines} loading={fileLoading} />
+  // The rendered forms have no lines to put a thread under, as before a line comment is followed into the source.
+  const rowsShown = !renderedMarkdownDiff && !renderedHtmlDiff && !renderedImageDiff
+  const offLines = useMemo(() => rowsShown ? threadsOffLines(lineThreads.byLine, parsed.status === 'valid' ? displayLines : []) : [], [displayLines, lineThreads.byLine, parsed.status, rowsShown])
+  const fileThreads = lineThreads.onFile.length || offLines.length ? <FileThreads threads={[...lineThreads.onFile, ...offLines]} view={threadParts} /> : null
   const diffContent = renderedMarkdownDiff
     ? <MarkdownLinkProvider repository={markdownRepository} sessionId={imageSessionId}>{markdownNeedsFile && gapQuery && sourceSessionId && !selectedDiff?.deletedFile
       ? <FetchedMarkdownDiffPreview blameEnabled={blameOpen && canBlame} layout={layout} lines={displayLines} oldRepository={versions.before} query={gapQuery} sessionId={sourceSessionId} source={markdownSource} />
@@ -207,13 +213,14 @@ export function DiffFile() {
             <FullFileView blameEnabled={blameOpen} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} activeMatch={shownMatch} searching={searching} searchTerm={searchQuery.trim()} showSource={viewPrefs.fileSource} wrap={wrapLines} />
           </BlameProvider>
         : <FullFileView key={displayedPath ?? ''} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} activeMatch={shownMatch} searching={searching} searchTerm={searchQuery.trim()} showSource={viewPrefs.fileSource} wrap={wrapLines} />}</MarkdownLinkProvider>
-        : renderedImageDiff ? <MarkdownLinkProvider sessionId={imageSessionId}><ImageDiff after={versions.after} before={versions.before} /></MarkdownLinkProvider> : <>
+        : renderedImageDiff ? <>{fileThreads}<MarkdownLinkProvider sessionId={imageSessionId}><ImageDiff after={versions.after} before={versions.before} /></MarkdownLinkProvider></> : <>
         {parsed.status !== 'valid' ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="warning">{t('review.diff.invalid')}</StatusText> : null}
         {whitespaceOnlyFile ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="inherit">{t('review.diff.whitespaceOnly')}</StatusText> : null}
         {whitespaceIgnored && commentable ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.whitespace.ignoredNotice')}</StatusText> : null}
         {pendingRangeLabel ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="primary">{t('review.diff.rangeSelected', { lines: positionLines(pendingRangeLabel, t) })}</StatusText> : null}
         {threadView && lineThreads.outdated > 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.outdatedHidden', { count: lineThreads.outdated })}</StatusText> : null}
         {threadView && olderDiscussions ? <OlderDiscussionsNotice older={olderDiscussions} /> : null}
+        {fileThreads}
         {/* Always wrapped while Blame can be shown, so toggling it does not remount the diff and an open comment editor in it. */}
         {canBlame && fileSource && selectedDiff
           ? <BlameProvider beforeSha={fileSource.beforeSha} enabled={blameOpen} onHistory={openHistory} key={`${fileSource.sha}:${fileSource.beforeSha ?? ''}:${displayedPath}`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} selectedLines={blameSelection} sessionId={fileSource.sessionId} sha={fileSource.sha}>{diffContent}</BlameProvider>

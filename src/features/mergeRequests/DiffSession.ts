@@ -17,7 +17,8 @@ import { renderedFileKind } from '../../lib/renderedFiles'
 import { firstChangedFileLine } from './fullFileAnnotations'
 import type { ThreadActions } from './DiffThreads'
 import type { OlderDiscussions } from './DiscussionList'
-import { threadCountsByFile } from './diffLineThreads'
+import { threadCountsByFile, threadAt } from './diffLineThreads'
+import { revealThread } from './discussionScroll'
 import { nextMatch, sameMatch, selectedCode, useFindMatches, type FindMatch } from './diffFind'
 import { countDiffLines, ignoreWhitespace as ignoreWhitespaceChanges, parseDiff, type DiffHunk, type DiffLineCounts, type ParsedDiff, type ParsedLine } from './diffParser'
 import { canReadOmittedDiff, isDiffOmitted, type OmittedDiffRead } from './omittedDiff'
@@ -210,7 +211,9 @@ export function useSessionState(props: DiffViewerProps) {
   // A comment's position is gone to once. After that the place is the reader's: another file, tab or option does not lead back to it.
   const [placedPosition, setPlacedPosition] = useState<Position>()
   const reachedPosition = useRef<Position>(undefined)
-  const positionIsNew = view === 'diff' && selectedLineIndex >= 0 && selectedPosition !== placedPosition
+  // A comment on the whole file, or on a line the diff leaves out, is gone to by its thread.
+  const selectedThreadId = selectedPosition && commentTargetsFile && selectedLineIndex < 0 ? threadAt(discussions, selectedPosition)?.id : undefined
+  const positionIsNew = view === 'diff' && (selectedLineIndex >= 0 || selectedThreadId !== undefined) && selectedPosition !== placedPosition
   if (positionIsNew) setPlacedPosition(selectedPosition)
   if (placedKey !== placeKey) {
     setPlacedKey(placeKey)
@@ -429,10 +432,12 @@ export function useSessionState(props: DiffViewerProps) {
   }, [displayedPath])
 
   useLayoutEffect(() => {
-    if (!active || view !== 'diff' || selectedLineIndex < 0 || !placedPosition || selectedPosition !== placedPosition || reachedPosition.current === placedPosition) return
-    reachedPosition.current = placedPosition
-    revealRow(selectedLineIndex, 'center', !composerOpen)
-  }, [active, composerOpen, placedPosition, revealRow, selectedLineIndex, selectedPosition, view])
+    if (!active || view !== 'diff' || !placedPosition || selectedPosition !== placedPosition || reachedPosition.current === placedPosition) return
+    if (selectedLineIndex >= 0) {
+      reachedPosition.current = placedPosition
+      revealRow(selectedLineIndex, 'center', !composerOpen)
+    } else if (selectedThreadId !== undefined && bodyRef.current && revealThread(bodyRef.current, selectedThreadId, true)) reachedPosition.current = placedPosition
+  }, [active, composerOpen, placedPosition, revealRow, selectedLineIndex, selectedPosition, selectedThreadId, view])
 
   useLayoutEffect(() => {
     if (currentSearchMatch >= 0 && view === 'diff') revealRow(currentSearchMatch, 'center')

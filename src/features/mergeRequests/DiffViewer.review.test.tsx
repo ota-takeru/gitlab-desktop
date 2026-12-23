@@ -279,6 +279,103 @@ describe('DiffViewer unchanged lines', () => {
     expect(screen.getAllByTestId('diff-opened-line')).toHaveLength(998)
   })
 
+  const author = { id: '9', name: 'Colleague', username: 'colleague' }
+  const commentAt = (id: string, position: Partial<Position>): Discussion => ({ id, individualNote: false, notes: [{ author, body: `${id} text`, createdAt: '2026-01-01T00:00:00.000Z', id: `${id}-note`, position: { baseSha: 'base', headSha: 'head', newPath: 'src/example.ts', oldPath: 'src/example.ts', positionType: 'text', startSha: 'start', ...position }, resolvable: true, resolved: false, system: false }] })
+  const threadOf = (id: string) => document.querySelector<HTMLElement>(`[data-diff-thread="${id}"]`)
+  /** The new-side number of the line a thread is under. */
+  const lineAbove = (id: string) => {
+    const row = threadOf(id)?.closest('[data-diff-threads]')?.previousElementSibling
+    return row?.matches('[data-opened]') ? numbers(row)[1] : null
+  }
+
+  it('opens the lines around a comment between two hunks, and leaves the rest closed', () => {
+    render(<Harness diffs={[diff]} discussions={[commentAt('middle', { newLine: 12, oldLine: 11 }), commentAt('near', { newLine: 14, oldLine: 13 })]} fileContent={file} />)
+    // 9 to 17: three lines on each side of the two comments.
+    expect(screen.getAllByTestId('diff-opened-line').map((row) => numbers(row)[1])).toEqual(['9', '10', '11', '12', '13', '14', '15', '16', '17'])
+    expect(lineAbove('middle')).toBe('12')
+    expect(lineAbove('near')).toBe('14')
+    fireEvent.click(screen.getAllByRole('button', { name: '変更のない3行を表示' })[0])
+    expect(screen.getAllByTestId('diff-opened-line').slice(0, 3).map((row) => numbers(row))).toEqual([['5', '6'], ['6', '7'], ['7', '8']])
+    expect(screen.getAllByRole('button', { name: '変更のない3行を表示' })).toHaveLength(1)
+  })
+
+  it('shows a comment between two hunks also while its lines cannot be read', () => {
+    render(<Harness diffs={[diff]} discussions={[commentAt('middle', { newLine: 12, oldLine: 11 })]} />)
+    expect(threadOf('middle')).toHaveTextContent('middle text')
+    expect(threadOf('middle')).toHaveTextContent('12行目へのコメント')
+    expect(screen.queryByTestId('diff-opened-line')).not.toBeInTheDocument()
+  })
+
+  it('opens the lines after the last hunk, and offers none where the file ends', () => {
+    const tail = makeDiff('@@ -1,4 +1,4 @@\n-a\n+b\n one\n two\n three\n')
+    const content = ['b', 'one', 'two', 'three', 'four', 'five'].join('\n')
+    const { unmount } = render(<Harness diffs={[tail]} fileContent={content} />)
+    fireEvent.click(screen.getByRole('button', { name: '変更のない2行を表示' }))
+    expect(screen.getAllByTestId('diff-opened-line').map((row) => row.textContent)).toEqual(['55  four', '66  five'])
+    unmount()
+    // All of it is in the hunk already.
+    const { unmount: unmountShort } = render(<Harness diffs={[tail]} fileContent={content.split('\n').slice(0, 4).join('\n')} />)
+    expect(screen.queryByRole('button', { name: /^変更のない/u })).not.toBeInTheDocument()
+    unmountShort()
+    // Git shows three lines after a change where the file has them.
+    render(<Harness diffs={[makeDiff('@@ -1,2 +1,2 @@\n-a\n+b\n one\n')]} fileContent={content} />)
+    expect(screen.queryByRole('button', { name: /^変更のない/u })).not.toBeInTheDocument()
+  })
+
+  it('reads the file for the lines after the last hunk only when they are asked for, or hold a comment', () => {
+    const tail = makeDiff('@@ -1,4 +1,4 @@\n-a\n+b\n one\n two\n three\n')
+    const content = ['b', 'one', 'two', 'three', ...Array.from({ length: 20 }, (_, index) => `line ${index + 5}`)].join('\n')
+    const reads: unknown[] = []
+    queryMock.mockImplementation((_session: string, query: { kind: string } | null) => {
+      if (query?.kind === 'file') reads.push(query)
+      return { data: query?.kind === 'file' ? { content } : undefined, error: null, loading: false, refreshing: false, refresh: vi.fn(), snapshot: null, stale: false }
+    })
+    const source = { projectId: '15', sessionId: 's1', sha: 'head-sha' }
+    const { unmount } = render(<Harness diffs={[tail]} fileSource={source} />)
+    expect(reads).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'この後の行を表示' }))
+    expect(screen.getAllByTestId('diff-opened-line')).toHaveLength(20)
+    expect(screen.queryByRole('button', { name: 'この後の行を表示' })).not.toBeInTheDocument()
+    unmount()
+
+    render(<Harness diffs={[tail]} discussions={[commentAt('below', { newLine: 10, oldLine: 10 }), commentAt('gone', { newLine: 40, oldLine: 40 })]} fileSource={source} />)
+    expect(screen.getAllByTestId('diff-opened-line').map((row) => numbers(row)[1])).toEqual(['7', '8', '9', '10', '11', '12', '13'])
+    expect(lineAbove('below')).toBe('10')
+    expect(screen.getByRole('button', { name: '変更のない2行を表示' })).toBeInTheDocument()
+    // The file has no such line, which leaves the comment without code rather than out of sight.
+    expect(threadOf('gone')).toHaveTextContent('40行目へのコメント')
+  })
+
+  it('shows the comments on the whole file above its first line', () => {
+    const { container } = render(<Harness diffs={[diff]} discussions={[commentAt('line', { newLine: 4 }), commentAt('whole', { positionType: 'file' }), commentAt('old', { headSha: 'before', positionType: 'file' })]} fileContent={file} />)
+    const whole = threadOf('whole')!
+    expect(whole).toHaveTextContent('ファイルへのコメント')
+    expect(whole.compareDocumentPosition(container.querySelector('[data-diff-rows]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(threadOf('line')?.closest('[data-diff-rows]')).not.toBeNull()
+    expect(threadOf('line')).not.toHaveTextContent('行目へのコメント')
+    // One on an older version is counted with the line comments of older versions.
+    expect(threadOf('old')).toBeNull()
+    expect(screen.getByText(/古い版へのコメント1件/u)).toBeInTheDocument()
+  })
+
+  it('shows the comments on an image above it', () => {
+    render(<Harness diffs={[makeDiff('', 'docs/logo.png')]} discussions={[commentAt('image', { newPath: 'docs/logo.png', oldPath: 'docs/logo.png', positionType: 'file' })]} />)
+    expect(threadOf('image')).toHaveTextContent('image text')
+  })
+
+  it('goes to a followed comment that is on the file or between two hunks', () => {
+    const scrolled: string[] = []
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement) { scrolled.push(this.dataset.diffThread ?? '') })
+    const discussions = [commentAt('middle', { newLine: 12, oldLine: 11 }), commentAt('whole', { positionType: 'file' })]
+    const view = (selectedPosition: Position) => <DiffViewer discussionHeadSha="head" diffs={[diff]} discussions={discussions} fileContent={file} onComment={vi.fn()} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/example.ts" selectedPosition={selectedPosition} view="diff" />
+    const positionOf = (index: number) => ({ ...discussions[index].notes[0].position! })
+    const { rerender } = render(view(positionOf(0)))
+    expect(scrolled).toEqual(['middle'])
+    rerender(view(positionOf(1)))
+    expect(scrolled).toEqual(['middle', 'whole'])
+    focus.mockRestore()
+  })
+
   it('reads the file on demand with the whole-file query and keeps the row when that fails', () => {
     const refresh = vi.fn()
     const state = (data: unknown, error: unknown) => ({ data, error, loading: false, refreshing: false, refresh, snapshot: null, stale: false })

@@ -361,15 +361,17 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
     const files: Array<{ listed: boolean; path: string; threads: Discussion[] }> = []
     const placed = new Set<string>()
     for (const diff of diffFileOrder(diffsResult.data ?? [])) {
-      const threads = sortByLine(threadsByLine(unresolvedDiscussions, diff, mergeRequestHeadSha).byLine)
+      const { byLine, onFile } = threadsByLine(unresolvedDiscussions, diff, mergeRequestHeadSha)
+      // In the order the diff shows them: those on the whole file are above its lines.
+      const threads = [...onFile, ...sortByLine(byLine)]
       threads.forEach((thread) => placed.add(thread.id))
       files.push({ listed: true, path: diff.newPath || diff.oldPath, threads })
     }
     const unplaced = new Map<string, Map<string, Discussion[]>>()
     for (const discussion of unresolvedDiscussions) {
       const position = discussion.notes.find((note) => !note.system && note.position)?.position
-      const key = position ? lineKey(position) : null
-      if (placed.has(discussion.id) || !position || !key || position.positionType !== 'text' || position.headSha !== mergeRequestHeadSha) continue
+      const key = position && (position.positionType === 'text' ? lineKey(position) : 'n:0')
+      if (placed.has(discussion.id) || !position || !key || position.headSha !== mergeRequestHeadSha) continue
       const path = position.newPath || position.oldPath
       const byLine = unplaced.get(path) ?? new Map<string, Discussion[]>()
       unplaced.set(path, byLine.set(key, [...byLine.get(key) ?? [], discussion]))
