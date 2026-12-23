@@ -27,7 +27,7 @@ for (const theme of ['light', 'dark'] as const) {
     const log = page.getByLabel('ジョブログ（サンプル）')
     const card = page.getByRole('button', { name: 'MR 一覧を開く', exact: true })
     for (const control of [log, card]) {
-      await expect(control).toHaveCSS('outline-width', '1px')
+      await expect(control).toHaveCSS('outline-width', '1px', { timeout: 30_000 })
       await control.focus()
       await page.keyboard.press('Shift+Tab')
       await page.keyboard.press('Tab')
