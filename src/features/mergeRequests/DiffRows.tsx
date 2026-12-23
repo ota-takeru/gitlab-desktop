@@ -1,3 +1,4 @@
+import { syntaxColors } from '../../components/syntaxColors'
 import { cssVars } from '../../ui/cssVars'
 import { registerScrollItem } from '../../ui/scrollController'
 import { TokenCode } from './TokenCode'
@@ -16,7 +17,6 @@ import { diffGaps, gapAfter, type DiffGapInfo } from './diffGaps'
 import { commentedLines, lineHasThreads } from './diffLineThreads'
 import type { ParsedLine } from './diffParser'
 import { diffLineId, matchesPosition, positionLineId, renderCode } from './diffShared'
-import shared from './diffShared.module.css'
 import styles from './CodeGrid.module.css'
 import { LineThreads, type ThreadView } from './DiffThreads'
 import { foldSummary, foldToggle } from './LineFold'
@@ -64,7 +64,7 @@ const GAP_HEIGHT = 24
 const NO_MATCHES: ReadonlySet<number> = new Set()
 
 /** The two line numbers, the comment button and the space after the code in a unified row. */
-const viewBase = `${textClass('code')} ${styles.view} ${shared.syntax} ${styles.blame} ${styles.folds}`
+const viewBase = `${textClass('code')} ${styles.view} ${syntaxColors} ${styles.blame} ${styles.folds}`
 
 /** The pieces of the lines that must be in the page (the line shown, the search hit, the chosen lines), with one on each side. */
 function keptPieces(pieces: number[], count: number): number[] {

@@ -8,6 +8,7 @@ import { saveGitLabAttachment } from '../lib/gitlab'
 import { resolveMarkdownUrl } from '../lib/markdownLinks'
 import { MarkdownBody } from './MarkdownBody'
 import { clearParsedMarkdown } from './parsedMarkdown'
+import syntaxStyles from './syntaxColors.module.css'
 
 const mermaidRender = vi.hoisted(() => vi.fn())
 vi.mock('mermaid', () => ({ default: { initialize: vi.fn(), render: mermaidRender } }))
@@ -65,6 +66,36 @@ describe('local Markdown preview', () => {
     const { container } = render(<MarkdownBody body={'```\ngraph TD\n```'} />)
     expect(container.querySelector('pre code')).toHaveTextContent('graph TD')
     expect(mermaidRender).not.toHaveBeenCalled()
+  })
+
+  it('colours a code block by its language, at once when it was shown before', async () => {
+    const body = '```ts:src/a.ts\nconst a = 1\n```\n\n```\nconst b = 2\n```'
+    const { container, unmount } = render(<MarkdownBody body={body} />)
+    expect(container.querySelector('pre code')).toHaveTextContent('const a = 1')
+    await waitFor(() => expect(screen.getByText('const')).toHaveClass(syntaxStyles['hljs-keyword']))
+    // Without a language nothing is guessed, and the text stays as it is for copying.
+    expect([...container.querySelectorAll('pre')].map((pre) => pre.textContent)).toEqual(['const a = 1\n', 'const b = 2\n'])
+    unmount()
+    render(<MarkdownBody body={body} />)
+    expect(screen.getByText('const')).toHaveClass(syntaxStyles['hljs-keyword'])
+  })
+
+  it('shows the new code at once when the body changes', async () => {
+    const { container, rerender } = render(<MarkdownBody body={'```ts\nconst before = 1\n```'} />)
+    await waitFor(() => expect(screen.getByText('const')).toBeInTheDocument())
+    rerender(<MarkdownBody body={'```ts\nlet after = 2\n```'} />)
+    expect(container.querySelector('pre')?.textContent).toBe('let after = 2\n')
+    await waitFor(() => expect(screen.getByText('let')).toHaveClass(syntaxStyles['hljs-keyword']))
+  })
+
+  it('colours the changed lines of a code block, reading removed lines on their own', async () => {
+    const review = { changes: [{ blank: false, new: { firstLine: 3, lastLine: 3 }, newLine: 3, old: { firstLine: 3, lastLine: 3 }, oldLine: 3 }], oldBody: '```ts\nlet a = 1\n/* old\nlet c = 3\n```' }
+    const { container } = render(<MarkdownBody body={'```ts\nlet a = 1\nlet b = 2\nlet c = 3\n```'} review={review} />)
+    await waitFor(() => expect(container.querySelectorAll(`.${syntaxStyles['hljs-keyword']}`)).toHaveLength(3))
+    expect(container.querySelector('del[data-change="remove"]')).toHaveTextContent('/* old')
+    expect(container.querySelector('del span')).toHaveClass(syntaxStyles['hljs-comment'])
+    expect(container.querySelector('ins[data-change="add"]')).toHaveTextContent('let b = 2')
+    expect(container.querySelector('pre')?.textContent).toBe('let a = 1\n/* old\nlet b = 2\nlet c = 3\n')
   })
 
   it('renders common review formatting and task lists', () => {

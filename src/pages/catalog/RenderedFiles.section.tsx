@@ -4,7 +4,7 @@ import { HtmlDiff } from '../../features/mergeRequests/RenderedDiff'
 import { parseDiff } from '../../features/mergeRequests/diffParser'
 
 export const id = 'rendered-files'
-export const title = 'Markdown alerts and HTML, and a diff of two rendered versions'
+export const title = 'Markdown alerts, HTML, math and code, and a diff of two rendered versions'
 export const order = 130
 
 const markdown = `> [!note]
@@ -30,13 +30,25 @@ const markdown = `> [!note]
 </details>
 
 <kbd>Ctrl</kbd> + <kbd>K</kbd>、H<sub>2</sub>O、1 行目<br>2 行目
+
+>>>
+\`>>>\` の行で囲んだ引用です。
+
+面積は $a^2$ です。$$\\frac{1}{2} b h$$
+>>>
+
+\`\`\`ts
+// 上限を超えたら打ち切る
+const limit = 20
+export function take<T>(items: T[]) { return items.slice(0, limit) }
+\`\`\`
 `
 
 const attached = '調査結果です。[調査メモ.md](/uploads/0123abcd/調査メモ.md) と [ログ.zip](/uploads/0123abcd/ログ.zip) を見てください。\n\n対象 MR: https://fixture.invalid/team/desktop/-/merge_requests/12（Draft、`fix-key` → `main`）'
 
 const lines = parseDiff('@@ -1,2 +1,2 @@\n <h3>Report</h3>\n-<p>Draft</p>\n+<p>Final</p>\n', 'report.html', 'report.html').lines
 
-/** The alerts and the display tags of a Markdown body, the links of attached files with their download buttons, and the frame that images and HTML share in a diff. */
+/** The alerts, the display tags, a quote between two lines, math and coloured code of a Markdown body, the links of attached files with their download buttons, and the frame that images and HTML share in a diff. */
 export function Samples() {
   return <>
     <MarkdownBody body={markdown} />

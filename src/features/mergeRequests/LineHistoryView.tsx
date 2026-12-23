@@ -1,5 +1,5 @@
-import shared from './diffShared.module.css'
 import { languageForPath } from '../../lib/syntaxHighlight'
+import { syntaxColors } from '../../components/syntaxColors'
 import { renderCode } from './diffShared'
 import { useDiffTokens } from './useDiffTokens'
 import grid from './CodeGrid.module.css'
@@ -252,7 +252,7 @@ function StepSegment({ lines, step }: { lines: ParsedLine[]; step: HistoryStep }
       <span className={grid.number}>{line.oldLine ?? ''}</span>
       <span className={grid.number}>{line.newLine ?? ''}</span>
       <span aria-hidden className={grid.prefix}>{line.prefix}</span>
-      <span className={grid.excerptCode + ' ' + shared.syntax}>{renderCode(tokens[index], '')}</span>
+      <span className={grid.excerptCode + ' ' + syntaxColors}>{renderCode(tokens[index], '')}</span>
     </CodeGrid>)}
   </Surface>
 }

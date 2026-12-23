@@ -1,7 +1,7 @@
 import viewerStyles from './DiffViewer.module.css'
 import { scrollController } from '../../ui/scrollController'
 import { diffLineId } from './diffShared'
-import syntaxStyles from './diffShared.module.css'
+import syntaxStyles from '../../components/syntaxColors.module.css'
 import { MaximizeProvider } from '../../app/shell/AppFrame'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'

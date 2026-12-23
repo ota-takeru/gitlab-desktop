@@ -8,6 +8,7 @@ import katex from 'katex'
 
 import { useT } from '../i18n/useT'
 import { attachmentLink } from '../lib/attachmentLinks'
+import { codeBlock, type CodeNode } from '../lib/codeBlockTokens'
 import { emojiForName, useEmojiCatalog, type EmojiCatalog } from '../lib/awardEmoji'
 import { ALERT_KINDS, frontMatterAsCode, remarkGitLabMarkdown } from '../lib/markdownGitLab'
 import { remarkAutolinkEnd } from '../lib/markdownAutolinkEnd'
@@ -19,6 +20,7 @@ import { changeBand, hasChanges, isOldVersion, rehypeReview, remarkHiddenSource,
 import { grid } from '../tokens'
 import { useGitLabImage } from './useGitLabImage'
 import { mermaidSource } from '../lib/mermaidDiagram'
+import { MarkdownCode } from './MarkdownCode'
 import { MarkdownMermaid } from './MarkdownMermaid'
 import { parsedBodies } from './parsedMarkdown'
 import { markdownBody } from './markdownTypography'
@@ -145,6 +147,8 @@ function ChangedLines({ as: Element, node, ...props }: HTMLAttributes<HTMLElemen
   return <Element {...props} title={kind ? t(kind === 'remove' ? 'common.markdownReview.removedTitle' : 'common.markdownReview.addedTitle', { lines }) : props.title} />
 }
 
+const changedCode = (node: CodeNode, children: ReactNode) => <ChangedLines as={node.tagName === 'del' ? 'del' : 'ins'} data-change={node.properties?.['data-change']} node={node}>{children}</ChangedLines>
+
 const components: Components = {
   a: ({ href, id, children }) => <MarkdownAnchor href={href} id={id}>{children}</MarkdownAnchor>,
   img: ({ node, src, ...props }) => <MarkdownImage align={node?.properties?.align} alt={props.alt} height={props.height} src={src} width={props.width} />,
@@ -156,7 +160,9 @@ const components: Components = {
     const math = mathSource(node)
     if (math !== null) return <MarkdownMath display source={math} />
     const source = mermaidSource(node)
-    return source === null ? <pre {...props} /> : <MarkdownMermaid {...props} source={source} />
+    if (source !== null) return <MarkdownMermaid {...props} source={source} />
+    const code = codeBlock(node as CodeNode | undefined)
+    return code ? <MarkdownCode {...props} {...code} renderChange={changedCode} /> : <pre {...props} />
   },
   // A wide or long table scrolls by itself, so its scrollbars stay beside it and the text around it stays put.
   table: (props) => <div data-table-scroll><table {...{ ...props, node: undefined }} /></div>,

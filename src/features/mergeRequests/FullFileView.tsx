@@ -1,3 +1,4 @@
+import { syntaxColors } from '../../components/syntaxColors'
 import { scrollController } from '../../ui/scrollController'
 import { useScrollElement } from '../../ui/useScrollElement'
 import { Button } from '../../ui/Button'
@@ -25,7 +26,6 @@ import { splitFileLines, type ParsedLine } from './diffParser'
 import type { FindMatch } from './diffFind'
 import { diffLineId, renderCode } from './diffShared'
 import { firstVisibleFileLine, registerMarkdownBlocks, revealMarkdown } from './diffPositions'
-import shared from './diffShared.module.css'
 import styles from './FullFileView.module.css'
 import { foldSummary, foldToggle } from './LineFold'
 import { StatusText } from '../../ui/Text'
@@ -177,7 +177,7 @@ export function FullFileView({ activeMatch = null, blameEnabled = false, content
         if (host) return registerMarkdownBlocks(host, nodes)
       }} body={content} renderBlame={blameEnabled ? lineBlame : undefined} renderChange={blameEnabled ? blamedChange : plainChange} review={review ?? NO_CHANGES} size="body1" /></div></MarkdownLinkProvider>
         : <>
-          <div className={[shared.syntax, grid.folds, grid.lines, !wrap && grid.unwrapped, !wrap && blameEnabled && grid.besideBlame].filter(Boolean).join(' ')} data-testid="file-lines"><WindowedList className={grid.fileRows} items={items} heights={items.map(item => item.rows.size * 24)} keep={[]}>
+          <div className={[syntaxColors, grid.folds, grid.lines, !wrap && grid.unwrapped, !wrap && blameEnabled && grid.besideBlame].filter(Boolean).join(' ')} data-testid="file-lines"><WindowedList className={grid.fileRows} items={items} heights={items.map(item => item.rows.size * 24)} keep={[]}>
           {i => {
             const { start, lines: count } = items[i]
             return <>{lines.slice(start, start + count).map((line, index) => {

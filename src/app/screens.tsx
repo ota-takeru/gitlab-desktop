@@ -71,6 +71,7 @@ import { WorkspaceMonitor } from '../features/shared/WorkspaceMonitor'
 import { QueryRefreshPolicy, QueryRetention, useQueryRefreshAllowed } from '../features/shared/QueryRefreshPolicy'
 import { MemoryPressure, useMemoryPressureReading } from '../features/shared/MemoryPressure'
 import { clearParsedMarkdown } from '../components/parsedMarkdown'
+import { clearCodeBlockTokens } from '../lib/codeBlockTokens'
 import { clearMermaidDiagrams } from '../lib/mermaidDiagram'
 import { clearDiffTokenCache } from '../features/mergeRequests/diffTokenCache'
 import { AutoUpdateSafetyProvider } from '../features/shared/AutoUpdateSafety'
@@ -178,6 +179,7 @@ export function ClientScreens(props: ClientScreensProps) {
     clearRecentFailures()
     clearParsedMarkdown()
     clearMermaidDiagrams()
+    clearCodeBlockTokens()
     queryClient.removeQueries({ queryKey: ['gitlab'] })
     // The timings name no account, but when and how much it was used goes with it.
     void clearTimings().catch(() => undefined)
@@ -410,6 +412,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
     if (constrained && !constrainedAtLastReading.current) {
       clearParsedMarkdown()
       clearMermaidDiagrams()
+      clearCodeBlockTokens()
       clearDiffTokenCache()
     }
     constrainedAtLastReading.current = constrained

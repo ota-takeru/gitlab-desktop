@@ -1,41 +1,4 @@
 @layer features.layout {
-.syntax :is(.hljs-keyword, .hljs-doctag, .hljs-template-tag, .hljs-selector-tag) {
-  color: var(--syntax-keyword);
-}
-
-.syntax :is(.hljs-string, .hljs-regexp, .hljs-char) {
-  color: var(--syntax-string);
-}
-
-.syntax :is(.hljs-comment, .hljs-quote) {
-  color: var(--syntax-comment);
-  font-style: italic;
-}
-
-.syntax :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet, .hljs-meta, .hljs-link) {
-  color: var(--syntax-number);
-}
-
-.syntax :is(.hljs-title, .hljs-section) {
-  color: var(--syntax-title);
-}
-
-.syntax :is(.hljs-type, .hljs-built_in) {
-  color: var(--syntax-type);
-}
-
-.syntax :is(.hljs-attr, .hljs-attribute, .hljs-property, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id) {
-  color: var(--syntax-attribute);
-}
-
-.syntax :is(.hljs-name, .hljs-tag, .hljs-selector-pseudo) {
-  color: var(--syntax-tag);
-}
-
-.syntax :is(.hljs-variable, .hljs-template-variable) {
-  color: var(--syntax-variable);
-}
-
 /* Added and removed lines (LineCounts); the numbers are drawn from data-count. */
 .counts {
   flex-shrink: 0;

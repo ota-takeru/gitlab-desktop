@@ -1,4 +1,5 @@
 import { gridLine, typeLines } from '../../tokens'
+import { syntaxColors } from '../../components/syntaxColors'
 import { cssVars } from '../../ui/cssVars'
 import grid from './CodeGrid.module.css'
 import { CodeGrid } from './CodeGrid'
@@ -10,7 +11,6 @@ import { highlightLines, languageForPath } from '../../lib/syntaxHighlight'
 import type { FileQuery, Position } from '../../types/gitlab'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { renderCode } from './diffShared'
-import shared from './diffShared.module.css'
 import { splitFileLines, type ParsedLine } from './diffParser'
 import { diffExcerpt, excerptTokens, LINES_AFTER, LINES_BEFORE } from './diffExcerpt'
 import { useT } from '../../i18n/useT'
@@ -20,7 +20,7 @@ import { Hint, StatusText } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
 
 /** The excerpt's figure, with the diff viewer's token colours. */
-const figureClass = `${styles.figure} ${shared.syntax}`
+const figureClass = `${styles.figure} ${syntaxColors}`
 
 
 /**
