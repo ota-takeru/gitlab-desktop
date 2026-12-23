@@ -116,11 +116,28 @@ export function imageSource(address: string, repository: MarkdownRepositoryFile 
 interface MarkdownNode { type: string; value?: string; url?: string; children?: MarkdownNode[] }
 
 // `!12` / `#12` (optionally after `group/project`), not inside words or paths, and GitLab's `@user` or `@group/sub` mentions.
-const REFERENCE = new RegExp(String.raw`(?<![\w@/.!#+%-])((?:[\w.-]+\/)+[\w.-]+)?([!#])([1-9]\d*)(?!\w)|${MENTION_PATTERN}`, 'gu')
+const PROJECT = String.raw`(?:[\w.-]+\/)+[\w.-]+`
+const NUMBERED = String.raw`(?<![\w@/.!#+%-])(${PROJECT})?([!#])([1-9]\d*)(?!\w)`
+// A commit, or two with dots between them, not inside a word, a path, a file name or a digest such as `sha256:…`.
+const COMMIT = String.raw`(?<![\w@/.!#+%=~$&-]|\bsha\d+:)(?:(?<commitProject>${PROJECT})@)?(?<commit>[0-9a-f]{7,40})(?:(?<dots>\.{2,3})(?<lastCommit>[0-9a-f]{7,40}))?(?![\w/@-]|\.\w)`
+// A label or a milestone by its name in quotes. Without quotes, `~name` and `%1.1` are too often not one.
+const NAMED = String.raw`(?<![\w~%])(?<named>[~%])"(?<name>[^"\n]+)"`
+const REFERENCE = new RegExp([NUMBERED, MENTION_PATTERN, COMMIT, NAMED].join('|'), 'gu')
+
+/** Hexadecimal with a letter and a digit, or as long as a whole SHA: a number or a word is not taken for a commit. */
+const isCommit = (text: string) => text.length === 40 || (/[a-f]/u.test(text) && /\d/u.test(text))
 
 function referenceUrl(match: RegExpExecArray, base: MarkdownLinkBase): string | undefined {
   const [, project, sigil, number, mentioned] = match
   const instance = base.instanceUrl ? trimSlash(base.instanceUrl) : undefined
+  const { commit, commitProject, dots, lastCommit, name, named } = match.groups ?? {}
+  if (commit || named) {
+    const home = commitProject ? instance && `${instance}/${commitProject}` : base.projectUrl && trimSlash(base.projectUrl)
+    if (!home) return undefined
+    if (named) return named === '~' ? `${home}/-/issues?label_name=${encodeURIComponent(name)}` : `${home}/-/milestones?search_title=${encodeURIComponent(name)}&state=all`
+    if (!isCommit(commit) || (lastCommit && !isCommit(lastCommit))) return undefined
+    return lastCommit ? `${home}/-/compare/${commit}${dots}${lastCommit}` : `${home}/-/commit/${commit}`
+  }
   // `@all` names the project's members, who have no page of their own.
   if (mentioned) return instance && mentioned.toLowerCase() !== 'all' ? `${instance}/${mentioned}` : undefined
   const projectUrl = project ? (instance ? `${instance}/${project}` : undefined) : base.projectUrl && trimSlash(base.projectUrl)
@@ -143,7 +160,10 @@ function linkReferences(text: string, base: MarkdownLinkBase): MarkdownNode[] | 
   return nodes
 }
 
-/** Links GitLab's `!12`, `#12` and `@user` references in text, as GitLab does; code and existing links are left as written. */
+/**
+ * Links GitLab's `!12`, `#12`, `@user`, commit, `~"label"` and `%"milestone"` references in text. GitLab links one only
+ * when it exists, which is not known here. Code and existing links are left as written.
+ */
 export function remarkGitLabReferences(base: MarkdownLinkBase) {
   const visit = (node: MarkdownNode) => {
     if (!node.children || node.type === 'link' || node.type === 'linkReference') return

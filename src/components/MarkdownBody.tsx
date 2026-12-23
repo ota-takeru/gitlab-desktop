@@ -76,8 +76,8 @@ function scrollToFragment(from: Element, fragment: string) {
 /** Math, typeset as MathML (as GitLab's page typesets it), with its source kept for reading and copying. */
 function MarkdownMath({ display, source }: { display: boolean; source: string }) {
   const html = katex.renderToString(source, { displayMode: display, output: 'mathml', throwOnError: false })
-  const Element = display ? 'div' : 'span'
-  return <Element className={display ? styles.displayMath : undefined} data-math-display={display ? 'true' : 'false'} data-math-source={source} dangerouslySetInnerHTML={{ __html: html }} />
+  // A `$$…$$` stands in a paragraph, which holds no div; displayMath gives the span a line of its own.
+  return <span className={display ? styles.displayMath : undefined} data-math-display={display ? 'true' : 'false'} data-math-source={source} dangerouslySetInnerHTML={{ __html: html }} />
 }
 
 /** The title of an alert that was given none: what its kind is called. */
@@ -149,8 +149,8 @@ const components: Components = {
   a: ({ href, id, children }) => <MarkdownAnchor href={href} id={id}>{children}</MarkdownAnchor>,
   img: ({ node, src, ...props }) => <MarkdownImage align={node?.properties?.align} alt={props.alt} height={props.height} src={src} width={props.width} />,
   p: ({ children, node, ...props }) => <p {...props}>{node?.properties?.dataAlertTitle && !node.children.length ? <AlertTitle kind={node.properties.dataAlertTitle} /> : children}</p>,
-  code: ({ children, node }) => node?.properties?.dataMath === 'inline'
-    ? <MarkdownMath display={false} source={String(children)} />
+  code: ({ children, node }) => node?.properties?.dataMath
+    ? <MarkdownMath display={node.properties.dataMath === 'display'} source={String(children)} />
     : <code className={markdownCode}>{children}</code>,
   pre: ({ node, ...props }) => {
     const math = mathSource(node)
