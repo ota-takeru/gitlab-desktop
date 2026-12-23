@@ -1,3 +1,5 @@
+import { diffArrays } from 'diff'
+
 export type ParsedLineKind = 'add' | 'remove' | 'context'
 
 export type DiffParseStatus = 'valid' | 'invalid' | 'truncated'
@@ -216,8 +218,10 @@ export function parseDiff(diff: string, oldPath: string, newPath: string): Parse
   return { lines, status, issue, hunks }
 }
 
-/** Above this many removed × added lines in one block, lines are paired in order instead of by best match. */
-const MAX_WHITESPACE_MATCH_CELLS = 250_000
+/** Changes in one block above which its lines are paired in order instead of by best match. The time to compare grows with their square. */
+const MAX_WHITESPACE_EDITS = 1000
+/** A slow machine gives up on a block after this long, as comparing runs on the UI thread. */
+const WHITESPACE_TIMEOUT_MS = 500
 
 /**
  * Approximates `git diff -w` on GitLab's diff, which has no whitespace option:
@@ -263,27 +267,24 @@ function matchWhitespacePairs(removed: ParsedLine[], added: ParsedLine[]): Array
   if (!removed.length || !added.length) return []
   const left = removed.map((line) => withoutWhitespace(line.text))
   const right = added.map((line) => withoutWhitespace(line.text))
-  if (left.length * right.length > MAX_WHITESPACE_MATCH_CELLS) {
-    const pairs: Array<readonly [number, number]> = []
+  // A line that the other side does not have pairs with none, so only the rest is compared.
+  const leftTexts = new Set(left)
+  const rightTexts = new Set(right)
+  const leftKept = left.flatMap((text, at) => rightTexts.has(text) ? [at] : [])
+  const rightKept = right.flatMap((text, at) => leftTexts.has(text) ? [at] : [])
+  if (!leftKept.length) return []
+  const changes = diffArrays(leftKept.map((at) => left[at]), rightKept.map((at) => right[at]), { maxEditLength: MAX_WHITESPACE_EDITS, timeout: WHITESPACE_TIMEOUT_MS })
+  const pairs: Array<readonly [number, number]> = []
+  if (!changes) {
     for (let at = 0; at < Math.min(left.length, right.length); at += 1) if (left[at] === right[at]) pairs.push([at, at])
     return pairs
   }
-  const width = right.length + 1
-  const lengths = new Uint32Array((left.length + 1) * width)
-  for (let row = left.length - 1; row >= 0; row -= 1) {
-    for (let column = right.length - 1; column >= 0; column -= 1) {
-      lengths[row * width + column] = left[row] === right[column]
-        ? lengths[(row + 1) * width + column + 1] + 1
-        : Math.max(lengths[(row + 1) * width + column], lengths[row * width + column + 1])
-    }
-  }
-  const pairs: Array<readonly [number, number]> = []
   let row = 0
   let column = 0
-  while (row < left.length && column < right.length) {
-    if (left[row] === right[column]) { pairs.push([row, column]); row += 1; column += 1 }
-    else if (lengths[(row + 1) * width + column] >= lengths[row * width + column + 1]) row += 1
-    else column += 1
+  for (const { added: inserted, removed: dropped, count } of changes) {
+    if (!inserted && !dropped) for (let at = 0; at < count; at += 1) pairs.push([leftKept[row + at], rightKept[column + at]])
+    if (!inserted) row += count
+    if (!dropped) column += count
   }
   return pairs
 }

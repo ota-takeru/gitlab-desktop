@@ -104,6 +104,22 @@ describe('parseDiff', () => {
 })
 
 describe('ignoreWhitespace', () => {
+  it('matches the lines of a long block that moved because others were put before them', () => {
+    const body = Array.from({ length: 700 }, (_, index) => `line ${index}`)
+    const diff = `@@ -1,700 +1,702 @@\n${body.map((line) => `-${line}\n`).join('')}+if (ready) {\n${body.map((line) => `+  ${line}\n`).join('')}+}\n`
+    const { lines } = ignoreWhitespace(parseDiff(diff, 'a.ts', 'a.ts').lines)
+    expect(lines.filter((line) => line.kind !== 'context').map((line) => line.prefix + line.text)).toEqual(['+if (ready) {', '+}'])
+    expect(lines.filter((line) => line.whitespaceOnly)).toHaveLength(700)
+  })
+
+  it('answers soon for a long block with nothing in common', () => {
+    const side = (prefix: string, name: string) => Array.from({ length: 5_000 }, (_, index) => `${prefix}${name} ${index}\n${prefix}\n`).join('')
+    const { lines } = parseDiff(`@@ -1,10000 +1,10000 @@\n${side('-', 'old')}${side('+', 'new')}`, 'a.ts', 'a.ts')
+    const started = performance.now()
+    ignoreWhitespace(lines)
+    expect(performance.now() - started).toBeLessThan(2_000)
+  })
+
   it('shows lines that differ only in whitespace as unchanged, best match first, and keeps real changes', () => {
     const { lines } = parseDiff('@@ -1,4 +1,4 @@\n-a  b\n-real\n-  c\n+ab\n+changed\n+    c\n same\n', 'a.ts', 'a.ts')
     const folded = ignoreWhitespace(lines)
