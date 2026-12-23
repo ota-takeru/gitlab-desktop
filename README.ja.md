@@ -126,7 +126,7 @@ mainへpushすると、画面の検査を含む検査の後にActionsがタグ�
 | `npm run migration:progress` | MUI から Base UI への移行の手順と状態を、コードから測って表示。`-- --next` で着手できる手順だけを表示。[docs/base-ui-migration.md](docs/base-ui-migration.md) を参照 |
 | `npm run migration:check` | MUI の使用が移行計画の上限を超えたら失敗。`npm run build` が実行する |
 | `npm run migration:merge-driver` | 移行計画のファイルの merge ドライバを、クローンごとに1回登録する。merge のとき、ドライバは両側が下げた上限について、低いほうの値を取る |
-| `npm test` | フロントエンドの動作テスト |
+| `npm test` | フロントエンドの動作テスト。2つのworkerで実行する。PCでほかに何も動いていないときは6つのほうが速い（PowerShellなら `$env:VITEST_MAX_WORKERS=6; npm test; Remove-Item Env:VITEST_MAX_WORKERS`） |
 | `npm run test:changed` | ブランチが `origin/main` から分かれた後に変えたファイルに ESLint をかけ、そのファイルに関わるフロントエンドのテストを実行する。テスト全体は CI が実行する |
 | `npm run build` | TypeScriptとViteビルド |
 | `npm run ui:snap` | UIカタログの各節と、固定データで表示した実際のMR一覧・議論・差分を明暗 × 960×640 / 1280×840 で、取得中・失敗・空・古いキャッシュの状態を明暗 × 1280×840 で撮影し、基準画像と比較。ローカルではこの端末の基準（`output/ui-snap/baselines`、初回に記録）と比べ、CIでは `tests/visual/screenshots` と比べる。差分は `output/ui-snap/report` で確認 |

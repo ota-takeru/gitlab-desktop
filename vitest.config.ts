@@ -9,6 +9,7 @@ export default defineConfig({
   plugins: [react(), babel({ exclude: [/\.test\.tsx?$/, /[\\/]src[\\/]test[\\/]/], presets: [reactCompilerPreset()] })],
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
+    // Several checkouts often run tests at once. For a run with nothing else on the PC, VITEST_MAX_WORKERS=6 is faster.
     maxWorkers: 2,
     // One jsdom per worker instead of per file, keeping each file's module isolation; about half the time of the default pool.
     pool: 'vmThreads',

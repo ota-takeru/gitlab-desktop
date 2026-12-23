@@ -45,6 +45,17 @@
 - Future authentication: least-privilege access, OS credential storage, validated instance origin, HTTPS verification and redacted errors. Never turn off certificate checks to fix a Self-Managed connection.
 - Future caches must be separated by instance and account, have bounded retention, and clear private data on logout. No unbounded parallel requests or whole-instance polling.
 
+## Before pushing
+
+CI runs every check again, but a failure there shows up much later. Run the ones the change needs:
+
+1. Always: `npm run test:changed`. It runs ESLint on the files the branch changed and the frontend tests related to them. For a change in `scripts/`, add `npm run test:release`. For a change in Rust, add `npm run native:check`.
+2. After a visual change: `npm run ui:check`. The screens you meant to change fail against the committed baselines. Fix every other failure.
+3. When only the intended screenshots differ: push the branch, then `npm run ui:rebaseline` rebuilds the committed baselines on CI. `npm run pr:land` does this by itself. The order of steps is in [README](README.md#after-a-visual-change).
+4. When `src/features/renderBudget.test.tsx` fails: find the new renders first. Record new numbers with `RENDER_BUDGET_UPDATE` only when the change needs those renders ([Performance](docs/performance.md#recording-the-numbers)).
+
+`npm test` runs the whole suite with two workers, because other sessions often run tests on the same PC. With nothing else running, six are faster: `$env:VITEST_MAX_WORKERS=6; npm test; Remove-Item Env:VITEST_MAX_WORKERS`.
+
 ## Versioning and release
 
 - A push to `main` publishes a signed release once the checks pass. The pushed commit is compared with the last `v*` tag, so changes of earlier pushes that were not released count too. A changed version is released unless its tag already exists. With the version unchanged, the push is not released if every file changed since that tag is outside the app: documentation (`docs/`, `*.md`), tests and their baselines, test and lint settings, `.github/` and a few local scripts (the full list is in docs/distribution.md, "Release steps"). Dependencies and build settings are part of the app. Otherwise Actions bumps the patch version, commits `Release v<version>` to `main` and publishes it; run `git pull --ff-only` before the next local commit.
