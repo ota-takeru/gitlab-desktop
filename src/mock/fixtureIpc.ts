@@ -116,12 +116,14 @@ export function installFixtureIpc(state: FixtureState): void {
         const oneCommit = scope !== null && scope !== 'uncommitted'
         return {
           aheadCount: 1,
+          behindCount: 0,
           branch: payload.sourceBranch ? String(payload.sourceBranch) : 'feature/local-fixture',
           comparedSha: String(payload.fromSha ?? payload.headSha),
           containsMrHead: true,
           diffs: scope === 'uncommitted' ? [untracked, ...rendered] : oneCommit ? [committed] : [untracked, committed, ...rendered],
           localCommits: [{ committedAt: Date.UTC(2026, 0, 5), sha: 'e'.repeat(40), title: '上限を手元で引き上げる' }],
           localHead: 'f'.repeat(40),
+          rebase: null,
           repositoryPath: linked.path,
           truncated: false,
           untrackedCount: oneCommit ? 0 : 1,
@@ -137,7 +139,7 @@ export function installFixtureIpc(state: FixtureState): void {
       case 'pick_local_repository_folder': return 'C:\\repos\\fixture-project'
       case 'get_local_status': {
         if (!localRepositories.has(String(payload.projectId))) throw { code: 'NOT_FOUND', message: 'このプロジェクトにはローカルリポジトリが紐付けられていません。' } satisfies GitLabErrorShape
-        return { aheadCount: 1, branch: payload.sourceBranch ? String(payload.sourceBranch) : 'feature/local-fixture', changedCount: 1, containsMrHead: true, countMore: false, localHead: 'f'.repeat(40), mrHeadPresent: true, untrackedCount: 1 }
+        return { aheadCount: 1, behindCount: 0, branch: payload.sourceBranch ? String(payload.sourceBranch) : 'feature/local-fixture', changedCount: 1, conflictCount: 0, containsMrHead: true, countMore: false, localHead: 'f'.repeat(40), mrHeadPresent: true, rebase: null, untrackedCount: 1 }
       }
       case 'get_local_scan_folders': return localScanFolders
       case 'set_local_scan_folders':

@@ -523,9 +523,17 @@ export interface Diff {
   renamedFile: boolean
   tooLarge: boolean
   collapsed: boolean
-  /** A file git does not track yet; only in a local clone's changes. */
+  /** A file git does not track yet; only in a local clone's changes, like the fields below. */
   untracked?: boolean
+  /** A merge or rebase left this file for the user to settle. */
+  conflicted?: boolean
+  /** Why there are no lines to show, or lines that look the same on both sides. */
+  note?: DiffNote
+  /** Stands for the content of a file without lines, so that a change of it can be told. */
+  contentId?: string
 }
+
+export type DiffNote = 'binary' | 'mode' | 'empty' | 'moved' | 'encoding' | 'lineEndings'
 
 export interface Position {
   baseSha: string

@@ -202,6 +202,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
     ...(listedCommits.length ? [{ label: t('review.local.scope.commits'), items: commitOptions }] : commitOptions),
   ]
   const scopeSelect = scopeOffered ? <Select<string> appearance="pill" className={`${styles.noShrink} ${styles.scope}`} items={scopeItems} label={t('review.local.scope.label')} onValueChange={(next) => { setScope(next === 'all' || next === 'uncommitted' ? next : { commit: next }) }} value={scopeKey} /> : null
+  const conflicts = data?.diffs.filter((diff) => diff.conflicted).length
   // With diffs, this line is the diff's summary line, which stays in view while the files scroll.
   const lead = <>
     {scopeSelect}
@@ -227,7 +228,9 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
         <Scroll className={navigatorStyles.treeRows}><PreviewFileTree displayedPath={selectedFile} paths={previewPaths} onSelect={onSelectFile} /></Scroll>
       </Surface> : null}
       {data && otherBranch ? <Alert tone="warning">{t('review.local.otherBranch', { branch: data.branch ?? '', source: sourceBranch ?? '' })}</Alert> : null}
-      {data && !data.containsMrHead ? <Alert tone="warning">{t('review.local.missingMrHead', { sha: shortSha(headSha) })}</Alert> : null}
+      {conflicts ? <Alert tone="warning">{t('review.local.conflicts', { count: conflicts })}</Alert> : null}
+      {data?.rebase ? <Alert tone="warning">{data.rebase.step && data.rebase.total ? t('review.local.rebasingStep', { step: data.rebase.step, total: data.rebase.total }) : t('review.local.rebasing')}</Alert>
+        : data && !data.containsMrHead ? <Alert tone="warning">{data.aheadCount && data.behindCount && !otherBranch ? t('review.local.diverged', { ahead: data.aheadCount, behind: data.behindCount }) : t('review.local.missingMrHead', { sha: shortSha(headSha) })}</Alert> : null}
       {data?.truncated ? <Alert tone="warning">{t('review.local.truncated')}</Alert> : null}
       {data && (data.untrackedCount > data.untrackedIncluded || data.untrackedMore) ? <Alert tone="warning">{t(data.untrackedMore ? 'review.local.untrackedOmittedMore' : 'review.local.untrackedOmitted', { count: data.untrackedCount - data.untrackedIncluded })}</Alert> : null}
       {data && !data.diffs.length && !data.truncated ? <StatusText role="status">{t('review.local.noDiff')}</StatusText> : null}

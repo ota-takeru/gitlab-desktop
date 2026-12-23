@@ -22,28 +22,37 @@ export interface LocalCommit {
 /** The part of the local work read: all of it, what is not committed, or one local commit by its SHA. */
 export type LocalScope = 'all' | 'uncommitted' | { commit: string }
 
+/** A rebase under way: the commit being applied of how many, when git says. */
+export interface LocalRebase {
+  step: number | null
+  total: number | null
+}
+
 /** The linked clone's working tree against the MR head, read by git when asked. */
 export interface LocalChanges {
   repositoryPath: string
   comparedSha: string
   /** Null in a repository with no commit yet. */
   localHead: string | null
-  /** Null when HEAD is detached. */
+  /** The branch HEAD is on, or the one being rebased. Null when HEAD is detached for another reason. */
   branch: string | null
+  rebase: LocalRebase | null
   /** Whether the local HEAD has the MR head in its history. */
   containsMrHead: boolean
   /** Commits on HEAD that are not in the MR head; null when not counted. */
   aheadCount: number | null
+  /** Commits in the MR head that are not on HEAD; null when not counted. With `aheadCount`, the histories diverged. */
+  behindCount: number | null
   /** Untracked files found. */
   untrackedCount: number
   /** More untracked files exist than were counted. */
   untrackedMore: boolean
-  /** Untracked files shown in `diffs` as new files; the rest are only counted. */
+  /** Untracked files shown in `diffs`, as new files or as the new place of a deleted one; the rest are only counted. */
   untrackedIncluded: number
   diffs: Diff[]
   /** Commits on the local HEAD that the MR head does not have, newest first, each of which can be read alone. */
   localCommits: LocalCommit[]
-  /** The diff was cut at the size limit; later files are missing. */
+  /** The diff was given up far past the size limit; later files are missing. */
   truncated: boolean
   /** When the local work was last changed, in ms since the epoch: the newest changed file in the work tree or unpushed commit. Null when neither has a time. */
   updatedAt: number | null
@@ -105,13 +114,18 @@ export async function getLocalChanges(sessionId: string, projectId: string, head
 /** A short summary of the linked clone against the MR head, read without a diff. */
 export interface LocalStatus {
   localHead: string | null
+  /** As in `LocalChanges`. */
   branch: string | null
+  rebase: LocalRebase | null
   /** Whether the MR head commit has been fetched into the clone. */
   mrHeadPresent: boolean
   containsMrHead: boolean
   aheadCount: number | null
+  behindCount: number | null
   /** Tracked paths with uncommitted changes. */
   changedCount: number
+  /** Those of them whose conflict is not settled. */
+  conflictCount: number
   untrackedCount: number
   /** More paths exist than were counted. */
   countMore: boolean
@@ -191,12 +205,19 @@ export function summarizeLocalStatus(status: LocalStatus, sourceBranch?: string,
   const uncommitted = status.changedCount + status.untrackedCount
   const ahead = status.containsMrHead ? status.aheadCount ?? 0 : 0
   const parts = [
+    status.conflictCount ? t('common.localRepository.conflicts', { count: status.conflictCount }) : null,
+    status.rebase ? t('common.localRepository.rebasing') : null,
     uncommitted || status.countMore ? t(status.countMore ? 'common.localRepository.uncommittedMore' : 'common.localRepository.uncommitted', { count: uncommitted }) : null,
     ahead ? t('common.localRepository.unpushed', { count: ahead }) : null,
-    !status.mrHeadPresent ? t('common.localRepository.notFetched') : !status.containsMrHead ? t('common.localRepository.pullNeeded') : null,
+    !status.mrHeadPresent ? t('common.localRepository.notFetched')
+      // Until a rebase ends, HEAD is on its way from the new base.
+      : status.containsMrHead || status.rebase ? null
+      // An amend or a rebase replaced commits of the MR; a pull would bring the old ones back.
+      : status.aheadCount && status.behindCount ? t('common.localRepository.diverged', { ahead: status.aheadCount, behind: status.behindCount })
+      : t('common.localRepository.pullNeeded'),
   ].filter(Boolean)
   if (!parts.length) return { label: t('common.localRepository.noChanges'), tone: 'quiet' }
-  return { label: parts.join(' · '), tone: uncommitted || status.countMore || ahead ? 'changes' : 'warning' }
+  return { label: parts.join(' · '), tone: !status.conflictCount && (uncommitted || status.countMore || ahead) ? 'changes' : 'warning' }
 }
 
 /** Whether the clone is on a named branch other than the MR's source branch. A detached HEAD is not. */
