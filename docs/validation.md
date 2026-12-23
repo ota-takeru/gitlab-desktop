@@ -1104,3 +1104,7 @@ The integrated build, 1,265 unit tests and 75 release checks passed. Lint report
 With a history to read, one line number of each row in the unified diff is a button, and the row names its line. To find what this adds, copies of 100 rendered rows, as they are now and with the former plain numbers, were shown by turns 90 times in one page (production fixture build, headless Edge, no CPU slowdown). Styling and layout of 100 rows took 27–47 ms before; the median paired difference was 1.1, 2.2, 3.0 and 4.3 ms in four runs. Two copies with plain numbers differed by −0.8 to 0.7 ms.
 
 `npm run perf` against `ea784fc8` did not settle the effect on opening and scrolling the 3,000-line diff: in one of the two comparisons, loading the MR list, which the change does not touch, took 1.46 times as long. Measure on an idle PC before drawing a conclusion from those steps.
+
+## Blame column of 72px (2026-12-23)
+
+The column was narrowed from 120px to 72px when the commit ID moved to its tooltip. In Edge, fixture MR 101-42 in a split diff with wrapping on gave each code column 286px at 960×640 and 368px at 1280×840, which is 48px more than with 120px. Other parts of the screen changed since the table in [Stage 7 field and column sizes](#stage-7-field-and-column-sizes), so its values are not a base for these. The sample authors, of up to five characters, showed in full.

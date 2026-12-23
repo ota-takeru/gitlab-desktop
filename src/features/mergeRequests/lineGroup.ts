@@ -1,5 +1,5 @@
 import type { BlameBlock } from '../../types/gitlab'
-import { blameAttributions, blameWindowStart } from './blameLines'
+import { blameByLine, blameWindowStart } from './blameLines'
 import type { ParsedLine } from './diffParser'
 import type { LineRange } from './lineHistory'
 
@@ -46,7 +46,7 @@ export async function changedTogether(line: number, readWindow: (start: number) 
   const read = new Set<number>()
   const load = async (start: number) => {
     read.add(start)
-    for (const [at, { block }] of blameAttributions(await readWindow(start), start)) commits.set(at, block.commitId)
+    for (const [at, block] of blameByLine(await readWindow(start), start)) commits.set(at, block.commitId)
   }
   await load(blameWindowStart(line))
   const commit = commits.get(line)

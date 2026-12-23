@@ -14,7 +14,7 @@ import { useMarkdownLinks } from '../../components/markdownLinksContext'
 import { renderedFileKind } from '../../lib/renderedFiles'
 import { TokenCode } from './TokenCode'
 import { useDiffTokenStore } from './useDiffTokens'
-import { BlameCell } from './BlamePanel'
+import { BlameCell, type BlamePlace } from './BlamePanel'
 import grid from './CodeGrid.module.css'
 import { CodeGrid } from './CodeGrid'
 import { ChangeMarker } from './ChangeMarker'
@@ -47,7 +47,7 @@ const markdownChange = (blameEnabled: boolean) => (change: ChangeBand, children:
   <MarkdownChange {...change} blame={!blameEnabled ? undefined : change.kind === 'add' ? 'blocks' : 'first'}><div className={markdownBody('body1')}>{children}</div></MarkdownChange>
 const plainChange = markdownChange(false)
 const blamedChange = markdownChange(true)
-const lineBlame = (line: number) => <BlameCell line={line} side="new" />
+const blockBlame = (line: number, above: readonly number[]) => <BlameCell above={above.map((line) => ({ line, side: 'new' }))} block line={line} side="new" />
 
 function RemovedFullFileLines({ activeLine, blameEnabled = false, item, searchTerm }: { /** The old line the search is at. */ activeLine?: number; blameEnabled?: boolean; item: RemovedFileLines; searchTerm: string }) {
   const t = useT()
@@ -69,7 +69,7 @@ function RemovedFullFileLines({ activeLine, blameEnabled = false, item, searchTe
   return blameEnabled
     ? <div className={grid.removedRow} style={cssVars({ '--rows': texts.length + 1 })}>
       <span className={grid.blameCell} data-blame-cell="" />
-      {texts.map((_, index) => <BlameCell key={item.oldStart + index} line={item.oldStart + index} side="old" />)}
+      {texts.map((_, index) => <BlameCell above={[index - 1, index - 2].map((at) => at < 0 ? undefined : { line: item.oldStart + at, side: 'old' })} key={item.oldStart + index} line={item.oldStart + index} side="old" />)}
       <Surface divider="right" className={grid.numberRoom} />
       {deletion}
     </div>
@@ -178,6 +178,22 @@ export function FullFileView({ activeMatch = null, blameEnabled = false, content
   if (loading) return <StatusText className={styles.message}>{t('review.fullFile.loading')}</StatusText>
   if (content === null || content === undefined) return <StatusText className={styles.message}>{t('review.fullFile.notLoaded')}</StatusText>
 
+  // The cells above a line's in the Blame column: the lines removed right before it, or the line before it that is not
+  // folded away.
+  const rightAbove = (line: number): BlamePlace | undefined => {
+    const removed = changeMarkers?.removedByAnchor.get(line)?.at(-1)
+    if (removed) return { line: removed.oldEnd, side: 'old' }
+    let at = line - 1
+    while (at > 0 && folds.hidden.has(at - 1)) at -= 1
+    return at > 0 ? { line: at, side: 'new' } : undefined
+  }
+  const blamedAbove = (line: number) => {
+    const nearest = rightAbove(line)
+    if (nearest?.side !== 'old') return [nearest, nearest && rightAbove(nearest.line)]
+    // Removed lines begin with the row of their marker, which has no blame.
+    const first = changeMarkers?.removedByAnchor.get(line)?.at(-1)?.oldStart === nearest.line
+    return [nearest, first ? undefined : { ...nearest, line: nearest.line - 1 }]
+  }
   const foundNew = activeMatch?.side === 'new' ? activeMatch.line : undefined
   const foundOld = activeMatch?.side === 'old' ? activeMatch.line : undefined
   const labels = SOURCE_TOGGLE[html ? 'html' : svg ? 'svg' : 'markdown']
@@ -192,7 +208,7 @@ export function FullFileView({ activeMatch = null, blameEnabled = false, content
       : renderedMarkdown ? <MarkdownLinkProvider oldRepository={oldRepository}><div aria-label={t('review.fullFile.markdownPreview')} className={styles.markdown}><MarkdownBody registerBlocks={nodes => {
         const host = scroll?.current ?? nodes[0]?.closest<HTMLElement>('[data-scroll-area]')
         if (host) return registerMarkdownBlocks(host, nodes)
-      }} body={content} renderBlame={blameEnabled ? lineBlame : undefined} renderChange={blameEnabled ? blamedChange : plainChange} review={review ?? NO_CHANGES} size="body1" /></div></MarkdownLinkProvider>
+      }} body={content} renderBlame={blameEnabled ? blockBlame : undefined} renderChange={blameEnabled ? blamedChange : plainChange} review={review ?? NO_CHANGES} size="body1" /></div></MarkdownLinkProvider>
         : <>
           <div className={[shared.syntax, grid.folds, grid.lines, !wrap && grid.unwrapped, !wrap && blameEnabled && grid.besideBlame].filter(Boolean).join(' ')} data-testid="file-lines"><WindowedList className={grid.fileRows} items={items} heights={items.map(item => item.rows.size * 24)} keep={[]}>
           {i => {
@@ -203,7 +219,7 @@ export function FullFileView({ activeMatch = null, blameEnabled = false, content
                 const additions = changeMarkers?.addedLines.has(fileLine)
                 return <Fragment key={fileLine}>
                   {(changeMarkers?.removedByAnchor.get(fileLine) ?? []).map((item, removedIndex) => <RemovedFullFileLines activeLine={foundOld} blameEnabled={blameEnabled} item={item} key={`${item.oldStart}:${removedIndex}`} searchTerm={searchTerm} />)}
-                  <CodeGrid layout="file" data-change={additions ? 'add' : undefined} data-file-line={fileLine} data-search-active={fileLine === foundNew || undefined} data-window-row={fileLine} tabIndex={-1} data-testid="file-line" {...(origin ? originTarget('new', fileLine) : undefined)}>{blameEnabled ? <BlameCell line={fileLine} side="new" /> : null}<Surface renderAs="span" divider="right" data-file-number="" data-marked={marked && holdsLine(marked, fileLine) ? 'true' : undefined} className={`${textClass('code', { tone: 'muted' })} ${grid.fileNumber}`}>{origin ? originNumber(fileLine, 'new', fileLine, t) : fileLine}{foldToggle(fileLine - 1, folds, t)}</Surface><span className={codeClass} data-file-code=""><TokenCode query={searchTerm} store={visibleTokens} index={start + index} text={line} />{foldSummary(fileLine - 1, folds, t)}</span></CodeGrid>
+                  <CodeGrid layout="file" data-change={additions ? 'add' : undefined} data-file-line={fileLine} data-search-active={fileLine === foundNew || undefined} data-window-row={fileLine} tabIndex={-1} data-testid="file-line" {...(origin ? originTarget('new', fileLine) : undefined)}>{blameEnabled ? <BlameCell above={blamedAbove(fileLine)} line={fileLine} side="new" /> : null}<Surface renderAs="span" divider="right" data-file-number="" data-marked={marked && holdsLine(marked, fileLine) ? 'true' : undefined} className={`${textClass('code', { tone: 'muted' })} ${grid.fileNumber}`}>{origin ? originNumber(fileLine, 'new', fileLine, t) : fileLine}{foldToggle(fileLine - 1, folds, t)}</Surface><span className={codeClass} data-file-code=""><TokenCode query={searchTerm} store={visibleTokens} index={start + index} text={line} />{foldSummary(fileLine - 1, folds, t)}</span></CodeGrid>
                 </Fragment>
               })}
           {i === items.length - 1 ? (changeMarkers?.removedByAnchor.get(lines.length + 1) ?? []).map((item, index) => <RemovedFullFileLines activeLine={foundOld} blameEnabled={blameEnabled} item={item} key={`last:${item.oldStart}:${index}`} searchTerm={searchTerm} />) : null}

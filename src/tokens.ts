@@ -77,7 +77,7 @@ export interface Tokens {
 
 export const columnWidths = {
   navigator: 240, side: 340, sideNarrow: 280, settings: 220, thread: 28,
-  blame: 120, lineNumber: 44, linePair: 88, fold: 16,
+  blame: 72, lineNumber: 44, linePair: 88, fold: 16,
 } as const
 export const widthThresholds = {
   windowSmall: 600, windowMedium: 900, windowLarge: 1200, navCollapse: 1000,

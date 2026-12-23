@@ -216,7 +216,13 @@ File names are filtered only in the row above the file list. The filter changes 
 - A click leaves the keyboard on the line; B, and Enter or Space on its commit or marker, move it into the column. Esc or the close button closes the column, and the keyboard goes back to the line. Moving to another file closes it too. It adds nothing to the app's history, as the code stays on screen: Back leaves the screen.
 - The column is 280px wide, at the right of the code and below the file heading. With less than 780px for both (1140px side by side), it goes below the code instead and takes 45% of the height, or up to 60% in a low window so that more than its headings fits. The chosen line stays where it was on screen as the column opens and closes, unless the column takes its place.
 
-The Blame column is the overview of a file: which parts are old and which are new. It is off at first, and reading the origin of a line does not need it.
+**Blame column.** The column is the overview of a file: which parts are old and which are new. It is off at first, and reading the origin of a line does not need it.
+
+- A bar at its left edge is darker the newer the line is: under a month, three months, a year, three years, and older. The steps are the same in every file, so the bars of two files can be compared, and a file nobody has touched for years is pale all over.
+- The words stand only at the start of a run, which is the lines one below the other that one commit wrote: the author on its first line and the date on its second. The other lines are empty and show the author under the pointer. The commit ID and the title are in the tooltip.
+- A run is what is seen in the column. It goes on from a removed line to the unchanged one below it when both came with the same commit. After lines that are left out, and below comments, it starts again, so each hunk names whose lines it begins with.
+- The column is 72px wide, and in a split diff each side has one. In rendered Markdown it is at the right edge, with one mark for each block.
+- Beside code its cells are not in the Tab order, as the line numbers are not: B shows the origin of the line. In rendered Markdown, where unchanged blocks have no other way to it, they are.
 
 `lineGroup.ts` finds the group, `lineHistory.ts` follows it back, and `LineOriginPanel` shows it, in the diff and in Code.
 

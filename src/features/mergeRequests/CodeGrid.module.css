@@ -277,12 +277,29 @@
   position: absolute;
 }
 
-.blame .blameCell[data-first="true"] {
+.blame .blameCell[data-run="author"] {
   box-shadow: inset 0 1px 0 var(--border);
 }
 
-.blame .blameAction {
+/* How new the line is: the bars of the lines one commit wrote join into one. */
+:is(.blame, .fragmentBlame) .blameCell[data-age]::before {
+  background-color: color-mix(in srgb, var(--ink) var(--age), transparent);
+  bottom: 0;
+  content: "";
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: var(--space-1);
+}
 
+.blameCell[data-age="0"] { --age: 80%; }
+.blameCell[data-age="1"] { --age: 52%; }
+.blameCell[data-age="2"] { --age: 32%; }
+.blameCell[data-age="3"] { --age: 18%; }
+.blameCell[data-age="4"] { --age: 8%; }
+
+:is(.blame, .fragmentBlame) .blameAction {
   align-items: flex-start;
   background: transparent;
   border: 0;
@@ -291,54 +308,41 @@
   display: flex;
   flex: 1;
   font: inherit;
-  gap: calc(var(--space-1) + var(--space-half));
-  line-height: 20px;
+  line-height: inherit;
   min-width: 0;
-  padding: 0 var(--space-1);
-  text-align: left;
-  white-space: nowrap;
+  padding: 0 var(--space-1) 0 var(--space-2);
 }
 
-.blame .blameAction[data-continued="true"] {
-  opacity: 0.5;
-}
-
-/* The lines whose origin is shown beside the code. */
-.blame .blameCell[data-marked="true"] {
-  background-color: var(--selected);
-}
-
-.blame .blameCell[data-marked="true"] .blameAction {
-  color: var(--ink);
-  opacity: 1;
-}
-
-.blame .blameAction:is(:hover, :focus) {
-  background-color: var(--hover);
-  color: var(--primary);
-  opacity: 1;
-}
-
-.blame .blameAction:is(:hover, :focus) .blameSha {
-  text-decoration: underline;
-}
-
-.blame .blameSha {
-  flex-shrink: 0;
-}
-
-.blame .blameAuthor {
+.blameText {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* The author stands where the run starts; on its other lines it is there for the pointer. */
+:is(.blame, .fragmentBlame) .blameCell[data-run="rest"] .blameAction {
+  color: transparent;
+}
+
+/* The lines whose origin is shown beside the code. */
+:is(.blame, .fragmentBlame) .blameCell[data-marked="true"] {
+  background-color: var(--selected);
+}
+
+.blame .blameCell[data-marked="true"]:not([data-run="rest"]) .blameAction {
+  color: var(--ink);
+}
+
+:is(.blame, .fragmentBlame) .blameCell .blameAction:is(:hover, :focus) {
+  background-color: var(--hover);
+  color: var(--primary);
+  text-decoration: underline;
+}
+
 .blame .blameStatus {
-  align-items: center;
-  display: flex;
-  line-height: 20px;
-  padding: 0 var(--space-1);
+  display: block;
+  padding: 0 var(--space-1) 0 var(--space-2);
 }
 
 /*
@@ -444,41 +448,12 @@
   color: var(--ink);
 }
 
-/* A fragment names its commit in a compact Blame mark, not in the gutter of the code views. */
+/* Rendered Markdown has a mark for each block at the right edge, not a gutter beside each line. */
 .fragmentBlame .blameCell {
-  align-items: center;
-  display: inline-flex;
-  max-width: 100%;
-  min-width: 0;
-}
-
-.fragmentBlame .blameAction {
-  background-color: transparent;
-  border: 0;
   color: var(--ink-muted);
-  cursor: pointer;
   display: flex;
-  font: inherit;
-  gap: calc(var(--space-1) + var(--space-half));
-  line-height: inherit;
   min-width: 0;
-  padding: 0 var(--space-1);
-  white-space: nowrap;
-}
-
-.fragmentBlame .blameCell[data-marked="true"] {
-  background-color: var(--selected);
-}
-
-.fragmentBlame .blameSha {
-  flex-shrink: 0;
-}
-
-.fragmentBlame .blameAuthor {
-  color: var(--ink-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  position: relative;
 }
 
 /* The source lines. The fold toggle sits just inside the line number's right edge. */

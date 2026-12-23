@@ -155,7 +155,7 @@ Stage 2 adds the other axes with the names and values below. The values are toda
 | Layer of the app | `--z-nav-overlay` 1200, `--z-nav-controls` 1201, `--z-popup` 1300, `--z-toast` 1400, `--z-tooltip` 1500, and `--z-dev` 1501 for development |
 | Motion | `--motion-fast` 100ms, `--motion-base` 160ms, `--motion-slow` 240ms |
 | Easing | `--ease-*`. Six timing functions cover entry and fade, movement, continuous rotation, the spinner dash, celebration and cursor blinking |
-| Column width | `--size-column-navigator` 240, `--size-column-side` 340, `--size-column-side-narrow` 280, `--size-column-blame` 120 |
+| Column width | `--size-column-navigator` 240, `--size-column-side` 340, `--size-column-side-narrow` 280, `--size-column-blame` 72 |
 | Width threshold | A named list of today's values: window widths 600, 900 and 1200, pane widths 960, 1168 and 1200, and the JS values 1000, 848, 720 and 568. The names are chosen during implementation |
 
 Three axes need more than a new name for today's value:
@@ -1171,7 +1171,7 @@ Two additional behaviours matter when changing the defaults:
 
 - Keep small Input and Select controls at 28px. A 20px text line leaves 4px on each side. At 24px it would leave 2px, and a 24px trailing action would have no room above or below it.
 - Keep 240px as the default for the resizable file navigator. Use 280px for overview details and the origin of lines, and 340px for the Discussion and project side columns.
-- Use 120px for the Blame column in unified, split, source and rendered Markdown views. Both split columns show the author. Longer names still truncate and the button's accessible name includes the full author.
+- Use one width for the Blame column in unified, split, source and rendered Markdown views. It was 120px while every line had its commit ID, and is 72px since 2026-12-23, when the ID moved to the tooltip. Both split columns show the author. Longer names still truncate and the button's accessible name includes the full author.
 - Use `--ease-enter` for fades, including the screen transition, discussion highlight and celebration ring. Keep separate functions for movement, rotation, the spinner dash, the bouncing mark and the blinking cursor. This leaves six timing functions, down from seven in the token file.
 
 ### D6: the development screens

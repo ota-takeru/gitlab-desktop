@@ -207,6 +207,24 @@ describe('DiffViewer review flow', () => {
       expect(document.activeElement).toHaveAttribute('data-file-anchor', '1')
     })
 
+    it('names the author again in the Blame column where a hunk starts and below comments', () => {
+      const refresh = vi.fn()
+      const none = { data: null, error: null, loading: false, refresh }
+      const blame = { data: [{ authorName: 'Alice', commitId: 'e'.repeat(40), committedAt: '2026-09-01T10:00:00Z', lines: Array.from({ length: 80 }, () => 'x'), title: 'Add' }], error: null, loading: false, refresh }
+      queryMock.mockImplementation((_session: string, query: { kind: string } | null) => query?.kind === 'blame' ? blame : none)
+      const author = { id: '9', name: 'Colleague', username: 'colleague' }
+      const position: Position = { baseSha: 'base', headSha: 'head', newLine: 21, newPath: 'src/example.ts', oldLine: 21, oldPath: 'src/example.ts', positionType: 'text', startSha: 'start' }
+      const thread: Discussion = { id: 't1', individualNote: false, notes: [{ author, body: 'Why?', createdAt: '2026-01-01T00:00:00.000Z', id: 'n1', position, resolvable: true, resolved: false, system: false }] }
+      const { container } = render(<Harness diffs={[makeDiff('@@ -1,3 +1,3 @@\n a\n b\n c\n@@ -20,4 +20,4 @@\n d\n e\n f\n-g\n+h')]} discussions={[thread]} fileSource={{ beforeSha: 'base-sha', projectId: '15', sessionId: 's1', sha: 'head-sha' }} />)
+      if (screen.getByRole('button', { name: 'Blame' }).getAttribute('aria-pressed') !== 'true') fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
+      const runs = (side?: string) => Array.from(container.querySelectorAll<HTMLElement>(`[data-blame-cell]${side ? `[data-side="${side}"]` : ''}`), (cell) => cell.dataset.run)
+      fireEvent.click(screen.getByRole('button', { name: '統合表示' }))
+      // The comment is below the second line of the second hunk, and one commit wrote every line.
+      expect(runs()).toEqual(['author', 'date', 'rest', 'author', 'date', 'author', 'date', 'rest'])
+      fireEvent.click(screen.getByRole('button', { name: '左右に並べて比較' }))
+      for (const side of ['old', 'new']) expect(runs(side)).toEqual(['author', 'date', 'rest', 'author', 'date', 'author', 'date'])
+    })
+
     /** Without the Blame column: a removed line 1, an added line 1, and an unchanged line that moved from 2 to 3. */
     const withoutBlame = (split = false) => {
       const none = { data: null, error: null, loading: false, refresh: vi.fn() }
