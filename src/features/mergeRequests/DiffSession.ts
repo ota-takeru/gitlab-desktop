@@ -243,8 +243,8 @@ export function useSessionState(props: DiffViewerProps) {
   }
   const canBlame = features.blame && Boolean(fileSource && displayedPath && selectedDiff && !selectedDiff.collapsed && !selectedDiff.tooLarge && (!selectedDiff.deletedFile || fileSource?.beforeSha))
   const lineCounts = linesCounted(displayLines)
-  /** The line whose origin is open beside the code. It closes with the file, and with the Blame column it is chosen in. */
-  const origin = useLineOrigin({ file: canBlame && blameOpen ? placeKey : null, path: displayedPath, scroller: bodyRef })
+  /** The line whose origin is open beside the code. It closes with the file. */
+  const origin = useLineOrigin({ file: canBlame ? placeKey : null, path: displayedPath, scroller: bodyRef })
   const originOpen = origin.choice !== null
   const commentable = features.comments && allowComments && !selectedDiff?.collapsed && !selectedDiff?.tooLarge && parsed.status === 'valid'
   // Folded whitespace changes move lines, so new line comments wait until whitespace is shown again.

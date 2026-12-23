@@ -73,7 +73,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   const blameSha = branches.data?.find((branch) => ref ? branch.name === ref : branch.default)?.commit?.id
   const originSource: OriginSource | null = file && blameSha && blob.data && session ? { newPath: file.path, oldPath: file.path, projectId, projectUrl, sessionId: session.id, sha: blameSha } : null
   const fileScroll = useRef<HTMLDivElement>(null)
-  const origin = useLineOrigin({ file: blameOpen && file && originSource ? `${blameSha}\n${file.path}` : null, path: file?.path ?? null, scroller: fileScroll })
+  const origin = useLineOrigin({ file: file && originSource ? `${blameSha}\n${file.path}` : null, path: file?.path ?? null, scroller: fileScroll })
   const originLines = useOriginLines(originSource, origin.choice)
   useDismiss(origin.close, { when: origin.choice !== null })
 
@@ -122,7 +122,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
     </>} footer={!file && tree.data && (page > 1 || tree.snapshot?.nextPage != null) ? <Surface divider="top" className={layout.pager}><Pager disabled={tree.refreshing} hasNext={tree.snapshot?.nextPage != null} hasPrevious={page > 1} onNext={() => setPage(tree.snapshot!.nextPage!)} onPrevious={() => setPage(Math.max(1, page - 1))} page={page} /></Surface> : null}>
       <div className={styles.stack}>
       <ScreenStack activeKey={file ? 'file' : 'tree'} className={styles.entry} max={2}>
-      <LineOriginLayout panel={origin.choice && originSource ? <LineOriginPanel choice={origin.choice} onClose={origin.close} onNarrow={origin.narrow} panelRef={origin.panelRef} source={originSource} state={originLines} /> : null}>
+      <LineOriginLayout marked={originLines.marked} onPick={origin.choose} sides={originSource ? 'new' : null} panel={origin.choice && originSource ? <LineOriginPanel choice={origin.choice} onClose={origin.close} onNarrow={origin.narrow} panelRef={origin.panelRef} source={originSource} state={originLines} /> : null}>
       <Scroll aria-busy={!file && tree.previous} className={paneResults(!file && tree.previous)} ref={fileScroll}>
         <ProjectRead state={shown} failed={shown.error ? errorMessage(shown.error, Boolean(file), path, t) : ''} refreshFailed={t('project.code.refreshFailed', { message: shown.error?.message ?? '' })}>
           {file
@@ -130,7 +130,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
 
                 <MarkdownLinkProvider instanceUrl={session.instanceUrl} projectUrl={projectUrl} repository={markdownRepository} sessionId={session.id}>
                   {canBlame && blameSha
-                    ? <BlameProvider enabled={blameOpen} key={`${blameSha}:${file.path}`} newPath={file.path} oldPath={file.path} marked={originLines.marked} onPick={origin.choose} projectId={projectId} sessionId={session.id} sha={blameSha}>
+                    ? <BlameProvider enabled={blameOpen} key={`${blameSha}:${file.path}`} newPath={file.path} oldPath={file.path} projectId={projectId} sessionId={session.id} sha={blameSha}>
                       <FullFileView blameEnabled={blameOpen} content={blob.data?.content} key={`${file.path}:${file.sha}`} language={languageForPath(file.path)} loading={blob.loading} path={file.path} />
                     </BlameProvider>
                     : <FullFileView key={`${file.path}:${file.sha}`} content={blob.data?.content} language={languageForPath(file.path)} loading={blob.loading} path={file.path} />}

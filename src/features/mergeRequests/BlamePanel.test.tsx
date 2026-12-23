@@ -6,6 +6,7 @@ import { ScrollContext } from '../../ui/useScrollElement'
 import { FullFileView } from './FullFileView'
 import { parseDiff } from './diffParser'
 import { BlameCell, BlameProvider } from './BlamePanel'
+import { LineOriginLayout } from './LineOriginPanel'
 
 const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }))
 vi.mock('../shared/useGitLabQuery', () => ({ useGitLabQuery: queryMock }))
@@ -35,28 +36,28 @@ function answer(query: Query) {
 
 it('shows attribution beside code only once, and asks for the origin of the line chosen', () => {
   const onPick = vi.fn()
-  render(<BlameProvider beforeSha={oldSha} onPick={onPick} newPath="src/test.ts" oldPath="src/test.ts" projectId="7" sessionId="session1" sha={newSha}>
+  render(<LineOriginLayout marked={null} onPick={onPick} panel={null} sides="both"><BlameProvider beforeSha={oldSha} newPath="src/test.ts" oldPath="src/test.ts" projectId="7" sessionId="session1" sha={newSha}>
     <BlameCell line={1} side="new" /><code>only code</code>
     <BlameCell line={1} side="old" />
-  </BlameProvider>)
+  </BlameProvider></LineOriginLayout>)
   expect(screen.getAllByText('only code')).toHaveLength(1)
   expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', path: 'src/test.ts', sha: newSha, startLine: 1, endLine: 80 }))
   expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', sha: oldSha, startLine: 1, endLine: 80 }))
 
   const button = screen.getByRole('button', { name: /1行のBlame: bbbbbbbb/ })
   fireEvent.click(button, { detail: 1 })
-  expect(onPick).toHaveBeenLastCalledWith({ button, byKeyboard: false, line: 1, side: 'old' })
+  expect(onPick).toHaveBeenLastCalledWith({ byKeyboard: false, line: 1, opener: button, range: undefined, side: 'old' })
   fireEvent.click(button)
-  expect(onPick).toHaveBeenLastCalledWith({ button, byKeyboard: true, line: 1, side: 'old' })
+  expect(onPick).toHaveBeenLastCalledWith({ byKeyboard: true, line: 1, opener: button, range: undefined, side: 'old' })
   // The column reads only blame, whatever is chosen in it.
   expect(queryMock.mock.calls.every(([, query]) => query.kind === 'blame')).toBe(true)
 })
 
 it('marks the lines whose origin is shown, on their side only', () => {
-  render(<BlameProvider beforeSha={oldSha} marked={{ range: { end: 2, start: 1 }, side: 'old' }} newPath="a.ts" oldPath="a.ts" projectId="7" sessionId="session1" sha={newSha}>
+  render(<LineOriginLayout marked={{ range: { end: 2, start: 1 }, side: 'old' }} onPick={vi.fn()} panel={null} sides="both"><BlameProvider beforeSha={oldSha} newPath="a.ts" oldPath="a.ts" projectId="7" sessionId="session1" sha={newSha}>
     {[1, 2, 3].map((line) => <BlameCell key={line} line={line} side="old" />)}
     <BlameCell line={1} side="new" />
-  </BlameProvider>)
+  </BlameProvider></LineOriginLayout>)
   expect(screen.getAllByRole('button').filter((button) => button.getAttribute('aria-current')).map((button) => button.getAttribute('aria-label'))).toEqual(['1行のBlame: bbbbbbbb Alice', '2行のBlame: bbbbbbbb Alice'])
 })
 

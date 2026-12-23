@@ -65,6 +65,27 @@ test('preview diff timeline, Blame and associated MR', async ({ page }, testInfo
   expect((await body.locator('[data-diff-gutter]').first().boundingBox())!.x).toBe(left + 120)
 })
 
+test('a line number shows the origin of its line without Blame', async ({ page }, testInfo) => {
+  await page.goto(`${root}${mr}&tab=changes`)
+  const origin = page.getByRole('region', { name: '変更前の4行目の経緯' })
+  const number = page.getByRole('button', { name: '変更前の4行目の経緯' })
+  const top = (await number.boundingBox())!.y
+  await number.click()
+  await expect(origin.getByRole('button', { name: /^!31 / })).toBeVisible()
+  await expect(number).toHaveAttribute('data-marked', 'true')
+  expect((await number.boundingBox())!.y).toBe(top)
+  await page.screenshot({ path: testInfo.outputPath('03-origin-from-number.png'), animations: 'disabled' })
+  await page.keyboard.press('Escape')
+  await expect(origin).toHaveCount(0)
+
+  // From the keyboard, the origin takes the focus and gives it back to the line.
+  await page.locator('[data-diff-body]:visible [data-diff-row]').nth(3).locator('[data-diff-code]').click()
+  await page.keyboard.press('b')
+  await expect(origin).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-diff-body]:visible [data-diff-row]').nth(3)).toBeFocused()
+})
+
 test('preview rendered Markdown file and source switch', async ({ page }, testInfo) => {
   await page.goto(`${root}#client/code?projectId=101&projectName=Desktop%20Client`)
   await page.getByRole('button', { name: 'README.md' }).click()

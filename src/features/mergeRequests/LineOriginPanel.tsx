@@ -1,5 +1,6 @@
-import { useId, useState, type ReactNode, type Ref } from 'react'
+import { useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 
+import { useCommands } from '../../app/commands/useCommands'
 import { useMarkdownLinks } from '../../components/markdownLinksContext'
 import { RelativeTime } from '../../components/RelativeTime'
 import { useT } from '../../i18n/useT'
@@ -27,16 +28,43 @@ import { renderCode } from './diffShared'
 import shared from './diffShared.module.css'
 import { lineCount } from './lineGroup'
 import { isFollowedLine, type HistoryCursor, type HistoryStep } from './lineHistory'
+import { LineOriginContext, ORIGIN_PRESS, readOriginTarget, type OriginMark, type OriginPick, type OriginSides } from './lineOriginTarget'
 import styles from './LineOriginPanel.module.css'
 import { useDiffTokens } from './useDiffTokens'
 import { useLineHistory } from './useLineHistory'
 import type { OriginChoice, OriginLinesState, OriginSource } from './useLineOrigin'
 
-/** The code, with the origin of some of its lines beside it, or below it where both do not fit side by side. */
-export function LineOriginLayout({ children, panel, split }: { children: ReactNode; panel: ReactNode; /** The code has two columns, which need more room. */ split?: boolean }) {
+/**
+ * The code, with the origin of some of its lines beside it, or below it where both do not fit side by side. It listens
+ * for the lines in it (`originTarget`): for their buttons, and for B on the line that has the keyboard.
+ */
+export function LineOriginLayout({ children, marked, onPick, panel, sides, split }: {
+  children: ReactNode
+  marked: OriginMark | null
+  onPick: (pick: OriginPick) => void
+  panel: ReactNode
+  /** Null where no line has a history to read. */
+  sides: OriginSides | null
+  /** The code has two columns, which need more room. */
+  split?: boolean
+}) {
+  const code = useRef<HTMLDivElement>(null)
+  const context = useMemo(() => sides && { marked, sides }, [marked, sides])
+  useCommands(null, [{ id: 'lineOrigin', when: sides !== null, run: (event) => {
+    if (!(event.target instanceof HTMLElement)) return false
+    const target = event.target.closest<HTMLElement>('[data-origin]')
+    if (!target || !code.current?.contains(target)) return false
+    if (!event.repeat) onPick({ ...readOriginTarget(target), byKeyboard: true, opener: event.target })
+  } }])
   return <div className={styles.layout}>
     <div className={styles.panes} data-split={split || undefined}>
-      <div className={styles.code}>{children}</div>
+      <div className={styles.code} onClick={(event) => {
+        if (!(event.target instanceof Element)) return
+        const pressed = event.target.closest<HTMLElement>(ORIGIN_PRESS)
+        const target = event.target.closest<HTMLElement>('[data-origin]')
+        // Pressed with the keyboard, a click has no count.
+        if (pressed && target) onPick({ ...readOriginTarget(target), byKeyboard: event.detail === 0, opener: pressed instanceof HTMLButtonElement ? pressed : target })
+      }} ref={code}><LineOriginContext value={context}>{children}</LineOriginContext></div>
       {panel}
     </div>
   </div>

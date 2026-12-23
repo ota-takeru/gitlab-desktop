@@ -33,4 +33,24 @@
 .remove {
   --marker-color: var(--error);
 }
+
+/* It shows the origin of its lines. */
+.action {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.action.quiet {
+  padding: 0;
+}
+
+.action[data-marked="true"] {
+  background-color: var(--selected);
+}
+
+.action:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
 }

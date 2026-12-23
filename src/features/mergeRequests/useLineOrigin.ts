@@ -9,9 +9,8 @@ import type { ParsedLine } from './diffParser'
 import { diffLineId } from './diffShared'
 import { addedRun, changedTogether, holdsLine, lineCount, MAX_GROUP_LINES, type LineGroup } from './lineGroup'
 import type { LineRange } from './lineHistory'
+import type { OriginMark, OriginPick, Side } from './lineOriginTarget'
 import { readOnce } from './useLineHistory'
-
-export type Side = 'old' | 'new'
 
 /** The two versions of the file on screen, and where they are read. */
 export interface OriginSource {
@@ -33,11 +32,9 @@ export interface OriginChoice {
   line: number
   /** Only the line, not the lines that changed with it. */
   narrowed: boolean
-  /** Lines around it that were chosen for a comment, followed as they were chosen. */
+  /** Lines around it that were chosen for a comment or named together, followed as they are. */
   chosen?: LineRange
 }
-
-export interface OriginPick { side: Side; line: number; button: HTMLElement; byKeyboard: boolean }
 
 /** Which line's origin is open beside the code of `file`, and the code's place on screen as the column opens and closes. */
 export function useLineOrigin({ file, path, scroller }: { /** Another value closes it; null while no line can be chosen. */ file: string | null; path: string | null; scroller: RefObject<HTMLElement | null> }) {
@@ -81,22 +78,25 @@ export function useLineOrigin({ file, path, scroller }: { /** Another value clos
     choice,
     panelRef,
     /** Shows the origin of a line; of the line alone when it is chosen again, and then of its group again. */
-    choose: ({ button, byKeyboard, line, side }: OriginPick, selected?: { side: Side; range: LineRange }) => {
+    choose: ({ byKeyboard, line, opener: from, range, side }: OriginPick, selected?: OriginMark) => {
       if (file === null) return
       if (!choice) keepPlace(side, line)
-      opener.current = button
+      opener.current = from
       // With the keyboard, the column is next: it is far behind the code's own buttons.
       focusPanel.current = byKeyboard
       const again = choice?.side === side && choice.line === line
       const chosen = again ? choice.chosen
-        : selected?.side === side && lineCount(selected.range) > 1 && holdsLine(selected.range, line) ? selected.range : undefined
+        : selected?.side === side && lineCount(selected.range) > 1 && holdsLine(selected.range, line) ? selected.range : range
       setState({ choice: { chosen, line, narrowed: again && !choice.narrowed, side }, file })
     },
     narrow: (narrowed: boolean) => setState((current) => current && { ...current, choice: { ...current.choice, narrowed } }),
     close: () => {
       if (!choice) return
       keepPlace(choice.side, choice.line)
-      returnFocus(opener.current, panelRef.current)
+      // What opened it can be gone, as a commit in the Blame column is once the column is off. Its line is still there.
+      const from = opener.current?.isConnected || !scroller.current || path === null ? opener.current
+        : scrollController(scroller.current).element(diffLineId(path, choice.side, choice.line))
+      returnFocus(from, panelRef.current)
       setState(null)
     },
   }
@@ -144,14 +144,16 @@ export function useOriginLines(source: OriginSource | null, choice: OriginChoice
   }, [attempt, file, line, path, projectId, sessionId, sha, wanted])
 
   const lines: OriginLines | null = known ?? (choice && found?.group ? { ...found.group, added: false } : null)
-  const range = lines?.range ?? (choice ? { end: line, start: line } : null)
+  const start = lines?.range.start ?? line
+  const end = lines?.range.end ?? line
+  const marked = useMemo<OriginMark | null>(() => side ? { range: { end, start }, side } : null, [end, side, start])
   return {
     /** Null while they are read, and after a failure. */
     lines,
     error: lines ? null : found?.error ?? null,
     retry: () => { setRead(null); setAttempt((count) => count + 1) },
-    /** What the Blame column marks. */
-    marked: side && range ? { range, side } : null,
+    /** What the line numbers and the Blame column mark. */
+    marked,
   }
 }
 

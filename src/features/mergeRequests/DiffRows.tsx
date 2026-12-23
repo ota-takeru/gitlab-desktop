@@ -3,7 +3,7 @@ import { registerScrollItem } from '../../ui/scrollController'
 import { TokenCode } from './TokenCode'
 import type { DiffTokenStore } from './diffTokenStore'
 import { WindowedList } from '../../components/WindowedList'
-import { Fragment, memo, useMemo, useRef } from 'react'
+import { Fragment, memo, useContext, useMemo, useRef } from 'react'
 
 import type { translate } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
@@ -14,6 +14,9 @@ import { CodeGrid, gridWidths, useCodeColumns, wrappedLines } from './CodeGrid'
 import { DiffGap, type GapExpansion } from './DiffGap'
 import { diffGaps, type DiffGapInfo } from './diffGaps'
 import { lineHasThreads } from './diffLineThreads'
+import { holdsLine } from './lineGroup'
+import { canShowOrigin, LineOriginContext, originTarget, type OriginMark, type OriginSides, type Side } from './lineOriginTarget'
+import { originNumber } from './LineNumber'
 import type { ParsedLine } from './diffParser'
 import { diffLineId, matchesPosition, positionLineId, renderCode } from './diffShared'
 import shared from './diffShared.module.css'
@@ -86,6 +89,15 @@ function linePosition(line: ParsedLine): Position | undefined {
     : undefined
 }
 
+/** Whether the origin of a line is shown. */
+const isMarked = (marked: OriginMark | null, side: Side, line: number | undefined) => marked?.side === side && line !== undefined && holdsLine(marked.range, line)
+
+/** The line whose origin a row shows from the keyboard: the newer one of two sides. */
+function rowTarget(row: GridRow, sides: OriginSides | undefined) {
+  if (row.right?.newLine !== undefined) return canShowOrigin(sides, 'new') ? originTarget('new', row.right.newLine) : undefined
+  return row.left?.oldLine !== undefined && canShowOrigin(sides, 'old') ? originTarget('old', row.left.oldLine) : undefined
+}
+
 /** A row whose lines are all folded away. */
 function rowHidden(row: GridRow, folds: LineFolds): boolean {
   return (row.leftIndex === undefined || folds.hidden.has(row.leftIndex)) && (row.rightIndex === undefined || folds.hidden.has(row.rightIndex))
@@ -134,6 +146,8 @@ function buildGridRows(lines: ParsedLine[], startIndex: number, split: boolean):
 
 export function DiffRows({ split, path, activeSearchMatch, allowComments, blameEnabled, chosenRange, folds = NO_FOLDS, gapExpansion, lines, searchMatchIndices, searchTerm, selectedPosition, selection, startIndex, threadView, tokens, wrap }: { split: boolean; path: string; activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenRange: [number, number] | null; folds?: LineFolds; gapExpansion?: GapExpansion; lines: ParsedLine[]; searchMatchIndices: Set<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; startIndex: number; threadView?: ThreadView; tokens: DiffTokenStore; wrap: boolean }) {
   const t = useT()
+  const origin = useContext(LineOriginContext)
+  const marked = origin?.marked ?? null
   const rows = useMemo(() => buildGridRows(lines, startIndex, split), [lines, startIndex, split])
   const pieces = useMemo(() => chunkRanges(rows.length).map(([from, to]) => rows.slice(from, to)), [rows])
   const ranges = useMemo(() => pieces.map((piece) => {
@@ -187,6 +201,9 @@ export function DiffRows({ split, path, activeSearchMatch, allowComments, blameE
           chosenTo={chosen ? Math.min(chosenRange[1], to) : -1}
           folds={folds}
           gapExpansion={piece.some((row) => row.gap && row.gap.count > 0) ? gapExpansion : undefined}
+          // Lines opened in a gap can be marked too, which the lines around it do not tell.
+          marked={marked && piece.some((row) => row.gap && row.gap.count > 0 || isMarked(marked, 'old', row.left?.oldLine) || isMarked(marked, 'new', row.right?.newLine)) ? marked : null}
+          origins={origin?.sides}
           rows={piece}
           searchMatchIndices={hasMatch ? searchMatchIndices : NO_MATCHES}
           searchTerm={hasMatch ? searchTerm : ''}
@@ -203,9 +220,19 @@ export function DiffRows({ split, path, activeSearchMatch, allowComments, blameE
 }
 
 /** A piece of a split page; it renders again only when what it shows changes. */
-const GridRows = memo(function GridRows({ split, activeSearchMatch, allowComments, blameEnabled, chosenFrom, chosenTo, folds, gapExpansion, rows, searchMatchIndices, searchTerm, selectedPosition, selection, startIndex, threadView, tokens }: { split: boolean; activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenFrom: number; chosenTo: number; folds: LineFolds; gapExpansion?: GapExpansion; rows: GridRow[]; searchMatchIndices: ReadonlySet<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; startIndex: number; threadView?: ThreadView; tokens: DiffTokenStore }) {
+const GridRows = memo(function GridRows({ split, activeSearchMatch, allowComments, blameEnabled, chosenFrom, chosenTo, folds, gapExpansion, marked, origins, rows, searchMatchIndices, searchTerm, selectedPosition, selection, startIndex, threadView, tokens }: { split: boolean; activeSearchMatch: number; allowComments: boolean; blameEnabled: boolean; chosenFrom: number; chosenTo: number; folds: LineFolds; gapExpansion?: GapExpansion; marked: OriginMark | null; /** The sides whose line numbers show the origin of their lines. */ origins?: OriginSides; rows: GridRow[]; searchMatchIndices: ReadonlySet<number>; searchTerm: string; selectedPosition?: Position; selection: RowSelection; startIndex: number; threadView?: ThreadView; tokens: DiffTokenStore }) {
   const t = useT()
-  const cell = (shownLine: ParsedLine | undefined, side: 'old' | 'new', lineIndex: number | undefined) => {
+  const splitNumber = (number: number | undefined, side: Side) => number === undefined ? '' : canShowOrigin(origins, side) ? originNumber(number, side, number, t) : number
+  const cellTarget = (number: number | undefined, side: Side) => number !== undefined && canShowOrigin(origins, side) ? originTarget(side, number) : undefined
+  // An unchanged line has two numbers, and one origin: that of the new side, as its blame.
+  const unifiedNumber = (line: ParsedLine, number: number | undefined, second = false) => {
+    const side = line.kind === 'remove' ? 'old' : 'new'
+    const own = side === 'old' ? line.oldLine : line.newLine
+    return canShowOrigin(origins, side) && number !== undefined && own !== undefined
+      ? originNumber(number, side, own, t, { className: styles.diffNumber, marked: isMarked(marked, side, own), second })
+      : <span className={styles.diffNumber} data-diff-number="">{number}</span>
+  }
+  const cell = (shownLine: ParsedLine | undefined, side: Side, lineIndex: number | undefined) => {
     // A side folded away is left empty, while the line paired with it is still shown.
     const line = lineIndex !== undefined && folds.hidden.has(lineIndex) ? undefined : shownLine
     // Context rows offer one comment action, on the new side, with both line numbers.
@@ -219,8 +246,8 @@ const GridRows = memo(function GridRows({ split, activeSearchMatch, allowComment
     const chosen = allowComments && lineIndex !== undefined && chosenFrom >= 0 && lineIndex >= chosenFrom && lineIndex <= chosenTo
     return <>
       {blameEnabled ? <BlameCell line={number} side={side} /> : null}
-      <span className={styles.splitNumber} data-split-number="" data-kind={kind} data-line-index={line ? lineIndex : undefined} data-range={chosen ? 'true' : undefined} data-side={side}>
-        {number ?? ''}
+      <span className={styles.splitNumber} data-split-number="" data-kind={kind} data-line-index={line ? lineIndex : undefined} data-marked={isMarked(marked, side, number) ? 'true' : undefined} data-range={chosen ? 'true' : undefined} data-side={side} {...cellTarget(number, side)}>
+        {splitNumber(number, side)}
         {line && lineIndex !== undefined && (line.kind !== 'context' || side === 'new') ? foldToggle(lineIndex, folds, t) : null}
         {position && lineIndex !== undefined ? lineAction(lineIndex, label, selection, t) : null}
       </span>
@@ -230,8 +257,8 @@ const GridRows = memo(function GridRows({ split, activeSearchMatch, allowComment
   const unified = (line: ParsedLine, code: React.ReactNode, index?: number) => <>
     {blameEnabled ? <BlameCell line={line.kind === 'remove' ? line.oldLine : line.newLine} side={line.kind === 'remove' ? 'old' : 'new'} /> : null}
     <span className={styles.diffGutter} data-diff-gutter="">
-      <span className={styles.diffNumber} data-diff-number="">{line.oldLine}</span>
-      <span className={styles.diffNumber} data-diff-number="">{line.newLine}</span>
+      {unifiedNumber(line, line.oldLine, line.kind !== 'remove')}
+      {unifiedNumber(line, line.newLine)}
       {index !== undefined ? foldToggle(index, folds, t) : null}
       {allowComments && index !== undefined && linePosition(line) ? lineAction(index, t('review.diff.commentOnLine', { path: line.newPath, line: String(line.newLine ?? line.oldLine) }), selection, t) : null}
     </span>
@@ -241,13 +268,13 @@ const GridRows = memo(function GridRows({ split, activeSearchMatch, allowComment
   const openedRows = (opened: ParsedLine[], openedTokens: SyntaxToken[][]) => opened.map((line, index) => {
     const code = renderCode(openedTokens[index] ?? [{ text: line.text }], '')
     return <Fragment key={`opened-${line.newLine}`}>
-      <CodeGrid layout={split ? "split" : "unified"} data-kind="context" data-file-anchor={line.newLine} data-opened="" data-testid="diff-opened-line">
+      <CodeGrid layout={split ? "split" : "unified"} data-kind="context" data-file-anchor={line.newLine} data-opened="" data-testid="diff-opened-line" {...(!split && line.newLine !== undefined && canShowOrigin(origins, 'new') ? originTarget('new', line.newLine) : undefined)}>
         {split ? <>
         {blameEnabled ? <BlameCell line={line.oldLine} side="old" /> : null}
-        <span className={styles.splitNumber} data-split-number="" data-kind="context" data-side="old">{line.oldLine}</span>
+        <span className={styles.splitNumber} data-split-number="" data-kind="context" data-marked={isMarked(marked, 'old', line.oldLine) ? 'true' : undefined} data-side="old" {...cellTarget(line.oldLine, 'old')}>{splitNumber(line.oldLine, 'old')}</span>
         <span className={styles.splitCode} data-split-code="" data-kind="context">{code}</span>
         {blameEnabled ? <BlameCell line={line.newLine} side="new" /> : null}
-        <span className={styles.splitNumber} data-split-number="" data-kind="context" data-side="new">{line.newLine}</span>
+        <span className={styles.splitNumber} data-split-number="" data-kind="context" data-marked={isMarked(marked, 'new', line.newLine) ? 'true' : undefined} data-side="new" {...cellTarget(line.newLine, 'new')}>{splitNumber(line.newLine, 'new')}</span>
         <span className={styles.splitCode} data-split-code="" data-kind="context">{code}</span>
         </> : unified(line, code)}
       </CodeGrid>
@@ -263,7 +290,7 @@ const GridRows = memo(function GridRows({ split, activeSearchMatch, allowComment
       if (rowHidden(row, folds)) return null
       return <Fragment key={row.key}>
         {row.gap && row.gap.count > 0 ? <DiffGap expansion={gapExpansion} gap={row.gap} renderLines={openedRows} /> : null}
-        <CodeGrid layout={split ? 'split' : 'unified'} data-window-row={row.leftIndex ?? row.rightIndex} data-line-index={split ? undefined : row.leftIndex} data-kind={split ? undefined : row.left?.kind} data-range={!split && allowComments && row.leftIndex !== undefined && chosenFrom >= 0 && row.leftIndex >= chosenFrom && row.leftIndex <= chosenTo ? 'true' : undefined} data-line-id={selected && selectedPosition ? positionLineId(selectedPosition) : undefined} data-search-active={activeSearch ? 'true' : undefined} data-search-match={hasSearchMatch ? 'true' : undefined} data-selected={selected ? 'true' : undefined} data-testid={split ? 'diff-split-row' : 'diff-line'} data-file-anchor={row.right?.newLine ?? row.left?.newLine} tabIndex={-1}>
+        <CodeGrid layout={split ? 'split' : 'unified'} data-window-row={row.leftIndex ?? row.rightIndex} data-line-index={split ? undefined : row.leftIndex} data-kind={split ? undefined : row.left?.kind} data-range={!split && allowComments && row.leftIndex !== undefined && chosenFrom >= 0 && row.leftIndex >= chosenFrom && row.leftIndex <= chosenTo ? 'true' : undefined} data-line-id={selected && selectedPosition ? positionLineId(selectedPosition) : undefined} data-search-active={activeSearch ? 'true' : undefined} data-search-match={hasSearchMatch ? 'true' : undefined} data-selected={selected ? 'true' : undefined} data-testid={split ? 'diff-split-row' : 'diff-line'} data-file-anchor={row.right?.newLine ?? row.left?.newLine} tabIndex={-1} {...rowTarget(row, origins)}>
           {split ? <>{cell(row.left, 'old', row.leftIndex)}{cell(row.right, 'new', row.rightIndex)}</>
             : unified(row.left!, <TokenCode store={tokens} index={row.leftIndex! - startIndex} text={row.left!.text} query={searchTerm} />, row.leftIndex)}
         </CodeGrid>

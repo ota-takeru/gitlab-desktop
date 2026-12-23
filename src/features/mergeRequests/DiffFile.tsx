@@ -15,7 +15,8 @@ import { FullFileView } from './FullFileView'
 import { useDiffTokenStore } from './useDiffTokens'
 import { BlameProvider } from './BlamePanel'
 import { LineOriginLayout, LineOriginPanel } from './LineOriginPanel'
-import { useOriginLines, type OriginPick, type OriginSource } from './useLineOrigin'
+import type { OriginPick } from './lineOriginTarget'
+import { useOriginLines, type OriginSource } from './useLineOrigin'
 import { FetchedMarkdownDiffPreview, MarkdownDiffPreview } from './MarkdownDiffPreview'
 import { FetchedHtmlDiff, HtmlDiff, ImageDiff } from './RenderedDiff'
 import { useDismiss } from '../../app/commands/useCommands'
@@ -190,7 +191,7 @@ export function DiffFile() {
     : renderedHtmlDiff && selectedDiff ? renderedHtml(selectedDiff.newFile, selectedDiff.deletedFile)
     : <DiffRows split={layout === 'split'} path={displayedPath ?? ''} key={displayedPath ?? ''} activeSearchMatch={currentSearchMatch} allowComments={commentsEnabled} blameEnabled={blameOpen && canBlame} chosenRange={chosenRange} folds={folds} lines={displayLines} selection={rowSelection} searchMatchIndices={pageSearchMatches} searchTerm={searchQuery.trim()} selectedPosition={selectedPosition} startIndex={0} threadView={threadView} tokens={rowTokens} gapExpansion={gapExpansion} wrap={wrapLines} />
   return (
-    <LineOriginLayout split={view === 'diff' && layout === 'split'} panel={origin.choice && originSource ? <LineOriginPanel choice={origin.choice} onClose={origin.close} onNarrow={origin.narrow} panelRef={origin.panelRef} source={originSource} state={originLines} /> : null}>
+    <LineOriginLayout marked={originLines.marked} onPick={pickOrigin} sides={!originSource ? null : originSource.beforeSha ? 'both' : 'new'} split={view === 'diff' && layout === 'split'} panel={origin.choice && originSource ? <LineOriginPanel choice={origin.choice} onClose={origin.close} onNarrow={origin.narrow} panelRef={origin.panelRef} source={originSource} state={originLines} /> : null}>
     <LineViewport threadPlaces={threadPlaces} pageSearchMatches={pageSearchMatches}>
       {omittedKey && selectedDiff && fileSource ? <OmittedDiffReader key={omittedKey} diff={selectedDiff} onRead={reportOmitted} source={fileSource} /> : null}
       {omitted?.status === 'loading' ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="status">{t('review.diff.omitted.loading')}</StatusText> : null}
@@ -201,7 +202,7 @@ export function DiffFile() {
       {omitted?.status === 'failed' ? <StatusText as="span" size="sm" className={styles.omittedFailure} role="status" tone="warning">{t('review.diff.omitted.failed', { message: omitted.message })}</StatusText> : null}
       {searchQuery.trim() && searchMatches.length === 0 && (view === 'diff' || typeof fileContent === 'string') ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="status">{t(view === 'file' ? 'review.diff.search.noMatchInFile' : 'review.diff.search.noMatch')}</StatusText> : null}
       {selectionMissing ? <div className={styles.message}><StatusText role="status">{t('review.diff.notInChanges', { path: selectedFile ?? '' })}</StatusText></div> : view === 'file' ? <MarkdownLinkProvider repository={versions.after} sessionId={imageSessionId}>{canBlame && fileSource && selectedDiff
-        ? <BlameProvider beforeSha={fileSource.beforeSha} enabled={blameOpen} marked={originLines.marked} onPick={pickOrigin} key={`${fileSource.sha}:${fileSource.beforeSha ?? ''}:${displayedPath}:full`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} sessionId={fileSource.sessionId} sha={fileSource.sha}>
+        ? <BlameProvider beforeSha={fileSource.beforeSha} enabled={blameOpen} key={`${fileSource.sha}:${fileSource.beforeSha ?? ''}:${displayedPath}:full`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} sessionId={fileSource.sessionId} sha={fileSource.sha}>
             <FullFileView blameEnabled={blameOpen} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} activeMatch={shownMatch} searching={searching} searchTerm={searchQuery.trim()} showSource={viewPrefs.fileSource} wrap={wrapLines} />
           </BlameProvider>
         : <FullFileView key={displayedPath ?? ''} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} activeMatch={shownMatch} searching={searching} searchTerm={searchQuery.trim()} showSource={viewPrefs.fileSource} wrap={wrapLines} />}</MarkdownLinkProvider>
@@ -214,7 +215,7 @@ export function DiffFile() {
         {threadView && discussionsIncomplete ? <StatusText as="span" size="sm" className={styles.notice} role="status">{t('review.diff.discussionsIncomplete')}</StatusText> : null}
         {/* Always wrapped while Blame can be shown, so toggling it does not remount the diff and an open comment editor in it. */}
         {canBlame && fileSource && selectedDiff
-          ? <BlameProvider beforeSha={fileSource.beforeSha} enabled={blameOpen} marked={originLines.marked} onPick={pickOrigin} key={`${fileSource.sha}:${fileSource.beforeSha ?? ''}:${displayedPath}`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} sessionId={fileSource.sessionId} sha={fileSource.sha}>{diffContent}</BlameProvider>
+          ? <BlameProvider beforeSha={fileSource.beforeSha} enabled={blameOpen} key={`${fileSource.sha}:${fileSource.beforeSha ?? ''}:${displayedPath}`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} sessionId={fileSource.sessionId} sha={fileSource.sha}>{diffContent}</BlameProvider>
           : diffContent}
       </>}
     </LineViewport>

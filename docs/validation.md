@@ -1098,3 +1098,9 @@ The two local branches were integrated at `cf908a3`. The MR list uses the shared
 [UI Preview](https://github.com/ota-takeru/gitlab-desktop/actions/runs/50568289434) passed the preview and accessibility/layout jobs and regenerated 164 baselines. The regeneration job did not compare against the previous images. All 20 catalog and user tests then passed locally in Edge against the new images in `e4ab7fb`.
 
 The integrated build, 1,265 unit tests and 75 release checks passed. Lint reported seven Fast Refresh warnings. The native checks passed with 197 Rust tests and seven ignored. Native window dragging and Windows IME input were excluded from acceptance. The browser checks above do not verify those interactions.
+
+## Line numbers that show the origin (2026-12-23)
+
+With a history to read, one line number of each row in the unified diff is a button, and the row names its line. To find what this adds, copies of 100 rendered rows, as they are now and with the former plain numbers, were shown by turns 90 times in one page (production fixture build, headless Edge, no CPU slowdown). Styling and layout of 100 rows took 27–47 ms before; the median paired difference was 1.1, 2.2, 3.0 and 4.3 ms in four runs. Two copies with plain numbers differed by −0.8 to 0.7 ms.
+
+`npm run perf` against `ea784fc8` did not settle the effect on opening and scrolling the 3,000-line diff: in one of the two comparisons, loading the MR list, which the change does not touch, took 1.46 times as long. Measure on an idle PC before drawing a conclusion from those steps.

@@ -48,7 +48,7 @@ function Harness({ diffLines, picks, selected }: { diffLines?: ParsedLine[]; pic
   const origin = useLineOrigin({ file: 'b.ts', path: 'b.ts', scroller: useRef(null) })
   const state = useOriginLines(source, origin.choice, diffLines)
   return <>
-    {picks.map((pick) => <button key={`${pick.side}${pick.line}`} onClick={(event) => origin.choose({ ...pick, button: event.currentTarget, byKeyboard: false }, selected)} type="button">{pick.side} {pick.line}</button>)}
+    {picks.map((pick) => <button key={`${pick.side}${pick.line}`} onClick={(event) => origin.choose({ ...pick, opener: event.currentTarget, byKeyboard: false }, selected)} type="button">{pick.side} {pick.line}</button>)}
     <output aria-label="marked">{state.marked ? `${state.marked.side} ${state.marked.range.start}-${state.marked.range.end}` : ''}</output>
     {origin.choice ? <LineOriginPanel choice={origin.choice} onClose={origin.close} onNarrow={origin.narrow} panelRef={origin.panelRef} source={source} state={state} /> : null}
   </>

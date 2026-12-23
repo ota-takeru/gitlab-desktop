@@ -129,4 +129,10 @@ it('shows the origin of lines beside the file, and closes it with Esc', () => {
   fireEvent.keyDown(document.body, { key: 'Escape' })
   expect(panel()).not.toBeInTheDocument()
   expect(screen.getAllByTestId('file-line')[0]).toBeVisible()
+
+  // The line number does the same with Blame off.
+  fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
+  expect(screen.queryByRole('button', { name: /のBlame:/u })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '2行目の経緯' }), { detail: 1 })
+  expect(panel()).toBeVisible()
 })

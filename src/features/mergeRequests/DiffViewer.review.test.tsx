@@ -17,7 +17,7 @@ function makeDiff(diff: string, path = 'src/example.ts'): Diff {
 
 const change = '@@ -1 +1 @@\n-old\n+new\n'
 
-function Harness({ context, diffs, discussions, fileContent, fileSource }: { context?: ReviewedFileContext; diffs: Diff[]; discussions?: Discussion[]; fileContent?: string; fileSource?: { sessionId: string; projectId: string; sha: string } }) {
+function Harness({ context, diffs, discussions, fileContent, fileSource }: { context?: ReviewedFileContext; diffs: Diff[]; discussions?: Discussion[]; fileContent?: string; fileSource?: { beforeSha?: string; sessionId: string; projectId: string; sha: string } }) {
   const [selectedFile, setSelectedFile] = useState<string | null>(diffs[0].newPath)
   const [view, setView] = useState<'diff' | 'file'>('diff')
   return <DiffViewer discussionHeadSha="head" discussions={discussions} diffs={diffs} fileContent={fileContent} fileSource={fileSource} onComment={vi.fn()} onSelectFile={setSelectedFile} onViewChange={setView} reviewContext={context} selectedFile={selectedFile} selectedPosition={undefined} view={view} />
@@ -189,7 +189,7 @@ describe('DiffViewer review flow', () => {
       expect(window.history.length).toBe(entries)
     })
 
-    it('closes when another file is chosen, and when Blame is turned off', () => {
+    it('closes when another file is chosen, and stays when Blame is turned off', () => {
       const { container } = openOrigin()
       fireEvent.keyDown(document.body, { key: ']' })
       expect(shownPath(container)).toBe('src/other.ts')
@@ -199,9 +199,91 @@ describe('DiffViewer review flow', () => {
 
       fireEvent.click(line())
       fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
-      expect(line()).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /のBlame:/u })).not.toBeInTheDocument()
+      expect(panel()).toBeInTheDocument()
+      // The commit it was opened from is gone, so its line gets the keyboard.
+      fireEvent.keyDown(document.body, { key: 'Escape' })
       expect(panel()).not.toBeInTheDocument()
+      expect(document.activeElement).toHaveAttribute('data-file-anchor', '1')
+    })
+
+    /** Without the Blame column: a removed line 1, an added line 1, and an unchanged line that moved from 2 to 3. */
+    const withoutBlame = (split = false) => {
+      const none = { data: null, error: null, loading: false, refresh: vi.fn() }
+      queryMock.mockImplementation(() => none)
+      const { container } = render(<Harness diffs={[makeDiff('@@ -1,2 +1,3 @@\n-old\n+new\n+more\n same')]} fileSource={{ beforeSha: 'base-sha', projectId: '15', sessionId: 's1', sha: 'head-sha' }} />)
+      if (screen.getByRole('button', { name: 'Blame' }).getAttribute('aria-pressed') === 'true') fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
+      fireEvent.click(screen.getByRole('button', { name: split ? '左右に並べて比較' : '統合表示' }))
+      return container
+    }
+    const marked = (container: Element) => Array.from(container.querySelectorAll('[data-marked="true"]'), (cell) => cell.textContent?.replace('+', ''))
+
+    it('opens from a line number without Blame, and marks the lines it is about', () => {
+      const container = withoutBlame()
+      fireEvent.click(screen.getByRole('button', { name: '2行目の経緯' }), { detail: 1 })
+      expect(screen.getByRole('region', { name: '1〜2行目の経緯' })).toBeInTheDocument()
+      expect(marked(container)).toEqual(['1', '2'])
+      expect(container.querySelector('[data-blame-cell]')).toBeNull()
+      // An unchanged line has one origin, that of the new side, on both of its numbers.
+      const number = screen.getByRole('button', { name: '3行目の経緯' })
+      expect(number).toHaveTextContent('3')
+      fireEvent.click(number.previousElementSibling!, { detail: 1 })
+      expect(screen.getByRole('region', { name: '3行目の経緯' })).toBeInTheDocument()
+      expect(marked(container)).toEqual(['2', '3'])
+      // An added line has no old number to press.
+      fireEvent.click(screen.getByRole('button', { name: '1行目の経緯' }).previousElementSibling!, { detail: 1 })
+      expect(screen.getByRole('region', { name: '3行目の経緯' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: '変更前の1行目の経緯' }), { detail: 1 })
+      expect(screen.getByRole('region', { name: '変更前の1行目の経緯' })).toBeInTheDocument()
+      expect(marked(container)).toEqual(['1'])
+    })
+
+    it('opens with B for the line that has the keyboard, on its own side, and gives the keyboard back', () => {
+      const container = withoutBlame(true)
+      const [oldAction, newAction] = Array.from(container.querySelectorAll<HTMLElement>('[data-line-action]'))
+      oldAction.focus()
+      fireEvent.keyDown(oldAction, { key: 'b' })
+      expect(screen.getByRole('region', { name: '変更前の1行目の経緯' })).toHaveFocus()
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+      expect(oldAction).toHaveFocus()
+      newAction.focus()
+      fireEvent.keyDown(newAction, { key: 'b' })
+      expect(screen.getByRole('region', { name: '1〜2行目の経緯' })).toHaveFocus()
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+      // A clicked row has the keyboard too. Holding the key does not go on switching between the group and the line.
+      const row = container.querySelector<HTMLElement>('[data-diff-row]')!
+      row.focus()
+      fireEvent.keyDown(row, { key: 'b', repeat: true })
+      expect(panel()).not.toBeInTheDocument()
+      fireEvent.keyDown(row, { key: 'b' })
+      expect(panel()).toHaveFocus()
+    })
+
+    it('follows removed lines from their marker in the whole file', () => {
+      queryMock.mockImplementation(() => ({ data: null, error: null, loading: false, refresh: vi.fn() }))
+      render(<Harness diffs={[makeDiff('@@ -1,3 +1,2 @@\n-old\n-older\n+new\n same')]} fileContent={'new\nsame\n'} fileSource={{ beforeSha: 'base-sha', projectId: '15', sessionId: 's1', sha: 'head-sha' }} />)
+      fireEvent.click(screen.getByRole('button', { name: 'ファイル全体' }))
+      const marker = screen.getByRole('button', { name: '変更前の1〜2行目の経緯' })
+      fireEvent.click(marker, { detail: 1 })
+      expect(screen.getByRole('region', { name: '変更前の1〜2行目の経緯' })).toBeInTheDocument()
+      expect(marker).toHaveAttribute('aria-current', 'true')
+      fireEvent.click(screen.getByRole('button', { name: '2行目の経緯' }), { detail: 1 })
+      expect(screen.getByRole('region', { name: '2行目の経緯' })).toBeInTheDocument()
+      expect(marker).not.toHaveAttribute('aria-current')
+      fireEvent.keyDown(screen.getByTestId('file-deletion'), { key: 'b' })
+      expect(screen.getByRole('region', { name: '変更前の1〜2行目の経緯' })).toBeInTheDocument()
+    })
+
+    it('leaves the line numbers alone where no history can be read', () => {
+      queryMock.mockImplementation(() => ({ data: null, error: null, loading: false, refresh: vi.fn() }))
+      const { container, unmount } = render(<Harness diffs={[makeDiff(change)]} />)
+      expect(container.querySelector('[data-diff-row]')).toBeInTheDocument()
+      expect(container.querySelector('[data-origin]')).toBeNull()
+      unmount()
+      // Without the version before the change, only the new lines have a history.
+      render(<Harness diffs={[makeDiff('@@ -1 +1 @@\n-old\n+new')]} fileSource={{ projectId: '15', sessionId: 's1', sha: 'head-sha' }} />)
+      expect(screen.getByRole('button', { name: '1行目の経緯' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '変更前の1行目の経緯' })).not.toBeInTheDocument()
     })
 
     it('takes the place of the table of contents, whose button closes it', () => {

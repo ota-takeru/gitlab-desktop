@@ -342,6 +342,38 @@
 }
 
 /*
+ * A line number that shows the origin of its line (LineNumber.tsx). In the unified view it is the number's own cell,
+ * and elsewhere it is in it.
+ */
+.originNumber {
+  align-items: flex-start;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  justify-content: flex-end;
+  padding: 0;
+  width: 100%;
+}
+
+/* As the 「+」 shows on the row under the pointer, its number turns into a link. */
+:is(.diffRow, .splitRow, .fileLine):hover .originNumber {
+  color: var(--primary);
+}
+
+:is(.view, .lines) .originNumber:is(:hover, :focus) {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+/* The lines whose origin is shown beside the code. The tint lies over the colour of an added or removed line. */
+:is(.diffNumber, .splitNumber, .fileNumber)[data-marked="true"] {
+  box-shadow: inset 0 0 0 100vmax var(--selected);
+}
+
+/*
  * The fold toggle and the summary of folded lines (LineFold.tsx), styled from the view around the rows. The
  * toggle sits at --fold-right in a gutter that is `position: relative`; the view sets it.
  */

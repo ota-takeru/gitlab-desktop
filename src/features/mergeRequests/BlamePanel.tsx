@@ -8,8 +8,7 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { blameAttributions, blameWindowStart, BLAME_WINDOW, type BlameAttribution } from './blameLines'
 import grid from './CodeGrid.module.css'
 import { holdsLine } from './lineGroup'
-import type { LineRange } from './lineHistory'
-import type { OriginPick, Side } from './useLineOrigin'
+import { LineOriginContext, originTarget, type Side } from './lineOriginTarget'
 
 /** Windows read at once; the rest wait, so a long file does not send every read together. */
 const MAX_LOADING_WINDOWS = 3
@@ -25,9 +24,6 @@ interface BlameContextValue {
   cell: (side: Side, line: number) => CellState
   /** Asks for the blame of the window holding `line`; a cell asks for its own line when shown. */
   want: (side: Side, line: number) => void
-  /** The lines whose origin is shown. */
-  marked?: { side: Side; range: LineRange } | null
-  onPick?: (pick: OriginPick) => void
 }
 const BlameContext = createContext<BlameContextValue | null>(null)
 
@@ -35,17 +31,13 @@ const windowKey = (side: Side, start: number) => `${side}:${start}`
 
 /** Fetch only when the user enables Blame, for the lines shown. Each side uses the correct
  * Git SHA and file path; the code itself is rendered exclusively by the diff viewer. */
-export function BlameProvider({ beforeSha, children, enabled = true, marked, newPath, oldPath, onPick, projectId, sessionId, sha }: {
+export function BlameProvider({ beforeSha, children, enabled = true, newPath, oldPath, projectId, sessionId, sha }: {
   beforeSha?: string
   children: ReactNode
   /** Keeps the file subtree mounted when the Blame toggle changes. */
   enabled?: boolean
-  /** The lines whose origin is shown. */
-  marked?: { side: Side; range: LineRange } | null
   newPath: string
   oldPath: string
-  /** Shows the origin of a line. */
-  onPick?: (pick: OriginPick) => void
   projectId: string
   sessionId: string
   sha: string
@@ -111,10 +103,8 @@ export function BlameProvider({ beforeSha, children, enabled = true, marked, new
       if (result?.failed) return { kind: 'failed', retry: result.refresh }
       return result?.data ? { kind: 'empty' } : { kind: 'loading' }
     },
-    marked,
-    onPick,
     want,
-  }), [beforeSha, maps, marked, onPick, results, want])
+  }), [beforeSha, maps, results, want])
 
   return <BlameContext.Provider value={value}>
     {children}
@@ -146,6 +136,7 @@ const blameCellClass = `${grid.blameCell} ${textClass('meta', { mono: true, line
 export function BlameCell({ line, side }: { line?: number; side: Side }) {
   const t = useT()
   const context = useContext(BlameContext)
+  const origin = useContext(LineOriginContext)
   const want = context?.want
   useEffect(() => {
     if (want && line !== undefined) want(side, line)
@@ -165,13 +156,9 @@ export function BlameCell({ line, side }: { line?: number; side: Side }) {
   }
   const { attribution } = state
   const { block } = attribution
-  const marked = context.marked?.side === side && holdsLine(context.marked.range, line)
+  const marked = origin?.marked?.side === side && holdsLine(origin.marked.range, line)
   return <span className={blameCellClass} data-blame-cell="" data-first={attribution.first ? 'true' : undefined} data-marked={marked ? 'true' : undefined} data-side={side}>
-    <button aria-current={marked ? 'true' : undefined} aria-label={t('review.blame.lineLabel', { line: String(line), sha: shortSha(block.commitId), author: block.authorName })} className={grid.blameAction} data-blame-action="" data-continued={attribution.first ? undefined : 'true'} onClick={(event) => {
-      event.stopPropagation()
-      // Pressed with the keyboard, a click has no count.
-      context.onPick?.({ button: event.currentTarget, byKeyboard: event.detail === 0, line, side })
-    }} title={`${shortSha(block.commitId)} · ${block.authorName} · ${block.committedAt ? formatAbsoluteTime(block.committedAt, t.locale) : ''}\n${block.title}`} type="button">
+    <button aria-current={marked ? 'true' : undefined} aria-label={t('review.blame.lineLabel', { line: String(line), sha: shortSha(block.commitId), author: block.authorName })} className={grid.blameAction} data-blame-action="" data-continued={attribution.first ? undefined : 'true'} {...originTarget(side, line)} title={`${shortSha(block.commitId)} · ${block.authorName} · ${block.committedAt ? formatAbsoluteTime(block.committedAt, t.locale) : ''}\n${block.title}`} type="button">
       <span className={grid.blameSha}>{shortSha(block.commitId)}</span>
       <span className={grid.blameAuthor}>{block.authorName}</span>
     </button>
