@@ -266,8 +266,8 @@ All data is in the app's own folder in the user's profile.
 | `local_drafts` table | Unsent comments, up to 100 of 64 KiB each | Sent or discarded, or logout |
 | `pending_operations` table | Receipts of writes that were started, up to 100. One stays when the result is unknown | The result is known, or the user confirmed it, or logout |
 | WebView `localStorage`, for the device | Theme, language, zoom, sidebar, choices of the diff view and the editor, recent reactions, the last instance address | Changed |
-| WebView `localStorage`, per account | Pinned and recent projects and MRs, open tabs with their titles, saved searches, read and viewed marks, the last tab of an MR, the settings for refreshing and notifications | Logout, or a refused token |
-| WebView IndexedDB `gitlab-desktop-timings` | How long operations took, without content or account ([Performance](performance.md#the-record-in-the-installed-app)) | 30 days and 5,000 records, deletion in the settings, or logout |
+| WebView `localStorage`, per account | Pinned and recent projects and MRs, open tabs with their titles, saved searches, read and viewed marks, the last tab of an MR, the settings for refreshing and notifications | Logout, a refused token, or another account being connected |
+| WebView IndexedDB `gitlab-desktop-timings` | How long operations took, without content or account ([Performance](performance.md#the-record-in-the-installed-app)) | 30 days and 5,000 records, deletion in the settings, logout, or another account being connected |
 
 The four tables are in one file, `workspace.sqlite3`. A row of the last three belongs to one account, named by the SHA-256 of the instance address and the user ID. A `cache` row holds the whole answer to one query as JSON. Its key is the query itself. The items of a list are not stored one by one.
 
@@ -294,8 +294,6 @@ The key of an MR's diff page holds the head SHA. After a push the diff therefore
 | A write refused with 403 or 404 | The answers that it would have changed |
 | A read refused with 403 or 404 | The answer of that read. For a folder or a list of commits, a 404 can also mean a deleted branch. That copy stays, but the screen does not show it |
 | Logout, or connecting another account. The app asks first | Everything of the account, unsent comments and receipts included |
-
-One case leaves something behind. When the saved session could not be opened at the start and another account is then connected, the first account's choices in `localStorage` and the operation times stay.
 
 Deleted rows are overwritten. The write-ahead log can still hold earlier copies. It is emptied after a logout, after all cached answers were removed and after a refused read, but not after the smaller removals. None of this makes the data unrecoverable from the disk itself.
 
