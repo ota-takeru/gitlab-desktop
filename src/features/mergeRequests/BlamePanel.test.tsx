@@ -201,6 +201,17 @@ it('shows the commit in the app where links open in place, and closes the popove
   expect(screen.queryByRole('dialog', { name: 'Blameのコミット詳細' })).not.toBeInTheDocument()
 })
 
+it('blames each removed line of a whole file at the version before the change', () => {
+  const parsed = parseDiff('@@ -1,4 +1,3 @@\n one\n-old two\n-old three\n+two\n four\n', 'a.ts', 'a.ts')
+  render(<BlameProvider beforeSha={oldSha} newPath="a.ts" oldPath="a.ts" projectId="7" sessionId="session1" sha={newSha}>
+    <FullFileView blameEnabled content={'one\ntwo\nfour\n'} diffLines={parsed.lines} language="typescript" loading={false} path="a.ts" />
+  </BlameProvider>)
+  expect(screen.getByRole('button', { name: /^2行のBlame: bbbbbbbb/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^3行のBlame: bbbbbbbb/ })).toBeInTheDocument()
+  // Each line is a row, level with its blame.
+  expect([...screen.getByTestId('file-deletion').querySelectorAll('pre')].map((line) => line.textContent)).toEqual(['old two', 'old three'])
+})
+
 it('names the commit on every line, and marks only where a run starts', () => {
   render(<BlameProvider newPath="new.ts" oldPath="new.ts" projectId="7" sessionId="session1" sha={newSha}>
     <BlameCell line={2} side="new" />

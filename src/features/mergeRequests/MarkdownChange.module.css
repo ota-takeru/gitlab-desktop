@@ -72,4 +72,9 @@
   gap: var(--space-1);
   min-width: 0;
 }
+
+/* In line with the blame beside unchanged blocks. */
+.first > .lines > [data-blame-cell] {
+  align-self: stretch;
+}
 }

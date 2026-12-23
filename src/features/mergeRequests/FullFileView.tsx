@@ -29,6 +29,7 @@ import shared from './diffShared.module.css'
 import styles from './FullFileView.module.css'
 import { foldSummary, foldToggle } from './LineFold'
 import { StatusText } from '../../ui/Text'
+import { cssVars } from '../../ui/cssVars'
 import { textClass } from '../../ui/textClass'
 import { foldRanges, useLineFolds } from './lineFolds'
 import { annotateFullFile, type RemovedFileLines } from './fullFileAnnotations'
@@ -48,16 +49,26 @@ const lineBlame = (line: number) => <BlameCell line={line} side="new" />
 function RemovedFullFileLines({ activeLine, blameEnabled = false, item, searchTerm }: { /** The old line the search is at. */ activeLine?: number; blameEnabled?: boolean; item: RemovedFileLines; searchTerm: string }) {
   const t = useT()
   const label = item.oldStart === item.oldEnd ? String(item.oldStart) : t('review.lineRange', { start: String(item.oldStart), end: String(item.oldEnd) })
+  const texts = item.text.split('\n')
+  const found = (text: string, index: number) => {
+    const line = item.oldStart + index
+    return <span data-search-active={line === activeLine || undefined} data-window-row={-line} tabIndex={-1}>{renderCode([{ text }], searchTerm)}</span>
+  }
   const deletion = <Surface divider="left" lineTone="error" lineWidth={3} aria-label={t('review.fullFile.removedLines', { lines: label })} className={grid.deletion} data-file-anchor={item.anchorLine} data-window-row={searchTerm ? undefined : -item.oldStart} tabIndex={-1} data-testid="file-deletion">
     <ChangeMarker firstLine={item.oldStart} kind="remove" lastLine={item.oldEnd} title={t('review.fullFile.removedTitle', { lines: label })} />
-    <pre className={removedCodeClass}>{searchTerm ? item.text.split('\n').map((text, index) => {
-      const line = item.oldStart + index
-      return <Fragment key={line}>{index > 0 ? '\n' : null}<span data-search-active={line === activeLine || undefined} data-window-row={-line} tabIndex={-1}>{renderCode([{ text }], searchTerm)}</span></Fragment>
-    }) : item.text}</pre>
+    {blameEnabled
+      ? texts.map((text, index) => <pre className={removedCodeClass} key={item.oldStart + index}>{searchTerm ? found(text, index) : text}</pre>)
+      : <pre className={removedCodeClass}>{searchTerm ? texts.map((text, index) => <Fragment key={item.oldStart + index}>{index > 0 ? '\n' : null}{found(text, index)}</Fragment>) : item.text}</pre>}
   </Surface>
-  // Keep the blame and line-number gutters continuous so removed code lines up with the file's code column.
+  // Beside Blame each removed line is a row of its own, under the row of the marker, with the commit that wrote it.
+  // The gutters stay continuous, so removed code lines up with the file's code column.
   return blameEnabled
-    ? <div className={grid.removedRow}><span className={grid.blameCell} data-blame-cell="" /><Surface divider="right" className={grid.numberRoom} />{deletion}</div>
+    ? <div className={grid.removedRow} style={cssVars({ '--rows': texts.length + 1 })}>
+      <span className={grid.blameCell} data-blame-cell="" />
+      {texts.map((_, index) => <BlameCell key={item.oldStart + index} line={item.oldStart + index} side="old" />)}
+      <Surface divider="right" className={grid.numberRoom} />
+      {deletion}
+    </div>
     : deletion
 }
 

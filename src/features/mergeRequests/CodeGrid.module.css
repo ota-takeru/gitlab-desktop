@@ -131,6 +131,11 @@
   z-index: var(--z-raised);
 }
 
+/* Beside Blame, the numbers stay just right of it. */
+.unified.unwrapped.withBlame .diffGutter {
+  left: var(--size-column-blame);
+}
+
 .unified.unwrapped .diffRow[data-range="true"] .diffGutter {
   background-color: var(--row-bg);
   box-shadow: inset 3px 0 0 var(--primary), inset 0 0 0 100px var(--selected);
@@ -410,9 +415,17 @@
   border: 0;
   color: var(--ink-muted);
   cursor: pointer;
+  display: flex;
   font: inherit;
+  gap: calc(var(--space-1) + var(--space-half));
   line-height: inherit;
+  min-width: 0;
   padding: 0 var(--space-1);
+  white-space: nowrap;
+}
+
+.fragmentBlame .blameSha {
+  flex-shrink: 0;
 }
 
 .fragmentBlame .blameAuthor {
@@ -482,7 +495,7 @@
   white-space: pre;
 }
 
-.lines.unwrapped .blameCell {
+:is(.lines, .unified).unwrapped .blameCell {
   left: 0;
   position: sticky;
   z-index: var(--z-raised);
@@ -511,6 +524,11 @@
   width: 100cqw;
 }
 
+.lines.unwrapped.besideBlame .deletion {
+  left: calc(var(--size-column-blame) + 68px);
+  width: calc(100cqw - var(--size-column-blame) - 68px);
+}
+
 /* Lines the diff removed, between the file's lines. */
 .deletion {
   background-color: var(--diff-deleted-background);
@@ -526,15 +544,38 @@
   white-space: pre-wrap;
 }
 
-/* Beside Blame, the room of the line numbers, so removed code lines up with the file's code column. */
-.numberRoom {
-  flex: 0 0 68px;
+/* Beside Blame: the blame of each line, the room of the line numbers, and the removed code on the same rows. */
+.removedRow {
+  display: grid;
+  grid-template-columns: var(--size-column-blame) auto minmax(0, 1fr);
 }
 
-.removedRow {
-  align-items: stretch;
-  display: flex;
+.removedRow > .blameCell {
+  grid-column: 1;
 }
+
+.removedRow :is(.blameAction, .blameStatus) {
+  line-height: 24px;
+}
+
+.removedRow > .numberRoom {
+  grid-column: 2;
+  grid-row: 1 / span var(--rows);
+  width: 68px;
+}
+
+.removedRow > .deletion {
+  display: grid;
+  grid-column: 3;
+  grid-row: 1 / span var(--rows);
+  grid-template-rows: subgrid;
+}
+
+/* The marker keeps the width of its text. */
+.removedRow > .deletion > :first-child {
+  justify-self: start;
+}
+
 /* The diff viewer's code: its type, 20px rows and 44px line-number columns. */
 .excerpt, .source {
   color: var(--diff-text);
