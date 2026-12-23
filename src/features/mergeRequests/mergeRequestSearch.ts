@@ -162,14 +162,22 @@ export function isIsoDateValue(value: string): boolean {
   return new Date(timestamp).toISOString() === canonical
 }
 
+/** The start or the end of a day as the user's clock has it; a time stays as it is. */
 export function toGitLabDate(value: string, endOfDay: boolean): string {
   const normalized = value.trim()
-  if (/^\d{4}-\d{2}-\d{2}$/u.test(normalized)) return `${normalized}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}Z`
-  return normalized
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(normalized)
+  if (!day) return normalized
+  const [year, month, date] = day.slice(1).map(Number)
+  return new Date(year, month - 1, date, ...endOfDay ? [23, 59, 59, 999] as const : [0, 0, 0, 0] as const).toISOString()
 }
 
+/** The day of a condition, by the user's clock when it names a time. */
 export function toDateInputValue(value: string): string {
-  return value.trim().slice(0, 10)
+  const normalized = value.trim()
+  const time = normalized.length > 10 ? new Date(normalized) : null
+  if (!time || Number.isNaN(time.getTime())) return normalized.slice(0, 10)
+  const pad = (part: number, length = 2) => String(part).padStart(length, '0')
+  return `${pad(time.getFullYear(), 4)}-${pad(time.getMonth() + 1)}-${pad(time.getDate())}`
 }
 
 

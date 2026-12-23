@@ -311,8 +311,8 @@ describe('MergeRequestList search filters', () => {
       search: 'release',
       sort: 'desc',
       state: 'all',
-      updatedAfter: '2026-01-01T00:00:00.000Z',
-      updatedBefore: '2026-01-31T23:59:59.999Z',
+      updatedAfter: new Date(2026, 0, 1).toISOString(),
+      updatedBefore: new Date(2026, 0, 31, 23, 59, 59, 999).toISOString(),
     })
   })
 

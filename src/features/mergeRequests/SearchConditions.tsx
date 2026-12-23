@@ -6,6 +6,7 @@ import { type RefObject, useState } from 'react'
 import { useT } from '../../i18n/useT'
 import type { MergeRequestState } from '../../types/gitlab'
 import { CONDITION_NAMES, STATE_NAMES, type ConditionKind } from './conditionNames'
+import { toDateInputValue } from './mergeRequestSearch'
 import { GroupSearchPicker, ProjectSearchPicker, UserSearchPicker } from './SearchPickers'
 import { Row } from '../../ui/Row'
 import { Menu, MenuItem, MenuPopup } from '../../ui/Menu'
@@ -122,8 +123,8 @@ function TextEditor({ apply, kind, values }: { apply: (patch: Partial<ConditionV
 
 function UpdatedEditor({ apply, values }: { apply: (patch: Partial<ConditionValues>) => void; values: ConditionValues }) {
   const t = useT()
-  const [after, setAfter] = useState(values.updatedAfter.slice(0, 10))
-  const [before, setBefore] = useState(values.updatedBefore.slice(0, 10))
+  const [after, setAfter] = useState(toDateInputValue(values.updatedAfter))
+  const [before, setBefore] = useState(toDateInputValue(values.updatedBefore))
   return <form className={styles.fields} onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); apply({ updatedAfter: after, updatedBefore: before }) }}>
     <Row gap={8}>
       <Field><FieldLabel accessibleName={t('mrList.editor.updatedFromAria')}>{t('mrList.editor.updatedFrom')}</FieldLabel><Input autoFocus onValueChange={setAfter} type="date" value={after} /></Field>
