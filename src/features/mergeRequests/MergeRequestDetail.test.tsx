@@ -344,8 +344,9 @@ describe('BufferedReviewComposer', () => {
       expect(line).not.toBeNull()
       return line!
     }, { timeout: 3_000 })
+    // The line is drawn while the tab before is still on screen, and gets the focus once its own tab is shown.
+    await waitFor(() => expect(selectedLine).toHaveFocus(), { timeout: 3_000 })
     const diffComment = within(selectedLine).getByRole('button', { name: 'src/example.tsの2行にコメント' })
-    await waitFor(() => expect(selectedLine).toHaveFocus())
     expect(detailMocks.queryCalls).toContainEqual(expect.objectContaining({ kind: 'diffs', iid: '120', projectId: '7' }))
 
     // The line comment editor opens right under the line, staying on the changes tab.
@@ -470,6 +471,20 @@ describe('MergeRequestDetail tabs and description', () => {
     render(<QueryClientProvider client={client}><Harness /></QueryClientProvider>, { wrapper: keyMapWrapper() })
     return onTabChange
   }
+
+  it('keeps the diff already read in place while a comment is followed into it', async () => {
+    renderDetail('changes')
+    const shown = await waitFor(() => {
+      const rows = document.querySelector<HTMLElement>('[data-diff-rows]')
+      expect(rows).not.toBeNull()
+      return rows!
+    })
+    fireEvent.click(screen.getByRole('tab', { name: /^議論/u }))
+    fireEvent.click(await screen.findByRole('button', { name: '差分へ移動: src/example.ts:2' }, { timeout: 5_000 }))
+    await waitFor(() => expect(document.querySelector('[data-testid="diff-line"][data-selected="true"]')).not.toBeNull())
+    // A skeleton in between would have drawn the diff anew.
+    expect(shown.isConnected).toBe(true)
+  })
 
   it('renders changed Markdown files on opening, while keeping the raw diff accessible', async () => {
     const originalDiff = detailMocks.diff
