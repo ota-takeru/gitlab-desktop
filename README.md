@@ -117,9 +117,6 @@ Individual commands:
 | --- | --- |
 | `npm run lint` | ESLint |
 | `npm run design:guard` | Finds raw colors outside the theme, direct HTTP calls from the frontend and Japanese left in shipped code |
-| `npm run migration:progress` | Shows the steps of the MUI → Base UI migration and their state, measured from the code. `-- --next` lists the steps that can start. See [docs/base-ui-migration.md](docs/base-ui-migration.md) |
-| `npm run migration:check` | Fails when MUI use grows above the ceilings in the migration plan. `npm run build` runs it |
-| `npm run migration:merge-driver` | Registers the merge driver for the migration plan. Run it once per clone. In a merge, the driver takes the lower value of a ceiling that both sides lowered |
 | `npm test` | Frontend behavior tests, with two workers. With nothing else running on the PC, six are faster: in PowerShell, `$env:VITEST_MAX_WORKERS=6; npm test; Remove-Item Env:VITEST_MAX_WORKERS` |
 | `npm run test:changed` | ESLint on the files the branch changed since it left `origin/main`, and the frontend tests related to them. CI runs the whole suite |
 | `npm run build` | TypeScript and Vite build |
@@ -152,7 +149,7 @@ To pass `ui:check` an argument that starts with `-`, run the script itself, such
 - [UI design](docs/ui-design.md): screen structure, information density, shared components and the change rules that keep the UI consistent.
 - [Feasibility and next stages](docs/feasibility.md): expected performance, constraints and the design of the GitLab connection.
 - [Validation](docs/validation.md): the initial build, tests and connectivity checks on real Windows machines.
-- [Target API of src/ui](docs/base-ui-target-api.md): the components, props and role names that `src/ui` provides in the migration to Base UI.
+- [Target API of src/ui](docs/base-ui-target-api.md): the components, props and text roles that `src/ui` provides.
 - [Localization](docs/i18n.md): message files, supported languages and how to write messages.
 
 The UI renders in WebView2. Actual speed gains are verified through fetching only the needed APIs, paging, caching and controlling how lists and diffs render. The current foundation alone does not measure a speed improvement over GitLab on the web.

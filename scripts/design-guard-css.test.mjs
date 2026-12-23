@@ -165,3 +165,13 @@ test('limits inline layout to CSS variables outside UI', () => {
   assert.deepEqual(domViolations('<div style={columnStyle(width)} />', file), [])
   assert.deepEqual(domViolations('<div style={{ height: 12 }} />', 'src/ui/Example.tsx'), [])
 })
+
+test('rejects the props of MUI on an element, and as a prop that a component of src/ui declares', () => {
+  for (const prop of ['sx', 'slots', 'slotProps', 'anchorEl', 'component']) {
+    assert.match(domViolations('<Button ' + prop + '={value} />', 'src/features/Example.tsx').join(''), new RegExp('no ' + prop + ' prop', 'u'))
+    assert.match(domViolations('interface Props { ' + prop + ': unknown }', 'src/ui/Example.tsx').join(''), new RegExp('no ' + prop + ' prop', 'u'))
+  }
+  // A field of a row of data, and text, are not props.
+  assert.deepEqual(domViolations('interface Row { component: string }', 'src/lib/example.ts'), [])
+  assert.deepEqual(domViolations('const slots = ["sx"]; const row = { component: slots }', 'src/ui/example.ts'), [])
+})

@@ -1,6 +1,6 @@
 # UI design and change rules
 
-Status: design proposal for the product UI. The existing tokens and screens are an initial foundation; not every shared component described here is implemented.
+These rules hold for every screen and shared component of the client. [UI foundation](ui-foundation.md) describes the code they rest on, and [Target API of src/ui](base-ui-target-api.md) lists the shared components.
 
 ## Where to make a visual change
 
@@ -15,18 +15,40 @@ Status: design proposal for the product UI. The existing tokens and screens are 
 | A line or frame | `Surface`, `Divider` or `Stack divided` from `src/ui/Surface.tsx` |
 | How a row aligns | `Row` from `src/ui/Row.tsx`. Put a mark next to wrapped text in `Media` |
 | How a control meets a row's edge | `Bar` from `src/ui/Row.tsx`. The outer control declares its own `--edge-inset` |
-| The placement of one element | A class from `src/ui/place.module.css`, or the caller's CSS Module, as `className` on that element |
+| The placement of one element | A class of the caller's CSS Module, as `className` on that element |
 | A component in `src/ui` | Its CSS Module, as under "CSS Modules in src/ui" below |
 | A look that a second screen also needs | A component in `src/components`, with a sample in the UI catalog, instead of copied styles |
 
 A long JSX line is split when a change touches it; lines are not reformatted on their own. `npm run design:guard` checks the colour, type, line, row, edge and icon-size rules, but not field re-sizing or copied styles, and in development `?grid` shows what sits off the grid. The reasons and layout values are in [Layout baseline proposal](#layout-baseline-proposal); colour values are in `tokens`.
 
+### Where a component lives
+
+- `src/ui` holds the primitives: the components that wrap Base UI, the text roles and the layout components. A component goes there if it wraps a library or sets a basic look.
+- `src/components` holds the patterns composed from them, such as `ListRow` and `ConditionSearchField`. They stay there even when several screens use them.
+- Only `src/ui` imports Base UI. Each part comes from its own path, such as `@base-ui/react/popover`. ESLint rejects these imports in every other folder, and rejects `@mui/*` and `@emotion/*` everywhere. The app replaced both and must not get them back.
+- When Base UI has no fitting component, compose the part from Base UI's parts or plain elements. `ConditionSearchField` is an example: Base UI's Combobox picks a value for its own field, while this field keeps a search word and chips.
+
+The API of a component in `src/ui` comes from what the app needs, not from the library it wraps:
+
+- There is no generic box. Use a plain element with a CSS Module, or `Stack`, `Row`, `Bar` and `Surface`.
+- Text and buttons are named by their role in the app, such as `Meta` or `variant="solid"`, not by a size or a look of a library.
+- An overlay is written as a trigger and a popup. The caller does not hold the anchor element in state. A field is put together from its label, control and description.
+- No component takes MUI's `sx`, `slots`, `slotProps`, `anchorEl` or `component`. They let a caller restyle or refill the inside, so the look would no longer be written once. `npm run design:guard` rejects these names as JSX attributes, and as props declared in `src/ui`.
+
+### What a visual change must keep
+
+Look at every screenshot that differs and decide which of these it is.
+
+- **Values the rules set** stay exact: control heights (32px, 28px and 24px), the 4px grid, icon sizes, row heights, text centring, both themes and a visible focus. A difference here is a defect. `grid.visual.ts`, `text-centre.visual.ts` and `a11y.visual.ts` in `tests/visual` check them. Do not loosen these checks to let a change pass.
+- **Other details** may change when the change means to: inner padding that no rule sets, the nesting of elements, or how the focus ring is drawn.
+- A change that only moves code, renames a prop or replaces the inside of a component must change no existing screenshot. A difference there is a bug in the change. The screenshots do not show every place a component is used, so read the changed call sites too.
+
 ### CSS Modules in src/ui
 
-The components of `src/ui` are styled with CSS Modules, as the [migration to Base UI](base-ui-migration.md) decided. A component and its styles sit side by side. For example, `Tabs.tsx` imports `Tabs.module.css`. Class names are camelCase, so the component reads them as `styles.root`.
+The components of `src/ui` are styled with CSS Modules. A component and its styles sit side by side. For example, `Tabs.tsx` imports `Tabs.module.css`. Class names are camelCase, so the component reads them as `styles.root`.
 
 - Lengths and line heights are px on the 4px grid. The 2px exceptions are those in the Grid row under [Layout baseline proposal](#layout-baseline-proposal).
-- Colours come from the token custom properties in `src/ui/tokens.css`, such as `var(--ink)` (D6 of the plan). Type comes from the `--text-…` and `--font-…` properties in the same file. A module never writes a colour as a literal value.
+- Colours come from the token custom properties in `src/ui/tokens.css`, such as `var(--ink)`. Type comes from the `--text-…` and `--font-…` properties in the same file. A module never writes a colour as a literal value.
 - Use `Surface` on the element that owns the content. Set `outline="panel"` over rows or `outline="inset"` on a simple box. Use `divider` for specific sides and `positioned` for a box that already has a position. Lines do not change the box size.
 - Use `Stack` for vertical groups, `Row` for horizontal groups and `Bar` for edge controls. `Scroll` exposes its scrolling element to descendants. `Split` uses the same `ResizeHandle` as the sidebar and diff columns. Callers persist their own widths.
 - Keep screen-specific placement in the caller's CSS Module. Shared content transitions are in `src/components/paneMotion.ts`. Rendered Markdown and the editor use `src/components/markdownTypography.ts`.
@@ -336,7 +358,7 @@ These are values to be fixed after checking with lists of real data. The accent 
 
 ## Shared components
 
-See [Layout components](ui-foundation.md#layout-components) for shared layout decisions, [Component axes](ui-foundation.md#component-axes) for the planned control API and [Async state and actions](ui-foundation.md#async-state-and-actions) for loading, recovery and write behaviour. Check [Order of work](ui-foundation.md#order-of-work) for implementation status.
+See [Layout components](ui-foundation.md#layout-components) for shared layout decisions, [Component axes](ui-foundation.md#component-axes) for how the controls name their properties and [Async state and actions](ui-foundation.md#async-state-and-actions) for loading, recovery and write behaviour.
 
 Not every component needs a custom wrapper. Only repeated decisions are shared. A feature's `className` is limited to placement, and when color, text, density or state display is added, it is reflected in a shared component or the tokens.
 

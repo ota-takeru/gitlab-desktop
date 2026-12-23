@@ -123,9 +123,6 @@ mainへpushすると、画面の検査を含む検査の後にActionsがタグ�
 | --- | --- |
 | `npm run lint` | ESLint |
 | `npm run design:guard` | テーマ外の生の色、フロントエンドの直接HTTP呼び出しを検出 |
-| `npm run migration:progress` | MUI から Base UI への移行の手順と状態を、コードから測って表示。`-- --next` で着手できる手順だけを表示。[docs/base-ui-migration.md](docs/base-ui-migration.md) を参照 |
-| `npm run migration:check` | MUI の使用が移行計画の上限を超えたら失敗。`npm run build` が実行する |
-| `npm run migration:merge-driver` | 移行計画のファイルの merge ドライバを、クローンごとに1回登録する。merge のとき、ドライバは両側が下げた上限について、低いほうの値を取る |
 | `npm test` | フロントエンドの動作テスト。2つのworkerで実行する。PCでほかに何も動いていないときは6つのほうが速い（PowerShellなら `$env:VITEST_MAX_WORKERS=6; npm test; Remove-Item Env:VITEST_MAX_WORKERS`） |
 | `npm run test:changed` | ブランチが `origin/main` から分かれた後に変えたファイルに ESLint をかけ、そのファイルに関わるフロントエンドのテストを実行する。テスト全体は CI が実行する |
 | `npm run build` | TypeScriptとViteビルド |
@@ -160,6 +157,6 @@ mainへpushすると、画面の検査を含む検査の後にActionsがタグ�
 - [UI設計](docs/ui-design.md): 画面構造、情報密度、共通部品、UIの一貫性を守る変更ルール。
 - [採用調査と次の開発段階](docs/feasibility.md): 性能の見込み、制約、GitLab接続の設計方針。
 - [検証結果](docs/validation.md): 初期ビルド、テスト、Windows実機での疎通確認。
-- [src/ui の目標の API](docs/base-ui-target-api.md): Base UI への移行で `src/ui` が提供する部品、props、役割の名前。
+- [src/ui の目標の API](docs/base-ui-target-api.md): `src/ui` が提供する部品、props、文字の役割の名前。
 
 UIの描画はWebView2上です。実際の速度向上は、必要なAPIだけの取得・ページング・キャッシュ・一覧やdiffの描画制御で検証します。現在の土台だけではGitLab Webに対する速度改善は測れません。

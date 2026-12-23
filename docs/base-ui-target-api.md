@@ -1,20 +1,20 @@
 # Target API of src/ui
 
-This document is the reference for building `src/ui` in the [migration from MUI to Base UI](base-ui-migration.md). It lists the components that `src/ui` provides, with their final props, and the names of the text and button roles.
+This document is the reference for `src/ui`. It lists the components that `src/ui` provides, with their props, and the names of the text and button roles. [Where a component lives](ui-design.md#where-a-component-lives) says what belongs in `src/ui`.
 
-When code and this document disagree on a component's API, this document is the one to follow. It became authoritative with the decisions of `s0-confirm` in the migration plan. A prop that this document lacks is added here (`s0-confirm` (g)).
+When code and this document disagree on a component's API, this document is the one to follow. When a component needs a prop that this document lacks, add the prop here in the same change.
 
-It is the result of step `s0-api`, derived from how `src` used MUI at `fc48b7b`. Its counts are of JSX elements in `src`, tests excluded.
+The API was first derived from how the app used MUI, which it replaced in December 2026. The "Replaces" column and the notes on MUI come from that time.
 
 Every component follows these rules:
-- It declares none of the props that D2 of the migration plan forbids.
+- It declares none of MUI's props `sx`, `slots`, `slotProps`, `anchorEl` and `component`.
 - It passes native attributes (`aria-*`, `data-*`, `id`, `title`, event handlers) to the element it renders.
 - It takes `ref` as a prop (React 19).
-- It takes `className` for layout only: the outer margins, the width, and the placement inside a flex or grid container (`s0-confirm` (a)). `Pressable` is the exception, as its note below says. `fill` of `Input` and `TextArea` is another exception, as the note on `fill` below says.
+- It takes `className` for layout only: the outer margins, the width, and the placement inside a flex or grid container. `Pressable` is the exception, as its note below says. `fill` of `Input` and `TextArea` is another exception, as the note on `fill` below says.
 - Controls default to `size="md"`. Buttons and inputs are 32 px tall. With `size="sm"`, buttons are 24 px tall and Input and Select are 28 px tall. Spinner uses 16 px for `sm` and 20 px for `md`. Dialog takes a `width` instead.
 - Generated icons use the current colour. Their width and height read `--icon-size` and fall back to 1em. A slot sets the variable from a `--size-icon-*` token.
 
-Base UI's portals need `isolation: isolate` on the root element. `s1-global-css` puts it there in the global CSS it adds.
+Base UI's portals need `isolation: isolate` on the root element. `src/ui/global.css` sets it.
 
 ## Components
 
@@ -81,11 +81,11 @@ Notes on the components:
 - `FileButton` opens the file picker from a native button. Pass `label` for the button, `inputLabel` for the hidden input, an icon as `children` and `onSelect(file)`. The input resets after selection so the same file can be chosen again.
 - `FieldButton` looks like an empty input, 32 px tall and as wide as its container, and is a button. Use it where pressing it opens an editor in its place, such as the reply field of a thread. For any other action use `Button`.
 - `ToggleGroup` selects at most one item. Press the selected item again to clear the selection. Both `value` and `onValueChange` use `null` for no selection. Set `required` for a mode that always has a current value.
-- `ToggleGroupItem` `tooltip`: shows src/ui's `Tooltip` on the item, and the `label` stays the item's name. An empty tooltip shows nothing. `s2-overlays-internals` added the prop when src/ui had its own `Tooltip`, in place of the four Tooltips around items in the diff viewer.
+- `ToggleGroupItem` `tooltip`: shows src/ui's `Tooltip` on the item, and the `label` stays the item's name. An empty tooltip shows nothing.
 - `ToggleGroup` `size="sm"`: for a group in a header row or a toolbar, such as the file list's header row and the toolbar of the notification list.
 - `Toggle`: a toggle button on its own, such as the diff toolbar's buttons for ignoring whitespace and for wrapping lines. `Toggle` looks like a `ToggleGroup` item. `ToggleChip` looks like a chip instead.
 - `Checkbox` and `Switch`: when the control has no visible label, or its visible label is shorter than the control's name, the caller passes the name as `aria-label`. The switches above the project list do this.
-- `Alert`: `live` defaults to `assertive`, as MUI's `role="alert"` does. The one Alert with `role="status"` becomes `polite`.
+- `Alert`: `live` defaults to `assertive`, which gives it `role="alert"`. `polite` gives it `role="status"`.
 - `Banner` uses the Alert API with square corners for a full-width message, such as the prompt to reconnect. Both share a Surface with the toast.
 - `ToastViewport`: `src/ui` also wraps `Toast.useToastManager`. `FeedbackProvider` and `useFeedback` keep their API. Their 4,000 and 8,000 ms go to `add({ timeout })`.
 - `ToastProvider`, `useToastManager`: `ToastProvider` holds the toasts. `useToastManager` returns `add` and `close`. `add` takes `message`, `tone?`, `timeout`, `action?`, `icon?` and `variant?` (outline or solid). `action` has `label` and `onClick`, and pressing the action closes the toast. A toast with `variant="solid"` is filled with the tone's colour.
@@ -95,17 +95,17 @@ Notes on the components:
 - `Popover` normally returns focus to its trigger. For a modal popup without a trigger, pass the destination ref as `returnFocus`. Use `returnFocus={false}` when an action puts focus elsewhere, such as inserting an emoji in the editor.
 - `Popover` `modal={false}`: the popup takes no focus, and the page stays usable. Only the caller closes it, through `open`. The `@` mention candidates and `SuggestionList` use it, because the typing goes on in the field.
 - `PopoverPopup` without `label`: the popup is not a dialog. The `@` mention candidates are a listbox inside the popup.
-- `SuggestionList`: the conditions that the search field with chips can add. It replaces the menu with `modal={false}` that `s0-confirm` (b) chose: that menu took the focus from the field on the Down arrow key and needed its focus handled by hand. The field is a combobox and keeps the focus. It points at the list with `aria-controls` and at the highlighted option with `aria-activedescendant`. The Down and Up arrow keys move the highlight, Enter chooses the highlighted option, and Escape or leaving the field closes the list. `heading` puts the list's title above the options, outside the list, so it is not one of them. The Base UI Combobox chooses a value for its own field; the search field keeps a free search word and its chips, so it is not built on `Combobox`.
+- `SuggestionList`: the conditions that the search field with chips can add. It is not a menu: a menu takes the focus from the field on the Down arrow key. The field is a combobox and keeps the focus. It points at the list with `aria-controls` and at the highlighted option with `aria-activedescendant`. The Down and Up arrow keys move the highlight, Enter chooses the highlighted option, and Escape or leaving the field closes the list. `heading` puts the list's title above the options, outside the list, so it is not one of them. The Base UI Combobox chooses a value for its own field; the search field keeps a free search word and its chips, so it is not built on `Combobox`.
 - `Menu`: it opens from its `MenuTrigger`, takes the focus, and gives it back to the trigger as it closes. A chosen item that moves the focus on, such as to a dialog it opened, keeps it there. `anchor` is only for a menu opened for an element with no trigger of its own.
 - `Menu`: a list condition whose values are a short list is edited in a menu with a `label`. Examples are the state of MRs, and the visibility and access level of projects. `MenuItem` `selected` marks the current value.
 - `Menu`: in a menu that mixes actions with settings, a setting that is on or off is a `MenuCheckboxItem` and a choice of one is a `MenuRadioGroup`. Their state is a check mark or a radio dot, not a row background, and choosing one leaves the menu open. `MenuSeparator` goes between groups. `closeOnClick` is for a checkbox item that also moves the reader on, such as marking a file as viewed.
 - `MenuItem` `tone="danger"`: an item that closes or destroys something, such as closing an MR. It is shown in the error colour.
-- `Dialog`: the manual `aria-labelledby` and `id` go away. The `DialogTitle` names the dialog. If Base UI does not link the title by itself, `s2-overlays-internals` links it. `aria-labelledby` stays only for a dialog whose heading is inside its content. An example is the reconnection dialog. Its heading is in `ConnectionView`.
+- `Dialog`: the `DialogTitle` names the dialog. Pass `aria-labelledby` only for a dialog whose heading is inside its content. An example is the reconnection dialog. Its heading is in `ConnectionView`.
 - A dialog opened from a menu keeps focus until it closes. It then returns focus to the original trigger, or to `fallbackFocus` if the trigger is gone. Use a ghost cancel button and a solid confirmation button. Add `tone="danger"` for destructive actions.
 - `Dialog` `width="fit"`: the dialog is as wide as the content, up to `sm`. It is for a short notice, such as the one shown while an update installs.
 - `Dialog` without `onOpenChange`: the dialog cannot be dismissed.
-- `Dialog`: MUI's DialogContentText is not kept. Where it was used, the text is now in the muted colour. Until stage 3, that text was Typography or Box with `textSecondary`. Stage 3 converted that text to a text role.
-- `Tabs`: Base UI has no scroll buttons. `s2-navigation-internals` dropped them: no call site showed them, and `overflow="scroll"` scrolls the tabs with no buttons, bringing the selected tab into view. A `value` of `null` selects no tab. A `Tab` may leave out `label` when it has an `icon`.
+- `Dialog`: explanatory text in the body is a text role in the muted colour.
+- `Tabs`: there are no scroll buttons. `overflow="scroll"` scrolls the tabs with no buttons, bringing the selected tab into view. A `value` of `null` selects no tab. A `Tab` may leave out `label` when it has an `icon`.
 - `EmojiTabs` shares the available width between tabs that each show a single emoji or a single icon. They are 36 px tall with no side padding. An emoji is 18 px. The recent tab uses a 20 px icon. The optional `onIndicatorSettled` callback receives the selected value when the indicator finishes moving, or immediately if it does not move. Switching tabs again cancels the previous notification.
 - The emoji picker names each tab with `aria-label`. Its recent tab shows only an icon, with no `label`. While the picker shows search results, it sets `value` to `null`. No tab is then selected.
 - `Input` `value`: without it, the input keeps its own text. `Input` takes no `defaultValue`. Only the samples of the UI catalog (`src/pages/UiCatalogPage.tsx`) leave it out.
@@ -122,33 +122,31 @@ Notes on the components:
 - `Combobox` `renderChip?: (item, chipProps) => ReactNode`: draws a chosen item of a multiple Combobox. For example, it draws a label item as a `Chip` with the label's colour swatch. `chipProps` carries the key and attributes the chip needs, and `removeRender`, Base UI's `Combobox.ChipRemove`, which a `Chip` renders its remove button as. It also carries the props of Base UI's `Combobox.Chip`, such as its ref and key handler, so the caller spreads `chipProps` onto the chip's element. Without `renderChip`, the Combobox draws a chip with the item's text.
 - `Combobox` reports typing and clearing through `onInputValueChange` with the reason `input` or `clear`. Escape closes an open list. With the list closed, Escape clears the text and selection. Choosing one of multiple values keeps the list open.
 - `Combobox` `placeholder` and `autoFocus`: go to the input.
-- `Combobox`: the label, error and description go on the outer `Field`. It is built on the Base UI Combobox (`s0-confirm` (e)); the reasons are in the `done` of `s2-inputs-internals`. `loadingText` and `emptyText` default to the app's messages (see "Texts from the app's messages").
+- `Combobox`: the label, error and description go on the outer `Field`. It is built on the Base UI Combobox. While its list is open, Base UI hides the rest of the page from assistive technology and adds invisible "Dismiss" buttons in English. `loadingText` and `emptyText` default to the app's messages (see "Texts from the app's messages").
 - `Breadcrumbs`: the expand button's name comes from the app's message `common.ui.showPath`. The breadcrumb text has the size of the theme's `body2`.
 - `NoStyleElements`: keeps Base UI from writing `<style>` elements, by setting `disableStyleElements` on `CSPProvider`. It wraps the app in `src/main.tsx`. Where else it is needed is in AGENTS.md, "Boundaries and security".
 
-The search field with chips (`ConditionSearchField`) is not in the table, because it is built as `s0-confirm` (b) decides.
+The search field with chips (`ConditionSearchField`) is not in the table, because it is a pattern of `src/components`, built from `ConditionInput`, `Chip` and `SuggestionList`.
 
 ## Text roles
 
-Typography's variants become the following 14 roles. The sizes stay those of the theme variant in the second column.
+Text is written with one of these roles. Each role draws its type from a text look, a key of `typeScale` and `typeLines` in `src/tokens.ts`. Changing a text look changes every role that draws it.
 
-Each role draws its type from a text look in the third column. A text look is a key of `typeScale` and `typeLines` in `src/tokens.ts`. Changing a text look changes every role that draws it. The keys of `typeScale` and `typeLines` used to be the variant names, and the text looks replace them. So the Look column also gives each variant's new key.
-
-| Role | Size (variant) | Look | Where | How a codemod tells it |
-|---|---|---|---|---|
-| `PaneTitle` | h1 | `paneTitle` | Pane and screen headings | `variant="h1"` |
-| `SectionHeading` | h2, h3 | `sectionHeading` at `level={2}`, `sectionSubheading` at `level={3}` | Section headings | `variant="h2"` or `"h3"`. h3 gets `as="h3"` |
-| `GroupLabel` | overline | `groupLabel` | Small headings in lists and panels | `variant="overline"` |
-| `ItemTitle` | `size="md"` is 15 px (subtitle1), `size="lead"` is 14 px (body1), `size="sm"` is 13 px (body2); lead and sm are bold | `itemTitle` at `size="md"`, `lead` at `size="lead"`, `body` at `size="sm"` | Titles of rows and cards | One of: body2 or body1 with `fontWeight`; body2 with `noWrap`; subtitle1; subtitle2 |
-| `Body` | body2 | `body` | Body text of dialogs and panels | body2 with no color and no weight |
-| `Lead` | body1 | `lead` | The opening text of a screen | body1 with `textSecondary` |
-| `Hint` | caption, or body2 muted | `meta` at `size="sm"`, `body` at `size="md"` | Explanations under a section or a field | Wrapping text whose parent is a Stack or Box |
-| `Meta` | caption muted | `meta` | Metadata of a row: path, ref, count, relative time | caption with `noWrap`, or caption whose parent is `Row`, `Bar`, `ListRow` or a `Pressable` with `navItem` |
-| `StatusText` | caption or body2 (`size?: 'sm' \| 'md'`) | `body` at `size="md"`, `meta` at `size="sm"` | Loading, no match, failure | `role="status"` or `"note"` |
-| `TermLabel` | caption | `meta` | Terms of a definition list | `component="dt"` |
-| `TermValue` | body2 | `body` | Values of a definition list | `component="dd"` |
-| `Code` | code | None at `size="inherit"`; `code` at `size="md"` | Code fragments | `variant="code"` |
-| `IconCount` | iconCount | `iconCount` | A count over an icon | `variant="iconCount"` |
+| Role | Size, by the names of MUI's variants | Look | Where |
+|---|---|---|---|
+| `PaneTitle` | h1 | `paneTitle` | Pane and screen headings |
+| `SectionHeading` | h2, h3 | `sectionHeading` at `level={2}`, `sectionSubheading` at `level={3}` | Section headings |
+| `GroupLabel` | overline | `groupLabel` | Small headings in lists and panels |
+| `ItemTitle` | `size="md"` is 15 px (subtitle1), `size="lead"` is 14 px (body1), `size="sm"` is 13 px (body2); lead and sm are bold | `itemTitle` at `size="md"`, `lead` at `size="lead"`, `body` at `size="sm"` | Titles of rows and cards |
+| `Body` | body2 | `body` | Body text of dialogs and panels |
+| `Lead` | body1 | `lead` | The opening text of a screen |
+| `Hint` | caption, or body2 muted | `meta` at `size="sm"`, `body` at `size="md"` | Explanations under a section or a field |
+| `Meta` | caption muted | `meta` | Metadata of a row: path, ref, count, relative time |
+| `StatusText` | caption or body2 (`size?: 'sm' \| 'md'`) | `body` at `size="md"`, `meta` at `size="sm"` | Loading, no match, failure |
+| `TermLabel` | caption | `meta` | Terms of a definition list |
+| `TermValue` | body2 | `body` | Values of a definition list |
+| `Code` | code | None at `size="inherit"`; `code` at `size="md"` | Code fragments |
+| `IconCount` | iconCount | `iconCount` | A count over an icon |
 
 Where a Look cell lists more than one look, the first is the role's default. `Code` at `size="inherit"` keeps the size of the text around it.
 
@@ -167,28 +165,7 @@ They are in `src/ui/Text.tsx`. Every role takes these props:
 
 `npm run tokens:css` writes each key of `typeScale` into `src/ui/tokens.css` as custom properties named after the key, such as `--text-lead-size` and `--text-lead-line`. `typeScale` also has three keys for rendered Markdown, `markdownTitle`, `markdownHeading` and `markdownSection`. Screens do not read these properties ([Where to make a visual change](ui-design.md#where-to-make-a-visual-change)).
 
-caption splits the most. A caption becomes one of four roles:
-- `StatusText` when it has a role
-- `Meta` when it has `noWrap` or a row parent
-- `TermLabel` when it is a `dt`
-- `Hint` when it wraps under a Stack or Box
-
-When the parent is a Box, the attributes cannot tell `Meta` from `Hint`. In the rows of `src/features/mergeRequests` it is usually `Meta`, and in panels and dialogs usually `Hint`.
-
-Hints come in 13 px (body2) and 12 px (caption). Making them one size changes the screens. So the stage 3 step that converts them decides whether to do it, within D5 of the migration plan.
-
-A codemod can decide the role of 368 of the 536 Typography elements (69%):
-
-| Decided by | Elements | Share |
-|---|---|---|
-| The attributes alone | 274 | 51% |
-| Also the parent element, or `fontWeight` in `sx` | 94 | 18% |
-| A person | 167 | 31% |
-| Rewritten by hand: `RelativeTime` passes its variant as a prop | 1 | 0% |
-
-Of the 167 that a person decides, 112 are captions that are `Meta` or `Hint`, and 34 are muted body2 that are `Body` or `Hint`.
-
-These counts are rough. A codemod that reads the parent from the AST should decide more. For the elements a person decides, the codemod marks them as "`Meta` or `Hint`" and lists them for review.
+`Meta` and `Hint` are the easiest to confuse. `Meta` is a fact about its row and usually stays on one line. `Hint` explains a section or a field and wraps.
 
 ## Buttons
 
@@ -205,8 +182,4 @@ Button accepts `pressed` for a toggle. A pressed outline becomes solid and defau
 
 ## Texts from the app's messages
 
-Before the migration, the MUI locale in `src/App.tsx` (`muiLocales`) gave the app the names of five buttons (Alert's close, Autocomplete's clear, open and close, and Breadcrumbs' expand) and Autocomplete's loading and no-options texts.
-
-The `src/ui` components set these texts themselves from shared keys in `src/i18n/messages/*/common.json`. `s1-ui-setup` adds the keys `ui.close`, `ui.clear`, `ui.openOptions`, `ui.closeOptions`, `ui.showPath`, `ui.loading` and `ui.noOptions` to all 10 locales. It also adds `ui.notifications`. `ToastViewport` passes this label to Base UI in place of Base UI's English label.
-
-MUI's translations can serve as a reference. MUI is under the MIT license, so check what the license requires before copying them. `s4-theme` removed `muiLocales`.
+The `src/ui` components take the names of their own buttons and states, such as an alert's close button and a combobox's "no options", from shared keys in `src/i18n/messages/*/common.json`. The keys start with `ui.`, such as `ui.close`, `ui.clear` and `ui.noOptions`. `ToastViewport` passes `ui.notifications` to Base UI in place of Base UI's English label.

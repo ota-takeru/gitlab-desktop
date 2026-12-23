@@ -1,4 +1,4 @@
-// Writes src/ui/tokens.css from src/tokens.ts (D6 of docs/base-ui-migration.md).
+// Writes src/ui/tokens.css from src/tokens.ts (docs/ui-design.md, "Where to make a visual change").
 // With --check it writes nothing and fails when the file is out of date; src/tokens.test.ts checks the same.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
