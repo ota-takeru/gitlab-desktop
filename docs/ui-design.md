@@ -72,7 +72,7 @@ The implemented client was rebuilt into the layout decided in the mock, reviewin
 
 **Users.** The user link of the connected account and the author names in comments and MR details open an in-app user screen. As on the project screen, the tabs next to the name switch between "Created by me" and "Projects". MRs start with all states and are searched with the author fixed. Projects cover the personal namespace and do not include those inside groups. When content is not shown because of the profile's private setting or viewing permission, the empty list explains the reason. The screen uses the existing list components, and returning from the MR details restores the search conditions and display position.
 
-**Project screen.** A project is where the reader comes for context around a review: what changed lately, in which MR or commit, and what the code is now. The tabs under its name are, in order, Overview, MR, History, Code and Branches. Overview shows the README in full, with no excerpt and no scrolling of its own, and the project's description in the header. Beside the README (a 340px column pinned at the top when the pane is 1200px or more; above the README when narrower) are the latest 5 commits of the default branch and the 5 most recently updated open MRs, each with "Show all" leading to its tab. History lists the commits of a branch by day, newest first, and can be limited to a path. Code and History share the branch, so moving between those two tabs keeps it. "History of this folder" or "History of this file" in Code and the history button of a branch row open History with that path or branch. A commit opens at the pane's full width, with the list kept underneath, as an MR does: the title, the rest of the message, the short SHA, author and time, the related MRs, and the changes from its first parent in the same diff view as an MR, read-only. How the commit's diff scrolls is described in "Changes tab scrolling". Back or Esc returns to the list, and `J`/`K` or the arrow buttons move to the older or newer commit of the list; a commit not on the list's current page has no such neighbours. "Show commit" in blame and line history opens this screen in the desktop app, and the commit screen has the button that opens it on GitLab when the project's URL is known.
+**Project screen.** A project is where the reader comes for context around a review: what changed lately, in which MR or commit, and what the code is now. The tabs under its name are, in order, Overview, MR, History, Code and Branches. Overview shows the README in full, with no excerpt and no scrolling of its own, and the project's description in the header. Beside the README (a 340px column pinned at the top when the pane is 1200px or more; above the README when narrower) are the latest 5 commits of the default branch and the 5 most recently updated open MRs, each with "Show all" leading to its tab. History lists the commits of a branch by day, newest first, and can be limited to a path. Code and History share the branch, so moving between those two tabs keeps it. "History of this folder" or "History of this file" in Code and the history button of a branch row open History with that path or branch. A commit opens at the pane's full width, with the list kept underneath, as an MR does: the title, the rest of the message, the short SHA, author and time, the related MRs, and the changes from its first parent in the same diff view as an MR, read-only. How the commit's diff scrolls is described in "Changes tab scrolling". Back or Esc returns to the list, and `J`/`K` or the arrow buttons move to the older or newer commit of the list; a commit not on the list's current page has no such neighbours. "Show commit" in the origin of lines opens this screen in the desktop app, and the commit screen has the button that opens it on GitLab when the project's URL is known.
 
 **GitLab URLs.** Links in comments and descriptions and "Open from a GitLab URL" (Ctrl+O) open, in in-app screens, the MRs and users of the connected instance, and also projects (overview), branch lists, MR lists, folders (`/-/tree/`), files (`/-/blob/`), commits (`/-/commit/` with a full SHA) and a branch's history (`/-/commits/` with a ref in one path segment (`/` only as `%2F`) and no path; other forms are not handled as this screen). A ref in a folder or file URL can contain `/`, so the folder or file that exists is taken, trying the shortest ref first. URLs not found as a project (such as groups) and other GitLab pages open in the default browser. An MR opens on the tab its URL names. When the URL names no tab, the MR opens as the README describes, on the tab this device last showed for it. An MR opened from a comment notification opens on the Discussion tab. From outside the app, `gitlab-desktop://open?url=<GitLab URL>` opens the same screen (the installer registers the scheme, and if the app is running, the existing window is brought to the front and opens it). URLs other than the connected instance are ignored and not opened in the browser either.
 
@@ -96,7 +96,7 @@ The MR header stays visible while the reader scrolls. Each tab keeps its own scr
 
 **Changes tab scrolling.** The Changes tab takes the height of the details pane below the MR header. The tab itself does not scroll. The commit timeline, the summary above the file list, the file heading and the open code search therefore stay in place. In Local changes, the line that carries the summary stays in place in the same way.
 
-Below the file heading and the open code search, the code area scrolls vertically and, when wrapping is off, horizontally. The diff, the whole-file view and line history all scroll in the code area. The file list and the column of a file's table of contents fill the tab's remaining height. Each scrolls on its own.
+Below the file heading and the open code search, the code area scrolls vertically and, when wrapping is off, horizontally. The diff and the whole-file view both scroll in the code area. The file list and the column of a file's table of contents fill the tab's remaining height. Each scrolls on its own.
 
 The summary has the counts: changed files, viewed files, and added and removed lines. It stays when the file list is hidden, so the file list does not repeat them. The file list has one row above its files, with the file-name filter and the switch between tree and list. While the filter has text, the filter also shows how many files match out of all.
 
@@ -112,7 +112,7 @@ Marks and the frame are placed by row, not by height in pixels. A line's place o
 
 A click on the strip outside the frame goes to the line at that height. Dragging the frame scrolls so that the line under the frame's top is at the top of the code area.
 
-The strip is hidden in the whole-file view, while a Markdown diff shows its rendered form, while line history (opened from Blame) replaces the diff, for a diff that could not be parsed, and for a file with no diff lines. In those cases the code area shows its usual scrollbar.
+The strip is hidden in the whole-file view, while a Markdown diff shows its rendered form, for a diff that could not be parsed, and for a file with no diff lines. In those cases the code area shows its usual scrollbar.
 
 While wrapping is on, the formatting toolbar of a line comment editor sticks at the top of the code area, below the file heading and the open code search. While wrapping is off, the toolbar does not stick, because the diff area scrolls sideways in a box of its own inside the code area. This is an accepted limit. Sticking it would need a different way to scroll.
 
@@ -190,7 +190,6 @@ Recently viewed MRs retain their screen state. Under memory pressure, reopening 
 - The search covers what is on screen. In the diff it covers the diffs of all files, and starts from the line at the top of the view. A hit in another file opens that file. In the whole file it covers that file, with the removed lines shown in it, and stays there. After the reader moves to another file or view, the next hit is again looked for from the place on screen.
 - The count is of lines, not of words. Every hit is marked, and the line the search is at has a frame. A fold around that line opens.
 - A rendered form (Markdown, HTML, SVG) has no lines, so it shows its source while there is text to search for. When the search closes, it comes back at the same place. The button to the other form is not there meanwhile.
-- Line history stays open while the text is typed. Going to a hit closes it, because the hit is in the file under it.
 - Esc closes the bar and its marks before it restores a maximized view or leaves the screen. The keyboard then goes back to the comment being written, or else to the line found. The text is kept for the next time.
 
 File names are filtered only in the row above the file list. The filter changes the list and not the file on screen. In it, Esc clears the text first.
@@ -205,6 +204,20 @@ File names are filtered only in the row above the file list. The filter changes 
 - What draws nothing, such as the address of a link, a comment or the language of a code block, shows its source when it changed. A change of blank lines alone is not shown.
 
 `markdownDiff.ts` divides the diff into changes for both views and `MarkdownChange` draws the bands. `src/lib/markdownReview.ts` arranges them in the whole file.
+
+**Origin of lines.** Blame is there to answer a question about some lines: why are they like this, whom can I ask, and what were they before. In a review this is asked mostly of removed and unchanged lines. The answer is read in one place, a column beside the code, and the code stays in view.
+
+- The unit is not the line but the neighbouring lines that changed together: the lines around the chosen one that the same commit wrote. Lines that the diff on screen adds are one group too, whatever their commits, because they are read as one change; in Markdown, unchanged blank lines between them do not end it. A line of another commit in between ends the group, as its reason is another one.
+- Choosing a line shows its group and marks it in the Blame column. Choosing the same line again narrows to that line, and once more goes back. Lines chosen for a comment are followed as they were chosen.
+- A group holds up to 50 lines. Where more lines around come from the same commit, as after reformatting, only the chosen line is followed, and the column says so. The history of a whole file would list changes that have nothing to do with the line.
+- Each change is named by its merge request, because that is where the reason and the discussion are. A change without one, or of the MR on screen, is named by its commit. The author and the relative time come next. An open one also shows the commit's message, the change to these lines (the first 12 lines, and the rest when asked), and the ways to the MR and the commit, which open in the app.
+- The latest change is open at first. The ones before it follow below, three at a time, and go on when asked.
+- A click leaves the keyboard on the line; Enter or Space on a line moves it into the column. Esc or the close button closes the column, and the keyboard goes back to the line. Moving to another file or turning Blame off closes it too. It adds nothing to the app's history, as the code stays on screen: Back leaves the screen.
+- The column is 280px wide, at the right of the code and below the file heading. With less than 780px for both (1140px side by side), it goes below the code instead and takes 45% of the height, or up to 60% in a low window so that more than its headings fits. The chosen line stays where it was on screen as the column opens and closes, unless the column takes its place.
+
+The Blame column is the overview of a file: which parts are old and which are new. It is off at first.
+
+`lineGroup.ts` finds the group, `lineHistory.ts` follows it back, and `LineOriginPanel` shows it, in the diff and in Code.
 
 **File names in the diff.** File names stay on one line and do not wrap. A name too long for its place is cut with an ellipsis. In the file heading, the folders are in the `text.secondary` color and give way first, so `src/features/merge…DiffViewer.tsx` keeps the file's name. The end of the name is cut only when the name alone does not fit. The path, "n/total" and the line counts together come after the file-list and previous/next buttons and take 220px of the row. Controls after them that do not fit beside that move to the next row. If the group does not fit beside those three buttons, the group itself moves to the next row, and on a row narrower than 220px it shrinks. In the file list, in both the tree and the flat list, the end of the name is cut and the line counts and marks stay whole. In the flat list, a second line under the name shows the kind of change (with the old path for a renamed file) and the folder, and is cut the same way.
 
@@ -222,7 +235,7 @@ The maximized state stays when the reader moves to another file or uses the view
 
 Choosing another comparison in the MR timeline keeps the view maximized. Opening a different commit from project history starts in the normal view. Coming back to a screen kept in memory finds it still maximized. A screen no longer in memory is created again in the normal view.
 
-The button or Esc restores the view. Outside the maximized view, Esc closes line history first (see below), and otherwise leaves the screen. On an MR and on its local changes, Esc returns to the list. On a commit's details, Esc goes back.
+The button or Esc restores the view. Outside the maximized view, Esc leaves the screen. On an MR and on its local changes, Esc returns to the list. On a commit's details, Esc goes back.
 
 While the view is maximized, restoring the view comes before leaving the screen, so the reader stays on the screen. In the cases below, Esc goes to what is open, focused or being extended instead of restoring the view. It restores the view only once that is closed or has lost the focus:
 
@@ -230,9 +243,9 @@ While the view is maximized, restoring the view comes before leaving the screen,
 - the focus is in a comment editor, a form, a toolbar or a listbox
 - a range of lines is being extended from its button
 
-The code search closes first too, wherever the focus is, and Esc in the file-name filter clears its text first (see "Searching the code").
+The code search closes first too, wherever the focus is, and then the origin of lines (see "Origin of lines"). Esc in the file-name filter clears its text first (see "Searching the code").
 
-While line history replaces the diff in the maximized view, Esc restores the view. The history stays. Outside the maximized view, Esc or Back closes the history and shows the diff again where it was, or the file in Code. Forward opens it again. Choosing another file closes it too. The history has an entry of its own in the app's history at the same address (`useViewEntry` in `src/app/router/navigation.ts`). Opening a thread's discussion also restores the view, because the discussion is in the tab under the maximized view.
+Opening a thread's discussion also restores the view, because the discussion is in the tab under the maximized view.
 
 When the view is maximized or restored, what is under the file heading stays under it until the reader uses the wheel, a pointer or a key. The diff's elements are not created again on either change, so open comment editors and opened lines are kept.
 
@@ -268,7 +281,7 @@ Scrolling does not highlight an entry with no new-side line at or after it. The 
 
 The table is a 220px column at the right of the diff when 720px remains for the diff (848px for a side-by-side diff). The remaining width is the details pane's width, less the column and its gap, and less the file list's shown width and its gap when the list is shown. Widening the file list can therefore move the table into its popover. The file list keeps its own width rule, so it is not hidden to make room for the table. The column stays below the MR header and scrolls on its own. It is shown by default, the button hides and shows it, and the choice is saved on this device. With less width, the button opens the same table in a popover, whatever that choice is. The popover scrolls on its own and closes when an entry is chosen.
 
-The button and the table are hidden in the whole-file view, while line history (opened from Blame) replaces the diff, for a diff that could not be parsed, and for a file with no diff lines.
+While the origin of lines is open, it takes the place of the column, and the button closes it and shows the table again. The button and the table are hidden in the whole-file view, for a diff that could not be parsed, and for a file with no diff lines.
 
 The light and dark themes follow the OS setting at first launch, and a choice switched manually is saved on this device.
 

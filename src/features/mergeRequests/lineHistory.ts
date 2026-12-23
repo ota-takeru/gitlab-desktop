@@ -35,7 +35,8 @@ const BLAME_CHUNK = 100
 /** The page size the native side asks GitLab for. */
 const COMMIT_DIFF_PAGE = 30
 const MAX_COMMIT_DIFF_PAGES = 10
-const SEGMENT_CONTEXT = 3
+/** The change is read in a narrow column, where more lines around it would push the rest out of view. */
+const SEGMENT_CONTEXT = 1
 
 const sameText = (left: string, right: string) => left.replace(/\r$/u, '') === right.replace(/\r$/u, '')
 

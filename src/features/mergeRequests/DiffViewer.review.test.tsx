@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState, useSyncExternalStore } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -148,53 +148,68 @@ describe('DiffViewer review flow', () => {
     expect(editor.value).toBe('half-written')
   })
 
-  describe('line history', () => {
-    const history = () => screen.queryByRole('region', { name: /の行の履歴$/u })
-    const openHistory = (onEscape = vi.fn(() => true)) => {
+  describe('origin of lines', () => {
+    const panel = () => screen.queryByRole('region', { name: /行目の経緯$/u })
+    const line = () => screen.getByRole('button', { name: /1行のBlame: cccccccc/u })
+    const openOrigin = (onEscape = vi.fn(() => true)) => {
       const none = { data: null, error: null, loading: false, refresh: vi.fn() }
       const blame = { ...none, data: [{ authorName: 'Alice', commitId: 'c'.repeat(40), committedAt: '2026-09-01T10:00:00Z', lines: ['new'], title: 'Change a' }] }
       queryMock.mockImplementation((_session: string, query: { kind: string } | null) => query?.kind === 'blame' ? blame : none)
       const { container } = render(<MaximizeProvider><Harness diffs={[makeDiff(change), makeDiff(change, 'src/other.ts')]} fileSource={{ projectId: '15', sessionId: 's1', sha: 'head-sha' }} /></MaximizeProvider>, { wrapper: keyMapWrapper((event) => event.key === 'Escape' && onEscape()) })
       if (screen.getByRole('button', { name: 'Blame' }).getAttribute('aria-pressed') !== 'true') fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
-      fireEvent.click(screen.getByRole('button', { name: /1行のBlame: cccccccc/u }))
-      fireEvent.click(screen.getByRole('button', { name: '1行だけ' }))
-      expect(history()).toBeInTheDocument()
+      fireEvent.click(line())
+      expect(panel()).toBeInTheDocument()
       return { container, onEscape }
     }
 
-    it('closes with Esc, back to the diff, before Esc leaves the screen', async () => {
-      const { onEscape } = openHistory()
+    it('opens beside the diff and closes with Esc, before Esc leaves the screen', () => {
+      const { container, onEscape } = openOrigin()
+      expect(container.querySelector('[data-diff-row]')).toBeVisible()
+      expect(line()).toHaveAttribute('aria-current', 'true')
+      // Opened with the keyboard, it has the keyboard, which goes back to the line.
+      expect(panel()).toHaveFocus()
       fireEvent.keyDown(document.body, { key: 'Escape' })
-      expect(history()).not.toBeInTheDocument()
+      expect(panel()).not.toBeInTheDocument()
+      expect(line()).toHaveFocus()
       expect(onEscape).not.toHaveBeenCalled()
-      await waitFor(() => expect(window.history.state).toBeNull())
       fireEvent.keyDown(document.body, { key: 'Escape' })
       expect(onEscape).toHaveBeenCalledOnce()
     })
 
-    it('stays when Esc restores a maximized diff, and closes with the next Esc', async () => {
-      openHistory()
+    it('closes before Esc restores a maximized diff, and leaves the app history alone', () => {
+      const entries = window.history.length
+      openOrigin()
       fireEvent.click(screen.getByRole('button', { name: '差分を最大表示' }))
+      expect(panel()).toBeInTheDocument()
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(panel()).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '差分を最大表示' })).not.toBeInTheDocument()
       fireEvent.keyDown(document.body, { key: 'Escape' })
       expect(screen.getByRole('button', { name: '差分を最大表示' })).toBeInTheDocument()
-      expect(history()).toBeInTheDocument()
-      fireEvent.keyDown(document.body, { key: 'Escape' })
-      expect(history()).not.toBeInTheDocument()
-      await waitFor(() => expect(window.history.state).toBeNull())
+      expect(window.history.length).toBe(entries)
     })
 
-    it('closes with Back, and when another file is chosen', async () => {
-      const { container } = openHistory()
-      act(() => window.history.back())
-      await waitFor(() => expect(history()).not.toBeInTheDocument())
-
-      fireEvent.click(screen.getByRole('button', { name: /1行のBlame: cccccccc/u }))
-      fireEvent.click(screen.getByRole('button', { name: '1行だけ' }))
+    it('closes when another file is chosen, and when Blame is turned off', () => {
+      const { container } = openOrigin()
       fireEvent.keyDown(document.body, { key: ']' })
       expect(shownPath(container)).toBe('src/other.ts')
-      await waitFor(() => expect(window.history.state).toBeNull())
+      expect(panel()).not.toBeInTheDocument()
       fireEvent.keyDown(document.body, { key: '[' })
-      expect(history()).not.toBeInTheDocument()
+      expect(panel()).not.toBeInTheDocument()
+
+      fireEvent.click(line())
+      fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
+      expect(line()).toBeInTheDocument()
+      expect(panel()).not.toBeInTheDocument()
+    })
+
+    it('takes the place of the table of contents, whose button closes it', () => {
+      openOrigin()
+      expect(screen.queryByRole('navigation', { name: '目次' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getAllByRole('button', { name: 'このファイルの目次を表示' })[0])
+      expect(panel()).not.toBeInTheDocument()
+      expect(screen.getByRole('navigation', { name: '目次' })).toBeInTheDocument()
     })
   })
 

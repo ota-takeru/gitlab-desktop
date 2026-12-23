@@ -1,8 +1,5 @@
-import type { HistoryCursor } from './lineHistory'
-
 export type FileDisplay =
   | { kind: 'unavailable'; reason: 'none-selected' | 'omitted' | 'too-large' | 'unparsed' }
-  | { kind: 'history'; start: HistoryCursor }
   | { kind: 'file'; render: 'source' | 'markdown' | 'html' | 'image' }
   | { kind: 'diff'; render: 'lines'; layout: 'unified' | 'split' }
   | { kind: 'diff'; render: 'markdown' | 'html' | 'image' }
@@ -10,7 +7,6 @@ export type FileDisplay =
 const base = { wrap: false, ruler: false, toc: false, blame: false, comments: false, gaps: false, layout: true }
 const features = {
   unavailable: base,
-  history: base,
   file: {
     source: { ...base, wrap: true, blame: true },
     markdown: { ...base, blame: true },

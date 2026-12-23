@@ -836,7 +836,7 @@ type FileDisplay =
 
 One table, with a row for each kind, says what is available for that kind. Its columns are wrapping, the overview ruler, the table of contents, blame, comments, opening gaps, search and the Markdown toggle. Stage 6 builds the table from the ten expressions in `DiffViewer.tsx`. This document does not decide its cells. Wrapping and blame are attributes of how lines are shown, not kinds.
 
-`CodeGrid` is the one component for rows of code. It defines the line-number column, the marker column, the code column and the optional blame column in one place. It holds the colours of added and removed lines and the marker on the left edge. The diff in both views, the whole-file view, the line history and the code excerpt of a discussion use it. The model of a row is `{ left?, right? }`, and the inline and side-by-side views differ only in how the cells are drawn. Classes are those of CSS Modules, put on the elements directly.
+`CodeGrid` is the one component for rows of code. It defines the line-number column, the marker column, the code column and the optional blame column in one place. It holds the colours of added and removed lines and the marker on the left edge. The diff in both views, the whole-file view, the origin of lines and the code excerpt of a discussion use it. The model of a row is `{ left?, right? }`, and the inline and side-by-side views differ only in how the cells are drawn. Classes are those of CSS Modules, put on the elements directly.
 
 The parts:
 
@@ -852,7 +852,7 @@ The parts:
 - Five screens and the code browser use the same `DiffWorkspace` and `DiffFile` inside the same `Screen` skeleton. The five are the changes of a merge request, a commit range, local changes, the commit detail and the maximized view.
 - `Split` and container queries decide the column widths and whether the file list and the table of contents show. The DOM is read for one thing: whether the file list or the table of contents is shown at the side at the moment its button is pressed.
 - The toolbar reads `DiffSession` and takes no relay of props.
-- Highlighting always goes to the worker, if D4 decides so. A measurement supports the worker: `docs/validation.md`, under "Coloring the diff in a worker". The result is put in an external store of tokens keyed by file, and only the rows that are drawn subscribe. The diff, the whole-file view, the gaps and the line history use the same store.
+- Highlighting always goes to the worker, if D4 decides so. A measurement supports the worker: `docs/validation.md`, under "Coloring the diff in a worker". The result is put in an external store of tokens keyed by file, and only the rows that are drawn subscribe. The diff, the whole-file view, the gaps and the origin of lines use the same store.
 - The band of the commit range: when `CommitRangePicker` is split out, the implementer tries to draw the band by layout, as a grid item that spans the selected cells. If that does not work, the measuring stays, in a module that lint allows by name.
 - The branches for the test environment leave production. The test setup stubs the Observers.
 
@@ -1170,7 +1170,7 @@ Two additional behaviours matter when changing the defaults:
 ### D5 sizing and motion choices
 
 - Keep small Input and Select controls at 28px. A 20px text line leaves 4px on each side. At 24px it would leave 2px, and a 24px trailing action would have no room above or below it.
-- Keep 240px as the default for the resizable file navigator. Use 280px for overview details and line history, and 340px for the Discussion and project side columns.
+- Keep 240px as the default for the resizable file navigator. Use 280px for overview details and the origin of lines, and 340px for the Discussion and project side columns.
 - Use 120px for the Blame column in unified, split, source and rendered Markdown views. Both split columns show the author. Longer names still truncate and the button's accessible name includes the full author.
 - Use `--ease-enter` for fades, including the screen transition, discussion highlight and celebration ring. Keep separate functions for movement, rotation, the spinner dash, the bouncing mark and the blinking cursor. This leaves six timing functions, down from seven in the token file.
 

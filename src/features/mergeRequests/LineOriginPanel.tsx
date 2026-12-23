@@ -1,0 +1,182 @@
+import { useId, useState, type ReactNode, type Ref } from 'react'
+
+import { useMarkdownLinks } from '../../components/markdownLinksContext'
+import { RelativeTime } from '../../components/RelativeTime'
+import { useT } from '../../i18n/useT'
+import { commitUrl, openGitLabUrl } from '../../lib/gitlab'
+import { languageForPath } from '../../lib/syntaxHighlight'
+import type { CommitMergeRequestsQuery, RepositoryCommitQuery } from '../../types/gitlab'
+import { Alert } from '../../ui/Alert'
+import { Button } from '../../ui/Button'
+import { IconButton } from '../../ui/IconButton'
+import CloseRoundedIcon from '../../ui/icons/CloseRounded'
+import ExpandLessRoundedIcon from '../../ui/icons/ExpandLessRounded'
+import ExpandMoreRoundedIcon from '../../ui/icons/ExpandMoreRounded'
+import { Pressable } from '../../ui/Pressable'
+import { Bar, Row } from '../../ui/Row'
+import { Scroll } from '../../ui/Scroll'
+import { Divider, Surface } from '../../ui/Surface'
+import { Body, GroupLabel, ItemTitle, Meta, StatusText } from '../../ui/Text'
+import { textClass } from '../../ui/textClass'
+import { TextLink } from '../../ui/TextLink'
+import { useGitLabQuery } from '../shared/useGitLabQuery'
+import { CodeGrid } from './CodeGrid'
+import grid from './CodeGrid.module.css'
+import type { ParsedLine } from './diffParser'
+import { renderCode } from './diffShared'
+import shared from './diffShared.module.css'
+import { lineCount } from './lineGroup'
+import { isFollowedLine, type HistoryCursor, type HistoryStep } from './lineHistory'
+import styles from './LineOriginPanel.module.css'
+import { useDiffTokens } from './useDiffTokens'
+import { useLineHistory } from './useLineHistory'
+import type { OriginChoice, OriginLinesState, OriginSource } from './useLineOrigin'
+
+/** The code, with the origin of some of its lines beside it, or below it where both do not fit side by side. */
+export function LineOriginLayout({ children, panel, split }: { children: ReactNode; panel: ReactNode; /** The code has two columns, which need more room. */ split?: boolean }) {
+  return <div className={styles.layout}>
+    <div className={styles.panes} data-split={split || undefined}>
+      <div className={styles.code}>{children}</div>
+      {panel}
+    </div>
+  </div>
+}
+
+/** Why some lines are as they are: the changes that led to them, newest first. See "Origin of lines" in docs/ui-design.md. */
+export function LineOriginPanel({ choice, onClose, onNarrow, panelRef, source, state }: {
+  choice: OriginChoice
+  onClose: () => void
+  onNarrow: (narrowed: boolean) => void
+  panelRef: Ref<HTMLDivElement>
+  source: OriginSource
+  state: OriginLinesState
+}) {
+  const t = useT()
+  const { error, lines, retry } = state
+  const range = lines?.range ?? { end: choice.line, start: choice.line }
+  const place = range.start === range.end ? String(range.start) : t('review.lineRange', { end: String(range.end), start: String(range.start) })
+  const title = t(choice.side === 'old' ? 'review.origin.titleOld' : 'review.origin.title', { lines: place })
+  const old = choice.side === 'old'
+  const sha = old ? source.beforeSha : source.sha
+  const start: HistoryCursor | null = lines && sha ? { path: old ? source.oldPath : source.newPath, range: lines.range, sha } : null
+  return <section aria-label={title} className={styles.panel} ref={panelRef} tabIndex={-1}>
+    <Divider className={styles.above} />
+    <Divider className={styles.beside} vertical />
+    <div className={styles.content}>
+      <Surface renderAs={Bar} divider="bottom" className={styles.header} gap={8}>
+        <ItemTitle as="h2" className={styles.title} size="sm">{title}</ItemTitle>
+        <IconButton label={t('review.origin.close')} onClick={onClose} tooltip><CloseRoundedIcon /></IconButton>
+      </Surface>
+      <Scroll className={styles.body}>
+        {lines?.wide || lines?.added || choice.narrowed || lineCount(range) > 1 ? <div className={styles.scope}>
+          {lines?.wide ? <Meta as="p">{t('review.origin.wide')}</Meta> : lines?.added ? <Meta as="p">{t('review.origin.added')}</Meta> : null}
+          {choice.narrowed ? <TextLink onClick={() => onNarrow(false)}>{t('review.origin.widen')}</TextLink>
+            : lineCount(range) > 1 ? <TextLink onClick={() => onNarrow(true)}>{t('review.origin.narrow', { line: String(choice.line) })}</TextLink> : null}
+        </div> : null}
+        {error ? <div className={styles.end}><Alert action={<Button tone="neutral" onClick={retry}>{t('review.history.retry')}</Button>} tone="warning">{t('review.history.error', { message: error })}</Alert></div>
+          : start ? <OriginSteps key={JSON.stringify(start)} source={source} start={start} />
+          : <div className={styles.end}><StatusText role="status" size="sm">{t('review.history.loading')}</StatusText></div>}
+      </Scroll>
+    </div>
+  </section>
+}
+
+function OriginSteps({ source, start }: { source: OriginSource; start: HistoryCursor }) {
+  const t = useT()
+  const history = useLineHistory(source.sessionId, source.projectId, source.iid, start)
+  const [latest, ...earlier] = history.steps
+  return <>
+    {latest ? <OriginStep first source={source} step={latest} /> : null}
+    {earlier.length ? <>
+      <GroupLabel as="h3" className={styles.earlier}>{t('review.origin.earlier')}</GroupLabel>
+      <ol className={styles.steps}>
+        {earlier.map((step, index) => <li key={`${step.commit.commitId}:${index}`}><OriginStep source={source} step={step} /></li>)}
+      </ol>
+    </> : null}
+    <div className={styles.end}>
+      {history.loading ? <StatusText role="status" size="sm">{t('review.history.loading')}</StatusText> : null}
+      {history.error ? <Alert action={<Button tone="neutral" onClick={history.loadMore}>{t('review.history.retry')}</Button>} tone="warning">{t('review.history.error', { message: history.error })}</Alert> : null}
+      {history.stop ? <StatusText role="status" size="sm">{t(`review.history.stop.${history.stop}`)}</StatusText> : null}
+      {history.canLoadMore && history.steps.length ? <Button onClick={history.loadMore} variant="outline">{t('review.history.older')}</Button> : null}
+    </div>
+  </>
+}
+
+/** One change of the lines, named by the merge request that brought it, or else by its commit. */
+function OriginStep({ first = false, source, step }: { first?: boolean; source: OriginSource; step: HistoryStep }) {
+  const t = useT()
+  const detail = useId()
+  const [open, setOpen] = useState(first)
+  const [openError, setOpenError] = useState<string | null>(null)
+  const { projectId, projectUrl, sessionId } = source
+  const sha = step.commit.commitId
+  const relatedQuery: CommitMergeRequestsQuery = { kind: 'commitMergeRequests', projectId, sha }
+  const related = useGitLabQuery(sessionId, relatedQuery)
+  const messageQuery: RepositoryCommitQuery | null = open ? { kind: 'repositoryCommit', projectId, sha } : null
+  const message = useGitLabQuery(sessionId, messageQuery)
+  // The message's first line is the title; the rest is shown as it was written.
+  const reason = message.data?.message?.split('\n').slice(1).join('\n').trim()
+  const isShown = (mr: { iid: string; projectId: string }) => mr.projectId === projectId && mr.iid === source.iid
+  const others = related.data?.filter((mr) => !isShown(mr)) ?? []
+  const inThisMr = related.data?.some(isShown) ?? false
+  // A commit of the MR on screen can be in others too; there it is read as a commit of this one.
+  const mergeRequest = inThisMr ? undefined : others.find((mr) => mr.state === 'merged') ?? others[0]
+  const commitTitle = step.commit.title || t('review.blame.noMessage')
+
+  // The URLs of a commit and an MR open their screens in the app, where links open in place.
+  const { open: openInApp } = useMarkdownLinks()
+  const show = (url: string) => {
+    if (openInApp) {
+      openInApp(url)
+      return
+    }
+    setOpenError(null)
+    void openGitLabUrl(sessionId, url).catch((error: unknown) => setOpenError(error instanceof Error ? error.message : t('review.blame.openError')))
+  }
+
+  return <Surface divider="bottom">
+    <Pressable aria-controls={open ? detail : undefined} aria-expanded={open} className={styles.stepHeading} onClick={() => setOpen(!open)}>
+      <span className={styles.stepName}>
+        <ItemTitle as="span" size="sm" wrap="anywhere">{mergeRequest ? `!${mergeRequest.iid} ${mergeRequest.title}` : commitTitle}</ItemTitle>
+        <Meta wrap="anywhere">
+          {inThisMr ? `${t('review.origin.thisMr')} · ` : ''}{step.commit.authorName || t('review.blame.unknownAuthor')} · {step.commit.committedAt ? <RelativeTime value={step.commit.committedAt} /> : t('review.blame.unknownTime')}
+        </Meta>
+      </span>
+      {open ? <ExpandLessRoundedIcon /> : <ExpandMoreRoundedIcon />}
+    </Pressable>
+    {open ? <div className={styles.stepDetail} id={detail}>
+      {mergeRequest ? <Body wrap="anywhere">{commitTitle}</Body> : null}
+      {reason ? <Body className={styles.reason} tone="muted" wrap="anywhere">{reason}</Body> : null}
+      {message.error && !message.data ? <StatusText role="status" size="sm" tone="warning">{t('review.origin.messageError', { message: message.error.message })}</StatusText> : null}
+      {step.segments.length ? step.segments.map((segment, index) => <StepSegment key={index} lines={segment} step={step} />)
+        : <StatusText size="sm">{t('review.history.noSegments')}</StatusText>}
+      {related.error && !related.data ? <StatusText role="status" size="sm" tone="warning">{t('review.blame.relatedError', { message: related.error.message })}</StatusText> : null}
+      <Row className={styles.links} gap={12}>
+        {others.map((mr) => <TextLink key={`${mr.projectId}:${mr.iid}`} onClick={() => show(mr.webUrl)}>{t('review.origin.openMr', { iid: mr.iid })}</TextLink>)}
+        {projectUrl ? <TextLink onClick={() => show(commitUrl(projectUrl, sha))}>{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</TextLink> : null}
+      </Row>
+      {openError ? <Alert tone="warning">{openError}</Alert> : null}
+    </div> : null}
+  </Surface>
+}
+
+/** The lines of a long change shown at first, so that what came before it stays in reach. */
+const SEGMENT_LINES = 12
+
+/** A part of the change in the code style of the diff, without line numbers; the followed lines carry the accent bar. */
+function StepSegment({ lines, step }: { lines: ParsedLine[]; step: HistoryStep }) {
+  const t = useT()
+  const [whole, setWhole] = useState(false)
+  const tokens = useDiffTokens(lines, languageForPath(step.path), true)
+  const shown = whole || lines.length <= SEGMENT_LINES + 1 ? lines : lines.slice(0, SEGMENT_LINES)
+  return <><Surface divider={['top', 'right', 'bottom', 'left']} aria-label={t('review.history.change')} className={styles.segment} role="group">
+    {shown.map((line, index) => <CodeGrid layout="excerpt" className={segmentLineClass} data-compact="true" data-followed={isFollowedLine(line, step) ? 'true' : undefined} data-kind={line.kind} key={`${line.oldLine ?? ''}:${line.newLine ?? ''}:${index}`}>
+      <span aria-hidden className={grid.prefix}>{line.prefix}</span>
+      <span className={`${grid.excerptCode} ${shared.syntax}`}>{renderCode(tokens[index], '')}</span>
+    </CodeGrid>)}
+  </Surface>
+    {shown.length < lines.length ? <TextLink className={styles.alignStart} onClick={() => setWhole(true)}>{t('review.fold.expand', { count: lines.length - shown.length })}</TextLink> : null}
+  </>
+}
+
+const segmentLineClass = textClass('code', { tone: 'ink' })

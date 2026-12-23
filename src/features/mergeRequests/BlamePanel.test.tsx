@@ -2,16 +2,13 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { useState } from 'react'
 
-import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { ScrollContext } from '../../ui/useScrollElement'
 import { FullFileView } from './FullFileView'
 import { parseDiff } from './diffParser'
 import { BlameCell, BlameProvider } from './BlamePanel'
-import { openGitLabUrl } from '../../lib/gitlab'
 
 const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }))
 vi.mock('../shared/useGitLabQuery', () => ({ useGitLabQuery: queryMock }))
-vi.mock('../../lib/gitlab', () => ({ commitUrl: (projectUrl: string, sha: string) => `${projectUrl}/-/commit/${sha}`, openGitLabUrl: vi.fn() }))
 
 const newSha = 'a'.repeat(40)
 const oldSha = 'b'.repeat(40)
@@ -33,27 +30,34 @@ function answer(query: Query) {
   // A long file is blamed in full, one window at a time; short ones have three lines.
   if (query?.kind === 'blame' && query.path === 'src/long.ts') return { data: [block(newSha, Array.from({ length: query.endLine! - query.startLine! + 1 }, (_, index) => `line ${query.startLine! + index}`))], error: null, loading: false }
   if (query?.kind === 'blame') return { data: [block(query.sha === oldSha ? oldSha : newSha)], error: null, loading: false }
-  if (query?.kind === 'commitMergeRequests') return {
-    data: [{ iid: '12', projectId: '7', state: 'merged', title: 'Introduce a', webUrl: 'https://gitlab.example/x/-/merge_requests/12' }],
-    error: null, loading: false,
-  }
   return { data: null, error: null, loading: false }
 }
 
-it('shows attribution beside code only once, and loads the related MRs only after selecting a commit', () => {
-  render(<BlameProvider beforeSha={oldSha} newPath="src/test.ts" oldPath="src/test.ts" projectId="7" sessionId="session1" sha={newSha}>
+it('shows attribution beside code only once, and asks for the origin of the line chosen', () => {
+  const onPick = vi.fn()
+  render(<BlameProvider beforeSha={oldSha} onPick={onPick} newPath="src/test.ts" oldPath="src/test.ts" projectId="7" sessionId="session1" sha={newSha}>
     <BlameCell line={1} side="new" /><code>only code</code>
     <BlameCell line={1} side="old" />
   </BlameProvider>)
   expect(screen.getAllByText('only code')).toHaveLength(1)
   expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', path: 'src/test.ts', sha: newSha, startLine: 1, endLine: 80 }))
   expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', sha: oldSha, startLine: 1, endLine: 80 }))
-  expect(queryMock.mock.calls.some(([, query]) => query?.kind === 'commitMergeRequests')).toBe(false)
 
-  fireEvent.click(screen.getByRole('button', { name: /1行のBlame: aaaaaaaa/ }))
-  expect(screen.getByRole('dialog', { name: 'Blameのコミット詳細' })).toBeInTheDocument()
-  expect(queryMock).toHaveBeenCalledWith('session1', { kind: 'commitMergeRequests', projectId: '7', sha: newSha })
-  expect(screen.getByRole('button', { name: /!12 Introduce a/ })).toBeInTheDocument()
+  const button = screen.getByRole('button', { name: /1行のBlame: bbbbbbbb/ })
+  fireEvent.click(button, { detail: 1 })
+  expect(onPick).toHaveBeenLastCalledWith({ button, byKeyboard: false, line: 1, side: 'old' })
+  fireEvent.click(button)
+  expect(onPick).toHaveBeenLastCalledWith({ button, byKeyboard: true, line: 1, side: 'old' })
+  // The column reads only blame, whatever is chosen in it.
+  expect(queryMock.mock.calls.every(([, query]) => query.kind === 'blame')).toBe(true)
+})
+
+it('marks the lines whose origin is shown, on their side only', () => {
+  render(<BlameProvider beforeSha={oldSha} marked={{ range: { end: 2, start: 1 }, side: 'old' }} newPath="a.ts" oldPath="a.ts" projectId="7" sessionId="session1" sha={newSha}>
+    {[1, 2, 3].map((line) => <BlameCell key={line} line={line} side="old" />)}
+    <BlameCell line={1} side="new" />
+  </BlameProvider>)
+  expect(screen.getAllByRole('button').filter((button) => button.getAttribute('aria-current')).map((button) => button.getAttribute('aria-label'))).toEqual(['1行のBlame: bbbbbbbb Alice', '2行のBlame: bbbbbbbb Alice'])
 })
 
 it('never attributes removed code to the new revision when its old SHA is unknown', () => {
@@ -78,18 +82,12 @@ it('annotates rendered Markdown blocks with Blame and keeps the original text on
   expect(within(preview).getByText('rich')).toBeInTheDocument()
   expect(within(preview).getByText('First item')).toBeInTheDocument()
   expect(within(preview).getByRole('button', { name: /1行のBlame:/u })).toBeInTheDocument()
-  expect(queryMock.mock.calls.some(([, query]) => query?.kind === 'commitMergeRequests')).toBe(false)
 
-  // Switching to source mode preserves line attribution and does not
-  // fetch associated MRs before opening a commit.
+  // Switching to source mode preserves line attribution.
   fireEvent.click(screen.getByRole('button', { name: 'Markdownのソースを表示' }))
   const line = screen.getAllByTestId('file-line')[0]
   expect(within(line).getByRole('button', { name: /1行のBlame:/u })).toBeInTheDocument()
   expect(screen.getAllByTestId('file-line')).toHaveLength(6)
-
-  fireEvent.click(within(line).getByRole('button', { name: /1行のBlame:/u }))
-  expect(screen.getByRole('dialog', { name: 'Blameのコミット詳細' })).toBeInTheDocument()
-  expect(queryMock).toHaveBeenCalledWith('session1', { kind: 'commitMergeRequests', projectId: '7', sha: newSha })
 })
 
 it('blames each block of an added part of a Markdown file, and the first line of a removed one', () => {
@@ -157,48 +155,6 @@ it('keeps full-file source mode mounted while Blame is toggled on and off', () =
   expect(screen.getAllByTestId('file-line')).toHaveLength(3)
   expect(screen.queryByRole('button', { name: /行のBlame/u })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Markdownをレンダリング' })).toBeInTheDocument()
-})
-
-it('opens the history of the clicked line, of its commit\'s lines, or of the chosen lines, at the revision of their side', () => {
-  const onHistory = vi.fn()
-  const view = (selectedLines?: { side: 'old' | 'new'; range: { start: number; end: number } }) => <BlameProvider beforeSha={oldSha} newPath="new.ts" oldPath="old.ts" onHistory={onHistory} projectId="7" projectUrl="https://gitlab.example/x" selectedLines={selectedLines} sessionId="session1" sha={newSha}>
-    <BlameCell line={2} side="old" />
-  </BlameProvider>
-  const { rerender } = render(view())
-  fireEvent.click(screen.getByRole('button', { name: /2行のBlame: bbbbbbbb/ }))
-  expect(screen.getByRole('button', { name: 'GitLabでコミットを開く' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /選択中/ })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'このコミットの1〜3行' }))
-  expect(onHistory).toHaveBeenLastCalledWith({ path: 'old.ts', range: { start: 1, end: 3 }, sha: oldSha })
-
-  fireEvent.click(screen.getByRole('button', { name: /2行のBlame: bbbbbbbb/ }))
-  fireEvent.click(screen.getByRole('button', { name: '2行だけ' }))
-  expect(onHistory).toHaveBeenLastCalledWith({ path: 'old.ts', range: { start: 2, end: 2 }, sha: oldSha })
-
-  rerender(view({ range: { end: 9, start: 2 }, side: 'old' }))
-  fireEvent.click(screen.getByRole('button', { name: /2行のBlame: bbbbbbbb/ }))
-  fireEvent.click(screen.getByRole('button', { name: '選択中の2〜9行' }))
-  expect(onHistory).toHaveBeenLastCalledWith({ path: 'old.ts', range: { start: 2, end: 9 }, sha: oldSha })
-})
-
-it('shows the commit in the app where links open in place, and closes the popover', () => {
-  const open = vi.fn()
-  render(<MarkdownLinkProvider open={open}>
-    <BlameProvider beforeSha={oldSha} newPath="new.ts" oldPath="old.ts" projectId="7" projectUrl="https://gitlab.example/x" sessionId="session1" sha={newSha}>
-      <BlameCell line={2} side="old" />
-    </BlameProvider>
-  </MarkdownLinkProvider>)
-  fireEvent.click(screen.getByRole('button', { name: /2行のBlame: bbbbbbbb/ }))
-  fireEvent.click(screen.getByRole('button', { name: 'コミットを表示' }))
-  expect(open).toHaveBeenCalledWith(`https://gitlab.example/x/-/commit/${oldSha}`)
-  expect(screen.queryByRole('dialog', { name: 'Blameのコミット詳細' })).not.toBeInTheDocument()
-
-  // A related MR opens in the app as the commit does, not in the browser.
-  fireEvent.click(screen.getByRole('button', { name: /2行のBlame: bbbbbbbb/ }))
-  fireEvent.click(screen.getByRole('button', { name: /!12 Introduce a/ }))
-  expect(open).toHaveBeenLastCalledWith('https://gitlab.example/x/-/merge_requests/12')
-  expect(openGitLabUrl).not.toHaveBeenCalled()
-  expect(screen.queryByRole('dialog', { name: 'Blameのコミット詳細' })).not.toBeInTheDocument()
 })
 
 it('blames each removed line of a whole file at the version before the change', () => {

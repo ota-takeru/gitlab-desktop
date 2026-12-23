@@ -1,25 +1,16 @@
-import grid from './CodeGrid.module.css'
-import { ReadView } from '../../components/ReadView'
-import { Alert } from '../../ui/Alert'
-import { Button } from '../../ui/Button'
-import { TextLink } from '../../ui/TextLink'
-import { Divider } from '../../ui/Surface'
-import { Popover, PopoverPopup } from '../../ui/Popover'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { useMarkdownLinks } from '../../components/markdownLinksContext'
+import { useT } from '../../i18n/useT'
 import { formatAbsoluteTime, shortSha } from '../../lib/format'
-import { commitUrl, openGitLabUrl } from '../../lib/gitlab'
-import type { BlameBlock, BlameQuery, CommitMergeRequestsQuery } from '../../types/gitlab'
+import type { BlameBlock, BlameQuery } from '../../types/gitlab'
+import { textClass } from '../../ui/textClass'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { blameAttributions, blameWindowStart, BLAME_WINDOW, type BlameAttribution } from './blameLines'
-import { MAX_HISTORY_LINES, type HistoryCursor, type LineRange } from './lineHistory'
-import { useT } from '../../i18n/useT'
-import styles from './BlamePanel.module.css'
-import { Body, ItemTitle, Meta, StatusText } from '../../ui/Text'
-import { textClass } from '../../ui/textClass'
+import grid from './CodeGrid.module.css'
+import { holdsLine } from './lineGroup'
+import type { LineRange } from './lineHistory'
+import type { OriginPick, Side } from './useLineOrigin'
 
-type Side = 'old' | 'new'
 /** Windows read at once; the rest wait, so a long file does not send every read together. */
 const MAX_LOADING_WINDOWS = 3
 
@@ -34,7 +25,9 @@ interface BlameContextValue {
   cell: (side: Side, line: number) => CellState
   /** Asks for the blame of the window holding `line`; a cell asks for its own line when shown. */
   want: (side: Side, line: number) => void
-  select: (side: Side, line: number, attribution: BlameAttribution, anchor: HTMLElement) => void
+  /** The lines whose origin is shown. */
+  marked?: { side: Side; range: LineRange } | null
+  onPick?: (pick: OriginPick) => void
 }
 const BlameContext = createContext<BlameContextValue | null>(null)
 
@@ -42,33 +35,25 @@ const windowKey = (side: Side, start: number) => `${side}:${start}`
 
 /** Fetch only when the user enables Blame, for the lines shown. Each side uses the correct
  * Git SHA and file path; the code itself is rendered exclusively by the diff viewer. */
-export function BlameProvider({ beforeSha, children, enabled = true, newPath, oldPath, onHistory, projectId, projectUrl, selectedLines, sessionId, sha }: {
+export function BlameProvider({ beforeSha, children, enabled = true, marked, newPath, oldPath, onPick, projectId, sessionId, sha }: {
   beforeSha?: string
   children: ReactNode
   /** Keeps the file subtree mounted when the Blame toggle changes. */
   enabled?: boolean
+  /** The lines whose origin is shown. */
+  marked?: { side: Side; range: LineRange } | null
   newPath: string
   oldPath: string
-  /** Opens the history of lines; without it the popover does not offer it. */
-  onHistory?: (start: HistoryCursor) => void
+  /** Shows the origin of a line. */
+  onPick?: (pick: OriginPick) => void
   projectId: string
-  /** The project's GitLab page, for opening a commit there. */
-  projectUrl?: string
-  /** The lines chosen in the view, offered as a range to follow. */
-  selectedLines?: { side: Side; range: LineRange }
   sessionId: string
   sha: string
 }) {
-  const t = useT()
-  // The URLs of a commit and an MR open their screens in the app, where links open in place.
-  const { open: openInApp } = useMarkdownLinks()
   // Windows in the order they were asked for; the earliest are read first.
   const [wanted, setWanted] = useState<string[]>([])
   const wantedKeys = useRef(new Set<string>())
   const [results, setResults] = useState<Readonly<Record<string, WindowResult>>>({})
-  const opener = useRef<HTMLElement>(null)
-  const [selection, setSelection] = useState<{ anchor: HTMLElement; block: BlameBlock; line: number; side: Side } | null>(null)
-  const [openError, setOpenError] = useState<string | null>(null)
 
   const want = useCallback((side: Side, line: number) => {
     if (side === 'old' && !beforeSha) return
@@ -117,11 +102,6 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
     return merged
   }, [results, wanted])
 
-  const relatedQuery: CommitMergeRequestsQuery | null = enabled && selection
-    ? { kind: 'commitMergeRequests', projectId, sha: selection.block.commitId }
-    : null
-  const related = useGitLabQuery(sessionId, relatedQuery)
-
   const value = useMemo<BlameContextValue>(() => ({
     cell: (side, line) => {
       if (side === 'old' && !beforeSha) return { kind: 'unavailable' }
@@ -131,42 +111,10 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
       if (result?.failed) return { kind: 'failed', retry: result.refresh }
       return result?.data ? { kind: 'empty' } : { kind: 'loading' }
     },
-    select: (side, line, attribution, anchor) => {
-      opener.current = anchor
-      setSelection({ anchor, block: attribution.block, line, side })
-      setOpenError(null)
-    },
+    marked,
+    onPick,
     want,
-  }), [beforeSha, maps, results, want])
-
-  const followFrom = (range: LineRange) => {
-    if (!selection || !onHistory) return
-    const old = selection.side === 'old'
-    const revision = old ? beforeSha : sha
-    if (!revision) return
-    setSelection(null)
-    onHistory({ path: old ? oldPath : newPath, range, sha: revision })
-  }
-  // The lines this commit wrote around the selected one, as far as the blame read shows them.
-  const commitRun = (() => {
-    if (!selection) return null
-    const map = maps[selection.side]
-    let start = selection.line
-    let end = selection.line
-    while (end - start + 1 < MAX_HISTORY_LINES && map.get(start - 1)?.block.commitId === selection.block.commitId) start -= 1
-    while (end - start + 1 < MAX_HISTORY_LINES && map.get(end + 1)?.block.commitId === selection.block.commitId) end += 1
-    return { end, start }
-  })()
-  const chosen = selection && selectedLines?.side === selection.side && (selectedLines.range.start !== selectedLines.range.end) ? selectedLines.range : null
-  const open = (url: string) => {
-    if (openInApp) {
-      setSelection(null)
-      openInApp(url)
-      return
-    }
-    setOpenError(null)
-    void openGitLabUrl(sessionId, url).catch((error: unknown) => setOpenError(error instanceof Error ? error.message : t('review.blame.openError')))
-  }
+  }), [beforeSha, maps, marked, onPick, results, want])
 
   return <BlameContext.Provider value={value}>
     {children}
@@ -176,33 +124,6 @@ export function BlameProvider({ beforeSha, children, enabled = true, newPath, ol
       const revision = side === 'old' ? beforeSha : sha
       return revision && path ? <BlameWindow id={key} key={key} onResult={report} query={{ kind: 'blame', projectId, path, sha: revision, startLine: Number(start), endLine: Number(start) + BLAME_WINDOW - 1 }} sessionId={sessionId} /> : null
     }) : null}
-    <Popover returnFocus={opener} onOpenChange={(open) => { if (!open) setSelection(null) }} open={enabled && Boolean(selection)}>
-      <PopoverPopup anchor={selection?.anchor ?? null} className={styles.details} label={t('review.blame.details')}>
-        {selection ? <div>
-          <div className={styles.stack}>
-            <ItemTitle as="h6" size="sm" weight="heavy">{shortSha(selection.block.commitId)} · {selection.block.authorName || t('review.blame.unknownAuthor')}</ItemTitle>
-            <Meta>{t(selection.side === 'old' ? 'review.blame.oldLine' : 'review.blame.newLine', { line: String(selection.line), time: selection.block.committedAt ? formatAbsoluteTime(selection.block.committedAt, t.locale) : t('review.blame.unknownTime') })}</Meta>
-            <Body wrap="anywhere">{selection.block.title || t('review.blame.noMessage')}</Body>
-            {onHistory ? <div className={styles.follow}>
-              <Meta>{t('review.blame.followHeading')}</Meta>
-              <Button onClick={() => followFrom({ end: selection.line, start: selection.line })} variant="outline">{t('review.blame.historyLine', { line: String(selection.line) })}</Button>
-              {commitRun && commitRun.end > commitRun.start ? <Button onClick={() => followFrom(commitRun)} variant="outline">{t('review.blame.historyRun', { start: String(commitRun.start), end: String(commitRun.end) })}</Button> : null}
-              {chosen ? <Button onClick={() => followFrom(chosen)} variant="outline">{t('review.blame.historySelected', { start: String(chosen.start), end: String(chosen.end) })}</Button> : null}
-            </div> : null}
-            {projectUrl ? <Button onClick={() => open(commitUrl(projectUrl, selection.block.commitId))} className={styles.alignStart}>{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</Button> : null}
-            <Divider className={styles.divider} />
-            <Meta>{t('review.blame.relatedMrs')}</Meta>
-            <ReadView state={related} loading={<StatusText as="span" size="sm" tone="inherit">{t('review.blame.loading')}</StatusText>}
-              failed={error => <Alert tone="warning">{t('review.blame.relatedError', { message: error.message })}</Alert>}
-              warning={error => <Alert tone="warning">{t('review.blame.relatedError', { message: error.message })}</Alert>}
-              isEmpty={mrs => !mrs.length} empty={<StatusText as="span" size="sm">{t('review.blame.noRelated')}</StatusText>}>
-              {mrs => mrs.map((mr) => <TextLink className={styles.alignStart} key={`${mr.projectId}:${mr.iid}`} onClick={() => open(mr.webUrl)}>!{mr.iid} {mr.title}</TextLink>)}
-            </ReadView>
-            {openError ? <Alert tone="warning">{openError}</Alert> : null}
-          </div>
-        </div> : null}
-      </PopoverPopup>
-    </Popover>
   </BlameContext.Provider>
 }
 
@@ -216,12 +137,12 @@ function BlameWindow({ id, onResult, query, sessionId }: { id: string; onResult:
   return null
 }
 
-/** A narrow gutter within the actual diff row, not a second code viewer. Every line names its
- * commit, so a hunk that starts inside a run still shows whose lines it holds; the first line
- * of a run is drawn in full and the rest are muted. */
 /** The Blame cell's type: the code font at the meta size, on the line of the row it is in. */
 const blameCellClass = `${grid.blameCell} ${textClass('meta', { mono: true, line: 'inherit' })}`
 
+/** A narrow gutter within the actual diff row, not a second code viewer. Every line names its
+ * commit, so a hunk that starts inside a run still shows whose lines it holds; the first line
+ * of a run is drawn in full and the rest are muted. */
 export function BlameCell({ line, side }: { line?: number; side: Side }) {
   const t = useT()
   const context = useContext(BlameContext)
@@ -244,10 +165,12 @@ export function BlameCell({ line, side }: { line?: number; side: Side }) {
   }
   const { attribution } = state
   const { block } = attribution
-  return <span className={blameCellClass} data-blame-cell="" data-first={attribution.first ? 'true' : undefined} data-side={side}>
-    <button aria-label={t('review.blame.lineLabel', { line: String(line), sha: shortSha(block.commitId), author: block.authorName })} className={grid.blameAction} data-blame-action="" data-continued={attribution.first ? undefined : 'true'} onClick={(event) => {
+  const marked = context.marked?.side === side && holdsLine(context.marked.range, line)
+  return <span className={blameCellClass} data-blame-cell="" data-first={attribution.first ? 'true' : undefined} data-marked={marked ? 'true' : undefined} data-side={side}>
+    <button aria-current={marked ? 'true' : undefined} aria-label={t('review.blame.lineLabel', { line: String(line), sha: shortSha(block.commitId), author: block.authorName })} className={grid.blameAction} data-blame-action="" data-continued={attribution.first ? undefined : 'true'} onClick={(event) => {
       event.stopPropagation()
-      context.select(side, line, attribution, event.currentTarget)
+      // Pressed with the keyboard, a click has no count.
+      context.onPick?.({ button: event.currentTarget, byKeyboard: event.detail === 0, line, side })
     }} title={`${shortSha(block.commitId)} · ${block.authorName} · ${block.committedAt ? formatAbsoluteTime(block.committedAt, t.locale) : ''}\n${block.title}`} type="button">
       <span className={grid.blameSha}>{shortSha(block.commitId)}</span>
       <span className={grid.blameAuthor}>{block.authorName}</span>

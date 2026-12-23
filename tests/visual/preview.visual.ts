@@ -36,10 +36,20 @@ test('preview diff timeline, Blame and associated MR', async ({ page }, testInfo
   const gutter = page.locator('[data-side="new"] [data-blame-action]').filter({ hasText: /^b7c2e810/ }).first()
   await expect(gutter).toBeVisible()
   await gutter.click()
-  await expect(page.getByRole('dialog', { name: 'Blameのコミット詳細' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^!42 MR一覧の検索結果/ })).toBeVisible()
-  // A single diff viewer owns the code; the popover shows metadata only.
-  await expect(page.getByRole('region', { name: 'Blameの行履歴' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: '4〜5行目の経緯' })).toContainText('このMR')
+  // The code stays in view beside the origin of a removed line, which came with an earlier MR.
+  const removed = page.locator('[data-side="old"] [data-blame-action]').filter({ hasText: /^ba5e/ }).first()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('region', { name: /行目の経緯$/ })).toHaveCount(0)
+  await removed.scrollIntoViewIfNeeded()
+  const top = (await removed.boundingBox())!.y
+  await removed.click()
+  const origin = page.getByRole('region', { name: '変更前の4行目の経緯' })
+  await expect(origin.getByRole('button', { name: /^!31 / })).toBeVisible()
+  await expect(origin.getByRole('heading', { name: 'それより前' })).toBeVisible()
+  expect((await removed.boundingBox())!.y).toBe(top)
+  const code = (await page.locator('[data-diff-body]:visible').boundingBox())!
+  expect((await origin.boundingBox())!.x).toBeGreaterThanOrEqual(code.x + code.width)
   await page.screenshot({ path: testInfo.outputPath('03-blame-related-mr.png'), animations: 'disabled' })
 
   // Long lines scroll under Blame and the line numbers, which stay beside each other.
@@ -78,7 +88,6 @@ test('preview Blame inside both sides of a split diff', async ({ page }, testInf
   await expect(cells.first()).toHaveCSS('width', '120px')
   await expect(cells.last()).toHaveCSS('width', '120px')
   await expect(rows.locator('[data-blame-action] > span:nth-child(2)').first()).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Blameの行履歴' })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('06-blame-split.png'), animations: 'disabled' })
   await page.getByRole('button', { name: '長い行を折り返す' }).click()
   const body = page.locator('[data-diff-body]:visible')
@@ -175,7 +184,7 @@ test('preview Blame in rendered Markdown full-file view and its source rows', as
   await expect(attribution).toBeVisible()
   await expect(markdown.locator('[data-review-blame-line]').first().locator(':scope > :last-child')).toHaveCSS('width', '120px')
   await attribution.click()
-  await expect(page.getByRole('dialog', { name: 'Blameのコミット詳細' })).toBeVisible()
+  await expect(page.getByRole('region', { name: /行目の経緯$/ })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('10-full-file-markdown-blame.png'), animations: 'disabled' })
 
   await page.keyboard.press('Escape')

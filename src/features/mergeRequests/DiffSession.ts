@@ -1,5 +1,5 @@
 import { createPreference, usePreference } from '../../app/preferences/store'
-import { createContext, useContext, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useCallback, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Diff, Discussion, Draft, Position } from '../../types/gitlab'
 import { columnWidths } from '../../tokens'
 import { fileListPreference } from './diffFileOrder'
@@ -7,10 +7,8 @@ import { matchesFilePath } from './filePathSearch'
 import { diffOutline, outlineEntryAt, type DiffOutline, type OutlineEntry } from './diffOutline'
 import { matchesPosition, diffLineId } from './diffShared'
 import { firstVisibleFileLine, anchorLine, revealMarkdown } from './diffPositions'
-import type { HistoryCursor } from './lineHistory'
 import { useCommands, useDismiss } from '../../app/commands/useCommands'
 import { returnFocus } from '../../app/commands/returnFocus'
-import { useViewEntry } from '../../app/router/navigation'
 import { useScreenActive } from '../../app/stack/context'
 import { isEditableTarget } from '../../lib/eventTargets'
 import type { MarkdownRepositoryFile } from '../../lib/markdownLinks'
@@ -22,6 +20,7 @@ import { nextMatch, sameMatch, selectedCode, useFindMatches, type FindMatch } fr
 import { countDiffLines, ignoreWhitespace as ignoreWhitespaceChanges, parseDiff, type DiffHunk, type DiffLineCounts, type ParsedDiff, type ParsedLine } from './diffParser'
 import { canReadOmittedDiff, isDiffOmitted, type OmittedDiffRead } from './omittedDiff'
 import type { SuggestionActions } from './SuggestionBlock'
+import { useLineOrigin } from './useLineOrigin'
 import { useReviewedFiles, type ReviewedFileContext } from './useReviewedFiles'
 import { scrollController, type ScrollAnchor } from '../../ui/scrollController'
 import { useMaximize } from '../../app/shell/useMaximize'
@@ -61,7 +60,7 @@ export interface DiffViewerProps {
    * commit), to open unchanged lines between hunks. Without it they open only
    * from `fileContent`.
    */
-  fileSource?: { sessionId: string; projectId: string; sha: string; beforeSha?: string; /** The MR's; line history reads commit diffs through it. */ iid?: string; /** The project's GitLab page, for opening a commit there. */ projectUrl?: string }
+  fileSource?: { sessionId: string; projectId: string; sha: string; beforeSha?: string; /** The MR's; the origin of lines reads commit diffs through it. */ iid?: string; /** The project's GitLab page, for opening a commit there. */ projectUrl?: string }
   /**
    * The linked clone, for a diff of its local changes: images of the two versions are read from it. `before` is the
    * commit compared from, `after` a commit; without it the changes end in the working tree.
@@ -117,25 +116,8 @@ export function useSessionState(props: DiffViewerProps) {
   const [viewPrefs, setViewPrefs] = useDiffViewPrefs()
   const shownPlaces = useDiffShownPlaces()
   const blameOpen = viewPrefs.blame
-  /** The lines whose history replaces the diff, for the file it was opened from. */
-  const history = useViewEntry<{ path: string; start: HistoryCursor }>()
-  const historyStart = history.shown?.path === displayedPath ? history.shown.start : null
-  /** The file's own scroll area, below its header and search: the code, the whole file or the history scroll here. */
+  /** The file's own scroll area, below its header and search: the code or the whole file scrolls here. */
   const bodyRef = useRef<HTMLDivElement | null>(null)
-  /** Where the file was scrolled when the history replaced it, put back when it closes. */
-  const historyScroll = useRef<(() => void) | null>(null)
-  const openHistory = fileSource && displayedPath ? (start: HistoryCursor) => {
-    const body = bodyRef.current
-    historyScroll.current = body && scrollController(body).snapshot()
-    history.open({ path: displayedPath, start })
-    // The history opens at the top of the file panel, as the diff did.
-    if (fileTopRef.current && fileTopRef.current.getBoundingClientRect().top < 0) fileTopRef.current.scrollIntoView({ block: 'start' })
-  } : undefined
-  // Another file leaves the history, so its entry does not take the next Back.
-  const leaveHistory = useEffectEvent(() => { if (history.shown && displayedPath !== null && history.shown.path !== displayedPath) history.close() })
-  useEffect(() => { leaveHistory() }, [displayedPath])
-  /** Follows other lines in the open history. */
-  const restartHistory = (start: HistoryCursor) => { if (displayedPath) history.change({ path: displayedPath, start }) }
 
   // GitLab's diff API has no whitespace option, so whitespace-only changes are folded here.
   const [whitespaceIgnored, setWhitespaceIgnored] = usePreference(ignoreWhitespacePreference)
@@ -245,16 +227,13 @@ export function useSessionState(props: DiffViewerProps) {
     if (number) scrollController(host).reveal(diffLineId(displayedPath, line.newLine ? 'new' : 'old', number), { align, focus })
   }, [displayLines, displayedPath])
   const [fileListMode, changeFileListMode] = usePreference(fileListPreference)
-  const fileDisplay: FileDisplay = !selectedDiff ? { kind: 'unavailable', reason: 'none-selected' }
+  const display: FileDisplay = !selectedDiff ? { kind: 'unavailable', reason: 'none-selected' }
     : view === 'file' ? { kind: 'file', render: imageOnly ? 'image' : viewPrefs.fileSource || searching ? 'source' : markdownDiff ? 'markdown' : htmlFile ? 'html' : svgFile ? 'image' : 'source' }
     : renderedImageDiff ? { kind: 'diff', render: 'image' }
     : comparedDiff === null && isDiffOmitted(selectedDiff) ? { kind: 'unavailable', reason: selectedDiff.tooLarge ? 'too-large' : 'omitted' }
     : parsed.status !== 'valid' ? { kind: 'unavailable', reason: 'unparsed' }
     : renderedMarkdownDiff ? { kind: 'diff', render: 'markdown' } : renderedHtmlDiff ? { kind: 'diff', render: 'html' } : { kind: 'diff', render: 'lines', layout }
-  const display: FileDisplay = historyStart ? { kind: 'history', start: historyStart } : fileDisplay
   const features = displayFeatures(display)
-  // The file stays mounted behind history with its editors and blame provider intact.
-  const fileFeatures = displayFeatures(fileDisplay)
   // Which switch the heading has. A string, so that the heading keeps its buttons while the display is worked out again.
   const previewSwitch = display.kind === 'diff' && !searching ? diffPreview : null
   const toggleDiffPreview = () => {
@@ -262,9 +241,12 @@ export function useSessionState(props: DiffViewerProps) {
     setMarkdownModes(current => new Map(current).set(markdownModeKey, previewed ? 'source' : 'preview'))
     setViewPrefs(sourceChoice(diffPreview, previewed))
   }
-  const canBlame = fileFeatures.blame && Boolean(fileSource && displayedPath && selectedDiff && !selectedDiff.collapsed && !selectedDiff.tooLarge && (!selectedDiff.deletedFile || fileSource?.beforeSha))
+  const canBlame = features.blame && Boolean(fileSource && displayedPath && selectedDiff && !selectedDiff.collapsed && !selectedDiff.tooLarge && (!selectedDiff.deletedFile || fileSource?.beforeSha))
   const lineCounts = linesCounted(displayLines)
-  const commentable = fileFeatures.comments && allowComments && !selectedDiff?.collapsed && !selectedDiff?.tooLarge && parsed.status === 'valid'
+  /** The line whose origin is open beside the code. It closes with the file, and with the Blame column it is chosen in. */
+  const origin = useLineOrigin({ file: canBlame && blameOpen ? placeKey : null, path: displayedPath, scroller: bodyRef })
+  const originOpen = origin.choice !== null
+  const commentable = features.comments && allowComments && !selectedDiff?.collapsed && !selectedDiff?.tooLarge && parsed.status === 'valid'
   // Folded whitespace changes move lines, so new line comments wait until whitespace is shown again.
   const commentsEnabled = commentable && !whitespaceIgnored
   const { maximized, setMaximized } = useMaximize()
@@ -310,16 +292,11 @@ export function useSessionState(props: DiffViewerProps) {
     const match = nextMatch(searchMatches, direction, from, { path: chosenPath.current, at: chosenPath.current === displayedPath ? placeOnScreen() : 0 }, diffs.map((diff) => diff.newPath || diff.oldPath))
     if (!match) return
     setActiveSearch({ query: searchQuery, match })
-    if (historyStart) {
-      // The match comes into view in place of what the history was opened from.
-      historyScroll.current = null
-      history.close()
-    }
     if (match.path !== displayedPath) selectFile(match.path)
   }
   const placeOnScreen = () => {
     const host = bodyRef.current
-    if (!host || historyStart) return 0
+    if (!host) return 0
     if (view === 'file') return firstVisibleFileLine(host)?.line ?? 0
     const edge = scrollController(host).edgeItem('top', id => lineIndices.has(id))
     return edge ? lineIndices.get(edge.id)! : 0
@@ -372,13 +349,18 @@ export function useSessionState(props: DiffViewerProps) {
   const [treeHidden, setTreeHidden] = usePreference(treeHiddenPreference)
   const [treeWidth, commitTreeWidth] = usePreference(treeWidthPreference)
   const treeButtonRef = useRef<HTMLButtonElement>(null)
-  const [outlineHidden, setOutlineHidden] = usePreference(outlineHiddenPreference)
+  const [outlineTurnedOff, setOutlineHidden] = usePreference(outlineHiddenPreference)
+  // The origin of lines takes the column's place.
+  const outlineHidden = outlineTurnedOff || originOpen
   const outlineButtonRef = useRef<HTMLButtonElement>(null)
   const [outlineOpened, setOutlineOpened] = useState(false)
   const outlineAvailable = features.toc && displayLines.length > 0
   const outlinePopoverOpen = outlineAvailable && outlineOpened
   const toggleTree = () => setTreeHidden(!treeHidden)
-  const toggleOutline = () => setOutlineHidden(!outlineHidden)
+  const toggleOutline = () => {
+    origin.close()
+    setOutlineHidden(!outlineHidden)
+  }
   const outline = useMemo(() => outlineAvailable ? diffOutline(displayLines, hunks, markdownDiff) : NO_OUTLINE, [displayLines, hunks, markdownDiff, outlineAvailable])
   // An outline entry, or a line chosen in the overview ruler.
   const [outlineTarget, setOutlineTarget] = useState<{ diffKey: string; entry: Pick<OutlineEntry, 'anchorLine' | 'lineIndex'> } | null>(null)
@@ -511,9 +493,8 @@ export function useSessionState(props: DiffViewerProps) {
   // focus is done with it (a line choice being extended from its button ends first). ] and [ step through the files,
   // as the header buttons do.
   useCommands(null, [{ id: 'nextFile', run: event => selectRelative(event.key === ']' ? 1 : -1) }])
-  // An open search closes before that, and before anything else while the keyboard is in it. Line history closes last,
-  // back to the diff it replaced.
-  useDismiss(findOpen ? closeFind : maximized ? toggleMaximized : history.close, { when: findOpen || maximized || historyStart !== null })
+  // An open search closes before that, and before anything else while the keyboard is in it; then the origin of lines.
+  useDismiss(findOpen ? closeFind : originOpen ? origin.close : toggleMaximized, { when: findOpen || originOpen || maximized })
   useDismiss(closeFind, { scope: findBarRef, when: findOpen })
   // The webview has a search of its own for these keys, which reaches only the rows that are rendered. They are taken
   // from it even over a dialog or a menu, where they do nothing.
@@ -583,12 +564,6 @@ export function useSessionState(props: DiffViewerProps) {
     restoredPlace.current = placeToRestore
   }, [diffKey, displayLines, displayedPath, layout, lineIndices, placeToRestore, renderedMarkdownDiff, view, wholeFileLine])
 
-  useLayoutEffect(() => {
-    if (historyStart || historyScroll.current === null || !bodyRef.current) return
-    historyScroll.current()
-    historyScroll.current = null
-  }, [historyStart])
-
   return {
     ...props, allowFileView: props.allowFileView ?? true,
     displayedIndex, displayedPath, selectedDiff, selectionMissing, selectFile, selectRelative, collapsed, setCollapsed,
@@ -597,9 +572,9 @@ export function useSessionState(props: DiffViewerProps) {
     treeHidden, treeWidth, commitTreeWidth, treeButtonRef, treePopoverOpen, setTreeOpened, toggleTree,
     outline, outlineAvailable, outlineButtonRef, outlinePopoverOpen, setOutlineOpened, toggleOutline, outlineHidden,
     selectOutlineEntry, locateOutlineEntry, shownOutlineTarget, jumpToLine, fileTopRef, bodyRef, lineIndices,
-    display, features, fileFeatures, layout, changeLayout, wrapLines, toggleWrapLines, whitespaceIgnored, toggleWhitespace,
+    display, features, layout, changeLayout, wrapLines, toggleWrapLines, whitespaceIgnored, toggleWhitespace,
     renderedMarkdownDiff, renderedImageDiff, renderedHtmlDiff, markdownDiff, previewSwitch, previewed, toggleDiffPreview, versions, viewPrefs, setViewPrefs, canBlame, blameOpen,
-    openHistory, closeHistory: history.close, historyStart, restartHistory, maximized, setMaximized, toggleMaximized, toggleReviewed, changeFileView,
+    origin, maximized, setMaximized, toggleMaximized, toggleReviewed, changeFileView,
     findOpen, findText, findRequest, findBarRef, openFind, closeFind, stepFind, changeFindText: (text: string) => changeFind(true, text),
     searching, searchQuery, searchMatches, activeSearchResultIndex, shownMatch, currentSearchMatch, selectedLineIndex, diffKey, displayLines, parsed, hunks, fileAnchor,
     omittedKey, omitted, reportOmitted, comparedDiff, lineCounts, commentable, commentsEnabled, whitespaceOnlyFile,

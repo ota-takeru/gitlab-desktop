@@ -303,6 +303,16 @@
   opacity: 0.5;
 }
 
+/* The lines whose origin is shown beside the code. */
+.blame .blameCell[data-marked="true"] {
+  background-color: var(--selected);
+}
+
+.blame .blameCell[data-marked="true"] .blameAction {
+  color: var(--ink);
+  opacity: 1;
+}
+
 .blame .blameAction:is(:hover, :focus) {
   background-color: var(--hover);
   color: var(--primary);
@@ -422,6 +432,10 @@
   min-width: 0;
   padding: 0 var(--space-1);
   white-space: nowrap;
+}
+
+.fragmentBlame .blameCell[data-marked="true"] {
+  background-color: var(--selected);
 }
 
 .fragmentBlame .blameSha {
@@ -586,6 +600,16 @@
 
 .excerpt {
   grid-template-columns: var(--size-column-line-number) var(--size-column-line-number) var(--size-column-fold) minmax(0, 1fr);
+}
+
+/* In a narrow column, without the line numbers. */
+.excerpt[data-compact="true"] {
+  grid-template-columns: var(--size-column-fold) minmax(0, 1fr);
+}
+
+/* Clear of the accent bar of the followed lines. */
+.excerpt[data-compact="true"] .prefix {
+  padding-left: var(--space-1);
 }
 
 /* Only the background and the +/− mark take the diff colour, as in the diff viewer. */

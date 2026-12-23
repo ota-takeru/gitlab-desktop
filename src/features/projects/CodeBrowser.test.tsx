@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
 import { setLocalePreference } from '../../i18n/i18n'
@@ -113,7 +113,7 @@ it('leads from a folder or a file to its history, but not from the top of the re
   expect(onShowHistory).toHaveBeenLastCalledWith('docs/README.md')
 })
 
-it('returns from line history to the file with Esc or Back', async () => {
+it('shows the origin of lines beside the file, and closes it with Esc', () => {
   const commit = { createdAt: '2026-09-01T10:00:00Z', id: 'd'.repeat(40), title: 'Latest' }
   const main = result([{ ...branches[1], commit }])
   const blob = result(fileContent)
@@ -121,18 +121,12 @@ it('returns from line history to the file with Esc or Back', async () => {
   const none = result(null)
   queryMock.mockImplementation((_sessionId: string, query: { kind: string } | null) => query?.kind === 'branches' ? main : query?.kind === 'blob' ? blob : query?.kind === 'blame' ? blame : none)
   render(<CodeBrowser location={{ file: { path: 'src/a.ts', sha: blobSha }, path: 'src' }} onNavigate={vi.fn()} projectId="7" projectName="group/project" />)
-  const history = () => screen.queryByRole('region', { name: 'src/a.ts の行の履歴' })
-  const open = () => {
-    fireEvent.click(screen.getByRole('button', { name: /^2行のBlame/u }))
-    fireEvent.click(screen.getByRole('button', { name: '2行だけ' }))
-    expect(history()).toBeVisible()
-  }
+  const panel = () => screen.queryByRole('region', { name: '2行目の経緯' })
   fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
-  open()
+  fireEvent.click(screen.getByRole('button', { name: /^2行のBlame/u }))
+  expect(panel()).toBeVisible()
+  expect(screen.getAllByTestId('file-line')[0]).toBeVisible()
   fireEvent.keyDown(document.body, { key: 'Escape' })
-  await waitFor(() => expect(window.history.state).toBeNull())
-  expect(screen.getAllByTestId('file-line')[0].closest('[data-screen-active]')).toHaveAttribute('data-screen-active', 'true')
-  open()
-  act(() => window.history.back())
-  await waitFor(() => expect(screen.getAllByTestId('file-line')[0].closest('[data-screen-active]')).toHaveAttribute('data-screen-active', 'true'))
+  expect(panel()).not.toBeInTheDocument()
+  expect(screen.getAllByTestId('file-line')[0]).toBeVisible()
 })
