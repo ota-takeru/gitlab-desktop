@@ -648,6 +648,17 @@ describe('line comments from the diff', () => {
     await waitFor(() => expect(screen.queryByRole('region', { name: 'レビューコメント入力' })).not.toBeInTheDocument())
   })
 
+  it.each([['/approve', true], ['src/a.tsの/bを見てください', false]] as const)('reads the MR and its approvals again after a comment only when it can hold a quick action (%s)', async (text, read) => {
+    detailMocks.useComposerBufferMock.mockReturnValue({ body: text, change: vi.fn(), discard: vi.fn(), error: null, persistenceStatus: 'saved' })
+    renderWithQueries(<MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} />, { wrapper: keyMapWrapper() })
+    fireEvent.click(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' }))
+    const editor = await screen.findByRole('region', { name: 'レビューコメント入力' })
+    detailMocks.refreshKinds.length = 0
+    fireEvent.click(within(editor).getByRole('button', { name: 'コメントを投稿' }))
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'レビューコメント入力' })).not.toBeInTheDocument())
+    expect(detailMocks.refreshKinds.includes('mr') && detailMocks.refreshKinds.includes('approvals')).toBe(read)
+  })
+
   it.each(['コメントを投稿', 'レビューに追加'])('sends a comment on lines chosen with Shift+click with their range (%s)', async (button) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></QueryClientProvider>, { wrapper: keyMapWrapper() })
@@ -1169,6 +1180,15 @@ describe('MergeRequestDetail header, results and pending review', () => {
     finish(true)
     await waitFor(() => expect(screen.getByRole('button', { name: '承認する' })).toBeEnabled())
     expect(detailMocks.mutationRunMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the MR and its approvals again when GitLab refuses an approval', async () => {
+    detailMocks.mutationRunMock.mockResolvedValue(false)
+    renderDetail('overview')
+    const button = await screen.findByRole('button', { name: '承認する' })
+    detailMocks.refreshKinds.length = 0
+    fireEvent.click(button)
+    await waitFor(() => expect(detailMocks.refreshKinds).toEqual(expect.arrayContaining(['mr', 'approvals'])))
   })
 
   it('asks only once before approving an MR you are not part of', async () => {

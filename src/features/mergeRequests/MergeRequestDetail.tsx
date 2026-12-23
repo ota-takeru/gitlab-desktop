@@ -41,7 +41,7 @@ import { prefetchLocalChanges } from './localChangesQuery'
 import { lineKey, positionLabel, threadsByLine } from './diffLineThreads'
 import { useStableCallback } from '../shared/useStableCallback'
 import { isMissingOlder, isUnresolvedDiscussion } from './discussionStatus'
-import { plainExcerpt } from './discussionText'
+import { hasQuickAction, plainExcerpt } from './discussionText'
 import { MergeRequestPeopleDialog } from './MergeRequestPeopleDialog'
 import { PipelinesTab } from './PipelinesTab'
 import type { MergeResolution } from './mergeActions'
@@ -491,6 +491,12 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
     setPendingFileTarget(target.newPath || target.oldPath)
     setActiveTab('changes')
   }
+  const refreshApprovals = approvalsResult.refresh
+  const refreshAfterQuickActions = (body: string) => {
+    if (!hasQuickAction(body)) return
+    void refreshCurrent()
+    void refreshApprovals()
+  }
   const submitComment = async (body: string, thread: boolean, targetPosition?: Position) => {
     if (targetPosition && !isPositionCurrent(targetPosition, mergeRequest)) {
       setPositionError(t('mergeRequest.position.headChanged'))
@@ -499,6 +505,7 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
     setPositionError(null)
     const localDraftKey = createComposerBackendKey(createComposerBufferKey(session, resourceId, iid, 'new', targetPosition))
     const success = await runAction({ body, iid, kind: 'comment', position: targetPosition, projectId: resourceId, thread: thread || Boolean(targetPosition) }, discussionWindow.refreshLatest, localDraftKey)
+    if (success) refreshAfterQuickActions(body)
     // A line comment's editor closes once sent, so the next comment does not go to the same line.
     if (success && targetPosition) setPosition(undefined)
     return success
@@ -519,7 +526,10 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
   const submitReply = async (discussion: Discussion, body: string) => {
     const localDraftKey = createComposerBackendKey(replyComposerKey(discussion))
     const success = await runAction({ body, discussionId: discussion.id, iid, kind: 'reply', projectId: resourceId }, () => refreshThread(discussion.id), localDraftKey)
-    if (success) setReplyDiscussion(null)
+    if (success) {
+      refreshAfterQuickActions(body)
+      setReplyDiscussion(null)
+    }
     return success
   }
   const saveReplyDraft = async (discussion: Discussion, body: string) => {
@@ -735,6 +745,10 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
         void queryClient.invalidateQueries({ predicate: (query) => holdsMergeRequest(query.queryKey[2] as MrApprovalsQuery, mergeRequest.projectPath, iid), queryKey: ['gitlab', session?.id, { kind: 'mrApprovals' }] })
         if (approvalsQuery) await refetchQuery(approvalsQuery)
         if (kind === 'approve') notify({ celebrate: true, message: t('mergeRequest.approval.approved', { iid: mergeRequest.iid }), severity: 'success' })
+      } else {
+        // A refusal can mean that what is shown is old, such as an approval given on the web or a new push.
+        void refreshCurrent()
+        void refreshApprovals()
       }
       return success
     } }) ?? false
