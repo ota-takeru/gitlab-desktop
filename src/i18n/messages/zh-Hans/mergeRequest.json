@@ -87,6 +87,7 @@
   "people.reviewersList": "审核者：{names}",
   "people.title": "更改{label}",
   "people.loadFailed": "无法加载用户",
+  "people.someMissing": "无法列出此合并请求的所有相关人员。请按名称搜索未显示的人员。",
   "people.minLength": "请至少输入 2 个字符",
   "people.placeholder": "按名称或用户名搜索",
   "people.addSelf": "添加我",

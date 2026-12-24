@@ -378,6 +378,12 @@ pub enum Query {
     MrApprovals {
         items: Vec<MrPathRef>,
     },
+    /// The people of a merge request: its author, reviewers and assignees, those
+    /// who commented and those mentioned in the description or in any comment.
+    MrParticipants {
+        project_id: String,
+        iid: String,
+    },
     /// Emoji reactions on a merge request itself.
     MrAwards {
         project_id: String,
@@ -856,6 +862,7 @@ mod tests {
     #[test]
     fn reaction_and_todo_wire_shapes_use_camel_case_fields() {
         for value in [
+            serde_json::json!({"kind": "mrParticipants", "projectId": "7", "iid": "3"}),
             serde_json::json!({"kind": "mrAwards", "projectId": "7", "iid": "3"}),
             serde_json::json!({"kind": "noteAwards", "projectPath": "group/app", "iid": "3", "sinceNoteId": "41"}),
         ] {

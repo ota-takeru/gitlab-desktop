@@ -6,7 +6,7 @@ import { Dialog, DialogActions, DialogBody, DialogTitle } from '../../ui/Dialog'
 import { useMemo, useState } from 'react'
 
 import { useT } from '../../i18n/useT'
-import type { GitLabUser, UsersQuery } from '../../types/gitlab'
+import type { GitLabUser, MergeRequest, MrParticipantsQuery, UsersQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { useDebouncedValue } from '../shared/useDebouncedValue'
@@ -16,14 +16,16 @@ import styles from './MergeRequestPeopleDialog.module.css'
 import { Body, Hint, Meta } from '../../ui/Text'
 
 /** Picks the full list of assignees or reviewers for a merge request. */
-export function MergeRequestPeopleDialog({ current, disabled, label, onClose, onSave, open, participants = EMPTY_USERS, participantsLoading = false, suggested }: {
+export function MergeRequestPeopleDialog({ current, disabled, label, mergeRequest: { iid, projectId }, onClose, onSave, open, participants = EMPTY_USERS, participantsLoading = false, suggested }: {
   current: GitLabUser[]
   disabled: boolean
   label: string
+  /** Whose people are offered: GitLab names those mentioned or commenting anywhere in it, also in comments not read here. */
+  mergeRequest: Pick<MergeRequest, 'iid' | 'projectId'>
   onClose: () => void
   onSave: (users: GitLabUser[]) => Promise<boolean>
   open: boolean
-  /** People of the MR, offered before typing and matched by any part of their name, ahead of the server search. */
+  /** People of the MR known here, offered before typing and matched by any part of their name, ahead of the others. */
   participants?: GitLabUser[]
   /** The comments are still being read, so more people may come. */
   participantsLoading?: boolean
@@ -37,18 +39,24 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
   const { busy: saving, run: runSaving } = useAction()
   const [failed, setFailed] = useState(false)
 
-  const debouncedSearch = useDebouncedValue(searchText.trim())
+  // A username may be typed as it is mentioned, also with the full-width sign of a Japanese IME.
+  const trimmed = searchText.trim().replace(/^[@\uFF20]/u, '')
+  const debouncedSearch = useDebouncedValue(trimmed)
 
   const query = useMemo<UsersQuery | null>(() => session && debouncedSearch.length >= 2 ? { kind: 'users', page: 1, search: debouncedSearch } : null, [debouncedSearch, session])
   const result = useGitLabQuery<UsersQuery>(session?.id ?? null, query)
-  const trimmed = searchText.trim()
   const serverUsers = trimmed.length >= 2 ? result.data : undefined
-  const options = useMemo(() => {
-    const matches = participants.filter((user) => matchesMention(user, trimmed))
-    const seen = new Set(matches.map((user) => user.id))
-    return [...matches, ...(serverUsers ?? EMPTY_USERS).filter((user) => !seen.has(user.id))]
-  }, [participants, serverUsers, trimmed])
+  const peopleQuery = useMemo<MrParticipantsQuery>(() => ({ iid, kind: 'mrParticipants', projectId }), [iid, projectId])
+  // Read at each opening: a comment posted a moment ago may mention the very person to be set.
+  const people = useGitLabQuery<MrParticipantsQuery>(session?.id ?? null, peopleQuery, { refetchOnMount: 'always' })
   const self = session?.user
+  const options = useMemo(() => {
+    // The user is added with the button below instead, as `participants` leaves them out too.
+    const others = (people.data ?? EMPTY_USERS).filter((user) => user.id !== self?.id)
+    const matches = [...participants, ...others].filter((user) => matchesMention(user, trimmed))
+    // Each person once, at their first place.
+    return [...new Map([...matches, ...(serverUsers ?? EMPTY_USERS)].map((user) => [user.id, user])).values()]
+  }, [participants, people.data, self?.id, serverUsers, trimmed])
   const unchanged = sameIds(selected, current)
   const busy = disabled || saving
 
@@ -70,13 +78,13 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
             <Combobox<GitLabUser>
               autoFocus
               disabled={busy}
-              emptyText={result.error ? t('mergeRequest.people.loadFailed') : trimmed.length < 2 ? t('mergeRequest.people.minLength') : t('mergeRequest.common.noOptions')}
+              emptyText={result.error || trimmed.length < 2 && people.error ? t('mergeRequest.people.loadFailed') : trimmed.length < 2 ? t('mergeRequest.people.minLength') : t('mergeRequest.common.noOptions')}
               hideSelected
               isItemEqualToValue={(option, value) => option.id === value.id}
               itemKey={(user) => user.id}
               itemToString={(user) => `${user.name} @${user.username}`}
               items={options}
-              loading={result.loading || result.refreshing || participantsLoading}
+              loading={query !== null && (result.loading || result.refreshing) || participantsLoading || people.loading || people.refreshing}
               loadingText={t('mergeRequest.common.searching')}
               multiple
               onInputValueChange={(value) => setSearchText(value)}
@@ -87,6 +95,7 @@ export function MergeRequestPeopleDialog({ current, disabled, label, onClose, on
               value={selected}
             />
           </Field>
+          {people.error || people.snapshot?.nextPage ? <Alert live="polite" tone="warning">{t('mergeRequest.people.someMissing')}</Alert> : null}
           {self && !selected.some((user) => user.id === self.id) ? <Button disabled={busy} onClick={() => setSelected((users) => [...users, self])} className={styles.alignStart}>{t('mergeRequest.people.addSelf')}</Button> : null}
           <Hint as="span">{t('mergeRequest.people.limitNote')}</Hint>
           {failed ? <Alert tone="danger">{t('mergeRequest.people.saveFailed', { label })}</Alert> : null}

@@ -87,6 +87,7 @@
   "people.reviewersList": "Ревьюеры: {names}",
   "people.title": "Изменить: {label}",
   "people.loadFailed": "Не удалось загрузить пользователей",
+  "people.someMissing": "Не удалось показать всех участников этого запроса на слияние. Найдите недостающих по имени.",
   "people.minLength": "Введите не менее 2 символов",
   "people.placeholder": "Поиск по имени или имени пользователя",
   "people.addSelf": "Добавить меня",

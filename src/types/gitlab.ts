@@ -283,6 +283,16 @@ export interface MrApproval {
   approvedBy: string[] | null
 }
 
+/**
+ * The people of a merge request, worked out by GitLab from all of it: the author, reviewers and assignees, those who
+ * commented, and those mentioned in the description or in any comment, however old. Read up to 100 people.
+ */
+export interface MrParticipantsQuery {
+  kind: 'mrParticipants'
+  projectId: string
+  iid: string
+}
+
 /** Emoji reactions on a merge request itself. */
 export interface MrAwardsQuery {
   kind: 'mrAwards'
@@ -408,6 +418,7 @@ export type GitLabQuery =
   | BlobQuery
   | ApprovalsQuery
   | MrApprovalsQuery
+  | MrParticipantsQuery
   | MrAwardsQuery
   | NoteAwardsQuery
   | NoteDiscussionQuery
@@ -956,6 +967,7 @@ export type GitLabQueryData<Q extends GitLabQuery> =
               : Q extends BlobQuery ? FileContent
               : Q extends ApprovalsQuery ? Approvals
                 : Q extends MrApprovalsQuery ? MrApproval[]
+                : Q extends MrParticipantsQuery ? GitLabUser[]
                 : Q extends MrAwardsQuery ? AwardEmoji[]
                 : Q extends NoteAwardsQuery ? NoteAwards[]
                 : Q extends NoteDiscussionQuery ? Discussion | null

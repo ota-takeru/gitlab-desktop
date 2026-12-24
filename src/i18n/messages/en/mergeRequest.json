@@ -87,6 +87,7 @@
   "people.reviewersList": "Reviewers: {names}",
   "people.title": "Change {label}",
   "people.loadFailed": "Couldn't load users",
+  "people.someMissing": "Couldn't list everyone in this merge request. Search by name for anyone missing.",
   "people.minLength": "Type at least 2 characters",
   "people.placeholder": "Search by name or username",
   "people.addSelf": "Add me",

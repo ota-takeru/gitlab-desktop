@@ -87,6 +87,7 @@
   "people.reviewersList": "리뷰어: {names}",
   "people.title": "{label} 변경",
   "people.loadFailed": "사용자를 불러올 수 없습니다",
+  "people.someMissing": "이 머지 리퀘스트의 모든 사람을 표시하지 못했습니다. 보이지 않는 사람은 이름으로 검색하세요.",
   "people.minLength": "2자 이상 입력하세요",
   "people.placeholder": "이름 또는 사용자 이름으로 검색",
   "people.addSelf": "나 추가",

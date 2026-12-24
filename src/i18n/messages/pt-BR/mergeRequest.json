@@ -87,6 +87,7 @@
   "people.reviewersList": "Revisores: {names}",
   "people.title": "Alterar {label}",
   "people.loadFailed": "Não foi possível carregar os usuários",
+  "people.someMissing": "Não foi possível listar todas as pessoas deste merge request. Pesquise pelo nome quem estiver faltando.",
   "people.minLength": "Digite pelo menos 2 caracteres",
   "people.placeholder": "Pesquisar por nome ou nome de usuário",
   "people.addSelf": "Adicionar a mim",

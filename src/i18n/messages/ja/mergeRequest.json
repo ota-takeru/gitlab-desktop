@@ -87,6 +87,7 @@
   "people.reviewersList": "レビュアー: {names}",
   "people.title": "{label}を変更",
   "people.loadFailed": "ユーザー候補を取得できませんでした",
+  "people.someMissing": "候補をすべては取得できませんでした。見つからない人は名前で検索してください。",
   "people.minLength": "2文字以上入力してください",
   "people.placeholder": "名前またはユーザー名で検索",
   "people.addSelf": "自分を追加",

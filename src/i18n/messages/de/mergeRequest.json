@@ -87,6 +87,7 @@
   "people.reviewersList": "Reviewer: {names}",
   "people.title": "{label} ändern",
   "people.loadFailed": "Benutzer konnten nicht geladen werden",
+  "people.someMissing": "Nicht alle Personen dieses Merge Requests konnten aufgelistet werden. Suchen Sie fehlende Personen nach Namen.",
   "people.minLength": "Mindestens 2 Zeichen eingeben",
   "people.placeholder": "Nach Name oder Benutzername suchen",
   "people.addSelf": "Mich hinzufügen",

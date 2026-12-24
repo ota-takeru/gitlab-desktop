@@ -87,6 +87,7 @@
   "people.reviewersList": "審查者：{names}",
   "people.title": "變更{label}",
   "people.loadFailed": "無法載入使用者",
+  "people.someMissing": "無法列出此合併請求的所有相關人員。請依名稱搜尋未顯示的人員。",
   "people.minLength": "請至少輸入 2 個字元",
   "people.placeholder": "依名稱或使用者名稱搜尋",
   "people.addSelf": "加入我",

@@ -74,6 +74,8 @@ const detailMocks = vi.hoisted(() => {
     workspaceObserveMock: vi.fn(),
     users: [{ id: '50', name: 'Alice Example', username: 'alice' }],
     mrAwards: [] as unknown[],
+    /** The people GitLab finds in the whole MR, for the editor of assignees and reviewers. */
+    participants: [] as unknown[],
     noteAwards: [] as unknown[],
   }
 })
@@ -148,6 +150,7 @@ vi.mock('../shared/useGitLabQuery', async () => {
     else if (query?.kind === 'drafts') data = query.page === 2 && detailMocks.nextDraft ? [detailMocks.nextDraft] : detailMocks.drafts
     else if (query?.kind === 'commits') data = detailMocks.commitPages?.[query.page ?? 1] ?? detailMocks.commits
     else if (query?.kind === 'approvals') data = []
+    else if (query?.kind === 'mrParticipants') data = detailMocks.participants
     else if (query?.kind === 'mrAwards') data = detailMocks.mrAwards
     else if (query?.kind === 'noteAwards') data = detailMocks.noteAwards
     else if (query?.kind === 'noteDiscussion') data = detailMocks.linkedDiscussion
@@ -1144,6 +1147,21 @@ describe('MergeRequestDetail header, results and pending review', () => {
     const dialog = await screen.findByRole('dialog', { name: '担当者を変更' })
     fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: '担当者' }))
     expect(await screen.findByRole('option', { name: /@commenter/u })).toBeInTheDocument()
+  })
+
+  it('offers a person mentioned only in a comment not read here as an assignee, asking GitLab once the editor opens', async () => {
+    detailMocks.participants = [{ id: '88', name: 'Mentioned', username: 'mentioned' }]
+    onTestFinished(() => { detailMocks.participants = [] })
+    detailMocks.queryCalls.length = 0
+    renderDetail('discussion')
+    const edit = await screen.findByRole('button', { name: '担当者を変更' })
+    const query = { iid: '120', kind: 'mrParticipants', projectId: '7' }
+    expect(detailMocks.queryCalls).not.toContainEqual(query)
+    fireEvent.click(edit)
+    const dialog = await screen.findByRole('dialog', { name: '担当者を変更' })
+    expect(detailMocks.queryCalls).toContainEqual(query)
+    fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: '担当者' }))
+    expect(await screen.findByRole('option', { name: /@mentioned/u })).toBeInTheDocument()
   })
 
   it('goes to a linked comment already shown without waiting for the pages to be read again', async () => {

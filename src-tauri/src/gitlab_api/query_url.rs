@@ -573,6 +573,28 @@ pub(super) fn build_query_url(
             )
             .key("native.query.approvalsUnsupported"))
         }
+        // GitLab reads the comments itself, so people named only in old ones come without the app paging back to them.
+        Query::MrParticipants { project_id, iid } => {
+            validate_id(project_id, "projectId")?;
+            validate_id(iid, "iid")?;
+            (
+                endpoint(
+                    api_base,
+                    &[
+                        "projects",
+                        project_id,
+                        "merge_requests",
+                        iid,
+                        "participants",
+                    ],
+                )?,
+                ResponseKind::Users,
+                vec![
+                    ("page".to_owned(), "1".to_owned()),
+                    ("per_page".to_owned(), "100".to_owned()),
+                ],
+            )
+        }
         Query::MrAwards { project_id, iid } => {
             validate_id(project_id, "projectId")?;
             validate_id(iid, "iid")?;

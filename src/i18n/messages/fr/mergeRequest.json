@@ -87,6 +87,7 @@
   "people.reviewersList": "Relecteurs : {names}",
   "people.title": "Modifier : {label}",
   "people.loadFailed": "Impossible de charger les utilisateurs",
+  "people.someMissing": "Impossible de lister toutes les personnes de cette requête de fusion. Recherchez par nom celles qui manquent.",
   "people.minLength": "Saisissez au moins 2 caractères",
   "people.placeholder": "Rechercher par nom ou nom d’utilisateur",
   "people.addSelf": "M’ajouter",

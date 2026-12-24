@@ -2336,6 +2336,36 @@ fn graphql_body(raw: &str) -> Value {
 }
 
 #[test]
+fn merge_request_people_come_from_the_participants_of_the_whole_discussion() {
+    let fixture = Fixture::new(vec![response(
+        "200 OK",
+        r#"[{"id":7,"username":"alice","name":"Alice","state":"active","avatar_url":null},{"id":8,"username":"bob","name":"Bob"}]"#,
+        "X-Next-Page: 2\r\n",
+    )]);
+    let result = runtime()
+        .block_on(fetch(
+            &Client::new(),
+            &fixture.url(),
+            &Query::MrParticipants {
+                project_id: "42".to_owned(),
+                iid: "9".to_owned(),
+            },
+        ))
+        .unwrap();
+    assert_eq!(
+        result.data,
+        json!([
+            {"id": "7", "username": "alice", "name": "Alice"},
+            {"id": "8", "username": "bob", "name": "Bob"},
+        ])
+    );
+    // More people than one page holds: the editor says that some are missing.
+    assert_eq!(result.next_page, Some(2));
+    assert!(fixture.requests.lock().unwrap()[0]
+        .starts_with("GET /api/v4/projects/42/merge_requests/9/participants?page=1&per_page=100 "));
+}
+
+#[test]
 fn merge_request_reactions_use_the_rest_award_list() {
     let fixture = Fixture::new(vec![response(
         "200 OK",

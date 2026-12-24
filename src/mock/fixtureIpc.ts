@@ -9,6 +9,7 @@ import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { createFixtureData, fixtureSession, fixtureUser, type FixtureMergeRequest } from './gitlabFixtures'
 import { fixtureBlame, fixtureCommitDiff, fixtureHistoryCommit, fixtureHistoryMergeRequest } from './fileHistory'
 import { createPipelineFixtures } from './pipelineFixtures'
+import { mentionsUser } from '../lib/mentionRanges'
 import type { AwardEmoji, Discussion, Draft, GitLabAction, GitLabErrorShape, GitLabQuery, GitLabSnapshot, Note, QueryData, TreeEntry } from '../types/gitlab'
 
 /**
@@ -309,6 +310,14 @@ export function installFixtureIpc(state: FixtureState): void {
         ...item,
         approvedBy: data.mergeRequests.find(({ mergeRequest }) => mergeRequest.projectPath === item.projectPath && mergeRequest.iid === item.iid)?.approvedBy.map((user) => user.id) ?? null,
       })) as unknown as QueryData
+      // As GitLab works them out: who wrote, reviews or is assigned, who commented, then who is mentioned.
+      case 'mrParticipants': {
+        const target = find(request)
+        const { assignees = [], author, description, reviewers = [] } = target.mergeRequest
+        const notes = notesOf(target)
+        const mentioned = data.users.filter((user) => [description, ...notes.map((item) => item.body)].some((text) => mentionsUser(text, user.username)))
+        return [...new Map([author, ...reviewers, ...assignees, ...notes.map((item) => item.author), ...mentioned].map((user) => [user.id, user])).values()]
+      }
       case 'mrAwards': return awards.get(keyOf(find(request).mergeRequest)) ?? []
       case 'noteAwards': {
         const target = data.mergeRequests.find(({ mergeRequest }) => mergeRequest.projectPath === request.projectPath && mergeRequest.iid === request.iid) ?? notFound()

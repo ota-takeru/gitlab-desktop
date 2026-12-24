@@ -87,6 +87,7 @@
   "people.reviewersList": "Revisores: {names}",
   "people.title": "Cambiar {label}",
   "people.loadFailed": "No se pudieron cargar los usuarios",
+  "people.someMissing": "No se pudo mostrar a todas las personas de esta solicitud de fusión. Busca por nombre a quien falte.",
   "people.minLength": "Escribe al menos 2 caracteres",
   "people.placeholder": "Buscar por nombre o nombre de usuario",
   "people.addSelf": "Añadirme",

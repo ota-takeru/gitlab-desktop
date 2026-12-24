@@ -103,6 +103,25 @@ describe('useGitLabQuery', () => {
     expect(queryGitLabMock).toHaveBeenCalledTimes(2)
   })
 
+  it('reads again a moment later when what is shown asks for it at each opening, keeping the last answer meanwhile', async () => {
+    queryGitLabMock.mockImplementation(({ mode }: { mode: string }) => mode === 'cache' ? Promise.resolve(null) : Promise.resolve(snapshot('network')))
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
+    function Opened() {
+      const result = useGitLabQuery('session-1', query, { refetchOnMount: 'always' })
+      return <output data-testid="opened">{`${result.snapshot?.source ?? 'none'}:${result.refreshing ? 'refreshing' : 'idle'}`}</output>
+    }
+    const view = (open: boolean) => <QueryClientProvider client={queryClient}>{open ? <Opened /> : null}</QueryClientProvider>
+    const { rerender } = render(view(true))
+    await waitFor(() => expect(screen.getByTestId('opened')).toHaveTextContent('network:idle'))
+    const before = queryGitLabMock.mock.calls.length
+
+    rerender(view(false))
+    rerender(view(true))
+    expect(screen.getByTestId('opened')).toHaveTextContent('network:refreshing')
+    await waitFor(() => expect(screen.getByTestId('opened')).toHaveTextContent('network:idle'))
+    expect(queryGitLabMock.mock.calls.slice(before)).toEqual([[expect.objectContaining({ mode: 'network', query })]])
+  })
+
   it('holds a screen waiting to show only until the saved data is checked, not for the network', async () => {
     let resolveCache: (value: GitLabSnapshot<Project[]> | null) => void = () => undefined
     queryGitLabMock.mockImplementation(({ mode }: { mode: string }) => mode === 'cache'
