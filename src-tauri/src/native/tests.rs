@@ -829,6 +829,68 @@ async fn late_network_response_cannot_recreate_logged_out_cache() {
     server.join().unwrap();
 }
 
+#[tokio::test]
+async fn an_answer_made_out_of_date_by_a_write_is_read_again_after_the_write() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let requests = Arc::new(AtomicU64::new(0));
+    let (started_tx, started_rx) = tokio::sync::oneshot::channel();
+    let (release_tx, release_rx) = std::sync::mpsc::channel();
+    let received = requests.clone();
+    let server = std::thread::spawn(move || {
+        let mut started = Some(started_tx);
+        for body in ["before", "after"] {
+            let mut socket = accept_soon(&listener);
+            let _ = socket.read(&mut [0u8; 16 * 1024]);
+            received.fetch_add(1, Ordering::SeqCst);
+            if let Some(started) = started.take() {
+                started.send(()).unwrap();
+                release_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+            }
+            let body = format!(r#"[{{"id":9,"name":"{body}"}}]"#);
+            let _ = socket.write_all(
+                format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                )
+                .as_bytes(),
+            );
+        }
+    });
+    let (state, session) = test_state(Url::parse(&format!("http://{address}/api/v4/")).unwrap());
+    let input = QueryInput {
+        query: Query::Labels {
+            project_id: "7".into(),
+            search: String::new(),
+            page: 1,
+        },
+        ..projects_input(&session, ReadMode::NetworkOnly)
+    };
+    let key = query_key(&input.query).unwrap();
+    let worker = state.clone();
+    let pending = tokio::spawn(async move { worker.query(input).await });
+    started_rx.await.unwrap();
+    let write = session.mutation_lock.lock().await;
+    session.invalidate_reads(None).unwrap();
+    release_tx.send(()).unwrap();
+    // The slot is free for the write, and nothing is asked again before it ends.
+    available_becomes(&session.slots, 8).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(requests.load(Ordering::SeqCst), 1);
+    assert!(!pending.is_finished());
+    drop(write);
+    let snapshot = pending.await.unwrap().unwrap().unwrap();
+    server.join().unwrap();
+    assert!(snapshot.data.to_string().contains("after"));
+    let account = session.account.clone();
+    let saved = state
+        .blocking(move |inner| inner.store.saved_text(&account, &key))
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(saved.contains("after") && !saved.contains("before"));
+}
+
 #[test]
 fn a_write_invalidates_only_matching_in_flight_reads_until_a_full_clear() {
     let (_, session) = test_state(Url::parse("https://fixture.invalid/api/v4/").unwrap());

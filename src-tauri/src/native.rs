@@ -1278,120 +1278,135 @@ impl NativeState {
             // Only a distinct read that still needs GitLab uses admission capacity.
             let _pending = queue.pending.acquire().await.map_err(|_| cancelled())?;
             drop(waiting);
-            let slot = slots.acquire().await.map_err(|_| cancelled())?;
-            check_cooldown(&session)?;
-            let revision = query_lock.revision.load(Ordering::SeqCst);
-            let started_at = now_ms();
-            let wait_ms = millis(queued.elapsed());
-            let started = Instant::now();
-            let result = gitlab_api::fetch_with_checks(
-                &session.client,
-                &session.api_base,
-                &input.query,
-                &session.diff_checks,
-            )
-            .await;
-            log_query_timing(&input.query, queued_at, started_at, result.is_ok());
-            let http_ms = millis(started.elapsed());
-            let answered = Instant::now();
-            let timing = || ReadTiming {
-                wait_ms,
-                http_ms,
-                save_ms: millis(answered.elapsed()),
-            };
-            let mut result = match result {
-                Ok(value) => value,
-                Err(error) => {
-                    // GitLab answers 404 for a job that has no log yet; that is
-                    // not a lost permission, and job logs are never cached.
-                    // An empty repository or a deleted branch or folder is 404
-                    // too. The screen still hides a 404 answer's saved copy.
-                    let expected_missing = error.code == "NOT_FOUND"
-                        && matches!(
-                            input.query,
-                            Query::JobTrace { .. }
-                                | Query::Tree { .. }
-                                | Query::RepositoryCommits { .. }
-                        );
-                    if !expected_missing {
-                        self.record_error(&session, &error, Stale::Key(key.clone()))
-                            .await?;
+            // A write that changes this answer during the read makes it out of date. It is
+            // dropped and read again, so each repeat follows a write or a cleared cache.
+            loop {
+                let slot = slots.acquire().await.map_err(|_| cancelled())?;
+                check_cooldown(&session)?;
+                let revision = query_lock.revision.load(Ordering::SeqCst);
+                let started_at = now_ms();
+                let wait_ms = millis(queued.elapsed());
+                let started = Instant::now();
+                let result = gitlab_api::fetch_with_checks(
+                    &session.client,
+                    &session.api_base,
+                    &input.query,
+                    &session.diff_checks,
+                )
+                .await;
+                log_query_timing(&input.query, queued_at, started_at, result.is_ok());
+                let http_ms = millis(started.elapsed());
+                let answered = Instant::now();
+                let timing = || ReadTiming {
+                    wait_ms,
+                    http_ms,
+                    save_ms: millis(answered.elapsed()),
+                };
+                let mut result = match result {
+                    Ok(value) => value,
+                    Err(error) => {
+                        // GitLab answers 404 for a job that has no log yet; that is
+                        // not a lost permission, and job logs are never cached.
+                        // An empty repository or a deleted branch or folder is 404
+                        // too. The screen still hides a 404 answer's saved copy.
+                        let expected_missing = error.code == "NOT_FOUND"
+                            && matches!(
+                                input.query,
+                                Query::JobTrace { .. }
+                                    | Query::Tree { .. }
+                                    | Query::RepositoryCommits { .. }
+                            );
+                        if !expected_missing {
+                            self.record_error(&session, &error, Stale::Key(key.clone()))
+                                .await?;
+                        }
+                        return Err(error);
                     }
-                    return Err(error);
+                };
+                // The HTTP slot is free once GitLab has answered; saving the answer
+                // must not hold back another screen's request. A failure keeps it
+                // until its cooldown is recorded, so no waiting request slips past.
+                drop(slot);
+                if let Query::Approvals { .. } = input.query {
+                    let approved = result.data["approvedBy"].as_array().is_some_and(|users| {
+                        users
+                            .iter()
+                            .any(|user| user["id"].as_str() == Some(&session.public.user.id))
+                    });
+                    result.data["approved"] = approved.into();
                 }
-            };
-            // The HTTP slot is free once GitLab has answered; saving the answer
-            // must not hold back another screen's request. A failure keeps it
-            // until its cooldown is recorded, so no waiting request slips past.
-            drop(slot);
-            if let Query::Approvals { .. } = input.query {
-                let approved = result.data["approvedBy"].as_array().is_some_and(|users| {
-                    users
-                        .iter()
-                        .any(|user| user["id"].as_str() == Some(&session.public.user.id))
-                });
-                result.data["approved"] = approved.into();
-            }
-            let snapshot = Snapshot {
-                data: result.data,
-                fetched_at: now_ms(),
-                source: "network".into(),
-                next_page: result.next_page,
-                total_pages: result.total_pages,
-                completeness: if result.truncated {
-                    "truncated"
-                } else if result.next_page.is_some() {
-                    "page"
-                } else {
-                    "complete"
+                let snapshot = Snapshot {
+                    data: result.data,
+                    fetched_at: now_ms(),
+                    source: "network".into(),
+                    next_page: result.next_page,
+                    total_pages: result.total_pages,
+                    completeness: if result.truncated {
+                        "truncated"
+                    } else if result.next_page.is_some() {
+                        "page"
+                    } else {
+                        "complete"
+                    }
+                    .into(),
+                };
+                // Job logs can hold secrets printed by CI scripts, so they stay in memory only.
+                let persist = !matches!(input.query, Query::JobTrace { .. });
+                let guard = query_lock.clone();
+                let save_session = session.clone();
+                let save_key = key.clone();
+                // False when the answer is out of date, and so was not saved.
+                let save = move |inner: &mut Inner, encoded: Option<&EncodedSnapshot>| {
+                    ensure_active(inner, &save_session)?;
+                    if guard.revision.load(Ordering::SeqCst) != revision {
+                        return Ok(false);
+                    }
+                    if let Some(encoded) = encoded {
+                        inner
+                            .store
+                            .put_encoded(&save_session.account, &save_key, encoded)?;
+                    }
+                    Ok(true)
+                };
+                if !persist {
+                    if self.blocking(move |inner| save(inner, None)).await? {
+                        return Ok(Some((Reply::Snapshot(snapshot), timing())));
+                    }
+                    wait_for_write(&session).await;
+                    continue;
                 }
-                .into(),
-            };
-            // Job logs can hold secrets printed by CI scripts, so they stay in memory only.
-            let persist = !matches!(input.query, Query::JobTrace { .. });
-            let guard = query_lock.clone();
-            let session = session.clone();
-            let save = move |inner: &mut Inner, encoded: Option<&EncodedSnapshot>| {
-                ensure_active(inner, &session)?;
-                if guard.revision.load(Ordering::SeqCst) != revision {
-                    return Err(cancelled());
-                }
-                match encoded {
-                    Some(encoded) => inner.store.put_encoded(&session.account, &key, encoded),
-                    None => Ok(()),
-                }
-            };
-            if !persist {
-                self.blocking(move |inner| save(inner, None)).await?;
-                return Ok(Some((Reply::Snapshot(snapshot), timing())));
-            }
-            // Written out before the store is locked, so a large answer does not
-            // hold back the saved answers other screens are waiting for.
-            let fetched_at = snapshot.fetched_at;
-            let text = tauri::async_runtime::spawn_blocking(move || {
-                serde_json::to_string(&snapshot).map_err(|_| storage_error())
-            })
-            .await
-            .map_err(storage_failed)??;
-            let (saved, text) = if fits_saving(&text) {
-                let encoded = encoded_text(text, fetched_at)?;
-                self.blocking(move |inner| {
-                    let saved = save(inner, Some(&encoded));
-                    Ok((saved, encoded.into_text()))
+                // Written out before the store is locked, so a large answer does not
+                // hold back the saved answers other screens are waiting for.
+                let fetched_at = snapshot.fetched_at;
+                let text = tauri::async_runtime::spawn_blocking(move || {
+                    serde_json::to_string(&snapshot).map_err(|_| storage_error())
                 })
-                .await?
-            } else {
-                (Err(too_large_to_save()), text)
-            };
-            match saved {
-                Ok(()) => Ok(Some((Reply::Text(text), timing()))),
-                // A full disk or the store's size limit does not hide what GitLab
-                // answered; the screen shows it and says that it was not saved.
-                Err(error) if matches!(error.code.as_str(), "STORAGE" | "TOO_LARGE") => {
-                    Ok(Some((Reply::Text(mark_save_failed(text)), timing())))
-                }
-                // A session that ended or changed its data meanwhile drops the answer.
-                Err(error) => Err(error),
+                .await
+                .map_err(storage_failed)??;
+                let (saved, text) = if fits_saving(&text) {
+                    let encoded = encoded_text(text, fetched_at)?;
+                    self.blocking(move |inner| {
+                        let saved = save(inner, Some(&encoded));
+                        Ok((saved, encoded.into_text()))
+                    })
+                    .await?
+                } else {
+                    (Err(too_large_to_save()), text)
+                };
+                return match saved {
+                    Ok(true) => Ok(Some((Reply::Text(text), timing()))),
+                    Ok(false) => {
+                        wait_for_write(&session).await;
+                        continue;
+                    }
+                    // A full disk or the store's size limit does not hide what GitLab
+                    // answered; the screen shows it and says that it was not saved.
+                    Err(error) if matches!(error.code.as_str(), "STORAGE" | "TOO_LARGE") => {
+                        Ok(Some((Reply::Text(mark_save_failed(text)), timing())))
+                    }
+                    // A session that ended meanwhile drops the answer.
+                    Err(error) => Err(error),
+                };
             }
         };
         tokio::select! { result = work => result, _ = session.cancelled.cancelled()=>Err(cancelled()), _ = registration.token.cancelled()=>Err(cancelled()) }
@@ -3049,6 +3064,13 @@ fn has_quick_action(body: &str) -> bool {
             .strip_prefix('/')
             .is_some_and(|command| command.starts_with(|first: char| first.is_ascii_alphabetic()))
     })
+}
+
+/// Waits until the write in progress, if any, has cleared the saved answers it changed,
+/// so a read repeated because of it is not out of date again. The caller holds no HTTP
+/// slot: the write may be waiting for one.
+async fn wait_for_write(session: &LiveSession) {
+    drop(session.mutation_lock.lock().await);
 }
 
 fn ensure_active(inner: &Inner, session: &LiveSession) -> Result<(), AppError> {

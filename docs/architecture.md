@@ -164,7 +164,7 @@ A read goes like this:
 4. Rust checks the session, reads from GitLab, converts the answer, saves it and returns it.
 5. When the refresh fails, the saved answer stays on screen with the reason. A refused or missing resource is the exception: its saved copy is no longer shown ([section 9](#9-data-storage-and-compatibility) says when it is deleted).
 
-A write that finishes during a read makes that read's answer out of date. Rust then drops the answer instead of saving it. An answer for a session that has ended is dropped too. When a screen no longer needs a read, the adapter cancels it, and Rust stops the request.
+A write that finishes during a read makes that read's answer out of date. Rust then drops the answer, waits for the write to end and reads again, so the screen gets the new answer and no error. An answer for a session that has ended is dropped too. When a screen no longer needs a read, the adapter cancels it, and Rust stops the request.
 
 Data counts as fresh for 30 seconds. A screen that opens within that time shows it without a new read. It stays in memory for 15 minutes after the last screen stopped using it. For an MR with a tab in the sidebar this is 3 days, the time after which such a tab closes.
 
