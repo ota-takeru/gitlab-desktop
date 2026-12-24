@@ -22,6 +22,7 @@ const block = (char: string, authorName: string, title: string, lines: string[],
 const source: OriginSource = { beforeSha: sha('h'), iid: '5', newPath: 'b.ts', oldPath: 'b.ts', projectId: '7', projectUrl: 'https://gitlab.example/x', sessionId: 's1', sha: sha('n') }
 
 beforeEach(() => {
+  localStorage.clear()
   openGitLabUrlMock.mockClear()
   answers.failing = false
   answers.commitMergeRequests = { c: [{ iid: '12', projectId: '7', state: 'merged', title: 'Rework two', webUrl: 'https://gitlab.example/x/-/merge_requests/12' }], d: [], m: [{ iid: '5', projectId: '7', state: 'opened', title: 'This one', webUrl: '' }] }
@@ -61,16 +62,16 @@ it('shows the origin of the lines that changed together, named by their merge re
   pick('old 2')
   const panel = await screen.findByRole('region', { name: '変更前の2〜3行目の経緯' })
   expect(marked()).toBe('old 2-3')
-  const latest = await within(panel).findByRole('button', { name: /^!12 Rework two/u })
-  expect(latest).toHaveAttribute('aria-expanded', 'true')
-  expect(latest).toHaveTextContent('Carol')
+  expect(await within(panel).findByRole('button', { name: '!12 Rework two' })).toBeInTheDocument()
+  expect(within(panel).getByRole('button', { name: /^Carol/u })).toHaveAttribute('aria-expanded', 'true')
   expect(within(panel).getByText('Rewrite two')).toBeInTheDocument()
   expect(within(panel).getByText('The old value was wrong.')).toBeInTheDocument()
   expect(within(panel).getByRole('group', { name: 'このコミットでの変更' })).toHaveTextContent('two v2')
 
   // The change before it is followed through the rename, named by its commit as it has no merge request, and closed at first.
   expect(await within(panel).findByRole('heading', { name: 'それより前' })).toBeInTheDocument()
-  const earlier = within(panel).getByRole('button', { name: /^Add two/u })
+  expect(within(panel).getByRole('button', { name: 'Add two' })).toBeInTheDocument()
+  const earlier = within(panel).getByRole('button', { name: /^Dave/u })
   expect(earlier).toHaveAttribute('aria-expanded', 'false')
   expect(queryGitLabMock).toHaveBeenCalledWith(expect.objectContaining({ query: expect.objectContaining({ kind: 'blame', path: 'a.ts', sha: sha('p'), startLine: 2, endLine: 2 }) }))
   expect(queryGitLabMock).toHaveBeenCalledWith(expect.objectContaining({ query: { iid: '5', kind: 'commitDiff', page: 1, projectId: '7', sha: sha('c') } }))
@@ -91,9 +92,9 @@ it('narrows to the line when it is chosen again, and goes back to the group', as
   expect(screen.getByRole('region', { name: '変更前の2〜3行目の経緯' })).toBeInTheDocument()
 
   // Another line of the same group keeps it on screen, and is then the line to narrow to.
-  const heading = await screen.findByRole('button', { name: /^!12 Rework two/u })
+  const heading = await screen.findByRole('button', { name: '!12 Rework two' })
   pick('old 2')
-  expect(screen.getByRole('button', { name: /^!12 Rework two/u })).toBe(heading)
+  expect(screen.getByRole('button', { name: '!12 Rework two' })).toBe(heading)
   fireEvent.click(screen.getByRole('button', { name: '2行目だけを見る' }))
   expect(screen.getByRole('region', { name: '変更前の2行目の経緯' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: '同時に変更された行をまとめて見る' }))
@@ -116,8 +117,9 @@ it('takes the lines the diff adds as one group, of the merge request on screen',
   const panel = screen.getByRole('region', { name: '2〜3行目の経緯' })
   expect(within(panel).getByText('この差分で追加された行です。')).toBeInTheDocument()
   // Its own merge request says nothing new, so the commit names the change.
-  expect(await within(panel).findByRole('button', { name: /^Add new.*このMR · Mia/u })).toBeInTheDocument()
-  expect(within(panel).queryByRole('button', { name: '!5を表示' })).not.toBeInTheDocument()
+  expect(await within(panel).findByRole('button', { name: 'Add new' })).toBeInTheDocument()
+  expect(within(panel).getByRole('button', { name: /^このMR · Mia/u })).toBeInTheDocument()
+  expect(within(panel).queryByText(/!5/u)).not.toBeInTheDocument()
 })
 
 it('opens the merge request and the commit in the app where links open in place, and in the browser elsewhere', async () => {
@@ -126,19 +128,63 @@ it('opens the merge request and the commit in the app where links open in place,
   const open = vi.fn()
   const { unmount } = render(<MarkdownLinkProvider open={open}><Harness picks={[{ line: 2, side: 'old' }]} /></MarkdownLinkProvider>)
   pick('old 2')
-  fireEvent.click(await screen.findByRole('button', { name: '!12を表示' }))
+  fireEvent.click(await screen.findByRole('button', { name: '!12 Rework two' }))
   expect(open).toHaveBeenLastCalledWith(mr)
-  fireEvent.click(screen.getByRole('button', { name: 'コミットを表示' }))
+  fireEvent.click(screen.getByRole('button', { name: 'cccccccc' }))
   expect(open).toHaveBeenLastCalledWith(commit)
   expect(openGitLabUrlMock).not.toHaveBeenCalled()
   unmount()
 
   render(<Harness picks={[{ line: 2, side: 'old' }]} />)
   pick('old 2')
-  fireEvent.click(await screen.findByRole('button', { name: '!12を表示' }))
+  fireEvent.click(await screen.findByRole('button', { name: '!12 Rework two' }))
   expect(openGitLabUrlMock).toHaveBeenLastCalledWith('s1', mr)
-  fireEvent.click(screen.getByRole('button', { name: 'GitLabでコミットを開く' }))
+  fireEvent.click(screen.getByRole('button', { name: 'cccccccc' }))
   expect(openGitLabUrlMock).toHaveBeenLastCalledWith('s1', commit)
+  // A change without a merge request is named by its commit, which its name opens.
+  fireEvent.click(screen.getByRole('button', { name: 'Add two' }))
+  expect(openGitLabUrlMock).toHaveBeenLastCalledWith('s1', `https://gitlab.example/x/-/commit/${sha('d')}`)
+})
+
+const related = (iid: string, title: string, mergedAt?: string | null) => ({ iid, mergedAt, projectId: '7', state: mergedAt === null ? 'opened' : 'merged', title, webUrl: `https://gitlab.example/x/-/merge_requests/${iid}` })
+
+it('names a change by the merge request that brought it, and lists those that merged it again only when asked', async () => {
+  answers.commitMergeRequests.c = [related('40', 'Next', null), related('30', 'Release 2', '2026-07-01T00:00:00Z'), related('20', 'Release 1', '2026-06-01T00:00:00Z'), related('25', 'Rework two', '2026-05-02T00:00:00Z')]
+  const open = vi.fn()
+  render(<MarkdownLinkProvider open={open}><Harness picks={[{ line: 2, side: 'old' }]} /></MarkdownLinkProvider>)
+  pick('old 2')
+  expect(await screen.findByRole('button', { name: '!25 Rework two' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Release|Next/u })).not.toBeInTheDocument()
+  const others = screen.getByRole('button', { name: 'このコミットを含むほかのMR（3件）' })
+  expect(others).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(others)
+  expect(screen.getAllByRole('button', { name: /Release|Next/u }).map((button) => button.textContent)).toEqual(['!20 Release 1', '!30 Release 2', '!40 Next'])
+  fireEvent.click(screen.getByRole('button', { name: '!30 Release 2' }))
+  expect(open).toHaveBeenLastCalledWith('https://gitlab.example/x/-/merge_requests/30')
+})
+
+it('takes the oldest merge request where the stored answer has no dates', async () => {
+  answers.commitMergeRequests.c = [related('100', 'Release'), related('12', 'Rework two')]
+  render(<Harness picks={[{ line: 2, side: 'old' }]} />)
+  pick('old 2')
+  expect(await screen.findByRole('button', { name: '!12 Rework two' })).toBeInTheDocument()
+})
+
+it('keeps the width it was given on this device', async () => {
+  const { unmount } = render(<Harness picks={[{ line: 2, side: 'old' }]} />)
+  pick('old 2')
+  const handle = () => screen.getByRole('separator', { name: '経緯の幅' })
+  const width = () => screen.getByRole('region').style.getPropertyValue('--column-width')
+  expect(width()).toBe('340px')
+  // It is at the right of the code, so its left edge makes it wider.
+  fireEvent.keyDown(handle(), { key: 'ArrowLeft' })
+  expect(width()).toBe('356px')
+  unmount()
+  render(<Harness picks={[{ line: 2, side: 'old' }]} />)
+  pick('old 2')
+  expect(width()).toBe('356px')
+  fireEvent.doubleClick(handle())
+  expect(width()).toBe('340px')
 })
 
 it('says when the lines could not be read, and reads them again when asked', async () => {
@@ -148,7 +194,7 @@ it('says when the lines could not be read, and reads them again when asked', asy
   expect(await screen.findByRole('alert')).toHaveTextContent('履歴を取得できませんでした: offline')
   answers.failing = false
   fireEvent.click(screen.getByRole('button', { name: '再試行' }))
-  expect(await screen.findByRole('button', { name: /^!12 Rework two/u })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: '!12 Rework two' })).toBeInTheDocument()
 })
 
 it('gives the keyboard back to the line when it closes from inside', async () => {

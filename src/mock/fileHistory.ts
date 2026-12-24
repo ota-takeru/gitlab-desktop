@@ -12,8 +12,8 @@ interface FixtureRevision {
   title: string
   /** The message after its title. */
   body?: string
-  /** The merge request that brought it, which the fixture has no more of; a direct commit has none. */
-  mergeRequest?: { iid: string; title: string }
+  /** The merge requests with it, newest first as GitLab gives them. The last brought it, the others released it. The fixture has no more of them. */
+  mergeRequests?: { iid: string; title: string; mergedAt: string }[]
   authorName: string
   committedAt: string
   /** The file's whole content at this revision. */
@@ -66,7 +66,7 @@ async function readThroughCache<T>(key: string, fetcher: () => Promise<T>) {
   return cached ?? fetcher()
 }`,
     body: '詳細を開くたびにGitLabへ問い合わせていたため、一覧へ戻って開き直すと同じ内容を待っていた。\n保存した詳細があれば先に返す。',
-    mergeRequest: { iid: '18', title: 'MR詳細を開き直したときの待ち時間をなくす' },
+    mergeRequests: [{ iid: '18', mergedAt: '2026-08-06T10:00:00+09:00', title: 'MR詳細を開き直したときの待ち時間をなくす' }],
     parentIds: [hex('c1a001')],
     sha: hex('c2b002'),
     title: 'MR詳細をキャッシュ経由で取得する',
@@ -93,7 +93,11 @@ async function readThroughCache<T>(key: string, fetcher: () => Promise<T>) {
   return cached ?? fetcher()
 }`,
     body: '10分では、レビュー中に付いたコメントが表示されないことがあった。\n保存がないことはnullで区別し、空の結果と混同しないようにする。',
-    mergeRequest: { iid: '31', title: '古い内容がレビュー中に残らないようにする' },
+    mergeRequests: [
+      { iid: '36', mergedAt: '2026-10-01T10:00:00+09:00', title: 'v0.8.1をリリースする' },
+      { iid: '33', mergedAt: '2026-09-10T10:00:00+09:00', title: 'v0.8.0をリリースする' },
+      { iid: '31', mergedAt: '2026-09-03T10:00:00+09:00', title: '古い内容がレビュー中に残らないようにする' },
+    ],
     parentIds: [hex('c2b002')],
     // The fixture MRs' base commit.
     sha: hex('ba5e'),
@@ -151,9 +155,9 @@ export function fixtureHistoryCommit(sha: string): Commit | null {
   return { authorName, committedAt, createdAt: committedAt, id: sha, message: body ? `${title}\n\n${body}` : title, parentIds, title }
 }
 
-/** The merge request that brought such a commit. */
-export function fixtureHistoryMergeRequest(sha: string) {
-  return reviewCacheHistory.find((candidate) => candidate.sha === sha)?.mergeRequest
+/** The merge requests with such a commit. */
+export function fixtureHistoryMergeRequests(sha: string) {
+  return reviewCacheHistory.find((candidate) => candidate.sha === sha)?.mergeRequests
 }
 
 function blameBlocks(history: FixtureRevision[], startLine: number, endLine: number): BlameBlock[] {

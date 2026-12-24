@@ -1934,11 +1934,13 @@ fn normalizes_blame_and_associated_merge_requests() {
     assert_eq!(block["parentIds"], json!(["b".repeat(40)]));
     let mr = normalize_associated_merge_request(&json!({
         "project_id": 7, "iid": 12, "title": "Introduce fix",
-        "web_url": "https://gitlab.example/group/repo/-/merge_requests/12", "state": "merged"
+        "web_url": "https://gitlab.example/group/repo/-/merge_requests/12", "state": "merged",
+        "merged_at": "2026-09-02T00:00:00Z"
     }))
     .unwrap();
     assert_eq!(mr["projectId"], "7");
     assert_eq!(mr["iid"], "12");
+    assert_eq!(mr["mergedAt"], "2026-09-02T00:00:00Z");
 }
 
 #[test]

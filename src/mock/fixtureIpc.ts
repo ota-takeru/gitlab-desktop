@@ -7,7 +7,7 @@ import { queryParams } from '../app/router/navigation'
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 
 import { createFixtureData, fixtureSession, fixtureUser, type FixtureMergeRequest } from './gitlabFixtures'
-import { fixtureBlame, fixtureCommitDiff, fixtureHistoryCommit, fixtureHistoryMergeRequest } from './fileHistory'
+import { fixtureBlame, fixtureCommitDiff, fixtureHistoryCommit, fixtureHistoryMergeRequests } from './fileHistory'
 import { createPipelineFixtures } from './pipelineFixtures'
 import type { AwardEmoji, Discussion, Draft, GitLabAction, GitLabErrorShape, GitLabQuery, GitLabSnapshot, Note, QueryData, TreeEntry } from '../types/gitlab'
 
@@ -257,8 +257,8 @@ export function installFixtureIpc(state: FixtureState): void {
       case 'blame': return fixtureBlame(request.path, request.sha, request.startLine, request.endLine, projectFiles(request.projectId)[request.path]) ?? notFound()
       case 'commitMergeRequests': {
         const inProject = data.mergeRequests.filter(({ mergeRequest }) => mergeRequest.projectId === request.projectId)
-        const earlier = fixtureHistoryMergeRequest(request.sha)
-        if (earlier) return [{ ...earlier, projectId: request.projectId, state: 'merged', webUrl: (inProject[0]?.mergeRequest.webUrl ?? '').replace(/\d+$/u, earlier.iid) }]
+        const earlier = fixtureHistoryMergeRequests(request.sha)
+        if (earlier) return earlier.map((mr) => ({ ...mr, projectId: request.projectId, state: 'merged', webUrl: (inProject[0]?.mergeRequest.webUrl ?? '').replace(/\d+$/u, mr.iid) }))
         return inProject.filter(({ commits, mergeRequest }) => mergeRequest.headSha === request.sha || commits.some((commit) => commit.id === request.sha))
           .map(({ mergeRequest: mr }) => ({ iid: mr.iid, projectId: mr.projectId, state: mr.state, title: mr.title, webUrl: mr.webUrl }))
       }

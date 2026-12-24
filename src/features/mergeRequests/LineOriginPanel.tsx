@@ -1,21 +1,26 @@
 import { useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 
 import { useCommands } from '../../app/commands/useCommands'
+import { createPreference, usePreference } from '../../app/preferences/store'
 import { useMarkdownLinks } from '../../components/markdownLinksContext'
 import { RelativeTime } from '../../components/RelativeTime'
 import { useT } from '../../i18n/useT'
+import { shortSha } from '../../lib/format'
 import { commitUrl, openGitLabUrl } from '../../lib/gitlab'
 import { syntaxColors } from '../../components/syntaxColors'
 import { languageForPath } from '../../lib/syntaxHighlight'
-import type { CommitMergeRequestsQuery, RepositoryCommitQuery } from '../../types/gitlab'
+import { columnWidths } from '../../tokens'
+import type { AssociatedMergeRequest, CommitMergeRequestsQuery, RepositoryCommitQuery } from '../../types/gitlab'
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
+import { columnStyle } from '../../ui/columnStyle'
 import { IconButton } from '../../ui/IconButton'
 import CloseRoundedIcon from '../../ui/icons/CloseRounded'
 import ExpandLessRoundedIcon from '../../ui/icons/ExpandLessRounded'
 import ExpandMoreRoundedIcon from '../../ui/icons/ExpandMoreRounded'
 import { Pressable } from '../../ui/Pressable'
-import { Bar, Row } from '../../ui/Row'
+import { ResizeHandle } from '../../ui/ResizeHandle'
+import { Bar } from '../../ui/Row'
 import { Scroll } from '../../ui/Scroll'
 import { Divider, Surface } from '../../ui/Surface'
 import { Body, GroupLabel, ItemTitle, Meta, StatusText } from '../../ui/Text'
@@ -33,6 +38,12 @@ import styles from './LineOriginPanel.module.css'
 import { useDiffTokens } from './useDiffTokens'
 import { useLineHistory } from './useLineHistory'
 import type { OriginChoice, OriginLinesState, OriginSource } from './useLineOrigin'
+
+const WIDTH = { default: columnWidths.side, max: 800, min: columnWidths.sideNarrow }
+const widthPreference = createPreference<number>('line-origin-width', (raw) => {
+  const width = Number(raw)
+  return width >= WIDTH.min && width <= WIDTH.max ? width : undefined
+}, WIDTH.default, { scope: 'device' })
 
 /**
  * The code, with the origin of some of its lines beside it, or below it where both do not fit side by side. It listens
@@ -80,6 +91,7 @@ export function LineOriginPanel({ choice, onClose, onNarrow, panelRef, source, s
   state: OriginLinesState
 }) {
   const t = useT()
+  const [width, setWidth] = usePreference(widthPreference)
   const { error, lines, retry } = state
   const range = lines?.range ?? { end: choice.line, start: choice.line }
   const place = range.start === range.end ? String(range.start) : t('review.lineRange', { end: String(range.end), start: String(range.start) })
@@ -87,7 +99,7 @@ export function LineOriginPanel({ choice, onClose, onNarrow, panelRef, source, s
   const old = choice.side === 'old'
   const sha = old ? source.beforeSha : source.sha
   const start: HistoryCursor | null = lines && sha ? { path: old ? source.oldPath : source.newPath, range: lines.range, sha } : null
-  return <section aria-label={title} className={styles.panel} ref={panelRef} tabIndex={-1}>
+  return <section aria-label={title} className={styles.panel} ref={panelRef} style={columnStyle(width)} tabIndex={-1}>
     <Divider className={styles.above} />
     <Divider className={styles.beside} vertical />
     <div className={styles.content}>
@@ -106,6 +118,7 @@ export function LineOriginPanel({ choice, onClose, onNarrow, panelRef, source, s
           : <div className={styles.end}><StatusText role="status" size="sm">{t('review.history.loading')}</StatusText></div>}
       </Scroll>
     </div>
+    <ResizeHandle defaultWidth={WIDTH.default} hint={t('review.fileTree.resizeHint')} label={t('review.origin.resize')} max={WIDTH.max} min={WIDTH.min} onWidthChange={setWidth} overlap side="end" width={width} />
   </section>
 }
 
@@ -130,11 +143,19 @@ function OriginSteps({ source, start }: { source: OriginSource; start: HistoryCu
   </>
 }
 
-/** One change of the lines, named by the merge request that brought it, or else by its commit. */
+/** Those that brought a commit first. GitLab gives the newest first, which is often one that merged many others again, as for a release. */
+function byMerge(related: readonly AssociatedMergeRequest[]) {
+  return [...related].sort((a, b) => Number(b.state === 'merged') - Number(a.state === 'merged')
+    || (a.mergedAt ?? '').localeCompare(b.mergedAt ?? '') || Number(a.iid) - Number(b.iid))
+}
+
+/** One change of the lines, named by the merge request that brought it, or else by its commit. The name opens what it names. */
 function OriginStep({ first = false, source, step }: { first?: boolean; source: OriginSource; step: HistoryStep }) {
   const t = useT()
   const detail = useId()
+  const name = useId()
   const [open, setOpen] = useState(first)
+  const [othersOpen, setOthersOpen] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
   const { projectId, projectUrl, sessionId } = source
   const sha = step.commit.commitId
@@ -145,10 +166,11 @@ function OriginStep({ first = false, source, step }: { first?: boolean; source: 
   // The message's first line is the title; the rest is shown as it was written.
   const reason = message.data?.message?.split('\n').slice(1).join('\n').trim()
   const isShown = (mr: { iid: string; projectId: string }) => mr.projectId === projectId && mr.iid === source.iid
-  const others = related.data?.filter((mr) => !isShown(mr)) ?? []
   const inThisMr = related.data?.some(isShown) ?? false
+  const elsewhere = byMerge(related.data?.filter((mr) => !isShown(mr)) ?? [])
   // A commit of the MR on screen can be in others too; there it is read as a commit of this one.
-  const mergeRequest = inThisMr ? undefined : others.find((mr) => mr.state === 'merged') ?? others[0]
+  const mergeRequest = inThisMr ? undefined : elsewhere[0]
+  const others = elsewhere.filter((mr) => mr !== mergeRequest)
   const commitTitle = step.commit.title || t('review.blame.noMessage')
 
   // The URLs of a commit and an MR open their screens in the app, where links open in place.
@@ -162,31 +184,40 @@ function OriginStep({ first = false, source, step }: { first?: boolean; source: 
     void openGitLabUrl(sessionId, url).catch((error: unknown) => setOpenError(error instanceof Error ? error.message : t('review.blame.openError')))
   }
 
+  const commitPage = projectUrl && commitUrl(projectUrl, sha)
+  const page = mergeRequest?.webUrl ?? commitPage
+  const title = mergeRequest ? mrName(mergeRequest) : commitTitle
+
   return <Surface divider="bottom">
-    <Pressable aria-controls={open ? detail : undefined} aria-expanded={open} className={styles.stepHeading} onClick={() => setOpen(!open)}>
-      <span className={styles.stepName}>
-        <ItemTitle as="span" size="sm" wrap="anywhere">{mergeRequest ? `!${mergeRequest.iid} ${mergeRequest.title}` : commitTitle}</ItemTitle>
-        <Meta wrap="anywhere">
-          {inThisMr ? `${t('review.origin.thisMr')} · ` : ''}{step.commit.authorName || t('review.blame.unknownAuthor')} · {step.commit.committedAt ? <RelativeTime value={step.commit.committedAt} /> : t('review.blame.unknownTime')}
-        </Meta>
-      </span>
+    <ItemTitle className={styles.stepName} id={name} size="sm" wrap="anywhere">{page ? <TextLink onClick={() => show(page)}>{title}</TextLink> : title}</ItemTitle>
+    <Pressable aria-controls={open ? detail : undefined} aria-describedby={name} aria-expanded={open} className={styles.stepToggle} onClick={() => setOpen(!open)}>
+      <Meta wrap="anywhere">
+        {inThisMr ? `${t('review.origin.thisMr')} · ` : ''}{step.commit.authorName || t('review.blame.unknownAuthor')} · {step.commit.committedAt ? <RelativeTime value={step.commit.committedAt} /> : t('review.blame.unknownTime')}
+      </Meta>
       {open ? <ExpandLessRoundedIcon /> : <ExpandMoreRoundedIcon />}
     </Pressable>
     {open ? <div className={styles.stepDetail} id={detail}>
-      {mergeRequest ? <Body wrap="anywhere">{commitTitle}</Body> : null}
+      {mergeRequest ? <Body wrap="anywhere">{commitPage ? <TextLink onClick={() => show(commitPage)}>{shortSha(sha)}</TextLink> : shortSha(sha)} {commitTitle}</Body> : null}
       {reason ? <Body className={styles.reason} tone="muted" wrap="anywhere">{reason}</Body> : null}
       {message.error && !message.data ? <StatusText role="status" size="sm" tone="warning">{t('review.origin.messageError', { message: message.error.message })}</StatusText> : null}
       {step.segments.length ? step.segments.map((segment, index) => <StepSegment key={index} lines={segment} step={step} />)
         : <StatusText size="sm">{t('review.history.noSegments')}</StatusText>}
       {related.error && !related.data ? <StatusText role="status" size="sm" tone="warning">{t('review.blame.relatedError', { message: related.error.message })}</StatusText> : null}
-      <Row className={styles.links} gap={12}>
-        {others.map((mr) => <TextLink key={`${mr.projectId}:${mr.iid}`} onClick={() => show(mr.webUrl)}>{t('review.origin.openMr', { iid: mr.iid })}</TextLink>)}
-        {projectUrl ? <TextLink onClick={() => show(commitUrl(projectUrl, sha))}>{t(openInApp ? 'review.blame.showCommit' : 'review.blame.openCommit')}</TextLink> : null}
-      </Row>
-      {openError ? <Alert tone="warning">{openError}</Alert> : null}
+      {others.length ? <div>
+        <Pressable aria-expanded={othersOpen} className={styles.others} onClick={() => setOthersOpen(!othersOpen)}>
+          <Meta>{t('review.origin.otherMrs', { count: others.length })}</Meta>
+          {othersOpen ? <ExpandLessRoundedIcon /> : <ExpandMoreRoundedIcon />}
+        </Pressable>
+        {othersOpen ? <ul className={styles.otherList}>
+          {others.map((mr) => <Meta as="li" key={`${mr.projectId}:${mr.iid}`} wrap="anywhere"><TextLink onClick={() => show(mr.webUrl)}>{mrName(mr)}</TextLink></Meta>)}
+        </ul> : null}
+      </div> : null}
     </div> : null}
+    {openError ? <div className={styles.end}><Alert tone="warning">{openError}</Alert></div> : null}
   </Surface>
 }
+
+const mrName = (mr: AssociatedMergeRequest) => `!${mr.iid} ${mr.title}`
 
 /** The lines of a long change shown at first, so that what came before it stays in reach. */
 const SEGMENT_LINES = 12
