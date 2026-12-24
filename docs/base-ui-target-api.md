@@ -29,7 +29,7 @@ A set of parts that work together, such as the Dialog parts, counts as one compo
 | 5 | `Pressable` | ButtonBase, CardActionArea | Base UI `Button` | `onClick`, `disabled?`, pointer and key events, `children`. A pressable area with no look. `ListRow` and the rows with the class `navItem` are built on it |
 | 6 | `Tag`, `Chip` | Status or metadata, optionally interactive | Static element or Base UI Button | `children` (string or number), `icon?`, `tone?` (neutral, primary, success, warning, danger, info or merged), `variant?` (outline by default or solid), `mono?`. Chip adds `disabled?` and a click or remove action. |
 | 7 | `CountBadge` | Chip with `color="primary"` showing a count | Own | `count`, `label` (read in place of the count), `icon?` |
-| 8 | `ToggleChip`, `ReactionChip` | Chip with `aria-pressed` | Base UI `Toggle` | `pressed`, `onPressedChange`, `children`, `icon?`, `disabled?`, `busy?` |
+| 8 | `ToggleChip`, `ReactionChip` | Chip with `aria-pressed` | Base UI `Toggle` | `pressed`, `onPressedChange`, `children`, `icon?`, `disabled?`, `busy?`. `ToggleChip` adds `size?: 'sm' \| 'md'` (`md` is 28 px tall instead of 20 px, for a choice pressed often) |
 | 9 | `ToggleGroup` | ToggleButtonGroup | Base UI `ToggleGroup` | `value`, `onValueChange`, `label` (becomes `aria-label`), `required?`, `disabled?`, `size?: 'sm' \| 'md'` (`sm` uses 8 px at the sides of each item instead of 12 px), `children` |
 | 10 | `ToggleGroupItem` | ToggleButton in a group | Base UI `Toggle` | `value`, `label?` (becomes `aria-label`), `tooltip?`, `children` |
 | 11 | `Checkbox` | Checkbox in FormControlLabel | Base UI `Checkbox` | `checked`, `onCheckedChange`, `children?`, `disabled?` |

@@ -23,7 +23,7 @@ import { ScreenShown } from '../../app/timing/ScreenShown'
 import { BufferedReviewComposer } from './BufferedReviewComposer'
 import type { LineCommentText } from '../../components/useComposerBuffer'
 
-export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId, detachedDiscussionId, projectId, iid, headSha, suggestionUserId, renderCodeContext, awardsByNote, editedAtByNote, reactionsDisabled, attachmentTargetKey, composerKey, replyComposer, currentUserId, mentionParticipants, templateProjectPath, unreadNoteIds, discussionError, older, discussions, draftEditBufferKey, draftEditId, draftError, draftLoading, draftNextPage, draftPage, draftStatuses, drafts, editingNoteId, loading, readingSaved, mutationLocked, mutationPending, noteEditBufferKey, onCancelReply, onDeleteDraft, onEditDraft, onEditingNoteChange, onNextDraftPage, onPrevDraftPage, onPublishAllDrafts, onPublishDraft, onPublishSelectedDrafts, onReply, onSaveDraft, onSelectDraft, onSetDraftEdit, onSubmitComment, outdatedComments, publishingAll, replyDiscussion, selectedDrafts }: DiscussionTabProps) {
+export function DiscussionTab({ confirmDelete, end, settled, openingRef, focusNoteId, detachedDiscussionId, projectId, iid, headSha, suggestionUserId, renderCodeContext, awardsByNote, editedAtByNote, reactionsDisabled, attachmentTargetKey, composerKey, replyComposer, currentUserId, mentionParticipants, templateProjectPath, unreadNoteIds, newNoteIds, discussionError, older, discussions, draftEditBufferKey, draftEditId, draftError, draftLoading, draftNextPage, draftPage, draftStatuses, drafts, editingNoteId, loading, readingSaved, mutationLocked, mutationPending, noteEditBufferKey, onCancelReply, onDeleteDraft, onEditDraft, onEditingNoteChange, onNextDraftPage, onPrevDraftPage, onPublishAllDrafts, onPublishDraft, onPublishSelectedDrafts, onReply, onSaveDraft, onSelectDraft, onSetDraftEdit, onSubmitComment, outdatedComments, publishingAll, replyDiscussion, selectedDrafts }: DiscussionTabProps) {
   const t = useT()
   const { session } = useConnection()
   const { onMarkRead, onOpenPosition, onDeleteNote, onEditNote, onResolve, onUploadAttachment, onFocusNoteDone,
@@ -83,6 +83,7 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
       composer={(
         <div ref={composerRef}><BufferedReviewComposer focusRef={composerInput} onUploadAttachment={onUploadAttachment} attachmentTargetKey={`${attachmentTargetKey}:${composerKey}`} enableMentions={Boolean(currentUserId)} key={composerKey} mentionParticipants={mentionParticipants} templateProjectPath={templateProjectPath} bufferKey={composerKey} disabled={mutationLocked} onCancelReply={onCancelReply} onClearPosition={() => undefined} onSaveDraft={onSaveDraft} onSubmitComment={submitFromComposer} pending={mutationPending} /></div>
       )}
+      end={end}
       navigator={discussions.length ? <ThreadOutline discussions={discussions} filter={filter} olderNotLoaded={isMissingOlder(older)} onSelect={openThread} unreadNoteIds={unreadNoteIds} /> : null}
       side={<><OutdatedLineComments {...outdatedComments} onMoveToNewComment={(comment) => void outdatedComments.onMoveToNewComment(comment).then((moved) => { if (moved) composerInput.current?.focus() })} /><ReadView state={listRead(drafts, draftLoading, draftError)}
         failed={error => <Alert tone="danger">{t('mergeRequest.drafts.loadFailed', { error: error.message })}</Alert>}
@@ -93,7 +94,7 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
         failed={error => <Alert tone="danger">{error.message}</Alert>}
         warning={error => <Alert tone="warning">{t('mergeRequest.detail.discussionRefreshFailed', { error: error.message })}</Alert>}
         loading={<LoadingSkeleton label={t('mergeRequest.detail.discussionLoading')} readingSaved={readingSaved} variant="discussion" />}>
-        {() => <div><ScreenShown content="discussion" size={shownSize} /><DiscussionList settled={settled} openingRef={openingRef} filter={filter} onFilterChange={setFilter} focusNoteId={focusNoteId} detachedDiscussionId={detachedDiscussionId} onFocusNoteDone={onFocusNoteDone} onUploadAttachment={onUploadAttachment} projectId={projectId} iid={iid} headSha={headSha} reactions={reactions} editingNoteId={editingNoteId} mentionParticipants={mentionParticipants} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={onEditingNoteChange} older={listOlder} renderCodeContext={renderCodeContext} sessionId={session?.id ?? null} unreadNoteIds={unreadNoteIds} onMarkRead={onMarkRead} onOpenPosition={onOpenPosition} replyComposer={replyComposer} replyDiscussionId={replyDiscussion?.id} currentUserId={currentUserId} disabled={mutationDisabled} discussions={discussions} confirmDelete={confirmDelete} onDelete={onDeleteNote} onEdit={onEditNote} onReply={onReply} onResolve={onResolve} suggestionActions={listSuggestionActions} /></div>}
+        {() => <div><ScreenShown content="discussion" size={shownSize} /><DiscussionList settled={settled} openingRef={openingRef} filter={filter} onFilterChange={setFilter} focusNoteId={focusNoteId} detachedDiscussionId={detachedDiscussionId} onFocusNoteDone={onFocusNoteDone} onUploadAttachment={onUploadAttachment} projectId={projectId} iid={iid} headSha={headSha} reactions={reactions} editingNoteId={editingNoteId} mentionParticipants={mentionParticipants} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={onEditingNoteChange} older={listOlder} renderCodeContext={renderCodeContext} sessionId={session?.id ?? null} newNoteIds={newNoteIds} unreadNoteIds={unreadNoteIds} onMarkRead={onMarkRead} onOpenPosition={onOpenPosition} replyComposer={replyComposer} replyDiscussionId={replyDiscussion?.id} currentUserId={currentUserId} disabled={mutationDisabled} discussions={discussions} confirmDelete={confirmDelete} onDelete={onDeleteNote} onEdit={onEditNote} onReply={onReply} onResolve={onResolve} suggestionActions={listSuggestionActions} /></div>}
       </ReadView>}
     />
     </DiscussionCodeProvider>
@@ -101,6 +102,8 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
 }
 
 interface DiscussionTabProps {
+  /** Shown under the new comment. */
+  end?: React.ReactNode
   confirmDelete: ReturnType<typeof useConfirm>
   openingRef: React.RefObject<HTMLElement | null>
   iid: string
@@ -113,6 +116,7 @@ interface DiscussionTabProps {
   reactionsDisabled: boolean
   attachmentTargetKey: string
   unreadNoteIds: string[]
+  newNoteIds: string[]
   composerKey: string
   /** The editor of the reply being written in a thread, if any. */
   replyComposer: React.ReactNode

@@ -2769,6 +2769,7 @@ fn queries_changed_by(action: &Action, project_id: &str, iid: &str) -> Option<Ve
             "noteDiscussion",
             "drafts",
             "approvals",
+            "mrParticipants",
         ]
         .into_iter()
         .map(|kind| rule(kind, Some(project_id), Some(iid)))

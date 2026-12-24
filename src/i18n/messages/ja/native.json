@@ -138,6 +138,7 @@
   "query.approvalsUnsupported": "MRの承認状況はこの方法では取得できません。",
   "query.blameTooManyLines": "Blameは1回につき100行以内で指定してください。",
   "query.groupAndProject": "MR検索ではグループとプロジェクトを同時に指定できません。",
+  "query.involvedAndPerson": "自分のMRの検索では担当者と作成者を指定できません。",
   "query.invalidSort": "MRの並び順の指定が正しくありません。",
   "query.invalidProjectFilter": "プロジェクト検索の条件が正しくありません。",
   "query.groupProjectFilter": "グループを指定したプロジェクト検索では、言語と最終活動日を指定できません。",

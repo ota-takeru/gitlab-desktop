@@ -68,14 +68,22 @@ export function captureAnchor(host: HTMLElement): ScrollAnchor | null {
   return { ...(note ?? thread), threadId: thread.id.slice(7), noteId: note?.id.slice(5) }
 }
 
+/** How far the start of the list has moved above the view: negative while what comes before the list is still on screen. */
+export function scrolledIntoList(host: HTMLElement, list: HTMLElement): number {
+  return contentTopOf(host) - list.getBoundingClientRect().top
+}
+
 export function firstDiffThreadInView(host: HTMLElement): string | null {
   return scrollController(host).edgeItem('top', id => id.startsWith('diff-thread:'))?.id.slice(12) ?? null
 }
 
-export function noteInView(host: HTMLElement, noteId: string) {
+/** A comment's author and its first line: less of it on screen is not read. */
+const READABLE_NOTE = 56
+
+/** The comments a reader can see now, in the discussion or in the threads of the diff. */
+export function notesInView(host: HTMLElement): string[] {
   const controller = scrollController(host)
-  const element = controller.element('note:' + noteId)
-  return element !== null && controller.isVisible(element)
+  return [...controller.entries()].filter(([key, note]) => key.startsWith('note:') && controller.isVisible(note, READABLE_NOTE)).map(([key]) => key.slice('note:'.length))
 }
 
 export function restoreAnchor(host: HTMLElement, anchor: ScrollAnchor) {

@@ -65,7 +65,7 @@ import { ProjectOverview } from '../features/projects/ProjectOverview'
 import { NotificationNavItem } from '../features/mergeRequests/NotificationPanel'
 import { MergeRequestTabs } from '../features/mergeRequests/MergeRequestTabs'
 import { OpenMergeRequestDialog } from '../features/mergeRequests/OpenMergeRequestDialog'
-import { personalQueueFor } from '../features/mergeRequests/personalQueue'
+import { personalQueueFor, type PersonalQueue } from '../features/mergeRequests/personalQueue'
 import { closeStaleTabs, lastMergeRequestScreen, mrRefKey, openWorkspaceTab, STALE_TAB_MS, usePersonalWorkspace, useWorkspaceTabs, type MrRef } from '../features/shared/personalWorkspace'
 import { WorkspaceMonitor } from '../features/shared/WorkspaceMonitor'
 import { QueryRefreshPolicy, QueryRetention, useQueryRefreshAllowed } from '../features/shared/QueryRefreshPolicy'
@@ -89,11 +89,12 @@ import { clearGitLabMutationStates } from '../features/shared/useGitLabMutation'
  * The MR list's own conditions: the search of all MRs, or one condition on the connected user,
  * switched with the chips under the search field. Notifications open from their own button in the sidebar.
  */
-type MergeRequestHubTab = 'waiting' | 'assigned' | 'created' | 'search'
+type MergeRequestHubTab = PersonalQueue | 'search'
 
 const hubTabs: Array<{ backLabel: MessageKey; value: MergeRequestHubTab }> = [
   { backLabel: 'app.back.search', value: 'search' },
   { backLabel: 'app.back.waiting', value: 'waiting' },
+  { backLabel: 'app.back.own', value: 'own' },
   { backLabel: 'app.back.assigned', value: 'assigned' },
   { backLabel: 'app.back.created', value: 'created' },
 ]
@@ -110,11 +111,10 @@ function readHubTabOrder() {
   return [...hubOrder.get(), ...hubTabs.map(tab => tab.value)]
 }
 
-/** Where the MR list starts for each of its conditions. Without the user's ID, "created" falls back to the review queue. */
-function hubTabLocation(tab: MergeRequestHubTab, userId: string | undefined): { route: Route; params: Params } {
+/** Where the MR list starts for each of its former tabs. "Assigned" and "created" are now one list, the reader's own MRs. */
+function hubTabLocation(tab: MergeRequestHubTab): { route: Route; params: Params } {
   if (tab === 'search') return { params: {}, route: 'mrs' }
-  if (tab === 'assigned') return { params: { assignee: 'self', state: 'opened' }, route: 'mrs' }
-  if (tab === 'created' && userId) return { params: { authorId: userId, state: 'opened' }, route: 'mrs' }
+  if (tab !== 'waiting') return { params: { involved: 'self', state: 'opened' }, route: 'mrs' }
   return { params: { reviewer: 'self', state: 'opened' }, route: 'mrs' }
 }
 
@@ -263,7 +263,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   // An expired token keeps the screen where it was, so reconnecting returns to it.
   const awaitingReauth = !session && Boolean(reauthRequired)
 
-  const start = useMemo(() => hubTabLocation(readHubTabOrder()[0], session?.user.id), [session?.user.id])
+  const start = useMemo(() => hubTabLocation(readHubTabOrder()[0]), [])
   const { hash: locationHash, location, recentMrId, restoring: waitingForSessionRestore } = useSessionLocation(status, !!session, awaitingReauth, start)
   const { route, params } = useMemo(() => destination(location), [location])
   const { sidebarIsCollapsed, isNarrowNav, sidebarWidth, setSidebarWidth, resizing, setResizing, toggleSidebar, expandSidebar } = useSidebar()
@@ -432,7 +432,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
   // The personal queues and search share one list screen; chips under its search field switch between them.
   const hubTab: MergeRequestHubTab | null = route === 'mrs' ? personal ?? (params.projectName ? null : 'search') : null
   // Until the MR list is shown, it starts where the reader's first former tab led.
-  const lastHubLocation = useRef<{ route: Route; params: Params }>(hubTabLocation(readHubTabOrder()[0], session?.user.id))
+  const lastHubLocation = useRef<{ route: Route; params: Params }>(hubTabLocation(readHubTabOrder()[0]))
   useEffect(() => {
     if (hubTab) lastHubLocation.current = { params: listParams, route }
   }, [hubTab, listParams, route])
@@ -505,7 +505,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
             <MergeRequestTabs collapsed={navCollapsed} onOpen={openMergeRequestRef} selected={selected} />
           </nav>
           {/* Notifications are not a place: they open over the page, from beside the settings. */}
-          <NavList className={styles.notifications} data-no-peek><NotificationNavItem collapsed={navCollapsed} navigationWidth={sidebarIsCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} onOpen={(ref, noteId) => openMergeRequestTarget(ref, { tab: 'discussion', ...(noteId ? { noteId } : {}) })} onOpenChange={foldForNotifications} /></NavList>
+          <NavList className={styles.notifications} data-no-peek><NotificationNavItem collapsed={navCollapsed} navigationWidth={sidebarIsCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} onOpen={openMergeRequestTarget} onOpenChange={foldForNotifications} /></NavList>
           <UpdateSidebarButton autoInstallAllowed={autoInstallAllowed} collapsed={navCollapsed} onOpenUnsent={openUnsent} />
           {/* The account and the settings are one entry: theme and connection both live in the settings. */}
           <AccountSettings navCollapsed={navCollapsed} />

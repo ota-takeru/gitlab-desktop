@@ -45,6 +45,23 @@ for (const theme of themes) {
       })
 
       // The real client screens, backed by the development-only fixture IPC.
+      test('client MR opened for the first time', async ({ page }) => {
+        // It starts at its description, with the threads below it.
+        await open(page, `/?fixture=ready&theme=${theme}${queue}&mr=101-42`, (p) => p.getByRole('button', { name: '説明を編集' }))
+        await expect(page.getByText('一覧キャッシュの期限が切れたあとも').first()).toBeVisible()
+        await expect(page.getByText('コードを読み込み中…')).toHaveCount(0)
+        await expect(page.getByRole('checkbox', { name: 'コミットをスカッシュ' })).toBeEnabled()
+        await expect.soft(page).toHaveScreenshot(`client-mr-description-${suffix}.png`)
+        // Further down, the description is pulled down over the threads.
+        await page.locator('[data-scroll-area]:visible').filter({ has: page.locator('[data-discussion-layout]') }).hover()
+        await page.mouse.wheel(0, 600)
+        await page.getByRole('button', { name: '説明', exact: true }).click()
+        await expect(page.getByRole('complementary', { name: 'MRの説明' })).toBeInViewport({ ratio: 1 })
+        await page.mouse.move(0, 0)
+        await expect(page.getByRole('tooltip')).toHaveCount(0)
+        await expect.soft(page).toHaveScreenshot(`client-mr-description-sheet-${suffix}.png`)
+      })
+
       test('client MR list and detail', async ({ page }) => {
         await open(page, `/?fixture=ready&theme=${theme}${queue}`, (p) => p.getByText(detailTitle).first())
         await expect.soft(page).toHaveScreenshot(`client-mr-list-${suffix}.png`)
@@ -102,6 +119,8 @@ for (const theme of themes) {
           await page.mouse.wheel(0, -10000)
           await expect.poll(() => area.evaluate(el => el.scrollTop)).toBe(0)
           await expect(area.getByText(text, { exact: false }).first()).toBeInViewport()
+          // One warning speaks for the reactions of the comments and of the description.
+          await expect(page.getByText('保存済みのリアクションを表示中です。', { exact: false })).toHaveCount(1)
         }
         await expect(page).toHaveScreenshot(`client-${state}-${theme}-1280x840.png`)
       })

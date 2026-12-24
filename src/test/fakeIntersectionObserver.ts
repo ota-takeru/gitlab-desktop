@@ -78,14 +78,16 @@ export function installFakeIntersectionObserver(): FakeIntersectionObserver {
         const offset = Math.min(offsets.get(root) ?? 0, Math.max(0, layout.height - VIEW_PX))
         const at = layout.order.get(target)
         let now = false
+        let box = new DOMRect()
         if (at !== undefined && !target.closest(UNSEEN)) {
           const top = at * UNIT_PX
           const bottom = top + (target.querySelectorAll('*').length + 1) * UNIT_PX
           now = bottom > offset - watch.above && top < offset + VIEW_PX + watch.below
+          box = new DOMRect(0, top - offset, VIEW_PX, bottom - top)
         }
         if (was === now) continue
         watch.targets.set(target, now)
-        entries.push({ target, isIntersecting: now, intersectionRatio: now ? 1 : 0, time: 0, boundingClientRect: new DOMRect(), intersectionRect: new DOMRect(), rootBounds: null })
+        entries.push({ target, isIntersecting: now, intersectionRatio: now ? 1 : 0, time: 0, boundingClientRect: box, intersectionRect: new DOMRect(), rootBounds: null })
       }
       if (entries.length) watch.callback(entries, watch.observer)
     }

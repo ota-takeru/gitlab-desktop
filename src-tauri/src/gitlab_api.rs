@@ -212,10 +212,14 @@ pub(crate) async fn fetch_with_checks(
     if let Query::Mrs {
         search,
         project_id,
+        involved_user_id,
         page,
         ..
     } = query
     {
+        if let Some(user_id) = involved_user_id {
+            return fetch_involved_mrs(client, api_base, query, user_id, checks).await;
+        }
         match merge_request_number(search) {
             Some((iid, false)) => {
                 return fetch_mrs_matching_number(client, api_base, query, iid).await;
@@ -391,6 +395,99 @@ fn decode_page(
     })
 }
 
+/// One page of the MRs a user is assigned to or authored. GitLab lists either,
+/// not both at once, so each page is the same page of two lists that share no
+/// MR: those assigned to the user, then those they authored without being
+/// assigned. The rows of both are put in the order the query asks for.
+async fn fetch_involved_mrs(
+    client: &Client,
+    api_base: &Url,
+    query: &Query,
+    user_id: &str,
+    checks: &DiffChecks,
+) -> Result<ApiResult, AppError> {
+    let mut assigned = query.clone();
+    let mut authored = query.clone();
+    let (
+        Query::Mrs {
+            assignee_id,
+            involved_user_id: assigned_involved,
+            ..
+        },
+        Query::Mrs {
+            author_id,
+            not_assignee_id,
+            involved_user_id: authored_involved,
+            ..
+        },
+    ) = (&mut assigned, &mut authored)
+    else {
+        unreachable!("only merge request searches name an involved user");
+    };
+    if assignee_id.is_some() || author_id.is_some() || not_assignee_id.is_some() {
+        return Err(AppError::new(
+            "INVALID_INPUT",
+            "自分のMRの検索では担当者と作成者を指定できません。",
+        )
+        .key("native.query.involvedAndPerson"));
+    }
+    *assigned_involved = None;
+    *authored_involved = None;
+    *assignee_id = Some(user_id.to_owned());
+    *author_id = Some(user_id.to_owned());
+    *not_assignee_id = Some(user_id.to_owned());
+
+    // Boxed, as each list is read by the function that calls this one.
+    let (assigned, authored) = tokio::try_join!(
+        Box::pin(fetch_with_checks(client, api_base, &assigned, checks)),
+        Box::pin(fetch_with_checks(client, api_base, &authored, checks)),
+    )?;
+    let mut items = Vec::new();
+    for data in [assigned.data, authored.data] {
+        if let Value::Array(mut rows) = data {
+            items.append(&mut rows);
+        }
+    }
+    let Query::Mrs {
+        search,
+        order_by,
+        sort,
+        ..
+    } = query
+    else {
+        unreachable!("only merge request searches name an involved user");
+    };
+    let field = match order_by.as_deref() {
+        Some("created_at") => "createdAt",
+        _ => "updatedAt",
+    };
+    let ascending = sort.as_deref() == Some("asc");
+    // A bare number lists the MRs with that number first.
+    let number = merge_request_number(search).map(|(iid, _)| iid);
+    items.sort_by_cached_key(|item| {
+        let time = item[field]
+            .as_str()
+            .and_then(|value| {
+                time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339)
+                    .ok()
+            })
+            .map_or(0, time::OffsetDateTime::unix_timestamp_nanos);
+        (
+            number.is_none() || item["iid"].as_str() != number,
+            if ascending { time } else { -time },
+        )
+    });
+    Ok(ApiResult {
+        data: Value::Array(items),
+        next_page: assigned.next_page.or(authored.next_page),
+        total_pages: assigned
+            .total_pages
+            .zip(authored.total_pages)
+            .map(|(assigned, authored)| assigned.max(authored)),
+        truncated: assigned.truncated || authored.truncated,
+    })
+}
+
 /// A bare number matches both the MRs with that iid and titles or descriptions
 /// containing it. The iid matches lead page 1 and are dropped from the text
 /// pages, which decide paging.
@@ -514,6 +611,7 @@ fn meets_mr_conditions(mr: &Value, query: &Query) -> Result<bool, AppError> {
         reviewer_id,
         assignee_id,
         author_id,
+        not_assignee_id,
         updated_after,
         updated_before,
         ..
@@ -563,6 +661,9 @@ fn meets_mr_conditions(mr: &Value, query: &Query) -> Result<bool, AppError> {
             && assignee_id
                 .as_deref()
                 .is_none_or(|id| has_user("assignees", id))
+            && not_assignee_id
+                .as_deref()
+                .is_none_or(|id| !has_user("assignees", id))
             && reviewer_id
                 .as_deref()
                 .is_none_or(|id| has_user("reviewers", id))

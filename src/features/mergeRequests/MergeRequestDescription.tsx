@@ -9,12 +9,13 @@ import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { Tooltip } from '../../ui/Tooltip'
-import { memo, useMemo, useRef } from 'react'
+import { memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useDismiss } from '../../app/commands/useCommands'
 import { useConfirm } from '../../components/feedbackContext'
 import { BufferedEditor } from '../../components/BufferedEditor'
 import type { MarkdownEditorHandle } from '../../components/MarkdownEditor'
 import { MarkdownBody } from '../../components/MarkdownBody'
+import { GitLabUserLink, GitLabUserLinks } from '../../components/GitLabUserLink'
 import { labelSwatch } from '../../components/LabelSwatch'
 import { Tag } from '../../ui/Tag'
 import { Scroll } from '../../ui/Scroll'
@@ -26,14 +27,17 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { formatNames } from './mergeActions'
 import { TemplateMenu } from './TemplateMenu'
 import { useAttachmentPaste } from './useAttachmentPaste'
-import styles from './MergeRequestOverviewTab.module.css'
+import styles from './MergeRequestDescription.module.css'
 import { Row } from '../../ui/Row'
 import { Surface } from '../../ui/Surface'
 import { GroupLabel, TermLabel, TermValue } from '../../ui/Text'
 import { textClass } from '../../ui/textClass'
 
-// Memoized; MergeRequestDetail holds its props still (HeldOverviewTab).
-export const OverviewTab = memo(function OverviewTab({ approvedBy, approvalsError, approvalsLoading, description, descriptionEdit, editDisabled, mergePanel, mergeRequest, onCancelEdit, onChangeEdit, onRerequestReview, onSaveEdit, onStartEdit, onUploadAttachment, reactions }: { approvedBy: GitLabUser[]; approvalsError: Error | null; approvalsLoading: boolean; description: string; descriptionEdit: { body: string; expected: string; editorSession?: EditorSession } | null; editDisabled: boolean; mergePanel?: React.ReactNode; mergeRequest: MergeRequest; onCancelEdit: () => void; onChangeEdit: (body: string) => void; onRerequestReview: (user: GitLabUser) => void; onSaveEdit: () => void; onStartEdit: () => void; onUploadAttachment?: (file: File) => Promise<string | null>; reactions?: React.ReactNode }) {
+/**
+ * The description with its details, at the top of the discussion: the reader starts there and goes on into the
+ * threads by scrolling. Memoized; ReviewDescription holds its props still.
+ */
+export const MergeRequestDescription = memo(function MergeRequestDescription({ approvedBy, approvalsError, approvalsLoading, description, descriptionEdit, editDisabled, mergeRequest, onCancelEdit, onChangeEdit, onRerequestReview, onSaveEdit, onStartEdit, onUploadAttachment, reactions }: { approvedBy: GitLabUser[]; approvalsError: Error | null; approvalsLoading: boolean; description: string; descriptionEdit: { body: string; expected: string; editorSession?: EditorSession } | null; editDisabled: boolean; mergeRequest: MergeRequest; onCancelEdit: () => void; onChangeEdit: (body: string) => void; onRerequestReview: (user: GitLabUser) => void; onSaveEdit: () => void; onStartEdit: () => void; onUploadAttachment?: (file: File) => Promise<string | null>; reactions?: React.ReactNode }) {
   const t = useT()
   const confirm = useConfirm()
   const { session } = useConnection()
@@ -43,12 +47,12 @@ export const OverviewTab = memo(function OverviewTab({ approvedBy, approvalsErro
     markdown => appendToDescription(descriptionEdit?.editorSession, markdown), descriptionEdit?.editorSession)
   const canRerequest = mergeRequest.state === 'opened' && Boolean(mergeRequest.projectPath)
   const rows: Array<[string, React.ReactNode]> = [
-    [t('mergeRequest.overview.author'), `${mergeRequest.author.name} @${mergeRequest.author.username}`],
+    [t('mergeRequest.overview.author'), <GitLabUserLink key="author" user={mergeRequest.author}>{`${mergeRequest.author.name} @${mergeRequest.author.username}`}</GitLabUserLink>],
     [t('mergeRequest.overview.branch'), <span className={branchClass} key="branch">{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</span>],
-    [t('mergeRequest.overview.assignees'), mergeRequest.assignees?.length ? formatNames(mergeRequest.assignees.map((user) => user.name)) : t('mergeRequest.common.none')],
+    [t('mergeRequest.overview.assignees'), mergeRequest.assignees?.length ? <GitLabUserLinks key="assignees" users={mergeRequest.assignees} /> : t('mergeRequest.common.none')],
     [t('mergeRequest.overview.reviewers'), mergeRequest.reviewers?.length ? <span className={styles.reviewers} key="reviewers">{mergeRequest.reviewers.map((user) => (
       <Row as="span" key={user.id}>
-        <span>{user.name}</span>
+        <GitLabUserLink user={user} />
         {canRerequest && user.id !== session?.user.id ? <Tooltip content={t('mergeRequest.overview.rerequestReview')}><span><IconButton label={t('mergeRequest.overview.rerequestReviewFrom', { name: user.name })} disabled={editDisabled} onClick={() => onRerequestReview(user)} className={styles.inline}><ReplayRoundedIcon /></IconButton></span></Tooltip> : null}
       </Row>
     ))}</span> : t('mergeRequest.common.none')],
@@ -63,7 +67,7 @@ export const OverviewTab = memo(function OverviewTab({ approvedBy, approvalsErro
     [t('mergeRequest.overview.labels'), labels],
     [t('mergeRequest.overview.milestone'), milestoneText(mergeRequest, t)],
   ]
-  return <>{mergePanel}<div className={styles.overview}>
+  return <div className={styles.overview}>
     <div className={styles.main}>
       <Row className={styles.descriptionHeader}>
         <GroupLabel className={styles.heading}>{t('mergeRequest.overview.description')}</GroupLabel>
@@ -77,14 +81,14 @@ export const OverviewTab = memo(function OverviewTab({ approvedBy, approvalsErro
           <Button onClick={() => void (async () => { if (descriptionEdit.body === descriptionEdit.expected || await confirm({ cancelLabel: t('mergeRequest.overview.discardKeepEditing'), confirmLabel: t('mergeRequest.overview.discardConfirm'), destructive: true, title: t('mergeRequest.overview.discardTitle') })) onCancelEdit() })()}>{t('mergeRequest.common.cancel')}</Button>
           <Button disabled={editDisabled || uploading || descriptionEdit.body === descriptionEdit.expected} onClick={onSaveEdit} variant="solid">{t('mergeRequest.common.save')}</Button>
         </Row>
-      </div> : <MarkdownBody body={description || t('mergeRequest.common.descriptionEmpty')} />}
+      </div> : <div className={styles.text}><MarkdownBody body={description || t('mergeRequest.common.descriptionEmpty')} /></div>}
       {reactions ? <div className={styles.reactions}>{reactions}</div> : null}
     </div>
     {/* Starts level with the 説明 label, which is centred on the 32px row of its edit button. */}
     <dl className={styles.details}>
       {rows.map(([label, value]) => <div key={label}><TermLabel>{label}</TermLabel><TermValue wrap="anywhere">{value}</TermValue></div>)}
     </dl>
-  </div></>
+  </div>
 })
 
 /** The MR's labels as chips, or なし. */
@@ -102,27 +106,65 @@ function milestoneText(mergeRequest: MergeRequest, t: typeof translate): string 
 }
 
 /**
- * The description beside the discussion, read without leaving it: a panel over
- * the right edge that leaves the threads and their scroll position as they are.
- * Esc closes it before Esc leaves the MR. Editing stays on the overview tab.
+ * The description pulled down over the top of any tab, read without leaving the place under it: the tab keeps its
+ * scroll position, and part of it stays in view below. A click there, Esc or the button that opened it puts it away.
+ * Where the description was read to is kept for the next time.
  */
-export function DescriptionPanel({ description, mergeRequest, onClose, onEdit }: { description: string; mergeRequest: MergeRequest; onClose: () => void; onEdit: () => void }) {
+export function DescriptionSheet({ description, mergeRequest, onClose, onEdit, open, position }: { description: string; mergeRequest: MergeRequest; onClose: () => void; onEdit: () => void; open: boolean; position: React.RefObject<number | null> }) {
+  // It stays mounted while it slides away.
+  const [shown, setShown] = useState(open)
+  if (open && !shown) setShown(true)
+  const sheetRef = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    if (open || !shown) return
+    let cancelled = false
+    const finish = () => { if (!cancelled) setShown(false) }
+    // Without motion there is nothing to wait for.
+    const leaving = sheetRef.current?.getAnimations?.().find((animation) => animation.playState === 'running')
+    if (leaving) void leaving.finished.then(finish, finish)
+    else finish()
+    return () => { cancelled = true }
+  }, [open, shown])
+  if (!shown) return null
+  return <div className={styles.sheetArea}><SheetContent description={description} mergeRequest={mergeRequest} onClose={onClose} onEdit={onEdit} open={open} position={position} sheetRef={sheetRef} /></div>
+}
+
+/** What a click acts on or writes in; a click on anything else in the tab puts the description away. */
+const CONTROLS = 'a, button, input, textarea, select, label, summary, [role="button"], [role="combobox"], [role="option"], [contenteditable="true"]'
+
+function SheetContent({ description, mergeRequest, onClose, onEdit, open, position, sheetRef }: { description: string; mergeRequest: MergeRequest; onClose: () => void; onEdit: () => void; open: boolean; position: React.RefObject<number | null>; sheetRef: React.RefObject<HTMLElement | null> }) {
   const t = useT()
   const labels = useLabelChips(mergeRequest)
   // A layer above the app's Esc, which would return to the list.
-  useDismiss(onClose)
+  useDismiss(onClose, { when: open })
+  const close = useEffectEvent(onClose)
+  useEffect(() => {
+    const sheet = sheetRef.current
+    const tab = sheet?.parentElement?.parentElement
+    if (!open || !sheet || !tab) return
+    const onClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || sheet.contains(event.target) || event.target.closest(CONTROLS)) return
+      // Text dragged over to copy or quote it is not a click.
+      if (!globalThis.getSelection()?.isCollapsed) return
+      close()
+    }
+    tab.addEventListener('click', onClick)
+    return () => tab.removeEventListener('click', onClick)
+  }, [open, sheetRef])
   return (
-    <Surface renderAs="aside" divider="left" positioned aria-label={t('mergeRequest.overview.descriptionPanel')} className={styles.panel}>
-      <Surface renderAs={Row} divider="bottom" className={styles.panelHeader} gap={4}>
+    <Surface renderAs="aside" divider="bottom" positioned aria-label={t('mergeRequest.overview.descriptionPanel')} className={styles.sheet} data-open={open} inert={!open} ref={sheetRef}>
+      <Surface renderAs={Row} divider="bottom" className={styles.sheetHeader} gap={4}>
         <GroupLabel className={styles.heading}>{t('mergeRequest.overview.description')}</GroupLabel>
-        <Button onClick={onEdit} icon={<EditOutlinedIcon />}>{t('mergeRequest.overview.editInOverview')}</Button>
+        <Button onClick={onEdit} icon={<EditOutlinedIcon />}>{t('mergeRequest.overview.editDescription')}</Button>
         <IconButton label={t('mergeRequest.overview.closeDescription')} onClick={onClose} tooltip={t('mergeRequest.common.closeEsc')}><CloseRoundedIcon /></IconButton>
       </Surface>
-      <Scroll className={styles.panelBody}>
-        <MarkdownBody body={description || t('mergeRequest.common.descriptionEmpty')} />
-        <dl className={styles.panelDetails}>
-          {([[t('mergeRequest.overview.labels'), labels], [t('mergeRequest.overview.milestone'), milestoneText(mergeRequest, t)]] as const).map(([label, value]) => <div key={label}><TermLabel>{label}</TermLabel><TermValue wrap="anywhere">{value}</TermValue></div>)}
-        </dl>
+      <Scroll className={styles.sheetBody} position={position}>
+        <div className={styles.overview}>
+          <div className={`${styles.main} ${styles.text}`}><MarkdownBody body={description || t('mergeRequest.common.descriptionEmpty')} /></div>
+          <dl className={styles.details}>
+            {([[t('mergeRequest.overview.labels'), labels], [t('mergeRequest.overview.milestone'), milestoneText(mergeRequest, t)]] as const).map(([label, value]) => <div key={label}><TermLabel>{label}</TermLabel><TermValue wrap="anywhere">{value}</TermValue></div>)}
+          </dl>
+        </div>
       </Scroll>
     </Surface>
   )

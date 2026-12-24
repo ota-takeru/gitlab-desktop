@@ -228,7 +228,7 @@ describe('last MR screens', () => {
     expect(lastMergeRequestScreen(scope, { iid: '4', projectId: '77' })).toBe('pipelines')
     expect(lastMergeRequestScreen(preferenceScope(scope.instanceUrl, '43'), ref)).toBeUndefined()
 
-    for (let iid = 10; iid < 209; iid += 1) rememberMergeRequestScreen(scope, { iid: String(iid), projectId: '77' }, 'overview')
+    for (let iid = 10; iid < 209; iid += 1) rememberMergeRequestScreen(scope, { iid: String(iid), projectId: '77' }, 'pipelines')
     // The first MR changed again stays; the one left untouched is dropped.
     rememberMergeRequestScreen(scope, ref, 'discussion')
     expect(lastMergeRequestScreen(scope, ref)).toBe('discussion')
@@ -246,7 +246,7 @@ describe('MR activity', () => {
   beforeEach(() => clearPreferences(scope))
 
   it('counts nothing as unread before following starts, nor events from before it', () => {
-    const { result } = renderHook(() => usePersonalWorkspace(session))
+    const { result } = renderHook(() => usePersonalWorkspace(session, 'notifications'))
     expect(result.current.isActivityUnread(ref, '2026-10-10T00:00:00.000Z', null)).toBe(false)
 
     act(() => startActivity(scope, Date.parse('2026-10-05T00:00:00.000Z')))
@@ -255,9 +255,19 @@ describe('MR activity', () => {
     expect(result.current.isActivityUnread(ref, '2026-10-06T00:00:00.000Z', null)).toBe(true)
   })
 
+  it('renders only the notifications again when events are read', () => {
+    let lists = 0
+    let notifications = 0
+    renderHook(() => { lists += 1; return usePersonalWorkspace(session) })
+    renderHook(() => { notifications += 1; return usePersonalWorkspace(session, 'notifications') })
+    const before = [lists, notifications]
+    act(() => markActivityRead(scope, ref, '2026-10-08T00:00:00.000Z'))
+    expect([lists, notifications]).toEqual([before[0], before[1] + 1])
+  })
+
   it('reads other events up to a time, and comments only where unread comments are kept', () => {
     startActivity(scope, Date.parse('2026-10-01T00:00:00.000Z'))
-    const { result } = renderHook(() => usePersonalWorkspace(session))
+    const { result } = renderHook(() => usePersonalWorkspace(session, 'notifications'))
     act(() => markActivityRead(scope, ref, '2026-10-08T00:00:00.000Z'))
     markActivityRead(scope, ref, '2026-10-03T00:00:00.000Z')
 

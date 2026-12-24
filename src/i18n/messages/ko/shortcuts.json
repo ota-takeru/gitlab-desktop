@@ -14,7 +14,7 @@
   "list.reorderTabs": "사이드바의 MR 탭 순서 변경(탭에 있을 때)",
   "review.title": "MR 리뷰",
   "review.nextThread": "다음/이전 미해결 스레드",
-  "review.description": "토론 탭 옆에 설명 표시",
+  "review.description": "설명 표시 또는 닫기",
   "review.nextFile": "다음/이전 파일",
   "review.find": "코드 검색",
   "review.findNext": "다음/이전 검색 결과",

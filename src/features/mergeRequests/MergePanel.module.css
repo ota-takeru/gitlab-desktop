@@ -1,9 +1,8 @@
 @layer features.layout {
-/* The merge panel above the overview (MergePanel.tsx). */
+/* The merge panel under the discussion (MergePanel.tsx). */
 .panel {
   border-radius: var(--radius-sm);
-  margin-bottom: var(--space-4);
-  max-width: 1200px;
+  margin-top: var(--space-4);
   outline: none;
   padding: var(--space-3);
   /* Scrolled to, it stops a little below the sticky header (the scroll box's padding). */

@@ -7,8 +7,9 @@ import { queryParams } from '../app/router/navigation'
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 
 import { createFixtureData, fixtureSession, fixtureUser, type FixtureMergeRequest } from './gitlabFixtures'
-import { fixtureBlame, fixtureCommitDiff, fixtureHistoryCommit, fixtureHistoryMergeRequest } from './fileHistory'
+import { fixtureBlame, fixtureCommitDiff, fixtureHistoryCommit, fixtureHistoryMergeRequests } from './fileHistory'
 import { createPipelineFixtures } from './pipelineFixtures'
+import { mentionsUser } from '../lib/mentionRanges'
 import type { AwardEmoji, Discussion, Draft, GitLabAction, GitLabErrorShape, GitLabQuery, GitLabSnapshot, Note, QueryData, TreeEntry } from '../types/gitlab'
 
 /**
@@ -238,6 +239,7 @@ export function installFixtureIpc(state: FixtureState): void {
         && (!request.projectId || mergeRequest.projectId === request.projectId)
         && (!request.groupId || inGroup(mergeRequest.projectPath ?? '', request.groupId))
         && (!request.authorId || mergeRequest.author.id === request.authorId)
+        && (!request.involvedUserId || mergeRequest.author.id === request.involvedUserId || Boolean(mergeRequest.assignees?.some((user) => user.id === request.involvedUserId)))
         && (!request.reviewerId || Boolean(mergeRequest.reviewers?.some((user) => user.id === request.reviewerId)))
         && (!request.assigneeId || Boolean(mergeRequest.assignees?.some((user) => user.id === request.assigneeId)))
         && (!request.labels?.length || request.labels.every((label) => mergeRequest.labels?.includes(label)))
@@ -257,8 +259,8 @@ export function installFixtureIpc(state: FixtureState): void {
       case 'blame': return fixtureBlame(request.path, request.sha, request.startLine, request.endLine, projectFiles(request.projectId)[request.path]) ?? notFound()
       case 'commitMergeRequests': {
         const inProject = data.mergeRequests.filter(({ mergeRequest }) => mergeRequest.projectId === request.projectId)
-        const earlier = fixtureHistoryMergeRequest(request.sha)
-        if (earlier) return [{ ...earlier, projectId: request.projectId, state: 'merged', webUrl: (inProject[0]?.mergeRequest.webUrl ?? '').replace(/\d+$/u, earlier.iid) }]
+        const earlier = fixtureHistoryMergeRequests(request.sha)
+        if (earlier) return earlier.map((mr) => ({ ...mr, projectId: request.projectId, state: 'merged', webUrl: (inProject[0]?.mergeRequest.webUrl ?? '').replace(/\d+$/u, mr.iid) }))
         return inProject.filter(({ commits, mergeRequest }) => mergeRequest.headSha === request.sha || commits.some((commit) => commit.id === request.sha))
           .map(({ mergeRequest: mr }) => ({ iid: mr.iid, projectId: mr.projectId, state: mr.state, title: mr.title, webUrl: mr.webUrl }))
       }
@@ -308,6 +310,14 @@ export function installFixtureIpc(state: FixtureState): void {
         ...item,
         approvedBy: data.mergeRequests.find(({ mergeRequest }) => mergeRequest.projectPath === item.projectPath && mergeRequest.iid === item.iid)?.approvedBy.map((user) => user.id) ?? null,
       })) as unknown as QueryData
+      // As GitLab works them out: who wrote, reviews or is assigned, who commented, then who is mentioned.
+      case 'mrParticipants': {
+        const target = find(request)
+        const { assignees = [], author, description, reviewers = [] } = target.mergeRequest
+        const notes = notesOf(target)
+        const mentioned = data.users.filter((user) => [description, ...notes.map((item) => item.body)].some((text) => mentionsUser(text, user.username)))
+        return [...new Map([author, ...reviewers, ...assignees, ...notes.map((item) => item.author), ...mentioned].map((user) => [user.id, user])).values()]
+      }
       case 'mrAwards': return awards.get(keyOf(find(request).mergeRequest)) ?? []
       case 'noteAwards': {
         const target = data.mergeRequests.find(({ mergeRequest }) => mergeRequest.projectPath === request.projectPath && mergeRequest.iid === request.iid) ?? notFound()

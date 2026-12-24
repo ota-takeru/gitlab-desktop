@@ -28,8 +28,9 @@
   .columns:not([data-custom]) { overflow: auto; }
 }
 
-/* Chromium honours the per-axis sizes only when scrollbar-width is auto. */
+/* Chromium honours the per-axis sizes only when scrollbar-width and scrollbar-color, which global.css sets on every element, are both auto. */
 .horizontalBarOnly {
+  scrollbar-color: auto;
   scrollbar-width: auto;
 }
 .horizontalBarOnly::-webkit-scrollbar {

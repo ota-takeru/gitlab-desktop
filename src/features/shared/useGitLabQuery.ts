@@ -89,7 +89,7 @@ function gitLabReadOptions<Q extends GitLabQuery>(
   queryClient: QueryClient,
   sessionId: string | null,
   query: Q | null,
-  { background = false, refetchOnMount, refetchOnWindowFocus, refreshIntervalMs }: ReadOptions & { refetchOnMount?: false },
+  { background = false, refetchOnMount, refetchOnWindowFocus, refreshIntervalMs }: ReadOptions & { refetchOnMount?: false | 'always' },
   { autoRefresh, gcTime, memoryConstrained }: ReadSettings,
 ): UseQueryOptions<LoadedQuery<GitLabQueryData<Q>>, GitLabCommandError, LoadedQuery<GitLabQueryData<Q>>, QueryKey> {
   const queryKey = gitLabQueryKey(sessionId ?? '', query)
@@ -226,7 +226,7 @@ function useHoldScreen(waiting: boolean): void {
 export function useGitLabQuery<Q extends GitLabQuery>(
   sessionId: string | null,
   query: Q | null,
-  options: ReadOptions & { /** Always, or only after the queries it accepts, such as an earlier version of the same file. */ keepPrevious?: boolean | ((previous: Q) => boolean) } = {},
+  options: ReadOptions & { /** Read again each time it is shown, also moments after the last read, as for what the user may just have changed. */ refetchOnMount?: 'always'; /** Always, or only after the queries it accepts, such as an earlier version of the same file. */ keepPrevious?: boolean | ((previous: Q) => boolean) } = {},
 ): GitLabQueryState<GitLabQueryData<Q>> {
   const { background = false, keepPrevious } = options
   const queryClient = useQueryClient()

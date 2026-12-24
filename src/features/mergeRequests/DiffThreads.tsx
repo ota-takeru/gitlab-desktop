@@ -101,7 +101,7 @@ function DiffThread({ actions, discussion, named, onOpen, sessionId, suggestionA
   // `clip` rather than `hidden`, so the reply editor's toolbar can stick while it scrolls.
   return <Surface renderAs="article" outline="panel" lineTone={resolved ? undefined : 'strong'} aria-label={t('review.discussion.threadLabel', { author: notes[0]?.author.name ?? '' })} className={styles.thread} ref={element => registerScrollItem(element, 'diff-thread:' + discussion.id)} data-diff-thread={discussion.id} tabIndex={-1}>
     {expanded ? <div>
-      {notes.map((note, index) => <Surface divider={index > 0 ? 'top' : undefined} className={styles.note} key={note.id}>
+      {notes.map((note, index) => <Surface divider={index > 0 ? 'top' : undefined} className={styles.note} key={note.id} ref={element => registerScrollItem(element, 'note:' + note.id)}>
         <Media line={6} className={styles.avatar}><GitLabUserAvatar sessionId={sessionId} user={note.author} /></Media>
         <div className={styles.noteBody}>
           <Row className={styles.noteHeading} gap={8}>

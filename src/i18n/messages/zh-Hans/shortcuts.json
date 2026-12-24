@@ -14,7 +14,7 @@
   "list.reorderTabs": "调整侧边栏中 MR 标签页的顺序（位于标签页时）",
   "review.title": "MR 审核",
   "review.nextThread": "下一个/上一个未解决的讨论",
-  "review.description": "在讨论标签页旁显示描述",
+  "review.description": "显示或关闭描述",
   "review.nextFile": "下一个/上一个文件",
   "review.find": "搜索代码",
   "review.findNext": "下一个/上一个搜索结果",

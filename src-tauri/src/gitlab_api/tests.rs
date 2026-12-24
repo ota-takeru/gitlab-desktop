@@ -1007,6 +1007,8 @@ fn mr_assignment_filters_reach_gitlab_for_global_and_project_lists() {
             reviewer_id: Some("8".to_owned()),
             assignee_id: Some("9".to_owned()),
             author_id: None,
+            not_assignee_id: None,
+            involved_user_id: None,
             updated_after: None,
             updated_before: None,
             order_by: None,
@@ -1068,6 +1070,81 @@ fn mr_assignment_filters_reach_gitlab_for_global_and_project_lists() {
 }
 
 #[test]
+fn involved_mrs_join_the_assigned_list_and_the_authored_rest() {
+    let mr = |id: u32| {
+        format!(
+            r#"{{"id":{id},"iid":{id},"project_id":7,"title":"MR {id}","state":"opened","updated_at":"2026-01-0{id}T00:00:00Z","author":{{"id":9,"username":"alice","name":"Alice"}}}}"#
+        )
+    };
+    let fixture = Fixture::new(vec![
+        response(
+            "200 OK",
+            &format!("[{},{}]", mr(3), mr(1)),
+            "X-Total-Pages: 1\r\n",
+        ),
+        response(
+            "200 OK",
+            &format!("[{}]", mr(2)),
+            "X-Next-Page: 2\r\nX-Total-Pages: 3\r\n",
+        ),
+    ]);
+    let client = Client::builder().build().unwrap();
+    let query = |assignee_id: Option<&str>| Query::Mrs {
+        search: String::new(),
+        state: MergeRequestState::Opened,
+        project_id: None,
+        group_id: None,
+        labels: None,
+        source_branch: None,
+        target_branch: None,
+        reviewer_id: None,
+        assignee_id: assignee_id.map(str::to_owned),
+        author_id: None,
+        not_assignee_id: None,
+        involved_user_id: Some("9".to_owned()),
+        updated_after: None,
+        updated_before: None,
+        order_by: None,
+        sort: None,
+        page: 1,
+    };
+    let result = runtime()
+        .block_on(fetch(&client, &fixture.url(), &query(None)))
+        .unwrap();
+    let ids = result
+        .data
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["id"].as_str().unwrap().to_owned())
+        .collect::<Vec<_>>();
+    // Newest first over both lists.
+    assert_eq!(ids, ["3", "2", "1"]);
+    // One list has more, so the joined list has.
+    assert_eq!(result.next_page, Some(2));
+    assert_eq!(result.total_pages, Some(3));
+
+    let mut requests = fixture.requests.lock().unwrap().clone();
+    requests.sort();
+    assert_eq!(requests.len(), 2);
+    let authored = requests
+        .iter()
+        .find(|request| request.contains("author_id=9"))
+        .unwrap();
+    assert!(authored.contains("not%5Bassignee_id%5D=9") && !authored.contains("&assignee_id="));
+    let assigned = requests
+        .iter()
+        .find(|request| request.contains("&assignee_id=9"))
+        .unwrap();
+    assert!(!assigned.contains("author_id=") && !assigned.contains("not%5B"));
+
+    let error = runtime()
+        .block_on(fetch(&client, &fixture.url(), &query(Some("8"))))
+        .unwrap_err();
+    assert_eq!(error.code, "INVALID_INPUT");
+}
+
+#[test]
 fn group_search_uses_encoded_path_and_passes_label_and_branch_filters() {
     let api = Url::parse("https://gitlab.example/api/v4/").unwrap();
     let make_query = |project_id, group_id, labels| Query::Mrs {
@@ -1081,6 +1158,8 @@ fn group_search_uses_encoded_path_and_passes_label_and_branch_filters() {
         reviewer_id: None,
         assignee_id: None,
         author_id: None,
+        not_assignee_id: None,
+        involved_user_id: None,
         updated_after: None,
         updated_before: None,
         order_by: None,
@@ -1142,6 +1221,8 @@ fn explicit_mr_number_search_filters_by_iid() {
         reviewer_id: None,
         assignee_id: None,
         author_id: None,
+        not_assignee_id: None,
+        involved_user_id: None,
         updated_after: None,
         updated_before: None,
         order_by: None,
@@ -1159,6 +1240,8 @@ fn explicit_mr_number_search_filters_by_iid() {
         reviewer_id: None,
         assignee_id: None,
         author_id: None,
+        not_assignee_id: None,
+        involved_user_id: None,
         updated_after: None,
         updated_before: None,
         order_by: None,
@@ -1229,6 +1312,8 @@ fn bare_mr_number_search_leads_with_iid_matches_then_text_matches() {
         reviewer_id: None,
         assignee_id: None,
         author_id: None,
+        not_assignee_id: None,
+        involved_user_id: None,
         updated_after: None,
         updated_before: None,
         order_by: None,
@@ -1294,6 +1379,8 @@ fn mr_number_search_outside_a_project_uses_gitlab_search_and_keeps_the_list_cond
         reviewer_id: Some("8".to_owned()),
         assignee_id: None,
         author_id: Some("1".to_owned()),
+        not_assignee_id: None,
+        involved_user_id: None,
         updated_after: Some("2026-01-01T00:00:00.000Z".to_owned()),
         updated_before: None,
         order_by: None,
@@ -1356,6 +1443,8 @@ fn uses_project_scoped_mr_and_repository_commit_diff_routes() {
         reviewer_id: None,
         assignee_id: None,
         author_id: None,
+        not_assignee_id: None,
+        involved_user_id: None,
         updated_after: None,
         updated_before: None,
         order_by: None,
@@ -1865,6 +1954,8 @@ fn gitlab_com_public_merge_request_review() {
                 reviewer_id: None,
                 assignee_id: None,
                 author_id: None,
+                not_assignee_id: None,
+                involved_user_id: None,
                 updated_after: None,
                 updated_before: None,
                 order_by: None,
@@ -1934,11 +2025,13 @@ fn normalizes_blame_and_associated_merge_requests() {
     assert_eq!(block["parentIds"], json!(["b".repeat(40)]));
     let mr = normalize_associated_merge_request(&json!({
         "project_id": 7, "iid": 12, "title": "Introduce fix",
-        "web_url": "https://gitlab.example/group/repo/-/merge_requests/12", "state": "merged"
+        "web_url": "https://gitlab.example/group/repo/-/merge_requests/12", "state": "merged",
+        "merged_at": "2026-09-02T00:00:00Z"
     }))
     .unwrap();
     assert_eq!(mr["projectId"], "7");
     assert_eq!(mr["iid"], "12");
+    assert_eq!(mr["mergedAt"], "2026-09-02T00:00:00Z");
 }
 
 #[test]
@@ -2242,6 +2335,36 @@ fn approvals_for_a_page_take_one_graphql_request_with_values_as_variables() {
 
 fn graphql_body(raw: &str) -> Value {
     serde_json::from_str(&raw[raw.find("{\"query\"").unwrap()..]).unwrap()
+}
+
+#[test]
+fn merge_request_people_come_from_the_participants_of_the_whole_discussion() {
+    let fixture = Fixture::new(vec![response(
+        "200 OK",
+        r#"[{"id":7,"username":"alice","name":"Alice","state":"active","avatar_url":null},{"id":8,"username":"bob","name":"Bob"}]"#,
+        "X-Next-Page: 2\r\n",
+    )]);
+    let result = runtime()
+        .block_on(fetch(
+            &Client::new(),
+            &fixture.url(),
+            &Query::MrParticipants {
+                project_id: "42".to_owned(),
+                iid: "9".to_owned(),
+            },
+        ))
+        .unwrap();
+    assert_eq!(
+        result.data,
+        json!([
+            {"id": "7", "username": "alice", "name": "Alice"},
+            {"id": "8", "username": "bob", "name": "Bob"},
+        ])
+    );
+    // More people than one page holds: the editor says that some are missing.
+    assert_eq!(result.next_page, Some(2));
+    assert!(fixture.requests.lock().unwrap()[0]
+        .starts_with("GET /api/v4/projects/42/merge_requests/9/participants?page=1&per_page=100 "));
 }
 
 #[test]

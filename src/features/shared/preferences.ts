@@ -8,6 +8,8 @@ export interface SavedMergeRequestSearch {
   label: string
   query: string
   reviewer?: string
+  /** The reader's own MRs: assigned to or authored by them. */
+  involved?: 'self'
   state: 'all' | 'opened' | 'closed' | 'merged'
   projectId?: string
   groupId?: string
@@ -75,6 +77,7 @@ export function readSavedSearches(scope: PreferenceScope): SavedMergeRequestSear
       && optionalString(candidate.sourceBranch)
       && optionalString(candidate.targetBranch)
       && optionalString(candidate.reviewer)
+      && (candidate.involved === undefined || candidate.involved === 'self')
       && optionalString(candidate.updatedAfter)
       && optionalString(candidate.updatedBefore)
       && (candidate.orderBy === undefined || candidate.orderBy === 'updated_at' || candidate.orderBy === 'created_at')

@@ -274,6 +274,13 @@ pub enum Query {
         assignee_id: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         author_id: Option<String>,
+        /// Leaves out the MRs assigned to this user.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        not_assignee_id: Option<String>,
+        /// The MRs this user is assigned to or authored, which GitLab cannot
+        /// list in one request. Not combined with an assignee or author.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        involved_user_id: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         updated_after: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -370,6 +377,12 @@ pub enum Query {
     /// list page costs one call instead of one per row.
     MrApprovals {
         items: Vec<MrPathRef>,
+    },
+    /// The people of a merge request: its author, reviewers and assignees, those
+    /// who commented and those mentioned in the description or in any comment.
+    MrParticipants {
+        project_id: String,
+        iid: String,
     },
     /// Emoji reactions on a merge request itself.
     MrAwards {
@@ -849,6 +862,7 @@ mod tests {
     #[test]
     fn reaction_and_todo_wire_shapes_use_camel_case_fields() {
         for value in [
+            serde_json::json!({"kind": "mrParticipants", "projectId": "7", "iid": "3"}),
             serde_json::json!({"kind": "mrAwards", "projectId": "7", "iid": "3"}),
             serde_json::json!({"kind": "noteAwards", "projectPath": "group/app", "iid": "3", "sinceNoteId": "41"}),
         ] {

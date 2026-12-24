@@ -1,9 +1,9 @@
-export type MrTab = 'overview' | 'changes' | 'discussion' | 'pipelines'
+export type MrTab = 'changes' | 'discussion' | 'pipelines'
 export type ProjectTab = 'overview' | 'history' | 'branches' | 'code' | 'mrs'
 export type Route = ProjectTab | 'projects' | 'settings' | 'user'
 export type Params = Partial<Record<
   'projectId' | 'projectName' | 'projectUrl' | 'username' | 'userTab' | 'ref' | 'path' | 'file' | 'blob' | 'sha'
-  | 'search' | 'authorId' | 'assignee' | 'reviewer' | 'state' | 'labels' | 'groupId' | 'sourceBranch' | 'targetBranch'
+  | 'search' | 'authorId' | 'assignee' | 'reviewer' | 'involved' | 'state' | 'labels' | 'groupId' | 'sourceBranch' | 'targetBranch'
   | 'contributorId' | 'contributorName' | 'groupPath' | 'visibility' | 'minAccessLevel' | 'topics' | 'language' | 'owned' | 'starred'
   | 'activityAfter' | 'activityBefore' | 'includeArchived' | 'membershipOnly' | 'searchInput'
   | 'updatedAfter' | 'updatedBefore' | 'orderBy' | 'sort' | 'page' | 'conditions' | 'mr' | 'tab' | 'note' | 'iid', string>>
@@ -90,7 +90,7 @@ export function withoutSelection(params: Params): Params {
   return next
 }
 
-/** No tab (or an unknown one) leaves the choice to the MR screen. */
+/** No tab (or an unknown one, such as the overview of earlier versions) leaves the choice to the MR screen. */
 export function parseTab(value: string | undefined): MrTab | undefined {
-  return value === 'overview' || value === 'changes' || value === 'discussion' || value === 'pipelines' ? value : undefined
+  return value === 'changes' || value === 'discussion' || value === 'pipelines' ? value : undefined
 }

@@ -63,7 +63,7 @@ const nodeProcess = (globalThis as { process?: { cwd: () => string; env: Record<
 const updating = Boolean(nodeProcess?.env.RENDER_BUDGET_UPDATE)
 /**
  * The highlighting worker and the queries end at slightly different times in each run. Most steps move by a few renders,
- * but openMr renders its Overview tab once more in some runs, about 6% more renders; a regression this test is for, such
+ * but openMr renders the tab it opens on once more in some runs, about 6% more renders; a regression this test is for, such
  * as Tooltips rendering again on each switch, moves a step far more.
  */
 const allowed = (base: number) => Math.max(Math.ceil(base * 0.08), 20)
@@ -71,8 +71,8 @@ const MIN_LISTED = 10
 
 const MR = '101-42'
 const OTHER_MR = '101-39'
-const DISCUSSION_TAB = 1
-const CHANGES_TAB = 2
+const DISCUSSION_TAB = 0
+const CHANGES_TAB = 1
 const SCROLL_STEPS = 20
 const SCROLL_PX = 900
 

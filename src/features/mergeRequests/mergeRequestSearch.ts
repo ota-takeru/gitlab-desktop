@@ -19,6 +19,8 @@ export interface SearchDraft {
   state: MergeRequestState
   authorId: string
   reviewer: string
+  /** 'self' lists the reader's own MRs, assigned to or authored by them; no assignee or author goes with it. */
+  involved: string
   updatedAfter: string
   updatedBefore: string
   projectId: string
@@ -35,8 +37,15 @@ export interface AppliedSearch extends SearchDraft {
   page: number
 }
 
+/** A change of the conditions with what it rules out: own MRs replace an assignee and an author, and either replaces them. */
+export function withoutConflicts(patch: Partial<SearchDraft>): Partial<SearchDraft> {
+  if (patch.involved) return { ...patch, assignee: '', authorId: '' }
+  return patch.assignee || patch.authorId ? { ...patch, involved: '' } : patch
+}
+
 export function buildQuery(filters: AppliedSearch, currentUserId?: string): MergeRequestsQuery {
   if (filters.assignee === 'self' && !isPositiveDecimalId(currentUserId ?? '')) throw new Error(translate('mrList.errors.assigneeSelfUnknown'))
+  if (filters.involved && !isPositiveDecimalId(currentUserId ?? '')) throw new Error(translate('mrList.errors.involvedSelf'))
   const projectId = cleanOptional(filters.projectId)
   const groupId = cleanOptional(filters.groupId)
   if (projectId && groupId) throw new Error(translate('mrList.errors.projectAndGroup'))
@@ -65,6 +74,7 @@ export function buildQuery(filters: AppliedSearch, currentUserId?: string): Merg
   if (authorId) query.authorId = authorId
   if (reviewerId) query.reviewerId = reviewerId
   if (assigneeId) query.assigneeId = assigneeId
+  if (filters.involved) query.involvedUserId = cleanOptional(currentUserId)
   if (updatedAfter) query.updatedAfter = toGitLabDate(updatedAfter, false)
   if (updatedBefore) query.updatedBefore = toGitLabDate(updatedBefore, true)
   return query
@@ -76,6 +86,7 @@ export function serializeSearch(filters: AppliedSearch): Record<string, string> 
   addParam(params, 'authorId', filters.authorId)
   addParam(params, 'assignee', filters.assignee)
   addParam(params, 'reviewer', filters.reviewer)
+  addParam(params, 'involved', filters.involved)
   addParam(params, 'updatedAfter', filters.updatedAfter)
   addParam(params, 'updatedBefore', filters.updatedBefore)
   addParam(params, 'projectId', filters.projectId)
@@ -92,10 +103,12 @@ export function serializeSearch(filters: AppliedSearch): Record<string, string> 
 export function makeInitialState(params: Record<string, string>, projectId: string | undefined, currentUserId: string | undefined): { applied: AppliedSearch; draft: SearchDraft; error: string | null } {
   const state = isState(params.state) ? params.state : 'all'
   const groupId = params.groupId ?? params.group ?? ''
+  const involved = params.involved === 'self' ? 'self' : ''
   const draft: SearchDraft = {
-    assignee: params.assignee ?? params.assigneeId ?? '',
-    authorId: params.authorId ?? params.author ?? '',
+    assignee: involved ? '' : params.assignee ?? params.assigneeId ?? '',
+    authorId: involved ? '' : params.authorId ?? params.author ?? '',
     groupId,
+    involved,
     labels: params.labels ?? '',
     projectId: params.projectId ?? params.project ?? (groupId ? '' : projectId ?? ''),
     reviewer: params.reviewer ?? params.reviewerId ?? '',
@@ -124,6 +137,7 @@ export function validateDraft(draft: SearchDraft, currentUserId?: string): strin
   if (draft.reviewer === 'self' && currentUserId && !isPositiveDecimalId(currentUserId)) return translate('mrList.errors.reviewerSelf')
   if (draft.assignee.trim() && draft.assignee !== 'self' && !isPositiveDecimalId(draft.assignee)) return translate('mrList.errors.assigneeId')
   if (draft.assignee === 'self' && !isPositiveDecimalId(currentUserId ?? '')) return translate('mrList.errors.assigneeSelf')
+  if (draft.involved && !isPositiveDecimalId(currentUserId ?? '')) return translate('mrList.errors.involvedSelf')
   if (draft.updatedAfter && !isIsoDateValue(draft.updatedAfter)) return translate('mrList.errors.updatedAfter')
   if (draft.updatedBefore && !isIsoDateValue(draft.updatedBefore)) return translate('mrList.errors.updatedBefore')
   if (draft.updatedAfter && draft.updatedBefore && Date.parse(toGitLabDate(draft.updatedAfter, false)) > Date.parse(toGitLabDate(draft.updatedBefore, true))) return translate('mrList.errors.updatedRange')
@@ -212,6 +226,7 @@ export function sameSavedSearch(left: SavedMergeRequestSearch, right: SavedMerge
     && left.authorId === right.authorId
     && left.assignee === right.assignee
     && left.reviewer === right.reviewer
+    && left.involved === right.involved
     && (left.orderBy ?? 'updated_at') === (right.orderBy ?? 'updated_at')
     && (left.sort ?? 'desc') === (right.sort ?? 'desc')
     && (left.approval ?? 'all') === (right.approval ?? 'all')

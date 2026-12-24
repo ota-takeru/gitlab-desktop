@@ -25,6 +25,7 @@
   "back.named": "Volver a {name}",
   "back.search": "Volver a Búsqueda",
   "back.waiting": "Volver a Solicitudes de revisión",
+  "back.own": "Volver a Mis MR",
   "back.assigned": "Volver a Asignadas",
   "back.created": "Volver a Creadas",
   "back.projects": "Volver a Proyectos",

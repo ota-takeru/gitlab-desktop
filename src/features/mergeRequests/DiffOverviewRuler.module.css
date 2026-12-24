@@ -23,26 +23,31 @@
   right: 2px;
 }
 
-.ruler [data-mark="add"] {
-  background-color: var(--success);
-  opacity: 0.7;
-}
-
+/* Removed lines on the left and added ones on the right, the sides they have in the side-by-side diff. */
 .ruler [data-mark="remove"] {
   background-color: var(--error);
   opacity: 0.7;
+  right: 50%;
 }
 
-/* Comments and matches take the right half, so they read beside the change marks under them. */
+.ruler [data-mark="add"] {
+  background-color: var(--success);
+  left: 50%;
+  opacity: 0.7;
+}
+
+/* Comments and matches go down the middle, so the change under one still shows at its side. */
 .ruler [data-mark="thread"] {
   background-color: var(--primary);
-  left: 50%;
+  left: 5px;
+  right: 5px;
 }
 
 .ruler [data-mark="search"] {
   background-color: var(--accent);
-  left: 50%;
+  left: 5px;
   opacity: 0.6;
+  right: 5px;
 }
 
 .ruler [data-mark="active"] {

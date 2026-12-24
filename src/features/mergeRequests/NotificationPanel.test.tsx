@@ -5,11 +5,11 @@ import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 
 import { tokens } from '../../tokens'
 import type { GitLabSession, GitLabTodo, MergeRequest, Note } from '../../types/gitlab'
-import { startActivity } from '../shared/personalWorkspace'
+import { markActivityRead, startActivity } from '../shared/personalWorkspace'
 import { clearPreferences, preferenceScope } from '../shared/preferences'
 import { mergeRequestActivity } from './activityFeed'
 import { forgetActivity, publishActivity } from './activityStore'
-import { NotificationNavItem } from './NotificationPanel'
+import { MarkNotificationReadButton, NotificationNavItem } from './NotificationPanel'
 
 const { gitlabQueryMock, mutationKeys, queryMock, runDetailedMock } = vi.hoisted(() => ({ gitlabQueryMock: vi.fn(), mutationKeys: [] as string[], queryMock: vi.fn(), runDetailedMock: vi.fn() }))
 
@@ -30,6 +30,9 @@ vi.mock('../shared/useGitLabMutation', () => ({
 
 const sessionFixture: GitLabSession = { id: 'session-1', instanceUrl: 'https://gitlab.example', serverVersion: null, user: { id: '42', name: 'Reviewer', username: 'reviewer' } }
 
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60_000).toISOString()
+const scope = preferenceScope(sessionFixture.instanceUrl, sessionFixture.user.id)
+
 function todo(overrides: Partial<GitLabTodo>): GitLabTodo {
   return { actionName: 'mentioned', author: { id: '9', name: '作者', username: 'author' }, body: '', createdAt: '2026-10-09T00:00:00.000Z', id: '1', iid: '3', projectId: '77', projectName: 'Desktop', title: 'Review me', webUrl: '', ...overrides }
 }
@@ -42,44 +45,64 @@ function renderWithClient(node: ReactNode, client = new QueryClient()) {
   return { client, ...render(<QueryClientProvider client={client}>{node}</QueryClientProvider>) }
 }
 
+const mentionUrl = (iid: string, noteId: string) => `https://gitlab.example/group/desktop/-/merge_requests/${iid}#note_${noteId}`
+function note(id: string, body: string, createdAt: string, overrides: Partial<Note> = {}): Note {
+  return { author: { id: '9', name: '作者', username: 'author' }, body, createdAt, id, position: null, resolvable: false, resolved: false, system: false, ...overrides }
+}
+/** The events the monitor found on an MR of the user's own, or on `mergeRequest`. */
+function publish(iid: string, notes: Note[], mergeRequest: Partial<MergeRequest> = {}) {
+  publishActivity('session-1', `77:${iid}`, mergeRequestActivity({ author: sessionFixture.user, iid, projectId: '77', projectPath: 'group/desktop', title: `MR ${iid}`, ...mergeRequest } as MergeRequest, notes, sessionFixture.user))
+  onTestFinished(() => forgetActivity('session-1', `77:${iid}`))
+}
+const panel = () => within(screen.getByRole('dialog', { name: '通知' }))
+const cardsOf = (list: string) => within(panel().getByRole('list', { name: list })).getAllByRole('listitem')
+const sentTodos = () => runDetailedMock.mock.calls.map(([action]) => (action as { todoId: string }).todoId)
+
 afterEach(() => { vi.unstubAllGlobals() })
 
 beforeEach(() => {
+  clearPreferences(scope)
+  startActivity(scope, Date.now() - 24 * 60 * 60_000)
   queryMock.mockReset()
   gitlabQueryMock.mockReset()
   runDetailedMock.mockReset()
   mutationKeys.length = 0
 })
 
-it('counts only event notifications in the bell and opens them as a stack', () => {
+it('counts the MRs with something for the user in the bell and opens them as a stack', () => {
   queryMock.mockReturnValue(result([
     todo({ body: '@reviewer ここを見てください' }),
     todo({ actionName: 'build_failed', id: '2', iid: '4', title: 'Broken' }),
     todo({ actionName: 'assigned', id: '3', iid: '5', title: 'Assigned' }),
-    todo({ actionName: 'review_requested', id: '4', iid: '6', title: 'Requested' }),
+    todo({ actionName: 'review_requested', createdAt: hoursAgo(1), id: '4', iid: '6', title: 'Requested' }),
+    // Its To-Do stays until the MR closes, so after two weeks it is left to the MR list.
+    todo({ actionName: 'review_requested', createdAt: hoursAgo(15 * 24), id: '5', iid: '7', title: 'Requested long ago' }),
   ]))
   renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={vi.fn()} />)
 
   // The count is inside the bell; the button's name says it.
-  const button = screen.getByRole('button', { name: '通知 2件' })
+  const button = screen.getByRole('button', { name: '通知 3件' })
   expect(button).toHaveAttribute('aria-expanded', 'false')
   fireEvent.click(button)
   expect(button).toHaveAttribute('aria-expanded', 'true')
 
-  const stack = within(screen.getByRole('dialog', { name: '通知' })).getByRole('list', { name: '通知' })
-  const cards = within(stack).getAllByRole('listitem')
+  const cards = cardsOf('通知')
   expect(cards.map((card) => within(card).getAllByRole('button')[0].textContent)).toEqual([
+    expect.stringContaining('Requested'),
     expect.stringContaining('Review me'),
     expect.stringContaining('Broken'),
   ])
+  expect(within(cards[0]).getByText('作者: レビュー依頼')).toBeInTheDocument()
   // A mention quotes its comment; a blocking event stands out by colour as well as shape. The theme's colours are not
   // loaded here, so the error colour is set by hand.
   document.documentElement.style.setProperty('--error', tokens.light.error)
   onTestFinished(() => { document.documentElement.style.removeProperty('--error') })
-  expect(within(cards[0]).getByText('作者: @reviewer ここを見てください')).toBeInTheDocument()
-  expect(within(cards[1]).getByRole('img', { name: 'CI失敗' })).toHaveStyle({ color: tokens.light.error })
+  expect(within(cards[1]).getByText('作者: メンション')).toBeInTheDocument()
+  expect(within(cards[1]).getByText('@reviewer ここを見てください')).toBeInTheDocument()
+  // The icon only repeats the words beside it, so it is not read out.
+  expect(within(cards[2]).getByRole('img', { hidden: true, name: 'CI失敗' })).toHaveStyle({ color: tokens.light.error })
   expect(screen.queryByText('Assigned')).not.toBeInTheDocument()
-  expect(screen.queryByText('Requested')).not.toBeInTheDocument()
+  expect(screen.queryByText('Requested long ago')).not.toBeInTheDocument()
 })
 
 it('says when more notifications exist than the first page holds', () => {
@@ -89,8 +112,8 @@ it('says when more notifications exist than the first page holds', () => {
   expect(screen.getByRole('button', { name: '通知 1件以上' })).toBeInTheDocument()
 })
 
-it('opens the MR of a notification, marks it read against that MR, and closes the stack', async () => {
-  const todos = [todo({}), todo({ id: '2', iid: '4', title: 'Other' })]
+it('opens a card at what it says and marks its To-Do done against that MR, and closes the stack', async () => {
+  const todos = [todo({ actionName: 'build_failed' }), todo({ id: '2', iid: '4', title: 'Other' })]
   const snapshot = { completeness: 'complete', data: todos, fetchedAt: 1, nextPage: null, source: 'network' }
   queryMock.mockReturnValue(result(todos, { snapshot }))
   runDetailedMock.mockResolvedValue({ error: null, ok: true, status: 'success' })
@@ -101,16 +124,82 @@ it('opens the MR of a notification, marks it read against that MR, and closes th
   renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={onOpen} />, client)
 
   fireEvent.click(screen.getByRole('button', { name: '通知 2件' }))
-  // There is no separate read button: opening reads it.
-  expect(screen.queryByRole('button', { name: /既読にする$/u })).not.toBeInTheDocument()
-  fireEvent.click(within(screen.getByRole('list', { name: '通知' })).getAllByRole('button')[0])
+  fireEvent.click(within(cardsOf('通知')[0]).getAllByRole('button')[0])
 
-  expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ iid: '3', projectId: '77' }), undefined)
+  expect(onOpen).toHaveBeenCalledWith({ iid: '3', projectId: '77' }, { tab: 'pipelines' })
   expect(runDetailedMock).toHaveBeenCalledWith({ iid: '3', kind: 'markTodoDone', projectId: '77', todoId: '1' })
   // The write is recorded against the notification's MR, like the MR view's own writes.
   expect(mutationKeys).toEqual([JSON.stringify({ iid: '3', projectId: '77' })])
   await waitFor(() => expect(screen.queryByRole('dialog', { name: '通知' })).not.toBeInTheDocument())
   await waitFor(() => expect((client.getQueryData(key) as { snapshot: { data: GitLabTodo[] } }).snapshot.data.map((item) => item.id)).toEqual(['2']))
+})
+
+it('opens at the comments without reading them, as each is read where it is shown', () => {
+  publish('5', [note('87', 'Looks good', hoursAgo(2)), note('88', 'One more thing', hoursAgo(1)), note('86', 'approved this merge request', hoursAgo(3), { system: true })])
+  queryMock.mockReturnValue(result([]))
+  const onOpen = vi.fn()
+  renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={onOpen} />)
+  fireEvent.click(screen.getByRole('button', { name: '通知 1件' }))
+  const [card] = cardsOf('通知')
+  expect(within(card).getByText('作者がレビュー（コメント2件・承認）')).toBeInTheDocument()
+  // It quotes and opens the oldest of them, so the newer ones follow below it.
+  expect(within(card).getByText('Looks good')).toBeInTheDocument()
+
+  fireEvent.click(within(card).getAllByRole('button')[0])
+  expect(onOpen).toHaveBeenCalledWith({ iid: '5', projectId: '77' }, { noteId: '87', tab: 'discussion' })
+  // The approval, which the MR's page says, is read; the comments are not yet.
+  fireEvent.click(screen.getByRole('button', { name: '通知 1件' }))
+  expect(within(cardsOf('通知')[0]).getByText('作者: コメント2件')).toBeInTheDocument()
+})
+
+it('reads a card from its button without opening the MR, and moves the focus to the next one', async () => {
+  const mention = todo({ body: '@reviewer look', createdAt: hoursAgo(1), iid: '5', webUrl: mentionUrl('5', '88') })
+  const todos = [mention, todo({ id: '2', iid: '4', title: 'Other' })]
+  queryMock.mockReturnValue(result(todos))
+  publish('5', [note('87', 'Looks good', hoursAgo(2)), note('88', '@reviewer look', hoursAgo(1)), note('86', 'added 1 commit', hoursAgo(3), { system: true })])
+  runDetailedMock.mockResolvedValue({ error: null, ok: true, status: 'success' })
+  const onOpen = vi.fn()
+  renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={onOpen} />)
+  fireEvent.click(screen.getByRole('button', { name: '通知 2件' }))
+
+  fireEvent.click(within(cardsOf('通知')[0]).getByRole('button', { name: '!5 の通知を既読にする' }))
+  expect(cardsOf('通知').map((card) => within(card).getAllByRole('button')[0].textContent)).toEqual([expect.stringContaining('Other')])
+  expect(within(cardsOf('通知')[0]).getAllByRole('button')[0]).toHaveFocus()
+  expect(onOpen).not.toHaveBeenCalled()
+  await waitFor(() => expect(sentTodos()).toEqual(['1']))
+  expect(screen.getByRole('button', { name: '通知 1件' })).toBeInTheDocument()
+
+  // At the end of the list, where no card is left, the focus stays in the panel.
+  queryMock.mockReturnValue(result([]))
+  fireEvent.click(within(cardsOf('通知')[0]).getByRole('button', { name: '!4 の通知を既読にする' }))
+  expect(screen.getByRole('dialog', { name: '通知' })).toContainElement(document.activeElement as HTMLElement)
+})
+
+it('lists what is not for the user apart, without counting it', () => {
+  publish('5', [note('86', 'approved this merge request', hoursAgo(3), { system: true }), note('87', 'Coverage 80%', hoursAgo(2), { author: { id: '8', name: 'CI', username: 'ci-bot' } })])
+  publish('6', [note('90', 'To the author', hoursAgo(1))], { author: { id: '9', name: '作者', username: 'author' } })
+  queryMock.mockReturnValue(result([todo({})]))
+  renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={vi.fn()} />)
+
+  fireEvent.click(screen.getByRole('button', { name: '通知 1件' }))
+  expect(panel().getByText('MR 1件')).toBeInTheDocument()
+  expect(cardsOf('通知')).toHaveLength(1)
+  const quiet = cardsOf('そのほかの動き')
+  expect(quiet.map((card) => within(card).getAllByRole('button')[0].textContent)).toEqual([expect.stringContaining('作者: コメント1件'), expect.stringContaining('CI: コメント1件作者: 承認')])
+})
+
+it('leaves out a To-Do whose comment or MR was read here, and shows it among the read', () => {
+  queryMock.mockImplementation((_sessionId: string, query: { done?: true } | null) => result(query?.done ? [] : [todo({ actionName: 'review_requested', createdAt: hoursAgo(2), title: 'Requested' })]))
+  renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={vi.fn()} />)
+  expect(screen.getByRole('button', { name: '通知 1件' })).toBeInTheDocument()
+
+  act(() => markActivityRead(scope, { iid: '3', projectId: '77' }, hoursAgo(1)))
+  fireEvent.click(screen.getByRole('button', { name: '通知' }))
+  expect(screen.getByText('通知はありません')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '既読' }))
+  expect(within(cardsOf('通知')[0]).getByText('Requested')).toBeInTheDocument()
+  expect(within(cardsOf('通知')[0]).getAllByRole('button')).toHaveLength(1)
+  expect(runDetailedMock).not.toHaveBeenCalled()
 })
 
 it('reads every page of notifications, at most four at a time, leaving out what is not a notification', async () => {
@@ -178,24 +267,19 @@ it('offers the next page from a button where scrolling cannot be watched', async
   expect(await screen.findByText('Second page')).toBeInTheDocument()
 })
 
-it('stacks the notifications of one MR into one card that reads them all', async () => {
-  const todos = [todo({ body: '最新のコメント', id: '9' }), todo({ actionName: 'build_failed', id: '2', iid: '4', title: 'Other' }), todo({ actionName: 'directly_addressed', id: '1' })]
+it('shows one MR as one card with a line each, at most three', () => {
+  const by = (id: string, name: string) => ({ id, name, username: `user${id}` })
+  const todos = [todo({ body: '最新のコメント', id: '9' }), todo({ actionName: 'build_failed', id: '2', iid: '4', title: 'Other' }), todo({ actionName: 'directly_addressed', body: '最初のコメント', id: '1' }),
+    todo({ actionName: 'unmergeable', id: '3' }), todo({ actionName: 'review_requested', author: by('10', '佐藤'), createdAt: hoursAgo(1), id: '4' }), todo({ actionName: 'approval_required', author: by('11', '田中'), id: '5' })]
   queryMock.mockReturnValue(result(todos))
-  runDetailedMock.mockResolvedValue({ error: null, ok: true, status: 'success' })
-  const onOpen = vi.fn()
-  renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={onOpen} />)
+  renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={vi.fn()} />)
 
-  fireEvent.click(screen.getByRole('button', { name: '通知 3件' }))
-  const cards = within(screen.getByRole('list', { name: '通知' })).getAllByRole('listitem')
+  fireEvent.click(screen.getByRole('button', { name: '通知 2件' }))
+  const cards = cardsOf('通知')
   expect(cards).toHaveLength(2)
-  // The newest says what happened; the others are counted.
-  expect(within(cards[0]).getByText('作者: 最新のコメント')).toBeInTheDocument()
-  expect(within(cards[0]).getByText('ほか1件')).toBeInTheDocument()
+  for (const text of ['作者: メンション2件', '最初のコメント', 'マージ不可', '佐藤: レビュー依頼', 'ほか1件']) expect(within(cards[0]).getByText(text)).toBeInTheDocument()
+  expect(within(cards[0]).queryByText('田中: 承認依頼')).not.toBeInTheDocument()
   expect(within(cards[1]).queryByText(/^ほか/u)).not.toBeInTheDocument()
-
-  fireEvent.click(within(cards[0]).getByRole('button'))
-  expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ iid: '3' }), undefined)
-  await waitFor(() => expect(runDetailedMock.mock.calls.map(([action]) => (action as { todoId: string }).todoId)).toEqual(['9', '1']))
 })
 
 it('offers a retry when saved notifications could not be refreshed', () => {
@@ -230,46 +314,35 @@ it('shows read notifications on request and opens them without another read', ()
   expect(queryMock).toHaveBeenCalledWith('session-1', { kind: 'todos', page: 1, done: true })
   expect(screen.queryByRole('button', { name: 'すべて既読' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByText('Already read'))
-  expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ iid: '9' }), undefined)
+  expect(onOpen).toHaveBeenCalledWith({ iid: '9', projectId: '77' }, {})
   expect(runDetailedMock).not.toHaveBeenCalled()
 })
 
-it('shows the events of the user\'s MRs beside the To-Dos, leaves a mentioned comment to its To-Do, and reads them on opening', () => {
-  const scope = preferenceScope(sessionFixture.instanceUrl, sessionFixture.user.id)
-  clearPreferences(scope)
-  const hourAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60_000).toISOString()
-  startActivity(scope, Date.now() - 24 * 60 * 60_000)
-  const mergeRequest = { iid: '5', projectId: '77', projectPath: 'group/desktop', title: 'Add login', updatedAt: hourAgo(1) } as MergeRequest
-  const note = (id: string, body: string, createdAt: string, system = false): Note => ({ author: { id: '9', name: '作者', username: 'author' }, body, createdAt, id, position: null, resolvable: false, resolved: false, system })
-  publishActivity('session-1', '77:5', mergeRequestActivity(mergeRequest, [
-    note('86', 'approved this merge request', hourAgo(3), true),
-    note('87', 'Looks good', hourAgo(2)),
-    note('88', '@reviewer please check', hourAgo(1)),
-    note('85', 'added 2 commits', hourAgo(48), true),
-  ], '42'))
-  try {
-    queryMock.mockReturnValue(result([todo({ body: '@reviewer please check', createdAt: hourAgo(1), id: '1', iid: '5', title: 'Add login', webUrl: 'https://gitlab.example/group/desktop/-/merge_requests/5#note_88' })]))
-    const onOpen = vi.fn()
-    runDetailedMock.mockResolvedValue({ error: null, ok: true, status: 'success' })
-    const { client, rerender } = renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={onOpen} />)
+it('leaves a comment that mentions the user to its To-Do, also once that is done', () => {
+  publish('5', [note('88', '@reviewer please check', hoursAgo(1)), note('85', 'added 2 commits', hoursAgo(48), { system: true })])
+  queryMock.mockReturnValue(result([todo({ body: '@reviewer please check', createdAt: hoursAgo(1), iid: '5', webUrl: mentionUrl('5', '88') })]))
+  const { client, rerender } = renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={vi.fn()} />)
+  // The push came before events were followed.
+  fireEvent.click(screen.getByRole('button', { name: '通知 1件' }))
+  expect(within(cardsOf('通知')[0]).getByText('作者: メンション')).toBeInTheDocument()
+  expect(panel().queryByRole('list', { name: 'そのほかの動き' })).not.toBeInTheDocument()
 
-    // The To-Do, the comment and the approval; the push came before events were followed.
-    fireEvent.click(screen.getByRole('button', { name: '通知 3件' }))
-    const [card] = within(screen.getByRole('list', { name: '通知' })).getAllByRole('listitem')
-    expect(within(card).getByText('作者: @reviewer please check')).toBeInTheDocument()
-    expect(within(card).getByText('ほか2件')).toBeInTheDocument()
+  queryMock.mockReturnValue(result([]))
+  rerender(<QueryClientProvider client={client}><NotificationNavItem collapsed={false} navigationWidth={52} onOpen={vi.fn()} /></QueryClientProvider>)
+  expect(screen.getByRole('button', { name: '通知' })).toBeInTheDocument()
+})
 
-    act(() => fireEvent.click(within(card).getAllByRole('button')[0]))
-    // It opens at the oldest of their comments, so the newer ones follow below it.
-    expect(onOpen).toHaveBeenCalledWith({ iid: '5', projectId: '77' }, '87')
-    expect(screen.getByRole('button', { name: '通知 1件' })).toBeInTheDocument()
+it('offers the MR\'s own button while a comment is unread, and reads all that is left with it', async () => {
+  const client = new QueryClient()
+  const key = ['gitlab', 'session-1', { kind: 'todos', page: 1 }]
+  const data = [todo({ actionName: 'build_failed', id: '1' }), todo({ id: '2' }), todo({ id: '3', iid: '4' })]
+  client.setQueryData(key, { error: null, snapshot: { completeness: 'complete', data, fetchedAt: 1, nextPage: null, source: 'network' } })
+  publish('3', [note('87', 'Looks good', hoursAgo(2))])
+  runDetailedMock.mockResolvedValue({ error: null, ok: true, status: 'success' })
+  // The MR of the third To-Do has no unread comment: what it has is read as the MR shows, so no button comes and goes.
+  renderWithClient(<><MarkNotificationReadButton iid="3" projectId="77" /><MarkNotificationReadButton iid="4" projectId="77" /></>, client)
 
-    // Once the To-Do is done, its comment does not come back as unread.
-    queryMock.mockReturnValue(result([]))
-    rerender(<QueryClientProvider client={client}><NotificationNavItem collapsed={false} navigationWidth={52} onOpen={onOpen} /></QueryClientProvider>)
-    expect(screen.getByRole('button', { name: '通知' })).toBeInTheDocument()
-  } finally {
-    forgetActivity('session-1', '77:5')
-    clearPreferences(scope)
-  }
+  fireEvent.click(screen.getByRole('button', { name: '通知を既読にする' }))
+  await waitFor(() => expect(sentTodos()).toEqual(['1', '2']))
+  expect(screen.queryByRole('button', { name: '通知を既読にする' })).not.toBeInTheDocument()
 })

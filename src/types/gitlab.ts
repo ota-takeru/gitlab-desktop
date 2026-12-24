@@ -109,6 +109,8 @@ export interface MergeRequestsQuery {
   reviewerId?: string
   assigneeId?: string
   authorId?: string
+  /** The MRs this user is assigned to or authored; not combined with assigneeId or authorId. */
+  involvedUserId?: string
   updatedAfter?: string
   updatedBefore?: string
   page: number
@@ -209,7 +211,8 @@ export interface RepositoryCommitQuery { kind: 'repositoryCommit'; projectId: st
 
 /** `parentIds` is missing in blame stored before the app kept it. */
 export interface BlameBlock { commitId: string; title: string; authorName: string; committedAt: string; lines: string[]; parentIds?: string[] }
-export interface AssociatedMergeRequest { projectId: string; iid: string; title: string; state: string; webUrl: string }
+/** `mergedAt` is null for an MR that is not merged, and missing in answers stored before the app kept it. */
+export interface AssociatedMergeRequest { projectId: string; iid: string; title: string; state: string; webUrl: string; mergedAt?: string | null }
 
 /** One folder of a repository; without `ref`, the default branch. `path` is '' for the top. */
 export interface TreeQuery {
@@ -279,6 +282,16 @@ export interface MrApproval {
   projectPath: string
   iid: string
   approvedBy: string[] | null
+}
+
+/**
+ * The people of a merge request, worked out by GitLab from all of it: the author, reviewers and assignees, those who
+ * commented, and those mentioned in the description or in any comment, however old. Read up to 100 people.
+ */
+export interface MrParticipantsQuery {
+  kind: 'mrParticipants'
+  projectId: string
+  iid: string
 }
 
 /** Emoji reactions on a merge request itself. */
@@ -406,6 +419,7 @@ export type GitLabQuery =
   | BlobQuery
   | ApprovalsQuery
   | MrApprovalsQuery
+  | MrParticipantsQuery
   | MrAwardsQuery
   | NoteAwardsQuery
   | NoteDiscussionQuery
@@ -954,6 +968,7 @@ export type GitLabQueryData<Q extends GitLabQuery> =
               : Q extends BlobQuery ? FileContent
               : Q extends ApprovalsQuery ? Approvals
                 : Q extends MrApprovalsQuery ? MrApproval[]
+                : Q extends MrParticipantsQuery ? GitLabUser[]
                 : Q extends MrAwardsQuery ? AwardEmoji[]
                 : Q extends NoteAwardsQuery ? NoteAwards[]
                 : Q extends NoteDiscussionQuery ? Discussion | null

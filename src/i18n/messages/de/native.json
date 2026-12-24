@@ -138,6 +138,7 @@
   "query.approvalsUnsupported": "Genehmigungen von Merge Requests können auf diese Weise nicht gelesen werden.",
   "query.blameTooManyLines": "Fordern Sie höchstens 100 Blame-Zeilen auf einmal an.",
   "query.groupAndProject": "Eine Merge-Request-Suche kann nicht gleichzeitig eine Gruppe und ein Projekt angeben.",
+  "query.involvedAndPerson": "Bei der Suche nach Ihren eigenen MRs können weder zugewiesene Person noch Autor angegeben werden.",
   "query.invalidSort": "Die Sortierung der Merge Requests ist ungültig.",
   "query.invalidProjectFilter": "Die Bedingungen der Projektsuche sind ungültig.",
   "query.groupProjectFilter": "Eine Projektsuche in einer Gruppe kann nicht nach Sprache oder letzter Aktivität filtern.",

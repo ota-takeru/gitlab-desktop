@@ -5,7 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 // axe runs in the browser, so colour contrast is measured on the rendered theme.
 const screens = [
   { name: 'MR list', hash: '#client/mrs?reviewer=self&state=opened', ready: 'MR一覧の検索結果をSQLiteキャッシュから再利用する' },
-  { name: 'MR overview', hash: '#client/mrs?reviewer=self&state=opened&mr=101-42', ready: '説明',
+  { name: 'MR description', hash: '#client/mrs?reviewer=self&state=opened&mr=101-42', ready: '説明を編集',
     // The squash checkbox stays disabled until the project's squash setting loads, a moment after the description; axe checks
     // the disabled label's dimmed text for contrast, because it takes only input, select and textarea as a label's control.
     settled: (page: Page) => page.getByRole('checkbox', { name: 'コミットをスカッシュ' }) },

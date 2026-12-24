@@ -25,6 +25,7 @@
   "back.named": "Back to {name}",
   "back.search": "Back to Search",
   "back.waiting": "Back to Review requests",
+  "back.own": "Back to My MRs",
   "back.assigned": "Back to Assigned",
   "back.created": "Back to Created",
   "back.projects": "Back to Projects",

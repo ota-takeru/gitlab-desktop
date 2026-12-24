@@ -4,14 +4,17 @@ import { Checkbox } from '../../ui/Checkbox'
 import { Field, FieldLabel } from '../../ui/Field'
 import { BufferedEditor } from '../../components/BufferedEditor'
 import { useMergeMessage } from '../../components/editorSession'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
+import { useScreenActive } from '../../app/stack/context'
 import { Row } from '../../ui/Row'
 import { useT } from '../../i18n/useT'
 import type { MergeRequest, ProjectLookupQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
+import { registerScrollItem, scrollController } from '../../ui/scrollController'
 import { Surface } from '../../ui/Surface'
+import { useScrollElement } from '../../ui/useScrollElement'
 import styles from './MergePanel.module.css'
 import { Hint, StatusText } from '../../ui/Text'
 import type { MergeView, MergeResolution } from './mergeActions'
@@ -35,13 +38,15 @@ export interface MergePanelProps {
 
 /**
  * Whether an open MR can merge, the step that gets it there, and the merge
- * itself with its options, at the top of the overview. The head sent is the one
+ * itself with its options, at the end of the discussion. The head sent is the one
  * shown when the merge is pressed.
  */
 export function MergePanel({ view, canApprove, disabled, focusRequested, mergeRequest, onCancelAutoMerge, onFocused, onMerge, onResolve }: MergePanelProps) {
   const t = useT()
   const { session } = useConnection()
   const rootRef = useRef<HTMLElement | null>(null)
+  const scroll = useScrollElement()
+  const active = useScreenActive()
   const { status: readiness, panel: { resolution, showBehind, showOptions } } = view
   const [removeSourceBranch, setRemoveSourceBranch] = useState(Boolean(mergeRequest.forceRemoveSourceBranch || mergeRequest.shouldRemoveSourceBranch))
   const [squashChoice, setSquashChoice] = useState(Boolean(mergeRequest.squashOnMerge))
@@ -57,12 +62,21 @@ export function MergePanel({ view, canApprove, disabled, focusRequested, mergeRe
   const squashPending = project.loading && !project.data
   const busy = disabled || sending
 
-  useEffect(() => {
-    if (!focusRequested) return
-    rootRef.current?.scrollIntoView?.({ block: 'start' })
-    rootRef.current?.focus({ preventScroll: true })
+  // The place is set before the tab fades in; it takes the focus once it can.
+  useLayoutEffect(() => {
+    const panel = rootRef.current
+    if (!focusRequested || !panel) return
+    const host = scroll?.current
+    if (host) {
+      // Kept still until the reader moves: threads above it still take their real height, and code arrives in them.
+      const controller = scrollController(host)
+      controller.reveal('merge-panel', { margin: true })
+      controller.hold(controller.anchorAt('merge-panel', panel))
+    }
+    if (!active) return
+    panel.focus({ preventScroll: true })
     onFocused()
-  }, [focusRequested, onFocused])
+  }, [active, focusRequested, onFocused, scroll])
 
   const submit = async (autoMerge: boolean) => {
     const sha = mergeRequest.headSha
@@ -90,7 +104,7 @@ export function MergePanel({ view, canApprove, disabled, focusRequested, mergeRe
       : undefined
 
   return (
-    <Surface renderAs="section" outline="panel" aria-label={t('mergeRequest.mergePanel.title')} className={styles.panel} ref={rootRef} tabIndex={-1}>
+    <Surface renderAs="section" outline="panel" aria-label={t('mergeRequest.mergePanel.title')} className={styles.panel} ref={element => { rootRef.current = element; return registerScrollItem(element, 'merge-panel') }} tabIndex={-1}>
       <div className={styles.body}>
         <Alert action={statusAction} tone={readiness.tone}>{readiness.summary}</Alert>
         {showBehind ? <Row gap={8}>

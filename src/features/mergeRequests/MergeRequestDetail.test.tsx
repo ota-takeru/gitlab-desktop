@@ -1,4 +1,6 @@
 import { MaximizeProvider } from '../../app/shell/AppFrame'
+import { ScreenReadinessContext } from '../../app/stack/context'
+import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -72,6 +74,8 @@ const detailMocks = vi.hoisted(() => {
     workspaceObserveMock: vi.fn(),
     users: [{ id: '50', name: 'Alice Example', username: 'alice' }],
     mrAwards: [] as unknown[],
+    /** The people GitLab finds in the whole MR, for the editor of assignees and reviewers. */
+    participants: [] as unknown[],
     noteAwards: [] as unknown[],
   }
 })
@@ -83,13 +87,15 @@ vi.mock('../connections/connectionContext', async (importOriginal) => ({
 
 vi.mock('../shared/personalWorkspace', () => ({
   usePersonalWorkspace: () => ({
+    isActivityRead: (_ref: unknown, _createdAt: string, commentId: string | null) => commentId !== null && !detailMocks.unreadIds.includes(commentId),
+    isActivityUnread: () => false,
     isPinned: () => false,
     markActivityRead: vi.fn(),
     markRead: detailMocks.markReadMock,
     observe: detailMocks.workspaceObserveMock,
     recordRecent: detailMocks.recordRecentMock,
     rememberTab: vi.fn(),
-    settings: { autoRefresh: false, notifyComments: false, notifyTodos: false },
+    settings: { autoRefresh: false, notifyComments: false, notifyTodos: false, showActivity: true },
     togglePinned: detailMocks.togglePinnedMock,
     unreadIds: () => detailMocks.unreadIds,
   }),
@@ -146,6 +152,7 @@ vi.mock('../shared/useGitLabQuery', async () => {
     else if (query?.kind === 'drafts') data = query.page === 2 && detailMocks.nextDraft ? [detailMocks.nextDraft] : detailMocks.drafts
     else if (query?.kind === 'commits') data = detailMocks.commitPages?.[query.page ?? 1] ?? detailMocks.commits
     else if (query?.kind === 'approvals') data = []
+    else if (query?.kind === 'mrParticipants') data = detailMocks.participants
     else if (query?.kind === 'mrAwards') data = detailMocks.mrAwards
     else if (query?.kind === 'noteAwards') data = detailMocks.noteAwards
     else if (query?.kind === 'noteDiscussion') data = detailMocks.linkedDiscussion
@@ -287,7 +294,7 @@ describe('BufferedReviewComposer', () => {
 
     expect(await screen.findByText('位置コメント')).toBeInTheDocument()
     expect(screen.queryByText('system-only history')).not.toBeInTheDocument()
-    expect(screen.getByText('未読')).toBeInTheDocument()
+    expect(screen.getByText('新着')).toBeInTheDocument()
     expect(screen.getByText(/!120/u)).toBeInTheDocument()
 
     fireEvent.click(await screen.findByRole('button', { name: '読み込み済みを既読' }))
@@ -350,7 +357,7 @@ describe('BufferedReviewComposer', () => {
       </QueryClientProvider>,
     )
 
-    fireEvent.click(await screen.findByRole('button', { name: /（レビュアーを変更）$/u }))
+    fireEvent.click(await screen.findByRole('button', { name: 'レビュアーを変更' }))
     const dialog = await screen.findByRole('dialog', { name: 'レビュアーを変更' })
     expect(within(dialog).getByRole('button', { name: '変更する' })).toBeDisabled()
     fireEvent.click(within(dialog).getByRole('button', { name: '自分を追加' }))
@@ -386,15 +393,65 @@ describe('BufferedReviewComposer', () => {
     }
   })
 
-  it('opens on the overview first and shows the discussion only when its tab is chosen', () => {
+  it('leads from the description through the discussion to the merge on one page', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} /></QueryClientProvider>, { wrapper: keyMapWrapper() })
+    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} startAtDescription /></QueryClientProvider>, { wrapper: keyMapWrapper() })
     const tabs = screen.getAllByRole('tab')
-    expect(tabs[0]).toHaveAccessibleName('概要')
+    expect(tabs).toHaveLength(3)
+    expect(tabs[0]).toHaveAccessibleName(/^議論/u)
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
-    expect(screen.queryByLabelText('添付ファイルを選択')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: /議論/u }))
-    expect(screen.getByRole('tab', { name: /議論/u })).toHaveAttribute('aria-selected', 'true')
+    const thread = (await screen.findAllByRole('article'))[0]
+    const page = [screen.getByRole('button', { name: '説明を編集' }), thread, screen.getByRole('textbox', { name: 'コメント本文' }), screen.getByRole('region', { name: 'マージ' })]
+    for (const [at, part] of page.slice(1).entries()) expect(page[at].compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // The description is on screen, so nothing offers it, and D has nothing to pull down. Another tab does.
+    expect(screen.queryByRole('button', { name: '説明' })).not.toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'd' })
+    expect(screen.queryByRole('complementary', { name: 'MRの説明' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: '変更' }))
+    expect(screen.getByRole('button', { name: '説明' })).toBeInTheDocument()
+  })
+
+  it('draws the threads once the description is on screen, so they do not hold it back', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const page = (held: boolean) => <QueryClientProvider client={client}><ScreenReadinessContext value={held ? () => () => undefined : null}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} startAtDescription /></ScreenReadinessContext></QueryClientProvider>
+    const { rerender } = render(page(true))
+    expect(await screen.findByRole('button', { name: '説明を編集' })).toBeInTheDocument()
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'マージ' })).not.toBeInTheDocument()
+    rerender(page(false))
+    expect((await screen.findAllByRole('article')).length).toBeGreaterThan(0)
+    expect(screen.getByRole('region', { name: 'マージ' })).toBeInTheDocument()
+    // The next time the screen is held back, for a tab of its own, they stay.
+    rerender(page(true))
+    expect(screen.getAllByRole('article').length).toBeGreaterThan(0)
+  })
+
+  it('offers the description once it has left the screen, and puts the one pulled down away when it is back', async () => {
+    const watched = new Map<Element, (entries: Array<{ boundingClientRect: DOMRect; isIntersecting: boolean }>) => void>()
+    vi.stubGlobal('IntersectionObserver', class {
+      private report: Parameters<typeof watched.set>[1]
+      constructor(report: Parameters<typeof watched.set>[1]) { this.report = report }
+      observe(target: Element) { watched.set(target, this.report) }
+      unobserve() {}
+      disconnect() {}
+    })
+    onTestFinished(() => { vi.unstubAllGlobals() })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} startAtDescription /></QueryClientProvider>, { wrapper: keyMapWrapper() })
+    await screen.findAllByRole('article')
+    expect(screen.queryByRole('button', { name: '説明' })).not.toBeInTheDocument()
+    const edit = screen.getByRole('button', { name: '説明を編集' })
+    const report = [...watched].find(([target]) => target.contains(edit))![1]
+    const scrolled = (isIntersecting: boolean, height = 200) => act(() => report([{ boundingClientRect: new DOMRect(0, 0, 0, height), isIntersecting }]))
+    // Hidden behind another tab it has no size, which is not the reader scrolling past it.
+    scrolled(false, 0)
+    expect(screen.queryByRole('button', { name: '説明' })).not.toBeInTheDocument()
+    scrolled(false)
+    fireEvent.click(await screen.findByRole('button', { name: '説明' }))
+    expect(screen.getByRole('complementary', { name: 'MRの説明' })).toBeInTheDocument()
+    scrolled(true)
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'MRの説明' })).not.toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: '説明' })).not.toBeInTheDocument()
   })
 
   it('opens the reply editor inside the thread and sends a reply to that thread', async () => {
@@ -433,7 +490,7 @@ describe('MergeRequestDetail tabs and description', () => {
     detailMocks.queryCalls.length = 0
   })
 
-  function renderDetail(initialTab: 'discussion' | 'changes' | 'overview' | 'pipelines', onTabChange = vi.fn()) {
+  function renderDetail(initialTab: 'discussion' | 'changes' | 'pipelines', onTabChange = vi.fn()) {
     function Harness() {
       const [tab, setTab] = useState(initialTab)
       return <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={(next) => { onTabChange(next); setTab(next) }} tab={tab} />
@@ -519,10 +576,10 @@ describe('MergeRequestDetail tabs and description', () => {
     expect(screen.getByRole('tab', { name: '変更' })).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('shows the description beside the discussion and closes it with Esc before leaving the MR', async () => {
+  it('pulls the description down over the tab, and puts it away with a click below it or Esc before leaving the MR', async () => {
     const onBack = vi.fn()
     function Harness() {
-      const [tab, setTab] = useState<'discussion' | 'changes' | 'overview' | 'pipelines'>('discussion')
+      const [tab, setTab] = useState<'discussion' | 'changes' | 'pipelines'>('discussion')
       return <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={onBack} onTabChange={setTab} tab={tab} />
     }
     detailMocks.mergeRequest.description = '横で読む説明'
@@ -539,7 +596,15 @@ describe('MergeRequestDetail tabs and description', () => {
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('complementary', { name: 'MRの説明' })).not.toBeInTheDocument()
 
-    // D toggles it; leaving the discussion closes it.
+    // Clicked in the discussion under it, it goes; a control there is for using, and leaves it.
+    fireEvent.click(toggle)
+    fireEvent.click(screen.getByRole('textbox', { name: 'コメント本文' }))
+    fireEvent.click(within(screen.getByRole('complementary', { name: 'MRの説明' })).getByText('横で読む説明'))
+    expect(screen.getByRole('complementary', { name: 'MRの説明' })).toBeInTheDocument()
+    fireEvent.click(screen.getByText('位置コメント'))
+    expect(screen.queryByRole('complementary', { name: 'MRの説明' })).not.toBeInTheDocument()
+
+    // D toggles it; another tab puts it away, and pulls it down over itself.
     fireEvent.keyDown(window, { key: 'd' })
     expect(screen.getByRole('complementary', { name: 'MRの説明' })).toBeInTheDocument()
     fireEvent.keyDown(window, { key: 'd' })
@@ -547,19 +612,18 @@ describe('MergeRequestDetail tabs and description', () => {
     fireEvent.keyDown(window, { key: 'd' })
     fireEvent.click(screen.getByRole('tab', { name: '変更' }))
     expect(screen.queryByRole('complementary', { name: 'MRの説明' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: /議論/u }))
-    expect(screen.queryByRole('complementary', { name: 'MRの説明' })).not.toBeInTheDocument()
 
-    // Editing happens on the overview.
+    // Editing happens at the description's own place.
     fireEvent.click(screen.getByRole('button', { name: '説明' }))
-    fireEvent.click(within(screen.getByRole('complementary', { name: 'MRの説明' })).getByRole('button', { name: '概要タブで編集' }))
-    expect(screen.getByRole('tab', { name: '概要' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(within(screen.getByRole('complementary', { name: 'MRの説明' })).getByRole('button', { name: '説明を編集' }))
+    expect(screen.queryByRole('complementary', { name: 'MRの説明' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /議論/u })).toHaveAttribute('aria-selected', 'true')
     expect(await screen.findByRole('textbox', { name: '説明を編集' })).toBeInTheDocument()
     expect(onBack).not.toHaveBeenCalled()
   })
 
   it('saves the edited description together with the description it replaced', async () => {
-    renderDetail('overview')
+    renderDetail('discussion')
     fireEvent.click(await screen.findByRole('button', { name: '説明を編集' }))
     expect(screen.getByRole('button', { name: '保存' })).toBeDisabled()
     fireEvent.change(screen.getByRole('textbox', { name: '説明を編集' }), { target: { value: '## 変更点\n\n説明を追加' } })
@@ -573,12 +637,12 @@ describe('MergeRequestDetail tabs and description', () => {
     expect(change({ description: '', title: 'MR' })).toEqual({ description: '## 変更点\n\n説明を追加', title: 'MR' })
   })
 
-  it('asks a reviewer for a new review from the overview and shows the merge state in the header', async () => {
+  it('asks a reviewer for a new review beside the description and shows the merge state in the header', async () => {
     const original = detailMocks.mergeRequest
     detailMocks.mergeRequest = { ...original, canMerge: true, detailedMergeStatus: 'discussions_not_resolved', milestone: { dueDate: null, id: '4', state: 'active', title: 'v0.9', webUrl: null }, projectPath: 'group/project', reviewers: [{ id: '50', name: 'Alice Example', username: 'alice' }, detailMocks.session.user] } as typeof original
     globalThis.confirm = vi.fn(() => true)
     try {
-      renderDetail('overview')
+      renderDetail('discussion')
       const status = await screen.findByRole('button', { name: '未解決のスレッドがあります' })
       expect(status).toBeInTheDocument()
       expect(screen.getByRole('region', { name: 'マージ' })).toBeInTheDocument()
@@ -1044,29 +1108,62 @@ describe('MergeRequestDetail header, results and pending review', () => {
     }
   })
 
-  function renderDetail(tab: 'discussion' | 'changes' | 'overview' | 'pipelines' = 'discussion') {
+  function renderDetail(tab: 'discussion' | 'changes' | 'pipelines' = 'discussion') {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={client}><MaximizeProvider><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab={tab} /></MaximizeProvider></QueryClientProvider>, { wrapper: keyMapWrapper() })
   }
 
-  it('refreshes what the visible tab shows, not only the overview', async () => {
+  it('refreshes what the visible tab shows, not only the MR', async () => {
     renderDetail('discussion')
     fireEvent.click(await screen.findByRole('button', { name: '更新' }))
     expect(detailMocks.refreshKinds).toEqual(expect.arrayContaining(['mr', 'approvals', 'drafts', 'discussions']))
   })
 
-  it('reads the comments for the assignee editor opened from the overview, and offers those who wrote them', async () => {
+  it('leads from each name in the header to that person, and changes people only with the pencil', async () => {
+    const before = detailMocks.mergeRequest
+    detailMocks.mergeRequest = { ...before, assignees: [{ id: '81', name: 'First Assignee', username: 'first' }, { id: '82', name: 'Second Assignee', username: 'second' }], reviewers: [{ id: '83', name: 'Some Reviewer', username: 'some' }] } as typeof before
+    onTestFinished(() => { detailMocks.mergeRequest = before })
+    const open = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><MarkdownLinkProvider instanceUrl="https://gitlab.example" open={open}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab="discussion" /></MarkdownLinkProvider></QueryClientProvider>, { wrapper: keyMapWrapper() })
+
+    for (const [name, username] of [['First Assignee', 'first'], ['Second Assignee', 'second'], ['Some Reviewer', 'some']]) {
+      fireEvent.click((await screen.findAllByRole('link', { name }))[0])
+      expect(open).toHaveBeenLastCalledWith(`https://gitlab.example/${username}`)
+    }
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'レビュアーを変更' }))
+    expect(await screen.findByRole('dialog', { name: 'レビュアーを変更' })).toBeInTheDocument()
+    expect(open).toHaveBeenCalledTimes(3)
+  })
+
+  it('reads the comments for the assignee editor opened from another tab, and offers those who wrote them', async () => {
     const { discussion } = detailMocks
     detailMocks.discussions = { 1: [{ ...discussion, notes: [{ ...discussion.notes[1], author: { id: '77', name: 'Commenter', username: 'commenter' } }] }] }
     onTestFinished(() => { detailMocks.discussions = { 1: [discussion] } })
     detailMocks.queryCalls.length = 0
-    renderDetail('overview')
-    const edit = await screen.findByRole('button', { name: /（担当者を変更）$/u })
+    renderDetail('pipelines')
+    const edit = await screen.findByRole('button', { name: '担当者を変更' })
     expect(detailMocks.queryCalls).not.toContainEqual(expect.objectContaining({ kind: 'discussions' }))
     fireEvent.click(edit)
     const dialog = await screen.findByRole('dialog', { name: '担当者を変更' })
     fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: '担当者' }))
     expect(await screen.findByRole('option', { name: /@commenter/u })).toBeInTheDocument()
+  })
+
+  it('offers a person mentioned only in a comment not read here as an assignee, asking GitLab once the editor opens', async () => {
+    detailMocks.participants = [{ id: '88', name: 'Mentioned', username: 'mentioned' }]
+    onTestFinished(() => { detailMocks.participants = [] })
+    detailMocks.queryCalls.length = 0
+    renderDetail('discussion')
+    const edit = await screen.findByRole('button', { name: '担当者を変更' })
+    const query = { iid: '120', kind: 'mrParticipants', projectId: '7' }
+    expect(detailMocks.queryCalls).not.toContainEqual(query)
+    fireEvent.click(edit)
+    const dialog = await screen.findByRole('dialog', { name: '担当者を変更' })
+    expect(detailMocks.queryCalls).toContainEqual(query)
+    fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: '担当者' }))
+    expect(await screen.findByRole('option', { name: /@mentioned/u })).toBeInTheDocument()
   })
 
   it('goes to a linked comment already shown without waiting for the pages to be read again', async () => {
@@ -1122,8 +1219,11 @@ describe('MergeRequestDetail header, results and pending review', () => {
     }
     afterEach(() => vi.restoreAllMocks())
 
-    it('opens the MR page from the overview', async () => {
-      renderDetail('overview')
+    it('opens the MR page from the description', async () => {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} startAtDescription /></QueryClientProvider>, { wrapper: keyMapWrapper() })
+      await screen.findAllByRole('article')
+      scrollEverythingIntoView()
       expect(await openShown()).toBe(detailMocks.mergeRequest.webUrl)
     })
 
@@ -1186,7 +1286,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
   it('keeps the approve button busy until the write and the approvals read finish', async () => {
     let finish: (value: boolean) => void = () => undefined
     detailMocks.mutationRunMock.mockReturnValue(new Promise<boolean>((resolve) => { finish = resolve }))
-    renderDetail('overview')
+    renderDetail('discussion')
     fireEvent.click(await screen.findByRole('button', { name: '承認する' }))
     expect(await screen.findByRole('button', { name: '承認中…' })).toBeDisabled()
     expect(globalThis.confirm).toHaveBeenCalledWith(expect.stringContaining('!120 を承認しますか？'))
@@ -1197,7 +1297,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
 
   it('reads the MR and its approvals again when GitLab refuses an approval', async () => {
     detailMocks.mutationRunMock.mockResolvedValue(false)
-    renderDetail('overview')
+    renderDetail('discussion')
     const button = await screen.findByRole('button', { name: '承認する' })
     detailMocks.refreshKinds.length = 0
     fireEvent.click(button)
@@ -1208,7 +1308,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
     const involved = detailMocks.mergeRequest
     detailMocks.mergeRequest = { ...involved, reviewers: [] }
     try {
-      renderDetail('overview')
+      renderDetail('discussion')
       fireEvent.click(await screen.findByRole('button', { name: '承認する' }))
       await waitFor(() => expect(detailMocks.mutationRunMock).toHaveBeenCalledTimes(1))
       expect(globalThis.confirm).toHaveBeenCalledTimes(1)
@@ -1220,7 +1320,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
 
   it('asks before approving and sends nothing when declined', async () => {
     globalThis.confirm = vi.fn(() => false)
-    renderDetail('overview')
+    renderDetail('discussion')
     fireEvent.click(await screen.findByRole('button', { name: '承認する' }))
     await waitFor(() => expect(globalThis.confirm).toHaveBeenCalledWith(expect.stringContaining('!120 を承認しますか？')))
     expect(detailMocks.mutationRunMock).not.toHaveBeenCalled()
@@ -1286,7 +1386,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
     detailMocks.drafts = [{ body: '下書きの本文', discussionId: null, id: 'draft-1', position: null }]
     globalThis.confirm = vi.fn(() => false)
     function Harness() {
-      const [tab, setTab] = useState<'discussion' | 'changes' | 'overview' | 'pipelines'>('discussion')
+      const [tab, setTab] = useState<'discussion' | 'changes' | 'pipelines'>('discussion')
       return <MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={setTab} tab={tab} />
     }
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -1645,7 +1745,7 @@ describe('reactions and To-Dos', () => {
     delete (detailMocks.mergeRequest as { projectPath?: string }).projectPath
   })
 
-  function renderDetail(tab: 'discussion' | 'overview', client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
+  function renderDetail(tab: 'discussion', client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
     render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab={tab} /></QueryClientProvider>, { wrapper: keyMapWrapper() })
   }
 
@@ -1672,7 +1772,7 @@ describe('reactions and To-Dos', () => {
   })
 
   it('shows the MR\'s own reactions under its description', async () => {
-    renderDetail('overview')
+    renderDetail('discussion')
     fireEvent.click(await screen.findByRole('button', { name: '🎉 1人' }))
     await waitFor(() => expect(detailMocks.mutationRunMock).toHaveBeenCalledWith({ iid: '120', kind: 'addAward', name: 'tada', projectId: '7' }, undefined))
     expect(detailMocks.refreshKinds).toContain('mrAwards')
@@ -1680,10 +1780,10 @@ describe('reactions and To-Dos', () => {
 
   it('offers to mark the MR\'s notification read from the loaded To-Do pages only', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const todo = { actionName: 'mentioned', author: colleague, body: '', createdAt: '2026-10-09T00:00:00.000Z', id: '501', iid: '120', projectId: '7', projectName: 'Project', title: 'Read-only integration sample', webUrl: '' }
+    const todo = { actionName: 'mentioned', author: colleague, body: '', createdAt: '2026-10-09T00:00:00.000Z', id: '501', iid: '120', projectId: '7', projectName: 'Project', title: 'Read-only integration sample', webUrl: 'https://gitlab.com/group/project/-/merge_requests/120#note_1001' }
     const other = { ...todo, id: '502', iid: '121' }
-    // Being asked to review is not a notification, so it offers nothing.
-    const requested = { ...todo, actionName: 'review_requested', id: '503' }
+    // A request to review from more than two weeks ago is not a notification any more, so it is left alone.
+    const requested = { ...todo, actionName: 'review_requested', id: '503', webUrl: '' }
     client.setQueryData(['gitlab', 'session-42', { kind: 'todos', page: 1 }], { error: null, snapshot: { completeness: 'complete', data: [other, requested, todo], fetchedAt: 1, nextPage: null, source: 'network' } })
     renderDetail('discussion', client)
 
@@ -1695,7 +1795,7 @@ describe('reactions and To-Dos', () => {
     expect(detailMocks.queryCalls).not.toContainEqual(expect.objectContaining({ kind: 'todos' }))
   })
 
-  describe('notifications coming while their comment is on screen', () => {
+  describe('notifications of comments on screen', () => {
     beforeEach(() => {
       detailMocks.markReadMock.mockReset()
       // The tab scrolls below a header ending at 50; every comment sits at 100–140, on screen.
@@ -1707,39 +1807,33 @@ describe('reactions and To-Dos', () => {
       onTestFinished(() => { vi.restoreAllMocks(); detailMocks.unreadIds = ['1001'] })
     })
 
-    function renderInMain(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
+    function renderInMain(client: QueryClient) {
       render(<QueryClientProvider client={client}><main><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab="discussion" /></main></QueryClientProvider>)
-      return client
     }
     const todosKey = ['gitlab', 'session-42', { kind: 'todos', page: 1 }]
     const mention = { actionName: 'mentioned', author: colleague, body: '', createdAt: '2026-10-09T00:00:00.000Z', id: '601', iid: '120', projectId: '7', projectName: 'Project', title: 'Read-only integration sample', webUrl: 'https://gitlab.com/group/project/-/merge_requests/120#note_1001' }
 
-    it('reads a To-Do that comes for a comment shown, with the comment', async () => {
-      const client = renderInMain()
-      await screen.findAllByText('未読コメント')
-      await act(async () => { client.setQueryData(todosKey, { error: null, snapshot: { completeness: 'complete', data: [mention], fetchedAt: 2, nextPage: null, source: 'network' } }) })
-
-      await waitFor(() => expect(detailMocks.mutationDetailedMock).toHaveBeenCalledWith({ iid: '120', kind: 'markTodoDone', projectId: '7', todoId: '601' }))
-      expect(detailMocks.markReadMock).toHaveBeenCalledWith({ projectId: '7', iid: '120' }, [expect.objectContaining({ id: '1001' })])
-    })
-
-    it('leaves the notifications there when the MR was opened, and reads a comment that comes on screen', async () => {
+    it('reads a comment on screen with its To-Do, keeps its mark for this visit, and reads one that comes later', async () => {
       const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       client.setQueryData(todosKey, { error: null, snapshot: { completeness: 'complete', data: [mention], fetchedAt: 1, nextPage: null, source: 'network' } })
+      detailMocks.markReadMock.mockImplementation((_ref: unknown, notes: Note[]) => { detailMocks.unreadIds = detailMocks.unreadIds.filter((id) => !notes.some((note) => note.id === id)) })
       renderInMain(client)
       await screen.findAllByText('未読コメント')
-      await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
-      expect(detailMocks.mutationDetailedMock).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'markTodoDone' }))
       expect(detailMocks.markReadMock).not.toHaveBeenCalled()
+
+      await waitFor(() => expect(detailMocks.markReadMock).toHaveBeenCalledWith({ projectId: '7', iid: '120' }, [expect.objectContaining({ id: '1001' })]), { timeout: 3000 })
+      await waitFor(() => expect(detailMocks.mutationDetailedMock).toHaveBeenCalledWith({ iid: '120', kind: 'markTodoDone', projectId: '7', todoId: '601' }))
+      // What was new is still told apart, but there is nothing left to go to.
+      await waitFor(() => expect(screen.queryByRole('button', { name: /^未読へ/u })).not.toBeInTheDocument())
+      expect(screen.getByText('新着')).toBeInTheDocument()
 
       const reply = { ...detailMocks.discussion.notes[1], body: '新しい返信', createdAt: '2026-04-04T00:00:00.000Z', id: '1003' }
       detailMocks.discussions = { 1: [{ ...detailMocks.discussion, notes: [...detailMocks.discussion.notes, reply] }] }
-      detailMocks.unreadIds = ['1001', '1003']
+      detailMocks.unreadIds = ['1003']
       fireEvent.click(screen.getByRole('button', { name: '更新' }))
       await screen.findAllByText('新しい返信')
-
-      await waitFor(() => expect(detailMocks.markReadMock).toHaveBeenCalledWith({ projectId: '7', iid: '120' }, [expect.objectContaining({ id: '1003' })]))
-      expect(detailMocks.markReadMock).toHaveBeenCalledTimes(1)
+      await waitFor(() => expect(detailMocks.markReadMock).toHaveBeenLastCalledWith({ projectId: '7', iid: '120' }, [expect.objectContaining({ id: '1003' })]), { timeout: 3000 })
+      expect(screen.getAllByText('新着')).toHaveLength(2)
     })
   })
 })

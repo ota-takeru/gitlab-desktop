@@ -14,7 +14,7 @@
   "list.reorderTabs": "MR-Tabs in der Seitenleiste neu ordnen (wenn ein Tab aktiv ist)",
   "review.title": "MR-Review",
   "review.nextThread": "Nächster/vorheriger ungelöster Thread",
-  "review.description": "Beschreibung neben dem Diskussion-Tab anzeigen",
+  "review.description": "Beschreibung anzeigen oder schließen",
   "review.nextFile": "Nächste/vorherige Datei",
   "review.find": "Code durchsuchen",
   "review.findNext": "Nächstes/vorheriges Suchergebnis",

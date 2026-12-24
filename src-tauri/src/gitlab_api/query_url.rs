@@ -234,6 +234,9 @@ pub(super) fn build_query_url(
             reviewer_id,
             assignee_id,
             author_id,
+            not_assignee_id,
+            // Read as two lists before a URL is built (fetch_involved_mrs).
+            involved_user_id: _,
             updated_after,
             updated_before,
             order_by,
@@ -274,6 +277,9 @@ pub(super) fn build_query_url(
             if let Some(author_id) = author_id {
                 validate_id(author_id, "authorId")?;
             }
+            if let Some(not_assignee_id) = not_assignee_id {
+                validate_id(not_assignee_id, "notAssigneeId")?;
+            }
             let mut params = vec![
                 ("scope".to_owned(), "all".to_owned()),
                 ("order_by".to_owned(), order_by.to_owned()),
@@ -304,6 +310,7 @@ pub(super) fn build_query_url(
             add_optional_param(&mut params, "reviewer_id", reviewer_id);
             add_optional_param(&mut params, "assignee_id", assignee_id);
             add_optional_param(&mut params, "author_id", author_id);
+            add_optional_param(&mut params, "not[assignee_id]", not_assignee_id);
             add_optional_param(&mut params, "updated_after", updated_after);
             add_optional_param(&mut params, "updated_before", updated_before);
             (url, ResponseKind::Mrs, params)
@@ -468,7 +475,8 @@ pub(super) fn build_query_url(
                     ],
                 )?,
                 ResponseKind::CommitMergeRequests,
-                vec![("per_page".to_owned(), "20".to_owned())],
+                // The newest come first, and the one that brought the commit is the oldest.
+                vec![("per_page".to_owned(), "100".to_owned())],
             )
         }
         Query::RepositoryCommits {
@@ -565,6 +573,28 @@ pub(super) fn build_query_url(
                 "MRの承認状況はこの方法では取得できません。",
             )
             .key("native.query.approvalsUnsupported"))
+        }
+        // GitLab reads the comments itself, so people named only in old ones come without the app paging back to them.
+        Query::MrParticipants { project_id, iid } => {
+            validate_id(project_id, "projectId")?;
+            validate_id(iid, "iid")?;
+            (
+                endpoint(
+                    api_base,
+                    &[
+                        "projects",
+                        project_id,
+                        "merge_requests",
+                        iid,
+                        "participants",
+                    ],
+                )?,
+                ResponseKind::Users,
+                vec![
+                    ("page".to_owned(), "1".to_owned()),
+                    ("per_page".to_owned(), "100".to_owned()),
+                ],
+            )
         }
         Query::MrAwards { project_id, iid } => {
             validate_id(project_id, "projectId")?;

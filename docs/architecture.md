@@ -108,11 +108,11 @@ The sidebar has two fixed places at the top, merge requests and projects. Below 
 
 | Place | Content |
 | --- | --- |
-| Merge requests | One list. Chips switch between Search, Review requests, Assigned and Created |
+| Merge requests | One list. Chips narrow it to Review requests or My MRs |
 | Projects | Search and conditions, pinned and recent projects |
 | A project | Overview, its MRs, history, code and branches, as tabs |
 | A user | Their MRs and projects |
-| An MR | Overview, changes, discussion and pipelines, as tabs. It opens over the list it was chosen in |
+| An MR | Discussion (with the description above it and the merge below), changes and pipelines, as tabs. It opens over the list it was chosen in |
 | Settings | Connection, display, language, refresh and notifications, local repositories, updates, shortcuts, stored data, operation times and recent failures |
 
 The URL names the place, the conditions of its list, the open MR and that MR's tab:
@@ -137,6 +137,7 @@ Search uses the normal Projects and Merge requests APIs. It assumes neither a pa
 | MRs of a project | `GET /projects/:id/merge_requests` | `!123` asks for that number only, with `iids[]=123` |
 | MRs of a group | `GET /groups/:id/merge_requests` | Subgroups are included. A group and a project cannot be combined |
 | MRs everywhere | `GET /merge_requests?scope=all` | `scope` is always sent. Without it GitLab lists only the user's own MRs |
+| The user's own MRs | Two of the requests above at once: `assignee_id=<user>`, and `author_id=<user>&not[assignee_id]=<user>` | GitLab has no "author or assignee" condition. Rust joins the same page of both lists, which share no MR, into one page of up to 60 rows. While more pages follow, the screen holds back the rows that a later page could still precede (`involvedRows.ts`) |
 | An MR number outside a project | `GET /search?scope=merge_requests&search=%23123`, or `/groups/:id/search` | See below |
 | Branches | `GET /projects/:id/repository/branches?sort=updated_desc` | A GitLab version without this order lists them by name. The branch picker of the code and the history adds `search=`, so it finds a branch beyond the first page |
 | Code | `GET /projects/:id/repository/tree`, 100 entries at a time. A file is read at the newest commit of the branch, up to 1 MiB of text. A refresh reads that commit again, so an open file moves on to it. When the commit cannot be read, the file is read by its blob ID | A 404 also means an empty repository or a deleted branch or folder. The screen then shows no saved content |
@@ -181,11 +182,11 @@ Data counts as fresh for 30 seconds. A screen that opens within that time shows 
 - **Unsent text and running writes** do not stop refreshes. Text being typed has its own buffer, and a refresh never replaces it.
 - **The setting.** "Settings" → "Auto refresh and notifications" turns all of this off.
 
-For notifications, the app also follows the user's own, assigned and review MRs in the background. It reads the three lists every 60 seconds, for MRs updated in the last 14 days. The comments of an MR are read again only when GitLab says that the MR changed, for the 20 most recently updated ones. Nothing runs after the app is closed.
+For notifications, the app also follows the user's own, assigned and review MRs in the background. It reads the three lists every 60 seconds, for MRs updated in the last 14 days. The comments of an MR are read again only when GitLab says that the MR changed, for the 20 most recently updated ones. GitLab's REST comments do not name their thread. On an MR the user only reviews, a comment in a thread of theirs is therefore found by its place in the diff, or else by asking for its thread. The app asks only when the user wrote on the MR or when older comments were not read, and for at most the 5 newest unread comments of an MR. An answer in a thread that could not be read is listed but not counted. Nothing runs after the app is closed.
 
 The app also reads ahead, such as the MR under the pointer and the next pages of a diff. These reads, those for notifications and the approvals of the sidebar tabs give way to what the screen waits for ([section 7](#7-ipc-contract-and-communication-control)).
 
-For the MR on screen, the app notifies only while another app has the focus. One mention gives one notification, also when it comes both as a comment and as a To-Do. A To-Do that is older than those already seen gives none.
+The MR monitor and the To-Dos are the only two sources of desktop notifications. For the MR on screen, the app notifies only while another app has the focus. Each MR gets one notification for all that came together ([Notifications](ui-design.md#notifications)). One mention gives one notification, also when it comes both as a comment and as a To-Do. A To-Do that is older than those already seen gives none.
 
 Without a connection the app is read-only. Saved data is still read, also when Windows reports no network. An MR or diff that was never fetched cannot be opened. Writes are neither queued nor sent later.
 

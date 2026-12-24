@@ -689,6 +689,45 @@ describe('DiscussionList code beside line comments', () => {
     }
   })
 
+  it('loads older threads as the reader scrolls back up to the first one, not around the description above them', async () => {
+    // The list starts 800px down the page, under the description.
+    const scrollRef: { current: HTMLDivElement | null } = { current: null }
+    let scrollTop = 0
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.dataset.testid === 'host' ? new DOMRect(0, 0, 0, 500) : new DOMRect(0, 800 - scrollTop, 0, 3000)
+    })
+    onTestFinished(() => rect.mockRestore())
+    const onLoad = vi.fn()
+    render(
+      <ScrollContext value={scrollRef}>
+        <div data-scroll-area="" data-testid="host" ref={(host) => {
+          scrollRef.current = host
+          if (host) Object.defineProperty(host, 'scrollTop', { configurable: true, get: () => scrollTop, set: (value: number) => { scrollTop = value } })
+        }}>
+          <DiscussionList currentUserId={currentUser.id} discussions={[createDiscussion([createNote('newest', otherUser)])]} older={{ error: null, hasOlder: true, limitReached: false, loading: false, onLoad, onRetry: vi.fn() }} onDelete={vi.fn()} onEdit={vi.fn()} onReply={vi.fn()} onResolve={vi.fn()} />
+        </div>
+      </ScrollContext>,
+    )
+    const scrollTo = async (top: number) => {
+      fireEvent.wheel(scrollRef.current!)
+      scrollTop = top
+      fireEvent.scroll(scrollRef.current!)
+      await act(() => new Promise<void>((resolve) => { requestAnimationFrame(() => requestAnimationFrame(() => resolve())) }))
+    }
+    // Down from the description into the threads, up while far below their start, and up in the description.
+    await scrollTo(400)
+    await scrollTo(1000)
+    await scrollTo(2000)
+    await scrollTo(1900)
+    await scrollTo(500)
+    await scrollTo(300)
+    expect(onLoad).not.toHaveBeenCalled()
+
+    await scrollTo(1300)
+    await scrollTo(1200)
+    expect(onLoad).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps the comment a short discussion opened at still when code arrives before the page has scrolled', () => {
     // Content positions; each element's top on screen is its position less the scroll.
     const layout: Record<string, { top: number; height: number }> = {

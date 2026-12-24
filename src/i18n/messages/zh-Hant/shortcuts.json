@@ -14,7 +14,7 @@
   "list.reorderTabs": "重新排列側邊欄中的 MR 分頁（位於分頁時）",
   "review.title": "MR 審查",
   "review.nextThread": "下一個/上一個未解決的討論串",
-  "review.description": "在「討論」分頁旁顯示說明",
+  "review.description": "顯示或關閉說明",
   "review.nextFile": "下一個/上一個檔案",
   "review.find": "搜尋程式碼",
   "review.findNext": "下一個/上一個搜尋結果",

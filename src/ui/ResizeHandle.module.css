@@ -21,6 +21,11 @@
     z-index: var(--z-raised);
   }
 
+  .handle[data-overlap][data-side="end"] {
+    left: -3px;
+    right: auto;
+  }
+
   .handle:not([data-overlap])::after {
     bottom: 0;
     content: "";

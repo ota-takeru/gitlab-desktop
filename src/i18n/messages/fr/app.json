@@ -25,6 +25,7 @@
   "back.named": "Retour à {name}",
   "back.search": "Retour à la recherche",
   "back.waiting": "Retour aux demandes de relecture",
+  "back.own": "Retour à Mes MR",
   "back.assigned": "Retour à Assignées",
   "back.created": "Retour à Créées",
   "back.projects": "Retour aux projets",

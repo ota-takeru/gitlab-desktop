@@ -8,6 +8,7 @@ import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
 import { DOMParser, Fragment, type Node as ProseMirrorNode, type Schema, Slice } from '@tiptap/pm/model'
 import { Plugin, PluginKey, Selection, TextSelection, type Transaction } from '@tiptap/pm/state'
+import { ReplaceAroundStep } from '@tiptap/pm/transform'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import StarterKit from '@tiptap/starter-kit'
 import { type marked, Marked } from 'marked'
@@ -275,20 +276,16 @@ const TypedTask = Extension.create({
         const depth = $from.depth - 2
         if (depth < 0 || $from.node(depth).type.name !== 'bulletList' || $from.index(depth + 1) > 0) return null
         const list = $from.node(depth)
-        const at = $from.index(depth)
+        const first = $from.index(depth) === 0
+        const last = $from.index(depth) === list.childCount - 1
         const { taskItem, taskList } = state.schema.nodes
-        const items = (from: number, to: number) => {
-          const kept: ProseMirrorNode[] = []
-          for (let index = from; index < to; index += 1) kept.push(list.child(index))
-          return kept.length ? [list.copy(Fragment.from(kept))] : []
-        }
-        const item = list.child(at)
-        // The marker is the start of the item's first paragraph; its last space is not in the document yet.
-        const content = item.content.replaceChild(0, item.child(0).cut(range.to - range.from))
-        const before = items(0, at)
-        tr.replaceWith($from.before(depth), $from.after(depth), [...before, taskList.create(null, taskItem.create({ checked: match[1] !== ' ' }, content)), ...items(at + 1, list.childCount)])
-        // Into the task list, its item and the item's paragraph.
-        tr.setSelection(TextSelection.create(tr.doc, $from.before(depth) + (before[0]?.nodeSize ?? 0) + 3))
+        tr.delete(range.from, range.to)
+        const start = $from.before(depth + 1)
+        const end = start + tr.doc.nodeAt(start)!.nodeSize
+        const task = taskList.create(null, taskItem.create({ checked: match[1] !== ' ' }))
+        const around = new Slice(Fragment.from([...(first ? [] : [list.copy()]), task, ...(last ? [] : [list.copy()])]), first ? 0 : 1, last ? 0 : 1)
+        // Only what is around the item's content changes, so the caret stays in it, also when Backspace undoes this.
+        tr.step(new ReplaceAroundStep(first ? start - 1 : start, last ? end + 1 : end, start + 1, end - 1, around, first ? 2 : 3))
       },
     })]
   },

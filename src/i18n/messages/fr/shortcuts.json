@@ -14,7 +14,7 @@
   "list.reorderTabs": "Réordonner les onglets de MR de la barre latérale (sur un onglet)",
   "review.title": "Relecture de MR",
   "review.nextThread": "Fil non résolu suivant/précédent",
-  "review.description": "Afficher la description à côté de l’onglet Discussion",
+  "review.description": "Afficher ou fermer la description",
   "review.nextFile": "Fichier suivant/précédent",
   "review.find": "Rechercher dans le code",
   "review.findNext": "Résultat de recherche suivant/précédent",

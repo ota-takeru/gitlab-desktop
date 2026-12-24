@@ -20,6 +20,7 @@ const allowed = new Map([
   ['src/features/connections/ConnectionProvider.tsx', ['setTimeout']],
   ['src/features/mergeRequests/CodeGrid.tsx', ['ResizeObserver', 'getBoundingClientRect', 'querySelector']],
   ['src/features/mergeRequests/CommitRangePicker.tsx', ['ResizeObserver', 'closest', 'getBoundingClientRect', 'requestAnimationFrame']],
+  ['src/features/mergeRequests/descriptionView.ts', ['IntersectionObserver']], // Whether the description is on screen.
   ['src/features/mergeRequests/DiffFile.tsx', ['window pointer listener']],
   ['src/features/mergeRequests/DiffOutlineList.tsx', ['requestAnimationFrame']],
   ['src/features/mergeRequests/DiffOverviewRuler.tsx', ['getBoundingClientRect', 'requestAnimationFrame']],
@@ -35,6 +36,8 @@ const allowed = new Map([
   ['src/features/mergeRequests/MergeRequestPreview.tsx', ['getBoundingClientRect']],
   ['src/features/mergeRequests/NotificationPanel.tsx', ['closest', 'getBoundingClientRect']],
   ['src/features/mergeRequests/omittedDiff.ts', ['setTimeout']],
+  // A comment counts as read once it has been on screen for a moment.
+  ['src/features/mergeRequests/ReadShownNotifications.tsx', ['setTimeout']],
   ['src/features/mergeRequests/ThreadOutline.tsx', ['IntersectionObserver']],
   ['src/features/mergeRequests/useDiscussionWindow.tsx', ['setTimeout']],
   ['src/features/shared/useDebouncedValue.ts', ['setTimeout']],
