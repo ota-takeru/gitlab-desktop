@@ -20,6 +20,7 @@ const allowed = new Map([
   ['src/features/connections/ConnectionProvider.tsx', ['setTimeout']],
   ['src/features/mergeRequests/CodeGrid.tsx', ['ResizeObserver', 'getBoundingClientRect', 'querySelector']],
   ['src/features/mergeRequests/CommitRangePicker.tsx', ['ResizeObserver', 'closest', 'getBoundingClientRect', 'requestAnimationFrame']],
+  ['src/features/mergeRequests/descriptionView.ts', ['IntersectionObserver']], // Whether the description is on screen.
   ['src/features/mergeRequests/DiffFile.tsx', ['window pointer listener']],
   ['src/features/mergeRequests/DiffOutlineList.tsx', ['requestAnimationFrame']],
   ['src/features/mergeRequests/DiffOverviewRuler.tsx', ['getBoundingClientRect', 'requestAnimationFrame']],

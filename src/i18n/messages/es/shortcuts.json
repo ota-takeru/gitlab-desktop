@@ -14,7 +14,7 @@
   "list.reorderTabs": "Reordenar las pestañas de MR en la barra lateral (en una pestaña)",
   "review.title": "Revisión de MR",
   "review.nextThread": "Hilo sin resolver siguiente/anterior",
-  "review.description": "Mostrar la descripción junto a la pestaña Discusión",
+  "review.description": "Mostrar o cerrar la descripción",
   "review.nextFile": "Archivo siguiente/anterior",
   "review.find": "Buscar en el código",
   "review.findNext": "Resultado de búsqueda siguiente/anterior",

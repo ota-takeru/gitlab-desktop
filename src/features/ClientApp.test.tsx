@@ -402,7 +402,7 @@ it('returns to the list through history, so Back does not reopen the MR', async 
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened'))
 })
 
-it('opens an MR on its overview the first time and on the discussion after that', async () => {
+it('starts an MR at its description the first time and in the discussion after that', async () => {
   localStorage.removeItem(scopedKey({ instanceUrl: sessionFixture.instanceUrl, userId: sessionFixture.user.id }, 'personal-workspace'))
   window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened&mr=42-7')
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
@@ -411,17 +411,20 @@ it('opens an MR on its overview the first time and on the discussion after that'
     : emptyQueryResult())
   const app = () => <ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />
   const first = render(app())
-  expect(await screen.findByRole('tab', { name: '概要' })).toHaveAttribute('aria-selected', 'true')
+  expect(await screen.findByRole('tab', { name: /議論/u })).toHaveAttribute('aria-selected', 'true')
+  // The description is where the reader is, so nothing offers to pull it down.
+  expect(screen.queryByRole('button', { name: '説明' })).not.toBeInTheDocument()
   first.unmount()
 
   // Without a recorded tab, such as for an MR viewed before tabs were recorded.
   localStorage.removeItem(scopedKey({ instanceUrl: sessionFixture.instanceUrl, userId: sessionFixture.user.id }, 'mr-screens'))
   render(app())
   expect(await screen.findByRole('tab', { name: /議論/u })).toHaveAttribute('aria-selected', 'true')
-  // The overview chosen by hand is named in the location, so Back returns to it.
-  fireEvent.click(screen.getByRole('tab', { name: '概要' }))
-  await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&mr=42-7&tab=overview'))
-  expect(screen.getByRole('tab', { name: '概要' })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByRole('button', { name: '説明' })).toBeInTheDocument()
+  // A tab chosen by hand is named in the location, so Back returns to it.
+  fireEvent.click(screen.getByRole('tab', { name: 'パイプライン' }))
+  await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&mr=42-7&tab=pipelines'))
+  expect(screen.getByRole('tab', { name: 'パイプライン' })).toHaveAttribute('aria-selected', 'true')
 })
 
 it('opens an MR on the tab it last showed, also from the list and after a restart', async () => {

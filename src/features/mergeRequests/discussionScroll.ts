@@ -68,6 +68,11 @@ export function captureAnchor(host: HTMLElement): ScrollAnchor | null {
   return { ...(note ?? thread), threadId: thread.id.slice(7), noteId: note?.id.slice(5) }
 }
 
+/** How far the start of the list has moved above the view: negative while what comes before the list is still on screen. */
+export function scrolledIntoList(host: HTMLElement, list: HTMLElement): number {
+  return contentTopOf(host) - list.getBoundingClientRect().top
+}
+
 export function firstDiffThreadInView(host: HTMLElement): string | null {
   return scrollController(host).edgeItem('top', id => id.startsWith('diff-thread:'))?.id.slice(12) ?? null
 }

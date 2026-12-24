@@ -66,12 +66,12 @@ const buildsDir = path.join(repo, 'output/perf/builds')
 const worktreesDir = path.join(repo, 'output/perf/worktrees')
 const dataKey = `d${data.diffLines}-f${data.files}-t${data.threads}${renderAudit ? '-profiling' : ''}`
 
-// The MR the scenario opens, and the indexes of its tabs.
+// The MR the scenario opens, and its tabs counted from the end: commits up to v0.44.0 have an Overview tab before them.
 const MR = '101-42'
 // A second MR of the fixture, opened from the list to switch between the two in the sidebar.
 const OTHER_MR = '101-39'
-const DISCUSSION_TAB = 1
-const CHANGES_TAB = 2
+const DISCUSSION_TAB = -3
+const CHANGES_TAB = -2
 
 const git = (...gitArgs) => {
   const result = spawnSync('git', gitArgs, { cwd: repo, encoding: 'utf8' })

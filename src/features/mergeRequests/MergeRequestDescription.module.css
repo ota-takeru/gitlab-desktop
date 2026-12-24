@@ -1,0 +1,122 @@
+@layer features.layout {
+/* The re-request button sits in a line of text, so it gives back its padding above and below. */
+.inline {
+  margin-block: calc(-1 * var(--space-1));
+}
+
+/* The description beside its details on a wide window, in the columns of the threads under it (DiscussionLayout);
+   the details under it on a narrow one. */
+.overview {
+  column-gap: var(--space-5);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--space-4);
+}
+
+@container (min-width: 1200px) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr) var(--size-column-side);
+  }
+}
+
+.main {
+  min-width: 0;
+}
+
+/* Text at the width comments wrap at; code and tables use the whole column. */
+.text :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
+  max-width: 760px;
+}
+
+.descriptionHeader {
+  margin-bottom: var(--space-2);
+}
+
+.heading {
+  flex: 1;
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.editActions {
+  justify-content: flex-end;
+}
+
+.reactions {
+  margin-top: var(--space-3);
+}
+
+/* Starts level with the 説明 label, which is centred on the 32px row of its edit button. The entries are
+   side by side, two beside the description and as many as fit under it, so a short description leaves the threads close. */
+.details {
+  align-content: start;
+  display: grid;
+  gap: var(--space-3) var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(var(--size-column-detail), 1fr));
+  padding-top: var(--space-2);
+}
+
+@layer defaults {
+.details {
+  margin: 0;
+}
+}
+
+.branch {
+  vertical-align: top;
+}
+
+.reviewers {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+}
+
+.labels {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+
+/* Where the description comes down over a tab. It clips the sheet, so it slides out from under the header. */
+.sheetArea {
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  z-index: var(--z-nav-overlay);
+}
+
+/* The tab under it stays in view below, to see where the reader was and to click back to it. */
+.sheet {
+  background-color: var(--surface);
+  box-shadow: var(--shadow-popover);
+  display: flex;
+  flex-direction: column;
+  max-height: 70%;
+  pointer-events: auto;
+  transform: translateY(-100%);
+  transition: transform var(--motion-base) var(--ease-enter);
+}
+
+.sheet[data-open="true"] {
+  transform: none;
+
+  @starting-style {
+    transform: translateY(-100%);
+  }
+}
+
+.sheetHeader {
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-4);
+}
+
+.sheetBody {
+  min-height: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+}

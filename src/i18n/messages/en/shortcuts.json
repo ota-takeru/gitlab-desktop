@@ -14,7 +14,7 @@
   "list.reorderTabs": "Reorder MR tabs in the sidebar (when on a tab)",
   "review.title": "MR review",
   "review.nextThread": "Next/previous unresolved thread",
-  "review.description": "Show the description beside the Discussion tab",
+  "review.description": "Show or close the description",
   "review.nextFile": "Next/previous file",
   "review.find": "Search code",
   "review.findNext": "Next/previous search result",

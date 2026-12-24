@@ -90,7 +90,7 @@ describe('MergePanel', () => {
   it.each([
     ['draft_status', 'Readyにする', 'markReady'],
     ['need_rebase', 'リベース', 'rebase'],
-    ['discussions_not_resolved', '議論を開く', 'openDiscussion'],
+    ['discussions_not_resolved', '議論へ移動', 'openDiscussion'],
     ['ci_must_pass', 'パイプラインを開く', 'openPipelines'],
     ['not_approved', '承認する', 'approve'],
     ['conflict', 'GitLabで開く', 'openInGitLab'],
@@ -108,7 +108,7 @@ describe('MergePanel', () => {
 
   it('still lets a locked client go to another tab but not write', () => {
     renderPanel({ detailedMergeStatus: 'discussions_not_resolved' }, { disabled: true })
-    expect(screen.getByRole('button', { name: '議論を開く' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '議論へ移動' })).toBeEnabled()
     expect(screen.getByRole('checkbox', { name: 'ソースブランチを削除' })).toBeDisabled()
   })
 

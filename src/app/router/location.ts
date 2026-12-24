@@ -1,4 +1,4 @@
-export type MrTab = 'overview' | 'changes' | 'discussion' | 'pipelines'
+export type MrTab = 'changes' | 'discussion' | 'pipelines'
 export type ProjectTab = 'overview' | 'history' | 'branches' | 'code' | 'mrs'
 export type Route = ProjectTab | 'projects' | 'settings' | 'user'
 export type Params = Partial<Record<
@@ -90,7 +90,7 @@ export function withoutSelection(params: Params): Params {
   return next
 }
 
-/** No tab (or an unknown one) leaves the choice to the MR screen. */
+/** No tab (or an unknown one, such as the overview of earlier versions) leaves the choice to the MR screen. */
 export function parseTab(value: string | undefined): MrTab | undefined {
-  return value === 'overview' || value === 'changes' || value === 'discussion' || value === 'pipelines' ? value : undefined
+  return value === 'changes' || value === 'discussion' || value === 'pipelines' ? value : undefined
 }

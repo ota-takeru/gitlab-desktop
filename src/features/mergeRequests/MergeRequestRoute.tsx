@@ -18,15 +18,16 @@ import { Row } from '../../ui/Row'
 export const MergeRequestRoute = memo(function MergeRequestRoute({ backLabel, focusNote, initialMergeRequest, onBack, onNoteFocused, onOpenProject, onTabChange, selected, tab }: { backLabel: string; focusNote: { noteId: string } | null; initialMergeRequest: MergeRequest | null; onBack: () => void; onNoteFocused: () => void; onOpenProject: (projectId: string, projectPath?: string) => void; onTabChange: (tab: ReviewTab) => void; selected: MrRef; tab: ReviewTab | undefined }) {
   const { session } = useConnection()
   const t = useT()
-  // Without a tab in the location, an MR opens on the tab it last showed on this device; one never
-  // recorded opens on its overview the first time this device shows it and on the discussion after that.
-  // Decided once per screen, before showing it records the MR as viewed.
-  const [openingTab] = useState<ReviewTab>(() => {
-    if (!session) return 'overview'
+  // Without a tab in the location, an MR opens on the tab it last showed on this device, or else on the discussion.
+  // The first time this device shows it, the discussion starts at its top, with the description; after that where the
+  // reader has to go on. Decided once per screen, before showing it records the MR as viewed.
+  const [opening] = useState<{ tab: ReviewTab; atDescription: boolean }>(() => {
+    if (!session) return { atDescription: true, tab: 'discussion' }
     const scope = { instanceUrl: session.instanceUrl, userId: session.user.id }
-    return parseTab(lastMergeRequestScreen(scope, selected)) ?? (hasViewedMergeRequest(scope, selected) ? 'discussion' : 'overview')
+    const last = lastMergeRequestScreen(scope, selected)
+    return { atDescription: !tab && !focusNote && last === undefined && !hasViewedMergeRequest(scope, selected), tab: parseTab(last) ?? 'discussion' }
   })
-  const shownTab = tab ?? openingTab
+  const shownTab = tab ?? opening.tab
   // A hidden kept MR runs no effects, so only the MR on screen records its tab.
   useEffect(() => {
     if (session) rememberMergeRequestScreen({ instanceUrl: session.instanceUrl, userId: session.user.id }, selected, shownTab)
@@ -50,7 +51,7 @@ export const MergeRequestRoute = memo(function MergeRequestRoute({ backLabel, fo
   }
   return <ReadView state={{ ...lookup, data: mergeRequest }}
     failed={failureScreen} warning={() => null} loading={lookup.loading ? skeleton : failureScreen()}>
-    {mergeRequest => <Suspense fallback={skeleton}><MemoizedMergeRequestDetail initialMergeRequest={mergeRequest} backLabel={backLabel} focusNote={focusNote} key={`${mergeRequest.projectId}:${mergeRequest.iid}`} onBack={onBack} onNoteFocused={onNoteFocused} onOpenProject={openProject} onTabChange={onTabChange} tab={shownTab} /></Suspense>}
+    {mergeRequest => <Suspense fallback={skeleton}><MemoizedMergeRequestDetail initialMergeRequest={mergeRequest} backLabel={backLabel} focusNote={focusNote} key={`${mergeRequest.projectId}:${mergeRequest.iid}`} onBack={onBack} onNoteFocused={onNoteFocused} onOpenProject={openProject} onTabChange={onTabChange} startAtDescription={opening.atDescription} tab={shownTab} /></Suspense>}
   </ReadView>
 })
 

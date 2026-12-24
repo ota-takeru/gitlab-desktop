@@ -61,7 +61,7 @@
   const vis = (el) => !!el && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
   // Older commits have no data-diff-viewer: the tab's content stands in for it.
   const viewer = () => activeTabPanel()?.querySelector('[data-diff-viewer]') ?? activeTabPanel()
-  const selectedTab = (index) => activeMain()?.querySelectorAll('[role=tab]')[index]?.getAttribute('aria-selected') === 'true'
+  const selectedTab = (index) => [...activeMain()?.querySelectorAll('[role=tab]') ?? []].at(index)?.getAttribute('aria-selected') === 'true'
   const scrollerOf = (el) => {
     for (let node = el; node && node !== document.body; node = node.parentElement) {
       const style = getComputedStyle(node)
@@ -119,7 +119,7 @@
     back: () => window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })),
     // The MR's tab in the sidebar, by its iid: the labelled button that is a direct child of its list item (its pin and close buttons sit deeper).
     sidebarTab: (iid) => press([...document.querySelectorAll('nav li > [aria-label]')].find((el) => new RegExp(`!${iid}([^0-9]|$)`).test(el.getAttribute('aria-label')))),
-    tab: (index) => press(activeMain().querySelectorAll('[role=tab]')[index]),
+    tab: (index) => press([...activeMain().querySelectorAll('[role=tab]')].at(index)),
     // Scrolls the active tab's scroller down by `px` every `interval` ms, `steps` times, as a wheel does. Each scroll
     // follows a wheel event, so the page sees a reader scrolling: the discussion stops holding its opening position
     // (DiscussionList.tsx), which would otherwise put the view back, and the emoji glyph warm-up pauses.

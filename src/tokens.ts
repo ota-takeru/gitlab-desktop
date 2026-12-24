@@ -76,7 +76,7 @@ export interface Tokens {
 }
 
 export const columnWidths = {
-  navigator: 240, side: 340, sideNarrow: 280, settings: 220, thread: 28,
+  navigator: 240, side: 340, sideNarrow: 280, settings: 220, detail: 160, thread: 28,
   blame: 72, lineNumber: 44, linePair: 88, fold: 16,
 } as const
 export const widthThresholds = {

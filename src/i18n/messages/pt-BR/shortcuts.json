@@ -14,7 +14,7 @@
   "list.reorderTabs": "Reordenar as abas de MR na barra lateral (quando em uma aba)",
   "review.title": "Revisão de MR",
   "review.nextThread": "Thread não resolvida seguinte/anterior",
-  "review.description": "Mostrar a descrição ao lado da aba Discussão",
+  "review.description": "Mostrar ou fechar a descrição",
   "review.nextFile": "Arquivo seguinte/anterior",
   "review.find": "Pesquisar no código",
   "review.findNext": "Resultado de pesquisa seguinte/anterior",

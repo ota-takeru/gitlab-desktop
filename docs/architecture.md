@@ -112,7 +112,7 @@ The sidebar has two fixed places at the top, merge requests and projects. Below 
 | Projects | Search and conditions, pinned and recent projects |
 | A project | Overview, its MRs, history, code and branches, as tabs |
 | A user | Their MRs and projects |
-| An MR | Overview, changes, discussion and pipelines, as tabs. It opens over the list it was chosen in |
+| An MR | Discussion (with the description above it and the merge below), changes and pipelines, as tabs. It opens over the list it was chosen in |
 | Settings | Connection, display, language, refresh and notifications, local repositories, updates, shortcuts, stored data, operation times and recent failures |
 
 The URL names the place, the conditions of its list, the open MR and that MR's tab:

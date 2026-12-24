@@ -15,7 +15,7 @@ const queue = '#client/mrs?reviewer=self&state=opened'
 const detail = `${queue}&mr=101-42`
 const screens = [
   { name: 'MR list', hash: queue, ready: 'MR一覧の検索結果をSQLiteキャッシュから再利用する' },
-  { name: 'MR overview', hash: detail, ready: '説明' },
+  { name: 'MR description', hash: detail, ready: '説明を編集' },
   { name: 'MR discussion', hash: `${detail}&tab=discussion`, ready: '一覧キャッシュの期限が切れたあとも' },
   { name: 'MR changes', hash: `${detail}&tab=changes`, ready: 'src/lib/review-cache.ts' },
   { name: 'MR pipelines', hash: `${detail}&tab=pipelines`, ready: 'test:unit' },
@@ -108,7 +108,7 @@ test.describe('grid of states at 125%', () => {
   })
 
   test('people editor with an autocomplete', async ({ page }) => {
-    await open(page, detail, '説明')
+    await open(page, detail, '説明を編集')
     await page.getByRole('button', { name: '担当者を変更' }).first().click()
     await expect(page.getByRole('combobox').first()).toBeVisible()
     expect(await auditScrolled(page)).toEqual([])
@@ -136,7 +136,7 @@ test.describe('grid of states at 125%', () => {
   })
 
   test('tooltip', async ({ page }) => {
-    await open(page, detail, '説明')
+    await open(page, detail, '説明を編集')
     await page.getByRole('button', { name: '担当者を変更' }).first().hover()
     await expect(page.getByRole('tooltip')).toBeVisible()
     expect(await auditScrolled(page)).toEqual([])

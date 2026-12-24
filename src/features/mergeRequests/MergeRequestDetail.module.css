@@ -109,8 +109,19 @@
 }
 }
 
-.fullWidth {
-  width: 100%;
+/* Where the description ends and the threads start. */
+/* A jump to the description shows the page's own space above it. */
+.description {
+  scroll-margin-top: var(--space-4);
+}
+
+.discussionStart {
+  margin: var(--space-2) 0;
+}
+
+/* Room for the threads' place to come to the top while they are read. */
+.awaitingThreads {
+  min-height: 100cqh;
 }
 
 .changesTab {

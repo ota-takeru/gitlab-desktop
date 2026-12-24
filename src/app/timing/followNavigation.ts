@@ -3,7 +3,7 @@ import type { TimingScreen } from '../../lib/timings/record'
 import { parseLocation, type Location } from '../router/location'
 import { currentHash, subscribe } from '../router/navigation'
 
-const mrScreens = { changes: 'mrChanges', discussion: 'mrDiscussion', overview: 'mrOverview', pipelines: 'mrPipelines' } as const
+const mrScreens = { changes: 'mrChanges', discussion: 'mrDiscussion', pipelines: 'mrPipelines' } as const
 
 function screenOf({ mr, place }: Location): TimingScreen {
   // 'mr' when the location leaves the tab to the MR's screen; showing the content then tells which one it is.

@@ -228,7 +228,7 @@ describe('last MR screens', () => {
     expect(lastMergeRequestScreen(scope, { iid: '4', projectId: '77' })).toBe('pipelines')
     expect(lastMergeRequestScreen(preferenceScope(scope.instanceUrl, '43'), ref)).toBeUndefined()
 
-    for (let iid = 10; iid < 209; iid += 1) rememberMergeRequestScreen(scope, { iid: String(iid), projectId: '77' }, 'overview')
+    for (let iid = 10; iid < 209; iid += 1) rememberMergeRequestScreen(scope, { iid: String(iid), projectId: '77' }, 'pipelines')
     // The first MR changed again stays; the one left untouched is dropped.
     rememberMergeRequestScreen(scope, ref, 'discussion')
     expect(lastMergeRequestScreen(scope, ref)).toBe('discussion')

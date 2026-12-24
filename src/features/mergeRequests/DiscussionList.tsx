@@ -27,7 +27,7 @@ import { ResolveToggle } from '../../components/ResolveToggle'
 import type { AwardEmoji, Discussion, GitLabUser, Note, Position } from '../../types/gitlab'
 import { GitLabUserAvatar } from '../shared/GitLabUserAvatar'
 import { GitLabUserLink } from '../../components/GitLabUserLink'
-import { anchorAt, captureAnchor, restoreAnchor, type ScrollAnchor } from './discussionScroll'
+import { anchorAt, captureAnchor, restoreAnchor, scrolledIntoList, type ScrollAnchor } from './discussionScroll'
 import { useScrollElement } from '../../ui/useScrollElement'
 import { onReaderMove } from '../../components/scrolling'
 import { CommentChangeStatus } from './CommentChangeStatus'
@@ -118,7 +118,7 @@ export interface OlderDiscussions {
   onRetry: () => void
 }
 
-/** Start loading older threads when the reader scrolls within this distance of the top. */
+/** Start loading older threads when the reader scrolls up to within this distance of the start of the list. */
 const LOAD_OLDER_THRESHOLD = 600
 
 // Memoized: MergeRequestDetail renders often, and the list rendered with it, every thread included (3,278 renders when
@@ -190,32 +190,46 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
 
   // Track the thread at the top of the view so content inserted above it
   // (older pages, refreshed threads) never moves what the reader is looking at.
-  // Older pages load automatically only after the reader scrolls by themself.
+  // While the reader is still at the description above the list, nothing in the list is held: threads added to it come
+  // in below the description. Older pages load automatically only as the reader scrolls back up the threads, not on the
+  // way down from the description, where they would come in unseen above.
   useEffect(() => {
     const host = scrollRef?.current
     const root = listRef.current
     if (!host || !root) return
     let userIntent = false
     let frame = 0
+    let lastTop = host.scrollTop
     const controller = scrollController(host)
     const release = () => controller.release()
-    const markIntent = () => { userIntent = true; release() }
+    const keepTop = (into = scrolledIntoList(host, root)) => { anchorRef.current = into < 0 ? null : captureAnchor(host) }
+    const markIntent = () => {
+      userIntent = true
+      // What was held, such as the merge panel at the end, can be far from the thread kept still last.
+      if (controller.holding) keepTop()
+      release()
+    }
     const onScroll = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         // Taken again here, what is held would be measured after a thread above it has grown, before it is put back.
-        if (!controller.holding) anchorRef.current = captureAnchor(host)
+        const into = scrolledIntoList(host, root)
+        const up = host.scrollTop < lastTop
+        lastTop = host.scrollTop
+        if (!controller.holding) keepTop(into)
         const current = olderRef.current
-        if (userIntent && current?.hasOlder && !current.loading && !current.error && host.scrollTop < LOAD_OLDER_THRESHOLD) current.onLoad()
+        if (userIntent && up && into >= 0 && into < LOAD_OLDER_THRESHOLD && current?.hasOlder && !current.loading && !current.error) current.onLoad()
       })
     }
     host.addEventListener('scroll', onScroll, { passive: true })
     const stopWatchingReader = onReaderMove(host, markIntent)
     // N / P, the outline and jumps move to a comment by focusing it.
     root.addEventListener('focusin', release)
-    // Content that changes size by itself (an image loading, a code context arriving) is kept from moving the reading position too.
+    // Content that changes size by itself (an image loading, a code context arriving) is kept from moving the reading position
+    // too, in the description above the list as well: the page around both is observed with it.
     const resizes = new ResizeObserver(() => { if (anchorRef.current) restoreAnchor(host, anchorRef.current) })
     resizes.observe(root)
+    for (const page of host.children) resizes.observe(page)
     return () => {
       resizes.disconnect()
       release()
@@ -328,7 +342,7 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
     <Row className={styles.olderRow} gap={8}>
       {older.loading ? <StatusText as="span" role="status" size="sm">{t('review.discussion.older.loading')}</StatusText>
         : older.error ? <><StatusText as="span" size="sm" tone="danger">{t('review.discussion.older.error', { message: older.error })}</StatusText><Button onClick={older.onRetry}>{t('review.discussion.older.retry')}</Button></>
-          : older.hasOlder ? <Button onClick={() => { const host = scrollRef?.current; if (host && listRef.current) anchorRef.current = captureAnchor(host); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
+          : older.hasOlder ? <Button onClick={() => { const host = scrollRef?.current; const list = listRef.current; if (host && list) anchorRef.current = scrolledIntoList(host, list) < 0 ? null : captureAnchor(host); older.onLoad() }} icon={<ExpandLessRoundedIcon />}>{t('review.discussion.older.load')}</Button>
             : <StatusText as="span" size="sm">{t('review.discussion.older.limit')}</StatusText>}
     </Row>
   ) : null

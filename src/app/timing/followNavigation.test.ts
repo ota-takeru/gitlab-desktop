@@ -15,7 +15,7 @@ beforeEach(() => {
 afterEach(() => stop())
 
 const list = { conditions: {}, kind: 'mrList' } as const
-const go = (mr?: { projectId: string; iid: string; tab?: 'changes' | 'discussion' | 'overview' }) => {
+const go = (mr?: { projectId: string; iid: string; tab?: 'changes' | 'discussion' | 'pipelines' }) => {
   vi.mocked(noteNavigation).mockClear()
   navigate({ mr, place: list })
   return vi.mocked(noteNavigation).mock.calls
@@ -29,7 +29,7 @@ it('times opening an MR and switching to its timed tabs, and nothing else', () =
   expect(go({ iid: '1', projectId: '2' })).toEqual([['mr', 'mr']])
   expect(go({ iid: '1', projectId: '2', tab: 'changes' })).toEqual([['mrChanges', 'changes']])
   expect(go({ iid: '1', projectId: '2', tab: 'changes' })).toEqual([])
-  expect(go({ iid: '1', projectId: '2', tab: 'overview' })).toEqual([['mrOverview', undefined]])
+  expect(go({ iid: '1', projectId: '2', tab: 'pipelines' })).toEqual([['mrPipelines', undefined]])
   // Another MR on the same tab is an opening, not a switch of tabs.
   expect(go({ iid: '3', projectId: '2', tab: 'discussion' })).toEqual([['mrDiscussion', 'mr']])
   expect(go()).toEqual([['mrList', undefined]])

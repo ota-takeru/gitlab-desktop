@@ -149,3 +149,52 @@ test('focus follows the current MR, its originating row and the search command',
   await expect(page.locator('[data-search-target]:focus')).toHaveCount(1)
   await expect(page.locator('[data-state="entering"]')).toHaveCount(0)
 })
+
+test('reads the description from the discussion and the diff with the mouse alone, without losing the place', async ({ page }) => {
+  await page.goto('/?fixture=ready&theme=light#client/mrs?reviewer=self&state=opened&mr=101-42')
+  const area = page.locator('[data-scroll-area]:visible').filter({ has: page.locator('[data-discussion-layout]') })
+  const pull = page.getByRole('button', { name: '説明', exact: true })
+  const sheet = page.getByRole('complementary', { name: 'MRの説明' })
+  // The first time, the MR starts at its description; the threads follow under it.
+  await expect(page.getByRole('button', { name: '説明を編集' })).toBeInViewport({ timeout: 30_000 })
+  await expect(area.locator('[data-discussion-id]').last()).toBeVisible()
+  expect(await area.evaluate(el => el.scrollTop)).toBe(0)
+  await expect(pull).toHaveCount(0)
+
+  await area.hover()
+  await page.mouse.wheel(0, 700)
+  await expect(pull).toBeVisible()
+  await expect.poll(() => area.evaluate(el => el.scrollTop)).toBe(700)
+  await pull.click()
+  await expect(sheet).toBeInViewport({ ratio: 1 })
+  // Part of the discussion stays in view under it, to click back to.
+  const under = await sheet.evaluate(el => el.getBoundingClientRect().bottom)
+  const bounds = (await area.boundingBox())!
+  expect(under).toBeLessThan(bounds.y + bounds.height * 0.75)
+  await page.mouse.click(bounds.x + 4, bounds.y + bounds.height - 8)
+  await expect(sheet).toHaveCount(0)
+  expect(await area.evaluate(el => el.scrollTop)).toBe(700)
+
+  await page.getByRole('tab', { name: '変更' }).click()
+  await pull.click()
+  await expect(sheet).toBeInViewport({ ratio: 1 })
+  await pull.click()
+  await expect(sheet).toHaveCount(0)
+
+  // Editing leads from there to the description's own place.
+  await pull.click()
+  await sheet.getByRole('button', { name: '説明を編集' }).click()
+  await expect(page.getByRole('textbox', { name: '説明を編集' })).toBeInViewport()
+  expect(await area.evaluate(el => el.scrollTop)).toBeLessThan(200)
+})
+
+test('leads from the header to the merge at the end of the discussion, and back up to the unresolved thread', async ({ page }) => {
+  await page.goto('/?fixture=ready&theme=light#client/mrs?reviewer=self&state=opened&mr=101-42&tab=changes')
+  await expect(page.locator('[data-diff-body]')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'マージ…' }).click()
+  const panel = page.getByRole('region', { name: 'マージ' })
+  await expect(panel).toBeInViewport({ ratio: 1 })
+  await expect(panel).toBeFocused()
+  await panel.getByRole('button', { name: '議論へ移動' }).click()
+  await expect(page.locator('[data-discussion-id]').first()).toBeInViewport()
+})
