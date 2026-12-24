@@ -127,7 +127,7 @@ describe('unsent line comments of an older version', () => {
     // The changes tab says so too: under the line itself, the input is that of the current version.
     openTab('変更')
     expect(await screen.findByText('古い版の行に付いた未送信コメントが1件あります。')).toBeInTheDocument()
-    fireEvent.click(await screen.findByRole('button', { name: `${PATH}の3行にコメント` }))
+    fireEvent.click(await screen.findByRole('button', { name: `${PATH}の3行目にコメント` }))
     const editor = await screen.findByRole('region', { name: 'レビューコメント入力' })
     await waitFor(() => expect(within(editor).getByRole('textbox')).toHaveValue('今の版の指摘'))
     fireEvent.click(screen.getByRole('button', { name: '議論タブで確認' }))

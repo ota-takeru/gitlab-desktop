@@ -19,10 +19,30 @@ function compilerPlugins(build: boolean): PluginOption[] {
   ]
 }
 
+/** Fails the build when the window loads the comment editor before the first screen, as a shared package in its chunk makes it. */
+function startChunkCheck(): PluginOption {
+  return {
+    name: 'check-start-chunks',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const start = new Set<string>()
+      const visit = (file: string) => {
+        const chunk = bundle[file]
+        if (chunk?.type !== 'chunk' || start.has(file)) return
+        start.add(file)
+        chunk.imports.forEach(visit)
+      }
+      for (const chunk of Object.values(bundle)) if (chunk.type === 'chunk' && chunk.isEntry) visit(chunk.fileName)
+      const late = [...start].filter((file) => /(?:^|\/)(?:editor|prosemirror|highlight)-/u.test(file))
+      if (late.length) this.error(`Loaded at start, but not needed there: ${late.join(', ')}. Give what the first screen shares with them a group before theirs in codeSplitting.`)
+    },
+  }
+}
+
 export default defineConfig(({ command }) => ({
   // React Compiler memoizes each component's values and elements, so a parent rendering again does not render
   // children whose props did not change. Tests run the same compiled components as the app.
-  plugins: [react(), ...compilerPlugins(command === 'build')],
+  plugins: [react(), ...compilerPlugins(command === 'build'), startChunkCheck()],
   clearScreen: false,
   server: {
     host: 'localhost',
@@ -48,7 +68,7 @@ export default defineConfig(({ command }) => ({
         // screen) would take React's JSX runtime and every chunk would load it at start.
         codeSplitting: {
           groups: [
-            { name: 'react', test: pkg('react|react-dom|scheduler|@tanstack') },
+            { name: 'react', test: pkg('react|react-dom|scheduler|use-sync-external-store|@tanstack') },
             { name: 'markdown', test: pkg('react-markdown|remark-[^\\\\/]+|rehype-[^\\\\/]+|unified|mdast-[^\\\\/]+|micromark[^\\\\/]*|hast-[^\\\\/]+|unist-[^\\\\/]+|vfile[^\\\\/]*') },
             { name: 'highlight', test: pkg('highlight\\.js|lowlight') },
             { name: 'prosemirror', test: pkg('prosemirror-[^\\\\/]+|orderedmap|rope-sequence|w3c-keyname') },

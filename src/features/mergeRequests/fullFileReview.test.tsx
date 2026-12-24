@@ -74,10 +74,10 @@ describe('a Markdown change in the preview and in the whole file', () => {
     const whole = render(<FullFileView content={content} diffLines={lines} language="markdown" loading={false} path="docs/guide.md" />)
     expect(bands(whole.container)).toEqual(shown)
     expect(shown).toEqual([
-      { label: '削除 4行', text: 'First line, old text and the rest.' }, { label: '追加 4行', text: 'First line, new text and the rest.' },
-      { label: '削除 8行', text: 'two' }, { label: '追加 8行', text: 'TWO' },
-      { label: '削除 11行', text: 'old child' }, { label: '追加 11行', text: 'new child' },
-      { label: '削除 15〜17行', text: 'gone Gone too.' }, { label: '追加 16〜20行', text: 'New here. quoted new' },
+      { label: '削除 4行目', text: 'First line, old text and the rest.' }, { label: '追加 4行目', text: 'First line, new text and the rest.' },
+      { label: '削除 8行目', text: 'two' }, { label: '追加 8行目', text: 'TWO' },
+      { label: '削除 11行目', text: 'old child' }, { label: '追加 11行目', text: 'new child' },
+      { label: '削除 15〜17行目', text: 'gone Gone too.' }, { label: '追加 16〜20行目', text: 'New here. quoted new' },
     ])
   })
 
@@ -95,7 +95,7 @@ describe('a Markdown change in the preview and in the whole file', () => {
     const { container } = render(<FullFileView content={table.filter((line) => line.kind !== 'remove').map((line) => line.text).join('\n')} diffLines={table} language="markdown" loading={false} path="docs/guide.md" />)
     expect(container.querySelector('section[data-change]')).toBeNull()
     expect([...container.querySelectorAll('tr')].map((row) => [row.dataset.change, row.textContent, row.title])).toEqual([
-      [undefined, 'AB', ''], [undefined, 'one1', ''], ['remove', 'two2', '旧版の4行を削除'], ['add', 'two22', '4行を追加'], [undefined, 'three3', ''],
+      [undefined, 'AB', ''], [undefined, 'one1', ''], ['remove', 'two2', '旧版の4行目を削除'], ['add', 'two22', '4行目を追加'], [undefined, 'three3', ''],
     ])
     expect(container.querySelector('pre')!.textContent).toBe('const a = 1\nconst b = 2\nconst b = 22\nconst c = 3\n')
     expect([...container.querySelectorAll('pre [data-change]')].map((line) => [line.tagName, line.textContent])).toEqual([['DEL', 'const b = 2\n'], ['INS', 'const b = 22\n']])
@@ -108,7 +108,7 @@ describe('a Markdown change in the preview and in the whole file', () => {
     const shown = bands(preview.container)
     preview.unmount()
     const whole = render(<FullFileView content={next} diffLines={link} language="markdown" loading={false} path="docs/guide.md" />)
-    expect(shown).toEqual([{ label: '削除 3行', text: '[guide]: https://gitlab.example/old' }, { label: '追加 3行', text: '[guide]: https://gitlab.example/new' }])
+    expect(shown).toEqual([{ label: '削除 3行目', text: '[guide]: https://gitlab.example/old' }, { label: '追加 3行目', text: '[guide]: https://gitlab.example/new' }])
     expect(bands(whole.container)).toEqual(shown)
     expect(screen.getByRole('link', { name: 'guide' })).toHaveAttribute('href', 'https://gitlab.example/new')
   })

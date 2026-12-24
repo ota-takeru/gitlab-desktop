@@ -70,8 +70,8 @@ test('the code search starts in place, stays in the whole file and shows its hit
   await viewer.getByRole('button', { name: '差分', exact: true }).click()
 
   await viewer.getByRole('button', { name: 'Blame', exact: true }).click()
-  await body.getByRole('button', { name: /^4行のBlame: ba5e/ }).click()
-  await page.getByRole('button', { name: /行だけ$/ }).click()
+  await body.getByRole('button', { name: /^4行目のBlame: ba5e/ }).click()
+  await page.getByRole('button', { name: /行目だけ$/ }).click()
   await expect(hit).toBeHidden()
   await page.keyboard.press('Control+f')
   await page.keyboard.press('Enter')

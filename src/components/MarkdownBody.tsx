@@ -2,12 +2,13 @@ import { cssVars } from '../ui/cssVars'
 import { TextLink } from '../ui/TextLink'
 import { memo, useEffect, useRef, useState, type HTMLAttributes, type ReactElement, type ReactNode } from 'react'
 import Markdown, { type Components } from 'react-markdown'
-import remarkGfm from 'remark-gfm'
+import { gitLabMarkdownBase } from '../lib/markdownParser'
 import type { PluggableList } from 'unified'
 import katex from 'katex'
 
 import { useT } from '../i18n/useT'
 import { attachmentLink } from '../lib/attachmentLinks'
+import { codeBlock, type CodeNode } from '../lib/codeBlockTokens'
 import { emojiForName, useEmojiCatalog, type EmojiCatalog } from '../lib/awardEmoji'
 import { ALERT_KINDS, frontMatterAsCode, remarkGitLabMarkdown } from '../lib/markdownGitLab'
 import { remarkAutolinkEnd } from '../lib/markdownAutolinkEnd'
@@ -19,6 +20,7 @@ import { changeBand, hasChanges, isOldVersion, rehypeReview, remarkHiddenSource,
 import { grid } from '../tokens'
 import { useGitLabImage } from './useGitLabImage'
 import { mermaidSource } from '../lib/mermaidDiagram'
+import { MarkdownCode } from './MarkdownCode'
 import { MarkdownMermaid } from './MarkdownMermaid'
 import { parsedBodies } from './parsedMarkdown'
 import { markdownBody } from './markdownTypography'
@@ -76,8 +78,8 @@ function scrollToFragment(from: Element, fragment: string) {
 /** Math, typeset as MathML (as GitLab's page typesets it), with its source kept for reading and copying. */
 function MarkdownMath({ display, source }: { display: boolean; source: string }) {
   const html = katex.renderToString(source, { displayMode: display, output: 'mathml', throwOnError: false })
-  const Element = display ? 'div' : 'span'
-  return <Element className={display ? styles.displayMath : undefined} data-math-display={display ? 'true' : 'false'} data-math-source={source} dangerouslySetInnerHTML={{ __html: html }} />
+  // A `$$…$$` stands in a paragraph, which holds no div; displayMath gives the span a line of its own.
+  return <span className={display ? styles.displayMath : undefined} data-math-display={display ? 'true' : 'false'} data-math-source={source} dangerouslySetInnerHTML={{ __html: html }} />
 }
 
 /** The title of an alert that was given none: what its kind is called. */
@@ -145,18 +147,22 @@ function ChangedLines({ as: Element, node, ...props }: HTMLAttributes<HTMLElemen
   return <Element {...props} title={kind ? t(kind === 'remove' ? 'common.markdownReview.removedTitle' : 'common.markdownReview.addedTitle', { lines }) : props.title} />
 }
 
+const changedCode = (node: CodeNode, children: ReactNode) => <ChangedLines as={node.tagName === 'del' ? 'del' : 'ins'} data-change={node.properties?.['data-change']} node={node}>{children}</ChangedLines>
+
 const components: Components = {
   a: ({ href, id, children }) => <MarkdownAnchor href={href} id={id}>{children}</MarkdownAnchor>,
   img: ({ node, src, ...props }) => <MarkdownImage align={node?.properties?.align} alt={props.alt} height={props.height} src={src} width={props.width} />,
   p: ({ children, node, ...props }) => <p {...props}>{node?.properties?.dataAlertTitle && !node.children.length ? <AlertTitle kind={node.properties.dataAlertTitle} /> : children}</p>,
-  code: ({ children, node }) => node?.properties?.dataMath === 'inline'
-    ? <MarkdownMath display={false} source={String(children)} />
+  code: ({ children, node }) => node?.properties?.dataMath
+    ? <MarkdownMath display={node.properties.dataMath === 'display'} source={String(children)} />
     : <code className={markdownCode}>{children}</code>,
   pre: ({ node, ...props }) => {
     const math = mathSource(node)
     if (math !== null) return <MarkdownMath display source={math} />
     const source = mermaidSource(node)
-    return source === null ? <pre {...props} /> : <MarkdownMermaid {...props} source={source} />
+    if (source !== null) return <MarkdownMermaid {...props} source={source} />
+    const code = codeBlock(node as CodeNode | undefined)
+    return code ? <MarkdownCode {...props} {...code} renderChange={changedCode} /> : <pre {...props} />
   },
   // A wide or long table scrolls by itself, so its scrollbars stay beside it and the text around it stays put.
   table: (props) => <div data-table-scroll><table {...{ ...props, node: undefined }} /></div>,
@@ -235,7 +241,7 @@ function parseMarkdown(body: string, catalog: EmojiCatalog | null, links: Markdo
     return Markdown({
       children: text, components: markdownComponents,
       rehypePlugins: [...htmlPlugins(text, isTouched !== null), ...rehypeLast],
-      remarkPlugins: [remarkGfm, remarkAutolinkEnd, remarkGitLabMarkdown, remarkGitLabImageAttributes, remarkGitLabEmoji(catalog), remarkGitLabReferences(links), ...(isTouched ? [remarkHiddenSource(isTouched, text)] : [])],
+      remarkPlugins: [...gitLabMarkdownBase, remarkAutolinkEnd, remarkGitLabMarkdown, remarkGitLabImageAttributes, remarkGitLabEmoji(catalog), remarkGitLabReferences(links), ...(isTouched ? [remarkHiddenSource(isTouched, text)] : [])],
       remarkRehypeOptions, skipHtml: true,
       urlTransform: (url, name, node) => resolveMarkdownUrl(url, isOldVersion(node) ? oldLinks : links, name),
     })

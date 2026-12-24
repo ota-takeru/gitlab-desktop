@@ -89,4 +89,20 @@ describe('remarkGitLabReferences', () => {
       'mailto:mail@example.com',
     ])
   })
+
+  it('links commits, a range of them, and labels and milestones named in quotes', () => {
+    const project = 'https://gitlab.example/gitlab/team/desktop/-'
+    expect(links('1a2b3c4d で直しました。コミット:9ba12248b19a04f5e33cb2b1b2bb1d4cd3d1c5f1。group/app@7b8c9d0 1a2b3c4..9f8e7d6')).toEqual([
+      `${project}/commit/1a2b3c4d`,
+      `${project}/commit/9ba12248b19a04f5e33cb2b1b2bb1d4cd3d1c5f1`,
+      'https://gitlab.example/gitlab/group/app/-/commit/7b8c9d0',
+      `${project}/compare/1a2b3c4..9f8e7d6`,
+    ])
+    expect(links('~"要 確認" を %"v 1.0" へ')).toEqual([`${project}/issues?label_name=%E8%A6%81%20%E7%A2%BA%E8%AA%8D`, `${project}/milestones?search_title=v%201.0&state=all`])
+  })
+
+  it.each([
+    '20261223 と 1234567', 'defaced effaced', '&1a2b3c4d', 'sha256:1a2b3c4d5e6f', '3e42371a-f206-4eb1-7c1c-7825d3890abc', 'index-1a2b3c4.js', '1a2b3c4.js', 'a/1a2b3c4d/b', '`1a2b3c4d`',
+    '~/work', '~100件', '50%"', '%1.1',
+  ])('leaves %s as text', (text) => { expect(links(text)).toEqual([]) })
 })

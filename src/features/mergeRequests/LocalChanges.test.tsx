@@ -126,7 +126,7 @@ describe('LocalChanges', () => {
     expect(mocks.linkLocalRepository).toHaveBeenCalledWith('s1', '7', 'group/app', '"C:\\repos\\app"')
     expect(mocks.getLocalChanges).toHaveBeenCalledWith('s1', '7', 'a'.repeat(40), 'feature', undefined, 'all', false, expect.any(Function))
     expect(screen.getByText('C:/repos/app')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /行にコメント/u })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /行目にコメント/u })).not.toBeInTheDocument()
   })
 
   it('shows why a folder cannot be linked and keeps the typed path', async () => {
@@ -328,8 +328,8 @@ describe('LocalChanges', () => {
 
     expect(await screen.findByText(/^rebaseの途中です（1\/4）/u)).toBeInTheDocument()
     expect(screen.queryByText(/履歴が分かれています/u)).not.toBeInTheDocument()
-    expect(screen.getByText('コンフリクトが解決していないファイルが1件あります。')).toBeInTheDocument()
-    expect(screen.getByText('このファイルには、解決していないコンフリクトがあります。')).toBeInTheDocument()
+    expect(screen.getByText('コンフリクトが解決されていないファイルが1件あります。')).toBeInTheDocument()
+    expect(screen.getByText('このファイルには、解決されていないコンフリクトがあります。')).toBeInTheDocument()
     expect(document.querySelectorAll('[data-kind="!"]')).toHaveLength(1)
     // The mark is also in the row's name.
     expect(screen.getByRole('button', { name: /^a\.txt.*コンフリクト/u })).toBeInTheDocument()

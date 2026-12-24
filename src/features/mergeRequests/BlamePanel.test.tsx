@@ -49,7 +49,7 @@ it('shows attribution beside code only once, and loads the related MRs only afte
   expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', sha: oldSha, startLine: 1, endLine: 80 }))
   expect(queryMock.mock.calls.some(([, query]) => query?.kind === 'commitMergeRequests')).toBe(false)
 
-  fireEvent.click(screen.getByRole('button', { name: /1行のBlame: aaaaaaaa/ }))
+  fireEvent.click(screen.getByRole('button', { name: /1行目のBlame: aaaaaaaa/ }))
   expect(screen.getByRole('dialog', { name: 'Blameのコミット詳細' })).toBeInTheDocument()
   expect(queryMock).toHaveBeenCalledWith('session1', { kind: 'commitMergeRequests', projectId: '7', sha: newSha })
   expect(screen.getByRole('button', { name: /!12 Introduce a/ })).toBeInTheDocument()
@@ -76,17 +76,17 @@ it('annotates rendered Markdown blocks with Blame and keeps the original text on
   expect(within(preview).getAllByText('Introduction')).toHaveLength(1)
   expect(within(preview).getByText('rich')).toBeInTheDocument()
   expect(within(preview).getByText('First item')).toBeInTheDocument()
-  expect(within(preview).getByRole('button', { name: /1行のBlame:/u })).toBeInTheDocument()
+  expect(within(preview).getByRole('button', { name: /1行目のBlame:/u })).toBeInTheDocument()
   expect(queryMock.mock.calls.some(([, query]) => query?.kind === 'commitMergeRequests')).toBe(false)
 
   // Switching to source mode preserves line attribution and does not
   // fetch associated MRs before opening a commit.
   fireEvent.click(screen.getByRole('button', { name: 'Markdownのソースを表示' }))
   const line = screen.getAllByTestId('file-line')[0]
-  expect(within(line).getByRole('button', { name: /1行のBlame:/u })).toBeInTheDocument()
+  expect(within(line).getByRole('button', { name: /1行目のBlame:/u })).toBeInTheDocument()
   expect(screen.getAllByTestId('file-line')).toHaveLength(6)
 
-  fireEvent.click(within(line).getByRole('button', { name: /1行のBlame:/u }))
+  fireEvent.click(within(line).getByRole('button', { name: /1行目のBlame:/u }))
   expect(screen.getByRole('dialog', { name: 'Blameのコミット詳細' })).toBeInTheDocument()
   expect(queryMock).toHaveBeenCalledWith('session1', { kind: 'commitMergeRequests', projectId: '7', sha: newSha })
 })
@@ -96,11 +96,11 @@ it('blames each block of an added part of a Markdown file, and the first line of
   render(<BlameProvider newPath="docs/guide.md" oldPath="docs/guide.md" projectId="7" sessionId="session1" sha={newSha}>
     <FullFileView blameEnabled content={'# Guide\n\nNew text.\n\n- added\n'} diffLines={parsed.lines} language="markdown" loading={false} path="docs/guide.md" />
   </BlameProvider>)
-  const added = screen.getByRole('region', { name: '追加 3〜5行' })
+  const added = screen.getByRole('region', { name: '追加 3〜5行目' })
   expect([...added.querySelectorAll<HTMLElement>('[data-review-blame-line]')].map((row) => row.dataset.reviewBlameLine)).toEqual(['3', '5'])
   expect(added.querySelectorAll('[data-blame-cell]')).toHaveLength(2)
-  expect(within(added).getByRole('button', { name: /3行のBlame/u })).toBeInTheDocument()
-  expect(within(screen.getByRole('region', { name: '削除 3行' })).getByLabelText('このリビジョンの変更前の履歴はありません')).toBeInTheDocument()
+  expect(within(added).getByRole('button', { name: /3行目のBlame/u })).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: '削除 3行目' })).getByLabelText('このリビジョンの変更前の履歴はありません')).toBeInTheDocument()
 })
 
 it('blames every line in the page of a long file, reading only their windows, a few at a time', () => {
@@ -119,18 +119,18 @@ it('blames every line in the page of a long file, reading only their windows, a 
   }
   // The lines between are not in the page, so their windows are not read.
   expect(queryMock).not.toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', startLine: 961 }))
-  expect(within(row(1)!).getByRole('button', { name: /1行のBlame: aaaaaaaa/u })).toBeInTheDocument()
-  expect(within(row(1151)!).getByRole('button', { name: /1151行のBlame: aaaaaaaa/u })).toBeInTheDocument()
-  expect(within(row(1250)!).getByRole('button', { name: /1250行のBlame: aaaaaaaa/u })).toBeInTheDocument()
+  expect(within(row(1)!).getByRole('button', { name: /1行目のBlame: aaaaaaaa/u })).toBeInTheDocument()
+  expect(within(row(1151)!).getByRole('button', { name: /1151行目のBlame: aaaaaaaa/u })).toBeInTheDocument()
+  expect(within(row(1250)!).getByRole('button', { name: /1250行目のBlame: aaaaaaaa/u })).toBeInTheDocument()
   host.remove()
 })
 
 it('leaves Markdown rendering and source mode free of Blame in standalone code browsing', () => {
   const body = '# Heading\n\nBody'
   render(<FullFileView content={body} language="markdown" loading={false} path="README.md" />)
-  expect(screen.queryByLabelText(/行のBlame/u)).not.toBeInTheDocument()
+  expect(screen.queryByLabelText(/行目のBlame/u)).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Markdownのソースを表示' }))
-  expect(screen.queryByRole('button', { name: /行のBlame/u })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /行目のBlame/u })).not.toBeInTheDocument()
 })
 
 it('keeps full-file source mode mounted while Blame is toggled on and off', () => {
@@ -149,12 +149,12 @@ it('keeps full-file source mode mounted while Blame is toggled on and off', () =
   fireEvent.click(screen.getByRole('button', { name: 'Blame切替' }))
   expect(screen.getByRole('button', { name: 'Markdownをレンダリング' })).toBeInTheDocument()
   expect(screen.getAllByTestId('file-line')).toHaveLength(3)
-  expect(screen.getByRole('button', { name: /1行のBlame:/u })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /1行目のBlame:/u })).toBeInTheDocument()
   expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', sha: newSha, startLine: 1, endLine: 80 }))
 
   fireEvent.click(screen.getByRole('button', { name: 'Blame切替' }))
   expect(screen.getAllByTestId('file-line')).toHaveLength(3)
-  expect(screen.queryByRole('button', { name: /行のBlame/u })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /行目のBlame/u })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Markdownをレンダリング' })).toBeInTheDocument()
 })
 
@@ -164,19 +164,19 @@ it('opens the history of the clicked line, of its commit\'s lines, or of the cho
     <BlameCell line={2} side="old" />
   </BlameProvider>
   const { rerender } = render(view())
-  fireEvent.click(screen.getByRole('button', { name: /2行のBlame: bbbbbbbb/ }))
+  fireEvent.click(screen.getByRole('button', { name: /2行目のBlame: bbbbbbbb/ }))
   expect(screen.getByRole('button', { name: 'GitLabでコミットを開く' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /選択中/ })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'このコミットの1〜3行' }))
+  fireEvent.click(screen.getByRole('button', { name: 'このコミットの1〜3行目' }))
   expect(onHistory).toHaveBeenLastCalledWith({ path: 'old.ts', range: { start: 1, end: 3 }, sha: oldSha })
 
-  fireEvent.click(screen.getByRole('button', { name: /2行のBlame: bbbbbbbb/ }))
-  fireEvent.click(screen.getByRole('button', { name: '2行だけ' }))
+  fireEvent.click(screen.getByRole('button', { name: /2行目のBlame: bbbbbbbb/ }))
+  fireEvent.click(screen.getByRole('button', { name: '2行目だけ' }))
   expect(onHistory).toHaveBeenLastCalledWith({ path: 'old.ts', range: { start: 2, end: 2 }, sha: oldSha })
 
   rerender(view({ range: { end: 9, start: 2 }, side: 'old' }))
-  fireEvent.click(screen.getByRole('button', { name: /2行のBlame: bbbbbbbb/ }))
-  fireEvent.click(screen.getByRole('button', { name: '選択中の2〜9行' }))
+  fireEvent.click(screen.getByRole('button', { name: /2行目のBlame: bbbbbbbb/ }))
+  fireEvent.click(screen.getByRole('button', { name: '選択中の2〜9行目' }))
   expect(onHistory).toHaveBeenLastCalledWith({ path: 'old.ts', range: { start: 2, end: 9 }, sha: oldSha })
 })
 
@@ -187,7 +187,7 @@ it('shows the commit in the app where links open in place, and closes the popove
       <BlameCell line={2} side="old" />
     </BlameProvider>
   </MarkdownLinkProvider>)
-  fireEvent.click(screen.getByRole('button', { name: /2行のBlame: bbbbbbbb/ }))
+  fireEvent.click(screen.getByRole('button', { name: /2行目のBlame: bbbbbbbb/ }))
   fireEvent.click(screen.getByRole('button', { name: 'コミットを表示' }))
   expect(open).toHaveBeenCalledWith(`https://gitlab.example/x/-/commit/${oldSha}`)
   expect(screen.queryByRole('dialog', { name: 'Blameの詳細' })).not.toBeInTheDocument()
@@ -199,8 +199,8 @@ it('names the commit on every line, and marks only where a run starts', () => {
     <BlameCell line={1} side="new" />
   </BlameProvider>)
   // A row inside a run still shows the commit, so a hunk starting mid-run is readable.
-  const inside = screen.getByRole('button', { name: /2行のBlame: aaaaaaaa/ })
+  const inside = screen.getByRole('button', { name: /2行目のBlame: aaaaaaaa/ })
   expect(inside).toHaveTextContent('aaaaaaaaAlice')
   expect(inside).toHaveAttribute('data-continued', 'true')
-  expect(screen.getByRole('button', { name: /1行のBlame: aaaaaaaa/ })).not.toHaveAttribute('data-continued')
+  expect(screen.getByRole('button', { name: /1行目のBlame: aaaaaaaa/ })).not.toHaveAttribute('data-continued')
 })

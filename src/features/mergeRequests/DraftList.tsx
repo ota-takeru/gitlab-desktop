@@ -74,6 +74,6 @@ export function DraftList({ confirmDelete, disabled, drafts, draftEditBufferKey,
 
 /**
  * Edits a pending-review comment in place. Its text is kept in the composer
- * buffer, so closing (Esc) or leaving the tab keeps it; 取消 of a changed text asks first.
+ * buffer, so closing (Esc) or leaving the tab keeps it; Cancel on a changed text asks first.
  */
 export type DraftStatus = 'idle' | 'pending' | 'success' | 'error' | 'unknown'

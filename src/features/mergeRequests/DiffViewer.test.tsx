@@ -1,7 +1,7 @@
 import viewerStyles from './DiffViewer.module.css'
 import { scrollController } from '../../ui/scrollController'
 import { diffLineId } from './diffShared'
-import syntaxStyles from './diffShared.module.css'
+import syntaxStyles from '../../components/syntaxColors.module.css'
 import { MaximizeProvider } from '../../app/shell/AppFrame'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
@@ -116,12 +116,12 @@ describe('DiffViewer', () => {
     expect(rows.map((row) => Array.from(row.querySelectorAll('[data-split-code]'), (cell) => cell.textContent))).toEqual([['a', 'a'], ['b', 'd'], ['c', ''], ['e', 'e']])
     expect(screen.queryByTestId('diff-line')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'src/example.tsの変更前2行にコメント' }))
+    fireEvent.click(screen.getByRole('button', { name: 'src/example.tsの変更前の2行目にコメント' }))
     expect(onComment).toHaveBeenLastCalledWith(expect.objectContaining({ newLine: undefined, oldLine: 2 }))
-    fireEvent.click(screen.getByRole('button', { name: 'src/example.tsの2行にコメント' }))
+    fireEvent.click(screen.getByRole('button', { name: 'src/example.tsの2行目にコメント' }))
     expect(onComment).toHaveBeenLastCalledWith(expect.objectContaining({ newLine: 2, oldLine: undefined }))
     // A context row offers one action carrying both line numbers.
-    fireEvent.click(screen.getByRole('button', { name: 'src/example.tsの3行にコメント' }))
+    fireEvent.click(screen.getByRole('button', { name: 'src/example.tsの3行目にコメント' }))
     expect(onComment).toHaveBeenLastCalledWith(expect.objectContaining({ newLine: 3, oldLine: 4 }))
 
     // The choice is remembered for the next file or session.
@@ -557,7 +557,7 @@ describe('DiffViewer', () => {
       <DiffViewer diffs={[diff]} onComment={onComment} onSelectFile={vi.fn()} selectedFile={diff.newPath} selectedPosition={position} view="diff" onViewChange={vi.fn()} />,
     )
 
-    const comment = await screen.findByRole('button', { name: 'src/example.tsの1201行にコメント' })
+    const comment = await screen.findByRole('button', { name: 'src/example.tsの1201行目にコメント' })
     fireEvent.click(comment)
     expect(onComment).toHaveBeenCalledWith(expect.objectContaining({ newLine: 1201, newPath: 'src/example.ts' }))
   })
@@ -568,7 +568,7 @@ describe('DiffViewer', () => {
 
     renderViewer(diff, { selectedPosition: position })
 
-    const comment = await screen.findByRole('button', { name: 'src/example.tsの1201行にコメント' })
+    const comment = await screen.findByRole('button', { name: 'src/example.tsの1201行目にコメント' })
     const selectedLine = comment.closest('[data-testid="diff-line"]')
     await waitFor(() => expect(selectedLine).toHaveFocus())
     expect(selectedLine).toHaveAttribute('data-line-id')
@@ -580,7 +580,7 @@ describe('DiffViewer', () => {
     renderViewer(diff)
 
     expect(screen.getByRole('status')).toHaveTextContent('コメント位置を無効化')
-    expect(screen.queryByRole('button', { name: /行にコメント/u })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /行目にコメント/u })).not.toBeInTheDocument()
     expect(screen.getAllByTestId('diff-line')).toHaveLength(2)
   })
 
@@ -804,7 +804,7 @@ describe('DiffViewer multi-line comments and whitespace', () => {
     render(<DiffViewer diffs={[diff]} onComment={onComment} onSelectFile={vi.fn()} onViewChange={vi.fn()} selectedFile="src/example.ts" selectedPosition={undefined} view="diff" {...extra} />)
     return onComment
   }
-  const lineButton = (label: string, index = 0) => screen.getAllByRole('button', { name: `src/example.tsの${label}行にコメント` })[index]
+  const lineButton = (label: string, index = 0) => screen.getAllByRole('button', { name: `src/example.tsの${label}行目にコメント` })[index]
 
   it('chooses lines with Shift+↑/↓ on the comment buttons and comments on them with Enter', async () => {
     const onComment = renderFor()
@@ -872,7 +872,7 @@ describe('DiffViewer multi-line comments and whitespace', () => {
     expect(rows[1].textContent).toContain('    run()')
     expect(screen.getByText('このファイルは空白の変更のみです。')).toBeInTheDocument()
     expect(screen.getByText(/新しい行コメントは書けません/u)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /行にコメント$/u })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /行目にコメント$/u })).not.toBeInTheDocument()
     expect(localStorage.getItem('gitlab-desktop:device:diff-ignore-whitespace')).toBe('true')
 
     view.unmount()
@@ -908,8 +908,8 @@ describe('Markdown rendered diff presentation', () => {
     expect(within(preview).getByRole('heading', { name: 'New review' })).toBeInTheDocument()
     expect(within(preview).queryByText('Unchanged title')).not.toBeInTheDocument()
     expect(screen.queryByText('Whole README')).not.toBeInTheDocument()
-    expect(within(preview).getByRole('region', { name: '削除 2行' })).toHaveAttribute('data-change', 'remove')
-    expect(within(preview).getByRole('region', { name: '追加 2行' })).toHaveAttribute('data-change', 'add')
+    expect(within(preview).getByRole('region', { name: '削除 2行目' })).toHaveAttribute('data-change', 'remove')
+    expect(within(preview).getByRole('region', { name: '追加 2行目' })).toHaveAttribute('data-change', 'add')
     expect(screen.queryByTestId('diff-line')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Markdown差分のソースを表示' }))
     expect(screen.getAllByTestId('diff-line')).toHaveLength(5)

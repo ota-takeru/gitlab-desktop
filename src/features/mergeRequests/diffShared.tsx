@@ -4,6 +4,7 @@ import type { SyntaxToken } from '../../lib/syntaxHighlight'
 import type { Position } from '../../types/gitlab'
 import type { DiffLineCounts, ParsedLine } from './diffParser'
 import styles from './diffShared.module.css'
+import { tokenClass } from '../../components/syntaxColors'
 import { textClass } from '../../ui/textClass'
 
 export function diffLineId(path: string, side: 'old' | 'new', line: number): string {
@@ -61,6 +62,6 @@ export function renderCode(tokens: SyntaxToken[], query: string): React.ReactNod
     }
     if (cursor < end) parts.push(text.slice(cursor, end))
     offset = end
-    return token.className ? <span data-syntax={token.className === 'hljs-keyword' ? token.className : undefined} className={styles[token.className] ?? styles[token.className.split(' ', 1)[0]]} key={tokenIndex}>{parts}</span> : <Fragment key={tokenIndex}>{parts}</Fragment>
+    return token.className ? <span data-syntax={token.className === 'hljs-keyword' ? token.className : undefined} className={tokenClass(token)} key={tokenIndex}>{parts}</span> : <Fragment key={tokenIndex}>{parts}</Fragment>
   })
 }

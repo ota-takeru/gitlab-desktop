@@ -1,6 +1,6 @@
 /**
  * GitLab Flavored Markdown beyond GFM, as GitLab renders it: front matter, the table of contents, inapplicable tasks,
- * inline diffs, math, alerts and audio or video links. The rich editor cannot show these, so `hasGitLabOnlySyntax` tells
+ * inline diffs, math, quotes between `>>>` lines, alerts and audio or video links. The rich editor cannot show these, so `hasGitLabOnlySyntax` tells
  * it to leave such a body to the Markdown input.
  */
 import type { Blockquote, Heading, Link, List, ListItem, Nodes, Paragraph, PhrasingContent, Root, RootContent, Text } from 'mdast'
@@ -73,6 +73,7 @@ export function remarkGitLabMarkdown() {
       if (node.type === 'blockquote') alert(node, body)
       if ('children' in node) {
         const children = node.children as Nodes[]
+        quoteBetweenFences(children, body)
         for (let index = 0; index < children.length; index += 1) {
           const replaced = phrasing(children, index)
           if (replaced) index += replaced - 1
@@ -87,6 +88,24 @@ export function remarkGitLabMarkdown() {
       const index = tree.children.indexOf(paragraph)
       tree.children.splice(index, 1, ...(headings.length ? [tableOfContentsList(headings)] : []))
     }
+  }
+}
+
+/** A line of only `>>>` or more, which CommonMark reads as empty quotes inside each other. */
+const QUOTE_FENCE = /^>{3,}(?=[ \t]*$)/u
+const quoteFence = (node: Nodes, body: string) => node.type === 'blockquote' ? QUOTE_FENCE.exec(sourceOf(node, body))?.[0].length ?? 0 : 0
+
+/** Makes the blocks between two `>>>` lines a quote. The line that ends it has as many `>`, or the text ends first. */
+function quoteBetweenFences(children: Nodes[], body: string) {
+  for (let start = 0; start < children.length; start += 1) {
+    const length = quoteFence(children[start], body)
+    if (!length) continue
+    const closing = children.findIndex((node, index) => index > start && quoteFence(node, body) >= length)
+    const end = closing < 0 ? children.length : closing
+    const from = children[start].position
+    const to = children[closing < 0 ? end - 1 : closing].position
+    const quote: Blockquote = { type: 'blockquote', children: children.slice(start + 1, end) as Blockquote['children'], ...(from && to ? { position: { start: from.start, end: to.end } } : {}) }
+    children.splice(start, end + (closing < 0 ? 0 : 1) - start, quote)
   }
 }
 
@@ -230,7 +249,7 @@ function inlineDiffs(node: Text): Nodes[] {
 
 /**
  * True when `body` uses GitLab-only Markdown that the rich editor would show as plain text: front matter, a table
- * of contents, an inapplicable task, an alert, an inline diff, inline math or image attributes.
+ * of contents, an inapplicable task, an alert, a quote between `>>>` lines, an inline diff, inline math or image attributes.
  */
 export function hasGitLabOnlySyntax(body: string): boolean {
   if (FRONT_MATTER.test(body)) return true
@@ -240,7 +259,8 @@ export function hasGitLabOnlySyntax(body: string): boolean {
     if (found) return
     if (node.type === 'paragraph' && TABLE_OF_CONTENTS.test(sourceOf(node, body))) found = true
     else if (node.type === 'listItem' && (node.checked === null || node.checked === undefined) && node.children[0]?.type === 'paragraph' && node.children[0].children[0]?.type === 'text' && INAPPLICABLE_TASK.test(node.children[0].children[0].value)) found = true
-    else if (node.type === 'blockquote' && alertStart(node)) found = true
+    else if (node.type === 'gitLabMath') found = true
+    else if (node.type === 'blockquote' && (alertStart(node) || quoteFence(node, body))) found = true
     else if (node.type === 'text' && new RegExp(INLINE_DIFF.source, 'u').test(node.value)) found = true
     else if (node.type === 'inlineCode' && body[(node.position?.start.offset ?? 0) - 1] === '$' && body[node.position?.end.offset ?? -1] === '$') found = true
     else if (node.type === 'image' && body[node.position?.end.offset ?? -1] === '{') found = true

@@ -203,6 +203,8 @@
   "richMarkdown.alert.caution": "Осторожно",
   "richMarkdown.noAlt": "без описания",
   "richMarkdown.linkPrompt": "URL ссылки",
+  "richMarkdown.linkAdd": "Добавить ссылку",
+  "richMarkdown.linkRefused": "Этот URL нельзя использовать как ссылку",
   "markdownReview.addedTitle": "Добавлены строки {lines}",
   "markdownReview.removedTitle": "Удалены строки {lines} старой версии",
   "mergeRequestState.open": "Open",

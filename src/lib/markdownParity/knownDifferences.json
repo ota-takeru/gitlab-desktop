@@ -158,7 +158,6 @@
     "05_04_00__container_blocks__lists__024",
     "05_04_00__container_blocks__lists__026",
     "06_02_00__inlines__backslash_escapes__003",
-    "06_02_00__inlines__backslash_escapes__009",
     "06_02_00__inlines__backslash_escapes__010",
     "06_02_00__inlines__backslash_escapes__012",
     "06_03_00__inlines__entity_and_numeric_character_references__001",
@@ -267,8 +266,6 @@
     "06_08_00__inlines__images__020",
     "06_08_00__inlines__images__021",
     "06_08_00__inlines__images__022",
-    "06_09_00__inlines__autolinks__010",
-    "06_10_00__inlines__autolinks_extension__005",
     "06_10_00__inlines__autolinks_extension__008",
     "06_11_00__inlines__raw_html__001",
     "06_11_00__inlines__raw_html__002",
@@ -323,8 +320,7 @@
     "08_06_00__gitlab_internal_extension_markdown__footnotes__001",
     "09_00_00__gfm_undocumented_extensions_and_more_robust_test__footnotes__002",
     "09_01_00__gfm_undocumented_extensions_and_more_robust_test__when_a_footnote_is_used_multiple_times,_we_insert_multiple_backrefs.__001",
-    "09_02_00__gfm_undocumented_extensions_and_more_robust_test__footnote_reference_labels_are_href_escaped__001",
-    "09_03_00__gfm_undocumented_extensions_and_more_robust_test__interop__001"
+    "09_02_00__gfm_undocumented_extensions_and_more_robust_test__footnote_reference_labels_are_href_escaped__001"
   ],
   "rendered": {
     "04_02_00__leaf_blocks__atx_headings__003": "Whether GitLab links a reference (#1, !1, @user, $1) depends on what exists on the instance.",
