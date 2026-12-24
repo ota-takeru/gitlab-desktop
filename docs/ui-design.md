@@ -134,7 +134,7 @@ Unlike the Changes tab, the commit details screen scrolls with the page. Its fil
 
 The maximized diff fills the space under the window controls, down to the status bar while it shows. The diff's code scrolls in the code area.
 
-A strip as tall as the code area replaces the area's vertical scrollbar. It marks added and removed lines, line comments, search matches and the current search match. A frame on the strip covers the lines on screen.
+A strip as tall as the code area replaces the area's vertical scrollbar. It marks removed lines on its left half and added lines on its right half, the sides they have in the side-by-side diff. Line comments and search matches are marked down its middle, so the change on the same line still shows beside them. The current search match is marked across the strip. A frame on the strip covers the lines on screen.
 
 Marks and the frame are placed by row, not by height in pixels. A line's place on the strip follows its row number in the diff as shown. Lines GitLab left out between hunks are not counted. With "Hide whitespace" on, the rows are counted as the diff shows them, with whitespace-only changes hidden. Threads, drafts and lines opened between hunks take height but are not counted. While threads, drafts or opened lines are on screen, the frame moves less per scroll. Even then, a mark beside the frame marks a line on screen.
 
