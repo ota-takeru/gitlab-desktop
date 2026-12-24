@@ -24,6 +24,8 @@ test('a short Changes tab keeps the file panes aligned at the end of the diff', 
   await page.goto('/?fixture=ready&theme=light#client/mrs?reviewer=self&state=opened&mr=101-42&tab=changes')
   const body = page.locator('[data-diff-body]:visible')
   await expect(body).toBeVisible({ timeout: 30_000 })
+  // The ruler is the vertical scrollbar. Any other colour brings the browser's own back, which these headless runs do not draw.
+  await expect(body).toHaveCSS('scrollbar-color', 'auto')
   const viewer = page.locator('[data-diff-viewer]:visible')
   const tree = viewer.locator('nav:visible').first()
   const fileSearch = tree.locator('input')
