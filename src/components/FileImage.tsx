@@ -1,10 +1,9 @@
 import { useState } from 'react'
 
 import { useT } from '../i18n/useT'
-import { imageSource, repositoryImageAddress, type LocalImage, type MarkdownRepositoryFile } from '../lib/markdownLinks'
+import type { LocalImage } from '../lib/markdownLinks'
 import { Meta, StatusText } from '../ui/Text'
 import styles from './FileImage.module.css'
-import { useMarkdownLinks } from './markdownLinksContext'
 import { useGitLabImage } from './useGitLabImage'
 
 /** An image file on its own, with its size in pixels; why it is not shown is said in its place. */
@@ -24,11 +23,4 @@ export function FileImage({ name, sessionId, source }: { name: string; sessionId
     }} src={data} />
     <Meta>{size?.data === data ? size.text : '\u00a0'}</Meta>
   </div>
-}
-
-/** An image file of a repository, at the version `file` names. */
-export function RepositoryImage({ file }: { file: MarkdownRepositoryFile | undefined }) {
-  const { instanceUrl, sessionId } = useMarkdownLinks()
-  const address = file && repositoryImageAddress(file, instanceUrl)
-  return <FileImage name={file?.path.split('/').at(-1) ?? ''} sessionId={sessionId} source={address === undefined ? undefined : imageSource(address, file)} />
 }

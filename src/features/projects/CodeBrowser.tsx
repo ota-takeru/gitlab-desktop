@@ -25,7 +25,7 @@ import { Scroll } from '../../ui/Scroll'
 import { PaneEmpty, PaneHeader, PaneStatus } from '../../components/Pane'
 import { Pager } from '../../components/Pager'
 import { useT } from '../../i18n/useT'
-import { isImageOnlyPath, renderedFileKind } from '../../lib/renderedFiles'
+import { isMediaPath, renderedFileKind } from '../../lib/renderedFiles'
 import { languageForPath } from '../../lib/syntaxHighlight'
 import type { BlobQuery, FileQuery, RepositoryCommitsQuery, TreeEntry, TreeQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
@@ -61,7 +61,7 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   // Pages of a large folder; a different folder or branch starts at its first page.
   const folderKey = `${ref ?? ''}\n${path}`
   const [page, setPage] = usePagedRead(folderKey)
-  const imageOnly = isImageOnlyPath(file?.path)
+  const mediaOnly = isMediaPath(file?.path)
   const treeQuery = useMemo<TreeQuery | null>(() => file ? null : { kind: 'tree', page, path, projectId, ...(ref ? { ref } : {}) }, [file, page, path, projectId, ref])
   const tree = useGitLabQuery(session?.id ?? null, session ? treeQuery : null, { keepPrevious: true })
   // The latest commit of the branch. A file is read at it, so a refresh brings a newer version and blame belongs to the
@@ -71,9 +71,9 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
   const headSha = head.data?.[0]?.id
   const headUnknown = !headSha && !head.data && !head.error
   const sourceQuery = useMemo<FileQuery | BlobQuery | null>(() => {
-    if (!file || imageOnly || headUnknown) return null
+    if (!file || mediaOnly || headUnknown) return null
     return headSha ? { kind: 'file', path: file.path, projectId, sha: headSha } : { kind: 'blob', projectId, sha: file.sha }
-  }, [file, headSha, headUnknown, imageOnly, projectId])
+  }, [file, headSha, headUnknown, mediaOnly, projectId])
   // The version on screen stays until the newer one is there; another file does not.
   const source = useGitLabQuery<FileQuery | BlobQuery>(session?.id ?? null, session ? sourceQuery : null, { keepPrevious: (previous) => previous.kind === 'file' && previous.path === file?.path })
   const [shownSha, setShownSha] = useState<string>()
@@ -91,19 +91,19 @@ export function CodeBrowser({ location, navigation, onNavigate, onShowHistory, p
     return <Screen header={<TopBar />}><PaneEmpty description={t('project.connect.code')} title={t('project.connect.title')}><ButtonLink href="#client/settings" variant="solid">{t('project.connect.openSettings')}</ButtonLink></PaneEmpty></Screen>
   }
 
-  // An image is no text to read: once its version is known, or cannot be, the image reads itself.
-  const imageRead = { ...head, data: head.data ?? (head.error ? [] : null), error: null }
+  // An image or a video is no text to read: once its version is known, or cannot be, it reads itself.
+  const mediaRead = { ...head, data: head.data ?? (head.error ? [] : null), error: null }
   const refreshSource = () => { head.refresh(); if (source.error) source.refresh() }
   const sourceRead = { ...source, loading: source.loading || headUnknown, refresh: refreshSource, refreshing: source.refreshing || (head.refreshing && Boolean(source.data)) }
   const refreshTree = () => { head.refresh(); tree.refresh() }
-  const shown = !file ? { ...tree, refresh: refreshTree } : imageOnly ? imageRead : sourceRead
+  const shown = !file ? { ...tree, refresh: refreshTree } : mediaOnly ? mediaRead : sourceRead
   const segments = path ? path.split('/') : []
   const openFolder = (folder: string) => onNavigate({ path: folder, ref })
   const entries = sortEntries(tree.data ?? [])
-  // Relative images in a Markdown file are read from the same branch. An image file is read at the branch's latest
+  // Relative images in a Markdown file are read from the same branch. An image or video file is read at the branch's latest
   // commit when that is known, so that a newer version is not hidden by the one kept under the branch's name.
-  const imageRef = renderedFileKind(file?.path) === 'markdown' ? ref : headSha ?? ref
-  const markdownRepository = file ? { projectId, path: file.path, ...(imageRef ? { ref: imageRef } : {}) } : undefined
+  const mediaRef = renderedFileKind(file?.path) === 'markdown' ? ref : headSha ?? ref
+  const markdownRepository = file ? { projectId, path: file.path, ...(mediaRef ? { ref: mediaRef } : {}) } : undefined
   const canBlame = originSource !== null
 
   return (

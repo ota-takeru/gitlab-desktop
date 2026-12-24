@@ -9,7 +9,7 @@ import { MarkdownBody } from '../../components/MarkdownBody'
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { markdownBody } from '../../components/markdownTypography'
 import { useT } from '../../i18n/useT'
-import { RepositoryImage } from '../../components/FileImage'
+import { RepositoryMedia } from '../../components/RepositoryMedia'
 import { HtmlPreview } from '../../components/HtmlPreview'
 import { useMarkdownLinks } from '../../components/markdownLinksContext'
 import { renderedFileKind } from '../../lib/renderedFiles'
@@ -174,7 +174,7 @@ export function FullFileView({ activeMatch = null, blameEnabled = false, content
   }
 
   // Not text, so its lines are never read.
-  if (kind === 'image') return <div className={styles.image}><RepositoryImage file={repository} /></div>
+  if (kind === 'image' || kind === 'video') return <div className={styles.image}><RepositoryMedia file={repository} /></div>
   if (loading) return <StatusText className={styles.message}>{t('review.fullFile.loading')}</StatusText>
   if (content === null || content === undefined) return <StatusText className={styles.message}>{t('review.fullFile.notLoaded')}</StatusText>
 
@@ -203,7 +203,7 @@ export function FullFileView({ activeMatch = null, blameEnabled = false, content
     </Surface> : null}
     {annotations && (!annotations.consistent || !review) ? <StatusText as="span" className={styles.notice} role="status" size="sm" tone="warning">{t('review.fullFile.inconsistent')}</StatusText> : null}
     {!content ? <StatusText className={styles.message}>{t('review.fullFile.empty')}</StatusText>
-      : svg && !showSource ? <div className={styles.image}><RepositoryImage file={repository} /></div>
+      : svg && !showSource ? <div className={styles.image}><RepositoryMedia file={repository} /></div>
       : html && !showSource ? <HtmlPreview content={content} title={t('review.fullFile.htmlPreview')} />
       : renderedMarkdown ? <MarkdownLinkProvider oldRepository={oldRepository}><div aria-label={t('review.fullFile.markdownPreview')} className={styles.markdown}><MarkdownBody registerBlocks={nodes => {
         const host = scroll?.current ?? nodes[0]?.closest<HTMLElement>('[data-scroll-area]')

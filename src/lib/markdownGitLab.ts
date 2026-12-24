@@ -1,12 +1,13 @@
 /**
  * GitLab Flavored Markdown beyond GFM, as GitLab renders it: front matter, the table of contents, inapplicable tasks,
- * inline diffs, math, quotes between `>>>` lines, alerts and audio or video links. The rich editor cannot show these, so `hasGitLabOnlySyntax` tells
+ * inline diffs, math, quotes between `>>>` lines, alerts, videos and audio links. The rich editor cannot show these, so `hasGitLabOnlySyntax` tells
  * it to leave such a body to the Markdown input.
  */
-import type { Blockquote, Heading, Link, List, ListItem, Nodes, Paragraph, PhrasingContent, Root, RootContent, Text } from 'mdast'
+import type { Blockquote, Heading, Link, List, ListItem, Nodes, Paragraph, Parent as MdastParent, PhrasingContent, Root, RootContent, Text } from 'mdast'
 import { toString } from 'mdast-util-to-string'
 
 import { markdownParser as parser } from './markdownParser'
+import { renderedFileKind } from './renderedFiles'
 
 /** GitLab's front matter: YAML, TOML or JSON between delimiter lines at the very start. */
 const FRONT_MATTER = /^(---|\+\+\+|;;;)[ \t]*\r?\n([\s\S]*?\r?\n)?\1[ \t]*(?:\r?\n|$)/u
@@ -33,7 +34,12 @@ const INLINE_DIFF = /\{\+(.+?)\+\}|\[\+(.+?)\+\]|\{-(.+?)-\}|\[-(.+?)-\]/gu
 const INAPPLICABLE_TASK = /^\[~\](?:[ \t]+|$)/u
 /** Linked rather than shown as an image, as GitLab's page does without its player. */
 const AUDIO = /\.(?:mp3|oga|ogg|spx|wav)$/iu
-const VIDEO = /\.(?:mp4|m4v|mov|webm|ogv)$/iu
+
+declare module 'mdast' {
+  interface GitLabVideo extends MdastParent { type: 'gitLabVideo'; children: Link[] }
+  interface PhrasingContentMap { gitLabVideo: GitLabVideo }
+  interface RootContentMap { gitLabVideo: GitLabVideo }
+}
 
 type Parent = Extract<Nodes, { children: unknown[] }>
 
@@ -111,7 +117,7 @@ function quoteBetweenFences(children: Nodes[], body: string) {
 
 function withoutLinks(nodes: PhrasingContent[]): PhrasingContent[] {
   return nodes.flatMap((node): PhrasingContent[] => {
-    if (node.type === 'link' || node.type === 'linkReference') return withoutLinks(node.children)
+    if (node.type === 'link' || node.type === 'linkReference' || node.type === 'gitLabVideo') return withoutLinks(node.children)
     return 'children' in node ? [{ ...node, children: withoutLinks(node.children as PhrasingContent[]) } as PhrasingContent] : [node]
   })
 }
@@ -209,9 +215,12 @@ function phrasing(children: Nodes[], index: number): number {
     node.data = { ...node.data, hProperties: { ...node.data?.hProperties, dataMath: 'inline' } }
     return 1
   }
-  if (node.type === 'image' && (AUDIO.test(pathOf(node.url)) || VIDEO.test(pathOf(node.url)))) {
-    const link: Link = { type: 'link', url: node.url, title: node.title, children: [{ type: 'text', value: node.title || node.alt || node.url }] }
-    children.splice(index, 1, link)
+  const video = node.type === 'image' && renderedFileKind(pathOf(node.url)) === 'video'
+  if (node.type === 'image' && (video || AUDIO.test(pathOf(node.url)))) {
+    const label = node.title || node.alt || node.url
+    const link: Link = { type: 'link', url: node.url, title: node.title, children: [{ type: 'text', value: label }] }
+    // The link is what a video that cannot be played here shows, as in an HTML `<video>`.
+    children.splice(index, 1, video ? { type: 'gitLabVideo', children: [link], data: { hName: 'video', hProperties: { src: node.url, title: label } } } : link)
     // Its attributes, such as `{width=100}`, go with it.
     const after = children[index + 1]
     if (after?.type === 'text') after.value = after.value.replace(IMAGE_ATTRIBUTES, '')

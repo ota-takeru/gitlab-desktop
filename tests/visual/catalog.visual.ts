@@ -39,6 +39,8 @@ for (const theme of themes) {
           element.querySelectorAll<HTMLElement>('*').forEach((inner) => { if (getComputedStyle(inner).position === 'sticky') inner.style.position = 'static' })
           return element.id
         }))
+        // A video is read after the page has drawn: it then shows its first frame, or a note in its place when it cannot be played.
+        await expect.poll(() => page.locator('[id^="catalog-"] video').evaluateAll((videos) => videos.every((video) => (video as HTMLVideoElement).readyState >= HTMLMediaElement.HAVE_CURRENT_DATA))).toBe(true)
         for (const id of ids) {
           await expect.soft(page.locator(`#${id}`)).toHaveScreenshot(`${id.replace(/^catalog-/u, '')}-${suffix}.png`)
         }

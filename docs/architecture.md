@@ -201,7 +201,7 @@ While it lasts:
 - **Refreshes run a third as often.** 60 seconds become 180. The interval after a failure, and refreshes on focus, stay the same.
 - **Fewer images and background reads run at once** ([section 7](#7-ipc-contract-and-communication-control)).
 
-When it starts, the app empties some caches once: avatars and images in Rust, and parsed Markdown, drawn Mermaid diagrams and the colours of diffs in the interface. What is on screen stays there.
+When it starts, the app empties some caches once: avatars, images and videos in Rust, and parsed Markdown, drawn Mermaid diagrams and the colours of diffs in the interface. What is on screen stays there.
 
 Apart from this, the app asks the WebView to use less memory when the window has been minimized for 30 seconds, or out of focus for 30 seconds under memory pressure. The WebView returns to normal when the window is used again.
 
@@ -219,6 +219,7 @@ One HTTP client serves a connection. Each purpose has its own slots, so that one
 | Images of the instance: avatars, images in text and previews of attachments | 4 | 2 |
 | Background reads: reading ahead, approvals of the sidebar tabs, notifications | 2 | 1 |
 | Avatars from Gravatar | 2 | 2 |
+| Parts of videos | 2 | 2 |
 | Attachment downloads, for the whole app | 2 | 2 |
 
 Opening the changes of an MR reads about seven things at once, and GitLab takes about half a second for each. With fewer than 8 slots, some would wait for another half second. That is why the screen keeps its slots when memory is short. When a limit is lowered, running requests finish first, and their slots then stay unused until the pressure ends.
@@ -248,12 +249,19 @@ When the entry sets `use_keyring=true`, Rust runs `glab config get token --host`
 
 **Network.** Certificates are always checked, against the trust store of Windows, so a company CA installed there works. Requests use the proxy of the environment variables or of Windows. The app has no proxy or certificate setting of its own. A real proxy, a company CA, PAC, NTLM and mTLS have not been tried. Turning off the certificate check is not a way to fix a connection.
 
-**Redirects and images.** Rust follows no redirect with the token, so the token never goes to another host. One kind of redirect is followed, without the token: an image that the repository keeps with Git LFS, when GitLab names another HTTPS address for its content. This has been tested only against a test server. The content security policy lets the interface load nothing from the network. Images therefore come through Rust as `data:` addresses:
+**Redirects and images.** Rust follows no redirect with the token, so the token never goes to another host. One kind of redirect is followed, without the token: an image or a video that the repository keeps with Git LFS, when GitLab names another HTTPS address for its content. This has been tested only against a test server. The content security policy lets the interface load nothing from the network. Images therefore come through Rust as `data:` addresses:
 
 - Only images of the instance are fetched: `uploads/` in comments and descriptions, images with a relative path in the repository's Markdown, and image files in the code and in diffs. A relative path counts from the file's folder, and one starting with `/` from the root of the repository. The old side of a diff is read at the commit before the change.
 - PNG, JPEG, GIF, WebP, AVIF, BMP, ICO and SVG up to 3 MiB are shown. SVG is drawn in an `<img>`, where scripts and external references do not run. For a file that GitLab sends as plain text or as unnamed bytes, the content decides.
 - Avatars may have 256 KiB. Those from Gravatar are fetched without the token. Images of any other host are not shown.
 - A definite "not an image" is remembered. A failure that may pass is asked for again.
+
+**Videos.** A video is too large for a `data:` address, so the player reads it in parts from `gitlab-video:`, a scheme that only Rust answers (`src-tauri/src/video.rs`). On Windows its addresses are `http://gitlab-video.localhost/`. They reach no network, and the content security policy allows them for media only.
+
+- The same files are read as for images: uploads, and files of the repository or the linked clone. An address holds the ID of the session, and Rust answers for no other. The token stays in Rust.
+- Rust passes the range the player asks for on to GitLab, at most 2 MiB at a time. A video in parts has no size limit. gitlab.com answered so for uploads and for repository files on 2026-12-24. No Self-Managed server has been tried.
+- A server that ignores the range sends the file whole, and so does git for a file of a commit. Such a file may have 50 MiB. The last two stay in memory until 2 minutes after their last use, or until memory is short.
+- MP4, M4V, MOV, WebM and OGV are played, by the file's name. A file whose content does not begin as one of these is refused. Which codecs play is up to WebView2: HEVC, for example, needs support in Windows.
 
 **Attachments.** A text file attached to a comment or description is previewed in the app, up to 1 MiB. Rust reads it from `/projects/:id/uploads/:secret/:file`, which needs GitLab 17.4 or later. A file with NUL bytes counts as binary, except UTF-16 text with a byte order mark. The download button reads the same address. Rust opens the save dialog itself, so the interface never names a path. It writes beside the chosen place first, so a failed download leaves an existing file as it was, and it marks the file as coming from the internet.
 

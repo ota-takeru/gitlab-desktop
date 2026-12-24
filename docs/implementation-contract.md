@@ -77,6 +77,10 @@ Rust checks these on GitLab before it sends:
 - `upload_gitlab_attachment` takes the file as the raw request body, because base64 in JSON would grow it by a third. The other fields go form-encoded in the header `x-upload-fields`, so that a name in any script stays ASCII. A file over 10 MiB fails with `TOO_LARGE`. The answer is the Markdown link to insert.
 - `save_gitlab_attachment` asks for the place in the system's dialog and downloads there. It answers `false` when the user cancels. The interface never names a path.
 
+## Videos
+
+A video is no command: `src/lib/videos.ts` writes an address of the scheme `gitlab-video`, and the player asks for it by itself. The address holds a form with `sessionId` and either `url` or `projectId`, `path`, `sourceBranch?` and `revision?`. Rust answers only a request with `Range: bytes=<start>-[<last>]`, with a `206` of at most 2 MiB. A refusal is a status without a body. The player does not tell its reason, so the interface says only that the video cannot be played ([architecture](architecture.md#8-self-managed-connection-and-authentication)).
+
 ## Closing and updating
 
 - Closing the window is not a command. `src/lib/windowSafety.ts` handles Tauri's close request. It writes unsent input to the device first, and asks when something could be lost.

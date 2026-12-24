@@ -1978,3 +1978,121 @@ async fn images_that_fail_for_a_moment_are_not_taken_for_missing_ones() {
     let api = Some(url.join("api").unwrap());
     assert_eq!(fetch_markdown_image(&client, api, url).await, Some(None));
 }
+
+/// Answers each connection with the next of `answers` (a status line, headers and a body), and
+/// returns the requests it got.
+fn video_server(
+    answers: Vec<(&'static str, &'static str, &'static [u8])>,
+) -> (Url, std::thread::JoinHandle<Vec<String>>) {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = Url::parse(&format!("http://{}/", listener.local_addr().unwrap())).unwrap();
+    let server = std::thread::spawn(move || {
+        let mut requests = Vec::new();
+        for (status, headers, body) in answers {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0u8; 4096];
+            let read = stream.read(&mut request).unwrap();
+            requests.push(String::from_utf8_lossy(&request[..read]).to_ascii_lowercase());
+            write!(
+                stream,
+                "HTTP/1.1 {status}\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            )
+            .unwrap();
+            stream.write_all(body).unwrap();
+        }
+        requests
+    });
+    (base, server)
+}
+
+#[tokio::test]
+async fn videos_are_read_in_parts_where_the_server_can_and_whole_elsewhere() {
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let file: &[u8] = b"\0\0\0\x10ftypisom0123";
+    let range = |start, last| video::Range { start, last };
+
+    let (url, server) = video_server(vec![
+        (
+            "206 Partial Content",
+            "Content-Range: bytes 0-15/16\r\n",
+            file,
+        ),
+        (
+            "206 Partial Content",
+            "Content-Range: bytes 12-15/16\r\n",
+            &file[12..],
+        ),
+    ]);
+    for (start, bytes) in [(0, file), (12, &file[12..])] {
+        let fetched = fetch_video(&client, url.clone(), range(start, 99)).await;
+        assert!(
+            matches!(fetched, Ok(video::Fetched::Part(part)) if part.bytes == bytes && part.start == start && part.total == 16)
+        );
+    }
+    let requests = server.join().unwrap();
+    assert!(
+        requests[0].contains("range: bytes=0-99") && requests[1].contains("range: bytes=12-99")
+    );
+
+    // Another part than the one asked for, a page in place of the file, and a refusal.
+    let (url, _server) = video_server(vec![
+        (
+            "206 Partial Content",
+            "Content-Range: bytes 0-15/16\r\n",
+            file,
+        ),
+        ("200 OK", "", b"<!DOCTYPE html>"),
+        ("302 Found", "Location: https://evil.invalid/\r\n", b""),
+        ("404 Not Found", "", b""),
+        ("200 OK", "", file),
+    ]);
+    for (start, status) in [
+        (12, StatusCode::BAD_GATEWAY),
+        (0, StatusCode::NOT_FOUND),
+        (0, StatusCode::NOT_FOUND),
+        (0, StatusCode::NOT_FOUND),
+    ] {
+        let fetched = fetch_video(&client, url.clone(), range(start, 99)).await;
+        assert_eq!(fetched.err(), Some(status));
+    }
+    let whole = fetch_video(&client, url, range(12, 99)).await;
+    assert!(matches!(whole, Ok(video::Fetched::Whole(bytes)) if bytes == file));
+}
+
+#[tokio::test]
+async fn a_video_is_read_only_from_the_connected_gitlab_and_for_its_session() {
+    let (state, session) = test_state(Url::parse("https://fixture.invalid/api/v4/").unwrap());
+    let read = |session_id: &str, url: &str| {
+        let input = VideoInput {
+            session_id: session_id.to_owned(),
+            source: VideoSource::GitLab(url.to_owned()),
+        };
+        let state = state.clone();
+        async move { state.video(input, video::Range { start: 0, last: 3 }).await }
+    };
+    let id = session.public.id.clone();
+    let upload = "https://fixture.invalid/g/p/uploads/ab/a.mp4";
+    for other in [
+        "https://evil.invalid/g/p/uploads/ab/a.mp4",
+        "http://fixture.invalid/g/p/uploads/ab/a.mp4",
+        "https://fixture.invalid/g/p/-/blob/main/a.mp4",
+        "https://fixture.invalid/api/v4/user",
+    ] {
+        assert_eq!(
+            read(&id, other).await,
+            Err(StatusCode::NOT_FOUND),
+            "{other}"
+        );
+    }
+    assert_eq!(read("another", upload).await, Err(StatusCode::UNAUTHORIZED));
+    // A file already read whole is not asked for again.
+    session.videos.keep(upload.into(), b"0123456789".to_vec());
+    assert_eq!(read(&id, upload).await.unwrap().bytes, b"0123");
+    session.cancelled.cancel();
+    assert_eq!(read(&id, upload).await, Err(StatusCode::UNAUTHORIZED));
+}

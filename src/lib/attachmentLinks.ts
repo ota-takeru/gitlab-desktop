@@ -11,6 +11,8 @@ export interface AttachmentLink {
   text: boolean
   /** Whether the app shows the file as an image. */
   image: boolean
+  /** Whether the app plays the file as a video. */
+  video: boolean
 }
 
 // Files that are text by their extension: notes and logs, data, settings, scripts and source code.
@@ -40,5 +42,5 @@ export function attachmentLink(url: string, instanceUrl: string): AttachmentLink
   try { name = decodeURIComponent(file) } catch { return null }
   const extension = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : ''
   const kind = renderedFileKind(name)
-  return { url: onInstance.url.href, name, image: kind === 'image' || kind === 'svg', text: TEXT_EXTENSIONS.has(extension) }
+  return { url: onInstance.url.href, name, image: kind === 'image' || kind === 'svg', text: TEXT_EXTENSIONS.has(extension), video: kind === 'video' }
 }

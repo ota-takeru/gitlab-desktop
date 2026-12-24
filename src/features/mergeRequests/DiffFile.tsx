@@ -18,7 +18,7 @@ import { LineOriginLayout, LineOriginPanel } from './LineOriginPanel'
 import type { OriginPick } from './lineOriginTarget'
 import { useOriginLines, type OriginSource } from './useLineOrigin'
 import { FetchedMarkdownDiffPreview, MarkdownDiffPreview } from './MarkdownDiffPreview'
-import { FetchedHtmlDiff, HtmlDiff, ImageDiff } from './RenderedDiff'
+import { FetchedHtmlDiff, HtmlDiff, MediaDiff } from './RenderedDiff'
 import { useDismiss } from '../../app/commands/useCommands'
 import { markdownDiffNeedsFile } from './markdownDiff'
 import { lineKey, pendingDraftsByLine, threadsByLine } from './diffLineThreads'
@@ -54,7 +54,7 @@ export function DiffFile() {
     onOpenDiscussion, discussionHeadSha, discussions, olderDiscussions, selectedFile, selectedPosition, view,
     selectedDiff, displayedPath, displayLines, diffKey, markdownDiff, parsed, hunks, commentsEnabled, commentable,
     searching, searchMatches, searchQuery, shownMatch, currentSearchMatch, selectedLineIndex, bodyRef,
-    setMaximized, features, renderedMarkdownDiff, renderedImageDiff, renderedHtmlDiff, versions, localSource, layout, wrapLines, blameOpen, canBlame,
+    setMaximized, features, renderedMarkdownDiff, renderedMediaDiff, renderedHtmlDiff, versions, localSource, layout, wrapLines, blameOpen, canBlame,
     origin, fileAnchor, viewPrefs, setViewPrefs, selectionMissing,
     omitted, omittedKey, reportOmitted, comparedDiff, whitespaceOnlyFile, whitespaceIgnored,
     shownOutlineTarget,
@@ -199,7 +199,7 @@ export function DiffFile() {
     ? <FetchedHtmlDiff deleted={deleted} isNew={isNew} lines={parsed.lines} query={gapQuery} sessionId={sourceSessionId} />
     : <HtmlDiff content={fileContent} deleted={deleted} isNew={isNew} lines={parsed.lines} loading={fileLoading} />
   // The rendered forms have no lines to put a thread under, as before a line comment is followed into the source.
-  const rowsShown = !renderedMarkdownDiff && !renderedHtmlDiff && !renderedImageDiff
+  const rowsShown = !renderedMarkdownDiff && !renderedHtmlDiff && !renderedMediaDiff
   const offLines = useMemo(() => rowsShown ? threadsOffLines(lineThreads.byLine, parsed.status === 'valid' ? displayLines : []) : [], [displayLines, lineThreads.byLine, parsed.status, rowsShown])
   const fileThreads = lineThreads.onFile.length || offLines.length ? <FileThreads threads={[...lineThreads.onFile, ...offLines]} view={threadParts} /> : null
   const diffContent = selectedDiff?.note && displayLines.length === 0 ? <div className={styles.message}><StatusText>{t(NOTES[selectedDiff.note])}</StatusText></div>
@@ -215,8 +215,8 @@ export function DiffFile() {
       {omittedKey && selectedDiff && fileSource ? <OmittedDiffReader key={omittedKey} diff={selectedDiff} onRead={reportOmitted} source={fileSource} /> : null}
       {omitted?.status === 'loading' ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="status">{t('review.diff.omitted.loading')}</StatusText> : null}
       {omitted?.status === 'ready' ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="note">{t(omitted.diff ? 'review.diff.omitted.notice' : 'review.diff.omitted.noChange')}</StatusText> : null}
-      {selectedDiff?.tooLarge && !renderedImageDiff && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><Row gap={8}><ErrorOutlineRoundedIcon className={`${iconStyles.lg} ${iconStyles.warning}`} /><Body>{t('review.diff.tooLarge')}</Body></Row></div> : null}
-      {selectedDiff?.collapsed && !renderedImageDiff && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><StatusText>{t('review.diff.collapsed')}</StatusText></div> : null}
+      {selectedDiff?.tooLarge && !renderedMediaDiff && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><Row gap={8}><ErrorOutlineRoundedIcon className={`${iconStyles.lg} ${iconStyles.warning}`} /><Body>{t('review.diff.tooLarge')}</Body></Row></div> : null}
+      {selectedDiff?.collapsed && !renderedMediaDiff && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><StatusText>{t('review.diff.collapsed')}</StatusText></div> : null}
       {omitted?.status === 'notComparable' ? <StatusText as="span" size="sm" className={styles.omittedFailure} role="status" tone="warning">{t('review.diff.omitted.notComparable')}</StatusText> : null}
       {omitted?.status === 'failed' ? <StatusText as="span" size="sm" className={styles.omittedFailure} role="status" tone="warning">{t('review.diff.omitted.failed', { message: omitted.message })}</StatusText> : null}
       {searchQuery.trim() && searchMatches.length === 0 && (view === 'diff' || typeof fileContent === 'string') ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="status">{t(view === 'file' ? 'review.diff.search.noMatchInFile' : 'review.diff.search.noMatch')}</StatusText> : null}
@@ -225,7 +225,7 @@ export function DiffFile() {
             <FullFileView blameEnabled={blameOpen} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} activeMatch={shownMatch} searching={searching} searchTerm={searchQuery.trim()} showSource={viewPrefs.fileSource} wrap={wrapLines} />
           </BlameProvider>
         : <FullFileView key={displayedPath ?? ''} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} activeMatch={shownMatch} searching={searching} searchTerm={searchQuery.trim()} showSource={viewPrefs.fileSource} wrap={wrapLines} />}</MarkdownLinkProvider>
-        : renderedImageDiff ? <>{fileThreads}<MarkdownLinkProvider sessionId={imageSessionId}><ImageDiff after={versions.after} before={versions.before} /></MarkdownLinkProvider></> : <>
+        : renderedMediaDiff ? <>{fileThreads}<MarkdownLinkProvider sessionId={imageSessionId}><MediaDiff after={versions.after} before={versions.before} /></MarkdownLinkProvider></> : <>
         {parsed.status !== 'valid' ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="warning">{t('review.diff.invalid')}</StatusText> : null}
         {selectedDiff?.conflicted ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="warning">{t('review.diff.conflicted')}</StatusText> : null}
         {selectedDiff?.note && displayLines.length > 0 ? <StatusText as="span" size="sm" className={styles.notice} role="status" tone="inherit">{t(NOTES[selectedDiff.note])}</StatusText> : null}

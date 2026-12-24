@@ -5,6 +5,7 @@ import { FileImage } from '../../components/FileImage'
 import { HtmlPreview } from '../../components/HtmlPreview'
 import { MarkdownBody } from '../../components/MarkdownBody'
 import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
+import { FileVideo } from '../../components/RepositoryMedia'
 import { useNotify } from '../../components/feedbackContext'
 import { useMarkdownLinks } from '../../components/markdownLinksContext'
 import { useSaveAttachment } from '../../components/useSaveAttachment'
@@ -25,7 +26,7 @@ import styles from './AttachmentPreviewDialog.module.css'
 const TEXT_RETENTION_MS = 2 * 60_000
 
 /**
- * Shows a file attached to a comment or description, read through Rust: an image, or a text file, whose Markdown or HTML is
+ * Shows a file attached to a comment or description, read through Rust: an image, a video, or a text file, whose Markdown or HTML is
  * rendered. `attachment` is null while closed.
  */
 export function AttachmentPreviewDialog({ attachment, onClose }: { attachment: AttachmentLink | null; onClose: () => void }) {
@@ -44,7 +45,7 @@ export function AttachmentPreviewDialog({ attachment, onClose }: { attachment: A
   const renderable = kind === 'markdown' || kind === 'html'
   const showSource = shown !== null && sourceOf === shown.url
   const text = useQuery({
-    enabled: Boolean(sessionId && attachment && !attachment.image),
+    enabled: Boolean(sessionId && attachment && !attachment.image && !attachment.video),
     gcTime: TEXT_RETENTION_MS,
     queryFn: () => getGitLabAttachmentText(sessionId!, attachment!.url),
     queryKey: ['gitlab', sessionId ?? '', 'attachmentText', shown?.url ?? ''],
@@ -61,7 +62,8 @@ export function AttachmentPreviewDialog({ attachment, onClose }: { attachment: A
   return <Dialog onOpenChange={onClose} open={attachment !== null}>
     <DialogTitle>{shown?.name}</DialogTitle>
     <DialogBody dividers>
-      {shown?.image ? <FileImage name={shown.name} sessionId={sessionId} source={shown.url} /> : <>
+      {shown?.image ? <FileImage name={shown.name} sessionId={sessionId} source={shown.url} />
+        : shown?.video ? <FileVideo instanceUrl={session?.instanceUrl} name={shown.name} sessionId={sessionId} source={shown.url} /> : <>
       {text.isPending ? <Spinner label={t('common.attachmentPreview.loading')} /> : null}
       {text.isError ? <Alert tone="danger">{t('common.attachmentPreview.failed', { message: normalizeGitLabError(text.error).message })}</Alert> : null}
       {text.isSuccess && text.data ? renderable && !showSource

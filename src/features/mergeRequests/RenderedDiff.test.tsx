@@ -8,6 +8,7 @@ import type { Diff } from '../../types/gitlab'
 const mocks = vi.hoisted(() => ({ getGitLabImage: vi.fn(), getLocalImage: vi.fn(), queryGitLab: vi.fn() }))
 vi.mock('../../lib/gitlab', async () => ({ ...await vi.importActual<typeof import('../../lib/gitlab')>('../../lib/gitlab'), getGitLabImage: mocks.getGitLabImage, queryGitLab: mocks.queryGitLab }))
 vi.mock('../../lib/localRepository', async () => ({ ...await vi.importActual<typeof import('../../lib/localRepository')>('../../lib/localRepository'), getLocalImage: mocks.getLocalImage }))
+vi.mock('../../lib/videos', () => ({ videoAddress: (_session: string, source: string | { path: string; revision?: string }) => `video:${typeof source === 'string' ? source : `${source.path}@${source.revision ?? 'work'}`}` }))
 
 import { DiffViewer } from './DiffViewer'
 
@@ -55,6 +56,21 @@ describe('image diffs', () => {
     mocks.getGitLabImage.mockResolvedValue(null)
     show(changed('a.png', { newFile: true }))
     expect(await screen.findByText(/画像を表示できません。/u)).toBeInTheDocument()
+  })
+
+  it('plays both versions of a video, and the whole file, reading no lines', () => {
+    const played = () => [...document.querySelectorAll('video')].map((video) => video.getAttribute('src'))
+    const diff = changed('docs/a.mp4', { diff: 'Binary files a/docs/a.mp4 and b/docs/a.mp4 differ\n' })
+    const { unmount } = show(diff)
+    expect(screen.getByRole('region', { name: '動画の差分' })).toBeInTheDocument()
+    expect(played()).toEqual([`video:${raw('docs/a.mp4', before)}`, `video:${raw('docs/a.mp4', after)}`])
+    unmount()
+    const whole = show(diff, { view: 'file' })
+    expect(played()).toEqual([`video:${raw('docs/a.mp4', after)}`])
+    whole.unmount()
+    show(diff, { fileSource: undefined, localSource: { before, projectId: '7', sessionId: 's', sourceBranch: 'feature' } })
+    expect(played()).toEqual([`video:docs/a.mp4@${before}`, 'video:docs/a.mp4@work'])
+    expect(mocks.getGitLabImage).not.toHaveBeenCalled()
   })
 
   it('switches an SVG between its images and its lines', async () => {

@@ -34,7 +34,7 @@ Nothing below has a record of having been done.
 
 - Posting, replying, editing, deleting, resolving, publishing drafts and approving, on a test MR that the user names. The same goes for merging, rebasing, reactions, attachments and running jobs.
 - A Self-Managed instance: a sub-path, a company CA or proxy, and older versions of GitLab.
-- Images and links with relative paths in a repository's Markdown, image files in a diff, and outdated comments on renamed files.
+- Images, videos and links with relative paths in a repository's Markdown, image and video files in a diff, videos attached to comments, and outdated comments on renamed files.
 - Requests for changes and re-reviews, which use GraphQL and depend on the GitLab version.
 
 **In the installed app**

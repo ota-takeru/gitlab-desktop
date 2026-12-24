@@ -9,6 +9,7 @@ import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { createFixtureData, fixtureSession, fixtureUser, type FixtureMergeRequest } from './gitlabFixtures'
 import { fixtureBlame, fixtureCommitDiff, fixtureHistoryCommit, fixtureHistoryMergeRequests } from './fileHistory'
 import { createPipelineFixtures } from './pipelineFixtures'
+import { sampleVideo } from './sampleVideo'
 import { mentionsUser } from '../lib/mentionRanges'
 import type { AwardEmoji, Discussion, Draft, GitLabAction, GitLabErrorShape, GitLabQuery, GitLabSnapshot, Note, QueryData, TreeEntry } from '../types/gitlab'
 
@@ -187,6 +188,8 @@ export function installFixtureIpc(state: FixtureState): void {
   }, { shouldMockEvents: true })
   // The one window, so getCurrentWindow() names it, as the close protection's onCloseRequested needs.
   mockWindows('main')
+  // Rust answers a video's address in the app; here every video is the sample.
+  Object.assign((globalThis as unknown as { __TAURI_INTERNALS__: object }).__TAURI_INTERNALS__, { convertFileSrc: () => sampleVideo })
 
   function query({ mode, query: request }: QueryInput): Promise<GitLabSnapshot | null> | GitLabSnapshot | null {
     if (mode === 'cache') return state === 'stale' ? snapshot(answer(request), 'cache', now - STALE_AGE_MS) : null

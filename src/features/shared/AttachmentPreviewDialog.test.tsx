@@ -15,9 +15,11 @@ vi.mock('../../lib/gitlab', () => ({
 }))
 vi.mock('../connections/connectionContext', () => ({ useConnection: () => ({ session: { id: 'session-1', instanceUrl: 'https://gitlab.example' } }) }))
 
+vi.mock('../../lib/videos', () => ({ videoAddress: (_session: string, url: string) => `video:${url}` }))
+
 import { AttachmentPreviewDialog } from './AttachmentPreviewDialog'
 
-const attachment = { url: 'https://gitlab.example/team/desktop/uploads/0123abcd/build.log', name: 'build.log', image: false, text: true }
+const attachment = { url: 'https://gitlab.example/team/desktop/uploads/0123abcd/build.log', name: 'build.log', image: false, text: true, video: false }
 
 describe('AttachmentPreviewDialog', () => {
   beforeEach(() => {
@@ -53,7 +55,7 @@ describe('AttachmentPreviewDialog', () => {
   it('shows an image, reading no text', async () => {
     mocks.getGitLabImage.mockResolvedValue('data:image/png;base64,AA==')
     const url = 'https://gitlab.example/team/desktop/uploads/0123abcd/shot.png'
-    render(<AttachmentPreviewDialog attachment={{ image: true, name: 'shot.png', text: false, url }} onClose={vi.fn()} />)
+    render(<AttachmentPreviewDialog attachment={{ image: true, name: 'shot.png', text: false, video: false, url }} onClose={vi.fn()} />)
     expect(await screen.findByRole('img', { name: 'shot.png' })).toHaveAttribute('src', 'data:image/png;base64,AA==')
     expect(mocks.getGitLabImage).toHaveBeenCalledWith('session-1', url)
     expect(mocks.getGitLabAttachmentText).not.toHaveBeenCalled()
@@ -61,6 +63,13 @@ describe('AttachmentPreviewDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ダウンロード' }))
     expect(mocks.saveGitLabAttachment).toHaveBeenCalledWith('session-1', url, 'shot.png', '添付ファイルの保存先')
     await waitFor(() => expect(screen.getByRole('button', { name: 'ダウンロード' })).toBeEnabled())
+  })
+
+  it('plays a video, reading no text', () => {
+    const url = 'https://gitlab.example/team/desktop/uploads/0123abcd/demo.mp4'
+    render(<AttachmentPreviewDialog attachment={{ image: false, name: 'demo.mp4', text: false, video: true, url }} onClose={vi.fn()} />)
+    expect(screen.getByLabelText('demo.mp4', { selector: 'video' })).toHaveAttribute('src', `video:${url}`)
+    expect(mocks.getGitLabAttachmentText).not.toHaveBeenCalled()
   })
 
   it('says so when the file is empty', async () => {

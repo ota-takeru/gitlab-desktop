@@ -18,7 +18,7 @@ import { useMaximize } from '../../app/shell/useMaximize'
 import { Scroll } from '../../ui/Scroll'
 import { PaneHeader } from '../../components/Pane'
 import { Bar, Row } from '../../ui/Row'
-import { isImageOnlyPath } from '../../lib/renderedFiles'
+import { isMediaPath } from '../../lib/renderedFiles'
 import { useT } from '../../i18n/useT'
 import { useCommands, useDismiss } from '../../app/commands/useCommands'
 import { formatAbsoluteTime, shortSha } from '../../lib/format'
@@ -71,7 +71,7 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
   const shownFile = useShownFile(diffList, selectedFile, sha)
   const selectedDiff = diffList.find((diff) => (diff.newPath || diff.oldPath) === shownFile)
   const selectionPending = diffs.loading && selectedFile !== null && !selectedDiff && diffList.length > 0
-  const fileQuery: FileQuery | null = view === 'file' && selectedDiff && !selectedDiff.deletedFile && !isImageOnlyPath(selectedDiff.newPath || selectedDiff.oldPath) ? { kind: 'file', path: selectedDiff.newPath || selectedDiff.oldPath, projectId, sha } : null
+  const fileQuery: FileQuery | null = view === 'file' && selectedDiff && !selectedDiff.deletedFile && !isMediaPath(selectedDiff.newPath || selectedDiff.oldPath) ? { kind: 'file', path: selectedDiff.newPath || selectedDiff.oldPath, projectId, sha } : null
   const file = useGitLabQuery(sessionId, fileQuery)
   const beforeSha = commit.data?.parentIds?.[0]
   const fileSource = { projectId, sessionId, sha, ...(beforeSha ? { beforeSha } : {}), ...(projectUrl ? { projectUrl } : {}) }
