@@ -211,7 +211,8 @@ export interface RepositoryCommitQuery { kind: 'repositoryCommit'; projectId: st
 
 /** `parentIds` is missing in blame stored before the app kept it. */
 export interface BlameBlock { commitId: string; title: string; authorName: string; committedAt: string; lines: string[]; parentIds?: string[] }
-export interface AssociatedMergeRequest { projectId: string; iid: string; title: string; state: string; webUrl: string }
+/** `mergedAt` is null for an MR that is not merged, and missing in answers stored before the app kept it. */
+export interface AssociatedMergeRequest { projectId: string; iid: string; title: string; state: string; webUrl: string; mergedAt?: string | null }
 
 /** One folder of a repository; without `ref`, the default branch. `path` is '' for the top. */
 export interface TreeQuery {

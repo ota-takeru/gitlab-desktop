@@ -86,6 +86,48 @@ test('a line number shows the origin of its line without Blame', async ({ page }
   await expect(page.locator('[data-diff-body]:visible [data-diff-row]').nth(3)).toBeFocused()
 })
 
+test('the origin of lines opens its merge request and takes the width it is given', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1600, height: 840 })
+  await page.goto(`${root}${mr}&tab=changes`)
+  const origin = page.getByRole('region', { name: '変更前の4行目の経緯' })
+  const code = page.locator('[data-diff-body]:visible')
+  const open = () => page.getByRole('button', { name: '変更前の4行目の経緯' }).click()
+  const width = async () => (await origin.boundingBox())!.width
+  await open()
+  // The merge request that brought the change names it, not the later ones that released it.
+  const name = origin.getByRole('button', { name: /^!31 / })
+  await expect(name).toBeVisible()
+  await expect(origin.getByText(/リリースする/)).toHaveCount(0)
+  await origin.getByRole('button', { name: 'このコミットを含むほかのMR（2件）' }).click()
+  await expect(origin.getByText(/リリースする/)).toHaveCount(2)
+
+  // Its left edge follows the pointer.
+  expect(await width()).toBe(340)
+  const handle = origin.getByRole('separator', { name: '経緯の幅' })
+  const drag = async (by: number) => {
+    const edge = (await handle.boundingBox())!
+    await page.mouse.move(edge.x + edge.width / 2, edge.y + 200)
+    await page.mouse.down()
+    await page.mouse.move(edge.x + edge.width / 2 + by, edge.y + 200, { steps: 4 })
+    await page.mouse.up()
+  }
+  await drag(-100)
+  expect(await width()).toBe(440)
+  await page.screenshot({ path: testInfo.outputPath('03-origin-wide.png'), animations: 'disabled' })
+  // The code and its overview ruler keep 500px, and from there the edge comes back at once.
+  await drag(-700)
+  expect((await origin.boundingBox())!.x - (await code.boundingBox())!.x).toBe(500)
+  const widest = await width()
+  await drag(50)
+  expect(await width()).toBe(widest - 50)
+
+  await page.reload()
+  await open()
+  expect(await width()).toBe(widest - 50)
+  await name.click()
+  await expect.poll(() => new URL(page.url()).hash).toContain('mr=101-31')
+})
+
 test('preview rendered Markdown file and source switch', async ({ page }, testInfo) => {
   await page.goto(`${root}#client/code?projectId=101&projectName=Desktop%20Client`)
   await page.getByRole('button', { name: 'README.md' }).click()

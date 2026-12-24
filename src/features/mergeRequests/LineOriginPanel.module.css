@@ -23,12 +23,20 @@
 }
 
 /* The lines between the two are drawn over the panel's edge, so its header lines up with the code. */
+/* 500px stay for the code, or 860px side by side, however wide the panel was made. */
 .panel {
+  --code-room: 500px;
+  --resize-preview: initial;
   display: flex;
-  flex: 0 0 var(--size-column-side-narrow);
+  flex: 0 0 min(var(--resize-preview, var(--column-width)), 100cqi - var(--code-room));
   min-height: 0;
   min-width: 0;
   outline: none;
+  position: relative;
+}
+
+.panes[data-split] > .panel {
+  --code-room: 860px;
 }
 
 .above {
@@ -43,7 +51,7 @@
   min-width: 0;
 }
 
-/* 500px stay for the code (860px side by side); with less, the panel goes below it. In a low window it takes up to 60%, or only its headings would fit. */
+/* Where less than 280px is left beside the code, the panel goes below it, as wide as the code. In a low window it takes up to 60%, or only its headings would fit. */
 @container line-origin (width < 780px) {
   .panes {
     flex-direction: column;
@@ -58,7 +66,8 @@
     display: block;
   }
 
-  .beside {
+  .beside,
+  .panel > [role="separator"] {
     display: none;
   }
 }
@@ -77,7 +86,8 @@
     display: block;
   }
 
-  .panes[data-split] .beside {
+  .panes[data-split] .beside,
+  .panes[data-split] > .panel > [role="separator"] {
     display: none;
   }
 }
@@ -107,24 +117,22 @@
   padding: var(--space-2) var(--space-3) 0;
 }
 
-.stepHeading {
+.stepName {
+  padding: var(--space-2) var(--space-3) 0;
+}
+
+.stepToggle {
   display: flex;
   gap: var(--space-2);
   justify-content: space-between;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-2) var(--space-2) var(--space-3);
   text-align: left;
   width: 100%;
 }
 
-.stepHeading:hover {
+.stepToggle:hover,
+.others:hover {
   background-color: var(--hover);
-}
-
-.stepName {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
 }
 
 .stepDetail {
@@ -147,8 +155,19 @@
   align-self: flex-start;
 }
 
-.links {
-  flex-wrap: wrap;
+.others {
+  display: flex;
+  gap: var(--space-1);
+  text-align: left;
+}
+
+.otherList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: var(--space-1) 0 0;
 }
 
 .earlier {

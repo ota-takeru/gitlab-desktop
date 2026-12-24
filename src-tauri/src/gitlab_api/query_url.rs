@@ -475,7 +475,8 @@ pub(super) fn build_query_url(
                     ],
                 )?,
                 ResponseKind::CommitMergeRequests,
-                vec![("per_page".to_owned(), "20".to_owned())],
+                // The newest come first, and the one that brought the commit is the oldest.
+                vec![("per_page".to_owned(), "100".to_owned())],
             )
         }
         Query::RepositoryCommits {

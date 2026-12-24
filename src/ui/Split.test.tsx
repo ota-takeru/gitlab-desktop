@@ -28,6 +28,26 @@ it('previews only the dragged side and commits on release, with reversed movemen
   expect(start.onWidthChange).not.toHaveBeenCalled()
 })
 
+it('changes a column from the width it is seen at, where less is left than it was given', () => {
+  const end = { content: 'outline', width: 400, min: 160, max: 800, defaultWidth: 240, label: 'outline', onWidthChange: vi.fn() }
+  render(<Split start={{ ...end, content: 'files', label: 'files' }} end={end}>diff</Split>)
+  const handle = screen.getByRole('separator', { name: 'outline' })
+  Object.defineProperty(screen.getByText('outline'), 'offsetWidth', { value: 300 })
+  fireEvent.keyDown(handle, { key: 'ArrowRight' })
+  expect(end.onWidthChange).toHaveBeenLastCalledWith(284)
+  // Asked for more than there is room for, it does not lose the width it was given.
+  fireEvent.keyDown(handle, { key: 'ArrowLeft' })
+  expect(end.onWidthChange).toHaveBeenLastCalledWith(416)
+  fireEvent.pointerDown(handle, { button: 0, clientX: 500, pointerId: 1 })
+  fireEvent.pointerUp(handle, { pointerId: 1 })
+  expect(end.onWidthChange).toHaveBeenCalledTimes(2)
+  // Dragged further than there is room, it keeps what is seen.
+  fireEvent.pointerDown(handle, { button: 0, clientX: 500, pointerId: 1 })
+  fireEvent.pointerMove(handle, { clientX: 200, pointerId: 1 })
+  fireEvent.pointerUp(handle, { pointerId: 1 })
+  expect(end.onWidthChange).toHaveBeenLastCalledWith(300)
+})
+
 it('provides the nearest scroll area', () => {
   function Jump() {
     const area = useScrollElement()

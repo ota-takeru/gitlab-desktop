@@ -630,6 +630,7 @@ pub(super) fn normalize_associated_merge_request(value: &Value) -> Result<Value,
         "title": required_string_field(value, "title", "associated MR")?,
         "webUrl": required_string_field(value, "web_url", "associated MR")?,
         "state": string_field(value, "state"),
+        "mergedAt": value.get("merged_at").and_then(Value::as_str),
     }))
 }
 

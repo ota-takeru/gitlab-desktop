@@ -17,12 +17,16 @@ interface ResizeHandleProps extends ColumnWidth {
   onResizingChange?: (active: boolean) => void
 }
 
+/** The column can be narrower than its set width where little room is left. It is changed from what is seen, so that the handle never seems stuck. */
+const seen = (column: HTMLElement | null, set: number) => Math.min(set, column?.offsetWidth || set)
+
 export function ResizeHandle({ width, min, max, defaultWidth, label, hint, side = 'start', overlap, onWidthChange, onResizingChange }: ResizeHandleProps) {
   const direction = side === 'start' ? 1 : -1
   const clamp = (value: number) => Math.round(Math.max(min, Math.min(max, value)))
-  const resize = (event: KeyboardEvent) => {
-    const step = 16 * direction
-    const next = event.key === 'ArrowLeft' ? width - step : event.key === 'ArrowRight' ? width + step : event.key === 'Home' ? min : event.key === 'End' ? max : null
+  const resize = (event: KeyboardEvent<HTMLDivElement>) => {
+    const wider = side === 'start' ? 'ArrowRight' : 'ArrowLeft'
+    const narrower = side === 'start' ? 'ArrowLeft' : 'ArrowRight'
+    const next = event.key === wider ? width + 16 : event.key === narrower ? seen(event.currentTarget.parentElement, width) - 16 : event.key === 'Home' ? min : event.key === 'End' ? max : null
     if (next === null) return
     event.preventDefault()
     onWidthChange(clamp(next))
@@ -33,12 +37,13 @@ export function ResizeHandle({ width, min, max, defaultWidth, label, hint, side 
     if (!column || event.button !== 0) return
     event.preventDefault()
     const { clientX, pointerId } = event
+    const from = seen(column, width)
     let latest = width
     handle.setPointerCapture?.(pointerId)
     onResizingChange?.(true)
     const move = (moved: globalThis.PointerEvent) => {
       if (moved.pointerId !== pointerId) return
-      latest = clamp(width + direction * (moved.clientX - clientX))
+      latest = clamp(from + direction * (moved.clientX - clientX))
       column.style.setProperty('--resize-preview', `${latest}px`)
     }
     const finish = (end: globalThis.PointerEvent) => {
@@ -47,6 +52,7 @@ export function ResizeHandle({ width, min, max, defaultWidth, label, hint, side 
       handle.removeEventListener('pointerup', finish)
       handle.removeEventListener('pointercancel', finish)
       handle.removeEventListener('lostpointercapture', finish)
+      if (latest !== width) latest = seen(column, latest)
       column.style.removeProperty('--resize-preview')
       onResizingChange?.(false)
       if (end.type === 'pointerup' && latest !== width) onWidthChange(latest)
