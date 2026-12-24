@@ -285,11 +285,13 @@ export function waitedFor(content: ShownContent, start: number, ready: number, n
   const began = Math.max(start, (look ?? read).start)
   const saved = read.mode === 'cache' ? spent(read.start, read.end) : look ? spent(look.start, look.end) : 0
   const network = read.mode === 'network' ? spent(read.start, read.end) : 0
+  // A busy screen sends the request some time after the look found nothing. The parts add up to what was waited only with it.
+  const between = read.mode === 'network' && look ? spent(look.end, read.start) : 0
   // A request already under way at the input was timed from its own start, so its parts would not fit what was waited.
   const timing = read.mode === 'network' && read.start >= start ? read.timing : undefined
   return {
     from,
-    parts: { before: began - start, http: timing?.httpMs ?? 0, network, save: timing?.saveMs ?? 0, saved, wait: timing?.waitMs ?? 0 },
+    parts: { before: began - start + between, http: timing?.httpMs ?? 0, network, save: timing?.saveMs ?? 0, saved, wait: timing?.waitMs ?? 0 },
     until: read.end,
   }
 }

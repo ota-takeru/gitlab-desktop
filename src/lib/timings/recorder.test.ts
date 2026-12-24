@@ -167,6 +167,12 @@ it('counts a read made before the click as memory, and one under way only from t
   expect(parts).toMatchObject({ before: 0, http: 0, network: 50, saved: 0 })
 })
 
+it('counts the time between a look that found nothing and its request as before the read', () => {
+  const { parts, until } = waitedFor('discussion', 0, 100, [read({ end: 30, hit: false, kind: 'discussions', start: 10 }), read({ end: 70, kind: 'discussions', mode: 'network', start: 50 })])
+  expect(parts).toMatchObject({ before: 30, network: 20, saved: 20 })
+  expect(parts.before + parts.saved + parts.network).toBe(until)
+})
+
 it('counts the look for saved data that holds an MR back, though the title was in memory', () => {
   expect(waitedFor('mr', 0, 100, [read({ end: 40, hit: false, kind: 'discussions', start: 5 })])).toMatchObject({ from: 'memory', parts: { before: 5, saved: 35 }, until: 40 })
 })

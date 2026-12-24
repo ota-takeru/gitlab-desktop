@@ -53,7 +53,7 @@ export interface OpenRecord extends Noted, FrameTimes {
   from: ContentSource
   /** From the input to the frame that shows the content. */
   shown: number
-  /** Before the last read the content waited for began. */
+  /** Before the last read the content waited for began, and between its look at the saved data and its request. */
   before: number
   /** That read's look at the saved data. */
   saved: number

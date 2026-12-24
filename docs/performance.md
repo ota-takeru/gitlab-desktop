@@ -471,7 +471,7 @@ The app times operations as it is used, so that slow ones can be found later wit
 
 Each of these records is split into parts that add up to its time:
 
-- `before`: until the last read the content waited for began
+- `before`: until the last read the content waited for began, and the time between its look at the saved data and its request
 - `saved`: that read's look at the saved data
 - `network`: its request to GitLab, as the screen waited for it. Rust times three parts of it: `wait` (the queue), `http` (GitLab's answer) and `save` (saving the answer). The rest is the transfer to the screen
 - `render`: from the data's arrival until the content shows
