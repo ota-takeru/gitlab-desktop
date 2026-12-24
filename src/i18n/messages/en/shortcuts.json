@@ -18,6 +18,7 @@
   "review.nextFile": "Next/previous file",
   "review.find": "Search code",
   "review.findNext": "Next/previous search result",
+  "review.lineOrigin": "Show the origin of the line in focus",
   "review.selectLines": "Select multiple lines from a line's \"+\" (Enter to comment)",
   "review.addToReview": "Add to review",
   "review.postNow": "Post now",

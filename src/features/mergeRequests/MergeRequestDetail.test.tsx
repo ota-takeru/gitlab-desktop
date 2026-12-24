@@ -209,6 +209,7 @@ vi.mock('../../components/useComposerBuffer', async () => {
 
 import { renderWithQueries } from '../../test/renderWithQueries'
 import { clearEditorSessions } from '../../components/editorSession'
+import { FeedbackProvider } from '../../components/Feedback'
 import { BufferedReviewComposer } from './BufferedReviewComposer'
 import { MergeRequestDetail } from './MergeRequestDetail'
 import { keyMapWrapper } from '../../test/WithKeyMap'
@@ -244,37 +245,6 @@ describe('BufferedReviewComposer', () => {
     expect(onSubmitComment).not.toHaveBeenCalled()
     expect(screen.getByRole('textbox', { name: 'コメント本文' })).toHaveValue('保持する本文')
     expect(screen.getByRole('alert')).toHaveTextContent('入力の保存を確認できないため、投稿を停止しました。')
-  })
-
-  it('suggests setting reviewers once someone is mentioned while the MR has none', () => {
-    const onSetReviewers = vi.fn()
-    const { rerender } = renderWithQueries(<BufferedReviewComposer bufferKey="composer-key" onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSetReviewers={onSetReviewers} onSubmitComment={async () => true} />)
-    expect(screen.queryByRole('button', { name: 'レビュアーを設定' })).not.toBeInTheDocument()
-
-    detailMocks.useComposerBufferMock.mockReturnValue({ body: '確認お願いします @ota', change: vi.fn(), discard: vi.fn(), error: null, persistenceStatus: 'saved' })
-    rerender(<BufferedReviewComposer bufferKey="composer-key" onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSetReviewers={onSetReviewers} onSubmitComment={async () => true} />)
-    expect(screen.getByText(/レビュアーが設定されていません/u)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'レビュアーを設定' }))
-    expect(onSetReviewers).toHaveBeenCalledTimes(1)
-
-    // Someone known from the MR can be set as reviewer right away.
-    const onAddReviewers = vi.fn()
-    const participants = [{ id: 'user-2', name: '太田 健', username: 'ota' }, { id: 'user-3', name: '佐藤 花子', username: 'sato' }]
-    rerender(<BufferedReviewComposer bufferKey="composer-key" mentionParticipants={participants} onAddReviewers={onAddReviewers} onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSetReviewers={onSetReviewers} onSubmitComment={async () => true} />)
-    fireEvent.click(screen.getByRole('button', { name: '@ota をレビュアーに設定' }))
-    expect(onAddReviewers).toHaveBeenCalledWith([participants[0]])
-    expect(screen.getByRole('button', { name: '選んで設定' })).toBeInTheDocument()
-    detailMocks.useComposerBufferMock.mockReturnValue({ body: '@OTA @sato. 確認お願いします', change: vi.fn(), discard: vi.fn(), error: null, persistenceStatus: 'saved' })
-    rerender(<BufferedReviewComposer bufferKey="composer-key" mentionParticipants={participants} onAddReviewers={onAddReviewers} onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSetReviewers={onSetReviewers} onSubmitComment={async () => true} />)
-    fireEvent.click(screen.getByRole('button', { name: 'メンションした2人をレビュアーに設定' }))
-    expect(onAddReviewers).toHaveBeenLastCalledWith(participants)
-
-    // With reviewers set, no suggestion; an email address is not a mention.
-    rerender(<BufferedReviewComposer bufferKey="composer-key" onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSubmitComment={async () => true} />)
-    expect(screen.queryByRole('button', { name: 'レビュアーを設定' })).not.toBeInTheDocument()
-    detailMocks.useComposerBufferMock.mockReturnValue({ body: 'ota@example.com に連絡済み', change: vi.fn(), discard: vi.fn(), error: null, persistenceStatus: 'saved' })
-    rerender(<BufferedReviewComposer bufferKey="composer-key" onCancelReply={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSetReviewers={onSetReviewers} onSubmitComment={async () => true} />)
-    expect(screen.queryByRole('button', { name: 'レビュアーを設定' })).not.toBeInTheDocument()
   })
 
   it('reads the MR again from GitLab when it opens, even when its data was just read', async () => {
@@ -346,7 +316,7 @@ describe('BufferedReviewComposer', () => {
     })
     // The line is drawn while the tab before is still on screen, and gets the focus once its own tab is shown.
     await waitFor(() => expect(selectedLine).toHaveFocus())
-    const diffComment = within(selectedLine).getByRole('button', { name: 'src/example.tsの2行にコメント' })
+    const diffComment = within(selectedLine).getByRole('button', { name: 'src/example.tsの2行目にコメント' })
     expect(detailMocks.queryCalls).toContainEqual(expect.objectContaining({ kind: 'diffs', iid: '120', projectId: '7' }))
 
     // The line comment editor opens right under the line, staying on the changes tab.
@@ -640,7 +610,7 @@ describe('line comments from the diff', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></QueryClientProvider>, { wrapper: keyMapWrapper() })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'src/example.tsの2行目にコメント' }))
     const editor = await screen.findByRole('region', { name: 'レビューコメント入力' })
     fireEvent.click(within(editor).getByRole('button', { name: button }))
 
@@ -651,7 +621,7 @@ describe('line comments from the diff', () => {
   it.each([['/approve', true], ['src/a.tsの/bを見てください', false]] as const)('reads the MR and its approvals again after a comment only when it can hold a quick action (%s)', async (text, read) => {
     detailMocks.useComposerBufferMock.mockReturnValue({ body: text, change: vi.fn(), discard: vi.fn(), error: null, persistenceStatus: 'saved' })
     renderWithQueries(<MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} />, { wrapper: keyMapWrapper() })
-    fireEvent.click(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'src/example.tsの2行目にコメント' }))
     const editor = await screen.findByRole('region', { name: 'レビューコメント入力' })
     detailMocks.refreshKinds.length = 0
     fireEvent.click(within(editor).getByRole('button', { name: 'コメントを投稿' }))
@@ -659,12 +629,41 @@ describe('line comments from the diff', () => {
     expect(detailMocks.refreshKinds.includes('mr') && detailMocks.refreshKinds.includes('approvals')).toBe(read)
   })
 
+  it.each([
+    ['one person', '@alice 確認お願いします', '@alice を設定', ['50']],
+    ['two people', '@alice @colleague', '2人から選ぶ…', ['50', '99']],
+  ])('offers to set %s mentioned in a posted comment as reviewers of the own MR', async (_case, body, button, userIds) => {
+    const original = detailMocks.mergeRequest
+    detailMocks.mergeRequest = { ...original, author: detailMocks.session.user, reviewers: [] } as unknown as typeof original
+    detailMocks.queryGitLabMock.mockReset().mockResolvedValue({ data: detailMocks.users[0] })
+    detailMocks.useComposerBufferMock.mockImplementation(() => {
+      const [text, change] = useState(body)
+      return { body: text, change, discard: vi.fn(), error: null, persistenceStatus: 'saved' }
+    })
+    try {
+      renderWithQueries(<FeedbackProvider><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></FeedbackProvider>, { wrapper: keyMapWrapper() })
+      fireEvent.click(await screen.findByRole('button', { name: 'src/example.tsの2行目にコメント' }))
+      const editor = await screen.findByRole('region', { name: 'レビューコメント入力' })
+      fireEvent.click(within(editor).getByRole('button', { name: 'コメントを投稿' }))
+      fireEvent.click(await screen.findByRole('button', { name: button }))
+      if (userIds.length > 1) {
+        const dialog = await screen.findByRole('dialog', { name: 'レビュアーを変更' })
+        expect(detailMocks.mutationRunMock).toHaveBeenCalledTimes(1)
+        fireEvent.click(within(dialog).getByRole('button', { name: '変更する' }))
+      }
+      await waitFor(() => expect(detailMocks.mutationRunMock).toHaveBeenLastCalledWith({ expectedUserIds: [], iid: '120', kind: 'setReviewers', projectId: '7', userIds }, undefined))
+      if (userIds.length === 1) expect(await screen.findByText('@alice をレビュアーに設定しました')).toBeInTheDocument()
+    } finally {
+      detailMocks.mergeRequest = original
+    }
+  })
+
   it.each(['コメントを投稿', 'レビューに追加'])('sends a comment on lines chosen with Shift+click with their range (%s)', async (button) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} tab="changes" onTabChange={vi.fn()} /></QueryClientProvider>, { wrapper: keyMapWrapper() })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'src/example.tsの1行にコメント' }))
-    fireEvent.click(screen.getByRole('button', { name: 'src/example.tsの3行にコメント' }), { shiftKey: true })
+    fireEvent.click(await screen.findByRole('button', { name: 'src/example.tsの1行目にコメント' }))
+    fireEvent.click(screen.getByRole('button', { name: 'src/example.tsの3行目にコメント' }), { shiftKey: true })
     // Moving to the end line waits for its saved text; the previous editor stays until then.
     await screen.findByText('src/example.ts:1〜3 にコメント')
     const editor = screen.getByRole('region', { name: 'レビューコメント入力' })
@@ -722,13 +721,13 @@ describe('suggestions and versions', () => {
 
     await waitFor(() => expect(detailMocks.queryCalls).toContainEqual({ fromSha: 'b'.repeat(40), iid: '120', kind: 'versionCompare', projectId: '7', toSha: 'head-abc' }))
     expect(screen.getByText(/ターゲットブランチ由来の変更も含まれます/u)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'src/example.tsの2行にコメント' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'src/example.tsの2行目にコメント' })).not.toBeInTheDocument()
     expect(screen.queryByRole('article', { name: 'Colleagueのスレッド' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '確認済みにする' })).not.toBeInTheDocument()
 
     expect(screen.getByRole('button', { name: /^rebase前/u })).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'MR全体' }))
-    expect(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'src/example.tsの2行目にコメント' })).toBeInTheDocument()
   })
 
   it('chooses one commit or neighbouring commits on the row, and grows the range to either end', async () => {
@@ -762,7 +761,7 @@ describe('suggestions and versions', () => {
       // The button left of the range takes it to the first commit: the whole MR, with its comments.
       expect(screen.queryByRole('button', { name: '最新まで広げる' })).not.toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: '最初まで広げる' }))
-      expect(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: 'src/example.tsの2行目にコメント' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'MR全体' })).toHaveAttribute('aria-pressed', 'true')
       expect(screen.queryByRole('button', { name: '最初まで広げる' })).not.toBeInTheDocument()
 
@@ -777,7 +776,7 @@ describe('suggestions and versions', () => {
       fireEvent.click(screen.getByRole('button', { name: 'ここから最新まで' }))
       await waitFor(() => expect(screen.getByText('bbbbbbbb 〜 head-abc（2件）')).toBeInTheDocument())
       fireEvent.click(screen.getByRole('button', { name: '最初まで広げる' }))
-      expect(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: 'src/example.tsの2行目にコメント' })).toBeInTheDocument()
 
       // A version's tag chooses the commits pushed after it.
       fireEvent.click(screen.getByRole('button', { name: 'v1 から最新まで' }))
@@ -794,7 +793,7 @@ describe('suggestions and versions', () => {
       await waitFor(() => expect(screen.getByText('aaaaaaaa 〜 bbbbbbbb（2件）')).toBeInTheDocument())
       fireEvent.mouseEnter(box(/最新のコミット/u))
       fireEvent.click(screen.getByRole('button', { name: '最初からここまで' }))
-      expect(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: 'src/example.tsの2行目にコメント' })).toBeInTheDocument()
       // A commit inside the range has them too.
       fireEvent.mouseEnter(box(/二番目のコミット/u))
       fireEvent.click(screen.getByRole('button', { name: '最初からここまで' }))
@@ -819,7 +818,7 @@ describe('suggestions and versions', () => {
     fireEvent.click(screen.getByRole('tab', { name: /議論/u }))
     fireEvent.click(await screen.findByRole('button', { name: '差分へ移動: src/example.ts:2' }))
 
-    expect(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'src/example.tsの2行目にコメント' })).toBeInTheDocument()
     expect(screen.getByRole('button', local)).toHaveAttribute('aria-pressed', 'false')
   })
 
@@ -845,7 +844,7 @@ describe('suggestions and versions', () => {
     expect(await screen.findByText('local line', { selector: '[data-diff-code]' })).toBeInTheDocument()
     expect(localMocks.getLocalChanges).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'MR全体' }))
-    await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })
+    await screen.findByRole('button', { name: 'src/example.tsの2行目にコメント' })
     fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更 未コミット2 · 未push1' }))
     await waitFor(() => expect(localMocks.getLocalChanges).toHaveBeenCalledTimes(2))
     view.unmount()
@@ -859,7 +858,7 @@ describe('suggestions and versions', () => {
     localMocks.getLocalChanges.mockResolvedValue({ aheadCount: 1, branch: 'feature', comparedSha: 'head-abc', containsMrHead: true, diffs: [{ ...detailMocks.diff, diff: '@@ -1,2 +1,3 @@\n line one\n line two\n+local line\n' }], localHead: 'c'.repeat(40), repositoryPath: 'C:/repos/project', truncated: false, untrackedCount: 2, untrackedIncluded: 0, untrackedMore: false })
     localMocks.getLocalStatus.mockResolvedValue({ aheadCount: 1, branch: 'feature', changedCount: 0, containsMrHead: true, countMore: false, localHead: 'c'.repeat(40), mrHeadPresent: true, untrackedCount: 2 })
     renderDetail('changes')
-    await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })
+    await screen.findByRole('button', { name: 'src/example.tsの2行目にコメント' })
     const shownDiffs = JSON.stringify(detailMocks.queryCalls.filter((query) => (query as { kind?: string } | null)?.kind === 'diffs').at(-1))
     detailMocks.queryCalls.length = 0
 
@@ -878,12 +877,12 @@ describe('suggestions and versions', () => {
     // The click's own render still reads the MR diff it shows until the local changes render a step behind; no
     // other page or head of it is asked for.
     expect(detailMocks.queryCalls.filter((query) => (query as { kind?: string } | null)?.kind === 'diffs').map((query) => JSON.stringify(query)).filter((query) => query !== shownDiffs)).toEqual([])
-    expect(screen.queryByRole('button', { name: 'src/example.tsの2行にコメント' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'src/example.tsの2行目にコメント' })).not.toBeInTheDocument()
     expect(screen.queryByRole('article', { name: 'Colleagueのスレッド' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '確認済みにする' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'MR全体' }))
-    expect(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'src/example.tsの2行目にコメント' })).toBeInTheDocument()
 
     // Pressing it again keeps the local view, as a commit stays shown when pressed again.
     fireEvent.click(screen.getByRole('button', { name: 'ローカルの変更 未コミット2 · 未push1' }))
@@ -902,7 +901,7 @@ describe('suggestions and versions', () => {
 
     // Local changes under the pointer have the same arrow, without choosing them first.
     fireEvent.click(screen.getByRole('button', { name: 'MR全体' }))
-    expect(await screen.findByRole('button', { name: 'src/example.tsの2行にコメント' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'src/example.tsの2行目にコメント' })).toBeInTheDocument()
     localMocks.getLocalChanges.mockClear()
     fireEvent.mouseEnter(screen.getByRole('button', { name: 'ローカルの変更 未コミット2 · 未push1' }))
     fireEvent.click(screen.getByRole('button', { name: '最初からここまで' }))
@@ -1054,6 +1053,20 @@ describe('MergeRequestDetail header, results and pending review', () => {
     renderDetail('discussion')
     fireEvent.click(await screen.findByRole('button', { name: '更新' }))
     expect(detailMocks.refreshKinds).toEqual(expect.arrayContaining(['mr', 'approvals', 'drafts', 'discussions']))
+  })
+
+  it('reads the comments for the assignee editor opened from the overview, and offers those who wrote them', async () => {
+    const { discussion } = detailMocks
+    detailMocks.discussions = { 1: [{ ...discussion, notes: [{ ...discussion.notes[1], author: { id: '77', name: 'Commenter', username: 'commenter' } }] }] }
+    onTestFinished(() => { detailMocks.discussions = { 1: [discussion] } })
+    detailMocks.queryCalls.length = 0
+    renderDetail('overview')
+    const edit = await screen.findByRole('button', { name: /（担当者を変更）$/u })
+    expect(detailMocks.queryCalls).not.toContainEqual(expect.objectContaining({ kind: 'discussions' }))
+    fireEvent.click(edit)
+    const dialog = await screen.findByRole('dialog', { name: '担当者を変更' })
+    fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: '担当者' }))
+    expect(await screen.findByRole('option', { name: /@commenter/u })).toBeInTheDocument()
   })
 
   it('goes to a linked comment already shown without waiting for the pages to be read again', async () => {
@@ -1297,8 +1310,8 @@ describe('MergeRequestDetail header, results and pending review', () => {
       fireEvent.click(screen.getByRole('button', { name: '下書き「下書きの本文」を編集' }))
       expect(await screen.findByRole('textbox', { name: '下書きを編集' })).toHaveValue('直した下書き')
 
-      // 取消 asks first; declining keeps editing.
-      fireEvent.click(screen.getByRole('button', { name: '取消' }))
+      // Cancel asks first; declining keeps editing.
+      fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
       await waitFor(() => expect(globalThis.confirm).toHaveBeenCalledWith(expect.stringContaining('下書きの編集を破棄しますか？')))
       expect(screen.getByRole('textbox', { name: '下書きを編集' })).toHaveValue('直した下書き')
 
@@ -1330,7 +1343,7 @@ describe('MergeRequestDetail header, results and pending review', () => {
       fireEvent.click(await screen.findByRole('button', { name: '下書き「下書きの本文」を編集' }))
       fireEvent.change(await screen.findByRole('textbox', { name: '下書きを編集' }), { target: { value: '直した下書き' } })
       expect(actual.listUnsafeComposerTargets()).toEqual([{ iid: '120', inputs: ['未公開レビューの編集'], projectId: '7', projectPath: '', title: 'Read-only integration sample' }])
-      fireEvent.click(screen.getByRole('button', { name: '取消' }))
+      fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
       await waitFor(() => expect(screen.queryByRole('textbox', { name: '下書きを編集' })).not.toBeInTheDocument())
       expect(actual.listUnsafeComposerTargets()).toEqual([])
       expect(detailMocks.mutationRunMock).not.toHaveBeenCalled()
@@ -1549,7 +1562,7 @@ describe('stepping through unresolved threads', () => {
   })
 
   describe('while earlier discussions are not loaded', () => {
-    const notify = vi.fn<(options: NotifyOptions) => void>()
+    const notify = vi.fn<(options: NotifyOptions) => () => void>(() => () => undefined)
     const thread = (id: string, line: number) => ({ id, individualNote: false, notes: [{ author: { id: '99', name: `${id}の人`, username: 'colleague' }, body: id, createdAt: '2026-04-03T00:00:00.000Z', id: `note-${id}`, position: { ...detailMocks.position, newLine: line, oldLine: line }, resolvable: true, resolved: false, system: false }] })
     beforeEach(() => {
       notify.mockReset()

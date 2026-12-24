@@ -63,6 +63,11 @@ export function changeBand(node: { properties?: Record<string, unknown> } | unde
   return { kind, firstLine: Number(node?.properties?.['data-first-line']), lastLine: Number(node?.properties?.['data-last-line']), ...(anchor === undefined ? {} : { anchorLine: Number(anchor) }) }
 }
 
+/** The lines of the two blocks above one with its blame beside it, the nearest first; see `rehypeReview`. */
+export function blameAbove(node: { properties?: Record<string, unknown> } | undefined): number[] {
+  return String(node?.properties?.['data-review-blame-above'] ?? '').split(' ').filter(Boolean).map(Number)
+}
+
 /** The lines of one version that the changes touch. */
 export function touchedLines(changes: readonly ReviewChange[], side: 'old' | 'new'): Set<number> {
   const lines = new Set<number>()
@@ -321,14 +326,18 @@ interface Segment { kind: ChangeKind | 'same'; first: number; last: number }
 /**
  * Labels the blocks of the new version with their lines and, when there are changes, arranges it as described above.
  * `old` is the rendered old version, which is used up. With `showBlame`, each block of the new version gets a row for
- * the blame beside it, in the bands too.
+ * the blame beside it, in the bands too, with the lines of the two blocks right above it.
  */
 export function rehypeReview(review: MarkdownReview, old: ReviewNode | null, showBlame = false) {
   return () => (root: ReviewNode) => {
     labelLines(root)
+    let above: unknown[] = []
     const withBlame = (node: ReviewNode): ReviewNode => {
       const line = node.properties?.['data-source-start']
-      return showBlame && line !== undefined ? element('div', { 'data-review-blame-line': line }, [node]) : node
+      if (!showBlame || line === undefined) return node
+      const row = element('div', { 'data-review-blame-line': line, 'data-review-blame-above': above.join(' ') }, [node])
+      above = [line, ...above.slice(0, 1)]
+      return row
     }
     if (!hasChanges(review)) {
       root.children = root.children?.map(withBlame)
@@ -386,6 +395,8 @@ export function rehypeReview(review: MarkdownReview, old: ReviewNode | null, sho
       const blocks = cut(version.parts, version.leaves, first, last)
       if (kind === 'same') return blocks.map(withBlame)
       const { firstLine, lastLine } = touchedRange(version.leaves, first, last, kind === 'remove' ? removed : added)
+      // Removed blocks have a blame of their own, so the block below them starts anew. So does an added one.
+      above = []
       return [element('div', {
         'data-change': kind, 'data-first-line': String(firstLine), 'data-last-line': String(lastLine),
         ...(kind === 'remove' ? { 'data-file-anchor': String(placeIn(review.changes, 'new', version.leaves[first].firstLine)) } : {}),

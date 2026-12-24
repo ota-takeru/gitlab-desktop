@@ -61,7 +61,7 @@ describe('historySegments', () => {
     const diff = parsed(['@@ -1,6 +1,6 @@', ' a', ' b', ' c', ' d', '-e', '+E', '@@ -40,2 +40,2 @@', '-x', '+X', ' y'].join('\n'))
     const segments = historySegments(diff.lines, { start: 5, end: 5 }, { start: 5, end: 5 })
     expect(segments).toHaveLength(1)
-    expect(segments[0].map((line) => line.text)).toEqual(['b', 'c', 'd', 'e', 'E'])
+    expect(segments[0].map((line) => line.text)).toEqual(['d', 'e', 'E'])
   })
 })
 

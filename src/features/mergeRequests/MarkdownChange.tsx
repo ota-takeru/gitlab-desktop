@@ -23,7 +23,7 @@ export function MarkdownChange({ anchorLine, blame, children, firstLine, kind, l
     <div className={styles.text}>{children}</div>
     <div className={styles.lines}>
       <ChangeMarker quiet firstLine={firstLine} kind={kind} lastLine={lastLine} title={t(removed ? 'review.markdownDiff.removeTitle' : 'review.markdownDiff.addTitle', { lines })} />
-      {blame === 'first' ? <BlameCell line={firstLine} side={removed ? 'old' : 'new'} /> : null}
+      {blame === 'first' ? <BlameCell block line={firstLine} side={removed ? 'old' : 'new'} /> : null}
     </div>
   </section>
   // Removed text shows the images of its own version.

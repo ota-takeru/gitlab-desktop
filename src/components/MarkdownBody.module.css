@@ -25,6 +25,7 @@
 
 /* A block of math scrolls by itself when it is wide. */
 .displayMath {
+  display: block;
   margin-bottom: var(--space-2);
   margin-top: var(--space-2);
   composes: scrollX from '../ui/Scroll.module.css';

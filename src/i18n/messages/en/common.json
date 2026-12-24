@@ -203,6 +203,8 @@
   "richMarkdown.alert.caution": "Caution",
   "richMarkdown.noAlt": "no description",
   "richMarkdown.linkPrompt": "Link URL",
+  "richMarkdown.linkAdd": "Add link",
+  "richMarkdown.linkRefused": "This URL cannot be used as a link",
   "markdownReview.addedTitle": "Lines {lines} added",
   "markdownReview.removedTitle": "Lines {lines} of the old version removed",
   "mergeRequestState.open": "Open",

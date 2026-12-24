@@ -98,7 +98,7 @@ describe('DiscussionList note ownership and resolution', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '自分のコメント「元の本文」を編集' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'コメントを編集' }), { target: { value: '変更あり' } })
-    fireEvent.click(screen.getByRole('button', { name: '取消' }))
+    fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
     await waitFor(() => expect(globalThis.confirm).toHaveBeenCalledTimes(1))
     expect(screen.getByRole('textbox', { name: 'コメントを編集' })).toHaveValue('変更あり')
 
@@ -518,7 +518,7 @@ describe('DiscussionList note ownership and resolution', () => {
     await waitFor(() => expect(onEdit).toHaveBeenCalledWith(ownedNote, '編集後も残る本文'))
     expect(screen.getByRole('textbox')).toHaveValue('編集後も残る本文')
 
-    fireEvent.click(screen.getByRole('button', { name: '取消' }))
+    fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
     await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument())
   })
 

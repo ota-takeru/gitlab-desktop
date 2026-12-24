@@ -1,4 +1,4 @@
-import { useQueries } from '@tanstack/react-query'
+import { isCancelledError, queryOptions, useQueries, type QueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { cancelGitLabRequest, createRequestId, queryGitLab } from '../../lib/gitlab'
@@ -13,7 +13,7 @@ const LOOKUP_RETENTION_MS = 60 * 60_000
 const waiting = new Set<() => void>()
 let active = 0
 
-async function lookup(sessionId: string, username: string, signal: AbortSignal): Promise<MentionStatus> {
+async function lookup(sessionId: string, username: string, signal: AbortSignal): Promise<GitLabUser | null> {
   signal.throwIfAborted()
   if (active < 2) active++
   else await new Promise<void>((resolve, reject) => {
@@ -36,7 +36,7 @@ async function lookup(sessionId: string, username: string, signal: AbortSignal):
     signal.addEventListener('abort', cancel, { once: true })
     try {
       const answer = await queryGitLab({ background: true, mode: 'network', query: { kind: 'user', username }, requestId, sessionId, signal })
-      return answer?.data ? 'resolved' : 'unresolved'
+      return answer?.data ?? null
     } finally {
       signal.removeEventListener('abort', cancel)
     }
@@ -46,6 +46,28 @@ async function lookup(sessionId: string, username: string, signal: AbortSignal):
       waiting.delete(next)
       next()
     } else active--
+  }
+}
+
+function mentionQuery(sessionId: string, username: string) {
+  return queryOptions({
+    gcTime: LOOKUP_RETENTION_MS,
+    queryFn: ({ signal }) => lookup(sessionId, username, signal),
+    queryKey: ['gitlab', sessionId, 'mention', username.toLowerCase()],
+    retry: false,
+    staleTime: Infinity,
+  })
+}
+
+/** The user an `@username` names, from the answer the editor already has when there is one; null when nobody is. */
+export async function findMentionedUser(queryClient: QueryClient, sessionId: string, username: string): Promise<GitLabUser | null> {
+  const query = mentionQuery(sessionId, username)
+  try {
+    return await queryClient.fetchQuery(query)
+  } catch (error) {
+    // The editor's own lookup, joined here, is cancelled as its text is cleared once posted.
+    if (!isCancelledError(error)) throw error
+    return queryClient.fetchQuery(query)
   }
 }
 
@@ -60,17 +82,13 @@ export function useMentionStatuses(sessionId: string | null, ranges: MentionRang
 
   // Names being typed show an answer already held at once; they are asked for once typing pauses.
   const names = useMemo(() => [...current].filter(([name]) => !knownNames.has(name)), [current, knownNames])
-  const answersByName = (results: Array<{ data: MentionStatus | undefined }>) => Object.fromEntries(results.flatMap((result, index) => result.data ? [[names[index][0], result.data]] : [])) as Record<string, MentionStatus>
+  const answersByName = (results: Array<{ data: GitLabUser | null | undefined }>) => Object.fromEntries(results.flatMap((result, index) => result.data === undefined ? [] : [[names[index][0], result.data ? 'resolved' : 'unresolved']])) as Record<string, MentionStatus>
   const looked = useQueries({
     combine: answersByName,
     queries: names.map(([name, username]) => ({
-      enabled: Boolean(sessionId) && asked.has(name),
-      gcTime: LOOKUP_RETENTION_MS,
       // An unanswered lookup is unknown, rather than shown as a mistake, and is asked again when written again.
-      queryFn: ({ signal }) => lookup(sessionId!, username, signal),
-      queryKey: ['gitlab', sessionId ?? '', 'mention', name],
-      retry: false,
-      staleTime: Infinity,
+      ...mentionQuery(sessionId ?? '', username),
+      enabled: Boolean(sessionId) && asked.has(name),
     })),
   })
 

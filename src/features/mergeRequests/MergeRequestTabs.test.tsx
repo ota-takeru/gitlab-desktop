@@ -72,6 +72,22 @@ it('lists pinned tabs above open tabs with the remembered titles', () => {
   expect(within(open).getByText('!3')).toBeInTheDocument()
 })
 
+it('shows Draft as an icon under the title instead of the title prefix', () => {
+  localStorage.setItem(scopedKey(scope, 'personal-workspace'), JSON.stringify({
+    pinned: [],
+    open: [{ projectId: '7', iid: '5' }, { projectId: '7', iid: '6' }],
+    tabs: { '7:5': { projectPath: 'team/app', state: 'opened', title: 'Draft: 準備中の題名' }, '7:6': { projectPath: 'team/app', state: 'opened', title: '題名 Draft: を含む' } },
+  }))
+  render(<MergeRequestTabs collapsed={false} onOpen={vi.fn()} selected={null} />)
+
+  const draft = screen.getByRole('button', { name: '準備中の題名 Draft app !5（team/app）' })
+  expect(within(draft).getByText('準備中の題名')).toBeInTheDocument()
+  expect(within(draft).getByLabelText('Draft')).toBeInTheDocument()
+  // Only a prefix makes an MR a draft.
+  const ready = screen.getByRole('button', { name: '題名 Draft: を含む app !6（team/app）' })
+  expect(within(ready).queryByLabelText('Draft')).not.toBeInTheDocument()
+})
+
 it('pins and unpins in the sidebar, keeping an unpinned MR as an open tab', () => {
   render(<MergeRequestTabs collapsed={false} onOpen={vi.fn()} selected={null} />)
 

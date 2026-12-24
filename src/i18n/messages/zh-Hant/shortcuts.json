@@ -18,6 +18,7 @@
   "review.nextFile": "下一個/上一個檔案",
   "review.find": "搜尋程式碼",
   "review.findNext": "下一個/上一個搜尋結果",
+  "review.lineOrigin": "顯示焦點所在行的來歷",
   "review.selectLines": "從某行的「+」選取多行（按 Enter 留言）",
   "review.addToReview": "加入審查",
   "review.postNow": "立即發布",

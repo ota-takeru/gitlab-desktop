@@ -1,4 +1,4 @@
-import { Editor, Extension, type Extensions, type JSONContent } from '@tiptap/core'
+import { Editor, Extension, type Extensions, InputRule, type JSONContent, Mark, markInputRule } from '@tiptap/core'
 import HardBreak from '@tiptap/extension-hard-break'
 import Image from '@tiptap/extension-image'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
@@ -6,15 +6,19 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
-import { DOMParser, type Node as ProseMirrorNode, type Schema } from '@tiptap/pm/model'
+import { DOMParser, Fragment, type Node as ProseMirrorNode, type Schema, Slice } from '@tiptap/pm/model'
 import { Plugin, PluginKey, Selection, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import StarterKit from '@tiptap/starter-kit'
+import { type marked, Marked } from 'marked'
+import markedCjkFriendly from 'marked-cjk-friendly'
 
 import { translate } from '../i18n/i18n'
 import { textClass } from '../ui/textClass'
+import { asWritten, plainCharacters } from './editorMarkdownText'
 import { isEquivalentMarkdown } from './markdownEquivalence'
 import { hasGitLabOnlySyntax, markdownBlocks } from './markdownGitLab'
+import { LineEndFormats } from './lineEndFormats'
 import type { MarkdownFormat } from './markdownFormat'
 
 /**
@@ -231,23 +235,117 @@ function foldedSpaces(node: ProseMirrorNode, pos: number): Decoration[] {
   return decorations
 }
 
+/** Reads `**結論。**理由` as bold, as GitLab does (18.6 and later); src/lib/markdownParser.ts reads the same for what is shown. */
+const gitLabMarked = new Marked(markedCjkFriendly()) as unknown as typeof marked
+
+/** Chinese, Japanese and Korean text puts no space before a format, so `これは**重要**` becomes bold as `a **b**` does. */
+const AFTER_CJK = '(?<=[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\p{sc=Hangul}\\u3000-\\u303f\\u30fb\\u30fc\\uff01-\\uff65])'
+const INPUT_AFTER_CJK: Partial<Record<string, RegExp>> = {
+  bold: new RegExp(`${AFTER_CJK}(\\*\\*(?!\\s)([^*]*[^*\\s])\\*\\*)$`, 'u'),
+  italic: new RegExp(`${AFTER_CJK}(\\*(?!\\s)([^*]*[^*\\s])\\*)$`, 'u'),
+  strike: new RegExp(`${AFTER_CJK}(~~(?!\\s)([^~]*[^~\\s])~~)$`, 'u'),
+}
+
+const GitLabKit = StarterKit.extend({
+  addExtensions() {
+    return (this.parent?.() ?? []).map((extension) => {
+      if (!(extension instanceof Mark)) return extension
+      // Code names one thing, so it ends with its line.
+      if (extension.name === 'code') return extension.extend({ keepOnSplit: false })
+      // Text typed after a link is not part of it; TipTap would add it to the link while `autolink` is on.
+      if (extension.name === 'link') return extension.extend({ inclusive: false })
+      const find = INPUT_AFTER_CJK[extension.name]
+      return find ? extension.extend({ addInputRules() { return [...(this.parent?.() ?? []), markInputRule({ find, type: this.type })] } }) : extension
+    })
+  },
+})
+
+/** URLs GitLab links as they are. TipTap would also link `README.md`, as `md` is a top-level domain. */
+const isLinkedByGitLab = (text: string) => /^(?:https?:\/\/|www\.)|^[^\s@/:]+@[^\s@]+$/iu.test(text)
+
+/** `- [ ] ` as it is typed: the brackets make the new list item a task, or a checked one with an x. */
+const TypedTask = Extension.create({
+  name: 'typedTask',
+  addInputRules() {
+    return [new InputRule({
+      find: /^\[([ xX])\]\s$/u,
+      handler: ({ match, range, state }) => {
+        const { tr } = state
+        const $from = tr.doc.resolve(range.from)
+        const depth = $from.depth - 2
+        if (depth < 0 || $from.node(depth).type.name !== 'bulletList' || $from.index(depth + 1) > 0) return null
+        const list = $from.node(depth)
+        const at = $from.index(depth)
+        const { taskItem, taskList } = state.schema.nodes
+        const items = (from: number, to: number) => {
+          const kept: ProseMirrorNode[] = []
+          for (let index = from; index < to; index += 1) kept.push(list.child(index))
+          return kept.length ? [list.copy(Fragment.from(kept))] : []
+        }
+        const item = list.child(at)
+        // The marker is the start of the item's first paragraph; its last space is not in the document yet.
+        const content = item.content.replaceChild(0, item.child(0).cut(range.to - range.from))
+        const before = items(0, at)
+        tr.replaceWith($from.before(depth), $from.after(depth), [...before, taskList.create(null, taskItem.create({ checked: match[1] !== ' ' }, content)), ...items(at + 1, list.childCount)])
+        // Into the task list, its item and the item's paragraph.
+        tr.setSelection(TextSelection.create(tr.doc, $from.before(depth) + (before[0]?.nodeSize ?? 0) + 3))
+      },
+    })]
+  },
+})
+
+/**
+ * A table pasted without a header row takes its first row as one, as a Markdown table always has one. TipTap would write
+ * an empty header row above it. Cells pasted into a table stay as they are.
+ */
+const PastedTableHeader = Extension.create({
+  name: 'pastedTableHeader',
+  addProseMirrorPlugins() {
+    const { table, tableHeader, tableRow } = this.editor.schema.nodes
+    const withHeader = (content: Fragment): Fragment => {
+      const nodes: ProseMirrorNode[] = []
+      content.forEach((node) => {
+        const row = node.type === table ? node.firstChild : null
+        if (row?.type !== tableRow) { nodes.push(node.isTextblock ? node : node.copy(withHeader(node.content))); return }
+        const cells: ProseMirrorNode[] = []
+        row.forEach((cell) => { cells.push(tableHeader.create(cell.attrs, cell.content)) })
+        const hasHeader = cells.some((_cell, index) => row.child(index).type === tableHeader)
+        nodes.push(hasHeader ? node : node.copy(node.content.replaceChild(0, row.copy(Fragment.from(cells)))))
+      })
+      return Fragment.from(nodes)
+    }
+    return [new Plugin({
+      props: {
+        transformPasted: (slice, view) => {
+          const { $from } = view.state.selection
+          for (let depth = $from.depth; depth > 0; depth -= 1) if ($from.node(depth).type === table) return slice
+          return new Slice(withHeader(slice.content), slice.openStart, slice.openEnd)
+        },
+      },
+    })]
+  },
+})
+
 /** Markdown nodes that GitLab renders; anything else makes the body unsuitable for rich editing. */
 export function createRichMarkdownExtensions(placeholder?: string): Extensions {
   return [
-    StarterKit.configure({
+    GitLabKit.configure({
       // Clicking must not navigate the desktop window; underline has no GitLab Markdown syntax.
-      link: { autolink: true, openOnClick: false },
+      link: { autolink: true, openOnClick: false, shouldAutoLink: isLinkedByGitLab },
       underline: false,
       hardBreak: false,
       paragraph: false,
     }),
     GitLabHardBreak,
     GitLabParagraph,
-    Markdown,
+    Markdown.configure({ marked: gitLabMarked }),
+    LineEndFormats,
     SoftLineBreaks,
     TableKit,
+    PastedTableHeader,
     TaskList,
     TaskItem.configure({ nested: true }),
+    TypedTask,
     LabelledImage.configure({ inline: true }),
     ...(placeholder ? [Placeholder.configure({ placeholder })] : []),
   ]
@@ -255,7 +353,7 @@ export function createRichMarkdownExtensions(placeholder?: string): Extensions {
 
 /** Markdown produced by the editor, without the blank lines it leaves around blocks. */
 export function getEditorMarkdown(editor: Editor): string {
-  return editor.getMarkdown().replace(/^\n+/u, '').trimEnd()
+  return plainCharacters(editor.markdown!.serialize(asWritten(editor.getJSON()))).replace(/^\n+/u, '').trimEnd()
 }
 
 // An editor on a detached element, which TipTap still mounts: injectCSS: false keeps its <style> out of the page (CSP).
@@ -392,6 +490,21 @@ function hardBreaksToNewlines(editor: Editor) {
   editor.view.dispatch(tr)
 }
 
+/** Several selected paragraphs become one code block with a line for each, as they show; false when they cannot. */
+function joinAsCodeBlock(editor: Editor): boolean {
+  const { doc, schema, selection: { $from, $to }, tr } = editor.state
+  const range = $from.sameParent($to) ? null : $from.blockRange($to)
+  if (!range?.parent.canReplaceWith(range.startIndex, range.endIndex, schema.nodes.codeBlock)) return false
+  // A list or a table in the selection keeps its own blocks.
+  for (let index = range.startIndex; index < range.endIndex; index += 1) if (!range.parent.child(index).isTextblock) return false
+  const text = doc.textBetween(range.start, range.end, '\n', (leaf) => leaf.type.name === 'image' ? `![${String(leaf.attrs.alt ?? '')}](${String(leaf.attrs.src)})` : '')
+  tr.replaceRangeWith(range.start, range.end, schema.nodes.codeBlock.create(null, text ? schema.text(text) : null))
+  tr.setSelection(TextSelection.create(tr.doc, range.start + 1, range.start + 1 + text.length))
+  editor.view.dispatch(tr.scrollIntoView())
+  editor.commands.focus()
+  return true
+}
+
 /** The text the rich editor shows from the start of `doc` to `to`, without block separators. */
 export function richTextBefore(doc: ProseMirrorNode, to: number): string {
   return doc.textBetween(0, to, '', () => '')
@@ -404,7 +517,75 @@ export function shownText(markdown: string): string {
   return richTextBefore(converter.state.doc, converter.state.doc.content.size)
 }
 
-/** Applies a toolbar format to the rich editor selection. */
+/**
+ * Pastes plain text as the Markdown it is saved as. Text goes on in the line it is pasted into, with that line's
+ * formats, and only the paragraphs, lists and other blocks between its first and last line stand on their own.
+ */
+export function pasteMarkdown(editor: Editor, text: string) {
+  const { state, view } = editor
+  const { $from, $to, empty } = state.selection
+  const line = text.replace(/\r?\n$/u, '')
+  const marks = state.storedMarks ?? (empty ? $from.marks() : $from.marksAcross($to)) ?? []
+  const insert = (slice: Slice) => { view.dispatch(state.tr.replaceSelection(slice).scrollIntoView().setMeta('paste', true)) }
+  const single = !/[\r\n]/u.test(line)
+  if (single && (!line.trim() || marks.some((mark) => mark.type.spec.code))) {
+    insert(new Slice(Fragment.from(state.schema.text(line, marks)), 0, 0))
+    return
+  }
+  const withinLine = single && $from.parent.isTextblock && $from.parent.content.size > 0
+  // The parser drops the spaces around a line, and reads four before it as a code block.
+  const parsed = state.schema.nodeFromJSON(editor.markdown!.parse(withinLine ? line.trim() : line)).content
+  const first = parsed.firstChild
+  const opensWithText = first?.type.name === 'paragraph'
+  if (!first || (!opensWithText && parsed.lastChild?.type.name !== 'paragraph')) {
+    editor.chain().focus().insertContent(text, { contentType: 'markdown' }).run()
+    return
+  }
+  if (parsed.childCount === 1) {
+    const nodes: ProseMirrorNode[] = []
+    first.forEach((node) => { nodes.push(node.mark(node.marks.reduce((set, mark) => mark.addToSet(set), marks))) })
+    if (withinLine) {
+      const before = /^\s*/u.exec(line)![0]
+      const after = /\s*$/u.exec(line)![0]
+      if (before) nodes.unshift(state.schema.text(before, marks))
+      if (after) nodes.push(state.schema.text(after, marks))
+    }
+    insert(new Slice(Fragment.from(nodes), 0, 0))
+    return
+  }
+  insert(new Slice(parsed, opensWithText ? 1 : 0, parsed.lastChild?.type.name === 'paragraph' ? 1 : 0))
+}
+
+const LIST_FORMATS: Partial<Record<string, MarkdownFormat>> = { bulletList: 'bulletList', orderedList: 'numberedList', taskList: 'taskList' }
+
+/** The toolbar formats of the selection, or of the text typed next at the caret, that pressing the button again removes. */
+export function activeRichFormats(editor: Editor): MarkdownFormat[] {
+  const formats: MarkdownFormat[] = []
+  if (editor.isActive('heading', { level: 3 })) formats.push('heading')
+  if (editor.isActive('bold')) formats.push('bold')
+  if (editor.isActive('italic')) formats.push('italic')
+  if (editor.isActive('strike')) formats.push('strikethrough')
+  if (editor.isActive('blockquote')) formats.push('quote')
+  if (editor.isActive('code') || editor.isActive('codeBlock')) formats.push('code')
+  if (editor.isActive('link')) formats.push('link')
+  const { $from } = editor.state.selection
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    // The innermost list is the one the buttons change.
+    const list = LIST_FORMATS[$from.node(depth).type.name]
+    if (list) { formats.push(list); break }
+  }
+  return formats
+}
+
+/** Links the selected text to `href`, or adds the address itself at the caret. False for an address that cannot be a link. */
+export function addRichLink(editor: Editor, href: string): boolean {
+  if (!editor.can().setLink({ href })) return false
+  const chain = editor.chain().focus()
+  if (!editor.state.selection.empty) return chain.setLink({ href }).run()
+  return chain.insertContent({ marks: [{ attrs: { href }, type: 'link' }], text: href, type: 'text' }).run()
+}
+
+/** Applies a toolbar format to the rich editor selection. A new link takes its address from `addRichLink`. */
 export function applyRichFormat(editor: Editor, format: MarkdownFormat) {
   if (['heading', 'quote', 'bulletList', 'numberedList', 'taskList'].includes(format)) isolateSelectedLines(editor, format !== 'quote')
   if (format === 'bulletList' || format === 'taskList') liftFromOtherList(editor, format)
@@ -429,20 +610,12 @@ export function applyRichFormat(editor: Editor, format: MarkdownFormat) {
         if (!editor.isActive('codeBlock')) {
           isolateSelectedLines(editor, false)
           hardBreaksToNewlines(editor)
+          if (joinAsCodeBlock(editor)) return
         }
         editor.chain().focus().toggleCodeBlock().run()
       } else chain.toggleCode().run()
       return
     }
-    case 'link': {
-      if (editor.isActive('link')) {
-        chain.extendMarkRange('link').unsetLink().run()
-        return
-      }
-      const href = globalThis.prompt(translate('common.richMarkdown.linkPrompt'), 'https://')?.trim()
-      if (!href || href === 'https://') return
-      if (editor.state.selection.empty) chain.insertContent({ marks: [{ attrs: { href }, type: 'link' }], text: href, type: 'text' }).run()
-      else chain.setLink({ href }).run()
-    }
+    case 'link': if (editor.isActive('link')) chain.extendMarkRange('link').unsetLink().run()
   }
 }

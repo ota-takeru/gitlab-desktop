@@ -29,7 +29,7 @@ import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, startTransition, useCallback, useEffect, useMemo, useOptimistic, useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
 
 import { ApprovalIcon, type Approval } from '../../components/ApprovalIcon'
@@ -114,6 +114,9 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
   const [preview, setPreview] = useState<RowPreview | null>(null)
   const [filterError, setFilterError] = useState<string | null>(initial.error)
   const applied = initial.error ? null : initial.applied
+  // The conditions as last chosen: the field shows them at once, before the location and the list follow, so the next
+  // change builds on them (Backspace pressed twice removes two).
+  const [chosen, setChosen] = useOptimistic(applied)
   const appliedKey = new URLSearchParams(serializeSearch(initial.applied)).toString()
   const edited = useRef(appliedKey)
   useEffect(() => {
@@ -141,7 +144,10 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
   const emitApplied = (next: AppliedSearch) => {
     const conditions = serializeSearch(next)
     edited.current = new URLSearchParams(conditions).toString()
-    onSearchStateChange?.(conditions)
+    startTransition(() => {
+      setChosen(next)
+      onSearchStateChange?.(conditions)
+    })
   }
 
   const applyDraft = () => {
@@ -226,7 +232,7 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
   const applyConditions = (patch: Partial<SearchDraft>) => {
     const fixedPatch = author ? { ...patch, authorId: author.id } : patch
     const nextDraft = { ...draft, ...fixedPatch }
-    const next: AppliedSearch = { ...(applied ?? nextDraft), ...fixedPatch, page: 1 }
+    const next: AppliedSearch = { ...(chosen ?? nextDraft), ...fixedPatch, page: 1 }
     setDraft(nextDraft)
     const error = validateDraft(next, session?.user.id)
     if (error) {
@@ -305,10 +311,10 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
   // A queue of open MRs is grouped by approval, and a section is whole only once every page is in,
   // so its pages load one after another without scrolling (up to MAX_LOADED_PAGES).
   const loadsEveryPage = Boolean(personalQueue) && applied?.state === 'opened'
-  const chips = applied ? conditionChips(t, applied, { conditionNames, currentUserId: session.user.id, fixedAuthor: author, fixedProjectId: projectId, groupPaths, rows }) : []
+  const chips = chosen ? conditionChips(t, chosen, { conditionNames, currentUserId: session.user.id, fixedAuthor: author, fixedProjectId: projectId, groupPaths, rows }) : []
   // A project's list keeps its project.
   const addableKinds = CONDITION_KINDS.filter((kind) => !(projectName && (kind === 'project' || kind === 'group')) && !(author && kind === 'author'))
-  const shown = applied ?? draft
+  const shown = chosen ?? draft
   // The chips switch between the reader's own MRs: one replaces another, and choosing the one shown removes it.
   const queueSwitches = projectName || author ? [] : QUEUE_SWITCHES.map(({ label: labelKey, queue }) => {
     const own = ownCondition(queue, session.user.id)
@@ -323,7 +329,7 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
   const fieldChips = chips.filter((chip) => chip.kind !== 'search')
   const searchTarget = t('mrList.search.target')
   const defaults = defaultConditions(projectId, author?.id ?? '')
-  const conditionsChanged = !sameConditions(applied ?? draft, defaults) || !sameConditions(draft, defaults)
+  const conditionsChanged = !sameConditions(shown, defaults) || !sameConditions(draft, defaults)
   const resetConditions = () => {
     const next: AppliedSearch = { ...defaults, page: 1 }
     setDraft(defaults)
@@ -389,7 +395,7 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
             nameOf={(kind, id) => conditionName(kind, id, conditionNames, rows)}
             onApply={(patch, name) => { if (editing) applyEdited(editing.kind, patch, name) }}
             onClose={() => setEditing(null)}
-            values={applied ?? draft}
+            values={shown}
           />
           {filterError ? <Alert tone="danger" className={styles.alertBelow}>{filterError}</Alert> : null}
         </form>
@@ -753,6 +759,7 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
   // CI is shown only when GitLab included it; the row does not offer a lookup.
   const pipeline = mergeRequest.pipeline
   const hasUnread = unread !== undefined && unread > 0
+  const project = showProject ? mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId }) : ''
   const pinButton = <IconButton label={pinned ? t('mrList.row.unpinAria', { iid: mergeRequest.iid }) : t('mrList.row.pinAria', { iid: mergeRequest.iid })} tone={pinned ? 'primary' : undefined} onClick={() => handlers.togglePinned(mergeRequest)} tooltip={pinned ? t('mrList.row.unpin') : t('mrList.row.pin')}>{pinned ? <PushPinIcon /> : <PushPinOutlinedIcon />}</IconButton>
 
   return (
@@ -766,6 +773,7 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
       </>}
       // The state leads the row as an icon, so a list reads by shape and colour before words.
       leading={<MergeRequestStateIcon state={mergeRequest.state} />}
+      leadingLine="itemTitle"
       // A pinned row keeps its pin in view: the mark and the button to unpin are one control.
       stickyActions={pinned ? pinButton : undefined}
       mrId={`${mergeRequest.projectId}-${mergeRequest.iid}`}
@@ -777,20 +785,25 @@ const MergeRequestResultRow = memo(function MergeRequestResultRow({ approval, ap
       reserveActionsSpace={false}
       selected={selected}
     >
-      {/* The time follows the MR's name instead of sitting at the far edge of a wide row. */}
-      <Row className={styles.rowHeading} gap={8}>
-        <Tooltip content={`${showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!${mergeRequest.iid}`}><Meta className={styles.rowReference} truncate>{showProject ? `${mergeRequest.projectPath || t('mrList.row.project', { id: mergeRequest.projectId })} ` : ''}!{mergeRequest.iid}</Meta></Tooltip>
-        <Meta aria-hidden>·</Meta>
-        <RelativeTime prefix={byCreation ? t('mrList.row.created') : t('mrList.row.updated')} value={byCreation && createdAt ? createdAt : mergeRequest.updatedAt} />
-      </Row>
+      {/* The title comes first, as in a sidebar tab, so the same MR is found by the same words in both. */}
       <ItemTitle as="h6" lines={2}>{listTitle(mergeRequest)}</ItemTitle>
       <Row className={styles.rowMeta}>
-        {/* States first, as icons with counts; their names are in the tooltips. */}
-        {mergeRequest.draft ? <StateIcon icon={<EditNoteRoundedIcon />} label={t('mrList.row.draft')} /> : null}
-        {pipeline ? <PipelineStatus iconOnly status={pipeline.status} /> : null}
-        <ApprovalStatus approval={approval} pending={approvalPending} state={mergeRequest.state} />
-        {hasUnread ? <Tooltip content={t('mrList.row.unread', { count: unread })} describes><CountBadge label={t('mrList.row.unreadAria', { count: unread })} icon={<MarkChatUnreadRoundedIcon />} count={unread} /></Tooltip> : null}
-        <Meta tone="inherit" weight="medium">{mergeRequest.author.name}</Meta>
+        {/* One line, so its separators stay between its items; only a long project path is cut, and the labels wrap. */}
+        <Row className={styles.rowSource} gap={8}>
+          {/* States first, as icons with counts; their names are in the tooltips. */}
+          {mergeRequest.draft ? <StateIcon icon={<EditNoteRoundedIcon />} label={t('mrList.row.draft')} /> : null}
+          {pipeline ? <PipelineStatus iconOnly status={pipeline.status} /> : null}
+          <ApprovalStatus approval={approval} pending={approvalPending} state={mergeRequest.state} />
+          {hasUnread ? <Tooltip content={t('mrList.row.unread', { count: unread })} describes><CountBadge label={t('mrList.row.unreadAria', { count: unread })} icon={<MarkChatUnreadRoundedIcon />} count={unread} /></Tooltip> : null}
+          <Meta tone="inherit" weight="medium">{mergeRequest.author.name}</Meta>
+          <Meta aria-hidden>·</Meta>
+          <Row className={styles.rowReference} gap={4}>
+            {project ? <Tooltip content={`${project} !${mergeRequest.iid}`}><Meta className={styles.rowProject} truncate>{project}</Meta></Tooltip> : null}
+            <Meta>!{mergeRequest.iid}</Meta>
+          </Row>
+          <Meta aria-hidden>·</Meta>
+          <RelativeTime prefix={byCreation ? t('mrList.row.created') : t('mrList.row.updated')} value={byCreation && createdAt ? createdAt : mergeRequest.updatedAt} />
+        </Row>
         {labels.slice(0, ROW_LABELS).map((label) => <Tag key={label}>{label}</Tag>)}
         {hiddenLabels.length ? <Tooltip content={hiddenLabels.join(', ')}><Tag aria-label={t('mrList.row.moreLabels', { count: hiddenLabels.length, labels: hiddenLabels.join(', ') })}>{`+${hiddenLabels.length}`}</Tag></Tooltip> : null}
       </Row>

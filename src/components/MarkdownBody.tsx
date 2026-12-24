@@ -2,12 +2,13 @@ import { cssVars } from '../ui/cssVars'
 import { TextLink } from '../ui/TextLink'
 import { memo, useEffect, useRef, useState, type HTMLAttributes, type ReactElement, type ReactNode } from 'react'
 import Markdown, { type Components } from 'react-markdown'
-import remarkGfm from 'remark-gfm'
+import { gitLabMarkdownBase } from '../lib/markdownParser'
 import type { PluggableList } from 'unified'
 import katex from 'katex'
 
 import { useT } from '../i18n/useT'
 import { attachmentLink } from '../lib/attachmentLinks'
+import { codeBlock, type CodeNode } from '../lib/codeBlockTokens'
 import { emojiForName, useEmojiCatalog, type EmojiCatalog } from '../lib/awardEmoji'
 import { ALERT_KINDS, frontMatterAsCode, remarkGitLabMarkdown } from '../lib/markdownGitLab'
 import { remarkAutolinkEnd } from '../lib/markdownAutolinkEnd'
@@ -15,10 +16,11 @@ import { htmlPlugins } from '../lib/markdownHtml'
 import { imageSource, remarkGitLabReferences, resolveMarkdownUrl, type LocalImage, type MarkdownRepositoryFile } from '../lib/markdownLinks'
 import { AttachmentDownloadButton } from './AttachmentDownloadButton'
 import { useMarkdownLinks, type MarkdownLinks } from './markdownLinksContext'
-import { changeBand, hasChanges, isOldVersion, rehypeReview, remarkHiddenSource, touchedLines, type ChangeBand, type MarkdownReview, type ReviewNode } from '../lib/markdownReview'
+import { blameAbove, changeBand, hasChanges, isOldVersion, rehypeReview, remarkHiddenSource, touchedLines, type ChangeBand, type MarkdownReview, type ReviewNode } from '../lib/markdownReview'
 import { grid } from '../tokens'
 import { useGitLabImage } from './useGitLabImage'
 import { mermaidSource } from '../lib/mermaidDiagram'
+import { MarkdownCode } from './MarkdownCode'
 import { MarkdownMermaid } from './MarkdownMermaid'
 import { parsedBodies } from './parsedMarkdown'
 import { markdownBody } from './markdownTypography'
@@ -76,8 +78,8 @@ function scrollToFragment(from: Element, fragment: string) {
 /** Math, typeset as MathML (as GitLab's page typesets it), with its source kept for reading and copying. */
 function MarkdownMath({ display, source }: { display: boolean; source: string }) {
   const html = katex.renderToString(source, { displayMode: display, output: 'mathml', throwOnError: false })
-  const Element = display ? 'div' : 'span'
-  return <Element className={display ? styles.displayMath : undefined} data-math-display={display ? 'true' : 'false'} data-math-source={source} dangerouslySetInnerHTML={{ __html: html }} />
+  // A `$$…$$` stands in a paragraph, which holds no div; displayMath gives the span a line of its own.
+  return <span className={display ? styles.displayMath : undefined} data-math-display={display ? 'true' : 'false'} data-math-source={source} dangerouslySetInnerHTML={{ __html: html }} />
 }
 
 /** The title of an alert that was given none: what its kind is called. */
@@ -145,18 +147,22 @@ function ChangedLines({ as: Element, node, ...props }: HTMLAttributes<HTMLElemen
   return <Element {...props} title={kind ? t(kind === 'remove' ? 'common.markdownReview.removedTitle' : 'common.markdownReview.addedTitle', { lines }) : props.title} />
 }
 
+const changedCode = (node: CodeNode, children: ReactNode) => <ChangedLines as={node.tagName === 'del' ? 'del' : 'ins'} data-change={node.properties?.['data-change']} node={node}>{children}</ChangedLines>
+
 const components: Components = {
   a: ({ href, id, children }) => <MarkdownAnchor href={href} id={id}>{children}</MarkdownAnchor>,
   img: ({ node, src, ...props }) => <MarkdownImage align={node?.properties?.align} alt={props.alt} height={props.height} src={src} width={props.width} />,
   p: ({ children, node, ...props }) => <p {...props}>{node?.properties?.dataAlertTitle && !node.children.length ? <AlertTitle kind={node.properties.dataAlertTitle} /> : children}</p>,
-  code: ({ children, node }) => node?.properties?.dataMath === 'inline'
-    ? <MarkdownMath display={false} source={String(children)} />
+  code: ({ children, node }) => node?.properties?.dataMath
+    ? <MarkdownMath display={node.properties.dataMath === 'display'} source={String(children)} />
     : <code className={markdownCode}>{children}</code>,
   pre: ({ node, ...props }) => {
     const math = mathSource(node)
     if (math !== null) return <MarkdownMath display source={math} />
     const source = mermaidSource(node)
-    return source === null ? <pre {...props} /> : <MarkdownMermaid {...props} source={source} />
+    if (source !== null) return <MarkdownMermaid {...props} source={source} />
+    const code = codeBlock(node as CodeNode | undefined)
+    return code ? <MarkdownCode {...props} {...code} renderChange={changedCode} /> : <pre {...props} />
   },
   // A wide or long table scrolls by itself, so its scrollbars stay beside it and the text around it stays put.
   table: (props) => <div data-table-scroll><table {...{ ...props, node: undefined }} /></div>,
@@ -197,7 +203,7 @@ const repositoryKey = (repository: MarkdownRepositoryFile | undefined) =>
 interface ReviewView {
   /** The body is a changed part of a file. */
   changed?: boolean
-  renderBlame?: (line: number) => ReactNode
+  renderBlame?: (line: number, above: readonly number[]) => ReactNode
   renderChange?: (change: ChangeBand, children: ReactNode) => ReactNode
   review?: MarkdownReview
 }
@@ -224,7 +230,7 @@ function parseMarkdown(body: string, catalog: EmojiCatalog | null, links: Markdo
       if (!line || !renderBlame) return <div {...props}>{children}</div>
       return <div className={styles.blameLine} data-review-blame-line={line}>
         <div className={styles.blameText}>{children}</div>
-        <div className={styles.blameText}>{renderBlame(line)}</div>
+        <div className={styles.blameText}>{renderBlame(line, blameAbove(node))}</div>
       </div>
     },
   } : components
@@ -235,7 +241,7 @@ function parseMarkdown(body: string, catalog: EmojiCatalog | null, links: Markdo
     return Markdown({
       children: text, components: markdownComponents,
       rehypePlugins: [...htmlPlugins(text, isTouched !== null), ...rehypeLast],
-      remarkPlugins: [remarkGfm, remarkAutolinkEnd, remarkGitLabMarkdown, remarkGitLabImageAttributes, remarkGitLabEmoji(catalog), remarkGitLabReferences(links), ...(isTouched ? [remarkHiddenSource(isTouched, text)] : [])],
+      remarkPlugins: [...gitLabMarkdownBase, remarkAutolinkEnd, remarkGitLabMarkdown, remarkGitLabImageAttributes, remarkGitLabEmoji(catalog), remarkGitLabReferences(links), ...(isTouched ? [remarkHiddenSource(isTouched, text)] : [])],
       remarkRehypeOptions, skipHtml: true,
       urlTransform: (url, name, node) => resolveMarkdownUrl(url, isOldVersion(node) ? oldLinks : links, name),
     })
@@ -258,8 +264,8 @@ interface MarkdownBodyProps {
   /** The body is a changed part of a file: what is inside every `<details>` shows, and so does the source of what draws nothing. */
   changed?: boolean
   registerBlocks?: (nodes: NodeListOf<HTMLElement>) => (() => void) | undefined
-  /** The blame of a line, beside each block. It must not depend on anything but the line. */
-  renderBlame?: (line: number) => ReactNode
+  /** The blame of a line, beside each block; `above` are the lines of the two blocks right above it, the nearest first. It must not depend on anything but these. */
+  renderBlame?: (line: number, above: readonly number[]) => ReactNode
   /** Draws a band of changed blocks. It must not depend on anything but its arguments and whether blame is shown. */
   renderChange?: (change: ChangeBand, children: ReactNode) => ReactNode
   /** The changes of a whole file, shown in it. */

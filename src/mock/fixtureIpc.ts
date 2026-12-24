@@ -7,7 +7,7 @@ import { queryParams } from '../app/router/navigation'
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 
 import { createFixtureData, fixtureSession, fixtureUser, type FixtureMergeRequest } from './gitlabFixtures'
-import { fixtureBlame, fixtureCommitDiff } from './fileHistory'
+import { fixtureBlame, fixtureCommitDiff, fixtureHistoryCommit, fixtureHistoryMergeRequest } from './fileHistory'
 import { createPipelineFixtures } from './pipelineFixtures'
 import type { AwardEmoji, Discussion, Draft, GitLabAction, GitLabErrorShape, GitLabQuery, GitLabSnapshot, Note, QueryData, TreeEntry } from '../types/gitlab'
 
@@ -255,9 +255,13 @@ export function installFixtureIpc(state: FixtureState): void {
         ?? data.mergeRequests.filter(({ mergeRequest }) => mergeRequest.projectId === request.projectId).flatMap((item) => item.commits).find((commit) => commit.id === request.sha)?.diffs
         ?? notFound()
       case 'blame': return fixtureBlame(request.path, request.sha, request.startLine, request.endLine, projectFiles(request.projectId)[request.path]) ?? notFound()
-      case 'commitMergeRequests': return data.mergeRequests.map(({ mergeRequest }) => mergeRequest)
-        .filter((mr) => mr.projectId === request.projectId && mr.headSha === request.sha)
-        .map((mr) => ({ iid: mr.iid, projectId: mr.projectId, state: mr.state, title: mr.title, webUrl: mr.webUrl }))
+      case 'commitMergeRequests': {
+        const inProject = data.mergeRequests.filter(({ mergeRequest }) => mergeRequest.projectId === request.projectId)
+        const earlier = fixtureHistoryMergeRequest(request.sha)
+        if (earlier) return [{ ...earlier, projectId: request.projectId, state: 'merged', webUrl: (inProject[0]?.mergeRequest.webUrl ?? '').replace(/\d+$/u, earlier.iid) }]
+        return inProject.filter(({ commits, mergeRequest }) => mergeRequest.headSha === request.sha || commits.some((commit) => commit.id === request.sha))
+          .map(({ mergeRequest: mr }) => ({ iid: mr.iid, projectId: mr.projectId, state: mr.state, title: mr.title, webUrl: mr.webUrl }))
+      }
       case 'repositoryCommits': {
         // The repository's history is the commits of its fixture MRs; a source branch has its MR's only.
         const items = data.mergeRequests.filter(({ mergeRequest }) => mergeRequest.projectId === request.projectId)
@@ -272,7 +276,7 @@ export function installFixtureIpc(state: FixtureState): void {
       case 'repositoryCommit': {
         const item = data.mergeRequests.filter(({ mergeRequest }) => mergeRequest.projectId === request.projectId).find(({ commits }) => commits.some((commit) => commit.id === request.sha))
         const commit = item?.commits.find((candidate) => candidate.id === request.sha)
-        if (!item || !commit) return notFound()
+        if (!item || !commit) return fixtureHistoryCommit(request.sha) ?? notFound()
         const { createdAt, id, parentIds, title } = commit
         return { authorName: item.mergeRequest.author.name, committedAt: createdAt, createdAt, id, message: title, parentIds, title }
       }

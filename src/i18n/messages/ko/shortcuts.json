@@ -18,6 +18,7 @@
   "review.nextFile": "다음/이전 파일",
   "review.find": "코드 검색",
   "review.findNext": "다음/이전 검색 결과",
+  "review.lineOrigin": "포커스된 행의 내력 표시",
   "review.selectLines": "행의 \"+\"에서 여러 행 선택(Enter로 댓글 작성)",
   "review.addToReview": "리뷰에 추가",
   "review.postNow": "지금 게시",

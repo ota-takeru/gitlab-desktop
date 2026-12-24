@@ -15,12 +15,14 @@ import type { MarkdownFormat } from '../lib/markdownFormat'
 import { shownOffsetOfSource, sourceOffsetOfShown } from '../lib/markdownPosition'
 import { MentionHighlight, setMentionStatuses } from '../lib/mentionHighlight'
 import { findMentionRanges, type MentionRange, type MentionStatuses } from '../lib/mentionRanges'
-import { applyRichFormat, canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, richTextBefore, shownText } from '../lib/richMarkdown'
+import { activeRichFormats, addRichLink, applyRichFormat, canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, pasteMarkdown, richTextBefore, shownText } from '../lib/richMarkdown'
 import { Surface } from '../ui/Surface'
 import { useT } from '../i18n/useT'
+import type { VirtualElement } from '../ui/overlayPlace'
 import { useScrollElement } from '../ui/useScrollElement'
 import { insertTextareaText, useMarkdownFormatting } from './useMarkdownFormatting'
 import { emojiForName } from '../lib/awardEmoji'
+import { LinkPopover } from './LinkPopover'
 import { MarkdownToolbar } from './MarkdownToolbar'
 import { markdownBody } from './markdownTypography'
 import { StatusText } from '../ui/Text'
@@ -86,6 +88,11 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
   const [richBlocked, setRichBlocked] = useState(() => preferredMode === 'rich' && !canEditAsRichText(value))
   const mode: MarkdownEditorMode = preferredMode === 'rich' && !richBlocked ? 'rich' : 'source'
   const richRef = useRef<Editor | null>(null)
+  // The formats on in the rich editor, joined, so that a caret moving within the same formats renders nothing again.
+  const [activeFormats, setActiveFormats] = useState('')
+  // Where a link's address is asked for; `url` is the selected text when that is one.
+  const [newLink, setNewLink] = useState<{ anchor: VirtualElement; url: string } | null>(null)
+  const richElementRef = useRef<HTMLElement | null>(null)
   const t = useT()
   const sourceRef = useRef<SourceInputHandle | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -122,7 +129,12 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
   const applyFormat = (format: MarkdownFormat) => {
     const rich = mode === 'rich' ? richRef.current : null
     const apply = () => {
-      if (rich) applyRichFormat(rich, format)
+      if (rich && format === 'link' && !rich.isActive('link')) {
+        const { from, to } = rich.state.selection
+        const selected = rich.state.doc.textBetween(from, to, ' ').trim()
+        richElementRef.current = rich.view.dom
+        setNewLink({ anchor: { contextElement: rich.view.dom, getBoundingClientRect: () => rectAt(rich, from) ?? rich.view.dom.getBoundingClientRect() }, url: /^https?:\/\/\S+$/iu.test(selected) ? selected : '' })
+      } else if (rich) applyRichFormat(rich, format)
       else sourceRef.current?.applyFormat(format)
     }
     // A format applied while the IME is converting ends the conversion and leaves its text twice.
@@ -149,6 +161,7 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
       {/* The editor grows with its text, so its toolbar stays in view below the MR header. */}
       <Surface renderAs={Row} divider="bottom" positioned className={styles.toolbar} ref={toolbarRef}>
         <MarkdownToolbar
+          active={mode === 'rich' ? activeFormats : undefined}
           disabled={disabled}
           emojiLabel={label}
           onEmoji={insertEmoji}
@@ -168,13 +181,25 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
         </ToggleGroup>
       </Surface>
       {mode === 'rich'
-        ? <RichInput {...inputProps} requestFocus={inputProps.requestFocus && switchedCaret === null} editorRef={richRef} handleRef={ref} initialCaret={switchedCaret} onUnsupported={() => setRichBlocked(true)} />
+        ? <RichInput {...inputProps} requestFocus={inputProps.requestFocus && switchedCaret === null} editorRef={richRef} onActiveFormats={setActiveFormats} handleRef={ref} initialCaret={switchedCaret} onUnsupported={() => setRichBlocked(true)} />
         : <SourceInput {...inputProps} requestFocus={inputProps.requestFocus && switchedCaret === null} handleRef={ref} initialCaret={switchedCaret} inputHandleRef={sourceRef} />}
       {richBlocked && preferredMode === 'rich' ? (
         <Surface renderAs={StatusText} divider="top" className={styles.blocked} size="sm">
           {t('common.markdownEditor.richBlocked', { label })}
         </Surface>
       ) : null}
+      <LinkPopover
+        anchor={newLink?.anchor ?? null}
+        initialUrl={newLink?.url ?? ''}
+        onClose={() => setNewLink(null)}
+        onSubmit={(url) => {
+          const rich = richRef.current
+          if (rich && !addRichLink(rich, url)) return false
+          setNewLink(null)
+          return true
+        }}
+        returnFocus={richElementRef}
+      />
     </Surface>
   )
 }
@@ -189,7 +214,7 @@ interface InputProps extends Omit<MarkdownEditorProps, 'ref' | 'toolbarEnd'> {
 interface SwitchedSelection { anchor: number; head: number }
 
 const COMPOSITION_SETTLE_MS = 50
-function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = false, editorRef, handleRef, initialCaret, label, mentionStatuses, onChange, onKeyDown, onMentionQueryChange, onPasteImage, onUnsupported, placeholder, editorSession, value }: InputProps & { editorRef: { current: Editor | null }; onUnsupported: () => void }) {
+function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = false, editorRef, handleRef, initialCaret, label, mentionStatuses, onChange, onKeyDown, onMentionQueryChange, onPasteImage, onActiveFormats, onUnsupported, placeholder, editorSession, value }: InputProps & { editorRef: { current: Editor | null }; onActiveFormats: (formats: string) => void; onUnsupported: () => void }) {
   const session = useRef<{
     body: string
     created: boolean
@@ -251,7 +276,7 @@ function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = fa
       const text = data?.getData('text/plain')
       const current = editorRef.current
       if (!text || data?.getData('text/html') || !current || current.isActive('codeBlock')) return false
-      current.chain().focus().insertContent(text, { contentType: 'markdown' }).run()
+      pasteMarkdown(current, text)
       return true
     },
   }), [editorRef, label])
@@ -294,11 +319,15 @@ function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = fa
       }
       else if (requestFocus) current.commands.focus('end')
       session.current.created = true
+      onActiveFormats(activeRichFormats(current).join(' '))
     },
     // Focused again with the caret where it was, the selection does not change, so the `@query` is offered here.
     onFocus: ({ editor: current }) => reportMention(current),
     onSelectionUpdate: ({ editor: current }) => reportMention(current),
-    onTransaction: ({ editor: current }) => { session.current.selection = { anchor: current.state.selection.anchor, head: current.state.selection.head } },
+    onTransaction: ({ editor: current }) => {
+      session.current.selection = { anchor: current.state.selection.anchor, head: current.state.selection.head }
+      onActiveFormats(activeRichFormats(current).join(' '))
+    },
     onUpdate: ({ editor: current }) => {
       const markdown = getEditorMarkdown(current)
       session.current.body = markdown
@@ -377,19 +406,23 @@ function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = fa
     },
     mentionAnchorRect: () => {
       const range = mentionRef.current
-      if (!range || !editor || editor.isDestroyed) return null
-      try {
-        const coords = editor.view.coordsAtPos(range.from)
-        return new DOMRect(coords.left, coords.top, 0, coords.bottom - coords.top)
-      } catch {
-        // Not laid out, as in tests.
-        return null
-      }
+      return range && editor ? rectAt(editor, range.from) : null
     },
   }), [editor])
 
   // Until the editor exists, an empty box of its size keeps the composer's height.
   return <div className={styles.rich} ref={wrapperRef}>{editor ? <EditorContent editor={editor} /> : <div aria-hidden className="ProseMirror" />}</div>
+}
+
+/** The caret's box at `pos` on screen; null when the editor is gone or, as in tests, not laid out. */
+function rectAt(editor: Editor, pos: number): DOMRect | null {
+  if (editor.isDestroyed) return null
+  try {
+    const coords = editor.view.coordsAtPos(pos)
+    return new DOMRect(coords.left, coords.top, 0, coords.bottom - coords.top)
+  } catch {
+    return null
+  }
 }
 
 interface SourceInputHandle {
@@ -646,8 +679,9 @@ function imageFromClipboard(data: DataTransfer): File | null {
 
 /** The `@query` around the caret; `before`/`after` count its characters on each side of the caret. */
 function findMention(beforeCaret: string, afterCaret: string): { after: number; before: number; query: string } | null {
+  // As in GitLab, one starts anywhere but after a letter, digit or `_` (an address), so also right after Japanese text.
   // A full-width ＠ from an IME starts one too; the query may be part of a display name in any script.
-  const match = /(?:^|[\s([{])[@\uFF20]([^\s@\uFF20()[\]{}<>,;:!?'"`\uFFFC]*)$/u.exec(beforeCaret)
+  const match = /(?<![A-Za-z0-9_])[@\uFF20]([^\s@\uFF20()[\]{}<>,;:!?'"`\uFFFC]*)$/u.exec(beforeCaret)
   if (!match) return null
   const trailing = /^[^\s@\uFF20()[\]{}<>,;:!?'"`\uFFFC]*/u.exec(afterCaret)?.[0] ?? ''
   return { after: trailing.length, before: match[1].length + 1, query: `${match[1]}${trailing}` }

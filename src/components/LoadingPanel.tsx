@@ -32,7 +32,7 @@ export function LoadingSkeleton({ label, readingSaved = false, variant }: { labe
     </div>
   </Surface>
   if (variant === 'rows') return <div aria-label={label} className={[delayedReveal, styles.rows].join(' ')} role="status">
-    <div className={styles.stack}>{[0, 1, 2, 3].map(index => <div className={styles.loadingRow} key={index}>{bar('40%')}{bar('90%', 16)}{bar('60%')}</div>)}</div>
+    <div className={styles.stack}>{[0, 1, 2, 3].map(index => <div className={styles.loadingRow} key={index}>{bar('90%', 16)}{bar('60%')}</div>)}</div>
   </div>
   return <div aria-label={label} className={[delayedReveal, styles.skeleton].join(' ')} role="status">
     {variant === 'discussion' ? <div className={styles.stack}>{['55%', '80%', '40%'].map((width) => <Surface outline="panel" className={styles.card} key={width}>

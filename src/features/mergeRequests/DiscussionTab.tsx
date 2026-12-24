@@ -23,7 +23,7 @@ import { ScreenShown } from '../../app/timing/ScreenShown'
 import { BufferedReviewComposer } from './BufferedReviewComposer'
 import type { LineCommentText } from '../../components/useComposerBuffer'
 
-export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId, detachedDiscussionId, projectId, iid, headSha, suggestionUserId, renderCodeContext, awardsByNote, editedAtByNote, reactionsDisabled, attachmentTargetKey, composerKey, replyComposer, currentUserId, mentionParticipants, templateProjectPath, unreadNoteIds, discussionError, older, discussions, draftEditBufferKey, draftEditId, draftError, draftLoading, draftNextPage, draftPage, draftStatuses, drafts, editingNoteId, loading, readingSaved, mutationLocked, mutationPending, noteEditBufferKey, onCancelReply, onDeleteDraft, onEditDraft, onEditingNoteChange, onNextDraftPage, onPrevDraftPage, onPublishAllDrafts, onPublishDraft, onPublishSelectedDrafts, onReply, onSaveDraft, onSelectDraft, onAddReviewers, onSetReviewers, onSetDraftEdit, onSubmitComment, outdatedComments, publishingAll, replyDiscussion, selectedDrafts }: DiscussionTabProps) {
+export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId, detachedDiscussionId, projectId, iid, headSha, suggestionUserId, renderCodeContext, awardsByNote, editedAtByNote, reactionsDisabled, attachmentTargetKey, composerKey, replyComposer, currentUserId, mentionParticipants, templateProjectPath, unreadNoteIds, discussionError, older, discussions, draftEditBufferKey, draftEditId, draftError, draftLoading, draftNextPage, draftPage, draftStatuses, drafts, editingNoteId, loading, readingSaved, mutationLocked, mutationPending, noteEditBufferKey, onCancelReply, onDeleteDraft, onEditDraft, onEditingNoteChange, onNextDraftPage, onPrevDraftPage, onPublishAllDrafts, onPublishDraft, onPublishSelectedDrafts, onReply, onSaveDraft, onSelectDraft, onSetDraftEdit, onSubmitComment, outdatedComments, publishingAll, replyDiscussion, selectedDrafts }: DiscussionTabProps) {
   const t = useT()
   const { session } = useConnection()
   const { onMarkRead, onOpenPosition, onDeleteNote, onEditNote, onResolve, onUploadAttachment, onFocusNoteDone,
@@ -81,7 +81,7 @@ export function DiscussionTab({ confirmDelete, settled, openingRef, focusNoteId,
     <DiscussionCodeProvider discussions={discussions} headSha={headSha} iid={iid} projectId={projectId} sessionId={session?.id ?? null}>
     <DiscussionLayout
       composer={(
-        <div ref={composerRef}><BufferedReviewComposer focusRef={composerInput} onUploadAttachment={onUploadAttachment} attachmentTargetKey={`${attachmentTargetKey}:${composerKey}`} enableMentions={Boolean(currentUserId)} key={composerKey} mentionParticipants={mentionParticipants} templateProjectPath={templateProjectPath} bufferKey={composerKey} disabled={mutationLocked} onCancelReply={onCancelReply} onClearPosition={() => undefined} onAddReviewers={onAddReviewers} onSaveDraft={onSaveDraft} onSetReviewers={onSetReviewers} onSubmitComment={submitFromComposer} pending={mutationPending} /></div>
+        <div ref={composerRef}><BufferedReviewComposer focusRef={composerInput} onUploadAttachment={onUploadAttachment} attachmentTargetKey={`${attachmentTargetKey}:${composerKey}`} enableMentions={Boolean(currentUserId)} key={composerKey} mentionParticipants={mentionParticipants} templateProjectPath={templateProjectPath} bufferKey={composerKey} disabled={mutationLocked} onCancelReply={onCancelReply} onClearPosition={() => undefined} onSaveDraft={onSaveDraft} onSubmitComment={submitFromComposer} pending={mutationPending} /></div>
       )}
       navigator={discussions.length ? <ThreadOutline discussions={discussions} filter={filter} olderNotLoaded={isMissingOlder(older)} onSelect={openThread} unreadNoteIds={unreadNoteIds} /> : null}
       side={<><OutdatedLineComments {...outdatedComments} onMoveToNewComment={(comment) => void outdatedComments.onMoveToNewComment(comment).then((moved) => { if (moved) composerInput.current?.focus() })} /><ReadView state={listRead(drafts, draftLoading, draftError)}
@@ -123,10 +123,6 @@ interface DiscussionTabProps {
   /** The linked comment's thread, read on its own and shown above the threads read with older pages between. */
   detachedDiscussionId?: string
   mentionParticipants: GitLabUser[]
-  /** Sets these people as the reviewers; set while the MR has no reviewers. */
-  onAddReviewers?: (users: GitLabUser[]) => void
-  /** Opens the reviewer editor; set while the MR has no reviewers. */
-  onSetReviewers?: () => void
   /** The project whose comment templates the composer offers. */
   templateProjectPath?: string
   discussionError: Error | null

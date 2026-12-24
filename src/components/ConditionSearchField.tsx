@@ -78,6 +78,15 @@ export function ConditionSearchField<Kind extends string>({ appliedLabel, inputR
       if (event.key === 'Enter') event.preventDefault()
       return
     }
+    if (event.key === 'Backspace' && !value) {
+      // With no text left, each press removes the last tag that can go. A held key stops at the text, so erasing a word keeps the conditions.
+      const last = event.repeat ? undefined : tags.filter((tag) => tag.onRemove).at(-1)
+      if (!last) return
+      event.preventDefault()
+      setOpened(null)
+      last.onRemove?.()
+      return
+    }
     if (!menu) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()

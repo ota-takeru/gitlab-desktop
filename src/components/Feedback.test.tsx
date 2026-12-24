@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 
 import { FeedbackProvider } from './Feedback'
 import { useNotify } from './feedbackContext'
@@ -35,4 +35,29 @@ it('fills a milestone notice and pops its mark in, and keeps an ordinary one out
   render(<FeedbackProvider><Trigger /></FeedbackProvider>)
   fireEvent.click(screen.getByRole('button', { name: 'notify' }))
   expect(screen.getByRole('dialog', { description: '!42 を承認しました' })).toHaveAttribute('data-variant', 'outline')
+})
+
+it('keeps a persistent notice with a close button beside its action, and tells closing from taking the action', () => {
+  vi.useFakeTimers()
+  try {
+    const onAction = vi.fn()
+    const onDismiss = vi.fn()
+    function Ask() {
+      const notify = useNotify()
+      return <button onClick={() => notify({ actionLabel: '設定', message: '設定しますか', onAction, onDismiss, persistent: true })} type="button">ask</button>
+    }
+    render(<FeedbackProvider><Ask /></FeedbackProvider>)
+    fireEvent.click(screen.getByRole('button', { name: 'ask' }))
+    act(() => { vi.advanceTimersByTime(60_000) })
+    fireEvent.click(screen.getByRole('button', { name: '設定' }))
+    expect(onAction).toHaveBeenCalledTimes(1)
+    expect(onDismiss).not.toHaveBeenCalled()
+
+    act(() => { vi.advanceTimersByTime(1_000) })
+    fireEvent.click(screen.getByRole('button', { name: 'ask' }))
+    fireEvent.click(screen.getByRole('button', { name: '閉じる' }))
+    expect(onDismiss).toHaveBeenCalledTimes(1)
+  } finally {
+    vi.useRealTimers()
+  }
 })

@@ -203,6 +203,8 @@
   "richMarkdown.alert.caution": "주의",
   "richMarkdown.noAlt": "설명 없음",
   "richMarkdown.linkPrompt": "링크 URL",
+  "richMarkdown.linkAdd": "링크 추가",
+  "richMarkdown.linkRefused": "이 URL은 링크로 사용할 수 없습니다",
   "markdownReview.addedTitle": "{lines}행 추가됨",
   "markdownReview.removedTitle": "이전 버전의 {lines}행 삭제됨",
   "mergeRequestState.open": "Open",

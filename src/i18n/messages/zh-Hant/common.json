@@ -203,6 +203,8 @@
   "richMarkdown.alert.caution": "小心",
   "richMarkdown.noAlt": "無說明",
   "richMarkdown.linkPrompt": "連結 URL",
+  "richMarkdown.linkAdd": "新增連結",
+  "richMarkdown.linkRefused": "此 URL 無法用作連結",
   "markdownReview.addedTitle": "已新增第 {lines} 行",
   "markdownReview.removedTitle": "舊版本的第 {lines} 行已移除",
   "mergeRequestState.open": "Open",

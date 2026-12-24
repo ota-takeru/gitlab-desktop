@@ -33,14 +33,57 @@ test('preview diff timeline, Blame and associated MR', async ({ page }, testInfo
   await expect(page.getByRole('button', { name: '差分 · その他の操作' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('02-commit-timeline.png'), animations: 'disabled' })
   await toggleSetting(page, 'Blame')
-  const gutter = page.locator('[data-side="new"] [data-blame-action]').filter({ hasText: /^b7c2e810/ }).first()
+  const gutter = page.locator('[data-blame-cell][data-side="new"]').getByRole('button', { name: /のBlame: b7c2e810/ }).first()
   await expect(gutter).toBeVisible()
   await gutter.click()
-  await expect(page.getByRole('dialog', { name: 'Blameのコミット詳細' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^!42 MR一覧の検索結果/ })).toBeVisible()
-  // A single diff viewer owns the code; the popover shows metadata only.
-  await expect(page.getByRole('region', { name: 'Blameの行履歴' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: '4〜5行目の経緯' })).toContainText('このMR')
+  // The code stays in view beside the origin of a removed line, which came with an earlier MR.
+  const removed = page.locator('[data-blame-cell][data-side="old"]').getByRole('button', { name: /のBlame: ba5e/ }).first()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('region', { name: /行目の経緯$/ })).toHaveCount(0)
+  await removed.scrollIntoViewIfNeeded()
+  const top = (await removed.boundingBox())!.y
+  await removed.click()
+  const origin = page.getByRole('region', { name: '変更前の4行目の経緯' })
+  await expect(origin.getByRole('button', { name: /^!31 / })).toBeVisible()
+  await expect(origin.getByRole('heading', { name: 'それより前' })).toBeVisible()
+  expect((await removed.boundingBox())!.y).toBe(top)
+  const code = (await page.locator('[data-diff-body]:visible').boundingBox())!
+  expect((await origin.boundingBox())!.x).toBeGreaterThanOrEqual(code.x + code.width)
   await page.screenshot({ path: testInfo.outputPath('03-blame-related-mr.png'), animations: 'disabled' })
+
+  // Long lines scroll under Blame and the line numbers, which stay beside each other.
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '長い行を折り返す' }).click()
+  const body = page.locator('[data-diff-body]:visible')
+  await expect.poll(() => body.evaluate(el => {
+    el.scrollLeft = 96
+    return el.scrollLeft
+  })).toBe(96)
+  const left = (await body.boundingBox())!.x
+  expect((await body.locator('[data-blame-cell]').first().boundingBox())!.x).toBe(left)
+  expect((await body.locator('[data-diff-gutter]').first().boundingBox())!.x).toBe(left + 72)
+})
+
+test('a line number shows the origin of its line without Blame', async ({ page }, testInfo) => {
+  await page.goto(`${root}${mr}&tab=changes`)
+  const origin = page.getByRole('region', { name: '変更前の4行目の経緯' })
+  const number = page.getByRole('button', { name: '変更前の4行目の経緯' })
+  const top = (await number.boundingBox())!.y
+  await number.click()
+  await expect(origin.getByRole('button', { name: /^!31 / })).toBeVisible()
+  await expect(number).toHaveAttribute('data-marked', 'true')
+  expect((await number.boundingBox())!.y).toBe(top)
+  await page.screenshot({ path: testInfo.outputPath('03-origin-from-number.png'), animations: 'disabled' })
+  await page.keyboard.press('Escape')
+  await expect(origin).toHaveCount(0)
+
+  // From the keyboard, the origin takes the focus and gives it back to the line.
+  await page.locator('[data-diff-body]:visible [data-diff-row]').nth(3).locator('[data-diff-code]').click()
+  await page.keyboard.press('b')
+  await expect(origin).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-diff-body]:visible [data-diff-row]').nth(3)).toBeFocused()
 })
 
 test('preview rendered Markdown file and source switch', async ({ page }, testInfo) => {
@@ -63,10 +106,11 @@ test('preview Blame inside both sides of a split diff', async ({ page }, testInf
   await expect(rows.first()).toBeVisible()
   const cells = rows.first().locator('[data-blame-cell]')
   await expect(cells).toHaveCount(2)
-  await expect(cells.first()).toHaveCSS('width', '120px')
-  await expect(cells.last()).toHaveCSS('width', '120px')
-  await expect(rows.locator('[data-blame-action] > span:nth-child(2)').first()).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Blameの行履歴' })).toHaveCount(0)
+  await expect(cells.first()).toHaveCSS('width', '72px')
+  await expect(cells.last()).toHaveCSS('width', '72px')
+  // The author, then the date on the next line of the same commit.
+  await expect(cells).toHaveText(['佐藤 健', '佐藤 健'])
+  await expect(rows.nth(1).locator('[data-blame-cell]').first()).toHaveText(/7\/14$/)
   await page.screenshot({ path: testInfo.outputPath('06-blame-split.png'), animations: 'disabled' })
   await page.getByRole('button', { name: '長い行を折り返す' }).click()
   const body = page.locator('[data-diff-body]:visible')
@@ -74,7 +118,7 @@ test('preview Blame inside both sides of a split diff', async ({ page }, testInf
     el.scrollLeft = 32
     return el.scrollLeft
   })).toBe(32)
-  await expect(cells.last()).toHaveCSS('width', '120px')
+  await expect(cells.last()).toHaveCSS('width', '72px')
 })
 
 test('preview Markdown review diff with rendered, colored changed text only', async ({ page }, testInfo) => {
@@ -107,6 +151,7 @@ test('preview Markdown review diff with rendered, colored changed text only', as
   const blame = (await preview.locator('[data-blame-action]').first().boundingBox())!
   const heading = (await preview.getByRole('heading', { name: 'Manual review' }).boundingBox())!
   expect(blame.x).toBeGreaterThanOrEqual(heading.x + heading.width)
+  await expect(preview.locator('[data-blame-action]').first()).toHaveText('中村 涼')
   await page.screenshot({ path: testInfo.outputPath('07b-markdown-review-diff-blame.png'), animations: 'disabled' })
 
   await toggleSetting(page, 'Markdownプレビュー')
@@ -153,18 +198,28 @@ test('preview Blame in rendered Markdown full-file view and its source rows', as
   const markdown = page.getByLabel('Markdownプレビュー')
   await expect(markdown).toBeVisible()
   await expect(markdown.locator('[data-review-blame-line]').first()).toBeVisible()
-  const attribution = markdown.getByRole('button', { name: /1行のBlame:/u })
+  // The blame of removed text is in line with that of the blocks around it.
+  const blames = markdown.locator('[data-blame-action]')
+  await expect(markdown.locator('[data-change="remove"] [data-blame-action]').first()).toBeVisible()
+  expect(new Set(await blames.evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect().left))).size).toBe(1)
+  const attribution = markdown.getByRole('button', { name: /1行目のBlame:/u })
   await expect(attribution).toBeVisible()
-  await expect(markdown.locator('[data-review-blame-line]').first().locator(':scope > :last-child')).toHaveCSS('width', '120px')
+  await expect(markdown.locator('[data-review-blame-line]').first().locator(':scope > :last-child')).toHaveCSS('width', '72px')
   await attribution.click()
-  await expect(page.getByRole('dialog', { name: 'Blameのコミット詳細' })).toBeVisible()
+  await expect(page.getByRole('region', { name: /行目の経緯$/ })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('10-full-file-markdown-blame.png'), animations: 'disabled' })
 
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Markdownのソースを表示' }).click()
   const source = page.getByTestId('file-line').first()
-  await expect(source.locator('[data-blame-cell]')).toHaveCSS('width', '120px')
-  await expect(source.getByRole('button', { name: /1行のBlame:/u })).toBeVisible()
+  await expect(source.locator('[data-blame-cell]')).toHaveCSS('width', '72px')
+  await expect(source.getByRole('button', { name: /1行目のBlame:/u })).toBeVisible()
+  // Each removed line is level with its blame, and in line with the file's code.
+  const removed = page.getByTestId('file-deletion').first()
+  const removedBlame = page.locator('[data-side="old"][data-blame-cell]').first()
+  await expect(removedBlame.getByRole('button')).toBeVisible()
+  expect((await removedBlame.boundingBox())!.y).toBe((await removed.locator('pre').first().boundingBox())!.y)
+  expect((await removed.locator('> :first-child').boundingBox())!.width).toBeLessThan(80)
   await page.screenshot({ path: testInfo.outputPath('11-full-file-source-blame.png'), animations: 'disabled' })
   await toggleSetting(page, 'Blame')
   await expect(page.getByRole('button', { name: 'Markdownをレンダリング' })).toBeVisible()

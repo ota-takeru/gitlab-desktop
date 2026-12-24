@@ -7,21 +7,28 @@ export function blameWindowStart(line: number): number {
   return Math.floor((Math.max(1, line) - 1) / BLAME_WINDOW) * BLAME_WINDOW + 1
 }
 
-export interface BlameAttribution {
-  block: BlameBlock
-  first: boolean
-}
-
 /** The GitLab API returns ordered runs; each belongs to consecutive line numbers
  * at the requested revision, not to diff-row indices. */
-export function blameAttributions(blocks: readonly BlameBlock[], startLine: number): ReadonlyMap<number, BlameAttribution> {
-  const lines = new Map<number, BlameAttribution>()
+export function blameByLine(blocks: readonly BlameBlock[], startLine: number): ReadonlyMap<number, BlameBlock> {
+  const lines = new Map<number, BlameBlock>()
   let line = startLine
   for (const block of blocks) {
     for (let offset = 0; offset < block.lines.length; offset += 1) {
-      lines.set(line, { block, first: offset === 0 })
+      lines.set(line, block)
       line += 1
     }
   }
   return lines
+}
+
+const DAY = 24 * 60 * 60 * 1000
+/** Each step is about three times as long as the one before it: a month, three months, a year, three years. */
+const AGE_STEPS = [30, 90, 365, 3 * 365]
+
+/** How old a commit is, from 0, the newest, to 4; undefined when its time is not known. The same for every file. */
+export function blameAge(committedAt: string, now = Date.now()): number | undefined {
+  const days = (now - Date.parse(committedAt)) / DAY
+  if (Number.isNaN(days)) return undefined
+  const step = AGE_STEPS.findIndex((limit) => days < limit)
+  return step < 0 ? AGE_STEPS.length : step
 }

@@ -18,6 +18,7 @@
   "review.nextFile": "次/前のファイル",
   "review.find": "コードを検索",
   "review.findNext": "次/前の検索結果",
+  "review.lineOrigin": "フォーカスのある行の経緯を表示",
   "review.selectLines": "行の「+」で複数行を選択（Enterでコメント）",
   "review.addToReview": "レビューに追加",
   "review.postNow": "今すぐ投稿",

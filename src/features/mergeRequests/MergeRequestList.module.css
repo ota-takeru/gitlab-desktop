@@ -126,16 +126,26 @@
 }
 
 .rows > li {
-  contain-intrinsic-size: auto 80px;
+  contain-intrinsic-size: auto 64px;
   content-visibility: auto;
 }
 
-/* The time follows the MR's name instead of sitting at the far edge of a wide row. */
-.rowHeading {
+/* The states, the author, the project and number, and the time, on one line: of these only the project path shrinks. */
+.rowSource {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.rowSource > * {
+  flex-shrink: 0;
+}
+
+.rowSource > .rowReference {
+  flex-shrink: 1;
   min-width: 0;
 }
 
-.rowReference {
+.rowProject {
   min-width: 0;
 }
 

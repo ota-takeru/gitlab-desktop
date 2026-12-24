@@ -45,7 +45,7 @@ test('a short Changes tab keeps the file panes aligned at the end of the diff', 
   expect(await viewer.evaluate(el => !!el.closest('[data-scroll-area]'))).toBe(false)
 })
 
-test('the code search starts in place, stays in the whole file and shows its hit over line history', async ({ page }) => {
+test('the code search starts in place, stays in the whole file and closes before the origin of lines', async ({ page }) => {
   await page.setViewportSize({ width: 1760, height: 640 })
   await page.goto('/?fixture=ready&theme=light#client/mrs?reviewer=self&state=opened&mr=101-42&tab=changes')
   const viewer = page.locator('[data-diff-viewer]:visible')
@@ -70,14 +70,17 @@ test('the code search starts in place, stays in the whole file and shows its hit
   await viewer.getByRole('button', { name: '差分', exact: true }).click()
 
   await viewer.getByRole('button', { name: 'Blame', exact: true }).click()
-  await body.getByRole('button', { name: /^4行のBlame: ba5e/ }).click()
-  await page.getByRole('button', { name: /行だけ$/ }).click()
-  await expect(hit).toBeHidden()
+  await body.getByRole('button', { name: /^4行目のBlame: ba5e/ }).click()
+  const origin = viewer.getByRole('region', { name: /行目の経緯$/ })
+  await expect(origin).toBeVisible()
   await page.keyboard.press('Control+f')
   await page.keyboard.press('Enter')
   await expect(hit).toBeInViewport({ ratio: 1 })
   await page.keyboard.press('Escape')
   await expect(viewer.getByRole('search')).toHaveCount(0)
+  await expect(origin).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(origin).toHaveCount(0)
   await expect(viewer).toBeVisible()
 })
 

@@ -1,4 +1,4 @@
-import type { BlameBlock, Diff } from '../types/gitlab'
+import type { BlameBlock, Commit, Diff } from '../types/gitlab'
 import { reviewCacheFinal, reviewCacheFirstCommit } from './fileContents'
 
 /**
@@ -10,6 +10,10 @@ interface FixtureRevision {
   sha: string
   parentIds: string[]
   title: string
+  /** The message after its title. */
+  body?: string
+  /** The merge request that brought it, which the fixture has no more of; a direct commit has none. */
+  mergeRequest?: { iid: string; title: string }
   authorName: string
   committedAt: string
   /** The file's whole content at this revision. */
@@ -23,6 +27,8 @@ const ADDED_SHA = hex('ad0001')
 function hex(seed: string): string {
   return seed.padEnd(40, '0')
 }
+
+const addedRevision: FixtureRevision = { authorName: '中村 涼', committedAt: '2026-06-01T09:00:00+09:00', content: '', parentIds: [], sha: ADDED_SHA, title: 'リポジトリの初期ファイルを追加' }
 
 const reviewCacheHistory: FixtureRevision[] = [
   {
@@ -59,6 +65,8 @@ async function readThroughCache<T>(key: string, fetcher: () => Promise<T>) {
   const cached = await invoke<T>('cache_get', { key })
   return cached ?? fetcher()
 }`,
+    body: '詳細を開くたびにGitLabへ問い合わせていたため、一覧へ戻って開き直すと同じ内容を待っていた。\n保存した詳細があれば先に返す。',
+    mergeRequest: { iid: '18', title: 'MR詳細を開き直したときの待ち時間をなくす' },
     parentIds: [hex('c1a001')],
     sha: hex('c2b002'),
     title: 'MR詳細をキャッシュ経由で取得する',
@@ -84,6 +92,8 @@ async function readThroughCache<T>(key: string, fetcher: () => Promise<T>) {
   const cached = await invoke<T | null>('cache_get', { key })
   return cached ?? fetcher()
 }`,
+    body: '10分では、レビュー中に付いたコメントが表示されないことがあった。\n保存がないことはnullで区別し、空の結果と混同しないようにする。',
+    mergeRequest: { iid: '31', title: '古い内容がレビュー中に残らないようにする' },
     parentIds: [hex('c2b002')],
     // The fixture MRs' base commit.
     sha: hex('ba5e'),
@@ -116,8 +126,7 @@ export function fixtureBlame(path: string, sha: string, startLine: number, endLi
   const upTo = history?.findIndex((revision) => revision.sha === sha) ?? -1
   if (!history || upTo < 0) {
     if (currentContent === undefined) return null
-    const added: FixtureRevision = { authorName: '中村 涼', committedAt: '2026-06-01T09:00:00+09:00', content: currentContent, parentIds: [], sha: ADDED_SHA, title: 'リポジトリの初期ファイルを追加' }
-    return blameBlocks([added], startLine, endLine)
+    return blameBlocks([{ ...addedRevision, content: currentContent }], startLine, endLine)
   }
   return blameBlocks(history.slice(0, upTo + 1), startLine, endLine)
 }
@@ -132,6 +141,19 @@ export function fixtureCommitDiff(sha: string, files: Record<string, string>): D
   if (index < 0) return null
   const before = index > 0 ? reviewCacheHistory[index - 1].content : ''
   return [fileDiff(REVIEW_CACHE_PATH, before, reviewCacheHistory[index].content, index === 0)]
+}
+
+/** A commit that only the fixture history knows. */
+export function fixtureHistoryCommit(sha: string): Commit | null {
+  const revision = [addedRevision, ...reviewCacheHistory].find((candidate) => candidate.sha === sha && !MR_COMMITS.has(sha))
+  if (!revision) return null
+  const { authorName, body, committedAt, parentIds, title } = revision
+  return { authorName, committedAt, createdAt: committedAt, id: sha, message: body ? `${title}\n\n${body}` : title, parentIds, title }
+}
+
+/** The merge request that brought such a commit. */
+export function fixtureHistoryMergeRequest(sha: string) {
+  return reviewCacheHistory.find((candidate) => candidate.sha === sha)?.mergeRequest
 }
 
 function blameBlocks(history: FixtureRevision[], startLine: number, endLine: number): BlameBlock[] {
