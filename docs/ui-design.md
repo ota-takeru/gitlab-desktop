@@ -429,7 +429,16 @@ All loaded rows of an MR list stay in the DOM. Those off screen skip layout and 
 
 **Formats while typing in rich input.** The toolbar fills the buttons of the formats that are on at the caret (`activeRichFormats` in `src/lib/richMarkdown.ts`). The Markdown view shows none.
 
-**What rich input saves.** Text is saved as it was typed. A backslash is added only where a character would otherwise become Markdown (`asWritten` in `src/lib/editorMarkdownText.ts`), because GitLab does not link an escaped `\~label` and takes `\_` as part of a URL. A URL that shows itself is saved without link syntax, and empty paragraphs are left out, as GitLab shows none. A table pasted without a header row takes its first row as the header, as a Markdown table always has one. Several selected paragraphs become one code block with a line for each.
+**What rich input saves.** Text is saved as it was typed. A backslash is added only where a character would otherwise become Markdown (`asWritten` in `src/lib/editorMarkdownText.ts`), because GitLab does not link an escaped `\~label` and takes `\_` as part of a URL. The same goes for a marker that starts a line, such as `# `, `- ` or `1. `: where the editor shows it as text, it is saved as `\# `. A URL that shows itself is saved without link syntax, and empty paragraphs are left out, as GitLab shows none. A table pasted without a header row takes its first row as the header, as a Markdown table always has one. Several selected paragraphs become one code block with a line for each.
+
+**Markdown typed in rich input.** A space after `#`, `-`, `1.` or `>` at the start of a paragraph turns it into that block. Backspace right after that brings back the marker as text, and what is typed next stays text. Deleting the space and typing it again turns the line into the block once more.
+
+**What a paste is read as in rich input** (`src/lib/pastedMarkdown.ts`).
+
+- Plain text is read as Markdown, and so is a Markdown file copied from VS Code.
+- Formatted text from a page keeps its formatting, and other files copied from VS Code become a code block.
+- Text whose HTML holds only lines and colours is read as Markdown when it has any. Otherwise it keeps its lines.
+- Markdown with HTML tags, footnotes or GitLab-only syntax goes into the Markdown view as it is, as rich input would drop a part of it.
 
 **A new link in rich input.** The link button opens `LinkPopover` next to the selected text and asks for the address. On a link, the same button takes the link off without asking.
 

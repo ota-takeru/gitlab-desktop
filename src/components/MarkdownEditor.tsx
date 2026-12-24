@@ -15,6 +15,7 @@ import type { MarkdownFormat } from '../lib/markdownFormat'
 import { shownOffsetOfSource, sourceOffsetOfShown } from '../lib/markdownPosition'
 import { MentionHighlight, setMentionStatuses } from '../lib/mentionHighlight'
 import { findMentionRanges, type MentionRange, type MentionStatuses } from '../lib/mentionRanges'
+import { hasSourceOnlySyntax, pastesAsMarkdown } from '../lib/pastedMarkdown'
 import { activeRichFormats, addRichLink, applyRichFormat, canEditAsRichText, createRichMarkdownExtensions, getEditorMarkdown, pasteMarkdown, richTextBefore, shownText } from '../lib/richMarkdown'
 import { Surface } from '../ui/Surface'
 import { useT } from '../i18n/useT'
@@ -126,6 +127,18 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
     editorMode.set(next)
   }
 
+  // Pasted Markdown the rich editor would lose a part of goes into the Markdown input, as a body with such syntax does.
+  const pasteAsSource = (text: string) => {
+    if (!richRef.current) return
+    const { doc, selection } = richRef.current.state
+    const shown = richTextBefore(doc, doc.content.size)
+    const [start, end] = [selection.from, selection.to].map((at) => sourceOffsetOfShown(value, shown, richTextBefore(doc, at).length))
+    inputProps.onMentionQueryChange?.(null)
+    setSwitchedCaret({ anchor: start + text.length, head: start + text.length })
+    setRichBlocked(true)
+    inputProps.onChange(`${value.slice(0, start)}${text}${value.slice(end)}`)
+  }
+
   const applyFormat = (format: MarkdownFormat) => {
     const rich = mode === 'rich' ? richRef.current : null
     const apply = () => {
@@ -181,7 +194,7 @@ export function MarkdownEditor({ ref, toolbarEnd, ...inputProps }: MarkdownEdito
         </ToggleGroup>
       </Surface>
       {mode === 'rich'
-        ? <RichInput {...inputProps} requestFocus={inputProps.requestFocus && switchedCaret === null} editorRef={richRef} onActiveFormats={setActiveFormats} handleRef={ref} initialCaret={switchedCaret} onUnsupported={() => setRichBlocked(true)} />
+        ? <RichInput {...inputProps} requestFocus={inputProps.requestFocus && switchedCaret === null} editorRef={richRef} onActiveFormats={setActiveFormats} handleRef={ref} initialCaret={switchedCaret} onPasteAsSource={pasteAsSource} onUnsupported={() => setRichBlocked(true)} />
         : <SourceInput {...inputProps} requestFocus={inputProps.requestFocus && switchedCaret === null} handleRef={ref} initialCaret={switchedCaret} inputHandleRef={sourceRef} />}
       {richBlocked && preferredMode === 'rich' ? (
         <Surface renderAs={StatusText} divider="top" className={styles.blocked} size="sm">
@@ -214,7 +227,7 @@ interface InputProps extends Omit<MarkdownEditorProps, 'ref' | 'toolbarEnd'> {
 interface SwitchedSelection { anchor: number; head: number }
 
 const COMPOSITION_SETTLE_MS = 50
-function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = false, editorRef, handleRef, initialCaret, label, mentionStatuses, onChange, onKeyDown, onMentionQueryChange, onPasteImage, onActiveFormats, onUnsupported, placeholder, editorSession, value }: InputProps & { editorRef: { current: Editor | null }; onActiveFormats: (formats: string) => void; onUnsupported: () => void }) {
+function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = false, editorRef, handleRef, initialCaret, label, mentionStatuses, onChange, onKeyDown, onMentionQueryChange, onPasteAsSource, onPasteImage, onActiveFormats, onUnsupported, placeholder, editorSession, value }: InputProps & { editorRef: { current: Editor | null }; onActiveFormats: (formats: string) => void; onPasteAsSource: (text: string) => void; onUnsupported: () => void }) {
   const session = useRef<{
     body: string
     created: boolean
@@ -224,11 +237,11 @@ function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = fa
   }>({ body: value, created: false, attached: false, selection: null, restored: null })
   const [mountCaret] = useState(initialCaret)
   const mentionRef = useRef<{ from: number; to: number } | null>(null)
-  const callbacksRef = useRef({ onChange, onKeyDown, onMentionQueryChange, onPasteImage })
+  const callbacksRef = useRef({ onChange, onKeyDown, onMentionQueryChange, onPasteAsSource, onPasteImage })
 
   useLayoutEffect(() => {
-    callbacksRef.current = { onChange, onKeyDown, onMentionQueryChange, onPasteImage }
-  }, [onChange, onKeyDown, onMentionQueryChange, onPasteImage])
+    callbacksRef.current = { onChange, onKeyDown, onMentionQueryChange, onPasteAsSource, onPasteImage }
+  }, [onChange, onKeyDown, onMentionQueryChange, onPasteAsSource, onPasteImage])
 
   const reportMention = (editor: Editor) => {
     const report = callbacksRef.current.onMentionQueryChange
@@ -272,11 +285,12 @@ function RichInput({ activeDescendantId, requestFocus, controlsId, disabled = fa
         return true
       }
       // Plain text is read as the Markdown it is saved as, so `# 見出し` shows as the heading GitLab renders.
-      // Formatted text from a page keeps its formatting, and a code block takes text as written.
-      const text = data?.getData('text/plain')
+      // A code block takes text as written.
+      const text = data?.getData('text/plain').replace(/\r\n?/gu, '\n')
       const current = editorRef.current
-      if (!text || data?.getData('text/html') || !current || current.isActive('codeBlock')) return false
-      pasteMarkdown(current, text)
+      if (!data || !text || !current || current.isActive('codeBlock') || !pastesAsMarkdown(data)) return false
+      if (!current.isActive('code') && hasSourceOnlySyntax(text) && !canEditAsRichText(text)) callbacksRef.current.onPasteAsSource(text)
+      else pasteMarkdown(current, text)
       return true
     },
   }), [editorRef, label])

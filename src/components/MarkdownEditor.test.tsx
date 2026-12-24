@@ -1,6 +1,6 @@
 import { EditorSession } from './editorSelection'
 import { editorMode } from '../app/preferences/editor'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { Editor } from '@tiptap/core'
 import { Activity, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -163,6 +163,53 @@ describe('MarkdownEditor', () => {
     fireEvent.paste(screen.getByRole('textbox', { name: '本文' }), { clipboardData })
 
     expect(onChange).toHaveBeenLastCalledWith('# 見出し\n\n- 項目')
+  })
+
+  describe('pasting copied Markdown in rich mode', () => {
+    const markdown = '# 見出し\n\n- 項目\n\n**太字**です'
+    /** Lines as VS Code and code views copy them: coloured, without any formatting. */
+    const coloured = (text: string) => `<meta charset='utf-8'><div style="font-family: Consolas; white-space: pre;">${text.split('\n').map((line) => `<div><span style="color: blue; font-weight: bold;">${line}</span></div>`).join('')}</div>`
+    const paste = (data: Record<string, string>, value = '') => {
+      localStorage.setItem(editorMode.key, 'rich')
+      const onChange = vi.fn()
+      function Buffer() {
+        const [body, setBody] = useState(value)
+        return <MarkdownEditor label="本文" onChange={(next) => { onChange(next); setBody(next) }} value={body} />
+      }
+      render(<Buffer />)
+      act(() => { richEditor('本文').commands.focus('end') })
+      fireEvent.paste(screen.getByRole('textbox', { name: '本文' }), { clipboardData: { getData: (type: string) => data[type] ?? '', items: [] } })
+      return onChange
+    }
+
+    it.each([
+      ['a Markdown file in VS Code', { 'text/html': coloured(markdown), 'vscode-editor-data': '{"version":1,"mode":"markdown"}' }],
+      ['a new file in VS Code', { 'text/html': coloured(markdown), 'vscode-editor-data': '{"version":1,"mode":"plaintext"}' }],
+      ['a page that shows it as text', { 'text/html': '<p># 見出し</p><p>- 項目</p><p>**太字**です</p>' }],
+    ])('reads it from %s', (_source, data) => {
+      expect(paste({ 'text/plain': markdown, ...data })).toHaveBeenLastCalledWith(markdown)
+    })
+
+    it('keeps formatted text, code and lines without Markdown as they were copied', () => {
+      expect(paste({ 'text/html': '<h2>見出し</h2><p># そのまま</p>', 'text/plain': '見出し\n\n# そのまま' })).toHaveBeenLastCalledWith('## 見出し\n\n\\# そのまま')
+      cleanup()
+      expect(paste({ 'text/html': coloured('# comment'), 'text/plain': '# comment', 'vscode-editor-data': '{"version":1,"mode":"python"}' })).toHaveBeenLastCalledWith('```python\n# comment\n```')
+      cleanup()
+      expect(paste({ 'text/html': '<div>一行目 https://x.jp/a</div><div>二行目</div>', 'text/plain': '一行目 https://x.jp/a\n二行目' })).toHaveBeenLastCalledWith('一行目 https://x.jp/a\n\n二行目')
+      cleanup()
+      expect(paste({ 'text/html': '<p data-pm-slice="1 1 []"># そのまま</p>', 'text/plain': '# そのまま' })).toHaveBeenLastCalledWith('\\# そのまま')
+    })
+
+    it('goes on in the Markdown input when rich text would lose a part of it', () => {
+      const details = '<details><summary>詳細</summary>\n\n中身\n\n</details>'
+      const onChange = paste({ 'text/plain': details.replaceAll('\n', '\r\n') }, '**前**の文')
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(`**前**の文${details}`)
+      const input = screen.getByRole('textbox', { name: '本文' }) as HTMLTextAreaElement
+      expect(input).toHaveValue(`**前**の文${details}`)
+      expect(input).toHaveFocus()
+      expect(input.selectionStart).toBe(input.value.length)
+      expect(screen.getByText(/リッチ表示で保持できない記法/u)).toBeInTheDocument()
+    })
   })
 
   it('applies a toolbar format once the IME has confirmed its text', () => {
