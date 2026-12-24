@@ -97,7 +97,7 @@ export const ReadShownNotifications = memo(function ReadShownNotifications({ cov
       if (done.length) read(done)
       if (since.size) schedule()
     }
-    const schedule = () => { timer ??= window.setTimeout(look, LOOK_MS) }
+    const schedule = () => { if (timer === undefined) timer = window.setTimeout(look, LOOK_MS) }
     const stopWatching = scrollController(host).subscribe(schedule)
     const stopLooking = watchLooking(() => { since.clear(); schedule() })
     schedule()

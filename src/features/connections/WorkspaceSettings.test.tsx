@@ -49,7 +49,7 @@ describe('WorkspaceSettings account lifecycle', () => {
     mocks.enableDesktopNotifications.mockReturnValue(permission.promise)
     render(<WorkspaceSettings />)
 
-    fireEvent.click(screen.getByLabelText('自分のMRの新しい更新をデスクトップ通知'))
+    fireEvent.click(screen.getByLabelText('自分のMRや自分のスレッドへの新しいコメントをデスクトップ通知'))
     expect(mocks.enableDesktopNotifications).toHaveBeenCalledTimes(1)
 
     mocks.account.generation += 1
@@ -62,7 +62,7 @@ describe('WorkspaceSettings account lifecycle', () => {
     mocks.enableDesktopNotifications.mockResolvedValue(true)
     render(<WorkspaceSettings />)
 
-    fireEvent.click(screen.getByLabelText('メンション・CI失敗などの新しい通知をデスクトップ通知'))
+    fireEvent.click(screen.getByLabelText('メンション・レビュー依頼・CI失敗などの新しい通知をデスクトップ通知'))
 
     await waitFor(() => expect(mocks.setSettings).toHaveBeenCalledWith({ notifyTodos: true }))
   })
