@@ -193,7 +193,7 @@
   --focus-offset: -2px;
 }
 
-.unreadNote::before {
+.newNote::before {
   background-color: var(--primary);
   bottom: 0;
   content: "";

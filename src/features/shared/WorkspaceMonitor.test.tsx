@@ -16,6 +16,9 @@ const mocks = vi.hoisted(() => ({
   observe: vi.fn(),
   refresh: vi.fn(),
   startActivity: vi.fn(),
+  unread: true,
+  threads: { data: null as unknown, loading: false },
+  threadReads: [] as string[],
 }))
 
 vi.mock('../connections/connectionContext', () => ({
@@ -24,11 +27,19 @@ vi.mock('../connections/connectionContext', () => ({
 
 vi.mock('./personalWorkspace', () => ({
   mrRefKey: (ref: { projectId: string; iid: string }) => `${ref.projectId}:${ref.iid}`,
+  isActivityUnread: () => mocks.unread,
   observeComments: mocks.observe,
   usePersonalWorkspace: () => ({ settings: mocks.settings, startActivity: mocks.startActivity }),
 }))
 
 vi.mock('./useGitLabQuery', () => ({
+  useGitLabQueries: (_sessionId: string | null, reads: { query: { noteId: string } }[], combine: (states: unknown[]) => unknown) => {
+    for (const { query } of reads) mocks.threadReads.push(query.noteId)
+    const key = JSON.stringify([reads.map(({ query }) => query.noteId), mocks.threads])
+    // As the real one, the same answer until a thread is read.
+    if (combined.key !== key) combined = { key, value: combine(reads.map(() => mocks.threads)) }
+    return combined.value
+  },
   useGitLabQuery: (sessionId: string | null, query: GitLabQuery | null, options?: { refetchOnWindowFocus?: false }) => {
     mocks.queryCalls.push({ sessionId, query, refetchOnWindowFocus: options?.refetchOnWindowFocus })
     const result = query ? mocks.results.get(JSON.stringify(query)) : undefined
@@ -45,6 +56,7 @@ vi.mock('../../lib/notifications', () => ({
   notifyWorkspace: mocks.notifyWorkspace,
 }))
 
+let combined: { key: string; value: unknown } = { key: '', value: null }
 let queryClient: QueryClient
 const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
 
@@ -97,8 +109,8 @@ function mrQuery(role: 'authorId' | 'assigneeId' | 'reviewerId'): GitLabQuery {
 }
 
 function setMergeRequests(authored: MergeRequest[], assigned: MergeRequest[] = [], reviewing: MergeRequest[] = []) {
-  setResult(mrQuery('authorId'), authored)
-  setResult(mrQuery('assigneeId'), assigned)
+  setResult(mrQuery('authorId'), authored.map((item) => ({ ...item, author: session.user })))
+  setResult(mrQuery('assigneeId'), assigned.map((item) => ({ ...item, assignees: [session.user], author: { id: '7', name: 'Colleague', username: 'colleague' } })))
   setResult(mrQuery('reviewerId'), reviewing)
 }
 
@@ -133,6 +145,8 @@ describe('WorkspaceMonitor', () => {
     mocks.observe.mockReset()
     mocks.refresh.mockReset()
     mocks.startActivity.mockReset()
+    mocks.threads = { data: null, loading: false }
+    mocks.threadReads.length = 0
     window.location.hash = ''
     queryClient = new QueryClient()
   })
@@ -251,9 +265,9 @@ describe('WorkspaceMonitor', () => {
     await act(async () => view.rerender(<WorkspaceMonitor />))
 
     expect(mocks.notifyWorkspace).toHaveBeenCalledTimes(2)
-    // A click opens the new To-Do, and the MR at the first new comment.
-    expect(mocks.notifyWorkspace).toHaveBeenCalledWith('新しい通知が1件あります。', 'https://gitlab.example/project/-/merge_requests/120')
-    expect(mocks.notifyWorkspace).toHaveBeenCalledWith('自分のMRに新しい更新が2件あります。', 'https://gitlab.example/project/-/merge_requests/120#note_note-2')
+    // Each says who did what without the title or the comment. A click opens the new To-Do, and the MR at the first new comment.
+    expect(mocks.notifyWorkspace).toHaveBeenCalledWith('!120 Author: メンション', 'https://gitlab.example/project/-/merge_requests/120')
+    expect(mocks.notifyWorkspace).toHaveBeenCalledWith('!120 Otherがレビュー（コメント1件・承認）', 'https://gitlab.example/project/-/merge_requests/120#note_note-2')
   })
 
   it('takes no older To-Do for a new one when it moves onto the page', async () => {
@@ -323,7 +337,7 @@ describe('WorkspaceMonitor', () => {
   it('suppresses activity notifications for the MR open in the window only while the user is in it', async () => {
     const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
     mocks.settings.notifyComments = true
-    setMergeRequests([], [], [mr(120)])
+    setMergeRequests([], [mr(120)])
     setResult(noteQuery('120'), [note('note-1', '9', '2026-10-01T09:00:00Z')])
     const view = render(<WorkspaceMonitor />, { wrapper })
 
@@ -341,7 +355,64 @@ describe('WorkspaceMonitor', () => {
     setResult(noteQuery('120'), [note('note-2', '9', '2026-10-01T11:00:00Z'), note('note-3', '9', '2026-10-01T12:00:00Z')])
     await act(async () => view.rerender(<WorkspaceMonitor />))
     expect(mocks.notifyWorkspace).toHaveBeenCalledTimes(1)
-    expect(mocks.notifyWorkspace).toHaveBeenCalledWith('自分のMRに新しい更新が1件あります。', 'https://gitlab.example/project/-/merge_requests/120#note_note-3')
+    expect(mocks.notifyWorkspace).toHaveBeenCalledWith('!120 Other: コメント1件', 'https://gitlab.example/project/-/merge_requests/120#note_note-3')
     hasFocus.mockRestore()
+  })
+
+  it('tells of To-Dos on many MRs at once in one notification', async () => {
+    mocks.settings.notifyTodos = true
+    const todosQuery: GitLabQuery = { kind: 'todos', page: 1 }
+    setResult(todosQuery, [])
+    const view = render(<WorkspaceMonitor />, { wrapper })
+    const on = (iid: string, hour: number) => ({ ...todo(`todo-${iid}-${hour}`, undefined, 'build_failed', `2026-10-01T0${hour}:00:00Z`, `https://gitlab.example/project/-/merge_requests/${iid}`), iid })
+
+    setResult(todosQuery, [on('1', 1), on('1', 2), on('2', 3)])
+    await act(async () => view.rerender(<WorkspaceMonitor />))
+    expect(mocks.notifyWorkspace.mock.calls.map(([text]) => text as string)).toEqual(['!2 CI失敗', '!1 CI失敗'])
+
+    mocks.notifyWorkspace.mockClear()
+    setResult(todosQuery, [on('1', 4), on('2', 5), on('3', 6), on('4', 7)])
+    await act(async () => view.rerender(<WorkspaceMonitor />))
+    expect(mocks.notifyWorkspace.mock.calls).toEqual([['4件のMRに新しい通知があります。', 'https://gitlab.example/project/-/merge_requests/4']])
+  })
+
+  it('tells of a push, an approval or a bot by no notification of its own', async () => {
+    mocks.settings.notifyComments = true
+    setMergeRequests([mr(120)])
+    setResult(noteQuery('120'), [note('1', '9', '2026-10-01T09:00:00Z')])
+    const view = render(<WorkspaceMonitor />, { wrapper })
+    setResult(noteQuery('120'), [
+      note('1', '9', '2026-10-01T09:00:00Z'),
+      { ...note('2', '9', '2026-10-01T10:00:00Z', undefined, true), body: 'approved this merge request' },
+      { ...note('3', '9', '2026-10-01T11:00:00Z', undefined, true), body: 'added 2 commits' },
+      { ...note('4', '8', '2026-10-01T12:00:00Z'), author: { id: '8', name: 'CI', username: 'ci-bot' } },
+    ])
+    await act(async () => view.rerender(<WorkspaceMonitor />))
+    expect(mocks.notifyWorkspace).not.toHaveBeenCalled()
+  })
+
+  it("on an MR the user reviews, tells of an answer to them once its thread is read, and of no other comment", async () => {
+    mocks.settings.notifyComments = true
+    setMergeRequests([], [], [mr(120)])
+    const mine = note('1', '42', '2026-10-01T09:00:00Z')
+    setResult(noteQuery('120'), [mine])
+    const view = render(<WorkspaceMonitor />, { wrapper })
+
+    // The notes do not name their thread, so it is asked for; until it is read nothing is told.
+    const answer = note('2', '9', '2026-10-01T10:00:00Z')
+    mocks.threads = { data: null, loading: true }
+    setResult(noteQuery('120'), [mine, answer])
+    await act(async () => view.rerender(<WorkspaceMonitor />))
+    expect(new Set(mocks.threadReads)).toEqual(new Set(['2']))
+    expect(mocks.notifyWorkspace).not.toHaveBeenCalled()
+    mocks.threads = { data: { id: 'thread', notes: [mine, answer] }, loading: false }
+    await act(async () => view.rerender(<WorkspaceMonitor />))
+    expect(mocks.notifyWorkspace.mock.calls).toEqual([['!120 Other: コメント1件', 'https://gitlab.example/project/-/merge_requests/120#note_2']])
+
+    const aside = note('3', '9', '2026-10-01T11:00:00Z')
+    mocks.threads = { data: { id: 'other', notes: [aside] }, loading: false }
+    setResult(noteQuery('120'), [mine, answer, aside])
+    await act(async () => view.rerender(<WorkspaceMonitor />))
+    expect(mocks.notifyWorkspace).toHaveBeenCalledTimes(1)
   })
 })

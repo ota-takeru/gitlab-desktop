@@ -328,7 +328,7 @@
   "discussion.noMatch": "Нет обсуждений, подходящих под фильтр.",
   "note.own": "(вы)",
   "note.edited": "Изменено",
-  "note.unread": "Непрочитано",
+  "note.new": "Новое",
   "note.editTooltip": "Изменить комментарий",
   "note.edit": "Изменить комментарий «{excerpt}» (автор: {author})",
   "note.deleteTooltip": "Удалить комментарий",

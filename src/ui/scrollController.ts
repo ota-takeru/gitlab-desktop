@@ -226,9 +226,11 @@ export class ScrollController {
     }
   }
 
-  isVisible(element: HTMLElement) {
+  /** Whether the element is in view, and at least `least` px of it where it is that high. */
+  isVisible(element: HTMLElement, least = 0) {
     const rect = element.getBoundingClientRect()
-    return rect.height > 0 && rect.bottom > contentTopOf(this.host) && rect.top < this.host.getBoundingClientRect().bottom
+    const shown = Math.min(rect.bottom, this.host.getBoundingClientRect().bottom) - Math.max(rect.top, contentTopOf(this.host))
+    return shown > 0 && shown >= Math.min(rect.height, least)
   }
 
   anchorAt(id: string, item: HTMLElement): ScrollAnchor {

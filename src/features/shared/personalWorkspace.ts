@@ -88,19 +88,21 @@ function workspaceSnapshot(scope: PreferenceScope) {
 function readWorkspaceSnapshot(scope: PreferenceScope): WorkspaceData {
   return workspaceSnapshot(scope).data
 }
-let rendered: { key: string; raw: string; version: string; data: WorkspaceData } | null = null
+let rendered: { key: string; raw: string; version: string; withEvents: string; data: WorkspaceData } | null = null
 /**
  * What screens render from the workspace: the visit records (`recent`, `shown`), which
  * change on every MR shown, are left out of its version, so recording one renders nothing.
- * They are read from storage where needed. The data keeps its identity while the version does.
+ * They are read from storage where needed. So is up to when each MR's events are read, which only the notifications
+ * render (`withEvents`). The data keeps its identity while the version does.
  */
-function renderedWorkspace(scope: PreferenceScope): { version: string; data: WorkspaceData } {
+function renderedWorkspace(scope: PreferenceScope): { version: string; withEvents: string; data: WorkspaceData } {
   const storageKey = key(scope)
   const raw = storedWorkspace(scope)
   if (rendered?.key === storageKey && rendered.raw === raw) return rendered
   const data = readWorkspaceSnapshot(scope)
-  const version = JSON.stringify({ ...data, recent: undefined, shown: undefined })
-  rendered = rendered?.key === storageKey && rendered.version === version ? { ...rendered, raw } : { data, key: storageKey, raw, version }
+  const version = JSON.stringify({ ...data, activityRead: undefined, recent: undefined, shown: undefined })
+  const withEvents = version + JSON.stringify(data.activityRead)
+  rendered = rendered?.key === storageKey && rendered.withEvents === withEvents ? { ...rendered, raw } : { data, key: storageKey, raw, version, withEvents }
   return rendered
 }
 function parseWorkspace(raw: string): WorkspaceData {
@@ -141,10 +143,12 @@ function save(scope: PreferenceScope, data: WorkspaceData) {
     globalThis.dispatchEvent(new Event(changedEvent))
   } catch { /* Reading markers and shortcuts remain optional. */ }
 }
+/** What of a comment is kept to tell whether it was read. */
+export type CommentMark = Pick<Note, 'author' | 'createdAt' | 'id' | 'system'>
 // Once read, a comment stays read even when GitLab later moves its updatedAt.
-function stamp(note: Note) { return note.createdAt }
+function stamp(note: CommentMark) { return note.createdAt }
 /** With `complete`, notes are the whole loaded view, so known comments missing from it (deleted ones) stop counting as unread. */
-export function observeComments(scope: PreferenceScope, ref: MrRef, notes: Note[], currentUserId: string, markRead = false, complete = false) {
+export function observeComments(scope: PreferenceScope, ref: MrRef, notes: CommentMark[], currentUserId: string, markRead = false, complete = false) {
   if (!validRef(ref)) return
   const data = readWorkspace(scope)
   const refKey = mrRefKey(ref)
@@ -214,15 +218,21 @@ export function rememberMergeRequestScreen(scope: PreferenceScope, ref: MrRef, s
   try { accountStorage.setItem(screensKey(scope), JSON.stringify(Object.fromEntries(Object.entries(screens).slice(-MAX_REMEMBERED_SCREENS)))) } catch { /* Optional, like the workspace. */ }
 }
 /**
- * Whether an MR event is unread: newer than when events started being followed, and then a
- * comment not read where the MR list counts unread comments, any other event newer than the MR's read time.
+ * Whether an MR event was read on this device: a comment where the MR list counts unread comments, any other event
+ * by the time up to which the MR's events are read.
  */
+function activityReadIn(data: WorkspaceData, ref: MrRef, createdAt: string, commentId: string | null): boolean {
+  if (commentId !== null) return data.reading[mrRefKey(ref)]?.read[commentId] !== undefined
+  return Date.parse(createdAt) <= Date.parse(data.activityRead[mrRefKey(ref)] ?? '')
+}
+/** Whether an MR event is unread: newer than when events started being followed, and not read since. */
 function activityUnreadIn(data: WorkspaceData, ref: MrRef, createdAt: string, commentId: string | null): boolean {
-  if (!data.activitySince) return false
-  const created = Date.parse(createdAt)
-  if (created <= Date.parse(data.activitySince)) return false
-  if (commentId !== null) return data.reading[mrRefKey(ref)]?.read[commentId] === undefined
-  return !(created <= Date.parse(data.activityRead[mrRefKey(ref)] ?? ''))
+  if (!data.activitySince || Date.parse(createdAt) <= Date.parse(data.activitySince)) return false
+  return !activityReadIn(data, ref, createdAt, commentId)
+}
+/** Whether an MR event is unread, for a caller that does not render the workspace. */
+export function isActivityUnread(scope: PreferenceScope, ref: MrRef, createdAt: string, commentId: string | null): boolean {
+  return activityUnreadIn(readWorkspaceSnapshot(scope), ref, createdAt, commentId)
 }
 /** Starts following MR events from `now`, once. */
 export function startActivity(scope: PreferenceScope, now = Date.now()) {
@@ -295,7 +305,7 @@ function subscribe(listener: () => void) {
 /**
  * With `watch`, the caller renders again only when the text `watch` derives from the stored workspace
  * changes, not on every write (a recent MR, another MR's read markers); what it reads outside `watch`
- * may then be as old as that render.
+ * may then be as old as that render. `'notifications'` adds which MR events were read, which nothing else renders.
  */
 /** Only changes to tab membership and order affect screen retention. */
 export function useWorkspaceTabs(session: GitLabSession | null) {
@@ -304,11 +314,15 @@ export function useWorkspaceTabs(session: GitLabSession | null) {
   return useStoreInTransition(subscribe, () => workspaceSnapshot({ instanceUrl, userId }).tabs)
 }
 
-export function usePersonalWorkspace(session: GitLabSession | null, watch?: (data: WorkspaceData) => string) {
+export function usePersonalWorkspace(session: GitLabSession | null, watch?: 'notifications' | ((data: WorkspaceData) => string)) {
   const instanceUrl = session?.instanceUrl ?? 'anonymous'
   const userId = session?.user.id ?? 'anonymous'
   const connected = Boolean(session)
-  const version = useStoreInTransition(subscribe, () => watch ? watch(readWorkspaceSnapshot({ instanceUrl, userId })) : renderedWorkspace({ instanceUrl, userId }).version)
+  const version = useStoreInTransition(subscribe, () => {
+    if (typeof watch === 'function') return watch(readWorkspaceSnapshot({ instanceUrl, userId }))
+    const { version: known, withEvents } = renderedWorkspace({ instanceUrl, userId })
+    return watch === 'notifications' ? withEvents : known
+  })
   // The same object until the stored workspace (or what `watch` reads) changes, so effects that use it do not rerun on every render.
   // Rows of long lists ask for unread counts, so they share this one parsed copy.
   return useMemo(() => workspaceApi({ instanceUrl, userId }, connected, readWorkspaceSnapshot({ instanceUrl, userId }), version), [connected, instanceUrl, userId, version])
@@ -320,8 +334,9 @@ function workspaceApi(scope: PreferenceScope, connected: boolean, data: Workspac
     unreadIds: (ref: MrRef, notes: Note[]) => unreadIn(data, ref, notes, scope.userId),
     unreadCount: (ref: MrRef) => unreadCountIn(data, ref),
     observe: (ref: MrRef, notes: Note[], complete = false) => { if (connected) observeComments(scope, ref, notes, scope.userId, false, complete) },
-    markRead: (ref: MrRef, notes: Note[]) => { if (connected) observeComments(scope, ref, notes, scope.userId, true) },
+    markRead: (ref: MrRef, notes: CommentMark[]) => { if (connected) observeComments(scope, ref, notes, scope.userId, true) },
     isActivityUnread: (ref: MrRef, createdAt: string, commentId: string | null) => activityUnreadIn(data, ref, createdAt, commentId),
+    isActivityRead: (ref: MrRef, createdAt: string, commentId: string | null) => activityReadIn(data, ref, createdAt, commentId),
     startActivity: () => { if (connected) startActivity(scope) },
     markActivityRead: (ref: MrRef, until: string) => { if (connected) markActivityRead(scope, ref, until) },
     isPinned: (ref: MrRef) => data.pinned.some((item) => mrRefKey(item) === mrRefKey(ref)),

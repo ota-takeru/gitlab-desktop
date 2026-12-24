@@ -35,6 +35,8 @@ const allowed = new Map([
   ['src/features/mergeRequests/MergeRequestPreview.tsx', ['getBoundingClientRect']],
   ['src/features/mergeRequests/NotificationPanel.tsx', ['closest', 'getBoundingClientRect']],
   ['src/features/mergeRequests/omittedDiff.ts', ['setTimeout']],
+  // A comment counts as read once it has been on screen for a moment.
+  ['src/features/mergeRequests/ReadShownNotifications.tsx', ['setTimeout']],
   ['src/features/mergeRequests/ThreadOutline.tsx', ['IntersectionObserver']],
   ['src/features/mergeRequests/useDiscussionWindow.tsx', ['setTimeout']],
   ['src/features/shared/useDebouncedValue.ts', ['setTimeout']],

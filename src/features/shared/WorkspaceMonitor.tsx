@@ -1,20 +1,25 @@
 import { parseLocation } from '../../app/router/location'
 import { currentHash } from '../../app/router/navigation'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { translate } from '../../i18n/i18n'
 import { notifyWorkspace } from '../../lib/notifications'
 import { useConnection } from '../connections/connectionContext'
-import { ACTIVITY_DAYS, mergeRequestActivity, todoNoteId } from '../mergeRequests/activityFeed'
+import { ACTIVITY_DAYS, findReplies, isOwnMergeRequest, mergeRequestActivity, repliesIn, todoNoteId } from '../mergeRequests/activityFeed'
 import { forgetActivity, publishActivity } from '../mergeRequests/activityStore'
+import { desktopNotificationText, groupNotifications, type NotificationEntry } from '../mergeRequests/notificationGroups'
 import { isNotificationTodo } from '../mergeRequests/todoCache'
-import { mrRefKey, observeComments, usePersonalWorkspace } from './personalWorkspace'
-import { useGitLabQuery } from './useGitLabQuery'
-import type { GitLabTodo, MergeRequest, MergeRequestsQuery } from '../../types/gitlab'
+import { isActivityUnread, mrRefKey, observeComments, usePersonalWorkspace } from './personalWorkspace'
+import { useGitLabQueries, useGitLabQuery, type GitLabPageState } from './useGitLabQuery'
+import type { Discussion, GitLabTodo, MergeRequest, MergeRequestsQuery, Note, NoteDiscussionQuery } from '../../types/gitlab'
 
 /** The user's MRs whose events are followed, the most recently updated first. */
 const WATCHED_MRS = 20
 const ACTIVITY_DAYS_MS = ACTIVITY_DAYS * 24 * 60 * 60_000
+/** To-Dos of more MRs than this at once are told of together. */
+const NOTIFIED_MRS = 3
+/** Unread comments of one MR whose thread is asked for, the newest first; each takes two requests. */
+const PLACED_COMMENTS = 5
 
 export function WorkspaceMonitor() {
   const { session } = useConnection()
@@ -48,9 +53,12 @@ export function WorkspaceMonitor() {
       // Only newer than what was seen: an older To-Do moves onto the page when others are done, and is not new.
       const added = result.data.filter((todo) => isNotificationTodo(todo) && Date.parse(todo.createdAt) > current.latest)
         .filter((todo) => tellOnce(todoNoteId(todo)) && !isReading(todo))
-      // A click opens the newest of them, at its comment for a mention.
-      const newest = added.reduce<GitLabTodo | undefined>((found, todo) => !found || Date.parse(todo.createdAt) > Date.parse(found.createdAt) ? todo : found, undefined)
-      if (newest) void notifyWorkspace(translate('common.notifications.newTodos', { count: added.length }), newest.webUrl).catch(() => undefined)
+      const groups = groupNotifications(added.map((todo): NotificationEntry => ({ todo }))).filter((group) => group.attention)
+      // A click opens the newest of an MR's, at its comment for a mention.
+      const told = groups.length > NOTIFIED_MRS
+        ? [{ text: translate('common.notifications.newTodos', { count: groups.length }), url: groups[0].entries[0].todo?.webUrl }]
+        : groups.map((group) => ({ text: desktopNotificationText(translate, group), url: group.entries[0].todo?.webUrl }))
+      for (const { text, url } of told) void notifyWorkspace(text, url).catch(() => undefined)
     }
     seen.current = { sessionId: session.id, latest: Math.max(current?.latest ?? 0, ...result.data.map((todo) => Date.parse(todo.createdAt) || 0)) }
   }, [result.data, result.error, result.snapshot?.source, session, settings.notifyTodos, tellOnce])
@@ -76,6 +84,35 @@ function createTellOnce(): TellOnce {
   }
 }
 
+/** The threads asked for: which comments answer the user, and whether some thread is still being read. */
+function combineThreads(states: GitLabPageState<Discussion | null>[], userId: string) {
+  return { reading: states.some((state) => state.loading), replies: states.flatMap((state) => state.data ? repliesIn(state.data, userId) : []) }
+}
+
+/**
+ * The comments of the MR that answer the user, where not every comment is for them. The thread is asked for only for
+ * unread comments whose thread the notes do not tell.
+ */
+function useReplies(mergeRequest: MergeRequest, notes: Note[] | null, hasOlder: boolean): { reading: boolean; replies: ReadonlySet<string> } {
+  const { session } = useConnection()
+  const user = session?.user
+  const instanceUrl = session?.instanceUrl
+  const { iid, projectId } = mergeRequest
+  const own = Boolean(user) && isOwnMergeRequest(mergeRequest, user?.id ?? '')
+  const found = useMemo(() => {
+    if (!user || !instanceUrl || !notes || own) return { replies: [], unplaced: [] }
+    const { replies, unplaced } = findReplies(notes, user, hasOlder)
+    const scope = { instanceUrl, userId: user.id }
+    const createdAt = new Map(notes.map((note) => [note.id, note.createdAt]))
+    return { replies, unplaced: unplaced.filter((id) => isActivityUnread(scope, { iid, projectId }, createdAt.get(id) ?? '', id)).slice(0, PLACED_COMMENTS) }
+  }, [hasOlder, iid, instanceUrl, notes, own, projectId, user])
+  const combine = useCallback((states: GitLabPageState<Discussion | null>[]) => combineThreads(states, user?.id ?? ''), [user?.id])
+  const threads = useGitLabQueries(session?.id ?? null, found.unplaced.map((noteId) => ({
+    background: true, query: { iid, kind: 'noteDiscussion', noteId, projectId } satisfies NoteDiscussionQuery, refetchOnWindowFocus: false, refreshIntervalMs: false,
+  })), combine)
+  return useMemo(() => ({ reading: threads.reading, replies: new Set([...found.replies, ...threads.replies]) }), [found, threads])
+}
+
 /**
  * The events of one watched MR. Its comments are read again only when GitLab reports the MR
  * updated, which a new comment, push or approval does.
@@ -95,11 +132,12 @@ function WatchedActivity({ mergeRequest, notify, tellOnce }: { mergeRequest: Mer
   const sessionId = session?.id
   const mrKey = mrRefKey(mergeRequest)
   useEffect(() => () => { if (sessionId) forgetActivity(sessionId, mrKey) }, [mrKey, sessionId])
+  const { reading: readingThreads, replies } = useReplies(mergeRequest, result.data, result.snapshot?.nextPage != null)
   const previous = useRef<Set<string> | null>(null)
   const othersComments = useRef<string | null>(null)
   useEffect(() => {
     if (!session || !result.data) return
-    const items = mergeRequestActivity(mergeRequest, result.data, session.user.id)
+    const items = mergeRequestActivity(mergeRequest, result.data, session.user, replies)
     const since = Date.now() - ACTIVITY_DAYS_MS
     publishActivity(session.id, mrKey, items.filter((item) => Date.parse(item.createdAt) > since))
     if (result.snapshot?.source !== 'network' || result.error) return
@@ -110,20 +148,22 @@ function WatchedActivity({ mergeRequest, notify, tellOnce }: { mergeRequest: Mer
     const comments = result.data.filter((note) => !note.system && note.author.id !== session.user.id).map((note) => `${note.id}@${note.updatedAt ?? note.createdAt}`).join(' ')
     if (othersComments.current !== null && othersComments.current !== comments) void queryClient.invalidateQueries({ predicate: isLastDiscussionsPage, queryKey: ['gitlab', session.id, { iid: mergeRequest.iid, kind: 'discussions', projectId: mergeRequest.projectId }] })
     othersComments.current = comments
+    // Whether a comment is for the user is known with its thread; until then the new ones are kept as new.
+    if (readingThreads) return
     if (previous.current) {
       const known = previous.current
       // Only newer than what was seen, so an older event coming onto the page is not new.
       const latest = Math.max(0, ...items.filter((item) => known.has(item.id)).map((item) => Date.parse(item.createdAt)))
       // A comment that comes while the MR is read counts as told, so its To-Do does not tell of it later.
-      const news = notify ? items.filter((item) => !known.has(item.id) && Date.parse(item.createdAt) > latest).filter((item) => tellOnce(item.kind === 'comment' ? item.id : null)) : []
+      const news = notify ? items.filter((item) => item.attention && !known.has(item.id) && Date.parse(item.createdAt) > latest).filter((item) => tellOnce(item.kind === 'comment' ? item.id : null)) : []
       const added = isReading(mergeRequest) ? [] : news
-      // A click opens the MR at the first of the new comments (items are newest first), or the MR itself for other events.
-      const firstComment = added.filter((item) => item.kind === 'comment').at(-1)
-      const url = firstComment ? `${mergeRequest.webUrl}#note_${firstComment.id}` : mergeRequest.webUrl
-      if (added.length) void notifyWorkspace(translate('common.notifications.newActivity', { count: added.length }), url).catch(() => undefined)
+      // An approval beside the comments is told with them, not by itself. A click opens the MR at the first new comment (items are newest first).
+      const beside = items.filter((item) => (item.kind === 'approved' || item.kind === 'unapproved') && !known.has(item.id) && Date.parse(item.createdAt) > latest && added.some((other) => other.author.id === item.author.id))
+      const [group] = groupNotifications([...added, ...beside].map((activity): NotificationEntry => ({ activity })))
+      if (group) void notifyWorkspace(desktopNotificationText(translate, group), `${mergeRequest.webUrl}#note_${added[added.length - 1].id}`).catch(() => undefined)
     }
     previous.current = new Set(items.map((item) => item.id))
-  }, [mergeRequest, mrKey, notify, queryClient, result.data, result.error, result.snapshot?.source, session, tellOnce])
+  }, [mergeRequest, mrKey, notify, queryClient, readingThreads, replies, result.data, result.error, result.snapshot?.source, session, tellOnce])
   return null
 }
 

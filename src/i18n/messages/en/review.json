@@ -328,7 +328,7 @@
   "discussion.noMatch": "No discussions match the filter.",
   "note.own": "(you)",
   "note.edited": "Edited",
-  "note.unread": "Unread",
+  "note.new": "New",
   "note.editTooltip": "Edit comment",
   "note.edit": "Edit {author}’s comment “{excerpt}”",
   "note.deleteTooltip": "Delete comment",

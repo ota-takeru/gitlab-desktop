@@ -328,7 +328,7 @@
   "discussion.noMatch": "没有符合筛选条件的讨论。",
   "note.own": "（你）",
   "note.edited": "已编辑",
-  "note.unread": "未读",
+  "note.new": "新评论",
   "note.editTooltip": "编辑评论",
   "note.edit": "编辑 {author} 的评论“{excerpt}”",
   "note.deleteTooltip": "删除评论",

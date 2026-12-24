@@ -328,7 +328,7 @@
   "discussion.noMatch": "Nenhuma discussão corresponde ao filtro.",
   "note.own": "(você)",
   "note.edited": "Editado",
-  "note.unread": "Não lido",
+  "note.new": "Novo",
   "note.editTooltip": "Editar comentário",
   "note.edit": "Editar o comentário de {author} “{excerpt}”",
   "note.deleteTooltip": "Excluir comentário",

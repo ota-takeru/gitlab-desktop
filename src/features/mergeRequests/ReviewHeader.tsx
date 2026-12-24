@@ -19,7 +19,7 @@ import { Tag, Chip } from '../../ui/Tag'
 import { IconButton } from '../../ui/IconButton'
 import { Tab, Tabs } from '../../ui/Tabs'
 import { Tooltip } from '../../ui/Tooltip'
-import { memo, startTransition, useOptimistic, type ComponentProps } from 'react'
+import { memo, startTransition, useOptimistic } from 'react'
 import { TopBar } from '../../app/shell/Screen'
 import { GitLabUserLink } from '../../components/GitLabUserLink'
 import { MergeRequestStateGlyph } from '../../components/MergeRequestStateIcon'
@@ -53,8 +53,6 @@ interface HeaderBarProps {
   approvalWriting: string | null
   mergeRequest: MergeRequest
   myApproved: boolean
-  notification: ComponentProps<typeof MarkNotificationReadButton>['todo'] | undefined
-  notificationCount: number
   onOpenMerge: () => void
   onOpenProject?: () => void
   peopleDisabled: boolean
@@ -62,10 +60,9 @@ interface HeaderBarProps {
   refreshing: boolean
   retryingApprovals: boolean
   freshness: React.ReactNode
-  sessionId: string | null
 }
 
-export const HeaderBar = memo(function HeaderBar({ actions, view, approvalChecking, approvalDisabled, approvalError, approvalWriting, mergeRequest, myApproved, notification, notificationCount, onOpenMerge, onOpenProject, peopleDisabled, pinned, refreshing, retryingApprovals, freshness, sessionId }: HeaderBarProps) {
+export const HeaderBar = memo(function HeaderBar({ actions, view, approvalChecking, approvalDisabled, approvalError, approvalWriting, mergeRequest, myApproved, onOpenMerge, onOpenProject, peopleDisabled, pinned, refreshing, retryingApprovals, freshness }: HeaderBarProps) {
   const { onCopyLink, onOpenInGitLab, onRefresh, onRetryApprovals, onToggleApproval, onTogglePin } = useReviewCommands()
   const t = useT()
   return (
@@ -81,7 +78,7 @@ export const HeaderBar = memo(function HeaderBar({ actions, view, approvalChecki
         <Meta className={styles.savedAt} truncate>{freshness}</Meta>
       </Row>
       <Row className={styles.noShrink} gap={8}>
-        {sessionId && notification ? <Tooltip content={notificationCount > 1 ? t('mergeRequest.detail.markOneRead', { count: notificationCount }) : t('mergeRequest.detail.markRead')}><span><MarkNotificationReadButton sessionId={sessionId} todo={notification} /></span></Tooltip> : null}
+        <MarkNotificationReadButton iid={mergeRequest.iid} projectId={mergeRequest.projectId} />
         {mergeRequest.state !== 'opened' ? null : approvalError !== null && !approvalWriting ? <Tooltip content={t('mergeRequest.approval.loadFailed', { error: approvalError })}><span><Button disabled={retryingApprovals} onClick={onRetryApprovals} icon={<RefreshRoundedIcon />} variant="outline">{retryingApprovals ? t('mergeRequest.approval.retrying') : t('mergeRequest.approval.retry')}</Button></span></Tooltip>
           : <Button disabled={approvalDisabled} onClick={onToggleApproval} icon={myApproved ? <UndoRoundedIcon /> : <CheckRoundedIcon />} variant={myApproved || view.mergePrimary ? 'outline' : 'solid'}>{approvalWriting === 'approve' ? t('mergeRequest.approval.approving') : approvalWriting === 'unapprove' ? t('mergeRequest.approval.revoking') : approvalChecking ? t('mergeRequest.common.checking') : myApproved ? t('mergeRequest.approval.revoke') : t('mergeRequest.approval.approve')}</Button>}
         <MergeRequestActions actions={actions} view={view} disabled={peopleDisabled} mergeRequest={mergeRequest} onOpenMerge={onOpenMerge} />

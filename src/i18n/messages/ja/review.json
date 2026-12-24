@@ -328,7 +328,7 @@
   "discussion.noMatch": "条件に合う議論はありません。",
   "note.own": "（自分）",
   "note.edited": "編集済み",
-  "note.unread": "未読",
+  "note.new": "新着",
   "note.editTooltip": "コメントを編集",
   "note.edit": "{author}のコメント「{excerpt}」を編集",
   "note.deleteTooltip": "コメントを削除",
