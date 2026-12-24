@@ -13,10 +13,10 @@ import { clearComposerBufferStore, createComposerBufferKey, useComposerBuffer } 
 import { scopedKey } from './shared/preferences'
 
 /** The chips that switch the MR list between the reader's own MRs. */
-const ownMrs = () => within(screen.getByRole('group', { name: '自分のMR' }))
+const ownMrs = () => within(screen.getByRole('group', { name: 'よく使う絞り込み' }))
 /** Which of the reader's own MRs the list shows; null for the search of every MR. */
-function expectOwnMrs(shown: 'レビュー依頼' | '担当' | '作成' | null) {
-  for (const name of ['レビュー依頼', '担当', '作成']) expect(ownMrs().getByRole('button', { name })).toHaveAttribute('aria-pressed', String(name === shown))
+function expectOwnMrs(shown: 'レビュー依頼' | '自分のMR' | null) {
+  for (const name of ['レビュー依頼', '自分のMR']) expect(ownMrs().getByRole('button', { name })).toHaveAttribute('aria-pressed', String(name === shown))
 }
 
 const { accountReset, connection, gitlabQueryMock, invokeMock } = vi.hoisted(() => ({
@@ -230,6 +230,19 @@ it('starts the MR list at the first tab in the reader order and searches all MRs
     const search = await screen.findByRole('combobox', { name: 'MRをタイトル・説明・MR番号で検索' })
     // The new list waits out of sight for up to one second. Its search field takes focus on reveal.
     await waitFor(() => expect(search).toHaveFocus())
+  } finally {
+    localStorage.removeItem('gitlab-desktop:device:mr-hub-tab-order')
+  }
+})
+
+it.each(['assigned', 'created'])('starts at the reader\'s own MRs when the first former tab was %s', async (tab) => {
+  localStorage.setItem('gitlab-desktop:device:mr-hub-tab-order', JSON.stringify([tab, 'search']))
+  try {
+    window.history.replaceState(null, '', '#client/home')
+    invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
+    render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+    await waitFor(() => expect(window.location.hash).toBe('#client/mrs?involved=self&state=opened'))
+    expectOwnMrs('自分のMR')
   } finally {
     localStorage.removeItem('gitlab-desktop:device:mr-hub-tab-order')
   }
@@ -465,11 +478,10 @@ it('preserves MR search filters when returning from an opened request', async ()
 })
 
 it.each([
-  ['担当', '担当しているMR', 'page=1&state=opened&assignee=self&orderBy=updated_at&sort=desc', 'assigneeId'],
-  ['作成', '作成したMR', 'page=1&state=opened&authorId=1&orderBy=updated_at&sort=desc', 'authorId'],
-] as const)('opens and returns to the %s tab without selecting MR search', async (tab, heading, queryString, queryKey) => {
+  ['自分のMR', '自分のMR', 'page=1&state=opened&involved=self&orderBy=updated_at&sort=desc', 'involvedUserId'],
+] as const)('opens and returns to the %s chip without selecting MR search', async (tab, heading, queryString, queryKey) => {
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
-  gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string; assigneeId?: string; authorId?: string } | null) => {
+  gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string; involvedUserId?: string } | null) => {
     if (query?.kind === 'mrs') {
       return { ...emptyQueryResult(), data: [mergeRequestFixture], snapshot: snapshot([mergeRequestFixture]) }
     }
@@ -504,16 +516,16 @@ it('returns to the last MR list tab from the navigation', async () => {
   invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
   render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
 
-  fireEvent.click(ownMrs().getByRole('button', { name: '担当' }))
-  await waitFor(() => expect(window.location.hash).toBe('#client/mrs?page=1&state=opened&assignee=self&orderBy=updated_at&sort=desc'))
+  fireEvent.click(ownMrs().getByRole('button', { name: '自分のMR' }))
+  await waitFor(() => expect(window.location.hash).toBe('#client/mrs?page=1&state=opened&involved=self&orderBy=updated_at&sort=desc'))
   // Projects are a place of their own, without the MR list's chips.
   fireEvent.click(screen.getByRole('button', { name: 'プロジェクト' }))
   await waitFor(() => expect(window.location.hash).toBe('#client/projects'))
   await waitFor(() => expect(screen.queryByRole('group', { name: '自分のMR' })).not.toBeInTheDocument())
 
   fireEvent.click(screen.getByRole('button', { name: 'MR一覧' }))
-  await waitFor(() => expect(window.location.hash).toBe('#client/mrs?page=1&state=opened&assignee=self&orderBy=updated_at&sort=desc'))
-  expectOwnMrs('担当')
+  await waitFor(() => expect(window.location.hash).toBe('#client/mrs?page=1&state=opened&involved=self&orderBy=updated_at&sort=desc'))
+  expectOwnMrs('自分のMR')
 })
 
 it('opens the project screen from an MR', async () => {
@@ -730,7 +742,7 @@ it('keeps places in the navigation, the reader\'s own MRs in chips, and opening 
   expect(within(within(navigation).getAllByRole('list')[0]).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['MR一覧', 'プロジェクト'])
   // Notifications open over the page from their own button, not as a place.
   expect(screen.getByRole('button', { name: '通知' })).toHaveAttribute('aria-haspopup', 'dialog')
-  expect(ownMrs().getAllByRole('button').map((chip) => chip.textContent)).toEqual(['レビュー依頼', '担当', '作成'])
+  expect(ownMrs().getAllByRole('button').map((chip) => chip.textContent)).toEqual(['レビュー依頼', '自分のMR'])
   expect(within(navigation).queryByRole('button', { name: 'MR検索' })).not.toBeInTheDocument()
   expect(within(navigation).queryByRole('button', { name: 'GitLabのURLから開く' })).not.toBeInTheDocument()
 
@@ -1024,11 +1036,11 @@ it('keeps the MR list mounted when it applies a search itself', async () => {
   expect(screen.getByRole('combobox', { name: 'レビュー依頼をタイトル・説明・MR番号で検索' })).toBe(search)
 
   // Switching to the reader's other MRs changes one condition in the same list and keeps the text.
-  fireEvent.click(ownMrs().getByRole('button', { name: '担当' }))
-  await waitFor(() => expect(window.location.hash).toContain('assignee=self'))
+  fireEvent.click(ownMrs().getByRole('button', { name: '自分のMR' }))
+  await waitFor(() => expect(window.location.hash).toContain('involved=self'))
   expect(window.location.hash).toContain('search=needle')
   expect(window.location.hash).not.toContain('reviewer=')
-  expect(screen.getByRole('combobox', { name: '担当しているMRをタイトル・説明・MR番号で検索' })).toBe(search)
+  expect(screen.getByRole('combobox', { name: '自分のMRをタイトル・説明・MR番号で検索' })).toBe(search)
 })
 
 it('shows a list and an MR visited before as they were left, without building them again', async () => {

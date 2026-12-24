@@ -109,6 +109,8 @@ export interface MergeRequestsQuery {
   reviewerId?: string
   assigneeId?: string
   authorId?: string
+  /** The MRs this user is assigned to or authored; not combined with assigneeId or authorId. */
+  involvedUserId?: string
   updatedAfter?: string
   updatedBefore?: string
   page: number

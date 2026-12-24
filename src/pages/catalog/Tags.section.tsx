@@ -1,5 +1,7 @@
 import { CountBadge } from '../../ui/CountBadge'
 import { Tag, Chip, TargetChip, type TagTone } from '../../ui/Tag'
+import AssignmentIndOutlinedIcon from '../../ui/icons/AssignmentIndOutlined'
+import PersonSearchOutlinedIcon from '../../ui/icons/PersonSearchOutlined'
 import { ToggleChip, ReactionChip } from '../../ui/ToggleChip'
 import ContentCopyRoundedIcon from '../../ui/icons/ContentCopyRounded'
 import EditNoteRoundedIcon from '../../ui/icons/EditNoteRounded'
@@ -43,8 +45,10 @@ export function Samples() {
       <div className={shared.row}>
         <span className={shared.label}>ToggleChip</span>
         <ToggleChip onPressedChange={() => undefined} pressed>レビュー依頼</ToggleChip>
-        <ToggleChip onPressedChange={() => undefined} pressed={false}>担当</ToggleChip>
-        <ToggleChip disabled onPressedChange={() => undefined} pressed={false}>作成</ToggleChip>
+        <ToggleChip onPressedChange={() => undefined} pressed={false}>自分のMR</ToggleChip>
+        <ToggleChip disabled onPressedChange={() => undefined} pressed={false}>選べない条件</ToggleChip>
+        <ToggleChip icon={<PersonSearchOutlinedIcon />} onPressedChange={() => undefined} pressed size="md">レビュー依頼</ToggleChip>
+        <ToggleChip icon={<AssignmentIndOutlinedIcon />} onPressedChange={() => undefined} pressed={false} size="md">自分のMR</ToggleChip>
         <ReactionChip aria-label="👍 2" onPressedChange={() => undefined} pressed>{<><span aria-hidden>👍</span><span aria-hidden>2</span></>}</ReactionChip>
         <ReactionChip aria-label="🎉 1" busy onPressedChange={() => undefined} pressed={false}>{<><span aria-hidden>🎉</span><span aria-hidden>1</span></>}</ReactionChip>
       </div>

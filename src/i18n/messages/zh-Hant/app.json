@@ -25,6 +25,7 @@
   "back.named": "返回{name}",
   "back.search": "返回搜尋",
   "back.waiting": "返回審查請求",
+  "back.own": "返回我的 MR",
   "back.assigned": "返回已指派",
   "back.created": "返回已建立",
   "back.projects": "返回專案",

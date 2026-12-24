@@ -15,6 +15,7 @@ import { useConfirm } from '../../components/feedbackContext'
 import { BufferedEditor } from '../../components/BufferedEditor'
 import type { MarkdownEditorHandle } from '../../components/MarkdownEditor'
 import { MarkdownBody } from '../../components/MarkdownBody'
+import { GitLabUserLink, GitLabUserLinks } from '../../components/GitLabUserLink'
 import { labelSwatch } from '../../components/LabelSwatch'
 import { Tag } from '../../ui/Tag'
 import { Scroll } from '../../ui/Scroll'
@@ -43,12 +44,12 @@ export const OverviewTab = memo(function OverviewTab({ approvedBy, approvalsErro
     markdown => appendToDescription(descriptionEdit?.editorSession, markdown), descriptionEdit?.editorSession)
   const canRerequest = mergeRequest.state === 'opened' && Boolean(mergeRequest.projectPath)
   const rows: Array<[string, React.ReactNode]> = [
-    [t('mergeRequest.overview.author'), `${mergeRequest.author.name} @${mergeRequest.author.username}`],
+    [t('mergeRequest.overview.author'), <GitLabUserLink key="author" user={mergeRequest.author}>{`${mergeRequest.author.name} @${mergeRequest.author.username}`}</GitLabUserLink>],
     [t('mergeRequest.overview.branch'), <span className={branchClass} key="branch">{mergeRequest.sourceBranch} → {mergeRequest.targetBranch}</span>],
-    [t('mergeRequest.overview.assignees'), mergeRequest.assignees?.length ? formatNames(mergeRequest.assignees.map((user) => user.name)) : t('mergeRequest.common.none')],
+    [t('mergeRequest.overview.assignees'), mergeRequest.assignees?.length ? <GitLabUserLinks key="assignees" users={mergeRequest.assignees} /> : t('mergeRequest.common.none')],
     [t('mergeRequest.overview.reviewers'), mergeRequest.reviewers?.length ? <span className={styles.reviewers} key="reviewers">{mergeRequest.reviewers.map((user) => (
       <Row as="span" key={user.id}>
-        <span>{user.name}</span>
+        <GitLabUserLink user={user} />
         {canRerequest && user.id !== session?.user.id ? <Tooltip content={t('mergeRequest.overview.rerequestReview')}><span><IconButton label={t('mergeRequest.overview.rerequestReviewFrom', { name: user.name })} disabled={editDisabled} onClick={() => onRerequestReview(user)} className={styles.inline}><ReplayRoundedIcon /></IconButton></span></Tooltip> : null}
       </Row>
     ))}</span> : t('mergeRequest.common.none')],

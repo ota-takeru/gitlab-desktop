@@ -25,6 +25,7 @@
   "back.named": "Назад: {name}",
   "back.search": "Назад к поиску",
   "back.waiting": "Назад к запросам на ревью",
+  "back.own": "Назад к моим MR",
   "back.assigned": "Назад к назначенным",
   "back.created": "Назад к созданным",
   "back.projects": "Назад к проектам",

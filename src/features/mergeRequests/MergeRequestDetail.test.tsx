@@ -1,4 +1,5 @@
 import { MaximizeProvider } from '../../app/shell/AppFrame'
+import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -350,7 +351,7 @@ describe('BufferedReviewComposer', () => {
       </QueryClientProvider>,
     )
 
-    fireEvent.click(await screen.findByRole('button', { name: /（レビュアーを変更）$/u }))
+    fireEvent.click(await screen.findByRole('button', { name: 'レビュアーを変更' }))
     const dialog = await screen.findByRole('dialog', { name: 'レビュアーを変更' })
     expect(within(dialog).getByRole('button', { name: '変更する' })).toBeDisabled()
     fireEvent.click(within(dialog).getByRole('button', { name: '自分を追加' }))
@@ -1055,13 +1056,31 @@ describe('MergeRequestDetail header, results and pending review', () => {
     expect(detailMocks.refreshKinds).toEqual(expect.arrayContaining(['mr', 'approvals', 'drafts', 'discussions']))
   })
 
+  it('leads from each name in the header to that person, and changes people only with the pencil', async () => {
+    const before = detailMocks.mergeRequest
+    detailMocks.mergeRequest = { ...before, assignees: [{ id: '81', name: 'First Assignee', username: 'first' }, { id: '82', name: 'Second Assignee', username: 'second' }], reviewers: [{ id: '83', name: 'Some Reviewer', username: 'some' }] } as typeof before
+    onTestFinished(() => { detailMocks.mergeRequest = before })
+    const open = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><MarkdownLinkProvider instanceUrl="https://gitlab.example" open={open}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab="discussion" /></MarkdownLinkProvider></QueryClientProvider>, { wrapper: keyMapWrapper() })
+
+    for (const [name, username] of [['First Assignee', 'first'], ['Second Assignee', 'second'], ['Some Reviewer', 'some']]) {
+      fireEvent.click((await screen.findAllByRole('link', { name }))[0])
+      expect(open).toHaveBeenLastCalledWith(`https://gitlab.example/${username}`)
+    }
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'レビュアーを変更' }))
+    expect(await screen.findByRole('dialog', { name: 'レビュアーを変更' })).toBeInTheDocument()
+    expect(open).toHaveBeenCalledTimes(3)
+  })
+
   it('reads the comments for the assignee editor opened from the overview, and offers those who wrote them', async () => {
     const { discussion } = detailMocks
     detailMocks.discussions = { 1: [{ ...discussion, notes: [{ ...discussion.notes[1], author: { id: '77', name: 'Commenter', username: 'commenter' } }] }] }
     onTestFinished(() => { detailMocks.discussions = { 1: [discussion] } })
     detailMocks.queryCalls.length = 0
     renderDetail('overview')
-    const edit = await screen.findByRole('button', { name: /（担当者を変更）$/u })
+    const edit = await screen.findByRole('button', { name: '担当者を変更' })
     expect(detailMocks.queryCalls).not.toContainEqual(expect.objectContaining({ kind: 'discussions' }))
     fireEvent.click(edit)
     const dialog = await screen.findByRole('dialog', { name: '担当者を変更' })

@@ -296,8 +296,6 @@
   "summary.copyHeadSha": "Copiar SHA do head",
   "summary.changeAssignees": "Alterar responsáveis",
   "summary.changeReviewers": "Alterar revisores",
-  "summary.editAssignees": "Responsáveis: {names} (alterar responsáveis)",
-  "summary.editReviewers": "Revisores: {names} (alterar revisores)",
   "position.fileNotFound": "Não foi possível encontrar o arquivo nas alterações carregadas. Verifique no GitLab.",
   "position.outdatedComment": "Este comentário está em uma linha de uma versão mais antiga. Exibindo o arquivo mais recente.",
   "position.headChanged": "O head do merge request mudou, então esta posição de linha está desatualizada. Atualize as alterações e selecione a linha novamente.",

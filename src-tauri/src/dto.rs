@@ -274,6 +274,13 @@ pub enum Query {
         assignee_id: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         author_id: Option<String>,
+        /// Leaves out the MRs assigned to this user.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        not_assignee_id: Option<String>,
+        /// The MRs this user is assigned to or authored, which GitLab cannot
+        /// list in one request. Not combined with an assignee or author.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        involved_user_id: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         updated_after: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]

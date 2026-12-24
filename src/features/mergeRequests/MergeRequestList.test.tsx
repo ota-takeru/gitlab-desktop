@@ -176,10 +176,10 @@ describe('MergeRequestList search filters', () => {
     expect(screen.getByText('1件取得')).toBe(loadingStatus)
   })
 
-  it('switches between the reader\'s own MRs with chips that become removable condition tags', () => {
+  it('switches between review requests and the reader\'s own MRs with chips that become removable condition tags', () => {
     const onSearchStateChange = vi.fn()
     const view = render(<MergeRequestList initialParams={{ state: 'opened' }} onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
-    const own = (name: string) => within(screen.getByRole('group', { name: '自分のMR' })).getByRole('button', { name })
+    const own = (name: string) => within(screen.getByRole('group', { name: 'よく使う絞り込み' })).getByRole('button', { name })
 
     fireEvent.click(own('レビュー依頼'))
     expect(own('レビュー依頼')).toHaveAttribute('aria-pressed', 'true')
@@ -190,23 +190,61 @@ describe('MergeRequestList search filters', () => {
     expect(screen.getByRole('combobox', { name: 'レビュー依頼をタイトル・説明・MR番号で検索' })).toBeInTheDocument()
 
     // Another chip replaces it; its tag removes it like any other condition.
-    fireEvent.click(own('担当'))
+    fireEvent.click(own('自分のMR'))
     expect(own('レビュー依頼')).toHaveAttribute('aria-pressed', 'false')
-    expect(conditionTags()).toEqual(['状態: Open', '担当者: 自分'])
-    fireEvent.click(screen.getByLabelText('担当者の絞り込みを解除'))
+    expect(conditionTags()).toEqual(['状態: Open', '作成者または担当者: 自分'])
+    expect(latestHookMrsQuery()).toMatchObject({ involvedUserId: '42', state: 'opened' })
+    expect(latestHookMrsQuery()).not.toHaveProperty('reviewerId')
+    fireEvent.click(screen.getByLabelText('作成者または担当者の絞り込みを解除'))
     expect(conditionTags()).toEqual(['状態: Open'])
-    expect(own('担当')).toHaveAttribute('aria-pressed', 'false')
+    expect(own('自分のMR')).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('button', { name: /保存済み検索を管理/u })).toBeInTheDocument()
     openSearchOptions()
-    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((item) => item.textContent)).toEqual(['状態', 'レビュアー', '担当者', '作者', 'ラベル', 'ソースブランチ', 'ターゲットブランチ', '更新日', 'プロジェクト', 'グループ'])
+    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((item) => item.textContent)).toEqual(['状態', '作成者', 'レビュアー', '担当者', 'ラベル', 'ソースブランチ', 'ターゲットブランチ', '更新日', 'プロジェクト', 'グループ'])
 
     // From every MR a chip also narrows to open ones, as the queues did; a second press removes it.
     view.unmount()
     render(<MergeRequestList onOpenMergeRequest={vi.fn()} />)
-    fireEvent.click(own('作成'))
-    expect(conditionTags()).toEqual(['状態: Open', '作者: 自分'])
-    fireEvent.click(own('作成'))
+    fireEvent.click(own('自分のMR'))
+    expect(conditionTags()).toEqual(['状態: Open', '作成者または担当者: 自分'])
+    fireEvent.click(own('自分のMR'))
     expect(conditionTags()).toEqual(['状態: Open'])
+  })
+
+  it('replaces the own-MRs condition with an author or assignee, and those with it', () => {
+    render(<MergeRequestList initialParams={{ involved: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} />)
+    expect(screen.getByRole('heading', { name: '自分のMR' })).toBeInTheDocument()
+    addCondition('担当者')
+    fireEvent.click(within(screen.getByRole('dialog', { name: '担当者の条件' })).getByRole('button', { name: '自分' }))
+    expect(conditionTags()).toEqual(['状態: Open', '担当者: 自分'])
+    expect(latestHookMrsQuery()).not.toHaveProperty('involvedUserId')
+    fireEvent.click(screen.getByRole('button', { name: '自分のMR' }))
+    expect(conditionTags()).toEqual(['状態: Open', '作成者または担当者: 自分'])
+    expect(latestHookMrsQuery()).not.toHaveProperty('assigneeId')
+  })
+
+  it('lists assigned and authored MRs in one order and holds back rows a later page may precede', () => {
+    const me = { id: '42', name: 'Reviewer', username: 'reviewer' }
+    const row = (iid: string, day: string, assigned: boolean) => createMergeRequest({ assignees: assigned ? [me] : [], author: me, id: `mr-${iid}`, iid, title: `MR ${iid}`, updatedAt: `2026-10-${day}T00:00:00.000Z` })
+    const answers: Record<number, { data: MergeRequest[]; nextPage: number | null }> = {
+      1: { data: [row('1', '20', true), row('2', '18', true), row('3', '19', false), row('4', '02', false)], nextPage: 2 },
+      2: { data: [row('5', '10', true)], nextPage: null },
+    }
+    let lastPage = false
+    queryMock.mockImplementation((_sessionId: string, query: { kind?: string; page?: number } | null) => {
+      if (query?.kind !== 'mrs') return emptyResult
+      if (query.page === 2 && !lastPage) return { ...emptyResult, loading: true }
+      const answer = answers[query.page ?? 1]
+      return { ...emptyResult, data: answer.data, snapshot: { completeness: 'page', data: answer.data, fetchedAt: 1, nextPage: answer.nextPage, source: 'network' } }
+    })
+    const list = () => <MergeRequestList initialParams={{ involved: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} />
+    const titles = () => screen.getAllByText(/^MR \d$/u).map((title) => title.textContent)
+    const view = render(list())
+    // MR 4 is older than the assigned MRs read so far, so the next page may still list some before it.
+    expect(titles()).toEqual(['MR 1', 'MR 3', 'MR 2'])
+    lastPage = true
+    view.rerender(list())
+    expect(titles()).toEqual(['MR 1', 'MR 3', 'MR 2', 'MR 5', 'MR 4'])
   })
 
   it('keeps a selected author fixed through initial filters, saved searches, and reset', async () => {
@@ -224,22 +262,22 @@ describe('MergeRequestList search filters', () => {
     render(<MergeRequestList author={author} initialParams={{ authorId: '7', reviewer: 'self', state: 'opened' }} onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
 
     expect(latestHookMrsQuery()).toMatchObject({ authorId: '9', reviewerId: '42', state: 'opened' })
-    expect(screen.queryByRole('group', { name: '自分のMR' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'よく使う絞り込み' })).not.toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'MRをタイトル・説明・MR番号で検索' })).toBeInTheDocument()
-    expect(conditionTags()).toContain('作者: Target User')
-    expect(screen.queryByLabelText('作者の絞り込みを解除')).not.toBeInTheDocument()
+    expect(conditionTags()).toContain('作成者: Target User')
+    expect(screen.queryByLabelText('作成者の絞り込みを解除')).not.toBeInTheDocument()
 
     openSearchOptions()
-    expect(within(screen.getByRole('listbox')).queryByRole('option', { name: '作者' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByText('作者: Target User'))
-    expect(screen.queryByRole('dialog', { name: '作者の条件' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('listbox')).queryByRole('option', { name: '作成者' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('作成者: Target User'))
+    expect(screen.queryByRole('dialog', { name: '作成者の条件' })).not.toBeInTheDocument()
     fireEvent.keyDown(screen.getByRole('combobox', { name: /で検索$/u }), { key: 'Escape' })
 
     fireEvent.click(screen.getByRole('button', { name: /保存済み検索を管理/u }))
     fireEvent.click(screen.getByRole('button', { name: 'Other author search' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '保存済み検索' })).not.toBeInTheDocument())
     expect(latestHookMrsQuery()).toMatchObject({ authorId: '9', labels: ['bug'], search: 'saved term', state: 'merged' })
-    expect(conditionTags()).toContain('作者: Target User')
+    expect(conditionTags()).toContain('作成者: Target User')
 
     fireEvent.click(screen.getByRole('button', { name: '条件をクリア' }))
     expect(latestHookMrsQuery()).toEqual({ authorId: '9', kind: 'mrs', orderBy: 'updated_at', page: 1, search: '', sort: 'desc', state: 'all' })
@@ -1109,15 +1147,15 @@ describe('MergeRequestList search filters', () => {
 
 describe('buildQuery', () => {
   it('keeps the default state explicit for project history', () => {
-    expect(buildQuery({ approval: 'all', assignee: '', authorId: '', groupId: '', labels: '', orderBy: 'updated_at', page: 1, projectId: '12', reviewer: '', search: '', sourceBranch: '', sort: 'desc', state: 'all', targetBranch: '', updatedAfter: '', updatedBefore: '' }, '42')).toEqual({ kind: 'mrs', orderBy: 'updated_at', page: 1, projectId: '12', search: '', sort: 'desc', state: 'all' })
+    expect(buildQuery({ approval: 'all', assignee: '', authorId: '', groupId: '', involved: '', labels: '', orderBy: 'updated_at', page: 1, projectId: '12', reviewer: '', search: '', sourceBranch: '', sort: 'desc', state: 'all', targetBranch: '', updatedAfter: '', updatedBefore: '' }, '42')).toEqual({ kind: 'mrs', orderBy: 'updated_at', page: 1, projectId: '12', search: '', sort: 'desc', state: 'all' })
   })
 
   it('does not drop a self-assignee filter without the user id', () => {
-    expect(() => buildQuery({ approval: 'all', assignee: 'self', authorId: '', groupId: '', labels: '', orderBy: 'updated_at', page: 1, projectId: '', reviewer: '', search: '', sourceBranch: '', sort: 'desc', state: 'opened', targetBranch: '', updatedAfter: '', updatedBefore: '' })).toThrow('自分の担当MRを検索できません')
+    expect(() => buildQuery({ approval: 'all', assignee: 'self', authorId: '', groupId: '', involved: '', labels: '', orderBy: 'updated_at', page: 1, projectId: '', reviewer: '', search: '', sourceBranch: '', sort: 'desc', state: 'opened', targetBranch: '', updatedAfter: '', updatedBefore: '' })).toThrow('自分の担当MRを検索できません')
   })
 
   it('matches all comma-separated labels and includes exact branch filters', () => {
-    expect(buildQuery({ approval: 'all', assignee: '', authorId: '', groupId: 'team/platform', labels: 'bug, ready,bug', orderBy: 'updated_at', page: 1, projectId: '', reviewer: '', search: '', sourceBranch: 'feature/search', sort: 'desc', state: 'opened', targetBranch: 'main', updatedAfter: '', updatedBefore: '' }, '42')).toEqual({
+    expect(buildQuery({ approval: 'all', assignee: '', authorId: '', groupId: 'team/platform', involved: '', labels: 'bug, ready,bug', orderBy: 'updated_at', page: 1, projectId: '', reviewer: '', search: '', sourceBranch: 'feature/search', sort: 'desc', state: 'opened', targetBranch: 'main', updatedAfter: '', updatedBefore: '' }, '42')).toEqual({
       groupId: 'team/platform',
       kind: 'mrs',
       labels: ['bug', 'ready'],
@@ -1132,6 +1170,6 @@ describe('buildQuery', () => {
   })
 
   it('rejects a query that scopes to both a group and a project', () => {
-    expect(() => buildQuery({ approval: 'all', assignee: '', authorId: '', groupId: 'team/platform', labels: '', orderBy: 'updated_at', page: 1, projectId: '12', reviewer: '', search: '', sourceBranch: '', sort: 'desc', state: 'all', targetBranch: '', updatedAfter: '', updatedBefore: '' }, '42')).toThrow('グループとプロジェクトは同時に指定できません。')
+    expect(() => buildQuery({ approval: 'all', assignee: '', authorId: '', groupId: 'team/platform', involved: '', labels: '', orderBy: 'updated_at', page: 1, projectId: '12', reviewer: '', search: '', sourceBranch: '', sort: 'desc', state: 'all', targetBranch: '', updatedAfter: '', updatedBefore: '' }, '42')).toThrow('グループとプロジェクトは同時に指定できません。')
   })
 })

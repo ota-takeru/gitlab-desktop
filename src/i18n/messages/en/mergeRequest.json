@@ -296,8 +296,6 @@
   "summary.copyHeadSha": "Copy head SHA",
   "summary.changeAssignees": "Change assignees",
   "summary.changeReviewers": "Change reviewers",
-  "summary.editAssignees": "Assignees: {names} (change assignees)",
-  "summary.editReviewers": "Reviewers: {names} (change reviewers)",
   "position.fileNotFound": "Couldn't find the file in the loaded changes. Check in GitLab.",
   "position.outdatedComment": "This comment is on a line of an older version. Showing the latest file.",
   "position.headChanged": "The merge request's head changed, so this line position is outdated. Refresh the changes and select the line again.",

@@ -296,8 +296,6 @@
   "summary.copyHeadSha": "Copiar SHA del head",
   "summary.changeAssignees": "Cambiar personas asignadas",
   "summary.changeReviewers": "Cambiar revisores",
-  "summary.editAssignees": "Personas asignadas: {names} (cambiar personas asignadas)",
-  "summary.editReviewers": "Revisores: {names} (cambiar revisores)",
   "position.fileNotFound": "No se encontró el archivo en los cambios cargados. Compruébalo en GitLab.",
   "position.outdatedComment": "Este comentario está en una línea de una versión anterior. Mostrando el archivo más reciente.",
   "position.headChanged": "El head de la solicitud de fusión cambió, así que esta posición de línea está desactualizada. Actualiza los cambios y vuelve a seleccionar la línea.",

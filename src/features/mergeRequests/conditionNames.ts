@@ -4,8 +4,8 @@ import type { MergeRequestState } from '../../types/gitlab'
 /** The conditions added from 「＋条件を追加」, each shown as one tag once applied. */
 export type ConditionKind = 'state' | 'reviewer' | 'assignee' | 'author' | 'labels' | 'sourceBranch' | 'targetBranch' | 'updated' | 'project' | 'group'
 
-/** In the order 「＋条件を追加」 lists them. */
-export const CONDITION_KINDS: readonly ConditionKind[] = ['state', 'reviewer', 'assignee', 'author', 'labels', 'sourceBranch', 'targetBranch', 'updated', 'project', 'group']
+/** In the order 「＋条件を追加」 lists them. Author and assignee are easily taken for each other, so they are apart. */
+export const CONDITION_KINDS: readonly ConditionKind[] = ['state', 'author', 'reviewer', 'assignee', 'labels', 'sourceBranch', 'targetBranch', 'updated', 'project', 'group']
 
 export const CONDITION_NAMES: Record<ConditionKind, MessageKey> = {
   assignee: 'mrList.condition.assignee',

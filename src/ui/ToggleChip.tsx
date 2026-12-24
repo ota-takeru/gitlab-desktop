@@ -19,18 +19,20 @@ export interface ToggleChipProps extends NativeProps {
   disabled?: boolean
   /** The change is being sent: sets `aria-busy`. */
   busy?: boolean
+  /** `md` is as tall as a small field, for a choice pressed often. */
+  size?: 'sm' | 'md'
 }
 
 export function ToggleChip(props: ToggleChipProps) {
   return <ChipToggle {...props} reaction={false} />
 }
 
-export function ReactionChip(props: ToggleChipProps) {
+export function ReactionChip(props: Omit<ToggleChipProps, 'size'>) {
   return <ChipToggle {...props} reaction />
 }
 
-function ChipToggle({ pressed, onPressedChange, children, icon, busy, reaction, className, ...props }: ToggleChipProps & { reaction: boolean }) {
-  const names = chipLook(pressed && !reaction, true, reaction && styles.reaction, className)
+function ChipToggle({ pressed, onPressedChange, children, icon, busy, size = 'sm', reaction, className, ...props }: ToggleChipProps & { reaction: boolean }) {
+  const names = chipLook(pressed && !reaction, true, reaction && styles.reaction, size === 'md' && styles.md, className)
   return (
     <Toggle data-tone={pressed ? 'primary' : 'neutral'} aria-busy={busy || undefined} className={names} onPressedChange={onPressedChange} pressed={pressed} {...props}>
       {icon ? <span className={chipStyles.icon}>{icon}</span> : null}

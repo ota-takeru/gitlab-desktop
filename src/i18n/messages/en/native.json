@@ -138,6 +138,7 @@
   "query.approvalsUnsupported": "Merge request approvals can't be read this way.",
   "query.blameTooManyLines": "Request up to 100 blame lines at a time.",
   "query.groupAndProject": "A merge request search can't name both a group and a project.",
+  "query.involvedAndPerson": "A search for your own MRs cannot also name an assignee or an author.",
   "query.invalidSort": "The merge request sort order is not valid.",
   "query.invalidProjectFilter": "The project search conditions are not valid.",
   "query.groupProjectFilter": "A project search in a group cannot filter by language or last activity.",

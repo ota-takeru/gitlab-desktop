@@ -296,8 +296,6 @@
   "summary.copyHeadSha": "Копировать SHA head",
   "summary.changeAssignees": "Изменить исполнителей",
   "summary.changeReviewers": "Изменить ревьюеров",
-  "summary.editAssignees": "Исполнители: {names} (изменить исполнителей)",
-  "summary.editReviewers": "Ревьюеры: {names} (изменить ревьюеров)",
   "position.fileNotFound": "Файл не найден среди загруженных изменений. Проверьте в GitLab.",
   "position.outdatedComment": "Этот комментарий оставлен к строке старой версии. Показан последний вариант файла.",
   "position.headChanged": "Head запроса на слияние изменился, поэтому позиция этой строки устарела. Обновите изменения и выберите строку снова.",

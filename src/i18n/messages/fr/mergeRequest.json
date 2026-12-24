@@ -296,8 +296,6 @@
   "summary.copyHeadSha": "Copier le SHA du head",
   "summary.changeAssignees": "Modifier les personnes assignées",
   "summary.changeReviewers": "Modifier les relecteurs",
-  "summary.editAssignees": "Personnes assignées : {names} (modifier les personnes assignées)",
-  "summary.editReviewers": "Relecteurs : {names} (modifier les relecteurs)",
   "position.fileNotFound": "Impossible de trouver le fichier dans les modifications chargées. Vérifiez dans GitLab.",
   "position.outdatedComment": "Ce commentaire porte sur une ligne d’une version plus ancienne. Affichage du fichier le plus récent.",
   "position.headChanged": "Le head de la requête de fusion a changé ; cette position de ligne est donc obsolète. Actualisez les modifications et sélectionnez à nouveau la ligne.",

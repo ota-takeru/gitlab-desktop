@@ -296,8 +296,6 @@
   "summary.copyHeadSha": "Head-SHA kopieren",
   "summary.changeAssignees": "Zugewiesene Personen ändern",
   "summary.changeReviewers": "Reviewer ändern",
-  "summary.editAssignees": "Zugewiesene Personen: {names} (ändern)",
-  "summary.editReviewers": "Reviewer: {names} (ändern)",
   "position.fileNotFound": "Die Datei wurde in den geladenen Änderungen nicht gefunden. Prüfen Sie dies in GitLab.",
   "position.outdatedComment": "Dieser Kommentar bezieht sich auf eine Zeile einer älteren Version. Die neueste Datei wird angezeigt.",
   "position.headChanged": "Der Head des Merge Requests hat sich geändert, daher ist diese Zeilenposition veraltet. Aktualisieren Sie die Änderungen und wählen Sie die Zeile erneut.",

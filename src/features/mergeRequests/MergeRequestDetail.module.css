@@ -158,11 +158,29 @@
   min-width: 0;
 }
 
+/* Space, not lines, keeps the roles apart: a line would be left at the end of a wrapped row. */
 .people {
-  column-gap: var(--space-3);
+  column-gap: var(--space-4);
   flex-wrap: wrap;
   margin-top: var(--space-1);
   row-gap: 0;
+}
+
+/* Many names wrap beside their pencil. */
+.editablePerson {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.person {
+  color: var(--ink);
+  min-width: 0;
+}
+
+/* What the person is to the MR, before their name. */
+.role {
+  color: var(--muted);
+  margin-right: var(--space-2);
 }
 
 .alignStart {

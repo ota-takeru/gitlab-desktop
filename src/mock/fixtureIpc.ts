@@ -238,6 +238,7 @@ export function installFixtureIpc(state: FixtureState): void {
         && (!request.projectId || mergeRequest.projectId === request.projectId)
         && (!request.groupId || inGroup(mergeRequest.projectPath ?? '', request.groupId))
         && (!request.authorId || mergeRequest.author.id === request.authorId)
+        && (!request.involvedUserId || mergeRequest.author.id === request.involvedUserId || Boolean(mergeRequest.assignees?.some((user) => user.id === request.involvedUserId)))
         && (!request.reviewerId || Boolean(mergeRequest.reviewers?.some((user) => user.id === request.reviewerId)))
         && (!request.assigneeId || Boolean(mergeRequest.assignees?.some((user) => user.id === request.assigneeId)))
         && (!request.labels?.length || request.labels.every((label) => mergeRequest.labels?.includes(label)))

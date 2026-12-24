@@ -296,8 +296,6 @@
   "summary.copyHeadSha": "複製 head SHA",
   "summary.changeAssignees": "變更指派人",
   "summary.changeReviewers": "變更審查者",
-  "summary.editAssignees": "指派人：{names}（變更指派人）",
-  "summary.editReviewers": "審查者：{names}（變更審查者）",
   "position.fileNotFound": "在已載入的變更中找不到該檔案。請在 GitLab 中確認。",
   "position.outdatedComment": "此留言位於舊版本的某一行。正在顯示最新的檔案。",
   "position.headChanged": "合併請求的 head 已變更，因此此行位置已過時。請重新整理變更並重新選取該行。",

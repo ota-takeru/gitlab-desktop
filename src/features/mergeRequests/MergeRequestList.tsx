@@ -10,6 +10,8 @@ import LaunchRoundedIcon from '../../ui/icons/LaunchRounded'
 import PushPinIcon from '../../ui/icons/PushPin'
 import PushPinOutlinedIcon from '../../ui/icons/PushPinOutlined'
 import EditNoteRoundedIcon from '../../ui/icons/EditNoteRounded'
+import AssignmentIndOutlinedIcon from '../../ui/icons/AssignmentIndOutlined'
+import PersonSearchOutlinedIcon from '../../ui/icons/PersonSearchOutlined'
 import MarkChatUnreadRoundedIcon from '../../ui/icons/MarkChatUnreadRounded'
 import VisibilityOffOutlinedIcon from '../../ui/icons/VisibilityOffOutlined'
 import VisibilityOutlinedIcon from '../../ui/icons/VisibilityOutlined'
@@ -30,7 +32,7 @@ import { Tooltip } from '../../ui/Tooltip'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/ToggleGroup'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Fragment, memo, startTransition, useCallback, useEffect, useMemo, useOptimistic, useRef, useState } from 'react'
-import type { MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
+import type { MouseEvent, PointerEvent, ReactElement, ReactNode, RefObject } from 'react'
 
 import { ApprovalIcon, type Approval } from '../../components/ApprovalIcon'
 import { ConditionSearchField } from '../../components/ConditionSearchField'
@@ -53,13 +55,14 @@ import { useSearchTarget } from '../../app/router/focus'
 import { prefetchGitLabQuery, useGitLabQueries, useGitLabQuery, type GitLabPageState, type GitLabRead } from '../shared/useGitLabQuery'
 import { useAccumulatedPages } from '../shared/usePagedRead'
 import { usePersonalWorkspace, type MrRef } from '../shared/personalWorkspace'
+import { orderInvolvedRows, splitInvolvedPage } from './involvedRows'
 import { listTitle } from './listTitle'
 import { approvalKey, approvalsQuery } from './mergeRequestApprovals'
 import { MergeRequestPreview, type PointerSpot } from './MergeRequestPreview'
 import { personalQueueFor, type PersonalQueue } from './personalQueue'
 import { CONDITION_KINDS, CONDITION_NAMES, STATE_NAMES, type ConditionKind } from './conditionNames'
 import { ConditionEditor } from './SearchConditions'
-import { type AppliedSearch, type ApprovalView, buildQuery, canonicalLabels, cleanOptional, defaultSearchLabel, makeInitialState, type OrderBy, parseLabels, sameSavedSearch, type SearchDraft, serializeSearch, type SortDirection, toDateInputValue, validateDraft, validOrderBy, validSort } from './mergeRequestSearch'
+import { type AppliedSearch, type ApprovalView, buildQuery, canonicalLabels, cleanOptional, defaultSearchLabel, makeInitialState, type OrderBy, parseLabels, sameSavedSearch, type SearchDraft, serializeSearch, type SortDirection, toDateInputValue, validateDraft, validOrderBy, validSort, withoutConflicts } from './mergeRequestSearch'
 import { Row } from '../../ui/Row'
 import { Divider, Surface } from '../../ui/Surface'
 import { paneResults } from '../../components/paneMotion'
@@ -105,7 +108,7 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
   const personalWorkspace = usePersonalWorkspace(session)
   const scope = useMemo(() => preferenceScope(session?.instanceUrl ?? 'anonymous', session?.user.id ?? 'anonymous'), [session?.instanceUrl, session?.user.id])
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const initial = useMemo(() => makeInitialState(fixedAuthorId !== undefined ? { ...initialParams, authorId: fixedAuthorId } : initialParams, projectId, session?.user.id), [fixedAuthorId, initialParams, projectId, session?.user.id])
+  const initial = useMemo(() => makeInitialState(fixedAuthorId !== undefined ? { ...initialParams, authorId: fixedAuthorId, involved: '' } : initialParams, projectId, session?.user.id), [fixedAuthorId, initialParams, projectId, session?.user.id])
   const [draft, setDraft] = useState<SearchDraft>(initial.draft)
   // Every condition is a tag inside the search field; the field's options and a tag open the same editor for one condition.
   const [editing, setEditing] = useState<{ anchor: HTMLElement; kind: ConditionKind } | null>(null)
@@ -180,6 +183,7 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
       projectId: cleanOptional(applied.projectId),
       query: applied.search.trim(),
       reviewer: cleanOptional(applied.reviewer),
+      involved: applied.involved ? 'self' : undefined,
       sort: applied.sort,
       approval: applied.approval === 'all' ? undefined : applied.approval,
       sourceBranch: cleanOptional(applied.sourceBranch),
@@ -204,6 +208,7 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
       labels: saved.labels ?? '',
       projectId: saved.projectId ?? (saved.groupId ? '' : projectId ?? ''),
       reviewer: saved.reviewer ?? '',
+      involved: author ? '' : saved.involved ?? '',
       search: saved.query,
       sourceBranch: saved.sourceBranch ?? '',
       state: saved.state,
@@ -229,7 +234,8 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
    * Applies one condition at once, on top of what the list shows: tags and the
    * order change the results immediately, while typed text waits for Enter.
    */
-  const applyConditions = (patch: Partial<SearchDraft>) => {
+  const applyConditions = (change: Partial<SearchDraft>) => {
+    const patch = withoutConflicts(change)
     const fixedPatch = author ? { ...patch, authorId: author.id } : patch
     const nextDraft = { ...draft, ...fixedPatch }
     const next: AppliedSearch = { ...(chosen ?? nextDraft), ...fixedPatch, page: 1 }
@@ -284,9 +290,9 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
     return <Screen header={<TopBar />}><PaneEmpty description={t('mrList.noSession.description')} title={t('mrList.noSession.title')}><ButtonLink href="#client/settings" variant="solid">{t('mrList.noSession.openSettings')}</ButtonLink></PaneEmpty></Screen>
   }
 
-  // Exactly one condition on the reader (with text, state and order) is a personal queue: it gets its title and grouping.
+  // One condition on the reader (with text, state and order) is a personal queue: it gets its title and grouping.
   const personalQueue = author ? null : personalQueueFor(applied ? serializeSearch(applied) : initialParams, session.user.id)
-  const title = projectName ?? (author ? t('mrList.title.author', { name: author.name }) : personalQueue === 'assigned' ? t('mrList.title.assigned') : personalQueue === 'created' ? t('mrList.title.created') : personalQueue === 'waiting' ? t('mrList.title.waiting') : t('mrList.title.search'))
+  const title = projectName ?? (author ? t('mrList.title.author', { name: author.name }) : personalQueue === 'own' ? t('mrList.title.own') : personalQueue === 'assigned' ? t('mrList.title.assigned') : personalQueue === 'created' ? t('mrList.title.created') : personalQueue === 'waiting' ? t('mrList.title.waiting') : t('mrList.title.search'))
   const page = applied?.page ?? 1
   const loaded: PageResult[] = [
     { data: result.data, error: result.error, loading: result.loading, nextPage: result.snapshot?.nextPage ?? null, refresh: result.refresh },
@@ -304,9 +310,14 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
       return true
     }))
   }
-  const rows = pages.flat()
   const last = loaded.at(-1)
   const hasNext = Boolean(last?.data && last.nextPage !== null)
+  // While another query's rows are kept on screen, they stay as that query listed them.
+  const involved = applied?.involved && !result.previous ? applied : null
+  // The last page may still be loading or have failed, so only a read of the end says that no rows follow.
+  const rows = involved ? orderInvolvedRows(pages, { hasMore: !(last?.data && last.nextPage === null), orderBy: involved.orderBy, search: involved.search, sort: involved.sort, userId: session.user.id }) : pages.flat()
+  // Approvals are read for at most one GitLab page at once, and a page of the reader's own MRs joins two.
+  const approvalPages = involved ? pages.map((items) => splitInvolvedPage(items, session.user.id)) : pages.map((items) => [items])
   const canLoadMore = hasNext && !result.previous && loaded.length < MAX_LOADED_PAGES
   // A queue of open MRs is grouped by approval, and a section is whole only once every page is in,
   // so its pages load one after another without scrolling (up to MAX_LOADED_PAGES).
@@ -315,15 +326,19 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
   // A project's list keeps its project.
   const addableKinds = CONDITION_KINDS.filter((kind) => !(projectName && (kind === 'project' || kind === 'group')) && !(author && kind === 'author'))
   const shown = chosen ?? draft
-  // The chips switch between the reader's own MRs: one replaces another, and choosing the one shown removes it.
-  const queueSwitches = projectName || author ? [] : QUEUE_SWITCHES.map(({ label: labelKey, queue }) => {
-    const own = ownCondition(queue, session.user.id)
-    const active = shown[own.key] === own.value
-    const others = QUEUE_SWITCHES.map((other) => ownCondition(other.queue, session.user.id)).filter((other) => other.key !== own.key && shown[other.key] === other.value)
-    const patch: Partial<SearchDraft> = active
-      ? { [own.key]: '' }
-      : { ...Object.fromEntries(others.map((other) => [other.key, ''])), [own.key]: own.value, ...(shown.state === 'all' ? { state: 'opened' as const } : {}) }
-    return { active, label: t(labelKey), patch }
+  // The chips switch between the reader's review requests and own MRs: one replaces another condition on the reader,
+  // and choosing the one shown removes it.
+  const queueSwitches = projectName || author ? [] : QUEUE_SWITCHES.map(({ icon, key, label }) => {
+    const active = shown[key] === 'self'
+    const patch: Partial<SearchDraft> = active ? { [key]: '' } : {
+      ...(shown.assignee === 'self' ? { assignee: '' } : {}),
+      ...(shown.authorId === session.user.id ? { authorId: '' } : {}),
+      ...(shown.reviewer === 'self' ? { reviewer: '' } : {}),
+      involved: '',
+      [key]: 'self',
+      ...(shown.state === 'all' ? { state: 'opened' as const } : {}),
+    }
+    return { active, icon, label: t(label), patch }
   })
   // The search word is the field's own text, so only the other conditions are tags in it.
   const fieldChips = chips.filter((chip) => chip.kind !== 'search')
@@ -377,7 +392,7 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
           />
           <Row className={styles.filters}>
             {queueSwitches.length ? <Row aria-label={t('mrList.queue.group')} className={styles.queues} role="group">
-              {queueSwitches.map(({ active, label, patch }) => <ToggleChip key={label} onPressedChange={() => applyConditions(patch)} pressed={active}>{label}</ToggleChip>)}
+              {queueSwitches.map(({ active, icon, label, patch }) => <ToggleChip icon={icon} key={label} size="md" onPressedChange={() => applyConditions(patch)} pressed={active}>{label}</ToggleChip>)}
             </Row> : null}
             {conditionsChanged ? <Button onClick={resetConditions}>{t('mrList.search.clear')}</Button> : null}
             {/* The order is not a condition, so it stays a pull-down beside the field. */}
@@ -452,7 +467,7 @@ function MergeRequestListContent({ actions, author, initialParams = {}, navigati
           {() => <>
             {result.data && result.data.length === 0 ? <PaneEmpty description={<>{t('mrList.empty.appliedConditions', { conditions: chips.length ? chips.map((chip) => chip.label).join(' · ') : t('mrList.empty.noConditions') })}<br />{searchTarget}</>} title={t('mrList.empty.noMatchTitle')}>{conditionsChanged ? <Button onClick={resetConditions} variant="outline">{t('mrList.search.clear')}</Button> : null}</PaneEmpty> : null}
             {page > 1 && rows.length ? <Surface divider="bottom" className={styles.fromFirstPage}><Button onClick={() => updatePage(1)}>{t('mrList.results.fromFirstPage')}</Button></Surface> : null}
-            {rows.length ? <MergeRequestResults complete={Boolean(last?.data && last.nextPage === null)} currentUserId={session.user.id} approvalView={applied?.approval ?? 'all'} onApprovalViewChange={(approval) => applyConditions({ approval })} pages={pages} onFocusRow={(next) => setPreview((current) => current ? next : current)} onOpenMergeRequest={openMergeRequest} onOpenPipeline={openPipeline} onPreview={(next) => setPreview((current) => current?.mergeRequest.id === next.mergeRequest.id ? null : next)} orderBy={applied?.orderBy ?? 'updated_at'} personalWorkspace={personalWorkspace} previewing={preview?.mergeRequest ?? null} queue={personalQueue} recentMrId={recentMrId} selected={selected ?? null} sessionId={session.id} showProject={!projectName} /> : null}
+            {rows.length ? <MergeRequestResults complete={Boolean(last?.data && last.nextPage === null)} currentUserId={session.user.id} approvalView={applied?.approval ?? 'all'} onApprovalViewChange={(approval) => applyConditions({ approval })} approvalPages={approvalPages} mergeRequests={rows} onFocusRow={(next) => setPreview((current) => current ? next : current)} onOpenMergeRequest={openMergeRequest} onOpenPipeline={openPipeline} onPreview={(next) => setPreview((current) => current?.mergeRequest.id === next.mergeRequest.id ? null : next)} orderBy={applied?.orderBy ?? 'updated_at'} personalWorkspace={personalWorkspace} previewing={preview?.mergeRequest ?? null} queue={personalQueue} recentMrId={recentMrId} selected={selected ?? null} sessionId={session.id} showProject={!projectName} /> : null}
             {rows.length && (later.pages.length > 0 || hasNext) ? <MoreRows
               capped={hasNext && loaded.length >= MAX_LOADED_PAGES}
               count={rows.length}
@@ -539,6 +554,7 @@ function conditionChips(t: typeof translate, applied: AppliedSearch, { condition
   if (applied.state !== 'all') chips.push({ clear: { state: 'all' }, kind: 'state', label: label(named('state'), t(STATE_NAMES[applied.state])), name: named('state') })
   if (applied.reviewer) chips.push({ clear: { reviewer: '' }, kind: 'reviewer', label: label(named('reviewer'), person('reviewer', applied.reviewer)), name: named('reviewer') })
   if (applied.assignee) chips.push({ clear: { assignee: '' }, kind: 'assignee', label: label(named('assignee'), person('assignee', applied.assignee)), name: named('assignee') })
+  if (applied.involved) chips.push({ clear: { involved: '' }, label: label(t('mrList.condition.involved'), t('mrList.chip.self')), name: t('mrList.condition.involved') })
   if (fixedAuthor) chips.push({ label: label(named('author'), fixedAuthor.name), name: named('author') })
   else if (applied.authorId) chips.push({ clear: { authorId: '' }, kind: 'author', label: label(named('author'), person('author', applied.authorId)), name: named('author') })
   if (applied.projectId && applied.projectId !== fixedProjectId) {
@@ -563,23 +579,18 @@ function conditionName(kind: 'reviewer' | 'assignee' | 'author' | 'project', id:
   return rows.find((row) => row.projectId === id)?.projectPath || undefined
 }
 
-/** The reader's own MRs, switched with chips under the search field; each is one condition on the reader. */
-const QUEUE_SWITCHES: Array<{ label: MessageKey; queue: PersonalQueue }> = [
-  { label: 'mrList.queue.waiting', queue: 'waiting' },
-  { label: 'mrList.queue.assigned', queue: 'assigned' },
-  { label: 'mrList.queue.created', queue: 'created' },
+/**
+ * The chips under the search field, each one condition on the reader. Assigned and authored are one chip: apart, they
+ * looked alike and were pressed for each other. The conditions still narrow to one of them.
+ */
+const QUEUE_SWITCHES: Array<{ icon: ReactElement; key: 'reviewer' | 'involved'; label: MessageKey }> = [
+  { icon: <PersonSearchOutlinedIcon />, key: 'reviewer', label: 'mrList.queue.waiting' },
+  { icon: <AssignmentIndOutlinedIcon />, key: 'involved', label: 'mrList.queue.own' },
 ]
-
-function ownCondition(queue: PersonalQueue, currentUserId: string): { key: 'reviewer' | 'assignee' | 'authorId'; value: string } {
-  if (queue === 'waiting') return { key: 'reviewer', value: 'self' }
-  if (queue === 'assigned') return { key: 'assignee', value: 'self' }
-  return { key: 'authorId', value: currentUserId }
-}
-
 
 /** What 「条件をクリア」 returns to: every MR, keeping a project's scope. */
 function defaultConditions(projectId: string | undefined, authorId = ''): SearchDraft {
-  return { approval: 'all', assignee: '', authorId, groupId: '', labels: '', orderBy: 'updated_at', projectId: projectId ?? '', reviewer: '', search: '', sort: 'desc', sourceBranch: '', state: 'all', targetBranch: '', updatedAfter: '', updatedBefore: '' }
+  return { approval: 'all', assignee: '', authorId, groupId: '', involved: '', labels: '', orderBy: 'updated_at', projectId: projectId ?? '', reviewer: '', search: '', sort: 'desc', sourceBranch: '', state: 'all', targetBranch: '', updatedAfter: '', updatedBefore: '' }
 }
 
 function sameConditions(left: SearchDraft, right: SearchDraft): boolean {
@@ -599,14 +610,14 @@ interface RowPreview { approval: string | null; closeAt?: PointerSpot; mergeRequ
 const SECTION_IDS = ['waiting', 'done', 'pending', 'unknown'] as const
 type SectionId = typeof SECTION_IDS[number]
 
-function MergeRequestResults({ approvalView, complete, currentUserId, onApprovalViewChange, onFocusRow, onOpenMergeRequest, onOpenPipeline, onPreview, orderBy, pages, personalWorkspace, previewing, queue, recentMrId, selected, sessionId, showProject }: { approvalView: ApprovalView; complete: boolean; currentUserId: string; onApprovalViewChange: (view: ApprovalView) => void; onFocusRow: (preview: RowPreview) => void; onOpenMergeRequest: (mergeRequest: MergeRequest) => void; onOpenPipeline: (url: string) => Promise<void>; onPreview: (preview: RowPreview) => void; orderBy: OrderBy; pages: MergeRequest[][]; personalWorkspace: ReturnType<typeof usePersonalWorkspace>; previewing: MergeRequest | null; queue: PersonalQueue | null; recentMrId: string | null; selected: MrRef | null; sessionId: string; showProject: boolean }) {
+function MergeRequestResults({ approvalPages: approvalBatches, approvalView, complete, currentUserId, onApprovalViewChange, onFocusRow, onOpenMergeRequest, onOpenPipeline, onPreview, orderBy, mergeRequests, personalWorkspace, previewing, queue, recentMrId, selected, sessionId, showProject }: { /** The MRs whose approvals are read together, by page. */ approvalPages: MergeRequest[][][]; approvalView: ApprovalView; complete: boolean; currentUserId: string; onApprovalViewChange: (view: ApprovalView) => void; onFocusRow: (preview: RowPreview) => void; onOpenMergeRequest: (mergeRequest: MergeRequest) => void; onOpenPipeline: (url: string) => Promise<void>; onPreview: (preview: RowPreview) => void; orderBy: OrderBy; mergeRequests: MergeRequest[]; personalWorkspace: ReturnType<typeof usePersonalWorkspace>; previewing: MergeRequest | null; queue: PersonalQueue | null; recentMrId: string | null; selected: MrRef | null; sessionId: string; showProject: boolean }) {
   const t = useT()
   // The review queue is split by your own approval, the other queues by anyone's.
   const grouping = queue === 'waiting' ? 'mine' : queue ? 'any' : null
   // Approvals come in one request per loaded page, as GitLab is asked for at most a page at once.
   // Sorted, so a page whose rows only change order keeps its approvals.
-  const pageKeys = pages.map((items) => items.filter((mergeRequest) => mergeRequest.projectPath).map(approvalKey).sort().join(' '))
-  const approvalKeys = pageKeys.filter(Boolean)
+  const pageKeys = approvalBatches.map((batches) => batches.map((items) => items.filter((mergeRequest) => mergeRequest.projectPath).map(approvalKey).sort().join(' ')))
+  const approvalKeys = pageKeys.flat().filter(Boolean)
   const approvalReads = approvalKeys.map((itemsKey): GitLabRead<MrApprovalsQuery> => ({ query: approvalsQuery(itemsKey) }))
   const approvalStates = useGitLabQueries(sessionId, approvalReads, keepApprovalStates)
   const approvalPages = new Map(approvalKeys.map((itemsKey, index) => [itemsKey, approvalStates[index]]))
@@ -662,7 +673,6 @@ function MergeRequestResults({ approvalView, complete, currentUserId, onApproval
     selected={(selected?.projectId === mergeRequest.projectId && selected.iid === mergeRequest.iid) || recentMrId === `${mergeRequest.projectId}-${mergeRequest.iid}`}
     showProject={showProject}
   />
-  const mergeRequests = pages.flat()
   const rowsById = new Map(mergeRequests.map((mergeRequest) => [`${mergeRequest.projectId}-${mergeRequest.iid}`, mergeRequest]))
   const prefetchHovered = (event: PointerEvent<HTMLElement>) => {
     const id = (event.target as Element).closest('[data-mr-id]')?.getAttribute('data-mr-id')
@@ -674,7 +684,7 @@ function MergeRequestResults({ approvalView, complete, currentUserId, onApproval
   // The queues are split by approval once the first page's approvals are known; until then, or when they fail,
   // the full list stays flat. Every view is one list with the section headings among the rows, so rows keep their
   // elements (and focus) when grouping starts or they move.
-  const grouped = Boolean(grouping && approvalPages.get(pageKeys[0])?.data)
+  const grouped = Boolean(grouping && pageKeys[0]?.every((itemsKey) => approvalPages.get(itemsKey)?.data))
   const labels: Record<SectionId, string> = grouping === 'mine'
     ? { done: t('mrList.sections.doneMine'), pending: t('mrList.sections.pending'), unknown: t('mrList.sections.unknown'), waiting: t('mrList.sections.waitingMine') }
     : { done: t('mrList.sections.doneAny'), pending: t('mrList.sections.pending'), unknown: t('mrList.sections.unknown'), waiting: t('mrList.sections.waitingAny') }

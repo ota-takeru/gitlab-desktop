@@ -138,6 +138,7 @@
   "query.approvalsUnsupported": "Las aprobaciones de solicitudes de fusión no se pueden leer de esta forma.",
   "query.blameTooManyLines": "Solicita hasta 100 líneas de blame cada vez.",
   "query.groupAndProject": "Una búsqueda de solicitudes de fusión no puede indicar a la vez un grupo y un proyecto.",
+  "query.involvedAndPerson": "La búsqueda de tus propias MR no admite indicar una persona asignada ni un autor.",
   "query.invalidSort": "El orden de las solicitudes de fusión no es válido.",
   "query.invalidProjectFilter": "Las condiciones de búsqueda de proyectos no son válidas.",
   "query.groupProjectFilter": "Una búsqueda de proyectos en un grupo no puede filtrar por lenguaje ni por última actividad.",

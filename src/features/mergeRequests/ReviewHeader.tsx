@@ -21,7 +21,7 @@ import { Tab, Tabs } from '../../ui/Tabs'
 import { Tooltip } from '../../ui/Tooltip'
 import { memo, startTransition, useOptimistic, type ComponentProps } from 'react'
 import { TopBar } from '../../app/shell/Screen'
-import { GitLabUserLink } from '../../components/GitLabUserLink'
+import { GitLabUserLink, GitLabUserLinks } from '../../components/GitLabUserLink'
 import { MergeRequestStateGlyph } from '../../components/MergeRequestStateIcon'
 import { PipelineStatus } from '../../components/PipelineStatus'
 import { RelativeTime } from '../../components/RelativeTime'
@@ -129,10 +129,14 @@ export const MergeRequestSummary = memo(function MergeRequestSummary({ view, app
       {approvedBy.length ? <StateIcon count={approvedBy.length} icon={myApproved ? <ThumbUpRoundedIcon /> : <ThumbUpOutlinedIcon />} label={t('mergeRequest.common.approvedBy', { count: approvedBy.length, names: formatNames(approvedBy.map((user) => user.name)) })} tone="success" /> : null}
       <MergeStatusText view={view} onOpen={onOpenMerge} />
     </Row>
+    {/* A name leads to that person's screen, as the author's does above. Only the pencil changes who is assigned or
+        reviews. */}
     <Row className={styles.people}>
-      {([['assignees', 'mergeRequest.people.assigneesList'], ['reviewers', 'mergeRequest.people.reviewersList']] as const).map(([field, label]) => (
-        // The label, the names and the pencil are one quiet button, so the edit action reads as part of the line.
-        <Tooltip key={field} content={field === 'assignees' ? t('mergeRequest.summary.changeAssignees') : t('mergeRequest.summary.changeReviewers')}><span><Button aria-label={t(field === 'assignees' ? 'mergeRequest.summary.editAssignees' : 'mergeRequest.summary.editReviewers', { names: mergeRequest[field]?.length ? formatNames(mergeRequest[field].map((user) => user.name)) : t('mergeRequest.common.none') })} disabled={peopleDisabled} endIcon={<EditOutlinedIcon />} onClick={() => onEditPeople(field)} variant="text" size="sm">{t(label, { names: mergeRequest[field]?.length ? formatNames(mergeRequest[field].map((user) => user.name)) : t('mergeRequest.common.none') })}</Button></span></Tooltip>
+      {([['assignees', 'mergeRequest.people.assignees', 'mergeRequest.summary.changeAssignees'], ['reviewers', 'mergeRequest.people.reviewers', 'mergeRequest.summary.changeReviewers']] as const).map(([field, role, change]) => (
+        <Row key={field} className={styles.editablePerson} gap={4}>
+          <Meta className={styles.person}><span className={styles.role}>{t(role)}</span>{mergeRequest[field]?.length ? <GitLabUserLinks users={mergeRequest[field]} /> : t('mergeRequest.common.none')}</Meta>
+          <Tooltip content={t(change)}><span><IconButton disabled={peopleDisabled} label={t(change)} onClick={() => onEditPeople(field)} size="sm"><EditOutlinedIcon /></IconButton></span></Tooltip>
+        </Row>
       ))}
     </Row>
   </>

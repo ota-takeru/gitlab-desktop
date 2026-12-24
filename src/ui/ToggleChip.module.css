@@ -6,6 +6,16 @@
   height: var(--size-reaction);
 }
 
+/* A choice pressed often: the height of a small field, with a larger label and icon. */
+.md {
+  font-size: var(--text-base-size);
+  height: var(--size-field-sm);
+}
+
+.md svg {
+  --icon-size: var(--size-icon-sm);
+}
+
 .reactionLabel {
   align-items: center;
   column-gap: var(--space-1);

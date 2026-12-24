@@ -138,6 +138,7 @@
   "query.approvalsUnsupported": "无法以此方式读取合并请求的批准信息。",
   "query.blameTooManyLines": "每次最多请求 100 行 blame。",
   "query.groupAndProject": "合并请求搜索不能同时指定群组和项目。",
+  "query.involvedAndPerson": "搜索自己的 MR 时不能指定指派人或作者。",
   "query.invalidSort": "合并请求的排序方式无效。",
   "query.invalidProjectFilter": "项目搜索条件不正确。",
   "query.groupProjectFilter": "指定群组的项目搜索不能按语言或最近活动筛选。",

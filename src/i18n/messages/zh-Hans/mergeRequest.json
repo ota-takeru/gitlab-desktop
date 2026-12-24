@@ -296,8 +296,6 @@
   "summary.copyHeadSha": "复制 head SHA",
   "summary.changeAssignees": "更改指派人",
   "summary.changeReviewers": "更改审核者",
-  "summary.editAssignees": "指派人：{names}（更改指派人）",
-  "summary.editReviewers": "审核者：{names}（更改审核者）",
   "position.fileNotFound": "在已加载的变更中找不到该文件。请在 GitLab 中确认。",
   "position.outdatedComment": "此评论位于旧版本的某一行。正在显示最新的文件。",
   "position.headChanged": "合并请求的 head 已更改，因此此行位置已过时。请刷新变更后重新选择该行。",
