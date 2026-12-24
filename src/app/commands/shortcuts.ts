@@ -26,6 +26,7 @@ export const shortcuts = {
   nextFile: { group: 'shortcuts.review.title', label: 'shortcuts.review.nextFile', keys: [[']'], ['[']] },
   find: { group: 'shortcuts.review.title', label: 'shortcuts.review.find', keys: [['Ctrl', 'F']], everywhere: true },
   findNext: { group: 'shortcuts.review.title', label: 'shortcuts.review.findNext', keys: [['F3'], ['Shift', 'F3']], also: [['Ctrl', 'G'], ['Ctrl', 'Shift', 'G']], everywhere: true },
+  lineOrigin: { group: 'shortcuts.review.title', label: 'shortcuts.review.lineOrigin', keys: [['B']] },
   selectLines: { group: 'shortcuts.review.title', label: 'shortcuts.review.selectLines', keys: [['Shift', '↑'], ['Shift', '↓']] },
   addToReview: { group: 'shortcuts.review.title', label: 'shortcuts.review.addToReview', keys: [['Ctrl', 'Enter']] },
   postNow: { group: 'shortcuts.review.title', label: 'shortcuts.review.postNow', keys: [['Ctrl', 'Shift', 'Enter']] },

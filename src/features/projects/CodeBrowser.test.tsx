@@ -189,3 +189,26 @@ it('leads from a folder or a file to its history, but not from the top of the re
   fireEvent.click(screen.getByRole('button', { name: 'このファイルの履歴' }))
   expect(onShowHistory).toHaveBeenLastCalledWith('docs/README.md')
 })
+
+it('shows the origin of lines beside the file, and closes it with Esc', () => {
+  const head = result([{ id: headSha }])
+  const file = result(fileContent)
+  const blame = result([{ authorName: 'Alice', commitId: 'e'.repeat(40), committedAt: '2026-09-01T10:00:00Z', lines: ['line one', 'line two'], title: 'Add a' }])
+  const none = result(null)
+  queryMock.mockImplementation((_sessionId: string, query: { kind: string } | null) => query?.kind === 'repositoryCommits' ? head : query?.kind === 'file' ? file : query?.kind === 'blame' ? blame : none)
+  render(<CodeBrowser location={{ file: { path: 'src/a.ts', sha: blobSha }, path: 'src' }} onNavigate={vi.fn()} projectId="7" projectName="group/project" />)
+  const panel = () => screen.queryByRole('region', { name: '2行目の経緯' })
+  fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
+  fireEvent.click(screen.getByRole('button', { name: /^2行目のBlame/u }))
+  expect(panel()).toBeVisible()
+  expect(screen.getAllByTestId('file-line')[0]).toBeVisible()
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(panel()).not.toBeInTheDocument()
+  expect(screen.getAllByTestId('file-line')[0]).toBeVisible()
+
+  // The line number does the same with Blame off.
+  fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
+  expect(screen.queryByRole('button', { name: /のBlame:/u })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '2行目の経緯' }), { detail: 1 })
+  expect(panel()).toBeVisible()
+})

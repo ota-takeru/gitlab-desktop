@@ -131,6 +131,11 @@
   z-index: var(--z-raised);
 }
 
+/* Beside Blame, the numbers stay just right of it. */
+.unified.unwrapped.withBlame .diffGutter {
+  left: var(--size-column-blame);
+}
+
 .unified.unwrapped .diffRow[data-range="true"] .diffGutter {
   background-color: var(--row-bg);
   box-shadow: inset 3px 0 0 var(--primary), inset 0 0 0 100px var(--selected);
@@ -272,12 +277,29 @@
   position: absolute;
 }
 
-.blame .blameCell[data-first="true"] {
+.blame .blameCell[data-run="author"] {
   box-shadow: inset 0 1px 0 var(--border);
 }
 
-.blame .blameAction {
+/* How new the line is: the bars of the lines one commit wrote join into one. */
+:is(.blame, .fragmentBlame) .blameCell[data-age]::before {
+  background-color: color-mix(in srgb, var(--ink) var(--age), transparent);
+  bottom: 0;
+  content: "";
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: var(--space-1);
+}
 
+.blameCell[data-age="0"] { --age: 80%; }
+.blameCell[data-age="1"] { --age: 52%; }
+.blameCell[data-age="2"] { --age: 32%; }
+.blameCell[data-age="3"] { --age: 18%; }
+.blameCell[data-age="4"] { --age: 8%; }
+
+:is(.blame, .fragmentBlame) .blameAction {
   align-items: flex-start;
   background: transparent;
   border: 0;
@@ -286,44 +308,73 @@
   display: flex;
   flex: 1;
   font: inherit;
-  gap: calc(var(--space-1) + var(--space-half));
-  line-height: 20px;
+  line-height: inherit;
   min-width: 0;
-  padding: 0 var(--space-1);
-  text-align: left;
-  white-space: nowrap;
+  padding: 0 var(--space-1) 0 var(--space-2);
 }
 
-.blame .blameAction[data-continued="true"] {
-  opacity: 0.5;
-}
-
-.blame .blameAction:is(:hover, :focus) {
-  background-color: var(--hover);
-  color: var(--primary);
-  opacity: 1;
-}
-
-.blame .blameAction:is(:hover, :focus) .blameSha {
-  text-decoration: underline;
-}
-
-.blame .blameSha {
-  flex-shrink: 0;
-}
-
-.blame .blameAuthor {
+.blameText {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* The author stands where the run starts; on its other lines it is there for the pointer. */
+:is(.blame, .fragmentBlame) .blameCell[data-run="rest"] .blameAction {
+  color: transparent;
+}
+
+/* The lines whose origin is shown beside the code. */
+:is(.blame, .fragmentBlame) .blameCell[data-marked="true"] {
+  background-color: var(--selected);
+}
+
+.blame .blameCell[data-marked="true"]:not([data-run="rest"]) .blameAction {
+  color: var(--ink);
+}
+
+:is(.blame, .fragmentBlame) .blameCell .blameAction:is(:hover, :focus) {
+  background-color: var(--hover);
+  color: var(--primary);
+  text-decoration: underline;
+}
+
 .blame .blameStatus {
-  align-items: center;
+  display: block;
+  padding: 0 var(--space-1) 0 var(--space-2);
+}
+
+/*
+ * A line number that shows the origin of its line (LineNumber.tsx). In the unified view it is the number's own cell,
+ * and elsewhere it is in it.
+ */
+.originNumber {
+  align-items: flex-start;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
   display: flex;
-  line-height: 20px;
-  padding: 0 var(--space-1);
+  font: inherit;
+  justify-content: flex-end;
+  padding: 0;
+  width: 100%;
+}
+
+/* As the 「+」 shows on the row under the pointer, its number turns into a link. */
+:is(.diffRow, .splitRow, .fileLine):hover .originNumber {
+  color: var(--primary);
+}
+
+:is(.view, .lines) .originNumber:is(:hover, :focus) {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+/* The lines whose origin is shown beside the code. The tint lies over the colour of an added or removed line. */
+:is(.diffNumber, .splitNumber, .fileNumber)[data-marked="true"] {
+  box-shadow: inset 0 0 0 100vmax var(--selected);
 }
 
 /*
@@ -397,29 +448,12 @@
   color: var(--ink);
 }
 
-/* A fragment names its commit in a compact Blame mark, not in the gutter of the code views. */
+/* Rendered Markdown has a mark for each block at the right edge, not a gutter beside each line. */
 .fragmentBlame .blameCell {
-  align-items: center;
-  display: inline-flex;
-  max-width: 100%;
+  color: var(--ink-muted);
+  display: flex;
   min-width: 0;
-}
-
-.fragmentBlame .blameAction {
-  background-color: transparent;
-  border: 0;
-  color: var(--ink-muted);
-  cursor: pointer;
-  font: inherit;
-  line-height: inherit;
-  padding: 0 var(--space-1);
-}
-
-.fragmentBlame .blameAuthor {
-  color: var(--ink-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  position: relative;
 }
 
 /* The source lines. The fold toggle sits just inside the line number's right edge. */
@@ -482,7 +516,7 @@
   white-space: pre;
 }
 
-.lines.unwrapped .blameCell {
+:is(.lines, .unified).unwrapped .blameCell {
   left: 0;
   position: sticky;
   z-index: var(--z-raised);
@@ -511,6 +545,11 @@
   width: 100cqw;
 }
 
+.lines.unwrapped.besideBlame .deletion {
+  left: calc(var(--size-column-blame) + 68px);
+  width: calc(100cqw - var(--size-column-blame) - 68px);
+}
+
 /* Lines the diff removed, between the file's lines. */
 .deletion {
   background-color: var(--diff-deleted-background);
@@ -526,15 +565,38 @@
   white-space: pre-wrap;
 }
 
-/* Beside Blame, the room of the line numbers, so removed code lines up with the file's code column. */
-.numberRoom {
-  flex: 0 0 68px;
+/* Beside Blame: the blame of each line, the room of the line numbers, and the removed code on the same rows. */
+.removedRow {
+  display: grid;
+  grid-template-columns: var(--size-column-blame) auto minmax(0, 1fr);
 }
 
-.removedRow {
-  align-items: stretch;
-  display: flex;
+.removedRow > .blameCell {
+  grid-column: 1;
 }
+
+.removedRow :is(.blameAction, .blameStatus) {
+  line-height: 24px;
+}
+
+.removedRow > .numberRoom {
+  grid-column: 2;
+  grid-row: 1 / span var(--rows);
+  width: 68px;
+}
+
+.removedRow > .deletion {
+  display: grid;
+  grid-column: 3;
+  grid-row: 1 / span var(--rows);
+  grid-template-rows: subgrid;
+}
+
+/* The marker keeps the width of its text. */
+.removedRow > .deletion > :first-child {
+  justify-self: start;
+}
+
 /* The diff viewer's code: its type, 20px rows and 44px line-number columns. */
 .excerpt, .source {
   color: var(--diff-text);
@@ -545,6 +607,16 @@
 
 .excerpt {
   grid-template-columns: var(--size-column-line-number) var(--size-column-line-number) var(--size-column-fold) minmax(0, 1fr);
+}
+
+/* In a narrow column, without the line numbers. */
+.excerpt[data-compact="true"] {
+  grid-template-columns: var(--size-column-fold) minmax(0, 1fr);
+}
+
+/* Clear of the accent bar of the followed lines. */
+.excerpt[data-compact="true"] .prefix {
+  padding-left: var(--space-1);
 }
 
 /* Only the background and the +/− mark take the diff colour, as in the diff viewer. */

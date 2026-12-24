@@ -1,16 +1,15 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
-import { MarkdownLinkProvider } from '../../components/MarkdownLinks'
 import { ScrollContext } from '../../ui/useScrollElement'
 import { FullFileView } from './FullFileView'
 import { parseDiff } from './diffParser'
 import { BlameCell, BlameProvider } from './BlamePanel'
+import { LineOriginLayout } from './LineOriginPanel'
 
 const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }))
 vi.mock('../shared/useGitLabQuery', () => ({ useGitLabQuery: queryMock }))
-vi.mock('../../lib/gitlab', () => ({ commitUrl: (projectUrl: string, sha: string) => `${projectUrl}/-/commit/${sha}`, openGitLabUrl: vi.fn() }))
 
 const newSha = 'a'.repeat(40)
 const oldSha = 'b'.repeat(40)
@@ -32,27 +31,34 @@ function answer(query: Query) {
   // A long file is blamed in full, one window at a time; short ones have three lines.
   if (query?.kind === 'blame' && query.path === 'src/long.ts') return { data: [block(newSha, Array.from({ length: query.endLine! - query.startLine! + 1 }, (_, index) => `line ${query.startLine! + index}`))], error: null, loading: false }
   if (query?.kind === 'blame') return { data: [block(query.sha === oldSha ? oldSha : newSha)], error: null, loading: false }
-  if (query?.kind === 'commitMergeRequests') return {
-    data: [{ iid: '12', projectId: '7', state: 'merged', title: 'Introduce a', webUrl: 'https://gitlab.example/x/-/merge_requests/12' }],
-    error: null, loading: false,
-  }
   return { data: null, error: null, loading: false }
 }
 
-it('shows attribution beside code only once, and loads the related MRs only after selecting a commit', () => {
-  render(<BlameProvider beforeSha={oldSha} newPath="src/test.ts" oldPath="src/test.ts" projectId="7" sessionId="session1" sha={newSha}>
+it('shows attribution beside code only once, and asks for the origin of the line chosen', () => {
+  const onPick = vi.fn()
+  render(<LineOriginLayout marked={null} onPick={onPick} panel={null} sides="both"><BlameProvider beforeSha={oldSha} newPath="src/test.ts" oldPath="src/test.ts" projectId="7" sessionId="session1" sha={newSha}>
     <BlameCell line={1} side="new" /><code>only code</code>
     <BlameCell line={1} side="old" />
-  </BlameProvider>)
+  </BlameProvider></LineOriginLayout>)
   expect(screen.getAllByText('only code')).toHaveLength(1)
   expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', path: 'src/test.ts', sha: newSha, startLine: 1, endLine: 80 }))
   expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', sha: oldSha, startLine: 1, endLine: 80 }))
-  expect(queryMock.mock.calls.some(([, query]) => query?.kind === 'commitMergeRequests')).toBe(false)
 
-  fireEvent.click(screen.getByRole('button', { name: /1行目のBlame: aaaaaaaa/ }))
-  expect(screen.getByRole('dialog', { name: 'Blameのコミット詳細' })).toBeInTheDocument()
-  expect(queryMock).toHaveBeenCalledWith('session1', { kind: 'commitMergeRequests', projectId: '7', sha: newSha })
-  expect(screen.getByRole('button', { name: /!12 Introduce a/ })).toBeInTheDocument()
+  const button = screen.getByRole('button', { name: /1行目のBlame: bbbbbbbb/ })
+  fireEvent.click(button, { detail: 1 })
+  expect(onPick).toHaveBeenLastCalledWith({ byKeyboard: false, line: 1, opener: button, range: undefined, side: 'old' })
+  fireEvent.click(button)
+  expect(onPick).toHaveBeenLastCalledWith({ byKeyboard: true, line: 1, opener: button, range: undefined, side: 'old' })
+  // The column reads only blame, whatever is chosen in it.
+  expect(queryMock.mock.calls.every(([, query]) => query.kind === 'blame')).toBe(true)
+})
+
+it('marks the lines whose origin is shown, on their side only', () => {
+  render(<LineOriginLayout marked={{ range: { end: 2, start: 1 }, side: 'old' }} onPick={vi.fn()} panel={null} sides="both"><BlameProvider beforeSha={oldSha} newPath="a.ts" oldPath="a.ts" projectId="7" sessionId="session1" sha={newSha}>
+    {[1, 2, 3].map((line) => <BlameCell key={line} line={line} side="old" />)}
+    <BlameCell line={1} side="new" />
+  </BlameProvider></LineOriginLayout>)
+  expect(screen.getAllByRole('button').filter((button) => button.getAttribute('aria-current')).map((button) => button.getAttribute('aria-label'))).toEqual(['1行目のBlame: bbbbbbbb Alice', '2行目のBlame: bbbbbbbb Alice'])
 })
 
 it('never attributes removed code to the new revision when its old SHA is unknown', () => {
@@ -77,18 +83,12 @@ it('annotates rendered Markdown blocks with Blame and keeps the original text on
   expect(within(preview).getByText('rich')).toBeInTheDocument()
   expect(within(preview).getByText('First item')).toBeInTheDocument()
   expect(within(preview).getByRole('button', { name: /1行目のBlame:/u })).toBeInTheDocument()
-  expect(queryMock.mock.calls.some(([, query]) => query?.kind === 'commitMergeRequests')).toBe(false)
 
-  // Switching to source mode preserves line attribution and does not
-  // fetch associated MRs before opening a commit.
+  // Switching to source mode preserves line attribution.
   fireEvent.click(screen.getByRole('button', { name: 'Markdownのソースを表示' }))
   const line = screen.getAllByTestId('file-line')[0]
   expect(within(line).getByRole('button', { name: /1行目のBlame:/u })).toBeInTheDocument()
   expect(screen.getAllByTestId('file-line')).toHaveLength(6)
-
-  fireEvent.click(within(line).getByRole('button', { name: /1行目のBlame:/u }))
-  expect(screen.getByRole('dialog', { name: 'Blameのコミット詳細' })).toBeInTheDocument()
-  expect(queryMock).toHaveBeenCalledWith('session1', { kind: 'commitMergeRequests', projectId: '7', sha: newSha })
 })
 
 it('blames each block of an added part of a Markdown file, and the first line of a removed one', () => {
@@ -158,49 +158,84 @@ it('keeps full-file source mode mounted while Blame is toggled on and off', () =
   expect(screen.getByRole('button', { name: 'Markdownをレンダリング' })).toBeInTheDocument()
 })
 
-it('opens the history of the clicked line, of its commit\'s lines, or of the chosen lines, at the revision of their side', () => {
-  const onHistory = vi.fn()
-  const view = (selectedLines?: { side: 'old' | 'new'; range: { start: number; end: number } }) => <BlameProvider beforeSha={oldSha} newPath="new.ts" oldPath="old.ts" onHistory={onHistory} projectId="7" projectUrl="https://gitlab.example/x" selectedLines={selectedLines} sessionId="session1" sha={newSha}>
-    <BlameCell line={2} side="old" />
-  </BlameProvider>
-  const { rerender } = render(view())
-  fireEvent.click(screen.getByRole('button', { name: /2行目のBlame: bbbbbbbb/ }))
-  expect(screen.getByRole('button', { name: 'GitLabでコミットを開く' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /選択中/ })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'このコミットの1〜3行目' }))
-  expect(onHistory).toHaveBeenLastCalledWith({ path: 'old.ts', range: { start: 1, end: 3 }, sha: oldSha })
-
-  fireEvent.click(screen.getByRole('button', { name: /2行目のBlame: bbbbbbbb/ }))
-  fireEvent.click(screen.getByRole('button', { name: '2行目だけ' }))
-  expect(onHistory).toHaveBeenLastCalledWith({ path: 'old.ts', range: { start: 2, end: 2 }, sha: oldSha })
-
-  rerender(view({ range: { end: 9, start: 2 }, side: 'old' }))
-  fireEvent.click(screen.getByRole('button', { name: /2行目のBlame: bbbbbbbb/ }))
-  fireEvent.click(screen.getByRole('button', { name: '選択中の2〜9行目' }))
-  expect(onHistory).toHaveBeenLastCalledWith({ path: 'old.ts', range: { start: 2, end: 9 }, sha: oldSha })
-})
-
-it('shows the commit in the app where links open in place, and closes the popover', () => {
-  const open = vi.fn()
-  render(<MarkdownLinkProvider open={open}>
-    <BlameProvider beforeSha={oldSha} newPath="new.ts" oldPath="old.ts" projectId="7" projectUrl="https://gitlab.example/x" sessionId="session1" sha={newSha}>
-      <BlameCell line={2} side="old" />
-    </BlameProvider>
-  </MarkdownLinkProvider>)
-  fireEvent.click(screen.getByRole('button', { name: /2行目のBlame: bbbbbbbb/ }))
-  fireEvent.click(screen.getByRole('button', { name: 'コミットを表示' }))
-  expect(open).toHaveBeenCalledWith(`https://gitlab.example/x/-/commit/${oldSha}`)
-  expect(screen.queryByRole('dialog', { name: 'Blameの詳細' })).not.toBeInTheDocument()
-})
-
-it('names the commit on every line, and marks only where a run starts', () => {
-  render(<BlameProvider newPath="new.ts" oldPath="new.ts" projectId="7" sessionId="session1" sha={newSha}>
-    <BlameCell line={2} side="new" />
-    <BlameCell line={1} side="new" />
+it('blames each removed line of a whole file at the version before the change', () => {
+  const parsed = parseDiff('@@ -1,4 +1,3 @@\n one\n-old two\n-old three\n+two\n four\n', 'a.ts', 'a.ts')
+  render(<BlameProvider beforeSha={oldSha} newPath="a.ts" oldPath="a.ts" projectId="7" sessionId="session1" sha={newSha}>
+    <FullFileView blameEnabled content={'one\ntwo\nfour\n'} diffLines={parsed.lines} language="typescript" loading={false} path="a.ts" />
   </BlameProvider>)
-  // A row inside a run still shows the commit, so a hunk starting mid-run is readable.
-  const inside = screen.getByRole('button', { name: /2行目のBlame: aaaaaaaa/ })
-  expect(inside).toHaveTextContent('aaaaaaaaAlice')
-  expect(inside).toHaveAttribute('data-continued', 'true')
-  expect(screen.getByRole('button', { name: /1行目のBlame: aaaaaaaa/ })).not.toHaveAttribute('data-continued')
+  expect(screen.getByRole('button', { name: /^2行目のBlame: bbbbbbbb/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^3行目のBlame: bbbbbbbb/ })).toBeInTheDocument()
+  // Each line is a row, level with its blame.
+  expect([...screen.getByTestId('file-deletion').querySelectorAll('pre')].map((line) => line.textContent)).toEqual(['old two', 'old three'])
+})
+
+/** What each cell of the column says without the pointer on it. */
+const words = (container: ParentNode) => Array.from(container.querySelectorAll<HTMLElement>('[data-blame-cell]'), (cell) => cell.dataset.run === 'rest' ? '' : cell.textContent)
+const date = expect.stringMatching(/9\/1$/)
+
+it('names the author where the lines of a commit start, with the date below, across the windows read', () => {
+  const content = Array.from({ length: 100 }, (_, index) => `line ${index + 1}`).join('\n')
+  const { container } = render(<BlameProvider newPath="src/long.ts" oldPath="src/long.ts" projectId="7" sessionId="session1" sha={newSha}>
+    <FullFileView blameEnabled content={content} language="typescript" loading={false} path="src/long.ts" />
+  </BlameProvider>)
+  expect(words(container)).toEqual(['Alice', date, ...Array.from({ length: 98 }, () => '')])
+  // A line that says nothing still names its commit, and shows the author under the pointer.
+  const inside = screen.getByRole('button', { name: '81行目のBlame: aaaaaaaa Alice' })
+  expect(inside).toHaveTextContent('Alice')
+  expect(inside).toHaveAttribute('title', expect.stringContaining('Introduce a'))
+  // B shows the origin of a line, so the cells are not in the Tab order.
+  expect(inside).toHaveAttribute('tabindex', '-1')
+})
+
+it('starts anew at removed lines of another commit, and below them', () => {
+  const parsed = parseDiff('@@ -1,3 +1,3 @@\n one\n-old two\n-old three\n+two\n+three\n', 'a.ts', 'a.ts')
+  const { container } = render(<BlameProvider beforeSha={oldSha} newPath="a.ts" oldPath="a.ts" projectId="7" sessionId="session1" sha={newSha}>
+    <FullFileView blameEnabled content={'one\ntwo\nthree\n'} diffLines={parsed.lines} language="typescript" loading={false} path="a.ts" />
+  </BlameProvider>)
+  // The empty cell is beside the marker of the removed lines.
+  expect(words(container)).toEqual(['Alice', '', 'Alice', date, 'Alice', date])
+})
+
+it('goes on below lines folded away', () => {
+  const { container } = render(<BlameProvider newPath="src/long.ts" oldPath="src/long.ts" projectId="7" sessionId="session1" sha={newSha}>
+    <FullFileView blameEnabled content={'function a() {\n  one\n  two\n}\nlast\n'} language="typescript" loading={false} path="src/long.ts" />
+  </BlameProvider>)
+  fireEvent.click(screen.getByRole('button', { name: '2行を折りたたむ' }))
+  expect(words(container)).toEqual(['Alice', date, ''])
+})
+
+it('goes on from a removed line to the line below it when one commit wrote both', () => {
+  const { container } = render(<BlameProvider beforeSha={newSha} newPath="a.ts" oldPath="a.ts" projectId="7" sessionId="session1" sha={newSha}>
+    <BlameCell line={2} side="old" />
+    <BlameCell above={[{ line: 2, side: 'old' }]} line={2} side="new" />
+    <BlameCell above={[{ line: 2, side: 'new' }, { line: 2, side: 'old' }]} line={3} side="new" />
+  </BlameProvider>)
+  expect(words(container)).toEqual(['Alice', date, ''])
+})
+
+it('says once that lines are being read, and offers one retry for each window that failed', () => {
+  const retries = [vi.fn(), vi.fn()]
+  const failed = retries.map((refresh) => ({ data: null, error: new Error('no'), loading: false, refresh }))
+  const loading = { data: null, error: null, loading: true, refresh: vi.fn() }
+  const cells = (start: number) => Array.from({ length: 4 }, (_, index) => <BlameCell above={index === 0 ? undefined : [{ line: start + index - 1, side: 'new' }]} key={index} line={start + index} side="new" />)
+  const view = (children: ReactNode) => render(<BlameProvider newPath="a.ts" oldPath="a.ts" projectId="7" sessionId="session1" sha={newSha}>{children}</BlameProvider>)
+  queryMock.mockImplementation(() => loading)
+  const reading = view(cells(1))
+  expect(words(reading.container)).toEqual(['…', '', '', ''])
+  reading.unmount()
+
+  // Lines 79 to 82 are in two windows.
+  queryMock.mockImplementation((_session: string, query: Query) => failed[query?.startLine === 1 ? 0 : 1])
+  const { container } = view(cells(79))
+  expect(words(container)).toEqual(['!', '', '!', ''])
+  fireEvent.click(screen.getByRole('button', { name: '81行目のBlameを再取得' }))
+  expect(retries.map((retry) => retry.mock.calls.length)).toEqual([0, 1])
+})
+
+it('says who wrote the blocks of rendered Markdown once, and keeps their marks in the Tab order', () => {
+  const { container } = render(<BlameProvider newPath="src/long.ts" oldPath="src/long.ts" projectId="7" sessionId="session1" sha={newSha}>
+    <FullFileView blameEnabled content={'# One\n\nTwo\n\nThree\n\nFour\n'} language="markdown" loading={false} path="README.md" />
+  </BlameProvider>)
+  expect(words(container)).toEqual(['Alice', date, '', ''])
+  expect(screen.getByRole('button', { name: /^5行目のBlame/ })).not.toHaveAttribute('tabindex')
 })

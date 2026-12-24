@@ -1,6 +1,7 @@
 import { cssVars } from '../../ui/cssVars'
 import { Scroll } from '../../ui/Scroll'
 import CloseRoundedIcon from '../../ui/icons/CloseRounded'
+import EditNoteRoundedIcon from '../../ui/icons/EditNoteRounded'
 import PushPinIcon from '../../ui/icons/PushPin'
 import PushPinOutlinedIcon from '../../ui/icons/PushPinOutlined'
 import { Button } from '../../ui/Button'
@@ -12,6 +13,7 @@ import styles from './MergeRequestTabs.module.css'
 import { Tooltip } from '../../ui/Tooltip'
 
 import { ApprovalIcon } from '../../components/ApprovalIcon'
+import { StateIcon } from '../../components/StateIcon'
 import { MergeRequestStateIcon } from '../../components/MergeRequestStateIcon'
 import { useReorder } from '../../components/useReorder'
 import { useT } from '../../i18n/useT'
@@ -19,6 +21,7 @@ import { useConnection } from '../connections/connectionContext'
 import { mrRefKey, usePersonalWorkspace, type MrRef, type TabMeta } from '../shared/personalWorkspace'
 import { mrPlace, useIsSelected } from '../../app/router/navigation'
 import { useStableCallback } from '../shared/useStableCallback'
+import { draftPrefix, listTitle } from './listTitle'
 import { approvalKey, useApprovalStates, type ApprovalState } from './mergeRequestApprovals'
 import { memo } from 'react'
 import { Media, Row } from '../../ui/Row'
@@ -99,13 +102,15 @@ const MarkedMergeRequestTab = memo(function MarkedMergeRequestTab({ onClose, onO
 /** One sidebar tab; exported for the UI catalog. `approval` is left out for an MR that is not open. */
 export function MergeRequestTab({ approval, collapsed, meta, mrRef, onClose, onOpen, onTogglePin, pinned, reorder, selected }: { approval?: ApprovalState; collapsed: boolean; meta?: TabMeta; mrRef: MrRef; onClose?: () => void; onOpen: () => void; onTogglePin: () => void; pinned: boolean; reorder: Reorder; selected: boolean }) {
   const t = useT()
-  const name = meta?.title || `!${mrRef.iid}`
+  // GitLab reads Draft from the title, so the remembered title tells it. As in the MR list, an icon stands for the prefix.
+  const draft = Boolean(meta && draftPrefix.test(meta.title))
+  const name = meta?.title ? listTitle({ draft, title: meta.title }) : `!${mrRef.iid}`
   // The last part of the project path tells similar titles apart without taking a line of its own.
   const project = meta?.projectPath ? meta.projectPath.slice(meta.projectPath.lastIndexOf('/') + 1) : ''
   // The title comes first, as on screen, so the spoken name starts with the words a voice-control user reads.
   const fullName = `${meta?.title ? `${meta.title} ` : ''}${meta?.projectPath || t('mergeRequest.common.projectFallback', { id: mrRef.projectId })} !${mrRef.iid}`
   // Expanded, the name is the text on screen with the full project path after it.
-  const shownName = project ? `${name} ${project} !${mrRef.iid}` : name
+  const shownName = [name, draft ? t('mrList.row.draft') : '', project ? `${project} !${mrRef.iid}` : ''].filter(Boolean).join(' ')
   const expandedName = meta?.projectPath && meta.projectPath !== project ? t('mergeRequest.tabs.nameWithPath', { name: shownName, path: meta.projectPath }) : shownName
   // Only an approval gets a mark; the tooltip and the description also tell "not approved" from "not known".
   const approved = typeof approval === 'object' && approval.count > 0 ? approval : null
@@ -133,7 +138,10 @@ export function MergeRequestTab({ approval, collapsed, meta, mrRef, onClose, onO
           </div>
           <div className={styles.text}>
             <Body lines={2} weight={selected ? 'bold' : 'medium'}>{name}</Body>
-            {project ? <Meta className={`${styles.project}${onClose ? ` ${styles.closable}` : ''}`} truncate>{project} !{mrRef.iid}</Meta> : null}
+            {project || draft ? <Row className={onClose ? `${styles.source} ${styles.closable}` : styles.source} gap={4}>
+              {draft ? <StateIcon icon={<EditNoteRoundedIcon />} label={t('mrList.row.draft')} /> : null}
+              {project ? <><Meta className={styles.project} truncate>{project}</Meta><Meta className={styles.reference}>!{mrRef.iid}</Meta></> : null}
+            </Row> : null}
           </div>
         </Pressable>}
     </Tooltip>

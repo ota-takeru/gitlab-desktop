@@ -18,6 +18,7 @@
   "review.nextFile": "Fichier suivant/précédent",
   "review.find": "Rechercher dans le code",
   "review.findNext": "Résultat de recherche suivant/précédent",
+  "review.lineOrigin": "Afficher l’origine de la ligne ayant le focus",
   "review.selectLines": "Sélectionner plusieurs lignes depuis le « + » d’une ligne (Entrée pour commenter)",
   "review.addToReview": "Ajouter à la relecture",
   "review.postNow": "Publier maintenant",

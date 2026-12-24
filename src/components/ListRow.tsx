@@ -22,6 +22,8 @@ interface ListRowProps {
   previewing?: boolean
   /** Leading visual such as a state marker. */
   leading?: ReactNode
+  /** The text look of the content's first line, which the leading visual is centred on. `itemTitle` is a title at its full size (15 px). */
+  leadingLine?: 'itemTitle' | 'meta'
   ariaLabel?: string
   /** The MR the row opens, as `<projectId>-<iid>`, so the list can find the row again on return. */
   mrId?: string
@@ -37,7 +39,7 @@ interface ListRowProps {
  * outside the open button so they never trigger navigation.
  */
 
-export function ListRow({ selected = false, disabled = false, onOpen, children, actions, stickyActions, onPreview, onFocus, previewing = false, leading, ariaLabel, mrId, reserveActionsSpace = true }: ListRowProps) {
+export function ListRow({ selected = false, disabled = false, onOpen, children, actions, stickyActions, onPreview, onFocus, previewing = false, leading, leadingLine = 'meta', ariaLabel, mrId, reserveActionsSpace = true }: ListRowProps) {
   const itemRef = useRef<HTMLLIElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   useRovingRow(itemRef, buttonRef, onOpen, disabled, selected, mrId)
@@ -59,7 +61,7 @@ export function ListRow({ selected = false, disabled = false, onOpen, children, 
         onKeyUp={onPreview ? (event) => { if (event.key === ' ') event.preventDefault() } : undefined}
         className={[styles.open, selected ? styles.selected : previewing ? styles.previewing : ''].join(' ')}
       >
-        {leading ? <Media line="meta">{leading}</Media> : null}
+        {leading ? <Media line={leadingLine}>{leading}</Media> : null}
         <div className={reserve ? `${styles.content} ${styles.reserve}` : styles.content}>{children}</div>
       </Surface>
       {actions || stickyActions ? (

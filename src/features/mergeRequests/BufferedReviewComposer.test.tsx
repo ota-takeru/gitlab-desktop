@@ -22,7 +22,7 @@ vi.mock('../shared/useGitLabQuery', () => ({ useGitLabQuery: () => ({ data: [], 
 
 const key = createComposerBufferKey(session as GitLabSession, 'project-1', '7', 'new')
 const notices: NotifyOptions[] = []
-const feedback = { choose: async () => 'cancel' as const, confirm: async () => true, notify: (notice: NotifyOptions) => { notices.push(notice) } }
+const feedback = { choose: async () => 'cancel' as const, confirm: async () => true, notify: (notice: NotifyOptions) => { notices.push(notice); return () => undefined } }
 
 function composer(onSubmitComment: () => Promise<boolean> = async () => true) {
   return <FeedbackContext.Provider value={feedback}>

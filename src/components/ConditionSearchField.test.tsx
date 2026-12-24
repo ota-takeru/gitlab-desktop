@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ConditionSearchField, type ConditionTag } from './ConditionSearchField'
 
-function Field({ menu, tags }: { menu?: boolean; tags?: ConditionTag[] }) {
+function Field({ menu, tags, value = '' }: { menu?: boolean; tags?: ConditionTag[]; value?: string }) {
   const inputRef = useRef<HTMLInputElement>(null)
   return <ConditionSearchField
     appliedLabel="applied"
@@ -16,7 +16,7 @@ function Field({ menu, tags }: { menu?: boolean; tags?: ConditionTag[] }) {
     submitLabel="submit"
     submitTooltip="Enter"
     tags={tags}
-    value=""
+    value={value}
   />
 }
 
@@ -140,6 +140,44 @@ describe('ConditionSearchField', () => {
     expect(remove.tagName).toBe('BUTTON')
     expect(remove.tabIndex).toBe(0)
     fireEvent.click(remove)
+    expect(onRemove).toHaveBeenCalledOnce()
+  })
+
+  it.each([true, false])('removes one tag per Backspace from the end when there is no text, past a fixed one (menu=%s)', menu => {
+    function Editable() {
+      const [keys, setKeys] = useState(['state', 'author'])
+      return <Field menu={menu} tags={[
+        ...keys.map((key) => ({ key, label: key, onRemove: () => setKeys((current) => current.filter((other) => other !== key)), removeLabel: `remove ${key}` })),
+        { key: 'fixed', label: 'fixed' },
+      ]} />
+    }
+    render(<Editable />)
+    const input = screen.getByLabelText('search')
+    const labels = () => Array.from(screen.getByRole('group', { name: 'applied' }).children, (tag) => tag.textContent)
+    input.focus()
+    fireEvent.click(input)
+    fireEvent.keyDown(input, { key: 'Backspace' })
+    expect(labels()).toEqual(['state', 'fixed'])
+    // The conditions to add close, as they do on typing.
+    expect(screen.queryByRole('listbox')).toBeNull()
+    fireEvent.keyDown(input, { key: 'Backspace' })
+    expect(labels()).toEqual(['fixed'])
+    fireEvent.keyDown(input, { key: 'Backspace' })
+    expect(labels()).toEqual(['fixed'])
+    expect(input).toHaveFocus()
+  })
+
+  it('keeps the tags on Backspace while there is text, while composing and while the key is held', () => {
+    const onRemove = vi.fn()
+    const tags: ConditionTag[] = [{ key: 'author', label: 'Author: me', onRemove, removeLabel: 'remove author' }]
+    const { rerender } = render(<Field tags={tags} value="a" />)
+    const input = screen.getByRole('textbox', { name: 'search' })
+    expect(fireEvent.keyDown(input, { key: 'Backspace' })).toBe(true)
+    rerender(<Field tags={tags} />)
+    fireEvent.keyDown(input, { isComposing: true, key: 'Backspace' })
+    fireEvent.keyDown(input, { key: 'Backspace', repeat: true })
+    expect(onRemove).not.toHaveBeenCalled()
+    fireEvent.keyDown(input, { key: 'Backspace' })
     expect(onRemove).toHaveBeenCalledOnce()
   })
 })

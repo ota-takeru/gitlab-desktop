@@ -16,7 +16,7 @@ import { htmlPlugins } from '../lib/markdownHtml'
 import { imageSource, remarkGitLabReferences, resolveMarkdownUrl, type LocalImage, type MarkdownRepositoryFile } from '../lib/markdownLinks'
 import { AttachmentDownloadButton } from './AttachmentDownloadButton'
 import { useMarkdownLinks, type MarkdownLinks } from './markdownLinksContext'
-import { changeBand, hasChanges, isOldVersion, rehypeReview, remarkHiddenSource, touchedLines, type ChangeBand, type MarkdownReview, type ReviewNode } from '../lib/markdownReview'
+import { blameAbove, changeBand, hasChanges, isOldVersion, rehypeReview, remarkHiddenSource, touchedLines, type ChangeBand, type MarkdownReview, type ReviewNode } from '../lib/markdownReview'
 import { grid } from '../tokens'
 import { useGitLabImage } from './useGitLabImage'
 import { mermaidSource } from '../lib/mermaidDiagram'
@@ -203,7 +203,7 @@ const repositoryKey = (repository: MarkdownRepositoryFile | undefined) =>
 interface ReviewView {
   /** The body is a changed part of a file. */
   changed?: boolean
-  renderBlame?: (line: number) => ReactNode
+  renderBlame?: (line: number, above: readonly number[]) => ReactNode
   renderChange?: (change: ChangeBand, children: ReactNode) => ReactNode
   review?: MarkdownReview
 }
@@ -230,7 +230,7 @@ function parseMarkdown(body: string, catalog: EmojiCatalog | null, links: Markdo
       if (!line || !renderBlame) return <div {...props}>{children}</div>
       return <div className={styles.blameLine} data-review-blame-line={line}>
         <div className={styles.blameText}>{children}</div>
-        <div className={styles.blameText}>{renderBlame(line)}</div>
+        <div className={styles.blameText}>{renderBlame(line, blameAbove(node))}</div>
       </div>
     },
   } : components
@@ -264,8 +264,8 @@ interface MarkdownBodyProps {
   /** The body is a changed part of a file: what is inside every `<details>` shows, and so does the source of what draws nothing. */
   changed?: boolean
   registerBlocks?: (nodes: NodeListOf<HTMLElement>) => (() => void) | undefined
-  /** The blame of a line, beside each block. It must not depend on anything but the line. */
-  renderBlame?: (line: number) => ReactNode
+  /** The blame of a line, beside each block; `above` are the lines of the two blocks right above it, the nearest first. It must not depend on anything but these. */
+  renderBlame?: (line: number, above: readonly number[]) => ReactNode
   /** Draws a band of changed blocks. It must not depend on anything but its arguments and whether blame is shown. */
   renderChange?: (change: ChangeBand, children: ReactNode) => ReactNode
   /** The changes of a whole file, shown in it. */

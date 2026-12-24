@@ -29,6 +29,6 @@ export const Bar = forwardRef<HTMLElement, RowProps & { start?: ReactNode; end?:
 })
 
 /** Centre a mark on the first line of adjacent text or a control row. */
-export const Media = forwardRef<HTMLElement, RowProps & { line: 'body' | 'lead' | 'meta' | 'sectionHeading' | 6 }>(function Media({ line, className, ...props }, ref) {
+export const Media = forwardRef<HTMLElement, RowProps & { line: 'body' | 'itemTitle' | 'lead' | 'meta' | 'sectionHeading' | 6 }>(function Media({ line, className, ...props }, ref) {
   return <Row {...props} ref={ref} className={[styles.media, line === 6 ? styles.controlLine : styles[line], className].filter(Boolean).join(' ')} />
 })

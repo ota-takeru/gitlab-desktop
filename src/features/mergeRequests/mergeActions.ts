@@ -1,5 +1,6 @@
 import { currentLocale, translate, type MessageKey } from '../../i18n/i18n'
 import type { Approvals, MergeRequest } from '../../types/gitlab'
+import { draftPrefix } from './listTitle'
 
 /** GitLab's `detailed_merge_status` values, in the words the merge controls show. */
 const mergeStatusLabels: Record<string, MessageKey> = {
@@ -129,8 +130,6 @@ export function mergeView(mr: MergeRequest, approvals: Approvals | null | undefi
     },
   }
 }
-
-const draftPrefix = /^\s*(?:\[draft\]|\(draft\)|draft:)\s*/iu
 
 /** The title that makes an MR Draft or ready, the way GitLab reads titles. */
 export function titleWithDraft(title: string, draft: boolean): string {

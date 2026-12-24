@@ -245,3 +245,13 @@ The first two cannot tell the record from the PC's other work. A fixed calculati
 The full frontend run passed 1,291 of 1,299 tests on the busy PC. One failure was real, a call written in a form the check of command names does not read, and was fixed. The other seven ran out of time, and passed when their files were run again. The build, lint (seven Fast Refresh warnings), 75 release checks, the render budget, formatting and clippy passed. In Edge, `timings.visual.ts` recorded, showed, copied and removed operations of the fixture, and the accessibility, grid and screenshot checks of the settings passed.
 
 Of the Rust tests, 199 passed and one failed each time: `child_capture_is_bounded_and_errors_do_not_include_stdout_or_stderr` in `glab.rs`, which this change does not touch. It gives a command two seconds. The same command took 7 to 66 seconds on the PC at that time.
+
+## Line numbers that show the origin (2026-12-23)
+
+With a history to read, one line number of each row in the unified diff is a button, and the row names its line. To find what this adds, copies of 100 rendered rows, as they are now and with the former plain numbers, were shown by turns 90 times in one page (production fixture build, headless Edge, no CPU slowdown). Styling and layout of 100 rows took 27–47 ms before; the median paired difference was 1.1, 2.2, 3.0 and 4.3 ms in four runs. Two copies with plain numbers differed by −0.8 to 0.7 ms.
+
+`npm run perf` against `ea784fc8` did not settle the effect on opening and scrolling the 3,000-line diff: in one of the two comparisons, loading the MR list, which the change does not touch, took 1.46 times as long. Measure on an idle PC before drawing a conclusion from those steps.
+
+## Blame column of 72px (2026-12-23)
+
+The column was narrowed from 120px to 72px when the commit ID moved to its tooltip. In Edge, fixture MR 101-42 in a split diff with wrapping on gave each code column 286px at 960×640 and 368px at 1280×840, which is 48px more than with 120px. Other parts of the screen changed since the table in [Stage 7 field and column sizes](#stage-7-field-and-column-sizes), so its values are not a base for these. The sample authors, of up to five characters, showed in full.

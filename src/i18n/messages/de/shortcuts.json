@@ -18,6 +18,7 @@
   "review.nextFile": "Nächste/vorherige Datei",
   "review.find": "Code durchsuchen",
   "review.findNext": "Nächstes/vorheriges Suchergebnis",
+  "review.lineOrigin": "Herkunft der fokussierten Zeile anzeigen",
   "review.selectLines": "Mehrere Zeilen ab dem „+“ einer Zeile auswählen (Enter zum Kommentieren)",
   "review.addToReview": "Zum Review hinzufügen",
   "review.postNow": "Jetzt posten",

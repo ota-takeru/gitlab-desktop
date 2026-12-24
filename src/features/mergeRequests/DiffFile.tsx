@@ -14,7 +14,9 @@ import { foldRanges, useLineFolds } from './lineFolds'
 import { FullFileView } from './FullFileView'
 import { useDiffTokenStore } from './useDiffTokens'
 import { BlameProvider } from './BlamePanel'
-import { LineHistoryView } from './LineHistoryView'
+import { LineOriginLayout, LineOriginPanel } from './LineOriginPanel'
+import type { OriginPick } from './lineOriginTarget'
+import { useOriginLines, type OriginSource } from './useLineOrigin'
 import { FetchedMarkdownDiffPreview, MarkdownDiffPreview } from './MarkdownDiffPreview'
 import { FetchedHtmlDiff, HtmlDiff, ImageDiff } from './RenderedDiff'
 import { useDismiss } from '../../app/commands/useCommands'
@@ -52,8 +54,8 @@ export function DiffFile() {
     onOpenDiscussion, discussionHeadSha, discussions, olderDiscussions, selectedFile, selectedPosition, view,
     selectedDiff, displayedPath, displayLines, diffKey, markdownDiff, parsed, hunks, commentsEnabled, commentable,
     searching, searchMatches, searchQuery, shownMatch, currentSearchMatch, selectedLineIndex, bodyRef,
-    setMaximized, fileFeatures: features, renderedMarkdownDiff, renderedImageDiff, renderedHtmlDiff, versions, localSource, layout, wrapLines, blameOpen, canBlame,
-    openHistory, historyStart, closeHistory, setHistory, fileAnchor, viewPrefs, setViewPrefs, selectionMissing,
+    setMaximized, features, renderedMarkdownDiff, renderedImageDiff, renderedHtmlDiff, versions, localSource, layout, wrapLines, blameOpen, canBlame,
+    origin, fileAnchor, viewPrefs, setViewPrefs, selectionMissing,
     omitted, omittedKey, reportOmitted, comparedDiff, whitespaceOnlyFile, whitespaceIgnored,
     shownOutlineTarget,
   } = useDiffSession()
@@ -182,8 +184,10 @@ export function DiffFile() {
   // which is read only when the diff does not show them.
   const markdownSource = parsed.status === 'valid' ? { content: fileContent, diffLines: parsed.lines } : undefined
   const markdownNeedsFile = renderedMarkdownDiff && parsed.status === 'valid' && typeof fileContent !== 'string' && markdownDiffNeedsFile(displayLines, parsed.lines)
-  // The lines chosen for a comment, offered to Blame as a range to follow.
-  const blameSelection = chosenRange ? chosenLineRange(displayLines.slice(chosenRange[0], chosenRange[1] + 1)) : undefined
+  const originSource: OriginSource | null = canBlame && fileSource && selectedDiff ? { ...fileSource, newPath: selectedDiff.newPath, oldPath: selectedDiff.oldPath } : null
+  const originLines = useOriginLines(originSource, origin.choice, view === 'file' ? parsed.lines : displayLines, markdownDiff)
+  // Lines chosen for a comment are followed as they were chosen.
+  const pickOrigin = (pick: OriginPick) => origin.choose(pick, view === 'diff' && chosenRange ? chosenLineRange(displayLines.slice(chosenRange[0], chosenRange[1] + 1)) : undefined)
   // Folds run within a hunk, as the lines GitLab left out between hunks could close any block.
   const lineFoldRanges = useMemo(() => {
     const gaps = diffGaps(displayLines, 0)
@@ -206,6 +210,7 @@ export function DiffFile() {
     : renderedHtmlDiff && selectedDiff ? renderedHtml(selectedDiff.newFile, selectedDiff.deletedFile)
     : <DiffRows split={layout === 'split'} path={displayedPath ?? ''} key={displayedPath ?? ''} activeSearchMatch={currentSearchMatch} allowComments={commentsEnabled} blameEnabled={blameOpen && canBlame} chosenRange={chosenRange} folds={folds} lines={displayLines} selection={rowSelection} searchMatchIndices={pageSearchMatches} searchTerm={searchQuery.trim()} selectedPosition={selectedPosition} startIndex={0} threadView={threadView} tokens={rowTokens} gapExpansion={gapExpansion} wrap={wrapLines} />
   return (
+    <LineOriginLayout marked={originLines.marked} onPick={pickOrigin} sides={!originSource ? null : originSource.beforeSha ? 'both' : 'new'} split={view === 'diff' && layout === 'split'} panel={origin.choice && originSource ? <LineOriginPanel choice={origin.choice} onClose={origin.close} onNarrow={origin.narrow} panelRef={origin.panelRef} source={originSource} state={originLines} /> : null}>
     <LineViewport threadPlaces={threadPlaces} pageSearchMatches={pageSearchMatches}>
       {omittedKey && selectedDiff && fileSource ? <OmittedDiffReader key={omittedKey} diff={selectedDiff} onRead={reportOmitted} source={fileSource} /> : null}
       {omitted?.status === 'loading' ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="status">{t('review.diff.omitted.loading')}</StatusText> : null}
@@ -214,12 +219,9 @@ export function DiffFile() {
       {selectedDiff?.collapsed && !renderedImageDiff && omitted?.status !== 'ready' && omitted?.status !== 'loading' ? <div className={styles.message}><StatusText>{t('review.diff.collapsed')}</StatusText></div> : null}
       {omitted?.status === 'notComparable' ? <StatusText as="span" size="sm" className={styles.omittedFailure} role="status" tone="warning">{t('review.diff.omitted.notComparable')}</StatusText> : null}
       {omitted?.status === 'failed' ? <StatusText as="span" size="sm" className={styles.omittedFailure} role="status" tone="warning">{t('review.diff.omitted.failed', { message: omitted.message })}</StatusText> : null}
-      {historyStart && fileSource ? <LineHistoryView key={JSON.stringify(historyStart)} iid={fileSource.iid} onClose={closeHistory} onRestart={(start) => setHistory({ path: displayedPath ?? '', start })} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} sessionId={fileSource.sessionId} start={historyStart} /> : null}
-      {/* The file stays mounted under the history, so closing it keeps its place, opened lines and editors. */}
-      <div className={historyStart ? styles.hidden : styles.contents}>
       {searchQuery.trim() && searchMatches.length === 0 && (view === 'diff' || typeof fileContent === 'string') ? <StatusText as="span" size="sm" className={`${styles.notice} ${styles.block}`} role="status">{t(view === 'file' ? 'review.diff.search.noMatchInFile' : 'review.diff.search.noMatch')}</StatusText> : null}
       {selectionMissing ? <div className={styles.message}><StatusText role="status">{t('review.diff.notInChanges', { path: selectedFile ?? '' })}</StatusText></div> : view === 'file' ? <MarkdownLinkProvider repository={versions.after} sessionId={imageSessionId}>{canBlame && fileSource && selectedDiff
-        ? <BlameProvider enabled={blameOpen} onHistory={openHistory} key={`${fileSource.sha}:${displayedPath}:full`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} sessionId={fileSource.sessionId} sha={fileSource.sha}>
+        ? <BlameProvider beforeSha={fileSource.beforeSha} enabled={blameOpen} key={`${fileSource.sha}:${fileSource.beforeSha ?? ''}:${displayedPath}:full`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} sessionId={fileSource.sessionId} sha={fileSource.sha}>
             <FullFileView blameEnabled={blameOpen} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} activeMatch={shownMatch} searching={searching} searchTerm={searchQuery.trim()} showSource={viewPrefs.fileSource} wrap={wrapLines} />
           </BlameProvider>
         : <FullFileView key={displayedPath ?? ''} content={fileContent} diffLines={parsed.status === 'valid' ? parsed.lines : undefined} language={language} loading={fileLoading} oldRepository={versions.before} path={displayedPath} targetLine={fileAnchor?.path === displayedPath ? fileAnchor.line : undefined} targetTop={fileAnchor?.path === displayedPath ? fileAnchor.top : undefined} onShowSourceChange={(fileSource) => setViewPrefs({ fileSource })} activeMatch={shownMatch} searching={searching} searchTerm={searchQuery.trim()} showSource={viewPrefs.fileSource} wrap={wrapLines} />}</MarkdownLinkProvider>
@@ -235,11 +237,11 @@ export function DiffFile() {
         {fileThreads}
         {/* Always wrapped while Blame can be shown, so toggling it does not remount the diff and an open comment editor in it. */}
         {canBlame && fileSource && selectedDiff
-          ? <BlameProvider beforeSha={fileSource.beforeSha} enabled={blameOpen} onHistory={openHistory} key={`${fileSource.sha}:${fileSource.beforeSha ?? ''}:${displayedPath}`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} projectUrl={fileSource.projectUrl} selectedLines={blameSelection} sessionId={fileSource.sessionId} sha={fileSource.sha}>{diffContent}</BlameProvider>
+          ? <BlameProvider beforeSha={fileSource.beforeSha} enabled={blameOpen} key={`${fileSource.sha}:${fileSource.beforeSha ?? ''}:${displayedPath}`} newPath={selectedDiff.newPath} oldPath={selectedDiff.oldPath} projectId={fileSource.projectId} sessionId={fileSource.sessionId} sha={fileSource.sha}>{diffContent}</BlameProvider>
           : diffContent}
       </>}
-      </div>
     </LineViewport>
+    </LineOriginLayout>
   )
 }
 

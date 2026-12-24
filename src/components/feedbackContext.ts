@@ -24,12 +24,17 @@ export interface NotifyOptions {
   onAction?: () => void
   /** A milestone such as an approval, a merge or a published review: the notice is filled and its mark pops in. */
   celebrate?: boolean
+  /** Stays until it is answered or closed, for a question that must not pass unseen. */
+  persistent?: boolean
+  /** Adds a close button beside the action; called when the user closes the notice without taking the action. */
+  onDismiss?: () => void
 }
 
 export interface Feedback {
   confirm: (options: ConfirmOptions) => Promise<boolean>
   choose: (options: ChoiceOptions) => Promise<Choice>
-  notify: (options: NotifyOptions) => void
+  /** Shows the notice in place of the one shown now, and returns what closes this one. */
+  notify: (options: NotifyOptions) => () => void
 }
 
 /**
@@ -40,7 +45,7 @@ const fallback: Feedback = {
   confirm: async ({ message, title }) => globalThis.confirm(typeof message === 'string' ? `${title}\n${message}` : title),
   // The browser's dialog has two buttons, so the alternative is not offered there.
   choose: async ({ message, title }) => globalThis.confirm(typeof message === 'string' ? `${title}\n${message}` : title) ? 'confirm' : 'cancel',
-  notify: () => undefined,
+  notify: () => () => undefined,
 }
 
 export const FeedbackContext = createContext<Feedback>(fallback)

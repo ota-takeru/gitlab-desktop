@@ -1,5 +1,5 @@
 import type { BlameBlock, Diff } from '../../types/gitlab'
-import { blameAttributions } from './blameLines'
+import { blameByLine } from './blameLines'
 import { parseDiff, type DiffHunk, type ParsedLine } from './diffParser'
 
 /** Inclusive, 1-based line numbers of one revision of a file. */
@@ -35,7 +35,8 @@ const BLAME_CHUNK = 100
 /** The page size the native side asks GitLab for. */
 const COMMIT_DIFF_PAGE = 30
 const MAX_COMMIT_DIFF_PAGES = 10
-const SEGMENT_CONTEXT = 3
+/** The change is read in a narrow column, where more lines around it would push the rest out of view. */
+const SEGMENT_CONTEXT = 1
 
 const sameText = (left: string, right: string) => left.replace(/\r$/u, '') === right.replace(/\r$/u, '')
 
@@ -150,7 +151,7 @@ export async function historyStep(cursor: HistoryCursor, fetch: HistoryFetchers)
   for (let start = range.start; start <= range.end; start += BLAME_CHUNK) {
     blocks.push(...await fetch.blame(cursor.sha, cursor.path, start, Math.min(range.end, start + BLAME_CHUNK - 1)))
   }
-  const attributions = blameAttributions(blocks, range.start)
+  const blame = blameByLine(blocks, range.start)
   let newest: BlameBlock | null = null
   for (const block of blocks) {
     if (!newest || Date.parse(block.committedAt) > Date.parse(newest.committedAt)) newest = block
@@ -160,11 +161,10 @@ export async function historyStep(cursor: HistoryCursor, fetch: HistoryFetchers)
   let anchor = -1
   const texts: string[] = []
   for (let line = range.start; line <= range.end; line += 1) {
-    const attribution = attributions.get(line)
-    if (attribution?.block.commitId === newest.commitId) {
+    if (blame.get(line)?.commitId === newest.commitId) {
       if (anchor < 0) anchor = line
       else if (anchor + texts.length !== line) break
-      texts.push(lineText(attributions, line))
+      texts.push(lineText(blame, line))
     } else if (anchor >= 0) break
   }
   if (anchor < 0) return { stop: 'noBlame' }
@@ -211,9 +211,9 @@ export async function historyStep(cursor: HistoryCursor, fetch: HistoryFetchers)
 }
 
 /** A line's text as blame gives it, from its block's lines. */
-function lineText(attributions: ReturnType<typeof blameAttributions>, line: number): string {
-  const block = attributions.get(line)?.block
+function lineText(blame: ReturnType<typeof blameByLine>, line: number): string {
+  const block = blame.get(line)
   let first = line
-  while (attributions.get(first - 1)?.block === block) first -= 1
+  while (blame.get(first - 1) === block) first -= 1
   return block?.lines[line - first] ?? ''
 }

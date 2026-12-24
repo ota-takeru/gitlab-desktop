@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Diff, Discussion, Position } from '../../types/gitlab'
+import { MaximizeProvider } from '../../app/shell/AppFrame'
 import { DiffViewer } from './DiffViewer'
 import { setFilesReviewed, type ReviewedFileContext } from './useReviewedFiles'
 import { keyMapWrapper } from '../../test/WithKeyMap'
@@ -16,7 +17,7 @@ function makeDiff(diff: string, path = 'src/example.ts'): Diff {
 
 const change = '@@ -1 +1 @@\n-old\n+new\n'
 
-function Harness({ context, diffs, discussions, fileContent, fileSource }: { context?: ReviewedFileContext; diffs: Diff[]; discussions?: Discussion[]; fileContent?: string; fileSource?: { sessionId: string; projectId: string; sha: string } }) {
+function Harness({ context, diffs, discussions, fileContent, fileSource }: { context?: ReviewedFileContext; diffs: Diff[]; discussions?: Discussion[]; fileContent?: string; fileSource?: { beforeSha?: string; sessionId: string; projectId: string; sha: string } }) {
   const [selectedFile, setSelectedFile] = useState<string | null>(diffs[0].newPath)
   const [view, setView] = useState<'diff' | 'file'>('diff')
   return <DiffViewer discussionHeadSha="head" discussions={discussions} diffs={diffs} fileContent={fileContent} fileSource={fileSource} onComment={vi.fn()} onSelectFile={setSelectedFile} onViewChange={setView} reviewContext={context} selectedFile={selectedFile} selectedPosition={undefined} view={view} />
@@ -243,6 +244,171 @@ describe('DiffViewer review flow', () => {
     expect(editor.value).toBe('half-written')
   })
 
+  describe('origin of lines', () => {
+    const panel = () => screen.queryByRole('region', { name: /行目の経緯$/u })
+    const line = () => screen.getByRole('button', { name: /1行目のBlame: cccccccc/u })
+    const openOrigin = (onEscape = vi.fn(() => true)) => {
+      const none = { data: null, error: null, loading: false, refresh: vi.fn() }
+      const blame = { ...none, data: [{ authorName: 'Alice', commitId: 'c'.repeat(40), committedAt: '2026-09-01T10:00:00Z', lines: ['new'], title: 'Change a' }] }
+      queryMock.mockImplementation((_session: string, query: { kind: string } | null) => query?.kind === 'blame' ? blame : none)
+      const { container } = render(<MaximizeProvider><Harness diffs={[makeDiff(change), makeDiff(change, 'src/other.ts')]} fileSource={{ projectId: '15', sessionId: 's1', sha: 'head-sha' }} /></MaximizeProvider>, { wrapper: keyMapWrapper((event) => event.key === 'Escape' && onEscape()) })
+      if (screen.getByRole('button', { name: 'Blame' }).getAttribute('aria-pressed') !== 'true') fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
+      fireEvent.click(line())
+      expect(panel()).toBeInTheDocument()
+      return { container, onEscape }
+    }
+
+    it('opens beside the diff and closes with Esc, before Esc leaves the screen', () => {
+      const { container, onEscape } = openOrigin()
+      expect(container.querySelector('[data-diff-row]')).toBeVisible()
+      expect(line()).toHaveAttribute('aria-current', 'true')
+      // Opened with the keyboard, it has the keyboard, which goes back to the line.
+      expect(panel()).toHaveFocus()
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(panel()).not.toBeInTheDocument()
+      expect(line()).toHaveFocus()
+      expect(onEscape).not.toHaveBeenCalled()
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(onEscape).toHaveBeenCalledOnce()
+    })
+
+    it('closes before Esc restores a maximized diff, and leaves the app history alone', () => {
+      const entries = window.history.length
+      openOrigin()
+      fireEvent.click(screen.getByRole('button', { name: '差分を最大表示' }))
+      expect(panel()).toBeInTheDocument()
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(panel()).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '差分を最大表示' })).not.toBeInTheDocument()
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(screen.getByRole('button', { name: '差分を最大表示' })).toBeInTheDocument()
+      expect(window.history.length).toBe(entries)
+    })
+
+    it('closes when another file is chosen, and stays when Blame is turned off', () => {
+      const { container } = openOrigin()
+      fireEvent.keyDown(document.body, { key: ']' })
+      expect(shownPath(container)).toBe('src/other.ts')
+      expect(panel()).not.toBeInTheDocument()
+      fireEvent.keyDown(document.body, { key: '[' })
+      expect(panel()).not.toBeInTheDocument()
+
+      fireEvent.click(line())
+      fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
+      expect(screen.queryByRole('button', { name: /のBlame:/u })).not.toBeInTheDocument()
+      expect(panel()).toBeInTheDocument()
+      // The commit it was opened from is gone, so its line gets the keyboard.
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(panel()).not.toBeInTheDocument()
+      expect(document.activeElement).toHaveAttribute('data-file-anchor', '1')
+    })
+
+    it('names the author again in the Blame column where a hunk starts and below comments', () => {
+      const refresh = vi.fn()
+      const none = { data: null, error: null, loading: false, refresh }
+      const blame = { data: [{ authorName: 'Alice', commitId: 'e'.repeat(40), committedAt: '2026-09-01T10:00:00Z', lines: Array.from({ length: 80 }, () => 'x'), title: 'Add' }], error: null, loading: false, refresh }
+      queryMock.mockImplementation((_session: string, query: { kind: string } | null) => query?.kind === 'blame' ? blame : none)
+      const author = { id: '9', name: 'Colleague', username: 'colleague' }
+      const position: Position = { baseSha: 'base', headSha: 'head', newLine: 21, newPath: 'src/example.ts', oldLine: 21, oldPath: 'src/example.ts', positionType: 'text', startSha: 'start' }
+      const thread: Discussion = { id: 't1', individualNote: false, notes: [{ author, body: 'Why?', createdAt: '2026-01-01T00:00:00.000Z', id: 'n1', position, resolvable: true, resolved: false, system: false }] }
+      const { container } = render(<Harness diffs={[makeDiff('@@ -1,3 +1,3 @@\n a\n b\n c\n@@ -20,4 +20,4 @@\n d\n e\n f\n-g\n+h')]} discussions={[thread]} fileSource={{ beforeSha: 'base-sha', projectId: '15', sessionId: 's1', sha: 'head-sha' }} />)
+      if (screen.getByRole('button', { name: 'Blame' }).getAttribute('aria-pressed') !== 'true') fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
+      const runs = (side?: string) => Array.from(container.querySelectorAll<HTMLElement>(`[data-blame-cell]${side ? `[data-side="${side}"]` : ''}`), (cell) => cell.dataset.run)
+      fireEvent.click(screen.getByRole('button', { name: '統合表示' }))
+      // The comment is below the second line of the second hunk, and one commit wrote every line.
+      expect(runs()).toEqual(['author', 'date', 'rest', 'author', 'date', 'author', 'date', 'rest'])
+      fireEvent.click(screen.getByRole('button', { name: '左右に並べて比較' }))
+      for (const side of ['old', 'new']) expect(runs(side)).toEqual(['author', 'date', 'rest', 'author', 'date', 'author', 'date'])
+    })
+
+    /** Without the Blame column: a removed line 1, an added line 1, and an unchanged line that moved from 2 to 3. */
+    const withoutBlame = (split = false) => {
+      const none = { data: null, error: null, loading: false, refresh: vi.fn() }
+      queryMock.mockImplementation(() => none)
+      const { container } = render(<Harness diffs={[makeDiff('@@ -1,2 +1,3 @@\n-old\n+new\n+more\n same')]} fileSource={{ beforeSha: 'base-sha', projectId: '15', sessionId: 's1', sha: 'head-sha' }} />)
+      if (screen.getByRole('button', { name: 'Blame' }).getAttribute('aria-pressed') === 'true') fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
+      fireEvent.click(screen.getByRole('button', { name: split ? '左右に並べて比較' : '統合表示' }))
+      return container
+    }
+    const marked = (container: Element) => Array.from(container.querySelectorAll('[data-marked="true"]'), (cell) => cell.textContent?.replace('+', ''))
+
+    it('opens from a line number without Blame, and marks the lines it is about', () => {
+      const container = withoutBlame()
+      fireEvent.click(screen.getByRole('button', { name: '2行目の経緯' }), { detail: 1 })
+      expect(screen.getByRole('region', { name: '1〜2行目の経緯' })).toBeInTheDocument()
+      expect(marked(container)).toEqual(['1', '2'])
+      expect(container.querySelector('[data-blame-cell]')).toBeNull()
+      // An unchanged line has one origin, that of the new side, on both of its numbers.
+      const number = screen.getByRole('button', { name: '3行目の経緯' })
+      expect(number).toHaveTextContent('3')
+      fireEvent.click(number.previousElementSibling!, { detail: 1 })
+      expect(screen.getByRole('region', { name: '3行目の経緯' })).toBeInTheDocument()
+      expect(marked(container)).toEqual(['2', '3'])
+      // An added line has no old number to press.
+      fireEvent.click(screen.getByRole('button', { name: '1行目の経緯' }).previousElementSibling!, { detail: 1 })
+      expect(screen.getByRole('region', { name: '3行目の経緯' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: '変更前の1行目の経緯' }), { detail: 1 })
+      expect(screen.getByRole('region', { name: '変更前の1行目の経緯' })).toBeInTheDocument()
+      expect(marked(container)).toEqual(['1'])
+    })
+
+    it('opens with B for the line that has the keyboard, on its own side, and gives the keyboard back', () => {
+      const container = withoutBlame(true)
+      const [oldAction, newAction] = Array.from(container.querySelectorAll<HTMLElement>('[data-line-action]'))
+      oldAction.focus()
+      fireEvent.keyDown(oldAction, { key: 'b' })
+      expect(screen.getByRole('region', { name: '変更前の1行目の経緯' })).toHaveFocus()
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+      expect(oldAction).toHaveFocus()
+      newAction.focus()
+      fireEvent.keyDown(newAction, { key: 'b' })
+      expect(screen.getByRole('region', { name: '1〜2行目の経緯' })).toHaveFocus()
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+      // A clicked row has the keyboard too. Holding the key does not go on switching between the group and the line.
+      const row = container.querySelector<HTMLElement>('[data-diff-row]')!
+      row.focus()
+      fireEvent.keyDown(row, { key: 'b', repeat: true })
+      expect(panel()).not.toBeInTheDocument()
+      fireEvent.keyDown(row, { key: 'b' })
+      expect(panel()).toHaveFocus()
+    })
+
+    it('follows removed lines from their marker in the whole file', () => {
+      queryMock.mockImplementation(() => ({ data: null, error: null, loading: false, refresh: vi.fn() }))
+      render(<Harness diffs={[makeDiff('@@ -1,3 +1,2 @@\n-old\n-older\n+new\n same')]} fileContent={'new\nsame\n'} fileSource={{ beforeSha: 'base-sha', projectId: '15', sessionId: 's1', sha: 'head-sha' }} />)
+      fireEvent.click(screen.getByRole('button', { name: 'ファイル全体' }))
+      const marker = screen.getByRole('button', { name: '変更前の1〜2行目の経緯' })
+      fireEvent.click(marker, { detail: 1 })
+      expect(screen.getByRole('region', { name: '変更前の1〜2行目の経緯' })).toBeInTheDocument()
+      expect(marker).toHaveAttribute('aria-current', 'true')
+      fireEvent.click(screen.getByRole('button', { name: '2行目の経緯' }), { detail: 1 })
+      expect(screen.getByRole('region', { name: '2行目の経緯' })).toBeInTheDocument()
+      expect(marker).not.toHaveAttribute('aria-current')
+      fireEvent.keyDown(screen.getByTestId('file-deletion'), { key: 'b' })
+      expect(screen.getByRole('region', { name: '変更前の1〜2行目の経緯' })).toBeInTheDocument()
+    })
+
+    it('leaves the line numbers alone where no history can be read', () => {
+      queryMock.mockImplementation(() => ({ data: null, error: null, loading: false, refresh: vi.fn() }))
+      const { container, unmount } = render(<Harness diffs={[makeDiff(change)]} />)
+      expect(container.querySelector('[data-diff-row]')).toBeInTheDocument()
+      expect(container.querySelector('[data-origin]')).toBeNull()
+      unmount()
+      // Without the version before the change, only the new lines have a history.
+      render(<Harness diffs={[makeDiff('@@ -1 +1 @@\n-old\n+new')]} fileSource={{ projectId: '15', sessionId: 's1', sha: 'head-sha' }} />)
+      expect(screen.getByRole('button', { name: '1行目の経緯' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '変更前の1行目の経緯' })).not.toBeInTheDocument()
+    })
+
+    it('takes the place of the table of contents, whose button closes it', () => {
+      openOrigin()
+      expect(screen.queryByRole('navigation', { name: '目次' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getAllByRole('button', { name: 'このファイルの目次を表示' })[0])
+      expect(panel()).not.toBeInTheDocument()
+      expect(screen.getByRole('navigation', { name: '目次' })).toBeInTheDocument()
+    })
+  })
+
   it('keeps a path starting with a symbol in order while its start is cut', () => {
     const { container } = render(<Harness diffs={[makeDiff(change, '.gitlab-ci.yml')]} />)
     const isolate = container.querySelector('bdi')
@@ -367,6 +533,24 @@ describe('DiffViewer unchanged lines', () => {
     expect(screen.getByRole('button', { name: '変更のない2行を表示' })).toBeInTheDocument()
     // The file has no such line, which leaves the comment without code rather than out of sight.
     expect(threadOf('gone')).toHaveTextContent('40行目へのコメント')
+  })
+
+  it('names the author again in the Blame column below a comment between two hunks', () => {
+    const tail = makeDiff('@@ -1,4 +1,4 @@\n-a\n+b\n one\n two\n three\n')
+    const content = ['b', 'one', 'two', 'three', ...Array.from({ length: 20 }, (_, index) => `line ${index + 5}`)].join('\n')
+    const result = (data: unknown) => ({ data, error: null, loading: false, refreshing: false, refresh: vi.fn(), snapshot: null, stale: false })
+    const fileResult = result({ content })
+    const blame = result([{ authorName: 'Alice', commitId: 'e'.repeat(40), committedAt: '2026-09-01T10:00:00Z', lines: Array.from({ length: 80 }, () => 'x'), title: 'Add' }])
+    const none = result(null)
+    queryMock.mockImplementation((_session: string, query: { kind: string } | null) => query?.kind === 'file' ? fileResult : query?.kind === 'blame' ? blame : none)
+    render(<Harness diffs={[tail]} discussions={[commentAt('below', { newLine: 10, oldLine: 10 })]} fileSource={{ beforeSha: 'base-sha', projectId: '15', sessionId: 's1', sha: 'head-sha' }} />)
+    if (screen.getByRole('button', { name: 'Blame' }).getAttribute('aria-pressed') !== 'true') fireEvent.click(screen.getByRole('button', { name: 'Blame' }))
+    const runs = (side: string) => screen.getAllByTestId('diff-opened-line').map((row) => row.querySelector<HTMLElement>(`[data-blame-cell][data-side="${side}"]`)?.dataset.run)
+    fireEvent.click(screen.getByRole('button', { name: '統合表示' }))
+    // Lines 7 to 13 are open around the comment on line 10.
+    expect(runs('new')).toEqual(['author', 'date', 'rest', 'rest', 'author', 'date', 'rest'])
+    fireEvent.click(screen.getByRole('button', { name: '左右に並べて比較' }))
+    for (const side of ['old', 'new']) expect(runs(side)).toEqual(['author', 'date', 'rest', 'rest', 'author', 'date', 'rest'])
   })
 
   it('shows the comments on the whole file above its first line', () => {

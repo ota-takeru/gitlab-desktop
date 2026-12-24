@@ -77,12 +77,12 @@ export interface Tokens {
 
 export const columnWidths = {
   navigator: 240, side: 340, sideNarrow: 280, settings: 220, thread: 28,
-  blame: 120, lineNumber: 44, linePair: 88, fold: 16,
+  blame: 72, lineNumber: 44, linePair: 88, fold: 16,
 } as const
 export const widthThresholds = {
   windowSmall: 600, windowMedium: 900, windowLarge: 1200, navCollapse: 1000,
   discussion: 960, discussionWide: 1168, overview: 1200,
-  diffTree: 820, diffTreeSplit: 1100, diffOutline: 952, diffOutlineSplit: 1080,
+  diffTree: 820, diffTreeSplit: 1100, diffOutline: 952, diffOutlineSplit: 1080, lineOrigin: 780, lineOriginSplit: 1140,
 } as const
 
 const motion = {

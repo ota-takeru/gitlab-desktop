@@ -29,4 +29,15 @@ describe('MergeRequestPeopleDialog', () => {
     fireEvent.change(input, { target: { value: '太田健' } })
     expect(screen.getByRole('option', { name: /@ota/u })).toBeInTheDocument()
   })
+
+  it('says that people are being looked for while the comments are read, and offers them as they come', () => {
+    const dialog = (loading: boolean) => <MergeRequestPeopleDialog current={[]} disabled={false} label="担当者" onClose={vi.fn()} onSave={vi.fn(async () => true)} open participants={loading ? [] : participants} participantsLoading={loading} />
+    const view = render(dialog(true))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: '担当者' }))
+    expect(screen.getByText(/^検索中…/u)).toBeInTheDocument()
+
+    view.rerender(dialog(false))
+    expect(screen.getByRole('option', { name: /@sato/u })).toBeInTheDocument()
+    expect(screen.queryByText(/^検索中…/u)).not.toBeInTheDocument()
+  })
 })

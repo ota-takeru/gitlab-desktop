@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { startTransition, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { GitLabGroup, GitLabSession, GitLabUser, MergeRequest, MergeRequestsQuery, Project } from '../../types/gitlab'
@@ -289,6 +290,54 @@ describe('MergeRequestList search filters', () => {
     fireEvent.click(screen.getByText('ラベル: bug'))
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'ラベルの条件' })).toBeInTheDocument()
+  })
+
+  it('removes the conditions one by one with Backspace in the empty search field, and searches again each time', () => {
+    const onSearchStateChange = vi.fn()
+    render(<MergeRequestList initialParams={{ labels: 'bug', state: 'merged', targetBranch: 'main' }} onOpenMergeRequest={vi.fn()} onSearchStateChange={onSearchStateChange} />)
+    const field = screen.getByRole('combobox', { name: 'MRをタイトル・説明・MR番号で検索' })
+    expect(conditionTags()).toEqual(['状態: Merged', 'ラベル: bug', 'ターゲット: main'])
+    fireEvent.keyDown(field, { key: 'Backspace' })
+    expect(conditionTags()).toEqual(['状態: Merged', 'ラベル: bug'])
+    expect(latestHookMrsQuery()).toMatchObject({ labels: ['bug'], state: 'merged' })
+    expect(latestHookMrsQuery()?.targetBranch).toBeUndefined()
+    fireEvent.keyDown(field, { key: 'Backspace' })
+    fireEvent.keyDown(field, { key: 'Backspace' })
+    expect(screen.queryByLabelText('適用中の条件')).not.toBeInTheDocument()
+    expect(latestHookMrsQuery()).toMatchObject({ state: 'all' })
+    expect(onSearchStateChange).toHaveBeenCalledTimes(3)
+  })
+
+  it('removes one more condition per Backspace while the list still catches up with the one before', async () => {
+    const arrivals: Array<() => void> = []
+    const chosen: Array<Record<string, string>> = []
+    function App() {
+      const [params, setParams] = useState<Record<string, string>>({ labels: 'bug', state: 'merged', targetBranch: 'main' })
+      // The app's location reaches the list in a transition, so for a moment the list still has the old conditions.
+      const follow = (next: Record<string, string>) => {
+        chosen.push(next)
+        startTransition(async () => {
+          await new Promise<void>((resolve) => { arrivals.push(resolve) })
+          startTransition(() => setParams(next))
+        })
+      }
+      return <MergeRequestList onOpenMergeRequest={vi.fn()} onSearchStateChange={follow} params={params} />
+    }
+    render(<App />)
+    const field = screen.getByRole('combobox', { name: 'MRをタイトル・説明・MR番号で検索' })
+    fireEvent.keyDown(field, { key: 'Backspace' })
+    expect(conditionTags()).toEqual(['状態: Merged', 'ラベル: bug'])
+    fireEvent.keyDown(field, { key: 'Backspace' })
+    expect(conditionTags()).toEqual(['状態: Merged'])
+    // The results still belong to the conditions before.
+    expect(latestHookMrsQuery()).toMatchObject({ labels: ['bug'], targetBranch: 'main' })
+    expect(chosen.at(-1)).toMatchObject({ state: 'merged' })
+    expect(chosen.at(-1)).not.toHaveProperty('labels')
+    expect(chosen.at(-1)).not.toHaveProperty('targetBranch')
+    await act(async () => { for (const arrive of arrivals) arrive() })
+    expect(conditionTags()).toEqual(['状態: Merged'])
+    expect(latestHookMrsQuery()).toMatchObject({ state: 'merged' })
+    expect(latestHookMrsQuery()?.labels).toBeUndefined()
   })
 
   it('passes all applied filters to the typed query and maps self/date values', () => {
@@ -722,6 +771,9 @@ describe('MergeRequestList search filters', () => {
     render(<MergeRequestList onOpenMergeRequest={onOpenMergeRequest} />)
 
     expect(screen.getByLabelText('Draft')).toBeInTheDocument()
+    // The title leads the row, as in the sidebar; the project and number follow it.
+    const title = screen.getByRole('heading', { level: 6, name: mergeRequest.title })
+    expect(title.compareDocumentPosition(screen.getByText(/!3$/u))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(screen.getByText('frontend')).toBeInTheDocument()
     expect(screen.getByText('ready')).toBeInTheDocument()
     // Rows name the author only; assignees and reviewers belong to the MR itself.
@@ -767,7 +819,7 @@ describe('MergeRequestList search filters', () => {
 
     view.unmount()
     render(<MergeRequestList onOpenMergeRequest={vi.fn()} />)
-    expect(within(screen.getByRole('list', { name: 'MR検索結果' })).getByText('team/desktop !3')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'MR検索結果' })).getByText('team/desktop')).toBeInTheDocument()
   })
 
   it('previews a row with Space without opening it, follows the focused row, and closes with Escape', () => {

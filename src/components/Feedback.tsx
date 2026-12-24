@@ -41,11 +41,12 @@ function FeedbackState({ children }: { children: ReactNode }) {
     resolveRef.current = null
     setPending(null)
   }
-  const notify = useCallback(({ actionLabel, celebrate, message, onAction, severity }: NotifyOptions) => toasts.add({
+  const notify = useCallback(({ actionLabel, celebrate, message, onAction, onDismiss, persistent, severity }: NotifyOptions) => toasts.add({
     action: onAction ? { label: actionLabel ?? t('common.feedback.undo'), onClick: onAction } : undefined,
     icon: celebrate && severity === 'success' ? <CelebrationMark /> : undefined,
     message,
-    timeout: onAction ? 8000 : 4000,
+    onDismiss,
+    timeout: persistent ? 0 : onAction ? 8000 : 4000,
     tone: severity === 'error' ? 'danger' : severity,
     variant: celebrate ? 'solid' : 'outline',
   }), [t, toasts])
