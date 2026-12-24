@@ -4,6 +4,7 @@
   align-items: stretch;
   display: flex;
   flex-direction: column;
+  gap: var(--space-half);
   padding: var(--space-2) var(--space-3);
   text-align: left;
   width: 100%;
@@ -59,26 +60,45 @@
   padding: 0 var(--space-2) var(--space-2);
 }
 
-/* A card, with the cards behind it as edges below (their padding and places come from the count behind). */
+.quietLabel {
+  padding: var(--space-3) var(--space-3) 0;
+}
+
+.quietLabel + .cards {
+  gap: 0;
+  padding-top: var(--space-1);
+}
+
 .card {
-  padding-bottom: calc(var(--stack-depth) * var(--space-1));
+  border-radius: var(--radius-md);
   list-style: none;
+  overflow: hidden;
   position: relative;
 }
 
-.behind {
-  bottom: calc((var(--stack-depth) - var(--card-index)) * var(--space-1));
-  inset-inline: calc(var(--card-index) * (var(--space-1) + var(--space-half)));
+.raised {
   background-color: var(--raised);
-  border-radius: var(--radius-md);
-  position: absolute;
-  top: 8px;
 }
 
-.face {
-  background-color: var(--raised);
-  border-radius: var(--radius-md);
-  overflow: hidden;
+/* The corner's button lies over the card, so the whole card shows one hover. */
+.read {
+  position: absolute;
+  right: var(--space-1);
+  top: var(--space-1);
+}
+
+.besideButton {
+  padding-right: var(--space-5);
+}
+
+/* Under the text of a line, past its icon. */
+.indented {
+  padding-left: var(--space-5);
+}
+
+.lineText {
+  flex: 1;
+  min-width: 0;
 }
 
 .cardHeading {

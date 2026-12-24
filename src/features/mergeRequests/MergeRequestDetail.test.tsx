@@ -87,13 +87,15 @@ vi.mock('../connections/connectionContext', async (importOriginal) => ({
 
 vi.mock('../shared/personalWorkspace', () => ({
   usePersonalWorkspace: () => ({
+    isActivityRead: (_ref: unknown, _createdAt: string, commentId: string | null) => commentId !== null && !detailMocks.unreadIds.includes(commentId),
+    isActivityUnread: () => false,
     isPinned: () => false,
     markActivityRead: vi.fn(),
     markRead: detailMocks.markReadMock,
     observe: detailMocks.workspaceObserveMock,
     recordRecent: detailMocks.recordRecentMock,
     rememberTab: vi.fn(),
-    settings: { autoRefresh: false, notifyComments: false, notifyTodos: false },
+    settings: { autoRefresh: false, notifyComments: false, notifyTodos: false, showActivity: true },
     togglePinned: detailMocks.togglePinnedMock,
     unreadIds: () => detailMocks.unreadIds,
   }),
@@ -292,7 +294,7 @@ describe('BufferedReviewComposer', () => {
 
     expect(await screen.findByText('位置コメント')).toBeInTheDocument()
     expect(screen.queryByText('system-only history')).not.toBeInTheDocument()
-    expect(screen.getByText('未読')).toBeInTheDocument()
+    expect(screen.getByText('新着')).toBeInTheDocument()
     expect(screen.getByText(/!120/u)).toBeInTheDocument()
 
     fireEvent.click(await screen.findByRole('button', { name: '読み込み済みを既読' }))
@@ -1778,10 +1780,10 @@ describe('reactions and To-Dos', () => {
 
   it('offers to mark the MR\'s notification read from the loaded To-Do pages only', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const todo = { actionName: 'mentioned', author: colleague, body: '', createdAt: '2026-10-09T00:00:00.000Z', id: '501', iid: '120', projectId: '7', projectName: 'Project', title: 'Read-only integration sample', webUrl: '' }
+    const todo = { actionName: 'mentioned', author: colleague, body: '', createdAt: '2026-10-09T00:00:00.000Z', id: '501', iid: '120', projectId: '7', projectName: 'Project', title: 'Read-only integration sample', webUrl: 'https://gitlab.com/group/project/-/merge_requests/120#note_1001' }
     const other = { ...todo, id: '502', iid: '121' }
-    // Being asked to review is not a notification, so it offers nothing.
-    const requested = { ...todo, actionName: 'review_requested', id: '503' }
+    // A request to review from more than two weeks ago is not a notification any more, so it is left alone.
+    const requested = { ...todo, actionName: 'review_requested', id: '503', webUrl: '' }
     client.setQueryData(['gitlab', 'session-42', { kind: 'todos', page: 1 }], { error: null, snapshot: { completeness: 'complete', data: [other, requested, todo], fetchedAt: 1, nextPage: null, source: 'network' } })
     renderDetail('discussion', client)
 
@@ -1793,7 +1795,7 @@ describe('reactions and To-Dos', () => {
     expect(detailMocks.queryCalls).not.toContainEqual(expect.objectContaining({ kind: 'todos' }))
   })
 
-  describe('notifications coming while their comment is on screen', () => {
+  describe('notifications of comments on screen', () => {
     beforeEach(() => {
       detailMocks.markReadMock.mockReset()
       // The tab scrolls below a header ending at 50; every comment sits at 100–140, on screen.
@@ -1805,39 +1807,33 @@ describe('reactions and To-Dos', () => {
       onTestFinished(() => { vi.restoreAllMocks(); detailMocks.unreadIds = ['1001'] })
     })
 
-    function renderInMain(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
+    function renderInMain(client: QueryClient) {
       render(<QueryClientProvider client={client}><main><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} onTabChange={vi.fn()} tab="discussion" /></main></QueryClientProvider>)
-      return client
     }
     const todosKey = ['gitlab', 'session-42', { kind: 'todos', page: 1 }]
     const mention = { actionName: 'mentioned', author: colleague, body: '', createdAt: '2026-10-09T00:00:00.000Z', id: '601', iid: '120', projectId: '7', projectName: 'Project', title: 'Read-only integration sample', webUrl: 'https://gitlab.com/group/project/-/merge_requests/120#note_1001' }
 
-    it('reads a To-Do that comes for a comment shown, with the comment', async () => {
-      const client = renderInMain()
-      await screen.findAllByText('未読コメント')
-      await act(async () => { client.setQueryData(todosKey, { error: null, snapshot: { completeness: 'complete', data: [mention], fetchedAt: 2, nextPage: null, source: 'network' } }) })
-
-      await waitFor(() => expect(detailMocks.mutationDetailedMock).toHaveBeenCalledWith({ iid: '120', kind: 'markTodoDone', projectId: '7', todoId: '601' }))
-      expect(detailMocks.markReadMock).toHaveBeenCalledWith({ projectId: '7', iid: '120' }, [expect.objectContaining({ id: '1001' })])
-    })
-
-    it('leaves the notifications there when the MR was opened, and reads a comment that comes on screen', async () => {
+    it('reads a comment on screen with its To-Do, keeps its mark for this visit, and reads one that comes later', async () => {
       const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       client.setQueryData(todosKey, { error: null, snapshot: { completeness: 'complete', data: [mention], fetchedAt: 1, nextPage: null, source: 'network' } })
+      detailMocks.markReadMock.mockImplementation((_ref: unknown, notes: Note[]) => { detailMocks.unreadIds = detailMocks.unreadIds.filter((id) => !notes.some((note) => note.id === id)) })
       renderInMain(client)
       await screen.findAllByText('未読コメント')
-      await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
-      expect(detailMocks.mutationDetailedMock).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'markTodoDone' }))
       expect(detailMocks.markReadMock).not.toHaveBeenCalled()
+
+      await waitFor(() => expect(detailMocks.markReadMock).toHaveBeenCalledWith({ projectId: '7', iid: '120' }, [expect.objectContaining({ id: '1001' })]), { timeout: 3000 })
+      await waitFor(() => expect(detailMocks.mutationDetailedMock).toHaveBeenCalledWith({ iid: '120', kind: 'markTodoDone', projectId: '7', todoId: '601' }))
+      // What was new is still told apart, but there is nothing left to go to.
+      await waitFor(() => expect(screen.queryByRole('button', { name: /^未読へ/u })).not.toBeInTheDocument())
+      expect(screen.getByText('新着')).toBeInTheDocument()
 
       const reply = { ...detailMocks.discussion.notes[1], body: '新しい返信', createdAt: '2026-04-04T00:00:00.000Z', id: '1003' }
       detailMocks.discussions = { 1: [{ ...detailMocks.discussion, notes: [...detailMocks.discussion.notes, reply] }] }
-      detailMocks.unreadIds = ['1001', '1003']
+      detailMocks.unreadIds = ['1003']
       fireEvent.click(screen.getByRole('button', { name: '更新' }))
       await screen.findAllByText('新しい返信')
-
-      await waitFor(() => expect(detailMocks.markReadMock).toHaveBeenCalledWith({ projectId: '7', iid: '120' }, [expect.objectContaining({ id: '1003' })]))
-      expect(detailMocks.markReadMock).toHaveBeenCalledTimes(1)
+      await waitFor(() => expect(detailMocks.markReadMock).toHaveBeenLastCalledWith({ projectId: '7', iid: '120' }, [expect.objectContaining({ id: '1003' })]), { timeout: 3000 })
+      expect(screen.getAllByText('新着')).toHaveLength(2)
     })
   })
 })

@@ -505,7 +505,7 @@ function ClientWorkspace({ colorPreference, onColorPreferenceChange, sessionKey,
             <MergeRequestTabs collapsed={navCollapsed} onOpen={openMergeRequestRef} selected={selected} />
           </nav>
           {/* Notifications are not a place: they open over the page, from beside the settings. */}
-          <NavList className={styles.notifications} data-no-peek><NotificationNavItem collapsed={navCollapsed} navigationWidth={sidebarIsCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} onOpen={(ref, noteId) => openMergeRequestTarget(ref, { tab: 'discussion', ...(noteId ? { noteId } : {}) })} onOpenChange={foldForNotifications} /></NavList>
+          <NavList className={styles.notifications} data-no-peek><NotificationNavItem collapsed={navCollapsed} navigationWidth={sidebarIsCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth} onOpen={openMergeRequestTarget} onOpenChange={foldForNotifications} /></NavList>
           <UpdateSidebarButton autoInstallAllowed={autoInstallAllowed} collapsed={navCollapsed} onOpenUnsent={openUnsent} />
           {/* The account and the settings are one entry: theme and connection both live in the settings. */}
           <AccountSettings navCollapsed={navCollapsed} />

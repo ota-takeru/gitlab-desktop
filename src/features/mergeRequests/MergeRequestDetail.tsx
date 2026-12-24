@@ -2,7 +2,7 @@ import { returnFocus } from '../../app/commands/returnFocus'
 import ArrowBackRoundedIcon from '../../ui/icons/ArrowBackRounded'
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
-import { createRef, useCallback, useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createRef, startTransition, useCallback, useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ConfirmScope, type ConfirmOptions } from '../../components/Feedback'
 import { useConfirm, useNotify, type NotifyOptions } from '../../components/feedbackContext'
@@ -49,8 +49,7 @@ import { PipelinesTab } from './PipelinesTab'
 import type { MergeResolution } from './mergeActions'
 import type { SuggestionActions } from './SuggestionBlock'
 import { suggestionSourceLines } from './suggestions'
-import { useLoadedMergeRequestNotifications } from './todoCache'
-import { useReadShownNotifications } from './useReadShownNotifications'
+import { ReadShownNotifications } from './ReadShownNotifications'
 import { clearComposerBuffer, createComposerBackendKey, createComposerBufferKey, discardSavedComposerBuffer, moveComposerBuffer, moveSavedComposerBuffer, flushComposerBuffers, type LineCommentText } from '../../components/useComposerBuffer'
 import { ChangesTab } from './MergeRequestChangesTab'
 import { type DraftStatus } from './DraftList'
@@ -121,10 +120,10 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
   const { currentQuery, currentResult, approvalsQuery, approvalsResult, mutation, pendingThreadRef, pendingDiffThreadRef, lineOpenerRef } = useReview()
   const t = useT()
   const { session } = useConnection()
-  // The review reads this MR's read comments, its pin and the comment notifications; other writes do not render it again.
+  // The review reads this MR's read comments and its pin; other writes do not render it again.
   const workspace = usePersonalWorkspace(session, (data) => {
     const refKey = mrRefKey(initialMergeRequest)
-    return JSON.stringify([data.reading[refKey]?.read, data.pinned.some((item) => mrRefKey(item) === refKey), data.settings.notifyComments])
+    return JSON.stringify([data.reading[refKey]?.read, data.pinned.some((item) => mrRefKey(item) === refKey)])
   })
   const sectionRef = useRef<HTMLElement | null>(null)
   const queryClient = useQueryClient()
@@ -248,6 +247,17 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
   // outline, each thread's unread mark) is not worked out again whenever anything else renders the MR.
   const unreadKey = workspace.unreadIds({ projectId: resourceId, iid }, commentNotes).join('\n')
   const unreadNoteIds = useMemo(() => unreadKey ? unreadKey.split('\n') : [], [unreadKey])
+  // Comments are read as they are shown. Until the reader leaves the MR they keep their mark and their place, so what
+  // is new can still be told, and no reply folds away while it is read.
+  const [readHere, setReadHere] = useState<readonly string[]>(noNoteIds)
+  const newKey = commentNotes.filter((note) => unreadNoteIds.includes(note.id) || readHere.includes(note.id)).map((note) => note.id).join('\n')
+  const newNoteIds = useMemo(() => newKey ? newKey.split('\n') : [], [newKey])
+  const markShownRead = (notes: Note[]) => {
+    startTransition(() => setReadHere((current) => [...current, ...notes.map((note) => note.id)]))
+    workspace.markRead({ projectId: resourceId, iid }, notes)
+  }
+  // Without any read there is nothing to forget, and leaving the MR renders it no further time.
+  const forgetReadHere = () => { if (readHere.length) setReadHere(noNoteIds) }
   // Reactions on the comments shown, read back to the oldest one in a single GraphQL request.
   const projectPath = mergeRequest?.projectPath ?? null
   const sinceNoteId = useMemo(() => oldestNoteId(commentNotes), [commentNotes])
@@ -260,8 +270,6 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
   const mrAwardsResult = useGitLabQuery<MrAwardsQuery>(session?.id ?? null, mrAwardsQuery)
   // The discussion shows the reactions of both reads. When both are only out of date, the warning above it speaks for both.
   const reactionsWarned = Boolean(noteAwardsQuery && noteAwardsResult.error && noteAwardsResult.data && mrAwardsResult.error && mrAwardsResult.data)
-  const mergeRequestNotifications = useLoadedMergeRequestNotifications(session?.id ?? null, resourceId, iid)
-  useReadShownNotifications({ notes: commentNotes, onReadNotes: (notes) => workspace.markRead({ projectId: resourceId, iid }, notes), ready: discussionWindow.ready && !discussionWindow.error, scope: `${resourceId}:${iid}`, sectionRef, scrollRef, sessionId: session?.id ?? null, todos: mergeRequestNotifications, unreadNoteIds })
   const {
     tabMeta,
   } = useReviewActivity(mergeRequest, workspace, commentNotes, discussionWindow)
@@ -985,7 +993,7 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
   }
 
   const commands = useCommandBindings({
-    onMarkRead: notes => workspace.markRead({ projectId: resourceId, iid }, notes),
+    onMarkRead: notes => { forgetReadHere(); workspace.markRead({ projectId: resourceId, iid }, notes) },
     onOpenPosition: openCommentPosition,
     onDeleteNote: deleteNote,
     onEditNote: editNote,
@@ -1019,7 +1027,7 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
     <MarkdownLinkProvider projectUrl={projectUrlOf(mergeRequest.webUrl)} sessionId={session?.id}>
     <Screen hideHeaderOnMaximize scroll={false} header={
       <Surface renderAs="header" divider="bottom" className={styles.header} data-tauri-drag-region>
-        <HeaderBar actions={actions} view={view} approvalChecking={approvalsResult.loading && !approvals} approvalDisabled={approvalDisabled} approvalError={approvalsResult.error?.message ?? null} approvalWriting={approvalWriting} mergeRequest={mergeRequest} myApproved={myApproved} notification={session ? mergeRequestNotifications[0] : undefined} notificationCount={mergeRequestNotifications.length} onOpenMerge={openMergePanel} onOpenProject={onOpenProject} peopleDisabled={peopleDisabled} pinned={pinnedNow} refreshing={refreshing} retryingApprovals={retryingApprovals} freshness={<Freshness state={mrRead} />} sessionId={session?.id ?? null} />
+        <HeaderBar actions={actions} view={view} approvalChecking={approvalsResult.loading && !approvals} approvalDisabled={approvalDisabled} approvalError={approvalsResult.error?.message ?? null} approvalWriting={approvalWriting} mergeRequest={mergeRequest} myApproved={myApproved} onOpenMerge={openMergePanel} onOpenProject={onOpenProject} peopleDisabled={peopleDisabled} pinned={pinnedNow} refreshing={refreshing} retryingApprovals={retryingApprovals} freshness={<Freshness state={mrRead} />} />
         <MergeRequestSummary view={view} approvedBy={approvedBy} mergeRequest={mergeRequest} myApproved={myApproved} onCopyHeadSha={copyHeadSha} onEditPeople={setPeopleEditor} onOpenMerge={openMergePanel} peopleDisabled={peopleDisabled} />
         {peopleEditor ? <MergeRequestPeopleDialog current={mergeRequest[peopleEditor] ?? []} disabled={peopleDisabled} label={peopleEditor === 'assignees' ? t('mergeRequest.people.assignees') : t('mergeRequest.people.reviewers')} mergeRequest={mergeRequest} onClose={() => { setPeopleEditor(null); setSuggestedReviewers(undefined) }} onSave={(users) => setPeople(peopleEditor, users)} open participants={mentionParticipants} participantsLoading={discussionWindow.loading} suggested={suggestedReviewers} /> : null}
         <TabBar descriptionOpen={descriptionOpen} descriptionView={descriptionView} onSelectTab={setActiveTab} onStepUnresolved={stepUnresolved} onToggleDescription={toggleDescription} selectedTab={selectedTab} unresolvedCount={unresolvedCount} unresolvedMore={olderMissing} />
@@ -1034,6 +1042,7 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
     }>
       <section className={styles.screens} ref={sectionRef}>
         <ScreenShown content="mr" />
+        <ReadShownNotifications covered={descriptionOpen} mergeRequest={mergeRequest} notes={commentNotes} onLeave={forgetReadHere} onRead={markShownRead} scrollRef={scrollRef} unreadNoteIds={unreadNoteIds} />
         {noteAwardsQuery && noteAwardsResult.error ? <Alert action={<Button tone="neutral" onClick={() => { noteAwardsResult.refresh(); if (reactionsWarned) mrAwardsResult.refresh() }}>{t('mergeRequest.reactions.retry')}</Button>} tone="warning">{noteAwardsResult.data ? t('mergeRequest.reactions.refreshFailed', { error: noteAwardsResult.error.message }) : t('mergeRequest.reactions.noteLoadFailed', { error: noteAwardsResult.error.message })}</Alert> : null}
         {noteAwardsQuery && noteAwardsResult.snapshot?.completeness === 'truncated' ? <Alert tone="info">{t('mergeRequest.reactions.truncated')}</Alert> : null}
         {/* Visited tabs stay mounted, hidden, so switching back shows them at once with their scroll, input and highlighted code.
@@ -1044,7 +1053,7 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
               {activeTab === 'discussion' ? <>
               <div className={styles.description} ref={(element) => { descriptionRef.current = element; return registerScrollItem(element, 'description') }}><ReviewDescription approvalsError={approvalsResult.error} approvalsLoading={approvalsResult.loading} approvedBy={approvedBy} currentUserId={session?.user.id ?? ''} description={mergeRequest.description} descriptionEdit={descriptionEdit} editDisabled={mutation.isLocked || mutation.isPending} mergeRequest={mergeRequest} mrAwards={mrAwardsResult.data ?? null} mrAwardsError={reactionsWarned ? null : mrAwardsResult.error} mrAwardsLoading={mrAwardsResult.loading} reactionsDisabled={reactionsDisabled} /></div>
               <Divider className={styles.discussionStart} />
-              <div className={placeSaved ? undefined : styles.awaitingThreads} ref={(element) => registerScrollItem(element, 'discussion')}>{threadsDrawn ? <DiscussionTab end={<ReviewMergePanel canApprove={!myApproved && !approvalDisabled} disabled={peopleDisabled} focusRequested={mergePanelFocus} key={`${resourceId}-${iid}`} mergeRequest={mergeRequest} view={view} />} confirmDelete={confirmWithOutsideNote} settled={discussionViewSettled} openingRef={openingRef} focusNoteId={discussionViewSettled && focusNote && (focusNoteShown || focusRead === focusNote && linkedSettled) ? focusNote.noteId : undefined} detachedDiscussionId={detachedDiscussion?.id} projectId={resourceId} templateProjectPath={projectPath ?? undefined} iid={iid} headSha={mergeRequestHeadSha} suggestionUserId={suggestionActions?.currentUserId} renderCodeContext={renderCodeContext} attachmentTargetKey={attachmentScope} composerKey={createComposerBufferKey(session, resourceId, iid, 'new')} replyComposer={replyComposer} currentUserId={session?.user.id ?? ''} discussions={discussions} mentionParticipants={mentionParticipants} unreadNoteIds={unreadNoteIds} discussionError={discussionWindow.error} older={{ ...olderDiscussions, reading: discussionWindow.reading }} draftEditBufferKey={draftEditBufferKey} draftEditId={draftEditId} draftError={draftsResult.error} draftLoading={draftsResult.loading} draftNextPage={draftsResult.snapshot?.nextPage ?? null} draftPage={draftPage} draftStatuses={draftStatuses} editingNoteId={editingNoteId} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={setEditingNoteId} onPrevDraftPage={() => setDraftPage(Math.max(1, draftPage - 1))} publishingAll={publishingAll} drafts={drafts} loading={discussionWindow.loading} readingSaved={discussionWindow.readingSaved} mutationLocked={mutation.isLocked} mutationPending={mutation.isPending} onDeleteDraft={deleteDraft} onEditDraft={editDraft} onNextDraftPage={() => setDraftPage(draftPage + 1)} onPublishDraft={publishDraft} onPublishAllDrafts={publishAllDrafts} onPublishSelectedDrafts={publishSelectedDrafts} onReply={setReplyDiscussion} awardsByNote={awardsByNote} editedAtByNote={editedAtByNote} reactionsDisabled={reactionsDisabled} onSaveDraft={saveDraft} onSelectDraft={(id) => setSelectedDrafts((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onSetDraftEdit={setDraftEditId} onSubmitComment={submitComment} outdatedComments={{ comments: outdated.comments, disabled: movingLine || mutation.isPending, failed: outdated.failed, onCopy: (comment) => void copyOutdatedComment(comment), onDiscard: (comment) => void discardOutdatedComment(comment), onMoveToLine: (comment) => void moveOutdatedCommentToLine(comment), onMoveToNewComment: moveOutdatedCommentToNew, onRetry: () => void outdated.retry() }} onCancelReply={() => setReplyDiscussion(null)} replyDiscussion={replyDiscussion} selectedDrafts={selectedDrafts} /> : null}</div>
+              <div className={placeSaved ? undefined : styles.awaitingThreads} ref={(element) => registerScrollItem(element, 'discussion')}>{threadsDrawn ? <DiscussionTab end={<ReviewMergePanel canApprove={!myApproved && !approvalDisabled} disabled={peopleDisabled} focusRequested={mergePanelFocus} key={`${resourceId}-${iid}`} mergeRequest={mergeRequest} view={view} />} confirmDelete={confirmWithOutsideNote} settled={discussionViewSettled} openingRef={openingRef} focusNoteId={discussionViewSettled && focusNote && (focusNoteShown || focusRead === focusNote && linkedSettled) ? focusNote.noteId : undefined} detachedDiscussionId={detachedDiscussion?.id} projectId={resourceId} templateProjectPath={projectPath ?? undefined} iid={iid} headSha={mergeRequestHeadSha} suggestionUserId={suggestionActions?.currentUserId} renderCodeContext={renderCodeContext} attachmentTargetKey={attachmentScope} composerKey={createComposerBufferKey(session, resourceId, iid, 'new')} replyComposer={replyComposer} currentUserId={session?.user.id ?? ''} discussions={discussions} mentionParticipants={mentionParticipants} newNoteIds={newNoteIds} unreadNoteIds={unreadNoteIds} discussionError={discussionWindow.error} older={{ ...olderDiscussions, reading: discussionWindow.reading }} draftEditBufferKey={draftEditBufferKey} draftEditId={draftEditId} draftError={draftsResult.error} draftLoading={draftsResult.loading} draftNextPage={draftsResult.snapshot?.nextPage ?? null} draftPage={draftPage} draftStatuses={draftStatuses} editingNoteId={editingNoteId} noteEditBufferKey={noteEditBufferKey} onEditingNoteChange={setEditingNoteId} onPrevDraftPage={() => setDraftPage(Math.max(1, draftPage - 1))} publishingAll={publishingAll} drafts={drafts} loading={discussionWindow.loading} readingSaved={discussionWindow.readingSaved} mutationLocked={mutation.isLocked} mutationPending={mutation.isPending} onDeleteDraft={deleteDraft} onEditDraft={editDraft} onNextDraftPage={() => setDraftPage(draftPage + 1)} onPublishDraft={publishDraft} onPublishAllDrafts={publishAllDrafts} onPublishSelectedDrafts={publishSelectedDrafts} onReply={setReplyDiscussion} awardsByNote={awardsByNote} editedAtByNote={editedAtByNote} reactionsDisabled={reactionsDisabled} onSaveDraft={saveDraft} onSelectDraft={(id) => setSelectedDrafts((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onSetDraftEdit={setDraftEditId} onSubmitComment={submitComment} outdatedComments={{ comments: outdated.comments, disabled: movingLine || mutation.isPending, failed: outdated.failed, onCopy: (comment) => void copyOutdatedComment(comment), onDiscard: (comment) => void discardOutdatedComment(comment), onMoveToLine: (comment) => void moveOutdatedCommentToLine(comment), onMoveToNewComment: moveOutdatedCommentToNew, onRetry: () => void outdated.retry() }} onCancelReply={() => setReplyDiscussion(null)} replyDiscussion={replyDiscussion} selectedDrafts={selectedDrafts} /> : null}</div>
               </> : null}
               {activeTab === 'changes' ? <DiffScreen><DiffViewportContext value={scrollRef}><div className={styles.changesTab}>
               {drafts.length ? <Alert action={<Button tone="neutral" onClick={() => setActiveTab('discussion')}>{t('mergeRequest.drafts.publishInDiscussion')}</Button>} tone="info">{t('mergeRequest.drafts.pending', { count: drafts.length })}</Alert> : null}
@@ -1070,6 +1079,7 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
 }
 
 const noUsers: GitLabUser[] = []
+const noNoteIds: readonly string[] = []
 
 function normalizePosition(position: Position, mergeRequest: MergeRequest): Position {
   return { ...position, baseSha: mergeRequest.diffRefs?.baseSha ?? position.baseSha, headSha: mergeRequest.diffRefs?.headSha ?? position.headSha, startSha: mergeRequest.diffRefs?.startSha ?? position.startSha }

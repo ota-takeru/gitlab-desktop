@@ -1,10 +1,8 @@
-import { cssVars } from '../../ui/cssVars'
 import { useAccumulatedPages } from '../shared/usePagedRead'
 import { Freshness, ReadView } from '../../components/ReadView'
 import { LoadMore } from '../../components/LoadMore'
-import { useRovingRow } from '../../app/commands/rows'
+import { ListRowsProvider, useRovingRow, useWorkspaceLists } from '../../app/commands/rows'
 import AlternateEmailRoundedIcon from '../../ui/icons/AlternateEmailRounded'
-import AssignmentIndOutlinedIcon from '../../ui/icons/AssignmentIndOutlined'
 import BlockRoundedIcon from '../../ui/icons/BlockRounded'
 import BookmarkBorderRoundedIcon from '../../ui/icons/BookmarkBorderRounded'
 import CancelOutlinedIcon from '../../ui/icons/CancelOutlined'
@@ -17,6 +15,7 @@ import HowToRegOutlinedIcon from '../../ui/icons/HowToRegOutlined'
 import MergeRoundedIcon from '../../ui/icons/MergeRounded'
 import NotificationsNoneRoundedIcon from '../../ui/icons/NotificationsNoneRounded'
 import PersonSearchOutlinedIcon from '../../ui/icons/PersonSearchOutlined'
+import RateReviewOutlinedIcon from '../../ui/icons/RateReviewOutlined'
 import RefreshRoundedIcon from '../../ui/icons/RefreshRounded'
 import RemoveCircleOutlineRoundedIcon from '../../ui/icons/RemoveCircleOutlineRounded'
 import ReplayRoundedIcon from '../../ui/icons/ReplayRounded'
@@ -39,7 +38,6 @@ import { NotificationBellIcon, NotificationCount } from '../../components/Notifi
 import { PaneEmpty } from '../../components/Pane'
 import { RelativeTime } from '../../components/RelativeTime'
 import { StateIcon, type StateIconTone } from '../../components/StateIcon'
-import { type MessageKey } from '../../i18n/i18n'
 import { useT } from '../../i18n/useT'
 import { setAppBadge } from '../../lib/appBadge'
 import { countLabel } from '../../lib/notificationCount'
@@ -47,45 +45,47 @@ import { normalizeGitLabError, queryGitLab } from '../../lib/gitlab'
 import { mentionsUser } from '../../lib/mentionRanges'
 import type { GitLabCommandError, GitLabSession, GitLabTodo, TodosQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
-import { mrRefKey, usePersonalWorkspace, type MrRef } from '../shared/personalWorkspace'
+import { usePersonalWorkspace, type MrRef } from '../shared/personalWorkspace'
 import { useGitLabMutation } from '../shared/useGitLabMutation'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
-import { todoNoteId, type ActivityKind, type MergeRequestActivity } from './activityFeed'
+import type { MergeRequestTarget } from '../shared/useOpenMarkdownLink'
+import { todoNoteId } from './activityFeed'
 import { useLoadedActivity } from './activityStore'
-import { forgetDoneTodos, isNotificationTodo, markNotificationRead } from './todoCache'
-import { Row } from '../../ui/Row'
-import { useAction } from '../../components/useAction'
-import { Surface } from '../../ui/Surface'
-import { ItemTitle, Meta, SectionHeading, StatusText } from '../../ui/Text'
+import { entryOf, groupNotifications, leadingKind, needsAttention, notificationLineText, notificationTarget, readWithComment, type NotificationEntry, type NotificationGroup, type NotificationKind, type NotificationLine } from './notificationGroups'
+import { forgetDoneTodos, isNotificationTodo, isTodoUnread, markNotificationRead, readTodos, useLoadedMergeRequestNotifications } from './todoCache'
+import { Media, Row } from '../../ui/Row'
+import { Stack, Surface } from '../../ui/Surface'
+import { GroupLabel, ItemTitle, Meta, SectionHeading, StatusText } from '../../ui/Text'
 
-const actionLabels: Record<string, MessageKey> = { assigned: 'mrList.notifications.action.assigned', mentioned: 'mrList.notifications.action.mentioned', directly_addressed: 'mrList.notifications.action.directlyAddressed', approval_required: 'mrList.notifications.action.approvalRequired', marked: 'mrList.notifications.action.marked', build_failed: 'mrList.notifications.action.buildFailed', unmergeable: 'mrList.notifications.action.unmergeable', merge_train_removed: 'mrList.notifications.action.mergeTrainRemoved', review_requested: 'mrList.notifications.action.reviewRequested' }
+// Each kind has its own shape, so a stack of notifications can be scanned without reading; the line says it in words.
+const icons: Record<NotificationKind, ReactElement> = {
+  approvalRequired: <HowToRegOutlinedIcon />, approved: <CheckCircleOutlineRoundedIcon />, buildFailed: <ErrorOutlineRoundedIcon />, changesRequested: <RateReviewOutlinedIcon />, closed: <CancelOutlinedIcon />, comment: <ChatBubbleOutlineRoundedIcon />, marked: <BookmarkBorderRoundedIcon />,
+  mentioned: <AlternateEmailRoundedIcon />, merged: <MergeRoundedIcon />, mergeTrainRemoved: <WarningAmberRoundedIcon />, pushed: <CommitRoundedIcon />, reopened: <ReplayRoundedIcon />, reviewed: <RateReviewOutlinedIcon />, reviewRequested: <PersonSearchOutlinedIcon />, unapproved: <RemoveCircleOutlineRoundedIcon />, unmergeable: <BlockRoundedIcon />,
+}
 // What blocks the MR stands out from requests and mentions.
-const actionTones: Record<string, StateIconTone> = { build_failed: 'danger', unmergeable: 'danger', merge_train_removed: 'warning' }
-// Each request has its own shape, so a stack of notifications can be scanned without reading; the name is the tooltip.
-const actionIcons: Record<string, ReactElement> = { assigned: <AssignmentIndOutlinedIcon />, mentioned: <AlternateEmailRoundedIcon />, directly_addressed: <AlternateEmailRoundedIcon />, approval_required: <HowToRegOutlinedIcon />, marked: <BookmarkBorderRoundedIcon />, build_failed: <ErrorOutlineRoundedIcon />, unmergeable: <BlockRoundedIcon />, merge_train_removed: <WarningAmberRoundedIcon />, review_requested: <PersonSearchOutlinedIcon /> }
-// A mention carries the comment that made it; for the other events the text only repeats the MR.
-const quotesComment = new Set(['mentioned', 'directly_addressed'])
-const activityLabels: Record<Exclude<ActivityKind, 'pushed'>, MessageKey> = { comment: 'mrList.notifications.activity.comment', approved: 'mrList.notifications.activity.approved', unapproved: 'mrList.notifications.activity.unapproved', merged: 'mrList.notifications.activity.merged', closed: 'mrList.notifications.activity.closed', reopened: 'mrList.notifications.activity.reopened' }
-const activityTones: Partial<Record<ActivityKind, StateIconTone>> = { approved: 'success', merged: 'success', unapproved: 'warning', closed: 'neutral' }
-const activityIcons: Record<ActivityKind, ReactElement> = { comment: <ChatBubbleOutlineRoundedIcon />, pushed: <CommitRoundedIcon />, approved: <CheckCircleOutlineRoundedIcon />, unapproved: <RemoveCircleOutlineRoundedIcon />, merged: <MergeRoundedIcon />, closed: <CancelOutlinedIcon />, reopened: <ReplayRoundedIcon /> }
+const tones: Partial<Record<NotificationKind, StateIconTone>> = { approved: 'success', buildFailed: 'danger', changesRequested: 'warning', closed: 'neutral', merged: 'success', mergeTrainRemoved: 'warning', pushed: 'neutral', reopened: 'neutral', unapproved: 'warning', unmergeable: 'danger' }
 
 /**
- * The MR events shown beside the To-Dos: unread ones, or with `read` the read ones. A comment
- * mentioning the user is left to its To-Do, pending or done, so reading it never brings the
- * comment back; one a pending To-Do is about otherwise (a group mention) is left to it too.
+ * The notifications by MR: the unread ones, or with `done` (the To-Dos done in GitLab) the read ones. The MR events
+ * come beside the To-Dos. A comment mentioning the user is left to its To-Do, pending or done, so reading it never
+ * brings the comment back; one a To-Do is about otherwise (a group mention) is left to it too.
  */
-function useActivityNotifications(session: GitLabSession | null, read: boolean, todos: GitLabTodo[]): MergeRequestActivity[] {
-  const workspace = usePersonalWorkspace(session)
+function useNotificationGroups(session: GitLabSession | null, pending: GitLabTodo[], done?: GitLabTodo[]): NotificationGroup[] {
+  const workspace = usePersonalWorkspace(session, 'notifications')
   const loaded = useLoadedActivity(session?.id ?? null)
+  const username = session?.user.username ?? ''
   return useMemo(() => {
-    if (!workspace.settings.showActivity) return []
-    const fromTodos = new Set(todos.map(todoNoteId))
-    const username = session?.user.username ?? ''
-    return loaded.filter((item) => !fromTodos.has(item.id)
+    const read = done !== undefined
+    const todos = [...done ?? [], ...pending.filter((todo) => isTodoUnread(todo, workspace) !== read)]
+    const fromTodos = new Set([...done ?? [], ...pending].map(todoNoteId))
+    const activity = workspace.settings.showActivity ? loaded.filter((item) => !fromTodos.has(item.id)
       && !(item.kind === 'comment' && username && mentionsUser(item.note.body, username))
-      && workspace.isActivityUnread(item, item.createdAt, item.kind === 'comment' ? item.id : null) !== read)
-  }, [loaded, read, session?.user.username, todos, workspace])
+      && workspace.isActivityUnread(item, item.createdAt, item.kind === 'comment' ? item.id : null) !== read) : []
+    return groupNotifications([...todos.map((todo) => ({ todo })), ...activity.map((item) => ({ activity: item }))])
+  }, [done, loaded, pending, username, workspace])
 }
+
+const noTodos: GitLabTodo[] = []
 
 /**
  * The navigation's notification button. The count sits inside the bell, and
@@ -93,7 +93,7 @@ function useActivityNotifications(session: GitLabSession | null, read: boolean, 
  * The stack opens beside `navigationWidth`, the width the navigation settles at
  * (a peeked navigation folds as the stack opens), level with the button's foot.
  */
-export function NotificationNavItem({ collapsed, navigationWidth, onOpen, onOpenChange }: { collapsed: boolean; navigationWidth: number; onOpen: (ref: MrRef, noteId?: string) => void; onOpenChange?: (open: boolean) => void }) {
+export function NotificationNavItem({ collapsed, navigationWidth, onOpen, onOpenChange }: { collapsed: boolean; navigationWidth: number; onOpen: (ref: MrRef, target: MergeRequestTarget) => void; onOpenChange?: (open: boolean) => void }) {
   const t = useT()
   const { session } = useConnection()
   const [open, setOpen] = useState(false)
@@ -115,9 +115,9 @@ export function NotificationNavItem({ collapsed, navigationWidth, onOpen, onOpen
   // The first page is the count, shared with the panel's first page and the desktop notifications.
   const query = session ? ({ kind: 'todos' as const, page: 1 }) : null
   const result = useGitLabQuery(session?.id ?? null, query)
-  const todos = result.data?.filter(isNotificationTodo) ?? []
-  const activity = useActivityNotifications(session, false, todos)
-  const count = todos.length + activity.length
+  const todos = useMemo(() => result.data?.filter(isNotificationTodo) ?? noTodos, [result.data])
+  // The MRs with something for the user, not the events: a review of eight comments is one thing to look at.
+  const count = useNotificationGroups(session, todos).filter((group) => group.attention).length
   const more = result.snapshot?.nextPage != null
   useEffect(() => { setAppBadge(count, count || more ? countLabel(count, more) : '') }, [count, more])
   useEffect(() => () => setAppBadge(0, ''), [])
@@ -125,55 +125,25 @@ export function NotificationNavItem({ collapsed, navigationWidth, onOpen, onOpen
   return <Popover onOpenChange={changeOpen} open={open && Boolean(session)}>
     <ClientNavItem collapsed={collapsed} disabled={!session} place="notifications" icon={<NotificationBellIcon count={count} more={more} withCount={collapsed} />} label={t('mrList.notifications.title')} selected={open} title={title} trailing={<NotificationCount count={count} more={more} />} trigger={(button) => <PopoverTrigger ref={buttonRef}>{button}</PopoverTrigger>} />
     <PopoverPopup anchor={anchor} className={styles.panel} label={t('mrList.notifications.title')} side="top">
-      {session ? <NotificationStack onOpen={(ref, noteId) => { close(); onOpen(ref, noteId) }} sessionId={session.id} /> : null}
+      {session ? <NotificationStack onOpen={(ref, target) => { close(); onOpen(ref, target) }} sessionId={session.id} /> : null}
     </PopoverPopup>
   </Popover>
 }
 
-/** A GitLab To-Do, or an event on one of the user's MRs that GitLab only emails about. */
-type NotificationEntry = { todo: GitLabTodo; activity?: undefined } | { todo?: undefined; activity: MergeRequestActivity }
-
-function entryOf(entry: NotificationEntry): GitLabTodo | MergeRequestActivity {
-  return entry.todo ?? entry.activity
-}
-
-/** The comment a notification is about: a mention's, or a comment event's own. */
-function entryNoteId(entry: NotificationEntry): string | null {
-  if (entry.todo) return todoNoteId(entry.todo)
-  return entry.activity.kind === 'comment' ? entry.activity.id : null
-}
-
-/** The notifications of one MR, newest first; a mention per comment would otherwise fill the stack with one MR. */
-interface NotificationGroup {
-  key: string
-  entries: NotificationEntry[]
-}
-
-function groupByMergeRequest(entries: NotificationEntry[]): NotificationGroup[] {
-  const groups = new Map<string, NotificationEntry[]>()
-  const sorted = [...entries].sort((left, right) => Date.parse(entryOf(right).createdAt) - Date.parse(entryOf(left).createdAt))
-  for (const entry of sorted) {
-    const { iid, projectId } = entryOf(entry)
-    const key = `${projectId}-${iid}`
-    groups.set(key, [...(groups.get(key) ?? []), entry])
-  }
-  return [...groups].map(([key, items]) => ({ key, entries: items }))
-}
-
 /**
- * Reads MR events: comments where the MR list counts unread comments, the other events up to
- * the newest of them.
+ * Reads notifications of one MR on this device: comments where the MR list counts unread comments, the other events
+ * up to the newest of them. A To-Do about no comment is read by marking it done in GitLab alone.
  */
-function markActivityRead(workspace: ReturnType<typeof usePersonalWorkspace>, items: MergeRequestActivity[]) {
-  const byMergeRequest = new Map<string, MergeRequestActivity[]>()
-  for (const item of items) byMergeRequest.set(mrRefKey(item), [...(byMergeRequest.get(mrRefKey(item)) ?? []), item])
-  for (const group of byMergeRequest.values()) {
-    const ref = { iid: group[0].iid, projectId: group[0].projectId }
-    const comments = group.filter((item) => item.kind === 'comment').map((item) => item.note)
-    if (comments.length) workspace.markRead(ref, comments)
-    const latest = group.filter((item) => item.kind !== 'comment').map((item) => item.createdAt).sort((left, right) => Date.parse(right) - Date.parse(left))[0]
-    if (latest) workspace.markActivityRead(ref, latest)
-  }
+function readOnDevice(workspace: ReturnType<typeof usePersonalWorkspace>, ref: MrRef, entries: NotificationEntry[]) {
+  const comments = entries.flatMap((entry) => {
+    const id = readWithComment(entry)
+    const { author, createdAt } = entryOf(entry)
+    return id ? [{ author, createdAt, id, system: false }] : []
+  })
+  if (comments.length) workspace.markRead(ref, comments)
+  const events = entries.flatMap((entry) => entry.activity && entry.activity.kind !== 'comment' ? [entry.activity.createdAt] : [])
+  const latest = events.sort((left, right) => Date.parse(right) - Date.parse(left))[0]
+  if (latest) workspace.markActivityRead(ref, latest)
 }
 
 /** Scrolling, or reading every notification, goes through at most this many pages of GitLab's To-Dos (100 each). */
@@ -186,17 +156,19 @@ function todosQuery(page: number, read: boolean): TodosQuery {
   return read ? { kind: 'todos', page, done: true } : { kind: 'todos', page }
 }
 
-function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?: string) => void; sessionId: string }) {
+function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, target: MergeRequestTarget) => void; sessionId: string }) {
   const t = useT()
   const queryClient = useQueryClient()
   const notify = useNotify()
   const { session } = useConnection()
-  const workspace = usePersonalWorkspace(session)
+  const workspace = usePersonalWorkspace(session, 'notifications')
   const [marking, setMarking] = useState<{ done: number; total: number | null } | null>(null)
   // Read notifications stay in GitLab as done To-Dos, so they can be looked back on.
   const [read, setRead] = useState(false)
   const query = todosQuery(1, read)
   const result = useGitLabQuery(sessionId, query)
+  // Some of the read notifications are still pending in GitLab, read here by showing their MR.
+  const firstPending = useGitLabQuery(sessionId, todosQuery(1, false))
   // The pages after the first, loaded as the stack is scrolled to its end.
   const { pages: later, refresh: resetPages, loadNext } = useAccumulatedPages(sessionId, query, MAX_PAGES - 1, true)
   const morePages = later.length
@@ -212,41 +184,48 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
     const pages = [result.data, ...later.map(page => page.data)]
     return pages.flatMap((data) => data ?? []).filter((todo) => isNotificationTodo(todo) && !seen.has(todo.id) && Boolean(seen.add(todo.id)))
   }, [result.data, later])
-  const activity = useActivityNotifications(session, read, notifications)
-  const entries = useMemo((): NotificationEntry[] => [...notifications.map((todo) => ({ todo })), ...activity.map((item) => ({ activity: item }))], [activity, notifications])
-  const groups = useMemo(() => groupByMergeRequest(entries), [entries])
+  const pending = useMemo(() => firstPending.data?.filter(isNotificationTodo) ?? noTodos, [firstPending.data])
+  const groups = useNotificationGroups(session, read ? pending : notifications, read ? notifications : undefined)
+  // The read ones are looked back on in the order they came; the unread ones start with what is for the user.
+  const main = read ? groups : groups.filter((group) => group.attention)
+  const quiet = read ? [] : groups.filter((group) => !group.attention)
   const shown = result.data !== null
   const loadingMore = Boolean(last?.loading) || (morePages > 0 && !last)
   const loadMore = nextPage !== null && !loadingMore && !last?.error && morePages + 1 < MAX_PAGES ? loadNext : undefined
   const scrollRef = useRef<HTMLDivElement>(null)
-  // Opening a notification reads it, with the others of its MR: the MR opens at once and the reads are sent behind it.
-  // It opens at the oldest comment among them (entries are newest first), so the new ones read downwards.
+  const lists = useWorkspaceLists()
+  const markRead = (group: NotificationGroup, entries: NotificationEntry[]) => {
+    readOnDevice(workspace, group.ref, entries)
+    void readTodos(queryClient, notify, sessionId, entries.flatMap((entry) => entry.todo ? [entry.todo] : []))
+  }
+  // Opening a card reads what its MR's page says by itself. The comments are read as they are shown, so those not reached stay unread.
   const open = (group: NotificationGroup) => {
-    const { iid, projectId } = entryOf(group.entries[0])
-    const noteId = group.entries.map(entryNoteId).filter((id) => id !== null).at(-1)
-    if (read) { onOpen({ iid, projectId }, noteId); return }
-    markActivityRead(workspace, group.entries.flatMap((entry) => entry.activity ? [entry.activity] : []))
-    void (async () => {
-      const read: string[] = []
-      for (const entry of group.entries) if (entry.todo && await markNotificationRead(notify, sessionId, entry.todo, false)) read.push(entry.todo.id)
-      forgetDoneTodos(queryClient, sessionId, read)
-    })()
-    onOpen({ iid, projectId }, noteId)
+    if (!read) markRead(group, group.entries.filter((entry) => readWithComment(entry) === null))
+    onOpen(group.ref, notificationTarget(group))
+  }
+  // The card goes, so the focus moves on to the next one, or to the one before at the end.
+  const dismiss = (group: NotificationGroup) => {
+    const cards = [...main, ...quiet]
+    const index = cards.indexOf(group)
+    const next = cards[index + 1] ?? cards[index - 1]
+    if (!next || !lists.navigation.focusRow(next.key)) scrollRef.current?.focus()
+    markRead(group, group.entries)
   }
   // Every page, not only those scrolled to. Each read goes under its MR's write record, so a failed
   // or unknown one never hides the others; the list is reloaded once at the end.
   const markAllRead = async () => {
-    // The events are read on this device at once; only the To-Dos are sent to GitLab.
-    const events = activity.length
-    markActivityRead(workspace, activity)
+    // `workspace` stays as it was when the button was pressed, so what is read here next still counts as unread below.
+    for (const group of groups) readOnDevice(workspace, group.ref, group.entries)
     setMarking({ done: 0, total: null })
-    const walked = await readNotificationTodos(sessionId).then((targets) => ({ targets }), (caught: unknown) => ({ caught }))
+    const walked = await readNotificationTodos(sessionId).then((targets) => ({ targets: targets.filter((todo) => isTodoUnread(todo, workspace)) }), (caught: unknown) => ({ caught }))
     if ('caught' in walked) {
       setMarking(null)
       notify({ message: t('mrList.notifications.loadFailed', { error: normalizeGitLabError(walked.caught).message }), severity: 'error' })
       return
     }
     const { targets } = walked
+    const all = groupNotifications([...groups.flatMap((group) => group.entries), ...targets.map((todo) => ({ todo }))])
+    for (const group of all) readOnDevice(workspace, group.ref, group.entries)
     const read: string[] = []
     let failed = 0
     let cursor = 0
@@ -255,7 +234,7 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
       while (cursor < targets.length) {
         const todo = targets[cursor]
         cursor += 1
-        if (await markNotificationRead(null, sessionId, todo, false)) read.push(todo.id)
+        if (await markNotificationRead(null, sessionId, todo)) read.push(todo.id)
         else failed += 1
         setMarking({ done: read.length + failed, total: targets.length })
       }
@@ -266,7 +245,7 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
     setMarking(null)
     notify(failed
       ? { message: t('mrList.notifications.markedSome', { failed, read: read.length }), severity: 'warning' }
-      : { message: t('mrList.notifications.markedAll', { count: read.length + events }), severity: 'success' })
+      : { message: t('mrList.notifications.markedAll', { count: all.length }), severity: 'success' })
   }
   return <>
     <Surface renderAs={Row} divider="bottom" className={styles.header} gap={8}>
@@ -276,24 +255,30 @@ function NotificationStack({ onOpen, sessionId }: { onOpen: (ref: MrRef, noteId?
         <ToggleGroupItem value="read">{t('mrList.notifications.read')}</ToggleGroupItem>
       </ToggleGroup>
       <StatusText aria-live="polite" as="span" className={styles.count} size="sm" truncate>
-        {shown ? <>{t(nextPage !== null ? 'mrList.notifications.countMore' : 'mrList.notifications.count', { count: entries.length })}<Freshness state={result} prefix=" · " /></> : result.loading ? t('mrList.notifications.loading') : null}
+        {shown ? <>{t(nextPage !== null ? 'mrList.notifications.countMore' : 'mrList.notifications.count', { count: main.length })}<Freshness state={result} prefix=" · " /></> : result.loading ? t('mrList.notifications.loading') : null}
       </StatusText>
-      {read ? null : <Button disabled={!shown || !entries.length || marking !== null} onClick={() => void markAllRead()}>{marking ? marking.total === null ? t('mrList.notifications.checking') : t('mrList.notifications.marking', { done: marking.done, total: marking.total }) : t('mrList.notifications.markAll')}</Button>}
+      {read ? null : <Button disabled={!shown || !groups.length || marking !== null} onClick={() => void markAllRead()}>{marking ? marking.total === null ? t('mrList.notifications.checking') : t('mrList.notifications.marking', { done: marking.done, total: marking.total }) : t('mrList.notifications.markAll')}</Button>}
       <Tooltip content={t('mrList.notifications.refresh')}><span><IconButton label={t('mrList.notifications.refreshAria')} disabled={result.loading || result.refreshing} onClick={() => { resetPages(); result.refresh() }}><RefreshRoundedIcon /></IconButton></span></Tooltip>
     </Surface>
-    <div className={styles.scroll} ref={scrollRef}>
+    <div className={styles.scroll} ref={scrollRef} tabIndex={-1}>
       <ReadView state={result}
         failed={error => <Alert action={<Button tone="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} tone="danger" className={styles.insetAlert}>{error.message}</Alert>}
         warning={error => <Alert action={<Button tone="neutral" onClick={result.refresh}>{t('mrList.notifications.retry')}</Button>} tone="warning" className={styles.insetAlert}>{t('mrList.notifications.staleError', { error: error.message })}</Alert>}>
-        {() => <>
-          {entries.length === 0 && nextPage === null ? read
+        {() => <ListRowsProvider value={lists.register}>
+          {groups.length === 0 && nextPage === null ? read
             ? <PaneEmpty description={t('mrList.notifications.emptyReadDescription')} icon={<NotificationsNoneRoundedIcon />} title={t('mrList.notifications.emptyReadTitle')} />
             : <PaneEmpty description={t('mrList.notifications.emptyDescription')} icon={<NotificationsNoneRoundedIcon />} title={t('mrList.notifications.emptyTitle')} /> : null}
-          {groups.length ? <RovingRows aria-label={t('mrList.notifications.title')} className={styles.cards} order={groups.map(group => group.key)}>
-            {groups.map((group) => <NotificationCard disabled={marking !== null} group={group} key={group.key} onOpen={() => open(group)} />)}
+          {main.length ? <RovingRows aria-label={t('mrList.notifications.title')} className={styles.cards} order={main.map(group => group.key)}>
+            {main.map((group) => <NotificationCard disabled={marking !== null} group={group} key={group.key} onOpen={() => open(group)} onRead={read ? undefined : () => dismiss(group)} />)}
           </RovingRows> : null}
           {shown && (nextPage !== null || morePages > 0) ? <MoreNotifications capped={nextPage !== null && morePages + 1 >= MAX_PAGES} cappedNote={read ? '' : t('mrList.notifications.more.readForMore')} error={last?.error ?? null} loading={loadingMore} onLoad={loadMore} onRetry={() => last?.refresh()} rootRef={scrollRef} /> : null}
-        </>}
+          {quiet.length ? <Surface divider={main.length ? 'top' : undefined}>
+            <GroupLabel as="h3" className={styles.quietLabel} id="notifications-quiet">{t('mrList.notifications.quiet')}</GroupLabel>
+            <RovingRows aria-labelledby="notifications-quiet" className={styles.cards} order={quiet.map(group => group.key)}>
+              {quiet.map((group) => <NotificationCard disabled={marking !== null} group={group} key={group.key} onOpen={() => open(group)} onRead={() => dismiss(group)} />)}
+            </RovingRows>
+          </Surface> : null}
+        </ListRowsProvider>}
       </ReadView>
     </div>
   </>
@@ -316,60 +301,72 @@ function MoreNotifications({ capped, cappedNote, error, loading, onLoad, onRetry
   )
 }
 
+/** The lines of a card; the rest are counted. */
+const MAX_LINES = 3
+
 /**
- * One MR's notifications as one card: the newest says what happened, where and when, and for a
- * mention quotes the comment. More than one shows as a stack, with how many more. The card opens
- * the MR and reads them all.
+ * One MR's notifications as one card: the MR, then who did what in a line each. The card opens at what its first
+ * line says, whose comment it quotes; the button in its corner reads them all without opening the MR.
  */
-function NotificationCard({ disabled, group, onOpen }: { disabled: boolean; group: NotificationGroup; onOpen: () => void }) {
+function NotificationCard({ disabled, group, onOpen, onRead }: { disabled: boolean; group: NotificationGroup; onOpen: () => void; onRead?: () => void }) {
   const t = useT()
-  const [newest, ...others] = group.entries
-  const { todo, activity } = newest
-  const label = todo ? t(actionLabels[todo.actionName] ?? 'mrList.notifications.action.other')
-    : activity.kind === 'pushed' ? t('mrList.notifications.activity.pushed', { count: activity.commits ?? 0 })
-      : t(activity.path ? 'mrList.notifications.activity.diffComment' : activityLabels[activity.kind])
-  const item = entryOf(newest)
-  const quote = todo ? quotesComment.has(todo.actionName) && todo.body ? todo.body : null : activity.kind === 'comment' ? activity.note.body : null
-  // The cards behind show as edges below this one, at most two, like a stack of paper.
-  const behind = Math.min(others.length, 2)
   const itemRef = useRef<HTMLLIElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   useRovingRow(itemRef, buttonRef, onOpen, disabled, false, group.key)
-  return <li ref={itemRef} className={styles.card} style={cssVars({ '--stack-depth': behind })}>
-    {Array.from({ length: behind }, (_, index) => <Surface outline="inset" aria-hidden className={styles.behind} key={index} style={cssVars({ '--card-index': index + 1 })} />)}
-    <Surface outline="panel" className={styles.face}>
-      <Pressable ref={buttonRef} className={styles.open} data-list-row="true" disabled={disabled} onClick={onOpen}>
-        <Row className={styles.cardHeading} gap={4}>
-          <StateIcon icon={todo ? actionIcons[todo.actionName] ?? <NotificationsNoneRoundedIcon /> : activityIcons[activity.kind]} label={label} tone={(todo ? actionTones[todo.actionName] : activityTones[activity.kind]) ?? 'info'} />
-          <Meta aria-hidden tone="inherit" weight="bold">{label}</Meta>
-          <Meta aria-hidden>·</Meta>
-          <Meta className={styles.where} truncate>{todo ? todo.projectName : activity.projectLabel} !{item.iid}</Meta>
-          {/* When the newest notification arrived, not when the MR changed. */}
-          <RelativeTime value={item.createdAt} />
-        </Row>
-        <ItemTitle lines={2} size="sm">{item.title}</ItemTitle>
-        {activity?.path ? <Meta mono truncate>{activity.path}{activity.line ? `:${activity.line}` : ''}</Meta> : null}
-        {quote ? <Meta lines={2}>{item.author.name}: {quote}</Meta>
-          : <Meta truncate>{item.author.name}</Meta>}
-        {others.length ? <Meta tone="primary" weight="bold">{t('mrList.notifications.others', { count: others.length })}</Meta> : null}
-      </Pressable>
-    </Surface>
-  </li>
+  const { attention, createdAt, lines, projectLabel, ref, title } = group
+  const hidden = lines.length - MAX_LINES
+  const quote = attention ? lines[0].comment?.body : undefined
+  return <Surface renderAs="li" ref={itemRef} outline={attention ? 'panel' : undefined} className={attention ? `${styles.card} ${styles.raised}` : styles.card}>
+    <Pressable ref={buttonRef} className={styles.open} data-list-row="true" disabled={disabled} onClick={onOpen}>
+      <Row className={onRead ? `${styles.cardHeading} ${styles.besideButton}` : styles.cardHeading} gap={4}>
+        <Meta className={styles.where} truncate>{projectLabel} !{ref.iid}</Meta>
+        {/* When the newest notification arrived, not when the MR changed. */}
+        <RelativeTime value={createdAt} />
+      </Row>
+      <ItemTitle lines={2} size="sm" tone={attention ? undefined : 'muted'} weight={attention ? undefined : 'regular'}>{title}</ItemTitle>
+      {/* However many lines there are, the card's height stays on the grid. */}
+      <Stack>
+        {lines.slice(0, MAX_LINES).map((line) => <NotificationLineRow key={line.key} line={line} quote={line === lines[0] ? quote : undefined} />)}
+        {hidden > 0 ? <Meta className={styles.indented} tone="primary" weight="bold">{t('mrList.notifications.others', { count: hidden })}</Meta> : null}
+      </Stack>
+    </Pressable>
+    {onRead ? <IconButton className={styles.read} disabled={disabled} label={t('mrList.notifications.markCard', { iid: ref.iid })} onClick={onRead} size="sm" tooltip><DoneRoundedIcon /></IconButton> : null}
+  </Surface>
 }
 
-/** The MR view's button for its pending notification. */
-export function MarkNotificationReadButton({ sessionId, todo }: { sessionId: string; todo: GitLabTodo }) {
+/** One person's doings or one state in words, after the icon of the most important of them. */
+function NotificationLineRow({ line, quote }: { line: NotificationLine; quote?: string }) {
   const t = useT()
+  const text = notificationLineText(t, line)
+  const kind = line.review && leadingKind(line) === 'comment' ? 'reviewed' : leadingKind(line)
+  return <>
+    <Row align="top" gap={8}>
+      <Media aria-hidden line="meta"><StateIcon icon={icons[kind]} label={text} tone={tones[kind] ?? 'info'} /></Media>
+      <Meta className={styles.lineText} lines={2} tone={line.attention ? 'ink' : 'muted'}>{text}</Meta>
+    </Row>
+    {quote ? <Meta className={styles.indented} lines={2}>{quote}</Meta> : null}
+  </>
+}
+
+/**
+ * The MR view's button while a comment there is unread that the bell counts the MR for. It reads what is left, as the
+ * button of its card does. The other events are read as the MR shows, so for them it would only appear and go.
+ */
+export function MarkNotificationReadButton({ iid, projectId }: { iid: string; projectId: string }) {
+  const t = useT()
+  const { session } = useConnection()
+  const sessionId = session?.id ?? null
   const queryClient = useQueryClient()
   const notify = useNotify()
-  const mutation = useGitLabMutation(sessionId, JSON.stringify({ iid: todo.iid, projectId: todo.projectId }))
-  const { busy: sending, run: runSending } = useAction()
-  const markRead = async () => {
-    return await runSending(async () => {
-      if (await markNotificationRead(notify, sessionId, todo, true)) forgetDoneTodos(queryClient, sessionId, [todo.id])
-    })
+  const workspace = usePersonalWorkspace(session, 'notifications')
+  const group = useNotificationGroups(session, useLoadedMergeRequestNotifications(sessionId, projectId, iid)).find(({ ref }) => ref.iid === iid && ref.projectId === projectId)
+  const mutation = useGitLabMutation(sessionId, JSON.stringify({ iid, projectId }))
+  if (!sessionId || !group?.entries.some((entry) => needsAttention(entry) && readWithComment(entry) !== null)) return null
+  const markRead = () => {
+    readOnDevice(workspace, group.ref, group.entries)
+    void readTodos(queryClient, notify, sessionId, group.entries.flatMap((entry) => entry.todo ? [entry.todo] : []))
   }
-  return <Button disabled={mutation.isLocked || sending} onClick={() => void markRead()} icon={<DoneRoundedIcon />} variant="outline">{sending ? t('mrList.notifications.markingOne') : t('mrList.notifications.markOne')}</Button>
+  return <Tooltip content={t('mergeRequest.detail.markRead')}><span><Button disabled={mutation.isLocked} onClick={markRead} icon={<DoneRoundedIcon />} variant="outline">{t('mrList.notifications.markOne')}</Button></span></Tooltip>
 }
 
 /** Every To-Do shown as a notification, page after page up to MAX_PAGES. */

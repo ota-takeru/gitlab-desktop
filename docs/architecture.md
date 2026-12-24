@@ -182,11 +182,11 @@ Data counts as fresh for 30 seconds. A screen that opens within that time shows 
 - **Unsent text and running writes** do not stop refreshes. Text being typed has its own buffer, and a refresh never replaces it.
 - **The setting.** "Settings" → "Auto refresh and notifications" turns all of this off.
 
-For notifications, the app also follows the user's own, assigned and review MRs in the background. It reads the three lists every 60 seconds, for MRs updated in the last 14 days. The comments of an MR are read again only when GitLab says that the MR changed, for the 20 most recently updated ones. Nothing runs after the app is closed.
+For notifications, the app also follows the user's own, assigned and review MRs in the background. It reads the three lists every 60 seconds, for MRs updated in the last 14 days. The comments of an MR are read again only when GitLab says that the MR changed, for the 20 most recently updated ones. GitLab's REST comments do not name their thread. On an MR the user only reviews, a comment in a thread of theirs is therefore found by its place in the diff, or else by asking for its thread. The app asks only when the user wrote on the MR or when older comments were not read, and for at most the 5 newest unread comments of an MR. An answer in a thread that could not be read is listed but not counted. Nothing runs after the app is closed.
 
 The app also reads ahead, such as the MR under the pointer and the next pages of a diff. These reads, those for notifications and the approvals of the sidebar tabs give way to what the screen waits for ([section 7](#7-ipc-contract-and-communication-control)).
 
-For the MR on screen, the app notifies only while another app has the focus. One mention gives one notification, also when it comes both as a comment and as a To-Do. A To-Do that is older than those already seen gives none.
+The MR monitor and the To-Dos are the only two sources of desktop notifications. For the MR on screen, the app notifies only while another app has the focus. Each MR gets one notification for all that came together ([Notifications](ui-design.md#notifications)). One mention gives one notification, also when it comes both as a comment and as a To-Do. A To-Do that is older than those already seen gives none.
 
 Without a connection the app is read-only. Saved data is still read, also when Windows reports no network. An MR or diff that was never fetched cannot be opened. Writes are neither queued nor sent later.
 

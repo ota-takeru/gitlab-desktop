@@ -77,10 +77,13 @@ export function firstDiffThreadInView(host: HTMLElement): string | null {
   return scrollController(host).edgeItem('top', id => id.startsWith('diff-thread:'))?.id.slice(12) ?? null
 }
 
-export function noteInView(host: HTMLElement, noteId: string) {
+/** A comment's author and its first line: less of it on screen is not read. */
+const READABLE_NOTE = 56
+
+/** The comments a reader can see now, in the discussion or in the threads of the diff. */
+export function notesInView(host: HTMLElement): string[] {
   const controller = scrollController(host)
-  const element = controller.element('note:' + noteId)
-  return element !== null && controller.isVisible(element)
+  return [...controller.entries()].filter(([key, note]) => key.startsWith('note:') && controller.isVisible(note, READABLE_NOTE)).map(([key]) => key.slice('note:'.length))
 }
 
 export function restoreAnchor(host: HTMLElement, anchor: ScrollAnchor) {

@@ -55,6 +55,8 @@ interface DiscussionListProps {
   discussions: Discussion[]
   disabled?: boolean
   unreadNoteIds?: string[]
+  /** The comments marked as new: the unread ones, with those read since the MR was opened; the unread ones by default. */
+  newNoteIds?: string[]
   replyDiscussionId?: string
   /** The reply editor, shown inside the thread being replied to. */
   replyComposer?: React.ReactNode
@@ -123,7 +125,7 @@ const LOAD_OLDER_THRESHOLD = 600
 
 // Memoized: MergeRequestDetail renders often, and the list rendered with it, every thread included (3,278 renders when
 // the Discussion tab showed again, in the render audit of 2026-12-11). DiscussionTab holds its props still.
-export const DiscussionList = memo(function DiscussionList({ confirmDelete, projectId, iid, headSha, sessionId, currentUserId, openingRef, detachedDiscussionId, discussions, disabled = false, editingNoteId, filter: filterProp, focusNoteId, mentionParticipants, noteEditBufferKey, older, onDelete, onEdit, onEditingNoteChange, onFilterChange, onFocusNoteDone, onMarkRead, onOpenPosition, onReply, onResolve, onUploadAttachment, reactions, renderCodeContext, replyComposer, replyDiscussionId, settled = false, suggestionActions, unreadNoteIds = [] }: DiscussionListProps) {
+export const DiscussionList = memo(function DiscussionList({ confirmDelete, projectId, iid, headSha, sessionId, currentUserId, openingRef, detachedDiscussionId, discussions, disabled = false, editingNoteId, filter: filterProp, focusNoteId, mentionParticipants, noteEditBufferKey, older, onDelete, onEdit, onEditingNoteChange, onFilterChange, onFocusNoteDone, onMarkRead, onOpenPosition, onReply, onResolve, onUploadAttachment, reactions, renderCodeContext, replyComposer, replyDiscussionId, settled = false, suggestionActions, unreadNoteIds = [], newNoteIds = unreadNoteIds }: DiscussionListProps) {
   const t = useT()
   const [localEditingId, setLocalEditingId] = useState<string | null>(null)
   const editing = onEditingNoteChange ? editingNoteId ?? null : localEditingId
@@ -151,6 +153,7 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
   const visibleDiscussions = filteredDiscussions
   const paginationDisabled = Boolean(editing || replyDiscussionId)
   const unreadIds = new Set(unreadNoteIds)
+  const newIds = new Set(newNoteIds)
   const loadedCommentNotes = commentDiscussions.flatMap(({ discussion, notes }) => notes.map((note) => ({ discussion, note })))
   const latestNote = useMemo(() => [...loadedCommentNotes].sort((left, right) => compareNotesChronologically(left.note, right.note)).at(-1), [loadedCommentNotes])
   const unreadNotes = loadedCommentNotes.filter(({ note }) => unreadIds.has(note.id))
@@ -409,7 +412,7 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
               setExpandedReplies={setExpandedReplies}
               setNotePages={setNotePages}
               setPendingJumpNoteId={setPendingJumpNoteId}
-              unreadIds={unreadIds}
+              newIds={newIds}
             />
           )
           return discussion.id === detachedDiscussionId && olderRow ? <Fragment key={discussion.id}>{thread}{olderRow}</Fragment> : thread
@@ -460,13 +463,13 @@ interface ThreadItemProps {
   setExpandedReplies: Dispatch<SetStateAction<Record<string, boolean>>>
   setNotePages: Dispatch<SetStateAction<Record<string, number>>>
   setPendingJumpNoteId: Dispatch<SetStateAction<string | null>>
-  unreadIds: ReadonlySet<string>
+  newIds: ReadonlySet<string>
 }
 
 // One thread, memoized: the list renders as threads are revealed, as the reader scrolls and when the tab shows again,
 // and every thread rendered with it (3,598 renders when the Discussion tab showed again, in the render audit of
 // 2026-12-11). Now a thread renders when something of its own changes.
-const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, currentUserId, disabled, discussion, editing, expanded, flashNoteId, headSha, iid, mentionParticipants, noteEditBufferKey, notes, noteSuggestionActions, onDelete, onEdit, onOpenPosition, onReply, onResolve, onToggleReaction, onUploadAttachment, paginationDisabled, preserveScroll, projectId, reactions, renderCodeContext, replyComposer, replying, requestedNotePage, sessionId, setCollapsedThreads, setEditing, setExpandedReplies, setNotePages, setPendingJumpNoteId, unreadIds }: ThreadItemProps) {
+const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, currentUserId, disabled, discussion, editing, expanded, flashNoteId, headSha, iid, mentionParticipants, noteEditBufferKey, notes, noteSuggestionActions, onDelete, onEdit, onOpenPosition, onReply, onResolve, onToggleReaction, onUploadAttachment, paginationDisabled, preserveScroll, projectId, reactions, renderCodeContext, replyComposer, replying, requestedNotePage, sessionId, setCollapsedThreads, setEditing, setExpandedReplies, setNotePages, setPendingJumpNoteId, newIds }: ThreadItemProps) {
   const t = useT()
   const canResolve = notes.some((note) => note.resolvable)
   const resolved = canResolve && notes.filter((note) => note.resolvable).every((note) => note.resolved)
@@ -477,8 +480,8 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
     : clampPage(requestedNotePage, notePageCount)
   const noteStart = (notePage - 1) * NOTES_PER_PAGE
   const pageNotes = notes.slice(noteStart, noteStart + NOTES_PER_PAGE)
-  // A long thread shows where it started and its latest replies; unread replies and the one being edited stay in view.
-  const noteRows = expanded ? pageNotes.map((note) => ({ note })) : foldReplies(pageNotes, (note) => unreadIds.has(note.id) || note.id === editing)
+  // A long thread shows where it started and its latest replies; new replies and the one being edited stay in view.
+  const noteRows = expanded ? pageNotes.map((note) => ({ note })) : foldReplies(pageNotes, (note) => newIds.has(note.id) || note.id === editing)
   const containsEditingNote = editingNoteIndex >= 0
   // Resolved threads start collapsed and fold when they turn resolved (see unseenThreads); any thread can be folded or opened.
   const isCollapsed = isThreadCollapsible(notes) && (collapsedOverride ?? resolved) && !containsEditingNote && !replying
@@ -508,6 +511,8 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
             ) : <Meta className={styles.positionLabel} mono truncate>{positionLabel}</Meta>}</Tooltip> : <Meta className={styles.noShrink}>{t('review.discussion.overview')}</Meta>}
             {position && position.headSha !== headSha && headSha && sessionId && projectId ? <CommentChangeStatus headSha={headSha} iid={iid} position={position} projectId={projectId} sessionId={sessionId} /> : null}
             {isCollapsed && firstNote ? <Tooltip describes content={plainExcerpt(firstNote.body, 300)}><Meta className={styles.excerpt} truncate>— {firstNote.author.name}: {plainExcerpt(firstNote.body, 80)}</Meta></Tooltip> : null}
+            {/* Folded comments are not read by being passed, so the header says they are there. */}
+            {isCollapsed && notes.some((note) => newIds.has(note.id)) ? <Meta className={styles.noShrink} tone="primary" weight="bold">{t('review.note.new')}</Meta> : null}
           </Row>
           <Row className={styles.noShrink} gap={8}>
             {canResolve ? <ResolveToggle disabled={disabled} onToggle={(resolve) => void onResolve(discussion, resolve).then((ok) => { if (ok) setCollapsedThreads((current) => ({ ...current, [discussion.id]: resolve })) })} resolved={resolved} /> : null}
@@ -552,7 +557,7 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
           sessionId={sessionId}
           setEditing={setEditing}
           suggestionActions={noteSuggestionActions}
-          unread={unreadIds.has(row.note.id)}
+          isNew={newIds.has(row.note.id)}
         />)}
       </ol>
       </div></div> : null}
@@ -601,11 +606,12 @@ interface NoteItemProps {
   sessionId?: string | null
   setEditing: (noteId: string | null) => void
   suggestionActions?: SuggestionActions
-  unread: boolean
+  /** Not read when the MR was opened. */
+  isNew: boolean
 }
 
 /** One comment. Memoized: a change to another comment (its reactions, its edit) does not render this one again. */
-const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabled, divided, editBufferKey, editedAt, flash, mentionParticipants, note, onDelete, onEdit, onToggleReaction, onUploadAttachment, reactionsDisabled, sessionId, setEditing, suggestionActions, unread }: NoteItemProps) {
+const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabled, divided, editBufferKey, editedAt, flash, isNew, mentionParticipants, note, onDelete, onEdit, onToggleReaction, onUploadAttachment, reactionsDisabled, sessionId, setEditing, suggestionActions }: NoteItemProps) {
   const t = useT()
   const own = note.author.id === currentUserId
   const editing = editBufferKey !== null
@@ -618,7 +624,7 @@ const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabl
   }
   return (
     <Surface renderAs="li" divider={divided ? 'top' : undefined} positioned
-      className={[styles.note, unread && styles.unreadNote, flash && styles.flash].filter(Boolean).join(' ')}
+      className={[styles.note, isNew && styles.newNote, flash && styles.flash].filter(Boolean).join(' ')}
       data-flash={flash || undefined}
       data-note-id={note.id}
       ref={element => {
@@ -638,7 +644,7 @@ const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabl
             <RelativeTime value={note.createdAt} />
             {/* GitLab keeps created_at on an edit, so the edit's own time is shown beside it. */}
             {editedAt ? <RelativeTime prefix={t('review.note.edited')} value={editedAt} /> : null}
-            {unread ? <Meta tone="primary" weight="bold">{t('review.note.unread')}</Meta> : null}
+            {isNew ? <Meta tone="primary" weight="bold">{t('review.note.new')}</Meta> : null}
           </Row>
           {own && !note.system ? (
             <Row className={editing ? `${styles.noteActions} ${styles.shown}` : styles.noteActions}>

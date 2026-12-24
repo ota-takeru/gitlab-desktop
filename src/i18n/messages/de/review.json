@@ -328,7 +328,7 @@
   "discussion.noMatch": "Keine Diskussionen entsprechen dem Filter.",
   "note.own": "(Sie)",
   "note.edited": "Bearbeitet",
-  "note.unread": "Ungelesen",
+  "note.new": "Neu",
   "note.editTooltip": "Kommentar bearbeiten",
   "note.edit": "Kommentar von {author} „{excerpt}“ bearbeiten",
   "note.deleteTooltip": "Kommentar löschen",
