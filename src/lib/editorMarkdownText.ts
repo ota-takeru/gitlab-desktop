@@ -23,11 +23,40 @@ export function plainCharacters(markdown: string): string {
  * `\_` as part of a URL. Left out are blank lines between blocks, which GitLab does not show either; TipTap would write
  * them as `&nbsp;` paragraphs.
  */
-export function asWritten(node: JSONContent): JSONContent {
+export function asWritten(node: JSONContent, inTable = false): JSONContent {
   if (!node.content || node.type === 'codeBlock') return node
-  if (node.content.some((child) => child.type === 'text')) return { ...node, content: textAsWritten(node.content) }
+  if (node.content.some((child) => child.type === 'text')) {
+    const content = textAsWritten(node.content)
+    // A heading or a table cell is one line that no other block can start in.
+    return { ...node, content: node.type === 'heading' || inTable ? content : withoutBlockStarts(content) }
+  }
   const content = node.content.filter((child, index) => !(child.type === 'paragraph' && !child.content?.length && (index > 0 || node.type === 'doc' || node.type === 'blockquote')))
-  return { ...node, content: (content.length ? content : node.content.slice(0, 1)).map(asWritten) }
+  return { ...node, content: (content.length ? content : node.content.slice(0, 1)).map((child) => asWritten(child, inTable || node.type === 'table')) }
+}
+
+/** What makes a line a heading, a list item or a thematic break. `*`, `_`, `>` and code fences are escaped already. */
+const BLOCK_START = /^ {0,3}(?:(?:#{1,6}|[-+]|\d{1,9}[.)])(?![^ \t\n])|-(?:[ \t]*-){2,}[ \t]*$)/gmu
+/** What makes the line above it a heading or the header of a table. */
+const UNDERLINE = /(?<=\n) {0,3}(?:=+|(?=[^\n]*-)[|:-][-|: \t]*)[ \t]*$/gmu
+
+/**
+ * Puts a backslash before a marker that starts a line of a paragraph, such as the `# ` that Backspace brings back from
+ * a heading. The editor shows it as text, and without the backslash GitLab would show a heading.
+ */
+function withoutBlockStarts(content: JSONContent[]): JSONContent[] {
+  // Formatted text starts with its own marker, such as `**`, so it only counts as something other than a block's.
+  const texts = content.map((child) => child.type === 'hardBreak' ? '\n' : child.type !== 'text' ? 'x' : child.marks?.length ? child.text!.replace(/\S/g, 'x') : child.text!)
+  const block = texts.join('')
+  // Of `1.` the period is escaped, as a backslash before a digit is only text.
+  const starts = new Set([BLOCK_START, UNDERLINE].flatMap((pattern) => [...block.matchAll(pattern)].map((match) => match.index + match[0].search(/[^ \d]/u))))
+  if (!starts.size) return content
+  let offset = 0
+  return content.map((child, index) => {
+    const from = offset
+    offset += texts[index].length
+    const inside = [...starts].filter((at) => at >= from && at < offset).sort((a, b) => b - a)
+    return inside.length ? { ...child, text: inside.reduce((text, at) => text.slice(0, at - from) + standIns('\\') + text.slice(at - from), child.text!) } : child
+  })
 }
 
 function textAsWritten(content: JSONContent[]): JSONContent[] {
