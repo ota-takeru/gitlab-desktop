@@ -2,8 +2,6 @@ import { registerScrollItem } from '../../ui/scrollController'
 import grid from './CodeGrid.module.css'
 import ScheduleSendOutlinedIcon from '../../ui/icons/ScheduleSendOutlined'
 import { Button } from '../../ui/Button'
-import { FieldButton } from '../../ui/FieldButton'
-import ReplyRoundedIcon from '../../ui/icons/ReplyRounded'
 import { Surface } from '../../ui/Surface'
 import { useState } from 'react'
 
@@ -14,6 +12,7 @@ import type { Discussion, Draft, Note, Position } from '../../types/gitlab'
 import { GitLabUserAvatar } from '../shared/GitLabUserAvatar'
 import { lineComposer, lineThreadKeys, positionLines, type ThreadLine } from './diffLineThreads'
 import { plainExcerpt } from './discussionText'
+import { ReplyField, UnsentReplyMark } from './ReplyField'
 import { NoteBody, type SuggestionActions } from './SuggestionBlock'
 import { useT } from '../../i18n/useT'
 import { Bar, Media, Row } from '../../ui/Row'
@@ -117,12 +116,13 @@ function DiffThread({ actions, discussion, named, onOpen, sessionId, suggestionA
       {actions && resolvable.length > 0 ? <ResolveToggle size="sm" disabled={actions.disabled} onToggle={(resolve) => { setFolded(resolve); actions.onResolve(discussion, resolve) }} resolved={resolved} /> : null}
       {!expanded ? <Meta className={styles.summary} title={notes[0] ? plainExcerpt(notes[0].body, 200) : undefined} truncate>{rangeLabel ? `${rangeLabel} · ` : ''}{notes.length > 1 ? t('review.thread.summaryMore', { author: notes[0]?.author.name ?? '', count: notes.length - 1 }) : t('review.thread.summary', { author: notes[0]?.author.name ?? '' })}</Meta>
         : <Meta className={styles.summary} truncate>{rangeLabel}</Meta>}
+      {actions && !expanded ? <UnsentReplyMark discussionId={discussion.id} /> : null}
       {resolved && !replying ? <Button onClick={() => setFolded(expanded)} size="sm">{expanded ? t('review.discussion.collapse') : t('review.thread.show')}</Button> : null}
       {onOpen ? <Button onClick={() => onOpen(discussion.id)} size="sm">{actions ? t('review.thread.openInDiscussions') : t('review.thread.replyInDiscussions')}</Button> : null}
     </Surface>
     {/* A folded thread shows only its bar; replying starts from the open thread. The editor opens in place of the field. */}
     {actions && expanded ? <div className={styles.reply}>
-      {replying ? actions.replyComposer : <FieldButton disabled={actions.disabled} icon={<ReplyRoundedIcon />} onClick={() => actions.onReply(discussion)}>{t('review.discussion.reply')}</FieldButton>}
+      {replying ? actions.replyComposer : <ReplyField disabled={actions.disabled} discussionId={discussion.id} onReply={() => actions.onReply(discussion)} />}
     </div> : null}
   </Surface>
 }

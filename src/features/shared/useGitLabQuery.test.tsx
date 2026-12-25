@@ -103,6 +103,36 @@ describe('useGitLabQuery', () => {
     expect(queryGitLabMock).toHaveBeenCalledTimes(2)
   })
 
+  it('takes an answer that never changes from the saved data, and reads it only when it is not there or asked for', async () => {
+    let saved: GitLabSnapshot<Project[]> | null = null
+    queryGitLabMock.mockImplementation(({ mode }: { mode: string }) => Promise.resolve(mode === 'cache' ? saved : snapshot('network')))
+    const networkReads = () => queryGitLabMock.mock.calls.filter(([input]) => input.mode === 'network').length
+    function Fixed() {
+      const result = useGitLabQuery('session-1', query, { immutable: true })
+      return <button onClick={result.refresh} type="button">{`${result.snapshot?.source ?? 'none'}:${result.refreshing ? 'refreshing' : 'idle'}`}</button>
+    }
+    const view = (client: QueryClient, open = true) => <QueryClientProvider client={client}>{open ? <Fixed /> : null}</QueryClientProvider>
+    const client = () => new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 } } })
+    const first = client()
+    const { rerender, unmount } = render(view(first))
+    await waitFor(() => expect(screen.getByRole('button')).toHaveTextContent('network:idle'))
+    // Shown again, it is not read again, however old it is.
+    rerender(view(first, false))
+    rerender(view(first))
+    expect(screen.getByRole('button')).toHaveTextContent('network:idle')
+    expect(networkReads()).toBe(1)
+    unmount()
+
+    // After a restart the saved answer is enough.
+    saved = snapshot('cache')
+    render(view(client()))
+    await waitFor(() => expect(screen.getByRole('button')).toHaveTextContent('cache:idle'))
+    expect(networkReads()).toBe(1)
+    act(() => screen.getByRole('button').click())
+    await waitFor(() => expect(screen.getByRole('button')).toHaveTextContent('network:idle'))
+    expect(networkReads()).toBe(2)
+  })
+
   it('reads again a moment later when what is shown asks for it at each opening, keeping the last answer meanwhile', async () => {
     queryGitLabMock.mockImplementation(({ mode }: { mode: string }) => mode === 'cache' ? Promise.resolve(null) : Promise.resolve(snapshot('network')))
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })

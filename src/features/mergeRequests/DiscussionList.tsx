@@ -1,15 +1,14 @@
 import { registerScrollItem, scrollController } from '../../ui/scrollController'
 import { CommentEditor } from './CommentEditor'
+import { ReplyField, UnsentEditMark, UnsentReplyMark } from './ReplyField'
 import { returnFocus } from '../../app/commands/returnFocus'
 import DeleteOutlineRoundedIcon from '../../ui/icons/DeleteOutlineRounded'
 import EditOutlinedIcon from '../../ui/icons/EditOutlined'
 import ExpandLessRoundedIcon from '../../ui/icons/ExpandLessRounded'
 import ForumOutlinedIcon from '../../ui/icons/ForumOutlined'
 import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
-import ReplyRoundedIcon from '../../ui/icons/ReplyRounded'
 import UnfoldMoreRoundedIcon from '../../ui/icons/UnfoldMoreRounded'
 import { Button } from '../../ui/Button'
-import { FieldButton } from '../../ui/FieldButton'
 import { Code, ItemTitle, Meta, StatusText } from '../../ui/Text'
 import { TextLink } from '../../ui/TextLink'
 import { CountBadge } from '../../ui/CountBadge'
@@ -513,6 +512,7 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
             {isCollapsed && firstNote ? <Tooltip describes content={plainExcerpt(firstNote.body, 300)}><Meta className={styles.excerpt} truncate>— {firstNote.author.name}: {plainExcerpt(firstNote.body, 80)}</Meta></Tooltip> : null}
             {/* Folded comments are not read by being passed, so the header says they are there. */}
             {isCollapsed && notes.some((note) => newIds.has(note.id)) ? <Meta className={styles.noShrink} tone="primary" weight="bold">{t('review.note.new')}</Meta> : null}
+            {isCollapsed ? <UnsentReplyMark className={styles.noShrink} discussionId={discussion.id} /> : null}
           </Row>
           <Row className={styles.noShrink} gap={8}>
             {canResolve ? <ResolveToggle disabled={disabled} onToggle={(resolve) => void onResolve(discussion, resolve).then((ok) => { if (ok) setCollapsedThreads((current) => ({ ...current, [discussion.id]: resolve })) })} resolved={resolved} /> : null}
@@ -544,7 +544,8 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
           confirm={confirm}
           currentUserId={currentUserId}
           disabled={disabled}
-          editBufferKey={editing === row.note.id ? noteEditBufferKey?.(row.note) ?? JSON.stringify({ noteEdit: row.note.id }) : null}
+          editBufferKey={row.note.author.id === currentUserId && !row.note.system ? noteEditBufferKey?.(row.note) ?? JSON.stringify({ noteEdit: row.note.id }) : null}
+          editing={editing === row.note.id}
           flash={flashNoteId === row.note.id}
           key={row.note.id}
           mentionParticipants={mentionParticipants}
@@ -564,7 +565,7 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
       {/* A folded thread shows only its header; replying starts from the open thread. */}
       {!isCollapsed ? <Surface renderAs={Row} divider="top" className={styles.replyBar} gap={8}>
         {replying ? <div className={styles.replyComposer}>{replyComposer}</div> : (
-          <FieldButton className={styles.replyField} disabled={disabled} onClick={() => onReply(discussion)} icon={<ReplyRoundedIcon />}>{t('review.discussion.reply')}</FieldButton>
+          <ReplyField className={styles.replyField} disabled={disabled} discussionId={discussion.id} onReply={() => onReply(discussion)} />
         )}
         {notePageCount > 1 ? (
           <Row className={styles.notePager} gap={2}>
@@ -592,8 +593,9 @@ interface NoteItemProps {
   divided: boolean
   /** When the body was last edited; null if it never was. */
   editedAt?: string | null
-  /** Where the edit's text is kept while this comment is being edited; null otherwise. */
+  /** Where the text of an edit of the user's own comment is kept; null for the comments of others. */
   editBufferKey: string | null
+  editing: boolean
   /** Lit for a moment after a jump landed on this comment. */
   flash: boolean
   mentionParticipants?: GitLabUser[]
@@ -611,16 +613,16 @@ interface NoteItemProps {
 }
 
 /** One comment. Memoized: a change to another comment (its reactions, its edit) does not render this one again. */
-const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabled, divided, editBufferKey, editedAt, flash, isNew, mentionParticipants, note, onDelete, onEdit, onToggleReaction, onUploadAttachment, reactionsDisabled, sessionId, setEditing, suggestionActions }: NoteItemProps) {
+const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabled, divided, editBufferKey, editedAt, editing: editRequested, flash, isNew, mentionParticipants, note, onDelete, onEdit, onToggleReaction, onUploadAttachment, reactionsDisabled, sessionId, setEditing, suggestionActions }: NoteItemProps) {
   const t = useT()
   const own = note.author.id === currentUserId
-  const editing = editBufferKey !== null
+  const editing = editRequested && editBufferKey !== null
   const itemRef = useRef<HTMLLIElement | null>(null)
   const editButtonRef = useRef<HTMLButtonElement | null>(null)
-  const closeEditor = () => {
+  const closeEditor = (editorHadFocus: boolean) => {
     // Focus goes back to the edit button (or the comment), unless the reader already moved it elsewhere.
     setEditing(null)
-    returnFocus(editButtonRef.current && !editButtonRef.current.disabled ? editButtonRef.current : itemRef.current, itemRef.current)
+    if (editorHadFocus) returnFocus(editButtonRef.current && !editButtonRef.current.disabled ? editButtonRef.current : itemRef.current, itemRef.current)
   }
   return (
     <Surface renderAs="li" divider={divided ? 'top' : undefined} positioned
@@ -645,6 +647,7 @@ const NoteItem = memo(function NoteItem({ awards, confirm, currentUserId, disabl
             {/* GitLab keeps created_at on an edit, so the edit's own time is shown beside it. */}
             {editedAt ? <RelativeTime prefix={t('review.note.edited')} value={editedAt} /> : null}
             {isNew ? <Meta tone="primary" weight="bold">{t('review.note.new')}</Meta> : null}
+            {editBufferKey !== null && !editing ? <UnsentEditMark bufferKey={editBufferKey} original={note.body} /> : null}
           </Row>
           {own && !note.system ? (
             <Row className={editing ? `${styles.noteActions} ${styles.shown}` : styles.noteActions}>

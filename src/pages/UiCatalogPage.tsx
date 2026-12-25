@@ -48,6 +48,7 @@ import { MarkdownToolbar } from '../components/MarkdownToolbar'
 import { ResolveToggle } from '../components/ResolveToggle'
 import { SettingsSection } from '../components/SettingsSection'
 import { StateIcon } from '../components/StateIcon'
+import { UnreadDot } from '../components/UnreadDot'
 import { StatusBar } from '../components/StatusBar'
 import { NotificationBellIcon, NotificationCount } from '../components/NotificationBellIcon'
 import { UpdateNavButton } from '../components/UpdateNavButton'
@@ -58,6 +59,7 @@ import { StyleHelperSamples } from './StyleHelperSamples'
 import { DiscussionLayout } from '../features/mergeRequests/DiscussionLayout'
 import { DiscussionList } from '../features/mergeRequests/DiscussionList'
 import { ThreadOutline } from '../features/mergeRequests/ThreadOutline'
+import { UnsentRepliesContext } from '../features/mergeRequests/unsentReplies'
 import { ReviewComposer } from '../features/mergeRequests/ReviewComposer'
 import { NoteBody } from '../features/mergeRequests/SuggestionBlock'
 import { DiffViewer } from '../features/mergeRequests/DiffViewer'
@@ -226,6 +228,8 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
           <StateIcon count={0} icon={<ThumbUpOutlinedIcon />} label="未承認" />
           <StateIcon count={2} icon={<ThumbUpOutlinedIcon />} label="2人が承認済み" tone="success" />
           <StateIcon count={2} icon={<ThumbUpRoundedIcon />} label="自分が承認済み" tone="success" />
+          <UnreadDot attention label="未読" />
+          <UnreadDot attention={false} label="未読（自分宛てではない）" />
           <StateIcon icon={<HomeRoundedIcon />} label="デフォルト" tone="info" />
           <StateIcon icon={<LockRoundedIcon />} label="保護" tone="warning" />
           <StateIcon icon={<CallMergeRoundedIcon />} label="マージ済み" tone="secondary" />
@@ -324,11 +328,12 @@ const catalogDiscussion = {
   notes: [{ author: catalogAuthor, body: '**この条件**は `null` のときも通りますか？', createdAt: '2026-01-05T09:00:00Z', id: 'catalog-note', position: null, resolvable: true, resolved: false, system: false }],
 }
 
-/** A thread with its reply editor; nothing is sent to GitLab. */
+/** A thread with its reply editor, and the reply being edited once it is closed; nothing is sent to GitLab. */
 function CatalogReplyThread() {
   const [replying, setReplying] = useState(false)
   const [body, setBody] = useState('')
   return (
+    <UnsentRepliesContext value={{ keyOf: (id) => id, saved: new Map([[catalogDiscussion.id, body]]) }}>
     <DiscussionList
       currentUserId="catalog-user"
       discussions={[catalogDiscussion]}
@@ -339,6 +344,7 @@ function CatalogReplyThread() {
       replyComposer={<ReviewComposer onCancelReply={() => setReplying(false)} onChange={setBody} onClearPosition={() => undefined} onSaveDraft={async () => false} onSubmitComment={async () => false} onUploadAttachment={async () => null} replyAuthor={catalogAuthor.name} replyDiscussionId={catalogDiscussion.id} value={body} />}
       replyDiscussionId={replying ? catalogDiscussion.id : undefined}
     />
+    </UnsentRepliesContext>
   )
 }
 

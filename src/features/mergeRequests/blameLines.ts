@@ -1,6 +1,7 @@
 import type { BlameBlock } from '../../types/gitlab'
 
-export const BLAME_WINDOW = 80
+/** Lines of one blame read, at most Rust's MAX_BLAME_LINES. GitLab takes as long for these as for 80; see docs/validation.md. */
+export const BLAME_WINDOW = 500
 
 /** Aligned windows share one React Query cache entry across nearby rows. */
 export function blameWindowStart(line: number): number {

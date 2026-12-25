@@ -56,6 +56,7 @@ function publish(iid: string, notes: Note[], mergeRequest: Partial<MergeRequest>
 }
 const panel = () => within(screen.getByRole('dialog', { name: '通知' }))
 const cardsOf = (list: string) => within(panel().getByRole('list', { name: list })).getAllByRole('listitem')
+const showUnread = () => fireEvent.click(panel().getByRole('button', { name: '未読' }))
 const sentTodos = () => runDetailedMock.mock.calls.map(([action]) => (action as { todoId: string }).todoId)
 
 afterEach(() => { vi.unstubAllGlobals() })
@@ -161,6 +162,7 @@ it('reads a card from its button without opening the MR, and moves the focus to 
   const onOpen = vi.fn()
   renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={onOpen} />)
   fireEvent.click(screen.getByRole('button', { name: '通知 2件' }))
+  showUnread()
 
   fireEvent.click(within(cardsOf('通知')[0]).getByRole('button', { name: '!5 の通知を既読にする' }))
   expect(cardsOf('通知').map((card) => within(card).getAllByRole('button')[0].textContent)).toEqual([expect.stringContaining('Other')])
@@ -182,23 +184,27 @@ it('lists what is not for the user apart, without counting it', () => {
   renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={vi.fn()} />)
 
   fireEvent.click(screen.getByRole('button', { name: '通知 1件' }))
-  expect(panel().getByText('MR 1件')).toBeInTheDocument()
+  // Among all it comes in its place in time, and only the count at "Unread" says how many are for the user.
+  expect(panel().getByText('未読 1件')).toBeInTheDocument()
+  expect(cardsOf('通知')).toHaveLength(3)
+  showUnread()
+  expect(panel().getByRole('button', { name: '未読' })).toHaveTextContent('未読1')
   expect(cardsOf('通知')).toHaveLength(1)
   const quiet = cardsOf('そのほかの動き')
   expect(quiet.map((card) => within(card).getAllByRole('button')[0].textContent)).toEqual([expect.stringContaining('作者: コメント1件'), expect.stringContaining('CI: コメント1件作者: 承認')])
 })
 
-it('leaves out a To-Do whose comment or MR was read here, and shows it among the read', () => {
+it('leaves out a To-Do whose comment or MR was read here, and shows it as read among all', () => {
   queryMock.mockImplementation((_sessionId: string, query: { done?: true } | null) => result(query?.done ? [] : [todo({ actionName: 'review_requested', createdAt: hoursAgo(2), title: 'Requested' })]))
   renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={vi.fn()} />)
   expect(screen.getByRole('button', { name: '通知 1件' })).toBeInTheDocument()
 
   act(() => markActivityRead(scope, { iid: '3', projectId: '77' }, hoursAgo(1)))
   fireEvent.click(screen.getByRole('button', { name: '通知' }))
-  expect(screen.getByText('通知はありません')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: '既読' }))
   expect(within(cardsOf('通知')[0]).getByText('Requested')).toBeInTheDocument()
   expect(within(cardsOf('通知')[0]).getAllByRole('button')).toHaveLength(1)
+  showUnread()
+  expect(screen.getByText('未読の通知はありません')).toBeInTheDocument()
   expect(runDetailedMock).not.toHaveBeenCalled()
 })
 
@@ -289,7 +295,7 @@ it('offers a retry when saved notifications could not be refreshed', () => {
 
   fireEvent.click(screen.getByRole('button', { name: '通知 1件' }))
   expect(screen.getByText('保存済みの通知を表示中です。更新に失敗しました: 接続できません')).toBeInTheDocument()
-  expect(screen.getByText(/1件 · 保存済み · /u)).toBeInTheDocument()
+  expect(screen.getByText(/^保存済み · /u)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: '再試行' }))
   expect(refresh).toHaveBeenCalled()
 })
@@ -302,20 +308,95 @@ it('shows an empty stack truthfully', () => {
   expect(screen.getByText('通知はありません')).toBeInTheDocument()
 })
 
-it('shows read notifications on request and opens them without another read', () => {
+it('shows everything first and the unread ones on request, and opens a read one without another read', () => {
   const read = todo({ id: '8', iid: '9', title: 'Already read' })
   queryMock.mockImplementation((_sessionId: string, query: { done?: true } | null) => result(query?.done ? [read] : []))
   const onOpen = vi.fn()
   renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={onOpen} />)
   fireEvent.click(screen.getByRole('button', { name: '通知' }))
-  expect(screen.getByText('通知はありません')).toBeInTheDocument()
-
-  fireEvent.click(screen.getByRole('button', { name: '既読' }))
+  expect(panel().getByRole('button', { name: 'すべて' })).toHaveAttribute('aria-pressed', 'true')
   expect(queryMock).toHaveBeenCalledWith('session-1', { kind: 'todos', page: 1, done: true })
-  expect(screen.queryByRole('button', { name: 'すべて既読' })).not.toBeInTheDocument()
+  expect(screen.getByText('未読 0件')).toBeInTheDocument()
+  expect(panel().getByRole('button', { name: '未読' }).textContent).toBe('未読')
+  expect(screen.getByRole('button', { name: 'すべて既読' })).toBeDisabled()
+
+  showUnread()
+  expect(screen.getByText('未読の通知はありません')).toBeInTheDocument()
+  fireEvent.click(panel().getByRole('button', { name: 'すべて' }))
   fireEvent.click(screen.getByText('Already read'))
   expect(onOpen).toHaveBeenCalledWith({ iid: '9', projectId: '77' }, {})
   expect(runDetailedMock).not.toHaveBeenCalled()
+})
+
+it('keeps a card in its place among all as it is read, with the focus on it', () => {
+  publish('5', [note('87', 'Looks good', hoursAgo(1))])
+  publish('6', [note('88', 'Please check', hoursAgo(2))])
+  queryMock.mockReturnValue(result([]))
+  renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: '通知 2件' }))
+  const titles = () => cardsOf('通知').map((card) => within(card).getByText(/^MR \d$/u).textContent)
+  expect(titles()).toEqual(['MR 5', 'MR 6'])
+  expect(within(cardsOf('通知')[0]).getByRole('img', { name: '未読' })).toBeInTheDocument()
+
+  fireEvent.click(within(cardsOf('通知')[0]).getByRole('button', { name: '!5 の通知を既読にする' }))
+  expect(titles()).toEqual(['MR 5', 'MR 6'])
+  const [card] = cardsOf('通知')
+  expect(within(card).queryByRole('img', { name: '未読' })).not.toBeInTheDocument()
+  expect(within(card).getAllByRole('button')).toHaveLength(1)
+  expect(within(card).getByRole('button')).toHaveFocus()
+  expect(screen.getByRole('button', { name: '通知 1件' })).toBeInTheDocument()
+})
+
+it('shows one card for an MR with read and unread ones, the unread first', () => {
+  const read = todo({ actionName: 'build_failed', createdAt: hoursAgo(1), id: '8', iid: '5' })
+  publish('5', [note('87', 'Looks good', hoursAgo(2))])
+  queryMock.mockImplementation((_sessionId: string, query: { done?: true } | null) => result(query?.done ? [read] : []))
+  renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: '通知 1件' }))
+  const cards = cardsOf('通知')
+  expect(cards).toHaveLength(1)
+  expect(cards[0].textContent).toMatch(/作者: コメント1件.*CI失敗/u)
+  showUnread()
+  expect(within(cardsOf('通知')[0]).queryByText('CI失敗')).not.toBeInTheDocument()
+})
+
+it('has a comment unread among all too while the bell counts it, though its To-Do was done elsewhere', () => {
+  publish('5', [note('87', 'To the @team', hoursAgo(2))])
+  const done = todo({ createdAt: hoursAgo(2), id: '8', iid: '5', webUrl: mentionUrl('5', '87') })
+  queryMock.mockImplementation((_sessionId: string, query: { done?: true } | null) => result(query?.done ? [done] : []))
+  renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: '通知 1件' }))
+  expect(within(cardsOf('通知')[0]).getByRole('img', { name: '未読' })).toBeInTheDocument()
+  expect(within(cardsOf('通知')[0]).queryByText('作者: メンション')).not.toBeInTheDocument()
+})
+
+it('loads on in the list that reaches back least, so no card comes in above one already shown', () => {
+  vi.stubGlobal('IntersectionObserver', undefined)
+  const read = (id: string, hours: number) => todo({ actionName: 'build_failed', createdAt: hoursAgo(hours), id, iid: id, title: `Read ${id}` })
+  const more = { snapshot: { completeness: 'complete', data: [], fetchedAt: 1, nextPage: 2, source: 'network' } }
+  const pages = { first: result([read('11', 1), read('12', 3)], more), pending: result([todo({ createdAt: hoursAgo(2), iid: '2', title: 'Unread 2' }), todo({ createdAt: hoursAgo(9), id: '3', iid: '3', title: 'Unread 9' })]), second: result([read('13', 5)]) }
+  queryMock.mockImplementation((_sessionId: string, query: { done?: true; page: number } | null) => !query?.done ? pages.pending : query.page === 2 ? pages.second : pages.first)
+  renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: '通知 2件' }))
+  const titles = () => cardsOf('通知').map((card) => within(card).getByText(/^(?:Read|Unread) \d+$/u).textContent)
+  expect(titles()).toEqual(['Read 11', 'Unread 2', 'Read 12'])
+  // The one not reached yet is counted all the same.
+  expect(screen.getByText('未読 2件')).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'さらに読み込む' }))
+  expect(titles()).toEqual(['Read 11', 'Unread 2', 'Read 12', 'Read 13', 'Unread 9'])
+  expect(screen.getByText('すべて表示しました')).toBeInTheDocument()
+})
+
+it('shows the unread ones when the read ones cannot be had, and says so', () => {
+  const failed = { ...result([], { error: { code: 'NETWORK', message: '接続できません' }, snapshot: null }), data: null }
+  queryMock.mockImplementation((_sessionId: string, query: { done?: true } | null) => query?.done ? failed : result([todo({})]))
+  renderWithClient(<NotificationNavItem collapsed={false} navigationWidth={52} onOpen={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: '通知 1件' }))
+  expect(screen.getByText('既読の通知を取得できませんでした: 接続できません')).toBeInTheDocument()
+  expect(cardsOf('通知')).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: '再試行' }))
+  expect(failed.refresh).toHaveBeenCalled()
 })
 
 it('leaves a comment that mentions the user to its To-Do, also once that is done', () => {

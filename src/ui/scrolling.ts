@@ -6,6 +6,17 @@ export function contentTopOf(container: HTMLElement): number {
   return container.getBoundingClientRect().top + (Number.parseFloat(getComputedStyle(container).scrollPaddingTop) || 0)
 }
 
+/** Whether one of the elements in the box is in its view. Those that skip their layout off screen are not measured, as that would lay them out. */
+export function anyInView(elements: Iterable<HTMLElement> | undefined, container: HTMLElement | null | undefined): boolean {
+  if (!elements || !container) return false
+  const view = container.getBoundingClientRect()
+  return [...elements].some((element) => {
+    if (!element.checkVisibility({ contentVisibilityAuto: true })) return false
+    const { bottom, top } = element.getBoundingClientRect()
+    return bottom > view.top && top < view.bottom
+  })
+}
+
 /** What moves the view by hand, as opposed to a scroll the app makes. */
 const READER_MOVES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 

@@ -317,6 +317,8 @@ To check that a component no longer renders for nothing, but may still render fo
 
 The file also keeps `mounts`, which the test does not compare.
 
+In the app, a new screen shows once its reads are in, or after one second at most. In the test, it waits for its reads without that limit. On a slow PC the second passes first, and the answers that come later render the screen again. That made `openMr` count 1,153 renders instead of 826, with no change to the code.
+
 `npm test`, `npm run test:watch`, `npm run check`, and `npm run test:coverage` all include the test. CI runs `npm run test:coverage`. It is left out only when you name test files on the command line and this one is not among them. Run alone, it takes about 25 seconds.
 
 #### Stage 6 measurement (2026-12-18)
@@ -546,6 +548,12 @@ Once nothing in the page has scrolled for 0.4 s, the rendered pieces more than 2
 An empty piece keeps the height its rows took when last rendered. The page therefore keeps its length, and the scrollbar keeps its place. A piece takes an estimated height instead when it has never rendered, or when something that changes its estimate has changed since it last rendered. Such changes are the wrapping width, the folds, the display format and the diff's lines. The diff's lines change, for example, when "Hide whitespace" is switched. The estimate is 20 px for each row its lines take, and 24 px more where the number of omitted lines is shown. Scrolling quickly, or dragging the overview ruler far, can show an empty piece until its rows render. The browser's find in page and a screen reader reach only the rows of rendered pieces. The app's code search looks through the diff's lines, not the page, so it reaches every line. When it finds a hit, it renders the piece that holds the hit.
 
 Pieces with threads, drafts or an open editor stay mounted. The diff also keeps pieces for the comment selection and their neighbours. The shared windowed list can mount a distant piece by logical line ID for navigation, search or position restoration. A split row can carry IDs for both sides. Whole-file source uses the same list. Rendered Markdown registers its blocks directly.
+
+### Blame reads
+
+The Blame column reads up to 500 lines at a time (`BLAME_WINDOW` in `blameLines.ts`, `MAX_BLAME_LINES` in Rust), and at most 3 reads for a file run at once. Only the lines of rendered pieces are read. What to read next is chosen when a read can start. The lines on screen by then come first, then the others in the page, in the order they came. Lines that have left the page by then are not read. A read already sent is not stopped by scrolling.
+
+The blame of a commit's SHA does not change, so once it is held or saved, it is not read again (`immutable` in `useGitLabQuery`).
 
 ### Syntax highlighting
 

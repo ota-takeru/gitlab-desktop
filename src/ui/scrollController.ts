@@ -21,6 +21,14 @@ export function registerScrollItem(element: HTMLElement | null, id: string) {
   if (host && element) return scrollController(host).register(id, element)
 }
 
+/** Runs an update that changes what is above `element`, and leaves the element where it is on screen. */
+export function keepInPlace(element: Element, update: () => void) {
+  const host = element.closest<HTMLElement>('[data-scroll-area]')
+  const { top } = element.getBoundingClientRect()
+  update()
+  if (host && element.isConnected) host.scrollTop += element.getBoundingClientRect().top - top
+}
+
 export class ScrollController {
   private host: HTMLElement
   private items = new Map<string, HTMLElement>()

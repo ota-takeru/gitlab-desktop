@@ -9,17 +9,22 @@ vi.mock('../shared/useGitLabMutation', () => ({ runGitLabMutation }))
 const todo = { id: '1' } as GitLabTodo
 const loaded = (data: GitLabTodo[]) => ({ error: null, snapshot: { completeness: 'complete', data, fetchedAt: 1, nextPage: null, source: 'network' } })
 
-it('drops a read notification from the unread pages but keeps it among the read', () => {
+it('moves a read notification from the unread pages to the front of the read ones', () => {
   const client = new QueryClient()
   const unreadKey = ['gitlab', 'session-1', { kind: 'todos', page: 1 }]
   const readKey = ['gitlab', 'session-1', { kind: 'todos', page: 1, done: true }]
   client.setQueryData(unreadKey, loaded([todo]))
-  client.setQueryData(readKey, loaded([todo]))
+  client.setQueryData(readKey, loaded([{ ...todo, id: '2' }]))
 
   forgetDoneTodos(client, 'session-1', ['1'])
 
   expect(client.getQueryData<ReturnType<typeof loaded>>(unreadKey)?.snapshot.data).toEqual([])
-  expect(client.getQueryData<ReturnType<typeof loaded>>(readKey)?.snapshot.data).toEqual([todo])
+  expect(client.getQueryData<ReturnType<typeof loaded>>(readKey)?.snapshot.data).toEqual([todo, { ...todo, id: '2' }])
+  // The page of the read ones is not made up when it was never loaded.
+  client.removeQueries({ queryKey: readKey })
+  client.setQueryData(unreadKey, loaded([todo]))
+  forgetDoneTodos(client, 'session-1', ['1'])
+  expect(client.getQueryData(readKey)).toBeUndefined()
 })
 
 it('takes a request to review for a notification only while it is recent, and an assignment never', () => {

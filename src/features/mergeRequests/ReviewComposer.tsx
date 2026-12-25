@@ -10,7 +10,9 @@ import { TargetChip } from '../../ui/Tag'
 import { Hint, ItemTitle } from '../../ui/Text'
 import { FileButton } from '../../ui/FileButton'
 import { Tooltip } from '../../ui/Tooltip'
-import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref, type RefObject } from 'react'
+
+import { useClickElsewhere } from '../../app/commands/useCommands'
 
 import { type MarkdownEditorHandle, type MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
 import { useAttachmentPaste } from './useAttachmentPaste'
@@ -43,6 +45,10 @@ interface ReviewComposerProps {
   targetPosition?: Position
   /** Opened under a diff line: it closes (keeping the text) instead of only dropping the line. */
   inlineTarget?: boolean
+  /** The element around the composer and the controls that belong to it; a click elsewhere closes the composer. */
+  wholeRef?: RefObject<HTMLElement | null>
+  /** The text could not be kept, so a click elsewhere leaves it in view. */
+  unsaved?: boolean
   onCancelReply: () => void
   onClearPosition: () => void
   onChange: (body: string) => void
@@ -87,7 +93,9 @@ export function ReviewComposer({
   suggestionLines,
   targetPosition,
   templateProjectPath,
+  unsaved = false,
   value,
+  wholeRef,
 }: ReviewComposerProps) {
   const t = useT()
   const [thread, setThread] = useState(false)
@@ -126,7 +134,8 @@ export function ReviewComposer({
   }
   const controlsDisabled = disabled || (pending && !uploading) || submitting
   const targetControlsDisabled = controlsDisabled || uploading
-  const { containerRef: mentionContainerRef, editorProps: mentionEditorProps, handleKeyDown: handleMentionKeyDown, popup: mentionPopup } = useMentionSuggestions({ dismiss: () => { if ((replyDiscussionId || inlineTarget) && !targetControlsDisabled && !isUploading()) close() }, disabled: controlsDisabled, editorRef, enabled: enableMentions, mentionRanges, participants: mentionParticipants, value })
+  const closable = Boolean(replyDiscussionId || inlineTarget) && !targetControlsDisabled
+  const { containerRef: mentionContainerRef, editorProps: mentionEditorProps, handleKeyDown: handleMentionKeyDown, popup: mentionPopup } = useMentionSuggestions({ dismiss: () => { if (closable && !isUploading()) close() }, disabled: controlsDisabled, editorRef, enabled: enableMentions, mentionRanges, participants: mentionParticipants, value })
 
   const handleKeyDown = (event: MarkdownEditorKeyEvent) => {
     if (handleMentionKeyDown(event)) return true
@@ -136,7 +145,14 @@ export function ReviewComposer({
     return true
   }
 
-  const close = replyDiscussionId ? onCancelReply : onClearPosition
+  const close = () => {
+    editorSession?.close()
+    if (replyDiscussionId) onCancelReply()
+    else onClearPosition()
+  }
+  const rootRef = useRef<HTMLElement | null>(null)
+  // The 「+」 of a line moves an open line comment there with its text, so it does not close it first.
+  useClickElsewhere(wholeRef ?? rootRef, () => { if (!isUploading()) close() }, { except: inlineTarget ? LINE_ACTION : undefined, when: closable && !unsaved })
   const targetLabel = targetPosition ? positionLabel(targetPosition, t) : ''
   const suggestionHint = suggestionLines === null ? t('review.composer.suggestion.unavailable') : t('review.composer.suggestion.hint')
   const insertSuggestion = () => {
@@ -148,7 +164,7 @@ export function ReviewComposer({
   }
   return (
     // A reply opens in place of the thread's reply field, so it has no frame or heading of its own.
-    <Surface renderAs="section" outline={!replyDiscussionId ? 'panel' : undefined} aria-label={t('review.composer.label')} className={replyDiscussionId ? styles.reply : styles.composer} data-composer="" ref={mentionContainerRef}>
+    <Surface renderAs="section" outline={!replyDiscussionId ? 'panel' : undefined} aria-label={t('review.composer.label')} className={replyDiscussionId ? styles.reply : styles.composer} data-composer="" ref={(element: HTMLElement | null) => { rootRef.current = element; mentionContainerRef(element) }}>
       <div className={styles.body}>
         {replyDiscussionId ? null : <Row className={styles.heading} gap={4}>
           <ItemTitle size="sm">{inlineTarget ? t('review.composer.commentOn', { target: targetLabel }) : t('review.composer.addComment')}</ItemTitle>
@@ -213,3 +229,4 @@ export function ReviewComposer({
 }
 
 const EMPTY_USERS: GitLabUser[] = []
+const LINE_ACTION = '[data-line-action]'

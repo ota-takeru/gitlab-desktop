@@ -137,7 +137,7 @@
   "merge.refused": "GitLab hat den Merge abgelehnt, da der Merge Request derzeit nicht gemergt werden kann. Den Grund zeigt der aktuelle Merge-Status.",
   "query.approvalsPerPage": "Lesen Sie Genehmigungen jeweils für eine Seite von Merge Requests.",
   "query.approvalsUnsupported": "Genehmigungen von Merge Requests können auf diese Weise nicht gelesen werden.",
-  "query.blameTooManyLines": "Fordern Sie höchstens 100 Blame-Zeilen auf einmal an.",
+  "query.blameTooManyLines": "Fordern Sie höchstens 500 Blame-Zeilen auf einmal an.",
   "query.groupAndProject": "Eine Merge-Request-Suche kann nicht gleichzeitig eine Gruppe und ein Projekt angeben.",
   "query.involvedAndPerson": "Bei der Suche nach Ihren eigenen MRs können weder zugewiesene Person noch Autor angegeben werden.",
   "query.invalidSort": "Die Sortierung der Merge Requests ist ungültig.",

@@ -1,0 +1,29 @@
+@layer features.layout {
+/* A reply being edited, in place of the thread's reply field (ReplyField.tsx). */
+.unsent {
+  background-color: var(--raised);
+  border-radius: var(--radius-sm);
+  cursor: text;
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+.unsent[data-disabled] {
+  cursor: default;
+}
+
+/* The state at the start and the button at the end, so the state does not read as another link. */
+.heading {
+  justify-content: space-between;
+}
+
+.text {
+  color: var(--ink);
+  margin-top: var(--space-1);
+}
+
+.text :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
+  max-width: 760px;
+}
+}

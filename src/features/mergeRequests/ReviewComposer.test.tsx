@@ -131,11 +131,13 @@ describe('ReviewComposer', () => {
     expect(screen.queryByRole('button', { name: 'コメントを投稿' })).not.toBeInTheDocument()
   })
 
-  it('closes the reply with Esc', () => {
+  it.each(['source', 'rich'] as const)('closes the reply with Esc in the %s editor', (mode) => {
+    editorMode.set(mode)
     const onCancelReply = vi.fn()
     render(<ReviewComposer onCancelReply={onCancelReply} onChange={() => undefined} onClearPosition={() => undefined} onSaveDraft={async () => true} onSubmitComment={async () => true} replyAuthor="Colleague" replyDiscussionId="discussion-1" value="途中の返信" />)
 
-    fireEvent.keyDown(screen.getByRole('textbox', { name: 'コメント本文' }), { key: 'Escape' })
+    // ProseMirror goes by keyCode, and marks Escape as handled.
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'コメント本文' }), { key: 'Escape', keyCode: 27 })
     expect(onCancelReply).toHaveBeenCalledTimes(1)
   })
 

@@ -6,6 +6,7 @@ import { Input } from '../../ui/Input'
 import { Tooltip } from '../../ui/Tooltip'
 import { useLayoutEffect, useRef } from 'react'
 
+import { returnFocus } from '../../app/commands/returnFocus'
 import { useDismiss } from '../../app/commands/useCommands'
 import { useDetailHeading } from '../../app/router/focus'
 import { useTitleEdit } from '../../components/editorSession'
@@ -43,7 +44,7 @@ export function MergeRequestTitle({ disabled, mergeRequest }: { disabled: boolea
     if (wasEditing.current === editing) return
     wasEditing.current = editing
     if (editing) input.current?.focus()
-    else heading.current?.focus({ preventScroll: true })
+    else returnFocus(heading.current)
   }, [editing, heading])
   const title = listTitle(mergeRequest)
   if (edit) {
@@ -72,7 +73,8 @@ interface TitleEditorProps {
 function TitleEditor({ disabled, edit, inputRef, mergeRequest, onCancel, onChange, onSave }: TitleEditorProps) {
   const t = useT()
   const root = useRef<HTMLDivElement>(null)
-  useDismiss(onCancel, { scope: root })
+  // While the title is being sent, a click elsewhere leaves the text for the case that GitLab refuses it.
+  useDismiss(onCancel, { outsideClick: !disabled, scope: root })
   const current = listTitle(mergeRequest)
   const next = editedTitle(mergeRequest, edit.body)
   const valid = next !== null && edit.body.trim() !== current

@@ -137,7 +137,7 @@
   "merge.refused": "GitLab a refusé la fusion, car la requête de fusion ne peut pas être fusionnée pour le moment. Son dernier état de fusion en indique la raison.",
   "query.approvalsPerPage": "Lisez les approbations d’une seule page de requêtes de fusion à la fois.",
   "query.approvalsUnsupported": "Les approbations de requête de fusion ne peuvent pas être lues de cette façon.",
-  "query.blameTooManyLines": "Demandez au maximum 100 lignes de blame à la fois.",
+  "query.blameTooManyLines": "Demandez au maximum 500 lignes de blame à la fois.",
   "query.groupAndProject": "Une recherche de requêtes de fusion ne peut pas indiquer à la fois un groupe et un projet.",
   "query.involvedAndPerson": "La recherche de vos propres MR ne permet pas de préciser une personne assignée ou un auteur.",
   "query.invalidSort": "L’ordre de tri des requêtes de fusion n’est pas valide.",

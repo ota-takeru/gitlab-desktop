@@ -59,9 +59,17 @@ export function useMentionSuggestions({ dismiss, disabled = false, editorRef, en
     close()
   }
 
-  useDismiss(() => { if (shown) close(); else dismiss?.() }, { scope, when: shown || !!dismiss })
+  const dismissable = shown || !!dismiss
+  const dismissShown = () => { if (shown) close(); else dismiss?.() }
+  useDismiss(dismissShown, { scope, when: dismissable })
   const nextOption = useRovingList(candidates, activeIndex)
   const handleKeyDown = (event: MarkdownEditorKeyEvent) => {
+    // The rich editor marks every Escape as handled, so the app's own commands (useDismiss) never see it from there.
+    if (event.key === 'Escape' && dismissable) {
+      event.preventDefault()
+      dismissShown()
+      return true
+    }
     if (!shown) return false
     if (candidates.length > 0) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

@@ -64,44 +64,52 @@ export function useLoadedMergeRequestNotifications(sessionId: string | null, pro
   return useMemo(() => JSON.parse(serialized) as GitLabTodo[], [serialized])
 }
 
-/** Drops To-Dos from every loaded page of unread notifications. */
-function dropTodos(queryClient: QueryClient, sessionId: string, todoIds: string[]): void {
+/**
+ * Moves To-Dos from every loaded page of unread notifications to the read ones, if those are loaded, so a card that
+ * is read stays where it is. They go first, as the last To-Do of a page tells how far back the page reaches.
+ */
+function moveToDone(queryClient: QueryClient, sessionId: string, todoIds: string[]): void {
   const done = new Set(todoIds)
+  const pages = queryClient.getQueriesData<LoadedTodos>({ predicate: (query) => !isDoneTodosKey(query.queryKey), queryKey: ['gitlab', sessionId, { kind: 'todos' }] })
+  const moved = new Map(pages.flatMap(([, page]) => page?.snapshot?.data ?? []).filter((todo) => done.has(todo.id)).map((todo) => [todo.id, todo]))
+  if (moved.size) queryClient.setQueryData<LoadedTodos>(['gitlab', sessionId, { done: true, kind: 'todos', page: 1 }], (current) => current?.snapshot
+    ? { ...current, snapshot: { ...current.snapshot, data: [...moved.values(), ...current.snapshot.data.filter((todo) => !moved.has(todo.id))] } }
+    : current)
   queryClient.setQueriesData<LoadedTodos>({ predicate: (query) => !isDoneTodosKey(query.queryKey), queryKey: ['gitlab', sessionId, { kind: 'todos' }] }, (current) => current?.snapshot
     ? { ...current, snapshot: { ...current.snapshot, data: current.snapshot.data.filter((todo) => !done.has(todo.id)) } }
     : current)
 }
 
 /**
- * Drops To-Dos marked done from every loaded page of unread notifications, then
- * lets every To-Do page reload once, so the read ones appear among the read.
+ * Moves To-Dos marked done to the read ones on every loaded page, then lets
+ * every To-Do page reload once.
  * The notification monitor tells only of To-Dos newer than those it has seen,
  * so a done To-Do never comes back as new.
  */
 export function forgetDoneTodos(queryClient: QueryClient, sessionId: string, todoIds: string[]): void {
   if (!todoIds.length) return
-  dropTodos(queryClient, sessionId, todoIds)
+  moveToDone(queryClient, sessionId, todoIds)
   void queryClient.invalidateQueries({ queryKey: ['gitlab', sessionId, { kind: 'todos' }] })
 }
 
 /**
- * Marks notifications read one after another. They leave the loaded pages at once, so the bell does not wait for
+ * Marks notifications read one after another. They leave the loaded pages of unread ones at once, so the bell does not wait for
  * GitLab; the pages are then read again, which brings back any that could not be marked. `notify` reports a failure.
  */
 export async function readTodos(queryClient: QueryClient, notify: (options: NotifyOptions) => void, sessionId: string, todos: GitLabTodo[]): Promise<void> {
   if (!todos.length) return
-  dropTodos(queryClient, sessionId, todos.map((todo) => todo.id))
+  moveToDone(queryClient, sessionId, todos.map((todo) => todo.id))
   const done: string[] = []
   for (const todo of todos) if (await markNotificationRead(notify, sessionId, todo)) done.push(todo.id)
-  // Dropped again, as the pages may have been read meanwhile.
-  dropTodos(queryClient, sessionId, done)
+  // Moved again, as the pages may have been read meanwhile.
+  moveToDone(queryClient, sessionId, done)
   void queryClient.invalidateQueries({ queryKey: ['gitlab', sessionId, { kind: 'todos' }] })
 }
 
 /**
  * Marks one notification read, which marks its GitLab To-Do done. The write is recorded against
  * the To-Do's MR, so an unknown outcome stops further writes to that MR until it is checked there.
- * The caller drops what was read from the loaded pages. With `notify` null the caller reports a
+ * The caller moves what was read off the loaded pages of unread ones. With `notify` null the caller reports a
  * failure too.
  */
 export async function markNotificationRead(notify: ((options: NotifyOptions) => void) | null, sessionId: string, todo: GitLabTodo): Promise<boolean> {

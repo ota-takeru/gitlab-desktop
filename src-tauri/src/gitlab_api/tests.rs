@@ -2114,7 +2114,7 @@ fn blame_query_restricts_range_and_encodes_paths() {
         path: "src/foo bar.ts".to_owned(),
         sha: "a".repeat(40),
         start_line: 2,
-        end_line: 17,
+        end_line: 501,
     };
     let (url, _) = build_query_url(&base, &query).unwrap();
     assert!(url.path().contains("foo%20bar.ts"));
@@ -2124,7 +2124,7 @@ fn blame_query_restricts_range_and_encodes_paths() {
         path: "x.rs".to_owned(),
         sha: "a".repeat(40),
         start_line: 1,
-        end_line: 101,
+        end_line: 501,
     };
     assert_eq!(
         build_query_url(&base, &bad).unwrap_err().code,

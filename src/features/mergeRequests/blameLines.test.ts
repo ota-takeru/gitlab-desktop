@@ -4,9 +4,9 @@ import { blameAge, blameByLine, blameWindowStart } from './blameLines'
 describe('Blame line mapping', () => {
   it('aligns request ranges at no more than 80 lines', () => {
     expect(blameWindowStart(1)).toBe(1)
-    expect(blameWindowStart(80)).toBe(1)
-    expect(blameWindowStart(81)).toBe(81)
-    expect(blameWindowStart(240)).toBe(161)
+    expect(blameWindowStart(500)).toBe(1)
+    expect(blameWindowStart(501)).toBe(501)
+    expect(blameWindowStart(1500)).toBe(1001)
   })
   it('maps GitLab blame groups to repository line numbers rather than diff indices', () => {
     const mapped = blameByLine([

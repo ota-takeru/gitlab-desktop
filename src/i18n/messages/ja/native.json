@@ -137,7 +137,7 @@
   "merge.refused": "GitLabがマージを受け付けませんでした。現在はマージできない状態です。理由は読み直した最新の状態で確認してください。",
   "query.approvalsPerPage": "承認状況は1ページ分のMRごとに取得してください。",
   "query.approvalsUnsupported": "MRの承認状況はこの方法では取得できません。",
-  "query.blameTooManyLines": "Blameは1回につき100行以内で指定してください。",
+  "query.blameTooManyLines": "Blameは1回につき500行以内で指定してください。",
   "query.groupAndProject": "MR検索ではグループとプロジェクトを同時に指定できません。",
   "query.involvedAndPerson": "自分のMRの検索では担当者と作成者を指定できません。",
   "query.invalidSort": "MRの並び順の指定が正しくありません。",

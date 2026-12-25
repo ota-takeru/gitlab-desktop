@@ -437,12 +437,12 @@ pub(super) fn build_query_url(
             validate_sha(sha, "sha")?;
             if *start_line == 0
                 || *end_line < *start_line
-                || end_line.saturating_sub(*start_line) >= 100
+                || end_line.saturating_sub(*start_line) >= MAX_BLAME_LINES
                 || *end_line > 1_000_000
             {
                 return Err(AppError::new(
                     "INVALID_INPUT",
-                    "Blameは1回につき100行以内で指定してください。",
+                    "Blameは1回につき500行以内で指定してください。",
                 )
                 .key("native.query.blameTooManyLines"));
             }

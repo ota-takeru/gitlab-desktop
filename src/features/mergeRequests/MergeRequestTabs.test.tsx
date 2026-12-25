@@ -100,7 +100,39 @@ it('pins and unpins in the sidebar, keeping an unpinned MR as an open tab', () =
   expect(readWorkspace(scope).open.map((ref) => ref.iid)).toEqual(['1', '3'])
 })
 
-it('closing the shown tab opens its neighbour', () => {
+it('closing the shown tab returns to the MR shown before it, also a pinned one', () => {
+  const store = (recent: string[]) => {
+    localStorage.setItem(scopedKey(scope, 'personal-workspace'), JSON.stringify({
+      pinned: [{ projectId: '7', iid: '1' }],
+      open: ['5', '4', '3', '2'].map((iid) => ({ projectId: '7', iid })),
+      recent: recent.map((iid) => ({ projectId: '7', iid })),
+    }))
+  }
+  const closeShown = (iid: string) => {
+    const onOpen = vi.fn()
+    const view = render(<MergeRequestTabs collapsed={false} onOpen={onOpen} selected={{ projectId: '7', iid }} />)
+    fireEvent.click(screen.getByRole('button', { name: `!${iid}を閉じる` }))
+    view.unmount()
+    return onOpen.mock.calls
+  }
+
+  // !5 was opened from !2, below its neighbour !4. The MR shown in between, !9, has no tab any more.
+  store(['5', '9', '2', '4'])
+  expect(closeShown('5')).toEqual([[{ projectId: '7', iid: '2' }]])
+  store(['5', '1', '2'])
+  expect(closeShown('5')).toEqual([[{ projectId: '7', iid: '1' }]])
+})
+
+it('closing a tab that is not shown stays on the shown MR', () => {
+  const onOpen = vi.fn()
+  render(<MergeRequestTabs collapsed={false} onOpen={onOpen} selected={{ projectId: '7', iid: '2' }} />)
+
+  fireEvent.click(screen.getByRole('button', { name: '!3を閉じる' }))
+  expect(onOpen).not.toHaveBeenCalled()
+  expect(readWorkspace(scope).open.map((ref) => ref.iid)).toEqual(['2'])
+})
+
+it('closing the shown tab opens its neighbour when no other tab was shown before', () => {
   const onOpen = vi.fn()
   render(<MergeRequestTabs collapsed={false} onOpen={onOpen} selected={{ projectId: '7', iid: '2' }} />)
 

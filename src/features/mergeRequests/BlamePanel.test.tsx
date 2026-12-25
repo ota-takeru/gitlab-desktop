@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { useState, type ReactNode } from 'react'
 
@@ -41,8 +41,8 @@ it('shows attribution beside code only once, and asks for the origin of the line
     <BlameCell line={1} side="old" />
   </BlameProvider></LineOriginLayout>)
   expect(screen.getAllByText('only code')).toHaveLength(1)
-  expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', path: 'src/test.ts', sha: newSha, startLine: 1, endLine: 80 }))
-  expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', sha: oldSha, startLine: 1, endLine: 80 }))
+  expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', path: 'src/test.ts', sha: newSha, startLine: 1, endLine: 500 }), { immutable: true })
+  expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', sha: oldSha, startLine: 1, endLine: 500 }), { immutable: true })
 
   const button = screen.getByRole('button', { name: /1行目のBlame: bbbbbbbb/ })
   fireEvent.click(button, { detail: 1 })
@@ -75,7 +75,7 @@ it('annotates rendered Markdown blocks with Blame and keeps the original text on
     <FullFileView blameEnabled content={body} language="markdown" loading={false} path="docs/guide.md" targetLine={3} />
   </BlameProvider>)
 
-  expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', path: 'docs/guide.md', sha: newSha, startLine: 1, endLine: 80 }))
+  expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', path: 'docs/guide.md', sha: newSha, startLine: 1, endLine: 500 }), { immutable: true })
   const preview = screen.getByLabelText('Markdownプレビュー')
   const markers = preview.querySelectorAll('[data-review-blame-line]')
   expect(markers.length).toBeGreaterThanOrEqual(3)
@@ -114,15 +114,76 @@ it('blames every line in the page of a long file, reading only their windows, a 
   const row = (line: number) => screen.getAllByTestId('file-line').find((candidate) => candidate.dataset.fileLine === String(line))
   expect(row(1150)).toBeUndefined()
   // No line waits for a click: the windows of the lines in the page are all read, and every line names its commit.
-  for (const startLine of [1, 81, 1121, 1201]) {
-    expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', path: 'src/long.ts', sha: newSha, startLine, endLine: startLine + 79 }))
+  for (const startLine of [1, 1001]) {
+    expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', path: 'src/long.ts', sha: newSha, startLine, endLine: startLine + 499 }), { immutable: true })
   }
-  // The lines between are not in the page, so their windows are not read.
-  expect(queryMock).not.toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', startLine: 961 }))
+  // The lines between are not in the page, so their window is not read.
+  expect(queryMock).not.toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', startLine: 501 }), { immutable: true })
   expect(within(row(1)!).getByRole('button', { name: /1行目のBlame: aaaaaaaa/u })).toBeInTheDocument()
   expect(within(row(1151)!).getByRole('button', { name: /1151行目のBlame: aaaaaaaa/u })).toBeInTheDocument()
   expect(within(row(1250)!).getByRole('button', { name: /1250行目のBlame: aaaaaaaa/u })).toBeInTheDocument()
   host.remove()
+})
+
+/** Blame that is answered only when told to: `reads` lists the windows asked for so far. */
+function heldAnswers() {
+  const loading = { data: null, error: null, loading: true, refresh: vi.fn() }
+  const done = { ...loading, data: [block(newSha, ['one'])], loading: false }
+  const answers = new Map<number, () => void>()
+  queryMock.mockImplementation((_session: string, query: { startLine: number }) => {
+    const [answered, setAnswered] = useState(false)
+    answers.set(query.startLine, () => setAnswered(true))
+    return answered ? done : loading
+  })
+  return {
+    answer: (...starts: number[]) => act(async () => { for (const start of starts) answers.get(start)!() }),
+    reads: () => [...new Set(queryMock.mock.calls.map(([, query]) => query.startLine as number))],
+  }
+}
+
+it('reads the lines on screen before the others in the page', async () => {
+  const { answer, reads } = heldAnswers()
+  // 100px of code is in view; each line is as far down as its number, and the ones past 9000 skip their layout.
+  let top = 0
+  const host = document.createElement('div')
+  const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return this === host ? new DOMRect(0, 0, 100, 100) : new DOMRect(0, Number(this.parentElement?.dataset.line) - top, 100, 20)
+  })
+  const measured = vi.fn(function (this: HTMLElement) { return Number(this.parentElement?.dataset.line) < 9000 })
+  Object.defineProperty(HTMLElement.prototype, 'checkVisibility', { configurable: true, value: measured })
+  try {
+    render(<ScrollContext value={{ current: host }}><BlameProvider newPath="a.ts" oldPath="a.ts" projectId="7" sessionId="session1" sha={newSha}>
+      {[1, 501, 1001, 1501, 2001, 9001, 5001].map((line) => <div data-line={line} key={line}><BlameCell line={line} side="new" /></div>)}
+    </BlameProvider></ScrollContext>)
+    expect(reads()).toEqual([1, 501, 1001])
+    top = 4950
+    await answer(1)
+    expect(reads()).toEqual([1, 501, 1001, 5001])
+    await answer(501)
+    expect(reads()).toEqual([1, 501, 1001, 5001, 1501])
+  } finally {
+    rect.mockRestore()
+    Reflect.deleteProperty(HTMLElement.prototype, 'checkVisibility')
+  }
+})
+
+it('does not read lines that left the page before their turn', async () => {
+  const { answer, reads } = heldAnswers()
+  const view = (lines: number[]) => <BlameProvider newPath="a.ts" oldPath="a.ts" projectId="7" sessionId="session1" sha={newSha}>
+    {lines.map((line) => <BlameCell key={line} line={line} side="new" />)}
+  </BlameProvider>
+  const { container, rerender } = render(view([1, 501, 1001, 1501, 2001]))
+  expect(reads()).toEqual([1, 501, 1001])
+
+  // Another line of the window at 2001 takes the place of the first one: the window keeps waiting.
+  await act(async () => rerender(view([2002, 5001])))
+  await answer(1, 501, 1001)
+  expect(reads()).toEqual([1, 501, 1001, 2001, 5001])
+  expect(words(container)).toEqual(['…', '…'])
+
+  // Back on screen, the lines left out are asked for again.
+  await act(async () => rerender(view([1501])))
+  expect(reads()).toEqual([1, 501, 1001, 2001, 5001, 1501])
 })
 
 it('leaves Markdown rendering and source mode free of Blame in standalone code browsing', () => {
@@ -150,7 +211,7 @@ it('keeps full-file source mode mounted while Blame is toggled on and off', () =
   expect(screen.getByRole('button', { name: 'Markdownをレンダリング' })).toBeInTheDocument()
   expect(screen.getAllByTestId('file-line')).toHaveLength(3)
   expect(screen.getByRole('button', { name: /1行目のBlame:/u })).toBeInTheDocument()
-  expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', sha: newSha, startLine: 1, endLine: 80 }))
+  expect(queryMock).toHaveBeenCalledWith('session1', expect.objectContaining({ kind: 'blame', sha: newSha, startLine: 1, endLine: 500 }), { immutable: true })
 
   fireEvent.click(screen.getByRole('button', { name: 'Blame切替' }))
   expect(screen.getAllByTestId('file-line')).toHaveLength(3)
@@ -173,7 +234,7 @@ it('blames each removed line of a whole file at the version before the change', 
 const words = (container: ParentNode) => Array.from(container.querySelectorAll<HTMLElement>('[data-blame-cell]'), (cell) => cell.dataset.run === 'rest' ? '' : cell.textContent)
 const date = expect.stringMatching(/9\/1$/)
 
-it('names the author where the lines of a commit start, with the date below, across the windows read', () => {
+it('names the author where the lines of a commit start, with the date below', () => {
   const content = Array.from({ length: 100 }, (_, index) => `line ${index + 1}`).join('\n')
   const { container } = render(<BlameProvider newPath="src/long.ts" oldPath="src/long.ts" projectId="7" sessionId="session1" sha={newSha}>
     <FullFileView blameEnabled content={content} language="typescript" loading={false} path="src/long.ts" />
@@ -185,6 +246,13 @@ it('names the author where the lines of a commit start, with the date below, acr
   expect(inside).toHaveAttribute('title', expect.stringContaining('Introduce a'))
   // B shows the origin of a line, so the cells are not in the Tab order.
   expect(inside).toHaveAttribute('tabindex', '-1')
+})
+
+it('goes on from one window read to the next', () => {
+  const { container } = render(<BlameProvider newPath="src/long.ts" oldPath="src/long.ts" projectId="7" sessionId="session1" sha={newSha}>
+    {[499, 500, 501].map((line, index) => <BlameCell above={[line - 1, line - 2].slice(0, index).map((above) => ({ line: above, side: 'new' }))} key={line} line={line} side="new" />)}
+  </BlameProvider>)
+  expect(words(container)).toEqual(['Alice', date, ''])
 })
 
 it('starts anew at removed lines of another commit, and below them', () => {
@@ -224,11 +292,11 @@ it('says once that lines are being read, and offers one retry for each window th
   expect(words(reading.container)).toEqual(['…', '', '', ''])
   reading.unmount()
 
-  // Lines 79 to 82 are in two windows.
+  // Lines 499 to 502 are in two windows.
   queryMock.mockImplementation((_session: string, query: Query) => failed[query?.startLine === 1 ? 0 : 1])
-  const { container } = view(cells(79))
+  const { container } = view(cells(499))
   expect(words(container)).toEqual(['!', '', '!', ''])
-  fireEvent.click(screen.getByRole('button', { name: '81行目のBlameを再取得' }))
+  fireEvent.click(screen.getByRole('button', { name: '501行目のBlameを再取得' }))
   expect(retries.map((retry) => retry.mock.calls.length)).toEqual([0, 1])
 })
 

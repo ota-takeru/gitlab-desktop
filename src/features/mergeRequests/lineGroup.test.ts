@@ -14,15 +14,15 @@ describe('changedTogether', () => {
   })
 
   it('goes on into the next window only when the group reaches its edge', async () => {
-    const windows: Record<number, BlameBlock[]> = { 1: [block('a', 70), block('b', 10)], 81: [block('b', 5), block('c', 75)] }
+    const windows: Record<number, BlameBlock[]> = { 1: [block('a', 490), block('b', 10)], 501: [block('b', 5), block('c', 75)] }
     const read = vi.fn(async (start: number) => windows[start])
-    expect(await changedTogether(75, read)).toEqual({ range: { start: 71, end: 85 }, wide: false })
-    expect(read.mock.calls).toEqual([[1], [81]])
+    expect(await changedTogether(495, read)).toEqual({ range: { start: 491, end: 505 }, wide: false })
+    expect(read.mock.calls).toEqual([[1], [501]])
   })
 
   it('ends at the end of the file when the next window cannot be read', async () => {
-    const read = async (start: number) => { if (start > 1) throw new Error('out of range'); return [block('a', 75), block('b', 5)] }
-    expect(await changedTogether(80, read)).toEqual({ range: { start: 76, end: 80 }, wide: false })
+    const read = async (start: number) => { if (start > 1) throw new Error('out of range'); return [block('a', 495), block('b', 5)] }
+    expect(await changedTogether(500, read)).toEqual({ range: { start: 496, end: 500 }, wide: false })
   })
 
   it('follows the line alone when its commit wrote more lines around than a group holds', async () => {

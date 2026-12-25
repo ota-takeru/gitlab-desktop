@@ -137,7 +137,7 @@
   "merge.refused": "该合并请求当前无法合并，GitLab 拒绝了合并。请在最新的合并状态中查看原因。",
   "query.approvalsPerPage": "每次只能读取一页合并请求的批准信息。",
   "query.approvalsUnsupported": "无法以此方式读取合并请求的批准信息。",
-  "query.blameTooManyLines": "每次最多请求 100 行 blame。",
+  "query.blameTooManyLines": "每次最多请求 500 行 blame。",
   "query.groupAndProject": "合并请求搜索不能同时指定群组和项目。",
   "query.involvedAndPerson": "搜索自己的 MR 时不能指定指派人或作者。",
   "query.invalidSort": "合并请求的排序方式无效。",

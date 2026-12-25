@@ -69,6 +69,8 @@ interface ReadOptions {
   refetchOnWindowFocus?: false
   /** Nothing on screen waits for it (the workspace monitor), so it yields to the screen's reads. */
   background?: boolean
+  /** The answer never changes, such as one for a commit's SHA: once held or saved, it is not read again. */
+  immutable?: boolean
 }
 
 interface ReadSettings {
@@ -89,13 +91,14 @@ function gitLabReadOptions<Q extends GitLabQuery>(
   queryClient: QueryClient,
   sessionId: string | null,
   query: Q | null,
-  { background = false, refetchOnMount, refetchOnWindowFocus, refreshIntervalMs }: ReadOptions & { refetchOnMount?: false | 'always' },
+  { background = false, immutable = false, refetchOnMount, refetchOnWindowFocus, refreshIntervalMs }: ReadOptions & { refetchOnMount?: false | 'always' },
   { autoRefresh, gcTime, memoryConstrained }: ReadSettings,
 ): UseQueryOptions<LoadedQuery<GitLabQueryData<Q>>, GitLabCommandError, LoadedQuery<GitLabQueryData<Q>>, QueryKey> {
   const queryKey = gitLabQueryKey(sessionId ?? '', query)
   return {
     enabled: Boolean(sessionId && query),
     ...(refetchOnMount === undefined ? {} : { refetchOnMount }),
+    ...(immutable ? { staleTime: (current) => current.state.data?.snapshot ? Infinity : 0 } : {}),
     // An explicit undefined would replace the client's default rather than keep it.
     ...(gcTime === undefined ? {} : { gcTime }),
     // After a failed read polling goes on more slowly instead of stopping, so a passing network
@@ -135,7 +138,7 @@ function gitLabReadOptions<Q extends GitLabQuery>(
         // Publish the cache hit while the network request is still in flight;
         // observers can render it immediately with `refreshing=true`.
         queryClient.setQueryData<LoadedQuery<GitLabQueryData<Q>>>(queryKey, { error: null, snapshot })
-      })
+      }, immutable)
     },
     queryKey,
   }
@@ -412,6 +415,7 @@ async function fetchGitLabQuery<Q extends GitLabQuery>(
   signal: AbortSignal,
   shown: GitLabSnapshot<GitLabQueryData<Q>> | null,
   onCached: (snapshot: GitLabSnapshot<GitLabQueryData<Q>>) => void,
+  immutable = false,
 ): Promise<LoadedQuery<GitLabQueryData<Q>>> {
   const requestId = createRequestId('query')
   const cancel = () => { void cancelGitLabRequest(sessionId, requestId) }
@@ -425,6 +429,7 @@ async function fetchGitLabQuery<Q extends GitLabQuery>(
       try {
         cached = await queryGitLab({ mode: 'cache', query, requestId, sessionId })
         throwIfAborted(signal)
+        if (cached && immutable) return { error: null, snapshot: cached }
         if (cached) onCached(cached)
       } catch (caught) {
         const error = normalizeGitLabError(caught)

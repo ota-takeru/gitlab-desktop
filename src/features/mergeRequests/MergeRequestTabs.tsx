@@ -40,11 +40,7 @@ export function MergeRequestTabs({ collapsed, onOpen, selected }: { collapsed: b
   // The clicked tab is marked at once; the MR renders in a transition that a later click interrupts.
   const selectedKey = selected ? mrRefKey(selected) : null
   const close = (ref: MrRef) => {
-    // Closing the shown MR shows its neighbour, as a browser does.
-    if (mrRefKey(ref) === selectedKey) {
-      const index = workspace.open.findIndex((item) => mrRefKey(item) === selectedKey)
-      onOpen(workspace.open[index + 1] ?? workspace.open[index - 1] ?? null)
-    }
+    if (mrRefKey(ref) === selectedKey) onOpen(workspace.tabAfterClosing(ref))
     workspace.closeTab(ref)
   }
   // The same functions on every render, so a tab whose own props stay renders only when its mark changes.

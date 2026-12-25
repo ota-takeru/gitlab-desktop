@@ -279,6 +279,18 @@ export function openWorkspaceTab(scope: PreferenceScope, ref: MrRef, now = Date.
 }
 
 /**
+ * The MR to show once the shown one's tab closes: the last one shown before it that still has a tab, pinned or
+ * open, so closing an MR reached from another MR leads back there. Without one, the neighbouring open tab.
+ */
+export function tabAfterClosing(scope: PreferenceScope, ref: MrRef): MrRef | null {
+  const { open, pinned, recent } = readWorkspaceSnapshot(scope)
+  const refKey = mrRefKey(ref)
+  const others = new Set([...pinned, ...open].map(mrRefKey).filter((item) => item !== refKey))
+  const index = open.findIndex((item) => mrRefKey(item) === refKey)
+  return recent.find((item) => others.has(mrRefKey(item))) ?? open[index + 1] ?? open[index - 1] ?? null
+}
+
+/**
  * Closes the open tabs not shown for `STALE_TAB_MS`, except `current` (the MR on screen).
  * A tab without a recorded time, such as one opened before times were kept, starts counting now.
  */
@@ -370,6 +382,7 @@ function workspaceApi(scope: PreferenceScope, connected: boolean, data: Workspac
       current[section] = items
       save(scope, current)
     },
+    tabAfterClosing: (ref: MrRef) => tabAfterClosing(scope, ref),
     closeTab: (ref: MrRef) => {
       if (!connected) return
       const current = readWorkspace(scope)

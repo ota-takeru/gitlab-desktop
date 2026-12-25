@@ -4,6 +4,7 @@ import ts from 'typescript'
 // module needs review so a wait for layout cannot masquerade as a user delay.
 const allowed = new Map([
   ['src/app/router/focus.ts', ['querySelector']],
+  ['src/app/commands/useOutsideClick.ts', ['closest', 'window pointer listener']],
   ['src/app/preferences/zoom.ts', ['window pointer listener']],
   ['src/app/router/navigation.ts', ['setTimeout', 'window pointer listener']],
   ['src/app/screens.tsx', ['setTimeout']],
