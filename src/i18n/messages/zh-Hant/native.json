@@ -137,7 +137,7 @@
   "merge.refused": "此合併請求目前無法合併，因此 GitLab 拒絕了合併。請在最新的合併狀態中查看原因。",
   "query.approvalsPerPage": "請一次讀取一頁合併請求的核准狀態。",
   "query.approvalsUnsupported": "無法以此方式讀取合併請求的核准狀態。",
-  "query.blameTooManyLines": "每次最多請求 100 行 blame。",
+  "query.blameTooManyLines": "每次最多請求 500 行 blame。",
   "query.groupAndProject": "合併請求搜尋無法同時指定群組與專案。",
   "query.involvedAndPerson": "搜尋自己的 MR 時無法指定指派人或作者。",
   "query.invalidSort": "合併請求的排序方式無效。",

@@ -24,6 +24,8 @@ use validate::*;
 /// `next_page` value in the returned result.
 pub const MAX_RESPONSE_BYTES: usize = 5 * 1024 * 1024;
 pub const MAX_FILE_BYTES: usize = 1024 * 1024;
+/// Lines of one blame read; the screens ask for as many (BLAME_WINDOW in blameLines.ts).
+const MAX_BLAME_LINES: u32 = 500;
 pub const MAX_PAGE: u32 = 1_000_000;
 pub const MAX_ACTION_BODY_BYTES: usize = 64 * 1024;
 /// The limit of a whole request.

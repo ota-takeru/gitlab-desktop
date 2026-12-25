@@ -596,7 +596,7 @@ pub(super) fn normalize_blame_block(value: &Value) -> Result<Value, AppError> {
             unsupported_response("Blameの行情報が不正です。")
                 .key("native.response.blameLinesInvalid")
         })?;
-    if lines.len() > 100 {
+    if lines.len() > MAX_BLAME_LINES as usize {
         return Err(unsupported_response("Blameの行数が上限を超えています。")
             .key("native.response.blameTooManyLines"));
     }

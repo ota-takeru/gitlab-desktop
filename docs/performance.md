@@ -547,6 +547,12 @@ An empty piece keeps the height its rows took when last rendered. The page there
 
 Pieces with threads, drafts or an open editor stay mounted. The diff also keeps pieces for the comment selection and their neighbours. The shared windowed list can mount a distant piece by logical line ID for navigation, search or position restoration. A split row can carry IDs for both sides. Whole-file source uses the same list. Rendered Markdown registers its blocks directly.
 
+### Blame reads
+
+The Blame column reads up to 500 lines at a time (`BLAME_WINDOW` in `blameLines.ts`, `MAX_BLAME_LINES` in Rust), and at most 3 reads for a file run at once. Only the lines of rendered pieces are read. What to read next is chosen when a read can start. The lines on screen by then come first, then the others in the page, in the order they came. Lines that have left the page by then are not read. A read already sent is not stopped by scrolling.
+
+The blame of a commit's SHA does not change, so once it is held or saved, it is not read again (`immutable` in `useGitLabQuery`).
+
 ### Syntax highlighting
 
 Syntax highlighting colors the whole new side, including unchanged lines. In side-by-side, the old side shows unchanged lines with the colors from the new side. On the old side, syntax highlighting colors only deleted lines. It reads each block of deleted lines together with up to 20 unchanged lines before the block. A string or comment that starts further up than those lines can therefore show wrong colors on the deleted lines. The app keeps the colors of the 4 files it most recently colored in full, up to 2,000,000 characters together. When the reader returns to the same diff of one of these files in any diff view, the first render colors it in full. The same holds when the tab is built again. When the kept colors go over 4 files or 2,000,000 characters, the app first lets go of the colors used longest ago. The colors of a file longer than 2,000,000 characters are not kept. In that case the app does not let go of the colors it has already kept. Files with no known language and Markdown shown rendered are not kept. When memory pressure starts, the app lets go of all kept colors. While memory pressure lasts, the app keeps colors again within the same limits.

@@ -255,3 +255,19 @@ With a history to read, one line number of each row in the unified diff is a but
 ## Blame column of 72px (2026-12-23)
 
 The column was narrowed from 120px to 72px when the commit ID moved to its tooltip. In Edge, fixture MR 101-42 in a split diff with wrapping on gave each code column 286px at 960×640 and 368px at 1280×840, which is 48px more than with 120px. Other parts of the screen changed since the table in [Stage 7 field and column sizes](#stage-7-field-and-column-sizes), so its values are not a base for these. The sample authors, of up to five characters, showed in full.
+
+## Order and size of Blame reads (2026-12-25)
+
+Names in the Blame column came late after a scroll. Blame was read 80 lines at a time, 3 reads at once, in the order the lines had come into the page, so the lines scrolled past were read before those on screen. It is now read as [Performance](performance.md#blame-reads) describes.
+
+On a self-managed GitLab, one blame of 80 lines and one of 500 lines were read for each of 14 recently changed files other than lock files. GitLab's own time (`X-Runtime`) had a median of 90 ms for 80 lines and 85 ms for 500, and a maximum of 275 ms and 328 ms. The answers had a median of 7 KB and 57 KB. GitLab.com was not measured.
+
+The two versions of `BlameProvider` were then compared on a virtual clock in jsdom, so the speed of the PC does not count. Each read took 130 ms. The rows, with both sides of each, were scrolled past in one second, and those scrolled past stayed in the page. The time is from the end of the scroll until every line on screen was named.
+
+| Lines scrolled | Before | After | Reads before | Reads after |
+| --- | --- | --- | --- | --- |
+| 600 | 0 ms | 0 ms | 18 | 4 |
+| 3,000 | 2,370 ms | 80 ms | 78 | 14 |
+| 6,000 | not finished | 210 ms | not finished | 26 |
+
+The first names after turning Blame on still take one read, 130 ms here, in both versions. These times leave out rendering. Timing the production fixture build in Edge was tried, but the PC was slowed by other work, up to 40 times in a plain loop, so those times are not recorded here.

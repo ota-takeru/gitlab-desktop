@@ -137,7 +137,7 @@
   "merge.refused": "GitLab refused the merge because the merge request can't be merged right now. Its latest merge state shows why.",
   "query.approvalsPerPage": "Read approvals for one page of merge requests at a time.",
   "query.approvalsUnsupported": "Merge request approvals can't be read this way.",
-  "query.blameTooManyLines": "Request up to 100 blame lines at a time.",
+  "query.blameTooManyLines": "Request up to 500 blame lines at a time.",
   "query.groupAndProject": "A merge request search can't name both a group and a project.",
   "query.involvedAndPerson": "A search for your own MRs cannot also name an assignee or an author.",
   "query.invalidSort": "The merge request sort order is not valid.",
