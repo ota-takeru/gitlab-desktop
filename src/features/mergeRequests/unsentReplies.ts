@@ -13,12 +13,16 @@ export interface UnsentReplies {
 export const UnsentRepliesContext = createContext<UnsentReplies | null>(null)
 
 /**
- * The reply written in a thread and not sent, or '' when there is none. Read it in a small component of its own:
- * while the reply is being written, it changes with every key.
+ * The text an input of the MR keeps and has not sent, or '' when there is none. Read it in a small component of its
+ * own: while the text is being written, it changes with every key.
  */
-export function useUnsentReply(discussionId: string): string {
+export function useUnsentText(key: string | null): string {
   const replies = use(UnsentRepliesContext)
-  const key = replies?.keyOf(discussionId) ?? null
   const kept = useSyncExternalStore(subscribeComposerStore, useCallback(() => key === null ? '' : composerBufferText(key), [key]))
   return (kept ?? (key === null ? '' : replies?.saved.get(key)) ?? '').trim()
+}
+
+/** The reply written in a thread and not sent, or ''. */
+export function useUnsentReply(discussionId: string): string {
+  return useUnsentText(use(UnsentRepliesContext)?.keyOf(discussionId) ?? null)
 }

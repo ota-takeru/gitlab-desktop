@@ -1,4 +1,5 @@
 import { CommentEditor } from './CommentEditor'
+import { UnsentEditMark } from './ReplyField'
 import { returnFocus } from '../../app/commands/returnFocus'
 import iconStyles from '../../ui/icon.module.css'
 import DeleteOutlineRoundedIcon from '../../ui/icons/DeleteOutlineRounded'
@@ -55,6 +56,7 @@ export function DraftList({ confirmDelete, disabled, drafts, draftEditBufferKey,
               <Row className={styles.draftRow}>
                 <Checkbox aria-label={t('review.drafts.select', { name })} checked={selected.includes(draft.id)} disabled={disabled || status === 'success'} onCheckedChange={() => onSelect(draft.id)} />
                 <div className={styles.draftText}><Lead as="span" className={styles.excerptLine} tone="inherit"><Tooltip content={draft.body} describes><Body truncate>{excerpt || t('review.drafts.noBody')}</Body></Tooltip></Lead><Body as="div" tone="muted" truncate>{secondary}</Body></div>
+                {editing ? null : <UnsentEditMark bufferKey={draftEditBufferKey(draft)} original={draft.body} />}
                 <Row className={styles.actions} gap={2}>
                   <Tooltip content={t('review.drafts.editTooltip')}><span><IconButton label={t('review.drafts.edit', { name })} disabled={disabled || editing || status === 'pending' || status === 'unknown' || status === 'success'} onClick={() => onSetEdit(draft.id)} ref={(element) => { if (element) editButtons.current.set(draft.id, element); else editButtons.current.delete(draft.id) }}><EditOutlinedIcon /></IconButton></span></Tooltip>
                   <Tooltip content={t('review.drafts.publishTooltip')}><span><IconButton label={t('review.drafts.publish', { name })} disabled={disabled || editing || status === 'pending' || status === 'unknown' || status === 'success'} onClick={() => void onPublish(draft)}><PublishRoundedIcon /></IconButton></span></Tooltip>

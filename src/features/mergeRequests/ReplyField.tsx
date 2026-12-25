@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import { useEffect, type MouseEvent } from 'react'
 
 import { Button } from '../../ui/Button'
 import { FieldButton } from '../../ui/FieldButton'
@@ -10,7 +10,7 @@ import { Meta } from '../../ui/Text'
 import { useT } from '../../i18n/useT'
 import styles from './ReplyField.module.css'
 import { NoteBody } from './SuggestionBlock'
-import { useUnsentReply } from './unsentReplies'
+import { useUnsentReply, useUnsentText } from './unsentReplies'
 
 /** What a click in the text does by itself, so it does not open the editor too. */
 const INTERACTIVE = 'a, button, input, summary, audio, video, iframe, [role="button"]'
@@ -22,18 +22,32 @@ const INTERACTIVE = 'a, button, input, summary, audio, video, iframe, [role="but
 export function ReplyField({ className, disabled, discussionId, onReply }: { /** Layout of the empty field in its row; a reply being edited takes the whole row. */ className?: string; disabled: boolean; discussionId: string; onReply: () => void }) {
   const t = useT()
   const body = useUnsentReply(discussionId)
-  if (!body) return <FieldButton className={className} disabled={disabled} icon={<ReplyRoundedIcon />} onClick={onReply}>{t('review.discussion.reply')}</FieldButton>
+  return body
+    ? <UnsentText body={body} disabled={disabled} label={t('review.discussion.unsentReply')} onContinue={onReply} />
+    : <FieldButton className={className} disabled={disabled} icon={<ReplyRoundedIcon />} onClick={onReply}>{t('review.discussion.reply')}</FieldButton>
+}
+
+/** A new line comment that was closed before it was sent, under its line. */
+export function UnsentLineComment({ bufferKey, disabled, label, onContinue, onGone }: { bufferKey: string; disabled: boolean; label: string; onContinue: () => void; /** Its text was sent or discarded elsewhere. */ onGone: () => void }) {
+  const body = useUnsentText(bufferKey)
+  useEffect(() => { if (!body) onGone() }, [body, onGone])
+  return body ? <UnsentText body={body} disabled={disabled} label={label} onContinue={onContinue} /> : null
+}
+
+/** Text written and not sent, in full, in place of its closed editor. A click in it goes on with it. */
+function UnsentText({ body, disabled, label, onContinue }: { body: string; disabled: boolean; label: string; onContinue: () => void }) {
+  const t = useT()
   // For the pointer only; the keyboard has the button.
   const openFromText = (event: MouseEvent<HTMLElement>) => {
     if (disabled || event.defaultPrevented || (event.target as Element).closest(INTERACTIVE)) return
     // Text being selected, such as to copy it, is not a click on the reply.
     if (window.getSelection()?.isCollapsed === false) return
-    onReply()
+    onContinue()
   }
-  return <Surface renderAs="section" outline="panel" lineTone="input" aria-label={t('review.discussion.unsentReply')} className={styles.unsent} data-disabled={disabled || undefined} onClick={openFromText}>
+  return <Surface renderAs="section" outline="panel" lineTone="input" aria-label={label} className={styles.unsent} data-disabled={disabled || undefined} onClick={openFromText}>
     <Bar className={styles.heading} gap={8}>
       <Meta tone="primary" weight="bold">{t('review.discussion.editing')}</Meta>
-      <Button disabled={disabled} icon={<EditOutlinedIcon />} onClick={onReply} size="sm">{t('review.discussion.continueReply')}</Button>
+      <Button disabled={disabled} icon={<EditOutlinedIcon />} onClick={onContinue} size="sm">{t('review.discussion.continueReply')}</Button>
     </Bar>
     <div className={styles.text}><NoteBody note={{ body }} size="body1" /></div>
   </Surface>
@@ -43,4 +57,11 @@ export function ReplyField({ className, disabled, discussionId, onReply }: { /**
 export function UnsentReplyMark({ className, discussionId }: { className?: string; discussionId: string }) {
   const t = useT()
   return useUnsentReply(discussionId) ? <Meta className={className} tone="primary" weight="bold">{t('review.discussion.editing')}</Meta> : null
+}
+
+/** Says on a comment that a change to it was closed before it was saved; its pencil goes on with it. */
+export function UnsentEditMark({ bufferKey, original }: { bufferKey: string; original: string }) {
+  const t = useT()
+  const body = useUnsentText(bufferKey)
+  return body && body !== original.trim() ? <Meta tone="primary" weight="bold">{t('review.discussion.editing')}</Meta> : null
 }

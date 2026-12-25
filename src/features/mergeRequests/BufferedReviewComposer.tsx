@@ -1,6 +1,6 @@
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useNotify } from '../../components/feedbackContext'
 import { useT } from '../../i18n/useT'
 import { findMentionRanges } from '../../lib/mentionRanges'
@@ -48,5 +48,6 @@ export function BufferedReviewComposer({ bufferKey, ...props }: Omit<React.Compo
   const onSubmitComment = (nextBody: string, thread: boolean, position?: Position) => flushBeforeSubmit(() => props.onSubmitComment(nextBody, thread, position))
   const onSaveDraft = (nextBody: string, position?: Position) => flushBeforeSubmit(() => props.onSaveDraft(nextBody, position))
   const onDetachedAttachment = useCallback((markdown: string) => { appendComposerBuffer(bufferKey, markdown, sessionId) }, [bufferKey, sessionId])
-  return <div className={styles.composer}><ReviewComposer {...props} editorSession={editorSession} mentionRanges={mentionRanges} disabled={props.disabled || submitting || (props.inlineTarget && persistenceStatus === 'hydrating')} onChange={change} onDetachedAttachment={onDetachedAttachment} onSaveDraft={onSaveDraft} onSent={(sent) => { removeSentText(bufferKey, sent) }} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={styles.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="neutral">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <StatusText as="span" size="sm">{persistenceLabel}</StatusText> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</div>
+  const wholeRef = useRef<HTMLDivElement>(null)
+  return <div className={styles.composer} ref={wholeRef}><ReviewComposer {...props} unsaved={Boolean(error || flushError)} wholeRef={wholeRef} editorSession={editorSession} mentionRanges={mentionRanges} disabled={props.disabled || submitting || (props.inlineTarget && persistenceStatus === 'hydrating')} onChange={change} onDetachedAttachment={onDetachedAttachment} onSaveDraft={onSaveDraft} onSent={(sent) => { removeSentText(bufferKey, sent) }} onSubmitComment={onSubmitComment} pending={props.pending || submitting} value={body} />{body ? <Button className={styles.alignEnd} disabled={props.disabled || props.pending || submitting} onClick={discardInput} tone="neutral">{t('mergeRequest.composer.discard')}</Button> : null}{persistenceLabel ? <StatusText as="span" size="sm">{persistenceLabel}</StatusText> : null}{error ? <Alert tone="warning">{error}</Alert> : null}{flushError ? <Alert tone="warning">{flushError}</Alert> : null}</div>
 }

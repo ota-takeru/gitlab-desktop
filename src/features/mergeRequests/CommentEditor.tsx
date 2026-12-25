@@ -1,6 +1,7 @@
 import styles from './DraftList.module.css'
 import { Button } from '../../ui/Button'
 import { useEffect, useRef } from 'react'
+import { useClickElsewhere } from '../../app/commands/useCommands'
 import { useConfirm } from '../../components/feedbackContext'
 import { type MarkdownEditorHandle, type MarkdownEditorKeyEvent } from '../../components/MarkdownEditor'
 import { useAttachmentPaste } from './useAttachmentPaste'
@@ -16,7 +17,7 @@ import notes from './DiscussionList.module.css'
 
 export function CommentEditor({ bufferKey, disabled, original, kind, mentionParticipants, onClose, onSave, onUploadAttachment, sessionId }: { bufferKey: string; disabled: boolean; original: string; kind: 'draft' | 'note'; mentionParticipants?: GitLabUser[]; onClose: (editorHadFocus: boolean) => void; onSave: (body: string) => Promise<boolean>; onUploadAttachment?: (file: File) => Promise<string | null>; sessionId: string | null }) {
   const t = useT()
-  const { body, change, persistenceStatus, editorSession } = useComposerBuffer(bufferKey, sessionId)
+  const { body, change, error, persistenceStatus, editorSession } = useComposerBuffer(bufferKey, sessionId)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const closeEditor = () => {
     const active = document.activeElement
@@ -37,8 +38,11 @@ export function CommentEditor({ bufferKey, disabled, original, kind, mentionPart
   const close = () => {
     // An unchanged copy of the draft is not worth keeping.
     if (!changed) change('')
+    editorSession.close()
     closeEditor()
   }
+  // Kept open while it is being saved, and when the device could not keep the text.
+  useClickElsewhere(containerRef, close, { when: !disabled && !saving && !uploading && !error })
   const cancel = async () => {
     if (changed && !await confirm({ cancelLabel: t('review.editor.discard.cancel'), confirmLabel: t('review.editor.discard.confirm'), destructive: true, title: t(kind === 'draft' ? 'review.drafts.discard.title' : 'review.note.discard.title') })) return
     change('')

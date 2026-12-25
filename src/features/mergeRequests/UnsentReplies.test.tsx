@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FeedbackProvider } from '../../components/Feedback'
 import { clearComposerBufferStore, createComposerBackendKey, createComposerBufferKey, flushComposerBuffers } from '../../components/useComposerBuffer'
 import { renderWithQueries } from '../../test/renderWithQueries'
-import type { Diff, Discussion, GitLabQuery, GitLabSession, MergeRequest, Position } from '../../types/gitlab'
+import { keyMapWrapper } from '../../test/WithKeyMap'
+import type { Diff, Discussion, Draft, GitLabQuery, GitLabSession, MergeRequest, Position } from '../../types/gitlab'
 
 const { session } = vi.hoisted(() => ({
   session: { id: 'session-42', instanceUrl: 'https://gitlab.example.com', serverVersion: '18.0', user: { id: '42', name: 'Reviewer', username: 'reviewer' } } satisfies GitLabSession,
@@ -32,12 +33,15 @@ const savedKey = (discussionId: string) => createComposerBackendKey(createCompos
 let saved: Map<string, string>
 let discussions: Discussion[]
 let writes: Array<{ kind: string; body?: string }>
+let drafts: Draft[]
+let answerWrite: Promise<null> | null
 
 function answer(query: GitLabQuery): unknown {
   switch (query.kind) {
     case 'mr': return mergeRequest
     case 'diffs': return query.page === 1 ? diffs : []
     case 'discussions': return discussions
+    case 'drafts': return drafts
     case 'noteDiscussion': return null
     case 'approvals': return { approvalsLeft: 0, approvalsRequired: 0, approved: false, approvedBy: [] }
     default: return []
@@ -66,6 +70,8 @@ beforeEach(() => {
   saved = new Map()
   discussions = [thread('first', '一つ目の指摘'), thread('second', '二つ目の指摘')]
   writes = []
+  drafts = []
+  answerWrite = null
   Object.defineProperty(globalThis, 'isTauri', { configurable: true, value: true })
   mockIPC((command, args) => {
     const payload = (args ?? {}) as Record<string, unknown>
@@ -74,7 +80,7 @@ beforeEach(() => {
         const { mode, query } = payload.input as { mode: string; query: GitLabQuery }
         return mode === 'cache' ? null : { completeness: 'complete', data: answer(query), fetchedAt: Date.now(), nextPage: null, source: 'network', totalPages: 1 }
       }
-      case 'mutate_gitlab': writes.push((payload.input as { action: { kind: string; body?: string } }).action); return null
+      case 'mutate_gitlab': writes.push((payload.input as { action: { kind: string; body?: string } }).action); return answerWrite
       case 'get_local_draft': {
         const body = saved.get(String(payload.key))
         return body === undefined ? null : { body, updatedAt: 1 }
@@ -179,5 +185,125 @@ describe('a reply written in a thread and not sent', () => {
     expect(saved.size).toBe(0)
     fireEvent.click(screen.getByRole('button', { name: '元に戻す' }))
     expect(await unsentIn('first')).toHaveTextContent('前回の返信')
+  })
+})
+
+describe('a click elsewhere while something is being written', () => {
+  const InApp = keyMapWrapper()
+  const openInApp = () => renderWithQueries(<InApp><FeedbackProvider><MergeRequestDetail initialMergeRequest={mergeRequest} /></FeedbackProvider></InApp>)
+  const press = (element: Element, init: MouseEventInit = {}) => { fireEvent.pointerDown(element, init); fireEvent.click(element, init) }
+  const heading = () => screen.getByRole('heading', { level: 1 })
+  const field = (name: string) => screen.queryByRole('textbox', { name })
+  const typeIn = async (name: string, value: string) => {
+    const input = await screen.findByRole('textbox', { name })
+    await waitFor(() => expect(input).toBeEnabled())
+    fireEvent.change(input, { target: { value } })
+  }
+  const lineButton = async (line: number) => await screen.findByRole('button', { name: `${PATH}の${line}行目にコメント` })
+  const lineEditor = () => document.querySelector('[data-diff-threads] [data-composer]')
+  const unsentLine = () => screen.queryByRole('region', { name: /^行コメント（/u })
+
+  it('closes a reply, shows its text, and does what it was made for', async () => {
+    openInApp()
+    openTab('議論')
+    await write('first', '書きかけの返信')
+    press(within(await threadOf('second')).getByRole('button', { name: '返信' }))
+    expect(await unsentIn('first')).toHaveTextContent('書きかけの返信')
+    expect(await editorIn('second')).toHaveValue('')
+    // Nothing written: the field is back.
+    press(heading())
+    expect(await within(await threadOf('second')).findByRole('button', { name: '返信' })).toBeInTheDocument()
+    // Going on takes the focus, with the caret where it was.
+    fireEvent.click(within(await unsentIn('first')).getByRole('button', { name: '続きを書く' }))
+    expect(await editorIn('first')).toHaveFocus()
+  })
+
+  it('leaves a reply open for the controls that belong to it, and while it is being sent', async () => {
+    openInApp()
+    openTab('議論')
+    await write('first', '破棄する返信')
+    press(within(await threadOf('first')).getByRole('button', { name: '入力を破棄' }))
+    expect(await editorIn('first')).toHaveValue('')
+    press(screen.getByRole('button', { name: '元に戻す' }))
+    expect(await editorIn('first')).toHaveValue('破棄する返信')
+
+    let refuse!: (error: unknown) => void
+    answerWrite = new Promise<null>((_, reject) => { refuse = reject })
+    press(within(await threadOf('first')).getByRole('button', { name: '返信' }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    press(heading())
+    expect(await editorIn('first')).toHaveValue('破棄する返信')
+    await act(async () => { refuse({ kind: 'validation', message: 'refused' }) })
+  })
+
+  it('closes an empty line comment, and shows one with text under its line', async () => {
+    openInApp()
+    openTab('変更')
+    press(await lineButton(2))
+    await waitFor(() => expect(lineEditor()).toBeInTheDocument())
+    press(heading())
+    expect(lineEditor()).not.toBeInTheDocument()
+    expect(unsentLine()).not.toBeInTheDocument()
+
+    press(await lineButton(2))
+    await typeIn('コメント本文', '書きかけの行コメント')
+    press(heading())
+    expect(lineEditor()).not.toBeInTheDocument()
+    expect(unsentLine()).toHaveTextContent('書きかけの行コメント')
+    fireEvent.click(within(unsentLine()!).getByRole('button', { name: '続きを書く' }))
+    expect(await screen.findByRole('textbox', { name: 'コメント本文' })).toHaveValue('書きかけの行コメント')
+    expect(unsentLine()).not.toBeInTheDocument()
+  })
+
+  it('moves a line comment with its text to the lines chosen with the 「+」', async () => {
+    openInApp()
+    openTab('変更')
+    press(await lineButton(2))
+    await typeIn('コメント本文', '範囲へのコメント')
+    // Upwards the last line stays, downwards the text goes to another one.
+    press(await lineButton(1), { shiftKey: true })
+    expect(await screen.findByText(`${PATH}:1〜2 にコメント`)).toBeInTheDocument()
+    expect(field('コメント本文')).toHaveValue('範囲へのコメント')
+    press(await lineButton(3), { shiftKey: true })
+    expect(await screen.findByText(new RegExp(`^${PATH}:\\d〜3 にコメント$`, 'u'))).toBeInTheDocument()
+    await waitFor(() => expect(field('コメント本文')).toHaveValue('範囲へのコメント'))
+  })
+
+  it.each([
+    ['an own comment', '自分のコメント', 'コメントを編集', /のコメント「元の本文」を編集$/u],
+    ['a draft of the review', '下書き', '下書きを編集', /^下書き「元の本文」を編集$/u],
+  ])('closes the edit of %s and marks it when it was changed', async (_, kind, name, pencil) => {
+    if (kind === '下書き') drafts = [{ body: '元の本文', discussionId: null, id: 'draft-1', position: null }]
+    else discussions = [{ id: 'own', individualNote: false, notes: [{ ...thread('own', '元の本文').notes[0], author: session.user, position: null }] }]
+    openInApp()
+    openTab('議論')
+    fireEvent.click(await screen.findByRole('button', { name: pencil }))
+    await waitFor(() => expect(field(name)).toHaveValue('元の本文'))
+    press(heading())
+    expect(field(name)).not.toBeInTheDocument()
+    expect(screen.queryByText('編集中')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: pencil }))
+    await typeIn(name, '直した本文')
+    press(heading())
+    expect(field(name)).not.toBeInTheDocument()
+    expect(screen.getByText('編集中')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: pencil }))
+    await waitFor(() => expect(field(name)).toHaveValue('直した本文'))
+    expect(writes).toEqual([])
+  })
+
+  it('closes the description only while it is unchanged, as no draft of it is kept', async () => {
+    openInApp()
+    openTab('議論')
+    fireEvent.click(await screen.findByRole('button', { name: '説明を編集' }))
+    expect(await screen.findByRole('textbox', { name: '説明を編集' })).toBeInTheDocument()
+    press(heading())
+    expect(field('説明を編集')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '説明を編集' }))
+    await typeIn('説明を編集', '書きかけの説明')
+    press(heading())
+    expect(field('説明を編集')).toHaveValue('書きかけの説明')
   })
 })

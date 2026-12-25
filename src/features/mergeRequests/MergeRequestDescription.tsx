@@ -10,7 +10,7 @@ import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { Tooltip } from '../../ui/Tooltip'
 import { memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useDismiss } from '../../app/commands/useCommands'
+import { useClickElsewhere, useDismiss } from '../../app/commands/useCommands'
 import { useConfirm } from '../../components/feedbackContext'
 import { BufferedEditor } from '../../components/BufferedEditor'
 import type { MarkdownEditorHandle } from '../../components/MarkdownEditor'
@@ -44,6 +44,9 @@ export const MergeRequestDescription = memo(function MergeRequestDescription({ a
   const editorRef = useRef<MarkdownEditorHandle | null>(null)
   const { onPasteImage, status: attachmentStatus, uploading } = useAttachmentPaste(editorRef, onUploadAttachment,
     markdown => appendToDescription(descriptionEdit?.editorSession, markdown), descriptionEdit?.editorSession)
+  const editRef = useRef<HTMLDivElement | null>(null)
+  // The app keeps no draft of a description, so a changed one stays open until it is saved or cancelled.
+  useClickElsewhere(editRef, onCancelEdit, { when: descriptionEdit !== null && descriptionEdit.body === descriptionEdit.expected && !editDisabled && !uploading })
   const canRerequest = mergeRequest.state === 'opened' && Boolean(mergeRequest.projectPath)
   const rows: Array<[string, React.ReactNode]> = [
     [t('mergeRequest.overview.author'), <GitLabUserLink key="author" user={mergeRequest.author}>{`${mergeRequest.author.name} @${mergeRequest.author.username}`}</GitLabUserLink>],
@@ -70,7 +73,7 @@ export const MergeRequestDescription = memo(function MergeRequestDescription({ a
         <GroupLabel className={styles.heading}>{t('mergeRequest.overview.description')}</GroupLabel>
         {descriptionEdit ? null : <Button disabled={editDisabled} onClick={onStartEdit} icon={<EditOutlinedIcon />}>{t('mergeRequest.overview.editDescription')}</Button>}
       </Row>
-      {descriptionEdit ? <div className={styles.editor}>
+      {descriptionEdit ? <div className={styles.editor} ref={editRef}>
         <BufferedEditor editorSession={descriptionEdit.editorSession} requestFocus disabled={editDisabled} label={t('mergeRequest.overview.editDescription')} onChange={onChangeEdit} onPasteImage={onPasteImage} ref={editorRef} toolbarEnd={<TemplateMenu disabled={editDisabled} onInsert={(content) => editorRef.current?.insertBlock(content)} query={{ kind: 'descriptionTemplates', projectId: mergeRequest.projectId }} />} value={descriptionEdit.body} />
         {attachmentStatus}
         {descriptionEdit.expected !== (description ?? '') ? <Alert tone="warning">{t('mergeRequest.overview.descriptionChanged')}</Alert> : null}

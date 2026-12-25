@@ -3,7 +3,8 @@ import { useRef } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { keyMapWrapper } from '../../test/WithKeyMap'
-import { useDismiss } from './useCommands'
+import { ScreenActiveRefContext } from '../stack/context'
+import { useClickElsewhere, useDismiss } from './useCommands'
 import { windowControls } from './useOutsideClick'
 
 function Edit({ cancel, outsideClick }: { cancel: () => void; outsideClick: boolean }) {
@@ -69,6 +70,43 @@ it('leaves out the window\'s buttons and what is drawn over the app', () => {
   click(popup)
   popup.remove()
   expect(cancel).not.toHaveBeenCalled()
+})
+
+it('leaves the edit open for a press that ends an IME conversion', () => {
+  const { cancel } = show()
+  fireEvent.compositionStart(field())
+  fireEvent.pointerDown(button('elsewhere'))
+  fireEvent.compositionEnd(field())
+  fireEvent.click(button('elsewhere'))
+  expect(cancel).not.toHaveBeenCalled()
+  click(button('elsewhere'))
+  expect(cancel).toHaveBeenCalledOnce()
+})
+
+it('takes the second click of a double click for the first one\'s', () => {
+  const { cancel } = show()
+  fireEvent.pointerDown(button('elsewhere'))
+  fireEvent.click(button('elsewhere'), { detail: 2 })
+  expect(cancel).not.toHaveBeenCalled()
+})
+
+it('leaves out a column being resized, the elements the caller names, and a screen left for another', () => {
+  const cancel = vi.fn()
+  const active = { current: true }
+  function Named() {
+    const root = useRef<HTMLDivElement>(null)
+    useClickElsewhere(root, cancel, { except: '[data-line-action]' })
+    return <div ref={root} />
+  }
+  render(<ScreenActiveRefContext value={active}><Named /><div aria-label="width" role="separator" /><button data-line-action="1" type="button">+</button><button type="button">elsewhere</button></ScreenActiveRefContext>, { wrapper: keyMapWrapper() })
+  click(screen.getByRole('separator'), undefined, 40)
+  click(button('+'))
+  active.current = false
+  click(button('elsewhere'))
+  expect(cancel).not.toHaveBeenCalled()
+  active.current = true
+  click(button('elsewhere'))
+  expect(cancel).toHaveBeenCalledOnce()
 })
 
 it('is only for the callers that ask for it', () => {

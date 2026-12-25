@@ -16,6 +16,7 @@ import { ReactionBar } from '../../components/ReactionBar'
 import { applyOwnReaction } from '../../lib/awardEmoji'
 import { useT } from '../../i18n/useT'
 import { useCommands } from '../../app/commands/useCommands'
+import { UnsentLineComment } from './ReplyField'
 import { shortSha } from '../../lib/format'
 import { uploadGitLabAttachment } from '../../lib/attachments'
 import { createRequestId, normalizeGitLabError, openGitLabUrl, queryGitLab } from '../../lib/gitlab'
@@ -50,7 +51,7 @@ import type { MergeResolution } from './mergeActions'
 import type { SuggestionActions } from './SuggestionBlock'
 import { suggestionSourceLines } from './suggestions'
 import { ReadShownNotifications } from './ReadShownNotifications'
-import { clearComposerBuffer, createComposerBackendKey, createComposerBufferKey, discardSavedComposerBuffer, moveComposerBuffer, moveSavedComposerBuffer, flushComposerBuffers, type LineCommentText } from '../../components/useComposerBuffer'
+import { clearComposerBuffer, composerBufferText, createComposerBackendKey, createComposerBufferKey, discardSavedComposerBuffer, moveComposerBuffer, moveSavedComposerBuffer, flushComposerBuffers, type LineCommentText } from '../../components/useComposerBuffer'
 import { ChangesTab } from './MergeRequestChangesTab'
 import { type DraftStatus } from './DraftList'
 import { usePagedRead } from '../shared/usePagedRead'
@@ -888,10 +889,18 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
       replyDiscussionId={replyDiscussion.id}
     />
   ) : null
+  const lineComposerKey = commentPosition ? createComposerBufferKey(session, resourceId, iid, 'new', commentPosition) : null
+  // A line comment closed with text in it stays under its line, shown as it was written.
+  const [closedLineKey, setClosedLineKey] = useState<string | null>(null)
+  const clearLine = useCallback(() => { setPosition(undefined) }, [setPosition])
+  const continueLine = () => { setClosedLineKey(null) }
   const closeLineComposer = () => {
     const opener = lineOpenerRef.current
-    lineOpenerRef.current = null
-    setPosition(undefined)
+    if (lineComposerKey && composerBufferText(lineComposerKey)?.trim()) setClosedLineKey(lineComposerKey)
+    else {
+      lineOpenerRef.current = null
+      setPosition(undefined)
+    }
     // Focus left with the closed editor goes back to the line button that opened it, without scrolling to it.
     requestAnimationFrame(() => returnFocus(opener))
   }
@@ -906,10 +915,9 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
     if (tab === 'changes' && focusMovedLine.current) lineComposerInput.current?.focus()
     focusMovedLine.current = false
   }
-  const lineComposerKey = commentPosition ? createComposerBufferKey(session, resourceId, iid, 'new', commentPosition) : null
   const lineComposer = commentPosition && lineComposerKey && !readOnlyChanges ? {
     position: commentPosition,
-    node: <BufferedReviewComposer focusRef={lineComposerInput} attachmentTargetKey={`${attachmentScope}:${lineComposerKey}`} bufferKey={lineComposerKey} disabled={mutation.isLocked || movingLine} enableMentions={Boolean(session)} inlineTarget key={lineComposerKey} mentionParticipants={mentionParticipants} templateProjectPath={projectPath ?? undefined} onCancelReply={() => undefined} onClearPosition={closeLineComposer} onSaveDraft={saveDraft} onSubmitComment={submitComment} onUploadAttachment={uploadAttachment} pending={mutation.isPending} suggestionLines={commentPosition.newLine === undefined ? null : () => suggestionSourceLines(diffs, commentPosition)} targetPosition={commentPosition} />,
+    node: closedLineKey === lineComposerKey ? <UnsentLineComment bufferKey={lineComposerKey} disabled={mutation.isLocked || movingLine} label={t('review.input.lineCommentAt', { location: positionLabel(commentPosition, t) })} onContinue={continueLine} onGone={clearLine} /> : <BufferedReviewComposer focusRef={lineComposerInput} attachmentTargetKey={`${attachmentScope}:${lineComposerKey}`} bufferKey={lineComposerKey} disabled={mutation.isLocked || movingLine} enableMentions={Boolean(session)} inlineTarget key={lineComposerKey} mentionParticipants={mentionParticipants} templateProjectPath={projectPath ?? undefined} onCancelReply={() => undefined} onClearPosition={closeLineComposer} onSaveDraft={saveDraft} onSubmitComment={submitComment} onUploadAttachment={uploadAttachment} pending={mutation.isPending} suggestionLines={commentPosition.newLine === undefined ? null : () => suggestionSourceLines(diffs, commentPosition)} targetPosition={commentPosition} />,
   } : undefined
   const commentOnLines = async (nextPosition: Position) => {
     if (movingLine || mutation.isPending) return
@@ -929,6 +937,7 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
     lineOpenerRef.current = opener
     // The editor opens under the line; the tab stays on the changes.
     setViewPosition(undefined)
+    setClosedLineKey(null)
     setPosition(next)
     setPositionError(null)
   }
@@ -969,6 +978,7 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
       setSelectedFile(path)
       setPendingFileTarget(path)
       setViewPosition(undefined)
+      setClosedLineKey(null)
       setPosition(line.position)
       focusMovedLine.current = true
       setActiveTab('changes')

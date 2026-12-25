@@ -1,5 +1,5 @@
 import { expect, it, onTestFinished, vi } from 'vitest'
-import { scrollController } from './scrollController'
+import { keepInPlace, scrollController } from './scrollController'
 
 function box(x: number, y: number, width = 100, height = 40) {
   const element = document.createElement('div')
@@ -125,4 +125,16 @@ it('keeps the end when placeholders grow unless the reader has moved away', () =
   interrupted?.()
   expect(host.scrollTop).toBe(900)
   expect(controller.keepEnd()).toBeUndefined()
+})
+
+it('leaves an element where it is while what is above it changes', () => {
+  const host = box(0, 0)
+  host.dataset.scrollArea = ''
+  const pressed = box(0, 300)
+  host.append(pressed)
+  document.body.append(host)
+  onTestFinished(() => host.remove())
+  host.scrollTop = 500
+  keepInPlace(pressed, () => { pressed.getBoundingClientRect = () => new DOMRect(0, 120, 100, 40) })
+  expect(host.scrollTop).toBe(320)
 })

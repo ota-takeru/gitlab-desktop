@@ -29,11 +29,19 @@ export function useCommands(scope: Scope, commands: Command[]) {
   })
 }
 
-/** Esc, and with `outsideClick` a click in the app outside `scope`, call `onDismiss`. */
-export function useDismiss(onDismiss: () => void, { when = true, scope = null, outsideClick = false }: { when?: boolean; scope?: Scope; outsideClick?: boolean } = {}) {
+/**
+ * A click in the app outside `scope` calls `onClick`, and still does what it was made for. `except` is a selector of
+ * elements whose clicks leave the edit alone, such as those that move it themselves.
+ */
+export function useClickElsewhere(scope: Scope, onClick: () => void, { when = true, except }: { when?: boolean; except?: string } = {}) {
   const area = useContext(CommandContext)?.area ?? null
   const active = useContext(ScreenActiveRefContext)
-  useOutsideClick(scope, area, () => { if (active?.current !== false) onDismiss() }, when && outsideClick)
+  useOutsideClick(scope, area, () => { if (active?.current !== false) onClick() }, when, except)
+}
+
+/** Esc, and with `outsideClick` a click in the app outside `scope`, call `onDismiss`. */
+export function useDismiss(onDismiss: () => void, { when = true, scope = null, outsideClick = false }: { when?: boolean; scope?: Scope; outsideClick?: boolean } = {}) {
+  useClickElsewhere(scope, onDismiss, { when: when && outsideClick })
   useRegistration(scope, event => {
     if (event.key !== 'Escape') return false
     onDismiss()
