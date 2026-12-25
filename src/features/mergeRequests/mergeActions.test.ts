@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { MergeRequest } from '../../types/gitlab'
-import { canRebase, mergeReadiness, mergeResolution, mergeView, titleWithDraft } from './mergeActions'
+import { canRebase, editedTitle, isOwner, mergeReadiness, mergeResolution, mergeView, titleWithDraft, otherBlockers } from './mergeActions'
 
 const base: MergeRequest = {
   author: { id: '1', name: 'Author', username: 'author' },
@@ -21,17 +21,40 @@ const base: MergeRequest = {
   webUrl: 'https://gitlab.example/group/app/-/merge_requests/3',
 }
 
+const reviewer = { id: '2', name: 'Reviewer', username: 'reviewer' }
+
 describe('mergeView', () => {
   it('prioritises approval for a reviewer until they have approved', () => {
-    const mr = { ...base, reviewers: [base.author] }
-    expect(mergeView(mr, null, base.author.id)).toMatchObject({ primary: 'approve', secondary: 'merge', isReviewer: true })
-    const approvals = { approved: true, approvedBy: [base.author] }
-    expect(mergeView(mr, approvals, base.author.id)).toMatchObject({ primary: 'merge', secondary: null, myApproved: true })
+    const mr = { ...base, reviewers: [reviewer] }
+    expect(mergeView(mr, null, reviewer.id)).toMatchObject({ primary: 'approve', step: 'merge', isReviewer: true })
+    const approvals = { approved: true, approvedBy: [reviewer] }
+    expect(mergeView(mr, approvals, reviewer.id)).toMatchObject({ primary: 'merge', step: 'merge', myApproved: true })
+  })
+
+  it('names the next step of the user\'s own MR and never asks its author to approve it', () => {
+    const draft = { ...base, canMerge: false, detailedMergeStatus: 'draft_status', draft: true, title: 'Draft: Add search' }
+    expect(mergeView(draft, null, base.author.id)).toMatchObject({ primary: 'markReady', step: 'markReady', showReason: false, menu: { toggleDraft: false }, dialog: { resolution: 'markReady' } })
+    // A check still running does not hide the step.
+    expect(mergeView({ ...draft, canMerge: true, detailedMergeStatus: 'checking' }, null, base.author.id)).toMatchObject({ step: 'markReady', dialog: { resolution: 'markReady' } })
+    expect(mergeView(base, null, base.author.id)).toMatchObject({ primary: 'merge', step: 'merge', showReason: false })
+    expect(mergeView({ ...base, detailedMergeStatus: 'discussions_not_resolved' }, null, base.author.id)).toMatchObject({ primary: null, step: 'merge', showReason: true })
+  })
+
+  it('leaves another author\'s Draft to the menu', () => {
+    const draft = { ...base, detailedMergeStatus: 'draft_status', draft: true, reviewers: [reviewer] }
+    expect(mergeView(draft, null, reviewer.id)).toMatchObject({ primary: 'approve', step: 'merge', showReason: false, menu: { toggleDraft: true } })
+  })
+
+  it('takes an assignee for an owner unless they review the MR', () => {
+    expect(isOwner({ ...base, assignees: [reviewer] }, reviewer.id)).toBe(true)
+    expect(isOwner({ ...base, assignees: [reviewer], reviewers: [reviewer] }, reviewer.id)).toBe(false)
+    expect(isOwner(base, reviewer.id)).toBe(false)
+    expect(isOwner(base, undefined)).toBe(false)
   })
 
   it('offers a required rebase as a step instead of repeating it in the menu', () => {
     const mr = { ...base, detailedMergeStatus: 'need_rebase' }
-    expect(mergeView(mr, null, undefined)).toMatchObject({ secondary: 'rebase', menu: { rebase: false }, panel: { resolution: 'rebase' } })
+    expect(mergeView(mr, null, undefined)).toMatchObject({ step: 'rebase', menu: { rebase: false }, dialog: { resolution: 'rebase' } })
   })
 })
 
@@ -89,6 +112,32 @@ describe('titleWithDraft', () => {
     expect(titleWithDraft('[Draft] (draft) DRAFT: Add search', false)).toBe('Add search')
     expect(titleWithDraft('[draft] Add search', true)).toBe('Draft: Add search')
     expect(titleWithDraft('Drafting rules', false)).toBe('Drafting rules')
+  })
+})
+
+describe('editedTitle', () => {
+  it('keeps a Draft a Draft and refuses an empty title', () => {
+    expect(editedTitle({ draft: true }, ' Add fast search ')).toBe('Draft: Add fast search')
+    expect(editedTitle({ draft: true }, 'Draft: Add fast search')).toBe('Draft: Add fast search')
+    expect(editedTitle({ draft: false }, ' Add fast search ')).toBe('Add fast search')
+    expect(editedTitle({ draft: true }, 'Draft: ')).toBeNull()
+    expect(editedTitle({ draft: false }, '  ')).toBeNull()
+  })
+})
+
+describe('otherBlockers', () => {
+  const failed = (...identifiers: string[]) => identifiers.map((identifier) => ({ identifier, status: 'failed' }))
+  const mergeRequest = { canMerge: true, state: 'opened' } as MergeRequest
+
+  it('leaves out the reason the MR gives, also when a running pipeline is that reason', () => {
+    expect(otherBlockers({ ...mergeRequest, detailedMergeStatus: 'conflict' }, failed('conflict', 'ci_must_pass')).map((item) => item.identifier)).toEqual(['ci_must_pass'])
+    expect(otherBlockers({ ...mergeRequest, detailedMergeStatus: 'ci_still_running' }, failed('ci_must_pass'))).toEqual([])
+  })
+
+  it('offers each step once, and names a reason it does not know', () => {
+    expect(otherBlockers({ ...mergeRequest, detailedMergeStatus: 'discussions_not_resolved' }, failed('requested_changes', 'conflict', 'locked_paths', 'a_check_added_later')).map((item) => item.resolution))
+      .toEqual([null, 'openInGitLab', null, null])
+    expect(otherBlockers(mergeRequest, failed('a_check_added_later'))[0].label).toContain('a_check_added_later')
   })
 })
 

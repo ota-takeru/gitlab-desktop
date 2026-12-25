@@ -248,7 +248,13 @@ export function installFixtureIpc(state: FixtureState): void {
         && (!request.labels?.length || request.labels.every((label) => mergeRequest.labels?.includes(label)))
         && (!request.sourceBranch || mergeRequest.sourceBranch === request.sourceBranch)
         && matchesMergeRequest(mergeRequest.iid, `${mergeRequest.title} ${mergeRequest.description}`, request.search, request.projectId))
-      case 'mr': return find(request).mergeRequest
+      case 'mr': {
+        const target = find(request)
+        const shown = target.mergeRequest
+        // GitLab checks again after a change such as marking ready: one read says so, the next has the result.
+        if (shown.detailedMergeStatus === 'checking') target.mergeRequest = { ...shown, detailedMergeStatus: target.readyStatus }
+        return shown
+      }
       case 'discussions': return find(request).discussions
       case 'notes': return find(request).discussions.flatMap((discussion) => discussion.notes)
       case 'noteDiscussion': return find(request).discussions.find((discussion) => discussion.notes.some((note) => note.id === request.noteId)) ?? null
@@ -313,6 +319,17 @@ export function installFixtureIpc(state: FixtureState): void {
         ...item,
         approvedBy: data.mergeRequests.find(({ mergeRequest }) => mergeRequest.projectPath === item.projectPath && mergeRequest.iid === item.iid)?.approvedBy.map((user) => user.id) ?? null,
       })) as unknown as QueryData
+      case 'mrMergeChecks': {
+        const { mergeRequest: mr } = data.mergeRequests.find(({ mergeRequest }) => mergeRequest.projectPath === request.projectPath && mergeRequest.iid === request.iid) ?? notFound()
+        const failed = {
+          ci_must_pass: mr.pipeline?.status !== 'success',
+          conflict: mr.hasConflicts === true,
+          discussions_not_resolved: mr.blockingDiscussionsResolved === false,
+          draft_status: mr.draft === true,
+          need_rebase: mr.detailedMergeStatus === 'need_rebase',
+        }
+        return Object.entries(failed).map(([identifier, fails]) => ({ identifier, status: fails ? 'failed' : 'success' }))
+      }
       // As GitLab works them out: who wrote, reviews or is assigned, who commented, then who is mentioned.
       case 'mrParticipants': {
         const target = find(request)
@@ -455,12 +472,15 @@ export function installFixtureIpc(state: FixtureState): void {
         break
       case 'setState':
         if (target.mergeRequest.state !== (action.stateEvent === 'close' ? 'opened' : 'closed')) stale()
-        target.mergeRequest = { ...target.mergeRequest, detailedMergeStatus: action.stateEvent === 'close' ? 'not_open' : 'mergeable', state: action.stateEvent === 'close' ? 'closed' : 'opened' }
+        target.mergeRequest = { ...target.mergeRequest, detailedMergeStatus: action.stateEvent === 'close' ? 'not_open' : target.mergeRequest.draft ? 'draft_status' : 'mergeable', state: action.stateEvent === 'close' ? 'closed' : 'opened' }
         break
-      case 'setTitle':
+      case 'setTitle': {
         if (target.mergeRequest.title !== action.expectedTitle) stale()
-        target.mergeRequest = { ...target.mergeRequest, draft: /^\s*(?:\[draft\]|\(draft\)|draft:)/iu.test(action.title), title: action.title }
+        const draft = /^\s*(?:\[draft\]|\(draft\)|draft:)/iu.test(action.title)
+        const statusChange = target.mergeRequest.state === 'opened' && draft !== target.mergeRequest.draft
+        target.mergeRequest = { ...target.mergeRequest, draft, title: action.title, ...(statusChange ? { detailedMergeStatus: draft ? 'draft_status' : 'checking' } : {}) }
         break
+      }
       case 'setLabels':
         target.mergeRequest = { ...target.mergeRequest, labels: [...(target.mergeRequest.labels ?? []).filter((label) => !action.removeLabels.includes(label)), ...action.addLabels.filter((label) => !target.mergeRequest.labels?.includes(label))] }
         break

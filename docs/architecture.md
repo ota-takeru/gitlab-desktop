@@ -98,7 +98,7 @@ Rust converts GitLab's answers into small types of its own before anything is sa
 | Text that is not UTF-8 | encoding_rs and chardetng | See [Text encodings](#text-encodings) |
 | Updates | tauri-plugin-updater, with signed packages | See [Distribution](distribution.md) |
 
-REST is the base. GraphQL is used only where REST has no answer or would need one request per item: the approvals of a list, reactions on comments, change requests, requests for a new review, comment templates, and the thread that a linked comment belongs to.
+REST is the base. GraphQL is used only where REST has no answer or would need one request per item: the approvals of a list, the merge checks of an MR, reactions on comments, change requests, requests for a new review, comment templates, and the thread that a linked comment belongs to.
 
 There is no generated type sharing between Rust and TypeScript. `src/types/gitlab.ts` and `src-tauri/src/dto.rs` are kept in step by hand. A test compares the names of the commands and their permissions (`src/lib/ipcCommands.test.ts`).
 

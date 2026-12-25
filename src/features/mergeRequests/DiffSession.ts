@@ -39,7 +39,8 @@ export interface DiffViewerProps {
   fileContent?: string | null
   fileLoading?: boolean
   onComment: (position: Position) => void
-  onSelectFile: (path: string) => void
+  /** `inPlace`: the file is on screen already, and choosing it only keeps it there. */
+  onSelectFile: (path: string, inPlace?: boolean) => void
   selectedFile: string | null
   selectedPosition: Position | undefined
   view: 'diff' | 'file'
@@ -546,7 +547,7 @@ export function useSessionState(props: DiffViewerProps) {
       const line = visible?.line ?? (commentTargetsFile ? selectedPosition?.newLine : undefined) ?? firstChangedFileLine(displayLines)
       setFileAnchor({ path: displayedPath, line, top: visible?.top })
       // The content is read for the file chosen, which the one the diff opened on is not yet.
-      onSelectFile(displayedPath)
+      onSelectFile(displayedPath, true)
     }
     if (next === 'diff' && view === 'file' && displayedPath) {
       // The whole file may have been scrolled since it opened, so the line shown at the top now is kept, not the line it opened on.

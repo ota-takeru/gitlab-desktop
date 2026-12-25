@@ -43,7 +43,7 @@ A new read or write of GitLab is usually not a command. It is a new `kind` of `G
 - `saveFailed` means that GitLab answered but the answer could not be saved. It is shown all the same.
 - `diffs` belongs to a head SHA. Rust compares the head beside the read and again after it, before it saves the page. The page is returned before the second check.
 - `mrParticipants` asks `GET /projects/:id/merge_requests/:iid/participants` for up to 100 people. GitLab works them out from the description and the comments, of which it reads at most 10,000. It leaves out people who cannot read the project.
-- `mrApprovals` takes 1 to 30 MRs and sends one GraphQL request. `noteAwards` walks back from the newest comment, at most 5 pages of 100. Paths and IDs go only into the variables.
+- `mrApprovals` takes 1 to 30 MRs and sends one GraphQL request. `noteAwards` walks back from the newest comment, at most 5 pages of 100. `mrMergeChecks` reads the name and result of GitLab's merge checks of one MR (`mergeabilityChecks`, an experiment in GitLab) in one request, and fails with `UNSUPPORTED` where the field is missing. Paths and IDs go only into the variables.
 - `file` returns text up to 1 MiB.
 
 ## Writes

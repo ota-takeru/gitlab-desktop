@@ -574,6 +574,13 @@ pub(super) fn build_query_url(
             )
             .key("native.query.approvalsUnsupported"))
         }
+        Query::MrMergeChecks { .. } => {
+            return Err(AppError::new(
+                "INVALID_INPUT",
+                "マージのチェック結果はこの方法では取得できません。",
+            )
+            .key("native.query.mergeChecksUnsupported"))
+        }
         // GitLab reads the comments itself, so people named only in old ones come without the app paging back to them.
         Query::MrParticipants { project_id, iid } => {
             validate_id(project_id, "projectId")?;

@@ -949,6 +949,7 @@ fn a_write_clears_only_what_it_can_change() {
         "discussions:7:120:",
         "mr:7:120:",
         "mrParticipants:7:120:",
+        "mrMergeChecks::120:",
         "noteAwards::120:",
         "mrs:::",
         "todos:::",

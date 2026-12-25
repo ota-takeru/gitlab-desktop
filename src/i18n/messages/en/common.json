@@ -147,6 +147,7 @@
   "closeProtection.closeFailed": "Couldn't quit the app.",
   "closeProtection.project": "Project {id}",
   "closeProtection.descriptionEdit": "Description edit",
+  "closeProtection.titleEdit": "Title edit",
   "closeProtection.pendingOperation": "Operation sending or with unconfirmed result",
   "closeProtection.settings": "Settings",
   "closeProtection.accessToken": "Access token input",

@@ -143,6 +143,8 @@ export interface FixtureMergeRequest {
   commits: (Commit & { diffs: Diff[] })[]
   files: Record<string, string>
   approvedBy: GitLabUser[]
+  /** What GitLab says about merging once the MR is no Draft. */
+  readyStatus: string
 }
 
 const reviewerPool = Object.values({ akari: '@akari.t', ken: '@ken.sato', mai: '@mai.i', ryo: '@ryo.n' })
@@ -162,7 +164,7 @@ export function fixtureLabels(): GitLabLabel[] {
 }
 
 /** What GitLab reports about merging, derived from the mock's CI and threads. */
-function fixtureMergeStatus(mock: MockMergeRequest): Partial<MergeRequest> {
+function fixtureMergeStatus(mock: MockMergeRequest): Partial<MergeRequest> & { detailedMergeStatus: string } {
   const opened = mock.state === 'open'
   const unresolved = mock.discussions.some((discussion) => discussion.kind !== 'comment' && discussion.state !== 'resolved')
   const passed = mock.checksPassed === mock.checksTotal
@@ -185,13 +187,16 @@ function toFixtureMergeRequest(mock: MockMergeRequest, now: number): FixtureMerg
   const projectId = projectIdOf(mock.projectId)
   const headSha = headShaOf(mock)
   const author = userOf(mock.author)
-  const reviewers = [fixtureUser]
+  const mergeStatus = fixtureMergeStatus(mock)
+  // Nobody reviews their own MR.
+  const reviewers = [author === fixtureUser ? userOf({ handle: '@ken.sato', name: '佐藤 健' }) : fixtureUser]
   const others = mockMergeRequests.flatMap((candidate) => [candidate.author, ...candidate.discussions.map((item) => item.author)])
     .filter((candidate, index, all) => reviewerPool.includes(candidate.handle) && candidate.handle !== mock.author.handle && all.findIndex((item) => item.handle === candidate.handle) === index)
     .map(userOf)
   const allFiles = [...mock.files, ...getMockCommitsForMergeRequest(mock.id).flatMap((commit) => commit.files)]
   return {
     approvedBy: others.slice(0, mock.approvals),
+    readyStatus: mergeStatus.detailedMergeStatus,
     commits: getMockCommitsForMergeRequest(mock.id).map((commit, index, history) => ({
       parentIds: [index > 0 ? sha(history[index - 1].sha) : sha('ba5e')],
       createdAt: fixtureTime(commit.date, now),
@@ -207,13 +212,14 @@ function toFixtureMergeRequest(mock: MockMergeRequest, now: number): FixtureMerg
       author,
       description: mock.description,
       diffRefs: { baseSha: sha('ba5e'), headSha, startSha: sha('ba5e') },
-      draft: false,
+      draft: Boolean(mock.draft),
       headSha,
       id: `${projectId}${mock.iid}`,
       iid: String(mock.iid),
       labels: mock.labels,
       pipeline: { status: mock.checksPassed === mock.checksTotal ? 'success' : 'failed', webUrl: `${fixtureSession.instanceUrl}/${mock.projectPath}/-/pipelines` },
-      ...fixtureMergeStatus(mock),
+      ...mergeStatus,
+      ...(mock.draft ? { detailedMergeStatus: 'draft_status' } : {}),
       milestone: mock.iid % 2 === 0 ? fixtureMilestones[0] : null,
       projectId,
       projectPath: mock.projectPath,
@@ -221,7 +227,7 @@ function toFixtureMergeRequest(mock: MockMergeRequest, now: number): FixtureMerg
       sourceBranch: mock.sourceBranch,
       state: mock.state === 'open' ? 'opened' : mock.state,
       targetBranch: mock.targetBranch,
-      title: mock.title,
+      title: mock.draft ? `Draft: ${mock.title}` : mock.title,
       updatedAt: fixtureTime(mock.updatedAt, now),
       // Opened a few days before the last update, so creation order differs from update order.
       createdAt: new Date(Date.parse(fixtureTime(mock.updatedAt, now)) - (2 + (mock.iid % 5)) * 86_400_000).toISOString(),

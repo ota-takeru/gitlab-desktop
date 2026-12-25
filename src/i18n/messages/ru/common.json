@@ -147,6 +147,7 @@
   "closeProtection.closeFailed": "Не удалось закрыть приложение.",
   "closeProtection.project": "Проект {id}",
   "closeProtection.descriptionEdit": "Редактирование описания",
+  "closeProtection.titleEdit": "Редактирование названия",
   "closeProtection.pendingOperation": "Операция отправляется или её результат не подтверждён",
   "closeProtection.settings": "Настройки",
   "closeProtection.accessToken": "Ввод токена доступа",

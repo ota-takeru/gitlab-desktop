@@ -147,6 +147,7 @@
   "closeProtection.closeFailed": "Impossible de quitter l’application.",
   "closeProtection.project": "Projet {id}",
   "closeProtection.descriptionEdit": "Modification de la description",
+  "closeProtection.titleEdit": "Modification du titre",
   "closeProtection.pendingOperation": "Opération en cours d’envoi ou au résultat non confirmé",
   "closeProtection.settings": "Paramètres",
   "closeProtection.accessToken": "Saisie du jeton d’accès",

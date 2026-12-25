@@ -1,0 +1,46 @@
+@layer features.layout {
+/* What is merged, whether it can be, and its options (MergeDialog.tsx), one under another. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* What belongs together: the MR's title and branches, or an option and its note. */
+.group {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* What else stops the merge, each beside the step that settles it. */
+.others {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.blocker {
+  min-height: var(--size-control-md);
+}
+
+.reason {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.message {
+  align-self: stretch;
+}
+}
+
+@layer defaults {
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+}

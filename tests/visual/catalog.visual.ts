@@ -52,13 +52,39 @@ for (const theme of themes) {
         }
       })
 
+      // The user's own Draft: its next step is the button that stands out, and the title is edited in the header.
+      test('client own Draft', async ({ page }) => {
+        await open(page, `/?fixture=ready&theme=${theme}#client/mrs?involved=self&state=opened&mr=202-91`, (p) => p.getByRole('button', { name: '説明を編集' }))
+        await expect(page.getByRole('button', { name: 'Readyにする' }).first()).toBeVisible()
+        await page.getByRole('button', { name: 'タイトルを編集' }).click()
+        await expect(page.getByRole('textbox', { name: 'タイトル', exact: true })).toBeFocused()
+        await expect.soft(page).toHaveScreenshot(`client-own-draft-${suffix}.png`)
+      })
+
+      // The merge dialog: once with the options of a merge that can be sent, once with what stops it.
+      test('client merge dialog', async ({ page }) => {
+        await open(page, `/?fixture=ready&theme=${theme}#client/mrs?involved=self&state=opened&mr=202-91`, (p) => p.getByRole('button', { name: '説明を編集' }))
+        await page.getByRole('button', { name: 'Readyにする' }).first().click()
+        // The notice of the change goes by itself; the merge follows GitLab's check of the MR.
+        await expect(page.getByRole('button', { name: 'マージできます' })).toBeVisible({ timeout: 15_000 })
+        await expect(page.getByText('Readyにしました')).toHaveCount(0)
+        await page.getByRole('button', { name: 'マージ…' }).click()
+        await expect(page.getByRole('checkbox', { name: 'コミットをスカッシュ' })).toBeEnabled()
+        await expect.soft(page).toHaveScreenshot(`client-merge-dialog-${suffix}.png`)
+
+        await open(page, `/?fixture=ready&theme=${theme}#client/mrs?reviewer=self&state=opened&mr=101-39`, (p) => p.getByRole('button', { name: 'マージ…' }))
+        await page.getByRole('button', { name: 'マージ…' }).click()
+        await expect(page.getByRole('dialog').getByRole('button', { name: '議論へ移動' })).toBeVisible()
+        await expect(page.getByRole('dialog').getByText('確認中です')).toHaveCount(0)
+        await expect.soft(page.getByRole('dialog')).toHaveScreenshot(`client-merge-dialog-blocked-${suffix}.png`)
+      })
+
       // The real client screens, backed by the development-only fixture IPC.
       test('client MR opened for the first time', async ({ page }) => {
         // It starts at its description, with the threads below it.
         await open(page, `/?fixture=ready&theme=${theme}${queue}&mr=101-42`, (p) => p.getByRole('button', { name: '説明を編集' }))
         await expect(page.getByText('一覧キャッシュの期限が切れたあとも').first()).toBeVisible()
         await expect(page.getByText('コードを読み込み中…')).toHaveCount(0)
-        await expect(page.getByRole('checkbox', { name: 'コミットをスカッシュ' })).toBeEnabled()
         await expect.soft(page).toHaveScreenshot(`client-mr-description-${suffix}.png`)
         // Further down, the description is pulled down over the threads.
         await page.locator('[data-scroll-area]:visible').filter({ has: page.locator('[data-discussion-layout]') }).hover()

@@ -378,6 +378,12 @@ pub enum Query {
     MrApprovals {
         items: Vec<MrPathRef>,
     },
+    /// GitLab's checks of whether one merge request can be merged, each with its
+    /// result (GraphQL); the merge request itself names only the first that fails.
+    MrMergeChecks {
+        project_path: String,
+        iid: String,
+    },
     /// The people of a merge request: its author, reviewers and assignees, those
     /// who commented and those mentioned in the description or in any comment.
     MrParticipants {
@@ -646,6 +652,9 @@ pub enum Action {
         remove_source_branch: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         merge_commit_message: Option<String>,
+        /// Only with `squash`; GitLab's default message otherwise.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        squash_commit_message: Option<String>,
         auto_merge: bool,
     },
     CancelAutoMerge {
@@ -863,6 +872,7 @@ mod tests {
     fn reaction_and_todo_wire_shapes_use_camel_case_fields() {
         for value in [
             serde_json::json!({"kind": "mrParticipants", "projectId": "7", "iid": "3"}),
+            serde_json::json!({"kind": "mrMergeChecks", "projectPath": "group/app", "iid": "3"}),
             serde_json::json!({"kind": "mrAwards", "projectId": "7", "iid": "3"}),
             serde_json::json!({"kind": "noteAwards", "projectPath": "group/app", "iid": "3", "sinceNoteId": "41"}),
         ] {
@@ -883,7 +893,7 @@ mod tests {
     #[test]
     fn merge_request_operations_round_trip_in_camel_case() {
         for value in [
-            serde_json::json!({"kind": "merge", "projectId": "7", "iid": "9", "sha": "a".repeat(40), "squash": true, "removeSourceBranch": false, "mergeCommitMessage": "Merge", "autoMerge": false}),
+            serde_json::json!({"kind": "merge", "projectId": "7", "iid": "9", "sha": "a".repeat(40), "squash": true, "removeSourceBranch": false, "mergeCommitMessage": "Merge", "squashCommitMessage": "Add search", "autoMerge": false}),
             serde_json::json!({"kind": "merge", "projectId": "7", "iid": "9", "sha": "a".repeat(40), "squash": false, "removeSourceBranch": true, "autoMerge": true}),
             serde_json::json!({"kind": "cancelAutoMerge", "projectId": "7", "iid": "9"}),
             serde_json::json!({"kind": "rebase", "projectId": "7", "iid": "9", "sha": "a".repeat(40)}),

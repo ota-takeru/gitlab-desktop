@@ -153,7 +153,7 @@ describe('DiffViewer review flow', () => {
     const onSelectFile = vi.fn()
     render(<DiffViewer diffs={[makeDiff(change, 'README.md'), makeDiff(change, 'src/a.ts')]} onComment={vi.fn()} onSelectFile={onSelectFile} onViewChange={vi.fn()} selectedFile={null} selectedPosition={undefined} view="diff" />)
     fireEvent.click(screen.getByRole('button', { name: 'ファイル全体' }))
-    expect(onSelectFile).toHaveBeenCalledExactlyOnceWith('src/a.ts')
+    expect(onSelectFile).toHaveBeenCalledExactlyOnceWith('src/a.ts', true)
   })
 
   it('marks a line whose ending is all that changed, in both layouts', () => {

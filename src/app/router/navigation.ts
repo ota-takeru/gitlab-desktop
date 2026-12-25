@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useState, useSyncExternalStore } from 'react'
+import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { formatLocation, parseLocation, type Location } from './location'
 
 export const currentHash = () => window.location.hash
@@ -145,4 +145,69 @@ export function back(focus?: Focus) {
     intent = focus ? { hash, focus } : undefined
     window.history.go(-previous.depth)
   } else navigate(list, { focus })
+}
+
+function entryView<T>(): T | null {
+  const state: unknown = window.history.state
+  return state && typeof state === 'object' ? (state as { view?: T }).view ?? null : null
+}
+
+function writeEntryView(view: object, step: boolean) {
+  if (!step) {
+    window.history.replaceState({ ...window.history.state as object | null, view }, '', currentHash())
+    return
+  }
+  // Returning to the list steps over this entry too.
+  const list = readMrHistoryState(window.history.state)
+  window.history.pushState({ ...(list && { ...list, depth: list.depth + 1 }), view }, '', currentHash())
+}
+
+/**
+ * What the reader chose inside a screen without leaving its address, such as the file of a diff. Each choice is a
+ * history entry of its own, so Back shows the one before and only then leaves the screen. `view` is kept in the
+ * entry, so it has to be plain data.
+ */
+export function useEntryView<T extends object>({ active = true, here, isStep, restore, view }: {
+  /** Whether the part of the screen that shows the view is on screen. */
+  active?: boolean
+  /** Whether an address is this screen's: the address moves on before the screen does. */
+  here: (location: Location) => boolean
+  /** Whether going from one view to the other is a step to go back over, and not only more known about the same one. */
+  isStep: (before: T, now: T) => boolean
+  restore: (view: T) => void
+  view: T
+}) {
+  const key = JSON.stringify(view)
+  const recorded = useRef<T | null>(null)
+  const isHere = () => here(parseLocation(currentHash()))
+  const record = useEffectEvent(() => {
+    const before = recorded.current
+    recorded.current = view
+    if (!isHere()) return
+    const entry = entryView<T>()
+    if (!before) {
+      // Arriving: an entry visited before shows what it showed then, and a new one takes what the screen shows.
+      if (!entry) writeEntryView(view, false)
+      else if (JSON.stringify(entry) !== key) restore(entry)
+      return
+    }
+    if (entry && JSON.stringify(entry) === key) return
+    const from = entry ?? before
+    const step = isStep(from, view)
+    if (step && !entry) writeEntryView(from, false)
+    writeEntryView(view, step)
+  })
+  useLayoutEffect(() => { if (active) record() }, [active, key])
+  useLayoutEffect(() => {
+    if (active) return () => { recorded.current = null }
+  }, [active])
+  const arrive = useEffectEvent(() => {
+    const entry = isHere() ? entryView<T>() : null
+    if (entry && JSON.stringify(entry) !== key) restore(entry)
+  })
+  useEffect(() => {
+    const listener = () => arrive()
+    window.addEventListener('popstate', listener)
+    return () => window.removeEventListener('popstate', listener)
+  }, [])
 }

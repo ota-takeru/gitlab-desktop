@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+
+import { stepHistory } from '../../app/router/navigation'
 
 import { CommitDetail } from './CommitDetail'
 
@@ -38,4 +40,18 @@ it('keeps the chosen file while another commit reads its pages, and says when th
   rerender(view('b'.repeat(40)))
   expect(await screen.findByText('docs/b.txt は、表示しているコミット・範囲の変更に含まれていません。ファイル一覧から選んでください。')).toBeInTheDocument()
   expect(screen.queryByText('a in the second')).not.toBeInTheDocument()
+})
+
+it('returns to the file shown before with Back', async () => {
+  const sha = 'a'.repeat(40)
+  window.history.replaceState(null, '', `#client/history?projectId=7&projectName=app&sha=${sha}`)
+  onTestFinished(() => window.history.replaceState(null, '', '/'))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  diffMock.mockReturnValue(result([file('docs/a.txt', 'line of a'), file('docs/b.txt', 'line of b')]))
+  render(<QueryClientProvider client={client}><CommitDetail onBack={vi.fn()} onSelect={vi.fn()} projectId="7" projectName="app" sessionId="session-1" sha={sha} /></QueryClientProvider>)
+  expect(await screen.findByText('line of a')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '次のファイル' }))
+  expect(await screen.findByText('line of b')).toBeInTheDocument()
+  act(() => stepHistory('back'))
+  expect(await screen.findByText('line of a')).toBeInTheDocument()
 })

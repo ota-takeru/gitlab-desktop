@@ -2275,6 +2275,48 @@ fn people_changes_clear_with_an_empty_list_and_reject_bad_ids() {
 }
 
 #[test]
+fn merge_checks_are_named_like_the_merge_status() {
+    let fixture = Fixture::new_at_path(
+        vec![
+            response(
+                "200 OK",
+                r#"{"data":{"project":{"mergeRequest":{"mergeabilityChecks":[{"identifier":"DRAFT_STATUS","status":"FAILED"},{"identifier":"CONFLICT","status":"SUCCESS"}]}}}}"#,
+                "",
+            ),
+            // GitLab without the field, then a merge request it does not show.
+            response(
+                "200 OK",
+                r#"{"errors":[{"message":"Field 'mergeabilityChecks' doesn't exist"}]}"#,
+                "",
+            ),
+            response("200 OK", r#"{"data":{"project":null}}"#, ""),
+        ],
+        "/GitLab/api/v4/",
+    );
+    let query = Query::MrMergeChecks {
+        project_path: "group/\"app".to_owned(),
+        iid: "3".to_owned(),
+    };
+    let read = || runtime().block_on(fetch(&Client::new(), &fixture.url(), &query));
+    assert_eq!(
+        read().unwrap().data,
+        json!([
+            {"identifier": "draft_status", "status": "failed"},
+            {"identifier": "conflict", "status": "success"},
+        ])
+    );
+    assert_eq!(read().unwrap_err().code, "UNSUPPORTED");
+    assert_eq!(read().unwrap_err().code, "UNSUPPORTED");
+    let requests = fixture.requests.lock().unwrap();
+    assert!(requests[0].starts_with("POST /GitLab/api/graphql "));
+    let raw = &requests[0];
+    let body: Value = serde_json::from_str(&raw[raw.find("{\"query\"").unwrap()..]).unwrap();
+    // The path travels only as a variable, so a quote cannot change the query.
+    assert!(!body["query"].as_str().unwrap().contains("group/"));
+    assert_eq!(body["variables"]["path"], "group/\"app");
+}
+
+#[test]
 fn approvals_for_a_page_take_one_graphql_request_with_values_as_variables() {
     let fixture = Fixture::new_at_path(
         vec![response(
@@ -3266,6 +3308,7 @@ fn merge_action(auto_merge: bool) -> Action {
         squash: !auto_merge,
         remove_source_branch: auto_merge,
         merge_commit_message: (!auto_merge).then(|| "Merge feature".to_owned()),
+        squash_commit_message: (!auto_merge).then(|| "Add feature".to_owned()),
         auto_merge,
     }
 }
@@ -3311,7 +3354,7 @@ fn merge_sends_the_seen_head_and_asks_every_version_to_wait_for_checks() {
         .unwrap();
     assert_eq!(
         request_body(&fixture.requests.lock().unwrap()[1]),
-        json!({"sha": HEAD_SHA, "should_remove_source_branch": false, "squash": true, "merge_commit_message": "Merge feature"})
+        json!({"sha": HEAD_SHA, "should_remove_source_branch": false, "squash": true, "merge_commit_message": "Merge feature", "squash_commit_message": "Add feature"})
     );
 
     // GitLab answered without merging or setting auto-merge.
@@ -3367,16 +3410,20 @@ fn merge_is_refused_before_sending_when_the_head_moved_and_reports_refusals() {
             .unwrap_err();
         assert_eq!(error.code, code, "{status}");
     }
-    let invalid = Action::Merge {
-        project_id: "42".to_owned(),
-        iid: "9".to_owned(),
-        sha: HEAD_SHA.to_owned(),
-        squash: false,
-        remove_source_branch: false,
-        merge_commit_message: Some(" ".to_owned()),
-        auto_merge: false,
-    };
-    assert_eq!(validate_action(&invalid).unwrap_err().code, "INVALID_INPUT");
+    let blank = || Some(" ".to_owned());
+    for (merge_commit_message, squash_commit_message) in [(blank(), None), (None, blank())] {
+        let invalid = Action::Merge {
+            project_id: "42".to_owned(),
+            iid: "9".to_owned(),
+            sha: HEAD_SHA.to_owned(),
+            squash: true,
+            remove_source_branch: false,
+            merge_commit_message,
+            squash_commit_message,
+            auto_merge: false,
+        };
+        assert_eq!(validate_action(&invalid).unwrap_err().code, "INVALID_INPUT");
+    }
 }
 
 #[test]

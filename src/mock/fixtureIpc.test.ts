@@ -57,6 +57,18 @@ describe('fixture IPC', () => {
     expect(after).toMatchObject({ draft: true, state: 'closed', title: `Draft: ${before.title}` })
   })
 
+  it('checks again whether a Draft can merge once it is marked ready', async () => {
+    installFixtureIpc('ready')
+    const own = await queryGitLab({ mode: 'network', query: { involvedUserId: '9000', kind: 'mrs', page: 1, search: '', state: 'opened' }, sessionId: 'fixture-session' })
+    const draft = own!.data.find((item) => item.draft)!
+    expect(draft).toMatchObject({ detailedMergeStatus: 'draft_status', title: expect.stringMatching(/^Draft: /u) })
+    const query = { iid: draft.iid, kind: 'mr' as const, projectId: draft.projectId }
+    await mutateGitLab({ action: { expectedTitle: draft.title, iid: draft.iid, kind: 'setTitle', projectId: draft.projectId, title: draft.title.replace('Draft: ', '') }, sessionId: 'fixture-session' })
+    const statuses = []
+    for (let read = 0; read < 2; read += 1) statuses.push((await queryGitLab({ mode: 'network', query, sessionId: 'fixture-session' }))!.data.detailedMergeStatus)
+    expect(statuses).toEqual(['checking', 'mergeable'])
+  })
+
   it('serves stale cache with a failing refresh, and empty collections', async () => {
     installFixtureIpc('stale')
     const cached = await queryGitLab({ mode: 'cache', query: { kind: 'mr', ...mr }, sessionId: 'fixture-session' })

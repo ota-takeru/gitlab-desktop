@@ -172,10 +172,12 @@ export function unsentItems(): CloseItem[] | undefined {
   }
   for (const source of latestSources) {
     const description = /^description-edit:[^:]*:([1-9]\d*):([1-9]\d*)$/u.exec(source)
+    const title = /^title-edit:[^:]*:([1-9]\d*):([1-9]\d*)$/u.exec(source)
     const mergeMessage = /^merge-message:[^:]*:([1-9]\d*):([1-9]\d*)$/u.exec(source)
+    const squashMessage = /^squash-message:[^:]*:([1-9]\d*):([1-9]\d*)$/u.exec(source)
     const write = /^review:[^:]*:([1-9]\d*):([1-9]\d*):/u.exec(source)
-    const [, projectId, iid] = description ?? mergeMessage ?? write ?? []
-    if (projectId && iid) add(`mr:${projectId}:${iid}`, mergeRequestName(projectId, iid, composerTargetName(projectId, iid)), description ? translate('common.closeProtection.descriptionEdit') : mergeMessage ? translate('mergeRequest.mergePanel.editMessage') : translate('common.closeProtection.pendingOperation'), { iid, kind: 'mergeRequest', projectId })
+    const [, projectId, iid] = description ?? title ?? mergeMessage ?? squashMessage ?? write ?? []
+    if (projectId && iid) add(`mr:${projectId}:${iid}`, mergeRequestName(projectId, iid, composerTargetName(projectId, iid)), description ? translate('common.closeProtection.descriptionEdit') : title ? translate('common.closeProtection.titleEdit') : mergeMessage ? translate('mergeRequest.mergeDialog.editMessage') : squashMessage ? translate('mergeRequest.mergeDialog.editSquashMessage') : translate('common.closeProtection.pendingOperation'), { iid, kind: 'mergeRequest', projectId })
     else if (source === 'pat-form') add('settings', translate('common.closeProtection.settings'), translate('common.closeProtection.accessToken'), { kind: 'settings' })
   }
   if (!places.size) return undefined

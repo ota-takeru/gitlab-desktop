@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Surface } from '../../ui/Surface'
 import { paneResults } from '../../components/paneMotion'
 import { Screen } from '../../app/shell/Screen'
+import { useEntryView } from '../../app/router/navigation'
 import { useMaximize } from '../../app/shell/useMaximize'
 import { Scroll } from '../../ui/Scroll'
 import { PaneHeader } from '../../components/Pane'
@@ -69,6 +70,13 @@ export function CommitDetail({ navigation, newer, older, onBack, onOpenMergeRequ
   // A file chosen in another commit is not replaced by the first file while later pages are read;
   // once every page is in and it is not there, the viewer says so.
   const shownFile = useShownFile(diffList, selectedFile, sha)
+  // Back goes to the file shown before, and leaves the commit only from the first one.
+  useEntryView<{ file: string | null; shown: string | null }>({
+    here: ({ mr, place }) => !mr && place.kind === 'project' && place.projectId === projectId && place.conditions.sha === sha,
+    isStep: (before, now) => now.file !== before.file && now.file !== before.shown,
+    restore: ({ file }) => setSelectedFile(file),
+    view: { file: selectedFile, shown: shownFile },
+  })
   const selectedDiff = diffList.find((diff) => (diff.newPath || diff.oldPath) === shownFile)
   const selectionPending = diffs.loading && selectedFile !== null && !selectedDiff && diffList.length > 0
   const fileQuery: FileQuery | null = view === 'file' && selectedDiff && !selectedDiff.deletedFile && !isMediaPath(selectedDiff.newPath || selectedDiff.oldPath) ? { kind: 'file', path: selectedDiff.newPath || selectedDiff.oldPath, projectId, sha } : null

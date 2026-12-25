@@ -69,6 +69,8 @@ export interface MockMergeRequest {
   checksPassed: number
   checksTotal: number
   approvals: number
+  /** Shown as a Draft, with GitLab's prefix added to its title. */
+  draft?: boolean
   files: MockChangedFile[]
   discussions: MockDiscussion[]
 }
@@ -510,6 +512,27 @@ export const mockMergeRequests: MockMergeRequest[] = [
     checksTotal: 10,
     approvals: 0,
     files: [readStateDiff],
+    discussions: [],
+  },
+  {
+    // The fixture user's own Draft, which only needs marking ready to merge.
+    id: 'web-portal!91',
+    iid: 91,
+    projectId: 'web-portal',
+    projectPath: 'web/employee-portal',
+    title: '通知の既読ボタンにショートカットの案内を付ける',
+    description: '既読ボタンの横に、キーボードで操作できることを短く表示します。',
+    author: authors.user,
+    updatedAt: '9月27日',
+    state: 'open',
+    labels: ['ui'],
+    sourceBranch: 'feat/read-shortcut-hint',
+    targetBranch: 'main',
+    checksPassed: 12,
+    checksTotal: 12,
+    approvals: 1,
+    draft: true,
+    files: [keyboardDiff],
     discussions: [],
   },
 ]

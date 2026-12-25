@@ -12,13 +12,16 @@ import { useGitLabQuery } from '../shared/useGitLabQuery'
 import { useDebouncedValue } from '../shared/useDebouncedValue'
 import { matchesMention } from './matchesMention'
 import { useAction } from '../../components/useAction'
+import { SaveFailure } from './SaveFailure'
 import styles from './MergeRequestPeopleDialog.module.css'
 import { Body, Hint, Meta } from '../../ui/Text'
 
 /** Picks the full list of assignees or reviewers for a merge request. */
-export function MergeRequestPeopleDialog({ current, disabled, label, mergeRequest: { iid, projectId }, onClose, onSave, open, participants = EMPTY_USERS, participantsLoading = false, suggested }: {
+export function MergeRequestPeopleDialog({ current, disabled, error, label, mergeRequest: { iid, projectId }, onClose, onSave, open, participants = EMPTY_USERS, participantsLoading = false, suggested }: {
   current: GitLabUser[]
   disabled: boolean
+  /** Why the last write failed, shown once a save from here did. */
+  error: string | null
   label: string
   /** Whose people are offered: GitLab names those mentioned or commenting anywhere in it, also in comments not read here. */
   mergeRequest: Pick<MergeRequest, 'iid' | 'projectId'>
@@ -98,7 +101,7 @@ export function MergeRequestPeopleDialog({ current, disabled, label, mergeReques
           {people.error || people.snapshot?.nextPage ? <Alert live="polite" tone="warning">{t('mergeRequest.people.someMissing')}</Alert> : null}
           {self && !selected.some((user) => user.id === self.id) ? <Button disabled={busy} onClick={() => setSelected((users) => [...users, self])} className={styles.alignStart}>{t('mergeRequest.people.addSelf')}</Button> : null}
           <Hint as="span">{t('mergeRequest.people.limitNote')}</Hint>
-          {failed ? <Alert tone="danger">{t('mergeRequest.people.saveFailed', { label })}</Alert> : null}
+          {failed ? <SaveFailure error={error} label={label} /> : null}
         </div>
       </DialogBody>
       <DialogActions>

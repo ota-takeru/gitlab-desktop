@@ -1,8 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import { useWriteSafety } from '../../components/useAction'
-import type { ComponentProps } from 'react'
-import type { MergePanel } from './MergePanel'
 import type { Discussion, Note, Position, GitLabUser, ApprovalsQuery, MergeRequest, MergeRequestQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useQueryRefreshAllowed } from '../shared/QueryRefreshPolicy'
@@ -53,7 +51,6 @@ export function useReview() {
   return controller
 }
 
-type MergePanelProps = ComponentProps<typeof MergePanel>
 interface ReviewCommands {
   onMarkRead: (notes: Note[]) => void
   onOpenPosition: (position: Position) => void
@@ -72,14 +69,13 @@ interface ReviewCommands {
   onRetryApprovals: () => void
   onToggleApproval: () => void
   onTogglePin: () => void
-  onCancelAutoMerge: () => void
   onCancelEdit: () => void
   onChangeEdit: (body: string) => void
-  onMerge: MergePanelProps['onMerge']
-  onMergeFocused: () => void
+  /** Opens the dialog that changes the labels or the milestone. */
+  onEditDetail: (field: 'labels' | 'milestone') => void
   onRerequestReview: (user: GitLabUser) => void
-  onResolveMerge: MergePanelProps['onResolve']
   onSaveEdit: () => void
+  onSaveTitle: (title: string) => Promise<boolean>
   onStartEdit: () => void
   onToggleReaction: (name: string, add: boolean) => void
   onUploadAttachment: (file: File) => Promise<string | null>
@@ -116,14 +112,12 @@ export function useCommandBindings(handlers: ReviewCommands) {
     onRetryApprovals: (...args) => latestRef.current.onRetryApprovals(...args),
     onToggleApproval: (...args) => latestRef.current.onToggleApproval(...args),
     onTogglePin: (...args) => latestRef.current.onTogglePin(...args),
-    onCancelAutoMerge: (...args) => latestRef.current.onCancelAutoMerge(...args),
     onCancelEdit: (...args) => latestRef.current.onCancelEdit(...args),
     onChangeEdit: (...args) => latestRef.current.onChangeEdit(...args),
-    onMerge: (...args) => latestRef.current.onMerge(...args),
-    onMergeFocused: (...args) => latestRef.current.onMergeFocused(...args),
+    onEditDetail: (...args) => latestRef.current.onEditDetail(...args),
     onRerequestReview: (...args) => latestRef.current.onRerequestReview(...args),
-    onResolveMerge: (...args) => latestRef.current.onResolveMerge(...args),
     onSaveEdit: (...args) => latestRef.current.onSaveEdit(...args),
+    onSaveTitle: (...args) => latestRef.current.onSaveTitle(...args),
     onStartEdit: (...args) => latestRef.current.onStartEdit(...args),
     onToggleReaction: (...args) => latestRef.current.onToggleReaction(...args),
     onUploadAttachment: (...args) => latestRef.current.onUploadAttachment(...args),
