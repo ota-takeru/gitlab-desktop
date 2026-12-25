@@ -42,6 +42,12 @@ for (const theme of themes) {
         // A video is read after the page has drawn: it then shows its first frame, or a note in its place when it cannot be played.
         await expect.poll(() => page.locator('[id^="catalog-"] video').evaluateAll((videos) => videos.every((video) => (video as HTMLVideoElement).readyState >= HTMLMediaElement.HAVE_CURRENT_DATA))).toBe(true)
         for (const id of ids) {
+          // The browser draws a video or a frame only once it has been in the window. Without this, a section taller than
+          // the window is captured with them blank or filled, depending on how busy the machine is.
+          for (const media of await page.locator(`#${id}`).locator('video, iframe').all()) {
+            await media.scrollIntoViewIfNeeded()
+            await page.screenshot()
+          }
           await expect.soft(page.locator(`#${id}`)).toHaveScreenshot(`${id.replace(/^catalog-/u, '')}-${suffix}.png`)
         }
       })
