@@ -482,6 +482,7 @@
   "markdownDiff.removeTitle": "已删除第 {lines} 行",
   "markdownDiff.addTitle": "已新增第 {lines} 行",
   "renderedDiff.image": "图片更改",
+  "renderedDiff.video": "视频更改",
   "renderedDiff.html": "渲染后的 HTML 更改",
   "renderedDiff.before": "更改前",
   "renderedDiff.after": "更改后",

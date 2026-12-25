@@ -482,6 +482,7 @@
   "markdownDiff.removeTitle": "Удалены строки {lines}",
   "markdownDiff.addTitle": "Добавлены строки {lines}",
   "renderedDiff.image": "Изменения изображения",
+  "renderedDiff.video": "Изменения видео",
   "renderedDiff.html": "Изменения HTML в готовом виде",
   "renderedDiff.before": "До",
   "renderedDiff.after": "После",

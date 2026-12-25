@@ -6,7 +6,7 @@ import { useShownFile } from './diffFileOrder'
 import { useAllDiffPages } from './useAllDiffPages'
 import { useCommitPages } from './useCommitPages'
 import type { LocalScope } from '../../lib/localRepository'
-import { isImageOnlyPath } from '../../lib/renderedFiles'
+import { isMediaPath } from '../../lib/renderedFiles'
 import { useAction } from '../../components/useAction'
 import type { ReviewTab } from './MergeRequestDetail'
 
@@ -71,7 +71,7 @@ export function useChangesState(mergeRequest: MergeRequest, activeTab: ReviewTab
   const beforeFileSha = selectedCommit
     ? commits.find((commit) => commit.id === selectedCommit)?.parentIds?.[0]
     : comparing ? compareVersion ?? undefined : mergeRequest?.diffRefs?.baseSha
-  const fileQuery = useMemo<FileQuery | null>(() => activeTab === 'changes' && !showingLocal && resolvedFileView === 'file' && selectedDiff && !selectedDiff.deletedFile && fileSha && !isImageOnlyPath(selectedDiff.newPath || selectedDiff.oldPath) ? ({ kind: 'file', path: selectedDiff.newPath || selectedDiff.oldPath, projectId: resourceId, sha: fileSha }) : null, [activeTab, fileSha, resolvedFileView, resourceId, selectedDiff, showingLocal])
+  const fileQuery = useMemo<FileQuery | null>(() => activeTab === 'changes' && !showingLocal && resolvedFileView === 'file' && selectedDiff && !selectedDiff.deletedFile && fileSha && !isMediaPath(selectedDiff.newPath || selectedDiff.oldPath) ? ({ kind: 'file', path: selectedDiff.newPath || selectedDiff.oldPath, projectId: resourceId, sha: fileSha }) : null, [activeTab, fileSha, resolvedFileView, resourceId, selectedDiff, showingLocal])
   const fileResult = useGitLabQuery<FileQuery>(session?.id ?? null, fileQuery)
   return {
     viewPosition, setViewPosition, pendingFileTarget, setPendingFileTarget, selectedFile, shownFile,

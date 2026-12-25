@@ -1540,54 +1540,104 @@ fn valid_relative_path(relative: &str) -> bool {
             .any(|part| part.is_empty() || part == "." || part == "..")
 }
 
-fn read_bytes_inside(
+/// Where a working-tree file is, checked to be inside the clone.
+enum WorktreePlace {
+    /// A symbolic link, by its target. It is not followed.
+    Link(String),
+    /// A file with its size.
+    File(PathBuf, u64),
+}
+
+fn file_missing() -> AppError {
+    AppError::new("NOT_FOUND", "作業ツリーにこのファイルがありません。")
+        .key("native.localGit.fileMissing")
+}
+
+fn locate_inside(
     root: &Path,
     base: &std::cell::OnceCell<Option<PathBuf>>,
     relative: &str,
-    limit: u64,
-) -> Result<WorktreeBytes, AppError> {
+) -> Result<WorktreePlace, AppError> {
     if !valid_relative_path(relative) {
         return Err(path_outside());
     }
     let path = relative
         .split('/')
         .fold(root.to_path_buf(), |path, part| path.join(part));
-    let missing = || {
-        AppError::new("NOT_FOUND", "作業ツリーにこのファイルがありません。")
-            .key("native.localGit.fileMissing")
-    };
-    let metadata = std::fs::symlink_metadata(&path).map_err(|_| missing())?;
+    let metadata = std::fs::symlink_metadata(&path).map_err(|_| file_missing())?;
     let base = base
         .get_or_init(|| root.canonicalize().ok())
         .as_ref()
-        .ok_or_else(missing)?;
+        .ok_or_else(file_missing)?;
     let parent = path
         .parent()
         .and_then(|parent| parent.canonicalize().ok())
-        .ok_or_else(missing)?;
+        .ok_or_else(file_missing)?;
     if !parent.starts_with(base) {
         return Err(path_outside());
     }
     if metadata.file_type().is_symlink() {
-        let target = std::fs::read_link(&path).map_err(|_| missing())?;
-        return Ok(WorktreeBytes::Link(
+        let target = std::fs::read_link(&path).map_err(|_| file_missing())?;
+        return Ok(WorktreePlace::Link(
             target.to_string_lossy().replace('\\', "/"),
         ));
     }
     if !metadata.is_file() {
-        return Err(missing());
+        return Err(file_missing());
     }
-    if metadata.len() > limit {
+    Ok(WorktreePlace::File(path, metadata.len()))
+}
+
+fn read_bytes_inside(
+    root: &Path,
+    base: &std::cell::OnceCell<Option<PathBuf>>,
+    relative: &str,
+    limit: u64,
+) -> Result<WorktreeBytes, AppError> {
+    let (path, size) = match locate_inside(root, base, relative)? {
+        WorktreePlace::Link(target) => return Ok(WorktreeBytes::Link(target)),
+        WorktreePlace::File(path, size) => (path, size),
+    };
+    if size > limit {
         return Ok(WorktreeBytes::TooLarge);
     }
-    let bytes = std::fs::read(&path).map_err(|_| missing())?;
+    let bytes = std::fs::read(&path).map_err(|_| file_missing())?;
     if bytes.len() as u64 > limit {
         return Ok(WorktreeBytes::TooLarge);
     }
     Ok(WorktreeBytes::File(bytes))
 }
 
-/// The bytes of a file for showing it as an image: from the working tree, or as it was in
+/// Up to `length` bytes of a working-tree file from `start` on, with the file's size, for playing
+/// a video of any size. `None` for a link.
+pub async fn read_worktree_part(
+    root: &Path,
+    relative: &str,
+    start: u64,
+    length: u64,
+) -> Result<Option<(Vec<u8>, u64)>, AppError> {
+    use std::io::{Read, Seek, SeekFrom};
+    let root = root.to_path_buf();
+    let relative = relative.to_owned();
+    tokio::task::spawn_blocking(move || {
+        let place = locate_inside(&root, &std::cell::OnceCell::new(), &relative)?;
+        let WorktreePlace::File(path, size) = place else {
+            return Ok(None);
+        };
+        let read = || {
+            let mut file = std::fs::File::open(&path)?;
+            file.seek(SeekFrom::Start(start))?;
+            let mut bytes = Vec::new();
+            file.take(length).read_to_end(&mut bytes)?;
+            Ok::<_, std::io::Error>(bytes)
+        };
+        Ok(Some((read().map_err(|_| file_missing())?, size)))
+    })
+    .await
+    .map_err(|_| git_failed())?
+}
+
+/// The bytes of a file for showing it as an image or a video: from the working tree, or as it was in
 /// `revision`, the `comparedSha` of the local changes (a commit, or a commit's parent as `<sha>^`).
 /// `None` when it is larger than `limit`, a link, or not in that commit.
 pub async fn read_image_bytes(
@@ -2392,6 +2442,20 @@ detached
             read("img/a.gif", Some(&parent), 100).await.unwrap(),
             bytes(b"GIF89a\0old")
         );
+        // A part of the working tree's file, with the size of all of it.
+        let part = |path: &'static str, start, length| {
+            let root = root.clone();
+            async move { read_worktree_part(&root, path, start, length).await }
+        };
+        assert_eq!(
+            part("img/a.gif", 7, 100).await.unwrap(),
+            Some((b"now".to_vec(), 10))
+        );
+        assert_eq!(
+            part("img/a.gif", 0, 3).await.unwrap(),
+            Some((b"GIF".to_vec(), 10))
+        );
+        assert!(part("../a.gif", 0, 3).await.is_err());
         // Too large, or not in that commit.
         assert_eq!(read("img/a.gif", None, 5).await.unwrap(), None);
         assert_eq!(read("img/a.gif", Some(&first), 5).await.unwrap(), None);

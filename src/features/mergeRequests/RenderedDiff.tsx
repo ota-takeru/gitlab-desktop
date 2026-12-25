@@ -1,9 +1,10 @@
 import { useMemo, type ReactNode } from 'react'
 
-import { RepositoryImage } from '../../components/FileImage'
 import { HtmlPreview } from '../../components/HtmlPreview'
+import { RepositoryMedia } from '../../components/RepositoryMedia'
 import { useT } from '../../i18n/useT'
 import type { MarkdownRepositoryFile } from '../../lib/markdownLinks'
+import { renderedFileKind } from '../../lib/renderedFiles'
 import type { FileQuery } from '../../types/gitlab'
 import { Surface } from '../../ui/Surface'
 import { GroupLabel, StatusText } from '../../ui/Text'
@@ -25,10 +26,11 @@ function Versions({ after, before, label }: { after?: ReactNode; before?: ReactN
   </section>
 }
 
-/** An image before and after the change. */
-export function ImageDiff({ after, before }: { after?: MarkdownRepositoryFile; before?: MarkdownRepositoryFile }) {
+/** An image or a video before and after the change. */
+export function MediaDiff({ after, before }: { after?: MarkdownRepositoryFile; before?: MarkdownRepositoryFile }) {
   const t = useT()
-  return <Versions label={t('review.renderedDiff.image')} before={before && <RepositoryImage file={before} />} after={after && <RepositoryImage file={after} />} />
+  const video = renderedFileKind((after ?? before)?.path) === 'video'
+  return <Versions label={t(video ? 'review.renderedDiff.video' : 'review.renderedDiff.image')} before={before && <RepositoryMedia file={before} />} after={after && <RepositoryMedia file={after} />} />
 }
 
 interface HtmlDiffProps {

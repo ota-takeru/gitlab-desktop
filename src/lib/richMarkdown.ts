@@ -21,6 +21,7 @@ import { isEquivalentMarkdown } from './markdownEquivalence'
 import { hasGitLabOnlySyntax, markdownBlocks } from './markdownGitLab'
 import { LineEndFormats } from './lineEndFormats'
 import type { MarkdownFormat } from './markdownFormat'
+import { renderedFileKind } from './renderedFiles'
 
 /**
  * A line break is written as two spaces and a newline. Where that would leave a line of only spaces, a blank line that
@@ -86,7 +87,7 @@ const GitLabParagraph = Paragraph.extend({
 const LabelledImage = Image.extend({
   renderHTML({ node }) {
     const alt = typeof node.attrs.alt === 'string' && node.attrs.alt ? node.attrs.alt : translate('common.richMarkdown.noAlt')
-    return ['span', { class: textClass('meta', { tone: 'muted' }), 'data-markdown-image': '', title: String(node.attrs.src ?? '') }, translate('common.richMarkdown.image', { alt })]
+    return ['span', { class: textClass('meta', { tone: 'muted' }), 'data-markdown-image': '', title: String(node.attrs.src ?? '') }, translate(renderedFileKind(String(node.attrs.src ?? '').replace(/[?#].*$/u, '')) === 'video' ? 'common.richMarkdown.video' : 'common.richMarkdown.image', { alt })]
   },
 })
 

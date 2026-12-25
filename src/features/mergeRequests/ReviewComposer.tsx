@@ -200,9 +200,9 @@ export function ReviewComposer({
           </Row>
           <Row className={styles.actions} gap={8}>
             {replyDiscussionId || inlineTarget ? <Tooltip content={t('review.composer.closeTooltip')}><span><Button disabled={targetControlsDisabled} onClick={() => { if (!isUploading()) close() }}>{t('review.composer.close')}</Button></span></Tooltip> : null}
-            {/* GitLab's two actions: keep it in the pending review, or publish it now. */}
+            {/* GitLab's two actions: keep it in the pending review, or publish it now. Publishing is the primary one. */}
             <Tooltip content={t('review.composer.addToReviewTooltip')}><span><Button disabled={targetControlsDisabled || !value.trim()} onClick={() => void submit('draft')} icon={<AddCommentRoundedIcon />} variant="outline">{t('review.composer.addToReview')}</Button></span></Tooltip>
-            <Tooltip content={t('review.composer.postNowTooltip')}><span><Button disabled={targetControlsDisabled || !value.trim()} onClick={() => void submit('comment')} icon={<SendRoundedIcon />} variant="outline">
+            <Tooltip content={t('review.composer.postNowTooltip')}><span><Button disabled={targetControlsDisabled || !value.trim()} onClick={() => void submit('comment')} icon={<SendRoundedIcon />} variant="solid">
               {uploading ? t('review.composer.attach.uploading') : pending || submitting ? t('review.composer.sending') : replyDiscussionId ? t('review.composer.reply') : t('review.composer.post')}
             </Button></span></Tooltip>
           </Row>

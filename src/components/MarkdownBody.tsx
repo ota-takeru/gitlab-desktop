@@ -1,6 +1,6 @@
 import { cssVars } from '../ui/cssVars'
 import { TextLink } from '../ui/TextLink'
-import { memo, useEffect, useRef, useState, type HTMLAttributes, type ReactElement, type ReactNode } from 'react'
+import { memo, type HTMLAttributes, type ReactElement, type ReactNode } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import { gitLabMarkdownBase } from '../lib/markdownParser'
 import type { PluggableList } from 'unified'
@@ -17,8 +17,10 @@ import { imageSource, remarkGitLabReferences, resolveMarkdownUrl, type LocalImag
 import { AttachmentDownloadButton } from './AttachmentDownloadButton'
 import { useMarkdownLinks, type MarkdownLinks } from './markdownLinksContext'
 import { blameAbove, changeBand, hasChanges, isOldVersion, rehypeReview, remarkHiddenSource, touchedLines, type ChangeBand, type MarkdownReview, type ReviewNode } from '../lib/markdownReview'
-import { grid } from '../tokens'
+import { videoAddress } from '../lib/videos'
 import { useGitLabImage } from './useGitLabImage'
+import { useGridRest } from './useGridRest'
+import { VideoPlayer } from './VideoPlayer'
 import { mermaidSource } from '../lib/mermaidDiagram'
 import { MarkdownCode } from './MarkdownCode'
 import { MarkdownMermaid } from './MarkdownMermaid'
@@ -115,19 +117,17 @@ function ImageNote({ alt, loading }: { alt?: string; loading: boolean }) {
 function GridImage({ align, alt, height, src, width }: ImageSize & { alt: string; src: string }) {
   // With a width, the height follows from it.
   const ownHeight = !width && /^\d+$/u.test(String(height ?? '')) ? `${height}px` : undefined
-  const ref = useRef<HTMLImageElement | null>(null)
-  const [rest, setRest] = useState(0)
-  useEffect(() => {
-    const image = ref.current
-    if (!image || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => {
-      const height = image.getBoundingClientRect().height
-      setRest(Math.ceil(height / grid - 0.01) * grid - height)
-    })
-    observer.observe(image)
-    return () => observer.disconnect()
-  }, [])
+  const [ref, rest] = useGridRest<HTMLImageElement>()
   return <img className={styles.image} alt={alt} data-align={typeof align === 'string' ? align.toLowerCase() : undefined} loading="lazy" ref={ref} src={src} style={cssVars({ '--grid-rest': `${rest}px`, ...(ownHeight ? { '--image-height': ownHeight } : {}) })} width={width} />
+}
+
+/** A video of the connected GitLab or the linked clone, with the link to its file under it; of any other, only the link. */
+function MarkdownVideo({ children, src, title, width }: { children?: ReactNode; src?: string; title?: string; width?: number | string }) {
+  const { instanceUrl, repository, sessionId } = useMarkdownLinks()
+  const source = src ? imageSource(src, repository) : undefined
+  const address = sessionId && source ? videoAddress(sessionId, source, instanceUrl) : null
+  if (!address) return children
+  return <><VideoPlayer name={title ?? ''} size="text" src={address} width={width} />{children}</>
 }
 
 /** Up to this many characters a table cell keeps one line, so an ID or a date is not split to make room for a sentence. */
@@ -164,6 +164,7 @@ const components: Components = {
     const code = codeBlock(node as CodeNode | undefined)
     return code ? <MarkdownCode {...props} {...code} renderChange={changedCode} /> : <pre {...props} />
   },
+  video: ({ children, src, title, width }) => <MarkdownVideo src={src} title={title} width={width}>{children}</MarkdownVideo>,
   // A wide or long table scrolls by itself, so its scrollbars stay beside it and the text around it stays put.
   table: (props) => <div data-table-scroll><table {...{ ...props, node: undefined }} /></div>,
   tr: (props) => <ChangedLines as="tr" {...props} />,

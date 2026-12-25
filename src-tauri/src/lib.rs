@@ -13,6 +13,7 @@ mod native;
 mod storage;
 mod text_encoding;
 mod updates;
+mod video;
 
 use dto::{AppError, Session};
 use native::{
@@ -622,6 +623,21 @@ pub fn run() {
                 NativeState::open(directory.as_ref().map_err(Clone::clone)?)
             }));
             Ok(())
+        })
+        // Only the main window has the app's CSP and a session to name, so only it is answered.
+        .register_asynchronous_uri_scheme_protocol(video::SCHEME, |context, request, responder| {
+            let app = context.app_handle().clone();
+            let known = context.webview_label() == "main";
+            tauri::async_runtime::spawn(async move {
+                let read = |input, range| async move {
+                    let state = app.try_state::<ApplicationState>().filter(|_| known);
+                    match state.as_ref().and_then(|state| state.native().ok()) {
+                        Some(native) => native.video(input, range).await,
+                        None => Err(tauri::http::StatusCode::UNAUTHORIZED),
+                    }
+                };
+                responder.respond(video::respond(request, read).await);
+            });
         })
         .invoke_handler(tauri::generate_handler![
             runtime_info,

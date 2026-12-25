@@ -56,7 +56,7 @@ function profileTarget(url: string, instanceUrl: string): ProfileTarget | null {
 /**
  * Opens a link clicked in a comment or description. GitLab users, merge
  * requests (on the tab or comment the URL names), and a project's overview, branches, MR list, folders and files on
- * the connected instance open in the app, and so does a text file attached to a comment or description;
+ * the connected instance open in the app, and so does a text, image or video file attached to a comment or description;
  * other GitLab pages and other sites open in the default browser. Outside the
  * desktop app links stay plain anchors.
  */
@@ -123,10 +123,10 @@ interface LinkTargets {
 /** Opens a link of the connected instance, or another site; throws when its MR's project cannot be read. */
 async function followLink(url: string, sessionId: string, instanceUrl: string, isCurrent: () => boolean, targets: LinkTargets): Promise<void> {
   if (!gitLabUrlOnInstance(url, instanceUrl)) { await openExternalUrl(url); return }
-  // An attached file is no project page: a text file or an image is shown in the app, any other opens in the browser.
+  // An attached file is no project page: a text file, an image or a video is shown in the app, any other opens in the browser.
   const attachment = attachmentLink(url, instanceUrl)
   if (attachment) {
-    const show = attachment.text || attachment.image ? targets.openAttachment() : undefined
+    const show = attachment.text || attachment.image || attachment.video ? targets.openAttachment() : undefined
     if (show) show(attachment)
     else await openGitLabUrl(sessionId, url)
     return

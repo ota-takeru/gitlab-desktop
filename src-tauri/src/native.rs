@@ -6,7 +6,9 @@ use crate::storage::{
     parse_snapshot, remove_set_aside, storage_error, storage_failed, too_large_to_save, CacheRule,
     EncodedSnapshot, KeyedLocalDraft, LocalDraft, ReadTiming, Snapshot, Store,
 };
+use crate::video::{self, VideoInput, VideoPart, VideoSource};
 use reqwest::header::{HeaderMap, HeaderValue};
+use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, VecDeque};
@@ -45,6 +47,8 @@ pub struct LiveSession {
     /// Avatars and images in comments from the instance wait here, so a page of
     /// rows with pictures does not hold the slots its own data needs.
     image_slots: Arc<Semaphore>,
+    /// The parts of videos wait here, so that one playing does not hold up the images.
+    video_slots: Arc<Semaphore>,
     /// Reads the screen did not ask for (the workspace monitor) run in their own
     /// slots and queue, so they never delay or crowd out what is on screen.
     background_slots: Arc<Semaphore>,
@@ -64,6 +68,8 @@ pub struct LiveSession {
     avatars: Mutex<ImageCache>,
     /// Session-local cache for bounded, authenticated Markdown uploads.
     images: Mutex<ImageCache>,
+    /// Videos that could only be read whole, while they are played.
+    videos: Arc<video::WholeVideos>,
     /// Slots kept out of use while memory is short; empty otherwise.
     reductions: Mutex<Vec<Reduction>>,
 }
@@ -655,6 +661,7 @@ fn make_session(
         slots: Arc::new(Semaphore::new(8)),
         external_avatar_slots: Arc::new(Semaphore::new(2)),
         image_slots: Arc::new(Semaphore::new(4)),
+        video_slots: Arc::new(Semaphore::new(2)),
         background_slots: Arc::new(Semaphore::new(2)),
         background_reads: ReadQueue::new(32),
         reads: ReadQueue::new(16),
@@ -668,6 +675,7 @@ fn make_session(
         retry_at: AtomicU64::new(0),
         avatars: Mutex::new(ImageCache::new(AVATAR_CACHE_LIMIT)),
         images: Mutex::new(ImageCache::new(MARKDOWN_IMAGE_CACHE_LIMIT)),
+        videos: Arc::default(),
         reductions: Mutex::new(Vec::new()),
     }))
 }
@@ -797,7 +805,7 @@ impl NativeState {
         });
     }
 
-    /// Lets go of the avatars and Markdown images fetched for the signed-in session; each is
+    /// Lets go of the avatars, Markdown images and videos fetched for the signed-in session; each is
     /// fetched again when shown. Runs off the calling thread, as a storage job may hold the lock.
     pub fn release_images(&self) {
         let inner = self.inner.clone();
@@ -810,6 +818,7 @@ impl NativeState {
                 if let Ok(mut images) = session.images.lock() {
                     images.clear();
                 }
+                session.videos.clear();
             }
         });
     }
@@ -1269,120 +1278,135 @@ impl NativeState {
             // Only a distinct read that still needs GitLab uses admission capacity.
             let _pending = queue.pending.acquire().await.map_err(|_| cancelled())?;
             drop(waiting);
-            let slot = slots.acquire().await.map_err(|_| cancelled())?;
-            check_cooldown(&session)?;
-            let revision = query_lock.revision.load(Ordering::SeqCst);
-            let started_at = now_ms();
-            let wait_ms = millis(queued.elapsed());
-            let started = Instant::now();
-            let result = gitlab_api::fetch_with_checks(
-                &session.client,
-                &session.api_base,
-                &input.query,
-                &session.diff_checks,
-            )
-            .await;
-            log_query_timing(&input.query, queued_at, started_at, result.is_ok());
-            let http_ms = millis(started.elapsed());
-            let answered = Instant::now();
-            let timing = || ReadTiming {
-                wait_ms,
-                http_ms,
-                save_ms: millis(answered.elapsed()),
-            };
-            let mut result = match result {
-                Ok(value) => value,
-                Err(error) => {
-                    // GitLab answers 404 for a job that has no log yet; that is
-                    // not a lost permission, and job logs are never cached.
-                    // An empty repository or a deleted branch or folder is 404
-                    // too. The screen still hides a 404 answer's saved copy.
-                    let expected_missing = error.code == "NOT_FOUND"
-                        && matches!(
-                            input.query,
-                            Query::JobTrace { .. }
-                                | Query::Tree { .. }
-                                | Query::RepositoryCommits { .. }
-                        );
-                    if !expected_missing {
-                        self.record_error(&session, &error, Stale::Key(key.clone()))
-                            .await?;
+            // A write that changes this answer during the read makes it out of date. It is
+            // dropped and read again, so each repeat follows a write or a cleared cache.
+            loop {
+                let slot = slots.acquire().await.map_err(|_| cancelled())?;
+                check_cooldown(&session)?;
+                let revision = query_lock.revision.load(Ordering::SeqCst);
+                let started_at = now_ms();
+                let wait_ms = millis(queued.elapsed());
+                let started = Instant::now();
+                let result = gitlab_api::fetch_with_checks(
+                    &session.client,
+                    &session.api_base,
+                    &input.query,
+                    &session.diff_checks,
+                )
+                .await;
+                log_query_timing(&input.query, queued_at, started_at, result.is_ok());
+                let http_ms = millis(started.elapsed());
+                let answered = Instant::now();
+                let timing = || ReadTiming {
+                    wait_ms,
+                    http_ms,
+                    save_ms: millis(answered.elapsed()),
+                };
+                let mut result = match result {
+                    Ok(value) => value,
+                    Err(error) => {
+                        // GitLab answers 404 for a job that has no log yet; that is
+                        // not a lost permission, and job logs are never cached.
+                        // An empty repository or a deleted branch or folder is 404
+                        // too. The screen still hides a 404 answer's saved copy.
+                        let expected_missing = error.code == "NOT_FOUND"
+                            && matches!(
+                                input.query,
+                                Query::JobTrace { .. }
+                                    | Query::Tree { .. }
+                                    | Query::RepositoryCommits { .. }
+                            );
+                        if !expected_missing {
+                            self.record_error(&session, &error, Stale::Key(key.clone()))
+                                .await?;
+                        }
+                        return Err(error);
                     }
-                    return Err(error);
+                };
+                // The HTTP slot is free once GitLab has answered; saving the answer
+                // must not hold back another screen's request. A failure keeps it
+                // until its cooldown is recorded, so no waiting request slips past.
+                drop(slot);
+                if let Query::Approvals { .. } = input.query {
+                    let approved = result.data["approvedBy"].as_array().is_some_and(|users| {
+                        users
+                            .iter()
+                            .any(|user| user["id"].as_str() == Some(&session.public.user.id))
+                    });
+                    result.data["approved"] = approved.into();
                 }
-            };
-            // The HTTP slot is free once GitLab has answered; saving the answer
-            // must not hold back another screen's request. A failure keeps it
-            // until its cooldown is recorded, so no waiting request slips past.
-            drop(slot);
-            if let Query::Approvals { .. } = input.query {
-                let approved = result.data["approvedBy"].as_array().is_some_and(|users| {
-                    users
-                        .iter()
-                        .any(|user| user["id"].as_str() == Some(&session.public.user.id))
-                });
-                result.data["approved"] = approved.into();
-            }
-            let snapshot = Snapshot {
-                data: result.data,
-                fetched_at: now_ms(),
-                source: "network".into(),
-                next_page: result.next_page,
-                total_pages: result.total_pages,
-                completeness: if result.truncated {
-                    "truncated"
-                } else if result.next_page.is_some() {
-                    "page"
-                } else {
-                    "complete"
+                let snapshot = Snapshot {
+                    data: result.data,
+                    fetched_at: now_ms(),
+                    source: "network".into(),
+                    next_page: result.next_page,
+                    total_pages: result.total_pages,
+                    completeness: if result.truncated {
+                        "truncated"
+                    } else if result.next_page.is_some() {
+                        "page"
+                    } else {
+                        "complete"
+                    }
+                    .into(),
+                };
+                // Job logs can hold secrets printed by CI scripts, so they stay in memory only.
+                let persist = !matches!(input.query, Query::JobTrace { .. });
+                let guard = query_lock.clone();
+                let save_session = session.clone();
+                let save_key = key.clone();
+                // False when the answer is out of date, and so was not saved.
+                let save = move |inner: &mut Inner, encoded: Option<&EncodedSnapshot>| {
+                    ensure_active(inner, &save_session)?;
+                    if guard.revision.load(Ordering::SeqCst) != revision {
+                        return Ok(false);
+                    }
+                    if let Some(encoded) = encoded {
+                        inner
+                            .store
+                            .put_encoded(&save_session.account, &save_key, encoded)?;
+                    }
+                    Ok(true)
+                };
+                if !persist {
+                    if self.blocking(move |inner| save(inner, None)).await? {
+                        return Ok(Some((Reply::Snapshot(snapshot), timing())));
+                    }
+                    wait_for_write(&session).await;
+                    continue;
                 }
-                .into(),
-            };
-            // Job logs can hold secrets printed by CI scripts, so they stay in memory only.
-            let persist = !matches!(input.query, Query::JobTrace { .. });
-            let guard = query_lock.clone();
-            let session = session.clone();
-            let save = move |inner: &mut Inner, encoded: Option<&EncodedSnapshot>| {
-                ensure_active(inner, &session)?;
-                if guard.revision.load(Ordering::SeqCst) != revision {
-                    return Err(cancelled());
-                }
-                match encoded {
-                    Some(encoded) => inner.store.put_encoded(&session.account, &key, encoded),
-                    None => Ok(()),
-                }
-            };
-            if !persist {
-                self.blocking(move |inner| save(inner, None)).await?;
-                return Ok(Some((Reply::Snapshot(snapshot), timing())));
-            }
-            // Written out before the store is locked, so a large answer does not
-            // hold back the saved answers other screens are waiting for.
-            let fetched_at = snapshot.fetched_at;
-            let text = tauri::async_runtime::spawn_blocking(move || {
-                serde_json::to_string(&snapshot).map_err(|_| storage_error())
-            })
-            .await
-            .map_err(storage_failed)??;
-            let (saved, text) = if fits_saving(&text) {
-                let encoded = encoded_text(text, fetched_at)?;
-                self.blocking(move |inner| {
-                    let saved = save(inner, Some(&encoded));
-                    Ok((saved, encoded.into_text()))
+                // Written out before the store is locked, so a large answer does not
+                // hold back the saved answers other screens are waiting for.
+                let fetched_at = snapshot.fetched_at;
+                let text = tauri::async_runtime::spawn_blocking(move || {
+                    serde_json::to_string(&snapshot).map_err(|_| storage_error())
                 })
-                .await?
-            } else {
-                (Err(too_large_to_save()), text)
-            };
-            match saved {
-                Ok(()) => Ok(Some((Reply::Text(text), timing()))),
-                // A full disk or the store's size limit does not hide what GitLab
-                // answered; the screen shows it and says that it was not saved.
-                Err(error) if matches!(error.code.as_str(), "STORAGE" | "TOO_LARGE") => {
-                    Ok(Some((Reply::Text(mark_save_failed(text)), timing())))
-                }
-                // A session that ended or changed its data meanwhile drops the answer.
-                Err(error) => Err(error),
+                .await
+                .map_err(storage_failed)??;
+                let (saved, text) = if fits_saving(&text) {
+                    let encoded = encoded_text(text, fetched_at)?;
+                    self.blocking(move |inner| {
+                        let saved = save(inner, Some(&encoded));
+                        Ok((saved, encoded.into_text()))
+                    })
+                    .await?
+                } else {
+                    (Err(too_large_to_save()), text)
+                };
+                return match saved {
+                    Ok(true) => Ok(Some((Reply::Text(text), timing()))),
+                    Ok(false) => {
+                        wait_for_write(&session).await;
+                        continue;
+                    }
+                    // A full disk or the store's size limit does not hide what GitLab
+                    // answered; the screen shows it and says that it was not saved.
+                    Err(error) if matches!(error.code.as_str(), "STORAGE" | "TOO_LARGE") => {
+                        Ok(Some((Reply::Text(mark_save_failed(text)), timing())))
+                    }
+                    // A session that ended meanwhile drops the answer.
+                    Err(error) => Err(error),
+                };
             }
         };
         tokio::select! { result = work => result, _ = session.cancelled.cancelled()=>Err(cancelled()), _ = registration.token.cancelled()=>Err(cancelled()) }
@@ -1711,6 +1735,42 @@ impl NativeState {
         let mut images = session.images.lock().map_err(storage_failed)?;
         images.insert(key, image.clone());
         Ok(image)
+    }
+
+    /// A part of a video, for the window's player. The same places as `markdown_image` and
+    /// `local_image` read, so nothing else on the instance or this computer can be asked for.
+    pub async fn video(
+        &self,
+        input: VideoInput,
+        range: video::Range,
+    ) -> Result<VideoPart, StatusCode> {
+        let session = self
+            .active(&input.session_id)
+            .map_err(|_| StatusCode::UNAUTHORIZED)?;
+        let read = async {
+            match input.source {
+                VideoSource::GitLab(url) => gitlab_video(&session, &url, range).await,
+                VideoSource::Clone {
+                    project,
+                    path,
+                    source_branch,
+                    revision,
+                } => {
+                    let linked = self
+                        .local_repository(input.session_id, project)
+                        .await
+                        .ok()
+                        .flatten()
+                        .ok_or(StatusCode::NOT_FOUND)?;
+                    let root = PathBuf::from(linked.path);
+                    local_video(&session, root, &path, source_branch, revision, range).await
+                }
+            }
+        };
+        tokio::select! {
+            part = read => part,
+            _ = session.cancelled.cancelled() => Err(StatusCode::UNAUTHORIZED),
+        }
     }
 
     /// A text file attached to a comment or description, for showing in the app.
@@ -2589,6 +2649,116 @@ async fn fetch_markdown_image(
     }
 }
 
+async fn gitlab_video(
+    session: &LiveSession,
+    input: &str,
+    range: video::Range,
+) -> Result<VideoPart, StatusCode> {
+    let instance = &session.public.instance_url;
+    let url = instance_markdown_image_url(instance, input).ok_or(StatusCode::NOT_FOUND)?;
+    let _slot = session
+        .video_slots
+        .acquire()
+        .await
+        .map_err(|_| StatusCode::UNAUTHORIZED)?;
+    let key = url.to_string();
+    if let Some(whole) = session.videos.get(&key) {
+        return video::part_of(&whole, range);
+    }
+    check_cooldown(session).map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
+    let web = with_lfs_content(url.clone());
+    let fetched = match project_upload_api_url(instance, &url) {
+        // As for an image: GitLab before 17.4 has no such address, and its web route is asked.
+        Some(api) => match fetch_video(&session.client, api, range).await {
+            Err(StatusCode::NOT_FOUND) => fetch_video(&session.client, web, range).await,
+            fetched => fetched,
+        },
+        None => fetch_video(&session.client, web, range).await,
+    }?;
+    match fetched {
+        video::Fetched::Part(part) => Ok(part),
+        video::Fetched::Whole(bytes) => {
+            let whole = session.videos.keep(key, bytes);
+            video::part_of(&whole, range)
+        }
+    }
+}
+
+/// A file that does not begin as a video, such as a sign-in page, is not found.
+async fn fetch_video(
+    client: &reqwest::Client,
+    url: Url,
+    range: video::Range,
+) -> Result<video::Fetched, StatusCode> {
+    let storage = |requested: &Url, location: Option<&str>| {
+        // Never with the token, which belongs to the instance only.
+        Some((
+            anonymous_client().ok()?,
+            lfs_storage_url(requested, location)?,
+        ))
+    };
+    let fetched = video::fetch(client, url, range, storage).await?;
+    let beginning = match &fetched {
+        video::Fetched::Part(part) if part.start > 0 => return Ok(fetched),
+        video::Fetched::Part(part) => &part.bytes,
+        video::Fetched::Whole(bytes) => bytes,
+    };
+    if video::begins_like_video(beginning) {
+        Ok(fetched)
+    } else {
+        Err(StatusCode::NOT_FOUND)
+    }
+}
+
+async fn local_video(
+    session: &LiveSession,
+    linked: PathBuf,
+    path: &str,
+    source_branch: Option<String>,
+    revision: Option<String>,
+    range: video::Range,
+) -> Result<VideoPart, StatusCode> {
+    let _slot = session
+        .local_image_slots
+        .acquire()
+        .await
+        .map_err(|_| StatusCode::UNAUTHORIZED)?;
+    // The commit names the content for good, so it is the same in every work tree of the clone.
+    let key = revision
+        .as_ref()
+        .map(|revision| format!("{}\0{revision}\0{path}", linked.display()));
+    if let Some(whole) = key.as_ref().and_then(|key| session.videos.get(key)) {
+        return video::part_of(&whole, range);
+    }
+    let root = worktree_on(linked, source_branch.as_deref())
+        .await
+        .map_err(|_| StatusCode::NOT_FOUND)?;
+    let Some(key) = key else {
+        let (bytes, total) =
+            local_git::read_worktree_part(&root, path, range.start, range.length())
+                .await
+                .ok()
+                .flatten()
+                .ok_or(StatusCode::NOT_FOUND)?;
+        if range.start == 0 && !video::begins_like_video(&bytes) {
+            return Err(StatusCode::NOT_FOUND);
+        }
+        return Ok(VideoPart {
+            bytes,
+            start: range.start,
+            total,
+        });
+    };
+    let bytes =
+        local_git::read_image_bytes(&root, path, revision.as_deref(), video::WHOLE_MAX_BYTES)
+            .await
+            .ok()
+            .flatten()
+            .filter(|bytes| video::begins_like_video(bytes))
+            .ok_or(StatusCode::NOT_FOUND)?;
+    video::part_of(&session.videos.keep(key, bytes), range)
+}
+
 /// Whether the same request may be answered differently a moment later: an overloaded or
 /// restarting server, a rate limit, a timeout or a sign-in that is being renewed.
 fn may_pass(status: reqwest::StatusCode) -> bool {
@@ -2894,6 +3064,13 @@ fn has_quick_action(body: &str) -> bool {
             .strip_prefix('/')
             .is_some_and(|command| command.starts_with(|first: char| first.is_ascii_alphabetic()))
     })
+}
+
+/// Waits until the write in progress, if any, has cleared the saved answers it changed,
+/// so a read repeated because of it is not out of date again. The caller holds no HTTP
+/// slot: the write may be waiting for one.
+async fn wait_for_write(session: &LiveSession) {
+    drop(session.mutation_lock.lock().await);
 }
 
 fn ensure_active(inner: &Inner, session: &LiveSession) -> Result<(), AppError> {

@@ -482,6 +482,7 @@
   "markdownDiff.removeTitle": "Lignes {lines} supprimées",
   "markdownDiff.addTitle": "Lignes {lines} ajoutées",
   "renderedDiff.image": "Modifications de l’image",
+  "renderedDiff.video": "Modifications de la vidéo",
   "renderedDiff.html": "Modifications du HTML rendu",
   "renderedDiff.before": "Avant",
   "renderedDiff.after": "Après",

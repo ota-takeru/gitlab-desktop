@@ -107,14 +107,14 @@ export function useSessionState(props: DiffViewerProps) {
   // A file GitLab left the diff of out is compared here from its two versions. It stays read-only: GitLab has not stored these lines.
   const renderedKind = renderedFileKind(displayedPath)
   // Compared here and not passed on: React Compiler would not keep an object made from the call's result.
-  const imageOnly = renderedKind === 'image'
+  const mediaOnly = renderedKind === 'image' || renderedKind === 'video'
   const svgFile = renderedKind === 'svg'
   const htmlFile = renderedKind === 'html'
   const markdownDiff = renderedKind === 'markdown'
   const versions = selectedDiff ? fileVersionSources(selectedDiff, fileSource, localSource) : NO_VERSIONS
-  const imageReadable = Boolean(versions.before || versions.after)
+  const mediaReadable = Boolean(versions.before || versions.after)
   // An image other than an SVG is not text, so there is nothing to compare its lines from.
-  const omittedKey = selectedDiff && !(imageOnly && imageReadable) && isDiffOmitted(selectedDiff) && canReadOmittedDiff(selectedDiff, fileSource) ? `${fileSource?.sessionId}\0${fileSource?.projectId}\0${fileSource?.beforeSha ?? ''}\0${fileSource?.sha}\0${selectedDiff.oldPath}\0${selectedDiff.newPath}` : null
+  const omittedKey = selectedDiff && !(mediaOnly && mediaReadable) && isDiffOmitted(selectedDiff) && canReadOmittedDiff(selectedDiff, fileSource) ? `${fileSource?.sessionId}\0${fileSource?.projectId}\0${fileSource?.beforeSha ?? ''}\0${fileSource?.sha}\0${selectedDiff.oldPath}\0${selectedDiff.newPath}` : null
   const [omittedRead, setOmittedRead] = useState<{ key: string; read: OmittedDiffRead } | null>(null)
   const omitted: OmittedDiffRead | null = omittedKey ? omittedRead?.key === omittedKey ? omittedRead.read : OMITTED_LOADING : null
   const reportOmitted = (read: OmittedDiffRead) => { if (omittedKey) setOmittedRead({ key: omittedKey, read }) }
@@ -158,7 +158,7 @@ export function useSessionState(props: DiffViewerProps) {
   const diffKey = selectedDiff ? `${displayedPath}\0${shownDiffId}\0${whitespaceIgnored}` : ''
   // The rendered form this diff can be switched to and from; another image is always shown as one.
   const htmlReadable = Boolean(fileSource || typeof fileContent === 'string' || fileLoading || selectedDiff?.newFile || selectedDiff?.deletedFile)
-  const diffPreview: DiffPreviewKind | null = markdownDiff ? 'markdown' : htmlFile && htmlReadable ? 'html' : svgFile && imageReadable ? 'svg' : null
+  const diffPreview: DiffPreviewKind | null = markdownDiff ? 'markdown' : htmlFile && htmlReadable ? 'html' : svgFile && mediaReadable ? 'svg' : null
   const [markdownModes, setMarkdownModes] = useState(() => new Map<string, 'preview' | 'source'>())
   const [collapsed, setCollapsed] = useState(() => new Set<string>())
   const [findOpen, setFindOpen] = useState(false)
@@ -176,9 +176,9 @@ export function useSessionState(props: DiffViewerProps) {
     && (markdownMode ? markdownMode === 'preview' : !commentTargetsFile && !prefersSource(viewPrefs, diffPreview))
   const previewed = diffPreviewed && !searching
   /** Whether the file shows a rendered form of its text while nothing is searched for: that form has no lines to find. */
-  const renderedAtRest = view === 'file' ? renderedKind !== null && !imageOnly && !viewPrefs.fileSource : diffPreviewed
+  const renderedAtRest = view === 'file' ? renderedKind !== null && !mediaOnly && !viewPrefs.fileSource : diffPreviewed
   const renderedMarkdownDiff = markdownDiff && previewed && parsed.status === 'valid'
-  const renderedImageDiff = imageReadable && (imageOnly || (svgFile && previewed))
+  const renderedMediaDiff = mediaReadable && (mediaOnly || (svgFile && previewed))
   const renderedHtmlDiff = htmlFile && previewed && parsed.status === 'valid' && (comparedDiff !== null || !isDiffOmitted(selectedDiff))
   const selectedLineIndex = parsed.status === 'valid' && selectedPosition ? displayLines.findIndex((line) => matchesPosition(line, selectedPosition)) : -1
   const [fileSearch, setFileSearch] = useState('')
@@ -242,8 +242,8 @@ export function useSessionState(props: DiffViewerProps) {
     if (number) scrollController(host).reveal(diffLineId(displayedPath, line.newLine ? 'new' : 'old', number), { align, focus })
   }, [displayLines, displayedPath])
   const display: FileDisplay = !selectedDiff ? { kind: 'unavailable', reason: 'none-selected' }
-    : view === 'file' ? { kind: 'file', render: imageOnly ? 'image' : viewPrefs.fileSource || searching ? 'source' : markdownDiff ? 'markdown' : htmlFile ? 'html' : svgFile ? 'image' : 'source' }
-    : renderedImageDiff ? { kind: 'diff', render: 'image' }
+    : view === 'file' ? { kind: 'file', render: mediaOnly ? 'image' : viewPrefs.fileSource || searching ? 'source' : markdownDiff ? 'markdown' : htmlFile ? 'html' : svgFile ? 'image' : 'source' }
+    : renderedMediaDiff ? { kind: 'diff', render: 'image' }
     : comparedDiff === null && isDiffOmitted(selectedDiff) ? { kind: 'unavailable', reason: selectedDiff.tooLarge ? 'too-large' : 'omitted' }
     : parsed.status !== 'valid' ? { kind: 'unavailable', reason: 'unparsed' }
     : renderedMarkdownDiff ? { kind: 'diff', render: 'markdown' } : renderedHtmlDiff ? { kind: 'diff', render: 'html' } : { kind: 'diff', render: 'lines', layout }
@@ -592,7 +592,7 @@ export function useSessionState(props: DiffViewerProps) {
     outline, outlineAvailable, outlineButtonRef, outlinePopoverOpen, setOutlineOpened, toggleOutline, outlineHidden,
     selectOutlineEntry, locateOutlineEntry, shownOutlineTarget, jumpToLine, fileTopRef, bodyRef, lineIndices,
     display, features, layout, changeLayout, wrapLines, toggleWrapLines, whitespaceIgnored, toggleWhitespace,
-    renderedMarkdownDiff, renderedImageDiff, renderedHtmlDiff, markdownDiff, previewSwitch, previewed, toggleDiffPreview, versions, viewPrefs, setViewPrefs, canBlame, blameOpen,
+    renderedMarkdownDiff, renderedMediaDiff, renderedHtmlDiff, markdownDiff, previewSwitch, previewed, toggleDiffPreview, versions, viewPrefs, setViewPrefs, canBlame, blameOpen,
     origin, maximized, setMaximized, toggleMaximized, toggleReviewed, changeFileView,
     findOpen, findText, findRequest, findBarRef, openFind, closeFind, stepFind, changeFindText: (text: string) => changeFind(true, text),
     searching, searchQuery, searchMatches, activeSearchResultIndex, shownMatch, currentSearchMatch, selectedLineIndex, diffKey, displayLines, parsed, hunks, fileAnchor,

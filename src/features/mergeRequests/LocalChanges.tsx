@@ -23,7 +23,7 @@ import { Scroll } from '../../ui/Scroll'
 import { Surface } from '../../ui/Surface'
 import { GroupLabel } from '../../ui/Text'
 import { localImagesKey } from '../../components/useGitLabImage'
-import { isImageOnlyPath } from '../../lib/renderedFiles'
+import { isMediaPath } from '../../lib/renderedFiles'
 import { useT } from '../../i18n/useT'
 import { Row } from '../../ui/Row'
 import { useAction } from '../../components/useAction'
@@ -149,7 +149,7 @@ export function LocalChanges({ fromSha, headSha, onScopeChange, onSelectFile, on
   // A chosen file not in these changes shows none: the diff says it is missing.
   const shown = selectedFile === null ? changes.data?.diffs[0] : changes.data?.diffs.find((diff) => (diff.newPath || diff.oldPath) === selectedFile)
   // An image other than an SVG has no text to read; it is shown from the clone's file.
-  const readable = Boolean(shown && !shown.deletedFile && !shown.tooLarge && !isImageOnlyPath(shown.newPath))
+  const readable = Boolean(shown && !shown.deletedFile && !shown.tooLarge && !isMediaPath(shown.newPath))
   // One query per file, read again with the changes, so a refresh keeps showing the current body until the new one arrives.
   const file = useQuery({ enabled: readable, queryFn: () => getLocalFile(sessionId, projectId, shown?.newPath ?? '', sourceBranch, commit), queryKey: ['localFile', sessionId, projectId, sourceBranch, shown?.newPath, linked?.path, commit], staleTime: 0 })
   const reload = (force = false) => {

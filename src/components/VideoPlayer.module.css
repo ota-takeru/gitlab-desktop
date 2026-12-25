@@ -1,0 +1,22 @@
+@layer components {
+/* A video (VideoPlayer.tsx). Its box is 16:9 whatever the video is, so nothing around it moves once the video is read. */
+.text,
+.file {
+  aspect-ratio: 16 / 9;
+  background: var(--hover);
+  border-radius: var(--radius-sm);
+  display: block;
+  margin-bottom: var(--grid-rest);
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.text {
+  width: var(--video-width, 640px);
+}
+
+/* As large as the window has room for. */
+.file {
+  width: min(100%, calc(70vh * 16 / 9));
+}
+}

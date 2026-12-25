@@ -829,6 +829,68 @@ async fn late_network_response_cannot_recreate_logged_out_cache() {
     server.join().unwrap();
 }
 
+#[tokio::test]
+async fn an_answer_made_out_of_date_by_a_write_is_read_again_after_the_write() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let requests = Arc::new(AtomicU64::new(0));
+    let (started_tx, started_rx) = tokio::sync::oneshot::channel();
+    let (release_tx, release_rx) = std::sync::mpsc::channel();
+    let received = requests.clone();
+    let server = std::thread::spawn(move || {
+        let mut started = Some(started_tx);
+        for body in ["before", "after"] {
+            let mut socket = accept_soon(&listener);
+            let _ = socket.read(&mut [0u8; 16 * 1024]);
+            received.fetch_add(1, Ordering::SeqCst);
+            if let Some(started) = started.take() {
+                started.send(()).unwrap();
+                release_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+            }
+            let body = format!(r#"[{{"id":9,"name":"{body}"}}]"#);
+            let _ = socket.write_all(
+                format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                )
+                .as_bytes(),
+            );
+        }
+    });
+    let (state, session) = test_state(Url::parse(&format!("http://{address}/api/v4/")).unwrap());
+    let input = QueryInput {
+        query: Query::Labels {
+            project_id: "7".into(),
+            search: String::new(),
+            page: 1,
+        },
+        ..projects_input(&session, ReadMode::NetworkOnly)
+    };
+    let key = query_key(&input.query).unwrap();
+    let worker = state.clone();
+    let pending = tokio::spawn(async move { worker.query(input).await });
+    started_rx.await.unwrap();
+    let write = session.mutation_lock.lock().await;
+    session.invalidate_reads(None).unwrap();
+    release_tx.send(()).unwrap();
+    // The slot is free for the write, and nothing is asked again before it ends.
+    available_becomes(&session.slots, 8).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(requests.load(Ordering::SeqCst), 1);
+    assert!(!pending.is_finished());
+    drop(write);
+    let snapshot = pending.await.unwrap().unwrap().unwrap();
+    server.join().unwrap();
+    assert!(snapshot.data.to_string().contains("after"));
+    let account = session.account.clone();
+    let saved = state
+        .blocking(move |inner| inner.store.saved_text(&account, &key))
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(saved.contains("after") && !saved.contains("before"));
+}
+
 #[test]
 fn a_write_invalidates_only_matching_in_flight_reads_until_a_full_clear() {
     let (_, session) = test_state(Url::parse("https://fixture.invalid/api/v4/").unwrap());
@@ -1977,4 +2039,122 @@ async fn images_that_fail_for_a_moment_are_not_taken_for_missing_ones() {
     let url = image_server(vec![("404 Not Found", b""), ("302 Found", b"")]);
     let api = Some(url.join("api").unwrap());
     assert_eq!(fetch_markdown_image(&client, api, url).await, Some(None));
+}
+
+/// Answers each connection with the next of `answers` (a status line, headers and a body), and
+/// returns the requests it got.
+fn video_server(
+    answers: Vec<(&'static str, &'static str, &'static [u8])>,
+) -> (Url, std::thread::JoinHandle<Vec<String>>) {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = Url::parse(&format!("http://{}/", listener.local_addr().unwrap())).unwrap();
+    let server = std::thread::spawn(move || {
+        let mut requests = Vec::new();
+        for (status, headers, body) in answers {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0u8; 4096];
+            let read = stream.read(&mut request).unwrap();
+            requests.push(String::from_utf8_lossy(&request[..read]).to_ascii_lowercase());
+            write!(
+                stream,
+                "HTTP/1.1 {status}\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            )
+            .unwrap();
+            stream.write_all(body).unwrap();
+        }
+        requests
+    });
+    (base, server)
+}
+
+#[tokio::test]
+async fn videos_are_read_in_parts_where_the_server_can_and_whole_elsewhere() {
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let file: &[u8] = b"\0\0\0\x10ftypisom0123";
+    let range = |start, last| video::Range { start, last };
+
+    let (url, server) = video_server(vec![
+        (
+            "206 Partial Content",
+            "Content-Range: bytes 0-15/16\r\n",
+            file,
+        ),
+        (
+            "206 Partial Content",
+            "Content-Range: bytes 12-15/16\r\n",
+            &file[12..],
+        ),
+    ]);
+    for (start, bytes) in [(0, file), (12, &file[12..])] {
+        let fetched = fetch_video(&client, url.clone(), range(start, 99)).await;
+        assert!(
+            matches!(fetched, Ok(video::Fetched::Part(part)) if part.bytes == bytes && part.start == start && part.total == 16)
+        );
+    }
+    let requests = server.join().unwrap();
+    assert!(
+        requests[0].contains("range: bytes=0-99") && requests[1].contains("range: bytes=12-99")
+    );
+
+    // Another part than the one asked for, a page in place of the file, and a refusal.
+    let (url, _server) = video_server(vec![
+        (
+            "206 Partial Content",
+            "Content-Range: bytes 0-15/16\r\n",
+            file,
+        ),
+        ("200 OK", "", b"<!DOCTYPE html>"),
+        ("302 Found", "Location: https://evil.invalid/\r\n", b""),
+        ("404 Not Found", "", b""),
+        ("200 OK", "", file),
+    ]);
+    for (start, status) in [
+        (12, StatusCode::BAD_GATEWAY),
+        (0, StatusCode::NOT_FOUND),
+        (0, StatusCode::NOT_FOUND),
+        (0, StatusCode::NOT_FOUND),
+    ] {
+        let fetched = fetch_video(&client, url.clone(), range(start, 99)).await;
+        assert_eq!(fetched.err(), Some(status));
+    }
+    let whole = fetch_video(&client, url, range(12, 99)).await;
+    assert!(matches!(whole, Ok(video::Fetched::Whole(bytes)) if bytes == file));
+}
+
+#[tokio::test]
+async fn a_video_is_read_only_from_the_connected_gitlab_and_for_its_session() {
+    let (state, session) = test_state(Url::parse("https://fixture.invalid/api/v4/").unwrap());
+    let read = |session_id: &str, url: &str| {
+        let input = VideoInput {
+            session_id: session_id.to_owned(),
+            source: VideoSource::GitLab(url.to_owned()),
+        };
+        let state = state.clone();
+        async move { state.video(input, video::Range { start: 0, last: 3 }).await }
+    };
+    let id = session.public.id.clone();
+    let upload = "https://fixture.invalid/g/p/uploads/ab/a.mp4";
+    for other in [
+        "https://evil.invalid/g/p/uploads/ab/a.mp4",
+        "http://fixture.invalid/g/p/uploads/ab/a.mp4",
+        "https://fixture.invalid/g/p/-/blob/main/a.mp4",
+        "https://fixture.invalid/api/v4/user",
+    ] {
+        assert_eq!(
+            read(&id, other).await,
+            Err(StatusCode::NOT_FOUND),
+            "{other}"
+        );
+    }
+    assert_eq!(read("another", upload).await, Err(StatusCode::UNAUTHORIZED));
+    // A file already read whole is not asked for again.
+    session.videos.keep(upload.into(), b"0123456789".to_vec());
+    assert_eq!(read(&id, upload).await.unwrap().bytes, b"0123");
+    session.cancelled.cancel();
+    assert_eq!(read(&id, upload).await, Err(StatusCode::UNAUTHORIZED));
 }

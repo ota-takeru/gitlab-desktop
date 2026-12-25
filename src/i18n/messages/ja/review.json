@@ -482,6 +482,7 @@
   "markdownDiff.removeTitle": "{lines}行目を削除",
   "markdownDiff.addTitle": "{lines}行目を追加",
   "renderedDiff.image": "画像の差分",
+  "renderedDiff.video": "動画の差分",
   "renderedDiff.html": "HTMLの差分",
   "renderedDiff.before": "変更前",
   "renderedDiff.after": "変更後",
