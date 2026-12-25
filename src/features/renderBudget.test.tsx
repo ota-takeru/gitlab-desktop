@@ -23,6 +23,13 @@ vi.mock('./shared/QueryRefreshPolicy', async (importOriginal) => ({
   ...await importOriginal<typeof import('./shared/QueryRefreshPolicy')>(),
   useQueryRefreshAllowed: () => false,
 }))
+// A new screen shows once its reads are in, or after a second at most. On a slow machine the second passes first, and the
+// answers that come after it (the reactions of the comments) render the screen again: 40% more renders in openMr. Here it
+// waits for its reads however long they take, and a screen whose reads never end fails its step.
+vi.mock('../app/stack/Preparation', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../app/stack/Preparation')>()
+  return { Preparation: function Preparation(props: Parameters<typeof original.Preparation>[0]) { return original.Preparation({ ...props, timeoutMs: 300_000 }) } }
+})
 // A long first file in the MR the scenario opens, as npm run perf adds one (smaller, as jsdom is slow), so that its
 // pieces render and empty as the diff scrolls.
 const LONG_FILE_LINES = 600

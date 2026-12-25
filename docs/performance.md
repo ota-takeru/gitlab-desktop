@@ -317,6 +317,8 @@ To check that a component no longer renders for nothing, but may still render fo
 
 The file also keeps `mounts`, which the test does not compare.
 
+In the app, a new screen shows once its reads are in, or after one second at most. In the test, it waits for its reads without that limit. On a slow PC the second passes first, and the answers that come later render the screen again. That made `openMr` count 1,153 renders instead of 826, with no change to the code.
+
 `npm test`, `npm run test:watch`, `npm run check`, and `npm run test:coverage` all include the test. CI runs `npm run test:coverage`. It is left out only when you name test files on the command line and this one is not among them. Run alone, it takes about 25 seconds.
 
 #### Stage 6 measurement (2026-12-18)
