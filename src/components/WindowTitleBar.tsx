@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { windowControls } from '../app/commands/useOutsideClick'
 import { useT } from '../i18n/useT'
 import { closeWindow, minimizeWindow, toggleMaximizeWindow, watchMaximized } from '../lib/appWindow'
 import CloseRoundedIcon from '../ui/icons/CloseRounded'
@@ -18,7 +19,7 @@ export function WindowTitleBar() {
   const [maximized, setMaximized] = useState(false)
   useEffect(() => watchMaximized(setMaximized), [])
   return (
-    <div className={styles.bar}>
+    <div className={styles.bar} {...windowControls}>
       <IconButton label={t('app.window.minimize')} onClick={() => void minimizeWindow()} size="caption"><RemoveRoundedIcon /></IconButton>
       <IconButton label={maximized ? t('app.window.restore') : t('app.window.maximize')} onClick={() => void toggleMaximizeWindow()} size="caption">
         {maximized ? <FilterNoneRoundedIcon className={styles.restore} /> : <CropSquareRoundedIcon />}

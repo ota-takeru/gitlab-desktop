@@ -33,11 +33,12 @@ export function CommandRegistry({ children, scope, workspace, onKey }: Props) {
   const entries = useRef(new Set<Entry>())
   const registry = useMemo(() => ({
     depth: 0,
+    area: scope,
     add(entry: Entry) {
       entries.current.add(entry)
       return () => { entries.current.delete(entry) }
     },
-  }), [])
+  }), [scope])
   useEffect(() => {
     const dispatch = (event: KeyboardEvent) => {
       if (event.defaultPrevented || isComposing(event)) return

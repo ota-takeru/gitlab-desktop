@@ -17,9 +17,9 @@ afterEach(() => clearEditorSessions())
 
 function renderTitle(onSaveTitle = vi.fn(async () => true)) {
   const commands = { onSaveTitle } as Partial<ReturnType<typeof useReviewCommands>> as ReturnType<typeof useReviewCommands>
-  const element = (change: Partial<MergeRequest> = {}) => <ReviewCommandsContext value={commands}><MergeRequestTitle disabled={false} mergeRequest={{ ...base, ...change }} /></ReviewCommandsContext>
+  const element = (change: Partial<MergeRequest> = {}, disabled = false) => <ReviewCommandsContext value={commands}><MergeRequestTitle disabled={disabled} mergeRequest={{ ...base, ...change }} /></ReviewCommandsContext>
   const view = render(element())
-  return { onSaveTitle, show: (change: Partial<MergeRequest>) => view.rerender(element(change)), unmount: view.unmount }
+  return { onSaveTitle, show: (change: Partial<MergeRequest>, disabled = false) => view.rerender(element(change, disabled)), unmount: view.unmount }
 }
 
 const field = () => screen.getByRole('textbox', { name: 'タイトル' })
@@ -68,4 +68,26 @@ it('keeps an open edit while the MR is not shown, without taking the focus when 
   renderTitle()
   expect(field()).toHaveValue('Add fast search')
   expect(field()).not.toHaveFocus()
+})
+
+it('is cancelled by a click elsewhere, which keeps the focus it took', () => {
+  renderTitle()
+  const elsewhere = document.body.appendChild(document.createElement('button'))
+  edit('Add fast search')
+  fireEvent.pointerDown(elsewhere)
+  elsewhere.focus()
+  fireEvent.click(elsewhere)
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Add search' })).toBeInTheDocument()
+  expect(elsewhere).toHaveFocus()
+  elsewhere.remove()
+})
+
+it('keeps the text through a click elsewhere while it is being saved', () => {
+  const { show } = renderTitle()
+  edit('Add fast search')
+  show({}, true)
+  fireEvent.pointerDown(document.body)
+  fireEvent.click(document.body)
+  expect(field()).toHaveValue('Add fast search')
 })

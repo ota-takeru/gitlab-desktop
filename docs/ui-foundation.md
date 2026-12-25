@@ -177,6 +177,7 @@ useDismiss(close, { when: open })
 
 - `scopeRef` is the element in which the keys work. Pass `null` for the whole screen. A handler with a scope goes first, then the more deeply nested one, then the one registered last.
 - `run` returns `false` to pass the key on. `useDismiss` is for Escape.
+- `useDismiss(cancel, { scope, outsideClick: true })` also runs on a click in the app outside `scope`. Use it for a short edit in place, not for a comment or another long text. `useOutsideClick.ts` lists the clicks that do not count.
 - Commands of a screen that is not active do not run.
 - While the reader types in a field, only Escape and shortcuts marked `everywhere` reach the registry.
 
