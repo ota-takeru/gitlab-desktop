@@ -71,6 +71,7 @@ import { useReviewActivity, compareNotesByTime } from './useReviewActivity'
 import { useReviewerOffer } from './useReviewerOffer'
 import { useWriteVerification } from './useWriteVerification'
 import { findCurrentLine, type CurrentLine } from './currentLine'
+import { UnsentRepliesProvider } from './UnsentRepliesProvider'
 import { useOutdatedLineComments } from './useOutdatedLineComments'
 
 export type ReviewTab = 'discussion' | 'changes' | 'pipelines'
@@ -1073,6 +1074,7 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
         {noteAwardsQuery && noteAwardsResult.snapshot?.completeness === 'truncated' ? <Alert tone="info">{t('mergeRequest.reactions.truncated')}</Alert> : null}
         {/* Visited tabs stay mounted, hidden, so switching back shows them at once with their scroll, input and highlighted code.
             A tab opened for the first time shows once its saved data is read; the tab before it stays until then. */}
+        <UnsentRepliesProvider iid={iid} projectId={resourceId} session={session} shown={activeTab === 'discussion' || activeTab === 'changes'}>
         <ScreenStack activeKey={activeTab} max={memoryConstrained ? 1 : 4} onActivate={tabShown} revealWhenReady>
           <Screen {...tabs[activeTab]} scroll={activeTab !== 'changes'}>
             <div className={activeTab === 'changes' ? `${styles.body} ${styles.changes}` : styles.body}>
@@ -1096,6 +1098,7 @@ function ReviewScreen({ mergeRequest, focusNote, initialMergeRequest, onNoteFocu
             </div>
           </Screen>
         </ScreenStack>
+        </UnsentRepliesProvider>
         <DescriptionSheet description={mergeRequest.description} editDisabled={peopleDisabled} mergeRequest={mergeRequest} onClose={closeDescription} onEdit={editDescription} onEditDetail={commands.onEditDetail} open={descriptionOpen} position={descriptionPosition} />
       </section>
     </Screen>

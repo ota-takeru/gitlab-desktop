@@ -58,6 +58,7 @@ import { StyleHelperSamples } from './StyleHelperSamples'
 import { DiscussionLayout } from '../features/mergeRequests/DiscussionLayout'
 import { DiscussionList } from '../features/mergeRequests/DiscussionList'
 import { ThreadOutline } from '../features/mergeRequests/ThreadOutline'
+import { UnsentRepliesContext } from '../features/mergeRequests/unsentReplies'
 import { ReviewComposer } from '../features/mergeRequests/ReviewComposer'
 import { NoteBody } from '../features/mergeRequests/SuggestionBlock'
 import { DiffViewer } from '../features/mergeRequests/DiffViewer'
@@ -324,11 +325,12 @@ const catalogDiscussion = {
   notes: [{ author: catalogAuthor, body: '**この条件**は `null` のときも通りますか？', createdAt: '2026-01-05T09:00:00Z', id: 'catalog-note', position: null, resolvable: true, resolved: false, system: false }],
 }
 
-/** A thread with its reply editor; nothing is sent to GitLab. */
+/** A thread with its reply editor, and the reply being edited once it is closed; nothing is sent to GitLab. */
 function CatalogReplyThread() {
   const [replying, setReplying] = useState(false)
   const [body, setBody] = useState('')
   return (
+    <UnsentRepliesContext value={{ keyOf: (id) => id, saved: new Map([[catalogDiscussion.id, body]]) }}>
     <DiscussionList
       currentUserId="catalog-user"
       discussions={[catalogDiscussion]}
@@ -339,6 +341,7 @@ function CatalogReplyThread() {
       replyComposer={<ReviewComposer onCancelReply={() => setReplying(false)} onChange={setBody} onClearPosition={() => undefined} onSaveDraft={async () => false} onSubmitComment={async () => false} onUploadAttachment={async () => null} replyAuthor={catalogAuthor.name} replyDiscussionId={catalogDiscussion.id} value={body} />}
       replyDiscussionId={replying ? catalogDiscussion.id : undefined}
     />
+    </UnsentRepliesContext>
   )
 }
 

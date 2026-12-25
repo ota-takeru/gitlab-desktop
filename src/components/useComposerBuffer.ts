@@ -52,8 +52,8 @@ const MAX_COMPOSER_TARGET_LABELS = 200
 const composerBuffers = new Map<string, BufferEntry>()
 /** Titles of opened MRs by account and MR, since buffer keys only hold their ids. */
 const composerTargetLabels = new Map<string, { projectPath: string; title: string }>()
-/** Line comments emptied since the store was last cleared, so a list read from the device before does not show them. */
-const emptiedLineComments = new Set<string>()
+/** Inputs emptied since the store was last cleared, so a list read from the device before does not show their text. */
+const emptiedInputs = new Set<string>()
 const composerStoreListeners = new Set<() => void>()
 let composerStoreGeneration = 0
 let retainedComposerUnsafe = false
@@ -176,7 +176,17 @@ export function outdatedLineCommentsSnapshot(session: GitLabSession, projectId: 
       && line.target.account.instanceUrl === session.instanceUrl && line.target.account.userId === session.user.id && !isOnVersions(line.position, versions))
   }
   const kept = [...composerBuffers.values()].filter((entry) => entry.body && outdated(entry.bufferKey)).map((entry) => [entry.bufferKey, entry.body])
-  return JSON.stringify({ emptied: [...emptiedLineComments].filter(outdated), generation: composerStoreGeneration, kept })
+  return JSON.stringify({ emptied: [...emptiedInputs].filter(outdated), kept })
+}
+
+/** What an input of this run holds: '' once it was emptied, null when only the device's copy can tell. */
+export function composerBufferText(bufferKey: string): string | null {
+  return composerBuffers.get(bufferKey)?.body || (emptiedInputs.has(bufferKey) ? '' : null)
+}
+
+/** Changes when all inputs are cleared, after which a list read from the device before is out of date. */
+export function getComposerStoreGeneration(): number {
+  return composerStoreGeneration
 }
 
 /** Remember how an opened MR is named, so the close confirmation can list it. */
@@ -257,7 +267,7 @@ export function clearComposerBufferStore(): void {
 /** Settings can discard local comments without discarding edits to the MR itself. */
 export function clearCommentBuffers(): void {
   composerTargetLabels.clear()
-  emptiedLineComments.clear()
+  emptiedInputs.clear()
   composerStoreGeneration += 1
   const entries = [...composerBuffers.entries()]
   for (const [key, entry] of entries) {
@@ -475,8 +485,8 @@ function setComposerBody(bufferKey: string, nextBody: string): boolean {
   currentEntry.persistFailed = false
   currentEntry.revision += 1
   currentEntry.unsaved = true
-  if (nextBody) emptiedLineComments.delete(bufferKey)
-  else if (lineCommentPosition(bufferKey)) emptiedLineComments.add(bufferKey)
+  if (nextBody) emptiedInputs.delete(bufferKey)
+  else emptiedInputs.add(bufferKey)
   if (canPersist(currentEntry)) {
     currentEntry.status = 'saving'
     scheduleEntrySave(currentEntry)
@@ -629,7 +639,7 @@ function enqueuePersist(entry: BufferEntry, sessionId: string, body: string, rev
       return true
     } catch {
       // The copy on the device is still there.
-      if (!body) emptiedLineComments.delete(entry.bufferKey)
+      if (!body) emptiedInputs.delete(entry.bufferKey)
       if (isActiveEntry(entry, generation) && entry.sessionId === sessionId && entry.revision === revision) {
         entry.status = 'error'
         entry.error = translate('review.input.saveFailed')

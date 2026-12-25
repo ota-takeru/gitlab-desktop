@@ -1,13 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 
 import { composerBufferKeyOf, isOnVersions, lineCommentPosition, outdatedLineCommentsSnapshot, subscribeComposerStore, type LineCommentText } from '../../components/useComposerBuffer'
-import { listLocalDrafts, type KeyedLocalDraft } from '../../lib/localDrafts'
-import { isTauri } from '../../lib/runtime'
 import type { GitLabSession, MergeRequest } from '../../types/gitlab'
+import { useSavedComments } from './useSavedComments'
 
-const NO_DRAFTS: KeyedLocalDraft[] = []
-const NONE = JSON.stringify({ emptied: [], generation: 0, kept: [] })
+const NONE = JSON.stringify({ emptied: [], kept: [] })
 
 /**
  * The unsent line comments written on other versions of the MR than the one shown. Their inputs are under lines of
@@ -21,19 +18,8 @@ export function useOutdatedLineComments(session: GitLabSession | null, mergeRequ
   const versions = useMemo(() => baseSha && headSha && startSha ? { baseSha, headSha, startSha } : null, [baseSha, headSha, startSha])
   const getSnapshot = useCallback(() => session && versions ? outdatedLineCommentsSnapshot(session, projectId, iid, versions) : NONE, [iid, projectId, session, versions])
   const snapshot = useSyncExternalStore(subscribeComposerStore, getSnapshot)
-  const { emptied, generation, kept } = useMemo(() => JSON.parse(snapshot) as { emptied: string[]; generation: number; kept: Array<[key: string, body: string]> }, [snapshot])
-  const saved = useQuery({
-    enabled: Boolean(shown && session && versions) && isTauri(),
-    // Private text stays in the cache only while an MR shows it.
-    gcTime: 0,
-    // An MR without saved text shows this before and after the read, and `select` keeps an equal answer the same
-    // object, so the read does not render the review again.
-    placeholderData: NO_DRAFTS,
-    queryFn: () => listLocalDrafts(session!.id, projectId, iid),
-    queryKey: ['localDrafts', session?.id, projectId, iid, generation],
-    select: (drafts) => drafts,
-    staleTime: Infinity,
-  })
+  const { emptied, kept } = useMemo(() => JSON.parse(snapshot) as { emptied: string[]; kept: Array<[key: string, body: string]> }, [snapshot])
+  const saved = useSavedComments(session, projectId, iid, shown)
   const comments = useMemo<LineCommentText[]>(() => {
     if (!session || !versions) return []
     const bodies = new Map((saved.data ?? []).map((draft) => [composerBufferKeyOf(session, draft.key), draft.body]))

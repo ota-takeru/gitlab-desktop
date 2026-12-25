@@ -1,15 +1,14 @@
 import { registerScrollItem, scrollController } from '../../ui/scrollController'
 import { CommentEditor } from './CommentEditor'
+import { ReplyField, UnsentReplyMark } from './ReplyField'
 import { returnFocus } from '../../app/commands/returnFocus'
 import DeleteOutlineRoundedIcon from '../../ui/icons/DeleteOutlineRounded'
 import EditOutlinedIcon from '../../ui/icons/EditOutlined'
 import ExpandLessRoundedIcon from '../../ui/icons/ExpandLessRounded'
 import ForumOutlinedIcon from '../../ui/icons/ForumOutlined'
 import InsertDriveFileOutlinedIcon from '../../ui/icons/InsertDriveFileOutlined'
-import ReplyRoundedIcon from '../../ui/icons/ReplyRounded'
 import UnfoldMoreRoundedIcon from '../../ui/icons/UnfoldMoreRounded'
 import { Button } from '../../ui/Button'
-import { FieldButton } from '../../ui/FieldButton'
 import { Code, ItemTitle, Meta, StatusText } from '../../ui/Text'
 import { TextLink } from '../../ui/TextLink'
 import { CountBadge } from '../../ui/CountBadge'
@@ -513,6 +512,7 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
             {isCollapsed && firstNote ? <Tooltip describes content={plainExcerpt(firstNote.body, 300)}><Meta className={styles.excerpt} truncate>— {firstNote.author.name}: {plainExcerpt(firstNote.body, 80)}</Meta></Tooltip> : null}
             {/* Folded comments are not read by being passed, so the header says they are there. */}
             {isCollapsed && notes.some((note) => newIds.has(note.id)) ? <Meta className={styles.noShrink} tone="primary" weight="bold">{t('review.note.new')}</Meta> : null}
+            {isCollapsed ? <UnsentReplyMark className={styles.noShrink} discussionId={discussion.id} /> : null}
           </Row>
           <Row className={styles.noShrink} gap={8}>
             {canResolve ? <ResolveToggle disabled={disabled} onToggle={(resolve) => void onResolve(discussion, resolve).then((ok) => { if (ok) setCollapsedThreads((current) => ({ ...current, [discussion.id]: resolve })) })} resolved={resolved} /> : null}
@@ -564,7 +564,7 @@ const ThreadItem = memo(function ThreadItem({ collapsedOverride, confirm, curren
       {/* A folded thread shows only its header; replying starts from the open thread. */}
       {!isCollapsed ? <Surface renderAs={Row} divider="top" className={styles.replyBar} gap={8}>
         {replying ? <div className={styles.replyComposer}>{replyComposer}</div> : (
-          <FieldButton className={styles.replyField} disabled={disabled} onClick={() => onReply(discussion)} icon={<ReplyRoundedIcon />}>{t('review.discussion.reply')}</FieldButton>
+          <ReplyField className={styles.replyField} disabled={disabled} discussionId={discussion.id} onReply={() => onReply(discussion)} />
         )}
         {notePageCount > 1 ? (
           <Row className={styles.notePager} gap={2}>
