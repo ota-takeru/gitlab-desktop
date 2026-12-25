@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { focusManager } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { afterEach, beforeAll, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import * as timings from '../lib/timings/recorder'
 import { setLocalePreference } from '../i18n/i18n'
@@ -382,7 +382,7 @@ it('returns to the list through history, so Back does not reopen the MR', async 
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&mr=42-7'))
   fireEvent.click(await screen.findByRole('tab', { name: '変更' }))
   await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened&mr=42-7&tab=changes'))
-  expect(window.history.state).toEqual({ depth: 2, list: '#client/mrs?reviewer=self&state=opened' })
+  expect(window.history.state).toMatchObject({ depth: 2, list: '#client/mrs?reviewer=self&state=opened' })
   const entries = window.history.length
 
   // Two entries back to the list, not a third entry on top of the MR.
@@ -1083,4 +1083,89 @@ it('tells the queries when the window regains focus from another app without a v
   window.dispatchEvent(new Event('focus'))
   unsubscribe()
   expect(listener).toHaveBeenCalledTimes(1)
+})
+
+describe('going back in the changes of an MR', () => {
+  const changes = '#client/mrs?reviewer=self&state=opened&mr=42-7&tab=changes'
+  const file = (path: string, line: string) => ({ collapsed: false, deletedFile: false, diff: `@@ -1 +1 @@\n-old\n+${line}\n`, newFile: false, newPath: path, oldPath: path, renamedFile: false, tooLarge: false })
+  const commit = { authorName: 'One', createdAt: '2026-09-30T12:00:00.000Z', id: 'c'.repeat(40), message: 'Second commit', parentIds: ['b'.repeat(40)], title: 'Second commit' }
+  const head = { ...commit, id: 'head', message: 'Head commit', parentIds: [commit.id], title: 'Head commit' }
+  const step = async (direction: '戻る' | '進む') => {
+    fireEvent.click(screen.getByRole('button', { name: direction }))
+    await renderBack()
+  }
+  // The screen takes clicks once it has faded in.
+  const nextFile = async () => fireEvent.click(await screen.findByRole('button', { name: '次のファイル' }))
+
+  beforeEach(() => {
+    invokeMock.mockResolvedValue({ configured: false, version: null, notes: null })
+    const answers: Record<string, unknown> = {
+      commitDiff: [file('src/a.txt', 'a in the commit')],
+      diffs: [file('src/a.txt', 'line of a'), file('src/b.txt', 'line of b'), file('src/c.txt', 'line of c')],
+      mr: mergeRequestFixture, commits: [head, commit], mrs: [mergeRequestFixture],
+    }
+    const results = new Map(Object.entries(answers).map(([kind, data]) => [kind, { ...emptyQueryResult(), data, snapshot: snapshot(data) }]))
+    const empty = emptyQueryResult()
+    gitlabQueryMock.mockImplementation((_sessionId: string | null, query: { kind?: string } | null) => results.get(query?.kind ?? '') ?? empty)
+  })
+
+  it('returns to each file shown before it leaves the tab, and forward again', async () => {
+    window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened&mr=42-7&tab=discussion')
+    render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+    const tab = await screen.findByRole('tab', { name: '変更' })
+    fireEvent.click(tab)
+    expect(await screen.findByText('line of a')).toBeInTheDocument()
+    await nextFile()
+    expect(await screen.findByText('line of b')).toBeInTheDocument()
+    fireEvent.keyDown(document.body, { key: ']' })
+    expect(await screen.findByText('line of c')).toBeInTheDocument()
+
+    await step('戻る')
+    expect(await screen.findByText('line of b')).toBeInTheDocument()
+    await step('戻る')
+    expect(await screen.findByText('line of a')).toBeInTheDocument()
+    expect(window.location.hash).toBe(changes)
+    await step('進む')
+    expect(await screen.findByText('line of b')).toBeInTheDocument()
+    await step('戻る')
+    await step('戻る')
+    await waitFor(() => expect(window.location.hash).toMatch(/tab=discussion/u))
+    // The tab comes back with the file its entry had.
+    await step('進む')
+    expect(await screen.findByText('line of a')).toBeInTheDocument()
+  })
+
+  it('adds no step for showing the whole of the file on screen', async () => {
+    window.history.replaceState(null, '', changes)
+    render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+    expect(await screen.findByText('line of a')).toBeInTheDocument()
+    const entries = window.history.length
+    fireEvent.click(await screen.findByRole('button', { name: 'ファイル全体' }))
+    await renderBack()
+    expect(window.history.length).toBe(entries)
+  })
+
+  it('returns from a commit to the file and the range shown before', async () => {
+    window.history.replaceState(null, '', changes)
+    render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+    expect(await screen.findByText('line of a')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: /Second commit/u }))
+    expect(await screen.findByText('a in the commit')).toBeInTheDocument()
+    await step('戻る')
+    expect(await screen.findByText('line of a')).toBeInTheDocument()
+  })
+
+  it('still returns to the list with Esc from any file', async () => {
+    window.history.replaceState(null, '', '#client/mrs?reviewer=self&state=opened')
+    render(<ClientScreens colorPreference="dark" onColorPreferenceChange={() => undefined} />)
+    fireEvent.click(await within(screen.getByRole('region', { name: '一覧' })).findByText('Add searchable list'))
+    fireEvent.click(await screen.findByRole('tab', { name: '変更' }))
+    expect(await screen.findByText('line of a')).toBeInTheDocument()
+    await nextFile()
+    expect(await screen.findByText('line of b')).toBeInTheDocument()
+    await nextFile()
+    expect(await screen.findByText('line of c')).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() => expect(window.location.hash).toBe('#client/mrs?reviewer=self&state=opened'))
+  })
 })

@@ -143,6 +143,7 @@ The URL hash holds the location. `src/app/router` is the only code that reads or
 - `location.ts` has the types and pure functions. A `Location` is `{ place, mr? }`: the screen behind, and the MR open over it. `parseLocation` and `formatLocation` convert it. Only `parseLocation` knows the old link formats.
 - `navigate(location, { replace, focus })` in `navigation.ts` moves. Do not touch `window.location` or `window.history`.
 - `back(focus)` returns from an MR to its list. `stepHistory('back' | 'forward')` moves one history entry.
+- `useEntryView` gives each choice inside a screen a history entry at the same address, such as the file of a diff. The entry's state keeps the choice, and Back restores it.
 - `useIsSelected(key)` marks the selected entry of a list or the sidebar. The mark changes at the click and does not wait for the screen.
 
 The conditions of a list live in the URL, not in component state. The page number of projects and branches does too. Other lists keep the page in `usePagedRead`.

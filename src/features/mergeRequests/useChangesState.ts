@@ -1,4 +1,5 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react'
+import { useEntryView } from '../../app/router/navigation'
 import type { DiffsQuery, Diff, FileQuery, CommitDiffQuery, MergeRequest, MrVersionsQuery, Position, VersionCompareQuery } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
 import { useGitLabQuery } from '../shared/useGitLabQuery'
@@ -10,12 +11,28 @@ import { isMediaPath } from '../../lib/renderedFiles'
 import { useAction } from '../../components/useAction'
 import type { ReviewTab } from './MergeRequestDetail'
 
+/** What the changes tab shows, as a history entry keeps it. */
+interface ChangesView {
+  /** The commit, range or part of the local changes compared. */
+  range: { commit: string | null; from: string | null; to: string | null; local: boolean; localFrom: string | null; localScope: LocalScope }
+  /** The file chosen; null until then. */
+  file: string | null
+  /** The file on screen, which is the first one before a choice; null while it is not known. */
+  shown: string | null
+}
+
 export function useChangesState(mergeRequest: MergeRequest, activeTab: ReviewTab) {
   const { session } = useConnection()
   const { projectId: resourceId, iid } = mergeRequest
   const [viewPosition, setViewPosition] = useState<Position | undefined>()
   const [pendingFileTarget, setPendingFileTarget] = useState<string | null>(null)
-  const [selectedFile, setSelectedFile] = useState<string | null>(null)
+  const [selectedFile, setFile] = useState<string | null>(null)
+  /** The file on screen when it was chosen as it was, so that choosing it is no step. */
+  const chosenInPlace = useRef<string | null>(null)
+  const setSelectedFile = useCallback((path: string, inPlace = false) => {
+    chosenInPlace.current = inPlace ? path : null
+    setFile(path)
+  }, [])
   const [chosenCommit, setSelectedCommit] = useState<string | null>(null)
   // The head of an earlier version: the changes tab then shows that version → the latest.
   const [chosenCompareVersion, setCompareVersion] = useState<string | null>(null)
@@ -64,6 +81,30 @@ export function useChangesState(mergeRequest: MergeRequest, activeTab: ReviewTab
   // A chosen file stays chosen in another commit or range: until every page is read it may still come, so the diff waits for it
   // rather than showing the first file and then switching; once all are read and it is not there, the diff says so.
   const shownFile = useShownFile(diffs, selectedFile, selectedCommit ?? (comparing ? `range:${compareVersion}:${compareTo ?? ''}` : 'mr'))
+  // Back goes to the file, commit or range shown before, and leaves the tab only from the first one.
+  useEntryView<ChangesView>({
+    active: activeTab === 'changes',
+    here: ({ mr }) => mr?.projectId === resourceId && mr.iid === iid && (mr.tab ?? 'changes') === 'changes',
+    isStep: (before, now) => JSON.stringify(before.range) !== JSON.stringify(now.range)
+      || (now.file !== before.file && now.file !== before.shown && now.file !== chosenInPlace.current),
+    restore: ({ file, range }) => {
+      setFile(file)
+      setSelectedCommit(range.commit)
+      setCompareVersion(range.from)
+      setCompareTo(range.to)
+      setLocalChanges(range.local)
+      setLocalFrom(range.localFrom)
+      setLocalScope(range.localScope)
+      // A comment followed earlier was gone to already, and one still looked for is given up.
+      setViewPosition(undefined)
+      setPendingFileTarget(null)
+    },
+    view: {
+      range: { commit: chosenCommit, from: chosenCompareVersion, to: chosenCompareTo, local: chosenLocalChanges, localFrom: chosenLocalFrom, localScope },
+      file: selectedFile,
+      shown: shownFile,
+    },
+  })
   const selectedDiff = diffs.find((diff) => (diff.newPath || diff.oldPath) === shownFile)
   const selectionPending = changesResult.loading && !selectedDiff && diffs.length > 0
   const resolvedFileView = fileView ?? 'diff'
