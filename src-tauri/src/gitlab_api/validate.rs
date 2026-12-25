@@ -104,6 +104,7 @@ pub(super) fn validate_action(action: &Action) -> Result<(), AppError> {
         Action::Merge {
             sha,
             merge_commit_message,
+            squash_commit_message,
             ..
         } => {
             validate_sha(sha, "sha")?;
@@ -114,6 +115,15 @@ pub(super) fn validate_action(action: &Action) -> Result<(), AppError> {
                         "マージコミットのメッセージは空にできず、上限を超えられません。",
                     )
                     .key("native.input.mergeCommitMessage"));
+                }
+            }
+            if let Some(message) = squash_commit_message {
+                if message.trim().is_empty() || message.len() > MAX_ACTION_BODY_BYTES {
+                    return Err(AppError::new(
+                        "INVALID_INPUT",
+                        "スカッシュコミットのメッセージは空にできず、上限を超えられません。",
+                    )
+                    .key("native.input.squashCommitMessage"));
                 }
             }
         }

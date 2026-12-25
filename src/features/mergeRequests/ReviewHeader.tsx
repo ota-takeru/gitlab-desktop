@@ -1,5 +1,4 @@
 import { useReviewCommands } from './MergeRequestController'
-import { useDetailHeading } from '../../app/router/focus'
 import CheckRoundedIcon from '../../ui/icons/CheckRounded'
 import DescriptionOutlinedIcon from '../../ui/icons/DescriptionOutlined'
 import ContentCopyRoundedIcon from '../../ui/icons/ContentCopyRounded'
@@ -34,10 +33,11 @@ import type { DescriptionView } from './descriptionView'
 import { formatNames, type MergeView } from './mergeActions'
 import { UnresolvedThreadStepper } from './UnresolvedThreadNav'
 import { MergeRequestActions, MergeStatusText } from './MergeRequestActions'
+import { MergeRequestTitle } from './MergeRequestTitle'
 import { MarkNotificationReadButton } from './NotificationPanel'
 import { Bar, Row } from '../../ui/Row'
 import styles from './MergeRequestDetail.module.css'
-import { Body, Meta, PaneTitle } from '../../ui/Text'
+import { Body, Meta } from '../../ui/Text'
 import type { ReviewTab } from './MergeRequestDetail'
 
 /** The title, state and people lines of the header, memoized: they change with the MR, not with what the reader does below. */
@@ -81,7 +81,7 @@ export const HeaderBar = memo(function HeaderBar({ actions, view, approvalChecki
       <Row className={styles.noShrink} gap={8}>
         <MarkNotificationReadButton iid={mergeRequest.iid} projectId={mergeRequest.projectId} />
         {mergeRequest.state !== 'opened' ? null : approvalError !== null && !approvalWriting ? <Tooltip content={t('mergeRequest.approval.loadFailed', { error: approvalError })}><span><Button disabled={retryingApprovals} onClick={onRetryApprovals} icon={<RefreshRoundedIcon />} variant="outline">{retryingApprovals ? t('mergeRequest.approval.retrying') : t('mergeRequest.approval.retry')}</Button></span></Tooltip>
-          : <Button disabled={approvalDisabled} onClick={onToggleApproval} icon={myApproved ? <UndoRoundedIcon /> : <CheckRoundedIcon />} variant={myApproved || view.mergePrimary ? 'outline' : 'solid'}>{approvalWriting === 'approve' ? t('mergeRequest.approval.approving') : approvalWriting === 'unapprove' ? t('mergeRequest.approval.revoking') : approvalChecking ? t('mergeRequest.common.checking') : myApproved ? t('mergeRequest.approval.revoke') : t('mergeRequest.approval.approve')}</Button>}
+          : <Button disabled={approvalDisabled} onClick={onToggleApproval} icon={myApproved ? <UndoRoundedIcon /> : <CheckRoundedIcon />} variant={view.primary === 'approve' ? 'solid' : 'outline'}>{approvalWriting === 'approve' ? t('mergeRequest.approval.approving') : approvalWriting === 'unapprove' ? t('mergeRequest.approval.revoking') : approvalChecking ? t('mergeRequest.common.checking') : myApproved ? t('mergeRequest.approval.revoke') : t('mergeRequest.approval.approve')}</Button>}
         <MergeRequestActions actions={actions} view={view} disabled={peopleDisabled} mergeRequest={mergeRequest} onOpenMerge={onOpenMerge} />
       </Row>
     </Bar></TopBar>
@@ -113,11 +113,8 @@ export const TabBar = memo(function TabBar({ descriptionOpen, descriptionView, o
 
 export const MergeRequestSummary = memo(function MergeRequestSummary({ view, approvedBy, mergeRequest, myApproved, onCopyHeadSha, onEditPeople, onOpenMerge, peopleDisabled }: { view: MergeView; approvedBy: GitLabUser[]; mergeRequest: MergeRequest; myApproved: boolean; onCopyHeadSha: (sha: string) => Promise<void>; onEditPeople: (field: 'assignees' | 'reviewers') => void; onOpenMerge: () => void; peopleDisabled: boolean }) {
   const t = useT()
-  const heading = useDetailHeading(mergeRequest.projectId, mergeRequest.iid)
   return <>
-    <Row align="top" className={styles.titleRow} gap={8}>
-      <PaneTitle ref={heading} className={styles.title} lines={2} tabIndex={-1}><Tooltip delay="slow" content={mergeRequest.title}><span>{mergeRequest.title}</span></Tooltip></PaneTitle>
-    </Row>
+    <MergeRequestTitle disabled={peopleDisabled} mergeRequest={mergeRequest} />
     <Row className={styles.summary}>
       <Tag icon={<MergeRequestStateGlyph state={mergeRequest.state} />} tone={mergeRequestStateTone(mergeRequest.state)}>{formatMergeRequestState(mergeRequest.state, t)}</Tag>
       {mergeRequest.draft ? <Tag icon={<EditNoteRoundedIcon />}>{t('mergeRequest.summary.draft')}</Tag> : null}

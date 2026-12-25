@@ -393,7 +393,7 @@ describe('BufferedReviewComposer', () => {
     }
   })
 
-  it('leads from the description through the discussion to the merge on one page', async () => {
+  it('leads from the description through the discussion on one page', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={client}><MergeRequestDetail initialMergeRequest={detailMocks.mergeRequest as MergeRequest} onBack={() => undefined} startAtDescription /></QueryClientProvider>, { wrapper: keyMapWrapper() })
     const tabs = screen.getAllByRole('tab')
@@ -401,7 +401,7 @@ describe('BufferedReviewComposer', () => {
     expect(tabs[0]).toHaveAccessibleName(/^議論/u)
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
     const thread = (await screen.findAllByRole('article'))[0]
-    const page = [screen.getByRole('button', { name: '説明を編集' }), thread, screen.getByRole('textbox', { name: 'コメント本文' }), screen.getByRole('region', { name: 'マージ' })]
+    const page = [screen.getByRole('button', { name: '説明を編集' }), thread, screen.getByRole('textbox', { name: 'コメント本文' })]
     for (const [at, part] of page.slice(1).entries()) expect(page[at].compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // The description is on screen, so nothing offers it, and D has nothing to pull down. Another tab does.
     expect(screen.queryByRole('button', { name: '説明' })).not.toBeInTheDocument()
@@ -417,10 +417,8 @@ describe('BufferedReviewComposer', () => {
     const { rerender } = render(page(true))
     expect(await screen.findByRole('button', { name: '説明を編集' })).toBeInTheDocument()
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'マージ' })).not.toBeInTheDocument()
     rerender(page(false))
     expect((await screen.findAllByRole('article')).length).toBeGreaterThan(0)
-    expect(screen.getByRole('region', { name: 'マージ' })).toBeInTheDocument()
     // The next time the screen is held back, for a tab of its own, they stay.
     rerender(page(true))
     expect(screen.getAllByRole('article').length).toBeGreaterThan(0)
@@ -637,6 +635,49 @@ describe('MergeRequestDetail tabs and description', () => {
     expect(change({ description: '', title: 'MR' })).toEqual({ description: '## 変更点\n\n説明を追加', title: 'MR' })
   })
 
+  it('edits the title in place, keeping it a Draft', async () => {
+    const original = detailMocks.mergeRequest
+    detailMocks.mergeRequest = { ...original, draft: true, title: 'Draft: Add search' } as typeof original
+    try {
+      renderDetail('discussion')
+      const heading = await screen.findByRole('heading', { level: 1, name: 'Add search' })
+      expect(heading).not.toHaveTextContent('Draft:')
+      fireEvent.click(screen.getByRole('button', { name: 'タイトルを編集' }))
+      const field = screen.getByRole('textbox', { name: 'タイトル' })
+      expect(field).toHaveFocus()
+      expect(field).toHaveValue('Add search')
+      expect(screen.getByRole('button', { name: '保存' })).toBeDisabled()
+
+      // Enter that confirms an IME conversion does not save, and Esc puts the edit away without leaving the MR.
+      fireEvent.change(field, { target: { value: 'Add search 変換' } })
+      fireEvent.keyDown(field, { isComposing: true, key: 'Enter' })
+      expect(detailMocks.mutationRunMock).not.toHaveBeenCalled()
+      fireEvent.keyDown(field, { key: 'Escape' })
+      expect(screen.queryByRole('textbox', { name: 'タイトル' })).not.toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1, name: 'Add search' })).toHaveFocus()
+
+      fireEvent.click(screen.getByRole('button', { name: 'タイトルを編集' }))
+      fireEvent.change(screen.getByRole('textbox', { name: 'タイトル' }), { target: { value: ' Add fast search ' } })
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'タイトル' }), { key: 'Enter' })
+      await waitFor(() => expect(detailMocks.mutationRunMock).toHaveBeenCalledWith({ expectedTitle: 'Draft: Add search', iid: '120', kind: 'setTitle', projectId: '7', title: 'Draft: Add fast search' }, undefined))
+      await waitFor(() => expect(screen.queryByRole('textbox', { name: 'タイトル' })).not.toBeInTheDocument())
+    } finally {
+      detailMocks.mergeRequest = original
+    }
+  })
+
+  it.each(['beside the description', 'in the sheet over another tab'])('changes the labels and the milestone %s', async (place) => {
+    const sheet = place !== 'beside the description'
+    renderDetail(sheet ? 'changes' : 'discussion')
+    if (sheet) fireEvent.click(await screen.findByRole('button', { name: '説明' }))
+    const area = within(sheet ? await screen.findByRole('complementary', { name: 'MRの説明' }) : document.body)
+    fireEvent.click(await area.findByRole('button', { name: 'マイルストーンを変更' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'マイルストーンを変更' })).getByRole('button', { name: 'キャンセル' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    fireEvent.click(area.getByRole('button', { name: 'ラベルを編集' }))
+    expect(await screen.findByRole('dialog', { name: 'ラベルを編集' })).toBeInTheDocument()
+  })
+
   it('asks a reviewer for a new review beside the description and shows the merge state in the header', async () => {
     const original = detailMocks.mergeRequest
     detailMocks.mergeRequest = { ...original, canMerge: true, detailedMergeStatus: 'discussions_not_resolved', milestone: { dueDate: null, id: '4', state: 'active', title: 'v0.9', webUrl: null }, projectPath: 'group/project', reviewers: [{ id: '50', name: 'Alice Example', username: 'alice' }, detailMocks.session.user] } as typeof original
@@ -644,8 +685,10 @@ describe('MergeRequestDetail tabs and description', () => {
     try {
       renderDetail('discussion')
       const status = await screen.findByRole('button', { name: '未解決のスレッドがあります' })
-      expect(status).toBeInTheDocument()
-      expect(screen.getByRole('region', { name: 'マージ' })).toBeInTheDocument()
+      fireEvent.click(status)
+      expect(within(await screen.findByRole('dialog', { name: '!120 をマージ' })).getByRole('button', { name: '議論へ移動' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       expect(screen.getByText('v0.9')).toBeInTheDocument()
       // Only other reviewers can be asked again.
       expect(screen.queryByRole('button', { name: 'Reviewerさんにレビューを再依頼' })).not.toBeInTheDocument()

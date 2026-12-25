@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useScreenActive } from '../../app/stack/context'
 import { useNotify, type ConfirmOptions } from '../../components/feedbackContext'
 import { useAction } from '../../components/useAction'
@@ -7,12 +7,16 @@ import { useT } from '../../i18n/useT'
 import { shortSha } from '../../lib/format'
 import type { GitLabAction, MergeRequest } from '../../types/gitlab'
 import { useConnection } from '../connections/connectionContext'
-import { titleWithDraft } from './mergeActions'
+import { isOwner, mergeStatusPending, titleWithDraft } from './mergeActions'
 
 /** After a rebase is accepted, the MR is read again this often while GitLab works on it. */
 const REBASE_POLL_MS = 5_000
 /** A rebase still running after this many reads is left to the normal refresh. */
 const REBASE_POLL_LIMIT = 12
+/** While GitLab works out whether the MR can merge, which usually takes seconds, the MR is read again this often. */
+const STATUS_POLL_MS = 3_000
+/** A check still running after this many reads is left to the normal refresh. */
+const STATUS_POLL_LIMIT = 10
 
 export interface MergeOptions {
   sha: string
@@ -20,6 +24,7 @@ export interface MergeOptions {
   squash: boolean
   removeSourceBranch: boolean
   mergeCommitMessage?: string
+  squashCommitMessage?: string
 }
 
 
@@ -28,12 +33,14 @@ interface Options {
   confirm: (options: ConfirmOptions) => Promise<boolean>
   onRun: (action: GitLabAction, confirmed?: boolean) => Promise<boolean>
   onRefresh: () => void
+  /** The MR is being read now. */
+  refreshing: boolean
 }
 
 export type MergeActions = ReturnType<typeof useMergeActions>
 
 /** The controller keeps the header and the overview on the same write lock. */
-export function useMergeActions({ mergeRequest, confirm, onRefresh, onRun }: Options) {
+export function useMergeActions({ mergeRequest, confirm, onRefresh, onRun, refreshing }: Options) {
   const t = useT()
   const notify = useNotify()
   const { session } = useConnection()
@@ -73,6 +80,20 @@ export function useMergeActions({ mergeRequest, confirm, onRefresh, onRun }: Opt
     else notify({ message: t('mergeRequest.rebase.done'), severity: 'success' })
   }, [client, key, mergeRequest, notify, poll.data, started, t])
 
+  // Marking ready, a rebase or a push makes GitLab check again, and the merge button waits for the answer.
+  const statusPending = active && mergeStatusPending(mergeRequest)
+  const readStatus = useEffectEvent(() => { if (!refreshing && document.visibilityState === 'visible') onRefresh() })
+  useEffect(() => {
+    if (!statusPending) return
+    let reads = 0
+    const timer = globalThis.setInterval(() => {
+      reads += 1
+      if (reads >= STATUS_POLL_LIMIT) globalThis.clearInterval(timer)
+      readStatus()
+    }, STATUS_POLL_MS)
+    return () => globalThis.clearInterval(timer)
+  }, [mergeRequest.headSha, statusPending, target.iid, target.projectId])
+
   const submit = async (action: GitLabAction, success: string, confirmed: boolean, celebrate = false) => {
     return await execute(async () => {
       const ok = await (confirmed ? onRun(action, true) : onRun(action))
@@ -102,7 +123,9 @@ export function useMergeActions({ mergeRequest, confirm, onRefresh, onRun }: Opt
     if (await run({ ...target, kind: 'rebase', sha: mergeRequest.headSha }, t('mergeRequest.rebase.started'))) setStarted(Date.now())
   }
   const toggleDraft = async () => {
-    if (!await confirm(mergeRequest.draft
+    // The user's own MR is marked ready at once: it is the step the header names, and the menu makes it Draft again.
+    const asks = !mergeRequest.draft || !isOwner(mergeRequest, session?.user.id)
+    if (asks && !await confirm(mergeRequest.draft
       ? { confirmLabel: t('mergeRequest.draft.markReady'), message: t('mergeRequest.draft.readyMessage'), title: t('mergeRequest.draft.readyTitle', { iid: mergeRequest.iid }) }
       : { confirmLabel: t('mergeRequest.draft.markDraft'), message: t('mergeRequest.draft.draftMessage'), title: t('mergeRequest.draft.draftTitle', { iid: mergeRequest.iid }) })) return
     await run({ ...target, expectedTitle: mergeRequest.title, kind: 'setTitle', title: titleWithDraft(mergeRequest.title, !mergeRequest.draft) }, mergeRequest.draft ? t('mergeRequest.draft.markedReady') : t('mergeRequest.draft.markedDraft'))
@@ -113,20 +136,15 @@ export function useMergeActions({ mergeRequest, confirm, onRefresh, onRun }: Opt
     await run({ ...target, kind: 'requestChanges', projectPath: mergeRequest.projectPath }, t('mergeRequest.requestChanges.done'))
   }
 
+  /** Sent as it is: the merge dialog has shown what is merged and is the confirmation. */
   const merge = async (options: MergeOptions) => {
-    const noted = [options.removeSourceBranch ? t('mergeRequest.mergeDialog.removeSourceBranch') : null, options.squash ? t('mergeRequest.mergeDialog.squash') : null].filter((label) => label !== null)
-    if (!await confirm({
-      confirmLabel: options.autoMerge ? t('mergeRequest.mergeDialog.submitAuto') : t('mergeRequest.mergeDialog.submit'),
-      message: [`${mergeRequest.sourceBranch} → ${mergeRequest.targetBranch}`, t('mergeRequest.mergeDialog.headNote', { sha: shortSha(options.sha) }), ...noted].map((line) => <div key={line}>{line}</div>),
-      title: t('mergeRequest.mergeDialog.title', { iid: mergeRequest.iid }),
-    })) return false
-    // A head that moved while the confirmation was open is not the one the user just agreed to.
+    // A head that moved while the dialog was open is not the one the user just agreed to.
     if (latestHeadRef.current !== options.sha) {
-      notify({ message: t('mergeRequest.mergePanel.headChanged'), severity: 'warning' })
+      notify({ message: t('mergeRequest.mergeDialog.headChanged'), severity: 'warning' })
       return false
     }
     const ok = await submit({ ...target, kind: 'merge', ...options }, options.autoMerge ? t('mergeRequest.mergeDialog.autoMergeSet') : t('mergeRequest.mergeDialog.merged'), true, !options.autoMerge)
-    // A refused merge means what was shown is out of date; the panel then shows why from GitLab's current state.
+    // A refused merge means what was shown is out of date; the dialog then shows why from GitLab's current state.
     if (!ok) onRefresh()
     return ok
   }

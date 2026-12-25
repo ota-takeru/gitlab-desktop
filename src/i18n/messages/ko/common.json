@@ -147,6 +147,7 @@
   "closeProtection.closeFailed": "앱을 종료할 수 없습니다.",
   "closeProtection.project": "프로젝트 {id}",
   "closeProtection.descriptionEdit": "설명 편집",
+  "closeProtection.titleEdit": "제목 편집",
   "closeProtection.pendingOperation": "전송 중이거나 결과가 확인되지 않은 작업",
   "closeProtection.settings": "설정",
   "closeProtection.accessToken": "액세스 토큰 입력",

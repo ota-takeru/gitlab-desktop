@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useLayoutEffect } from 'react'
 import { useConfirm } from '../../components/feedbackContext'
@@ -65,9 +65,9 @@ function renderActions(mergeRequest: MergeRequest, onRun = vi.fn<(action: GitLab
   const handle: { current: MergeActions | null } = { current: null }
   function Controls({ next }: { next: MergeRequest }) {
     const confirm = useConfirm()
-    const actions = useMergeActions({ mergeRequest: next, onRefresh, onRun, confirm })
+    const actions = useMergeActions({ mergeRequest: next, onRefresh, onRun, confirm, refreshing: false })
     useLayoutEffect(() => { handle.current = actions })
-    return <MergeRequestActions actions={actions} disabled={false} mergeRequest={next} onOpenMerge={onOpenMerge} view={mergeView({ ...next, reviewers: isReviewer ? [next.author] : [] }, null, next.author.id)} />
+    return <MergeRequestActions actions={actions} disabled={false} mergeRequest={next} onOpenMerge={onOpenMerge} view={mergeView({ ...next, reviewers: isReviewer ? next.reviewers : [] }, null, '42')} />
   }
   const element = (next: MergeRequest) => <QueryClientProvider client={client}><Controls next={next} /></QueryClientProvider>
   const view = render(element(mergeRequest))
@@ -91,7 +91,7 @@ describe('MergeRequestActions', () => {
     globalThis.confirm = vi.fn(() => true)
   })
 
-  it('leads to the merge panel from the header button and from the header status', () => {
+  it('leads to the merge dialog from the header button and from the header status', () => {
     const { onOpenMerge } = renderActions({ ...base, detailedMergeStatus: 'draft_status' })
     clickButton('マージ…')
     expect(onOpenMerge).toHaveBeenCalledTimes(1)
@@ -101,33 +101,24 @@ describe('MergeRequestActions', () => {
     expect(onOpen).toHaveBeenCalledTimes(1)
   })
 
-  it('merges after confirmation, showing what will be merged', async () => {
+  it('merges without asking again, as the merge dialog has shown what is merged', async () => {
     const { handle, onRun } = renderActions(base)
     const options = { autoMerge: false, removeSourceBranch: true, sha: head, squash: true }
     await act(async () => { await handle.current?.merge(options) })
-    expect(globalThis.confirm).toHaveBeenCalledWith(expect.stringContaining('!3 をマージ'))
+    expect(globalThis.confirm).not.toHaveBeenCalled()
     expect(onRun).toHaveBeenCalledWith({ ...options, iid: '3', kind: 'merge', projectId: '7' }, true)
   })
 
-  it('reads the MR again after GitLab refuses the merge, so the panel shows why', async () => {
+  it('reads the MR again after GitLab refuses the merge, so the dialog shows why', async () => {
     const { handle, onRefresh } = renderActions(base, vi.fn(async () => false))
     await act(async () => { await handle.current?.merge({ autoMerge: false, removeSourceBranch: false, sha: head, squash: false }) })
     expect(onRefresh).toHaveBeenCalledTimes(1)
   })
 
-  it('does not merge when the confirmation is declined', async () => {
-    globalThis.confirm = vi.fn(() => false)
-    const { handle, onRun } = renderActions(base)
-    await act(async () => { await handle.current?.merge({ autoMerge: false, removeSourceBranch: false, sha: head, squash: false }) })
-    expect(onRun).not.toHaveBeenCalled()
-  })
-
-  it('does not merge a head that moved while the confirmation was open', async () => {
+  it('does not merge a head other than the one shown', async () => {
     const { handle, onRun, rerender } = renderActions(base)
-    const moved = { ...base, headSha: 'b'.repeat(40) }
-    globalThis.confirm = vi.fn(() => { rerender(moved); return true })
-    // Not inside act: the re-render's own act has to finish while the merge waits on the confirmation.
-    await expect(handle.current?.merge({ autoMerge: false, removeSourceBranch: false, sha: head, squash: false })).resolves.toBe(false)
+    rerender({ ...base, headSha: 'b'.repeat(40) })
+    await act(async () => { expect(await handle.current?.merge({ autoMerge: false, removeSourceBranch: false, sha: head, squash: false })).toBe(false) })
     expect(onRun).not.toHaveBeenCalled()
   })
 
@@ -188,58 +179,53 @@ describe('MergeRequestActions', () => {
     await waitFor(() => expect(onRun).toHaveBeenCalledWith({ iid: '3', kind: 'setState', projectId: '7', stateEvent: 'reopen' }, true))
   })
 
-  it('edits the title against the title the user started from and toggles Draft', async () => {
+  it('toggles Draft only after confirmation', async () => {
     const { onRun } = renderActions(base)
-    openMenuItem('タイトルを編集…')
-    const dialog = screen.getByRole('dialog', { name: 'タイトルを編集' })
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'タイトル' }), { target: { value: '  Add fast search ' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: '保存' }))
-    await waitFor(() => expect(onRun).toHaveBeenCalledWith({ expectedTitle: 'Add search', iid: '3', kind: 'setTitle', projectId: '7', title: 'Add fast search' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-
-    // Enter that confirms an IME conversion does not save.
-    openMenuItem('タイトルを編集…')
-    const field = within(screen.getByRole('dialog', { name: 'タイトルを編集' })).getByRole('textbox', { name: 'タイトル' })
-    fireEvent.change(field, { target: { value: 'Add search 変換' } })
-    fireEvent.keyDown(field, { isComposing: true, key: 'Escape' })
-    expect(field).toBeInTheDocument()
-    fireEvent.keyDown(field, { isComposing: true, key: 'Enter' })
-    expect(onRun).toHaveBeenCalledTimes(1)
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'タイトルを編集' })).getByRole('button', { name: 'キャンセル' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-
     globalThis.confirm = vi.fn(() => false)
     openMenuItem('Draftにする')
     await waitFor(() => expect(globalThis.confirm).toHaveBeenCalledWith(expect.stringContaining('!3 をDraftにしますか？')))
-    expect(onRun).toHaveBeenCalledTimes(1)
+    expect(onRun).not.toHaveBeenCalled()
     globalThis.confirm = vi.fn(() => true)
     openMenuItem('Draftにする')
     await waitFor(() => expect(onRun).toHaveBeenLastCalledWith({ expectedTitle: 'Add search', iid: '3', kind: 'setTitle', projectId: '7', title: 'Draft: Add search' }, true))
   })
 
-  it('sends only the labels added and removed', async () => {
-    const { onRun } = renderActions(base)
-    openMenuItem('ラベルを編集…')
-    const dialog = screen.getByRole('dialog', { name: 'ラベルを編集' })
-    // The label dialog searches the project's labels, ancestor groups included.
-    expect(mocks.queries).toContainEqual({ kind: 'labels', page: 1, projectId: '7', search: '' })
-    // A chip is no button of its own; its remove button, Base UI's ChipRemove, removes it.
-    fireEvent.click(within(dialog).getByRole('button', { name: 'wip を外す' }))
-    fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: 'ラベル' }))
-    fireEvent.click(await screen.findByRole('option', { name: /review/ }))
-    expect(within(dialog).getByRole('combobox')).toHaveAttribute('aria-expanded', 'true')
-    fireEvent.keyDown(within(dialog).getByRole('combobox'), { key: 'Escape' })
-    fireEvent.click(within(dialog).getByRole('button', { name: '保存' }))
-    await waitFor(() => expect(onRun).toHaveBeenCalledWith({ addLabels: ['review'], iid: '3', kind: 'setLabels', projectId: '7', removeLabels: ['wip'] }))
+  it('puts marking ready on the button of the user\'s own Draft, sent at once and without permission to merge', async () => {
+    const own = { ...base, author: { id: '42', name: 'Reviewer', username: 'reviewer' }, canMerge: false, detailedMergeStatus: 'draft_status', draft: true, reviewers: [], title: 'Draft: Add search' }
+    const { onRun } = renderActions(own)
+    expect(screen.queryByRole('button', { name: 'マージ…' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'その他の操作' }))
+    expect(screen.queryByRole('menuitem', { name: 'Readyにする' })).not.toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    clickButton('Readyにする')
+    await waitFor(() => expect(onRun).toHaveBeenCalledWith({ expectedTitle: 'Draft: Add search', iid: '3', kind: 'setTitle', projectId: '7', title: 'Add search' }, true))
+    expect(globalThis.confirm).not.toHaveBeenCalled()
   })
 
-  it('clears the milestone against the one the user saw', async () => {
-    const { onRun } = renderActions(base)
-    openMenuItem('マイルストーンを変更…')
-    const dialog = screen.getByRole('dialog', { name: 'マイルストーンを変更' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'クリア' }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'マイルストーンを外す' }))
-    await waitFor(() => expect(onRun).toHaveBeenCalledWith({ expectedMilestoneId: '4', iid: '3', kind: 'setMilestone', milestoneId: null, projectId: '7' }))
+  it('asks before marking another author\'s Draft ready', async () => {
+    globalThis.confirm = vi.fn(() => false)
+    const { onRun } = renderActions({ ...base, detailedMergeStatus: 'draft_status', draft: true, title: 'Draft: Add search' })
+    openMenuItem('Readyにする')
+    await waitFor(() => expect(globalThis.confirm).toHaveBeenCalledWith(expect.stringContaining('!3 をReadyにしますか？')))
+    expect(onRun).not.toHaveBeenCalled()
+  })
+
+  it('reads the MR again while GitLab checks whether it can merge, a bounded number of times', async () => {
+    vi.useFakeTimers()
+    try {
+      const checking = { ...base, detailedMergeStatus: 'checking' }
+      const { onRefresh, rerender } = renderActions(checking)
+      await act(async () => { await vi.advanceTimersByTimeAsync(3_000) })
+      expect(onRefresh).toHaveBeenCalledTimes(1)
+      rerender(base)
+      await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
+      expect(onRefresh).toHaveBeenCalledTimes(1)
+      rerender(checking)
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+      expect(onRefresh).toHaveBeenCalledTimes(11)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('requests changes only for a reviewer', async () => {
@@ -260,6 +246,8 @@ describe('MergeRequestActions', () => {
     expect(screen.getByRole('button', { name: 'マージ…' })).toHaveAttribute('data-kind', 'secondary')
     rerender({ ...base, state: 'merged' })
     expect(screen.queryByRole('button', { name: 'マージ…' })).not.toBeInTheDocument()
+    // Nothing is left for the menu either.
+    expect(screen.queryByRole('button', { name: 'その他の操作' })).not.toBeInTheDocument()
   })
 
   it('shows the merge as the primary action when the header asks for it', () => {

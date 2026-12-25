@@ -147,6 +147,7 @@
   "closeProtection.closeFailed": "无法退出应用。",
   "closeProtection.project": "项目 {id}",
   "closeProtection.descriptionEdit": "描述编辑",
+  "closeProtection.titleEdit": "标题编辑",
   "closeProtection.pendingOperation": "正在发送或结果未确认的操作",
   "closeProtection.settings": "设置",
   "closeProtection.accessToken": "访问令牌输入",

@@ -177,6 +177,9 @@ pub(crate) async fn fetch_with_checks(
     if let Query::MrApprovals { items } = query {
         return fetch_mr_approvals(client, api_base, items).await;
     }
+    if let Query::MrMergeChecks { project_path, iid } = query {
+        return fetch_mr_merge_checks(client, api_base, project_path, iid).await;
+    }
     if let Query::NoteAwards {
         project_path,
         iid,
@@ -1106,6 +1109,7 @@ pub async fn mutate(
             squash,
             remove_source_branch,
             merge_commit_message,
+            squash_commit_message,
             auto_merge,
         } => {
             let url = endpoint(
@@ -1125,6 +1129,12 @@ pub async fn mutate(
             if let Some(message) = merge_commit_message {
                 payload.insert(
                     "merge_commit_message".to_owned(),
+                    Value::String(message.clone()),
+                );
+            }
+            if let Some(message) = squash_commit_message {
+                payload.insert(
+                    "squash_commit_message".to_owned(),
                     Value::String(message.clone()),
                 );
             }
@@ -1594,7 +1604,7 @@ fn write_refusal(action: &Action) -> fn(StatusCode) -> Option<AppError> {
             ).key("native.merge.forbidden")),
             StatusCode::METHOD_NOT_ALLOWED => Some(AppError::new(
                 "INVALID_INPUT",
-                "GitLabがマージを受け付けませんでした。現在はマージできない状態です。理由はマージパネルに表示される最新の状態で確認してください。",
+                "GitLabがマージを受け付けませんでした。現在はマージできない状態です。理由は読み直した最新の状態で確認してください。",
             ).key("native.merge.refused")),
             StatusCode::CONFLICT => Some(stale_merge_request()),
             StatusCode::BAD_REQUEST
@@ -1908,6 +1918,54 @@ async fn fetch_mr_approvals(
         .collect::<Vec<_>>();
     Ok(ApiResult {
         data: Value::Array(results),
+        next_page: None,
+        total_pages: None,
+        truncated: false,
+    })
+}
+
+const MERGE_CHECKS_QUERY: &str = "query($path: ID!, $iid: String!) { project(fullPath: $path) { mergeRequest(iid: $iid) { mergeabilityChecks { identifier status } } } }";
+
+/// Reads GitLab's merge checks of one merge request. The names are the values of
+/// `detailed_merge_status`, in lower case here as there. GitLab marks the field
+/// as an experiment, so an instance without it is reported as unsupported.
+async fn fetch_mr_merge_checks(
+    client: &Client,
+    api_base: &Url,
+    project_path: &str,
+    iid: &str,
+) -> Result<ApiResult, AppError> {
+    validate_project_path(project_path)?;
+    validate_id(iid, "iid")?;
+    let missing = || {
+        unsupported_response("GitLabからマージのチェック結果が返されませんでした。")
+            .key("native.response.missingMergeChecks")
+    };
+    let body = json!({
+        "query": MERGE_CHECKS_QUERY,
+        "variables": { "path": project_path, "iid": iid },
+    });
+    let data = post_graphql(client, api_base, &body, missing(), missing()).await?;
+    let checks = data
+        .get("project")
+        .and_then(|project| project.get("mergeRequest"))
+        .and_then(|merge_request| merge_request.get("mergeabilityChecks"))
+        .and_then(Value::as_array)
+        .ok_or_else(missing)?
+        .iter()
+        .map(|check| {
+            let name = |field: &str| {
+                check
+                    .get(field)
+                    .and_then(Value::as_str)
+                    .map(str::to_ascii_lowercase)
+                    .ok_or_else(missing)
+            };
+            Ok(json!({ "identifier": name("identifier")?, "status": name("status")? }))
+        })
+        .collect::<Result<Vec<_>, AppError>>()?;
+    Ok(ApiResult {
+        data: Value::Array(checks),
         next_page: None,
         total_pages: None,
         truncated: false,

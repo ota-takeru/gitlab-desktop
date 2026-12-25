@@ -147,6 +147,7 @@
   "closeProtection.closeFailed": "Não foi possível sair do app.",
   "closeProtection.project": "Projeto {id}",
   "closeProtection.descriptionEdit": "Edição da descrição",
+  "closeProtection.titleEdit": "Edição do título",
   "closeProtection.pendingOperation": "Operação em envio ou com resultado não confirmado",
   "closeProtection.settings": "Configurações",
   "closeProtection.accessToken": "Entrada do token de acesso",

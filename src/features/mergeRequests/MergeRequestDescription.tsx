@@ -37,11 +37,10 @@ import { textClass } from '../../ui/textClass'
  * The description with its details, at the top of the discussion: the reader starts there and goes on into the
  * threads by scrolling. Memoized; ReviewDescription holds its props still.
  */
-export const MergeRequestDescription = memo(function MergeRequestDescription({ approvedBy, approvalsError, approvalsLoading, description, descriptionEdit, editDisabled, mergeRequest, onCancelEdit, onChangeEdit, onRerequestReview, onSaveEdit, onStartEdit, onUploadAttachment, reactions }: { approvedBy: GitLabUser[]; approvalsError: Error | null; approvalsLoading: boolean; description: string; descriptionEdit: { body: string; expected: string; editorSession?: EditorSession } | null; editDisabled: boolean; mergeRequest: MergeRequest; onCancelEdit: () => void; onChangeEdit: (body: string) => void; onRerequestReview: (user: GitLabUser) => void; onSaveEdit: () => void; onStartEdit: () => void; onUploadAttachment?: (file: File) => Promise<string | null>; reactions?: React.ReactNode }) {
+export const MergeRequestDescription = memo(function MergeRequestDescription({ approvedBy, approvalsError, approvalsLoading, description, descriptionEdit, editDisabled, mergeRequest, onCancelEdit, onChangeEdit, onEditDetail, onRerequestReview, onSaveEdit, onStartEdit, onUploadAttachment, reactions }: { approvedBy: GitLabUser[]; approvalsError: Error | null; approvalsLoading: boolean; description: string; descriptionEdit: { body: string; expected: string; editorSession?: EditorSession } | null; editDisabled: boolean; mergeRequest: MergeRequest; onCancelEdit: () => void; onChangeEdit: (body: string) => void; onEditDetail: (field: EditableDetail) => void; onRerequestReview: (user: GitLabUser) => void; onSaveEdit: () => void; onStartEdit: () => void; onUploadAttachment?: (file: File) => Promise<string | null>; reactions?: React.ReactNode }) {
   const t = useT()
   const confirm = useConfirm()
   const { session } = useConnection()
-  const labels = useLabelChips(mergeRequest)
   const editorRef = useRef<MarkdownEditorHandle | null>(null)
   const { onPasteImage, status: attachmentStatus, uploading } = useAttachmentPaste(editorRef, onUploadAttachment,
     markdown => appendToDescription(descriptionEdit?.editorSession, markdown), descriptionEdit?.editorSession)
@@ -64,8 +63,6 @@ export const MergeRequestDescription = memo(function MergeRequestDescription({ a
       isEmpty={users => !users.length} empty={t('mergeRequest.overview.notApproved')}>
       {users => t('mergeRequest.common.approvedBy', { count: users.length, names: formatNames(users.map(user => user.name)) })}
     </ReadView>],
-    [t('mergeRequest.overview.labels'), labels],
-    [t('mergeRequest.overview.milestone'), milestoneText(mergeRequest, t)],
   ]
   return <div className={styles.overview}>
     <div className={styles.main}>
@@ -87,9 +84,25 @@ export const MergeRequestDescription = memo(function MergeRequestDescription({ a
     {/* Starts level with the 説明 label, which is centred on the 32px row of its edit button. */}
     <dl className={styles.details}>
       {rows.map(([label, value]) => <div key={label}><TermLabel>{label}</TermLabel><TermValue wrap="anywhere">{value}</TermValue></div>)}
+      <EditableDetails disabled={editDisabled} mergeRequest={mergeRequest} onEdit={onEditDetail} />
     </dl>
   </div>
 })
+
+export type EditableDetail = 'labels' | 'milestone'
+
+/** The labels and milestone, each with the pencil that changes it, as the header's assignees and reviewers have. */
+function EditableDetails({ disabled, mergeRequest, onEdit }: { disabled: boolean; mergeRequest: MergeRequest; onEdit: (field: EditableDetail) => void }) {
+  const t = useT()
+  const labels = useLabelChips(mergeRequest)
+  return ([
+    ['labels', t('mergeRequest.overview.labels'), t('mergeRequest.labelsDialog.title'), labels],
+    ['milestone', t('mergeRequest.overview.milestone'), t('mergeRequest.milestoneDialog.title'), milestoneText(mergeRequest, t)],
+  ] as const).map(([field, label, change, value]) => <div key={field}>
+    <TermLabel><Row as="span" gap={4}>{label}<Tooltip content={change}><span className={styles.inline}><IconButton disabled={disabled} label={change} onClick={() => onEdit(field)} size="sm"><EditOutlinedIcon /></IconButton></span></Tooltip></Row></TermLabel>
+    <TermValue wrap="anywhere">{value}</TermValue>
+  </div>)
+}
 
 /** The MR's labels as chips, or なし. */
 function useLabelChips(mergeRequest: MergeRequest): React.ReactNode {
@@ -110,7 +123,7 @@ function milestoneText(mergeRequest: MergeRequest, t: typeof translate): string 
  * scroll position, and part of it stays in view below. A click there, Esc or the button that opened it puts it away.
  * Where the description was read to is kept for the next time.
  */
-export function DescriptionSheet({ description, mergeRequest, onClose, onEdit, open, position }: { description: string; mergeRequest: MergeRequest; onClose: () => void; onEdit: () => void; open: boolean; position: React.RefObject<number | null> }) {
+export function DescriptionSheet({ description, editDisabled, mergeRequest, onClose, onEdit, onEditDetail, open, position }: { description: string; editDisabled: boolean; mergeRequest: MergeRequest; onClose: () => void; onEdit: () => void; onEditDetail: (field: EditableDetail) => void; open: boolean; position: React.RefObject<number | null> }) {
   // It stays mounted while it slides away.
   const [shown, setShown] = useState(open)
   if (open && !shown) setShown(true)
@@ -126,15 +139,14 @@ export function DescriptionSheet({ description, mergeRequest, onClose, onEdit, o
     return () => { cancelled = true }
   }, [open, shown])
   if (!shown) return null
-  return <div className={styles.sheetArea}><SheetContent description={description} mergeRequest={mergeRequest} onClose={onClose} onEdit={onEdit} open={open} position={position} sheetRef={sheetRef} /></div>
+  return <div className={styles.sheetArea}><SheetContent description={description} editDisabled={editDisabled} mergeRequest={mergeRequest} onClose={onClose} onEdit={onEdit} onEditDetail={onEditDetail} open={open} position={position} sheetRef={sheetRef} /></div>
 }
 
 /** What a click acts on or writes in; a click on anything else in the tab puts the description away. */
 const CONTROLS = 'a, button, input, textarea, select, label, summary, [role="button"], [role="combobox"], [role="option"], [contenteditable="true"]'
 
-function SheetContent({ description, mergeRequest, onClose, onEdit, open, position, sheetRef }: { description: string; mergeRequest: MergeRequest; onClose: () => void; onEdit: () => void; open: boolean; position: React.RefObject<number | null>; sheetRef: React.RefObject<HTMLElement | null> }) {
+function SheetContent({ description, editDisabled, mergeRequest, onClose, onEdit, onEditDetail, open, position, sheetRef }: { description: string; editDisabled: boolean; mergeRequest: MergeRequest; onClose: () => void; onEdit: () => void; onEditDetail: (field: EditableDetail) => void; open: boolean; position: React.RefObject<number | null>; sheetRef: React.RefObject<HTMLElement | null> }) {
   const t = useT()
-  const labels = useLabelChips(mergeRequest)
   // A layer above the app's Esc, which would return to the list.
   useDismiss(onClose, { when: open })
   const close = useEffectEvent(onClose)
@@ -162,7 +174,7 @@ function SheetContent({ description, mergeRequest, onClose, onEdit, open, positi
         <div className={styles.overview}>
           <div className={`${styles.main} ${styles.text}`}><MarkdownBody body={description || t('mergeRequest.common.descriptionEmpty')} /></div>
           <dl className={styles.details}>
-            {([[t('mergeRequest.overview.labels'), labels], [t('mergeRequest.overview.milestone'), milestoneText(mergeRequest, t)]] as const).map(([label, value]) => <div key={label}><TermLabel>{label}</TermLabel><TermValue wrap="anywhere">{value}</TermValue></div>)}
+            <EditableDetails disabled={editDisabled} mergeRequest={mergeRequest} onEdit={onEditDetail} />
           </dl>
         </div>
       </Scroll>

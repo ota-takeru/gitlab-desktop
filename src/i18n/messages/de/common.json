@@ -147,6 +147,7 @@
   "closeProtection.closeFailed": "Die App konnte nicht beendet werden.",
   "closeProtection.project": "Projekt {id}",
   "closeProtection.descriptionEdit": "Bearbeitung der Beschreibung",
+  "closeProtection.titleEdit": "Bearbeitung des Titels",
   "closeProtection.pendingOperation": "Vorgang wird gesendet oder Ergebnis unbestätigt",
   "closeProtection.settings": "Einstellungen",
   "closeProtection.accessToken": "Eingabe des Zugriffstokens",

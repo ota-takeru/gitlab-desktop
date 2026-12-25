@@ -147,6 +147,7 @@
   "closeProtection.closeFailed": "無法結束應用程式。",
   "closeProtection.project": "專案 {id}",
   "closeProtection.descriptionEdit": "說明編輯",
+  "closeProtection.titleEdit": "標題編輯",
   "closeProtection.pendingOperation": "傳送中或結果尚未確認的操作",
   "closeProtection.settings": "設定",
   "closeProtection.accessToken": "存取權杖輸入",

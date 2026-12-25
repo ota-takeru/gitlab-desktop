@@ -148,8 +148,25 @@
   margin-top: var(--space-2);
 }
 
+/* The pencil follows the last word rather than going to the far end of the row. */
 .title {
-  flex: 1;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.titleEditor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.titleFields {
+  flex-wrap: wrap;
+}
+
+.titleInput {
+  flex: 1 1 280px;
   min-width: 0;
 }
 

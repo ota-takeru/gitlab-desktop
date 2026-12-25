@@ -177,17 +177,15 @@ test('moves one file tooltip between rows during scrolling and keyboard focus', 
   await expect(popup).toBeHidden()
 })
 
-test('IME conversion leaves the MR title dialog open until the next Escape', async ({ page }) => {
+test('IME conversion leaves the MR title edit open until the next Escape', async ({ page }) => {
   await page.goto('/?fixture=ready&theme=light#client/mrs?reviewer=self&state=opened&mr=101-42&tab=discussion')
-  await page.getByRole('button', { name: 'その他の操作', exact: true }).click({ timeout: 30_000 })
-  await page.getByRole('menuitem', { name: /タイトルを編集/ }).click()
-  const dialog = page.getByRole('dialog', { name: 'タイトルを編集' })
-  const input = dialog.getByRole('textbox')
+  await page.getByRole('button', { name: 'タイトルを編集' }).click({ timeout: 30_000 })
+  const input = page.getByRole('textbox', { name: 'タイトル', exact: true })
   await input.fill('')
   await convertText(input, '変換')
   await expect(input).toHaveValue('変換')
   await page.keyboard.press('Escape')
-  await expect(dialog).toHaveCount(0)
+  await expect(input).toHaveCount(0)
 })
 
 test('IME conversion does not choose an emoji until the next Enter', async ({ page }) => {

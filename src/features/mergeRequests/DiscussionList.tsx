@@ -208,7 +208,7 @@ export const DiscussionList = memo(function DiscussionList({ confirmDelete, proj
     const keepTop = (into = scrolledIntoList(host, root)) => { anchorRef.current = into < 0 ? null : captureAnchor(host) }
     const markIntent = () => {
       userIntent = true
-      // What was held, such as the merge panel at the end, can be far from the thread kept still last.
+      // What was held, such as the start of the threads while they are read, can be far from the thread kept still last.
       if (controller.holding) keepTop()
       release()
     }

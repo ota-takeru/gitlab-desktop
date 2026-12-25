@@ -2944,8 +2944,8 @@ fn queries_changed_by(action: &Action, project_id: &str, iid: &str) -> Option<Ve
         .into_iter()
         .map(|kind| rule(kind, Some(project_id), Some(iid)))
         .collect();
-        // Comment reactions are addressed by the project's path, which the write does not carry.
-        rules.push(rule("noteAwards", None, Some(iid)));
+        // Comment reactions and merge checks are addressed by the project's path, which the write does not carry.
+        rules.extend(["noteAwards", "mrMergeChecks"].map(|kind| rule(kind, None, Some(iid))));
         rules.extend(["mrs", "mrApprovals", "todos"].map(|kind| rule(kind, None, None)));
         rules
     };

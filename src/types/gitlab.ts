@@ -284,6 +284,20 @@ export interface MrApproval {
   approvedBy: string[] | null
 }
 
+/** GitLab's checks of whether one MR can be merged. An older GitLab does not have them and answers UNSUPPORTED. */
+export interface MrMergeChecksQuery {
+  kind: 'mrMergeChecks'
+  projectPath: string
+  iid: string
+}
+
+export interface MergeCheck {
+  /** Named like `detailedMergeStatus`, such as `draft_status`. */
+  identifier: string
+  /** `success`, `failed`, `checking`, `warning`, or `inactive` when the project does not ask for it. */
+  status: string
+}
+
 /**
  * The people of a merge request, worked out by GitLab from all of it: the author, reviewers and assignees, those who
  * commented, and those mentioned in the description or in any comment, however old. Read up to 100 people.
@@ -419,6 +433,7 @@ export type GitLabQuery =
   | BlobQuery
   | ApprovalsQuery
   | MrApprovalsQuery
+  | MrMergeChecksQuery
   | MrParticipantsQuery
   | MrAwardsQuery
   | NoteAwardsQuery
@@ -671,6 +686,7 @@ export type QueryData =
   | AssociatedMergeRequest[]
   | TreeEntry[]
   | Approvals
+  | MergeCheck[]
   | AwardEmoji[]
   | NoteAwards[]
   | Pipeline[]
@@ -885,6 +901,8 @@ export type MergeAction = {
   removeSourceBranch: boolean
   /** Omitted for GitLab's default message. */
   mergeCommitMessage?: string
+  /** Only with `squash`; omitted for GitLab's default message. */
+  squashCommitMessage?: string
   autoMerge: boolean
 }
 
@@ -968,6 +986,7 @@ export type GitLabQueryData<Q extends GitLabQuery> =
               : Q extends BlobQuery ? FileContent
               : Q extends ApprovalsQuery ? Approvals
                 : Q extends MrApprovalsQuery ? MrApproval[]
+                : Q extends MrMergeChecksQuery ? MergeCheck[]
                 : Q extends MrParticipantsQuery ? GitLabUser[]
                 : Q extends MrAwardsQuery ? AwardEmoji[]
                 : Q extends NoteAwardsQuery ? NoteAwards[]

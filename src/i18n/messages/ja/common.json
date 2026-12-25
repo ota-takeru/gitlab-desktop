@@ -147,6 +147,7 @@
   "closeProtection.closeFailed": "アプリを終了できませんでした。",
   "closeProtection.project": "プロジェクト {id}",
   "closeProtection.descriptionEdit": "説明の編集",
+  "closeProtection.titleEdit": "タイトルの編集",
   "closeProtection.pendingOperation": "送信中または結果未確認の操作",
   "closeProtection.settings": "設定",
   "closeProtection.accessToken": "アクセストークンの入力",
