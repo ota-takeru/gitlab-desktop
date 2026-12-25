@@ -25,6 +25,23 @@ const texts = (entries: NotificationEntry[]) => groupNotifications(entries).map(
 const system = { system: true }
 
 describe('groupNotifications', () => {
+  it('keeps what was read in lines of its own after the unread, and counts only the unread', () => {
+    const [group] = groupNotifications(events([note(1, sato, 'New')]), [...events([note(2, sato, 'Older'), note(3, sato, 'Oldest')]), todo(4, 'build_failed')])
+    expect(group.lines.map(({ read }) => read)).toEqual([false, true, true])
+    expect(group.lines.map(({ key }) => key)).toHaveLength(new Set(group.lines.map(({ key }) => key)).size)
+    expect(group.unread).toHaveLength(1)
+    expect(group.attention).toBe(true)
+    const [read] = groupNotifications([], group.unread)
+    expect(read).toMatchObject({ attention: false, unread: [] })
+  })
+
+  it('goes back to the newest of the read comments, and to the oldest of the unread', () => {
+    const comments = events([note(1, sato, 'First'), note(2, sato, 'Second')])
+    const newest = [...comments].sort((left, right) => Date.parse(right.activity!.createdAt) - Date.parse(left.activity!.createdAt))
+    expect(groupNotifications([], comments)[0].lines[0].comment?.body).toBe(newest[0].activity!.note.body)
+    expect(groupNotifications(comments)[0].lines[0].comment?.body).toBe(newest[1].activity!.note.body)
+  })
+
   it('tells a review as one thing its reviewer did', () => {
     const entries = events([...[1, 2, 3].map((hour) => note(hour, sato, `Point ${hour}`, { position })), note(4, sato, 'approved this merge request', system)])
     expect(texts(entries)).toEqual([['佐藤 健がレビュー（コメント3件・承認）']])

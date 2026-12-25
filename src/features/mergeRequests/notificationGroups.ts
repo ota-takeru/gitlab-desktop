@@ -23,11 +23,13 @@ export interface NotificationLine {
   parts: NotificationPart[]
   /** The comments come with an approval or are on the diff, by someone other than the MR's author. */
   review: boolean
-  /** The bell counts it. */
+  /** It is for the user; the bell counts it while it is unread. */
   attention: boolean
+  /** All of it was read before. */
+  read: boolean
   /** When the newest of it happened. */
   createdAt: string
-  /** The oldest of its comments, so the new ones read downwards from it. */
+  /** The oldest of its comments, so the new ones read downwards from it; of read ones the newest, to go back to. */
   comment?: NotificationComment
 }
 
@@ -37,11 +39,14 @@ export interface NotificationGroup {
   ref: MrRef
   projectLabel: string
   title: string
+  /** Something unread on it is for the user. */
   attention: boolean
+  /** When the newest of it came, read or not, so a card keeps its place as it is read. */
   createdAt: string
-  /** The most important first. */
+  /** The unread ones before those read, and among each the most important first. */
   lines: NotificationLine[]
-  entries: NotificationEntry[]
+  /** What reading the card reads; empty once all of it was read. */
+  unread: NotificationEntry[]
 }
 
 const todoKinds: Record<string, NotificationKind> = {
@@ -83,7 +88,7 @@ export function readWithComment(entry: NotificationEntry): string | null {
 const newestFirst = (left: { createdAt: string }, right: { createdAt: string }) => Date.parse(right.createdAt) - Date.parse(left.createdAt)
 
 /** A line of entries that are newest first. */
-function lineOf(key: string, entries: NotificationEntry[]): NotificationLine {
+function lineOf(key: string, entries: NotificationEntry[], read: boolean): NotificationLine {
   const counts = new Map<NotificationKind, number>()
   for (const entry of entries) {
     const kind = kindOf(entry)
@@ -95,7 +100,8 @@ function lineOf(key: string, entries: NotificationEntry[]): NotificationLine {
   const reviewed = counts.delete('reviewed')
   // A mention is quoted before other comments, as it is what the line is important for.
   const quoted = entries.filter((entry) => commentOf(entry)?.body)
-  const quote = quoted.filter((entry) => kindOf(entry) === 'mentioned').at(-1) ?? quoted.at(-1)
+  const place = read ? 0 : -1
+  const quote = quoted.filter((entry) => kindOf(entry) === 'mentioned').at(place) ?? quoted.at(place)
   return {
     attention: entries.some(needsAttention),
     comment: quote && commentOf(quote),
@@ -103,6 +109,7 @@ function lineOf(key: string, entries: NotificationEntry[]): NotificationLine {
     key,
     parts: [...counts].map(([kind, count]) => ({ count, kind })).sort((left, right) => importance.indexOf(left.kind) - importance.indexOf(right.kind)),
     person: states.has(kindOf(entries[0])) ? undefined : entryOf(entries[0]).author,
+    read,
     review: reviewed || (comments.length > 0 && (comments.some((comment) => comment.path) || counts.has('approved') || counts.has('unapproved') || counts.has('changesRequested'))),
   }
 }
@@ -118,18 +125,26 @@ function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
   return groups
 }
 
+/** One line per person and per state, the most important first, of entries that are newest first. */
+function linesOf(entries: NotificationEntry[], read: boolean): NotificationLine[] {
+  return [...groupBy(entries, (entry) => states.has(kindOf(entry)) ? kindOf(entry) : `person-${entryOf(entry).author.id}`)].map(([key, items]) => lineOf(read ? `read-${key}` : key, items, read))
+    .sort((left, right) => Number(right.attention) - Number(left.attention) || importance.indexOf(leadingKind(left)) - importance.indexOf(leadingKind(right)) || newestFirst(left, right))
+}
+
 /**
  * One group per MR, newest first, and in it one line per person and per state. A review of eight comments and
- * an approval is one thing that happened, so it is one line, and the bell counts its MR once.
+ * an approval is one thing that happened, so it is one line, and the bell counts its MR once. What was read before
+ * has lines of its own, so a line never adds up new comments and old ones.
  */
-export function groupNotifications(entries: NotificationEntry[]): NotificationGroup[] {
-  const sorted = [...entries].sort((left, right) => newestFirst(entryOf(left), entryOf(right)))
+export function groupNotifications(unread: NotificationEntry[], read: NotificationEntry[] = []): NotificationGroup[] {
+  const readEntries = new Set(read)
+  const sorted = [...unread, ...read].sort((left, right) => newestFirst(entryOf(left), entryOf(right)))
   return [...groupBy(sorted, (entry) => `${entryOf(entry).projectId}-${entryOf(entry).iid}`)].map(([key, items]) => {
     const { todo, activity } = items[0]
     const { createdAt, iid, projectId, title } = todo ?? activity
-    const lines = [...groupBy(items, (entry) => states.has(kindOf(entry)) ? kindOf(entry) : `person-${entryOf(entry).author.id}`)].map(([lineKey, lineEntries]) => lineOf(lineKey, lineEntries))
-      .sort((left, right) => Number(right.attention) - Number(left.attention) || importance.indexOf(leadingKind(left)) - importance.indexOf(leadingKind(right)) || newestFirst(left, right))
-    return { attention: lines.some((line) => line.attention), createdAt, entries: items, key, lines, projectLabel: todo ? todo.projectName : activity.projectLabel, ref: { iid, projectId }, title }
+    const unreadItems = items.filter((entry) => !readEntries.has(entry))
+    const lines = [...linesOf(unreadItems, false), ...linesOf(items.filter((entry) => readEntries.has(entry)), true)]
+    return { attention: lines.some((line) => line.attention && !line.read), createdAt, key, lines, projectLabel: todo ? todo.projectName : activity.projectLabel, ref: { iid, projectId }, title, unread: unreadItems }
   })
 }
 

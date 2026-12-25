@@ -56,8 +56,8 @@ export function WorkspaceMonitor() {
       const groups = groupNotifications(added.map((todo): NotificationEntry => ({ todo }))).filter((group) => group.attention)
       // A click opens the newest of an MR's, at its comment for a mention.
       const told = groups.length > NOTIFIED_MRS
-        ? [{ text: translate('common.notifications.newTodos', { count: groups.length }), url: groups[0].entries[0].todo?.webUrl }]
-        : groups.map((group) => ({ text: desktopNotificationText(translate, group), url: group.entries[0].todo?.webUrl }))
+        ? [{ text: translate('common.notifications.newTodos', { count: groups.length }), url: groups[0].unread[0].todo?.webUrl }]
+        : groups.map((group) => ({ text: desktopNotificationText(translate, group), url: group.unread[0].todo?.webUrl }))
       for (const { text, url } of told) void notifyWorkspace(text, url).catch(() => undefined)
     }
     seen.current = { sessionId: session.id, latest: Math.max(current?.latest ?? 0, ...result.data.map((todo) => Date.parse(todo.createdAt) || 0)) }

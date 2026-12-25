@@ -27,9 +27,16 @@
   width: 380px;
 }
 
+/* In the languages with longer words the buttons go to a second line. */
 .header {
   flex-shrink: 0;
+  flex-wrap: wrap;
+  row-gap: 0;
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+}
+
+.unreadChoice {
+  column-gap: var(--space-1);
 }
 
 .count {

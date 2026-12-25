@@ -48,6 +48,7 @@ import { MarkdownToolbar } from '../components/MarkdownToolbar'
 import { ResolveToggle } from '../components/ResolveToggle'
 import { SettingsSection } from '../components/SettingsSection'
 import { StateIcon } from '../components/StateIcon'
+import { UnreadDot } from '../components/UnreadDot'
 import { StatusBar } from '../components/StatusBar'
 import { NotificationBellIcon, NotificationCount } from '../components/NotificationBellIcon'
 import { UpdateNavButton } from '../components/UpdateNavButton'
@@ -227,6 +228,8 @@ export function UiCatalogPage({ mode, section }: { mode: Mode; section?: string 
           <StateIcon count={0} icon={<ThumbUpOutlinedIcon />} label="未承認" />
           <StateIcon count={2} icon={<ThumbUpOutlinedIcon />} label="2人が承認済み" tone="success" />
           <StateIcon count={2} icon={<ThumbUpRoundedIcon />} label="自分が承認済み" tone="success" />
+          <UnreadDot attention label="未読" />
+          <UnreadDot attention={false} label="未読（自分宛てではない）" />
           <StateIcon icon={<HomeRoundedIcon />} label="デフォルト" tone="info" />
           <StateIcon icon={<LockRoundedIcon />} label="保護" tone="warning" />
           <StateIcon icon={<CallMergeRoundedIcon />} label="マージ済み" tone="secondary" />

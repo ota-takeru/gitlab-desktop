@@ -103,7 +103,9 @@ Pushes, approvals, merges, closings, comments by bots and other comments on MRs 
 
 **Cards.** Each MR is one card, newest first. It shows the project, number and title, then a line for each person with all they did, such as "Sato reviewed (8 comments, approved)", and a line for each state such as "CI failed". At most three lines are shown, the most important first, with "n more" after them. The first line's comment is quoted in two lines. Someone other than the MR's author who comments on the diff, or comments and approves, "reviewed" it.
 
-**Opening a card** goes to what its first line says: a failed pipeline opens the Pipelines tab, a comment or mention opens at the oldest of those comments, and anything else opens the tab the MR last showed. The button in the card's corner marks the MR's notifications as read without opening it, and the focus moves to the next card.
+**All and unread.** The panel opens on "All": read and unread ones in one list, by when the newest of an MR's came, so a card stays where it is as it is read. An unread card has a dot, a blue one if the bell counts it; a card for the user is also raised, with a bold title. What was read is muted. An MR with both is one card, with the unread lines first and the read ones in lines of their own. The "Unread" choice has a tag with the bell's count, as the bell has, and none when nothing is unread. "Unread" shows only those, with what is for the user first and "Other activity" below. If the read ones cannot be loaded, the unread ones are shown with a message.
+
+**Opening a card** goes to what its first line says: a failed pipeline opens the Pipelines tab, a comment or mention opens at the oldest of those comments, and anything else opens the tab the MR last showed. A read comment opens at the newest instead. The button in an unread card's corner marks the MR's notifications as read without opening it. The focus stays on the card in "All" and moves to the next card in "Unread".
 
 **Reading.** Only what was shown is read:
 
@@ -113,9 +115,9 @@ Pushes, approvals, merges, closings, comments by bots and other comments on MRs 
 | Anything else, such as a push, a failed pipeline or a request to review | Its MR is shown while the window has the focus | Stays pending, as it may be work still to do. Opening its card marks it done |
 | All of an MR, or everything | The card's button, "Mark notification as read" in the MR header, or "Mark all as read" | Marked done |
 
-Comments in a folded thread stay unread until the thread is opened, and none is read while the description is pulled down over the tab. A To-Do that is read here but still pending in GitLab moves to the "Read" list. "Mark all as read" goes through up to 10 pages (1000 items), not only the page shown, and leaves those already read here alone. It reports how many failed or have an unknown result. Marking as read never blocks the MR that was opened.
+Comments in a folded thread stay unread until the thread is opened, and none is read while the description is pulled down over the tab. A To-Do that is read here but still pending in GitLab is shown as read. "Mark all as read" goes through up to 10 pages (1000 items), not only the page shown, and leaves those already read here alone. It reports how many failed or have an unknown result. Marking as read never blocks the MR that was opened.
 
-The next page loads when scrolling gets near the end (with the keyboard, "Load more"), up to 10 pages. A count with further pages is shown as "n or more".
+The next page loads when scrolling gets near the end (with the keyboard, "Load more"), up to 10 pages. A count with further pages is shown as "n or more". "All" is made of two lists of GitLab, the pending and the done To-Dos. It shows only as far back as both are loaded and loads the next page of the one that reaches back least, so no card comes in above one already shown.
 
 **Desktop notifications** give one notification per MR in the same words, such as "!42 Sato reviewed (8 comments)", only for what the bell counts. They leave out the MR title and the comment text. New To-Dos on more than three MRs at once are told of together.
 
