@@ -74,7 +74,7 @@
     "@babel/core": "7.29.7",
     "@eslint/js": "10.0.1",
     "@material-design-icons/svg": "0.14.15",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@rolldown/plugin-babel": "0.3.2",
     "@tauri-apps/cli": "2.13.1",
     "@testing-library/jest-dom": "8.0.0",
